@@ -1339,6 +1339,23 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
           issue(out, `${path}.turnPlayer.anyManaColor`, 'anyManaColor must be true when present');
         }
       }
+      // Hedonist's Trove (CR 305.1, 601.2a): `what` limits the permission to the lands or the spells among the cards; `onceEachTurn` is one spell a turn, so only for the spells.
+      if (s.what !== undefined && s.what !== 'lands' && s.what !== 'spells') {
+        issue(out, `${path}.what`, 'what must be "lands" or "spells" when present');
+      }
+      if (s.what !== undefined && s.turnPlayer !== undefined) {
+        issue(
+          out,
+          `${path}.what`,
+          'what is not read with turnPlayer (one land or one spell a turn)',
+        );
+      }
+      if (s.onceEachTurn !== undefined && s.onceEachTurn !== true) {
+        issue(out, `${path}.onceEachTurn`, 'onceEachTurn must be true when present');
+      }
+      if (s.onceEachTurn === true && s.what !== 'spells') {
+        issue(out, `${path}.onceEachTurn`, 'onceEachTurn is for the spells only: what is spells');
+      }
       return true;
     case 'playFromExiledByYou':
       // CR 601.2a, 305.1, 609.4b (Haldan, Avid Arcanist): the kind of counter the exiled cards have, and the mana rider.

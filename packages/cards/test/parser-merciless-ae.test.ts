@@ -206,3 +206,59 @@ describe('Greven, Predator Captain: "gets +X/+0, where X is the amount of life y
     expect(dropped(text, 'creature')).toMatchObject({ reason: expect.any(String) });
   });
 });
+
+describe('Hedonist\'s Trove: "You may play lands / cast spells from among cards exiled with ~" (CR 607.2a, 601.2a, 305.1)', () => {
+  // The cards are the ones the permanent exiled with its linked ability: a face with no ability that exiles is refused as a whole.
+  const EXILE = 'When ~ enters, exile target opponent’s graveyard.\n';
+
+  test('the lands, and the spells with the once-a-turn sentence', () => {
+    const lands = readAll(
+      `${EXILE}You may play lands from among cards exiled with ~.`,
+      'enchantment',
+    );
+    expect(lands.abilities[1]).toEqual({
+      kind: 'static',
+      static: { kind: 'playFromLinkedExile', what: 'lands' },
+    });
+    const spells = readAll(
+      `${EXILE}You may cast spells from among cards exiled with ~. You can’t cast more than one spell this way each turn.`,
+      'enchantment',
+    );
+    expect(spells.abilities[1]).toEqual({
+      kind: 'static',
+      static: { kind: 'playFromLinkedExile', what: 'spells', onceEachTurn: true },
+    });
+  });
+
+  test('the spells with no limit are a permission of their own', () => {
+    const spells = readAll(
+      `${EXILE}You may cast spells from among cards exiled with ~.`,
+      'enchantment',
+    );
+    expect(spells.abilities[1]).toEqual({
+      kind: 'static',
+      static: { kind: 'playFromLinkedExile', what: 'spells' },
+    });
+  });
+
+  test("the enters trigger's exile is linked to the permissions", () => {
+    const parsed = readAll(
+      `${EXILE}You may play lands from among cards exiled with ~.`,
+      'enchantment',
+    );
+    expect(parsed.abilities[0]).toMatchObject({
+      kind: 'triggered',
+      effect: { kind: 'exile', linked: true },
+    });
+  });
+
+  test.each([
+    'You may play lands from among cards exiled with ~. You can’t cast more than one spell this way each turn.',
+    'You may cast spells from among cards exiled with ~. You can’t cast more than two spells this way each turn.',
+    'You may cast spells from among cards exiled with ~. You can’t cast more than one spell this way.',
+    'You may play cards from among cards exiled with ~.',
+    'You may cast a spell from among cards exiled with ~.',
+  ])('is not read: %s', (text) => {
+    expect(dropped(text, 'enchantment')).toMatchObject({ reason: expect.any(String) });
+  });
+});

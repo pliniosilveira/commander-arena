@@ -3731,6 +3731,12 @@ export type IrStaticEffect =
        * is written, and the statement has no condition.
        */
       readonly anyManaColor?: true;
+      /**
+       * "You may play lands from among cards exiled with ~." and "You may cast spells from among cards exiled with ~." (Hedonist's Trove, CR 305.1, 601.2a): the permission is for the lands
+       * or for the spells among the cards, the engine's `what`; the statement has no condition. `onceEachTurn`: "You can't cast more than one spell this way each turn." follows (spells only).
+       */
+      readonly what?: 'lands' | 'spells';
+      readonly onceEachTurn?: true;
     }
   /**
    * "During each player's turn, that player may play a land or cast a spell from among cards exiled with ~, and they may spend mana as though it were mana of any color to cast that spell.

@@ -323,7 +323,7 @@ function playLand(
   const graveyardSlot =
     graveyardUse === null ? undefined : slotOf(state, seat, obj, graveyardUse, true, permanentType);
   // Share the Spoils (CR 607.2a, 305.1): a land from exile played with the permission of the player whose turn it is uses it for this turn.
-  const linkedUse = obj.zone === 'exile' ? linkedExileTurnUse(state, seat, obj) : null;
+  const linkedUse = obj.zone === 'exile' ? linkedExileTurnUse(state, seat, obj, true) : null;
   // CR 305.1: playing a land is a special action that does not use the stack (CR 116.2a). A modal
   // double-faced card enters with the face the player chose up (CR 712.12).
   const moved = moveObject(state, {

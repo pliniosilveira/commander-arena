@@ -15169,6 +15169,17 @@ export type StaticEffect =
        * applies). `anyManaColor`: the mana to cast such a spell may be spent as though it were mana of any color (CR 609.4b). The `condition` of the static ability is not read.
        */
       readonly turnPlayer?: { readonly anyManaColor?: true };
+      /**
+       * "You may play lands from among cards exiled with this artifact." and "You may cast spells from among cards exiled with this artifact." (Hedonist's Trove, CR 607.2a, 305.1, 601.2a,
+       * 604.1): the permission is for `lands` only (played as a land play; the land drop of the turn applies, CR 305.2) or for `spells` only (cast at the timing of their type paying
+       * their ordinary cost); left out, both. Not with `turnPlayer`.
+       */
+      readonly what?: 'lands' | 'spells';
+      /**
+       * "You can't cast more than one spell this way each turn." (Hedonist's Trove, CR 601.2a, 604.1): the permission's controller may cast one spell with it in a turn. Only with `what: 'spells'`
+       * (a land played with another permission leaves it unused, and a land played does not use it up); a spell cast with another permission the card has leaves it unused as well.
+       */
+      readonly onceEachTurn?: true;
     }
   /**
    * "You may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them, and you may spend mana as though it were mana of any color to cast those

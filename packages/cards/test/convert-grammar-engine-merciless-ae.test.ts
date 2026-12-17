@@ -31,6 +31,7 @@ const netherworld = real('Call to the Netherworld');
 const sanctum = real('Sanctum of Eternity');
 const phoenix = real('Skyfire Phoenix');
 const greven = real('Greven, Predator Captain');
+const trove = real("Hedonist's Trove");
 const ISAMARU = 'Isamaru, Hound of Konda';
 const YARGLE = 'Yargle, Glutton of Urborg';
 const RATS = 'Typhoid Rats'; // a black creature card
@@ -345,5 +346,96 @@ describe('Greven, Predator Captain: "Greven gets +X/+0, where X is the amount of
     g.advanceTo('precombatMain', { turn: 'next' });
     g.advanceTo('precombatMain', { turn: 'next' });
     g.expect.pt(GREVEN, 5, 5);
+  });
+});
+
+describe("Hedonist's Trove: exile a graveyard, play lands and cast one spell a turn from among those cards (CR 607.2a, 305.1, 601.2a)", () => {
+  const TROVE = trove.name;
+  const BREAKER = 'SYNTHETIC Spoils Breaker'; // {R} instant: destroy target enchantment
+  const SPIDER = 'Giant Spider';
+  /** Seat 0 casts the Trove ({5}{B}{B}) and aims it at seat 1, whose graveyard holds a land and two creatures; seat 2's graveyard holds a creature. */
+  const start = () => {
+    const g = scenario({ seats: 3 })
+      .define(trove)
+      .seat(0)
+      .hand(TROVE, 'Island')
+      .battlefield('Swamp', { count: 7 })
+      .battlefield('Forest', { count: 6 })
+      .library(...FILLER)
+      .seat(1)
+      .graveyard('Forest', BEARS, SPIDER)
+      .hand(BREAKER)
+      .battlefield('Mountain')
+      .library(...FILLER)
+      .seat(2)
+      .graveyard('Llanowar Elves')
+      .library(...FILLER)
+      .at('precombatMain', { active: 0, turn: 1 })
+      .build();
+    g.act(0).cast(TROVE, { pay: true });
+    g.passAll();
+    g.act(0).chooseTargets({ player: 1 });
+    g.passAll();
+    return g;
+  };
+  const exiled = (name: string, seat: 0 | 1 | 2 = 1) => ({ name, zone: 'exile', seat }) as const;
+
+  test('the real card is valid', () => {
+    expect(validateCard(trove)).toEqual([]);
+  });
+
+  test("it exiles the target opponent's graveyard and no other", () => {
+    const g = start();
+    g.expect.zone(BEARS, 'exile', { seat: 1 });
+    g.expect.zone(SPIDER, 'exile', { seat: 1 });
+    g.expect.zone('Forest', 'exile', { seat: 1 });
+    g.expect.zone('Llanowar Elves', 'graveyard', { seat: 2 });
+  });
+
+  test('a land among the cards is played as a land play, and a spell is cast besides: the land does not use the spell up', () => {
+    const g = start();
+    g.act(0).playLand(exiled('Forest'));
+    g.expect.zone('Forest', 'battlefield', { seat: 0 });
+    g.act(0).cast(exiled(BEARS), { pay: true });
+    g.passAll();
+    g.expect.zone(BEARS, 'battlefield', { seat: 0 });
+  });
+
+  test("only one spell a turn: the second is not offered, but the land is still the turn's one land drop", () => {
+    const g = start();
+    g.act(0).cast(exiled(BEARS), { pay: true });
+    g.passAll();
+    g.expect.illegal(0, { cast: exiled(SPIDER) });
+    // The land drop of the turn is used by the land of the hand: no second land from exile (CR 305.2).
+    g.act(0).playLand('Island');
+    g.expect.illegal(0, { playLand: exiled('Forest') });
+  });
+
+  test('a new turn of mine allows one more spell', () => {
+    const g = start();
+    g.act(0).cast(exiled(BEARS), { pay: true });
+    g.passAll();
+    g.advanceTo('precombatMain', { turn: 'next' });
+    g.advanceTo('precombatMain', { turn: 'next' });
+    g.advanceTo('precombatMain', { turn: 'next' });
+    g.expect.step('precombatMain', { active: 0 });
+    g.act(0).cast(exiled(SPIDER), { pay: true });
+    g.passAll();
+    g.expect.zone(SPIDER, 'battlefield', { seat: 0 });
+  });
+
+  test("an opponent cannot play them: the permission is its controller's", () => {
+    const g = start();
+    g.expect.illegal(1, { cast: exiled(BEARS) });
+  });
+
+  test('when the Trove leaves the battlefield the cards stay exiled and cannot be played', () => {
+    const g = start();
+    g.pass();
+    g.act(1).cast(BREAKER, { targets: [{ name: TROVE }], pay: true });
+    g.passAll();
+    g.expect.zone(TROVE, 'graveyard', { seat: 0 });
+    g.expect.zone(BEARS, 'exile', { seat: 1 });
+    g.expect.illegal(0, { cast: exiled(BEARS) });
   });
 });

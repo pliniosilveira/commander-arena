@@ -8,6 +8,10 @@
  * spell." (Share the Spoils; `turnPlayer`): the holder is the player whose turn it is, whoever controls the permanent, as long as they have not lost the game (CR 800.4a). Each holder plays one card
  * in each turn of theirs, a land or a spell, not one of each (the Scryfall ruling of 2021-07-23): the use is marked in `TurnLog.linkedExileTurnPlays`, and the land drop of the turn still applies
  * (`canPlayLand`). A card played with another permission (an effect that lets the player play it) uses that one, as the player may choose, and leaves this one unused.
+ *
+ * "You may play lands from among cards exiled with this artifact." and "You may cast spells from among cards exiled with this artifact. You can't cast more than one spell this way each turn."
+ * (Hedonist's Trove; `what`, `onceEachTurn`): two permissions of one permanent, the first for the lands among the cards, the second for the spells, of which the controller casts one in a turn
+ * (marked in `TurnLog.linkedExileTurnPlays` like the permission of Share the Spoils); a land played does not use the spell up.
  */
 import type { ObjectId, SeatId } from '../ids';
 import { getSeat } from '../state/ops';
@@ -21,34 +25,46 @@ function exiledWith(source: LinkedExilePlaySource, obj: GameObject): boolean {
   return (source.object.linkedExile ?? []).includes(obj.id);
 }
 
+/** Whether the permission `source` is for what is played: a land (`asLand`) or a spell (CR 305.1, 601.2a), as its `what` says. */
+function coversKind(source: LinkedExilePlaySource, asLand: boolean): boolean {
+  return source.what === undefined || (source.what === 'lands') === asLand;
+}
+
 /**
- * The permission of a permanent (or an emblem, Tibalt, Cosmic Impostor) `seat` controls that lets them play `obj`, a card in exile, because it exiled the card with its linked ability, with its
- * condition true as it is now; null when none does. One that lets the mana be spent as though of any color is preferred, as the player may choose which permission they use.
+ * The permission of a permanent (or an emblem, Tibalt, Cosmic Impostor) `seat` controls that lets them play `obj`, a card in exile, as a land (`asLand`) or a spell, because it exiled the card
+ * with its linked ability, with its condition true as it is now; null when none does. One that lets the mana be spent as though of any color is preferred, as the player may choose which
+ * permission they use, then one that is not used up (a `onceEachTurn` one that has been used this turn is none).
  */
 function ownPermissionSource(
   state: GameState,
   seat: SeatId,
   obj: GameObject,
+  asLand: boolean,
 ): LinkedExilePlaySource | null {
   let found: LinkedExilePlaySource | null = null;
+  const used = state.turnLog.linkedExileTurnPlays ?? [];
   for (const source of linkedExilePlaySources(state)) {
     if (source.turnPlayer !== undefined) continue;
     if (controllerOf(state, source.object) !== seat) continue;
-    if (!exiledWith(source, obj)) continue;
+    if (!exiledWith(source, obj) || !coversKind(source, asLand)) continue;
+    // CR 601.2a (Hedonist's Trove): "You can't cast more than one spell this way each turn."
+    if (source.onceEachTurn === true && used.includes(source.object.id)) continue;
     if (
       source.condition === undefined ||
       evaluateCondition(state, source.condition, { controller: seat, source: source.object.id })
     ) {
       if (source.anyManaColor === true) return source;
-      found ??= source;
+      if (found === null || (found.onceEachTurn === true && source.onceEachTurn !== true)) {
+        found = source;
+      }
     }
   }
   return found;
 }
 
 /** Whether a permission `seat` has lets them play `obj` (see `ownPermissionSource`). */
-function ownPermission(state: GameState, seat: SeatId, obj: GameObject): boolean {
-  return ownPermissionSource(state, seat, obj) !== null;
+function ownPermission(state: GameState, seat: SeatId, obj: GameObject, asLand: boolean): boolean {
+  return ownPermissionSource(state, seat, obj, asLand) !== null;
 }
 
 /** The permanent with a `turnPlayer` permission that lets `seat` play `obj` now (it is their turn, they are in the game and have not used the permission this turn), or null. */
@@ -65,22 +81,30 @@ function turnPlayerSource(state: GameState, seat: SeatId, obj: GameObject): Obje
 }
 
 /** Whether a permanent with a linked-exile permission lets `seat` play `obj`, a card in exile (see the head of the file). */
-export function linkedExilePlayPermitted(state: GameState, seat: SeatId, obj: GameObject): boolean {
+export function linkedExilePlayPermitted(
+  state: GameState,
+  seat: SeatId,
+  obj: GameObject,
+  asLand = false,
+): boolean {
   if (obj.zone !== 'exile') return false;
-  return ownPermission(state, seat, obj) || turnPlayerSource(state, seat, obj) !== null;
+  return ownPermission(state, seat, obj, asLand) || turnPlayerSource(state, seat, obj) !== null;
 }
 
 /**
- * The permanent whose once-a-turn `turnPlayer` permission `seat` uses to play `obj` (the card they play or cast now), or null when the card is played with another permission, which is used
- * first (a permission that is not used up, an effect's permission), or with none of this kind.
+ * The permanent whose once-a-turn permission `seat` uses to play `obj` (the card they play as a land, `asLand`, or cast now): the `turnPlayer` permission of Share the Spoils, or the
+ * `onceEachTurn` one of Hedonist's Trove; null when the card is played with another permission, which is used first (a permission that is not used up, an effect's permission), or with
+ * none of this kind.
  */
 export function linkedExileTurnUse(
   state: GameState,
   seat: SeatId,
   obj: GameObject,
+  asLand = false,
 ): LinkedExilePlaySource | null {
   if (obj.zone !== 'exile') return null;
-  if (ownPermission(state, seat, obj)) return null;
+  const own = ownPermissionSource(state, seat, obj, asLand);
+  if (own !== null && own.onceEachTurn !== true) return null;
   if (
     state.continuousEffects.some(
       (e) =>
@@ -89,6 +113,7 @@ export function linkedExileTurnUse(
   ) {
     return null;
   }
+  if (own !== null) return own;
   const id = turnPlayerSource(state, seat, obj);
   return id === null
     ? null
@@ -98,7 +123,7 @@ export function linkedExileTurnUse(
 /** Whether the spell cast from exile as `obj` is cast with a `turnPlayer` permission that lets its mana be spent as though it were mana of any color (CR 609.4b). */
 export function linkedExileAnyColor(state: GameState, seat: SeatId, obj: GameObject): boolean {
   // Tibalt, Cosmic Impostor (CR 609.4b): the emblem's own permission carries the rider as well.
-  if (obj.zone === 'exile' && ownPermissionSource(state, seat, obj)?.anyManaColor === true) {
+  if (obj.zone === 'exile' && ownPermissionSource(state, seat, obj, false)?.anyManaColor === true) {
     return true;
   }
   return linkedExileTurnUse(state, seat, obj)?.turnPlayer?.anyManaColor === true;
