@@ -79,6 +79,7 @@ import { CAST_FREE_BOUNDED_EFFECT_RULES } from './cast-free-bounded';
 import { CAST_FREE_HAND_VALUE_EFFECT_RULES } from './cast-free-hand-value';
 import { EFFECT_CAST_HAND_OR_GRAVEYARD_FOR_LIFE } from './cast-hand-graveyard-life';
 import { CAST_MILLED_EFFECT_RULES } from './cast-milled';
+import { EFFECT_CAST_A_SPELL_FROM_YOUR_GRAVEYARD } from './cast-spell-from-your-graveyard';
 import { EFFECT_CAST_SPELL_FROM_THAT_PLAYERS_GRAVEYARD_ANY_COLOR } from './cast-spell-that-players-graveyard';
 import { CATS_DOGS_G5_EFFECT_RULES } from './cats-dogs-g5';
 import { EFFECT_CHANGE_TARGET } from './change-target';
@@ -154,6 +155,7 @@ import { DEATH_TOLL_WINTER_EFFECT_RULES } from './death-toll-winter';
 import { DEFENDER_RAD_ON_CAST_EFFECT_RULES } from './defender-rad-on-cast';
 import { DEFENDING_EXILES_EFFECT_RULES } from './defending-exiles';
 import { DELAYED_RULES } from './delayed';
+import { DESTROY_AT_END_OF_COMBAT_EFFECT_RULES } from './destroy-at-end-of-combat';
 import { DESTROY_COUNTERED_SOURCE_EFFECT_RULES } from './destroy-countered-source';
 import { DICE_TABLE_EFFECT_RULES } from './dice-table';
 import { DIFFERENT_POWERS_EFFECT_RULES } from './different-powers';
@@ -1200,6 +1202,30 @@ const RETURN_TARGET_OWNED: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec
   ),
 );
 
+/**
+ * "return target commander you own from the battlefield to your hand" (Sanctum of Eternity; CR 108.3, 903.3, 400.3, 115.1): the commander is a card its owner designated, the
+ * controller of the ability is that owner, and the card goes to its owner's hand, which is the controller's. Only the commander of the controller's own ("you own"); "from the
+ * battlefield" is what a target of a permanent already means (CR 115.1), so it is read and adds nothing. Quiet: a line without the words stops where it always did.
+ */
+const RETURN_TARGET_COMMANDER_OWNED: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec }> =
+  quiet(
+    map(
+      sequence(
+        literal('return '),
+        satisfy(
+          operands(['noun.target-commander'], 'effect.return'),
+          (objects) => objects.kind === 'noun' && objects.filter.commander === 'yours',
+        ),
+        optional(literal(' from the battlefield'), null),
+        spanned(pattern(/ to your hand(?![\p{L}\p{N}])/iu)),
+      ),
+      ([, objects, , to]): { objects: IrNoun | IrNounList; to: IrZoneSpec } => ({
+        objects,
+        to: zone('effect.return', to.span, 'hand', { whose: 'owner' }),
+      }),
+    ),
+  );
+
 /** "return target spell or creature to its owner's hand" (issue 81, Fatehold Charm): the slot of a spell on the stack or a creature on the battlefield. */
 const RETURN_SPELL_OR_CREATURE_TO_HAND = map(
   sequence(
@@ -1833,6 +1859,9 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     // The Eagles Are Coming! (CR 108.3, 115.1, 601.2d): targets you own, one or any number, to your hand.
     'return target creature you own to your hand',
     'return any number of target creatures you own to your hand',
+    // Sanctum of Eternity (CR 108.3, 903.3): a commander you own, whoever controls it, to your hand.
+    'return target commander you own from the battlefield to your hand',
+    'return target commander you own to your hand',
     // Stage P33 (D-150): the card an earlier instruction chose, and the card of the source.
     'return that card to the battlefield',
     'return that nonland permanent card to the battlefield',
@@ -1899,6 +1928,10 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     'return any number of target creatures you own to its owner’s hand',
     'return any number of target creatures to your hand',
     'return up to one target creature you own to your hand',
+    'return target commander to your hand',
+    'return target commander from the battlefield to your hand',
+    'return target commander you own from the battlefield to its owner’s library',
+    'return target commander you own from your graveyard to your hand',
     'return target creature you own to your hand tapped',
     'return another creature you own to your hand',
     'return two lands you own to your hand',
@@ -1960,6 +1993,7 @@ export const EFFECT_RETURN = defineRule<Clauses>({
       RETURN_CHOSEN,
       RETURN_CHOSEN_OWNED,
       RETURN_TARGET_OWNED,
+      RETURN_TARGET_COMMANDER_OWNED,
       RETURN_SAME_NAME,
       RETURN_LIST_FROM_YOUR_GRAVEYARD,
       RETURN_FROM_GRAVEYARD,
@@ -2241,6 +2275,8 @@ export const EFFECT_RULES = [
   ...EXILE_ONE_PER_CARD_TYPE_EFFECT_RULES,
   // Foe-Razer Regent (issue 157): "put two +1/+1 counters on it at the beginning of the next end step" starts like the plain counters rule, and is tried first.
   ...COUNTERS_END_STEP_EFFECT_RULES,
+  // Gorgon Recluse: "destroy that creature at end of combat".
+  ...DESTROY_AT_END_OF_COMBAT_EFFECT_RULES,
   ...EACH_SIDE_TARGET_EFFECT_RULES,
   // Turf War: "for each player, put a ... counter on target ..." starts like the plain counters rule's leading words, and "that creature's controller gains control of ..." like a plain gain; tried first.
   ...TURF_WAR_EFFECT_RULES,
@@ -2457,6 +2493,8 @@ export const EFFECT_RULES = [
   EFFECT_CAST_HAND_OR_GRAVEYARD_FOR_LIFE,
   // Whispersteel Dagger: the permission to cast a spell from the graveyard of the player an event is about, with mana of any color.
   EFFECT_CAST_SPELL_FROM_THAT_PLAYERS_GRAVEYARD_ANY_COLOR,
+  // Chainer, Nightmare Adept: "You may cast a creature spell from your graveyard this turn.", one spell from the controller's own graveyard.
+  EFFECT_CAST_A_SPELL_FROM_YOUR_GRAVEYARD,
   EFFECT_CHOOSE_TARGETS_RETURN_WITH_COUNTER_ARTIFACTS,
   ...LAND_CREATURE_KEYWORDS_EFFECT_RULES,
   ...BECOMES_LEGENDARY_CREATURE_EFFECT_RULES,

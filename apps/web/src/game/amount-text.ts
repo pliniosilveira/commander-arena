@@ -412,6 +412,9 @@ export function amountPhrase(amount: Amount, ctx: AmountContext = {}): string {
       return 'the number of creatures attacking them';
     case 'lifeGainedThisTurn':
       return 'the amount of life you gained this turn';
+    case 'controllerLifeLostThisTurn':
+      // CR 119.3 (Betor, Greven, Predator Captain): the controller's own life lost so far this turn.
+      return 'the amount of life you lost this turn';
     case 'asCast': {
       // CR 601.2i: worked out as the spell was cast.
       const inner = amountPhrase(amount.of, ctx);

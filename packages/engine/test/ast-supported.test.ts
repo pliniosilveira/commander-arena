@@ -654,6 +654,7 @@ describe('supported feature gate', () => {
       'stepMonarch',
       'stepEnchantedPlayer',
       'castEnchantedPlayer',
+      'drawEnchantedPlayer',
       'attackBatchEnchantedPlayer',
       'attackBatchTotalPower',
       'attackBatchExactly',
@@ -662,6 +663,7 @@ describe('supported feature gate', () => {
       'dealtDamageNoncombat',
       'dealtDamageExcess',
       'dealtDamageFirstTime',
+      'dealtDamageOpponentSource',
       'discardedFirstTime',
     ]);
     expect(SUPPORTED_FEATURES.manaAbilityCostKinds).toEqual([

@@ -884,7 +884,6 @@ describe('commanders as the subject of a trigger (CR 903.3) and proliferate (CR 
     'Whenever your commanders enter, draw a card.',
     'Whenever a commander creature enters, draw a card.',
     'Whenever ~ and your commander enter, draw a card.',
-    'Whenever you cast your commander, draw a card.',
     'Proliferate target creature.',
   ])('is not read: %s', (text) => {
     expect(drop(text, 'sorcery')).toMatchObject({

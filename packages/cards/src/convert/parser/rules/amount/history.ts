@@ -47,8 +47,11 @@ export const HISTORY_VALUE: Parser<IrAmount> = (ctx, pos) => {
       pos: destroyedYou.pos,
     };
   }
-  // CR 119.3 (Betor): the life the controller lost this turn, as "gained" below is the life gained.
-  const lost = pattern(/the amount of life you lost this turn(?![\p{L}\p{N}])/iu)(ctx, pos);
+  // CR 119.3 (Betor, Greven, Predator Captain): the life the controller lost this turn ("you lost", "you've lost"), as "gained" below is the life gained.
+  const lost = pattern(/the amount of life you(?:['’]ve| have)? lost this turn(?![\p{L}\p{N}])/iu)(
+    ctx,
+    pos,
+  );
   if (lost.ok) {
     return {
       ok: true,
