@@ -2287,6 +2287,12 @@ export type ObjectRef =
    */
   | { readonly kind: 'sacrificedCostCard' }
   /**
+   * "The discarded card" for the card the cost of this activated ability discarded from the hand (Mercurial Chemister: "deals damage equal to the discarded card's mana value", CR 602.2b,
+   * 701.9a, 608.2h): as it is in the graveyard (or exile) or as it last was once it has left; with several discarded cards the first is read. Valid only as the object of an amount that
+   * reads a value of an object (`powerOf`, `toughnessOf`, `manaValueOf`), in an activated ability whose own cost discards cards from the hand (`validateCard`).
+   */
+  | { readonly kind: 'discardedCost' }
+  /**
    * "That creature", for the object an `addCounters` with `perObject` is putting counters on right now (Canopy Gargantuan: "put a number of +1/+1 counters on each other creature you control
    * equal to that creature's toughness", CR 608.2c): read in an amount only (`validateCard`), as the permanent as it is as that placement is worked out.
    */

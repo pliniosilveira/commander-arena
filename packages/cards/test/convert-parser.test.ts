@@ -1309,6 +1309,7 @@ describe('unmatched abilities', () => {
       'effect.draw-gap-to-most',
       'effect.remove-all-of-them',
       'effect.damage-by-it-count',
+      'effect.damage-discarded-value',
       'effect.damage-per-opponent-vote',
       'effect.draw-per-vote-received',
       'effect.damage-each-of-them',

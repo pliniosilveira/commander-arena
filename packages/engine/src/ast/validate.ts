@@ -4434,6 +4434,10 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         ...(Array.isArray(a.cost) && a.cost.some((c) => c?.kind === 'sacrifice')
           ? { sacrificedCost: true }
           : {}),
+        // CR 602.2b, 701.9a (Mercurial Chemister): "the discarded card's mana value" is readable where the cost discards cards from the hand.
+        ...(Array.isArray(a.cost) && a.cost.some((c) => c?.kind === 'discard')
+          ? { discardedCost: true }
+          : {}),
         // CR 702.184a: "equal to the tapped creature's power" is readable where the cost taps permanents.
         ...(Array.isArray(a.cost) && a.cost.some((c) => c?.kind === 'tapPermanents')
           ? { tappedCost: true }

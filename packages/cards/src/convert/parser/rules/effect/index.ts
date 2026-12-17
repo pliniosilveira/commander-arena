@@ -138,6 +138,7 @@ import { DACK_EFFECT_RULES } from './dack';
 import { DAMAGE_BACK_TO_SELF_EFFECT_RULES } from './damage-back-to-self';
 import { DAMAGE_BATCH_EFFECT_RULES } from './damage-batch';
 import { DAMAGE_COUNT_OF_PLAYER_EFFECT_RULES } from './damage-count-of-player';
+import { DAMAGE_DISCARDED_VALUE_EFFECT_RULES } from './damage-discarded-value';
 import { DAMAGE_HAND_EFFECT_RULES } from './damage-hand';
 import { DAMAGE_IT_COUNT_EFFECT_RULES } from './damage-it-count';
 import { DAMAGE_MULTIPLIER_EFFECT_RULES } from './damage-multiplier';
@@ -2404,6 +2405,8 @@ export const EFFECT_RULES = [
   ...DRAW_GAP_TO_MOST_EFFECT_RULES,
   ...REMOVE_ALL_OF_THEM_EFFECT_RULES,
   ...DAMAGE_IT_COUNT_EFFECT_RULES,
+  // Mercurial Chemister (CR 602.2b): "~ deals damage to target creature equal to the discarded card's mana value", before the plain damage rules it starts like.
+  ...DAMAGE_DISCARDED_VALUE_EFFECT_RULES,
   // Mob Verdict, Prisoner's Dilemma: damage for the votes received and to the opponents who chose a word, before the plain damage rules they start like.
   ...SECRET_CHOICES_EFFECT_RULES,
   ...DAMAGE_THEIR_CREATURES_EFFECT_RULES,

@@ -151,6 +151,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:triggerAttackedPlayer',
   'selector:triggerDamagedPlayers',
   'selector:sacrificedCost',
+  'selector:discardedCost',
   'selector:thisCard',
   'selector:anyNumber',
   // Hylda group 3: "any number of target tapped creatures with different controllers" (`TargetSpec.differentControllers`).
@@ -2267,6 +2268,16 @@ export function objectRefOf(
       gate(noun, ['selector:sacrificedCost']) ?? {
         ok: true,
         value: { kind: 'sacrificedCost' },
+        rule: noun.rule,
+      }
+    );
+  }
+  // Mercurial Chemister (CR 602.2b, 701.9a): "the discarded card" of an activated ability whose cost discards a card, the engine's `discardedCost` (`validateCard` refuses it elsewhere).
+  if (noun.det === 'discardedCost') {
+    return (
+      gate(noun, ['selector:discardedCost']) ?? {
+        ok: true,
+        value: { kind: 'discardedCost' },
         rule: noun.rule,
       }
     );

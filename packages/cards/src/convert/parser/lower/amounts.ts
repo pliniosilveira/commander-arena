@@ -44,6 +44,7 @@ function statSource(
         | 'target'
         | 'triggerSubject'
         | 'sacrificedCost'
+        | 'discardedCost'
         | 'sacrificed'
         | 'movedFrom'
         | 'eachObject'
@@ -86,6 +87,7 @@ function statSource(
     ref.value.kind === 'this' ||
     ref.value.kind === 'triggerSubject' ||
     ref.value.kind === 'sacrificedCost' ||
+    ref.value.kind === 'discardedCost' ||
     ref.value.kind === 'sacrificed' ||
     ref.value.kind === 'movedFrom' ||
     ref.value.kind === 'eachObject'
@@ -266,6 +268,7 @@ export function lowerAmount(
         of.value.kind !== 'target' &&
         of.value.kind !== 'triggerSubject' &&
         of.value.kind !== 'sacrificedCost' &&
+        of.value.kind !== 'discardedCost' &&
         of.value.kind !== 'sacrificed'
       ) {
         return { ok: false, needs: [], at: amount.span, rule };

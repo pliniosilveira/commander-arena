@@ -89,6 +89,8 @@ export interface SelectContext {
   readonly eachObject?: ObjectId;
   /** What `sacrificedCost` means (D-133): the permanents sacrificed to pay the cost of the ability that is resolving. */
   readonly costSacrificed?: readonly ObjectId[];
+  /** What `discardedCost` means (CR 602.2b, 701.9a): the cards discarded to pay the cost of the ability that is resolving. */
+  readonly costDiscarded?: readonly ObjectId[];
   /** What `tappedAsCostPower` means (CR 702.184a): the power of the creatures tapped to pay the cost of the ability that is resolving. */
   readonly costTappedPower?: number;
   /** What `countersRemovedAsCost` means (CR 602.2b): the counters the cost of the ability that is resolving took off its source. */
@@ -1424,6 +1426,9 @@ export function resolveObjects(
       // D-133, CR 602.2c: the permanents sacrificed as the cost of the ability that is resolving (gone now: last-known
       // information is read through their old ids).
       return [...(ctx.costSacrificed ?? [])];
+    case 'discardedCost':
+      // CR 602.2b, 701.9a, 608.2h (Mercurial Chemister): the card the cost of the ability discarded; its id still names it in the graveyard, or its last-known information once it left.
+      return [...(ctx.costDiscarded ?? [])];
     case 'sacrificedCostCard':
       // CR 400.7j (The Guardian of Forever): the cost of the ability moved the permanents to a public zone, so the effects of the ability find the cards they became in their owners'
       // graveyards, while they are still there (a card that left since is a new object, CR 400.7).
