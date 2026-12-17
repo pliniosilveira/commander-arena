@@ -135,7 +135,7 @@ export function chooseHeuristicAttack(
 ): AttackChoice {
   const me = view.viewer;
   const w = ctx.weights;
-  // Issue 479: the opponent the attackers can kill, else the weakest, is the one attacked; the lethal
+  // Issue 479, 624: the opponent the attackers can kill, else the biggest threat, is the one attacked; the lethal
   // check and the play-outs below are about that opponent.
   const ranked = rankOpponents(
     view,
@@ -143,6 +143,7 @@ export function chooseHeuristicAttack(
       const o = findObject(view, c.attacker);
       return o === undefined || powerOf(o) <= 0 ? [] : [o];
     }),
+    w,
   );
   const opp = ranked[0];
   const candidates: Candidate[] = d.candidates.flatMap((c) => {
