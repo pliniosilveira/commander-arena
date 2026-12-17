@@ -6665,9 +6665,69 @@ function lowerPlayersMay(
   }
   const wasAsked = ctx.askedActs;
   ctx.askedActs = askedActs;
-  const body = lowerClauses(sentence.clauses, ctx);
+  const asked0 = lowerClauses(sentence.clauses, ctx);
+  // Curse of Chaos (CR 608.2c, 608.2d): "That attacking player may discard a card. If the player does, they draw a card.": the one player asked does the second sentence too, when
+  // they did what the first offered (`didPrevious` after it, run as that player). Only for one player asked who acts, and a sentence with nothing else to it.
+  const following = sentences[i + 1];
+  const thenDoes =
+    following?.condition?.rule === 'condition.asked-player-does' ? following : undefined;
+  let body = asked0;
+  if (thenDoes !== undefined) {
+    const oneActs =
+      askedActs && (by.who.det === 'target' || by.who.det === 'triggerActor') && !afterOffer;
+    if (
+      !oneActs ||
+      thenDoes.instead === true ||
+      thenDoes.where !== undefined ||
+      thenDoes.mayBy !== undefined ||
+      thenDoes.reflexive === true ||
+      thenDoes.delayed !== undefined ||
+      thenDoes.clauses.some((c) => c.optional) ||
+      missingFeatures(['effect:conditional']).length > 0 ||
+      (ctx.text !== '' &&
+        thenDoes.clauses.some((c) =>
+          CONTROLLER_WORD.test(ctx.text.slice(c.span.start, c.span.end)),
+        ))
+    ) {
+      ctx.askedActs = wasAsked;
+      return refused(refuse(thenDoes));
+    }
+    const wasDeclined = ctx.declinedPlayer;
+    ctx.declinedPlayer = true;
+    const then = lowerClauses(thenDoes.clauses, ctx);
+    ctx.declinedPlayer = wasDeclined;
+    if (!then.ok) {
+      ctx.askedActs = wasAsked;
+      return refused(then);
+    }
+    if (asked0.ok) {
+      body = {
+        ...asked0,
+        value: [
+          ...asked0.value,
+          {
+            kind: 'conditional',
+            condition: { kind: 'didPrevious' },
+            effect: oneEffect(then.value),
+          },
+        ],
+      };
+    }
+  }
   ctx.askedActs = wasAsked;
   if (!body.ok) return refused(body);
+  if (thenDoes !== undefined) {
+    const asked: Effect = {
+      kind: 'playersMay',
+      players: players.value,
+      effect: oneEffect(body.value),
+      runsAs: 'chooser',
+    };
+    return {
+      result: { ok: true, value: [asked], rule: sentence.clauses[0]?.rule ?? sentence.rule },
+      last: i + 1,
+    };
+  }
   const next = sentences[i + 1];
   const declines = next?.condition?.test.kind === 'declined';
   let otherwise: Effect | undefined;

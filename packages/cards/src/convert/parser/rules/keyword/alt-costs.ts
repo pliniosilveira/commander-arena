@@ -11,8 +11,8 @@
  * "Unearth {R}": not a face field but the keyword, which the engine expands into an ability that works from the
  * graveyard).
  *
- * The cost is a plain mana cost, the only one the engine pays for these (`validateCard` refuses any other
- * and an {X}), except the evoke cost "Evoke—Exile a white card from your hand." (`keyword.evoke-exile`, the
+ * The cost is a plain mana cost, the only one the engine pays for these (`validateCard` refuses any other,
+ * and an {X} except in Miracle and Overload), except the evoke cost "Evoke—Exile a white card from your hand." (`keyword.evoke-exile`, the
  * real line of Solitude, Fury, Grief, Endurance and Subtlety). Any other dash form is not read, so the line is
  * reported as text the grammar does not read, never half-executed. A hybrid symbol is not read either
  * (`cost.mana` does not read it).
@@ -62,10 +62,17 @@ export const KEYWORD_OVERLOAD = defineRule<readonly IrKeyword[]>({
   family: 'keyword',
   leading: ['overload'],
   cites: ['CR 702.96a (Overload)', 'CR 118.9 (Alternative Costs)', 'CR 601.2b (Casting Spells)'],
-  examples: ['Overload {6}{U}', 'Overload {2}{R}', 'Overload {G}', 'overload {1}{U}'],
+  examples: [
+    'Overload {6}{U}',
+    'Overload {2}{R}',
+    'Overload {G}',
+    'overload {1}{U}',
+    // Street Spasm (CR 107.3a): the {X} is announced as the spell is cast for its overload cost.
+    'Overload {X}{X}{R}{R}',
+  ],
   rejects: [
     'Overload',
-    'Overload {X}{U}',
+    'Overload {X}{W/U}',
     'Overload {W/U}',
     'Overload {2}.',
     'Overload—Discard a card.',
@@ -74,7 +81,7 @@ export const KEYWORD_OVERLOAD = defineRule<readonly IrKeyword[]>({
     'Overloaded {2}',
     'Evoke {2}{U}',
   ],
-  parse: altCostKeyword('keyword.overload', 'overload'),
+  parse: altCostKeyword('keyword.overload', 'overload', true),
 });
 
 /**

@@ -81,6 +81,7 @@ import { conniveInstruction, runConniveNext } from './connive';
 import {
   runAttackOnlyNearest,
   runBecomeCopy,
+  runBlockTaxThisTurn,
   runCantAttackPlaneswalkers,
   runCantBeBlockedByPlayer,
   runContinuous,
@@ -1377,6 +1378,21 @@ function destroyedCreaturesByPlayer(
   return Object.keys(by).length === 0 ? {} : { destroyedCreaturesBy: by };
 }
 
+/** CR 608.2h (From the Ashes): the lands each player controlled among `ids`, read before they moved: `{ destroyedLandsBy: { seat: count } }`, or nothing when there were none. */
+function destroyedLandsByPlayer(
+  state: GameState,
+  ids: readonly ObjectId[],
+): { readonly destroyedLandsBy?: Readonly<Record<number, number>> } {
+  const by: Record<number, number> = {};
+  for (const id of ids) {
+    const obj = state.objects[id];
+    if (obj === undefined || !derive(state, obj).types.includes('land')) continue;
+    const seat = controllerOf(state, obj);
+    by[seat] = (by[seat] ?? 0) + 1;
+  }
+  return Object.keys(by).length === 0 ? {} : { destroyedLandsBy: by };
+}
+
 function abilityXOf(state: GameState, res: ResolutionContext): number {
   const own = state.objects[res.object]?.stack;
   if (own?.x !== undefined && own.x !== null) return own.x;
@@ -1465,7 +1481,11 @@ function searchInstructions(
   ctx: SelectContext,
   targets: readonly ChosenTarget[],
 ): Instruction[] {
-  const seats = resolvePlayers(state, effect.player, ctx, targets);
+  // From the Ashes (CR 608.2c, 101.4): only the players who controlled a land destroyed this way search, each for up to that many cards.
+  const landsBy = effect.perDestroyedLand === true ? (ctx.thisWay?.destroyedLandsBy ?? {}) : null;
+  const seats = resolvePlayers(state, effect.player, ctx, targets).filter(
+    (seat) => landsBy === null || (landsBy[seat] ?? 0) > 0,
+  );
   // CR 110.2a, 608.2b (Yavimaya Dryad): "put it onto the battlefield tapped under target player's control": the player the effect names takes the cards found; with nobody named
   // (the target is gone) nothing is searched.
   const controlSeat =
@@ -1492,14 +1512,18 @@ function searchInstructions(
     );
   }
   // CR 608.2c (Scholarship Sponsor): "the difference" is each searching player's own, so each seat's most is worked out with that player as "you".
-  const perSeat = typeof effect.maxAmount === 'object' && effect.maxAmount.kind === 'statGapToMost';
+  const perSeat =
+    landsBy !== null ||
+    (typeof effect.maxAmount === 'object' && effect.maxAmount.kind === 'statGapToMost');
   const search =
     // D-626 (CR 608.2c): "up to X" is read as the search begins.
     effect.maxAmount === undefined
       ? effect
       : { ...effect, max: Math.max(0, amountOf(state, effect.maxAmount, ctx, targets)) };
   const maxBySeat: Record<number, number> = {};
-  if (perSeat && effect.maxAmount !== undefined) {
+  if (landsBy !== null) {
+    for (const seat of seats) maxBySeat[seat] = landsBy[seat] ?? 0;
+  } else if (perSeat && effect.maxAmount !== undefined) {
     for (const seat of seats) {
       maxBySeat[seat] = Math.max(
         0,
@@ -1864,6 +1888,7 @@ function runEffect(
           }, 0),
           // CR 701.8, 608.2h: the creatures each player controlled that were destroyed, by player, as they were just before they died.
           ...destroyedCreaturesByPlayer(state, [...destroyed]),
+          ...destroyedLandsByPlayer(state, [...destroyed]),
           // CR 701.8, 608.2h (D-230): the nontoken creatures of the controller of the effect, as they were as they were destroyed (before they moved).
           // CR 701.8, 608.2h: the nontoken creatures destroyed, whoever controlled them, as they were as they were destroyed.
           destroyedNontokenCreatures: [...destroyed].filter((id) => {
@@ -7666,6 +7691,18 @@ function runEffect(
     case 'attackOnlyNearestOpponent':
       // CR 508.1a, 611.2a (Teyo, Geometric Tactician): a restriction on every creature, read when attackers are declared.
       return runAttackOnlyNearest(state, effect, ctx);
+
+    case 'blockTaxThisTurn':
+      // CR 509.1d, 611.2c (War Cadence): a tax on every blocker declared for the rest of the turn, read when blockers are declared.
+      return runBlockTaxThisTurn(state, effect, ctx, targets);
+    case 'rememberDirection': {
+      // Mystic Barrier (CR 101.4, 607.2a): the permanent remembers the direction its controller chose; a permanent that left the battlefield remembers nothing (CR 400.7).
+      const self = res.source === null ? undefined : state.objects[res.source];
+      if (self === undefined || self.zone !== 'battlefield') return done(state);
+      return done(
+        patchObject(state, self.id, { chosen: { ...self.chosen, direction: effect.direction } }),
+      );
+    }
 
     case 'creaturesCantAttackYou':
       // CR 508.1a, 611.2a, 611.2c: a restriction on a group of creatures, read when attackers are declared.

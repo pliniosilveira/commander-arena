@@ -441,6 +441,8 @@ function leadCondition(ifYouDo: boolean): Parser<IrCondition> {
                 'condition.if-you-cast-this-way',
                 // Stage P52 (D-210): "If the player doesn't," after "target opponent may have you ...".
                 'condition.player-declines',
+                // Curse of Chaos (CR 608.2c): "If the player does," after "that attacking player may discard a card."
+                'condition.asked-player-does',
                 'condition.each-opponent-declines',
                 // D-403 (Danitha deck, Cosmic Rebirth): "If you don't put it onto the battlefield, put it into your hand."
                 'condition.you-dont-put-it-onto-battlefield',
@@ -1003,14 +1005,21 @@ const PLAYER_MAY: Parser<NonNullable<IrSentence['mayBy']>> = quiet((ctx, pos) =>
   // Yawgmoth Praetor, `effect.its-controller-may-pay-draw`). "Each opponent may create a Treasure token. For each opponent who does, you create a Treasure token." (Tempting Contract) is one
   // instruction of its own too (`effect.opponents-may-create-tokens`). "Each player may put a land card from their hand onto the battlefield, then each opponent who didn't draws a card." (Kynaios and Tiro of Meletis) is one too (`effect.each-player-may-put-from-hand-then-didnt-draw`).
   const ahead = pattern(
-    /(?=(?:each (?:other )?(?:player|opponent)|target (?:player|opponent)) may (?!create [^.]*\. for each opponent who does, |put an? [^.,]* card from their hand onto the battlefield, then each opponent who didn['’]t draws a card)|(?:its|that (?:creature|permanent|land|artifact|enchantment|planeswalker)['’]s) controller may (?!search |pay [^.]*\. if they do, they draw )|(?:they|that player) may (?:tap|draw ))/iu,
+    /(?=(?:each (?:other )?(?:player|opponent)|target (?:player|opponent)) may (?!create [^.]*\. for each opponent who does, |put an? [^.,]* card from their hand onto the battlefield, then each opponent who didn['’]t draws a card)|(?:its|that (?:creature|permanent|land|artifact|enchantment|planeswalker)['’]s) controller may (?!search |pay [^.]*\. if they do, they draw )|(?:they|that player) may (?:tap|draw )|that attacking player may discard )/iu,
   )(ctx, pos);
   if (!ahead.ok) return ahead;
   return map(
     sequence(
       // "Its controller may draw a card" (Synapse Sliver, CR 109.4, 608.2d): the controller of an object the text named is the player asked.
       family<IrNoun>('noun', {
-        only: ['noun.player', 'noun.its-controller', 'noun.they', 'noun.that-player'],
+        only: [
+          'noun.player',
+          'noun.its-controller',
+          'noun.they',
+          'noun.that-player',
+          // Curse of Chaos (CR 508.1, 603.2c): the player who declared the attackers of the trigger.
+          'noun.that-attacking-player',
+        ],
       }),
       literal(' may '),
       optional(literal('have you '), null),

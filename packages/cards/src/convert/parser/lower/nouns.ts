@@ -1407,13 +1407,16 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
             ? {}
             : { excluding: { subtypes: noun.filter.notSubtypes } }),
         },
-        ...(noun.countKicks === true
-          ? { countKicks: true as const }
-          : eachOfUpToX
-            ? { countX: true as const, min: 0 }
-            : anyUpToAmount === undefined
-              ? boundsOf(noun)
-              : { upToAmount: anyUpToAmount }),
+        // Fireball (CR 115.4, 601.2c): "any number of targets", none at least and as many as there are legal ones at most.
+        ...(anyNumberTarget
+          ? { anyNumber: true as const }
+          : noun.countKicks === true
+            ? { countKicks: true as const }
+            : eachOfUpToX
+              ? { countX: true as const, min: 0 }
+              : anyUpToAmount === undefined
+                ? boundsOf(noun)
+                : { upToAmount: anyUpToAmount }),
         ...(differentFrom === undefined ? {} : { differentFrom }),
         ...(noun.chosenByOpponent === true ? { chosenBy: 'opponent' as const } : {}),
       };

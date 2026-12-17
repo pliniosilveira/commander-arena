@@ -387,6 +387,23 @@ const CHOOSE_DIRECTION_ATTACK_NEAREST: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "This turn, creatures can't block unless their controller pays {X} for each blocking creature they control." (War Cadence; CR 509.1d, 611.2c): the engine's `blockTaxThisTurn` of {X},
+ * the X of the ability.
+ */
+const BLOCK_TAX_THIS_TURN: Lowering<IrClause, Effects> = {
+  head: 'blockTaxThisTurn',
+  id: 'lower.block-tax-this-turn',
+  needs: ['effect:blockTaxThisTurn'],
+  lower(clause) {
+    return {
+      ok: true,
+      value: [{ kind: 'blockTaxThisTurn', cost: [{ kind: 'mana', symbols: ['X'] }] }],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Exile any number of target creatures and/or planeswalkers you control. At the beginning of the next end step, return each of them ... with an additional counter" (Semester's End; CR
  * 701.13, 603.7c, 122.6): the engine's `exile` of the targets and a `delayedTrigger` at the next end step whose `moveToZone` of `moved` puts them back under their owner's control with
  * a +1/+1 counter if the card is a creature and a loyalty counter if it is a planeswalker.
@@ -495,6 +512,7 @@ export const PLANESWALKER_NEEDS: readonly FeatureRef[] = [
   'effect:moveToZone',
   'effect:chooseOne',
   'effect:attackOnlyNearestOpponent',
+  'effect:blockTaxThisTurn',
   'effect:chooseObjects',
   'effect:removeCounters',
   'effect:exileTop',
@@ -518,6 +536,7 @@ export const PLANESWALKER_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   FORGET_LOYALTY_ACTIVATIONS,
   EXILE_RETURN_NEXT_END_STEP_COUNTERS,
   CHOOSE_DIRECTION_ATTACK_NEAREST,
+  BLOCK_TAX_THIS_TURN,
   REMOVE_COUNTER_FROM_EACH_CHOSEN,
   EXILE_TOP_THAT_MANY,
   SET_LIFE_TOTAL,

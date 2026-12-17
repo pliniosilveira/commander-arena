@@ -116,6 +116,30 @@ export function withoutBannedTargets(
       );
     });
   }
+  // CR 508.1a, 604.1 (Mystic Barrier): the same restriction from a static ability, in the direction the permanent last chose; two with different directions both apply (its rulings).
+  for (const id of state.battlefield) {
+    const barrier = state.objects[id];
+    const direction = barrier?.chosen?.direction;
+    if (barrier === undefined || direction === undefined) continue;
+    const has = derive(state, barrier).abilities.some(
+      (a) => a.kind === 'static' && a.static.kind === 'attackOnlyNearestChosen',
+    );
+    if (!has) continue;
+    const attackerSeat = controllerOf(state, obj);
+    const nearest =
+      direction === 'left'
+        ? playerToLeftOf(state, attackerSeat)
+        : playerToRightOf(state, attackerSeat);
+    allowed = allowed.filter((t) => {
+      if (nearest === null) return false;
+      if (t.kind === 'player') return t.seat === nearest;
+      const attacked = getObject(state, t.object);
+      return (
+        derive(state, attacked).types.includes('planeswalker') &&
+        controllerOf(state, attacked) === nearest
+      );
+    });
+  }
   // CR 508.1a, 611.2a (Call for Aid): "You can't attack that player this turn": the creatures the player controls now may not attack the players named, whatever the creature is.
   for (const e of state.continuousEffects) {
     if (e.change.kind !== 'controllerCantAttackPlayers') continue;

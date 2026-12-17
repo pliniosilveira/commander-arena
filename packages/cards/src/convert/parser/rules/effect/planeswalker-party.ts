@@ -17,11 +17,17 @@ import { KEYWORD_WORDS } from '../keyword/list';
 import { spellPhrase } from '../noun/phrases';
 import { defineRule, family, quietly, spanned } from '../registry';
 import { CREATURE_TYPE_LIST } from './becomes';
+import { EFFECT_BLOCK_TAX_THIS_TURN } from './block-tax-turn';
+import { EFFECT_CHOOSE_DIRECTION } from './choose-direction';
 import { COPY_LOYALTY_EFFECT_RULES } from './copy-loyalty';
+import { EFFECT_DAMAGE_DIVIDED_EVENLY } from './damage-evenly';
 import { DECOY_GAMBIT_EFFECT_RULES } from './decoy-gambit';
+import { EFFECT_EACH_DESTROYED_LAND_CONTROLLER_SEARCHES } from './destroyed-land-search';
 import { GUFF_EFFECT_RULES } from './guff';
 import { type Clauses, makeClause, single } from './operands';
 import { impliedYou } from './player';
+import { EFFECT_REVEAL_TOP_ENTERS_WITH_TOTAL_MANA_VALUE } from './reveal-enters-counters';
+import { EFFECT_TAP_FIGHT_OPPONENT_CHOICE } from './tap-fight-opponent-choice';
 import { EFFECT_LEAD_THEY_BECOME_COLORED_CREATURES_ABILITY } from './they-become-bird';
 import { VRONOS_EFFECT_RULES } from './vronos';
 
@@ -979,6 +985,12 @@ export const PLANESWALKER_PARTY_EFFECT_RULES = [
   quietly(EFFECT_FORGET_LOYALTY_ACTIVATIONS),
   quietly(EFFECT_EXILE_RETURN_NEXT_END_STEP_WITH_COUNTERS),
   quietly(EFFECT_CHOOSE_DIRECTION_ATTACK_NEAREST),
+  quietly(EFFECT_BLOCK_TAX_THIS_TURN),
+  quietly(EFFECT_DAMAGE_DIVIDED_EVENLY),
+  quietly(EFFECT_EACH_DESTROYED_LAND_CONTROLLER_SEARCHES),
+  quietly(EFFECT_REVEAL_TOP_ENTERS_WITH_TOTAL_MANA_VALUE),
+  quietly(EFFECT_TAP_FIGHT_OPPONENT_CHOICE),
+  quietly(EFFECT_CHOOSE_DIRECTION),
   quietly(EFFECT_REMOVE_COUNTER_FROM_EACH_CHOSEN),
   quietly(EFFECT_EXILE_THAT_MANY_TOP),
   quietly(EFFECT_MAY_CAST_MOVED_CARD),

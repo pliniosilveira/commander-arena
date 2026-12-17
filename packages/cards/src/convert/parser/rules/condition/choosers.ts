@@ -219,8 +219,48 @@ export const CONDITION_DISCARDED_GREATEST_THIS_WAY = defineRule<IrCondition>({
   },
 });
 
+/**
+ * `condition.asked-player-does`: "the player does", after the "if" the sentence parser reads: the one player a "may" sentence asked did what it offered ("That attacking
+ * player may discard a card. If the player does, they draw a card.", Curse of Chaos; CR 608.2c, 608.2d). The lowering folds the sentence into what the asked player does (`didPrevious`
+ * after it); anywhere else it is refused.
+ */
+export const CONDITION_ASKED_PLAYER_DOES = defineRule<IrCondition>({
+  id: 'condition.asked-player-does',
+  family: 'condition',
+  leading: ['the'],
+  cites: [
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+  ],
+  // "If they do, ..." stays with the rules that read the whole sentence ("If they do, that player can't attack you ...").
+  examples: ['the player does', 'The player does'],
+  rejects: [
+    "the player doesn't",
+    'the player did',
+    'the players do',
+    'that player does',
+    'they do',
+    'the player doesn',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/the player does(?![\p{L}\p{N}'’])/iu)(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'didPrevious' },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.asked-player-does',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const CHOOSER_CONDITION_RULES = [
   CONDITION_PLAYER_DECLINES,
+  CONDITION_ASKED_PLAYER_DOES,
   CONDITION_EACH_OPPONENT_DECLINES,
   CONDITION_DISCARDED_THIS_WAY,
   CONDITION_DISCARDED_SPELL_THIS_WAY,

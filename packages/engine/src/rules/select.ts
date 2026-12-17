@@ -1308,6 +1308,14 @@ export function stillLegalTargets(
         sameTarget(l, t) &&
         // CR 608.2b, 109.4 (Decoy Gambit): "that player controls" is read again on resolution: a target of a slot with one target for each opponent that has changed controller since it was
         // chosen is no longer a creature that player controls, so it is illegal.
+        // Magus of the Arena (CR 608.2b, 109.4): a target an opponent chose among their own permanents is legal only while that player controls it.
+        !(
+          specs.find((s) => s.id === t.specId)?.chosenByOpponentControlling === true &&
+          t.kind === 'object' &&
+          t.group !== undefined &&
+          state.objects[t.id] !== undefined &&
+          controllerOf(state, state.objects[t.id] as GameObject) !== t.group
+        ) &&
         !(
           specs.find((s) => s.id === t.specId)?.onePerOpponent === true &&
           l.kind === 'object' &&

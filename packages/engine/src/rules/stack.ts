@@ -638,6 +638,7 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                   res.thisWay?.destroyedCreaturesBy,
                   out.thisWay.destroyedCreaturesBy,
                 ),
+                ...mergeLandsBy(res.thisWay?.destroyedLandsBy, out.thisWay.destroyedLandsBy),
                 discardedBy: [
                   ...new Set([
                     ...(res.thisWay?.discardedBy ?? []),
@@ -899,6 +900,15 @@ function mergePowerBy(
     total[Number(seat)] = (total[Number(seat)] ?? 0) + power;
   }
   return { exiledPowerBy: total };
+}
+
+/** The lands by seat of two `thisWay` tallies, added (From the Ashes); nothing when neither has any. */
+function mergeLandsBy(
+  a: Readonly<Record<number, number>> | undefined,
+  b: Readonly<Record<number, number>> | undefined,
+): { readonly destroyedLandsBy?: Readonly<Record<number, number>> } {
+  const merged = mergeCreaturesBy(a, b).destroyedCreaturesBy;
+  return merged === undefined ? {} : { destroyedLandsBy: merged };
 }
 
 /** The creatures by seat of two `thisWay` tallies, added (Deadly Tempest); nothing when neither has any. */

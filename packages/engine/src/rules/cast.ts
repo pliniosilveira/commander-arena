@@ -42,7 +42,15 @@ import type { ManaColor, ManaRider } from '../mana/types';
 import type { ChosenTarget } from '../state/chosen';
 import type { NewDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
-import { definitionOf, getObject, getSeat, loseLifeBy, patchObject, patchSeat } from '../state/ops';
+import {
+  definitionOf,
+  getObject,
+  getSeat,
+  loseLifeBy,
+  opponentsOf,
+  patchObject,
+  patchSeat,
+} from '../state/ops';
 import type { GameObject, GameState, PendingTrigger } from '../state/types';
 import { abilitiesPayAsAnyColor } from './ability-any-color';
 import {
@@ -2181,9 +2189,82 @@ export function answerCastAdditionalExilePayment(state: GameState): Result {
   return payAdditionalCosts(state, [], finishCast);
 }
 
-/** The slots of the ability being activated that another player chooses (`TargetSpec.chosenByControllerOf`, Mogg Assassin), in order. */
+/** The slots of the ability being activated that another player chooses (`TargetSpec.chosenByControllerOf`, Mogg Assassin; `chosenByOpponentControlling`, Magus of the Arena), in order. */
 function deferredTargetSpecs(state: GameState, obj: GameObject): TargetSpec[] {
-  return targetSpecsOf(state, obj).filter((spec) => spec.chosenByControllerOf !== undefined);
+  return targetSpecsOf(state, obj).filter(
+    (spec) => spec.chosenByControllerOf !== undefined || spec.chosenByOpponentControlling === true,
+  );
+}
+
+/**
+ * Asks `chooser` for the deferred slots of the activation (CR 601.2c, 602.2b). For a slot chosen by an opponent among their own permanents (Magus of the Arena), only the permanents
+ * `chooser` controls are offered, each with its `group`.
+ */
+function askDeferredTargets(
+  state: GameState,
+  casting: NonNullable<GameState['casting']>,
+  deferred: readonly TargetSpec[],
+  chooser: SeatId,
+  chosen: readonly ChosenTarget[],
+): GameState {
+  const specs = targetChoiceSpecs(state, deferred, {
+    controller: casting.seat,
+    source: casting.activation?.source ?? casting.object,
+    stackObject: casting.object,
+  }).map((choice) => {
+    const spec = deferred.find((s) => s.id === choice.specId);
+    if (spec?.chosenByOpponentControlling !== true) return choice;
+    const theirs = choice.legal.flatMap((t) => {
+      if (t.kind !== 'object') return [];
+      const obj = state.objects[t.id];
+      return obj !== undefined && controllerOf(state, obj) === chooser
+        ? [{ ...t, group: chooser }]
+        : [];
+    });
+    return { ...choice, legal: theirs };
+  });
+  return setPending(
+    { ...state, casting: { ...casting, targetsSoFar: chosen } },
+    { kind: 'targets', seat: chooser, source: casting.object, forActivator: casting.seat, specs },
+  );
+}
+
+/**
+ * The opponent the activator chose to choose the target of a `chosenByOpponentControlling` slot (CR 601.2c, 109.4; Magus of the Arena's ruling: the choice of opponent can't be changed),
+ * asked while the activation waits with the activator's own targets (`targetsSoFar`).
+ */
+export function answerCastChooseOpponent(state: GameState, option: string): Result {
+  const casting = state.casting;
+  const d = state.pending;
+  if (
+    !casting ||
+    casting.targetsSoFar === undefined ||
+    d?.kind !== 'chooseOption' ||
+    d.purpose !== 'chooseOpponent' ||
+    !d.options.includes(option)
+  ) {
+    return fail('No opponent is being chosen');
+  }
+  const obj = getObject(state, casting.object);
+  const deferred = deferredTargetSpecs(state, obj);
+  const chooser = Number(option.slice('seat:'.length));
+  const event: GameEvent = {
+    kind: 'optionChosen',
+    seat: d.seat,
+    source: d.source,
+    purpose: d.purpose,
+    option,
+  };
+  return ok(
+    askDeferredTargets(
+      { ...state, pending: null },
+      casting,
+      deferred,
+      chooser,
+      casting.targetsSoFar,
+    ),
+    [event],
+  );
 }
 
 /**
@@ -2218,26 +2299,46 @@ export function answerTargets(state: GameState, chosen: readonly ChosenTarget[])
   // slots, the controller of the object chosen for the slot a deferred slot names chooses the target of that slot.
   const deferred = casting.activation === null ? [] : deferredTargetSpecs(state, obj);
   if (deferred.length > 0 && casting.targetsSoFar === undefined) {
+    // Magus of the Arena (CR 601.2c, 109.4, 801.5b): "of an opponent's choice": the activator chooses which opponent when more than one is left.
+    if (deferred.some((s) => s.chosenByOpponentControlling === true)) {
+      const opponents = opponentsOf(state, casting.seat).filter((s) => !getSeat(state, s).hasLost);
+      if (opponents.length > 1) {
+        const info = sourceInfo(state, casting.activation?.source ?? casting.object);
+        return ok(
+          setPending(
+            { ...state, casting: { ...casting, targetsSoFar: chosen } },
+            {
+              kind: 'chooseOption',
+              seat: casting.seat,
+              source: casting.object,
+              purpose: 'chooseOpponent',
+              options: opponents.map((s) => `seat:${s}`),
+              sourceName: info?.name ?? '',
+              sourceOracleText: info?.oracleText ?? '',
+            },
+          ),
+          [],
+        );
+      }
+      return ok(
+        askDeferredTargets(state, casting, deferred, opponents[0] ?? casting.seat, chosen),
+        [],
+      );
+    }
     const chooser = deferredChooser(state, deferred, chosen);
-    return ok(
-      setPending(
-        { ...state, casting: { ...casting, targetsSoFar: chosen } },
-        {
-          kind: 'targets',
-          seat: chooser,
-          source: casting.object,
-          forActivator: casting.seat,
-          specs: targetChoiceSpecs(state, deferred, {
-            controller: casting.seat,
-            source: casting.activation?.source ?? casting.object,
-            stackObject: casting.object,
-          }),
-        },
-      ),
-      [],
-    );
+    return ok(askDeferredTargets(state, casting, deferred, chooser, chosen), []);
   }
-  const all = casting.targetsSoFar === undefined ? chosen : [...casting.targetsSoFar, ...chosen];
+  // The targets chosen by an opponent among their own permanents remember that opponent (`group`): only their permanents stay legal (CR 608.2b).
+  const theirs =
+    pending.forActivator !== undefined
+      ? chosen.map((t) => {
+          const spec = targetSpecsOf(state, obj).find((s) => s.id === t.specId);
+          return spec?.chosenByOpponentControlling === true && t.kind === 'object'
+            ? { ...t, group: pending.seat }
+            : t;
+        })
+      : chosen;
+  const all = casting.targetsSoFar === undefined ? theirs : [...casting.targetsSoFar, ...theirs];
   const { targetsSoFar: _kept, ...castingNow } = casting;
   const next = patchObject({ ...state, pending: null, casting: castingNow }, casting.object, {
     stack: { ...stack, chosenTargets: all },

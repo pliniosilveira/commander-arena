@@ -19,7 +19,7 @@ import { derive } from './derive';
 import { planFor } from './mana-engine';
 
 interface Tax {
-  readonly source: ObjectId;
+  readonly source: ObjectId | null;
   readonly symbols: readonly string[];
 }
 
@@ -41,6 +41,11 @@ function taxesOnBoard(state: GameState): Tax[] {
       if (a.static.whileAttacking === true && !isAttacking(state, id)) continue;
       out.push({ source: id, symbols: manaSymbolsOf(a.static.cost) });
     }
+  }
+  // "This turn, creatures can't block unless their controller pays {X} ..." (CR 611.2c): a resolved effect, in force whatever becomes of its source.
+  for (const ce of state.continuousEffects) {
+    if (ce.change.kind === 'blockTaxAll')
+      out.push({ source: ce.change.source, symbols: ce.change.symbols });
   }
   return out;
 }

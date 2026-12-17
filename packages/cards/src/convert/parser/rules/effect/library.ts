@@ -23,9 +23,11 @@ import { countAmount } from '../amount/count';
 import {
   CARD_TYPES,
   CHOSEN_SUFFIX,
+  comparisonSuffix,
   PERMANENT_CARD_TYPES,
   typeChoice,
   typeWords,
+  withComparison,
 } from '../noun/phrases';
 import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
 import { defineRule, family, spanned } from '../registry';
@@ -721,7 +723,7 @@ export const EFFECT_LOOK_TAKE = defineRule<Clauses>({
  * `effect.look-put-onto`: "look at the top eight cards of your library. You may put a Dragon creature card from among them onto the battlefield. Put the rest on the bottom of your
  * library in a random order" (CR 401.2, 401.4, 701.20a: Ureni of the Unwritten). Three sentences that `splitSentences` keeps together; the card is put without being revealed
  * ("put", not "reveal and put"). The engine's `lookAtTop` taking one card of the kind onto the battlefield. Not read: "into your hand" (the player must reveal it, `effect.look-take`),
- * a rest that goes anywhere but the bottom in a random order, one card looked at.
+ * a rest that goes anywhere but the bottom in a random order or in any order (Mayael the Anima, CR 401.4), one card looked at.
  */
 export const EFFECT_LOOK_PUT_ONTO = defineRule<Clauses>({
   id: 'effect.look-put-onto',
@@ -735,11 +737,13 @@ export const EFFECT_LOOK_PUT_ONTO = defineRule<Clauses>({
     'look at the top five cards of your library. You may put a non-Human creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order',
     // CR 110.2a, 614.1c (Elvish Rejuvenator): the card put onto the battlefield enters tapped.
     'look at the top five cards of your library. You may put a land card from among them onto the battlefield tapped. Put the rest on the bottom of your library in a random order',
+    // Mayael the Anima (CR 401.4, 208.1): the order the player chooses, and a creature card of some power.
+    'look at the top five cards of your library. You may put a creature card with power 5 or greater from among them onto the battlefield. Put the rest on the bottom of your library in any order',
   ],
   rejects: [
     'look at the top five cards of your library. You may put a land card from among them onto the battlefield untapped. Put the rest on the bottom of your library in a random order',
     'look at the top eight cards of your library. You may put a Dragon creature card from among them into your hand. Put the rest on the bottom of your library in a random order',
-    'look at the top eight cards of your library. You may put a Dragon creature card from among them onto the battlefield. Put the rest on the bottom of your library in any order',
+    'look at the top eight cards of your library. You may put a Dragon creature card from among them onto the battlefield. Put the rest on the bottom of your library in any order or at random',
     'look at the top eight cards of your library. You may put a Dragon creature card from among them onto the battlefield. Put the rest into your graveyard',
     'look at the top card of your library. You may put a Dragon creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order',
   ],
@@ -749,19 +753,49 @@ export const EFFECT_LOOK_PUT_ONTO = defineRule<Clauses>({
       literal('look at the top '),
       AT_LEAST(2),
       literal(' cards of your library. you may put '),
-      TAKEN_CARD,
+      // Mayael the Anima (CR 208.1): "a creature card with power 5 or greater".
+      (ctx, pos) => {
+        const card = TAKEN_CARD(ctx, pos);
+        if (!card.ok) return card;
+        const power = comparisonSuffix(['power'])(ctx, card.pos);
+        if (!power.ok) return card;
+        const noun: IrNoun = {
+          ...card.value,
+          filter: {
+            ...withComparison(card.value.filter, power.value),
+            raw: ctx.text.slice(pos, power.pos),
+          },
+          span: { start: pos, end: power.pos },
+        };
+        return { ok: true, value: noun, pos: power.pos };
+      },
       literal(' from among them onto the battlefield'),
       optional(
         map(literal(' tapped'), () => true as const),
         false as boolean,
       ),
-      literal('. put the rest on the bottom of your library in a random order'),
+      literal('. put the rest on the bottom of your library in '),
+      // Mayael the Anima (CR 401.4): "in any order", the order the player chooses (the engine's `bottomChosen`).
+      choice(
+        map(literal('a random order'), () => false as boolean),
+        map(literal('any order'), () => true as boolean),
+      ),
     ),
-    ([, count, , take, , tapped]) => ({
+    ([, count, , take, , tapped, , chosenOrder]) => ({
       verb: 'lookTake',
       args: {
         count,
         take,
+        ...(chosenOrder
+          ? {
+              chosenOrder: {
+                kind: 'flag' as const,
+                value: true,
+                span: take.span,
+                rule: 'effect.look-put-onto',
+              },
+            }
+          : {}),
         ...(tapped
           ? {
               tapped: {

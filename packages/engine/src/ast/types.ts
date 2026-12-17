@@ -2894,6 +2894,13 @@ export interface TargetSpec {
    */
   readonly chosenByControllerOf?: string;
   /**
+   * "Tap target creature you control and target creature of an opponent's choice they control" (Magus of the Arena, CR 601.2c, 602.2b, 115.1, 109.4; rulings 2007-02-01): after the activator
+   * chose the other slots, an opponent of the activator's choice (asked only with more than one left) chooses the target of this slot among the permanents they control that the filter
+   * matches; the activator stays the controller of the ability. The chosen target remembers that opponent (`ChosenTarget.group`): as the ability resolves it is legal only while that player
+   * controls it, and a changed target is another permanent of theirs. Only a slot of an activated ability, one object target (`min` and `max` 1) whose filter names `controller` `opponent`.
+   */
+  readonly chosenByOpponentControlling?: true;
+  /**
    * "~ deals 5 damage to target opponent chosen at random from among your opponents" (Explosion of Riches, CR 115.1, 603.3d; ruling 2020-11-10: "put on the stack with random targets
    * chosen"): nobody chooses the one target of this slot; as the ability goes on the stack the game picks it from the targets that are legal, with the seeded generator. The slot is a
    * player of the one slot of a `reflexive` ability, with `min` and `max` left out; a player that cannot be targeted is not picked, and with none the ability is removed.
@@ -4586,6 +4593,11 @@ export type Effect =
        * generator as the effect runs (no damage when there is none). Only with `to` `eachOpponent`, and not with `from` or `trampleExcess`.
        */
       readonly randomOpponent?: true;
+      /**
+       * "~ deals X damage divided evenly, rounded down, among any number of targets" (Fireball; CR 608.2b, 107.1a): `amount` is divided as the effect runs among the recipients `to`
+       * names then (the targets still legal), each dealt the same share rounded down. Only with `to` a `target` of an `anyTarget` slot, and not with `from`, `trampleExcess` or `randomOpponent`.
+       */
+      readonly dividedEvenly?: true;
     }
   /**
    * The damage a spell divided as it was cast (CR 601.2d, 120.3, D-145): each target of the slot `to` names, if it is still legal as the
@@ -8061,6 +8073,20 @@ export type Effect =
       readonly duration: 'untilYourNextTurn';
     }
   /**
+   * "Choose left or right." for a permanent whose static `attackOnlyNearestChosen` reads "the last chosen direction" (Mystic Barrier, CR 101.4, 607.2a): the permanent the ability belongs to
+   * remembers `direction` (`GameObject.chosen.direction`), replacing the one it chose before; nothing when it has left the battlefield. A `chooseOne` of the two asks the controller.
+   */
+  | { readonly kind: 'rememberDirection'; readonly direction: 'left' | 'right' }
+  /**
+   * "This turn, creatures can't block unless their controller pays {X} for each blocking creature they control." (War Cadence; CR 509.1d, 118.12a, 611.2a, 611.2c): for the rest of the turn
+   * each creature declared as a blocker costs `cost` to its own controller, as a `blockTax` static ability does (`rules/block-tax.ts`), and it adds to them. An {X} in `cost` is the X of the
+   * ability, fixed as the effect resolves (a block tax of {0} still has to be paid, which no one is required to do, CR 509.1c). Only blocks declared after it resolves are taxed.
+   */
+  | {
+      readonly kind: 'blockTaxThisTurn';
+      readonly cost: readonly Cost[];
+    }
+  /**
    * "Creatures you control with defender can attack this turn as though they didn't have defender." (CR 609.4, 702.3b, 611.2a, 611.2c, 514.2; Wakestone Gargoyle): a rule-changing effect on a
    * group of creatures that is not a set fixed as the effect resolved (it does not modify characteristics, so a creature that matches later in the turn is affected too): each creature
    * `creatures` matches (read for the controller of the effect as "you") has the restriction `restriction` (`canAttackAsThoughNoDefender` or `assignsDamageByToughness`) until end of turn.
@@ -9220,6 +9246,13 @@ export type Effect =
        * nobody (the target left the game) nothing is searched. Only with a `player` that is `you` and `battlefield` destinations alone, and no `byController`, `mayPut` or `zones`.
        */
       readonly controlledBy?: PlayerSelector;
+      /**
+       * "For each land destroyed this way, its controller may search their library for a basic land card and put it onto the battlefield. Then each player who searched their library
+       * this way shuffles." (From the Ashes; CR 701.23, 608.2c, 101.4): only the players who controlled a land a `destroy` effect of this resolution destroyed search (in APNAP order),
+       * each for up to as many cards as those lands of theirs (one search for each land finds what one search for that many does, CR 701.23b). Only with `player` `eachPlayer`,
+       * `optional`, `max` 1 and no `maxAmount`, `anyNumber`, `totalManaValue`, `zones`, `byController` or `controlledBy`.
+       */
+      readonly perDestroyedLand?: true;
       readonly destinations: readonly SearchDestination[];
       readonly reveal: boolean;
       readonly shuffle: boolean;
@@ -9660,6 +9693,8 @@ export type Trigger =
        * `yourOpponents` ("attacks one of your opponents", CR 508.5): the defending player of the creature as it was declared (read as for `defendingYou`) is an opponent of the controller of this ability.
        * `opponentOrPlaneswalkers` ("attacks one of your opponents or a planeswalker an opponent controls", Gahiji, CR 508.1b, 508.6): an opponent of the controller of this ability as a player, or a planeswalker an opponent controls.
        * `player` ("attacks a player", Shredder, Shadow Master; CR 508.1b): declared as attacking a player, whoever, and not a planeswalker or a battle.
+       * `enchantedPlayer` ("attacks enchanted player", Curse of Predation; CR 303.4m, 508.1b): declared as attacking, as a player, the player the Aura with this ability enchants
+       * (not a planeswalker of theirs). Only in an Aura that enchants a player (`validateCard`); an Aura attached to no player never triggers.
        */
       readonly at?:
         | 'you'
@@ -9667,7 +9702,8 @@ export type Trigger =
         | 'defendingYou'
         | 'opponent'
         | 'opponentOrPlaneswalkers'
-        | 'player';
+        | 'player'
+        | 'enchantedPlayer';
     }
   /**
    * "Whenever you cast a spell", "whenever an opponent casts a spell" (CR 601.2i, 603.2): `by` is the
@@ -14376,6 +14412,13 @@ export type StaticEffect =
       readonly cost: readonly Cost[];
       readonly whileAttacking?: true;
     }
+  /**
+   * "Each player may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that opponent." (Mystic Barrier; CR 508.1a, 604.1, 101.4; rulings
+   * 2013-10-17): while the permanent has chosen a direction (`rememberDirection`), a creature may be declared attacking only the nearest player still in the game who is not its controller,
+   * going that direction, or a planeswalker that player controls. Two of them with different directions each apply. Nothing before a direction is chosen; a creature put onto the
+   * battlefield attacking is not declared, so it is not limited.
+   */
+  | { readonly kind: 'attackOnlyNearestChosen' }
   /**
    * "You may choose not to untap ~ during your untap step." (CR 502.3, D-125): as its controller's untap step
    * begins, a tapped permanent with the ability is not untapped with the others: its controller is asked

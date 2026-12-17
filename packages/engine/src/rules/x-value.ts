@@ -179,6 +179,11 @@ function spellXCostOfMana(
       ...extra,
     };
   }
+  // CR 702.96a, 107.3a (Street Spasm, "Overload {X}{X}{R}{R}"): the {X} of an overload cost is announced as the spell is cast, and paid as often as the cost has it.
+  if (alternative === 'overload') {
+    const overloadX = xSymbolCount(manaSymbolsOf(namedAlternativeCostOf(face, 'overload') ?? []));
+    if (overloadX > 0) return { mana: overloadX, life, ...extra };
+  }
   if (alternative === 'harmonize') {
     return {
       mana: xSymbolCount(manaSymbolsOf(namedAlternativeCostOf(face, 'harmonize') ?? [])),

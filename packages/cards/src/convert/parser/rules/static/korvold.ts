@@ -260,8 +260,8 @@ export const STATIC_GROUP_ENTERS_TAPPED = defineRule<IrStatic>({
  * permanent has the ability, a spell of its controller that the subject describes is not countered; it stays on the stack and resolves). The
  * subject is the kind of spell and "you control": a card type or a subtype ("Creature spells", "Dragon spells"), a list of them, "noncreature",
  * or none ("Spells you control"). The spell's own "can't be countered" is `static.self`. Without "you control" ("Spells can't be countered.") every spell is
- * meant, whoever controls it. Not read: another controller ("Spells your opponents control"), "you cast", a quality of the spell ("with mana value 4 or greater", "that target ..."), "unless", and "or"
- * in a list of types.
+ * meant, whoever controls it. "With power N or greater" after "Creature spells" (Spellbreaker Behemoth) is the one quality read. Not read: another controller ("Spells your opponents
+ * control"), "you cast", another quality of the spell ("with mana value 4 or greater", "that target ..."), "unless", and "or" in a list of types.
  */
 export const STATIC_SPELLS_CANT_BE_COUNTERED = defineRule<IrStatic>({
   id: 'static.spells-cant-be-countered',
@@ -277,6 +277,8 @@ export const STATIC_SPELLS_CANT_BE_COUNTERED = defineRule<IrStatic>({
     "Noncreature spells you control can't be countered.",
     "Dragon spells you control can't be countered.",
     "Instant and sorcery spells you control can't be countered.",
+    // Spellbreaker Behemoth (CR 208.1).
+    "Creature spells you control with power 5 or greater can't be countered.",
   ],
   rejects: [
     "Creature spells you control can't be countered",
@@ -286,6 +288,8 @@ export const STATIC_SPELLS_CANT_BE_COUNTERED = defineRule<IrStatic>({
     "Creature spells you control can't be countered unless they target a player.",
     "Creature spells you control can't be countered and have flash.",
     "Creature spells you control with mana value 4 or greater can't be countered.",
+    "Noncreature spells you control with power 5 or greater can't be countered.",
+    "Creature spells you control with power 5 or less can't be countered.",
     "Instant or sorcery spells you control can't be countered.",
     "Creature spells you control can't be copied.",
     "~ can't be countered.",
@@ -294,17 +298,29 @@ export const STATIC_SPELLS_CANT_BE_COUNTERED = defineRule<IrStatic>({
     // The subject and "you control can't be countered" are read as one, quietly: a line that merely starts like a subject (a cost reduction,
     // "Creature spells you cast cost {1} less") was never this statement, and its diagnostic must not move.
     const r = sequence(
-      quiet(sequence(spellSubject(), pattern(/(?: you control)? can['’]t be countered/iu))),
+      quiet(
+        sequence(
+          spellSubject(),
+          pattern(/(?: you control)?(?: with power (\d+) or greater)? can['’]t be countered/iu),
+        ),
+      ),
       literal('.'),
     )(ctx, pos);
     if (!r.ok) return r;
     const [[filter, words]] = r.value;
     const youControl = /you control/iu.test(words[0]);
+    // Spellbreaker Behemoth (CR 208.1, 208.3): "with power 5 or greater": a creature spell has the power printed on it (and what defines it in every zone, the card's ruling).
+    const power = words[1] === undefined ? undefined : Number(words[1]);
+    if (power !== undefined && !(filter.types ?? []).includes('creature')) return fail(ctx, pos);
+    const compared =
+      power === undefined
+        ? filter
+        : { ...filter, power: { cmp: 'atLeast' as const, value: power } };
     const subject: IrNoun = {
       kind: 'noun',
       det: 'each',
       // "Spells can't be countered." (CR 101.2, 701.6a): no "you control" names every spell, whoever controls it.
-      filter: youControl ? { ...filter, controller: 'you' } : filter,
+      filter: youControl ? { ...compared, controller: 'you' } : compared,
       upTo: false,
       plural: true,
       other: false,

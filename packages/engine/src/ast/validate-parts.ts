@@ -2355,6 +2355,28 @@ export function declareTargets(
         );
       }
     }
+    if (spec.chosenByOpponentControlling !== undefined) {
+      // CR 601.2c, 602.2b, 109.4 (Magus of the Arena): "target creature of an opponent's choice they control": one object target of an activated ability, among an opponent's permanents.
+      if (
+        spec.chosenByOpponentControlling !== true ||
+        !controllerChoiceAllowed ||
+        what?.kind !== 'object' ||
+        what.filter?.controller !== 'opponent' ||
+        (spec.min ?? 1) !== 1 ||
+        (spec.max ?? 1) !== 1 ||
+        spec.anyNumber === true ||
+        spec.countX === true ||
+        spec.divide !== undefined ||
+        spec.chosenByControllerOf !== undefined ||
+        spec.chosenBy !== undefined
+      ) {
+        issue(
+          out,
+          `${p}.chosenByOpponentControlling`,
+          'chosenByOpponentControlling is one object target of an activated ability whose filter names an opponent as its controller',
+        );
+      }
+    }
     if (spec.sameControllerAs !== undefined) {
       // CR 115.1, 109.4: "another target creature that player controls": an earlier object slot of the ability, and permanents on the battlefield.
       if (
@@ -10183,6 +10205,23 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // Fireball (CR 608.2b): divided evenly among the targets still legal as it resolves.
+      if (e.dividedEvenly !== undefined) {
+        if (e.dividedEvenly !== true)
+          issue(out, `${path}.dividedEvenly`, 'dividedEvenly must be true when present');
+        if (
+          kindOf(e.to) !== 'target' ||
+          e.from !== undefined ||
+          e.trampleExcess !== undefined ||
+          e.randomOpponent !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.dividedEvenly`,
+            'dividedEvenly divides among the targets of a slot: it needs to target, and no from, trampleExcess or randomOpponent',
+          );
+        }
+      }
       // D-145: "if it has trample, excess damage is dealt to that creature's controller instead": a creature deals the damage to creatures.
       if (e.trampleExcess !== undefined) {
         if (e.trampleExcess !== true)
@@ -15470,6 +15509,23 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.awayFromYou`, 'awayFromYou is true when present');
       }
       break;
+    case 'blockTaxThisTurn':
+      // CR 509.1d (War Cadence): a mana cost, its {X} that of the ability.
+      checkCosts(e.cost, `${path}.cost`, out);
+      if (
+        !Array.isArray(e.cost) ||
+        e.cost.length !== 1 ||
+        e.cost.some((c: { kind?: unknown }) => c?.kind !== 'mana')
+      ) {
+        issue(out, `${path}.cost`, 'a block tax is one mana cost');
+      }
+      break;
+    case 'rememberDirection':
+      // Mystic Barrier (CR 101.4): left or right.
+      if (e.direction !== 'left' && e.direction !== 'right') {
+        issue(out, `${path}.direction`, 'the direction is left or right');
+      }
+      break;
     case 'attackOnlyNearestOpponent':
       // CR 508.1a, 611.2a (Teyo, Geometric Tactician): a direction and the one duration.
       if (e.direction !== 'left' && e.direction !== 'right') {
@@ -16793,6 +16849,27 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'search':
       checkSearch(e, path, scope, out);
+      // From the Ashes (CR 608.2c): each player who controlled a destroyed land may search, once for each.
+      if (e.perDestroyedLand !== undefined) {
+        if (
+          e.perDestroyedLand !== true ||
+          kindOf(e.player) !== 'eachPlayer' ||
+          e.optional !== true ||
+          e.max !== 1 ||
+          e.maxAmount !== undefined ||
+          e.anyNumber !== undefined ||
+          e.totalManaValue !== undefined ||
+          e.zones !== undefined ||
+          e.byController !== undefined ||
+          e.controlledBy !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.perDestroyedLand`,
+            'perDestroyedLand is a may search of each player for one card a land, with nothing else that sets how many',
+          );
+        }
+      }
       break;
     default:
       // D-151: the effects of the Dragons slice are checked in `validate-dragons.ts`.

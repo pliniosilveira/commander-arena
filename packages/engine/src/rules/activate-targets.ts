@@ -78,7 +78,9 @@ export function activationCostRefusal(
   };
   const payable = choices.some(({ specs, modeOf }) => {
     // CR 601.2c (Mogg Assassin): the target another player chooses is not the activator's to look for.
-    const own = specs.filter((s) => s.chosenByControllerOf === undefined);
+    const own = specs.filter(
+      (s) => s.chosenByControllerOf === undefined && s.chosenByOpponentControlling !== true,
+    );
     return someTargetsPayable(openSlots(state, own, ctx, x, modeOf), adjusters, canPay);
   });
   return payable ? null : (refusal ?? 'none of its targets leaves a cost you can pay');

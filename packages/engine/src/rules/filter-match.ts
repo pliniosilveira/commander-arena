@@ -26,7 +26,7 @@ import { sameCreatureType } from './chosen';
 import { controllerOf } from './control';
 import { isFaceDown } from './face-down';
 import { manaColorMask } from './mana-color-mask';
-import { isCommanderObject } from './melded';
+import { isCommanderObject, successorsOf } from './melded';
 import { xSymbolCount } from './x-value';
 
 /** The characteristics a filter looks at. `Derived` has all of them. */
@@ -386,6 +386,16 @@ export function matchesFilterWith(
   const zone = filter.zone ?? (filter.stackKind ? 'stack' : 'battlefield');
   if (obj.zone !== zone) return false;
   if (filter.other && ctx.source !== null && obj.id === ctx.source) return false;
+  // CR 400.7, 603.10a (Deadwood Treefolk): "another target creature card from your graveyard" of an ability whose permanent has left the battlefield is not the card that
+  // permanent became: "another" is besides the object with the ability.
+  if (
+    filter.other &&
+    ctx.source !== null &&
+    zone !== 'battlefield' &&
+    successorsOf(state, ctx.source, () => true).includes(obj.id)
+  ) {
+    return false;
+  }
   // CR 400.7, 603.10a (Puca's Covenant): "another target permanent card": not the card the permanent the trigger is about became.
   if (filter.notTriggerCard === true && (ctx.excludedCards ?? []).includes(obj.id)) return false;
   // CR 113.6, 109.1 (Animal Friend): "other than [the permanent that gave this ability]".
