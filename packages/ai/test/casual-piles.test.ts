@@ -133,6 +133,13 @@ describe('exiled cards put onto the battlefield (Boneyard Parley, `separateMoved
     { name: 'Llanowar Elves', seat: 0 },
   ];
 
+  /** The cards the pending separation is about. */
+  function legalOf(g: ScenarioGame): readonly ObjectId[] {
+    const d = g.state.pending;
+    if (d?.kind !== 'chooseCards') throw new Error('expected a choice of cards');
+    return d.legal;
+  }
+
   /** Seat 0 casts the Parley at four creature cards of two graveyards; the game waits for seat 1 to separate them. */
   function parley(): ScenarioGame {
     const g = scenario()
@@ -159,7 +166,7 @@ describe('exiled cards put onto the battlefield (Boneyard Parley, `separateMoved
       if (action.kind !== 'chooseCards') return;
       expectLegal(g, action);
       const view = g.view(1);
-      const legal = (g.state.pending as { legal: ObjectId[] }).legal;
+      const legal = legalOf(g);
       const first = legal.filter((id) => action.objects.includes(id));
       const second = legal.filter((id) => !action.objects.includes(id));
       // Serra Angel 7, Giant Spider 5.5, Grizzly Bears 3, Llanowar Elves 1.5: 7 + 1.5 against 5.5 + 3.
@@ -173,7 +180,7 @@ describe('exiled cards put onto the battlefield (Boneyard Parley, `separateMoved
     '%s, the controller, takes the pile worth more onto the battlefield',
     async (_name, make) => {
       const g = parley();
-      const legal = (g.state.pending as { legal: ObjectId[] }).legal;
+      const legal = legalOf(g);
       const names = (ids: readonly ObjectId[]) =>
         ids.map((id) => g.view(1).exile.find((o) => o.id === id)?.name);
       // Pile 1: Bears and Elves (3 + 1.5); pile 2: Angel and Spider (7 + 5.5).
