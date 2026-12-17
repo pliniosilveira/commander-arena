@@ -11,9 +11,9 @@ import type { GameState } from '../state/types';
 import { offspringCostOf } from './alt-costs';
 import {
   alternativeOfStack,
-  type CastFrom,
   canPayRequest,
   castAs,
+  castOrigin,
   offspringCostFor,
 } from './cast-cost';
 import { faceOf } from './legality';
@@ -39,7 +39,7 @@ export function toOffspring(state: GameState, events: GameEvent[], after: AfterO
   const request = {
     seat: casting.seat,
     spell: castAs(card, casting.seat, spell.face),
-    zone: casting.fromZone as CastFrom,
+    ...castOrigin(casting),
     alternative: alternativeOfStack(stack),
     excluded: card.id,
     kicked: stack.kicked,

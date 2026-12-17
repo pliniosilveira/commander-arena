@@ -15366,7 +15366,7 @@ export type StaticEffect =
    * `spells: { kind: 'this' }` (D-408, CR 601.3b, 601.3d, 113.6d): the spell's own ability, "You may cast this spell as though it had flash if it targets a
    * commander." It works on the card being cast, in the hand or any zone it is cast from, not on the battlefield, and takes the ability's `condition`
    * (none: always). A `spellTargets` condition is read as CR 601.3b and 601.3d say: the caster may begin to cast the spell as though it had flash if the choice
-   * of targets could meet it, and the targets are then chosen from what meets it (`CastingContext.flashTargets`). Another condition is read as the spell is cast.
+   * of targets could meet it, and one of the targets then has to meet it (`CastingContext.flashIf`). Another condition is read as the spell is cast.
    *
    * `anyPlayer: true` ("Any player may cast Sliver spells as though they had flash.", CR 601.3b, 702.8a): every player, not only the controller of the permanent, may cast the spells
    * `spells` names at the timing of an instant (the caster is whoever casts the spell, so `controller` in the filter is read relative to the caster). Only with a filter of spells.
