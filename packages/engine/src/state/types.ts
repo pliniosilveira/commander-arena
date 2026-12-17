@@ -1219,6 +1219,10 @@ export interface TurnState {
    */
   readonly addedPhases?: readonly AddedPhase[];
   /**
+   * The parts of this turn an effect has made it skip (Fatespinner, CR 614.10): `beginStep` does not begin a draw step, a main phase or a combat phase named here. Absent when none.
+   */
+  readonly skips?: readonly ('drawStep' | 'mainPhases' | 'combatPhase')[];
+  /**
    * Present, and `true`, from the moment an effect ends the combat phase (CR 724.2, Merciful Mandate) until the resolution that began it is over: the flow then performs
    * state-based actions with no priority and skips to the next phase (`rules/end-combat-phase.ts`, `afterResolution`).
    */

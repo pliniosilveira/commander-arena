@@ -11985,6 +11985,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'reverseTurnOrder':
       // Aeon Engine: no operands.
       break;
+    case 'skipThisTurn':
+      if (e.part !== 'drawStep' && e.part !== 'mainPhases' && e.part !== 'combatPhase') {
+        issue(out, `${path}.part`, 'part is drawStep, mainPhases or combatPhase');
+      }
+      break;
     case 'skipTurns':
       // CR 614.10: each player the selector names skips their next turns.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);

@@ -474,6 +474,52 @@ export const EFFECT_GUESS_MANA_VALUE_CAST = defineRule<Clauses>({
 });
 
 /**
+ * `effect.player-chooses-step-to-skip`: "that player chooses draw step, main phase, or combat phase. The player skips each instance of the chosen step or phase this turn."
+ * (Fatespinner; CR 614.10, 500.2, 504.1, 505.1, 506.1): two sentences the segmenter keeps together, in a trigger that names a player ("that player"). The engine's `chooseOne` made by
+ * that player, whose options each `skipThisTurn` the draw step, both main phases or the combat phase. Not read: another list of parts, another player choosing, "next turn".
+ */
+export const EFFECT_PLAYER_CHOOSES_STEP_TO_SKIP = defineRule<Clauses>({
+  id: 'effect.player-chooses-step-to-skip',
+  family: 'effect',
+  leading: ['that'],
+  cites: [
+    'CR 614.10 (Skip Effects)',
+    'CR 500.2 (Phases and Steps)',
+    'CR 504.1 (Draw Step)',
+    'CR 505.1 (Main Phase)',
+    'CR 506.1 (Combat Phase)',
+  ],
+  examples: [
+    'that player chooses draw step, main phase, or combat phase. The player skips each instance of the chosen step or phase this turn',
+  ],
+  rejects: [
+    'that player chooses draw step, main phase, or combat phase',
+    'that player chooses draw step, main phase, or end step. The player skips each instance of the chosen step or phase this turn',
+    'you choose draw step, main phase, or combat phase. The player skips each instance of the chosen step or phase this turn',
+    'that player chooses draw step, main phase, or combat phase. The player skips each instance of the chosen step or phase next turn',
+    'that player chooses draw step, main phase, or combat phase. The player skips each instance of the chosen step or phase this turn and draws a card',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /that player chooses draw step, main phase, or combat phase\. the player skips each instance of the chosen step or phase this turn(?![\p{L}\p{N}])(?!\s+(?:and|then)(?![\p{L}\p{N}]))/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.player-chooses-step-to-skip',
+          'playerChoosesStepToSkip',
+          {},
+          { start: pos, end: r.pos },
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `effect.reveal-top-highest-changes-targets`: "each player reveals the top card of their library. The player who reveals the card with the greatest mana value may change the target or
  * targets. If two or more cards are tied for greatest, the target or targets remain unchanged. Changing targets this way doesn't trigger abilities of permanents named Psychic Battle."
  * (Psychic Battle; CR 701.20a, 202.3, 115.7d, 603.2): the four sentences the segmenter keeps together, in the trigger about a player choosing targets (the spell or ability is the
@@ -521,6 +567,7 @@ export const EFFECT_REVEAL_TOP_HIGHEST_CHANGES_TARGETS = defineRule<Clauses>({
 export const TROYAN_G4_EFFECT_RULES = [
   quietly(EFFECT_REVEAL_TOP_HIGHEST_CHANGES_TARGETS),
   quietly(EFFECT_GUESS_MANA_VALUE_CAST),
+  quietly(EFFECT_PLAYER_CHOOSES_STEP_TO_SKIP),
   quietly(EFFECT_REVEAL_RANDOM_EXILE_CAST_OR_RETURN),
   quietly(EFFECT_EXCHANGE_LIFE_CREATE_HORROR),
   quietly(EFFECT_REVEAL_TOP_BECOME_COPY),

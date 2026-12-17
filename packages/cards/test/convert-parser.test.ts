@@ -1595,6 +1595,7 @@ describe('unmatched abilities', () => {
       'effect.damage-divided',
       'effect.reveal-top-highest-changes-targets',
       'effect.guess-mana-value-cast',
+      'effect.player-chooses-step-to-skip',
       'effect.reveal-random-exile-cast-or-return',
       'effect.exchange-life-create-horror',
       'effect.reveal-top-become-copy',

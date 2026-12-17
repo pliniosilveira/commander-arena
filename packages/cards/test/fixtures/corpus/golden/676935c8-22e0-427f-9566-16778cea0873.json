@@ -1,17 +1,8 @@
 {
   "name": "Fatespinner",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "At the beginning of each opponent's upkeep, that player chooses draw step, main phase, or combat phase. The player skips each instance of the chosen step or phase this turn.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "effect.player"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "9c99f833"
+  "ast": "8d4acc62"
 }

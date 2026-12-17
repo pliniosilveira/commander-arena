@@ -212,6 +212,19 @@ export function beginStep(input: GameState, step: StepId): Outcome {
   if (step === 'draw' && drawStepIsSkipped(input, active)) {
     return endStep({ ...input, turn: { ...input.turn, step, phase: PHASE_OF[step] } });
   }
+  // CR 614.10, 500.2 (Fatespinner): a main phase, or a combat phase with all its steps, that an effect made this turn skip does not begin; the turn goes on as if it had ended.
+  const skips = input.turn.skips;
+  if (skips !== undefined) {
+    if (step === 'draw' && skips.includes('drawStep')) {
+      return endStep({ ...input, turn: { ...input.turn, step, phase: PHASE_OF[step] } });
+    }
+    if ((step === 'precombatMain' || step === 'postcombatMain') && skips.includes('mainPhases')) {
+      return endStep({ ...input, turn: { ...input.turn, step, phase: PHASE_OF[step] } });
+    }
+    if (step === 'beginningOfCombat' && skips.includes('combatPhase')) {
+      return endStep({ ...input, turn: { ...input.turn, step: 'endOfCombat', phase: 'combat' } });
+    }
+  }
   // D-379 (CR 504.1): the draws made in the step that ends are not the draws of the one that begins.
   const {
     drewInDrawStep: _drewInDrawStep,

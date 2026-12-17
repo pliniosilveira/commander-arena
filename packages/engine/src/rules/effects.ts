@@ -4698,6 +4698,13 @@ function runEffect(
         return done(reversed.state, reversed.events);
       }
 
+    case 'skipThisTurn': {
+      // CR 614.10, 500.2 (Fatespinner): the part is recorded for the turn; the flow does not begin it (`beginStep`).
+      const skips = state.turn.skips ?? [];
+      if (skips.includes(effect.part)) return done(state);
+      return done({ ...state, turn: { ...state.turn, skips: [...skips, effect.part] } });
+    }
+
     case 'skipTurns': {
       // CR 614.10: the turns are skipped as the turn order reaches the player (`rules/flow.ts`, `rules/skip-turns.ts`); a player who has left the game has none.
       const named = resolvePlayers(state, effect.player, ctx, targets);

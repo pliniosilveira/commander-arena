@@ -349,6 +349,34 @@ export const GUESS_MANA_VALUE_CAST: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "That player chooses draw step, main phase, or combat phase. The player skips each instance of the chosen step or phase this turn." (Fatespinner; CR 614.10): the engine's `chooseOne`
+ * made by the player the trigger is about, each option a `skipThisTurn`. Only in a triggered ability.
+ */
+export const PLAYER_CHOOSES_STEP_TO_SKIP: Lowering<IrClause, Effects> = {
+  head: 'playerChoosesStepToSkip',
+  id: 'lower.player-chooses-step-to-skip',
+  needs: ['effect:chooseOne', 'effect:skipThisTurn', 'selector:triggerPlayer'],
+  lower: (clause, ctx) => {
+    if (!ctx.triggeredBody) return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'chooseOne',
+          chooser: { kind: 'triggerPlayer' },
+          options: [
+            { label: 'Draw step', effect: { kind: 'skipThisTurn', part: 'drawStep' } },
+            { label: 'Main phase', effect: { kind: 'skipThisTurn', part: 'mainPhases' } },
+            { label: 'Combat phase', effect: { kind: 'skipThisTurn', part: 'combatPhase' } },
+          ],
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Each player reveals the top card of their library. The player who reveals the card with the greatest mana value may change the target or targets. ..." (Psychic Battle; CR 115.7d,
  * 202.3): the engine's `revealTopHighestChangesTargets` of the spell or ability whose targets caused the trigger. Only in a trigger with a spell or ability as its subject.
  */
@@ -369,6 +397,7 @@ export const REVEAL_TOP_HIGHEST_CHANGES_TARGETS: Lowering<IrClause, Effects> = {
 export const TROYAN_G4_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_TOP_HIGHEST_CHANGES_TARGETS,
   GUESS_MANA_VALUE_CAST,
+  PLAYER_CHOOSES_STEP_TO_SKIP,
   REVEAL_RANDOM_EXILE_CAST_OR_RETURN,
   EXCHANGE_LIFE_CREATE_HORROR,
   REVEAL_TOP_CAST,
@@ -383,6 +412,7 @@ export const TROYAN_G4_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
 /** Features the lowerings of this file can name, for the dimension test. */
 export const TROYAN_G4_NEEDS: readonly FeatureRef[] = [
   'effect:revealTopHighestChangesTargets',
+  'effect:skipThisTurn',
   'selector:triggerSubject',
   'effect:handCards',
   'effect:chooseOne',

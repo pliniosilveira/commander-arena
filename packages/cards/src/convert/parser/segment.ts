@@ -703,6 +703,10 @@ const IF_FEWER_LANDS_PROLIFERATE =
 const CHOOSE_LEFT_OR_RIGHT = /^choose left or right\.$/i;
 const EACH_PLAYER_GAINS_CONTROL_NEXT_DIRECTION =
   /^each player gains control of all nonland permanents other than ~ controlled by the next player in the chosen direction\.$/i;
+const THAT_PLAYER_CHOOSES_STEP_TO_SKIP =
+  /^that player chooses draw step, main phase, or combat phase\.$/i;
+const PLAYER_SKIPS_CHOSEN_STEP =
+  /^the player skips each instance of the chosen step or phase this turn\.$/i;
 const ATTACK_ONLY_NEAREST =
   /^until your next turn, each player may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that opponent\.$/i;
 /** Semester's End: the exile of any number of targets, its delayed return and the counters they enter with, one instruction. */
@@ -3286,6 +3290,14 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       b !== undefined &&
       said(a, CHOOSE_LEFT_OR_RIGHT) &&
       said(b, EACH_PLAYER_GAINS_CONTROL_NEXT_DIRECTION)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+    } else if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, THAT_PLAYER_CHOOSES_STEP_TO_SKIP) &&
+      said(b, PLAYER_SKIPS_CHOSEN_STEP)
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;

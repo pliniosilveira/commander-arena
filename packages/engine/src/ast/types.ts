@@ -6593,6 +6593,12 @@ export type Effect =
    */
   | { readonly kind: 'reverseTurnOrder' }
   /**
+   * "The player skips each instance of the chosen step or phase this turn." (Fatespinner, CR 614.10, 500.2, 504.1, 505.1, 506.1): every instance of the part of this turn named
+   * (`drawStep`: the draw step; `mainPhases`: the precombat and the postcombat main phase; `combatPhase`: the combat phase, all its steps) that has not begun yet does not begin: the turn
+   * goes on as if it had ended (an added phase of that kind is skipped too). Recorded in `TurnState.skips`, which a new turn starts without. See `rules/flow.ts`.
+   */
+  | { readonly kind: 'skipThisTurn'; readonly part: 'drawStep' | 'mainPhases' | 'combatPhase' }
+  /**
    * "You skip your next two turns", "target player skips their next turn" (CR 614.10, 500.7): each player the selector names will skip that many of the turns they would
    * next begin (one when `count` is absent); the turns are counted off as the turn order reaches them, an extra turn included, and the other players' turns go on. See `rules/skip-turns.ts`.
    */

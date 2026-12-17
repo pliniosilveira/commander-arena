@@ -757,3 +757,55 @@ describe('Inniaz, the Gale Force', () => {
     expect(g.state.pending?.kind).not.toBe('choosePermanent');
   });
 });
+
+describe('Fatespinner', () => {
+  const card = real('Fatespinner');
+  const build = () =>
+    scenario()
+      .define(card)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(card.name)
+      .seat(1)
+      .library(...LIBRARY)
+      .hand('Grizzly Bears')
+      .battlefield('Forest', 'Forest')
+      .battlefield('Llanowar Elves', { label: 'elves' })
+      .at('end', { active: 0, priority: 0 })
+      .build();
+
+  const handSize = (g: ReturnType<typeof build>) =>
+    Object.values(g.state.objects).filter((o) => o.zone === 'hand' && o.owner === 1).length;
+
+  test('the opponent chooses the draw step: they draw no card this turn (CR 504.1, 614.10)', () => {
+    const g = build();
+    g.advanceTo('upkeep');
+    g.passAll();
+    expect(g.state.pending?.seat).toBe(1);
+    g.act(1).chooseOption('Draw step');
+    g.advanceTo('precombatMain');
+    expect(handSize(g)).toBe(1);
+  });
+
+  test('without the choice the draw happens; choosing main phase skips both main phases, so nothing can be cast in them', () => {
+    const g = build();
+    g.advanceTo('upkeep');
+    g.passAll();
+    g.act(1).chooseOption('Main phase');
+    g.advanceTo('beginningOfCombat');
+    expect(g.state.turn.step).toBe('beginningOfCombat');
+    expect(handSize(g)).toBe(2);
+    g.advanceTo('end');
+    expect(g.state.turn.step).toBe('end');
+  });
+
+  test('choosing the combat phase: the creatures can not attack, the turn goes from the first main phase to the second', () => {
+    const g = build();
+    g.advanceTo('upkeep');
+    g.passAll();
+    g.act(1).chooseOption('Combat phase');
+    g.advanceTo('postcombatMain');
+    expect(g.state.turn.step).toBe('postcombatMain');
+    g.expect.invariants();
+  });
+});
