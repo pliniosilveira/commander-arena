@@ -597,6 +597,18 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                         (res.thisWay?.objectsDamaged ?? 0) + (out.thisWay.objectsDamaged ?? 0),
                     }),
                 // Left out until there is some, so the state of every game that never reads it is what it was.
+                ...(res.thisWay?.damagedObjectIds === undefined &&
+                out.thisWay.damagedObjectIds === undefined
+                  ? {}
+                  : {
+                      damagedObjectIds: [
+                        ...new Set([
+                          ...(res.thisWay?.damagedObjectIds ?? []),
+                          ...(out.thisWay.damagedObjectIds ?? []),
+                        ]),
+                      ],
+                    }),
+                // Left out until there is some, so the state of every game that never reads it is what it was.
                 ...(res.thisWay?.damagedPlayers === undefined &&
                 out.thisWay.damagedPlayers === undefined
                   ? {}

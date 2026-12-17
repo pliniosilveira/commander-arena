@@ -990,7 +990,11 @@ const DAMAGE: Lowering<IrClause, Effects> = {
     // marked only when damage was dealt to it (prevented damage is not "dealt this way", CR 615.6), the engine's `exileIfDiesThisTurn` with `ifDamageDealt`.
     if (arg(clause, 'exileIfDies') !== undefined) {
       const [only] = effects;
-      if (effects.length !== 1 || only?.kind !== 'dealDamage' || only.to.kind !== 'target') {
+      if (
+        effects.length !== 1 ||
+        only?.kind !== 'dealDamage' ||
+        (only.to.kind !== 'target' && only.to.kind !== 'each')
+      ) {
         return failure(clause);
       }
       const blocked = missingFeatures(['effect:exileIfDiesThisTurn']);

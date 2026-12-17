@@ -3583,6 +3583,8 @@ export interface ThisWayCounts {
   readonly excessDamageDealt?: number;
   /** The objects a `dealDamage` really dealt damage to, each once (Shellshock: "for each creature dealt damage this way", CR 120.3, 608.2c); left out until there is one. */
   readonly objectsDamaged?: number;
+  /** The objects a `dealDamage` really dealt damage to, after prevention (Anger of the Gods: "if a creature dealt damage this way would die this turn, exile it instead", CR 120.3, 608.2c); left out until there is one. */
+  readonly damagedObjectIds?: readonly ObjectId[];
   /** The counters of every kind that `removeAllCounters` effects took off, for "for each counter removed this way" (CR 122.1). */
   readonly countersRemoved?: number;
   /** The players `dealDamage` effects really dealt damage to, after prevention (Chandra, Fire of Kaladesh: "each player dealt damage this way"), in the order they were dealt it. */
