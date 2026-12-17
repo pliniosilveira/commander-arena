@@ -20,7 +20,7 @@ import {
   parsePreconSnapshot,
 } from '@commander-arena/cards';
 import type { DeckConfig } from '@commander-arena/engine';
-import { checkPlayable } from '../../apps/web/src/import/deck.ts';
+import { checkPlayable, type PlayableOptions } from '../../apps/web/src/import/deck.ts';
 import { createImportService } from '../../apps/web/src/import/service.ts';
 import { snapshotClient } from '../../apps/web/src/precons/snapshot-client.ts';
 
@@ -63,9 +63,10 @@ export function readSnapshots(folder: string = SNAPSHOT_FOLDER): {
   return { snapshots, problems };
 }
 
-/** The engine deck of one snapshot, or the reason the web app would refuse it. */
+/** The engine deck of one snapshot, or the reason the web app would refuse it (a shipped precon as printed: a banned card allowed). */
 export async function buildDeck(
   snapshot: PreconSnapshot,
+  options: PlayableOptions = { allowBanned: true },
 ): Promise<{ ok: true; deck: DeckConfig } | { ok: false; reason: string }> {
   const service = createImportService({
     client: snapshotClient(snapshot.cards),
@@ -73,7 +74,7 @@ export async function buildDeck(
     overrides: DEFAULT_OVERRIDES,
   });
   const report = await service.run({ text: snapshot.decklist, deckName: snapshot.name });
-  const check = checkPlayable(report);
+  const check = checkPlayable(report, options);
   return check.ok
     ? { ok: true, deck: check.deck }
     : { ok: false, reason: `"${snapshot.name}" cannot be played: ${check.reason}.` };
