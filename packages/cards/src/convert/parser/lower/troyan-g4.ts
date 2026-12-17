@@ -291,7 +291,65 @@ export const REVEAL_RANDOM_EXILE_CAST_OR_RETURN: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Choose a card in your hand. That player guesses whether the card's mana value is greater than 4. If the player guessed wrong, you may cast the card without paying its mana cost."
+ * (Master of Predicaments; CR 608.2d, 202.3, 608.2g, 118.9): the engine's `handCards` (the controller names a card of their hand), then a `chooseOne` the player the trigger is about makes: each
+ * option is a guess and does the free cast of the card chosen (`castFree`, which the controller may decline) only when the card's mana value shows the guess wrong. Only in a trigger
+ * with a player (`ctx.triggeredBody`): "that player" is the one it names.
+ */
+export const GUESS_MANA_VALUE_CAST: Lowering<IrClause, Effects> = {
+  head: 'guessManaValueCast',
+  id: 'lower.guess-mana-value-cast',
+  needs: [
+    'effect:handCards',
+    'effect:chooseOne',
+    'effect:castFree',
+    'effect:conditional',
+    'selector:triggerPlayer',
+    'condition:objectMatches',
+  ],
+  lower: (clause, ctx) => {
+    if (!ctx.triggeredBody) return failure(clause);
+    const card = { kind: 'moved' } as const;
+    const cast: Effect = { kind: 'castFree', objects: card, fromHand: true };
+    const small = { kind: 'objectMatches', of: card, filter: { manaValueAtMost: 4 } } as const;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'handCards',
+          player: { kind: 'you' },
+          count: 1,
+          filter: { zone: 'hand' },
+        },
+        {
+          kind: 'chooseOne',
+          chooser: { kind: 'triggerPlayer' },
+          options: [
+            // Guessed "greater than 4": wrong when the mana value is 4 or less.
+            {
+              label: 'Greater than 4',
+              effect: { kind: 'conditional', condition: small, effect: cast },
+            },
+            // Guessed "not greater than 4": wrong when the mana value is 5 or more.
+            {
+              label: 'Not greater than 4',
+              effect: {
+                kind: 'conditional',
+                condition: { kind: 'not', term: small },
+                effect: cast,
+              },
+            },
+          ],
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const TROYAN_G4_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  GUESS_MANA_VALUE_CAST,
   REVEAL_RANDOM_EXILE_CAST_OR_RETURN,
   EXCHANGE_LIFE_CREATE_HORROR,
   REVEAL_TOP_CAST,
@@ -305,6 +363,12 @@ export const TROYAN_G4_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
 
 /** Features the lowerings of this file can name, for the dimension test. */
 export const TROYAN_G4_NEEDS: readonly FeatureRef[] = [
+  'effect:handCards',
+  'effect:chooseOne',
+  'effect:castFree',
+  'effect:conditional',
+  'selector:triggerPlayer',
+  'condition:objectMatches',
   'effect:revealRandomFromHand',
   'effect:exile',
   'effect:mayPlay',

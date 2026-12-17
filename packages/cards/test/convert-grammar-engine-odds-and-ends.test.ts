@@ -521,3 +521,58 @@ describe('Time Stop', () => {
     g.expect.invariants();
   });
 });
+
+describe('Master of Predicaments', () => {
+  const card = real('Master of Predicaments');
+  const build = () =>
+    scenario()
+      .define(card)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand('Serra Angel', 'Grizzly Bears') // mana values 5 and 2
+      .battlefield(card.name)
+      .seat(1)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, priority: 0 })
+      .build();
+  const hit = (g: ReturnType<typeof build>) => {
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).declareAttackers([{ attacker: card.name }]);
+    g.passAll();
+    g.passAll();
+    g.passAll();
+  };
+
+  test('the damaged player guesses wrong: the controller may cast the chosen card free (CR 608.2d, 118.9)', () => {
+    const g = build();
+    hit(g);
+    g.act(0).chooseCards('Serra Angel');
+    // Serra Angel is mana value 5, so "not greater than 4" is wrong.
+    g.act(1).chooseOption('Not greater than 4');
+    g.act(0).chooseCards('Serra Angel');
+    g.passAll();
+    g.expect.zone('Serra Angel', 'battlefield', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('the damaged player guesses right: nothing is cast', () => {
+    const g = build();
+    hit(g);
+    g.act(0).chooseCards('Serra Angel');
+    g.act(1).chooseOption('Greater than 4');
+    g.passAll();
+    g.expect.zone('Serra Angel', 'hand', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('a card of mana value 4 or less: guessing "greater" is wrong', () => {
+    const g = build();
+    hit(g);
+    g.act(0).chooseCards('Grizzly Bears');
+    g.act(1).chooseOption('Greater than 4');
+    g.act(0).chooseCards('Grizzly Bears');
+    g.passAll();
+    g.expect.zone('Grizzly Bears', 'battlefield', { seat: 0 });
+    g.expect.invariants();
+  });
+});

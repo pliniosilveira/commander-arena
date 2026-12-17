@@ -426,7 +426,55 @@ export const EFFECT_REVEAL_RANDOM_EXILE_CAST_OR_RETURN = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.guess-mana-value-cast`: "choose a card in your hand. That player guesses whether the card's mana value is greater than 4. If the player guessed wrong, you may cast the card
+ * without paying its mana cost." (Master of Predicaments; CR 608.2d, 202.3, 608.2g, 118.9): three sentences that the segmenter keeps together, in the trigger about combat damage to a
+ * player ("that player" is the player who was damaged). The engine's `chooseObjects` of a card in the controller's hand, then a `chooseOne` the damaged player makes (greater than 4, or
+ * not), whose options each do the free cast when the guess was wrong, read from the mana value of the card chosen. Not read: another number, another zone, a guess about something else,
+ * a cast with a cost, another player guessing.
+ */
+export const EFFECT_GUESS_MANA_VALUE_CAST = defineRule<Clauses>({
+  id: 'effect.guess-mana-value-cast',
+  family: 'effect',
+  leading: ['choose'],
+  cites: [
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 202.3 (Mana Value)',
+    'CR 608.2g (Resolving Spells and Abilities)',
+    'CR 118.9 (Alternative Costs)',
+  ],
+  examples: [
+    "choose a card in your hand. That player guesses whether the card's mana value is greater than 4. If the player guessed wrong, you may cast the card without paying its mana cost",
+  ],
+  rejects: [
+    "choose a card in your hand. That player guesses whether the card's mana value is greater than 4",
+    "choose a card in your hand. That player guesses whether the card's mana value is greater than 5. If the player guessed wrong, you may cast the card without paying its mana cost",
+    "choose a card in your graveyard. That player guesses whether the card's mana value is greater than 4. If the player guessed wrong, you may cast the card without paying its mana cost",
+    "choose a card in your hand. That player guesses whether the card's mana value is greater than 4. If the player guessed wrong, you may cast the card",
+    "choose a card in your hand. That player guesses whether the card's mana value is greater than 4. If the player guessed wrong, you may cast the card without paying its mana cost and draw a card",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /choose a card in your hand\. that player guesses whether the card['’]s mana value is greater than 4\. if the player guessed wrong, you may cast the card without paying its mana cost(?![\p{L}\p{N}])(?!\s+(?:and|then)(?![\p{L}\p{N}]))/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.guess-mana-value-cast',
+          'guessManaValueCast',
+          {},
+          { start: pos, end: r.pos },
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const TROYAN_G4_EFFECT_RULES = [
+  quietly(EFFECT_GUESS_MANA_VALUE_CAST),
   quietly(EFFECT_REVEAL_RANDOM_EXILE_CAST_OR_RETURN),
   quietly(EFFECT_EXCHANGE_LIFE_CREATE_HORROR),
   quietly(EFFECT_REVEAL_TOP_BECOME_COPY),

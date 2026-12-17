@@ -1,17 +1,8 @@
 {
   "name": "Master of Predicaments",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "Whenever ~ deals combat damage to a player, choose a card in your hand. That player guesses whether the card's mana value is greater than 4. If the player guessed wrong, you may cast the card without paying its mana cost.",
-      "reason": "unrecognised",
-      "slot": "effect",
-      "closestRule": "effect.choose-cards-in-your-hand-drawn-this-turn"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "6fdb9f03"
+  "ast": "ce6d3708"
 }

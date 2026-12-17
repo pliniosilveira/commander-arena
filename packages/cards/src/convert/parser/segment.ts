@@ -1603,6 +1603,12 @@ const MAY_CAST_IT_WHILE_EXILED_FREE =
   /^you may cast it without paying its mana cost for as long as it remains exiled\.$/i;
 const RETURN_IF_NOT_CAST_AT_END =
   /^at the beginning of the next end step, if you haven['’]t cast it, return it to its owner['’]s hand\.$/i;
+/** Master of Predicaments: the card chosen in the hand, the guess of the player and the free cast when it was wrong, kept together for `effect.guess-mana-value-cast`. */
+const CHOOSE_CARD_IN_YOUR_HAND = /(?:^|, )choose a card in your hand\.$/i;
+const THAT_PLAYER_GUESSES_MANA_VALUE =
+  /^that player guesses whether the card['’]s mana value is greater than 4\.$/i;
+const IF_GUESSED_WRONG_CAST_FREE =
+  /^if the player guessed wrong, you may cast the card without paying its mana cost\.$/i;
 const IF_NOT_CAST_DRAW = /^if you don['’]t cast it, draw a card\.$/i;
 const MAY_PUT_CREATURE_OR_SPACECRAFT =
   /(?:^|: )you may put a creature or spacecraft card from your hand onto the battlefield\.$/i;
@@ -2176,6 +2182,18 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;
+      continue;
+    }
+    // Master of Predicaments: the choice, the guess and the free cast when the guess was wrong.
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, CHOOSE_CARD_IN_YOUR_HAND) &&
+      said(b, THAT_PLAYER_GUESSES_MANA_VALUE) &&
+      said(c, IF_GUESSED_WRONG_CAST_FREE)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
       continue;
     }
     // Planeswalker's Mischief: the random reveal, the exile, the free cast while exiled and the return.

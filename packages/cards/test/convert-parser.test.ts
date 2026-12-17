@@ -1565,6 +1565,7 @@ describe('unmatched abilities', () => {
       'effect.cast-free',
       'effect.for-each-create',
       'effect.damage-divided',
+      'effect.guess-mana-value-cast',
       'effect.reveal-random-exile-cast-or-return',
       'effect.exchange-life-create-horror',
       'effect.reveal-top-become-copy',
