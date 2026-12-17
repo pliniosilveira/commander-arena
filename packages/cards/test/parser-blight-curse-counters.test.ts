@@ -377,11 +377,25 @@ describe('"its owner draws that many cards and each other player loses that much
     });
   });
 
+  test('a trigger about another creature reads the counters it had as it died (last-known information, CR 603.10a; read for Reyhan, Last of the Abzan)', () => {
+    const [ability] = readAll(
+      'Whenever a creature dies, if it had one or more -1/-1 counters on it, its owner draws that many cards.',
+      'creature',
+    ).abilities;
+    expect(ability).toMatchObject({
+      trigger: { kind: 'dies', what: { types: ['creature'], hasCounter: '-1/-1' } },
+      effect: {
+        kind: 'draw',
+        player: { kind: 'ownerOf', of: { kind: 'triggerSubject' } },
+        count: { kind: 'countersOn', of: { kind: 'triggerSubject' }, counter: '-1/-1' },
+      },
+    });
+  });
+
   test.each([
-    // A number the counters do not give: no "one or more" said, a kind of counter left out, or a trigger about another creature.
+    // A number the counters do not give: no "one or more" said, or a kind of counter left out.
     'When ~ dies, if it had counters on it, its owner draws that many cards.',
     'When ~ dies, if it had one or more counters on it, its owner draws that many cards.',
-    'Whenever a creature dies, if it had one or more -1/-1 counters on it, its owner draws that many cards.',
     'When ~ dies, its owner draws that many cards.',
   ])('not read: %s', (text) => {
     expect(dropped(text, 'creature')).toBeDefined();
