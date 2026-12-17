@@ -43,6 +43,7 @@ import { CAST_WHILE_TRIGGER_RULES } from './cast-while';
 import { CLASH_TRIGGER_RULES } from './clash';
 import { CLASS_TRIGGER_RULES } from './class';
 import { COIN_FLIP_TRIGGER_RULES } from './coin-flip';
+import { COMMANDER_ZONE_TRIGGER_RULES } from './commander-zone';
 import { CONNIVES_TRIGGER_RULES } from './connives';
 import { CONTROL_TRIGGER_RULES } from './control';
 import { CONTROL_GAIN_TRIGGER_RULES } from './control-gain';
@@ -2244,6 +2245,7 @@ export const TRIGGER_RULES = [
   ...EXPEND_TRIGGER_RULES,
   // Stage P68 (D-229): cards leaving a graveyard, exiled from a library or graveyard, "casts their second spell each turn", creatures with a mana value
   // entering together, "you create one or more creature tokens".
+  ...COMMANDER_ZONE_TRIGGER_RULES,
   ...HOFRI_TRIGGER_RULES,
   // Hero of Bretagard, Ranar the Ever-Watchful: "one or more cards are put into exile from your hand or a spell or ability you control exiles one or more permanents from the battlefield".
   ...EXILE_BATCH_TRIGGER_RULES,

@@ -483,6 +483,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'delayedReturnAttached',
     // CR 603.12 (Valentin, Dean of the Vein): "If a creature would die, exile it instead. When you do, you may pay {2}. If you do, create a token" (`wouldDie.alsoMayPay`).
     'wouldDieMayPay',
+    // CR 614.1a, 608.2h (Ravenous Slime): "instead exile it and put a number of +1/+1 counters equal to that creature's power on this creature" (`wouldDie.alsoPowerCounters`).
+    'wouldDieCounters',
+    // CR 903.8, 601.2f (Myth Unbound): "Your commander costs {1} less to cast for each time it's been cast from the command zone this game" (`costReduction` with `commanderCasts` of `spell`).
+    'commanderCostReduction',
     // CR 712.14a (Journey to Eternity): "return this card to the battlefield transformed" (`moveToZone.transformed`).
     'enterTransformed',
     // CR 400.7, 303.4: "Return enchanted creature card to the battlefield ..., attach this Aura to it" (Animate Dead): `moveToZone.putWithSource`, the permanent remembers the Aura.
@@ -1100,6 +1104,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // D-229: "one or more cards leave your graveyard", "one or more cards are put into exile from your library and/or your graveyard".
     'leftGraveyard',
     'exiledFromLibraryOrGraveyard',
+    // CR 903.9 (Myth Unbound): "Whenever your commander is put into the command zone from anywhere".
+    'commanderToCommandZone',
     'exiledBatch',
     // CR 603.2, 603.2c: "Whenever a land card is put into your graveyard from anywhere" (once for each card, or a batch "for the first time each turn").
     'putIntoGraveyard',
@@ -3804,6 +3810,10 @@ export const ABILITY_FEATURES = [
   'delayedReturnAttached',
   /** "If a creature would die, exile it instead. When you do, you may pay {2}. If you do, create a token" (CR 603.12, Valentin, Dean of the Vein): `wouldDie.alsoMayPay`. */
   'wouldDieMayPay',
+  /** "..., instead exile it and put a number of +1/+1 counters equal to that creature's power on this creature" (CR 614.1a, 608.2h, Ravenous Slime): `wouldDie.alsoPowerCounters`. */
+  'wouldDieCounters',
+  /** "Your commander costs {1} less to cast for each time it's been cast from the command zone this game" (CR 903.8, 601.2f, Myth Unbound): a `costReduction` by filter with `commanderCasts` of `spell`. */
+  'commanderCostReduction',
   /** "Return this card to the battlefield transformed" (CR 712.14a, Journey to Eternity): a `moveToZone` to the battlefield with `transformed`. */
   'enterTransformed',
   /** "Return enchanted creature card to the battlefield ... attach this Aura to it" (CR 400.7, 303.4, Animate Dead): `moveToZone` with `putWithSource`. */
@@ -5674,6 +5684,8 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   attachedToMoved: true,
   delayedReturnAttached: true,
   wouldDieMayPay: true,
+  wouldDieCounters: true,
+  commanderCostReduction: true,
   enterTransformed: true,
   putWithSource: true,
   moveHostTypes: true,
@@ -6036,6 +6048,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   entersBatch: true,
   leftGraveyard: true,
   exiledFromLibraryOrGraveyard: true,
+  commanderToCommandZone: true,
   exiledBatch: true,
   putIntoGraveyard: true,
   doorUnlocked: true,

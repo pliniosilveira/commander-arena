@@ -745,6 +745,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
         ? `Whenever ${base} leaves your graveyard`
         : `Whenever ${base.replace(/^an? /u, 'one or more ').replace(/ card$/u, ' cards')} leave your graveyard`;
     }
+    case 'commanderToCommandZone':
+      // CR 903.9 (Myth Unbound).
+      return 'Whenever your commander is put into the command zone from anywhere';
     case 'exiledFromLibraryOrGraveyard':
       // D-229 (CR 400.7, 603.2c).
       return 'Whenever one or more cards are put into exile from your library and/or your graveyard';

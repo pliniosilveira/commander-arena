@@ -780,6 +780,12 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       if (r.alsoGainLife !== undefined && (!isCount(r.alsoGainLife) || r.alsoGainLife < 1)) {
         issue(out, `${path}.alsoGainLife`, 'the life gained must be a positive integer');
       }
+      if (
+        r.alsoPowerCounters !== undefined &&
+        (typeof r.alsoPowerCounters !== 'string' || r.alsoPowerCounters === '')
+      ) {
+        issue(out, `${path}.alsoPowerCounters`, 'the counter must be a non-empty counter name');
+      }
       if (r.linkExiled !== undefined && r.linkExiled !== true) {
         issue(out, `${path}.linkExiled`, 'linkExiled must be true when present');
       }
@@ -2520,6 +2526,10 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (t.fromYourHand !== true && t.permanentsByYou !== true) {
         issue(out, path, 'exiledBatch names nothing: set fromYourHand or permanentsByYou');
       }
+      break;
+    case 'commanderToCommandZone':
+      // CR 903.9 (Myth Unbound): the commanders of the controller of the ability.
+      if (!isOneOf(t.who, ['you'])) issue(out, `${path}.who`, `unknown player ${String(t.who)}`);
       break;
     case 'leftGraveyard':
     case 'exiledFromLibraryOrGraveyard':

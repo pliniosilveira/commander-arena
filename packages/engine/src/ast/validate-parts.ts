@@ -4269,6 +4269,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'commanderCasts':
+      // CR 903.8, 601.2f (Myth Unbound): `of: 'spell'` belongs to the amount of a cost reduction by a filter, which `checkCostReduction` allows before it gets here.
+      if (a.of === 'spell')
+        issue(out, `${path}.of`, "of 'spell' is read only in a cost reduction of other spells");
       // CR 903.8: "they've cast": the player a selector names, which may be a target of the effect.
       if (a.player !== undefined) {
         if (a.of !== undefined) issue(out, `${path}.player`, 'player and of are two readings');

@@ -3377,6 +3377,11 @@ export type IrStaticEffect =
    */
   | { readonly kind: 'blitzCostReduction'; readonly amount: IrAmount }
   /**
+   * "Your commander costs {1} less to cast for each time it's been cast from the command zone this game." (Myth Unbound, CR 903.8, 601.2f, 118.7): one generic mana less on each commander
+   * of the controller being cast, for each time that commander was cast from the command zone. The statement's subject is `~` (the permanent with the ability).
+   */
+  | { readonly kind: 'commanderCostReduction' }
+  /**
    * "Creature spells you cast gain offspring {2} as you cast them." (Zinnia, Valley's Voice; CR 702.175a, 601.2b, 613.1f): the spells the subject names (a noun with the controller `you`)
    * are given an offspring cost `cost` (a mana cost) as they are cast.
    */

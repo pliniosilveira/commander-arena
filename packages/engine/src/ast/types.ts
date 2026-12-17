@@ -491,7 +491,12 @@ export type Amount =
    */
   | {
       readonly kind: 'commanderCasts';
-      readonly of?: 'triggerSubject';
+      /**
+       * `of: 'spell'` (Myth Unbound, CR 903.8, 601.2f): only in the `amount` of a `costReduction` by a filter of spells: the times the one spell being cast, a commander, was cast from
+       * the command zone (0 for a spell that is no card), not the sum over the controller's commanders. It is what "costs {1} less to cast for each time it's been cast" counts for each
+       * commander separately.
+       */
+      readonly of?: 'triggerSubject' | 'spell';
       /**
        * "Target player draws X cards plus an additional card for each time they've cast a commander from the command zone this game" (CR 903.8): the times the commanders of this
        * player (a target or any player selector, read as the effect runs) were cast from the command zone, instead of the controller's. Not with `of`.
@@ -10418,6 +10423,12 @@ export type Trigger =
    */
   | { readonly kind: 'exiledFromLibraryOrGraveyard'; readonly who: 'you' }
   /**
+   * "Whenever your commander is put into the command zone from anywhere" (Myth Unbound, CR 903.9, 603.2, 400.7): one of the commanders its owner designated, and that owner is the
+   * controller of this ability, was put into the command zone from any other zone (the battlefield, a hand, a library, a graveyard, exile, the stack), by the replacement effect of CR
+   * 903.9b or the state-based action of CR 903.9a. Once for each commander. The permanent with this ability must be on the battlefield as it happens (it does not look back in time).
+   */
+  | { readonly kind: 'commanderToCommandZone'; readonly who: 'you' }
+  /**
    * "Whenever one or more cards are put into exile from your hand or a spell or ability you control exiles one or more permanents from the battlefield" (Hero of Bretagard, Ranar the
    * Ever-Watchful; CR 603.2c, 400.7, 406.1): a batch trigger on the two things at once. `fromYourHand`: a card put into exile from the controller's hand, by anything; `permanentsByYou`: a
    * permanent a spell or ability the controller controls exiled from the battlefield (any permanent, token or not, whoever controlled it; not an exile that is a cost or a rule). At least
@@ -13261,6 +13272,12 @@ export type Replacement =
        * whole number) as the creature is exiled.
        */
       readonly alsoGainLife?: number;
+      /**
+       * "..., instead exile it and put a number of +1/+1 counters equal to that creature's power on this creature" (Ravenous Slime; CR 614.1a, 608.2h, 122.1): as the creature is exiled, the
+       * permanent with the ability gets that many counters of this kind (a non-empty name as the engine writes counters), the power the exiled creature had as it last existed on the battlefield.
+       * Nothing when the power is not positive, when the permanent with the ability has left the battlefield (it died at the same time) or when it can't have counters of the kind.
+       */
+      readonly alsoPowerCounters?: string;
       /**
        * "..., exile it instead. When you do, you may pay {2}. If you do, create a 1/1 ... Pest creature token" (Valentin, Dean of the Vein; CR 603.12, 614.1a, 118.1): as the creature is
        * exiled, a reflexive triggered ability of the permanent with the replacement is created for its controller (it goes on the stack the next time a player would receive priority),

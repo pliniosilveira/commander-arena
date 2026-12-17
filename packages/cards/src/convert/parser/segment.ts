@@ -454,6 +454,13 @@ const RETURN_EXILED_SENTENCE =
 const EXILE_ON_RESOLVE =
   /(?:^|, )exile that card instead of putting it into your graveyard as it resolves\.$/i;
 /**
+ * "At the beginning of your upkeep, you may exile ~. If you do, return it to the battlefield under its owner's control." (Estrid's Invocation, CR 400.7j, 110.2): "if you do" is about the
+ * exile of the sentence before it, and "it" is the permanent it exiled, so the two are read as one flicker (`effect.flicker-if-you-do`).
+ */
+const RETURN_BACK_SENTENCE =
+  /^if you do, return (?:it|that card) to the battlefield(?: tapped)? under (?:its owner['’]s|your) control\.$/i;
+const EXILE_ONE_END = /(?:^|, )(?:you may )?exile (?:~|target [^.,]*)\.$/i;
+/**
  * "For each opponent, tap up to one untapped creature you control. When you do, gain control of target creature that player controls with power less than or equal to the tapped
  * creature's power for as long as you control ~." (Nihiloor, CR 603.12): "that player" and "the tapped creature" of the reflexive ability are those of each choice of the sentence
  * before it, so the two are read as one (`effect.tap-for-each-opponent`).
@@ -561,6 +568,7 @@ function newTargetsOf(text: string, before: Span | undefined, span: Span): boole
   if (EXILE_INSTEAD_SENTENCE.test(said)) return MAY_CAST_ANY_TYPE_END.test(beforeText);
   if (COPY_EACH_SENTENCE.test(said)) return COPY_FOR_EACH_OTHER.test(beforeText);
   if (RETURN_EXILED_SENTENCE.test(said)) return EXILE_ON_RESOLVE.test(beforeText);
+  if (RETURN_BACK_SENTENCE.test(said)) return EXILE_ONE_END.test(beforeText);
   if (STEAL_WHEN_YOU_DO_SENTENCE.test(said)) return TAP_FOR_EACH_OPPONENT.test(beforeText);
   if (SHUFFLE_PILE_SENTENCE.test(said)) return EXILE_PILE_END.test(beforeText);
   if (CHOSEN_PUT_SENTENCE.test(said)) return PLAYER_RETURN_END.test(beforeText);

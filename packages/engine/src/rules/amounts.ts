@@ -916,6 +916,12 @@ export function stateAmountOf(
         const seat = resolvePlayers(state, amount.player, ctx, targets)[0];
         return seat === undefined ? 0 : commandersCastCount(state, seat);
       }
+      // CR 903.8, 601.2f (Myth Unbound): the spell being cast, read as the cost is determined (`reductionFor`): the times this commander was cast from the command zone.
+      if (amount.of === 'spell') {
+        return ctx.castSpellCard === undefined || ctx.castSpellCard === null
+          ? 0
+          : (state.commanderCasts[ctx.castSpellCard] ?? 0);
+      }
       if (amount.of !== 'triggerSubject') return commandersCastCount(state, ctx.controller);
       // D-229: the commander the event is about: the times this card was cast from the command zone.
       const subject =
