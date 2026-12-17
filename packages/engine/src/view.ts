@@ -55,6 +55,7 @@ import type {
   GameObject,
   GameResult,
   GameState,
+  HarmRecord,
   PhaseId,
   StackAbility,
   StepId,
@@ -701,6 +702,11 @@ export interface GameView {
       | 'bottom';
     readonly sourceName: string;
   };
+  /**
+   * The harm record (issue 624): what each player did to each other player so far, by the key `"<victim>:<culprit>"`: damage, permanents removed or
+   * taken, cards made to discard. Public, as every player saw it happen. Absent while nothing was recorded.
+   */
+  readonly harm?: Readonly<Record<string, HarmRecord>>;
   readonly commanderDamage: Readonly<Record<string, number>>;
   /**
    * The seat whose commander dealt each `commanderDamage` entry, by the same key (CR 903.10a,
@@ -1319,6 +1325,7 @@ export function getView(state: GameState, viewer: SeatId): GameView {
           },
         }
       : {}),
+    ...(state.harm === undefined ? {} : { harm: state.harm }),
     commanderDamage: state.commanderDamage,
     commanderDamageSources: commanderDamageSources(state),
     commanderDamageNames: commanderDamageNames(state),

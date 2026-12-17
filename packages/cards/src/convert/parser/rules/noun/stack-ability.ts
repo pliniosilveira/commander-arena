@@ -1,7 +1,7 @@
 /**
  * Noun rule of the Sublime Epiphany group (issue 100): "target activated or triggered ability".
  */
-import { literal, map, pattern } from '../../combinators';
+import { literal, map, optional, pattern, sequence } from '../../combinators';
 import type { IrFilter, IrNoun } from '../../ir/types';
 import { defineRule, node } from '../registry';
 
@@ -25,8 +25,14 @@ export const NOUN_TARGET_ACTIVATED_OR_TRIGGERED_ABILITY = defineRule<IrNoun>({
     'CR 701.6a (Counter)',
     'CR 115.1 (Targets)',
   ],
-  examples: ['target activated or triggered ability'],
+  examples: [
+    'target activated or triggered ability',
+    // Nimble Obstructionist (CR 109.4, 113.3b): an ability on the stack is controlled by the player who put it there.
+    "target activated or triggered ability you don't control",
+    'target activated or triggered ability an opponent controls',
+  ],
   rejects: [
+    'target activated or triggered ability you control',
     'target activated or triggered abilities',
     'target ability',
     'target triggered ability',
@@ -39,11 +45,22 @@ export const NOUN_TARGET_ACTIVATED_OR_TRIGGERED_ABILITY = defineRule<IrNoun>({
   parse: node<Bare, IrNoun>(
     ID,
     map(
-      literal('target activated or triggered ability'),
-      (raw): Bare => ({
+      sequence(
+        literal('target activated or triggered ability'),
+        optional(
+          pattern(/ (?:you don['’]t control|an opponent controls)(?![\p{L}\p{N}'’])/iu),
+          null,
+        ),
+      ),
+      ([head, tail]): Bare => ({
         kind: 'noun',
         det: 'target',
-        filter: { zone: 'stack', stackKind: 'ability', raw },
+        filter: {
+          zone: 'stack',
+          stackKind: 'ability',
+          ...(tail === null ? {} : { controller: 'opponent' as const }),
+          raw: tail === null ? head : head + tail[0],
+        },
         upTo: false,
         plural: false,
         other: false,

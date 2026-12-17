@@ -429,7 +429,11 @@ export function parseFaceText(
   const costExiles = additionalCosts.some(
     (c) => c.kind === 'exileAnyFromGraveyard' && c.linked === true,
   );
-  const grouped = groupLevels(linkExile(putWith.abilities, costExiles));
+  // Ethereal Forager (CR 607.2a, 702.66a): the cards the Delve ability exiled as the spell was cast are exiled with the permanent, which its abilities read.
+  const delves = abilities.some(
+    (a) => a.kind === 'keyword' && JSON.stringify(a).includes('"delve"'),
+  );
+  const grouped = groupLevels(linkExile(putWith.abilities, costExiles || delves));
   const linked = {
     abilities: grouped.abilities,
     // The passes count the abilities `linkPutWith` kept: their indexes are mapped back to the lines of the face.

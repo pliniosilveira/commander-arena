@@ -523,6 +523,66 @@ export const STATIC_GRAVEYARD_PLAY_UNLIMITED = defineRule<IrStatic>({
   },
 });
 
-export const HOFRI_STATIC_RULES = [STATIC_GRAVEYARD_PLAY, STATIC_GRAVEYARD_PLAY_UNLIMITED].map(
-  quietly,
-);
+/**
+ * `static.graveyard-play-cycling-cards`: "You may cast spells that have a cycling ability from your graveyard." (Abandoned Sarcophagus; CR 601.2a, 702.29a, 404.1): the controller may cast
+ * the cards of their own graveyard that have a cycling or typecycling ability, in any turn, any number of times, with no rider (what happens to the card afterwards is another ability).
+ * The engine's `playFromGraveyardOnceEachTurn` with `unlimited` and a `hasCycling` filter. Not read: another keyword, "or" a land, the singular, another zone or player's graveyard.
+ */
+export const STATIC_GRAVEYARD_PLAY_CYCLING = defineRule<IrStatic>({
+  id: 'static.graveyard-play-cycling-cards',
+  family: 'static',
+  leading: ['you'],
+  cites: ['CR 601.2a (Casting Spells)', 'CR 702.29a (Cycling)', 'CR 404.1 (Graveyard)'],
+  examples: ['You may cast spells that have a cycling ability from your graveyard.'],
+  rejects: [
+    'You may cast spells that have a cycling ability from your graveyard',
+    'You may cast spells that have a flashback ability from your graveyard.',
+    'You may cast spells that have a cycling ability from your hand.',
+    "You may cast spells that have a cycling ability from an opponent's graveyard.",
+    'You may cast a spell that has a cycling ability from your graveyard.',
+    'Once during each of your turns, you may cast spells that have a cycling ability from your graveyard.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.graveyard-play-cycling-cards';
+    const r = pattern(/you may cast spells that have a cycling ability from your graveyard\./iu)(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'you',
+      filter: { raw: 'You' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: pos },
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [
+          {
+            kind: 'graveyardPlay',
+            cast: { hasCycling: true, raw: 'spells that have a cycling ability' },
+            land: false,
+            entersTapped: false,
+            unlimited: true,
+          },
+        ],
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const HOFRI_STATIC_RULES = [
+  STATIC_GRAVEYARD_PLAY,
+  STATIC_GRAVEYARD_PLAY_UNLIMITED,
+  STATIC_GRAVEYARD_PLAY_CYCLING,
+].map(quietly);

@@ -1344,6 +1344,16 @@ export interface MeldOrder {
 }
 
 /** Characteristics of an object immediately before it left its zone (CR 113.7a, 603.10). */
+/** One row of `GameState.harm`: what one player did to another. */
+export interface HarmRecord {
+  /** Damage dealt to the player and to the permanents they controlled (CR 120), combat or not. */
+  readonly damage: number;
+  /** Permanents of theirs that left the battlefield or changed controller by the other player's spell or ability, or to the other player's control. */
+  readonly removed: number;
+  /** Cards they discarded to the other player's spell or ability. */
+  readonly discarded: number;
+}
+
 export interface LastKnownInfo {
   readonly object: GameObject;
   /** The permanents in this one departure event, recorded before any moves (CR 603.10a, D-283). */
@@ -4602,6 +4612,11 @@ export interface TurnLog {
     readonly types?: readonly CardType[];
   }[];
   /**
+   * The player who cycled each card this turn (CR 702.29a, 702.29c), in order, for "whenever you cycle a card for the first time each turn". Absent until a card was cycled, so the state of a
+   * game where none was is as it was.
+   */
+  readonly cycles?: readonly SeatId[];
+  /**
    * Each card put into a graveyard this turn from a library (milled, CR 701.17; or any other move from a library), by the id it has in the graveyard, a discard not among them
    * (Captain N'ghathrod, `putFromLibraryThisTurn`). A token is not a card. Absent until one was recorded, so the state of a game where none was is as it was.
    */
@@ -4877,6 +4892,11 @@ export interface GameState {
   readonly turnOrderReversed?: true;
   /** How many extra turns have begun in the game (CR 500.7): what tells the rounds of the turn order from the turn counter. Absent while it is 0. */
   readonly extraTurnsTaken?: number;
+  /**
+   * The harm record (issue 624, `rules/harm.ts`): what each player did to each other player so far, by the key `"<victim>:<culprit>"`. Public information the AI reads;
+   * no rule reads it. Absent while nothing was recorded, and in a game saved before it.
+   */
+  readonly harm?: Readonly<Record<string, HarmRecord>>;
   /** Commander tax counter: times each commander card was cast from the command zone (CR 903.8). */
   readonly commanderCasts: Readonly<Record<CardId, number>>;
   /** Combat damage dealt to each seat by each commander card (CR 903.10a). */

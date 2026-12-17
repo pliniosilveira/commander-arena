@@ -75,6 +75,9 @@ function possessive(ref: ObjectRef, ctx: AmountContext): string {
     case 'sacrificedCostCard':
       // D-133: the permanent sacrificed to pay the cost ("the sacrificed creature's power").
       return "the sacrificed creature's";
+    case 'discardedCost':
+      // CR 602.2b: the card discarded to pay the cost ("the discarded card's mana value").
+      return "the discarded card's";
     case 'sacrificed':
       // D-177: the permanent an earlier sacrifice of the same resolution sacrificed ("that creature's power").
       return "the sacrificed creature's";
@@ -144,6 +147,8 @@ function objectPronoun(ref: ObjectRef, ctx: AmountContext): string {
     case 'sacrificedCostCard':
     case 'sacrificed':
       return 'the sacrificed creature';
+    case 'discardedCost':
+      return 'the discarded card';
     case 'movedFrom':
       return 'that creature';
     case 'attached':

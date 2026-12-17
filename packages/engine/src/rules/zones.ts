@@ -129,6 +129,7 @@ import { applyGraveyardRider } from './graveyard-play';
 import {
   exilesItselfInsteadOfEntering,
   exilesItselfInsteadOfGraveyard,
+  exilesUncycledCyclingCard,
   opponentGraveyardReplacement,
 } from './graveyard-replacement';
 import { timesKickedOf } from './kicks';
@@ -156,6 +157,8 @@ export interface MoveRequest {
   readonly to: Zone;
   /** Seat whose zone receives it. Defaults to the owner for seat zones. */
   readonly toSeat?: SeatId;
+  /** The discard that pays a cycling cost (CR 702.29c): the card is cycled, so "if it wasn't cycled, exile it instead" does not apply. */
+  readonly cycled?: true;
   /**
    * A permanent spell another player gained control of becomes a permanent (CR 110.2b, 608.3a, Sudden Substitution): the spell's `StackData.gainedControl`. The new permanent is
    * controlled by the player who controls the spell (`toSeat`), but its controller by default is the player who put the spell on the stack, so its stored controller is that
@@ -684,6 +687,11 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   // CR 614.1a, 122.1 (issue 102, Dauthi Voidwalker): "If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it."
   const voidCounter = to === 'graveyard' ? opponentGraveyardReplacement(state, old) : null;
   if (voidCounter !== null) {
+    to = 'exile';
+    toSeat = null;
+  }
+  // CR 614.1a, 702.29c (Abandoned Sarcophagus): a card with a cycling ability that would go to its owner's graveyard and was not cycled is exiled instead.
+  if (to === 'graveyard' && exilesUncycledCyclingCard(state, old, request.cycled === true)) {
     to = 'exile';
     toSeat = null;
   }
@@ -1500,7 +1508,11 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       : {}),
     // CR 607.2a, 702.66a: the cards exiled to pay for Delve are exiled with the permanent the spell becomes ("exiled with this creature's delve ability").
     ...(to === 'battlefield' && (old.stack?.delveExiled?.length ?? 0) > 0
-      ? { delveExiled: [...(old.stack?.delveExiled ?? [])] }
+      ? {
+          delveExiled: [...(old.stack?.delveExiled ?? [])],
+          // The same cards are also what "exiled with this creature" names (Ethereal Forager), with those an escape cost exiled.
+          linkedExile: [...(old.stack?.escapeExiled ?? []), ...(old.stack?.delveExiled ?? [])],
+        }
       : {}),
     // CR 607.2a, 614.12 (Living Lore): the card exiled as the permanent entered is exiled with it.
     ...(to === 'battlefield' && (request.exiledLinked?.length ?? 0) > 0

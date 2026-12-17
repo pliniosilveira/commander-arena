@@ -1039,6 +1039,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.would-die': asIs,
   'replacement.exile-instead-of-opponent-graveyard': asIs,
   'replacement.exile-instead-of-own-graveyard': asIs,
+  'replacement.exile-uncycled-cycling-card-instead-of-graveyard': asIs,
   'replacement.exile-instead-of-entering-uncast': asIs,
   // Stage P30 (D-135, D-136): the recursion slice. "Gift a card" is a line of its own; the conditions begin a sentence or follow the
   // trigger; "enters untapped" and "dies or is put into exile" are triggers; the reduction of a cost ends an activated ability.
@@ -1883,6 +1884,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.commit-crime': whenever,
   'trigger.give-gift': whenever,
   'trigger.create-token': whenever,
+  'trigger.create-tokens-first-time': whenever,
   'trigger.play-card': whenever,
   'trigger.play-land-or-cast-spell-from-exile': whenever,
   'trigger.play-card-from-exile': whenever,
@@ -2069,6 +2071,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.discarded': whenever,
   'trigger.milled': whenever,
   'trigger.cycled-or-discarded': whenever,
+  'trigger.cycles-a-card': whenever,
+  'trigger.cycled-this-or-another': whenever,
   'condition.mana-spent-at-least': permanent(
     (e) => `Whenever you cast a noncreature spell, if ${e}, you gain 1 life.`,
   ),
@@ -2076,6 +2080,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.spells-cast-this-turn': permanent((e) => `{T}: Add {G}. Activate only if ${e}.`),
   'condition.opponent-cast-spell-this-turn': permanent(
     (e) => `{T}: Add {G}. Activate only if ${e}.`,
+  ),
+  'condition.cycled-this-turn': permanent(
+    (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
   ),
   'condition.spells-cast-last-turn': permanent(
     (e) => `At the beginning of each upkeep, if ${e}, you gain 1 life.`,
@@ -2452,6 +2459,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.all-not-legendary': spell((e) => `Destroy ${e}.`),
   'static.equip-cost-reduction': asIs,
   'static.boast-ability-cost-reduction': asIs,
+  'static.cycling-ability-cost-reduction': asIs,
+  'static.cycling-cost-replacement': asIs,
   // Stage P52 (D-210): the players an effect asks, and what the instructions before them did.
   // Issue 26 (the Danitha deck, D-403): the condition of the second sentence of an offer to put a card onto the battlefield.
   'condition.you-dont-put-it-onto-battlefield': spell(
@@ -2674,6 +2683,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Group 4 (D-232): the permission to play from the graveyard is a line of its own.
   'static.graveyard-play-once-each-turn': asIs,
   'static.graveyard-play-unlimited': asIs,
+  'static.graveyard-play-cycling-cards': asIs,
   // Group 4 (D-208): the rider of the mana a land adds follows the "Add" sentence of its mana ability.
   'effect.mana-rider-scry': permanent((e) => `{T}: Add {G}. ${cap(e)}.`),
   // Group 3-c (D-354): the cast of a card of a graveyard is read in the body of a trigger (a second rider sentence is joined to the first).

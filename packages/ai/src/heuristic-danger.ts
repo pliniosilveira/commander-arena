@@ -22,7 +22,7 @@ import type { GameView, ObjectView, SeatId } from '@commander-arena/engine';
 import { couldBlock } from './casual-evasion';
 import { lifeDamageOf, poisonDamageOf } from './casual-poison';
 import { hasKeyword, isCreature, powerOf, toughnessOf } from './casual-view';
-import { COMMANDER_LETHAL, commanderClock, POISON_LETHAL } from './evaluate';
+import { COMMANDER_LETHAL, commanderClock, POISON_LETHAL } from './clocks';
 import type { AgentWeights, DangerWeights } from './weights';
 
 /** What gets past the blockers to the defender. */
@@ -31,6 +31,11 @@ export interface Breakthrough {
   readonly poison: number;
   /** The most commander damage one commander attacker deals (the worst single commander counts). */
   readonly commander: number;
+  /**
+   * The owner of that commander: only the damage that player's commanders dealt the defender before adds to it (CR 903.10a counts each
+   * commander apart). Absent when no commander gets through.
+   */
+  readonly commanderOwner?: SeatId;
 }
 
 export interface Verdict {
@@ -68,6 +73,7 @@ export function breakthrough(
   let life = 0;
   let poison = 0;
   let commander = 0;
+  let commanderOwner: SeatId | undefined;
   const flexible = (b: ObjectView): number =>
     attackers.filter((a) => couldBlock(view, a, b)).length;
   const order = [...attackers].sort(
@@ -99,15 +105,25 @@ export function breakthrough(
     }
     life += through;
     poison += poisonThrough;
-    if (a.isCommander && through > 0) commander = Math.max(commander, through);
+    if (a.isCommander && through > commander) {
+      commander = through;
+      commanderOwner = a.owner;
+    }
   }
-  return { life, poison, commander };
+  return { life, poison, commander, ...(commanderOwner === undefined ? {} : { commanderOwner }) };
+}
+
+/** The commander damage `defender` has taken that the commander getting through in `b` adds to (CR 903.10a). */
+function clockFor(view: GameView, defender: SeatId, b: Breakthrough): number {
+  return b.commanderOwner === undefined
+    ? commanderClock(view.commanderDamage, defender)
+    : commanderDamageFrom(view, b.commanderOwner, defender);
 }
 
 /** Whether `b` getting through is lethal for `defender` (CR 704.5a, 704.5c, 704.6c). */
 function isLethal(view: GameView, defender: SeatId, b: Breakthrough): boolean {
   const s = seatOf(view, defender);
-  const clock = commanderClock(view.commanderDamage, defender);
+  const clock = clockFor(view, defender, b);
   return (
     b.life >= (s?.life ?? 0) ||
     (b.poison > 0 && (s?.poison ?? 0) + b.poison >= POISON_LETHAL) ||
@@ -124,7 +140,7 @@ export function verdict(
 ): Verdict {
   const s = seatOf(view, defender);
   const poison = s?.poison ?? 0;
-  const clock = commanderClock(view.commanderDamage, defender);
+  const clock = clockFor(view, defender, b);
   const lifeAfter = (s?.life ?? 0) - b.life;
   const lethal = isLethal(view, defender, b);
   const danger =
@@ -153,7 +169,7 @@ export function attackIsLethal(
 }
 
 /** The combat damage the worst commander of `owner` has dealt to `victim` (CR 903.10a counts each apart). */
-function commanderDamageFrom(view: GameView, owner: SeatId, victim: SeatId): number {
+export function commanderDamageFrom(view: GameView, owner: SeatId, victim: SeatId): number {
   let worst = 0;
   for (const [key, amount] of Object.entries(view.commanderDamage)) {
     if (key.startsWith(`${victim}:`) && view.commanderDamageSources[key] === owner) {

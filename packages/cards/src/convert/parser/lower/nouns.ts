@@ -144,12 +144,14 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:hasForetell',
   // Enhanced Evolution deck (Otrimi, the Ever-Playful): "creature card with mutate", the engine's `ObjectFilter.hasMutate`.
   'selector:hasMutate',
+  'selector:hasCycling',
   // Midnight Hunt Commander deck (Moonsilver Key): "an artifact card with a mana ability", the engine's `ObjectFilter.hasManaAbility`.
   'selector:hasManaAbility',
   'selector:triggerPlayer',
   'selector:triggerAttackedPlayer',
   'selector:triggerDamagedPlayers',
   'selector:sacrificedCost',
+  'selector:discardedCost',
   'selector:thisCard',
   'selector:anyNumber',
   // Hylda group 3: "any number of target tapped creatures with different controllers" (`TargetSpec.differentControllers`).
@@ -428,6 +430,7 @@ function lowerFilterAt(
   if (filter.hasForetell === true) parts.push('selector:hasForetell');
   // CR 702.140a (Otrimi, the Ever-Playful): "creature card with mutate".
   if (filter.hasMutate === true) parts.push('selector:hasMutate');
+  if (filter.hasCycling === true) parts.push('selector:hasCycling');
   // CR 605.1 (Moonsilver Key): "with a mana ability".
   if (filter.hasManaAbility === true) parts.push('selector:hasManaAbility');
   // D-139 (stage P31): "attacking creatures" (CR 508.1k), a number of colors (CR 105.2).
@@ -942,6 +945,7 @@ function lowerFilterAt(
     ...(filter.foretold === true ? { foretold: true as const } : {}),
     ...(filter.hasForetell === true ? { hasForetell: true as const } : {}),
     ...(filter.hasMutate === true ? { hasMutate: true as const } : {}),
+    ...(filter.hasCycling === true ? { hasCycling: true as const } : {}),
     // "another creature": not the source itself (CR 109.1); the noun says it, not the filter.
     ...(noun.other && !inner ? { other: true } : {}),
     // A member of an `anyOf` may leave the source out on its own ("... and other Zombies you control", stage P29).
@@ -2281,6 +2285,16 @@ export function objectRefOf(
       gate(noun, ['selector:sacrificedCost']) ?? {
         ok: true,
         value: { kind: 'sacrificedCost' },
+        rule: noun.rule,
+      }
+    );
+  }
+  // Mercurial Chemister (CR 602.2b, 701.9a): "the discarded card" of an activated ability whose cost discards a card, the engine's `discardedCost` (`validateCard` refuses it elsewhere).
+  if (noun.det === 'discardedCost') {
+    return (
+      gate(noun, ['selector:discardedCost']) ?? {
+        ok: true,
+        value: { kind: 'discardedCost' },
         rule: noun.rule,
       }
     );

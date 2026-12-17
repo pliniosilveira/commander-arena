@@ -451,6 +451,8 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
     case 'sacrificedCostCard':
     case 'sacrificed':
       return 'the sacrificed creature';
+    case 'discardedCost':
+      return 'the discarded card';
     case 'attached':
       return attachedText(self);
     case 'linkedExile':
@@ -702,6 +704,7 @@ function recipientText(
     case 'triggerCard':
     case 'sacrificedCost':
     case 'sacrificedCostCard':
+    case 'discardedCost':
     case 'sacrificed':
     case 'attached':
     case 'linkedExile':

@@ -655,9 +655,14 @@ export const NO_ABILITIES_SUFFIX: Parser<boolean> = map(
  * " with foretell" (Niko Defies Destiny, CR 702.143a) and " with mutate" (Otrimi, the Ever-Playful, CR 702.140a): a card that lists a foretell or a mutate cost, read from the card
  * itself, so a card in a graveyard has it; the engine's `ObjectFilter.hasForetell` and `hasMutate`. Said of a card outside the battlefield only (the graveyard phrase reads it).
  */
-export const WITH_FORETELL_SUFFIX: Parser<'foretell' | 'mutate'> = map(
-  pattern(new RegExp(` with (foretell|mutate)${BOUNDARY}`, 'iu')),
-  (m): 'foretell' | 'mutate' => (m[1]?.toLowerCase() === 'mutate' ? 'mutate' : 'foretell'),
+export const WITH_FORETELL_SUFFIX: Parser<'foretell' | 'mutate' | 'cycling'> = map(
+  pattern(
+    new RegExp(` with (foretell|mutate|a cycling ability|cycling abilities)${BOUNDARY}`, 'iu'),
+  ),
+  (m): 'foretell' | 'mutate' | 'cycling' => {
+    const w = m[1]?.toLowerCase();
+    return w === 'mutate' ? 'mutate' : w === 'foretell' ? 'foretell' : 'cycling';
+  },
 );
 
 /**
@@ -2263,6 +2268,7 @@ export function graveyardPhrase(
           ...(noAbilitiesCard ? { noAbilities: true as const } : {}),
           ...(withForetell === 'foretell' ? { hasForetell: true as const } : {}),
           ...(withForetell === 'mutate' ? { hasMutate: true as const } : {}),
+          ...(withForetell === 'cycling' ? { hasCycling: true as const } : {}),
           ...(chosen === undefined ? {} : { chosen }),
           ...(putThere === 'battlefield' ? { putFromBattlefieldThisTurn: true as const } : {}),
           ...(putThere === 'anywhere' ? { putIntoGraveyardThisTurn: true as const } : {}),
