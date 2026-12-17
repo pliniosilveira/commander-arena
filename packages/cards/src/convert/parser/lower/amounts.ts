@@ -559,6 +559,9 @@ export function lowerAmount(
           ...(amount.kind === 'diedThisTurn' && amount.leftBattlefield === true
             ? { leftBattlefield: true as const }
             : {}),
+          ...(amount.kind === 'diedThisTurn' && amount.intoYourGraveyard === true
+            ? { intoYourGraveyard: true as const }
+            : {}),
         },
         rule,
       };

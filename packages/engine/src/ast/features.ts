@@ -2451,6 +2451,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cardsInLibrary',
     // CR 701.21a (Evendo Brushrazer): "you've sacrificed a nontoken permanent this turn".
     'sacrificedThisTurn',
+    // CR 701.8a (Cobra Trap): "a noncreature permanent under your control was destroyed this turn by a spell or ability an opponent controlled".
+    'destroyedThisTurn',
     // Lorehold group 3: "if a player has one or fewer cards in hand" (CR 402.1, 603.4).
     'aPlayerCardsInHand',
     // D-124: "if it escaped", "unless it escaped" (as `not`).
@@ -4817,6 +4819,8 @@ export const CONDITION_KINDS = [
   'cardsInLibrary',
   /** "As long as you've sacrificed a nontoken permanent this turn" (CR 701.21a, Evendo Brushrazer): the engine's `sacrificedThisTurn`. */
   'sacrificedThisTurn',
+  /** "If a noncreature permanent under your control was destroyed this turn by a spell or ability an opponent controlled" (CR 701.8a, Cobra Trap): the engine's `destroyedThisTurn`. */
+  'destroyedThisTurn',
   /** "If a player has one or fewer cards in hand" (CR 402.1, 603.4; Lorehold group 3): the engine's `aPlayerCardsInHand`. */
   'aPlayerCardsInHand',
   'and',

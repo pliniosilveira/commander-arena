@@ -53,6 +53,7 @@ import { DANITHA_G3_CONDITION_RULES } from './danitha-g3';
 import { DEATH_TOLL_B_CONDITION_RULES } from './death-toll-b';
 import { DEATH_TOLL_D_CONDITION_RULES } from './death-toll-d';
 import { DEFENDING_PLAYER_MORE_CONDITION_RULES } from './defending-player-more';
+import { DESTROYED_BY_OPPONENT_CONDITION_RULES } from './destroyed-by-opponent';
 import { DEVOTION_CONDITION_RULES } from './devotion';
 import { DIFFERENT_NAMES_CONDITION_RULES } from './different-names';
 import { DIFFERENT_POWERS_CONDITION_RULES } from './different-powers';
@@ -818,6 +819,8 @@ export const CONDITION_RULES = [
   ...SPELLS_CAST_CONDITION_RULES,
   // Evendo Brushrazer: "you've sacrificed a nontoken permanent this turn".
   ...SACRIFICED_THIS_TURN_CONDITION_RULES,
+  // Cobra Trap: "a noncreature permanent under your control was destroyed this turn by a spell or ability an opponent controlled".
+  ...DESTROYED_BY_OPPONENT_CONDITION_RULES,
   // Issue 25 (D-331): "there are no cards in your library", "your library has no cards in it".
   ...LIBRARY_CONDITION_RULES,
   // Stage P52 (D-210): "the player doesn't", "a creature card was discarded this way".

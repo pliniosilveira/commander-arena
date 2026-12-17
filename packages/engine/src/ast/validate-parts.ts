@@ -4439,6 +4439,22 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      if (a.kind === 'diedThisTurn' && a.intoYourGraveyard !== undefined) {
+        // CR 400.3, 108.3 (Caller of the Claw): the deaths record the owner; whoever controlled the permanent.
+        if (a.intoYourGraveyard !== true) {
+          issue(
+            out,
+            `${path}.intoYourGraveyard`,
+            'history intoYourGraveyard filter must be true when present',
+          );
+        } else if (a.controller !== 'any' || a.leftBattlefield !== undefined) {
+          issue(
+            out,
+            `${path}.intoYourGraveyard`,
+            'a count of your graveyard reads every controller and only the permanents put into a graveyard',
+          );
+        }
+      }
       if (a.kind === 'diedThisTurn' && a.subtype !== undefined) {
         if (typeof a.subtype !== 'string' || a.subtype === '') {
           issue(out, `${path}.subtype`, 'history subtype filter is a subtype name');
@@ -4460,6 +4476,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
             'modified',
             'leftBattlefield',
             'subtype',
+            'intoYourGraveyard',
           ].includes(key)
         ) {
           issue(out, `${path}.${key}`, 'history does not record this property');
@@ -6367,6 +6384,20 @@ export function checkCondition(
             issue(out, `${path}.types[${i}]`, `unknown card type ${String(t)}`);
         }
         if (!Array.isArray(c.types)) issue(out, `${path}.types`, 'types is a list of card types');
+      }
+      break;
+    case 'destroyedThisTurn':
+      // CR 701.8a (Cobra Trap): the card types the permanent had and had not as it was destroyed, both optional.
+      checkEnumList(out, `${path}.types`, c.types, CARD_TYPES, 'card type');
+      checkEnumList(out, `${path}.notTypes`, c.notTypes, CARD_TYPES, 'card type');
+      for (const key of Object.keys(c)) {
+        if (!['kind', 'types', 'notTypes'].includes(key)) {
+          issue(
+            out,
+            `${path}.${key}`,
+            'the destroyed permanents record only their controller and card types',
+          );
+        }
       }
       break;
     case 'yourCombatPhase':

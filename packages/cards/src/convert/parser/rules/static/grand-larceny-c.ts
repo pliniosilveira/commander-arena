@@ -68,10 +68,14 @@ export const STATIC_PLOT_COST_REDUCTION = defineRule<IrStatic>({
 });
 
 /**
- * The conditions of "If <condition>, you may pay {U} rather than pay ~'s mana cost": what the caster controls (as for the life alternative cost) and, for the Traps (Whiplash Trap), that one
- * opponent had creatures enter this turn. All are read for the caster as the spell is cast (CR 601.2b).
+ * The conditions of "If <condition>, you may pay {U} rather than pay ~'s mana cost": what the caster controls (as for the life alternative cost) and, for the Traps, that one opponent had
+ * creatures enter this turn (Whiplash Trap) or that an opponent's spell or ability destroyed a permanent of the caster this turn (Cobra Trap). All are read for the caster as the spell is cast (CR 601.2b).
  */
-const MANA_ALT_CONDITIONS = [...LIFE_ALT_CONDITIONS, 'condition.opponent-had-entered'] as const;
+const MANA_ALT_CONDITIONS = [
+  ...LIFE_ALT_CONDITIONS,
+  'condition.opponent-had-entered',
+  'condition.destroyed-by-opponent',
+] as const;
 
 /**
  * `static.pay-mana-alt-cost`: "You may pay {1}{B} rather than pay ~'s mana cost." (Baleful Mastery; CR 118.9: an alternative cost, chosen as the spell is cast, CR 601.2b, and
@@ -97,6 +101,7 @@ export const STATIC_PAY_MANA_ALT_COST = defineRule<IrStatic>({
     "If an opponent had two or more creatures enter the battlefield under their control this turn, you may pay {U} rather than pay ~'s mana cost.",
     "If an opponent had three or more nonland permanents enter the battlefield under their control this turn, you may pay {1}{U} rather than pay ~'s mana cost.",
     "If you control a Swamp, you may pay {B} rather than pay ~'s mana cost.",
+    "If a noncreature permanent under your control was destroyed this turn by a spell or ability an opponent controlled, you may pay {G} rather than pay ~'s mana cost.",
   ],
   rejects: [
     "You may pay {1}{B} rather than pay ~'s mana cost",

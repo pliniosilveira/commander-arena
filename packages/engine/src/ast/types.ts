@@ -291,6 +291,11 @@ export type Amount =
        * zone, a token included (the Revolt rulings), read from `TurnLog.left`, not only those put into a graveyard. Not with `modified`.
        */
       readonly leftBattlefield?: true;
+      /**
+       * "For each nontoken creature put into your graveyard from the battlefield this turn" (Caller of the Claw; CR 400.3, 108.3, 404.1): only the permanents whose owner is the controller of
+       * the effect, whoever controlled them as they died (a card goes to its owner's graveyard), read from the turn log. With `controller` `any`; not with `leftBattlefield`.
+       */
+      readonly intoYourGraveyard?: true;
     }
   /**
    * The toughness of an object a reference names, read as `powerOf` is (D-131): "you gain life equal to that
@@ -12524,6 +12529,17 @@ export type Condition =
       readonly kind: 'sacrificedThisTurn';
       readonly types?: readonly CardType[];
       readonly token?: boolean;
+    }
+  /**
+   * "If a noncreature permanent under your control was destroyed this turn by a spell or ability an opponent controlled" (Cobra Trap, CR 701.8a, 701.8b, 118.9): a `destroy` effect of a
+   * spell or ability an opponent of the controller controlled destroyed a permanent the controller controlled this turn, whose card types as it was destroyed include every one of `types`
+   * and none of `notTypes` (a permanent that has left since still counts), read from the turn log (`TurnLog.destroyed`). Only the word "destroy" counts (CR 701.8b): not an exile, a
+   * sacrifice, lethal damage or loyalty lost, nor an ability of the controller's that an opponent's spell made trigger.
+   */
+  | {
+      readonly kind: 'destroyedThisTurn';
+      readonly types?: readonly CardType[];
+      readonly notTypes?: readonly CardType[];
     }
   /**
    * "If a card left your graveyard this turn" (CR 603.4, 400.7, D-206): a card of the controller's (owned by them) left a graveyard, to any zone, since

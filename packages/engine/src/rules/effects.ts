@@ -120,6 +120,7 @@ import { defendingPlayerOf } from './defending';
 import { derive } from './derive';
 import { UNEARTH_EXILE_ABILITY } from './derive-alt';
 import { commanderManaValues } from './derive-count';
+import { logDestroyed } from './destroy-log';
 import { settleDestruction } from './destroy-replacement';
 import { runDistributeCounters } from './distribute-among';
 import { runDraw } from './draw';
@@ -1798,14 +1799,16 @@ function runEffect(
       }
       // D-131: "for each creature destroyed this way" counts the permanents the effect destroyed.
       // D-283 (CR 603.10a): they die together, so what each was is recorded before the first moves.
+      // CR 701.8a, 608.2 (Cobra Trap): what this spell or ability destroyed, by whom, for "was destroyed this turn by a spell or ability an opponent controlled".
+      const logged = logDestroyed(next, [...destroyed], res.controller);
       const together = recordTogether(
-        next,
+        logged,
         withReplacers(
           moveInstructions(
-            [...destroyed].filter((id) => next.objects[id]?.zone === 'battlefield'),
+            [...destroyed].filter((id) => logged.objects[id]?.zone === 'battlefield'),
             'graveyard',
           ),
-          next,
+          logged,
         ),
       );
       return {
