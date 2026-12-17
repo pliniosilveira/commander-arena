@@ -57,10 +57,11 @@ const OTHER_THAN_GRANTER = pattern(new RegExp(` other than ¤${BOUNDARY}`, 'u'))
 const ATTACKING_YOU = pattern(new RegExp(` attacking you${BOUNDARY}`, 'iu'));
 /**
  * " target opponent controls", " target player controls" (Hylda group 3, CR 109.4, 115.1): the permanents a player the text targets controls, "Draw a card for each tapped
- * creature target opponent controls". The player is a target of the ability, declared where the count is lowered (the engine's `controlledBy` of a target).
+ * creature target opponent controls". The player is a target of the ability, declared where the count is lowered (the engine's `controlledBy` of a target). Biomantic Mastery
+ * (CR 115.1, 115.3): " another target player controls", a second player target that must differ from the player target before it (the lowering refuses it with none before it).
  */
 const TARGET_PLAYER_CONTROLS = pattern(
-  new RegExp(` (target (?:player|opponent)) controls${BOUNDARY}`, 'iu'),
+  new RegExp(` ((?:another )?target (?:player|opponent)) controls${BOUNDARY}`, 'iu'),
 );
 
 /**
@@ -271,11 +272,20 @@ function battlefield(plural: boolean): Parser<{ filter: IrFilter; other: boolean
         end = thatPlayer.pos;
       } else if (targeted.ok) {
         const word = targeted.value[1] ?? '';
+        // "another target opponent" is no wording the cards use: only "another target player" is read.
+        if (/^another target opponent$/iu.test(word)) return fail(ctx, end);
         const start = end + 1;
         const player: IrNoun = {
           kind: 'noun',
           det: 'target',
-          filter: { player: /opponent$/iu.test(word) ? 'opponent' : 'any', raw: word },
+          filter: {
+            player: /^another /iu.test(word)
+              ? 'otherThanTriggerPlayer'
+              : /opponent$/iu.test(word)
+                ? 'opponent'
+                : 'any',
+            raw: word,
+          },
           upTo: false,
           plural: false,
           other: false,
@@ -798,6 +808,8 @@ export const AMOUNT_FOR_EACH = defineRule<IrAmount>({
     'for each creature card in your opponents’ graveyards',
     'for each tapped creature target opponent controls',
     'for each creature target player controls',
+    // Biomantic Mastery (CR 115.1, 115.3): a second player target, different from the one before it.
+    'for each creature another target player controls',
     // Prismari deck, group 2 (D-649, CR 108.3): the cards in the hand of a player the text targets.
     'for each card in target opponent’s hand',
     'for each card in target player’s hand',
@@ -837,6 +849,8 @@ export const AMOUNT_FOR_EACH = defineRule<IrAmount>({
     'for each creature target creature controls',
     'for each creature target opponent controls on the battlefield',
     'for each tapped creatures target opponent controls',
+    'for each creature another target opponent controls',
+    'for each creature another target players control',
   ],
   parse: countAmount('amount.for-each', literal('for each '), false),
 });
