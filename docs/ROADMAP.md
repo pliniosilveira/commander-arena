@@ -393,9 +393,9 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Piles, not built: a count of "X plus one" cards, piles of target cards in graveyards put onto the battlefield, and a pile put anywhere but the hand and the graveyard.
 - Piles: the AI separates by a plain worth (mana value, a land a little, a creature's power and toughness) and does not read what the other player needs; the heuristic agent has no search over piles.
 - Piles: with fewer than two cards revealed the separator is not asked; the chooser still is.
-- Morph: a manifested card turned up for its morph cost (CR 701.40c) is not built; a morph cost that is not mana or a sacrifice of another creature ("Morph—Reveal a card", "Morph—Pay 3 life") is not read.
+- Morph: a manifested card turned up for its morph cost (CR 701.40c) is not built; morph costs besides mana and sacrificing a creature ("Reveal a card", "Pay 3 life") are not read.
 - "Manifest the top card of target opponent's library" runs in the engine but the parser does not read it, nor "manifest the top two cards".
-- Ghastly Conscription's shuffled face-down pile: the event stream's object ids link each exiled card to the permanent it became; the board and log hide it.
+- Ghastly Conscription's shuffled pile: event object ids still link each exiled card to its permanent; only the board and log hide it.
 - "Choose new targets" (Boltbender) and mana that stays through phases (Branch of Vitu-Ghazi) are not built; "turned face up" with an X-counter token (Printlifter Ooze) is not read.
 - Turning a manifested card face up: the cost is revealed when the card is turned up, not when the player starts the action (CR 701.40b); a cancelled payment shows nobody anything.
 - A manifested commander is hidden as a face-down creature, but the public commander damage table is keyed by the card and would name it once it deals combat damage.
@@ -441,7 +441,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - The casual agent's `worthCasting` of a recursion spell with one "target creature card from your graveyard" ("Raise Dead") still asks for an opposing creature.
 - The Phyrexian symbol is read only as `{B/P}` in an ordinary activated ability's cost: `{W/U/P}`, a Phyrexian symbol beside a hybrid, X or snow symbol, `{P}`, and a mana ability's, keyword's or additional cost stay unread.
 - Automatic payment keeps 1 life, so a player at 2 life is not offered a cost paid with 2 life (CR 119.4 allows it).
-- The trigger "a source deals damage to ~" reads no filter on the source ("a source you control deals damage to ~"); only "a creature deals damage to ~" is read.
+- The trigger "a source deals damage to ~" reads no source filter except "a creature" ("a source you control" is not read).
 - `exileRandomFromHand` names one player; "each opponent exiles a card from their hand at random" is not built, and the grammar reads only the subjects "that source's controller" and "that player".
 - "Put it onto the battlefield" and "cast it without paying its mana cost" are read only for the card `exile-random-from-hand` exiled; tapped, attacking, with counters, "under its owner's control" and another card are not read.
 - `effect.reveal-take` reads the take into the hand with the rest into the graveyard only: not "Put the rest on the bottom of your library in a random order" after "Reveal the top N cards ... you may put".
