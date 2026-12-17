@@ -865,6 +865,8 @@ export type IrAmount =
     }
   // "for each card you've drawn this turn" (Feather deck group 1, D-450, CR 121.1): the cards the controller has drawn so far this turn
   | { readonly kind: 'cardsDrawnThisTurn'; readonly span: Span }
+  // "the greatest number of cards an opponent has drawn this turn" (Thought Sponge, CR 121.1): the most any one other player has drawn so far this turn
+  | { readonly kind: 'greatestCardsDrawnByAnOpponent'; readonly span: Span }
   // "for each card you've discarded this turn" (Living Laser, CR 701.9a): the cards the controller has discarded so far this turn
   | { readonly kind: 'cardsDiscardedThisTurn'; readonly span: Span }
   // "for each creature that attacked this turn" (Rowdy Research, CR 508.1): the different creatures declared as attackers this turn
@@ -4001,6 +4003,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'enteredThisTurn',
   'diedThisTurn',
   'cardsDrawnThisTurn',
+  'greatestCardsDrawnByAnOpponent',
   'cardsDiscardedThisTurn',
   'creaturesAttackedThisTurn',
   'creaturesDealtCombatDamageThisTurn',

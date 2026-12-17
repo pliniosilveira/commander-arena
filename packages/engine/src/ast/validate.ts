@@ -506,7 +506,10 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       } else if (kindOf(r.count) === 'aggregate') {
         // Towering Titan: the total of a stat over a group, read as the permanent enters.
         checkStateAmount(r.count as Amount, `${path}.count`, out, 'an enters-with count');
-      } else if (kindOf(r.count) === 'greatestCountOfAnOpponent') {
+      } else if (
+        kindOf(r.count) === 'greatestCountOfAnOpponent' ||
+        kindOf(r.count) === 'greatestCardsDrawnByAnOpponent'
+      ) {
         // Investigator's Journal: the most of a kind of permanent one player controls, read as the permanent enters.
         checkStateAmount(r.count as Amount, `${path}.count`, out, 'an enters-with count');
       } else if (kindOf(r.count) === 'diedThisTurn') {

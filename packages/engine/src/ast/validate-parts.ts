@@ -3575,6 +3575,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
   switch (a?.kind) {
     case 'countOf':
     case 'greatestCountOfAnOpponent':
+    case 'greatestCardsDrawnByAnOpponent':
     case 'aggregate':
     case 'devotion':
     case 'commanderColors':
@@ -4540,6 +4541,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       break;
     case 'opponentCount':
     case 'opponentsPoisonCounters':
+    case 'greatestCardsDrawnByAnOpponent':
     case 'opponentsAttackedThisCombat':
     case 'enlistedPower':
     case 'creaturesAttackedThisTurn':

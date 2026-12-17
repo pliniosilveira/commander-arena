@@ -2265,6 +2265,24 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       }
       return entry({ kind: 'entersWithCounters', counter: counter.name, count: counted.value });
     }
+    // "equal to the greatest number of cards an opponent has drawn this turn" (Thought Sponge, CR 121.1, 614.12): the most one other player has drawn so far this turn, read as it enters.
+    if (count?.kind === 'greatestCardsDrawnByAnOpponent') {
+      const blocked = gate(ability, [
+        'ability:replacement',
+        'replacement:entersWithCounters',
+        'amount:greatestCardsDrawnByAnOpponent',
+      ]);
+      if (blocked !== null) return blocked;
+      const counted = lowerAmount(count, newContext('ability', []), ability.rule);
+      if (!counted.ok) return counted;
+      if (
+        typeof counted.value !== 'object' ||
+        counted.value.kind !== 'greatestCardsDrawnByAnOpponent'
+      ) {
+        return failure(ability);
+      }
+      return entry({ kind: 'entersWithCounters', counter: counter.name, count: counted.value });
+    }
     // "for each other Zombie you control and each Zombie card in your graveyard" (issue 159): each count as it enters, added.
     if (count?.kind === 'sum') {
       const blocked = gate(ability, [

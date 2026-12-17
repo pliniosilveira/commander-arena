@@ -153,6 +153,7 @@ describe('amounts that read an object', () => {
       'graveyardsWithAtLeast',
       // CR 122.1: the poison counters of the opponents (Corrupting Influence deck).
       'opponentsPoisonCounters',
+      'greatestCardsDrawnByAnOpponent',
       'affected',
       // CR 122.1: each creature by its own controller's poison counters (Phyresis Outbreak).
       'affectedControllerPoison',

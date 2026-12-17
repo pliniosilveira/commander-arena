@@ -359,6 +359,8 @@ export const REPLACEMENT_ENTERS_WITH_COUNTERS = defineRule<IrAbility>({
     // Kurbis (CR 601.2h, 614.12): the whole amount of mana spent on the spell it came from.
     '~ enters with a number of +1/+1 counters on it equal to the amount of mana spent to cast it.',
     '~ enters with a number of +1/+1 counters on it equal to the number of creature cards in your graveyard.',
+    // Thought Sponge (CR 121.1, 614.12): the most cards one other player has drawn this turn, read as it enters.
+    '~ enters with a number of +1/+1 counters on it equal to the greatest number of cards an opponent has drawn this turn.',
   ],
   rejects: [
     '~ enters with a +1/+1 counter on it for each other red creature you control and a -1/-1 counter on it for each other green creature you control.',

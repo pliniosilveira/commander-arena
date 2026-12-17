@@ -3027,6 +3027,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'graveyardsWithAtLeast',
     // CR 122.1 (Mycosynth Fiend): "for each poison counter your opponents have" (a static ability's +N/+N, an effect's amount).
     'opponentsPoisonCounters',
+    // CR 121.1, 614.12 (Thought Sponge): "the greatest number of cards an opponent has drawn this turn", an `entersWithCounters` count.
+    'greatestCardsDrawnByAnOpponent',
     'affected',
     // CR 122.1 (Phyresis Outbreak): "for each poison counter its controller has" (a `modifyPt` effect's amount).
     'affectedControllerPoison',
@@ -5200,6 +5202,8 @@ export const AMOUNT_KINDS = [
   'graveyardsWithAtLeast',
   /** "For each poison counter your opponents have" (CR 122.1, 102.2): the engine's `opponentsPoisonCounters`, a static ability's +N/+N or an effect's amount. */
   'opponentsPoisonCounters',
+  /** "The greatest number of cards an opponent has drawn this turn" (CR 121.1, 614.12, Thought Sponge): the engine's `greatestCardsDrawnByAnOpponent`, an `entersWithCounters` count. */
+  'greatestCardsDrawnByAnOpponent',
   /** "For each poison counter its controller has" (CR 122.1, Phyresis Outbreak): the engine's `affectedControllerPoison`, a `modifyPt` effect's amount. */
   'affectedControllerPoison',
   /** "Double the power and toughness of each creature you control" (CR 701.10, D-145): the engine's `affected` power or toughness amount. */

@@ -650,6 +650,12 @@ export type Amount =
    */
   | { readonly kind: 'opponentsPoisonCounters' }
   /**
+   * "~ enters with a number of +1/+1 counters on it equal to the greatest number of cards an opponent has drawn this turn" (Thought Sponge; CR 121.1, 614.12, 608.2c): for each other
+   * player, the cards that player has drawn so far this turn (`SeatState.cardsDrawnThisTurn`), and the greatest of those numbers (0 with no other player). A player who has left the
+   * game still counts, with what they drew before they left. Read as the amount is read (for an `entersWithCounters`, as the permanent enters).
+   */
+  | { readonly kind: 'greatestCardsDrawnByAnOpponent' }
+  /**
    * "The amount of damage dealt to this creature this turn by sources they controlled" (Grothama, All-Devouring; CR 120.3, 608.2h, 603.10a): the damage the permanent the ability
    * belongs to has been dealt this turn, after prevention, combat or not, by sources the controller of the effect controlled as each dealt its damage (`by: 'you'`; in a `forEachPlayer`
    * with `runsAs: 'each'` that is each player in turn). The permanent is the object it was on the battlefield: once it has left, what it was dealt before it left is still read
@@ -12966,6 +12972,8 @@ export type Replacement =
         | Extract<Amount, { readonly kind: 'aggregate' }>
         /** "... equal to the greatest number of creatures a player controls" (Investigator's Journal, CR 614.12, 109.4): the most of those one player controls, read as the permanent enters, without it. */
         | Extract<Amount, { readonly kind: 'greatestCountOfAnOpponent' }>
+        /** "... equal to the greatest number of cards an opponent has drawn this turn" (Thought Sponge, CR 121.1, 614.12): the most one other player has drawn so far this turn, read as the permanent enters. */
+        | Extract<Amount, { readonly kind: 'greatestCardsDrawnByAnOpponent' }>
         /**
          * "... for each other Zombie you control and each Zombie card in your graveyard" (issue 159): the counts, each counted as it enters, added. A part may be a whole number of 1 or
          * more ("... equal to one plus the number of other creatures you control", Boss's Chauffeur).

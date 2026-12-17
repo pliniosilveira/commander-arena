@@ -380,3 +380,131 @@ describe('Bounty of the Luxa: remove all flood counters, then a counter and a ca
     g.expect.invariants();
   });
 });
+
+// ---- 5. "~ enters with a number of +1/+1 counters on it equal to the greatest number of cards an opponent has drawn this turn." (CR 121.1, 614.12)
+
+const SPONGE = real('Thought Sponge');
+const DRAW2 = parsed('SYNTHETIC Parsed Draw Two', 'Instant', 'Draw two cards.', {
+  manaCost: '{U}',
+  colors: ['U'],
+});
+const DRAW3 = parsed('SYNTHETIC Parsed Draw Three', 'Instant', 'Draw three cards.', {
+  manaCost: '{U}',
+  colors: ['U'],
+});
+const KILL = parsed('SYNTHETIC Parsed Kill', 'Instant', 'Destroy target creature.', {
+  manaCost: '{U}',
+  colors: ['U'],
+});
+const SHRINK = parsed(
+  'SYNTHETIC Parsed Shrink',
+  'Instant',
+  'Target creature gets -9/-9 until end of turn.',
+  { manaCost: '{U}', colors: ['U'] },
+);
+
+describe('Thought Sponge: enters with counters equal to the greatest number of cards an opponent has drawn this turn', () => {
+  const build = () => {
+    const b: Builder = scenario({ seats: 3 })
+      .define(SPONGE)
+      .define(DRAW2)
+      .define(DRAW3)
+      .define(SHRINK)
+      .define(KILL);
+    b.seat(0)
+      .library(...FILLER, ...FILLER)
+      .hand(SPONGE.name, DRAW3.name, SHRINK.name, KILL.name)
+      .battlefield('Island', { count: 6 });
+    b.seat(1)
+      .library(...FILLER, ...FILLER)
+      .hand(DRAW2.name)
+      .battlefield('Island');
+    b.seat(2)
+      .library(...FILLER, ...FILLER)
+      .hand(DRAW3.name)
+      .battlefield('Island');
+    return b.at('precombatMain', { active: 0, turn: 3 }).build();
+  };
+  // Each seat casts its instant in turn, everyone passing so that it resolves; seat 0 has priority again after each (the helper passes for the others until it does).
+  const cast = (g: ScenarioGame, seat: 0 | 1 | 2, card: string) => {
+    // Priority goes round from seat 0: the seats before `seat` pass first.
+    for (let s = 0; s < seat; s += 1) g.act(s as 0 | 1).pass();
+    g.act(seat).cast(card, { pay: true });
+    g.passAll();
+    for (let i = 0; i < 3; i += 1) {
+      const d = g.state.pending;
+      if (d?.kind !== 'priority' || d.seat === 0) break;
+      g.act(d.seat).pass();
+    }
+  };
+
+  test('the card reads as an enters-with count of the greatest cards an opponent has drawn', () => {
+    const replacement = SPONGE.faces[0]?.abilities.find((a) => a.kind === 'replacement');
+    expect(replacement).toMatchObject({
+      replacement: {
+        kind: 'entersWithCounters',
+        counter: '+1/+1',
+        count: { kind: 'greatestCardsDrawnByAnOpponent' },
+      },
+    });
+  });
+
+  test('with no opponent having drawn, it is a 1/1 with no counter', () => {
+    const g = build();
+    g.act(0).cast(SPONGE.name, { pay: true });
+    g.passAll();
+    g.expect.counters(SPONGE.name, {});
+    g.expect.pt(SPONGE.name, 1, 1);
+  });
+
+  test('it takes the greatest single opponent’s draws, not the total and not my own (3 seats)', () => {
+    const g = build();
+    cast(g, 1, DRAW2.name); // seat 1 draws two
+    cast(g, 2, DRAW3.name); // seat 2 draws three
+    cast(g, 0, DRAW3.name); // I draw three: not counted
+    g.act(0).cast(SPONGE.name, { pay: true });
+    g.passAll();
+    g.expect.counters(SPONGE.name, { '+1/+1': 3 });
+    g.expect.pt(SPONGE.name, 4, 4);
+  });
+
+  test('a player who has left the game still counts (Scryfall ruling)', () => {
+    const g = build();
+    cast(g, 1, DRAW2.name);
+    cast(g, 2, DRAW3.name);
+    g.act(0).pass();
+    g.act(1).pass();
+    g.act(2).concede();
+    g.expect.hasLost(2);
+    g.act(0).cast(SPONGE.name, { pay: true });
+    g.passAll();
+    g.expect.counters(SPONGE.name, { '+1/+1': 3 });
+  });
+
+  test('when it dies it draws cards equal to its power as it last existed (CR 608.2h)', () => {
+    const g = build();
+    cast(g, 1, DRAW2.name);
+    g.act(0).cast(SPONGE.name, { pay: true });
+    g.passAll();
+    const hand = g.state.seats[0]?.hand.length ?? 0;
+    g.act(0).cast(KILL.name, { targets: [SPONGE.name], pay: true });
+    g.passAll();
+    g.expect.zone(SPONGE.name, 'graveyard', { seat: 0 });
+    // A 3/3 as it died: three cards, the Kill left the hand.
+    expect(g.state.seats[0]?.hand.length).toBe(hand - 1 + 3);
+  });
+
+  test('a negative power draws none (CR 608.2h, 121.1)', () => {
+    const g = build();
+    cast(g, 1, DRAW2.name);
+    g.act(0).cast(SPONGE.name, { pay: true });
+    g.passAll();
+    g.expect.pt(SPONGE.name, 3, 3);
+    const hand = g.state.seats[0]?.hand.length ?? 0;
+    g.act(0).cast(SHRINK.name, { targets: [SPONGE.name], pay: true });
+    g.passAll();
+    g.expect.zone(SPONGE.name, 'graveyard', { seat: 0 });
+    // Power 3 - 9 = -6 as it dies: no cards (the Shrink left the hand as well).
+    expect(g.state.seats[0]?.hand.length).toBe(hand - 1);
+  });
+});
