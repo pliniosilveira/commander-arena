@@ -67,14 +67,14 @@ function game(setup: (b: ReturnType<typeof scenario>) => ReturnType<typeof scena
 const officerTokens = (g: ReturnType<typeof game>) =>
   g.find({ name: 'Officer', zone: 'battlefield', seat: 0 }).filter((o) => o.token !== null);
 
-describe('the creature types the real cards use that the repository CR text does not list yet', () => {
-  test('Officer, Trill and Vulcan read in the singular and the plural, and are not in the engine table', () => {
-    for (const type of UNLISTED_CREATURE_TYPES) {
-      expect(TABLE).not.toContain(type);
+describe('the creature types of these cards, which the Star Trek Update Bulletin added', () => {
+  test('Officer, Trill and Vulcan are in the engine table and read in the singular and the plural', () => {
+    for (const type of ['Officer', 'Trill', 'Vulcan']) {
+      expect(TABLE).toContain(type);
       expect(creatureTypeOf(type)).toBe(type);
       expect(creatureTypeOf(`${type}s`)).toBe(type);
     }
-    expect([...UNLISTED_CREATURE_TYPES]).toEqual(['Officer', 'Trill', 'Vulcan']);
+    expect([...UNLISTED_CREATURE_TYPES]).toEqual([]);
   });
 });
 

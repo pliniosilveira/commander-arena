@@ -9,7 +9,7 @@ The Comprehensive Rules (CR) of Magic: The Gathering, as a local plain text file
 | File | What it is | Committed? |
 | --- | --- | --- |
 | `comprehensive-rules.txt` | The CR plain text, exactly as downloaded. The canonical name; `pnpm rule` reads it. | **No** (D-246): ignored by git; fetch it with `pnpm rules:fetch`. It was committed on 2026-10-20 and removed on 2026-11-11; the history still holds it. |
-| `bulletins/*.md` | Update Bulletin texts, one file per bulletin, with source and date. | **No** (D-246): ignored by git, like the CR. The planeswalker type table was generated with them; its test skips when they are absent. |
+| `bulletins/*.md` | Update Bulletin texts, one file per bulletin, with source and date. | **No** (D-246): ignored by git, like the CR. The planeswalker and creature type tables were generated with them; its test skips when they are absent. |
 | `rules-source.json` | Metadata about the downloaded file: source URL, original file name, sha256, byte size, fetch time, effective date. Written by `pnpm rules:fetch`. Contains no CR text. | Yes, once it exists. It is the proof of which file was used. |
 | `RULES_VERSION.md` | The verification record (SPEC A17): effective date, bulletins checked, rule numbers re-checked. Written by hand. | Yes. |
 | `README.md` | This file. | Yes. |

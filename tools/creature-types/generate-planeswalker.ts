@@ -5,12 +5,12 @@
 // by hand: `planeswalker-types.test.ts` parses the sources again and compares. `--check` compares without writing.
 // Node built-ins only.
 
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CR_FILE, REPO_ROOT } from './generate.ts';
+import { CR_FILE, REPO_ROOT, readBulletins } from './generate.ts';
 
-export const BULLETINS_DIR = path.join(REPO_ROOT, 'docs', 'rules', 'bulletins');
+export { BULLETINS_DIR, readBulletins } from './generate.ts';
 export const PLANESWALKER_TABLE_FILE = path.join(
   REPO_ROOT,
   'packages',
@@ -75,13 +75,6 @@ export function renderPlaneswalkerTable(types: readonly string[]): string {
     '];',
     '',
   ].join('\n');
-}
-
-export function readBulletins(): string[] {
-  return readdirSync(BULLETINS_DIR)
-    .filter((f) => f.endsWith('.md'))
-    .sort()
-    .map((f) => readFileSync(path.join(BULLETINS_DIR, f), 'utf8'));
 }
 
 function main(): void {
