@@ -2649,6 +2649,18 @@ function selectorOf(
         rule: noun.rule,
       };
     }
+    // Issue 77 (The Promise of Kahless, CR 701.21a, 400.7): "You may sacrifice a Klingon or Warrior. If you do, return all other Klingon and Warrior creature cards from your
+    // graveyard": "other" is the card the sacrificed permanent became, not the source of the spell.
+    if (noun.other && noun.filter.zone === 'graveyard') {
+      if (!ctx.sacrificedEarlier) return failure(noun, []);
+      const { other: _source, ...rest } = filter.value;
+      void _source;
+      return {
+        ok: true,
+        value: { kind: 'each', filter: rest, except: { kind: 'sacrificed' } },
+        rule: noun.rule,
+      };
+    }
     // D-650 (CR 508.1b): "each other creature that's attacking one of your opponents" in an ability that triggers on a creature: the other is the creature the trigger is
     // about (the one enchanted, for an Aura), not the source of the ability.
     if (noun.other && noun.filter.attackingOpponents === 'players' && options.triggerSubject) {

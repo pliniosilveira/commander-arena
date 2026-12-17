@@ -1645,8 +1645,16 @@ export function resolveObjects(
                   .find((n) => n !== undefined) ?? null,
             };
       // D-151: "each other creature" besides the one the effect names (`except`), read now, with the targets.
-      const left =
+      // Issue 77 (The Promise of Kahless, CR 701.21a, 400.7): "all other ... cards from your graveyard" after a sacrifice leaves out the cards the sacrificed permanents became there.
+      const excepted =
         selector.except === undefined ? [] : resolveObjects(state, selector.except, ctx, targets);
+      const left =
+        selector.except?.kind === 'sacrificed'
+          ? excepted.flatMap((id) => [
+              id,
+              ...successorsOf(state, id, (o) => o.zone === 'graveyard'),
+            ])
+          : excepted;
       // CR 208.1, 608.2c (Mandate of Abaddon): "with power less than that creature's power", read now like `powerGreaterThan`: a power the creatures must stay under (a
       // limit no power is under when the reference names nothing, so nothing matches).
       let eachFilter = selector.filter;

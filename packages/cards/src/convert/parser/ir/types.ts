@@ -2427,7 +2427,9 @@ export interface IrSentence extends IrNode {
       // Lyra, Tolarian Archangel (CR 603.7, 603.7c, 510.2, 514.2): "Until end of turn, whenever ~ deals combat damage to a player, ": the permanent with the ability, for the rest of the turn.
       | 'combatDamageSelfPlayerTurn'
       // Dovin, Grand Arbiter (CR 603.7, 603.2c, 510.3a, 514.2): "Until end of turn, whenever a creature you control deals combat damage to a player, ": each creature of the controller, for the rest of the turn.
-      | 'combatDamageCreaturePlayerTurn';
+      | 'combatDamageCreaturePlayerTurn'
+      // Right of Vengeance (issue 77, CR 603.7, 603.7c, 510.2, 514.2): "Until end of turn, whenever a creature deals combat damage to you, ": any player's creature, for the rest of the turn.
+      | 'combatDamageToYouTurn';
     /**
      * `thatCreatureDiesTurn`: the intervening "if" of the lead ("if you control your commander,", CR 603.4), read as the permanent dies and again as the ability resolves.
      */

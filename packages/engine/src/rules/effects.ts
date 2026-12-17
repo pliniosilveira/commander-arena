@@ -3581,7 +3581,8 @@ function runEffect(
               trigger: {
                 kind: 'dealsCombatDamage' as const,
                 what: effect.filter,
-                to: 'player' as const,
+                // Issue 77 (Right of Vengeance, CR 510.2): combat damage dealt to the controller of the delayed ability.
+                to: effect.to ?? ('player' as const),
               },
               effect: baked,
             },

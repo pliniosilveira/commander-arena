@@ -2815,6 +2815,15 @@ export function checkObjectSelector(
     // D-650: "each other creature that's attacking ..." of an Aura's attack trigger: besides the creature the trigger is about.
     if (each.except?.kind === 'triggerSubject') {
       checkSubjectRef(each.except, 'permanent', `${path}.except`, scope, out);
+    } else if (each.except?.kind === 'sacrificed') {
+      // Issue 77 (The Promise of Kahless, CR 701.21a, 400.7): "all other ... cards from your graveyard" after a sacrifice: the cards the sacrificed permanents became are left out.
+      if (each.except.byController !== undefined) {
+        issue(out, `${path}.except`, 'leaving out the sacrificed permanents names no controller');
+      }
+      if (each.filter.zone !== 'graveyard') {
+        issue(out, `${path}.except`, 'leaving out the sacrificed permanents is for a graveyard');
+      }
+      checkSacrificedEarlier(`${path}.except`, scope, out);
     } else if (each.except !== undefined) {
       checkRef(each.except, 'object', `${path}.except`, scope, out);
     }
@@ -11948,6 +11957,24 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // D-662 (CR 603.7, 510.3a): a delayed ability that triggers on combat damage to a player by a source the filter names, until end of turn; what it does is about the card an
       // earlier effect of the same sequence exiled, the only thing it can name (CR 603.7c).
       checkFilter(e.filter, `${path}.filter`, out);
+      if (e.to !== undefined) {
+        // Issue 77 (Right of Vengeance, CR 603.7c, 510.2): combat damage dealt to the controller, by a source of any player, which what the ability does may name (`triggerSubject`).
+        if (e.to !== 'you') issue(out, `${path}.to`, "to is 'you' when present");
+        if (e.filter?.zone !== undefined || e.filter?.controller !== undefined) {
+          issue(
+            out,
+            `${path}.filter`,
+            'the sources that damage the controller are read as they are on the battlefield, whoever controls them: no zone and no controller',
+          );
+        }
+        checkEffect(
+          e.effect,
+          `${path}.effect`,
+          { ...scope, targets: new Map(), triggerSubject: 'permanent' },
+          out,
+        );
+        break;
+      }
       if (e.filter?.controller !== 'you' || e.filter?.zone !== undefined) {
         issue(
           out,

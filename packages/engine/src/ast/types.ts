@@ -6160,6 +6160,12 @@ export type Effect =
       readonly kind: 'delayedCombatDamageTurn';
       readonly filter: ObjectFilter;
       readonly effect: Effect;
+      /**
+       * `you` (Right of Vengeance, issue 77, CR 603.7, 603.7c, 510.2, 514.2): "Until end of turn, whenever a creature deals combat damage to you, destroy that creature and create ...": the
+       * ability triggers on combat damage dealt to its controller by a source `filter` names, whoever controls it, and the source is its `triggerSubject`. Left out: damage to any player by
+       * a creature the controller controls, as above.
+       */
+      readonly to?: 'you';
     }
   /**
    * "Whenever one or more creatures you control deal combat damage to one or more players this turn, you become the monarch." (CR 603.7, 603.2c, 510.2, 514.2, Forth Eorlingas!): a
@@ -13743,6 +13749,11 @@ export type Replacement =
        * `putFromBattlefieldThisTurn`); without this flag it names no zone. The card stays in the graveyard (a copy takes the values, not the card).
        */
       readonly fromGraveyard?: true;
+      /**
+       * "You may have ~ enter as a copy of a creature card in a graveyard, ..." (issue 77, Voq, Torchbearer; CR 614.12, 707.9, 404.1): with `fromGraveyard`, the card copied may be in
+       * any player's graveyard, not only the controller's. Only `true`, and only with `fromGraveyard`.
+       */
+      readonly anyGraveyard?: true;
       /**
        * "As The Mimeoplasm enters, you may exile two creature cards from graveyards. If you do, it enters as a copy of one of those cards with a number of additional +1/+1 counters on it equal
        * to the power of the other card." (CR 614.12, 707.9b, 122.6, 707.2): what is copied is a card in ANY graveyard (`what` names the zone `graveyard` and the cards the filter matches, with
