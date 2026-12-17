@@ -5618,6 +5618,38 @@ export function checkCost(
       }
       break;
     case 'sacrifice':
+      if (cost.countAmount !== undefined) {
+        // CR 701.21a, 118.12a, 608.2c (Archfiend of Spite): "unless they sacrifice that many permanents": the damage that caused the trigger, as the number of permanents of a filter
+        // the payer of an `unlessPays` chooses; the `unlessPays` checks the trigger it reads.
+        if (!allowTarget) {
+          issue(
+            out,
+            `${path}.countAmount`,
+            'an amount of permanents sacrificed is read only in the cost of an unlessPays',
+          );
+        } else if (kindOf(cost.countAmount) !== 'triggerDamage') {
+          issue(
+            out,
+            `${path}.countAmount`,
+            "countAmount is the damage of the trigger ('triggerDamage')",
+          );
+        }
+        if (
+          cost.count !== undefined ||
+          cost.countX !== undefined ||
+          cost.anyNumber !== undefined ||
+          cost.alongside !== undefined ||
+          cost.differentNames !== undefined ||
+          kindOf(cost.what) === 'this' ||
+          kindOf(cost.what) === 'target'
+        ) {
+          issue(
+            out,
+            `${path}.countAmount`,
+            'an amount of permanents is of a filter: no count, X, any number, alongside, different names, this permanent or target',
+          );
+        }
+      }
       if (cost.countX !== undefined) {
         // D-488 (CR 107.3a): "Sacrifice X creatures": the X announced for the ability, of permanents chosen among those that match; no fixed count and not the permanent itself.
         if (cost.countX !== true) {
@@ -10645,6 +10677,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           });
         }
       }
+      // Archfiend of Spite (CR 608.2c): "that many permanents" reads the damage of the trigger, which the trigger of this ability must have.
+      e.cost.forEach((c, i) => {
+        if (c?.kind === 'sacrifice' && c.countAmount !== undefined) {
+          checkAmount(c.countAmount, `${path}.cost[${i}].countAmount`, scope, out);
+        }
+      });
       // Enchanter's Bane (CR 701.21a): a sacrifice of a target names a target of this ability, and is the only cost.
       e.cost.forEach((c, i) => {
         if (c?.kind === 'sacrifice' && kindOf(c.what) === 'target') {

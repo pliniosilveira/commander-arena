@@ -1611,6 +1611,14 @@ function matches(
         trigger.kind !== 'surveils' || trigger.firstEachTurn !== true || occ.firstSurveil === true
       );
     case 'dealtDamage':
+      // CR 120.3, 113.7a (Archfiend of Spite): "a source an opponent controls": the controller of the source (the occurrence's player) is not the controller of this ability.
+      if (
+        trigger.sourceController === 'opponent' &&
+        (occ.player === undefined || occ.player === candidate.controller)
+      ) {
+        return false;
+      }
+      return matchesWhat(state, trigger.what, subject, candidate);
     case 'becomesUntapped':
     case 'becomesMonstrous':
     case 'becomesRenowned':

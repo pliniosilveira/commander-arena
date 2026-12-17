@@ -195,6 +195,22 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
     }
     case 'sacrifice': {
       const { what } = cost;
+      // "... unless they sacrifice that many permanents of their choice" (Archfiend of Spite, CR 701.21a, 118.12a, 608.2c): the damage of the trigger, in an `unlessPays` only.
+      if (cost.thatMany === true) {
+        if (
+          options.unless !== true ||
+          what.det !== 'a' ||
+          what.count !== undefined ||
+          cost.also !== undefined ||
+          cost.differentNames === true
+        ) {
+          return failure(cost);
+        }
+        const filter = lowerFilter(what);
+        return filter.ok
+          ? ok({ kind: 'sacrifice', what: filter.value, countAmount: { kind: 'triggerDamage' } })
+          : filter;
+      }
       // CR 201.2: "with different names" needs two or more permanents chosen by a filter, nothing else (the checks follow the other readings).
       if (
         cost.differentNames === true &&

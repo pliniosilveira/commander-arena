@@ -298,6 +298,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (!what.ok) return what;
       // CR 120.2b, 120.10: "noncombat damage" and "excess damage" are features of the engine's `dealtDamage` (`excess` makes its amount the excess).
       const blocked = missingFeatures([
+        ...(t.opponentSource === true ? (['trigger:dealtDamageOpponentSource'] as const) : []),
         ...(t.noncombat === true ? (['trigger:dealtDamageNoncombat'] as const) : []),
         ...(t.excess === true ? (['trigger:dealtDamageExcess'] as const) : []),
         ...(t.firstEachTurn === true ? (['trigger:dealtDamageFirstTime'] as const) : []),
@@ -310,6 +311,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...(t.noncombat === true ? { noncombat: true } : {}),
         ...(t.excess === true ? { excess: true } : {}),
         ...(t.firstEachTurn === true ? { firstTimeEachTurn: true as const } : {}),
+        ...(t.opponentSource === true ? { sourceController: 'opponent' as const } : {}),
       });
     }
     case 'becomesTapped': {

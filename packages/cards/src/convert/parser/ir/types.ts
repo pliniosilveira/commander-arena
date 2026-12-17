@@ -1736,6 +1736,8 @@ export type IrCost = IrNode &
         readonly also?: readonly IrNoun[];
         /** "Sacrifice three artifact tokens with different names" (Transmutation Font, CR 201.2): no two of the sacrificed permanents have the same name. */
         readonly differentNames?: true;
+        /** "... unless they sacrifice that many permanents of their choice" (Archfiend of Spite, CR 701.21a, 608.2c): as many as the damage that caused the trigger; `what` is the plural kind and carries no count. */
+        readonly thatMany?: true;
       }
     // "Tap three untapped Zombies you control" (stage P29, D-133, CR 118.3): `filter` of the permanents, `count` how many
     | {
@@ -2608,6 +2610,8 @@ export interface IrTrigger extends IrNode {
   readonly combat?: true;
   /** 'dealtDamage': "is dealt noncombat damage" (CR 120.2b, 603.2). */
   readonly noncombat?: true;
+  /** 'dealtDamage': "a source an opponent controls deals damage to ~" (Archfiend of Spite, CR 120.3, 603.2): only a source a player other than the controller of the ability controls. */
+  readonly opponentSource?: true;
   /** 'dealtDamage': "is dealt excess damage" (CR 120.10, 603.2): only damage that was more than lethal, its excess being the amount of the event. */
   readonly excess?: true;
   /** 'enters': "enters untapped" (`false`) or "enters tapped" (`true`), how the permanent entered (stage P30, CR 603.6a). */

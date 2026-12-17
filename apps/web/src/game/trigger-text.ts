@@ -488,9 +488,12 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'dealtDamage': {
       // D-133 (CR 120.3): once for each source that damages the permanent.
       const what = subjectPhrase(trigger.what, ctx);
-      return what === null
-        ? null
-        : `Whenever ${what} is dealt ${trigger.combat === true ? 'combat ' : ''}damage`;
+      if (what === null) return null;
+      // CR 120.3 (Archfiend of Spite): only a source an opponent controls.
+      if (trigger.sourceController === 'opponent') {
+        return `Whenever a source an opponent controls deals ${trigger.combat === true ? 'combat ' : ''}damage to ${what}`;
+      }
+      return `Whenever ${what} is dealt ${trigger.combat === true ? 'combat ' : ''}damage`;
     }
     case 'blocks': {
       // CR 509.1g (D-120): once for each creature declared as a blocker.

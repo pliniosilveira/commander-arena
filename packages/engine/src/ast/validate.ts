@@ -1990,6 +1990,10 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (t.excess !== undefined && t.excess !== true) {
         issue(out, `${path}.excess`, 'excess must be true when present');
       }
+      // CR 120.3, 113.7a (Archfiend of Spite): "a source an opponent controls".
+      if (t.sourceController !== undefined && t.sourceController !== 'opponent') {
+        issue(out, `${path}.sourceController`, "sourceController is 'opponent' when present");
+      }
       if (t.firstTimeEachTurn !== undefined && t.firstTimeEachTurn !== true) {
         issue(out, `${path}.firstTimeEachTurn`, 'firstTimeEachTurn must be true when present');
       }

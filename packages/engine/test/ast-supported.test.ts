@@ -663,6 +663,7 @@ describe('supported feature gate', () => {
       'dealtDamageNoncombat',
       'dealtDamageExcess',
       'dealtDamageFirstTime',
+      'dealtDamageOpponentSource',
       'discardedFirstTime',
     ]);
     expect(SUPPORTED_FEATURES.manaAbilityCostKinds).toEqual([
