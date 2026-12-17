@@ -2511,6 +2511,19 @@ export type Instruction =
       readonly zone?: 'library';
     }
   /**
+   * "Each opponent chooses a different nonland card from among them" (`revealOpponentsChoose`, Manifold Insights, CR 101.4, 608.2d): `controller` revealed `cards`, of which `eligible` may be
+   * chosen; `opponents` are the opponents still to choose, in turn order, `taken` the cards chosen so far and `chosen` the answer of the first of `opponents` (null until answered).
+   * When nobody is left to choose, `taken` go to the controller's hand and the rest of `cards` to the bottom of the library in a random order. See rules/opponents-choose.ts.
+   */
+  | {
+      readonly kind: 'opponentsChoose';
+      readonly cards: readonly ObjectId[];
+      readonly eligible: readonly ObjectId[];
+      readonly opponents: readonly SeatId[];
+      readonly taken: readonly ObjectId[];
+      readonly chosen: readonly ObjectId[] | null;
+    }
+  /**
    * "Exile the top four cards of your library in a face-down pile, then exile the top four cards in a face-up pile. An opponent chooses one of those piles. Put that pile into
    * your graveyard. Look at the cards in the other pile." (`exilePiles`, D-663, CR 700.3): the face-down pile is exiled by the moves that start the effect, the instruction then
    * exiles the face-up pile, has the first opponent in turn order pick a pile (`pick`, undefined until answered), puts the chosen pile into the graveyard and leaves the other as

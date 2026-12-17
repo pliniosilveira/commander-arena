@@ -3502,7 +3502,12 @@ const ATTACH: Lowering<IrClause, Effects> = {
     // Limit Break deck, group 1 (CR 701.3, 115.1): "attach up to one target Equipment you control to target Rebel you control", "attach any number of target Equipment to it": the
     // Auras, Equipment or Fortifications are targets of the ability (a spell may name them: it does not attach itself).
     const attachesTargets = object.det === 'target';
-    if (ctx.selfGone || (ctx.owner === 'spell' && !attachesTargets)) return failure(clause);
+    // Grip of Phyresis (CR 701.3, 608.2c): "Gain control of target Equipment, then create a ... token and attach that Equipment to it": "that Equipment" is the target an
+    // earlier instruction of the same spell named, so a spell may attach it (the engine's `attach` of `target`).
+    const attachesNamedTarget = object.det === 'anaphor' && object.ref !== undefined;
+    if (ctx.selfGone || (ctx.owner === 'spell' && !attachesTargets && !attachesNamedTarget)) {
+      return failure(clause);
+    }
     // Codsworth, Handy Helper (CR 701.3): "attach target Aura or Equipment you control to target creature you control": the union of subtypes is the filter's `anyOf`; every branch
     // must name an attachable subtype, or an object that is not one could be named.
     const attachable = (filter: typeof object.filter): boolean =>

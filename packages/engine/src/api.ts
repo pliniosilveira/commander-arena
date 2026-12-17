@@ -1689,7 +1689,7 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
     }
     case 'assignDamage': {
       if (action.kind !== 'assignDamage') return fail('Assign combat damage');
-      return answerDamage(state, d.step, action.assignments);
+      return answerDamage(state, d.step, action.assignments, d);
     }
     default: {
       const unreachable: never = d;

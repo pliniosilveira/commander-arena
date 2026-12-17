@@ -97,6 +97,8 @@ export const TRIGGER_LEAVES_TO = defineRule<IrTrigger>({
     // Athreos, Shroud-Veiled: a creature (never `~`) "dies or is put into exile" is the battlefield, as a creature is a permanent there.
     'a creature with a coin counter on it dies or is put into exile',
     'another creature you control dies or is put into exile',
+    // Reyhan, Last of the Abzan (CR 903.9): the commander's trip to the command zone.
+    'a creature you control dies or is put into the command zone',
     // Shard of the Void Dragon (CR 700.4): "is put into a graveyard from the battlefield" is "dies", said of any permanent.
     'an artifact is put into a graveyard from the battlefield or is put into exile from the battlefield',
     '~ is put into a graveyard from the battlefield or is put into exile from the battlefield',
@@ -118,11 +120,13 @@ export const TRIGGER_LEAVES_TO = defineRule<IrTrigger>({
     '~ is put into a graveyard or exile from the battlefield',
     '~ leaves the battlefield',
     '~ is put into exile from a graveyard',
+    'a creature you control dies or is put into the command zone from the battlefield or attacks',
+    'a creature you control dies or is put into a command zone',
   ],
   parse: (ctx, pos) => {
     const r = sequence(
       permanentOrAttachedSubject('trigger.leaves-to'),
-      choice<readonly ('graveyard' | 'exile')[]>(
+      choice<readonly ('graveyard' | 'exile' | 'command')[]>(
         map(pattern(new RegExp(` dies or is put into exile${NOT_IN_WORD}(?! from)`, 'iu')), () => [
           'graveyard',
           'exile',
@@ -145,6 +149,11 @@ export const TRIGGER_LEAVES_TO = defineRule<IrTrigger>({
         map(
           pattern(new RegExp(` is put into exile from the battlefield${NOT_IN_WORD}`, 'iu')),
           () => ['exile'],
+        ),
+        // Reyhan (CR 903.9, 700.4): a commander may go to the command zone in place of the zone it would have gone to, so "dies or is put into the command zone" is the two.
+        map(
+          pattern(new RegExp(` dies or is put into the command zone${NOT_IN_WORD}`, 'iu')),
+          () => ['graveyard', 'command'],
         ),
         // Soulherder: "a creature is exiled from the battlefield" says the same.
         map(pattern(new RegExp(` is exiled from the battlefield${NOT_IN_WORD}`, 'iu')), () => [
