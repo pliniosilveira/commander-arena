@@ -125,8 +125,46 @@ export const EFFECT_FOR_EACH_OWNER_PUTS_ON_LIBRARY = defineRule<Clauses>({
   ),
 });
 
+const POSSESSIVE_ID = 'effect.targets-owner-puts-on-library';
+
+/**
+ * `effect.targets-owner-puts-on-library`: "target creature's owner puts it on their choice of the top or bottom of their library" (Run Behind, Trip Up, Lost in Space; CR 108.3, 401.4,
+ * 111.7): the same instruction as "the owner of target creature puts it ...", said of the target first. The engine's `ownerPutsOnLibrary`. Not read: the controller, another place,
+ * "shuffles it into", a group, text after it in the same sentence.
+ */
+export const EFFECT_TARGETS_OWNER_PUTS_ON_LIBRARY = defineRule<Clauses>({
+  id: POSSESSIVE_ID,
+  family: 'effect',
+  leading: ['target'],
+  cites: ['CR 108.3 (Objects)', 'CR 401.4 (Library)', 'CR 111.7 (Tokens)'],
+  examples: [
+    "target creature's owner puts it on their choice of the top or bottom of their library",
+    'target creature’s owner puts it on their choice of the top or bottom of their library',
+    "target nonland permanent's owner puts it on their choice of the top or bottom of their library",
+    "target artifact or creature's owner puts it on their choice of the top or bottom of their library",
+  ],
+  rejects: [
+    "target creature's controller puts it on their choice of the top or bottom of their library",
+    "target creature's owner puts it on top of their library",
+    "target creature's owner puts it on the bottom of their library",
+    "target creature's owner shuffles it into their library",
+    "target creature's owner puts it on their choice of the top or bottom of their library and draws a card",
+    "each creature's owner puts it on their choice of the top or bottom of their library",
+    "target creature's owner puts it on your choice of the top or bottom of their library",
+  ],
+  parse: single(
+    POSSESSIVE_ID,
+    sequence(
+      family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+      pattern(/['’]s owner puts it on their choice of the top or bottom of their library/iu),
+    ),
+    ([objects]) => ({ verb: 'ownerPutsOnLibrary', args: { objects } }),
+  ),
+});
+
 export const OWNER_LIBRARY_EFFECT_RULES = [
   EFFECT_OWNER_PUTS_ON_LIBRARY,
+  EFFECT_TARGETS_OWNER_PUTS_ON_LIBRARY,
   EFFECT_FOR_EACH_OWNER_PUTS_ON_LIBRARY,
   EFFECT_OWNER_SHUFFLES_DRAWS,
 ];
