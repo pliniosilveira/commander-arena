@@ -13492,8 +13492,11 @@ export type Replacement =
         | 'cardName'
         | 'secretOpponent'
         | 'opponentControl'
-        | 'direction';
+        | 'direction'
+        | 'twoPlayers';
       /**
+       * `twoPlayers` ("As this enchantment enters, choose two players", Bitter Feud, CR 614.12a, 607.2d): the controller chooses two different players still in the game, the controller
+       * may be one of them; kept as `GameObject.chosen.players` and read by the `damageDouble` of `recipients` `betweenChosenPlayers`.
        * `direction` ("As this creature enters, choose left or right", Pramikon, Sky Rampart, CR 614.12a, 101.4): the answer is `left` or `right`, kept as `GameObject.chosen.direction` and
        * read by the static `attackOnlyNearestChosen` of the same permanent.
        * `secretOpponent` ("As this creature enters, secretly choose an opponent", Guardian Archon, CR 614.12a, 102.2): the controller chooses one of their opponents still in the game as the permanent
@@ -14118,11 +14121,14 @@ export type Replacement =
    * source, whoever controls it, to any player or permanent, the controller's own included; two of them quadruple the damage (CR 614.5, 616.1).
    * `chosenPlayer` (Sawhorn Nemesis, CR 607.2d, 614.1a): "to the chosen player or a permanent they control": only the player the permanent with the ability chose as it entered
    * (`asEntersChoose` of `player`) and the creatures, planeswalkers and battles that player controls; nothing applies when no player was chosen.
+   * `betweenChosenPlayers` (Bitter Feud, CR 607.2d, 614.1a): "If a source controlled by one of the chosen players would deal damage to the other chosen player or a permanent that player
+   * controls": the two players the permanent chose as it entered (`asEntersChoose` of `twoPlayers`); the source is controlled by one of them and the recipient is the other one or a
+   * creature, planeswalker or battle they control. Nothing applies when no players were chosen.
    */
   | {
       readonly kind: 'damageDouble';
       readonly sources: ObjectFilter;
-      readonly recipients?: 'opponents' | 'opponentPlayers' | 'chosenPlayer';
+      readonly recipients?: 'opponents' | 'opponentPlayers' | 'chosenPlayer' | 'betweenChosenPlayers';
     }
   /**
    * "If a Zombie you control would deal combat damage to a player, instead that player mills that many cards." (Undead Alchemist, CR 614.1a, 120.3, 510.2, 701.17a, 616.1): a replacement

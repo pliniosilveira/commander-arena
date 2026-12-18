@@ -23,7 +23,8 @@ export type ChoiceKind =
   | 'cardName'
   | 'secretOpponent'
   | 'opponentControl'
-  | 'direction';
+  | 'direction'
+  | 'twoPlayers';
 
 /** The answers of "choose left or right" (CR 101.4), in the order the legal actions follow. */
 export const DIRECTIONS: readonly string[] = ['left', 'right'];
@@ -36,6 +37,10 @@ export function seatOfOption(option: string): SeatId | null {
   const m = /^seat:(0|[1-9]\d*)$/u.exec(option);
   return m?.[1] === undefined ? null : Number(m[1]);
 }
+
+/** The option of a `twoPlayers` question that stands for the two seats (`seat:<a>+seat:<b>`, the lower seat first). */
+export const playersOption = (a: SeatId, b: SeatId): string =>
+  `${playerOption(Math.min(a, b))}+${playerOption(Math.max(a, b))}`;
 
 /**
  * The most a name may be: "choose a nonland card name" is free text (the engine has no list of every card), so an answer is any text of one line up to this long; a longer one is no card name
@@ -73,6 +78,12 @@ export function optionsFor(
   if (what === 'player') {
     if (game === undefined) return [];
     return game.state.seats.flatMap((s, i) => (s.hasLost ? [] : [playerOption(i)]));
+  }
+  // CR 614.12a (Bitter Feud): "choose two players" is a pair of different players still in the game, the chooser may be one of them, in seat order.
+  if (what === 'twoPlayers') {
+    if (game === undefined) return [];
+    const seats = game.state.seats.flatMap((s, i) => (s.hasLost ? [] : [i]));
+    return seats.flatMap((a, i) => seats.slice(i + 1).map((b) => playersOption(a, b)));
   }
   // CR 102.2, 614.12a (Guardian Archon): "secretly choose an opponent" is any opponent of the chooser still in the game, in seat order.
   // CR 614.12a (Pendant of Prosperity): "enters under the control of an opponent of your choice" offers the same opponents.
@@ -119,6 +130,21 @@ export function chosenFromOption(
   if (what === 'player') {
     const seat = seatOfOption(option);
     return seat === null ? null : { player: seat };
+  }
+  // CR 614.12a (Bitter Feud): two different players, one of the pairs the question offered (the caller checks the option list).
+  if (what === 'twoPlayers') {
+    const [a, b, ...rest] = option.split('+').map(seatOfOption);
+    if (
+      a === undefined ||
+      b === undefined ||
+      a === null ||
+      b === null ||
+      rest.length > 0 ||
+      a >= b
+    ) {
+      return null;
+    }
+    return { players: [a, b] };
   }
   // The secret opponent only travels with the entering permanent, which keeps it as `secretChoice`, never as a public `chosen` value.
   if (what === 'secretOpponent') {

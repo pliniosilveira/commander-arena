@@ -1223,6 +1223,8 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'opponentControl'
     // CR 614.12a, 101.4 (Pramikon, Sky Rampart): "As this enters, choose left or right": the options are `left` and `right`.
     | 'direction'
+    // CR 614.12a (Bitter Feud): "As this enters, choose two players": the options are `seat:<a>+seat:<b>`, each pair of players still in the game once.
+    | 'twoPlayers'
     // CR 106.1b, 605.1a (Spectral Searchlight): the player a mana ability gives its mana to chooses its color: the options are `W`, `U`, `B`, `R`, `G`; `source` is the permanent with the ability, whose controller has priority again after.
     | 'manaColor'
     | 'option'

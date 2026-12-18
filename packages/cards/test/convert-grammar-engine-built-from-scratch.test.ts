@@ -203,3 +203,30 @@ describe('Impact Resonance', () => {
     g.expect.invariants();
   });
 });
+
+describe('Bitter Feud', () => {
+  const FEUD = real('Bitter Feud');
+
+  test('a source of one chosen player deals double damage to the other', () => {
+    const b = scenario({ seats: 3 }).define(FEUD);
+    b.seat(0)
+      .hand(FEUD.name)
+      .battlefield(...mountains(5))
+      .library(...FILLER);
+    b.seat(1)
+      .hand('Lightning Bolt')
+      .battlefield('Mountain')
+      .library(...FILLER);
+    b.seat(2).library(...FILLER);
+    const g = b.at('precombatMain', { active: 0, turn: 1 }).build();
+    g.act(0).cast(FEUD.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseOption('seat:0+seat:1');
+    // Seat 1's Bolt to seat 0, the other chosen player: 6.
+    g.act(0).pass();
+    g.act(1).cast('Lightning Bolt', { pay: true, targets: [{ player: 0 }] });
+    g.passAll();
+    g.expect.life(0, 34);
+    g.expect.invariants();
+  });
+});

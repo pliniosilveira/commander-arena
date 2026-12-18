@@ -2310,7 +2310,9 @@ export interface IrChoiceArg extends IrNode {
     | 'secretOpponent'
     | 'opponentControl'
     // CR 614.12a, 101.4 (Pramikon, Sky Rampart): "As ~ enters, choose left or right."
-    | 'direction';
+    | 'direction'
+    // CR 614.12a, 607.2d (Bitter Feud): "As ~ enters, choose two players."
+    | 'twoPlayers';
   /** `option` (stage P34, D-152, CR 614.12, 607.2d): "As ~ enters, choose Khans or Dragons", the names the card gives, as it writes them. */
   readonly options?: readonly string[];
   /** `color` (issue 184, Thriving Isle): "choose a color other than blue", the color that cannot be chosen, as its letter. */

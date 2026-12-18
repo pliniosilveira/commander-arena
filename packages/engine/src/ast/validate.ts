@@ -697,6 +697,7 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
           'secretOpponent',
           'opponentControl',
           'direction',
+          'twoPlayers',
         ])
       ) {
         issue(out, `${path}.what`, `unknown choice ${JSON.stringify(r.what)}`);

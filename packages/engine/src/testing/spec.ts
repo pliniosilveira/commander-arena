@@ -226,6 +226,7 @@ export function validatePlacement(p: Placement, def: CardDefinition, seatCount =
         player,
         cardName,
         direction,
+        players,
       } = o.chosen;
       if (kind === null) {
         throw new ScenarioError(`${where}: ${p.name} does not choose anything as it enters`);
@@ -251,7 +252,11 @@ export function validatePlacement(p: Placement, def: CardDefinition, seatCount =
                       ? cardName
                       : kind === 'direction'
                         ? direction
-                        : color;
+                        : kind === 'twoPlayers'
+                          ? players === undefined
+                            ? undefined
+                            : `seat:${players[0]}+seat:${players[1]}`
+                          : color;
       const others = [
         creatureType,
         color,
@@ -262,6 +267,7 @@ export function validatePlacement(p: Placement, def: CardDefinition, seatCount =
         player,
         cardName,
         direction,
+        players,
       ].filter((x) => x !== undefined).length;
       if (given === undefined || others !== 1) {
         throw new ScenarioError(

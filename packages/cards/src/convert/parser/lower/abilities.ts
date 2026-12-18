@@ -1212,6 +1212,10 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (event.args.toChosenPlayer?.kind === 'flag' && event.args.toChosenPlayer.value) {
       return built({ kind: 'damageDouble', sources: filter, recipients: 'chosenPlayer' });
     }
+    // Bitter Feud (CR 607.2d, 614.1a): a source of one of the two chosen players, to the other one or a permanent they control (`asEntersChoose` of two players).
+    if (event.args.betweenChosenPlayers?.kind === 'flag' && event.args.betweenChosenPlayers.value) {
+      return built({ kind: 'damageDouble', sources: filter, recipients: 'betweenChosenPlayers' });
+    }
     // Fiendish Duo, Gisela (CR 102.2, 614.1a): "to an opponent" / "to an opponent or a permanent an opponent controls": the source is any source, whoever controls it.
     if (event.args.toOpponents?.kind === 'flag' && event.args.toOpponents.value) {
       const playersOnly =
