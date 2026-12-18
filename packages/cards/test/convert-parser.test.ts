@@ -2502,6 +2502,7 @@ describe('unmatched abilities', () => {
       'noun.each-player-who-dealt-combat-damage',
       'noun.each-player-with-poison',
       'noun.paired-creatures',
+      'noun.both-paired-creatures',
       'noun.each-pair',
       'noun.target-opponent-at-random',
       'noun.player',

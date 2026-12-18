@@ -1746,6 +1746,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.paired-creatures': permanent(
     (e) => `As long as ~ is paired with another creature, ${e} has flying.`,
   ),
+  // Wingcrafter (CR 702.95b): the same pair with a plural verb.
+  'noun.both-paired-creatures': permanent(
+    (e) => `As long as ~ is paired with another creature, ${e} have flying.`,
+  ),
   // Anowon, the Ruin Thief (CR 120.3, 603.2c, 701.17a): the mill of the combat damage trigger, and what it milled.
   'amount.for-each-damage-dealt-to-them': permanent(
     (e) =>

@@ -357,7 +357,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Soulbond (CR 702.95e): whether a paired creature is still a creature is asked with the state-based actions; within one resolution, a creature that lost its types still gives and gets what the pair gives.
 - Soulbond and phasing (unverified reading): the pair survives one creature phasing out and gives nothing while one is phased out; CR 702.95e names no phasing, no ruling was checked, and CR 702.26f and 702.95a argue against.
 - A Ring-bearer that phases out is reported as inconsistent by the invariants.
-- Soulbond, not read: a keyword, +N/+N or activated ability granted to the pair, "both creatures have/get", "isn't paired", ward granted to the pair, and a pair with one creature of a kind ("paired with a Human").
+- Soulbond, not read: an activated ability granted to the pair, "isn't paired", and a pair with one creature of a kind ("paired with a Human").
 - "As long as it's paired" with a subject other than `~` ("Each creature you control has flying as long as it's paired") is unsupported.
 - A dies trigger that returns the card "at the beginning of the next end step" is not read.
 - A commander's dies-and-return ability finds the card only if its owner did not move it to the command zone (CR 903.9a).
