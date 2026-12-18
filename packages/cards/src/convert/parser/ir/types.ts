@@ -2681,6 +2681,8 @@ export interface IrTrigger extends IrNode {
    * (Reyhan, CR 903.9: a commander leaves the battlefield for the command zone by the owner's choice).
    */
   readonly to?: readonly ('graveyard' | 'exile' | 'command')[];
+  /** 'leavesBattlefield', 'leavesBatch': "leave(s) the battlefield without dying" (CR 700.4): to any zone but a graveyard. */
+  readonly withoutDying?: true;
   /** 'chapter': the chapter numbers of the symbol, as written ("I, II" is [1, 2]; CR 714.2a, 714.2c). */
   readonly chapters?: readonly number[];
   /** 'state': "there are four or more page counters on ~" (stage P31, CR 603.8), the game state that triggers it. */

@@ -10371,6 +10371,11 @@ export type Trigger =
        * trigger fires when the permanent went to any of them. A list has at least two zones.
        */
       readonly to?: Zone | readonly Zone[];
+      /**
+       * "leaves the battlefield without dying" (CR 700.4: "dies" means "is put into a graveyard from the battlefield"): any zone but a graveyard, or the game with its owner (CR 603.6c).
+       * Never with `to`.
+       */
+      readonly withoutDying?: true;
     }
   /**
    * "Whenever you sacrifice a permanent" (CR 701.21): `by` is who sacrificed it, `filter` limits
@@ -10656,7 +10661,13 @@ export type Trigger =
    * each as it was on the battlefield (the controller of this ability is "you" in the filter; a token leaves too). It looks back in time. `triggerSubject` is the first of them.
    * `duringTurn` (CR 603.2): only while the active player is the controller of this ability.
    */
-  | { readonly kind: 'leavesBatch'; readonly what: ObjectFilter; readonly duringTurn?: 'you' }
+  | {
+      readonly kind: 'leavesBatch';
+      readonly what: ObjectFilter;
+      readonly duringTurn?: 'you';
+      /** "one or more other creatures you control leave the battlefield without dying" (CR 700.4, Dour Port-Mage): only those that went to a zone other than a graveyard (or left the game, CR 603.6c). */
+      readonly withoutDying?: true;
+    }
   /**
    * "Whenever one or more cards leave your graveyard" (CR 400.7, 603.2c, D-229): a batch trigger. The cards that leave the graveyard of the controller of
    * this ability for any other zone in one run of events (a spell that returns two of them, a cost that exiles them) are one occurrence: the ability
@@ -12600,6 +12611,7 @@ export type Condition =
    * `inZone` (D-412, "If you put a Town card into your hand this way", CR 608.2c, 400.7j): the object must also be in that zone as it is now (or was, once it has
    * left): the card an earlier instruction put into the hand or exiled, not one that went anywhere else. Only in a `conditional` effect (a static ability does not read it).
    * `battlefield` (Liliana, Heretical Healer, CR 608.2c, 400.7j, 712.14a; rules text unchecked): "Exile ~, then return her to the battlefield transformed. If you do, ...": the permanent the return made, which is on the battlefield.
+   * Dreamdew Entrancer (CR 608.2h, 109.4): "If you control that creature": with a `target` reference the filter may say `controller: 'you'`, the controller the target permanent has now.
    */
   | {
       readonly kind: 'objectMatches';

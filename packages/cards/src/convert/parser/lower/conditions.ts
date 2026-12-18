@@ -561,6 +561,27 @@ export function lowerCondition(
       if (blocked.length > 0) return failure(c, blocked);
       const aboutTrigger =
         test.who.det === 'triggerSubject' || (test.who.ref === 'self' && itIsSelf);
+      // Dreamdew Entrancer (CR 608.2h, 109.4): "tap up to one target creature ... If you control that creature, draw two cards": the target permanent, under the control it has
+      // as the instruction is worked out (the engine's `objectMatches` of the target with `controller: 'you'`). With no target chosen there is no such creature, and the test is false.
+      const targetId = test.who.ref ?? '';
+      const targetSlot = /^t\d+$/.test(targetId)
+        ? ctx?.targets.find((t) => t.id === targetId)
+        : undefined;
+      if (
+        !aboutTrigger &&
+        targetSlot !== undefined &&
+        targetSlot.what.kind === 'object' &&
+        targetSlot.what.filter.zone === 'battlefield'
+      ) {
+        const targetBlocked = missingFeatures(['condition:objectMatches']);
+        if (targetBlocked.length > 0) return failure(c, targetBlocked);
+        const yours: Condition = {
+          kind: 'objectMatches',
+          of: { kind: 'target', id: targetId },
+          filter: { controller: 'you' },
+        };
+        return ok(test.negated === true ? { kind: 'not', term: yours } : yours);
+      }
       if (!aboutTrigger) return failure(c, []);
       const held: Condition = { kind: 'subjectControlledByYou' };
       return ok(test.negated === true ? { kind: 'not', term: held } : held);
