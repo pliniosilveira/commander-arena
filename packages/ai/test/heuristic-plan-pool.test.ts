@@ -30,7 +30,7 @@ import {
 import { choosePriorityHeuristic } from '../src/heuristic-main';
 import { choosePlan } from '../src/heuristic-plan';
 import { mainLines } from '../src/heuristic-plan-lines';
-import { choosePlanOn } from '../src/heuristic-plan-pool';
+import { AHEAD, choosePlanOn } from '../src/heuristic-plan-pool';
 import { PlanRunner, PlanService } from '../src/heuristic-plan-runner';
 import { playLine } from '../src/heuristic-plan-sim';
 import { settle, TraceNode } from '../src/heuristic-plan-trace';
@@ -460,4 +460,94 @@ describe('a game with a pool', () => {
     expect(pool.opened).toBe(0);
     expect(one).toEqual(await play(make, 30));
   });
+});
+
+/**
+ * A pool whose workers answer the first `answers` play-outs and then never again (a worker stuck on a long
+ * play-out), with the planner's timer (`PlayOutJob.until`) firing once the planner waits on a play-out that will
+ * not come; the decision's clock (`clock.t`) is then at the deadline. It records how many play-outs were asked before each wait (`PlayOutJob.first`).
+ */
+class StuckPool implements PlayOutPool {
+  readonly size = 3;
+  closed = 0;
+  /** The play-outs asked before each wait of the planner, with the horizon of the one it waited for. */
+  readonly waits: { asked: number; horizon: number }[] = [];
+  private readonly answers: number;
+  private readonly clock: { t: number };
+
+  constructor(answers: number, clock: { t: number } = { t: 0 }) {
+    this.answers = answers;
+    this.clock = clock;
+  }
+
+  open(spec: PlanJobSpec): PlayOutJob {
+    const service = new PlanService(simAgentsOf, DIRECT);
+    service.open(1, structuredClone(spec));
+    let asked = 0;
+    let answered = 0;
+    const stuck: (() => void) | null = null;
+    return {
+      run: (line, scenarioIndex, record, _group, horizon) => {
+        asked += 1;
+        if (answered >= this.answers) {
+          return new Promise<PlayOutTrace>(() => {
+            stuck?.();
+          });
+        }
+        answered += 1;
+        const trace = service.run(1, line, scenarioIndex, record, horizon);
+        return Promise.resolve(JSON.parse(JSON.stringify(trace)) as PlayOutTrace);
+      },
+      first: (_line, _scenario, horizon) => {
+        this.waits.push({ asked, horizon });
+      },
+      // The deadline comes once a play-out the planner needs is stuck (on the next turn of the event loop).
+      until: (at) =>
+        new Promise<void>((resolve) => {
+          setTimeout(() => {
+            this.clock.t = Math.max(this.clock.t, at);
+            resolve();
+          }, 5);
+        }),
+      close: () => {
+        this.closed += 1;
+        service.close(1);
+      },
+    };
+  }
+}
+
+describe('time on a pool', () => {
+  test.each(positions)(
+    '%s: the planner asks only a few play-outs ahead of the one it waits for',
+    async (_, make) => {
+      const pool = new StuckPool(Number.POSITIVE_INFINITY);
+      await decisionOf(make(), 1).pooled(budgetOf(UNBOUNDED), pool);
+      const first = pool.waits.filter((w) => w.horizon === 1);
+      expect(first.length).toBeGreaterThan(1);
+      first.forEach((w, i) => {
+        expect(w.asked).toBeLessThanOrEqual(i + 1 + AHEAD * pool.size);
+      });
+    },
+    60_000,
+  );
+
+  test.each(positions)(
+    '%s: a play-out that never comes is dropped at the deadline; the planning keeps what it scored',
+    async (_, make) => {
+      const all = decisionOf(make(), 1).single(budgetOf(UNBOUNDED)).planning.work.playOuts;
+      for (const answers of [0, 1, 2]) {
+        if (answers >= all) continue;
+        const clock = { t: 0 };
+        const pool = new StuckPool(answers, clock);
+        const budget = startBudget({ budgetMs: 5000, now: () => clock.t }, UNBOUNDED);
+        const { planning } = await decisionOf(make(), 1).pooled(budget, pool);
+        expect(planning.work.cut).toBe('clock');
+        // The play-outs answered, and the one dropped at the deadline (a play-out is counted when it starts).
+        expect(planning.work.playOuts).toBe(answers + 1);
+        expect(pool.closed).toBe(1);
+      }
+    },
+    60_000,
+  );
 });
