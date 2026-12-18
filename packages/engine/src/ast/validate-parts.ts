@@ -67,6 +67,8 @@ export interface Scope {
   readonly owner: 'ability' | 'spell';
   /** Target specs declared on the same ability or spell mode, by id. */
   readonly targets: ReadonlyMap<string, TargetKind>;
+  /** The ids of the target slots of this ability or spell that name a spell or ability on the stack: an `objectMatches` of one reads what it targets (`stackTargetIds`). */
+  readonly stackTargets?: ReadonlySet<string>;
   /** Resolving choices already made earlier in a sequence. */
   readonly chosenObjects?: ReadonlySet<string>;
   /** The `otherwise` branch of a playersMay can refer to the player whose choice was declined. */
@@ -1630,6 +1632,23 @@ const READS_NO_OBJECT: ReadonlySet<string> = new Set([
   'shortfall',
   'lifeLostThisWay',
 ]);
+
+/**
+ * The ids of the slots that name a spell or ability on the stack (the filter's zone is 'stack' or it has a stackKind): a condition on resolution may ask what such a target
+ * targets (Emissary of Grudges, CR 115.1, 608.2b), which a permanent does not have.
+ */
+export function stackTargetIds(specs: readonly TargetSpec[] | undefined): ReadonlySet<string> {
+  const ids = new Set<string>();
+  for (const spec of specs ?? []) {
+    if (
+      spec?.what?.kind === 'object' &&
+      (spec.what.filter?.zone === 'stack' || spec.what.filter?.stackKind !== undefined)
+    ) {
+      ids.add(spec.id);
+    }
+  }
+  return ids;
+}
 
 /** Validates a list of target specs and returns the ids they declare. */
 export function declareTargets(
@@ -9100,7 +9119,10 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
         out,
         undefined,
         undefined,
-        ofKind === 'triggerSubject' && scope.triggerSubject === 'stack' ? { onStack: true } : {},
+        (ofKind === 'triggerSubject' && scope.triggerSubject === 'stack') ||
+          (c.of.kind === 'target' && scope.stackTargets?.has(c.of.id) === true)
+          ? { onStack: true }
+          : {},
       );
       // Stalking Leonin ("if it's controlled by the chosen player"): the one controller an `objectMatches` may name is the player the permanent chose secretly.
       if (
