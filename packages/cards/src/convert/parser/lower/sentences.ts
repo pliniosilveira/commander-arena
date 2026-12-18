@@ -41,6 +41,7 @@ import {
 } from './monarch-delayed';
 import { lowerFilter, playerSelectorOf } from './nouns';
 import { lowerThoseRestriction } from './riders-b';
+import { lowerThatCreatureCombatDamageTurn } from './that-creature-combat-damage';
 import type { LowerContext, LowerFailure, LowerResult } from './types';
 
 /**
@@ -120,6 +121,16 @@ function noteMoved(effects: readonly Effect[], ctx: LowerContext): void {
         (effect.to === 'battlefield' &&
           (effect.objects.filter.zone === 'hand' || effect.objects.filter.zone === 'graveyard')));
     if (!fromCommandZone) ctx.searched = null;
+    // Splash Portal (CR 400.7, 400.7j): the return of `moved` right after the exile of a target is a flicker of that target, the object the return put onto the battlefield.
+    const flickeredRef =
+      effect.kind === 'moveToZone' &&
+      effect.to === 'battlefield' &&
+      effect.objects.kind === 'moved' &&
+      ctx.exiledRef !== null &&
+      ctx.exiledRef !== 'self'
+        ? ctx.exiledRef
+        : null;
+    ctx.flickered = flickeredRef !== null;
     ctx.selfMoved = effect.objects.kind === 'this';
     ctx.exiledThisCard = effect.kind === 'exile' && effect.objects.kind === 'thisCard';
     // Lorehold group 1: "that card" of "you may play that card this turn" after "exile that card from your graveyard": the card the exile moved.
@@ -146,7 +157,7 @@ function noteMoved(effects: readonly Effect[], ctx: LowerContext): void {
       effect.kind === 'moveToZone' && effect.to === 'battlefield'
         ? effect.objects.kind === 'target'
           ? effect.objects.id
-          : '*'
+          : (flickeredRef ?? '*')
         : null;
   }
 }
@@ -6132,6 +6143,16 @@ function lowerStep(
     }
     if (step === 'combatDamageThatCreatureTurn') {
       return lowerCombatDamageThatCreatureTurn(sentence, i, steps, ctx);
+    }
+    if (step === 'thatCreatureCombatDamageTurn') {
+      const delayed = lowerThatCreatureCombatDamageTurn(sentence, ctx, {
+        lowerClauses,
+        refuse,
+        oneEffect,
+      });
+      if ('failed' in delayed) return stop(delayed.failed);
+      steps.push({ effects: [delayed.effect], replaceable: false });
+      return { last: i };
     }
     if (
       step === 'thatCreatureAttacksMonarchTurn' ||

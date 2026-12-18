@@ -1181,6 +1181,10 @@ export function lowerCondition(
         at.movedOnto === id ? ({ kind: 'moved' } as const) : ({ kind: 'target', id } as const);
       // Conformer Shuriken (CR 208.1, 608.2c): "If that creature has greater power than ~, ... equal to the difference": the instruction after it counts the gap between the two powers.
       if (filter.value.powerGreaterThanSource === true) at.comparedPowerOf = of;
+      // Splash Portal (CR 400.7, 400.7j, rulings 2024-07-26): after a flicker the test is of the permanent that returned, as it is on the battlefield; a token exiled does not return.
+      if (of.kind === 'moved' && at.flickered) {
+        return ok({ kind: 'objectMatches', of, filter: filter.value, inZone: 'battlefield' });
+      }
       return ok({ kind: 'objectMatches', of, filter: filter.value });
     }
     case 'discardedAsCostMatches': {

@@ -27,7 +27,7 @@ const RULE = 'effect.flicker';
  */
 const RETURN_BACK = spanned(
   pattern(
-    /, then return (it|that card|him|her|those cards) to the battlefield( tapped)?( transformed)? under (its owner['’]s|his owner['’]s|her owner['’]s|their owner['’]s|their owners['’]|your) control(?! at the beginning of the next end step)/i,
+    /, then return (it|that card|him|her|those cards) to the battlefield( tapped)?( transformed)? under (its owner['’]s|his owner['’]s|her owner['’]s|their owner['’]s|their owners['’]|your) control(?: with an? ([+-]\d+\/[+-]\d+|[a-z]+) counter on it(?![\p{L}\p{N}]))?(?! at the beginning of the next end step)/iu,
   ),
 );
 
@@ -87,8 +87,12 @@ export const EFFECT_FLICKER = defineRule<Clauses>({
     "exile ~, then return it to the battlefield transformed under its owner's control",
     "exile her, then return her to the battlefield transformed under her owner's control",
     "exile him, then return him to the battlefield transformed under his owner's control",
+    // Lilysplash Mentor (CR 122.6): the permanent that returns enters with a counter.
+    "exile another target creature you control, then return it to the battlefield under its owner's control with a +1/+1 counter on it",
   ],
   rejects: [
+    "exile two target creatures, then return those cards to the battlefield under their owners' control with a +1/+1 counter on it",
+    "exile target creature, then return it to the battlefield under its owner's control with two +1/+1 counters on it",
     "exile her, then return her to the battlefield under her owner's control",
     "exile her, then return him to the battlefield transformed under his owner's control",
     'exile him, then return him to the battlefield transformed under your control',
@@ -130,8 +134,9 @@ export const EFFECT_FLICKER = defineRule<Clauses>({
     const own = sequence(pattern(/exile (him|her)(?=,)/i), RETURN_BACK)(ctx, pos);
     if (own.ok) {
       const [exiled, back] = own.value;
-      const [, pronoun = '', tappedWord, transformedWord, whose = ''] = back.value;
+      const [, pronoun = '', tappedWord, transformedWord, whose = '', counterWord] = back.value;
       if (
+        counterWord !== undefined ||
         exiled[1]?.toLowerCase() !== pronoun.toLowerCase() ||
         tappedWord !== undefined ||
         transformedWord === undefined ||
@@ -181,23 +186,30 @@ export const EFFECT_FLICKER = defineRule<Clauses>({
             'noun.self',
             // Eerie Interlude, Brago, King Eternal (CR 115.1, 601.2c): "any number of target nonland permanents you control".
             'noun.any-number-targets',
+            // Gossip's Talent (CR 603.2, 400.7): "exile it" of a trigger, the permanent the event is about, which the binding pass names.
+            'noun.it',
           ],
         }),
         (n) =>
           (n.rule === 'noun.target-permanent' ||
             n.rule === 'noun.target-permanent-you-own' ||
             n.rule === 'noun.self' ||
-            n.rule === 'noun.any-number-targets') &&
+            n.rule === 'noun.any-number-targets' ||
+            n.rule === 'noun.it') &&
           !(n.rule === 'noun.self' && n.plural),
       ),
       RETURN_BACK,
     )(ctx, pos);
     if (!r.ok) return r;
     const [, objects, back] = r.value;
-    const [, pronoun = '', tappedWord, transformedWord, whose = ''] = back.value;
+    const [, pronoun = '', tappedWord, transformedWord, whose = '', counterWord] = back.value;
     const tapped = tappedWord !== undefined;
     const transformed = transformedWord !== undefined;
     if (!returnBackReads(pronoun, tapped, transformed, whose)) return fail(ctx, pos);
+    // Lilysplash Mentor (CR 122.6, 614.1c): "... with a +1/+1 counter on it": the one permanent that returns enters with the counter; "it" only, never a group or a transformed face.
+    if (counterWord !== undefined && (pronoun.toLowerCase() !== 'it' || transformed)) {
+      return fail(ctx, pos);
+    }
     // "it" and "that card" are one object, "those cards" the group of a plural slot of targets (CR 400.7j): the pronoun agrees with the noun in number.
     if ((pronoun.toLowerCase() === 'those cards') !== objects.plural) return fail(ctx, pos);
     const to: IrZoneSpec = {
@@ -206,6 +218,9 @@ export const EFFECT_FLICKER = defineRule<Clauses>({
       whose: /^your/i.test(whose.trim()) ? 'you' : 'owner',
       ...(tapped ? { tapped: true } : {}),
       ...(transformed ? { transformed: true } : {}),
+      ...(counterWord === undefined
+        ? {}
+        : { counters: { counter: counterWord.toLowerCase(), count: 1 } }),
       span: back.span,
       rule: RULE,
     };
@@ -236,6 +251,7 @@ export const EFFECT_FLICKER_IF_YOU_DO = quietly(
       "exile target creature you control. If you do, return it to the battlefield under its owner's control",
       "exile ~. If you do, return it to the battlefield tapped under its owner's control",
       'exile target creature you control. If you do, return that card to the battlefield under your control',
+      "exile it. If you do, return it to the battlefield under its owner's control",
     ],
     rejects: [
       "exile ~. If you do, return it to the battlefield under his owner's control",
@@ -253,7 +269,8 @@ export const EFFECT_FLICKER_IF_YOU_DO = quietly(
       const r = sequence(
         literal('exile '),
         satisfy(
-          family<IrNoun>('noun', { only: ['noun.target-permanent', 'noun.self'] }),
+          // Long River Lurker (CR 603.7c, 400.7): "you may exile it. If you do, return it ...": "it" is the creature a delayed ability is about, which the binding pass names.
+          family<IrNoun>('noun', { only: ['noun.target-permanent', 'noun.self', 'noun.it'] }),
           (n) => !n.plural,
         ),
         pattern(

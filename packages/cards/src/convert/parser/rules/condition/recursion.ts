@@ -28,11 +28,13 @@ import {
   NO_PARTS,
   PERMANENT_CARD_TYPES,
   permanentPhrase,
+  SUBTYPE_WORD,
   toFilter,
+  typeChoice,
   typeWords,
   withoutZone,
 } from '../noun/phrases';
-import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
+import { SUBTYPE_WORD_NUMBERED, subtypeOf } from '../noun/subtypes';
 import { defineRule, spanned } from '../registry';
 
 /** One or more singular subtype words in a row ("Zombie", "Elf Warrior"): the words of CR 205.3 the grammar knows. */
@@ -102,6 +104,29 @@ export const WHAT_IT_IS: Parser<IrFilter> = (ctx, pos) => {
       spells: true,
     }),
   );
+  // Splash Portal (CR 205.3, 608.2c): "a Bird, Frog, Otter, or Rat" is an object with any one of the subtypes ("A, B, or C"), each a singular subtype the grammar knows. Two types
+  // ("was a Goblin or Orc") are `condition.that-was-either`.
+  const subtypeChoice = satisfy(typeChoice(SUBTYPE_WORD, true, 'or'), (words) => {
+    if (words.length < 3) return false;
+    return words.every((word) => {
+      const found = subtypeOf(word);
+      return found !== undefined && found.plural !== true;
+    });
+  });
+  const listed = subtypeChoice(ctx, pos);
+  if (listed.ok) {
+    return {
+      ok: true,
+      value: {
+        raw: ctx.text.slice(pos, listed.pos),
+        anyOf: listed.value.map((word): IrFilter => {
+          const subtype = subtypeOf(word)?.subtype ?? word;
+          return { subtypes: [subtype], raw: subtype };
+        }),
+      },
+      pos: listed.pos,
+    };
+  }
   const r = choice(eitherSpell, permanentCard, named, typed, modifiedCard)(ctx, pos);
   if (!r.ok) return r;
   const { modifiers, subtypes, types } = r.value;
@@ -208,6 +233,9 @@ export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
     // Jared Carthalion (CR 105.2b): the number of colors, said of an object an earlier instruction named.
     'that card was all colors',
     'that card was multicolored',
+    // Splash Portal (CR 205.3): any one of several subtypes.
+    'that creature is a Bird, Frog, Otter, or Rat',
+    "it's a Bird, Frog, or Rat",
   ],
   rejects: [
     "it's a card",
@@ -218,6 +246,9 @@ export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
     "it's not a Zombie card",
     "it's tapped",
     "it's a Zombie or a Goblin",
+    'that creature is a Bird, Frog or Rat',
+    'that creature is a Bird, Banana, or Rat',
+    'that creature is a Birds or Frogs',
     'it is a Zombie card',
     'it was Zombie',
     'it was not a creature card',
