@@ -519,9 +519,12 @@ const LESSER_MANA_VALUE: Parser<boolean> = map(
   () => true,
 );
 
-/** " with power less than ~'s" (Mirko, CR 208.1): the power of the object the ability belongs to; a card outside the battlefield has its printed power. */
+/**
+ * " with power less than ~'s" (Mirko, CR 208.1): the power of the object the ability belongs to; a card outside the battlefield has its printed power. " with lesser power" (Gyrus,
+ * Waker of Corpses) says the same of the creature with the ability.
+ */
 const POWER_LESS_THAN_SOURCE: Parser<boolean> = map(
-  pattern(new RegExp(` with power less than ~['’]s${BOUNDARY}`, 'u')),
+  pattern(new RegExp(` with (?:power less than ~['’]s|lesser power)${BOUNDARY}`, 'u')),
   () => true,
 );
 
