@@ -1577,11 +1577,11 @@ function lowerPayXCapped(
   ) {
     return refuse(sentence);
   }
-  const blocked = missingFeatures([
-    'effect:payAnyAmount',
-    'amount:x',
-    'amount:controllerLifeLostThisTurn',
-  ]);
+  // Shanna, Purifying Blade: the limit may also be the life gained this turn (CR 119.3).
+  if (limit.kind !== 'controllerLifeLostThisTurn' && limit.kind !== 'lifeGainedThisTurn') {
+    return refuse(sentence);
+  }
+  const blocked = missingFeatures(['effect:payAnyAmount', 'amount:x', `amount:${limit.kind}`]);
   if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
   const most = lowerAmount(limit, ctx, cap.rule);
   if (!most.ok) return most;

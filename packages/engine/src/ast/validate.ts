@@ -3695,7 +3695,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         false,
         a.trigger?.kind === 'scries' ||
           a.trigger?.kind === 'cycled' ||
-          a.trigger?.kind === 'milled',
+          a.trigger?.kind === 'milled' ||
+          // CR 119.9, 603.3d (Heroic Feast): a life gain event carries the life gained.
+          a.trigger?.kind === 'lifeGained',
         true,
         false,
         // CR 107.3m: the enters trigger of the permanent itself may take up to as many targets as the X of the spell it came from.
