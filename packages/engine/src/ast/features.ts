@@ -440,6 +440,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'escalateTapCost',
     // Grand Larceny deck, group D1: "Kicker {X}. X can't be 0." (CR 702.33a, 107.3a): the engine's `kicker` keyword with an {X} in its cost and `xNotZero`.
     'kickerX',
+    // Yuriko deck (issue 1120): "Commander ninjutsu {U}{B}" (CR 702.49d): the engine's `ninjutsu` keyword with `commander`, which also functions from the command zone.
+    'commanderNinjutsu',
     // Plunder the Graves deck: "Kicker—Sacrifice a creature." (CR 702.33a, 118.8, 701.21a): the engine's `kicker` keyword with a `sacrifice` cost, paid after the mana.
     'kickerSacrifice',
     // Eldrazi Incursion deck (issue 115): "Emerge {5}{U}{U}" (CR 702.119a): the `sacrificePermanents` alternative cost with `reduceByManaValue`.
@@ -1319,6 +1321,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'entersBattlefieldFromExile',
     // The Lost and the Damned (CR 603.6a): "a land you control enters from anywhere other than your hand" (`entersBattlefield` with `notFromYourHand`).
     'entersBattlefieldNotFromYourHand',
+    // Thousand-Faced Shadow (CR 603.6a): "When this creature enters from your hand" (`entersBattlefield` with `fromYourHand`).
+    'entersBattlefieldFromYourHand',
     // Issue 102 (Kishla Skimmer): "Whenever a card leaves your graveyard during your turn" (`leftGraveyard` with `duringTurn`).
     'leftGraveyardDuringYourTurn',
     // CR 603.2 (Szarel, Genesis Shepherd): "Whenever you sacrifice another nontoken permanent during your turn" (`permanentSacrificed` with `duringTurn`).
@@ -1343,6 +1347,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activatesAbilityOfSource',
     // Ajani Unrelenting: "whenever you activate a loyalty ability" (`activatesAbility` with `loyalty`, CR 606.2).
     'activatesAbilityLoyalty',
+    // Satoru Umezawa: "whenever you activate a ninjutsu ability" (`activatesAbility` with `ninjutsu`, CR 702.49a).
+    'activatesAbilityNinjutsu',
     // Ashnod the Uncaring: "if one or more permanents were sacrificed to activate it" (`activatesAbility` with `sacrificedAsCost`).
     'activatesAbilitySacrificed',
     // Verrak, Warped Sengir: "if life was paid to activate it" (`activatesAbility` with `lifePaidAsCost`).
@@ -3878,6 +3884,8 @@ export const ABILITY_FEATURES = [
   'escalateTapCost',
   /** "Kicker {X}. X can't be 0." (CR 702.33a, 107.3a, Thieving Skydiver): the engine's `kicker` keyword with an {X} in its cost and `xNotZero`. */
   'kickerX',
+  /** "Commander ninjutsu {U}{B}" (CR 702.49d, Yuriko, the Tiger's Shadow): the engine's `ninjutsu` keyword with `commander`: the ability also functions from the command zone. */
+  'commanderNinjutsu',
   /** "Kicker—Sacrifice a creature." (CR 702.33a, 118.8, 701.21a): the engine's `kicker` keyword with a `sacrifice` cost of one permanent chosen by a filter, paid after the mana. */
   'kickerSacrifice',
   /** "Emerge {5}{U}{U}" (CR 702.119a, 702.119c): the `sacrificePermanents` alternative cost of one creature with `reduceByManaValue`. */
@@ -4017,6 +4025,8 @@ export const TRIGGER_FEATURES = [
   'entersBattlefieldFromExile',
   /** "Whenever a land you control enters from anywhere other than your hand" (CR 603.6a, 400.3): `entersBattlefield` with `notFromYourHand`. */
   'entersBattlefieldNotFromYourHand',
+  /** "When this creature enters from your hand" (CR 603.6a, 400.3): `entersBattlefield` with `fromYourHand`. */
+  'entersBattlefieldFromYourHand',
   /** "Whenever you tap an untapped creature an opponent controls" (CR 701.26a, D-510): the engine's `becomesTapped` with `by`. */
   'tappedBy',
   /** "Whenever a creature becomes tapped, if it isn't being declared as an attacker" (CR 508.1f, D-510): the engine's `becomesTapped` with `notAsAttacker`. */
@@ -4035,6 +4045,8 @@ export const TRIGGER_FEATURES = [
   'activatesAbilityOfSource',
   /** "Whenever you activate a loyalty ability" (CR 606.2, 602.2): the engine's `activatesAbility` with `loyalty`. */
   'activatesAbilityLoyalty',
+  /** "Whenever you activate a ninjutsu ability" (CR 702.49a, 602.2): the engine's `activatesAbility` with `ninjutsu`. */
+  'activatesAbilityNinjutsu',
   /** "Whenever you activate an ability, if one or more permanents were sacrificed to activate it" (CR 602.2b, 603.4): the engine's `activatesAbility` with `sacrificedAsCost`. */
   'activatesAbilitySacrificed',
   /** "Whenever you activate an ability, if life was paid to activate it" (CR 602.2b, 119.4, 603.4): the engine's `activatesAbility` with `lifePaidAsCost`. */
@@ -5839,6 +5851,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   spellPermanentOrCard: true,
   escalateTapCost: true,
   kickerX: true,
+  commanderNinjutsu: true,
   kickerSacrifice: true,
   emerge: true,
   moveChoosePlayers: true,
@@ -6341,6 +6354,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   entersBattlefieldFromYourGraveyard: true,
   entersBattlefieldFromExile: true,
   entersBattlefieldNotFromYourHand: true,
+  entersBattlefieldFromYourHand: true,
   tappedBy: true,
   notAsAttacker: true,
   becomesTappedDuringYourTurn: true,
@@ -6350,6 +6364,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   activatesAbilityX: true,
   activatesAbilityOfSource: true,
   activatesAbilityLoyalty: true,
+  activatesAbilityNinjutsu: true,
   activatesAbilitySacrificed: true,
   activatesAbilityLifePaid: true,
   countersAddedEach: true,

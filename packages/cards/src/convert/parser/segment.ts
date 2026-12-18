@@ -3090,6 +3090,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, CREATE_TOKENS) && said(b, TOKENS_HAVE_QUOTED_ABILITY)) ||
         (said(a, CREATE_NAMED_TOKEN) && said(b, NAMED_TOKEN_ENTERS_TAPPED_ATTACKING)) ||
         (said(a, CREATE_COPY_TOKEN) && said(b, TOKEN_ENTERS_TAPPED_ATTACKING_THAT_PLAYER)) ||
+        // Thousand-Faced Shadow (CR 508.4): "... a copy of another target attacking creature. The token enters tapped and attacking." names no player.
+        (said(a, CREATE_COPY_TOKEN) && said(b, TOKEN_ENTERS_TAPPED_ATTACKING)) ||
         (said(a, FOR_EACH_CREATE_COPY_TOKEN) && said(b, TOKENS_ENTER_TAPPED_ATTACKING)) ||
         (said(a, POPULATE_SENTENCE) && said(b, TOKEN_ENTERS_TAPPED_ATTACKING)) ||
         (said(a, LOOK_AT_DEFENDERS_HAND) && said(b, PUT_CREATURE_FROM_IT_ATTACKING)) ||

@@ -9876,6 +9876,12 @@ export type Trigger =
        * other zone, or a token, counts. Not with `fromGraveyard` or `fromExile`.
        */
       readonly notFromYourHand?: true;
+      /**
+       * "When this creature enters from your hand" (Thousand-Faced Shadow, CR 603.6a, 400.7, 400.3): only a permanent that came onto the battlefield from the hand of the controller of this
+       * ability (the zone it moved from, read as the event happens, and the hand is its owner's). A token, or a permanent from any other zone, does not count. Not with `fromGraveyard`,
+       * `fromExile` or `notFromYourHand`.
+       */
+      readonly fromYourHand?: true;
     }
   | { readonly kind: 'dies'; readonly what: TriggerSubject; readonly graveyardOwner?: 'you' }
   /**
@@ -10168,6 +10174,11 @@ export type Trigger =
        * the event itself, so it is read as the ability is activated. The life paid is the event's amount, which "that much" (`triggerDamage`) names.
        */
       readonly lifePaidAsCost?: true;
+      /**
+       * "Whenever you activate a ninjutsu ability" (Satoru Umezawa, CR 702.49a, 702.49d, 602.2, 603.2): only a ninjutsu ability (`ActivatedAbility.ninjutsu`: one a Ninjutsu or Commander
+       * ninjutsu keyword expanded to, printed or granted), wherever its card is (the hand or the command zone), so no `anySource` is needed with it.
+       */
+      readonly ninjutsu?: true;
     }
   | { readonly kind: 'upkeep'; readonly whose: 'you' | 'each' }
   | { readonly kind: 'endStep'; readonly whose: 'you' | 'each' }
@@ -11800,7 +11811,14 @@ export type Keyword =
    * only while an unblocked attacker you control exists (the declare blockers step and later). The card enters attacking the same player, planeswalker or battle the returned creature
    * attacked (recorded as the cost is paid, `StackData.returnedAttack`). Only `mana` costs are supported.
    */
-  | { readonly kind: 'ninjutsu'; readonly cost: readonly Cost[] }
+  | {
+      readonly kind: 'ninjutsu';
+      readonly cost: readonly Cost[];
+      /**
+       * "Commander ninjutsu [cost]" (CR 702.49d): the ability also functions while the card is in the command zone, and it puts the card onto the battlefield from there.
+       */
+      readonly commander?: true;
+    }
   /**
    * CR 702.33c (Multikicker): "Multikicker [cost]" means "You may pay an additional [cost] any number of
    * times as you cast this spell." A kicker cost (CR 702.33c): the caster is asked how many times to pay
@@ -14345,13 +14363,14 @@ export type StaticEffect =
    * "Each creature card in your hand has cycling {1}{U}." (issue 104, CR 702.29a, 613.1f, 604.3, 611.3a): a static ability of a permanent on the battlefield that gives the cards in
    * its controller's hand that `what` matches the keyword `keyword`, in layer 6 with the permanent's timestamp. The cards are the controller's own ("your hand"), read as the cards
    * are looked at (a card that enters the hand has it at once, a card that leaves does not). Only Cycling (a cycling ability, `{cost}, Discard this card: Draw a card`, which works only
-   * from the hand and is expanded as printed Cycling is); a card that already has the keyword with the same cost has it once. `what` is a filter of the card as it is in hand (its types
+   * from the hand and is expanded as printed Cycling is) and Ninjutsu ("Each creature card in your hand has ninjutsu {2}{U}{B}.", Satoru Umezawa, CR 702.49a: an ability of the hand,
+   * expanded as printed Ninjutsu is); a card that already has the keyword with the same cost has it once. `what` is a filter of the card as it is in hand (its types
    * and the like after layers 4 and 5), with no zone, controller, owner, stack kind or combat. A permanent that lost all its abilities gives nothing (CR 613.1f).
    */
   | {
       readonly kind: 'grantKeywordToHandCards';
       readonly what: ObjectFilter;
-      readonly keyword: Extract<Keyword, { readonly kind: 'cycling' }>;
+      readonly keyword: Extract<Keyword, { readonly kind: 'cycling' | 'ninjutsu' }>;
     }
   /**
    * "Creature spells you cast have demonstrate." (CR 702.144a, 702.51a, 613.1f, 604.2, 611.3a): a static ability of a permanent on the battlefield that gives the keyword `keyword` to the
@@ -14985,6 +15004,17 @@ export type StaticEffect =
   | {
       readonly kind: 'abilityCostReduction';
       readonly abilities: 'cycling';
+      readonly amount: Amount;
+    }
+  /**
+   * "Ninjutsu abilities you activate cost {1} less to activate." (Silver-Fur Master, CR 702.49a, 601.2f, 602.2b, 118.7): a static ability of a permanent on the battlefield that takes
+   * `amount` generic mana off the generic part of the mana cost of every ninjutsu ability (`ActivatedAbility.ninjutsu`: Ninjutsu or Commander ninjutsu, printed or granted) its controller
+   * activates, whatever card it is of. Worked out as the ability is activated, with the other reductions; never below zero, only the generic part, and the reductions of several
+   * permanents add up.
+   */
+  | {
+      readonly kind: 'abilityCostReduction';
+      readonly abilities: 'ninjutsu';
       readonly amount: Amount;
     }
   /**
@@ -16186,6 +16216,16 @@ export type Ability =
        * Unearth (CR 702.84a, D-124) the graveyard.
        */
       readonly functionsIn?: 'battlefield' | 'hand' | 'graveyard' | 'exile';
+      /**
+       * Commander ninjutsu (CR 702.49d): the ability functions in the command zone as well as in the zone `functionsIn` names (the hand). The engine writes it as it expands the
+       * Ninjutsu keyword with `commander`; a card never does (`validateCard` refuses it).
+       */
+      readonly alsoFunctionsIn?: 'command';
+      /**
+       * The ability is a ninjutsu ability, the one a Ninjutsu or Commander ninjutsu keyword expands to (CR 702.49a, 702.49d): what `abilityCostReduction` of `ninjutsu` and the trigger
+       * `activatesAbility` with `ninjutsu` name. The engine writes it when it expands the keyword; a card never does (`validateCard` refuses it).
+       */
+      readonly ninjutsu?: true;
       /**
        * "This ability costs {4} less to activate if an opponent controls four or more nonbasic lands" (D-135, CR 601.2f, 602.2b):
        * when the condition holds as the ability is activated, `generic` is taken off the generic part of its mana cost (never

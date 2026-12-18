@@ -698,6 +698,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.attached-or-another': whenever,
   'trigger.self-dies-or-another': whenever,
   'trigger.enters-from-graveyard': whenever,
+  'trigger.enters-from-your-hand': whenever,
   'trigger.cast': whenever,
   'trigger.becomes-target': whenever,
   'trigger.upkeep': atStep,
@@ -1019,10 +1020,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.life-below-half-starting': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.this-tapped': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.your-permanent-is-attacking': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
-  // Azula deck (issue 597): "~ is attacking", the "while" of a cast trigger.
-  'condition.this-attacking': permanent(
-    (e) => `Whenever you cast a spell while ${e}, you gain 1 life.`,
-  ),
+  // Azula deck (issue 597): "~ is attacking", the "while" of a cast trigger; Thousand-Faced Shadow: "it's attacking", the intervening "if" of the creature's own enters trigger.
+  'condition.this-attacking': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   // Tromokratis (CR 506.4): "it's attacking or blocking", the condition of a static ability.
   'condition.this-attacking-or-blocking': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   // CR 602.5b: "Activate only if ~ has a +1/+1 counter on it." is read after "if", like every condition.
@@ -1930,6 +1929,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.activate-ability-of-kinds': whenever,
   'trigger.activate-any-ability': whenever,
   'trigger.activate-loyalty-ability': whenever,
+  'trigger.activate-ninjutsu-ability': whenever,
   // Battlemage's Bracers (CR 602.2, 301.5a): an Equipment or an Aura (the examples say "equipped" and "enchanted").
   'trigger.activate-ability-of-attached': whenever,
   'trigger.targets-activated-batch': whenever,
@@ -2000,6 +2000,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.plot': asIs,
   // Ninjutsu (CR 702.49a): the keyword line stands alone.
   'keyword.ninjutsu': asIs,
+  'keyword.commander-ninjutsu': asIs,
   'keyword.transmute': asIs,
   'keyword.outlast': asIs,
   'keyword.fortify': asIs,
@@ -2041,6 +2042,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.graveyard-cards-have-unearth': asIs,
   'static.every-creature-type': asIs,
   'static.hand-cards-have-cycling': asIs,
+  'static.hand-cards-have-ninjutsu': asIs,
   'static.group-is-equipment': asIs,
   'static.graveyard-cards-have-flashback': asIs,
   'static.cards-have-keyword-from-mana-cost': asIs,
@@ -2498,6 +2500,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.equip-cost-reduction': asIs,
   'static.boast-ability-cost-reduction': asIs,
   'static.cycling-ability-cost-reduction': asIs,
+  'static.ninjutsu-ability-cost-reduction': asIs,
   'static.cycling-cost-replacement': asIs,
   // Stage P52 (D-210): the players an effect asks, and what the instructions before them did.
   // Issue 26 (the Danitha deck, D-403): the condition of the second sentence of an offer to put a card onto the battlefield.

@@ -75,6 +75,57 @@ export const STATIC_CYCLING_ABILITY_COST_REDUCTION = defineRule<IrStatic>({
   },
 });
 
+const NINJUTSU_REDUCTION = 'static.ninjutsu-ability-cost-reduction';
+
+/**
+ * `static.ninjutsu-ability-cost-reduction`: "Ninjutsu abilities you activate cost {1} less to activate." (Silver-Fur Master; CR 702.49a: Ninjutsu is an activated ability; CR 601.2f,
+ * 602.2b, 118.7a: only generic mana). The engine's `abilityCostReduction` of `ninjutsu`. Not read: a colored or {X} reduction, "more", another player's abilities, a count after it.
+ */
+export const STATIC_NINJUTSU_ABILITY_COST_REDUCTION = defineRule<IrStatic>({
+  id: NINJUTSU_REDUCTION,
+  family: 'static',
+  leading: ['ninjutsu'],
+  cites: [
+    'CR 702.49a (Ninjutsu)',
+    'CR 601.2f (Casting Spells)',
+    'CR 602.2b (Activating Activated Abilities)',
+    'CR 118.7a (Costs)',
+  ],
+  examples: [
+    'Ninjutsu abilities you activate cost {1} less to activate.',
+    'Ninjutsu abilities you activate cost {2} less to activate.',
+  ],
+  rejects: [
+    'Ninjutsu abilities you activate cost {1} less to activate',
+    'Ninjutsu abilities you activate cost {X} less to activate.',
+    'Ninjutsu abilities you activate cost {U} less to activate.',
+    'Ninjutsu abilities you activate cost {0} less to activate.',
+    'Ninjutsu abilities you activate cost {1} more to activate.',
+    'Ninjutsu abilities your opponents activate cost {1} less to activate.',
+    'Ninjutsu abilities you activate cost {1} less to activate for each Ninja you control.',
+    'Ninjutsu {1}{U}',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('ninjutsu abilities you activate cost '),
+      pattern(/\{([1-9]\d*)\}/),
+      literal(' less to activate.'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject: youSubject(NINJUTSU_REDUCTION, pos),
+        effects: [{ kind: 'ninjutsuAbilityCostReduction', amount: Number(r.value[1][1]) }],
+        span: { start: pos, end: r.pos },
+        rule: NINJUTSU_REDUCTION,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 const REPLACEMENT = 'static.cycling-cost-replacement';
 
 /**
@@ -149,4 +200,5 @@ export const STATIC_CYCLING_COST_REPLACEMENT = defineRule<IrStatic>({
 export const CYCLING_COST_STATIC_RULES = [
   STATIC_CYCLING_ABILITY_COST_REDUCTION,
   STATIC_CYCLING_COST_REPLACEMENT,
+  STATIC_NINJUTSU_ABILITY_COST_REDUCTION,
 ];
