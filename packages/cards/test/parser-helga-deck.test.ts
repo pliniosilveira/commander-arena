@@ -24,3 +24,27 @@ describe("Thryx, the Sudden Storm: cost {1} less and can't be countered", () => 
     expect(read(text, 'creature').unparsed).not.toEqual([]);
   });
 });
+
+describe('Imoti, Celebrant of Bounty: spells of mana value 6 or greater have cascade', () => {
+  test('lowers to a grant of cascade to the spells you cast of mana value 6 or more', () => {
+    expect(
+      readAll('Spells you cast with mana value 6 or greater have cascade.', 'creature').abilities,
+    ).toEqual([
+      {
+        kind: 'static',
+        static: {
+          kind: 'grantKeywordToSpells',
+          what: { controller: 'you', manaValue: { cmp: 'atLeast', value: 6 } },
+          keyword: { kind: 'cascade' },
+        },
+      },
+    ]);
+  });
+
+  test.each([
+    'Spells you cast with mana value 6 or less have cascade.',
+    'Spells your opponents cast with mana value 6 or greater have cascade.',
+  ])('is not read: %s', (text) => {
+    expect(read(text, 'creature').unparsed).not.toEqual([]);
+  });
+});
