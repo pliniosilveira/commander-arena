@@ -137,6 +137,7 @@ import { STACK_ABILITY_EARLY_NOUN_RULES, STACK_ABILITY_NOUN_RULES } from './stac
 import { NOUN_SELF_AND_GROUP, NOUN_SUBTYPE_UNION, SUBJECT_NOUN_RULES } from './subjects';
 import { EXCEPT_FOR_SUBTYPES, withSubtypeClause } from './subtype-clause';
 import { TARGET_ISNT_SUBTYPE_NOUN_RULES } from './target-isnt-subtype';
+import { fromThatPlayersGraveyard } from './that-players-graveyard';
 import { THOSE_CARDS_NOUN_RULES } from './those-cards';
 import { TOTAL_MANA_VALUE_NOUN_RULES } from './total-mana-value';
 import { withTypeClause } from './type-clause';
@@ -657,6 +658,9 @@ export const NOUN_TARGET_GRAVEYARD_CARD = defineRule<IrNoun>({
     // Blue Mage's Cane (CR 508.5): the graveyard of the player an attacking creature attacks.
     "target instant or sorcery card from defending player's graveyard",
     "up to one target instant or sorcery card from defending player's graveyard",
+    // Skullsnatcher (CR 404.1, 603.2): the graveyard of the player the trigger is about.
+    "up to two target cards from that player's graveyard",
+    "target creature card from that player's graveyard",
     // Kirri, Talented Sprout (CR 205.2a, 205.3m): creature types and a card type in one list.
     'target Plant or land card from your graveyard',
     'target Plant, Treefolk, or land card from your graveyard',
@@ -688,6 +692,8 @@ export const NOUN_TARGET_GRAVEYARD_CARD = defineRule<IrNoun>({
     "target creature card with mana value equal to that spell's mana value",
     "target instant or sorcery card from the defending player's graveyard",
     "target instant or sorcery card from defending players' graveyard",
+    "target card from that players' graveyard",
+    "target card from that player's library",
     'target creature card with mana value less than or equal to the amount of life you gained this turn from your graveyard',
     'one, two, or three target creature card from graveyards',
     'one, two, three target creature cards from graveyards',
@@ -718,8 +724,12 @@ export const NOUN_TARGET_GRAVEYARD_CARD = defineRule<IrNoun>({
     'target permanent card with mana value less than or equal to the number of counters on target creature from your graveyard',
   ],
   parse: targetOf(ID.targetGraveyard, (plural) =>
-    // Puca's Covenant: "with mana value less than or equal to the number of counters on that creature" (CR 202.3, 122.1).
-    graveyardPhrase(plural, 'from', graveyardLimit, false, false, false, true),
+    choice(
+      // Puca's Covenant: "with mana value less than or equal to the number of counters on that creature" (CR 202.3, 122.1).
+      graveyardPhrase(plural, 'from', graveyardLimit, false, false, false, true),
+      // Skullsnatcher (CR 404.1, 603.2): the graveyard of "that player", the anaphor the binding pass resolves.
+      fromThatPlayersGraveyard(plural, ID.targetGraveyard),
+    ),
   ),
 });
 

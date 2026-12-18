@@ -718,6 +718,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Whenever you attack with two or more creatures, put two quest counters on ~. When you do, ~ deals 2 damage to up to one target creature ${e}.`,
   ),
+  // Moon-Circuit Hacker: the discard of a combat damage trigger, skipped when the permanent entered this turn.
+  'condition.unless-this-entered-this-turn': permanent(
+    (e) =>
+      `Whenever ~ deals combat damage to a player, you may draw a card. If you do, discard a card ${e}.`,
+  ),
   // Esper Sentinel: the payment is the power of the permanent with the ability.
   'condition.unless-pays-x-power': permanent(
     (e) => `Whenever an opponent casts a spell, draw a card ${e}.`,

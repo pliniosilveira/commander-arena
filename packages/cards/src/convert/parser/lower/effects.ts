@@ -2720,6 +2720,20 @@ function playerVerb(
           rule: clause.rule,
         };
       }
+      // Dokuchi Silencer (CR 701.9): "discard a creature card": the cards of that kind only, as many as the count, all of them when the hand holds fewer.
+      const kind = arg(clause, 'cards');
+      if (verb === 'discard' && kind !== undefined) {
+        if (kind.kind !== 'noun' || typeof amount.value !== 'number') return failure(clause);
+        const cards = lowerFilter(kind);
+        if (!cards.ok) return cards;
+        return {
+          ok: true,
+          value: [
+            { kind: 'discard', player: player.value, count: amount.value, cards: cards.value },
+          ],
+          rule: clause.rule,
+        };
+      }
       // "Discard up to two cards" (CR 701.9, 107.1c): the player chooses none to N; what was discarded is what "that many" counts afterwards.
       if (verb === 'discard' && arg(clause, 'upTo') !== undefined) {
         const blocked = missingFeatures(['selector:discardUpTo']);
@@ -5203,6 +5217,23 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
   // not lowered rather than half-run.
   if (clause.condition?.test.kind === 'objectMatches' && lowering.takesObjectTest === true) {
     // "Put a +1/+1 counter on it if it's a creature" (group 4 of the Vraska deck, CR 608.2c): the test is read when the instruction comes up.
+    const blocked = missingFeatures(['effect:conditional']);
+    if (blocked.length > 0) return failure(clause, blocked);
+    const test = lowerCondition(clause.condition, false, ctx);
+    if (!test.ok) return test;
+    const { condition: _test, ...plain } = clause;
+    const inner = lowering.lower(plain, ctx);
+    if (!inner.ok) return inner;
+    return {
+      ok: true,
+      value: inner.value.map(
+        (effect): Effect => ({ kind: 'conditional', condition: test.value, effect }),
+      ),
+      rule: clause.rule,
+    };
+  }
+  // Moon-Circuit Hacker (CR 400.7, 608.2c): "discard a card unless ~ entered this turn": the one instruction runs when the permanent did not enter this turn, checked as it comes up.
+  if (clause.condition?.rule === 'condition.unless-this-entered-this-turn') {
     const blocked = missingFeatures(['effect:conditional']);
     if (blocked.length > 0) return failure(clause, blocked);
     const test = lowerCondition(clause.condition, false, ctx);

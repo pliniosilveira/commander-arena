@@ -2054,6 +2054,11 @@ const YOU_CHOOSE_FROM_IT_AND_EXILE = new RegExp(
  * "they revealed this way" is the hand the first sentence reveals, so the two are one instruction (`effect.reveal-hands-exile-creature-until-leaves`; the first may follow the comma of a trigger).
  */
 const EACH_OPPONENT_REVEALS_HAND = /(?:^|, )each opponent reveals their hand\.$/i;
+/** Biting-Palm Ninja (CR 603.12): "When you do, that player reveals their hand and you choose a nonland card from it. Exile that card.": the reveal and choice of the player of the trigger and the exile of "that card" are one instruction (`effect.reveal-hand-choose-exile`). */
+const THAT_PLAYER_REVEALS_AND_CHOOSES = new RegExp(
+  `(?:^|, )that player reveals their hand and ${REVEAL_HAND_CHOOSE_SOURCE}\\.$`,
+  'i',
+);
 const FOR_EACH_OPPONENT_EXILE_REVEALED_CREATURE =
   /^for each opponent, exile a creature card they revealed this way until ~ leaves the battlefield\.$/i;
 /**
@@ -2587,8 +2592,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     if (
       a !== undefined &&
       b !== undefined &&
-      said(a, REVEALS_THEIR_HAND) &&
-      said(b, YOU_CHOOSE_FROM_IT_AND_EXILE)
+      ((said(a, REVEALS_THEIR_HAND) && said(b, YOU_CHOOSE_FROM_IT_AND_EXILE)) ||
+        (said(a, THAT_PLAYER_REVEALS_AND_CHOOSES) && said(b, EXILE_THAT_CARD)))
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;

@@ -15320,11 +15320,23 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
-      // CR 701.9 (Nantuko Cultivator): "Discard any number of land cards": a filter of the cards in the hand, only for a discard of any number.
+      // CR 701.9 (Nantuko Cultivator): "Discard any number of land cards": a filter of the cards in the hand, for a discard of any number; or (Dokuchi Silencer) "discard a creature
+      // card", a whole number of cards of the kind.
       if (e.kind === 'discard' && e.cards !== undefined) {
         checkFilter(e.cards, `${path}.cards`, out);
-        if (e.anyNumber !== true) {
-          issue(out, `${path}.cards`, 'the kind of card goes with anyNumber only');
+        const counted =
+          typeof e.count === 'number' &&
+          e.count >= 1 &&
+          e.hand === undefined &&
+          e.random === undefined &&
+          e.unless === undefined &&
+          e.upTo === undefined;
+        if (e.anyNumber !== true && !counted) {
+          issue(
+            out,
+            `${path}.cards`,
+            'the kind of card goes with anyNumber, or with a whole count of at least 1 and none of hand, random, unless or upTo',
+          );
         }
         if (
           filterSome(
@@ -16281,6 +16293,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           : {}),
         // D-177: the reflexive ability reads the permanent the resolution that created it sacrificed.
         ...(scope.sacrificedEarlier === true ? { sacrificedEarlier: true } : {}),
+        // CR 603.12, 608.2h (Biting-Palm Ninja): "that player" of the creating ability is the player of its event, which the reflexive ability reads too (`rules/may-effects.ts`).
+        ...(scope.triggerPlayer === true ? { triggerPlayer: true } : {}),
         // D-231: and the count the `ifThisWay` names.
         // Summon: Kujata: a reflexive ability of the cards discarded also reads their total mana value ("that card's mana value", `discardedValue`), counted with them.
         ...(e.ifThisWay === undefined
