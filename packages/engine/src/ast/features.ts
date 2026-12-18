@@ -1321,6 +1321,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'entersBattlefieldNotFromYourHand',
     // Issue 102 (Kishla Skimmer): "Whenever a card leaves your graveyard during your turn" (`leftGraveyard` with `duringTurn`).
     'leftGraveyardDuringYourTurn',
+    // CR 700.4 (Dour Port-Mage, Three Tree Scribe): "leave the battlefield without dying" (`leavesBattlefield` or `leavesBatch` with `withoutDying`).
+    'leavesWithoutDying',
     // CR 603.2 (Szarel, Genesis Shepherd): "Whenever you sacrifice another nontoken permanent during your turn" (`permanentSacrificed` with `duringTurn`).
     'sacrificedDuringYourTurn',
     // CR 701.21a, 603.10a (Ordeal of Nylea): "When you sacrifice this Aura" (`permanentSacrificed` with `self`).
@@ -4004,6 +4006,8 @@ export const TRIGGER_FEATURES = [
   'castDuringYourTurn',
   /** "Whenever a card leaves your graveyard during your turn" (issue 102, CR 603.2): `leftGraveyard` with `duringTurn`. */
   'leftGraveyardDuringYourTurn',
+  /** "Whenever one or more other creatures you control leave the battlefield without dying" (CR 700.4): `leavesBattlefield` or `leavesBatch` with `withoutDying`. */
+  'leavesWithoutDying',
   /** "Whenever you sacrifice another nontoken permanent during your turn" (CR 603.2, Szarel): `permanentSacrificed` with `duringTurn`. */
   'sacrificedDuringYourTurn',
   /** "When you sacrifice this Aura" (CR 701.21a, 603.10a, Ordeal of Nylea): `permanentSacrificed` with `self`. */
@@ -6337,6 +6341,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   castDuringOpponentTurn: true,
   castDuringYourTurn: true,
   leftGraveyardDuringYourTurn: true,
+  leavesWithoutDying: true,
   sacrificedDuringYourTurn: true,
   putIntoGraveyardFromHand: true,
   entersBattlefieldFromGraveyard: true,

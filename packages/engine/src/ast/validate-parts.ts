@@ -69,6 +69,8 @@ export interface Scope {
   readonly targets: ReadonlyMap<string, TargetKind>;
   /** The ids of the target slots of this ability or spell that name a spell or ability on the stack: an `objectMatches` of one reads what it targets (`stackTargetIds`). */
   readonly stackTargets?: ReadonlySet<string>;
+  /** The ids of the target slots of this ability or spell that name a permanent on the battlefield: an `objectMatches` of one may ask who controls it (`battlefieldTargetIds`). */
+  readonly battlefieldTargets?: ReadonlySet<string>;
   /** Resolving choices already made earlier in a sequence. */
   readonly chosenObjects?: ReadonlySet<string>;
   /** The `otherwise` branch of a playersMay can refer to the player whose choice was declined. */
@@ -1637,6 +1639,17 @@ const READS_NO_OBJECT: ReadonlySet<string> = new Set([
  * The ids of the slots that name a spell or ability on the stack (the filter's zone is 'stack' or it has a stackKind): a condition on resolution may ask what such a target
  * targets (Emissary of Grudges, CR 115.1, 608.2b), which a permanent does not have.
  */
+/** The ids of the target slots of this ability or spell that name a permanent on the battlefield (Dreamdew Entrancer: "If you control that creature", CR 608.2h). */
+export function battlefieldTargetIds(
+  specs: readonly TargetSpec[] | undefined,
+): ReadonlySet<string> {
+  const ids = new Set<string>();
+  for (const spec of specs ?? []) {
+    if (spec?.what?.kind === 'object' && spec.what.filter?.zone === 'battlefield') ids.add(spec.id);
+  }
+  return ids;
+}
+
 export function stackTargetIds(specs: readonly TargetSpec[] | undefined): ReadonlySet<string> {
   const ids = new Set<string>();
   for (const spec of specs ?? []) {
@@ -9149,14 +9162,21 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
           (f) =>
             f.zone !== undefined ||
             f.stackKind !== undefined ||
-            (f.controller !== undefined && f.controller !== 'chosenPlayer') ||
+            (f.controller !== undefined &&
+              f.controller !== 'chosenPlayer' &&
+              // Dreamdew Entrancer (CR 608.2h, 109.4): "If you control that creature": a target permanent, read under the control it has as the instruction is worked out.
+              !(
+                f.controller === 'you' &&
+                c.of.kind === 'target' &&
+                scope.battlefieldTargets?.has(c.of.id) === true
+              )) ||
             f.owner !== undefined,
         )
       ) {
         issue(
           out,
           `${path}.filter`,
-          "objectMatches describes the object (type, subtype, color, ...): no zone, owner or stackKind, and no controller but 'chosenPlayer'",
+          "objectMatches describes the object (type, subtype, color, ...): no zone, owner or stackKind, and no controller but 'chosenPlayer' (or 'you' of a target permanent)",
         );
       }
       // D-412: "If you put a Town card into your hand this way": the card is where the earlier instruction put it.

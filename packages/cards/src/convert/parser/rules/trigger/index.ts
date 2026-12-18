@@ -163,6 +163,8 @@ type EventName =
   | 'becomesUnblocked'
   // Grave Danger (issue 159, Vela the Night-Clad): "leaves the battlefield", for `trigger.or-subjects` only.
   | 'leavesBattlefield'
+  // CR 700.4 (Three Tree Scribe): "leaves the battlefield without dying", for `trigger.or-subjects` only.
+  | 'leavesWithoutDying'
   // Misfortune Teller (CR 510.2, 603.2c): "deals combat damage to a player", for the alternatives of `trigger.or` only.
   | 'dealsCombatDamageToPlayer'
   // Stage P36 (D-178): "becomes the target of a spell", for the alternatives of `trigger.or` only.
@@ -230,6 +232,11 @@ const EVENT_WORDS: Readonly<Record<EventName, Parser<EventName>>> = {
     pattern(/ leaves the battlefield(?![\p{L}\p{N}])/iu),
     (): EventName => 'leavesBattlefield',
   ),
+  // CR 700.4: "leaves the battlefield without dying": any zone but a graveyard.
+  leavesWithoutDying: map(
+    pattern(/ leaves the battlefield without dying(?![\p{L}\p{N}])/iu),
+    (): EventName => 'leavesWithoutDying',
+  ),
   // CR 120.2a, 510.2: "deals combat damage to a player" (the engine's `dealsCombatDamage` to a player), one event of an "or" list.
   dealsCombatDamageToPlayer: map(
     pattern(/ deals combat damage to a player(?![\p{L}\p{N}])(?! or(?! dies(?![\p{L}\p{N}])))/iu),
@@ -260,6 +267,7 @@ const ANY_EVENT = choice(
 // CR 701.40b (Experiment Twelve, True Identity): "~ or another creature you control is turned face up".
 const OR_SUBJECTS_EVENT = choice(
   ANY_EVENT,
+  EVENT_WORDS.leavesWithoutDying,
   EVENT_WORDS.leavesBattlefield,
   EVENT_WORDS.turnedFaceUp,
   // Komainu Battle Armor (issue 147, CR 510.2, 603.2c): "~ or equipped creature deals combat damage to a player".
@@ -299,6 +307,18 @@ function trigger(
       args: {},
       ...parts,
       actor: makeNoun(rule, span, 'eachOpponent', { raw: 'an opponent' }),
+      span,
+      rule,
+    };
+  }
+  // CR 700.4: "leaves the battlefield without dying" is the event `leavesBattlefield` to any zone but a graveyard.
+  if (event === 'leavesWithoutDying') {
+    return {
+      kind: 'trigger',
+      event: 'leavesBattlefield',
+      withoutDying: true,
+      args: {},
+      ...parts,
       span,
       rule,
     };
@@ -994,6 +1014,8 @@ export const TRIGGER_OR_SUBJECTS = defineRule<IrTrigger>({
     '~ or another artifact you control enters',
     '~ or another creature you control attacks',
     '~ or another creature you control leaves the battlefield',
+    // Three Tree Scribe (CR 700.4): to any zone but a graveyard.
+    '~ or another creature you control leaves the battlefield without dying',
     '~ or another creature you control is turned face up',
     '~ or another permanent you control is turned face up',
     // Razorfield Ripper (issue 114, CR 301.5a, 301.5c, 508.1): this creature, or the creature it is attached to.
@@ -1008,6 +1030,7 @@ export const TRIGGER_OR_SUBJECTS = defineRule<IrTrigger>({
     '~ or enchanted creature attacks',
     '~ or a creature leaves the battlefield',
     '~ or another creature leaves',
+    '~ or another creature you control leaves the battlefield without dyings',
     '~ or a creature dies',
     '~ or another creature',
     '~ or another creature dies or attacks',
