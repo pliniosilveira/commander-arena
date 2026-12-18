@@ -664,6 +664,8 @@ export const NOUN_TARGET_GRAVEYARD_CARD = defineRule<IrNoun>({
     'target creature card with mana value less than or equal to the amount of life you lost this turn from your graveyard',
     // Mirko, Obsessive Theorist (CR 208.1): less than the power of the permanent with the ability.
     "target creature card with power less than ~'s from your graveyard",
+    // Gyrus, Waker of Corpses (CR 208.1): the same comparison, said as "lesser power".
+    'target creature card with lesser power from your graveyard',
     // Carmen, Cruel Skymarcher (CR 202.3, 208.1): a limit of the power of the permanent with the ability.
     "target permanent card with mana value less than or equal to ~'s power from your graveyard",
     "up to one target permanent card with mana value less than or equal to ~'s power from your graveyard",
@@ -672,6 +674,9 @@ export const NOUN_TARGET_GRAVEYARD_CARD = defineRule<IrNoun>({
   ],
   rejects: [
     "target creature card with power less than ~'s",
+    'target creature card with lesser power',
+    'target creature card with greater power from your graveyard',
+    'target creature card with lesser toughness from your graveyard',
     "target creature card with power less than ~'s power from your graveyard",
     "target permanent card with mana value less than or equal to ~'s power",
     'target permanent card with mana value less than or equal to its power from your graveyard',

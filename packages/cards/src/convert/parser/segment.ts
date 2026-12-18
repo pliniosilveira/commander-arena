@@ -65,6 +65,7 @@ import { SEARCH_COUNTED_SPLIT_TRIPLE_JOINS, SEARCH_SPLIT_REST_JOIN } from './seg
 import { SECRET_NUMBERS_PAIR_JOINS } from './segment-secret-numbers';
 import { SUSPEND_GRANT_PAIR_JOINS, SUSPEND_GRANT_TRIPLE_JOINS } from './segment-suspend-grant';
 import { UNDEAD_UNLEASHED_F_JOINS } from './segment-undead-unleashed-f';
+import { UNTAP_ANIMATE_PAIR_JOINS } from './segment-untap-animate';
 
 export type FaceKind = 'spell' | 'permanent';
 
@@ -3122,6 +3123,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...AURA_TOKENS_EACH_PAIR_JOINS,
           ...KEYWORD_CARDS_PAIR_JOINS,
           ...KEYWORD_GAIN_PAIR_JOINS,
+          ...UNTAP_ANIMATE_PAIR_JOINS,
           ...UNDEAD_UNLEASHED_F_JOINS,
         ].some(([first, second]) => said(a, first) && said(b, second)) ||
         (said(a, EXILE_TOP_CARD_SENTENCE) && said(b, PLAY_UNTIL_EXILE_ANOTHER)) ||

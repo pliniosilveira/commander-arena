@@ -401,7 +401,17 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
         clause.args.objects.rule === 'noun.x-target-graveyard-cards' &&
         clause.verb === 'exile' &&
         lowered.value.length === 1 &&
-        lowered.value[0]?.kind === 'exile');
+        lowered.value[0]?.kind === 'exile') ||
+      // Gyrus, Waker of Corpses (CR 400.7j, 608.2c): "exile target creature card with lesser power from your graveyard. If you do, create a token that's a copy of that card": the one
+      // card of the target that exile put into exile.
+      (clause.args.objects?.kind === 'noun' &&
+        clause.args.objects.rule === 'noun.target-graveyard-card' &&
+        clause.args.objects.det === 'target' &&
+        !clause.args.objects.plural &&
+        clause.verb === 'exile' &&
+        lowered.value.length === 1 &&
+        lowered.value[0]?.kind === 'exile' &&
+        lowered.value[0].objects.kind === 'target');
     noteCreated(lowered.value, ctx);
     noteMadeToken(clause, lowered.value, ctx);
     // D-411: "them" of a choice from among the cards milled: the clause before it was one mill of the controller's own library.
