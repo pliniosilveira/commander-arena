@@ -650,6 +650,11 @@ export type Amount =
       readonly stat: PlayerStat;
       /** D-626 (issue 160, "for each opponent who controls fewer creatures than you"): the opponents whose `stat` is less than the controller's. */
       readonly fewer?: true;
+      /**
+       * "An opponent controls at least two more lands than you" (Isolated Watchtower, CR 102.2, 602.5b): the opponents whose `stat` exceeds the controller's by at least this much (with `fewer`,
+       * falls short of it by at least this much). A whole number from 2; left out it is 1, "more than".
+       */
+      readonly by?: number;
     }
   /**
    * "If that player has more cards in hand than you, draw cards equal to the difference" (Slithermuse; CR 608.2c, 119.1, 402.1): how much the player a `choosePlayer` before it in the same
@@ -9152,8 +9157,11 @@ export type Effect =
        * they go on the bottom in (`rules/arrange.ts`). Without it they go to the bottom in a random order (CR 401.5). `graveyard` (Consuming Aberration, with `put: 'graveyard'`;
        * Curse of Unbinding, CR 701.20a, 404.1: "Put that card onto the battlefield under your control. That player puts the rest of the revealed cards into their graveyard", with any `put` but
        * `none`): every card revealed that was not found goes to its owner's graveyard.
+       *
+       * `hand` (Treasure Hunt, CR 701.20a, 608.2c: "then put all cards revealed this way into your hand"): every card revealed that was not found goes into the hand too. Only with
+       * `put: 'hand'` and the controller's own library (no `from`).
        */
-      readonly rest?: 'stay' | 'bottomChosen' | 'graveyard';
+      readonly rest?: 'stay' | 'bottomChosen' | 'graveyard' | 'hand';
       /**
        * "Each opponent reveals cards from the top of their library until they reveal a land card, then puts those cards into their graveyard" (issue 102, Consuming Aberration; CR 701.20,
        * 101.4): the effect is done for every player `from` names, in the order it names them, each with their own library. Only with `from`, `put` `graveyard` and `rest` `graveyard` (no

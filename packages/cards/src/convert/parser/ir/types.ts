@@ -1076,6 +1076,8 @@ export type IrAmount =
 
       readonly stat: 'life' | 'cardsInHand' | 'creatures' | 'lands';
       readonly fewer?: true;
+      // "at least two more lands than you" (Isolated Watchtower, CR 602.5b): the least margin, from 2.
+      readonly by?: number;
       readonly span: Span;
     }
   // "for each creature sacrificed this way", "for each opponent who drew a card this way": what an earlier

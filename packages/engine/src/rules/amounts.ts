@@ -454,10 +454,12 @@ export function opponentsWithMore(
   stat: PlayerStat,
   /** D-626: count the opponents whose stat is less than `seat`'s instead. */
   fewer = false,
+  /** Isolated Watchtower (CR 602.5b): "at least two more lands than you": the least difference that counts (1 is "more than"). */
+  by = 1,
 ): number {
   const mine = playerStatOf(state, seat, stat);
   return opponentsOf(state, seat).filter((o) =>
-    fewer ? playerStatOf(state, o, stat) < mine : playerStatOf(state, o, stat) > mine,
+    fewer ? playerStatOf(state, o, stat) <= mine - by : playerStatOf(state, o, stat) >= mine + by,
   ).length;
 }
 
@@ -948,7 +950,13 @@ export function stateAmountOf(
       if (amount.what === 'destroyedCreaturesOfAffected') return 0;
       return thisWayCount(state, ctx.thisWay, amount.what);
     case 'opponentsWithMore':
-      return opponentsWithMore(state, ctx.controller, amount.stat, amount.fewer === true);
+      return opponentsWithMore(
+        state,
+        ctx.controller,
+        amount.stat,
+        amount.fewer === true,
+        amount.by ?? 1,
+      );
     case 'chosenPlayerLead': {
       // CR 608.2c (Slithermuse): the stat of the player the resolution chose, more than the controller's, or 0.
       if (ctx.chosenPlayer === undefined || getSeat(state, ctx.chosenPlayer).hasLost) return 0;
