@@ -2928,6 +2928,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `When ~ enters, amass Orcs 2. When you do, until end of turn, gain control of ${e}. Untap that creature.`,
   ),
+  // Widespread Brutality: the Army the amass before it chose.
+  'noun.amassed-army': spell(
+    (e) => `Amass Zombies 2, then ${e} deals damage equal to its power to each non-Army creature.`,
+  ),
   'condition.card-types-among': permanent(
     (e) =>
       `At the beginning of each opponent's upkeep, if ${e}, tap target creature that player controls.`,

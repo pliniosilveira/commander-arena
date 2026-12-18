@@ -126,3 +126,130 @@ describe('Foray of Orcs', () => {
     ).toBe('unsupported');
   });
 });
+
+const brutality = real('Widespread Brutality');
+const plateMail = real('Goblin Plate Mail');
+
+describe('Widespread Brutality', () => {
+  test('is valid: the amassed Army deals damage equal to its power to each non-Army creature', () => {
+    expect(validateCard(brutality)).toEqual([]);
+    expect(brutality.faces[0]?.spell?.effect).toEqual({
+      kind: 'sequence',
+      effects: [
+        { kind: 'amass', subtype: 'Zombie', count: 2 },
+        {
+          kind: 'dealDamage',
+          amount: { kind: 'powerOf', of: { kind: 'moved' } },
+          to: {
+            kind: 'each',
+            filter: { zone: 'battlefield', types: ['creature'], notSubtypes: ['Army'] },
+          },
+          from: { kind: 'moved' },
+        },
+      ],
+    });
+  });
+
+  test('the Army (2/2 plus two counters) deals 4 to every non-Army creature of every player, and none to itself (3 seats)', () => {
+    const g = scenario({ seats: 3 })
+      .define(brutality)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(brutality.name)
+      .battlefield('Mountain', 'Mountain', 'Mountain', 'Swamp', ARMY_CARD, 'Giant Spider')
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield('Grizzly Bears')
+      .seat(2)
+      .library(...LIBRARY)
+      .battlefield('Serra Angel')
+      .at('precombatMain', { active: 0, turn: 1 })
+      .build();
+    g.act(0).cast(brutality.name, { pay: true });
+    g.passAll();
+    g.expect.counters(ARMY_CARD, { '+1/+1': 2 });
+    g.expect.damage(ARMY_CARD, 0);
+    g.expect.derived(ARMY_CARD, { subtypes: ['Orc', 'Army', 'Zombie'] });
+    g.expect.zone('Giant Spider', 'graveyard', { seat: 0 });
+    g.expect.zone('Grizzly Bears', 'graveyard', { seat: 1 });
+    g.expect.zone('Serra Angel', 'graveyard', { seat: 2 });
+    g.expect.invariants();
+  });
+
+  test('"the Army you amassed" is read only right after an amass', () => {
+    expect(
+      spell(
+        'Draw a card, then the Army you amassed deals damage equal to its power to each non-Army creature.',
+      ),
+    ).toBe('unsupported');
+  });
+});
+
+describe('Goblin Plate Mail', () => {
+  test('is valid: it amasses Goblins 1, then attaches itself to the amassed Army', () => {
+    expect(validateCard(plateMail)).toEqual([]);
+    const [enters] = plateMail.faces[0]?.abilities ?? [];
+    expect(enters).toEqual({
+      kind: 'triggered',
+      trigger: { kind: 'entersBattlefield', what: { kind: 'this' } },
+      effect: {
+        kind: 'sequence',
+        effects: [
+          { kind: 'amass', subtype: 'Goblin', count: 1 },
+          { kind: 'attach', object: { kind: 'this' }, to: { kind: 'moved' } },
+        ],
+      },
+    });
+  });
+
+  test('with no Army, it makes a 0/0 Goblin Army with a counter and equips it (+1/+0 and menace)', () => {
+    const g = scenario()
+      .define(plateMail)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(plateMail.name)
+      .battlefield('Swamp', 'Swamp')
+      .seat(1)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 1 })
+      .build();
+    g.act(0).cast(plateMail.name, { pay: true });
+    g.passAll();
+    g.passAll();
+    g.expect.attached(plateMail.name, 'Goblin Army');
+    g.expect.pt('Goblin Army', 2, 1);
+    g.expect.derived('Goblin Army', { keywords: ['menace'] });
+  });
+
+  test('with an Army already there, that Army is the one equipped', () => {
+    const g = scenario()
+      .define(plateMail)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(plateMail.name)
+      .battlefield('Swamp', 'Swamp', ARMY_CARD)
+      .seat(1)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 1 })
+      .build();
+    g.act(0).cast(plateMail.name, { pay: true });
+    g.passAll();
+    g.passAll();
+    g.expect.attached(plateMail.name, ARMY_CARD);
+    g.expect.pt(ARMY_CARD, 4, 3);
+  });
+
+  test('"the amassed Army" is not read after another instruction', () => {
+    expect(
+      parseOnly(
+        syntheticCard({
+          name: 'SYNTHETIC Equipment',
+          typeLine: 'Artifact — Equipment',
+          manaCost: '{1}',
+          oracleText:
+            'When this Equipment enters, draw a card, then attach ~ to the amassed Army.\nEquip {4}',
+        }),
+      ).support.status,
+    ).toBe('unsupported');
+  });
+});

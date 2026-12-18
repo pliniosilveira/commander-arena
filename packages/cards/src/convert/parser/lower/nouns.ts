@@ -2341,6 +2341,14 @@ export function objectRefOf(
       gate(noun, ['selector:moved']) ?? { ok: true, value: { kind: 'moved' }, rule: noun.rule }
     );
   }
+  // Goblin Plate Mail, Widespread Brutality (CR 701.47a, 701.47b): "the amassed Army" is the Army the amass just before it chose, which the engine's `amass` leaves as what the resolution
+  // moved (`moved`), or the Army a reflexive ability of the amass carries. Refused anywhere else: no other instruction names an Army.
+  if (noun.det === 'amassedArmy') {
+    if (ctx.lastEffectKind !== 'amass' && !ctx.amassReflexive) return failure(noun, []);
+    return (
+      gate(noun, ['selector:moved']) ?? { ok: true, value: { kind: 'moved' }, rule: noun.rule }
+    );
+  }
   // "Return this card to its owner's hand" (stage P33, D-150, CR 400.7): the card of the source of the ability, wherever it is.
   if (noun.det === 'thisCard') {
     return (

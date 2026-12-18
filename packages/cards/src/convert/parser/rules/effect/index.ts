@@ -820,7 +820,7 @@ export const EFFECT_DAMAGE_IT = defineRule<Clauses>({
 export const EFFECT_DAMAGE_BY_IT = defineRule<Clauses>({
   id: 'effect.damage-by-it',
   family: 'effect',
-  leading: ['it', 'he', 'she', 'that', 'this'],
+  leading: ['it', 'he', 'she', 'that', 'this', 'the'],
   cites: ['CR 120.2 (Damage)', 'CR 113.7a (Abilities)', 'CR 115.4 (Targets)'],
   examples: [
     'it deals 1 damage to you',
@@ -841,6 +841,8 @@ export const EFFECT_DAMAGE_BY_IT = defineRule<Clauses>({
     'that permanent deals 2 damage to each opponent',
     // Kozilek's Return (CR 113.6b, 113.7a): the card of an ability that works from the graveyard, after the ability exiled it.
     'this card deals 5 damage to each creature',
+    // Widespread Brutality (CR 701.47a, 120.3): the Army the amass before it chose deals the damage.
+    'the Army you amassed deals damage equal to its power to each non-Army creature',
   ],
   rejects: [
     'that creatures deals 1 damage to you',
@@ -860,7 +862,7 @@ export const EFFECT_DAMAGE_BY_IT = defineRule<Clauses>({
     satisfy(
       sequence(
         family<IrNoun>('noun', {
-          only: ['noun.it', 'noun.he', 'noun.that-object', 'noun.this-card'],
+          only: ['noun.it', 'noun.he', 'noun.that-object', 'noun.this-card', 'noun.amassed-army'],
         }),
         literal(' deals '),
         DAMAGE_AMOUNT,

@@ -907,118 +907,133 @@ const DAMAGE: Lowering<IrClause, Effects> = {
   id: 'lower.damage',
   needs: ['effect:dealDamage'],
   lower(clause, ctx) {
-    // "It deals 1 damage to you": the damage comes from the ability's own source when "it" is `~` (the binding pass
-    // says so with the reference `self`). Since stage P28 (D-131) the creature that deals the damage may be another
-    // object: "Target creature you control deals damage equal to its power to target creature you don't control" and
-    // "Whenever a creature you control enters, it deals damage equal to its power to any target" are the engine's
-    // `from` (a bite, CR 120.3: the creature is the source of the damage; it takes none back, unlike a fight).
+    // Widespread Brutality (CR 701.47a, 120.3, 608.2h): "the Army you amassed deals damage equal to its power": "its" is that Army, the engine's `moved`, as the source is.
     const source = arg(clause, 'source');
-    let from: ObjectRef | undefined;
-    if (source !== undefined) {
-      if (source.kind !== 'noun') return failure(clause);
-      if (source.det === 'thisCard') {
-        // Kozilek's Return (CR 113.6b, 113.7a): "If you do, this card deals 5 damage to each creature" after the ability exiled its own card from the graveyard it works from: the
-        // ability's source deals the damage, as it last existed (the exiled card is a new object, CR 400.7). Only once an earlier instruction made the ability one of the graveyard.
-        if (!ctx.usedGraveyardSource) return failure(clause);
-      } else if (source.ref !== 'self') {
-        const blocked = missingFeatures(['selector:damageSource']);
-        if (blocked.length > 0) return failure(clause, blocked);
-        const ref: ReturnType<typeof objectRefOf> =
-          ctx.searched !== null && source.ref === ctx.searched
-            ? // Aspiring Champion: "it deals damage equal to its power" after a reveal that put the card: the card put (the engine's `moved`).
-              { ok: true, value: { kind: 'moved' }, rule: source.rule }
-            : objectRefOf(source, ctx, { triggerSubject: true });
-        if (!ref.ok) return ref;
-        // Lothlórien Blade (CR 603.2, 113.7a): "Whenever equipped creature attacks, it deals damage equal to its power ...": the creature whose attack it was, the trigger's subject.
-        if (ref.value.kind === 'attached' && ctx.attachedTrigger) {
-          from = { kind: 'triggerSubject' };
-        } else if (
-          ref.value.kind !== 'target' &&
-          ref.value.kind !== 'triggerSubject' &&
-          ref.value.kind !== 'moved'
-        ) {
-          return failure(clause);
-        } else {
-          from = ref.value;
-        }
+    if (source?.kind !== 'noun' || source.det !== 'amassedArmy' || source.ref === undefined) {
+      return lowerDamage(clause, ctx);
+    }
+    const outer = ctx.searched;
+    ctx.searched = source.ref;
+    try {
+      return lowerDamage(clause, ctx);
+    } finally {
+      ctx.searched = outer;
+    }
+  },
+};
+
+function lowerDamage(clause: IrClause, ctx: LowerContext): LowerResult<Effects> {
+  // "It deals 1 damage to you": the damage comes from the ability's own source when "it" is `~` (the binding pass
+  // says so with the reference `self`). Since stage P28 (D-131) the creature that deals the damage may be another
+  // object: "Target creature you control deals damage equal to its power to target creature you don't control" and
+  // "Whenever a creature you control enters, it deals damage equal to its power to any target" are the engine's
+  // `from` (a bite, CR 120.3: the creature is the source of the damage; it takes none back, unlike a fight).
+  const source = arg(clause, 'source');
+  let from: ObjectRef | undefined;
+  if (source !== undefined) {
+    if (source.kind !== 'noun') return failure(clause);
+    if (source.det === 'thisCard') {
+      // Kozilek's Return (CR 113.6b, 113.7a): "If you do, this card deals 5 damage to each creature" after the ability exiled its own card from the graveyard it works from: the
+      // ability's source deals the damage, as it last existed (the exiled card is a new object, CR 400.7). Only once an earlier instruction made the ability one of the graveyard.
+      if (!ctx.usedGraveyardSource) return failure(clause);
+    } else if (source.ref !== 'self') {
+      const blocked = missingFeatures(['selector:damageSource']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      const ref: ReturnType<typeof objectRefOf> =
+        ctx.searched !== null && source.ref === ctx.searched
+          ? // Aspiring Champion: "it deals damage equal to its power" after a reveal that put the card: the card put (the engine's `moved`).
+            { ok: true, value: { kind: 'moved' }, rule: source.rule }
+          : objectRefOf(source, ctx, { triggerSubject: true });
+      if (!ref.ok) return ref;
+      // Lothlórien Blade (CR 603.2, 113.7a): "Whenever equipped creature attacks, it deals damage equal to its power ...": the creature whose attack it was, the trigger's subject.
+      if (ref.value.kind === 'attached' && ctx.attachedTrigger) {
+        from = { kind: 'triggerSubject' };
+      } else if (
+        ref.value.kind !== 'target' &&
+        ref.value.kind !== 'triggerSubject' &&
+        ref.value.kind !== 'moved'
+      ) {
+        return failure(clause);
+      } else {
+        from = ref.value;
       }
     }
-    const to = operand(clause, 'to');
-    if (to === undefined) return failure(clause);
-    // Unquenchable Fury (CR 108.3, 402.1, 508.5): "it deals X damage to defending player, where X is the number of cards in their hand": "their" is the one player the damage goes
-    // to (the defending player or a target), so the count is made of that player's hand as the damage is dealt.
-    const only = itemsOf(to);
-    const single = only.length === 1 ? only[0] : undefined;
-    if (
-      single?.det === 'defendingPlayer' ||
-      (single?.det === 'target' && single.filter.types === undefined)
-    ) {
-      const them = recipientOf(single, ctx);
-      if (them.ok && them.value.kind !== 'each') ctx.theirPlayer = them.value as PlayerSelector;
-    }
-    const amount = amountArg(clause, 'amount', ctx);
-    ctx.theirPlayer = null;
-    if (!amount.ok) return amount;
-    const effects: Effect[] = [];
-    for (const item of itemsOf(to)) {
-      // "Each other creature" leaves out the source of the ability, not the creature that deals the damage: it cannot
-      // be said of another source (stage P28). Stage P34 (D-152): with the creature a target, the engine says which one is left out
-      // (`except`): "Target creature you control deals damage equal to its power to each other creature and each opponent."
-      if (from !== undefined && item.other) {
-        // D-446 (CR 115.3, 601.2c): "Target creature you control deals damage equal to its power to another target creature": "another" is a target that is not the target
-        // of the slot before it, the creature that deals the damage; the engine's `differentFrom`.
-        if (from.kind === 'target' && item.det === 'target' && itemsOf(to).length === 1) {
-          const apart = recipientOf({ ...item, other: false, otherTarget: true }, ctx);
-          if (!apart.ok) return apart;
-          effects.push({ kind: 'dealDamage', amount: amount.value, to: apart.value, from });
-          continue;
-        }
-        if (from.kind !== 'target' || item.det !== 'each') return failure(clause);
-        const group = objectSelectorOf({ ...item, other: false }, ctx);
-        if (!group.ok) return group;
-        if (group.value.kind !== 'each') return failure(clause);
-        effects.push({
-          kind: 'dealDamage',
-          amount: amount.value,
-          to: { ...group.value, except: from },
-          from,
-        });
+  }
+  const to = operand(clause, 'to');
+  if (to === undefined) return failure(clause);
+  // Unquenchable Fury (CR 108.3, 402.1, 508.5): "it deals X damage to defending player, where X is the number of cards in their hand": "their" is the one player the damage goes
+  // to (the defending player or a target), so the count is made of that player's hand as the damage is dealt.
+  const only = itemsOf(to);
+  const single = only.length === 1 ? only[0] : undefined;
+  if (
+    single?.det === 'defendingPlayer' ||
+    (single?.det === 'target' && single.filter.types === undefined)
+  ) {
+    const them = recipientOf(single, ctx);
+    if (them.ok && them.value.kind !== 'each') ctx.theirPlayer = them.value as PlayerSelector;
+  }
+  const amount = amountArg(clause, 'amount', ctx);
+  ctx.theirPlayer = null;
+  if (!amount.ok) return amount;
+  const effects: Effect[] = [];
+  for (const item of itemsOf(to)) {
+    // "Each other creature" leaves out the source of the ability, not the creature that deals the damage: it cannot
+    // be said of another source (stage P28). Stage P34 (D-152): with the creature a target, the engine says which one is left out
+    // (`except`): "Target creature you control deals damage equal to its power to each other creature and each opponent."
+    if (from !== undefined && item.other) {
+      // D-446 (CR 115.3, 601.2c): "Target creature you control deals damage equal to its power to another target creature": "another" is a target that is not the target
+      // of the slot before it, the creature that deals the damage; the engine's `differentFrom`.
+      if (from.kind === 'target' && item.det === 'target' && itemsOf(to).length === 1) {
+        const apart = recipientOf({ ...item, other: false, otherTarget: true }, ctx);
+        if (!apart.ok) return apart;
+        effects.push({ kind: 'dealDamage', amount: amount.value, to: apart.value, from });
         continue;
       }
-      // "the player or planeswalker it's attacking" (stage P31, D-140): what the creature attacks.
-      // Storm, Queen of Wakanda (CR 120.3, 603.2): "~ deals damage equal to her power to that creature" in a trigger about another creature: the object whose event started it.
-      const recipient =
-        item.det === 'attackedBy'
-          ? attackedByOf(item, ctx)
-          : item.det === 'triggerDamagedRecipient'
-            ? triggerDamagedRecipientOf(item, ctx)
-            : recipientOf(item, ctx, { triggerSubject: item.det === 'triggerSubject' });
-      if (!recipient.ok) return recipient;
+      if (from.kind !== 'target' || item.det !== 'each') return failure(clause);
+      const group = objectSelectorOf({ ...item, other: false }, ctx);
+      if (!group.ok) return group;
+      if (group.value.kind !== 'each') return failure(clause);
       effects.push({
         kind: 'dealDamage',
         amount: amount.value,
-        to: recipient.value,
-        ...(from === undefined ? {} : { from }),
+        to: { ...group.value, except: from },
+        from,
       });
+      continue;
     }
-    // "If a permanent dealt damage this way would die this turn, exile it instead" (Chandra, Awakened Inferno; CR 614.1a, 614.6): a rider on the one damage to a target. The permanent is
-    // marked only when damage was dealt to it (prevented damage is not "dealt this way", CR 615.6), the engine's `exileIfDiesThisTurn` with `ifDamageDealt`.
-    if (arg(clause, 'exileIfDies') !== undefined) {
-      const [only] = effects;
-      if (
-        effects.length !== 1 ||
-        only?.kind !== 'dealDamage' ||
-        (only.to.kind !== 'target' && only.to.kind !== 'each')
-      ) {
-        return failure(clause);
-      }
-      const blocked = missingFeatures(['effect:exileIfDiesThisTurn']);
-      if (blocked.length > 0) return failure(clause, blocked);
-      effects.push({ kind: 'exileIfDiesThisTurn', objects: only.to, ifDamageDealt: true });
+    // "the player or planeswalker it's attacking" (stage P31, D-140): what the creature attacks.
+    // Storm, Queen of Wakanda (CR 120.3, 603.2): "~ deals damage equal to her power to that creature" in a trigger about another creature: the object whose event started it.
+    const recipient =
+      item.det === 'attackedBy'
+        ? attackedByOf(item, ctx)
+        : item.det === 'triggerDamagedRecipient'
+          ? triggerDamagedRecipientOf(item, ctx)
+          : recipientOf(item, ctx, { triggerSubject: item.det === 'triggerSubject' });
+    if (!recipient.ok) return recipient;
+    effects.push({
+      kind: 'dealDamage',
+      amount: amount.value,
+      to: recipient.value,
+      ...(from === undefined ? {} : { from }),
+    });
+  }
+  // "If a permanent dealt damage this way would die this turn, exile it instead" (Chandra, Awakened Inferno; CR 614.1a, 614.6): a rider on the one damage to a target. The permanent is
+  // marked only when damage was dealt to it (prevented damage is not "dealt this way", CR 615.6), the engine's `exileIfDiesThisTurn` with `ifDamageDealt`.
+  if (arg(clause, 'exileIfDies') !== undefined) {
+    const [only] = effects;
+    if (
+      effects.length !== 1 ||
+      only?.kind !== 'dealDamage' ||
+      (only.to.kind !== 'target' && only.to.kind !== 'each')
+    ) {
+      return failure(clause);
     }
-    return { ok: true, value: effects, rule: clause.rule };
-  },
-};
+    const blocked = missingFeatures(['effect:exileIfDiesThisTurn']);
+    if (blocked.length > 0) return failure(clause, blocked);
+    effects.push({ kind: 'exileIfDiesThisTurn', objects: only.to, ifDamageDealt: true });
+  }
+  return { ok: true, value: effects, rule: clause.rule };
+}
 
 function zoneOf(clause: IrClause): IrZoneSpec | undefined {
   const a = arg(clause, 'to');

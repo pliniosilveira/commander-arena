@@ -2598,6 +2598,7 @@ describe('unmatched abilities', () => {
       'noun.target-permanent-and-same-name-others-of-controller',
       'noun.target-permanent-and-same-name-permanents',
       'noun.target-permanent-power-at-most-amassed',
+      'noun.amassed-army',
       'noun.target-permanent',
       'noun.all-enchanted',
       'noun.all-not-legendary',

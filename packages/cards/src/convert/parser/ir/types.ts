@@ -178,6 +178,7 @@ export interface IrNoun extends IrNode {
     | 'resolutionExiled' // "the exiled card" in a quoted ability an effect gives (Timothar, Baron of Bats, CR 400.7, 608.2c): the card the resolution that gave the ability exiled
     | 'granter' // the card's name inside a quoted ability that says "this creature" (Grothama, All-Devouring, CR 113.6): the permanent that grants the ability
     | 'exiledAsCost' // "the exiled card" of an ability whose cost exiled a card from a graveyard (Osgir, CR 400.7): the card the cost exiled, as it is in exile (the engine's `moved`)
+    | 'amassedArmy' // "the amassed Army", "the Army you amassed" (CR 701.47a, 701.47b): the Army the amass just before it chose (the engine's `moved`)
     | 'thisCard'; // "this card" (stage P33, D-150, CR 400.7): the card of the ability's source, wherever it is (an Aura in the graveyard)
   readonly filter: IrFilter;
   /** "up to two", "X", "one or more"; for `target`, how many targets the phrase takes. */
