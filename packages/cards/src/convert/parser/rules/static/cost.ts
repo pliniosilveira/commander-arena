@@ -752,6 +752,9 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
     // Gran-Gran (CR 601.2f, 604.2): a reduction of the permanent that holds only while a condition does.
     'Noncreature spells you cast cost {1} less to cast as long as there are three or more Lesson cards in your graveyard.',
     'Creature spells you cast cost {2} less to cast as long as you control an artifact.',
+    // Geyser Drake, Naiad of Hidden Coves (CR 601.2f, 604.2, 611.3a): a reduction that holds only during the turns of other players.
+    'During turns other than yours, spells you cast cost {1} less to cast.',
+    'During turns other than yours, instant spells you cast cost {2} less to cast.',
   ],
   rejects: [
     'Colorless blue spells you cast cost {2} less to cast.',
@@ -813,10 +816,17 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
     'Noncreature spells you cast cost {1} less to cast as long as',
     'Noncreature spells you cast cost {1} less to cast if there are three or more Lesson cards in your graveyard.',
     "Noncreature spells you cast cost {1} less to cast as long as there are three or more Lesson cards in an opponent's graveyard.",
+    'During turns other than yours spells you cast cost {1} less to cast.',
+    'During turns other than yours, spells you cast cost {1} less to cast as long as you control an artifact.',
+    'During your turn, spells you cast cost {1} less to cast.',
+    'During turns other than yours, spells your opponents cast cost {1} less to cast.',
   ],
   parse: (ctx, pos) => {
     // The subject and "you cast cost" are read as one: a line that merely starts like a subject
     // ("Creature spells you control can't be countered.") was never this statement.
+    // Geyser Drake (CR 611.3a): "During turns other than yours, " holds the reduction to the turns of the other players.
+    const during = pattern(/during turns other than yours, /iu)(ctx, pos);
+    const start = during.ok ? during.pos : pos;
     const r = sequence(
       // Bard Class (CR 205.4a): "Legendary spells you cast": a supertype is a quality of the spell the filter reads.
       quiet(sequence(spellSubject(undefined, { supertypes: true }), CAST_HEAD)),
@@ -831,7 +841,7 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
         // Morophon, the Boundless (issue 115, CR 118.7): "cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay.": colored mana only.
         COLORED_REDUCTION,
       ),
-    )(ctx, pos);
+    )(ctx, start);
     if (!r.ok) return r;
     const [
       [
@@ -849,9 +859,27 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
           aimed,
         },
       ],
-      { amount, colors, condition },
+      { amount, colors, condition: asLongAs },
     ] = r.value;
-    const subjectEnd = pos + filter.raw.length;
+    // One condition only: "During turns other than yours" with an "as long as" too is not read.
+    if (during.ok && asLongAs !== undefined) return fail(ctx, pos);
+    const condition: IrCondition | undefined = during.ok
+      ? {
+          kind: 'condition',
+          test: {
+            kind: 'not',
+            term: {
+              kind: 'condition',
+              test: { kind: 'yourTurn' },
+              span: { start: pos, end: start },
+              rule: 'static.spells-cost-reduction',
+            },
+          },
+          span: { start: pos, end: start },
+          rule: 'static.spells-cost-reduction',
+        }
+      : asLongAs;
+    const subjectEnd = start + filter.raw.length;
     const subject: IrNoun = {
       kind: 'noun',
       det: 'each',
@@ -874,7 +902,7 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
       upTo: false,
       plural: true,
       other: false,
-      span: { start: pos, end: subjectEnd },
+      span: { start, end: subjectEnd },
       rule: 'static.spells-cost-reduction',
     };
     const effect = {
