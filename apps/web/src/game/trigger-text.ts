@@ -858,7 +858,10 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       return `Whenever ${what} deals damage to ${trigger.to === 'opponent' ? 'an opponent' : 'a player'}`;
     }
     case 'dealtDamageToPlayer':
-      // CR 120.2 (Sun Droplet): "Whenever you're dealt damage".
+      // CR 120.2 (Sun Droplet): "Whenever you're dealt damage". Sower of Discord: "Whenever damage is dealt to one of the chosen players".
+      if (trigger.who === 'enteredChosenPlayers') {
+        return 'Whenever damage is dealt to one of the chosen players';
+      }
       return trigger.who === 'you'
         ? "Whenever you're dealt damage"
         : `Whenever ${trigger.who === 'opponent' ? 'an opponent' : 'a player'} is dealt damage`;

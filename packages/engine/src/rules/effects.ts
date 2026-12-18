@@ -7202,12 +7202,17 @@ function runEffect(
           lastMoved: [],
         };
       }
-      // CR 401.4 (issue 81): one card of the hand goes on the bottom of the library (rules/arrange.ts).
-      return done(
-        state,
-        [],
-        [{ kind: 'putOnTop', seat: res.controller, count: 1, chosen: null, toBottom: true }],
-      );
+      // CR 401.4 (issue 81): one card of the hand goes on the bottom of the library (rules/arrange.ts); with `count` (Dream Cache), that many cards, in the order the controller
+      // chooses (CR 401.4: the owner of the cards arranges them).
+      {
+        const count = effect.count === undefined ? 1 : amountOf(state, effect.count, ctx, targets);
+        if (count <= 0) return done(state);
+        return done(
+          state,
+          [],
+          [{ kind: 'putOnTop', seat: res.controller, count, chosen: null, toBottom: true }],
+        );
+      }
 
     case 'search':
       // CR 701.23a: each player the effect names searches their own library, in turn; a "may"

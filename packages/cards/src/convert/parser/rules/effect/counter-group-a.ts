@@ -371,10 +371,89 @@ export const EFFECT_PUT_THAT_NUMBER_COUNTERS = defineRule<Clauses>({
   ),
 });
 
+/** "target creature other than ~": one target creature, not this permanent, not "up to", not several. */
+const targetCreatureOtherThanThis = refuseAt(
+  family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+  (n) =>
+    !n.plural &&
+    !n.upTo &&
+    n.count === undefined &&
+    n.det === 'target' &&
+    n.other === true &&
+    n.filter.controller === undefined &&
+    n.filter.anyOf === undefined &&
+    n.filter.types?.length === 1 &&
+    n.filter.types[0] === 'creature',
+  (_n, _ctx, start) => start,
+);
+
+/**
+ * `effect.when-target-dies-return-under-your-control`: "When target creature other than ~ dies this turn, return that card to the battlefield under your control." (Adarkar Valkyrie; CR 115.1,
+ * 603.7, 603.7c, 603.7d, 603.10a, 400.7): the creature is the target of the ability that says it, and a delayed triggered ability of that ability's controller waits for the creature to die
+ * this turn, once, then returns the card it became to the battlefield under that player's control. A token that died is no card in a graveyard (CR 111.7) and returns nothing. The engine's
+ * `delayedDies`. Not read: "you may", another zone, tapped, another player's control, "up to one", several creatures, a later turn, another instruction after it.
+ */
+export const EFFECT_WHEN_TARGET_DIES_RETURN_UNDER_YOUR_CONTROL = defineRule<Clauses>({
+  id: 'effect.when-target-dies-return-under-your-control',
+  family: 'effect',
+  leading: ['when'],
+  cites: [
+    'CR 115.1 (Targets)',
+    'CR 603.7 (Delayed Triggered Abilities)',
+    'CR 603.7c (Delayed Triggered Abilities)',
+    'CR 603.10a (Handling Triggered Abilities)',
+    'CR 400.7 (General)',
+  ],
+  examples: [
+    'when target creature other than ~ dies this turn, return that card to the battlefield under your control',
+    'When target creature other than ~ dies this turn, return that card to the battlefield under your control',
+  ],
+  rejects: [
+    'when target creature dies this turn, return that card to the battlefield under your control',
+    'when target creature other than ~ dies, return that card to the battlefield under your control',
+    'when target creature other than ~ dies this turn, return that card to the battlefield',
+    "when target creature other than ~ dies this turn, return that card to its owner's hand",
+    'when target creature other than ~ dies this turn, you may return that card to the battlefield under your control',
+    'when target creature other than ~ dies this turn, return that card to the battlefield tapped under your control',
+    'when up to one target creature other than ~ dies this turn, return that card to the battlefield under your control',
+    'when target creature other than ~ dies this turn, return that card to the battlefield under your control and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.when-target-dies-return-under-your-control';
+    const head = sequence(literal('when '), targetCreatureOtherThanThis)(ctx, pos);
+    if (!head.ok) return head;
+    const tail = spanned(
+      pattern(
+        new RegExp(
+          ` dies this turn, return that card to the battlefield under your control${END}`,
+          'iu',
+        ),
+      ),
+    )(ctx, head.pos);
+    if (!tail.ok) return tail;
+    const [, objects] = head.value;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'clause',
+          verb: 'delayedDiesUnderYourControl',
+          args: { objects },
+          optional: false,
+          span: { start: pos, end: tail.pos },
+          rule: id,
+        },
+      ],
+      pos: tail.pos,
+    };
+  },
+});
+
 export const COUNTER_GROUP_A_EFFECT_RULES = [
   EFFECT_SUPPORT,
   EFFECT_PUT_THAT_NUMBER_COUNTERS,
   EFFECT_CANT_BE_BLOCKED_BY_OPPONENTS_CREATURES,
   EFFECT_CHOOSE_TARGET_DIES_RETURN,
   EFFECT_CHOOSE_ANOTHER_TARGET_DIES_RETURN_TAPPED,
+  EFFECT_WHEN_TARGET_DIES_RETURN_UNDER_YOUR_CONTROL,
 ];

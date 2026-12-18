@@ -61,6 +61,9 @@ export function playerSubject(
     case 'enteredChosenPlayer':
       // CR 614.12a (Stuffy Doll): the player the permanent chose as it entered.
       return { text: 'the chosen player', base: false };
+    case 'otherEnteredChosenPlayer':
+      // Sower of Discord (CR 614.12a): the other one of the two players the permanent chose as it entered.
+      return { text: 'the other chosen player', base: false };
     case 'enchantedPlayer':
       // CR 303.4m (Fraying Sanity): the player the Aura is attached to.
       return { text: 'enchanted player', base: false };

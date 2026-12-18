@@ -977,6 +977,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.player-to-your-right': spell((e) => `${cap(e)} draws a card.`),
   'noun.entered-chosen-player': spell((e) => `~ deals 2 damage to ${e}.`),
+  // Sower of Discord: the subject of the life loss of a damage trigger.
+  'noun.other-entered-chosen-player': permanent(
+    (e) => `Whenever damage is dealt to one of the chosen players, ${e} also loses that much life.`,
+  ),
   // Stage P21: the life lost by the instruction before it.
   'amount.life-lost-this-way': spell((e) => `Each opponent loses 1 life. You gain life ${e}.`),
   // Stage P19: the header line of a modal spell, followed by two bullets.
@@ -2257,6 +2261,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.your-source-deals-damage': whenever,
   'trigger.source-deals-damage-at-least': whenever,
   'trigger.player-dealt-damage': whenever,
+  'trigger.damage-dealt-to-chosen-player': whenever,
+  // Adarkar Valkyrie: the instruction of an activated ability.
+  'effect.when-target-dies-return-under-your-control': permanent((e) => `{T}: ${cap(e)}.`),
   'trigger.damage-to-player-prevented': whenever,
   'trigger.enchanted-player-attacked': whenever,
   'trigger.enchanted-opponent-attacks': permanent((e) => `When ${e}, you gain 1 life.`),

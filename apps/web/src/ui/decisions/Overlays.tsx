@@ -331,6 +331,7 @@ export function ModalOverlay(props: OverlayProps): ReactNode {
       ) : d.purpose === 'option' ||
         d.purpose === 'player' ||
         d.purpose === 'direction' ||
+        d.purpose === 'twoPlayers' ||
         d.purpose === 'cardType' ||
         d.purpose === 'effect' ||
         d.purpose === 'riot' ||

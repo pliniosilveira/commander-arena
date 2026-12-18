@@ -32,6 +32,7 @@ export function optionText(
     | 'secretOpponent'
     | 'opponentControl'
     | 'direction'
+    | 'twoPlayers'
     | 'attackTarget'
     | 'assignOpponent'
     | 'clashOpponent'
@@ -90,6 +91,13 @@ export function optionText(
     const seat = /^seat:(\d+)$/.exec(option)?.[1];
     return seat === undefined ? option : `player ${Number(seat) + 1}`;
   }
+  // Sower of Discord (CR 614.12a): "seat:0,seat:2" is two players (seats count from 0).
+  if (purpose === 'twoPlayers') {
+    const m = /^seat:(\d+),seat:(\d+)$/.exec(option);
+    return m?.[1] === undefined || m[2] === undefined
+      ? option
+      : `player ${Number(m[1]) + 1} and player ${Number(m[2]) + 1}`;
+  }
   // D-139 (CR 508.7): "player:1" is a player (seats count from 0), "permanent:o17" a planeswalker or battle.
   if (purpose === 'attackTarget') {
     const seat = /^player:(\d+)$/.exec(option)?.[1];
@@ -111,6 +119,7 @@ export function purposeNoun(
     | 'secretOpponent'
     | 'opponentControl'
     | 'direction'
+    | 'twoPlayers'
     | 'attackTarget'
     | 'assignOpponent'
     | 'clashOpponent'
@@ -176,6 +185,8 @@ export function purposeNoun(
   if (purpose === 'lifePaid') return 'amount of life to pay';
   // CR 101.4 (Pramikon, Sky Rampart): "choose left or right".
   if (purpose === 'direction') return 'direction';
+  // Sower of Discord (CR 614.12a): "choose two players".
+  if (purpose === 'twoPlayers') return 'two players';
   return purpose === 'color' ? 'color' : 'creature type';
 }
 
@@ -231,6 +242,11 @@ export function chosenLabel(object: Pick<ObjectView, 'chosen'>): ChosenLabel | n
   if (chosen.player !== undefined) {
     const name = `player ${chosen.player + 1}`;
     return { short: name, title: `Chosen player: ${name}`, heading: 'Chosen player' };
+  }
+  // CR 614.12a, 607.2d (Sower of Discord): "choose two players", two seats (the web numbers the players from 1).
+  if (chosen.players !== undefined && chosen.players.length > 0) {
+    const names = chosen.players.map((seat) => `player ${seat + 1}`).join(' and ');
+    return { short: names, title: `Chosen players: ${names}`, heading: 'Chosen players' };
   }
   // CR 201.2, 607.2d (Phyrexian Revoker): "choose a nonland card name".
   if (chosen.cardName !== undefined) {

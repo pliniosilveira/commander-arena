@@ -527,6 +527,8 @@ export interface ChosenValues {
   readonly planeswalkerType?: Subtype;
   /** The player "As this enters, choose a player" chose (CR 614.12a, 607.2d), a seat of the game. */
   readonly player?: SeatId;
+  /** The two different players "As this enters, choose two players" chose (Sower of Discord, CR 614.12a, 607.2d), in seat order. */
+  readonly players?: readonly SeatId[];
   /** The opponent "As this enters, secretly choose an opponent" chose (Guardian Archon): carried to the entering permanent, which keeps it as `secretChoice` (never stored in `chosen`). */
   readonly secretOpponent?: SeatId;
   /** The opponent "This artifact enters under the control of an opponent of your choice" chose (Pendant of Prosperity, CR 614.12a, 110.2): the entering permanent's controller; never stored in `chosen`. */

@@ -2570,6 +2570,13 @@ export type PlayerSelector =
    */
   | { readonly kind: 'enteredChosenPlayer' }
   /**
+   * "The other chosen player" of "As this creature enters, choose two players. Whenever damage is dealt to one of the chosen players, the other chosen player also loses that much life"
+   * (Sower of Discord, CR 614.12a, 607.2d): of the two players the permanent with the ability chose as it entered (`GameObject.chosen.players`, read from it or from its last-known
+   * information once it has left, CR 113.7a), the one that is not the player the trigger is about (`triggerPlayer`). Nobody when that player has left the game. Valid only in a
+   * triggered ability whose event is about a player, on a face with an `asEntersChoose` of `twoPlayers`.
+   */
+  | { readonly kind: 'otherEnteredChosenPlayer' }
+  /**
    * "Enchanted player" (Fraying Sanity, CR 303.4m, 303.4, 113.7a): the player the Aura with the ability is attached to, read from the Aura or from its last-known information once it
    * has left the battlefield. Nobody when it is attached to no player (it is no longer on the battlefield) or the player has left the game. Only in an ability of an Aura that enchants
    * a player (`validateCard` checks the face has the Aura subtype and an `enchant` of a player).
@@ -2656,9 +2663,10 @@ export type PlayerSelector =
   /**
    * "Each player who can't" after "each player sacrifices a creature or planeswalker of their choice"(CR 701.21a, 101.4, Plaguecrafter): the players for whom a `sacrifice` effect of
    * this same resolution had nothing to sacrifice (no permanent they control matched, so they sacrificed nothing), in the order CR 101.4 gives. A player who chose to sacrifice nothing
-   * ("any number") is not one of them. Valid after a `sacrifice` effect in the same sequence.
+   * ("any number") is not one of them. Valid after a `sacrifice` effect in the same sequence. `of` (`eachPlayer` or `eachOpponent`) narrows them to that group: "each opponent who can't"
+   * (Skull Storm).
    */
-  | { readonly kind: 'couldntSacrificeThisWay' }
+  | { readonly kind: 'couldntSacrificeThisWay'; readonly of?: PlayerSelector }
   /**
    * "Each player who sacrificed a creature this way" (Infernal Offering; CR 701.21a, 101.4): the players who really sacrificed a permanent to a `sacrifice` effect of this same resolution
    * so far, still in the game, in the order of CR 101.4. A player with nothing to sacrifice is not one. Valid after such an effect in the same sequence.
@@ -9272,8 +9280,10 @@ export type Effect =
    * `anyNumber` ("Put any number of cards from your hand on the bottom of your library", CR 401.4, 608.2d): the controller chooses none up to every card of their hand, and the order
    * they go on the bottom in is the order of the answer (the first chosen ends deepest), which stays hidden. The cards put are what `moved` names for the effects after it
    * ("then draw that many cards plus one": `movedCount`); with no card chosen it names nothing.
+   * `count` ("put two cards from your hand ... on the bottom of your library", Dream Cache, CR 401.4): the controller chooses that many cards of their hand (all of it when it holds
+   * fewer) and the order they go on the bottom in, the first chosen ending deepest. Not with `anyNumber`.
    */
-  | { readonly kind: 'putFromHandOnBottom'; readonly anyNumber?: true }
+  | { readonly kind: 'putFromHandOnBottom'; readonly anyNumber?: true; readonly count?: Amount }
   | {
       readonly kind: 'choosePlayer';
       /** `mostLife`: "Choose a player with the most life or tied for most life" (CR 608.2d, 119.1): the controller of the effect chooses among the players with the greatest life total; one candidate is chosen without asking. */
@@ -10296,7 +10306,11 @@ export type Trigger =
    */
   | {
       readonly kind: 'dealtDamageToPlayer';
-      readonly who: 'you' | 'opponent' | 'player';
+      /**
+       * `enteredChosenPlayers` ("Whenever damage is dealt to one of the chosen players", Sower of Discord, CR 607.2d): either of the two players the permanent with the ability chose as it
+       * entered (`GameObject.chosen.players`); only on a face with an `asEntersChoose` of `twoPlayers`.
+       */
+      readonly who: 'you' | 'opponent' | 'player' | 'enteredChosenPlayers';
     }
   /**
    * "Whenever damage that would be dealt to you is prevented" (Selfless Squire; CR 615.6, 120.2, 603.2c): damage of any kind, from any source, that would have been dealt to a player `who`
@@ -13501,8 +13515,11 @@ export type Replacement =
         | 'cardName'
         | 'secretOpponent'
         | 'opponentControl'
-        | 'direction';
+        | 'direction'
+        | 'twoPlayers';
       /**
+       * `twoPlayers` ("As this creature enters, choose two players", Sower of Discord, CR 614.12a, 607.2d): two different players still in the game, the controller may be one of them;
+       * kept as `GameObject.chosen.players` and read by the trigger `dealtDamageToPlayer` of `enteredChosenPlayers` and the player selector `otherEnteredChosenPlayer`.
        * `direction` ("As this creature enters, choose left or right", Pramikon, Sky Rampart, CR 614.12a, 101.4): the answer is `left` or `right`, kept as `GameObject.chosen.direction` and
        * read by the static `attackOnlyNearestChosen` of the same permanent.
        * `secretOpponent` ("As this creature enters, secretly choose an opponent", Guardian Archon, CR 614.12a, 102.2): the controller chooses one of their opponents still in the game as the permanent

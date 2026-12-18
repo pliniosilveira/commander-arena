@@ -867,6 +867,8 @@ export const PLAYER_SUBJECTS = [
   'noun.each-player-discarded',
   // CR 701.21a: "each player who can't discards a card" after a sacrifice.
   'noun.each-player-cant-sacrifice',
+  // Sower of Discord: "the other chosen player also loses that much life".
+  'noun.other-entered-chosen-player',
   // Infernal Offering: "each player who sacrificed a creature this way draws two cards".
   'noun.each-player-sacrificed',
   // D-269: "each player ~ attacked this turn loses the game".
@@ -1312,7 +1314,8 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'you and target opponent each search their library for a basic land card, puts it onto the battlefield, then shuffles',
   ],
   parse: chain(
-    sequence(family<IrNoun>('noun', { only: PLAYER_SUBJECTS }), literal(' ')),
+    // Sower of Discord: "the other chosen player also loses that much life": "also" after the subject adds no instruction (it says the loss comes with the damage).
+    sequence(family<IrNoun>('noun', { only: PLAYER_SUBJECTS }), pattern(/ (?:also )?/iu)),
     ([subject]) => {
       // "You and target opponent each draw ...": the verb has no "s", as it has none for "you".
       const several = subject.det === 'players';

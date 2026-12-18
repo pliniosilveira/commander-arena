@@ -146,6 +146,7 @@ export interface IrNoun extends IrNode {
     | 'defendingPlayer' // "defending player" (CR 508.5) body
     | 'playerToRight' // "the player to your right" (Hithlain Rope)
     | 'enteredChosenPlayer' // "the chosen player" of "As ~ enters, choose a player" (Stuffy Doll)
+    | 'otherEnteredChosenPlayer' // "the other chosen player" of "As ~ enters, choose two players" (Sower of Discord): the one the trigger is not about
     | 'enchantedPlayer' // "enchanted player" of an Aura that enchants a player (Fraying Sanity)
     | 'sacrificed' // "the sacrificed creature": what the cost of the ability sacrificed (stage P29, D-133)
     | 'discardedCost' // "the discarded card": what the cost of the ability discarded (Mercurial Chemister, CR 602.2b)
@@ -2316,7 +2317,9 @@ export interface IrChoiceArg extends IrNode {
     | 'secretOpponent'
     | 'opponentControl'
     // CR 614.12a, 101.4 (Pramikon, Sky Rampart): "As ~ enters, choose left or right."
-    | 'direction';
+    | 'direction'
+    // CR 614.12a, 607.2d (Sower of Discord): "As ~ enters, choose two players."
+    | 'twoPlayers';
   /** `option` (stage P34, D-152, CR 614.12, 607.2d): "As ~ enters, choose Khans or Dragons", the names the card gives, as it writes them. */
   readonly options?: readonly string[];
   /** `color` (issue 184, Thriving Isle): "choose a color other than blue", the color that cannot be chosen, as its letter. */
@@ -2638,7 +2641,9 @@ export interface IrTrigger extends IrNode {
     | 'playerOrBattle' // Furnace Reins: "to a player or battle"
     | 'you'
     // 'dealsDamage' (Hellish Rebuke, CR 603.2): "deals damage to the player who cast ¤", the player who cast the spell that gave the ability.
-    | 'spellCaster';
+    | 'spellCaster'
+    // 'playerDealtDamage' (Sower of Discord, CR 607.2d): "damage is dealt to one of the chosen players" of "As ~ enters, choose two players".
+    | 'enteredChosenPlayers';
   /** 'endStep' "At the beginning of the monarch's end step" (CR 725.2, 603.2b): the turn of the player who is the monarch; `actor` is `eachPlayer`. */
   readonly monarchTurn?: true;
   /** 'endStep' "At the beginning of enchanted opponent's end step" (Tenuous Truce, CR 303.4m, 603.2b): the turn of the player the Aura is attached to; `actor` is `eachPlayer`. */

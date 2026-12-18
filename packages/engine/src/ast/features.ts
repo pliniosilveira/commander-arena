@@ -315,6 +315,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'revealUntilEachPlayer',
     // CR 401.4, 608.2d: "Put any number of cards from your hand on the bottom of your library, then draw that many cards plus one" (`putFromHandOnBottom` with `anyNumber`).
     'putFromHandOnBottomAny',
+    // CR 401.4 (Dream Cache): "put two cards from your hand ... on the bottom of your library" (`putFromHandOnBottom` with `count`).
+    'putFromHandOnBottomCount',
     // Nightshade Assassin (CR 701.20a, 608.2d): "you may reveal X black cards in your hand. If you do, ..." (`handCards` with `anyNumber`).
     'handCardsAnyNumber',
     // Issue 102 (Diviner of Mist): "You may cast an instant or sorcery spell from your graveyard with mana value 4 or less without paying its mana cost. If that spell would be put into your graveyard, exile it instead" (`castFree` of a `choose` from the graveyard, with `exileInstead`).
@@ -2218,6 +2220,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chosenPlayer',
     // Stuffy Doll: `PlayerSelector` `enteredChosenPlayer`, "the chosen player" of "As this enters, choose a player".
     'enteredChosenPlayer',
+    // Sower of Discord: `PlayerSelector` `otherEnteredChosenPlayer`, "the other chosen player" of "As this enters, choose two players".
+    'otherEnteredChosenPlayer',
     // Fraying Sanity: `PlayerSelector` `enchantedPlayer`, "enchanted player" of an Aura that enchants a player.
     'enchantedPlayer',
     'thisCard',
@@ -3737,6 +3741,8 @@ export const ABILITY_FEATURES = [
   'revealUntilEachPlayer',
   /** "Put any number of cards from your hand on the bottom of your library, then draw that many cards plus one" (CR 401.4, 608.2d): the engine's `putFromHandOnBottom` with `anyNumber`, the cards put being `moved`. */
   'putFromHandOnBottomAny',
+  /** "Put two cards from your hand ... on the bottom of your library" (Dream Cache, CR 401.4): the engine's `putFromHandOnBottom` with `count`, the controller arranging them. */
+  'putFromHandOnBottomCount',
   /** "You may reveal X black cards in your hand. If you do, target creature gets -X/-X until end of turn" (Nightshade Assassin, CR 701.20a, 608.2d): the engine's `handCards` with `anyNumber`, the cards named being `moved`. */
   'handCardsAnyNumber',
   /** "Cast an instant or sorcery spell from your graveyard without paying its mana cost, then exile it instead" (issue 102, CR 608.2g, 614.1a): the engine's `castFree` of a `choose` from the graveyard. */
@@ -4387,6 +4393,8 @@ export const SELECTOR_KINDS = [
   'chosenPlayer',
   /** "The chosen player" of "As this creature enters, choose a player" (Stuffy Doll, CR 614.12a, 607.2d): the engine's `PlayerSelector` `enteredChosenPlayer`. */
   'enteredChosenPlayer',
+  /** "The other chosen player" of "As this creature enters, choose two players" (Sower of Discord, CR 614.12a, 607.2d): the engine's `PlayerSelector` `otherEnteredChosenPlayer`. */
+  'otherEnteredChosenPlayer',
   /** "Enchanted player" of an Aura that enchants a player (Fraying Sanity, CR 303.4m): the engine's `PlayerSelector` `enchantedPlayer`. */
   'enchantedPlayer',
   /** "Return it" for the card the source became in another zone (CR 400.7, Persist): the engine's `thisCard`. */
@@ -5750,6 +5758,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   revealUntilRestHand: true,
   revealUntilEachPlayer: true,
   putFromHandOnBottomAny: true,
+  putFromHandOnBottomCount: true,
   handCardsAnyNumber: true,
   castFreeFromGraveyard: true,
   castFreeAnyGraveyard: true,
