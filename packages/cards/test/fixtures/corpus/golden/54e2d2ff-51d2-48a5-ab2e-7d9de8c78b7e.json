@@ -1,0 +1,25 @@
+{
+  "name": "Epochrasite",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "~ enters with three +1/+1 counters on it if you didn't cast it from your hand.",
+      "reason": "unrecognised",
+      "slot": "replacement",
+      "closestRule": "replacement.enters-with-counters"
+    },
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "When ~ dies, exile it with three time counters on it and it gains suspend.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "effect.exile-with-time-counters-suspend"
+    }
+  ],
+  "reasons": [],
+  "ast": "3166ed0d"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Incite Rebellion",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "For each player, ~ deals damage to that player and each creature that player controls equal to the number of creatures they control.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "noun.each-permanent"
+    }
+  ],
+  "reasons": [],
+  "ast": "819fc1f6"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Impact Resonance",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "~ deals X damage divided as you choose among any number of target creatures, where X is the greatest amount of damage dealt by a source to a permanent or player this turn.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "noun.any-number-targets"
+    }
+  ],
+  "reasons": [],
+  "ast": "dfaad38c"
+}

@@ -1,0 +1,25 @@
+{
+  "name": "Bitter Feud",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "As ~ enters, choose two players.",
+      "reason": "unrecognised",
+      "slot": "replacement",
+      "closestRule": "replacement.as-enters-choose"
+    },
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "If a source controlled by one of the chosen players would deal damage to the other chosen player or a permanent that player controls, that source deals double that damage to that player or permanent instead.",
+      "reason": "unrecognised",
+      "slot": "replacement",
+      "closestRule": "replacement.would-die"
+    }
+  ],
+  "reasons": [],
+  "ast": "a4b8fb34"
+}

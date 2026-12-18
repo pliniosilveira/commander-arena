@@ -1,0 +1,17 @@
+{
+  "name": "Tuktuk the Explorer",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "When ~ dies, create ~ the Returned, a legendary 5/5 colorless Goblin Golem artifact creature token.",
+      "reason": "unrecognised",
+      "slot": "token",
+      "closestRule": "effect.create-token"
+    }
+  ],
+  "reasons": [],
+  "ast": "bda4fcb7"
+}
