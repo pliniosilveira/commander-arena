@@ -18,6 +18,27 @@ export interface ConvertedCharacteristics {
   readonly reasons: string[];
 }
 
+const COLOR_ORDER: readonly Color[] = ['W', 'U', 'B', 'R', 'G'];
+
+/**
+ * The colors a face has by its mana cost (CR 202.2): each colored symbol, a hybrid symbol such as {G/W} both of its
+ * colors. Scryfall sends `colors` per face for transform and modal double-faced cards, but not for split, Adventure
+ * and flip cards, whose faces then list none; a face with no colors in the data and a colored cost is not colorless.
+ * A color indicator is not touched here (a face that has one has its colors in the data), and a devoid face stays
+ * colorless: Scryfall lists no colors for it either (CR 702.114a).
+ */
+function colorsOfManaCost(manaCost: string, oracleText: string): Color[] {
+  if (/^devoid\b/im.test(oracleText)) return [];
+  const symbols = manaCost.match(/\{[^}]*\}/g) ?? [];
+  const found = new Set<Color>();
+  for (const symbol of symbols) {
+    for (const color of COLOR_ORDER) {
+      if (symbol.includes(color)) found.add(color);
+    }
+  }
+  return COLOR_ORDER.filter((color) => found.has(color));
+}
+
 /** The printed characteristics of one face (CR 109.3), converted from Scryfall's strings. */
 export function convertCharacteristics(face: StoredFace): ConvertedCharacteristics {
   const reasons: string[] = [];
@@ -35,7 +56,8 @@ export function convertCharacteristics(face: StoredFace): ConvertedCharacteristi
       : convertCount(face.loyalty, 'loyalty');
   const defense = convertCount(face.defense, 'defense');
   reasons.push(...power.problems, ...toughness.problems, ...loyalty.problems, ...defense.problems);
-  const colors: Color[] = [...face.colors];
+  const colors: Color[] =
+    face.colors.length > 0 ? [...face.colors] : colorsOfManaCost(face.manaCost, face.oracleText);
   return {
     characteristics: {
       name: face.name,
