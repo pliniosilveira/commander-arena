@@ -1792,6 +1792,7 @@ export function lowerCondition(
         ...(test.types === undefined ? {} : { types: [...test.types] as CardType[] }),
         ...(test.notTypes === undefined ? {} : { notTypes: [...test.notTypes] as CardType[] }),
         ...(test.subtypes === undefined ? {} : { subtypes: [...test.subtypes] }),
+        ...(test.subtypesAnyOf === undefined ? {} : { subtypesAnyOf: [...test.subtypesAnyOf] }),
         ...(test.token === undefined ? {} : { token: test.token }),
         ...(test.other === true ? { other: true as const } : {}),
         ...(test.opponent === true ? { opponent: true as const } : {}),

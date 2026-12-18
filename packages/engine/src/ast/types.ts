@@ -12999,6 +12999,11 @@ export type Condition =
       readonly notTypes?: readonly CardType[];
       /** "If a Food entered the battlefield under your control this turn": subtypes (all of them) it had as it entered. */
       readonly subtypes?: readonly string[];
+      /**
+       * "If a Bird, Frog, Otter, or Rat entered the battlefield under your control this turn" (Lilypad Village, CR 205.3m, 400.7): at least one of these subtypes it had as it entered
+       * (the ruling: what it is afterwards, or whether it is still there, does not matter). Never empty.
+       */
+      readonly subtypesAnyOf?: readonly string[];
       readonly token?: boolean;
       /**
        * "If another Human entered the battlefield under your control this turn" (Éowyn, Shieldmaiden; CR 400.7): the permanent with the ability does not count, whatever it is. Only where

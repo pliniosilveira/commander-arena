@@ -231,6 +231,8 @@ export const STATIC_ATTACHED_BECOMES = defineRule<IrStatic>({
     'Enchanted creature is an Insect artifact creature with base power and toughness 0/1 and has indestructible, and it loses all other abilities, card types, and creature types.',
     // Lignify: the loss of abilities written after what the creature is.
     'Enchanted creature is a Treefolk with base power and toughness 0/4 and loses all abilities.',
+    // Kasmina's Transmutation: the loss of abilities and the base power and toughness alone.
+    'Enchanted creature loses all abilities and has base power and toughness 1/1.',
   ],
   rejects: [
     'Enchanted creature is a Treefolk with base power and toughness 0/4 and loses all abilities',
@@ -259,6 +261,9 @@ export const STATIC_ATTACHED_BECOMES = defineRule<IrStatic>({
     "Enchanted creature loses all abilities and doesn't untap during its controller's untap step",
     "Enchanted creature loses all abilities and doesn't untap during your untap step.",
     "Enchanted creature loses all abilities and can't attack and doesn't untap during its controller's untap step.",
+    'Enchanted creature loses all abilities and has base power and toughness 1/1',
+    'Enchanted creature loses all abilities and has base power 1/1.',
+    'Enchanted creature loses all abilities and has base power and toughness 1/1 and flying.',
   ],
   parse: (ctx, pos) => {
     const subject = family<IrNoun>('noun', { only: ['noun.attached-permanent'] })(ctx, pos);
@@ -282,6 +287,28 @@ export const STATIC_ATTACHED_BECOMES = defineRule<IrStatic>({
           finish.pos,
         ),
         pos: finish.pos,
+      };
+    }
+    // Kasmina's Transmutation (CR 613.1f, 613.4b): "loses all abilities and has base power and toughness 1/1." The numbers alone, in layer 7b; the
+    // types stay.
+    const hasPt = lose.ok
+      ? sequence(literal(' and has '), BASE_PT('static.attached-becomes'), PERIOD)(ctx, lose.pos)
+      : null;
+    if (hasPt?.ok) {
+      const [, pt] = hasPt.value;
+      return {
+        ok: true,
+        value: staticOf(
+          'static.attached-becomes',
+          subject.value,
+          [
+            { kind: 'loseAllAbilities' },
+            { kind: 'basePt', power: pt.power, toughness: pt.toughness },
+          ],
+          pos,
+          hasPt.pos,
+        ),
+        pos: hasPt.pos,
       };
     }
     const afterLose = lose.ok ? lose.pos : subject.pos;

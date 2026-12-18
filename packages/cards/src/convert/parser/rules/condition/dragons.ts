@@ -17,6 +17,7 @@ import {
 } from '../../combinators';
 import type { IrCondition, IrFilter } from '../../ir/types';
 import { quantity } from '../amount/index';
+import { readCreatureType } from '../noun/creature-types';
 import {
   BOUNDARY,
   type FilterParts,
@@ -24,7 +25,9 @@ import {
   NO_PARTS,
   PERMANENT_TYPES,
   permanentPhrase,
+  SUBTYPE_WORD,
   toFilter,
+  typeChoice,
   typeWords,
   withoutZone,
 } from '../noun/phrases';
@@ -241,6 +244,9 @@ export const CONDITION_ENTERED_THIS_TURN = defineRule<IrCondition>({
     'a creature entered the battlefield under an opponent’s control this turn',
     'two or more nonland permanents entered the battlefield under an opponent’s control this turn',
     'a Food entered the battlefield under an opponent’s control this turn',
+    // Lilypad Village (CR 205.3m, 400.7): one of two or more creature types, as it entered.
+    'a Bird, Frog, Otter, or Rat entered the battlefield under your control this turn',
+    'an Elf or Warrior entered the battlefield under your control this turn',
   ],
   rejects: [
     'two or more nonland permanents entered the battlefield under your control',
@@ -260,6 +266,10 @@ export const CONDITION_ENTERED_THIS_TURN = defineRule<IrCondition>({
     'another Human entered under your control this turn',
     'two or more another Humans entered the battlefield under your control this turn',
     'another Humans entered the battlefield under your control this turn',
+    'a Bird, Frog, Otter, or Rat entered the battlefield under your control',
+    'a Bird, Frog, Otter, or Rats entered the battlefield under your control this turn',
+    'two or more Bird, Frog, Otter, or Rat entered the battlefield under your control this turn',
+    'another Bird or Frog entered the battlefield under your control this turn',
   ],
   parse: (ctx, pos) => {
     const id = 'condition.entered-this-turn';
@@ -281,6 +291,31 @@ export const CONDITION_ENTERED_THIS_TURN = defineRule<IrCondition>({
     let end: number;
     let other = false;
     let opponent = false;
+    // Lilypad Village (CR 205.3m): "a Bird, Frog, Otter, or Rat entered ...": a permanent that had at least one of the creature types listed as it entered.
+    const anyOfSubtypes = sequence(
+      pattern(/an? /u),
+      satisfy(typeChoice(SUBTYPE_WORD, true), (list) =>
+        list.every((w) => {
+          const found = readCreatureType(w);
+          return found !== undefined && found.plural !== true;
+        }),
+      ),
+      entered,
+    )(ctx, pos);
+    if (anyOfSubtypes.ok) {
+      return {
+        ok: true,
+        value: conditionOf(id, pos, anyOfSubtypes.pos, {
+          kind: 'enteredThisTurn',
+          count: 1,
+          subtypesAnyOf: anyOfSubtypes.value[1],
+          ...(/opponent/iu.test(anyOfSubtypes.value[2][1] ?? '')
+            ? { opponent: true as const }
+            : {}),
+        }),
+        pos: anyOfSubtypes.pos,
+      };
+    }
     if (several.ok) {
       count = several.value[0].value;
       filter = several.value[2];
