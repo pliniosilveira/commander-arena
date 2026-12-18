@@ -40,6 +40,40 @@ const DAMAGE_EACH_OPPONENT_COUNT: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "For each player, ~ deals damage to that player and each creature that player controls equal to the number of creatures they control." (Incite Rebellion; CR 120.3, 608.2c, 101.4):
+ * `forEachPlayer` of each player in turn order, run as that player, of damage to that player and to each creature they control, the count of the creatures they control. No
+ * state-based action is checked while the spell resolves (CR 608.2c, 704.3), so the count is the same for both instructions.
+ */
+const DAMAGE_EACH_PLAYER_AND_CREATURES_COUNT: Lowering<IrClause, Effects> = {
+  head: 'damageEachPlayerAndCreaturesCount',
+  id: 'lower.damage-each-player-and-creatures-count',
+  needs: ['effect:forEachPlayer', 'effect:dealDamage', 'amount:countOf', 'selector:each'],
+  lower: (clause) => {
+    const creatures = { zone: 'battlefield', types: ['creature'], controller: 'you' } as const;
+    const amount = { kind: 'countOf', filter: creatures } as const;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'forEachPlayer',
+          players: { kind: 'eachPlayer' },
+          runsAs: 'each',
+          effect: {
+            kind: 'sequence',
+            effects: [
+              { kind: 'dealDamage', amount, to: { kind: 'you' } },
+              { kind: 'dealDamage', amount, to: { kind: 'each', filter: creatures } },
+            ],
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const DAMAGE_COUNT_OF_PLAYER_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   DAMAGE_EACH_OPPONENT_COUNT,
+  DAMAGE_EACH_PLAYER_AND_CREATURES_COUNT,
 ];

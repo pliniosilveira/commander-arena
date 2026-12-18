@@ -204,6 +204,7 @@ describe('amounts that read an object', () => {
       // D-450: "for each card you've drawn this turn" (CR 121.1).
       'cardsDrawnThisTurn',
       'cardsDiscardedThisTurn',
+      'greatestDamageThisTurn',
       'creaturesAttackedThisTurn',
       'creaturesDealtCombatDamageThisTurn',
       'opponentsAttackedThisTurn',

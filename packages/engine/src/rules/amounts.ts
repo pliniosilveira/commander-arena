@@ -72,6 +72,7 @@ type StateAmount = Extract<
       | 'cardsStillExiled'
       | 'cardsDrawnThisTurn'
       | 'cardsDiscardedThisTurn'
+      | 'greatestDamageThisTurn'
       | 'creaturesAttackedThisTurn'
       | 'creaturesDealtCombatDamageThisTurn'
       | 'opponentsAttackedThisTurn'
@@ -171,6 +172,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'cardsStillExiled' ||
     amount.kind === 'cardsDrawnThisTurn' ||
     amount.kind === 'cardsDiscardedThisTurn' ||
+    amount.kind === 'greatestDamageThisTurn' ||
     amount.kind === 'creaturesAttackedThisTurn' ||
     amount.kind === 'creaturesDealtCombatDamageThisTurn' ||
     amount.kind === 'opponentsAttackedThisTurn' ||
@@ -1044,6 +1046,12 @@ export function stateAmountOf(
     case 'cardsDiscardedThisTurn':
       // CR 701.9a (Living Laser): "for each card you've discarded this turn": the cards the controller of the effect has discarded so far this turn (`TurnLog.discardedBy`).
       return (state.turnLog.discards ?? []).filter((d) => d.seat === ctx.controller).length;
+    case 'greatestDamageThisTurn':
+      // CR 120.3 (Impact Resonance): the most damage one source has dealt one permanent or player this turn (`TurnLog.damageByPair`), or 0.
+      return Object.values(state.turnLog.damageByPair ?? {}).reduce(
+        (most, n) => Math.max(most, n),
+        0,
+      );
     case 'creaturesAttackedThisTurn':
       // CR 508.1 (Rowdy Research): the different creatures any player declared as attackers this turn; the turn log keeps the ones that have since left the battlefield.
       return new Set(state.turnLog.attackedWith.map((a) => a.object)).size;

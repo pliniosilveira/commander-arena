@@ -467,6 +467,14 @@ export function namedOptionRows(
   if (isCounterPickChoice(d)) {
     return d.options.map((option) => ({ option, label: option, detail: null }));
   }
+  // CR 614.12a (Bitter Feud): "Player 1 and player 3".
+  if (d.purpose === 'twoPlayers') {
+    return d.options.map((option) => ({
+      option,
+      label: optionText('twoPlayers', option).replace(/^p/, 'P'),
+      detail: null,
+    }));
+  }
   if (isPlayerChoice(d)) {
     return d.options.map((option) => ({
       option,

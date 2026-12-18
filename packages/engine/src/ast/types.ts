@@ -763,6 +763,12 @@ export type Amount =
    */
   | { readonly kind: 'cardsDiscardedThisTurn' }
   /**
+   * "The greatest amount of damage dealt by a source to a permanent or player this turn" (Impact Resonance; CR 120.3, 608.2c): for each source and each permanent or player it
+   * dealt damage to this turn, the damage it dealt that one (after prevention, added up over the turn, `TurnLog.damageByPair`), and the greatest of those amounts (0 when no damage
+   * was dealt). Not valid in a static ability, a trigger's subject or a characteristic-defining ability: nothing refreshes a layer effect when damage is dealt.
+   */
+  | { readonly kind: 'greatestDamageThisTurn' }
+  /**
    * "For each creature that attacked this turn" (Rowdy Research; CR 508.1, 601.2f): the number of different creatures that were declared as attackers this turn by any player, in any combat
    * phase (a creature that attacked twice counts once; one put onto the battlefield attacking was never declared, CR 508.4; one that has since left the battlefield still counts), read from
    * `TurnLog.attackedWith`. Read as the amount is evaluated (a cost reduction reads it as the cost is determined). Not for a static ability's power or toughness.
@@ -2946,6 +2952,13 @@ export interface TargetSpec {
    * controls it, and a changed target is another permanent of theirs. Only a slot of an activated ability, one object target (`min` and `max` 1) whose filter names `controller` `opponent`.
    */
   readonly chosenByOpponentControlling?: true;
+  /**
+   * "Destroy target nonbasic land you don't control and target nonbasic land of an opponent's choice you don't control" (Volcanic Offering, CR 601.2c, 115.1, 109.4; ruling 2014-11-07: the
+   * caster chooses the opponents as the spell is cast): after the caster chose the other slots, the caster chooses an opponent for this slot (asked only with more than one left) and that
+   * opponent chooses its target among the legal targets, the filter being read for the caster ("you don't control"); the caster stays the controller of the spell (hexproof, ward and "you"
+   * read the caster's). Each such slot is asked on its own, in order, so two of them may go to two different opponents. Only a slot of a spell's own text, one object target (`min` and `max` 1).
+   */
+  readonly chosenByAnOpponent?: true;
   /**
    * "~ deals 5 damage to target opponent chosen at random from among your opponents" (Explosion of Riches, CR 115.1, 603.3d; ruling 2020-11-10: "put on the stack with random targets
    * chosen"): nobody chooses the one target of this slot; as the ability goes on the stack the game picks it from the targets that are legal, with the seeded generator. The slot is a
@@ -12728,6 +12741,11 @@ export type Condition =
    */
   | { readonly kind: 'movedAtLeast'; readonly count: number }
   /**
+   * "If both targets are still legal as this ability resolves, ..." (Goblin Welder, CR 608.2b; ruling 2008-08-01: if either target has become illegal, nothing happens): every target
+   * chosen for the resolving spell or ability is still legal. Only in a `conditional` effect of a spell or ability with targets.
+   */
+  | { readonly kind: 'allTargetsLegal' }
+  /**
    * "If two cards that share all their card types were milled this way" (CR 205.2a, 608.2c, Demonic Covenant): among the cards the earlier effects of this resolution moved (`moved`:
    * the cards a `mill` put into a graveyard), at least two have the same card types, no more and no fewer (supertypes and subtypes are not card types: a creature and a legendary
    * creature share all their card types; a land and an artifact land do not). A card of `moved` that is no longer there is read as it last was; with fewer than two cards the test is false.
@@ -13481,6 +13499,11 @@ export type Replacement =
        * (`validateCard`).
        */
       readonly onlyIfKicked?: true;
+      /**
+       * "~ enters with three +1/+1 counters on it if you didn't cast it from your hand" (Epochrasite, CR 601.2a, 614.1c; ruling 2007-05-01: cast from another zone, or put onto the
+       * battlefield by an effect): the counters are put on it unless it came from a spell cast from its caster's hand. A token is never cast, so it gets them.
+       */
+      readonly unlessCastFromHand?: true;
     }
   /**
    * "As this enters, choose a creature type" / "choose a color" (CR 614.1c, 614.12, 614.12a; D-100). The
@@ -13514,8 +13537,11 @@ export type Replacement =
         | 'cardName'
         | 'secretOpponent'
         | 'opponentControl'
-        | 'direction';
+        | 'direction'
+        | 'twoPlayers';
       /**
+       * `twoPlayers` ("As this enchantment enters, choose two players", Bitter Feud, CR 614.12a, 607.2d): the controller chooses two different players still in the game, the controller
+       * may be one of them; kept as `GameObject.chosen.players` and read by the `damageDouble` of `recipients` `betweenChosenPlayers`.
        * `direction` ("As this creature enters, choose left or right", Pramikon, Sky Rampart, CR 614.12a, 101.4): the answer is `left` or `right`, kept as `GameObject.chosen.direction` and
        * read by the static `attackOnlyNearestChosen` of the same permanent.
        * `secretOpponent` ("As this creature enters, secretly choose an opponent", Guardian Archon, CR 614.12a, 102.2): the controller chooses one of their opponents still in the game as the permanent
@@ -14140,11 +14166,14 @@ export type Replacement =
    * source, whoever controls it, to any player or permanent, the controller's own included; two of them quadruple the damage (CR 614.5, 616.1).
    * `chosenPlayer` (Sawhorn Nemesis, CR 607.2d, 614.1a): "to the chosen player or a permanent they control": only the player the permanent with the ability chose as it entered
    * (`asEntersChoose` of `player`) and the creatures, planeswalkers and battles that player controls; nothing applies when no player was chosen.
+   * `betweenChosenPlayers` (Bitter Feud, CR 607.2d, 614.1a): "If a source controlled by one of the chosen players would deal damage to the other chosen player or a permanent that player
+   * controls": the two players the permanent chose as it entered (`asEntersChoose` of `twoPlayers`); the source is controlled by one of them and the recipient is the other one or a
+   * creature, planeswalker or battle they control. Nothing applies when no players were chosen.
    */
   | {
       readonly kind: 'damageDouble';
       readonly sources: ObjectFilter;
-      readonly recipients?: 'opponents' | 'opponentPlayers' | 'chosenPlayer';
+      readonly recipients?: 'opponents' | 'opponentPlayers' | 'chosenPlayer' | 'betweenChosenPlayers';
     }
   /**
    * "If a Zombie you control would deal combat damage to a player, instead that player mills that many cards." (Undead Alchemist, CR 614.1a, 120.3, 510.2, 701.17a, 616.1): a replacement
@@ -16183,6 +16212,12 @@ export type Ability =
        * `costReducedIf`. Only `mana` costs.
        */
       readonly costReducedBy?: { readonly amount: Amount };
+      /**
+       * "This ability costs {1} more to activate for each card in your hand" (Loreseeker's Stone, CR 601.2f, 602.2b): `amount` generic mana is added to the
+       * total cost as the ability is activated, `amount` an `Amount` read like `costReducedBy`'s (for the controller, the source as "this"; never below zero). An
+       * increase is added before the reductions are taken off (CR 601.2f). Only `mana` costs.
+       */
+      readonly costIncreasedBy?: { readonly amount: Amount };
       /**
        * "This ability costs {2} less to activate if it targets two creatures you control" (Wayta, CR 601.2c, 601.2f, 602.2b): the targets are chosen before the total cost is determined, so once
        * they are, `generic` is taken off the generic part of the mana cost (never below zero, only the generic part) when at least `count` (default 1) of the chosen objects match `filter`, read

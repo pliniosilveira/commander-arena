@@ -883,6 +883,8 @@ export type IrAmount =
   | { readonly kind: 'greatestCardsDrawnByAnOpponent'; readonly span: Span }
   // "for each card you've discarded this turn" (Living Laser, CR 701.9a): the cards the controller has discarded so far this turn
   | { readonly kind: 'cardsDiscardedThisTurn'; readonly span: Span }
+  // "the greatest amount of damage dealt by a source to a permanent or player this turn" (Impact Resonance, CR 120.3): the most one source has dealt one permanent or player this turn
+  | { readonly kind: 'greatestDamageThisTurn'; readonly span: Span }
   // "for each creature that attacked this turn" (Rowdy Research, CR 508.1): the different creatures declared as attackers this turn
   | { readonly kind: 'creaturesAttackedThisTurn'; readonly span: Span }
   // "for each creature you controlled that dealt combat damage to a player this turn" (Excess, CR 510.2): the different creatures the controller controlled as they dealt it
@@ -2319,7 +2321,9 @@ export interface IrChoiceArg extends IrNode {
     | 'secretOpponent'
     | 'opponentControl'
     // CR 614.12a, 101.4 (Pramikon, Sky Rampart): "As ~ enters, choose left or right."
-    | 'direction';
+    | 'direction'
+    // CR 614.12a, 607.2d (Bitter Feud): "As ~ enters, choose two players."
+    | 'twoPlayers';
   /** `option` (stage P34, D-152, CR 614.12, 607.2d): "As ~ enters, choose Khans or Dragons", the names the card gives, as it writes them. */
   readonly options?: readonly string[];
   /** `color` (issue 184, Thriving Isle): "choose a color other than blue", the color that cannot be chosen, as its letter. */
@@ -2848,6 +2852,11 @@ export interface IrRestriction extends IrNode {
    * an amount that reads the game as the ability is activated (a count, or a multiple of one for "{2} less for each").
    */
   readonly costReducedBy?: IrAmount;
+  /**
+   * "This ability costs {1} more to activate for each card in your hand." (Loreseeker's Stone, CR 601.2f, 602.2b): generic mana more by an
+   * amount that reads the game as the ability is activated.
+   */
+  readonly costIncreasedBy?: IrAmount;
 }
 
 /** What a static ability or a `restrict` clause says its subject can't or must do (D-094). */
@@ -4115,6 +4124,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'cardsDrawnThisTurn',
   'greatestCardsDrawnByAnOpponent',
   'cardsDiscardedThisTurn',
+  'greatestDamageThisTurn',
   'creaturesAttackedThisTurn',
   'creaturesDealtCombatDamageThisTurn',
   'opponentsAttackedThisTurn',

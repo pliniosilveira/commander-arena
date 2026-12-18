@@ -180,6 +180,8 @@ export function entersWithCounters(
   chosenOption: string | null = null,
   /** The times the controller cast their commanders from the command zone (CR 903.8): what `commanderCasts` reads (The Swarmlord). */
   commanderCasts = 0,
+  /** The permanent came from a spell cast from its caster's hand (CR 601.2a): an `entersWithCounters` with `unlessCastFromHand` puts nothing on it (Epochrasite). */
+  castFromHand = false,
 ): Record<string, number> {
   let counters: Record<string, number> = { ...base };
   // CR 702.63a (Vanishing): "This permanent enters with N time counters on it"; each instance works separately (CR 702.63c).
@@ -217,6 +219,8 @@ export function entersWithCounters(
       if (r.ifEscaped === true && !escaped) continue;
       // CR 702.33d (Kicker), 614.1c: "If this permanent was kicked, it enters with ...": the spell was kicked (`kicks` counts its kicks).
       if (r.onlyIfKicked === true && kicks < 1) continue;
+      // Epochrasite (CR 601.2a, 614.1c): "if you didn't cast it from your hand".
+      if (r.unlessCastFromHand === true && castFromHand) continue;
       const count =
         typeof r.count === 'number'
           ? r.count
