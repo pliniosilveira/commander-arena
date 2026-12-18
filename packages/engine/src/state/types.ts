@@ -1024,7 +1024,8 @@ export interface StackData {
   readonly revealedCard?: { readonly manaValue: number; readonly power: number };
   /**
    * For an activated ability whose cost returned an attacking creature to its owner's hand (Ninjutsu, CR 702.49a, UNVERIFIED rule text): what that creature was attacking as it left
-   * combat (the attacked player, planeswalker or battle, and the defending player of a permanent), which `enterAttacking.asReturned` reads. Absent for every other object.
+   * combat (the attacked player, planeswalker or battle, and the defending player of a permanent), which `enterAttacking.asReturned` reads. Also for a spell cast for its sneak cost
+   * (CR 702.190b): the permanent it becomes attacks the same. Absent for every other object.
    */
   readonly returnedAttack?: Pick<AttackerState, 'target' | 'defender' | 'targetGone'>;
   /**

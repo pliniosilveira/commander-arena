@@ -16,7 +16,7 @@ const GOBLIN = 'Raging Goblin';
 const WALL = 'SYNTHETIC Brick Wall';
 const FILLER = Array.from({ length: 20 }, () => 'Island');
 
-const sneakSpell = (types: readonly ('sorcery' | 'instant' | 'creature')[], cost = ['U']) =>
+const sneakSpell = (types: readonly ('sorcery' | 'instant' | 'enchantment')[], cost = ['U']) =>
   singleFace({
     name: SPELL,
     manaCost: ['2', 'U'],
@@ -62,12 +62,12 @@ describe('the cost is checked', () => {
     expect(validateCard(sneakSpell(['instant']))).toEqual([]);
   });
 
-  test('a creature with sneak is refused: the creature that enters attacking is not built', () => {
+  test('a noncreature permanent with sneak is refused: a permanent that would enter attacking is not built (a creature with sneak: scenario-sneak-creature.test.ts)', () => {
     expect(
-      validateCard(sneakSpell(['creature']))
+      validateCard(sneakSpell(['enchantment']))
         .map((i) => i.message)
         .join('\n'),
-    ).toMatch(/sneak is on an instant or a sorcery/);
+    ).toMatch(/sneak is on an instant, a sorcery or a creature/);
   });
 
   test('only mana is a sneak cost', () => {

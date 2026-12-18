@@ -148,7 +148,6 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - **Hexproof variants.** Hexproof from [quality] is no keyword here: it gives Kathril no counter (the ruling of 2020-06-23 for each variant is not built) and Selective Adaptation's hexproof choice never takes it.
 - **Exiler record.** `exiledBy` is set by an effect's exile only (not by a cost, a rule, an Adventure or foretell), so `playFromExiledByYou` (Haldan) does not cover cards exiled those ways.
 - **Lose-control trigger.** "When you lose control of ~" fires on a control change on the battlefield only (unverified: no CR text). The AI picks the first opponent for the hand-over.
-- **Sneak on a creature.** Sneak is built for instants and sorceries only; `validateCard` refuses it on a creature spell (the attack target of a sneaked creature is not built).
 - Waterbend (CR 701.67): a spell's affordability check counts every untapped artifact and creature, so a spell can be offered that the cap of N taps cannot pay; "whenever you waterbend" (CR 701.67c) is not run.
 - "Before attackers are declared" (Loyal Retainers) is read from the step: a main phase after combat counts as after it, and a skipped combat leaves main 2 as after.
 - "Whenever that creature attacks the monarch this turn", "When that creature dies this turn", "When the creature an opponent controls dies this turn, if ..." are read only after one creature slot; `attackedPlayerHasDesignation` serves only an attack at a player.
