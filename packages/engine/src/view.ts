@@ -38,6 +38,7 @@ import { manaValueOfCost } from './rules/mana-value';
 import { cardsOf, commanderCardOf } from './rules/melded';
 import { modalOfObject } from './rules/modes';
 import { isPaired, partnerOf } from './rules/pairing';
+import { allCombatDamagePrevented } from './rules/prevention';
 import { regenerationShieldsOn } from './rules/regenerate';
 import { ringBearerSeat } from './rules/ring-bearer';
 import { finalChapterOf, isSaga } from './rules/saga';
@@ -258,6 +259,12 @@ export interface ObjectView {
    * one destruction this turn. Public, like any continuous effect. Absent when it has none.
    */
   readonly regenerationShields?: number;
+  /**
+   * True for a creature on the battlefield that all combat damage would be prevented to now, by a static ability whatever the source (CR 615.1, 615.6:
+   * its own "prevent all combat damage that would be dealt to this creature", an Aura's or Equipment's, or another permanent's), unless damage can't be
+   * prevented (CR 615.12). Not for a prevention of part of the damage or of some sources, nor a shield of a resolved spell. Public. Absent otherwise.
+   */
+  readonly combatDamagePrevented?: true;
   /**
    * True for a spell on the stack that was kicked (CR 702.33d), and for a permanent that entered
    * from a kicked spell (it remembers, "if it was kicked"). Absent otherwise.
@@ -1053,6 +1060,11 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
     ...(d.attachments.length === 0 ? {} : { attachments: d.attachments }),
     ...(obj.zone === 'battlefield' && regenerationShieldsOn(state, id) > 0
       ? { regenerationShields: regenerationShieldsOn(state, id) }
+      : {}),
+    ...(obj.zone === 'battlefield' &&
+    d.types.includes('creature') &&
+    allCombatDamagePrevented(state, id)
+      ? { combatDamagePrevented: true as const }
       : {}),
     ...(obj.stack?.kicked === true || obj.kicked === true ? { kicked: true as const } : {}),
     ...((obj.stack?.kicks ?? obj.kicks) === undefined

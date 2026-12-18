@@ -27,6 +27,7 @@ import { controllerOf } from './control';
 import { endOf } from './control-effects';
 import { derive } from './derive';
 import { emblemsOf } from './emblem';
+import { damageCantBePrevented } from './global-statics';
 import { mayHaveStatic } from './printed-statics';
 import {
   isPlayerSelector,
@@ -320,6 +321,18 @@ export function staticPreventions(
   return found;
 }
 
+/**
+ * Whether all the combat damage that would be dealt to this permanent is prevented now by a static ability, whatever its source (CR 615.1, 615.6): its
+ * own `preventDamageToThis`, one of a permanent attached to it, or a `preventDamageAround` of a permanent its controller controls. For the view (what a
+ * player expects of a block); the combat damage step applies `staticPreventions` itself. A prevention of part of the damage (half, all but N, N) or of
+ * some sources only does not count, nor a prevention shield of a resolved spell; with "damage can't be prevented" (CR 615.12) none does.
+ */
+export function allCombatDamagePrevented(state: GameState, id: ObjectId): boolean {
+  if (damageCantBePrevented(state)) return false;
+  return staticPreventions(state, { kind: 'object', id }, true).some(
+    (p) => p.half !== true && p.keep === undefined && p.prevent === undefined,
+  );
+}
 /**
  * The `preventDamageAround` statics of the permanents on the battlefield that cover this event (CR 615.1; Planeswalker Party deck): a permanent that prevents the damage
  * `dealtByThis` when it is the source, or `dealtToYouAndYourOtherPermanents` when the recipient is its controller or another permanent that controller controls. Read from the
