@@ -137,6 +137,7 @@ import { STACK_ABILITY_EARLY_NOUN_RULES, STACK_ABILITY_NOUN_RULES } from './stac
 import { NOUN_SELF_AND_GROUP, NOUN_SUBTYPE_UNION, SUBJECT_NOUN_RULES } from './subjects';
 import { EXCEPT_FOR_SUBTYPES, withSubtypeClause } from './subtype-clause';
 import { TARGET_ISNT_SUBTYPE_NOUN_RULES } from './target-isnt-subtype';
+import { THAT_MANY_GRAVEYARD_NOUN_RULES } from './that-many-graveyard';
 import { THOSE_CARDS_NOUN_RULES } from './those-cards';
 import { TOTAL_MANA_VALUE_NOUN_RULES } from './total-mana-value';
 import { withTypeClause } from './type-clause';
@@ -1976,6 +1977,8 @@ export const NOUN_RULES = [
   NOUN_TARGET_GRAVEYARD_CARD_AT_RANDOM,
   // Maestros Massacre deck, group 3 (issue 173): "target card named ~ from your graveyard".
   ...MAESTROS_G3_NOUN_RULES,
+  // Froghemoth: "up to that many target cards from their graveyard", whose first words are those of the "up to that many target" of `noun.target-permanent`.
+  ...THAT_MANY_GRAVEYARD_NOUN_RULES,
   NOUN_TARGET_GRAVEYARD_CARD,
   NOUN_UP_TO_GRAVEYARD_CARDS,
   NOUN_UP_TO_ONE_PERMANENT,

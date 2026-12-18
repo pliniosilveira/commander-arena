@@ -98,6 +98,8 @@ export const GRAVEYARD_OPERANDS = [
   // Reunion of the House (CR 208.1): "any number of target creature cards with total power 10 or less from your graveyard".
   'noun.any-number-target-graveyard-cards-total-power',
   'noun.up-to-graveyard-cards',
+  // Froghemoth (CR 510.2, 603.3d): "up to that many target cards from their graveyard", as many as the combat damage dealt.
+  'noun.up-to-that-many-target-graveyard-cards',
   // Power Pack (CR 115.1, 603.3d): "target ... card from your graveyard chosen at random", before the plain rule stops at "chosen".
   'noun.target-graveyard-card-at-random',
   // Rekindling Phoenix (CR 201.2): "target card named ~ from your graveyard".

@@ -36,7 +36,15 @@ function copySourceOf(noun: IrNoun, ctx: LowerContext): LowerResult<ObjectRef> {
     if (missing.length > 0) return { ok: false, needs: missing, at: noun.span, rule: noun.rule };
     return { ok: true, value: { kind: 'moved' }, rule: noun.rule };
   }
-  return objectRefOf(noun, ctx);
+  const ref = objectRefOf(noun, ctx);
+  // Coiling Rebirth (CR 400.7, 707.2): "Return target creature card ... to the battlefield. Then ... create a token that's a copy of that creature": after the instruction that put the
+  // target onto the battlefield, "that creature" is the new object there (as it is, with what it copied as it entered), the engine's `moved`, not the card it was in the graveyard.
+  if (ref.ok && ref.value.kind === 'target' && ctx.movedOnto === ref.value.id) {
+    const missing = missingFeatures(['selector:moved']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: noun.span, rule: noun.rule };
+    return { ok: true, value: { kind: 'moved' }, rule: noun.rule };
+  }
+  return ref;
 }
 
 /** Lowers the `copyOf` token of a `createToken` clause. */

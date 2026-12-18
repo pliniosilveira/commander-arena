@@ -230,6 +230,9 @@ export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
     'that card is a creature card',
     // Ringwraiths: only a supertype or a color, with no article and no type after it.
     'that creature is legendary',
+    // Coiling Rebirth (CR 205.4): the denial of the supertype alone, the object without it.
+    "that creature isn't legendary",
+    'that creature is not legendary',
     // Jared Carthalion (CR 105.2b): the number of colors, said of an object an earlier instruction named.
     'that card was all colors',
     'that card was multicolored',
@@ -262,7 +265,9 @@ export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
     'that land is a Plains or a Forest',
     'that is a Plains',
     'that land card is a Plains',
-    'that creature is not legendary',
+    "that creature isn't a legendary",
+    "that creature wasn't legendary",
+    "that creature isn't legendary or snow",
     'that card was all color',
     'that card was not all colors',
     'that card was all colors or multicolored',
@@ -305,6 +310,41 @@ export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
     const lead = spanned(
       pattern(/(it(?:['’]s| was)|(?:she|he) was|that [a-z]+ (?:is|was)) (?:a|an) /iu),
     )(ctx, pos);
+    // "that creature isn't legendary" (Coiling Rebirth, CR 205.4 supertypes): the denial of the adjective alone, the object without that supertype.
+    const denied = lead.ok
+      ? null
+      : spanned(pattern(/(that [a-z]+) (?:isn['’]t|is not) (legendary|snow)(?![\p{L}\p{N}])/iu))(
+          ctx,
+          pos,
+        );
+    if (denied !== null && denied.ok) {
+      const words = denied.value.value[1] ?? '';
+      const supertype = (denied.value.value[2] ?? '').toLowerCase();
+      const that: IrNoun = {
+        kind: 'noun',
+        det: 'anaphor',
+        filter: { raw: words },
+        upTo: false,
+        plural: false,
+        other: false,
+        span: { start: pos, end: pos + words.length },
+        rule: 'condition.it-matches',
+      };
+      return {
+        ok: true,
+        value: {
+          kind: 'condition',
+          test: {
+            kind: 'objectMatches',
+            who: that,
+            filter: { notSupertypes: [supertype], raw: ctx.text.slice(pos, denied.pos) },
+          },
+          span: { start: pos, end: denied.pos },
+          rule: 'condition.it-matches',
+        },
+        pos: denied.pos,
+      };
+    }
     // "that creature is legendary" (Ringwraiths, CR 205.4 supertypes): the adjective alone, with no article and no type after it.
     const bare = lead.ok ? lead : spanned(pattern(/(that [a-z]+ (?:is|was)) /iu))(ctx, pos);
     if (!bare.ok) return bare;

@@ -3684,7 +3684,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         false,
         a.trigger?.kind === 'scries' ||
           a.trigger?.kind === 'cycled' ||
-          a.trigger?.kind === 'milled',
+          a.trigger?.kind === 'milled' ||
+          // Froghemoth (CR 510.2, 603.3d): "Whenever ~ deals combat damage to a player, exile up to that many target cards": the damage the event carries.
+          (a.trigger?.kind === 'dealsCombatDamage' && a.trigger.to === 'player'),
         true,
         false,
         // CR 107.3m: the enters trigger of the permanent itself may take up to as many targets as the X of the spell it came from.
