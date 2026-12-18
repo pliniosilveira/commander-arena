@@ -59,6 +59,7 @@ import { TOKEN_COPY_THAT_CARD } from './copy-that-card';
 import { EQUIPMENT_NAMED_TOKEN_RULES } from './equipment-named';
 import { FAMILY_MATTERS_C_TOKEN_RULES } from './family-matters-c';
 import { GALADRIEL_G3_TOKEN_RULES } from './galadriel-g3';
+import { LAND_NAMED_TOKEN_RULES } from './land-named';
 import { MAESTROS_G3_TOKEN_RULES } from './maestros-g3';
 import { TOKEN_COPIES_X } from './prismari-g1';
 import { SEEK_OUT_TOKEN_RULES } from './seek-out';
@@ -1287,6 +1288,8 @@ export const TOKEN_RULES = [
   // Galadriel deck, group 3: "..., except it's not legendary and its starting loyalty is 1", for the same reason.
   ...GALADRIEL_G3_TOKEN_RULES,
   ...EQUIPMENT_NAMED_TOKEN_RULES,
+  // Stable Wormhole: "a tapped Planet land token named New Planet with ...".
+  ...LAND_NAMED_TOKEN_RULES,
   // Family Matters deck, group C: "..., except the token isn't legendary" and "..., except it's 1/1", before the plain copies.
   ...FAMILY_MATTERS_C_TOKEN_RULES,
   // Tempestra, Dame of Games: "..., except it isn't legendary" of a token copy.

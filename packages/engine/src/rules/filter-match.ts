@@ -577,6 +577,9 @@ export function matchesFilterWith(
     // D-207: "triggered ability" is an ability on the stack that a trigger put there (CR 603.3); the other two kinds are the stack object's own.
     if (filter.stackKind === 'triggeredAbility') {
       if (obj.stack?.kind !== 'ability' || obj.stack.ability?.kind !== 'triggered') return false;
+    } else if (filter.stackKind === 'activatedAbility') {
+      // CR 113.3b, 602.1 (Voidmage Husher): an ability on the stack that a player activated.
+      if (obj.stack?.kind !== 'ability' || obj.stack.ability?.kind !== 'activated') return false;
     } else if (!obj.stack || obj.stack.kind !== filter.stackKind) return false;
   }
   // CR 115.9a (D-181): "with a single target": the spell or ability was put on the stack with exactly one target (one chosen twice counts twice).

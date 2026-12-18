@@ -70,6 +70,49 @@ export const NOUN_TARGET_ACTIVATED_OR_TRIGGERED_ABILITY = defineRule<IrNoun>({
   ),
 });
 
+const ACTIVATED_ID = 'noun.target-activated-ability';
+
+/**
+ * `noun.target-activated-ability`: "target activated ability" (Voidmage Husher; CR 113.3b, 602.1, 405.1, 701.6a: an activated ability is an object on the stack and may be countered; a mana
+ * ability never uses the stack, CR 605.3b, so it is never a target). The engine's stack filter `stackKind: 'activatedAbility'`: not a triggered ability, not a spell. Not read: a plural,
+ * a controller, "target ability", "or triggered ability" (`noun.target-activated-or-triggered-ability`).
+ */
+export const NOUN_TARGET_ACTIVATED_ABILITY = defineRule<IrNoun>({
+  id: ACTIVATED_ID,
+  family: 'noun',
+  leading: ['target'],
+  cites: [
+    'CR 113.3b (Abilities)',
+    'CR 602.1 (Activating Activated Abilities)',
+    'CR 605.3b (Mana Abilities)',
+    'CR 701.6a (Counter)',
+    'CR 115.1 (Targets)',
+  ],
+  examples: ['target activated ability'],
+  rejects: [
+    'target activated abilities',
+    'target activated or triggered ability',
+    'target activated ability you control',
+    'target ability',
+    'activated ability',
+  ],
+  parse: node<Bare, IrNoun>(
+    ACTIVATED_ID,
+    map(
+      pattern(/target activated ability(?![\p{L}\p{N}'’]| or | you | an opponent )/iu),
+      (m): Bare => ({
+        kind: 'noun',
+        det: 'target',
+        filter: { zone: 'stack', stackKind: 'activatedAbility', raw: m[0] },
+        upTo: false,
+        plural: false,
+        other: false,
+      }),
+    ),
+    (b) => b,
+  ),
+});
+
 const SPELL_OR_ABILITY_ID = 'noun.target-spell-activated-or-triggered-ability';
 
 /**
@@ -327,6 +370,7 @@ export const STACK_ABILITY_NOUN_RULES = [
   NOUN_ALL_ABILITIES,
   NOUN_TARGET_ABILITY_FROM_SOURCE,
   NOUN_TARGET_ACTIVATED_OR_TRIGGERED_ABILITY,
+  NOUN_TARGET_ACTIVATED_ABILITY,
 ];
 
 /** Before `noun.target-spell`, which would read the prefix "target spell" of the list and leave the rest. */
