@@ -368,8 +368,9 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
     noteRemoved(lowered.value, ctx);
     if (lowered.value.some((e) => e.kind === 'createToken')) ctx.madeAToken = true;
     // CR 701.62a: "that creature" after manifest dread is the manifested one, and stays so through the counters and the turning face up that follow.
+    // Cloudform (CR 701.40a): so is the creature a manifest of the top card of one library made.
     ctx.manifestedCreature = lowered.value.some((e) =>
-      e.kind === 'lookAtTop' && e.take.to === 'manifest'
+      (e.kind === 'lookAtTop' && e.take.to === 'manifest') || e.kind === 'manifest'
         ? true
         : ctx.manifestedCreature && (e.kind === 'addCounters' || e.kind === 'turnFaceUp'),
     );

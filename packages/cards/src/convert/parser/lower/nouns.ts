@@ -2114,11 +2114,14 @@ export function objectRefOf(
       }
     );
   }
-  // Experimental Lab (CR 701.62a, 608.2c, 400.7j): "that creature" after "manifest dread" is the creature it manifested, the engine's `moved`.
+  // Experimental Lab (CR 701.62a, 608.2c, 400.7j): "that creature" after "manifest dread" is the creature it manifested, the engine's `moved`. Cloudform (CR 701.40a, 701.3): so is "it"
+  // of "manifest the top card of your library and attach ~ to it" (the attach's own "it", `itWord`).
   if (
     options.moved === true &&
     ctx.manifestedCreature &&
-    (noun.rule === 'noun.that-object' || noun.rule === 'noun.it') &&
+    (noun.rule === 'noun.that-object' ||
+      noun.rule === 'noun.it' ||
+      (noun.itWord === true && noun.ref === 'moved')) &&
     (noun.det === 'anaphor' || noun.det === 'triggerSubject')
   ) {
     return (

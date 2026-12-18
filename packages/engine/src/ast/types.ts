@@ -11744,7 +11744,11 @@ export type Keyword =
    * only while an unblocked attacker you control exists (the declare blockers step and later). The card enters attacking the same player, planeswalker or battle the returned creature
    * attacked (recorded as the cost is paid, `StackData.returnedAttack`). Only `mana` costs are supported.
    */
-  | { readonly kind: 'ninjutsu'; readonly cost: readonly Cost[] }
+  /**
+   * CR 702.49a (Ninjutsu). `commander` is "Commander ninjutsu [cost]" (CR 702.49d): the same ability, which also functions while the card is in the command zone (the
+   * activated ability `derive` writes has `alsoFunctionsInCommandZone`).
+   */
+  | { readonly kind: 'ninjutsu'; readonly cost: readonly Cost[]; readonly commander?: true }
   /**
    * CR 702.33c (Multikicker): "Multikicker [cost]" means "You may pay an additional [cost] any number of
    * times as you cast this spell." A kicker cost (CR 702.33c): the caster is asked how many times to pay
@@ -16130,6 +16134,11 @@ export type Ability =
        * Unearth (CR 702.84a, D-124) the graveyard.
        */
       readonly functionsIn?: 'battlefield' | 'hand' | 'graveyard' | 'exile';
+      /**
+       * Commander ninjutsu (CR 702.49d): the ability functions in the command zone as well as in `functionsIn` (the hand). Written by the engine (`rules/derive-keywords.ts`)
+       * for the `ninjutsu` keyword with `commander`; a card does not write it.
+       */
+      readonly alsoFunctionsInCommandZone?: true;
       /**
        * "This ability costs {4} less to activate if an opponent controls four or more nonbasic lands" (D-135, CR 601.2f, 602.2b):
        * when the condition holds as the ability is activated, `generic` is taken off the generic part of its mana cost (never

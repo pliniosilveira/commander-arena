@@ -7346,6 +7346,8 @@ function movesObjects(e: Effect): boolean {
     // CR 113.7a (Green Slime): the permanents whose abilities a `counter` countered are "that permanent" ("If a permanent's ability is countered this way, destroy that permanent").
     e?.kind === 'counter' ||
     e?.kind === 'createToken' ||
+    // Cloudform (CR 701.40a, 400.7j): the face-down creature a `manifest` made is "it" ("manifest the top card of your library and attach ~ to it").
+    e?.kind === 'manifest' ||
     // D-639: the tokens `createCopies` and `populate` made are "they" / "it" / "those tokens" ("Exile those tokens at the beginning of the next end step").
     e?.kind === 'createCopies' ||
     // Wildfire Devils (CR 701.13): the card a player exiled from their graveyard is "that card" (`copyCardAndCast` of `moved`).

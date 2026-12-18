@@ -102,6 +102,23 @@ const KEYWORD_RULE = {
   fortify: 'keyword.fortify',
 } as const;
 
+/** "Commander ninjutsu {U}{B}" (CR 702.49d): the costed `ninjutsu` keyword with `commander`, gated by its own feature. */
+function lowerCommanderNinjutsu(ability: IrKeyword): LowerResult<readonly Ability[]> {
+  const blocked = gate(ability, ['ability:commanderNinjutsu']);
+  if (blocked !== null) return blocked;
+  const plain = lowerCostedKeyword({ ...ability, name: 'ninjutsu' }, 'ninjutsu');
+  if (!plain.ok) return plain;
+  const [only, ...more] = plain.value;
+  if (only?.kind !== 'keyword' || only.keyword.kind !== 'ninjutsu' || more.length > 0) {
+    return failure(ability);
+  }
+  return {
+    ok: true,
+    value: [{ kind: 'keyword', keyword: { ...only.keyword, commander: true } }],
+    rule: 'keyword.commander-ninjutsu',
+  };
+}
+
 type CostedKeyword =
   | 'cycling'
   | 'equip'
@@ -957,6 +974,8 @@ export function lowerKeyword(
   ) {
     return lowerCostedKeyword(ability, ability.name);
   }
+  // CR 702.49d: "Commander ninjutsu {U}{B}" is Ninjutsu that also works from the command zone.
+  if (ability.name === 'commanderNinjutsu') return lowerCommanderNinjutsu(ability);
   // CR 702.33b: "Kicker {G} and/or {1}{U}", two kicker costs.
   if (ability.name === 'kicker and/or') return lowerKickerAndOr(ability);
   if (ability.name === 'suspend') return lowerSuspend(ability);
@@ -2596,6 +2615,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:squad',
   'keyword:plot',
   'keyword:ninjutsu',
+  'ability:commanderNinjutsu',
   'keyword:transmute',
   'keyword:outlast',
   'keyword:fortify',
