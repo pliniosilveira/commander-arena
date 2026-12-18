@@ -6,7 +6,7 @@
  */
 import { fail, literal, pattern, sequence } from '../../combinators';
 import type { IrDuration, IrNoun } from '../../ir/types';
-import { defineRule, family, spanned } from '../registry';
+import { defineRule, family, quietly, spanned } from '../registry';
 import { type Clauses, makeClause } from './operands';
 
 const ID = 'effect.you-and-permanents-gain-protection-from-that-player';
@@ -168,5 +168,6 @@ export const EFFECT_TARGET_PROTECTION_FROM_EACH_OPPONENT = defineRule<Clauses>({
 
 export const PROTECTION_FROM_PLAYER_EFFECT_RULES = [
   EFFECT_YOU_AND_PERMANENTS_PROTECTION_FROM_THAT_PLAYER,
-  EFFECT_TARGET_PROTECTION_FROM_EACH_OPPONENT,
+  // Quiet: "target creature gains protection from everything" is read by `effect.gain-protection` as far as it goes; this rule must not move where such a line stops.
+  quietly(EFFECT_TARGET_PROTECTION_FROM_EACH_OPPONENT),
 ];
