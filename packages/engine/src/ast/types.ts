@@ -3879,6 +3879,11 @@ export type Duration = 'untilEndOfTurn' | 'permanent';
 /** How long a `gainControl` lasts (D-189): see that node. */
 export type ControlDuration =
   | 'untilEndOfTurn'
+  /**
+   * "Until end of combat" (CR 500.5a, 611.2a, Tahngarth, First Mate): ends as the combat phase ends, not as the end of combat step begins. Only in the effect of a triggered ability of an
+   * attack (`attacks`, `attackBatch`): the combat phase is going on as it resolves.
+   */
+  | 'untilEndOfCombat'
   | 'untilEndOfYourNextTurn'
   | 'forAsLongAsYouControlThis'
   /** "For as long as this creature remains on the battlefield" (CR 611.2b, issue 103): ends, for good, as the permanent with the ability leaves, whoever controls it. */
@@ -5744,13 +5749,23 @@ export type Effect =
    */
   | {
       readonly kind: 'enterAttacking';
-      readonly objects: Extract<ObjectRef, { readonly kind: 'moved' }>;
+      readonly objects:
+        | Extract<ObjectRef, { readonly kind: 'moved' }>
+        | Extract<ObjectRef, { readonly kind: 'this' }>;
       /**
        * Written by the engine for Ninjutsu (CR 702.49a, UNVERIFIED): the creature enters attacking what the creature returned as the cost had been attacking (`StackData.returnedAttack`),
        * with no choice of target (CR 508.4 does not apply to it), and in any step after the blockers were declared. A card cannot write it (`validateCard`).
        */
       readonly asReturned?: true;
       readonly thatPlayerOrTheirPlaneswalkers?: true;
+      /**
+       * "Choose a player or planeswalker that opponent is attacking. ~ is attacking that player or planeswalker" (Tahngarth, First Mate, CR 508.4, 506.4): with `objects` `this`, the permanent
+       * with the ability, which an earlier effect of the sequence gave to the attacking player, starts attacking. The candidates are the players, and the planeswalkers, that a creature of
+       * its controller (the active player) still attacks as this runs (never a battle; a player whose planeswalker alone is attacked is not one, and a creature that has left combat or the
+       * battlefield attacks no one). The controller of the ability chooses among them with a `chooseOption` decision of purpose 'attackTarget'. With none, it does not attack. Never declared as an
+       * attacker. Only with `objects` `this`, in a triggered ability of an attack. `thatPlayerOrTheirPlaneswalkers` and `asReturned` do not go with it.
+       */
+      readonly amongAttacked?: true;
     }
   /**
    * "Create a 1/1 white Cat Soldier creature token with vigilance that's blocking that creature" (CR 506.3, 509.1g, Brimaz, King of Oreskos): the second half, after an effect of the
@@ -8397,7 +8412,7 @@ export type Effect =
    * each permanent `objects` names, which must be a `target`, the `triggerSubject` permanent, `this` or a group (`each`: "gain control of all artifacts that player controls"). The set is fixed when it begins (CR 611.2c); a permanent
    * that is no longer on the battlefield is skipped (CR 608.2b; a Treasure sacrificed for the mana that triggered the ability is such an object).
    * The effect has a timestamp (CR 613.7b): the one that began last decides when several give control of the same permanent. `duration`:
-   * `untilEndOfTurn` (cleanup, CR 514.2), `untilEndOfYourNextTurn` (the end of the next turn of the controller that comes after this moment, even
+   * `untilEndOfTurn` (cleanup, CR 514.2), `untilEndOfCombat` (the end of the combat phase, CR 500.5a: only in a triggered ability of an attack), `untilEndOfYourNextTurn` (the end of the next turn of the controller that comes after this moment, even
    * when this is the turn of the controller, D-151), `forAsLongAsYouControlThis` (CR 611.2b: ends as the permanent with the ability, this one, leaves the
    * battlefield or is no longer controlled by the controller of the effect; the effect does nothing at all when that is already so as it would begin;
    * only in the ability of a permanent) and `permanent` (no duration stated, CR 611.2a: until the game ends or something else changes control).

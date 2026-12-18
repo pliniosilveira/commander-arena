@@ -1202,6 +1202,8 @@ export interface IrDuration extends IrNode {
   readonly kind: 'duration';
   readonly scope:
     | 'untilEndOfTurn'
+    // "until end of combat" (Tahngarth, First Mate, CR 500.5a): the effect ends as the combat phase ends
+    | 'untilEndOfCombat'
     | 'untilYourNextTurn'
     | 'untilEndOfNextTurn'
     // "until your next end step" (stage P34, D-152, CR 611.2a): it ends as the next end step of the controller begins

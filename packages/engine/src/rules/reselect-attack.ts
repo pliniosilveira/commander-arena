@@ -27,8 +27,17 @@ export function attackTargetOption(target: AttackTarget): string {
 const sameTarget = (a: AttackTarget, b: AttackTarget): boolean =>
   attackTargetOption(a) === attackTargetOption(b);
 
-/** CR 508.4 ("that player or a planeswalker they control"): the player `seat` or a planeswalker that player controls. */
-function allowedBy(state: GameState, target: AttackTarget, seat: SeatId): boolean {
+/**
+ * CR 508.4 ("that player or a planeswalker they control"): the player `among` or a planeswalker that player controls; or, with a list, one of those targets themselves
+ * (Tahngarth, First Mate: "a player or planeswalker that opponent is attacking").
+ */
+function allowedBy(
+  state: GameState,
+  target: AttackTarget,
+  among: SeatId | readonly AttackTarget[],
+): boolean {
+  if (typeof among !== 'number') return among.some((t) => sameTarget(t, target));
+  const seat = among;
   if (target.kind === 'player') return target.seat === seat;
   const obj = state.objects[target.object];
   return (
@@ -47,7 +56,7 @@ function allowedBy(state: GameState, target: AttackTarget, seat: SeatId): boolea
 export function reselectAttackInstructions(
   state: GameState,
   objects: readonly ObjectId[],
-  among?: SeatId,
+  among?: SeatId | readonly AttackTarget[],
 ): Instruction[] {
   const counted = new Map<SeatId, number>();
   const out: Instruction[] = [];
@@ -68,7 +77,11 @@ export function reselectAttackInstructions(
       kind: 'reselectAttack',
       object,
       chosen: null,
-      ...(among === undefined ? {} : { among }),
+      ...(among === undefined
+        ? {}
+        : typeof among === 'number'
+          ? { among }
+          : { amongTargets: among }),
     });
   }
   return out;
@@ -85,6 +98,7 @@ export function runReselectAttack(
   const targets = attackTargets(state, controllerOf(state, obj)).filter(
     (t) =>
       (instruction.among === undefined || allowedBy(state, t, instruction.among)) &&
+      (instruction.amongTargets === undefined || allowedBy(state, t, instruction.amongTargets)) &&
       // "Reselect which player" (Capricopian, CR 508.7): a planeswalker or a battle is not a choice.
       (instruction.playersOnly !== true || t.kind === 'player'),
   );

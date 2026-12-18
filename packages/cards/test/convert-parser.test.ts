@@ -1697,6 +1697,7 @@ describe('unmatched abilities', () => {
       'effect.shuffle-graveyard',
       'effect.shuffle-hand-and-graveyard',
       'effect.require-attack',
+      'effect.choose-attacked-self-attacks',
       'effect.chosen-player-adds-fixed-mana',
       'effect.choose-a-player',
       'effect.that-player-adds-any-color',

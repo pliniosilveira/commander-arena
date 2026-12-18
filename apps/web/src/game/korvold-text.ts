@@ -18,6 +18,8 @@ export function controlDurationText(
   switch (duration) {
     case 'untilEndOfTurn':
       return ' until end of turn';
+    case 'untilEndOfCombat':
+      return ' until end of combat';
     case 'untilEndOfYourNextTurn':
       return ' until the end of your next turn';
     case 'forAsLongAsYouControlThis':
