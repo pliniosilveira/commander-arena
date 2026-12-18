@@ -177,6 +177,7 @@ import { DRAW_GAP_TO_MOST_EFFECT_RULES } from './draw-gap-to-most';
 import { DURNAN_EFFECT_RULES } from './durnan';
 import { EACH_LIBRARY_EFFECT_RULES } from './each-library';
 import { EACH_OF_THOSE_DEALS_BACK_EFFECT_RULES } from './each-of-those-deals-back';
+import { EACH_OPPONENT_CHOOSES_GAIN_CONTROL_RULES } from './each-opponent-chooses-gain-control';
 import { EACH_PLAYER_CHOOSES_RULES } from './each-player-chooses';
 import { EACH_PLAYER_CHOOSES_EXILE_RULES } from './each-player-chooses-exile';
 import { EACH_RETURNS_EFFECT_RULES } from './each-returns';
@@ -2737,6 +2738,7 @@ export const EFFECT_RULES = [
   ...CHOOSE_A_PLAYER_EFFECT_RULES,
   ...DO_ALL_ABOVE_EFFECT_RULES,
   ...EACH_PLAYER_CHOOSES_EXILE_RULES,
+  ...EACH_OPPONENT_CHOOSES_GAIN_CONTROL_RULES,
   ...CAST_FREE_HAND_VALUE_EFFECT_RULES,
   // Geode Golem (CR 903.8): "you may cast your commander from the command zone without paying its mana cost".
   ...CAST_COMMANDER_FREE_EFFECT_RULES,

@@ -1643,6 +1643,7 @@ function runEffect(
       }
       // CR 101.4, 608.2d (Benthic Anomaly): "for each opponent, choose a creature that player controls": one choice for each opponent still in the game, in turn order from the controller,
       // by the controller, among the permanents the filter matches that opponent controls, all remembered under the one id.
+      // Riches (CR 101.4, 608.2d): "each opponent chooses a creature they control": with `byChoosingPlayer` each opponent makes their own choice, the filter read for them as "you".
       if (effect.perOpponent === true) {
         const opponents = seatsInOrder(state, ctx.controller).filter(
           (seat) => seat !== ctx.controller && !getSeat(state, seat).hasLost,
@@ -1656,6 +1657,7 @@ function runEffect(
             filter: effect.filter,
             count: effect.count,
             ...(effect.exactly === true ? { exactly: true as const } : {}),
+            ...(effect.byChoosingPlayer === true ? { seat, asChooser: true as const } : {}),
             ofPlayer: { seat, first: i === 0 },
             chosen: null,
           })),

@@ -4264,7 +4264,8 @@ export type Effect =
       /**
        * "Each friend creates a token that's a copy of a creature they control" (Zndrsplt's Judgment; CR 101.4, 608.2d): with `perChoice`, each player who chose the option makes their own choice
        * (a `choosePermanent` decision of theirs) among the permanents the filter matches that they control, in the order of the choices, each seeing the choices before; the controller of the
-       * ability chooses nothing. Only with `perChoice`.
+       * ability chooses nothing. With `perOpponent` instead (Riches: "Each opponent chooses a creature they control"), each opponent makes their own choice among their own permanents, in
+       * turn order from the controller. Only with `perChoice` or `perOpponent`.
        */
       readonly byChoosingPlayer?: true;
       /**
@@ -7011,6 +7012,9 @@ export type Effect =
         | { readonly kind: 'this' }
         // Mantle of the Ancients (CR 303.4f, 303.4b): "... to the battlefield attached to enchanted creature": the permanent the source is attached to (`ObjectRef` `attached`), as it is or as it was.
         | { readonly kind: 'attached' }
+        // Smoke Shroud (CR 303.4f, 303.4g, 603.2): "When a Ninja you control enters, you may return this card from your graveyard to the battlefield attached to that creature": the permanent
+        // that caused the trigger, when it is still on the battlefield.
+        | Extract<ObjectRef, { readonly kind: 'triggerSubject' }>
         | Extract<ObjectRef, { readonly kind: 'boundObjects' }>;
       /**
        * "Return enchanted creature card to the battlefield under your control" for an Aura that then enchants it (CR 400.7, 303.4; Animate Dead): the permanent the card becomes remembers it

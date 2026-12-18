@@ -1861,6 +1861,7 @@ describe('unmatched abilities', () => {
       'effect.chosen-player-returns',
       'effect.do-all-of-the-above',
       'effect.each-player-chooses-exile-until',
+      'effect.each-opponent-chooses-gain-control',
       'effect.cast-free-hand-value',
       'effect.cast-commander-free',
       'effect.exile-each-below-revealed-card',
