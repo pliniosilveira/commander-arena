@@ -1844,6 +1844,8 @@ describe('unmatched abilities', () => {
       'effect.move-kind-counter-onto-target',
       'effect.put-same-counters',
       'effect.put-same-counters-you',
+      'effect.populate-times',
+      'effect.populate-tapped-attacking',
       'effect.populate',
       'effect.cloak',
       'effect.each-returns',

@@ -12739,7 +12739,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'populate':
-      // CR 701.36 (D-627): no fields.
+      // CR 701.36 (D-627), 110.5b: `tapped` is true or left out.
+      if (e.tapped !== undefined && e.tapped !== true) {
+        issue(out, `${path}.tapped`, 'tapped is true or left out');
+      }
       break;
     case 'bolster':
       // CR 701.39a: N +1/+1 counters.

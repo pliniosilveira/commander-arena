@@ -87,7 +87,7 @@ export function runPopulate(
         original: true,
       },
     ],
-    false,
+    ins.tapped === true, // CR 110.5b (Ghired, Conclave Exile): "The token enters tapped".
     flow,
   );
   if (made.kind === 'asked') return asking(state, made);
