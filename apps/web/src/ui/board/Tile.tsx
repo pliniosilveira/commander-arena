@@ -170,6 +170,7 @@ export function Tile({ object: o, w, h, role, count = 1, onActivate }: TileProps
     <Art
       name={art.name}
       back={art.back}
+      turned={art.turned === true}
       isToken={o.isToken}
       eager
       owner={o.owner}

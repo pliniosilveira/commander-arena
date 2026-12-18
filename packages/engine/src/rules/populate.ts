@@ -15,6 +15,7 @@ import { valuesToCopy } from './copiable';
 import { asking } from './damage-effects';
 import type { OrderFlow } from './damage-order';
 import { derive } from './derive';
+import { layoutParts } from './layouts';
 import { prepareCardOf } from './prepare';
 import { done, type StepOutcome } from './step-outcome';
 import { makeSettled } from './token-batch';
@@ -81,7 +82,7 @@ export function runPopulate(
           ...values.characteristics,
           abilities: values.abilities,
           ...(prepareOf === null ? {} : { prepareOf }),
-          ...(values.doors === undefined ? {} : { doors: values.doors }),
+          ...layoutParts(values),
         },
         count: 1,
         original: true,

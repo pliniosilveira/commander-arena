@@ -106,6 +106,7 @@ import {
 } from './control-effects';
 import { valuesToCopy } from './copiable';
 import { runCopyFromCards, startCopyFromCards } from './copy-card';
+import { alsoOnFlip } from './copy-exceptions';
 import { copiedSpell, copyInstructions, grantKeywordsToSpells } from './copy-source';
 import { counterBonuses, counterCountOn } from './counter-bonus';
 import { bakeCounterKind, counterKindScope } from './counter-kinds';
@@ -175,6 +176,7 @@ import {
   runGainFlashbackToTarget,
   runGainUnearth,
 } from './flashback-grant';
+import { runFlip } from './flip-effect';
 import { runMayCastEachType } from './free-cast-effect';
 import { runEndGoad, runGoad } from './goad';
 import { landCardsToGraveyard } from './graveyard-lands';
@@ -185,6 +187,7 @@ import { hideawayFields } from './hideaway-look';
 import { bakeStillExiled, runExileTop, runMayPlay } from './impulse';
 import { takeInitiative } from './initiative';
 import { runGainJumpStart } from './jump-start-grant';
+import { layoutParts } from './layouts';
 import {
   costWithAmounts,
   costWithHandSizeX,
@@ -5680,22 +5683,29 @@ function runEffect(
         if (original === undefined) continue;
         ownerOfWanted.push(controllerOf(state, original));
         originals.push(id);
-        const values = valuesToCopy(state, original);
-        const prepareOf = prepareCardOf(state, original); // CR 722.2b (D-225)
-        wanted.push({
-          definition: {
-            ...values.characteristics,
+        // CR 707.9b, 110.5c: the exceptions are part of the copiable values of both halves of a flip card (`alsoOnFlip`).
+        const values = alsoOnFlip(valuesToCopy(state, original), (half) => ({
+          characteristics: {
+            ...half.characteristics,
             // CR 707.9b, 205.4a: "except it isn't legendary": the copiable values of the token lack the supertypes the exception names.
             ...(effect.removeSupertypes === undefined
               ? {}
               : {
-                  supertypes: values.characteristics.supertypes.filter(
+                  supertypes: half.characteristics.supertypes.filter(
                     (t) => !(effect.removeSupertypes ?? []).includes(t),
                   ),
                 }),
-            abilities: [...values.abilities, ...(effect.abilities ?? [])],
+          },
+          abilities: [...half.abilities, ...(effect.abilities ?? [])],
+          ...layoutParts(half),
+        }));
+        const prepareOf = prepareCardOf(state, original); // CR 722.2b (D-225)
+        wanted.push({
+          definition: {
+            ...values.characteristics,
+            abilities: values.abilities,
             ...(prepareOf === null ? {} : { prepareOf }),
-            ...(values.doors === undefined ? {} : { doors: values.doors }),
+            ...layoutParts(values),
             copy: true as const,
           },
           count: 1,
@@ -7636,6 +7646,10 @@ function runEffect(
       // CR 701.27: the other face of a double-faced permanent comes up; it stays the same object.
       return runTransform(state, res, effect, ctx, targets);
 
+    case 'flip':
+      // CR 710, 110.5: the permanent becomes flipped; its alternative half applies from now on.
+      return runFlip(state, res, effect, ctx, targets);
+
     case 'becomeCopy':
       // CR 707.2, 613.2a: a layer 1 effect that gives the object the copiable values of another.
       return runBecomeCopy(state, effect, ctx, targets, state.objects[res.object]?.stack?.ability);
@@ -7800,7 +7814,7 @@ function runEffect(
         ...values.characteristics,
         abilities: values.abilities,
         ...(prepareOf === null ? {} : { prepareOf }),
-        ...(values.doors === undefined ? {} : { doors: values.doors }),
+        ...layoutParts(values),
       };
       const opponents = resolvePlayers(state, { kind: 'eachOpponent' }, ctx, targets);
       return {

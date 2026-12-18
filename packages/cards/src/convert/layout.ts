@@ -21,6 +21,8 @@ const LAYOUT_FACES: Readonly<Record<string, { layout: CardLayout; faces: number 
   meld: { layout: 'meld', faces: 1 },
   // CR 711 (Leveler Cards): one face; the level symbols are lines of its text ("LEVEL 2-5", its power and toughness box, its abilities), read by the face parser.
   leveler: { layout: 'leveler', faces: 1 },
+  // CR 710 (Flip Cards): the top half is the card, the bottom half is used on the battlefield only once the permanent is flipped.
+  flip: { layout: 'flip', faces: 2 },
   // CR 702.140: Scryfall's `mutate` layout is a creature card with Mutate; the engine has no layout of its own for it, the keyword is the cost.
   mutate: { layout: 'normal', faces: 1 },
 };
@@ -53,7 +55,7 @@ function adventureReasons(faces: ResolvedLayout['faces']): string[] {
  * Maps Scryfall's layout string to the engine's and decides whether the engine runs it. The gate is
  * the engine's own registry, `SUPPORTED_FEATURES.layouts`, read at call time: a layout the engine
  * starts to run and that `LAYOUT_FACES` already maps (saga) needs no change here (D-087); a layout
- * the engine adds to `CardLayout` needs its line in `LAYOUT_FACES`. Layouts the engine does not model (flip, prototype, token and so on) and layouts whose face count does not fit become `normal`
+ * the engine adds to `CardLayout` needs its line in `LAYOUT_FACES`. Layouts the engine does not model (prototype, token and so on) and layouts whose face count does not fit become `normal`
  * with face 0, a definition the engine can still load, together with a reason naming the layout.
  * A layout the engine models but does not list (saga before it ran, say) keeps all its faces and
  * says "is not supported yet"; `validateCard` would report the same.

@@ -3787,6 +3787,8 @@ export interface TokenDefinition extends Characteristics {
   readonly back?: Omit<TokenDefinition, 'back' | 'prepareOf'>;
   /** The two halves of a token copy of a Room (CR 709.5, 709.5b: part of the copiable values). Only the engine sets it, when it copies. */
   readonly doors?: readonly [DoorValues, DoorValues];
+  /** The alternative half of a token copy of a flip card (CR 710.1b, 707.2: part of the copiable values). Only the engine sets it, when it copies. */
+  readonly flip?: DoorValues;
   /** The card whose prepare spell a token copy of a preparation card has (CR 722.2b, D-225). Only the engine sets it, when it copies. */
   readonly prepareOf?: CardId;
   /** Set by the engine on a token that is a copy (CR 707.2): the view marks the permanent as a copy. */
@@ -8614,6 +8616,12 @@ export type Effect =
    * are not this node.
    */
   | { readonly kind: 'transform'; readonly objects: ObjectSelector }
+  /**
+   * CR 710 (Flip Cards), 110.5: "flip this creature" (the permanent's flipped status, not a coin: CR 705): each permanent `objects` names that is on the battlefield becomes flipped, so
+   * a flip card's alternative name, type line, power, toughness and rules text apply (CR 710.1b, 710.2) while its color and mana cost stay (CR 710.1c). It stays the same object, and
+   * a permanent flips only one way (CR 710.4): one that is flipped already is left alone and makes no event. A flip takes no new timestamp (CR 613.7 names none). Only "this" is run.
+   */
+  | { readonly kind: 'flip'; readonly objects: ObjectSelector }
   /**
    * "Target creature you control explores." (CR 701.44, issue 81): each permanent `objects` names that is on the battlefield explores, one after the other: its controller reveals the
    * top card of their library; a land card goes into their hand, otherwise the permanent gets a +1/+1 counter and the controller may put the revealed card into their graveyard.

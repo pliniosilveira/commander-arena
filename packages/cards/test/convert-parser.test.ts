@@ -2354,6 +2354,7 @@ describe('unmatched abilities', () => {
       'effect.prevent-all-by-color',
       'effect.prevent-all-by-chosen-color',
       'effect.transform',
+      'effect.flip-self',
       'effect.attach',
       'effect.unattach',
       'effect.attach-any-number',

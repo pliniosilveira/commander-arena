@@ -728,7 +728,7 @@ function transformsSelf(clause: IrClause): boolean {
 }
 
 function simple(
-  verb: 'destroy' | 'exile' | 'counter' | 'tap' | 'untap' | 'transform' | 'explore',
+  verb: 'destroy' | 'exile' | 'counter' | 'tap' | 'untap' | 'transform' | 'flip' | 'explore',
 ): Lowering<IrClause, Effects> {
   const lowering: Lowering<IrClause, Effects> = {
     head: verb,
@@ -750,7 +750,10 @@ function simple(
         ? failure(clause)
         : null) ??
       // CR 701.27a: only the permanent with the ability is transformed; "it" counts only where the binding pass resolved it to `~` (Elbrus: "unattach ~, then transform it").
-      (verb === 'transform' && !transformsSelf(clause) ? failure(clause) : null) ??
+      // CR 710.4: the same for "flip ~" (Budoka Gardener: "... flip this creature").
+      ((verb === 'transform' || verb === 'flip') && !transformsSelf(clause)
+        ? failure(clause)
+        : null) ??
       selfRefusal(clause, ctx) ??
       goneRefusal(clause, ctx, verb) ??
       // Kozilek, the Great Distortion (CR 202.3, 602.2b): "target spell with mana value X" is the mana value of the card the cost of the same ability discards; with no such cost it names nothing.
@@ -4737,6 +4740,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ATTACK_RANDOM_OPPONENT,
   ATTACK_RANDOM_OPPONENT_ANY,
   simple('transform'),
+  simple('flip'),
   // CR 701.44a (Francisco): "~ explores", "it explores".
   simple('explore'),
   REGENERATE,

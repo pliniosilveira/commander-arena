@@ -13,7 +13,7 @@ import type {
   SeatId,
   StepId,
 } from '@commander-arena/engine';
-import { DUNGEONS, faceDownLabel, roomData } from '@commander-arena/engine';
+import { DUNGEONS, faceDownLabel, printedFaceOf, roomData } from '@commander-arena/engine';
 import { alternativeLogWords, isNamedAlternative } from './alt-cost';
 import { findEffect } from './artifacts-text';
 import { castCardAnswerLine } from './cast-card-text';
@@ -97,7 +97,8 @@ function nameOfFace(def: CardDefinition, obj: GameObject): string {
   if ((def.faces?.length ?? 0) < 2) return def.name;
   if (def.layout === 'split' && obj.zone !== 'stack')
     return def.faces.map((f) => f.name).join(' // ');
-  return def.faces[obj.face]?.name ?? def.name;
+  // CR 710.1b: a flipped permanent of a flip card is named by its bottom half.
+  return (def.layout === 'flip' ? printedFaceOf(def, obj) : def.faces[obj.face])?.name ?? def.name;
 }
 
 /** The name of face `face` of the card behind `id`, or null when it is not a multi-face card. */
@@ -790,6 +791,9 @@ export function describeEvent(
         [event.object],
         'CR 701.27',
       );
+    case 'flipped':
+      // CR 710, 110.5: the permanent of a flip card flipped; its alternative half is up now.
+      return line('major', `${label(event.object)} flipped.`, null, [event.object], 'CR 710');
     case 'mutated':
       // CR 702.140c-d: the mutating creature spell merged with the creature, over or under it.
       return line(

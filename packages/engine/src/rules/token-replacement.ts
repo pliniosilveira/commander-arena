@@ -34,6 +34,7 @@ import { controllerOf } from './control';
 import { copiableValues, valuesToCopy } from './copiable';
 import type { OrderFlow } from './damage-order';
 import { derive } from './derive';
+import { layoutParts } from './layouts';
 import { prepareCardOf } from './prepare';
 import { matchesFilter } from './select';
 import { sourceInfo } from './source-info';
@@ -257,7 +258,7 @@ function applyEffect(
           ...values.characteristics,
           abilities: [...values.abilities],
           ...(prepareOf === null ? {} : { prepareOf }),
-          ...(values.doors === undefined ? {} : { doors: values.doors }),
+          ...layoutParts(values),
         },
         count: totalOf(batch),
         original: false,

@@ -279,15 +279,43 @@ describe('layouts', () => {
     ]);
   });
 
+  test('a flip card (CR 710) converts both halves: the bottom half has no mana cost, the top half colors of its cost', () => {
+    const imported = importCard(
+      syntheticCard(
+        {},
+        {
+          name: 'SYNTHETIC Front // SYNTHETIC Back',
+          layout: 'flip',
+          faces: [
+            { ...front, colors: [] },
+            { ...back, typeLine: 'Legendary Creature — Horror', colors: [] },
+          ],
+        },
+      ),
+    );
+    expect(imported.definition.layout).toBe('flip');
+    expect(imported.definition.faces.map((f) => f.name)).toEqual([
+      'SYNTHETIC Front',
+      'SYNTHETIC Back',
+    ]);
+    expect(imported.definition.faces[0]?.manaCost).toEqual(['1', 'U']);
+    expect(imported.definition.faces[1]?.manaCost).toBeNull();
+    expect(imported.definition.faces[0]?.colors).toEqual(['U']);
+    expect(imported.definition.faces[1]?.supertypes).toEqual(['legendary']);
+    expect(imported.support.reasons).toEqual([]);
+    expect(imported.support.status).toBe('supported');
+    expect(validateCard(imported.definition)).toEqual([]);
+  });
+
   test('a layout the engine does not model becomes a normal definition from face 0', () => {
     const imported = importCard(
-      syntheticCard({}, { name: 'SYNTHETIC Flipper', layout: 'flip', faces: [front, back] }),
+      syntheticCard({}, { name: 'SYNTHETIC Proto', layout: 'prototype', faces: [front, back] }),
     );
     expect(imported.definition.layout).toBe('normal');
     expect(imported.definition.faces).toHaveLength(1);
     expect(imported.definition.faces[0]?.name).toBe('SYNTHETIC Front');
     expect(imported.support.status).toBe('unsupported');
-    expect(imported.support.reasons).toEqual(['layout "flip" is not supported']);
+    expect(imported.support.reasons).toEqual(['layout "prototype" is not supported']);
   });
 
   test('a known layout with the wrong face count falls back to face 0', () => {
