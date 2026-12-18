@@ -2933,6 +2933,16 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
     case 'enteredChosenPlayer':
     case 'enchantedPlayer':
       break;
+    case 'otherEnteredChosenPlayer':
+      // Sower of Discord: "the other chosen player" is the other one of the player the event is about, so the trigger must have one.
+      if (scope.triggerPlayer !== true) {
+        issue(
+          out,
+          path,
+          "'otherEnteredChosenPlayer' needs a triggered ability whose event is about a player",
+        );
+      }
+      break;
     case 'eachOtherOpponent':
       // D-151: "each other opponent": besides the player the event is about, so the trigger must have one.
       if (scope.triggerPlayer !== true) {
@@ -3339,6 +3349,7 @@ export const PLAYER_ONLY = [
   'playerToYourRight',
   'chosenPlayer',
   'enteredChosenPlayer',
+  'otherEnteredChosenPlayer',
   'enchantedPlayer',
   'triggerPlayer',
   'declinedPlayer',
@@ -7457,6 +7468,7 @@ const SINGLE_PLAYER_KINDS: readonly (string | undefined)[] = [
   'playerToYourRight',
   'chosenPlayer',
   'enteredChosenPlayer',
+  'otherEnteredChosenPlayer',
   'enchantedPlayer',
   'triggerPlayer',
 ];

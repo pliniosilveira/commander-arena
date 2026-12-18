@@ -2212,6 +2212,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chosenPlayer',
     // Stuffy Doll: `PlayerSelector` `enteredChosenPlayer`, "the chosen player" of "As this enters, choose a player".
     'enteredChosenPlayer',
+    // Sower of Discord: `PlayerSelector` `otherEnteredChosenPlayer`, "the other chosen player" of "As this enters, choose two players".
+    'otherEnteredChosenPlayer',
     // Fraying Sanity: `PlayerSelector` `enchantedPlayer`, "enchanted player" of an Aura that enchants a player.
     'enchantedPlayer',
     'thisCard',
@@ -4377,6 +4379,8 @@ export const SELECTOR_KINDS = [
   'chosenPlayer',
   /** "The chosen player" of "As this creature enters, choose a player" (Stuffy Doll, CR 614.12a, 607.2d): the engine's `PlayerSelector` `enteredChosenPlayer`. */
   'enteredChosenPlayer',
+  /** "The other chosen player" of "As this creature enters, choose two players" (Sower of Discord, CR 614.12a, 607.2d): the engine's `PlayerSelector` `otherEnteredChosenPlayer`. */
+  'otherEnteredChosenPlayer',
   /** "Enchanted player" of an Aura that enchants a player (Fraying Sanity, CR 303.4m): the engine's `PlayerSelector` `enchantedPlayer`. */
   'enchantedPlayer',
   /** "Return it" for the card the source became in another zone (CR 400.7, Persist): the engine's `thisCard`. */

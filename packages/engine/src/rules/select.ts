@@ -1838,6 +1838,14 @@ export function resolvePlayers(
       const seat = chosenOf(state, ctx.source)?.player;
       return seat === undefined || getSeat(state, seat).hasLost ? [] : [seat];
     }
+    case 'otherEnteredChosenPlayer': {
+      // CR 614.12a, 607.2d (Sower of Discord): of the two players the permanent chose as it entered (from its last-known information once it has left, CR 113.7a), the one the
+      // trigger is not about; nobody when that player has left the game, or when the trigger's player is not one of them.
+      const players = chosenOf(state, ctx.source)?.players ?? [];
+      const about = ctx.triggerPlayer;
+      if (about === undefined || !players.includes(about)) return [];
+      return players.filter((seat) => seat !== about && !getSeat(state, seat).hasLost);
+    }
     case 'enchantedPlayer': {
       // CR 303.4m, 113.7a (Fraying Sanity): the player the Aura with the ability is attached to, as it was if it has left.
       const aura =
@@ -2151,6 +2159,7 @@ export function isPlayerSelector(sel: ObjectSelector | PlayerSelector): sel is P
     sel.kind === 'playerToYourRight' ||
     sel.kind === 'chosenPlayer' ||
     sel.kind === 'enteredChosenPlayer' ||
+    sel.kind === 'otherEnteredChosenPlayer' ||
     sel.kind === 'enchantedPlayer' ||
     sel.kind === 'triggerPlayer' ||
     sel.kind === 'discardedThisWay' ||

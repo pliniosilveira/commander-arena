@@ -2559,6 +2559,13 @@ export type PlayerSelector =
    */
   | { readonly kind: 'enteredChosenPlayer' }
   /**
+   * "The other chosen player" of "As this creature enters, choose two players. Whenever damage is dealt to one of the chosen players, the other chosen player also loses that much life"
+   * (Sower of Discord, CR 614.12a, 607.2d): of the two players the permanent with the ability chose as it entered (`GameObject.chosen.players`, read from it or from its last-known
+   * information once it has left, CR 113.7a), the one that is not the player the trigger is about (`triggerPlayer`). Nobody when that player has left the game. Valid only in a
+   * triggered ability whose event is about a player, on a face with an `asEntersChoose` of `twoPlayers`.
+   */
+  | { readonly kind: 'otherEnteredChosenPlayer' }
+  /**
    * "Enchanted player" (Fraying Sanity, CR 303.4m, 303.4, 113.7a): the player the Aura with the ability is attached to, read from the Aura or from its last-known information once it
    * has left the battlefield. Nobody when it is attached to no player (it is no longer on the battlefield) or the player has left the game. Only in an ability of an Aura that enchants
    * a player (`validateCard` checks the face has the Aura subtype and an `enchant` of a player).
@@ -10278,7 +10285,11 @@ export type Trigger =
    */
   | {
       readonly kind: 'dealtDamageToPlayer';
-      readonly who: 'you' | 'opponent' | 'player';
+      /**
+       * `enteredChosenPlayers` ("Whenever damage is dealt to one of the chosen players", Sower of Discord, CR 607.2d): either of the two players the permanent with the ability chose as it
+       * entered (`GameObject.chosen.players`); only on a face with an `asEntersChoose` of `twoPlayers`.
+       */
+      readonly who: 'you' | 'opponent' | 'player' | 'enteredChosenPlayers';
     }
   /**
    * "Whenever damage that would be dealt to you is prevented" (Selfless Squire; CR 615.6, 120.2, 603.2c): damage of any kind, from any source, that would have been dealt to a player `who`
@@ -13479,8 +13490,11 @@ export type Replacement =
         | 'cardName'
         | 'secretOpponent'
         | 'opponentControl'
-        | 'direction';
+        | 'direction'
+        | 'twoPlayers';
       /**
+       * `twoPlayers` ("As this creature enters, choose two players", Sower of Discord, CR 614.12a, 607.2d): two different players still in the game, the controller may be one of them;
+       * kept as `GameObject.chosen.players` and read by the trigger `dealtDamageToPlayer` of `enteredChosenPlayers` and the player selector `otherEnteredChosenPlayer`.
        * `direction` ("As this creature enters, choose left or right", Pramikon, Sky Rampart, CR 614.12a, 101.4): the answer is `left` or `right`, kept as `GameObject.chosen.direction` and
        * read by the static `attackOnlyNearestChosen` of the same permanent.
        * `secretOpponent` ("As this creature enters, secretly choose an opponent", Guardian Archon, CR 614.12a, 102.2): the controller chooses one of their opponents still in the game as the permanent

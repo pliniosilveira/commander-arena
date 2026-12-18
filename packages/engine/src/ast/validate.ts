@@ -694,6 +694,7 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
           'secretOpponent',
           'opponentControl',
           'direction',
+          'twoPlayers',
         ])
       ) {
         issue(out, `${path}.what`, `unknown choice ${JSON.stringify(r.what)}`);
@@ -2890,7 +2891,15 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       break;
     case 'damageToPlayerPrevented':
     case 'dealtDamageToPlayer':
-      if (!isOneOf(t.who, ['you', 'opponent', 'player'])) {
+      // Sower of Discord: "one of the chosen players" is the damage trigger's only further group (`validate-chosen.ts` checks the choice is asked).
+      if (
+        !isOneOf(
+          t.who,
+          t.kind === 'dealtDamageToPlayer'
+            ? ['you', 'opponent', 'player', 'enteredChosenPlayers']
+            : ['you', 'opponent', 'player'],
+        )
+      ) {
         issue(out, `${path}.who`, `unknown player ${String(t.who)}`);
       }
       break;

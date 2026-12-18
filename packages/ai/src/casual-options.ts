@@ -22,6 +22,7 @@ import { choosePile } from './casual-piles';
 import { chooseProtectionCardType, chooseProtectionColor } from './casual-protection';
 import { chooseResolvingCardType } from './casual-resolving-type';
 import { chooseReturnUnlessDraw } from './casual-return-unless-draw';
+import { chooseTwoPlayers } from './casual-two-players';
 import { isLand, ownCommandZone, ownHand } from './casual-view';
 import { chooseColorWord, chooseVote } from './casual-vote';
 import { chooseWalkerType } from './casual-walker-type';
@@ -212,6 +213,8 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   if (d.purpose === 'planeswalkerType') return chooseWalkerType(view, d);
   // CR 614.12a, 607.2d: "choose a player" and "choose a nonland card name" as it enters (casual-chosen-subject.ts).
   if (d.purpose === 'player') return choosePlayerOption(view, d);
+  // CR 614.12a, 607.2d (Sower of Discord): "choose two players", two opponents when it can (casual-two-players.ts).
+  if (d.purpose === 'twoPlayers') return chooseTwoPlayers(view, d);
   if (d.purpose === 'cardName') return chooseCardNameOption(view, d);
   // D-451 (CR 702.16, 608.2d): "gains protection from the color of your choice", the color that threatens the protected permanents (casual-protection.ts).
   if (d.purpose === 'protectionColor') return chooseProtectionColor(view, d);

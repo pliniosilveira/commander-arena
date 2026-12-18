@@ -634,7 +634,12 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     case 'dealsCombatDamage': {
       const what = whatOf(t, ctx);
       // `opponents` is a recipient of the batch trigger only (`combatDamageBatch`); `you` is read here too (Teysa, Envoy of Ghosts: "deals combat damage to you").
-      if (t.damaged === 'opponents' || t.damaged === 'players' || t.damaged === 'spellCaster') {
+      if (
+        t.damaged === 'opponents' ||
+        t.damaged === 'players' ||
+        t.damaged === 'spellCaster' ||
+        t.damaged === 'enteredChosenPlayers'
+      ) {
         return failure(t);
       }
       return what.ok
@@ -662,7 +667,13 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     }
     case 'playerDealtDamage': {
       // "Whenever you're dealt damage" (issue 190, Sun Droplet, CR 120.2, 603.2c): damage of any kind to a player, once for each source.
-      if (t.damaged !== 'you' && t.damaged !== 'opponent' && t.damaged !== 'player') {
+      // Sower of Discord (CR 607.2d): "damage is dealt to one of the chosen players", the two players the permanent chose as it entered.
+      if (
+        t.damaged !== 'you' &&
+        t.damaged !== 'opponent' &&
+        t.damaged !== 'player' &&
+        t.damaged !== 'enteredChosenPlayers'
+      ) {
         return failure(t);
       }
       const missing = missingFeatures(['trigger:dealtDamageToPlayer']);
