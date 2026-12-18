@@ -2014,6 +2014,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.crew-saddle-bonus': asIs,
   'static.crew-bonus': asIs,
   'static.spells-you-cast-have-keyword': asIs,
+  'static.spells-you-control-have-split-second': asIs,
   'static.first-spell-from-exile-has-cascade': asIs,
   'static.first-spell-with-treasure-mana-has-cascade': asIs,
   'static.first-spell-has-cascade': asIs,

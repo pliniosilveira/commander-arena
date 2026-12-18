@@ -14359,6 +14359,10 @@ export type StaticEffect =
    * `conspire` ("Each red or green instant or sorcery spell you cast has conspire.", Wort, the Raidmother, CR 702.78a, 702.78b, 613.1f): the spell has a Conspire ability as it is cast, asked
    * once the mana is paid (`rules/cast-conspire.ts`); each grant is one more instance, paid separately, and the one trigger the keyword expands to copies the spell once for each payment.
    * A spell that has lost the grant by the time it is cast (the permanent was sacrificed for the spell's cost) has no trigger. `what` may use `anyOf` for "red or green instant or sorcery".
+   *
+   * `controlled` with `splitSecond` ("Instant and sorcery spells you control have split second.", Samut, Tyrant of Naktamun, CR 702.61a, 613.1f): the spells on the stack that the
+   * permanent's controller controls, a copy of a spell too (CR 707.10: a copy is a spell, only not cast), have Split second for as long as they are there. Split second is given only
+   * this way, and `controlled` only with it.
    */
   | {
       readonly kind: 'grantKeywordToSpells';
@@ -14375,10 +14379,13 @@ export type StaticEffect =
                 | 'offspring'
                 | 'replicate'
                 | 'casualty'
-                | 'conspire';
+                | 'conspire'
+                | 'splitSecond';
             }
           >
         | { readonly kind: 'replicateAtManaCost' };
+      /** "Spells you control" rather than "spells you cast": copies of spells are given the keyword too. Only with `splitSecond`. */
+      readonly controlled?: true;
     }
   /**
    * "Each instant and sorcery card in your graveyard has flashback. The flashback cost is equal to that card's mana cost." (CR 702.34a, 613.1f, 604.3, 611.3a): a static ability of a permanent

@@ -857,13 +857,21 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         s.keyword?.kind !== 'replicate' &&
         s.keyword?.kind !== 'casualty' &&
         s.keyword?.kind !== 'conspire' &&
-        s.keyword?.kind !== 'replicateAtManaCost'
+        s.keyword?.kind !== 'replicateAtManaCost' &&
+        !(s.keyword?.kind === 'splitSecond' && s.controlled === true)
       ) {
         issue(
           out,
           `${path}.keyword`,
-          'only demonstrate and convoke (and improvise, cascade, offspring, replicate, casualty, conspire, replicateAtManaCost) can be given to spells',
+          'only demonstrate and convoke (and improvise, cascade, offspring, replicate, casualty, conspire, replicateAtManaCost, and split second to the spells you control) can be given to spells',
         );
+      }
+      // Samut, Tyrant of Naktamun (CR 702.61a, 707.10): "spells you control" is read only for split second, the keyword a spell has while it is on the stack.
+      if (
+        s.controlled !== undefined &&
+        (s.controlled !== true || s.keyword?.kind !== 'splitSecond')
+      ) {
+        issue(out, `${path}.controlled`, 'controlled is true and only with split second');
       }
       // CR 702.153a: the power a casualty given to spells asks for is a positive whole number.
       if (s.keyword?.kind === 'casualty' && (!isCount(s.keyword.count) || s.keyword.count < 1)) {

@@ -21,6 +21,7 @@ const SUPPORTED = [
   'Edgar, Moonlit Sovereign',
   'Voidmage Husher',
   'Stable Wormhole',
+  'Samut, Tyrant of Naktamun',
 ];
 
 describe('the real cards, whole', () => {
@@ -106,5 +107,19 @@ describe('Stable Wormhole: "Whenever you attack, create a tapped Planet land tok
     expect(
       Object.values(g.state.objects).some((o) => o.token?.characteristics.name === 'New Planet'),
     ).toBe(false);
+  });
+});
+
+// Engine: packages/engine/test/scenario-xx-split-second-grant.test.ts.
+test('Samut: the instant and sorcery spells its controller controls have split second, copies too', () => {
+  const [grant] = real('Samut, Tyrant of Naktamun').definition.faces[0]?.abilities ?? [];
+  expect(grant).toMatchObject({
+    kind: 'static',
+    static: {
+      kind: 'grantKeywordToSpells',
+      keyword: { kind: 'splitSecond' },
+      controlled: true,
+      what: { controller: 'you' },
+    },
   });
 });

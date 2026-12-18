@@ -3070,6 +3070,7 @@ describe('unmatched abilities', () => {
       'static.spells-you-cast-gain-offspring',
       'static.spells-you-cast-have-replicate',
       'static.spells-you-cast-have-keyword',
+      'static.spells-you-control-have-split-second',
       'static.each-spell-you-cast-has-replicate',
       'static.permanent-spells-from-hand-gain-evoke',
       'static.colorless-spells-from-hand-have-double-cascade',
