@@ -6,7 +6,8 @@
 // - a counterspell again: the smaller spell first draws the counter out, and the big one then resolves;
 // - a pump trick: the agent's commander attacking alone into an untapped blocker dies to block-and-pump for no
 //   damage (a plain creature may take that risk: the trade is even);
-// - a board wipe the opponent can cast on its turn: more creatures cast now die with the rest;
+// - a board wipe the opponent can cast on its turn: more creatures cast now die with the rest (unless the
+//   wipe would cost the opponent more than the agent: then it is not cast);
 // - a commander the opponent casts next turn: the only removal spent on a 1/1 leaves nothing for it.
 // The last case is the other side, at a table of four: the agent is at 20 life and a defender at 4 has no
 // blocker, so the lethal attack is right however the two other opponents could answer.
@@ -164,6 +165,23 @@ describe('a board wipe comes on the opponent turn', () => {
     );
     const { cast } = await playUntilPass(g, 0);
     expect(cast).toEqual([]);
+  });
+
+  test('the two creatures are cast when the wipe would cost the opponent more than the agent', async () => {
+    // Wrong to hold them here: four 5/5s of its own die to its wipe, so it will not cast it, and the two are needed.
+    const g = mainPhase(
+      [V2, V3],
+      forests(5),
+      (b) =>
+        b
+          .hand(WRATH, WRATH, 'Plains')
+          .battlefield('Plains', 'Plains', 'Plains', 'Plains')
+          .battlefield('SYNTHETIC Vanilla 5/5', { count: 4 })
+          .library(WRATH, { count: 10 })
+          .library('Plains', { count: 10 }),
+      [FOUR.name, FOUR.name, FOUR.name],
+    );
+    expect([...(await playUntilPass(g, 0)).cast].sort()).toEqual([V2, V3].sort());
   });
 
   test('control: with no wipe in the deck, the two creatures are cast', async () => {
