@@ -1972,6 +1972,12 @@ export interface ObjectFilter {
    */
   readonly powerAboveBase?: true;
   /**
+   * "Each creature you control with toughness greater than its power" (Ghalta the Immovable, CR 208.1): the object's toughness as it is now is more than its power as it is now. An
+   * object with no power or toughness matches nothing. In the subject of a static ability it is read after the effects that change power and toughness, as a comparison of
+   * `power` or `toughness` is (D-111, CR 613.8a).
+   */
+  readonly toughnessAbovePower?: true;
+  /**
    * "Whenever a Zombie or Mutant you control dies, if its power was different from its base power" (Jason Bright, Glowing Prophet, CR 208.4b, 603.4): the object's power as it is now
    * (or as it last was, CR 113.7a) is not its base power, the power layer 7b leaves before counters and "+N/+N" effects: more or less. An object with no power matches nothing. Refused
    * wherever `derive` matches filters, as `powerAboveBase` is.

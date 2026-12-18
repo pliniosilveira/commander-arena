@@ -709,6 +709,8 @@ export interface IrFilter {
   readonly castTargetsSelf?: true;
   /** "with power greater than its base power" (D-431, CR 208.4b): the engine's `powerAboveBase`. */
   readonly powerAboveBase?: true;
+  /** "with toughness greater than its power" (Ghalta the Immovable, CR 208.1): the engine's `toughnessAbovePower`. */
+  readonly toughnessAbovePower?: true;
   /** "if its power was different from its base power" (Jason Bright, CR 208.4b): the engine's `powerDiffersFromBase`. */
   readonly powerDiffersFromBase?: true;
   /** "with base power 0" (CR 208.4b): the engine's `basePowerIs`. */

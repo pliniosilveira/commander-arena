@@ -1254,6 +1254,7 @@ function comparesPowerOrToughness(filter: ObjectFilter): boolean {
   return (
     filter.power !== undefined ||
     filter.toughness !== undefined ||
+    filter.toughnessAbovePower === true ||
     (filter.anyOf?.some(comparesPowerOrToughness) ?? false)
   );
 }
@@ -1564,6 +1565,11 @@ function lowerPart(
         // CR 508.1a, 509.1b (Stormtide Leviathan): "Creatures without flying or islandwalk can't attack." is read as the attackers are declared, after the layers.
         (e.kind === 'restriction' &&
           (e.restriction === 'cantAttack' || e.restriction === 'cantBlock')) ||
+        // CR 508.1a, 510.1a, 609.4 (Arcades, the Strategist): "Each creature you control with defender assigns combat damage equal to its toughness ... and can attack as though it
+        // didn't have defender" is read as attackers are declared and as damage is assigned, after the layers.
+        (e.kind === 'restriction' &&
+          (e.restriction === 'canAttackAsThoughNoDefender' ||
+            e.restriction === 'assignsDamageByToughness')) ||
         // D-149: a group named by a keyword may be given the cost increase: it gives no keyword, so it cannot change who is in the group (CR 613.8).
         (e.kind === 'grantAbility' && e.ability.ability.kind === 'static'),
     ),

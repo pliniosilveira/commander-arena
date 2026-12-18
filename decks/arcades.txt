@@ -1,0 +1,84 @@
+Commander
+1x Arcades, the Strategist
+
+Mainboard
+1x Angelic Wall
+1x Arcane Signet
+1x Assault Formation
+1x Axebane Guardian
+1x Azorius Guildgate
+1x Azorius Signet
+1x Bant Charm
+1x Bar the Door
+1x Blossoming Sands
+1x Brave the Sands
+1x Canopy Vista
+1x Carven Caryatid
+1x Command Tower
+1x Corrupted Shapeshifter
+1x Counterspell
+1x Crashing Drawbridge
+1x Cultivate
+1x Dusk // Dawn
+1x Evolving Wilds
+1x Exotic Orchard
+1x Expel the Interlopers
+1x Fell the Mighty
+1x Fog Bank
+7x Forest
+1x Fortified Rampart
+1x Gatecreeper Vine
+1x Ghalta the Immovable
+1x Glacial Wall
+1x Growth Spiral
+1x High Alert
+1x Hover Barrier
+7x Island
+1x Jeskai Barricade
+1x Jungle Barrier
+1x Mnemonic Wall
+1x Negate
+1x Overgrown Battlement
+1x Perimeter Captain
+9x Plains
+1x Prairie Stream
+1x Rampant Growth
+1x Return to Nature
+1x Riptide Turtle
+1x Seaside Citadel
+1x Selesnya Guildgate
+1x Selesnya Signet
+1x Shield-Wall Sentinel
+1x Sight of the Scalelords
+1x Simic Guildgate
+1x Simic Signet
+1x Slaughter the Strong
+1x Sol Ring
+1x Solidarity
+1x Stalwart Shield-Bearers
+1x Steel Wall
+1x Stoneskin
+1x Suspicious Bookcase
+1x Swords to Plowshares
+1x Terramorphic Expanse
+1x Tetsuko Umezawa, Fugitive
+1x Teyo, the Shieldmage
+1x The Birth of Meletis
+1x The Pride of Hull Clade
+1x Thornwood Falls
+1x Tower Defense
+1x Tranquil Cove
+1x Vine Trellis
+1x Walking Bulwark
+1x Wall of Blossoms
+1x Wall of Denial
+1x Wall of Essence
+1x Wall of Frost
+1x Wall of Junk
+1x Wall of Mulch
+1x Wall of Omens
+1x Wall of Roots
+1x Wall of Runes
+1x Wall of Tanglecord
+1x Wingmantle Chaplain
+

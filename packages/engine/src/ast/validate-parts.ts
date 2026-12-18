@@ -627,6 +627,7 @@ export function checkFilter(
     'powerGreaterThanSource',
     'sharesColorWithTriggerMana',
     'powerAboveBase',
+    'toughnessAbovePower',
     'powerDiffersFromBase',
     'putFromBattlefieldThisTurn',
     'putIntoGraveyardThisTurn',

@@ -242,6 +242,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   // Radiant Performer (CR 115.9c): "target spell or ability that targets only a single permanent or player".
   'selector:targetsOnlyPermanentOrPlayer',
   'selector:powerAboveBase',
+  'selector:toughnessAbovePower',
   'selector:powerDiffersFromBase',
   'selector:basePowerIs',
   'selector:baseToughnessIs',
@@ -675,6 +676,8 @@ function lowerFilterAt(
   }
   // D-431: "with power greater than its base power" (CR 208.4b), read from the object where the filter is matched against the game.
   if (filter.powerAboveBase === true) parts.push('selector:powerAboveBase');
+  // Ghalta the Immovable (CR 208.1): "with toughness greater than its power", both as the object has them now.
+  if (filter.toughnessAbovePower === true) parts.push('selector:toughnessAbovePower');
   if (filter.powerDiffersFromBase === true) parts.push('selector:powerDiffersFromBase');
   if (filter.basePowerIs !== undefined) parts.push('selector:basePowerIs');
   if (filter.baseToughnessIs !== undefined) parts.push('selector:baseToughnessIs');
@@ -1079,6 +1082,7 @@ function lowerFilterAt(
     ...(filter.facing === undefined ? {} : { facing: filter.facing }),
     ...(filter.sameNameAsSource === true ? { sameNameAsSource: true as const } : {}),
     ...(filter.powerAboveBase === true ? { powerAboveBase: true as const } : {}),
+    ...(filter.toughnessAbovePower === true ? { toughnessAbovePower: true as const } : {}),
     ...(filter.powerDiffersFromBase === true ? { powerDiffersFromBase: true as const } : {}),
     ...(filter.basePowerIs === undefined ? {} : { basePowerIs: filter.basePowerIs }),
     ...(filter.baseToughnessIs === undefined ? {} : { baseToughnessIs: filter.baseToughnessIs }),
