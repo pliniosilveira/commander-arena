@@ -581,7 +581,8 @@ describe('diagnostics point at the clause that did not parse', () => {
 describe('out of scope stays unparsed', () => {
   test.each([
     'Entwine—Sacrifice a land.',
-    'Destroy any number of target creatures.',
+    // Consign to Dust reads "Destroy any number of target ...", so the out-of-scope example is another verb of the same slot.
+    'Tap any number of target creatures.',
     'You may draw a card.',
     'Create a 1/1 white Soldier creature token with flash.',
     // Lorehold group 1 reads "... and put it onto the battlefield tapped." (one card, a put joined with "and"); two cards put with "and" are still not read.
