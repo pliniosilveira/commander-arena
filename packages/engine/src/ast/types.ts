@@ -15812,6 +15812,13 @@ export type StaticEffect =
       /** The kind of counter the exiled card has on it ("fetch"). */
       readonly counter: string;
       readonly anyManaColor?: true;
+      /**
+       * "... from among cards you own in exile with croak counters on them" (Grolnok, the Omnivore; CR 108.3, 122.1): the cards in exile the controller owns (`GameObject.owner`), whoever
+       * exiled them, in place of the cards they exiled. A card exiled by an earlier object of the permanent's card counts as well (the Scryfall ruling of 2021-11-19).
+       */
+      readonly owned?: true;
+      /** "You may play lands and cast spells" (Grolnok, the Omnivore; CR 601.2a): a creature spell may be cast as well; without it only a noncreature spell may. */
+      readonly anySpell?: true;
     }
   /**
    * "You may activate abilities of creatures you control as though those creatures had haste." (CR 702.10b, 302.6, issue 345): while the permanent has the ability, a creature `creatures`

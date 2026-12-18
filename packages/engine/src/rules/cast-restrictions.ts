@@ -21,7 +21,7 @@ import { staticConditionHolds } from './static-conditions';
  * `spell` as it would be on the stack with `x` announced (CR 202.3e: an {X} in the mana cost is the number announced while the object is a spell on the stack, so
  * the mana value of a spell about to be cast is read with the X it would be cast with). A spell that is on the stack already keeps what it has and gets the X.
  */
-function withAnnouncedX(spell: GameObject, x: number): GameObject {
+export function withAnnouncedX(spell: GameObject, x: number): GameObject {
   if (x === 0 && spell.stack === null) return spell;
   const stack: StackData = spell.stack ?? {
     kind: 'spell',

@@ -3183,6 +3183,11 @@ export type IrStaticEffect =
       /** "You may play lands and cast spells from the top of your library." (One with the Multiverse, CR 305.1, 601.3): also the permission to cast every spell from there. */
       readonly alsoCast?: true;
       /**
+       * "You may play lands and cast spells with mana value 4 or greater from the top of your library." (Glarb, Calamity's Augur, CR 202.3, 601.3): with `alsoCast`, the spells that may
+       * be cast from there (a comparison of their mana value); the lands are any land. Absent for every spell.
+       */
+      readonly castSpells?: IrFilter;
+      /**
        * "You may play lands and cast spells from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost." (Bolas's
        * Citadel, CR 305.1, 601.3, 118.9, 119.4): also the permission to cast every spell from there, for that alternative cost only.
        */
@@ -3194,7 +3199,15 @@ export type IrStaticEffect =
    * "You may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them, and you may spend mana as though it were mana of any color to cast those spells."
    * (Haldan, Avid Arcanist; CR 601.2a, 305.1, 609.4b, 122.1): `counter` is the kind named ("fetch"). The subject is `you`.
    */
-  | { readonly kind: 'playFromExiledByYou'; readonly counter: string }
+  | {
+      readonly kind: 'playFromExiledByYou';
+      readonly counter: string;
+      /**
+       * "You may play lands and cast spells from among cards you own in exile with croak counters on them." (Grolnok, the Omnivore; CR 601.2a, 305.1, 108.3, 122.1): the cards in
+       * exile the controller owns, whoever exiled them, and every spell among them (a creature spell too), with no mana rider.
+       */
+      readonly owned?: true;
+    }
   /** "During each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard." (CR 601.2a, 305.1): the subject is `you`. */
   | { readonly kind: 'graveyardPlayEachType' }
   /** "You may activate abilities of creatures you control as though those creatures had haste." (issue 345, CR 702.10b, 302.6): the subject is `you`. */
