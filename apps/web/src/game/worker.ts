@@ -10,12 +10,15 @@ import { overrideFromName, type PoolWorker, poolSizeFor, WorkerPlayOutPool } fro
 import type { GameClient, SeatLink, Snapshot } from './protocol';
 import { createIdbTableSave } from './table-save-idb';
 
+/** The clock of the AI's decisions; the pool stops a planning's wait on the same clock. */
+const clock = (): number => performance.now();
 const size = poolSizeFor(navigator.hardwareConcurrency, overrideFromName(self.name));
 const playOuts =
   size === 0
     ? undefined
     : new WorkerPlayOutPool({
         size,
+        now: clock,
         spawn: () =>
           new Worker(new URL('./play-out.worker.ts', import.meta.url), {
             type: 'module',
@@ -30,7 +33,7 @@ class WorkerHost extends GameHost {
 }
 
 const host: GameClient = new WorkerHost({
-  clock: () => performance.now(),
+  clock,
   // The game of a multiplayer table is saved here, so the host's page can resume it after a reload (issue 753 step 4).
   tableSave: createIdbTableSave(),
   ...(playOuts === undefined ? {} : { playOuts }),
