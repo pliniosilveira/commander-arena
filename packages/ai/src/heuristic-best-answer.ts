@@ -17,6 +17,9 @@
  * and the agent worse off. Myopic on purpose: the opponent uses its answer on the first thing worth it, so the
  * agent's line that casts a lesser spell first draws a counterspell out and the big one then resolves (baiting).
  *
+ * Each moment is judged once (the turn, the step and the top of the stack): an answer kept at a moment is not judged
+ * again at the next priority stop of the same moment.
+ *
  * THE TABLE. With three seats or more, the answer is aimed at the agent only when the agent is the holder's biggest
  * danger (`threatsOf` of the evaluator, from the holder's seat); otherwise the holder keeps it for someone else and
  * the play-out goes on as if it held nothing relevant.
@@ -51,6 +54,8 @@ export class BestAnswer {
   /** The targets chosen for the cast the judge made, given at the targets decision that follows it. */
   private targets: Action | null = null;
   private done = false;
+  /** The moments judged already (`momentKey`): each is judged once, so a kept answer costs one judgement a moment. */
+  private readonly judged = new Set<string>();
 
   constructor(answer: Answer, me: SeatId, weights: AgentWeights) {
     this.answer = answer;
@@ -58,8 +63,16 @@ export class BestAnswer {
     this.weights = weights;
   }
 
-  /** The holder's action at `d` on `state`, or null for the play-out's other rules. */
-  decide(state: GameState, d: PendingDecision, engine: Engine): Action | null {
+  /**
+   * The holder's action at `d` on `state`, or null for the play-out's other rules. `over` is the play-out's budget
+   * check: the judgement stops (null) as soon as it says so, and the play-out then stops at its next step.
+   */
+  decide(
+    state: GameState,
+    d: PendingDecision,
+    engine: Engine,
+    over: () => boolean = () => false,
+  ): Action | null {
     const a = this.answer;
     if (d.seat !== a.seat) return null;
     if (d.kind === 'targets' && d.source === a.object && this.targets !== null) {
@@ -73,16 +86,20 @@ export class BestAnswer {
     if (state.objects[a.object]?.zone !== 'hand' || !this.moment(state)) return null;
     const casts = d.options.filter((o) => o.kind === 'castSpell' && o.object === a.object);
     if (casts.length === 0) return null;
+    const key = momentKey(state);
+    if (this.judged.has(key)) return null;
+    this.judged.add(key);
     const holderView = engine.view(state, a.seat);
     if (!this.aimedAtMe(holderView)) return null;
     const passing = engine.apply(state, a.seat, { kind: 'pass' });
-    const pass = passing.ok ? resolveQuick(passing.state, a.seat, engine) : null;
+    const pass = passing.ok ? resolveQuick(passing.state, a.seat, engine, over) : null;
     if (pass === null) return null;
     const passed = this.scores(pass, engine);
     let best: { action: Action; targets: Action | null; mine: number } | null = null;
     for (const cast of casts) {
       for (const way of this.waysToCast(state, cast as Action, engine)) {
-        const end = resolveQuick(way.state, a.seat, engine);
+        if (over()) return null;
+        const end = resolveQuick(way.state, a.seat, engine, over);
         if (end === null) continue;
         const s = this.scores(end, engine);
         if (s.holder <= passed.holder + EPSILON || s.mine >= passed.mine - EPSILON) continue;
@@ -176,13 +193,22 @@ export class BestAnswer {
   }
 }
 
+/** One moment: the turn, the step, and the object on top of the stack (each spell of the agent's is a moment). */
+const momentKey = (state: GameState): string =>
+  `${state.turn.number}:${state.turn.step}:${state.stack[state.stack.length - 1] ?? ''}`;
+
 /**
- * Where a moment ends (see THE JUDGE): `result` played on until the stack is empty and, in a combat, until its damage
- * is dealt, every seat passing and answering by the defaults. Null when an action is refused.
+ * Where a moment ends (see THE JUDGE): `state` played on until the stack is empty and, in a combat, until its damage
+ * is dealt, every seat passing and answering by the defaults. Null when the budget ran out (`over`).
  */
-export function resolveQuick(state: GameState, seat: SeatId, engine: Engine): GameState | null {
+export function resolveQuick(
+  state: GameState,
+  seat: SeatId,
+  engine: Engine,
+  over: () => boolean = () => false,
+): GameState | null {
   const inCombat = state.turn.phase === 'combat';
-  return playOut(state, seat, { engine }, (s) =>
+  return playOut(state, seat, { engine, abort: over }, (s) =>
     s.result !== null || s.pending === null
       ? true
       : inCombat

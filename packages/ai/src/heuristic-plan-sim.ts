@@ -229,7 +229,8 @@ export function playLine(
     }
     // Issue 1152, step 3: the scenario's answer, used by its holder at the moment and on the target that hurt most.
     if (seat !== me && best !== null) {
-      const answered = best.decide(current, d, ctx.work.inner(current));
+      const over = (): boolean => ctx.budget.over() !== null;
+      const answered = best.decide(current, d, ctx.work.inner(current), over);
       if (answered !== null) {
         const applied = ctx.work.apply(current, seat, answered);
         if (!applied.ok) return refused(applied.error, ctx);
