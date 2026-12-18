@@ -268,3 +268,85 @@ describe('Moon-Circuit Hacker: you may draw a card. If you do, discard a card un
     g.expect.invariants();
   });
 });
+
+describe('Dokuchi Silencer: you may discard a creature card. When you do, destroy target creature or planeswalker that player controls', () => {
+  const silencer = real('Dokuchi Silencer');
+
+  test('is valid: a discard of a creature card, then a reflexive trigger aimed at the damaged player', () => {
+    expect(validateCard(silencer)).toEqual([]);
+    expect(silencer.faces[0]?.abilities[1]).toMatchObject({
+      kind: 'triggered',
+      effect: {
+        kind: 'sequence',
+        effects: [
+          {
+            kind: 'may',
+            effect: { kind: 'discard', count: 1, cards: { types: ['creature'] } },
+          },
+          {
+            kind: 'reflexive',
+            targets: [{ what: { filter: { controller: 'triggerPlayer' } } }],
+            effect: { kind: 'destroy' },
+          },
+        ],
+      },
+    });
+  });
+
+  const board = (...hand: string[]) =>
+    scenario({ seats: 3 })
+      .define(silencer)
+      .seat(0)
+      .library(...FILLER)
+      .battlefield(silencer.name)
+      .hand(...hand)
+      .seat(1)
+      .library(...FILLER)
+      .battlefield('Serra Angel')
+      .seat(2)
+      .library(...FILLER)
+      .battlefield('Giant Spider')
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('discarding a creature card destroys a creature of the player dealt damage (three seats)', () => {
+    const g = board('Grizzly Bears', 'Lightning Bolt');
+    g.advanceTo('declareAttackers');
+    g.act(0).declareAttackers([{ attacker: silencer.name, target: { player: 2 } }]);
+    g.advanceTo('combatDamage');
+    g.passAll();
+    g.expect.pending('confirmOptional', 0);
+    g.act(0).accept();
+    // The one creature card is the only card that can be discarded; the reflexive trigger's one legal target is seat 2's Spider.
+    g.expect.zone('Grizzly Bears', 'graveyard', { seat: 0 });
+    g.expect.zone('Lightning Bolt', 'hand', { seat: 0 });
+    g.passAll();
+    g.expect.zone('Giant Spider', 'graveyard', { seat: 2 });
+    g.expect.zone('Serra Angel', 'battlefield', { seat: 1 });
+    g.expect.invariants();
+  });
+
+  test('no creature card in hand: nothing is discarded and nothing destroyed', () => {
+    const g = board('Lightning Bolt');
+    g.advanceTo('declareAttackers');
+    g.act(0).declareAttackers([{ attacker: silencer.name, target: { player: 1 } }]);
+    g.advanceTo('combatDamage');
+    g.passAll();
+    if (g.state.pending?.kind === 'confirmOptional') g.act(0).accept();
+    g.passAll();
+    g.expect.zone('Lightning Bolt', 'hand', { seat: 0 });
+    g.expect.zone('Serra Angel', 'battlefield', { seat: 1 });
+  });
+
+  test('declining: nothing is discarded and nothing destroyed', () => {
+    const g = board('Grizzly Bears');
+    g.advanceTo('declareAttackers');
+    g.act(0).declareAttackers([{ attacker: silencer.name, target: { player: 1 } }]);
+    g.advanceTo('combatDamage');
+    g.passAll();
+    g.act(0).decline();
+    g.passAll();
+    g.expect.zone('Grizzly Bears', 'hand', { seat: 0 });
+    g.expect.zone('Serra Angel', 'battlefield', { seat: 1 });
+  });
+});

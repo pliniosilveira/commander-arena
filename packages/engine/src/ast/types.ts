@@ -7186,7 +7186,8 @@ export type Effect =
       readonly anyNumber?: true;
       /**
        * "Discard any number of land cards" (CR 701.9, Nantuko Cultivator): the cards that may be chosen are those of the hand the filter matches (types, supertypes, subtypes;
-       * no zone, no controller); the others stay. Only with `anyNumber`. What was discarded is what a later `thisWay` `discarded` amount counts.
+       * no zone, no controller); the others stay. With `anyNumber`, or (Dokuchi Silencer: "discard a creature card", CR 701.9) with a whole `count`: that many cards of the kind,
+       * all of them when the hand holds no more, none when it holds none. What was discarded is what a later `thisWay` `discarded` amount counts.
        */
       readonly cards?: ObjectFilter;
       /**

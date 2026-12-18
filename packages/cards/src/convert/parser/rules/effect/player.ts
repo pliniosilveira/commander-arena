@@ -130,10 +130,17 @@ const drawAction: Action = (subject, you, rule) =>
  * number the instruction names. The kind is card types (or a choice of them) and creature types, as a card in a hand is described.
  */
 const unlessDiscard = (who: 'you' | 'they'): Parser<IrNoun> =>
+  oneCardOfAKind(literal(` unless ${who} discard `));
+
+/**
+ * "a creature card", "an artifact card", after the words `lead` reads: one card of a kind, as a card in a hand is described (card types or a choice of them, creature
+ * types). The noun's span holds the lead words too.
+ */
+const oneCardOfAKind = (lead: Parser<unknown>): Parser<IrNoun> =>
   map(
     spanned(
       sequence(
-        literal(` unless ${who} discard `),
+        lead,
         pattern(/an? /i),
         many(
           map(
@@ -1440,6 +1447,9 @@ export const EFFECT_DRAW = defineRule<Clauses>({
     )(ctx, pos),
 });
 
+/** What `effect.discard` reads: the number, " at random" or the "unless" alternative, and (Dokuchi Silencer) the kind of card. */
+type DiscardRead = { amount: IrArg; rest: string | IrNoun | null; cards?: IrNoun };
+
 /** `effect.discard`: "Discard a card." with no subject: you discard (CR 701.9). */
 export const EFFECT_DISCARD = defineRule<Clauses>({
   id: 'effect.discard',
@@ -1458,6 +1468,9 @@ export const EFFECT_DISCARD = defineRule<Clauses>({
     'discard cards equal to the number of creatures you control',
     'discard a card for each card drawn this way',
     'discard a card for each creature you control',
+    // Dokuchi Silencer (CR 701.9): one card of a kind.
+    'discard a creature card',
+    'discard an artifact card',
   ],
   rejects: [
     'discard a card for each',
@@ -1467,14 +1480,15 @@ export const EFFECT_DISCARD = defineRule<Clauses>({
     'discard a card at random unless you discard an artifact card',
     'discard at random',
     'discard cards',
-    'discard a creature card',
+    'discard a creature card at random',
+    'discard two creature cards',
     'discard two cards unless you discard two artifact cards',
     'discard two cards unless you discard an artifact',
   ],
   parse: (ctx, pos) =>
     map(
       spanned(
-        choice(
+        choice<DiscardRead>(
           // "discard a card for each card drawn this way" (CR 701.9, 608.2c): the count of "for each".
           map(quantityForEach(verbWord('discard', true), CARDS), (amount) => ({
             amount,
@@ -1498,6 +1512,15 @@ export const EFFECT_DISCARD = defineRule<Clauses>({
             ),
             ([, , amount]) => ({ amount, rest: null }),
           ),
+          // Dokuchi Silencer (CR 701.9): "discard a creature card": one card, of that kind only.
+          map(
+            sequence(oneCardOfAKind(verbWord('discard', true)), pattern(/(?![\p{L}\p{N} ])/u)),
+            ([kind]): DiscardRead => ({
+              amount: { kind: 'number', value: 1, span: kind.span },
+              rest: null,
+              cards: kind,
+            }),
+          ),
         ),
       ),
       ({ value, span }): Clauses => [
@@ -1507,6 +1530,7 @@ export const EFFECT_DISCARD = defineRule<Clauses>({
           {
             player: impliedYou('effect.discard', pos),
             amount: value.amount,
+            ...(value.cards === undefined ? {} : { cards: value.cards }),
             ...(value.rest === null
               ? {}
               : typeof value.rest === 'string'
