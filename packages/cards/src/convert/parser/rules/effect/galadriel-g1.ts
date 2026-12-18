@@ -89,6 +89,8 @@ export const EFFECT_REVEAL_TOP_THEN = defineRule<Clauses>({
     'reveal the top card of your library. If an artifact card is revealed this way, put it into your hand',
     'reveal the top card of your library. If it’s a land card, put it onto the battlefield tapped',
     'you may reveal the top card of your library. If a creature card is revealed this way, draw a card',
+    // Isolated Watchtower (CR 205.4c): a card of the supertype basic.
+    'you may reveal the top card of your library. If a basic land card is revealed this way, put it onto the battlefield tapped',
   ],
   rejects: [
     'reveal the top card of your library',

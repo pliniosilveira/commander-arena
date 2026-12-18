@@ -534,6 +534,8 @@ export interface ChosenValues {
   readonly planeswalkerType?: Subtype;
   /** The player "As this enters, choose a player" chose (CR 614.12a, 607.2d), a seat of the game. */
   readonly player?: SeatId;
+  /** The two players "As this enters, choose two players" chose (Bitter Feud, CR 614.12a, 607.2d), two different seats, the lower first. */
+  readonly players?: readonly [SeatId, SeatId];
   /** The opponent "As this enters, secretly choose an opponent" chose (Guardian Archon): carried to the entering permanent, which keeps it as `secretChoice` (never stored in `chosen`). */
   readonly secretOpponent?: SeatId;
   /** The opponent "This artifact enters under the control of an opponent of your choice" chose (Pendant of Prosperity, CR 614.12a, 110.2): the entering permanent's controller; never stored in `chosen`. */
@@ -1865,6 +1867,15 @@ export type Instruction =
     }
   | {
       readonly kind: 'chooseColor';
+      readonly chosen: string | null;
+    }
+  /**
+   * `chooseCardName` (CR 201.4, 608.2d, 101.4): `seat` chooses a card name, null until then, asked as a `chooseOption` decision of purpose `resolvingCardName`. The answer is added to
+   * `ResolutionContext.chosenCardNames` under `seat`. "Each player chooses a card name" is one of these for each player, in the order of CR 101.4.
+   */
+  | {
+      readonly kind: 'chooseCardName';
+      readonly seat: SeatId;
       readonly chosen: string | null;
     }
   /**
@@ -3428,6 +3439,8 @@ export interface ResolutionContext {
   readonly chosenCreatureType?: string;
   /** The color a resolving `chooseColor` instruction had its controller choose (CR 105.1, 608.2d), what `chosenColor` of a filter reads in the instructions after it. */
   readonly chosenColor?: string;
+  /** The card names `chooseCardName` instructions of this resolution had players choose (CR 201.4, 608.2d), each with the player who chose it; what `chosenName` of a filter reads. */
+  readonly chosenCardNames?: readonly { readonly seat: SeatId; readonly name: string }[];
   /** The permanent type a resolving `chooseCreatureType` of `permanentType` had its controller choose (CR 110.4, 608.2d), what `chosenCardType` of a filter reads in the instructions after it. */
   readonly chosenCardType?: string;
   /** The kind of counter a resolving `chooseCounterKind` chose (CR 122.1, 608.2d), "" for none; what `addCounters` with `counterKind` `chosen` reads. */
@@ -4602,6 +4615,12 @@ export interface TurnLog {
    * damage event, for "if ~ has dealt 3 or more damage this turn" (`thisDealtDamageThisTurn`). Absent until some source dealt damage, so the state of a game without any hashes as before.
    */
   readonly damageBySource?: Readonly<Record<ObjectId, number>>;
+  /**
+   * The damage each source has dealt each permanent or player this turn (CR 120.3, after prevention, combat or not), added up over every damage event, keyed by the source's id as it
+   * dealt the damage, `>`, then `p` and the seat for a player or the permanent's id as it was dealt the damage (CR 400.7), for "the greatest amount of damage dealt by a source to a
+   * permanent or player this turn" (`Amount` `greatestDamageThisTurn`, Impact Resonance). Absent until some damage was dealt, so the state of a game without any hashes as before.
+   */
+  readonly damageByPair?: Readonly<Record<string, number>>;
   /**
    * The damage each permanent has been dealt this turn (CR 120.3, after prevention, combat or not), by the id it had as it was dealt the damage and then by the seat of the player who
    * controlled the source as the damage was dealt (CR 608.2h: a source that changes controller or leaves afterwards changes nothing), for "the amount of damage dealt to this creature

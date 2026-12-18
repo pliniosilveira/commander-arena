@@ -118,3 +118,39 @@ describe('choose a nonland card name', () => {
     });
   });
 });
+
+describe('choose two players (Bitter Feud, CR 614.12a)', () => {
+  const FEUD = 'SYNTHETIC Feud Sigil';
+  const askedFeud = (seats: 2 | 3 | 4): ScenarioGame => {
+    const b = scenario({ seats })
+      .seat(0)
+      .hand(FEUD)
+      .pool('RRRRR')
+      .library(...FILLER);
+    b.seat(1).library(...FILLER);
+    if (seats > 2)
+      b.seat(2)
+        .life(12)
+        .library(...FILLER);
+    if (seats > 3) b.seat(3).library(...FILLER);
+    const g = b.at('precombatMain', { active: 0, turn: 1 }).build();
+    g.act(0).cast(FEUD, { pay: true });
+    g.passAll();
+    return g;
+  };
+
+  test.each(AGENTS)('the %s agent answers with a pair the engine offers', async (_n, make) => {
+    for (const seats of [2, 3, 4] as const) {
+      const g = askedFeud(seats);
+      g.expect.pending('chooseOption', 0);
+      const a = await decide(g, make());
+      expect(applyAction(g.state, 0, a).ok).toBe(true);
+    }
+  });
+
+  test('the casual agent pairs itself with the opponent with the least life', async () => {
+    const g = askedFeud(4);
+    const a = await decide(g, new CasualAgent({ seed: 1 }));
+    expect(a).toEqual({ kind: 'chooseOption', option: 'seat:0+seat:2' });
+  });
+});

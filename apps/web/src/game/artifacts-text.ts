@@ -431,6 +431,21 @@ export function costReducedByNote(
     : ` This ability costs {X} less to activate, where X is ${phrase}.`;
 }
 
+/**
+ * " This ability costs {1} more to activate for each card in your hand." (Loreseeker's Stone, CR 601.2f): an activated ability's
+ * `costIncreasedBy`. '' when it has none, or its amount cannot be said.
+ */
+export function costIncreasedByNote(
+  ability: Pick<Extract<Ability, { kind: 'activated' }>, 'costIncreasedBy'>,
+): string {
+  const amount = ability.costIncreasedBy?.amount;
+  if (amount === undefined) return '';
+  return costReducedByNote({ costReducedBy: { amount } }).replace(
+    ' less to activate',
+    ' more to activate',
+  );
+}
+
 /** " Activate only once each turn." (CR 602.5b, D-139), or ''. */
 export function oncePerTurnNote(
   ability: Pick<Extract<Ability, { kind: 'activated' }>, 'oncePerTurn'>,

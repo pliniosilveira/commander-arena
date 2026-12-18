@@ -446,6 +446,21 @@ const GREATEST_CARDS_DRAWN_BY_AN_OPPONENT: Parser<IrAmount> = (ctx, pos) => {
     : r;
 };
 
+/**
+ * "the greatest amount of damage dealt by a source to a permanent or player this turn" (Impact Resonance, CR 120.3: for each source and each permanent or player it dealt damage to this turn,
+ * the damage dealt, the greatest of them; `greatestDamageThisTurn`). Not read: another turn, only creatures, "the total amount".
+ */
+const GREATEST_DAMAGE_THIS_TURN: Parser<IrAmount> = (ctx, pos) => {
+  const r = spanned(
+    pattern(
+      /the greatest amount of damage dealt by a source to a permanent or player this turn(?![\p{L}\p{N}'’])/iu,
+    ),
+  )(ctx, pos);
+  return r.ok
+    ? { ok: true, value: { kind: 'greatestDamageThisTurn', span: r.value.span }, pos: r.pos }
+    : r;
+};
+
 /** "the number of opponents you attacked this turn" (CR 508.1b, 508.6: each opponent attacked as a player once; Korok, Liberated Rage's "where X is ..."). */
 const OPPONENTS_ATTACKED_THIS_TURN: Parser<IrAmount> = (ctx, pos) => {
   const r = spanned(pattern(/the number of opponents you attacked this turn(?![\p{L}\p{N}'’])/iu))(
@@ -941,6 +956,7 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     OPPONENT_COUNT,
     CARDS_DRAWN_THIS_TURN,
     GREATEST_CARDS_DRAWN_BY_AN_OPPONENT,
+    GREATEST_DAMAGE_THIS_TURN,
     OPPONENTS_ATTACKED_THIS_TURN,
     NUMBER_OF_TIMES_KICKED,
     // Limit Break deck, group 4 (Heidegger, Shinra Executive): "the number of opponents who control more creatures than you".
@@ -1451,6 +1467,8 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     // Imposing Grandeur (CR 903.3, 101.4): the player of an "each player may" sentence, who acts as "you".
     'where X is the greatest mana value of a commander they own on the battlefield or in the command zone',
     'where X is the greatest power among creatures you control as you cast ~',
+    // Impact Resonance (CR 120.3): the most one source has dealt one permanent or player this turn.
+    'where X is the greatest amount of damage dealt by a source to a permanent or player this turn',
     // Galadriel deck group 3 (CR 706.2): the die rolled before.
     'where X is the result',
     // CR 205.2a: the card types of the cards of a graveyard.
@@ -1497,6 +1515,7 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the amount of life you’ve lost this turn',
   ],
   rejects: [
+    'where X is the greatest amount of damage dealt by a source to a creature this turn',
     "where X is the amount of life you've lost",
     "where X is the amount of life you've lost this turns",
     'where X is the amount of life your opponents have lost this turn',

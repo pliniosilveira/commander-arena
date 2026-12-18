@@ -2,7 +2,7 @@
  * Effect rules of the Aura that returns the card it enchants (issue 89, Animate Dead; CR 702.5a, 613.1f, 400.7, 303.4, 701.21). The text is one linked pair of triggered abilities: the
  * enters ability changes the enchant ability of the Aura, returns the card and attaches the Aura to it, and the leaves ability makes the creature's controller sacrifice that creature.
  */
-import { fail, literal, map, pattern, sequence } from '../../combinators';
+import { choice, fail, literal, map, pattern, sequence } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
 import { defineRule, family, quietly } from '../registry';
 import { type Clauses, single } from './operands';
@@ -174,8 +174,9 @@ export const EFFECT_EXILE_PUT_WITH_SELF = defineRule<Clauses>({
 /**
  * `effect.it-becomes-aura-with-enchant`: `it becomes an Aura with "enchant creature put onto the battlefield with ~."` (CR 303.4, 702.5a Enchant, 613.1d, 613.1f; Necromancy): the permanent the
  * ability belongs to is an Aura, with that enchant ability, from now on. The engine's `becomeAura` of `this`, which lasts for as long as the permanent stays on the battlefield. The enchant
- * ability is "enchant [type] put onto the battlefield with ~", whose period is the quote's own. Not read: another subject ("target enchantment becomes ..."), another ability than an enchant
- * ability, an enchant ability of another kind of object, a quote with no period, a duration, more words after the quote.
+ * ability is "enchant [type] put onto the battlefield with ~", whose period is the quote's own. Or the enchant ability is not quoted and names a kind of permanent: "it becomes an Aura with
+ * enchant creature" (Cloudform, Lightform, CR 702.5a). Not read: another subject ("target enchantment becomes ..."), another ability than an enchant ability, an enchant ability of another
+ * kind of object, a quote with no period, a duration, more words after the quote or after the unquoted ability.
  */
 export const EFFECT_IT_BECOMES_AURA_WITH_ENCHANT = defineRule<Clauses>({
   id: 'effect.it-becomes-aura-with-enchant',
@@ -190,6 +191,8 @@ export const EFFECT_IT_BECOMES_AURA_WITH_ENCHANT = defineRule<Clauses>({
   examples: [
     'it becomes an Aura with "enchant creature put onto the battlefield with ~."',
     'it becomes an Aura with "enchant permanent put onto the battlefield with ~."',
+    // Cloudform, Lightform: the enchant ability is not quoted.
+    'it becomes an Aura with enchant creature',
   ],
   rejects: [
     'it becomes an Aura with "enchant creature put onto the battlefield with ~"',
@@ -202,19 +205,43 @@ export const EFFECT_IT_BECOMES_AURA_WITH_ENCHANT = defineRule<Clauses>({
     'it becomes an Aura',
     'it becomes an Equipment with "enchant creature put onto the battlefield with ~."',
     'target enchantment becomes an Aura with "enchant creature put onto the battlefield with ~."',
+    'it becomes an Aura with enchant creature until end of turn',
+    'it becomes an Aura with enchant creature and flying',
+    'it becomes an Aura with enchant creature, then draw a card',
+    'it becomes an Aura with enchant player',
+    'it becomes an Aura with enchant creature card in a graveyard',
+    'it becomes an Aura with enchant target creature',
+    'it becomes an Aura with flying',
   ],
   parse: single(
     'effect.it-becomes-aura-with-enchant',
-    sequence(
-      pattern(/it becomes an Aura with "/iu),
-      enchantWords(['noun.put-onto-with-self']),
-      literal('."'),
-      (ctx, pos) =>
-        /^(?![\p{L}\p{N}])(?!\s*(?:\.|,|and\b|then\b|until\b))/u.test(ctx.text.slice(pos))
-          ? { ok: true, value: '', pos }
-          : fail(ctx, pos),
+    choice(
+      map(
+        sequence(
+          pattern(/it becomes an Aura with "/iu),
+          enchantWords(['noun.put-onto-with-self']),
+          literal('."'),
+          (ctx, pos) =>
+            /^(?![\p{L}\p{N}])(?!\s*(?:\.|,|and\b|then\b|until\b))/u.test(ctx.text.slice(pos))
+              ? { ok: true, value: '', pos }
+              : fail(ctx, pos),
+        ),
+        ([, enchant]) => enchant,
+      ),
+      // Cloudform (CR 702.5a): "it becomes an Aura with enchant creature", the sentence's end after it.
+      map(
+        sequence(
+          pattern(/it becomes an Aura with /iu),
+          enchantWords(['noun.bare-permanent']),
+          (ctx, pos) =>
+            /^(?![\p{L}\p{N}])(?!\s*(?:,|and\b|then\b|until\b|or\b))/u.test(ctx.text.slice(pos))
+              ? { ok: true, value: '', pos }
+              : fail(ctx, pos),
+        ),
+        ([, enchant]) => enchant,
+      ),
     ),
-    ([, enchant]) => ({ verb: 'becomeAura', args: { enchant } }),
+    (enchant) => ({ verb: 'becomeAura', args: { enchant } }),
   ),
 });
 

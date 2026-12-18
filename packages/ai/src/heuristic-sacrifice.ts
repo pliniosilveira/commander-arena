@@ -14,7 +14,9 @@
  * loses the creature on the sample too, so the scoring weighs only what the outlet gives; an outlet that would
  * eat a creature that is not doomed shows that loss and is held.
  *
- * WHO (`sacrificeDoomedFirst`): a sacrifice the agent chooses ("Sacrifice a creature", as a cost or an effect)
+ * While only its own spells and abilities are on the stack the agent lets them resolve first (`ownStackFirst`).
+ *
+ * WHO (`sacrificeDoomedFirst`, and `heuristic-sacrifice-choice.ts` when another creature pays back more): a sacrifice the agent chooses ("Sacrifice a creature", as a cost or an effect)
  * takes the doomed creatures first, the most valuable first (each is lost anyway), then the ones it values
  * least (`permanentValue`). Everything is read from the view: the chooser is the same in a play-out.
  */
@@ -123,6 +125,14 @@ function sacrificeOnly(view: GameView, a: Activation): boolean {
   return cost !== undefined && cost.length > 0 && cost.every((c) => c.kind === 'sacrifice');
 }
 
+/**
+ * Whether what the agent has on the stack should resolve before it uses an outlet again (issue 1070): everything there is
+ * its own, so nothing on the stack takes the doomed creature, and a fight is only lost at damage, after the agent has
+ * priority again (CR 117.3b, 117.4). What resolves may save it, or bring a better creature to give.
+ */
+const ownStackFirst = (view: GameView): boolean =>
+  view.stack.length > 0 && view.stack.every((o) => o.controller === view.viewer);
+
 /** The outlet to activate now for a doomed creature, or null (see the module comment). */
 export function sacrificeResponse(
   view: GameView,
@@ -131,7 +141,7 @@ export function sacrificeResponse(
   answer: Answer,
 ): Activation | null {
   const doomed = doomedCreatures(view);
-  if (doomed.size === 0) return null;
+  if (doomed.size === 0 || ownStackFirst(view)) return null;
   const outlets = ownActivations(view, d)
     .filter((a) => eatsDoomed(view, a, doomed))
     .slice(0, MAX_OUTLETS);

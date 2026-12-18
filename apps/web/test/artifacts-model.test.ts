@@ -147,6 +147,9 @@ describe('the costs and the ability fields', () => {
     expect(label('SYNTHETIC Grave Lamp')).toBe(
       '{4}, {T}: You draw a card. This ability costs {1} less to activate for each creature card in your graveyard.',
     );
+    expect(label('SYNTHETIC Heavy Lamp')).toBe(
+      '{3}, {T}: You draw 3 cards. This ability costs {1} more to activate for each card in your hand.',
+    );
     expect(label('SYNTHETIC Daily Well')).toBe(
       '{1}: You draw a card. Activate only once each turn.',
     );
