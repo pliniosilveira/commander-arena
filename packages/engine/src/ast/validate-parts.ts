@@ -1356,6 +1356,7 @@ export function checkFilter(
     'notChosenType',
     'chosenPlaneswalkerType',
     'chosenCardType',
+    'chosenName',
   ] as const) {
     if (f[key] !== undefined && f[key] !== true)
       issue(out, `${path}.${key}`, `${key} must be true`);
@@ -2423,6 +2424,28 @@ export function declareTargets(
         );
       }
     }
+    if (spec.chosenByAnOpponent !== undefined) {
+      // CR 601.2c, 115.1 (Volcanic Offering): "target land of an opponent's choice you don't control": one object target of a spell's own text.
+      if (
+        spec.chosenByAnOpponent !== true ||
+        countXAllowed !== true ||
+        what?.kind !== 'object' ||
+        (spec.min ?? 1) !== 1 ||
+        (spec.max ?? 1) !== 1 ||
+        spec.anyNumber === true ||
+        spec.countX === true ||
+        spec.divide !== undefined ||
+        spec.chosenByControllerOf !== undefined ||
+        spec.chosenByOpponentControlling !== undefined ||
+        spec.chosenBy !== undefined
+      ) {
+        issue(
+          out,
+          `${p}.chosenByAnOpponent`,
+          "chosenByAnOpponent is one object target of a spell's own text",
+        );
+      }
+    }
     if (spec.sameControllerAs !== undefined) {
       // CR 115.1, 109.4: "another target creature that player controls": an earlier object slot of the ability, and permanents on the battlefield.
       if (
@@ -2953,6 +2976,16 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
     case 'enteredChosenPlayer':
     case 'enchantedPlayer':
       break;
+    case 'otherEnteredChosenPlayer':
+      // Sower of Discord: "the other chosen player" is the other one of the player the event is about, so the trigger must have one.
+      if (scope.triggerPlayer !== true) {
+        issue(
+          out,
+          path,
+          "'otherEnteredChosenPlayer' needs a triggered ability whose event is about a player",
+        );
+      }
+      break;
     case 'eachOtherOpponent':
       // D-151: "each other opponent": besides the player the event is about, so the trigger must have one.
       if (scope.triggerPlayer !== true) {
@@ -3273,6 +3306,18 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
           "'couldntSacrificeThisWay' needs a sacrifice effect before it in the same sequence",
         );
       }
+      // Skull Storm: "each opponent who can't" narrows the players to a group.
+      if (
+        sel.of !== undefined &&
+        kindOf(sel.of) !== 'eachPlayer' &&
+        kindOf(sel.of) !== 'eachOpponent'
+      ) {
+        issue(
+          out,
+          `${path}.of`,
+          "'couldntSacrificeThisWay' reads the group 'eachPlayer' or 'eachOpponent'",
+        );
+      }
       break;
     case 'all':
       // D-131: "you and target opponent": two or more selectors, each a selector of its own (not another `all`).
@@ -3349,6 +3394,7 @@ export const PLAYER_ONLY = [
   'playerToYourRight',
   'chosenPlayer',
   'enteredChosenPlayer',
+  'otherEnteredChosenPlayer',
   'enchantedPlayer',
   'triggerPlayer',
   'declinedPlayer',
@@ -3720,6 +3766,8 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'lifeGainedOrLostThisTurn':
     case 'enteredThisTurn':
     case 'diedThisTurn':
+    // CR 120.3 (Impact Resonance): the damage of the turn so far, read when the amount is.
+    case 'greatestDamageThisTurn':
     case 'timesSquadPaid':
     // CR 702.140c, 730.2: the permanent's own merges, read as the condition is checked.
     case 'timesMutated':
@@ -4466,6 +4514,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
     case 'energyCounters':
       // CR 107.14, 122.1 (Razorfield Ripper): the controller's own energy counters now, as `experienceCounters` is.
       break;
+    case 'greatestDamageThisTurn':
+      // CR 120.3 (Impact Resonance): a total of the turn so far; valid wherever an amount of an effect is.
+      break;
     case 'cardsDiscardedThisTurn':
       // CR 701.9a (Living Laser): the controller's own count this turn; valid wherever an amount of an effect is (statics refuse it in `checkStateAmount`).
       break;
@@ -4675,6 +4726,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       }
       if (a.fewer !== undefined && a.fewer !== true) {
         issue(out, `${path}.fewer`, 'fewer is true when present');
+      }
+      if (a.by !== undefined && (!Number.isSafeInteger(a.by) || a.by < 2)) {
+        issue(out, `${path}.by`, 'by is a whole number from 2 when present');
       }
       break;
     case 'chosenPlayerLead':
@@ -6631,6 +6685,7 @@ export function checkCondition(
     case 'youDiscardedGreatestThisWay':
     case 'movedTotalManaValue':
     case 'movedAtLeast':
+    case 'allTargetsLegal':
     case 'movedShareAllCardTypes':
     case 'movedShareColorNonland':
     case 'manaValueAtMostAmount':
@@ -7370,6 +7425,8 @@ function movesObjects(e: Effect): boolean {
     // CR 113.7a (Green Slime): the permanents whose abilities a `counter` countered are "that permanent" ("If a permanent's ability is countered this way, destroy that permanent").
     e?.kind === 'counter' ||
     e?.kind === 'createToken' ||
+    // Cloudform (CR 701.40a, 400.7j): the face-down creature a `manifest` made is "it" ("manifest the top card of your library and attach ~ to it").
+    e?.kind === 'manifest' ||
     // D-639: the tokens `createCopies` and `populate` made are "they" / "it" / "those tokens" ("Exile those tokens at the beginning of the next end step").
     e?.kind === 'createCopies' ||
     // Wildfire Devils (CR 701.13): the card a player exiled from their graveyard is "that card" (`copyCardAndCast` of `moved`).
@@ -7469,6 +7526,7 @@ const SINGLE_PLAYER_KINDS: readonly (string | undefined)[] = [
   'playerToYourRight',
   'chosenPlayer',
   'enteredChosenPlayer',
+  'otherEnteredChosenPlayer',
   'enchantedPlayer',
   'triggerPlayer',
 ];
@@ -9536,6 +9594,12 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
     case 'not':
       checkEffectCondition(c.term, `${path}.term`, scope, out);
       break;
+    case 'allTargetsLegal':
+      // CR 608.2b (Goblin Welder): "if both targets are still legal": the spell or ability has targets.
+      if (scope.targets.size === 0) {
+        issue(out, path, 'allTargetsLegal reads the targets: the spell or ability must have some');
+      }
+      break;
     default:
       checkCondition(c, path, out);
   }
@@ -10021,6 +10085,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'chooseColor':
+      break;
+    case 'chooseCardName':
+      // CR 201.4, 101.4: the controller chooses, or each player the selector names.
+      if (e.players !== undefined) checkPlayerSelector(e.players, `${path}.players`, scope, out);
       break;
     case 'chooseCommanderValue':
       // CR 903.3, 108.3 (Stinging Study): the zones a commander of the controller counts in.
@@ -14933,9 +15001,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         e.rest !== undefined &&
         e.rest !== 'stay' &&
         e.rest !== 'bottomChosen' &&
-        e.rest !== 'graveyard'
+        e.rest !== 'graveyard' &&
+        e.rest !== 'hand'
       ) {
-        issue(out, `${path}.rest`, 'rest is stay, bottomChosen or graveyard when present');
+        issue(out, `${path}.rest`, 'rest is stay, bottomChosen, graveyard or hand when present');
+      }
+      // Treasure Hunt (CR 701.20a, 608.2c): "then put all cards revealed this way into your hand": the card found goes into the hand too, from the controller's own library.
+      if (e.rest === 'hand' && (e.put !== 'hand' || e.from !== undefined)) {
+        issue(
+          out,
+          `${path}.rest`,
+          'rest hand goes with a card found put into the hand, from your own library',
+        );
       }
       // Issue 102 (Consuming Aberration): "then puts those cards into their graveyard": the cards found and the rest both go to the graveyard.
       // Curse of Unbinding (CR 701.20a, 404.1): or the card found is put onto the battlefield (or into the hand) and the others go to the graveyard. Not with `put: 'none'`, where the card
@@ -17004,6 +17081,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'putFromHandOnBottom':
       if (e.anyNumber !== undefined && e.anyNumber !== true) {
         issue(out, `${path}.anyNumber`, 'anyNumber is true when present');
+      }
+      if (e.count !== undefined) {
+        if (e.anyNumber === true) issue(out, `${path}.count`, 'count is not read with anyNumber');
+        checkAmount(e.count, `${path}.count`, scope, out);
       }
       break;
     case 'choosePlayer':

@@ -59,7 +59,7 @@ export interface ManaReduction {
 /**
  * CR 601.2f, 602.2b: the mana of the total cost of `ability` (as `workedOutAbility` gives it, with its own reductions) for `seat` activating it from `source` with X `x`
  * and these targets: the symbols of its mana costs with each {X} as `x` generic mana (CR 107.3a), plus the generic mana of every increase (`untargetedIncreaseFor`,
- * `targetIncreases`), minus every reduction: the ability's own (`costReducedIf`, `costReducedBy`, `costReducedIfTargets`), a Boast reduction, an Equip or targeting reduction
+ * `targetIncreases`, the ability's own `costIncreasedBy`), minus every reduction: the ability's own (`costReducedIf`, `costReducedBy`, `costReducedIfTargets`), a Boast reduction, an Equip or targeting reduction
  * and those of the static abilities of permanents (`objectsReductionsFor`, some with a floor).
  */
 export function abilityManaCost(
@@ -78,9 +78,16 @@ export function abilityManaCost(
   const replaced = cyclingReplacementFor(state, seat, ability, symbols);
   if (replaced !== null) symbols.splice(0, symbols.length, ...replaced);
   // CR 601.2f: the total cost is the cost plus all increases, minus all reductions.
-  const more =
-    untargetedIncreaseFor(state, seat) + adjustedBy(() => targetIncreases(state, seat), targets);
   const ctx = { controller: seat, source: source.id };
+  // Loreseeker's Stone (CR 601.2f): the ability's own increase, read as the cost is determined.
+  const own =
+    ability.costIncreasedBy === undefined
+      ? 0
+      : Math.max(0, amountOf(state, ability.costIncreasedBy.amount, ctx, []));
+  const more =
+    own +
+    untargetedIncreaseFor(state, seat) +
+    adjustedBy(() => targetIncreases(state, seat), targets);
   let free =
     boastReductionFor(state, seat, ability) +
     cyclingReductionFor(state, seat, ability) +
@@ -154,6 +161,7 @@ export function settledAbility(
   const {
     costReducedIf: _if,
     costReducedBy: _by,
+    costIncreasedBy: _more,
     costReducedIfTargets: _targets,
     costReducedByTargetPower: _power,
     ...rest

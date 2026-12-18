@@ -1243,6 +1243,8 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       diceTotal,
       request.entersChosen?.option ?? null,
       commandersCastCount(nextBefore, enterController),
+      // Epochrasite (CR 601.2a): the spell it came from was cast from a hand.
+      old.zone === 'stack' && old.stack?.kind === 'spell' && old.stack.castFrom === 'hand',
     );
     // CR 614.1c, 122.6 (Yuna, Grand Summoner): "that creature enters with two additional +1/+1 counters on it", from the effect the spell used up as it was cast.
     if (old.zone === 'stack' && old.stack?.entersWithCounters !== undefined) {

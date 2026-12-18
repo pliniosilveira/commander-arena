@@ -11,7 +11,7 @@ const WEAK = 'SYNTHETIC Vanilla 1/1';
 const STRONG = 'SYNTHETIC Vanilla 5/5';
 const LIBRARY = Array.from({ length: 6 }, () => 'Swamp');
 
-const ninja = (power: number): CardDefinition => ({
+const ninja = (power: number, commander = false): CardDefinition => ({
   oracleId: null,
   name: NINJA,
   layout: 'normal',
@@ -34,20 +34,29 @@ const ninja = (power: number): CardDefinition => ({
       abilities: [
         {
           kind: 'keyword',
-          keyword: { kind: 'ninjutsu', cost: [{ kind: 'mana', symbols: ['1', 'B'] }] },
+          keyword: {
+            kind: 'ninjutsu',
+            cost: [{ kind: 'mana', symbols: ['1', 'B'] }],
+            ...(commander ? { commander: true as const } : {}),
+          },
         },
       ],
     },
   ],
 });
 
-/** Seat 0 attacks with `attackers`, nothing blocks, and priority is at declare blockers with the Ninja in hand and two Swamps. */
-function unblocked(power: number, attackers: readonly string[]) {
-  const g = scenario()
-    .define(ninja(power))
+/**
+ * Seat 0 attacks with `attackers`, nothing blocks, and priority is at declare blockers with the Ninja in hand and two Swamps; with `commander`, the Ninja has Commander ninjutsu
+ * (CR 702.49d) and is seat 0's commander in the command zone.
+ */
+function unblocked(power: number, attackers: readonly string[], commander = false) {
+  const b = scenario()
+    .define(ninja(power, commander))
     .seat(0)
-    .battlefield(...attackers, 'Swamp', 'Swamp')
-    .hand(NINJA)
+    .battlefield(...attackers, 'Swamp', 'Swamp');
+  if (commander) b.commander(NINJA);
+  else b.hand(NINJA);
+  const g = b
     .library(...LIBRARY)
     .seat(1)
     .library(...LIBRARY)
@@ -79,5 +88,22 @@ describe('Ninjutsu', () => {
     const action = await answer(g);
     expect(action).toEqual({ kind: 'choosePermanents', objects: [g.id(WEAK)] });
     expectLegal(g, action);
+  });
+});
+
+describe('Commander ninjutsu (CR 702.49d)', () => {
+  test('a commander Ninja as strong as the unblocked attacker comes from the command zone', async () => {
+    const g = unblocked(1, [WEAK], true);
+    const action = await answerFor(g);
+    expect(action).toMatchObject({
+      kind: 'activate',
+      object: g.id({ name: NINJA, zone: 'command' }),
+    });
+    expectLegal(g, action);
+  });
+
+  test('a weaker commander Ninja stays in the command zone', async () => {
+    const g = unblocked(1, [STRONG], true);
+    expect(await answerFor(g)).toEqual({ kind: 'pass' });
   });
 });

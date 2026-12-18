@@ -141,6 +141,43 @@ export const GRAVE_CALLER = permanent(
   { power: 1, toughness: 3 },
 );
 
+/** SYNTHETIC: "{2}, Sacrifice a creature: You gain 5 life." An outlet that costs mana, so each use counts. */
+export const TITHE_ALTAR = permanent(
+  'SYNTHETIC Tithe Altar',
+  ['artifact'],
+  '{2}, Sacrifice a creature: You gain 5 life.',
+  [
+    activated(
+      [
+        { kind: 'mana', symbols: ['2'] },
+        { kind: 'sacrifice', what: { types: ['creature'] } },
+      ],
+      { kind: 'gainLife', player: YOU, amount: 5 },
+    ),
+  ],
+);
+
+/** SYNTHETIC: "When this creature dies, draw a card and create a 4/3 colorless Demon creature token." Worth more dead than alive. */
+export const WILLING_MARTYR = permanent(
+  'SYNTHETIC Willing Martyr',
+  ['creature'],
+  'When this creature dies, draw a card and create a 4/3 colorless Demon creature token.',
+  [
+    {
+      kind: 'triggered',
+      trigger: { kind: 'dies', what: { kind: 'this' } },
+      effect: {
+        kind: 'sequence',
+        effects: [
+          { kind: 'draw', player: YOU, count: 1 },
+          { kind: 'createToken', token: token('Demon', ['creature'], 4, 3), count: 1 },
+        ],
+      },
+    } as Ability,
+  ],
+  { power: 1, toughness: 1 },
+);
+
 /** SYNTHETIC: "Sacrifice a creature: This artifact deals 1 damage to any target." A repeatable burn outlet (Bombardment-like). */
 export const BOMBARD_ENGINE = permanent(
   'SYNTHETIC Bombard Engine',
