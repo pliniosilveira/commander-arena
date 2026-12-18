@@ -477,7 +477,8 @@ const EXILE_ON_RESOLVE =
  */
 const RETURN_BACK_SENTENCE =
   /^if you do, return (?:it|that card) to the battlefield(?: tapped)? under (?:its owner['’]s|your) control\.$/i;
-const EXILE_ONE_END = /(?:^|, )(?:you may )?exile (?:~|target [^.,]*)\.$/i;
+// Long River Lurker (CR 603.7c, 400.7j): "you may exile it. If you do, return it ...": "it" of a delayed ability, the creature it is about.
+const EXILE_ONE_END = /(?:^|, )(?:you may )?exile (?:~|it|target [^.,]*)\.$/i;
 /**
  * "For each opponent, tap up to one untapped creature you control. When you do, gain control of target creature that player controls with power less than or equal to the tapped
  * creature's power for as long as you control ~." (Nihiloor, CR 603.12): "that player" and "the tapped creature" of the reflexive ability are those of each choice of the sentence
