@@ -62,11 +62,14 @@ describe('"You may have ~ enter as a copy of a creature you control with power 4
     g.act(0).choosePermanents({ name: 'Yargle, Glutton of Urborg', seat: 0 });
     // The one that entered is the new object: Yargle's values, a Dragon too, with flying (CR 707.9a, 707.9b), and it is a copy of a legend: 9/3.
     g.expect.derived('Yargle, Glutton of Urborg[1]', {
-      subtypes: ['Frog', 'Beast', 'Dragon'],
+      subtypes: ['Frog', 'Spirit', 'Dragon'],
       keywords: ['flying'],
     });
     g.expect.pt('Yargle, Glutton of Urborg[1]', 9, 3);
-    g.expect.derived('Yargle, Glutton of Urborg[0]', { subtypes: ['Frog', 'Beast'], keywords: [] });
+    g.expect.derived('Yargle, Glutton of Urborg[0]', {
+      subtypes: ['Frog', 'Spirit'],
+      keywords: [],
+    });
   });
 
   test('"you may": I can decline and it stays a 1/1 Dragon with flying', () => {

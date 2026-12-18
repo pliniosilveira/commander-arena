@@ -285,17 +285,17 @@ describe('Cactus Preserve: "{3}: Until end of turn, ~ becomes an X/X green Plant
       .battlefield(PRESERVE.name, { label: 'preserve' })
       .battlefield('Forest', { count: 3 })
       .command('Isamaru, Hound of Konda', { commander: true }) // mana value 1
-      .command('Yargle, Glutton of Urborg', { commander: true }) // mana value 4
+      .command('Yargle, Glutton of Urborg', { commander: true }) // mana value 5
       .seat(1)
       .library(...FILLER)
       .at('precombatMain', { active: 0 })
       .build();
 
-  test('it becomes a 4/4 green Plant creature with reach and is still a Desert land (CR 613.1d, 613.4b, 205.1b)', () => {
+  test('it becomes a 5/5 green Plant creature with reach and is still a Desert land (CR 613.1d, 613.4b, 205.1b)', () => {
     const g = board();
     g.act(0).activate('preserve', { ability: 2, pay: true });
     g.passAll();
-    g.expect.pt('preserve', 4, 4);
+    g.expect.pt('preserve', 5, 5);
     g.expect.derived('preserve', {
       types: ['land', 'creature'],
       colors: ['G'],

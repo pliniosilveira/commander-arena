@@ -207,7 +207,7 @@ describe('CR 903.8 (Commander): the tax is tracked per commander card', () => {
 
   test("one commander's casts do not tax the other", () => {
     const g = twoCommanders();
-    // Yargle costs {3}{B} = 4 mana; it has never been cast, so no tax, whatever Isamaru's count is.
+    // Yargle costs {4}{B} = 5 mana; it has never been cast, so no tax, whatever Isamaru's count is.
     g.act(0).cast('yargle', { pay: true });
     g.expect.eventLog([{ kind: 'spellCast', cardName: YARGLE, commanderTax: 0 }]);
     const card = g.object('yargle').card;
@@ -229,14 +229,14 @@ describe('CR 903.8 (Commander): the tax is tracked per commander card', () => {
       .seat(0)
       .commander(ISAMARU, { casts: 0, label: 'isamaru' })
       .commander(YARGLE, { casts: 1, label: 'yargle' })
-      .battlefield('Swamp', { count: 5 })
+      .battlefield('Swamp', { count: 6 })
       .build();
-    // Yargle {3}{B} plus {2} = 6 mana: five Swamps are one short.
+    // Yargle {4}{B} plus {2} = 7 mana: six Swamps are one short.
     g.expect.illegal(0, { cast: 'yargle' });
     const h = scenario()
       .seat(0)
       .commander(YARGLE, { casts: 1, label: 'yargle' })
-      .battlefield('Swamp', { count: 6 })
+      .battlefield('Swamp', { count: 7 })
       .build();
     h.expect.legal(0, { cast: 'yargle' });
   });

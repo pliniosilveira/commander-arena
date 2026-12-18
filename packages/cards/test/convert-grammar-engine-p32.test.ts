@@ -22,7 +22,7 @@ const V55 = 'SYNTHETIC Vanilla 5/5';
 const TRAMPLER = 'SYNTHETIC Trampler 4/4';
 const WALL = 'Wall of Stone'; // 0/8
 const ISAMARU = 'Isamaru, Hound of Konda'; // MV 1
-const YARGLE = 'Yargle, Glutton of Urborg'; // MV 4
+const YARGLE = 'Yargle, Glutton of Urborg'; // MV 5
 const FILLER = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains'] as const;
 
 type Builder = ReturnType<typeof scenario>;
@@ -168,14 +168,14 @@ describe('"Equipped creature gets +X/+X, where X is the greatest mana value amon
         .battlefield(card.name, { attachedTo: 'bears' }),
     );
 
-  test('a commander of mana value 4 makes the Bears 6/6; of mana value 1, 3/3', () => {
+  test('a commander of mana value 5 makes the Bears 7/7; of mana value 1, 3/3', () => {
     const card = blade('+X/+X');
-    game(card, YARGLE).expect.pt('bears', 6, 6);
+    game(card, YARGLE).expect.pt('bears', 7, 7);
     game(card, ISAMARU).expect.pt('bears', 3, 3);
   });
 
   test('+X/+0 gives the power only', () => {
-    game(blade('+X/+0'), YARGLE).expect.pt('bears', 6, 2);
+    game(blade('+X/+0'), YARGLE).expect.pt('bears', 7, 2);
   });
 
   test('with no commander it is +0/+0', () => {

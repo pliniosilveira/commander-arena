@@ -20,8 +20,8 @@ export const SYNTHETIC_FROG_ZONES_LIST: readonly CardDefinition[] = [
     types: ['creature'],
     supertypes: ['legendary'],
     subtypes: ['Frog', 'Wizard', 'Noble'],
-    colors: ['B', 'G', 'U'],
-    colorIdentity: ['B', 'G', 'U'],
+    colors: ['U', 'B', 'G'],
+    colorIdentity: ['U', 'B', 'G'],
     power: 2,
     toughness: 4,
     oracleText:
@@ -52,8 +52,8 @@ export const SYNTHETIC_FROG_ZONES_LIST: readonly CardDefinition[] = [
     types: ['creature'],
     supertypes: ['legendary'],
     subtypes: ['Frog'],
-    colors: ['G', 'U'],
-    colorIdentity: ['G', 'U'],
+    colors: ['U', 'G'],
+    colorIdentity: ['U', 'G'],
     power: 3,
     toughness: 3,
     oracleText:
