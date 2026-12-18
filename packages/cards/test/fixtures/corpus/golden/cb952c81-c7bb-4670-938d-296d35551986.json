@@ -1,0 +1,17 @@
+{
+  "name": "Budoka Gardener // Dokai, Weaver of Life",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "{T}: You may put a land card from your hand onto the battlefield. If you control ten or more lands, flip ~.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "ability.activated"
+    }
+  ],
+  "reasons": ["layout \"flip\" is not supported"],
+  "ast": "c12e4e03"
+}
