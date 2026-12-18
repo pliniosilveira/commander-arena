@@ -1264,6 +1264,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'returnedOwnNontokenThisWay'; readonly atLeast: number }
     // "If you search your library this way" (Lorehold group 1, CR 608.2c, 701.23): what a search before it in the same text did
     | { readonly kind: 'searchedThisWay' }
+    // "If excess damage was dealt this way" (Bolg of the North, CR 120.10, 608.2c): the damage of a `dealDamage` before it in the same text was more than lethal damage to a permanent
+    | { readonly kind: 'excessDamageThisWay' }
     // "If you didn't draw cards this way" (Mr. Foxglove, CR 608.2c, 121.1): no card was drawn by a draw of the controller before it in the same text
     | { readonly kind: 'notDrewThisWay' }
     // "If no counters were removed this way" (Bounty of the Luxa, CR 608.2c, 122.1): no counter came off a permanent by a removal before it in the same text

@@ -327,6 +327,8 @@ const LEAD_CONDITIONS = [
   'condition.returned-own-nontoken-this-way',
   // Lorehold group 1: "If you search your library this way, shuffle." after a search.
   'condition.searched-this-way',
+  // Bolg of the North: "If excess damage was dealt this way, amass Goblins X, where X is that excess damage." after damage.
+  'condition.excess-damage-this-way',
   // Mr. Foxglove: "If you didn't draw cards this way, you may put a creature card from your hand onto the battlefield." after a draw.
   'condition.didnt-draw-this-way',
   // Bounty of the Luxa: "If no counters were removed this way, ..." after a removal of counters.

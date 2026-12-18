@@ -380,3 +380,95 @@ describe('The Great Goblin', () => {
     }
   });
 });
+
+const bolg = real('Bolg of the North');
+
+describe('Bolg of the North', () => {
+  test('is valid: the excess of the reflexive damage is the X of the amass, under its "if"', () => {
+    expect(validateCard(bolg)).toEqual([]);
+    const [enters] = bolg.faces[0]?.abilities ?? [];
+    expect(enters).toMatchObject({
+      kind: 'triggered',
+      effect: {
+        kind: 'sequence',
+        effects: [
+          { kind: 'may', effect: { kind: 'sacrifice' } },
+          {
+            kind: 'reflexive',
+            effect: {
+              kind: 'sequence',
+              effects: [
+                {
+                  kind: 'dealDamage',
+                  amount: { kind: 'powerOf', of: { kind: 'sacrificed' } },
+                  to: { kind: 'target', id: 't1' },
+                },
+                {
+                  kind: 'conditional',
+                  condition: { kind: 'thisWayAtLeast', what: 'excessDamageDealt', count: 1 },
+                  effect: {
+                    kind: 'amass',
+                    subtype: 'Goblin',
+                    count: { kind: 'thisWay', what: 'excessDamageDealt' },
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    });
+  });
+
+  function enters(victim: string, sacrificed: string) {
+    const g = scenario({ seats: 3 })
+      .define(bolg)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(bolg.name)
+      .battlefield('Swamp', 'Swamp', 'Swamp', 'Swamp', 'Mountain', sacrificed)
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield('Giant Spider')
+      .seat(2)
+      .library(...LIBRARY)
+      .battlefield(victim)
+      .at('precombatMain', { active: 0, turn: 1 })
+      .build();
+    g.act(0).cast(bolg.name, { pay: true });
+    g.passAll();
+    g.passAll();
+    g.expect.pending('confirmOptional');
+    g.act(0).accept();
+    g.expect.zone(sacrificed, 'graveyard', { seat: 0 });
+    return g;
+  }
+
+  test('sacrificing a 4/4 deals 4 to a 2/2 of any opponent: 2 excess, so Goblins 2 (a 2/2 Goblin Army)', () => {
+    const g = enters('Grizzly Bears', 'Serra Angel');
+    g.act(0).chooseTargets({ name: 'Grizzly Bears', seat: 2 });
+    g.passAll();
+    g.expect.zone('Grizzly Bears', 'graveyard', { seat: 2 });
+    g.expect.pt('Goblin Army', 2, 2);
+    g.expect.invariants();
+  });
+
+  test('no excess (4 damage to a 2/4): no amass, so no Army token', () => {
+    const g = enters('Giant Spider', 'Serra Angel');
+    g.act(0).chooseTargets({ name: 'Giant Spider', seat: 2 });
+    g.passAll();
+    g.expect.zone('Giant Spider', 'graveyard', { seat: 2 });
+    g.expect.noEvent({ kind: 'tokenCreated' });
+  });
+
+  test('"If excess damage was dealt this way" is read only right after damage', () => {
+    expect(spell('Draw a card. If excess damage was dealt this way, you gain 2 life.')).toBe(
+      'unsupported',
+    );
+    expect(
+      spell(
+        '~ deals 3 damage to target creature. If excess damage was dealt this way, amass Goblins X, where X is that excess damage.',
+      ),
+    ).toBe('supported');
+  });
+});

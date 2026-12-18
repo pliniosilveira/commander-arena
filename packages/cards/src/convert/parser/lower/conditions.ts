@@ -1832,6 +1832,13 @@ export function lowerCondition(
       if (blocked.length > 0) return failure(c, blocked);
       return ok({ kind: 'youDiscardedGreatestThisWay' });
     }
+    case 'excessDamageThisWay': {
+      // Bolg of the North (CR 120.10, 608.2c): "If excess damage was dealt this way": the excess of the damage instruction right before it; refused after anything else.
+      const blocked = missingFeatures(['condition:thisWayAtLeast']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.lastEffectKind !== 'dealDamage') return failure(c, []);
+      return ok({ kind: 'thisWayAtLeast', what: 'excessDamageDealt', count: 1 });
+    }
     case 'searchedThisWay': {
       // "If you search your library this way" (Lorehold group 1, CR 608.2c, 701.23a): what a search before it in the same text did; with no search lowered before it there is nothing to ask.
       const blocked = missingFeatures(['condition:thisWayAtLeast']);

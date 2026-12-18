@@ -1015,6 +1015,7 @@ describe('unmatched abilities', () => {
       'condition.host-is-tapped',
       'condition.mana-values-among',
       'condition.searched-this-way',
+      'condition.excess-damage-this-way',
       'condition.vote-result',
       'condition.each-opponent-chose',
       'condition.choices-match',

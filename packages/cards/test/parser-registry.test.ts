@@ -2987,6 +2987,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `When ~ enters, you may search your library for a Plains card and put it onto the battlefield tapped. If ${e}, shuffle.`,
   ),
+  // Bolg of the North: after damage.
+  'condition.excess-damage-this-way': spell(
+    (e) =>
+      `~ deals 3 damage to target creature. If ${e}, amass Goblins X, where X is that excess damage.`,
+  ),
   // Elven Council deck (issue 17): what a vote came to.
   'condition.vote-result': permanent(
     (e) =>

@@ -369,6 +369,15 @@ export function lowerAmount(
         const blocked = needs('damagedExcessThisTurn');
         return blocked ?? { ok: true, value: { kind: 'damagedExcessThisTurn' }, rule };
       }
+      // Bolg of the North (CR 120.10, 608.2c): after "If excess damage was dealt this way", "that excess damage" is the excess the damage instruction right before it dealt.
+      if (
+        amount.excess === true &&
+        !ctx.excessDamageTrigger &&
+        ctx.lastEffectKind === 'dealDamage'
+      ) {
+        const blocked = needs('thisWay');
+        return blocked ?? { ok: true, value: { kind: 'thisWay', what: 'excessDamageDealt' }, rule };
+      }
       // "That excess damage" is the amount of a "dealt excess damage" trigger (CR 120.10), so it means nothing in the body of any other ability.
       if (amount.excess === true && !ctx.excessDamageTrigger)
         return { ok: false, needs: [], at: amount.span, rule };
