@@ -640,6 +640,7 @@ export function checkFilter(
     'castFromExile',
     'castFromLibrary',
     'castFromOwnGraveyard',
+    'wasCast',
     'castFromOwnGraveyardOrExile',
     'xInManaCost',
     'firstXSpellThisTurn',

@@ -1494,6 +1494,11 @@ export interface ObjectFilter {
    */
   readonly castFromOwnGraveyard?: true;
   /**
+   * "Spells you cast ... can't be countered" (Thryx, the Sudden Storm, CR 601.2a, 707.10): the spell on the stack was cast, not put there as a copy (a copy remembers no zone it was
+   * cast from). Read from the spell itself, so only a spell is matched.
+   */
+  readonly wasCast?: true;
+  /**
    * "Spells you cast from your graveyard or from exile" (Doc Aurlock, Grizzled Genius, CR 601.2a, 404.1, 406.1, 108.3): the spell on the stack was cast from exile, or from a graveyard
    * the card's owner is the caster of (as `castFromOwnGraveyard`). Read from the spell itself as it is cast (the zone it came from, `castFrom`), so only a spell is matched; in a cost
    * reduction (`costReduction.spells`) it is read as the cost is determined. Not with `notCastFromHand`, `castFromHand`, `castFromGraveyard`, `castFromExile` or `castFromOwnGraveyard`.
