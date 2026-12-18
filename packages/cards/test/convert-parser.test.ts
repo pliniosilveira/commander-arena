@@ -2551,6 +2551,7 @@ describe('unmatched abilities', () => {
       'noun.target-creatures-battlefield-or-graveyard',
       'noun.target-graveyard-card-at-random',
       'noun.target-card-named-self',
+      'noun.up-to-that-many-target-graveyard-cards',
       'noun.target-graveyard-card',
       'noun.up-to-graveyard-cards',
       'noun.up-to-one-permanent',

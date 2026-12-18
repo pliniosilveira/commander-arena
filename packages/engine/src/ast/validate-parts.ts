@@ -2001,7 +2001,7 @@ export function declareTargets(
         issue(
           out,
           `${p}.upToTriggerAmount`,
-          'only a slot of a triggered ability whose event carries a number (whenever you scry, when you cycle this card) takes up to as many targets as that number',
+          'only a slot of a triggered ability whose event carries a number (whenever you scry, when you cycle this card, whenever this deals combat damage to a player) takes up to as many targets as that number',
         );
       } else if (
         spec.min !== undefined ||

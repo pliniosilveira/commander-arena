@@ -1808,7 +1808,12 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
       if (noun.upToTriggerAmount === true) {
         const blocked = missingFeatures(['selector:upToTriggerAmount']);
         if (blocked.length > 0) return failure(noun, blocked);
-        if (!ctx.scryTrigger || noun.det !== 'target') return failure(noun, []);
+        // Froghemoth (CR 510.2, 603.3d): "up to that many target cards" in the body of "Whenever ~ deals combat damage to a player" is the damage that event carries.
+        const carriesNumber =
+          ctx.scryTrigger ||
+          (ctx.combatDamageToPlayerTrigger &&
+            noun.rule === 'noun.up-to-that-many-target-graveyard-cards');
+        if (!carriesNumber || noun.det !== 'target') return failure(noun, []);
       }
       if (upToCycleX) {
         const blocked = missingFeatures(['selector:upToTriggerAmount']);
