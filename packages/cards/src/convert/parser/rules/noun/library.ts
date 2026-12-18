@@ -349,11 +349,14 @@ function libraryUnion(ctx: Parameters<Parser<IrFilter>>[0], pos: number) {
   const first = item(ctx, pos);
   if (!first.ok) return first;
   const more = many(
-    map(sequence(pattern(/(, or | or |, )(an? )?/i), libraryPhrase(false)), ([sep, filter]) => ({
-      sep: sep[1] ?? '',
-      article: sep[2] !== undefined,
-      filter,
-    })),
+    map(
+      sequence(pattern(/(, or | or |, )(an? )| (or) (?!an? )/i), libraryPhrase(false)),
+      ([sep, filter]) => ({
+        sep: sep[1] ?? (sep[3] === undefined ? '' : ` ${sep[3].toLowerCase()} `),
+        article: sep[2] !== undefined,
+        filter,
+      }),
+    ),
   )(ctx, first.pos);
   if (!more.ok) return more;
   const items = more.value;
