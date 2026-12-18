@@ -26,11 +26,14 @@ const HURTS = /loses |becomes |gets? [+-]\d+\/-|gets? -|can't|damage|destroy|exi
 
 /**
  * Wording that carries a word of HURTS and is not hurting (D-453, the Feather deck): "Prevent all combat damage that would be dealt to it" protects the creature the
- * spell gave a counter or a keyword, and "becomes red and gains haste" changes a color and gives haste (the color is no harm to the creature).
+ * spell gave a counter or a keyword, and "becomes red and gains haste" changes a color and gives haste (the color is no harm to the creature). An ability in quotes that
+ * rewards combat damage to a player ("Whenever this creature deals combat damage to a player, draw that many cards.", issue 1069) is the creature's own: its damage is dealt
+ * by the target, not to it, whatever the reward says.
  */
 const NOT_HURTING: readonly RegExp[] = [
   /prevent all combat damage that would be dealt to it/gi,
   /becomes (?:white|blue|black|red|green) and (?=gains haste)/gi,
+  /"whenever this creature deals combat damage to (?:a player|an opponent|one or more players)[^"]*"/gi,
 ];
 
 const plainText = (oracleText: string): string =>
