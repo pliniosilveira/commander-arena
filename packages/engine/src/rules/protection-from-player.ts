@@ -19,7 +19,8 @@ export function runProtectionFromPlayer(
 ): StepOutcome {
   // CR 608.2b: a player who has left the game is nobody (`resolvePlayers` leaves them out), so the effect does nothing for them.
   const from = resolvePlayers(state, node.from, ctx, targets);
-  const players = resolvePlayers(state, node.player, ctx, targets);
+  // `player` left out (Cliffside Rescuer): only the permanents of `objects` gain it.
+  const players = node.player === undefined ? [] : resolvePlayers(state, node.player, ctx, targets);
   if (from.length === 0) return done(state);
   let next = state;
   const taken = state.seats[ctx.controller]?.turnsTaken ?? 0;

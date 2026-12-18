@@ -176,6 +176,7 @@ const PLAYER_DETS: ReadonlySet<IrNoun['det']> = new Set([
   'eachControllerOfThose',
   'eachPlayerControllingMore',
   'eachPlayerWithFewerThanMost',
+  'eachPlayerWithMost',
 ]);
 
 function isPlayerNoun(noun: IrNoun): boolean {
