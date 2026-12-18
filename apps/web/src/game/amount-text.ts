@@ -324,6 +324,9 @@ function thisWayPhrase(what: ThisWayKind): string {
     case 'discardedNonland':
       // Federation Fleet group D: "When you discard a nonland card this way".
       return 'the number of nonland cards discarded this way';
+    case 'discardedLand':
+      // Lord Windgrace: "If a land card is discarded this way".
+      return 'the number of land cards discarded this way';
     case 'countersPut':
       // Federation Fleet group D: "If you put two or more +1/+1 counters on creatures this way".
       return 'the number of counters put this way';

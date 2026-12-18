@@ -3,10 +3,20 @@
  * it was.
  */
 import { fail, literal, pattern, sequence } from '../../combinators';
-import type { IrAmount, IrBasePt, IrClause, IrDuration, IrNoun, IrTypeList } from '../../ir/types';
+import type {
+  IrAmount,
+  IrBasePt,
+  IrClause,
+  IrColorSpec,
+  IrDuration,
+  IrKeywordList,
+  IrNameArg,
+  IrNoun,
+  IrTypeList,
+} from '../../ir/types';
 import { KEYWORD_WORDS } from '../keyword/list';
 import { defineRule, family, spanned } from '../registry';
-import { CREATURE_TYPE_LIST } from './becomes';
+import { COLOR, CREATURE_TYPE_LIST } from './becomes';
 import { type Clauses, makeClause } from './operands';
 
 /**
@@ -296,8 +306,111 @@ export const EFFECT_THAT_LAND_BECOMES_CREATURE_FOR_GOOD = defineRule<Clauses>({
   },
 });
 
+const SEARCHED_ID = 'effect.untap-searched-become-creatures';
+
+/** The basic land types, as Oracle text says them in the plural ("Forests"), with the singular the engine's subtype is. */
+const BASIC_LAND_PLURALS: Readonly<Record<string, string>> = {
+  plains: 'Plains',
+  islands: 'Island',
+  swamps: 'Swamp',
+  mountains: 'Mountain',
+  forests: 'Forest',
+};
+
+/**
+ * `effect.untap-searched-become-creatures`: "untap all Forests put onto the battlefield this way. They become 3/3 green creatures with haste that are still lands" (Hunting Wilds; CR 701.26a,
+ * 608.2c, 613.1d, 613.1e, 613.4b, 611.2a, 205.1b): the lands of one basic land type that the search before it put onto the battlefield untap, and those lands are creatures as well as lands,
+ * of the color and the base power and toughness stated and with the keywords, with no duration (for as long as they stay on the battlefield). The two sentences are kept together by the
+ * segmenter, so that the condition in front of the first ("If ~ was kicked") covers both. The lowering reads the lands from that search (the engine's `moved`) and refuses the clause after
+ * any other instruction, or after a search for another land type. Not read: a duration, "it becomes", "target", a color left out, a creature type, no keyword, "gains" in place of "with",
+ * "still a land" (singular), another card type kept, a land type other than a basic one.
+ */
+export const EFFECT_UNTAP_SEARCHED_BECOME_CREATURES = defineRule<Clauses>({
+  id: SEARCHED_ID,
+  family: 'effect',
+  leading: ['untap'],
+  cites: [
+    'CR 701.26a (Tap and Untap)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 613.1d (Interaction of Continuous Effects)',
+    'CR 613.1e (Interaction of Continuous Effects)',
+    'CR 613.4b (Interaction of Continuous Effects)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 205.1b (Type Line)',
+  ],
+  examples: [
+    'untap all Forests put onto the battlefield this way. They become 3/3 green creatures with haste that are still lands',
+    'untap all Islands put onto the battlefield this way. They become 2/2 blue creatures with flying and vigilance that are still lands',
+  ],
+  rejects: [
+    'untap all Forests put onto the battlefield this way',
+    'untap all Forests put onto the battlefield this way. They become 3/3 green creatures with haste that are still lands.',
+    'untap all Forests put onto the battlefield this way. They become 3/3 green creatures with haste until end of turn that are still lands',
+    'untap all Forests put onto the battlefield this way. They become 3/3 green creatures with haste that are still artifacts',
+    'untap all Forests put onto the battlefield this way. They become 3/3 green Elemental creatures with haste that are still lands',
+    'untap all Forests put onto the battlefield this way. They become 3/3 creatures with haste that are still lands',
+    'untap all Forests put onto the battlefield this way. They become 3/3 green creatures that are still lands',
+    'untap all Forests put onto the battlefield this way. It becomes a 3/3 green creature with haste that is still a land',
+    'untap all Forests put onto the battlefield this way. They become 3/3 green creatures and gain haste that are still lands',
+    'untap all Elves put onto the battlefield this way. They become 3/3 green creatures with haste that are still lands',
+    'untap all lands put onto the battlefield this way. They become 3/3 green creatures with haste that are still lands',
+    'untap target Forest put onto the battlefield this way. They become 3/3 green creatures with haste that are still lands',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      pattern(
+        /untap all (plains|islands|swamps|mountains|forests) put onto the battlefield this way\. they become /iu,
+      ),
+      spanned(pattern(/(\d+)\/(\d+) /)),
+      spanned(COLOR),
+      literal(' creatures with '),
+      spanned(KEYWORD_WORDS),
+      pattern(/ that are still lands(?![\p{L}\p{N}'’])/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [head, pt, color, , keywords] = r.value;
+    const subtype = BASIC_LAND_PLURALS[(head[1] ?? '').toLowerCase()];
+    // CR 205.1b: a color word names the color; "colorless" (an empty list) is not what the text says.
+    if (subtype === undefined || color.value.length === 0) return fail(ctx, pos);
+    const span = { start: pos, end: r.pos };
+    const land: IrNameArg = { kind: 'name', name: subtype, span, rule: SEARCHED_ID };
+    const basePt: IrBasePt = {
+      kind: 'basePt',
+      power: Number(pt.value[1]),
+      toughness: Number(pt.value[2]),
+      span: pt.span,
+      rule: SEARCHED_ID,
+    };
+    const colors: IrColorSpec = {
+      kind: 'colorSpec',
+      colors: color.value,
+      span: color.span,
+      rule: SEARCHED_ID,
+    };
+    const list: IrKeywordList = {
+      kind: 'keywordList',
+      names: keywords.value,
+      span: keywords.span,
+      rule: SEARCHED_ID,
+    };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          SEARCHED_ID,
+          'untapSearchedBecomeCreatures',
+          { land, basePt, colors, keywords: list },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const ANIMATE_LAND_EFFECT_RULES = [
   EFFECT_BECOMES_CREATURE_WITH_KEYWORDS,
   EFFECT_BECOMES_CREATURE_WITH_KEYWORDS_WHERE_X,
   EFFECT_THAT_LAND_BECOMES_CREATURE_FOR_GOOD,
+  EFFECT_UNTAP_SEARCHED_BECOME_CREATURES,
 ];

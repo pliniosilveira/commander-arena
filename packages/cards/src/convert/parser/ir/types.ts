@@ -169,6 +169,7 @@ export interface IrNoun extends IrNode {
     | 'combatDamagedThisTurn' // "your opponents who were dealt combat damage by ~ or a Dragon this turn" (CR 120.2a): the players of the group `whoGroup` that source hurt
     | 'eachPlayerControllingMore' // "the number of players who control more lands than you" (CR 102.1): the other players with more battlefield permanents like `of` than the controller
     | 'eachPlayerWithFewerThanMost' // "each player who controls fewer lands than the player who controls the most lands" (CR 102.1): the players with fewer permanents like `of` than the player with the most
+    | 'eachPlayerWithMost' // "each player who controls the most lands" (CR 102.1): the players with as many permanents like `of` as the player with the most (ties included)
     | 'eachControllerOfThose' // "each opponent who controls one or more of those permanents" (Sudden Salvation, CR 109.4): the players who control one of the permanents the effect before it moved
     | 'eachPlayerControlling' // "each player who controls a creature with power 4 or greater" (CR 102.1): the players with a battlefield permanent like `of`
     | 'selfAndEnchanted' // "~ and enchanted creature" (a bestow card, CR 702.103): the permanent and the creature it is attached to
@@ -526,6 +527,11 @@ export interface IrFilter {
    * graveyard" chose as a target has. Read in the filter of a sacrifice; the engine's `sharesCardTypeWith: 'target'`.
    */
   readonly sharesCardTypeWithChosen?: true;
+  /**
+   * "a card that shares a card type with that permanent" (Reality Scramble, CR 205.2a, 608.2h): the card has a card type the one target of the text had, as it last existed on the
+   * battlefield when an earlier instruction put it away. Read in the filter of a reveal only; the engine's `sharesCardTypeWith: 'target'`, which the lowering allows with one target.
+   */
+  readonly sharesCardTypeWithTarget?: true;
   /**
    * "up to two basic land cards that share a land type" (D-262, CR 205.3i, 701.23): the cards found share a land type among them, which is a condition on the whole
    * choice and not on a card. A filter that still has it is not lowered; the search lowering takes it off (the engine's `search.sharedLandType`).
@@ -1204,6 +1210,8 @@ export interface IrDuration extends IrNode {
   readonly kind: 'duration';
   readonly scope:
     | 'untilEndOfTurn'
+    // "until end of combat" (Tahngarth, First Mate, CR 500.5a): the effect ends as the combat phase ends
+    | 'untilEndOfCombat'
     | 'untilYourNextTurn'
     | 'untilEndOfNextTurn'
     // "until your next end step" (stage P34, D-152, CR 611.2a): it ends as the next end step of the controller begins
@@ -1240,8 +1248,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'declined' }
     // "If you don't put it onto the battlefield, ..." (Danitha deck group 1b, D-403, CR 608.2c): the card the sentence before it offered to put onto the battlefield did not enter it
     | { readonly kind: 'notPutOntoBattlefield' }
-    // "If a creature card was discarded this way", "if a noncreature card was discarded this way" (stage P52, D-210, CR 608.2c)
-    | { readonly kind: 'discardedThisWay'; readonly creature: boolean }
+    // "If a creature card was discarded this way", "if a noncreature card was discarded this way" (stage P52, D-210, CR 608.2c), "if a land card is discarded this way" (Lord Windgrace)
+    | { readonly kind: 'discardedThisWay'; readonly card: 'creature' | 'noncreature' | 'land' }
     // "If you discarded an instant or sorcery card this way" (D-358, CR 608.2c, 701.9): what a discard before it in the same text did
     | { readonly kind: 'discardedSpellThisWay' }
     // "If you discarded the card with the greatest mana value among those cards or tied for greatest" (Cait, Cage Brawler, CR 202.3, 608.2c): what the discards before it in the same text did
@@ -2424,6 +2432,8 @@ export interface IrSentence extends IrNode {
       | 'creatureDies'
       // T'Pring, Never Parted (CR 701.14, 603.7, 603.10a): "Whenever a creature that fought this way dies this turn, ": the creatures an optional fight before it made fight.
       | 'fightersDie'
+      // Ghired's Belligerence (CR 603.7, 603.7c, 120.3): "Whenever a creature dealt damage this way dies this turn, ": the creatures a damage effect before it really damaged.
+      | 'damagedDie'
       | 'permanentEnters'
       | 'creatureBlocks'
       | 'creatureAttacks'
@@ -2830,8 +2840,8 @@ export interface IrRestriction extends IrNode {
   readonly perTurn?: number;
   /** "Activate only once." (Stalking Leonin): once in the life of the object. */
   readonly once?: true;
-  /** "Only your opponents may activate this ability." (CR 602.2): who may activate it. `attackedPlayer`: "Only the player ~ is attacking may activate this ability." (Capricopian). */
-  readonly activator?: 'opponents' | 'attackedPlayer';
+  /** "Only your opponents may activate this ability." (CR 602.2): who may activate it. `attackedPlayer`: "Only the player ~ is attacking may activate this ability." (Capricopian). `anyPlayer`: "Any player may activate this ability." (Xantcha). */
+  readonly activator?: 'opponents' | 'attackedPlayer' | 'anyPlayer';
   /** "... and only during the declare attackers step." (Capricopian, CR 602.5b, 506.1): the step of the combat phase the ability can be activated in. */
   readonly duringStep?: 'declareAttackers';
   /** "X can't be 0." (Lair of the Hydra, CR 107.3a, 602.2b): the X announced for the activation is at least 1. */
@@ -2883,6 +2893,8 @@ export type IrRestrictionKind =
   | 'goaded'
   // "~ can block only creatures with flying" (Prismari deck group 2, D-648, CR 509.1b): only of `~` itself.
   | 'canBlockOnlyFlying'
+  // "~ can't attack its owner or planeswalkers its owner controls" (Xantcha, Sleeper Agent, CR 508.1a, 506.3): only of `~` itself.
+  | 'cantAttackOwner'
   // "~ can't attack a player it has already attacked this turn" (Ahoy Mateys deck, group 6, CR 508.1a, 508.6): only of `~` itself.
   | 'cantAttackPlayersAlreadyAttacked'
   // "Creatures you control can attack as though they didn't have defender" (CR 609.4, 702.3b): a static ability of a group or of `~`, and "target creature can attack this turn as though it didn't have defender".

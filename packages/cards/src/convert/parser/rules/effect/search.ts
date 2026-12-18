@@ -62,6 +62,16 @@ const THEIR_PLACE: Parser<Place> = choice<Place>(
   map(literal('onto the battlefield'), () => ({ zone: 'battlefield' })),
 );
 
+/**
+ * Where a card goes when the player who searches is one of those the sentence asked ("each player who discarded a card this way may search their library ..., put it into their hand"):
+ * the battlefield, tapped or not, or their own hand.
+ */
+const THEIR_OWN_PLACE: Parser<Place> = choice<Place>(
+  map(literal('onto the battlefield tapped'), () => ({ zone: 'battlefield', tapped: true })),
+  map(literal('onto the battlefield'), () => ({ zone: 'battlefield' })),
+  map(literal('into their hand'), () => ({ zone: 'hand', whose: 'you' })),
+);
+
 /** What the found cards are called after the search: agrees with the noun's number. */
 const referTo = (plural: boolean): Parser<string> =>
   plural
@@ -117,7 +127,13 @@ interface Tail {
  * another player searches: they put the card onto the battlefield and nothing is revealed. `newSentence` (Oreskos Explorer, CR 107.3c): the reveal may open a sentence of its own after
  * the definition of X ("..., where X is the number of players who control more lands than you. Reveal those cards, put them into your hand, then shuffle.").
  */
-function tailFor(cards: IrNoun, yours = true, newSentence = false): Parser<Tail> {
+function tailFor(
+  cards: IrNoun,
+  yours = true,
+  newSentence = false,
+  /** The player is one the sentence asked and who searches their own library ("their library", "their hand"), with the reveal of a search of yours. */
+  their = false,
+): Parser<Tail> {
   const plural = cards.plural;
   const max = cards.count?.kind === 'number' ? cards.count.value : 1;
   const zone = (place: Place, span: Span, count: number): IrZoneSpec => ({
@@ -127,10 +143,13 @@ function tailFor(cards: IrNoun, yours = true, newSentence = false): Parser<Tail>
     span,
     rule: RULE,
   });
-  const where = map(spanned(yours ? PLACE : THEIR_PLACE), ({ value, span }) => ({
-    place: value,
-    span,
-  }));
+  const where = map(
+    spanned(their ? THEIR_OWN_PLACE : yours ? PLACE : THEIR_PLACE),
+    ({ value, span }) => ({
+      place: value,
+      span,
+    }),
+  );
   const all = map(sequence(referTo(plural), literal(' '), where), ([, , w]): IrZoneSpec[] => [
     zone(w.place, w.span, max),
   ]);
@@ -187,7 +206,7 @@ function tailFor(cards: IrNoun, yours = true, newSentence = false): Parser<Tail>
     // D-405 (CR 701.24b): "then shuffle and put that card on top" is the put and the shuffle in one: the card found is left out of the shuffle and put on top of
     // the library afterwards. One card only ("put them on top" would need an order).
     const onTop =
-      yours && !plural
+      yours && !their && !plural
         ? spanned(
             sequence(
               pattern(/,? then shuffle and put /i),
@@ -249,7 +268,7 @@ function tailFor(cards: IrNoun, yours = true, newSentence = false): Parser<Tail>
       // Sunforger (CR 608.2g, 118.9, 701.23): "search your library for a red or white instant card with mana value 4 or less and cast that card without paying its mana cost. Then shuffle.":
       // the one card found is cast as the search resolves; no reveal, and the shuffle after it is a sentence of its own.
       const andCast =
-        yours && !plural && !reveal.ok
+        yours && !their && !plural && !reveal.ok
           ? spanned(
               sequence(
                 literal(' and cast '),
@@ -281,7 +300,7 @@ function tailFor(cards: IrNoun, yours = true, newSentence = false): Parser<Tail>
       // Lorehold group 1 (CR 701.23): "search your library for a Plains card and put it onto the battlefield tapped": one card put at once, with no reveal and no shuffle in the same
       // sentence (a shuffle after it is a sentence of its own: "If you search your library this way, shuffle.").
       const andPut =
-        yours && !plural && !reveal.ok
+        yours && !their && !plural && !reveal.ok
           ? spanned(sequence(literal(' and put '), all))(ctx, afterReveal)
           : fail(ctx, afterReveal);
       if (!andPut.ok) return placed;
@@ -605,4 +624,58 @@ export const EFFECT_SEARCH_BY = defineRule<Clauses>({
   ),
 });
 
-export const SEARCH_RULES = [EFFECT_SEARCH, EFFECT_SEARCH_BY];
+/**
+ * `effect.search-their-library`: "search their library for a basic land card, reveal it, put it into their hand, then shuffle" (Borderland Explorer; CR 701.23a, 701.20a, 701.24,
+ * 608.2d): the instruction of a sentence that asks players ("each player who discarded a card this way may search ..."): each player asked searches their own library, so "their" is
+ * the player asked and the lowering reads it only where the sentence asks players who act (`ctx.askedActs`, D-287). One card, put onto the battlefield or into the hand, revealed or not.
+ */
+export const EFFECT_SEARCH_THEIR_LIBRARY = defineRule<Clauses>({
+  id: 'effect.search-their-library',
+  family: 'effect',
+  leading: ['search'],
+  cites: [
+    'CR 701.23a (Search)',
+    'CR 701.20a (Reveal)',
+    'CR 701.24 (Shuffle)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    'search their library for a basic land card, reveal it, put it into their hand, then shuffle',
+    'search their library for a basic land card, put it onto the battlefield tapped, then shuffle',
+    'search their library for a creature card, put that card into their hand, then shuffle',
+  ],
+  rejects: [
+    'search their library for a basic land card, reveal it, put it into your hand, then shuffle',
+    'search your library for a basic land card, reveal it, put it into their hand, then shuffle',
+    'search their library for a basic land card, reveal them, put it into their hand, then shuffle',
+    'search their library for up to two basic land cards, put them into their hand, then shuffle',
+    'search their library for a basic land card, put it into their graveyard, then shuffle',
+    'search their library for a basic land card, then shuffle and put that card on top',
+    'search their library for a basic land card and put it into their hand',
+    'search their graveyard for a basic land card, put it into their hand, then shuffle',
+  ],
+  parse: single(
+    'effect.search-their-library',
+    (ctx, pos) => {
+      const head = sequence(
+        literal('search their library for '),
+        satisfy(family<IrNoun>('noun', { only: [NOUN] }), (noun) => !noun.plural),
+      )(ctx, pos);
+      if (!head.ok) return head;
+      const cards = head.value[1];
+      const tail = tailFor(cards, true, false, true)(ctx, head.pos);
+      if (!tail.ok) return tail;
+      return {
+        ok: true,
+        value: { cards, their: flag(true, { start: pos, end: head.pos }), ...tail.value },
+        pos: tail.pos,
+      };
+    },
+    ({ cards, their, reveal, destinations, shuffle }) => ({
+      verb: 'search',
+      args: { cards, their, destinations, reveal, shuffle },
+    }),
+  ),
+});
+
+export const SEARCH_RULES = [EFFECT_SEARCH, EFFECT_SEARCH_BY, EFFECT_SEARCH_THEIR_LIBRARY];

@@ -100,6 +100,8 @@ export const SELECTOR_NEEDS: Readonly<Partial<Record<IrNoun['det'], FeatureRef>>
   eachPlayerControllingMore: 'selector:eachPlayerControllingMore',
   // CR 102.1: "each player who controls fewer lands than the player who controls the most lands".
   eachPlayerWithFewerThanMost: 'selector:eachPlayerWithFewerThanMost',
+  // CR 102.1: "each player who controls the most lands".
+  eachPlayerWithMost: 'selector:eachPlayerWithMost',
 };
 
 /** Features a noun can need beyond its selector kind. */
@@ -739,7 +741,11 @@ function lowerFilterAt(
     parts.push('selector:sharesCreatureTypeWithSource');
   }
   // CR 205.2a, 701.21a (Braids): "shares a card type with it", the permanent an earlier sacrifice sacrificed.
-  if (filter.sharesCardTypeWithSacrificed === true || filter.sharesCardTypeWithChosen === true) {
+  if (
+    filter.sharesCardTypeWithSacrificed === true ||
+    filter.sharesCardTypeWithChosen === true ||
+    filter.sharesCardTypeWithTarget === true
+  ) {
     parts.push('selector:sharesCardTypeWith');
   }
   // D-181 (stage P38): "with a single target" (CR 115.9a), a spell or ability on the stack (a target slot, never a member of a choice).
@@ -1107,7 +1113,9 @@ function lowerFilterAt(
     ...(filter.sharesCardTypeWithSacrificed === true
       ? { sharesCardTypeWith: 'sacrificed' as const }
       : {}),
-    ...(filter.sharesCardTypeWithChosen === true ? { sharesCardTypeWith: 'target' as const } : {}),
+    ...(filter.sharesCardTypeWithChosen === true || filter.sharesCardTypeWithTarget === true
+      ? { sharesCardTypeWith: 'target' as const }
+      : {}),
     ...(filter.sharesCreatureTypeWithSacrificed === true
       ? { sharesCreatureTypeWith: 'sacrificed' as const }
       : {}),
@@ -2908,6 +2916,23 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       ctx.comparedStat = stat;
       const blocked = gate(noun, need === undefined ? [] : [need]);
       return blocked ?? ok({ kind: 'eachPlayerWithFewerThanMost', stat });
+    }
+    case 'eachPlayerWithMost': {
+      // CR 102.1, 109.4 (Tectonic Hellion): the players with as many lands (or creatures) as the player with the most; the kind is the whole of the noun after "the most" and names no controller.
+      const kind = noun.of === undefined ? undefined : lowerFilter(noun.of);
+      if (kind === undefined || !kind.ok) return kind ?? failure(noun, []);
+      const only = kind.value.types;
+      const stat =
+        only?.length === 1 && Object.keys(kind.value).length === 1
+          ? only[0] === 'land'
+            ? ('lands' as const)
+            : only[0] === 'creature'
+              ? ('creatures' as const)
+              : null
+          : null;
+      if (stat === null) return failure(noun, []);
+      const blocked = gate(noun, need === undefined ? [] : [need]);
+      return blocked ?? ok({ kind: 'eachPlayerWithMost', stat });
     }
     case 'lostLifeThisTurn': {
       // CR 119.3, 102.1, 102.2: the players of the group (every player or every opponent) who lost life this turn.

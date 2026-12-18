@@ -286,8 +286,9 @@ describe('Cloud\'s Limit Break: "any number of target tapped creatures with diff
     });
   });
 
-  test('the old any-number slot is untouched: no fewest and no most is still not read', () => {
-    NOT_READ('Destroy any number of target creatures.', 'instant');
+  test('the old any-number slot is untouched: a near miss of it is still not read', () => {
+    // "Destroy any number of target creatures." is read since Consign to Dust (issue 208); the singular noun is not.
+    NOT_READ('Destroy any number of target creature.', 'instant');
   });
 
   test.each([

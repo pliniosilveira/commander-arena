@@ -544,6 +544,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Ancestral Communion: "copy ~" is the spell of its own cast trigger.
   'effect.copy-spell': permanent((e) => `When you cast this spell, ${e}.`),
   'restriction.opponents-only': permanent((e) => `{1}: Draw a card. ${e}`),
+  'restriction.any-player': permanent((e) => `{1}: Draw a card. ${e}`),
   'cost.reveal-this': permanent((e) => `{B}, ${e}: Draw a card.`),
   // Stalking Leonin: the cost of the ability that reveals the player the permanent chose secretly.
   'cost.reveal-chosen-player': permanent((e) => `${e}: Draw a card.`),
@@ -655,6 +656,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.library-card-mana-value-result': spell(
     (e) =>
       `Roll a d8. Reveal cards from the top of your library until you reveal ${e}. Put that card onto the battlefield and the rest on the bottom of your library in a random order.`,
+  ),
+  // Reality Scramble: the permanent put away is the one target of the spell.
+  'noun.library-card-shares-type-with-that-permanent': spell(
+    (e) =>
+      `Put target permanent you own on the bottom of your library. Reveal cards from the top of your library until you reveal ${e}. Put that card onto the battlefield and the rest on the bottom of your library in a random order.`,
   ),
   'noun.library-card-mana-value-x': spell(
     (e) => `Search your library for ${e} and put it onto the battlefield.`,
@@ -1388,6 +1394,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.its-owner': permanent((e) => `When ~ dies, ${e} draws a card.`),
   'noun.self-owner': permanent((e) => `When ~ dies, ${e} draws a card.`),
+  'noun.self-controller': permanent((e) => `When ~ dies, ${e} draws a card.`),
   'condition.had-counters': permanent(
     (e) =>
       `Whenever another permanent you control leaves the battlefield, if ${e}, you gain 1 life.`,
@@ -1867,6 +1874,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.begin-game-on-battlefield': asIs,
   // Stage P48 (D-205): the Vraska deck's text and token slice. The trigger follows "When"; the noun follows a sentence about several targets.
   'trigger.enters-and-cast': permanent((e) => `When ${e}, you gain 1 life.`),
+  'trigger.permanent-enters-and-room': whenever,
   // Sauron deck (March from the Black Gate): one ability that two events cause.
   'trigger.enters-and-attacks': permanent((e) => `When ${e}, you gain 1 life.`),
   'trigger.enters-and-first-main': permanent((e) => `When ${e}, you gain 1 life.`),
@@ -2594,6 +2602,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Scholarship Sponsor (CR 102.1): the players with fewer lands than the one with the most, as the subject of "draws a card".
   'noun.each-player-with-fewer-than-most': permanent(
+    (e) => `At the beginning of your end step, ${e} draws a card.`,
+  ),
+  // Tectonic Hellion (CR 102.1): the players with as many lands as the one with the most, as the subject of "draws a card".
+  'noun.each-player-with-most': permanent(
     (e) => `At the beginning of your end step, ${e} draws a card.`,
   ),
   // Song of Inspiration (issue 182, CR 202.3): the total mana value of the cards the spell targeted.

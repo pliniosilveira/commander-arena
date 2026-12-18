@@ -48,6 +48,7 @@ import { KEYWORD_CARDS_PAIR_JOINS } from './segment-keyword-cards';
 import { REVEAL_CHOOSE_KEYWORD_TRIPLE_JOINS } from './segment-keyword-choose';
 import { KEYWORD_COUNTERS_TRIPLE_JOINS } from './segment-keyword-counters';
 import { KEYWORD_GAIN_PAIR_JOINS } from './segment-keyword-gain';
+import { LOOK_PAY_LIFE_TRIPLE_JOINS } from './segment-look-pay-life';
 import { REVEAL_OPPONENTS_CHOOSE_TRIPLE_JOINS } from './segment-opponents-choose';
 import {
   PEACE_OFFERING_PAIR_JOINS,
@@ -65,6 +66,7 @@ import { SEARCH_COUNTED_SPLIT_TRIPLE_JOINS, SEARCH_SPLIT_REST_JOIN } from './seg
 import { SECRET_NUMBERS_PAIR_JOINS } from './segment-secret-numbers';
 import { SUSPEND_GRANT_PAIR_JOINS, SUSPEND_GRANT_TRIPLE_JOINS } from './segment-suspend-grant';
 import { UNDEAD_UNLEASHED_F_JOINS } from './segment-undead-unleashed-f';
+import { UNTAP_ANIMATE_PAIR_JOINS } from './segment-untap-animate';
 
 export type FaceKind = 'spell' | 'permanent';
 
@@ -1950,6 +1952,20 @@ const TOKEN_ENTERS_TAPPED_ATTACKING_THAT_PLAYER =
 const FOR_EACH_CREATE_COPY_TOKEN =
   /(?:^|, )for each [^.,]*, create a token that['’]s a copy of [^.]*\.$/i;
 const TOKENS_ENTER_TAPPED_ATTACKING = /^the tokens enter tapped and attacking\.$/i;
+/**
+ * "Whenever ~ attacks, populate. The token enters tapped and attacking." (Ghired, Conclave Exile, CR 701.36a, 110.5b, 508.4): the second sentence says how the token the populate made
+ * enters, so the two are one instruction (`effect.populate-tapped-attacking`).
+ */
+const POPULATE_SENTENCE = /(?:^|, )populate\.$/i;
+const TOKEN_ENTERS_TAPPED_ATTACKING = /^the token enters tapped and attacking\.$/i;
+/**
+ * "If you do, choose a player or planeswalker that opponent is attacking. ~ is attacking that player or planeswalker." (Tahngarth, First Mate, CR 508.4): the second sentence says what the
+ * choice of the first is for, so the two are one instruction (`effect.choose-attacked-self-attacks`).
+ */
+const CHOOSE_PLAYER_OR_PLANESWALKER_ATTACKED =
+  /^(?:if you do, )?choose a player or planeswalker that opponent is attacking\.$/i;
+const SELF_IS_ATTACKING_THAT_PLAYER_OR_PLANESWALKER =
+  /^~ is attacking that player or planeswalker\.$/i;
 const TOKENS_HAVE_QUOTED_ABILITY = /^they have ["“].*["”]\.?$/i;
 /**
  * "At the beginning of the next end step, if any of those cards remain exiled, put them into your graveyard, then create a 0/1 colorless Eldrazi Spawn creature token for each card put
@@ -2724,6 +2740,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         ...SEARCH_INSTEAD_TRIPLE_JOINS,
         ...SEARCH_COUNTED_SPLIT_TRIPLE_JOINS,
         ...REVEAL_UNTIL_TRIPLE_JOINS,
+        ...LOOK_PAY_LIFE_TRIPLE_JOINS,
         ...SUSPEND_GRANT_TRIPLE_JOINS,
         ...FORETELL_TRIPLE_JOINS,
       ].some(([first, second, third]) => said(a, first) && said(b, second) && said(c, third))
@@ -3120,7 +3137,10 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, CREATE_NAMED_TOKEN) && said(b, NAMED_TOKEN_ENTERS_TAPPED_ATTACKING)) ||
         (said(a, CREATE_COPY_TOKEN) && said(b, TOKEN_ENTERS_TAPPED_ATTACKING_THAT_PLAYER)) ||
         (said(a, FOR_EACH_CREATE_COPY_TOKEN) && said(b, TOKENS_ENTER_TAPPED_ATTACKING)) ||
+        (said(a, POPULATE_SENTENCE) && said(b, TOKEN_ENTERS_TAPPED_ATTACKING)) ||
         (said(a, LOOK_AT_DEFENDERS_HAND) && said(b, PUT_CREATURE_FROM_IT_ATTACKING)) ||
+        (said(a, CHOOSE_PLAYER_OR_PLANESWALKER_ATTACKED) &&
+          said(b, SELF_IS_ATTACKING_THAT_PLAYER_OR_PLANESWALKER)) ||
         (said(a, DELAYED_TOKENS_FOR_EACH_GRAVEYARD) && said(b, THOSE_TOKENS_HAVE_QUOTED_ABILITY)) ||
         (said(a, CREATE_TOKEN_FOR_EACH) && said(b, THOSE_TOKENS_HAVE_QUOTED_ABILITY)) ||
         (said(a, CHOOSE_PER_OPPONENT) && said(b, COPY_ONE_OF_THOSE)) ||
@@ -3180,6 +3200,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...AURA_TOKENS_EACH_PAIR_JOINS,
           ...KEYWORD_CARDS_PAIR_JOINS,
           ...KEYWORD_GAIN_PAIR_JOINS,
+          ...UNTAP_ANIMATE_PAIR_JOINS,
           ...UNDEAD_UNLEASHED_F_JOINS,
         ].some(([first, second]) => said(a, first) && said(b, second)) ||
         (said(a, EXILE_TOP_CARD_SENTENCE) && said(b, PLAY_UNTIL_EXILE_ANOTHER)) ||
@@ -3837,7 +3858,7 @@ function activatedSkeleton(
   const all = splitSentences(text, colon + 1, text.length);
   // "Activate only ..." (CR 602.5) and "This ability costs {4} less to activate if ..." (stage P30, CR 601.2f) follow the effect.
   const firstRestriction = all.findIndex((s) =>
-    /^(?:activate\b|this ability costs\b|only your opponents may activate\b|only the player ~ is attacking may activate\b|x can['’]t be 0\.)/i.test(
+    /^(?:activate\b|this ability costs\b|only your opponents may activate\b|any player may activate\b|only the player ~ is attacking may activate\b|x can['’]t be 0\.)/i.test(
       text.slice(s.start),
     ),
   );

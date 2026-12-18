@@ -364,12 +364,59 @@ export const EFFECT_LOOK_TOP_X_UP_TO_ONE_ON_TOP_WIN = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.look-pay-life-each-rest-hand`: "look at the top five cards of your library. For each card, put that card into your graveyard unless you pay 2 life. Then put the rest into your
+ * hand" (CR 701.20e: the cards are seen by that player alone, 119.4: life is paid only as far as the life total allows, 608.2c: the cards not paid for go first, then the rest go
+ * together). The engine's `lookAtTop` of that many cards with `take.payLife` (every card kept is paid for with that much life, one loss each; the cards kept go into the hand unrevealed
+ * and the others into the graveyard). Not read: a count of fewer than two cards or X, another library, another cost, another place for either group, a card kept without paying.
+ */
+export const EFFECT_LOOK_PAY_LIFE_EACH_REST_HAND = defineRule<Clauses>({
+  id: 'effect.look-pay-life-each-rest-hand',
+  family: 'effect',
+  leading: ['look'],
+  cites: [
+    'CR 701.20e (Reveal)',
+    'CR 119.4 (Life)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 404.1 (Graveyard)',
+  ],
+  examples: [
+    'Look at the top five cards of your library. For each card, put that card into your graveyard unless you pay 2 life. Then put the rest into your hand',
+    'look at the top three cards of your library. for each card, put that card into your graveyard unless you pay 1 life. then put the rest into your hand',
+  ],
+  rejects: [
+    'look at the top five cards of your library. for each card, put that card into your graveyard unless you pay 2 life',
+    'look at the top five cards of your library. for each card, put that card into your graveyard unless you pay 2 life. then put the rest on top of your library',
+    'look at the top five cards of your library. for each card, put that card into your graveyard unless you pay 2 life. then put the rest into your graveyard',
+    'look at the top five cards of your library. for each card, put that card into your graveyard unless you pay {2}. then put the rest into your hand',
+    'look at the top five cards of your library. for each card, put that card into your graveyard unless you discard a card. then put the rest into your hand',
+    'look at the top five cards of target player’s library. for each card, put that card into your graveyard unless you pay 2 life. then put the rest into your hand',
+    'look at the top one card of your library. for each card, put that card into your graveyard unless you pay 2 life. then put the rest into your hand',
+    'look at the top x cards of your library. for each card, put that card into your graveyard unless you pay 2 life. then put the rest into your hand',
+    'look at the top five cards of your library. for each card, put that card into your hand unless you pay 2 life. then put the rest into your graveyard',
+  ],
+  parse: single(
+    'effect.look-pay-life-each-rest-hand',
+    sequence(
+      literal('look at the top '),
+      satisfy(NUMBER, (a) => a.kind === 'number' && a.value >= 2),
+      literal(
+        ' cards of your library. for each card, put that card into your graveyard unless you pay ',
+      ),
+      satisfy(NUMBER, (a) => a.kind === 'number' && a.value >= 1),
+      pattern(new RegExp(` life\\. then put the rest into your hand${BOUNDARY}`, 'iu')),
+    ),
+    ([, count, , life]) => ({ verb: 'lookPayLifeEachRestHand', args: { count, life } }),
+  ),
+});
+
 export const LIBRARY_TOP_EFFECT_RULES = [
   EFFECT_LOOK_TOP_X_UP_TO_ONE_ON_TOP_WIN,
   EFFECT_REVEAL_PUT_ONE_BATTLEFIELD,
   EFFECT_REVEAL_THAT_MANY_TAKE_HAND,
   EFFECT_LOOK_TOP_X_MAY_PUT_BATTLEFIELD_REST_BOTTOM,
   EFFECT_LOOK_TOP_X_ONE_ON_TOP,
+  EFFECT_LOOK_PAY_LIFE_EACH_REST_HAND,
   EFFECT_LOOK_TOP_LAND_ELSE_HAND,
   EFFECT_LOOK_TOP_LAND_MAY_BATTLEFIELD,
 ];

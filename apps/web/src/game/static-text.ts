@@ -87,6 +87,11 @@ const RESTRICTION_WORDS: Readonly<Record<Restriction, { one: string; many: strin
     one: "can't be blocked except by creatures with haste",
     many: "can't be blocked except by creatures with haste",
   },
+  // CR 508.1a, 506.3: Xantcha, Sleeper Agent.
+  cantAttackOwner: {
+    one: "can't attack its owner or planeswalkers its owner controls",
+    many: "can't attack their owner or planeswalkers their owner controls",
+  },
   // CR 508.1a, 508.6: Port Razer.
   cantAttackPlayersAlreadyAttacked: {
     one: "can't attack a player it has already attacked this turn",

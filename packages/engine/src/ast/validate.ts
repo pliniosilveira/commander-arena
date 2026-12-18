@@ -97,6 +97,7 @@ import {
   readsCombatOrSourceBesidesCommander,
   readsKeywords,
   type Scope,
+  stackTargetIds,
 } from './validate-parts';
 import {
   checkRedirectReplacement,
@@ -3746,6 +3747,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
       const scopeOf = (declared: Scope['targets']): Scope => ({
         owner: 'ability',
         targets: declared,
+        stackTargets: stackTargetIds(a.targets),
         // CR 601.2b: "When you cast this spell, ... half X": the spell is still on the stack with the X announced for it (the face checks its cost has an {X}).
         xAllowed: selfCast,
         ...(subject === undefined ? {} : { triggerSubject: subject }),
@@ -4285,8 +4287,12 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
       }
       // CR 602.2: "Only your opponents may activate this ability": an ability of a permanent, not a loyalty ability.
       if (a.activator !== undefined) {
-        if (a.activator !== 'opponents' && a.activator !== 'attackedPlayer') {
-          issue(out, `${path}.activator`, 'activator is opponents or attackedPlayer');
+        if (
+          a.activator !== 'opponents' &&
+          a.activator !== 'attackedPlayer' &&
+          a.activator !== 'anyPlayer'
+        ) {
+          issue(out, `${path}.activator`, 'activator is opponents, attackedPlayer or anyPlayer');
         }
         if (a.cost?.some((c) => c?.kind === 'loyalty') === true) {
           issue(out, `${path}.activator`, 'a loyalty ability is activated by its controller only');
@@ -4472,6 +4478,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         owner: 'ability',
         targets: declared,
         activatedAbility: true,
+        stackTargets: stackTargetIds(a.targets),
         xAllowed: Array.isArray(a.cost) && hasXCost(a.cost),
         ...(a.functionsIn === 'graveyard' ? { fromGraveyard: true } : {}),
         // D-133: "the sacrificed creature" is readable where the cost sacrificed something.
@@ -4638,7 +4645,14 @@ function checkSpellText(
     checkEffect(
       s.effect,
       `${path}.effect`,
-      { owner: 'spell', targets, xAllowed, ...combat, ...HOOKS },
+      {
+        owner: 'spell',
+        targets,
+        stackTargets: stackTargetIds(s.targets),
+        xAllowed,
+        ...combat,
+        ...HOOKS,
+      },
       out,
     );
   } else if (targets.size > 0) {

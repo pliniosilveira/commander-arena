@@ -147,7 +147,71 @@ export const NOUN_EACH_PLAYER_WITH_FEWER_THAN_MOST = defineRule<IrNoun>({
   ),
 });
 
+/**
+ * `noun.each-player-with-most`: "each player who controls the most lands" (Tectonic Hellion; CR 102.1, 109.4, 101.4): the players still in the game with as many permanents of the kind
+ * as the one with the most, a tie included (all equal: everyone). The kind is a plural phrase of permanents that names no controller. Only lands and creatures have a count the engine
+ * compares (its `PlayerStat`). Not read: "the player who controls the most" (one player), "or is tied", "each opponent who", "fewer", a kind with a controller of its own.
+ */
+export const NOUN_EACH_PLAYER_WITH_MOST = defineRule<IrNoun>({
+  id: 'noun.each-player-with-most',
+  family: 'noun',
+  leading: ['each'],
+  cites: [
+    'CR 102.1 (Players)',
+    'CR 109.4 (Objects and Players)',
+    'CR 101.4 (Handling Simultaneous Decisions)',
+  ],
+  examples: [
+    'each player who controls the most lands',
+    'Each player who controls the most creatures',
+  ],
+  rejects: [
+    'the player who controls the most lands',
+    'each player who controls the most lands or is tied',
+    'each player who controls the most',
+    'each player who controls the most land',
+    'each player who controls the most lands you control',
+    'each opponent who controls the most lands',
+    'each player who controls fewer lands than the player who controls the most lands',
+    'each player who controls the least lands',
+  ],
+  parse: node<IrNoun, IrNoun>(
+    'noun.each-player-with-most',
+    (ctx, pos) => {
+      const head = sequence(
+        literal('each player who controls the most '),
+        permanentPhrase(true, 'all'),
+        pattern(new RegExp(`(?:)${BOUNDARY}`, 'u')),
+      )(ctx, pos);
+      if (!head.ok) return head;
+      const kind = withoutZone(head.value[1]);
+      if (kind.controller !== undefined) return fail(ctx, pos);
+      const of: IrNoun = {
+        kind: 'noun',
+        det: 'each',
+        filter: kind,
+        upTo: false,
+        plural: true,
+        other: false,
+        span: { start: pos, end: head.pos },
+        rule: 'noun.each-player-with-most',
+      };
+      return { ok: true, value: of, pos: head.pos };
+    },
+    (of) => ({
+      kind: 'noun',
+      det: 'eachPlayerWithMost',
+      filter: { raw: 'each player who controls the most' },
+      upTo: false,
+      plural: true,
+      other: false,
+      of,
+    }),
+  ),
+});
+
 export const PLAYERS_WHO_CONTROL_NOUN_RULES = [
   NOUN_EACH_PLAYER_WHO_CONTROLS,
   NOUN_EACH_PLAYER_WITH_FEWER_THAN_MOST,
+  NOUN_EACH_PLAYER_WITH_MOST,
 ];

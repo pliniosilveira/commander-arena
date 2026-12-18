@@ -57,13 +57,27 @@ export function lowerCopyToken(
   if (!count.ok) return count;
   // Arcane Artisan (CR 707.2, 400.7j): the bare "a copy of that card" is read only for the card an instruction before it made the player exile and the engine names `moved`: the card of
   // another reading (the target of an exile, whose object the exile replaced) is not read.
+  // Gyrus, Waker of Corpses (CR 400.7j, 608.2c): "exile target creature card ... from your graveyard. If you do, create a token that's a copy of that card": the binding pass names the
+  // card by the target the exile took, and the card is the one that exile put into exile, the engine's `moved`. Only the bare "that card" reads it so: the copies with an exception
+  // ("... a copy of it, except ...") of the same kind of exile keep the target as their source.
+  const ofExiledTarget =
+    token.rule === 'token.copy-that-card' &&
+    copyOf.det === 'anaphor' &&
+    ctx.chosenExiled &&
+    copyOf.ref !== undefined &&
+    copyOf.ref === ctx.exiledRef;
   if (
     token.rule === 'token.copy-that-card' &&
+    !ofExiledTarget &&
     !(copyOf.det === 'anaphor' && copyOf.ref === 'moved' && ctx.chosenExiled)
   ) {
     return { ok: false, needs: [], ...at };
   }
-  const object = copySourceOf(copyOf, ctx);
+  const missingMoved = ofExiledTarget ? missingFeatures(['selector:moved']) : [];
+  if (missingMoved.length > 0) return { ok: false, needs: missingMoved, ...at };
+  const object: LowerResult<ObjectRef> = ofExiledTarget
+    ? { ok: true, value: { kind: 'moved' }, rule: copyOf.rule }
+    : copySourceOf(copyOf, ctx);
   if (!object.ok) return object;
   // "..., except it's a 4/4 black Zombie" (D-382, CR 707.9b): the characteristics the copy has instead of the ones it copies.
   let exceptions: Record<string, unknown> = {};

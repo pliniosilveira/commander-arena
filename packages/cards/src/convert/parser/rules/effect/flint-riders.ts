@@ -359,6 +359,15 @@ export const EFFECT_LOOK_EXILE_N_FACE_DOWN = defineRule<Clauses>({
 
 const LOOK_ONLY_ID = 'effect.look-at-top-of-target-library';
 
+/** "the top card of target opponent's library" (one card, Merfolk Observer): the same head as `TOP_OF_TARGET_LIBRARY` with the singular noun, so the count is 1. */
+const TOP_CARD_OF_TARGET_LIBRARY = sequence(
+  literal('look at the top card of '),
+  satisfy(
+    family<IrNoun>('noun', { only: ['noun.player'] }),
+    (n) => n.det === 'target' && n.anyNumber !== true,
+  ),
+);
+
 /**
  * `effect.look-at-top-of-target-library`: "look at the top three cards of target player's library" (Orcish Spy; CR 401.2, 701.20e): the controller looks at the cards and nothing more happens
  * to them, they stay on top in the order they were in. The engine's `lookAtTop` of the library of the target player with nothing taken (`take.max` 0, `rest` `top`). Not read: your own library,
@@ -372,24 +381,38 @@ export const EFFECT_LOOK_AT_TOP_OF_TARGET_LIBRARY = defineRule<Clauses>({
   examples: [
     "look at the top three cards of target player's library",
     'look at the top two cards of target opponent’s library',
+    "look at the top card of target opponent's library",
+    'look at the top card of target player’s library',
   ],
   rejects: [
     'look at the top three cards of your library',
     "look at the top three cards of each opponent's library",
-    "look at the top card of target player's library",
+    'look at the top card of your library',
+    "look at the top card of each opponent's library",
+    "look at the top card of target player's library and exile that card face down",
     "look at the top three cards of target player's library and exile those cards face down",
     "look at the top three cards of target player's library, then put one on the bottom",
     "look at the top three cards of target player's library. you may exile one",
     "look at the top three cards of target player's graveyard",
   ],
   parse: (ctx, pos) => {
-    const head = TOP_OF_TARGET_LIBRARY(ctx, pos);
-    if (!head.ok) return head;
-    const [, count, , from] = head.value;
-    const tail = pattern(/['’]s library(?![\p{L}\p{N}])(?!,| and\b| then\b)(?!\.\s)/iu)(
-      ctx,
-      head.pos,
-    );
+    const many = TOP_OF_TARGET_LIBRARY(ctx, pos);
+    const one = many.ok ? undefined : TOP_CARD_OF_TARGET_LIBRARY(ctx, pos);
+    let count: IrArg;
+    let from: IrNoun;
+    let end: number;
+    if (many.ok) {
+      count = many.value[1];
+      from = many.value[3];
+      end = many.pos;
+    } else if (one?.ok === true) {
+      count = { kind: 'number', value: 1, span: { start: pos, end: one.pos } };
+      from = one.value[1];
+      end = one.pos;
+    } else {
+      return many;
+    }
+    const tail = pattern(/['’]s library(?![\p{L}\p{N}])(?!,| and\b| then\b)(?!\.\s)/iu)(ctx, end);
     if (!tail.ok) return tail;
     return {
       ok: true,

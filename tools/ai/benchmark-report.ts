@@ -22,6 +22,8 @@ if (positionals.length === 0) {
 interface ShardFile {
   readonly seed: number;
   readonly games: number;
+  /** Absent in a file of a run before `--seats`: two. */
+  readonly seats?: number;
   readonly deckNames: readonly string[];
   readonly pairs: readonly PairRecord[];
 }
@@ -40,7 +42,7 @@ if (seeds.size !== pairs.length) {
   process.stderr.write('a seed appears in two shard files\n');
   process.exit(2);
 }
-const missing = first.games / 2 - pairs.length;
+const missing = first.games / (first.seats ?? 2) - pairs.length;
 process.stdout.write(
   `${formatSummary(pairs, { candidate: values.candidate, baseline: values.baseline, deckNames: first.deckNames })}\n`,
 );

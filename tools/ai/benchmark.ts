@@ -17,7 +17,11 @@
 // --candidate  a folder of agent code to play instead of the working tree's (default: the working tree)
 // --candidate-weights, --baseline-weights  a JSON file of a partial AgentWeights (packages/ai/src/weights.ts)
 //              merged over that side's defaults with its own withWeights; refused for agent code without weights
-// --games      total games, an even number: each seed is played twice, the seats swapped (default 400)
+// --seats      2 (default) to 6. With 3 to 6 the candidate plays at a table with copies of the opponent in the other
+//              seats, each seat its own precon (`tableSets`), every seed once for each rotation; its score in a game
+//              is read from the places (`table-duel.ts`), so it is exactly 50% against itself
+// --games      total games: with two seats an even number, each seed played twice with the seats swapped; at a
+//              table a multiple of the seats (default 400, rounded down to a multiple)
 // --seed       the first game seed (default 1); pair i plays seed + i on precon i mod the number of precons
 // --shard      i/n: play only the pairs whose index is i - 1 modulo n, so n machines split one run
 // --out        write the pairs as JSON for benchmark-report.ts; the summary is always printed
@@ -43,7 +47,8 @@ const { values } = parseArgs({
     candidate: { type: 'string' },
     'candidate-weights': { type: 'string' },
     'baseline-weights': { type: 'string' },
-    games: { type: 'string', default: '400' },
+    seats: { type: 'string', default: '2' },
+    games: { type: 'string' },
     seed: { type: 'string', default: '1' },
     shard: { type: 'string', default: '1/1' },
     out: { type: 'string' },
@@ -56,10 +61,12 @@ const fail = (message: string): never => {
   process.stderr.write(`${message}\n`);
   process.exit(2);
 };
-const games = Number(values.games);
+const seats = Number(values.seats);
+if (!Number.isInteger(seats) || seats < 2 || seats > 6) fail('--seats must be 2 to 6');
+const games = values.games === undefined ? Math.floor(400 / seats) * seats : Number(values.games);
 const seed = Number(values.seed);
-if (!Number.isInteger(games) || games < 2 || games % 2 !== 0)
-  fail('--games must be an even number');
+if (!Number.isInteger(games) || games < seats || games % seats !== 0)
+  fail(`--games must be a multiple of the number of seats (${seats})`);
 if (!Number.isInteger(seed)) fail('--seed must be a whole number');
 const shardMatch = /^(\d+)\/(\d+)$/.exec(values.shard);
 const shardIndex = Number(shardMatch?.[1]);
@@ -85,7 +92,8 @@ if (opponent === 'greedy' && (values.baseline ?? values['baseline-weights']) !==
 const { GreedyAgent, HeuristicAgent, MATCH_LIMITS, playMatch, withWeights } = await import(
   '@commander-arena/ai'
 );
-const { loadPreconDecks, mirrorPairs } = await import('./precons.ts');
+const { loadPreconDecks, mirrorPairs, tableSets } = await import('./precons.ts');
+const { othersOf, outcomeOf, playSeed, relativeScore } = await import('./table-duel.ts');
 
 /** The partial weights of a JSON file, or undefined when no file is named. */
 function readWeights(file: string | undefined, flag: string): PartialWeights | undefined {
@@ -162,16 +170,44 @@ const candidate = heuristicOf(
 const loaded = await loadPreconDecks();
 for (const problem of loaded.problems) process.stderr.write(`precon left out: ${problem}\n`);
 if (loaded.decks.length === 0) fail('no playable precon snapshot');
+if (loaded.decks.length < seats) fail(`--seats ${seats} needs ${seats} playable precons`);
 const decks = mirrorPairs(loaded.decks);
+const sets = seats > 2 ? tableSets(loaded.decks, seats) : [];
+// A table's deck entry is named by the precon of the candidate's first seat; the others follow it in the list.
 const deckNames = loaded.decks.map((d) => d.id);
+const limits = {
+  maxTurns: maxTurns ?? MATCH_LIMITS.maxTurns,
+  maxActions: maxActions ?? MATCH_LIMITS.maxActions,
+};
 
 const pairs: PairRecord[] = [];
 /** The candidate is side `a`; a game that ends without a result (a cap) is `unfinished`, not a draw. */
 const outcome = (winner: 'a' | 'b' | null, drew: boolean): GameOutcome =>
   winner === 'a' ? 'win' : winner === 'b' ? 'loss' : drew ? 'draw' : 'unfinished';
 
-for (let i = 0; i < games / 2; i += 1) {
+for (let i = 0; i < games / seats; i += 1) {
   if (i % shardCount !== shardIndex - 1) continue;
+  if (seats > 2) {
+    const deck = i % sets.length;
+    const log = await playSeed({
+      agents: [candidate, ...Array.from({ length: seats - 1 }, () => baseline)],
+      decks: sets[deck] ?? [],
+      seed: seed + i,
+      limits,
+    });
+    const rivals = othersOf(0, seats);
+    pairs.push({
+      seed: seed + i,
+      deck,
+      games: log.map((g) => outcomeOf(g, 0)),
+      turns: log.map((g) => g.turns),
+      scores: log.map((g) => relativeScore(g, 0, rivals, seats)),
+    });
+    process.stderr.write(
+      `seed ${seed + i} (table from ${deckNames[deck]}): ${pairs.at(-1)?.games.join(', ')}\n`,
+    );
+    continue;
+  }
   const deck = i % decks.length;
   const result = await playMatch({
     a: candidate,
@@ -179,10 +215,7 @@ for (let i = 0; i < games / 2; i += 1) {
     decks: [decks[deck] as (typeof decks)[number]],
     games: 2,
     baseSeed: seed + i,
-    limits: {
-      maxTurns: maxTurns ?? MATCH_LIMITS.maxTurns,
-      maxActions: maxActions ?? MATCH_LIMITS.maxActions,
-    },
+    limits,
   });
   const [first, second] = result.log;
   if (first === undefined || second === undefined) throw new Error('a pair did not play two games');
@@ -200,9 +233,9 @@ for (let i = 0; i < games / 2; i += 1) {
 if (values.out !== undefined) {
   writeFileSync(
     values.out,
-    `${JSON.stringify({ seed, games, shard: values.shard, opponent, deckNames, pairs }, null, 1)}\n`,
+    `${JSON.stringify({ seed, games, seats, shard: values.shard, opponent, deckNames, pairs }, null, 1)}\n`,
   );
 }
 process.stdout.write(
-  `${formatSummary(pairs, { candidate: 'candidate', baseline: opponent === 'greedy' ? 'greedy' : 'baseline', deckNames })}\n`,
+  `${formatSummary(pairs, { candidate: 'candidate', baseline: `${opponent === 'greedy' ? 'greedy' : 'baseline'}${seats > 2 ? ` (${seats} seats)` : ''}`, deckNames })}\n`,
 );

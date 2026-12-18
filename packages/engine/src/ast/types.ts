@@ -968,6 +968,8 @@ export type ThisWayKind =
   | 'discardedNoncreature'
   // Federation Fleet deck, group D (CR 608.2c, 603.12): "When you discard a nonland card this way": the nonland cards `discard` effects discarded.
   | 'discardedNonland'
+  // Lord Windgrace (CR 608.2c, 701.9): "If a land card is discarded this way": the land cards `discard` effects discarded, read in the hand (one that a replacement effect exiles still counts).
+  | 'discardedLand'
   // CR 202.3, 608.2c (Summon: Kujata): "that card's mana value": the total mana value of the cards `discard` effects discarded.
   | 'discardedValue'
   // Federation Fleet deck, group D (CR 122.6, 608.2c): "If you put two or more +1/+1 counters on creatures this way": the counters `addCounters` effects of this resolution put on objects.
@@ -2109,6 +2111,8 @@ export interface ObjectFilter {
    * a `sacrifice` that comes after that sacrifice (or the `may` of one) in the same sequence.
    * `target` (CR 205.2a, 608.2c; Spirit-Sister's Call): the first object target of the spell or ability that is resolving, a card in a graveyard ("sacrifice a permanent that shares a
    * card type with the chosen card"), with the card types it has now; a target that is not a legal object any more shares nothing. Read in the filter of a `sacrifice`.
+   * Also in the filter of a `revealUntil` (CR 608.2h, 113.7a; Reality Scramble: "a card that shares a card type with that permanent"): a target an earlier effect of the resolution moved
+   * from the battlefield is a new object now, so its card types are those it last had there (an animated land counts as a creature, a token has its own types).
    */
   readonly sharesCardTypeWith?: 'triggerSubject' | 'sacrificed' | 'target';
   /**
@@ -2507,6 +2511,11 @@ export type PlayerSelector =
    * greatest `stat` among the players still in the game, read as the effect resolves, in the order of CR 101.4. With nobody ahead, no one.
    */
   | { readonly kind: 'eachPlayerWithFewerThanMost'; readonly stat: PlayerStat }
+  /**
+   * "Each player who controls the most lands" (Tectonic Hellion; CR 102.1, 101.4): the players still in the game whose `stat` equals the greatest `stat` among the players still in the
+   * game (a tie: each of them; all equal: everyone), read as the effect resolves, in the order of CR 101.4.
+   */
+  | { readonly kind: 'eachPlayerWithMost'; readonly stat: PlayerStat }
   /**
    * Several selectors at once (D-131): "you and target opponent" is `all` of `you` and a `target` player. The players
    * they name together, each once (a player named twice acts once), in the order CR 101.4 gives (the active player
@@ -3893,6 +3902,11 @@ export type Duration = 'untilEndOfTurn' | 'permanent';
 /** How long a `gainControl` lasts (D-189): see that node. */
 export type ControlDuration =
   | 'untilEndOfTurn'
+  /**
+   * "Until end of combat" (CR 500.5a, 611.2a, Tahngarth, First Mate): ends as the combat phase ends, not as the end of combat step begins. Only in the effect of a triggered ability of an
+   * attack (`attacks`, `attackBatch`): the combat phase is going on as it resolves.
+   */
+  | 'untilEndOfCombat'
   | 'untilEndOfYourNextTurn'
   | 'forAsLongAsYouControlThis'
   /** "For as long as this creature remains on the battlefield" (CR 611.2b, issue 103): ends, for good, as the permanent with the ability leaves, whoever controls it. */
@@ -4453,9 +4467,10 @@ export type Effect =
    * chooses among the creature tokens they control (a `choosePermanent` decision of purpose 'populate', asked only with two or more) and creates a token with the copiable values
    * of the one chosen (CR 707.2, 111.10: a copy of a token that is itself a copy has the copiable values of the original token). With no creature token to choose nothing is created
    * (CR 701.36b). The token is made as any token is (the replacement effects of its creation apply; a question it asks as it enters is asked) and is what `moved` names after
-   * this effect ("The token created this way gains haste", "Sacrifice it at the beginning of the next end step").
+   * this effect ("The token created this way gains haste", "Sacrifice it at the beginning of the next end step"). `tapped` ("Whenever ~ attacks, populate. The token enters tapped and
+   * attacking.", Ghired, Conclave Exile; CR 110.5b): the token enters tapped; the attacking half is the `enterAttacking` of `moved` after it.
    */
-  | { readonly kind: 'populate' }
+  | { readonly kind: 'populate'; readonly tapped?: true }
   /**
    * "Exile up to one target instant or sorcery card from your graveyard and copy it. You may cast the copy without paying its mana cost." (CR 707.12, 707.2, 608.2g, 704.5e, D-654,
    * Renegade Bull): the copy of the card `objects` names (`moved`: the card the effect before it exiled, read as it is in exile) is created in exile, with its copiable values (CR 707.2); the
@@ -4515,6 +4530,12 @@ export type Effect =
       readonly objects: ObjectSelector;
       readonly targets?: readonly TargetSpec[];
       readonly interveningIf?: Condition;
+      /**
+       * "Whenever a creature dealt damage this way dies this turn, populate." (Ghired's Belligerence, CR 603.7c, 120.3, 615.6): only the objects the `dealDamage` or `dealDividedDamage`
+       * effects of this resolution before it really dealt damage to get a delayed ability (damage that was prevented is not dealt); with none dealt, none is made. Needs such an
+       * effect before it in the same resolution.
+       */
+      readonly ifDamageDealt?: true;
       readonly effect: Effect;
     }
   /**
@@ -5763,13 +5784,23 @@ export type Effect =
    */
   | {
       readonly kind: 'enterAttacking';
-      readonly objects: Extract<ObjectRef, { readonly kind: 'moved' }>;
+      readonly objects:
+        | Extract<ObjectRef, { readonly kind: 'moved' }>
+        | Extract<ObjectRef, { readonly kind: 'this' }>;
       /**
        * Written by the engine for Ninjutsu (CR 702.49a, UNVERIFIED): the creature enters attacking what the creature returned as the cost had been attacking (`StackData.returnedAttack`),
        * with no choice of target (CR 508.4 does not apply to it), and in any step after the blockers were declared. A card cannot write it (`validateCard`).
        */
       readonly asReturned?: true;
       readonly thatPlayerOrTheirPlaneswalkers?: true;
+      /**
+       * "Choose a player or planeswalker that opponent is attacking. ~ is attacking that player or planeswalker" (Tahngarth, First Mate, CR 508.4, 506.4): with `objects` `this`, the permanent
+       * with the ability, which an earlier effect of the sequence gave to the attacking player, starts attacking. The candidates are the players, and the planeswalkers, that a creature of
+       * its controller (the active player) still attacks as this runs (never a battle; a player whose planeswalker alone is attacked is not one, and a creature that has left combat or the
+       * battlefield attacks no one). The controller of the ability chooses among them with a `chooseOption` decision of purpose 'attackTarget'. With none, it does not attack. Never declared as an
+       * attacker. Only with `objects` `this`, in a triggered ability of an attack. `thatPlayerOrTheirPlaneswalkers` and `asReturned` do not go with it.
+       */
+      readonly amongAttacked?: true;
     }
   /**
    * "Create a 1/1 white Cat Soldier creature token with vigilance that's blocking that creature" (CR 506.3, 509.1g, Brimaz, King of Oreskos): the second half, after an effect of the
@@ -8035,11 +8066,6 @@ export type Effect =
    */
   | { readonly kind: 'amass'; readonly subtype: Subtype; readonly count: Amount }
   /**
-   * "Populate." (CR 701.36, issue 160, D-627): the controller chooses a creature token they control and creates a token that is a copy of it (CR 707.2); with none, nothing
-   * is created (CR 701.36b). With two or more creature tokens the controller is asked which (a `choosePermanent` decision of purpose 'populate'); with one it is chosen.
-   */
-  | { readonly kind: 'populate' }
-  /**
    * "Bolster N." (CR 701.39a): the controller chooses a creature they control with the least toughness, or tied for it, among the creatures they control and puts `count`
    * +1/+1 counters on it. With a tie the controller is asked which (a `choosePermanent` decision of purpose 'bolster'); with one candidate it is chosen; with no creature
    * nothing happens. `count` is N, read as the effect runs (CR 608.2h).
@@ -8421,7 +8447,7 @@ export type Effect =
    * each permanent `objects` names, which must be a `target`, the `triggerSubject` permanent, `this` or a group (`each`: "gain control of all artifacts that player controls"). The set is fixed when it begins (CR 611.2c); a permanent
    * that is no longer on the battlefield is skipped (CR 608.2b; a Treasure sacrificed for the mana that triggered the ability is such an object).
    * The effect has a timestamp (CR 613.7b): the one that began last decides when several give control of the same permanent. `duration`:
-   * `untilEndOfTurn` (cleanup, CR 514.2), `untilEndOfYourNextTurn` (the end of the next turn of the controller that comes after this moment, even
+   * `untilEndOfTurn` (cleanup, CR 514.2), `untilEndOfCombat` (the end of the combat phase, CR 500.5a: only in a triggered ability of an attack), `untilEndOfYourNextTurn` (the end of the next turn of the controller that comes after this moment, even
    * when this is the turn of the controller, D-151), `forAsLongAsYouControlThis` (CR 611.2b: ends as the permanent with the ability, this one, leaves the
    * battlefield or is no longer controlled by the controller of the effect; the effect does nothing at all when that is already so as it would begin;
    * only in the ability of a permanent) and `permanent` (no duration stated, CR 611.2a: until the game ends or something else changes control).
@@ -8858,6 +8884,15 @@ export type Effect =
          * card matches). Only with `revealAll` and `to: 'battlefield'`, `max` of 1, and no `all`, `any`, `min`, `kinds`, `hidden`, `totalManaValue`, `manaValueAtMost` or `elseAnyToHand`.
          */
         readonly alsoHand?: ObjectFilter;
+        /**
+         * "Look at the top five cards of your library. For each card, put that card into your graveyard unless you pay 2 life. Then put the rest into your hand." (Moonlight Bargain, CR 701.20e,
+         * 119.4, 119.3, 608.2c): each card taken into the hand is paid for with this much life, one payment (one loss of life) for each, and the cards not taken go where `rest` says (the
+         * graveyard): choosing the cards to keep is the same as answering "pay or not" for each in turn, as nothing is learned in between. The player may choose only as many cards as their
+         * life total pays for (`floor(life / payLife)`, CR 119.4): with fewer than `payLife` life none is asked and all go where `rest` says. `max` is at least the number of cards looked at. Only with
+         * `to` `hand` (or left out), `hidden` (the cards are looked at, not revealed) and `rest` `graveyard`, and with no `min`, `all`, `any`, `kinds`, `tapped`, `totalManaValue`, `manaValueAtMost`,
+         * `elseAnyToHand`, `alsoHand`, `revealAll` or `from`.
+         */
+        readonly payLife?: number;
       };
       /**
        * What happens to the cards looked at and not taken: the bottom of the library in a random order, the graveyard, or (D-151, "look at the top card of
@@ -11149,6 +11184,8 @@ export type Trigger =
  *   that does not fly is not one it can block);
  * - `cantBeBlockedExceptByHaste`: it can't be blocked except by creatures with haste (CR 509.1b, issue 81, Gingerbrute: "{1}: This token can't be blocked this turn except by creatures with
  *   haste"; the blocker's haste is read as the blockers are declared);
+ * - `cantAttackOwner`: it can't be declared attacking its owner or a planeswalker its owner controls (CR 508.1a, 506.3; Xantcha, Sleeper Agent: "can't attack its owner or planeswalkers its owner
+ *   controls"; the owner is the player who owns the card, not whoever controls the permanent now; a battle is not covered);
  * - `cantAttackPlayersAlreadyAttacked`: it can't be declared attacking a player it has already attacked this turn (CR 508.1a, 508.6: "~ can't attack a player it has already attacked this turn",
  *   read from `turnLog.attackedPlayers`; an attack on a planeswalker or a battle is not an attack on a player);
  * - `canAttackAsThoughNoDefender`: it can attack as though it didn't have defender (CR 609.4, 702.3b, 508.1a: "Creatures you control can attack as though they didn't have defender"; a permission,
@@ -11195,6 +11232,7 @@ export type Restriction =
   | 'cantBeBlockedExceptByThreeOrMore'
   | 'cantBeBlockedExceptBySixOrMore'
   | 'cantBeBlockedUnlessAllDefenderCreaturesBlock'
+  | 'cantAttackOwner'
   | 'cantAttackPlayersAlreadyAttacked'
   | 'canBlockOnlyFlying'
   | 'canAttackAsThoughNoDefender'
@@ -16243,8 +16281,10 @@ export type Ability =
        * `'attackedPlayer'` ("Only the player this creature is attacking may activate this ability", Capricopian; CR 602.2, 506.3, 508.5): the permanent is an attacking creature whose
        * attack target is a player and the activator is that player; one attacking a planeswalker or a battle has no such player, so nobody may activate it. The ability is controlled
        * by the activator as `'opponents'` is.
+       * `'anyPlayer'` ("Any player may activate this ability.", Xantcha, Sleeper Agent; CR 602.2: "unless the object specifically says otherwise", only its controller may): every player
+       * still in the game may activate it, its controller included, and the ability is controlled by the player who did (CR 602.2a), so "you" in its effect is that player.
        */
-      readonly activator?: 'opponents' | 'attackedPlayer';
+      readonly activator?: 'opponents' | 'attackedPlayer' | 'anyPlayer';
       /**
        * "Activate only if you control five or more lands." (CR 602.5b, D-099): a restriction on
        * activating the ability, read for its controller with the permanent as the source, when it is

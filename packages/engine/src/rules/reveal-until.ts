@@ -10,7 +10,8 @@ import type { Effect } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { getSeat } from '../state/ops';
-import type { GameState, ResolutionContext } from '../state/types';
+import type { ChosenTarget, GameState, ResolutionContext } from '../state/types';
+import { withAuraEntries } from './aura-entry';
 import { derive } from './derive';
 import { moveInstructions } from './effect-support';
 import { bottomInRandomOrder } from './look-take';
@@ -26,6 +27,8 @@ export function runRevealUntil(
   wanted = 1,
   /** Issue 81 (Jhoira, Proteus Staff): the player whose library is revealed, when it is not the controller of the effect. */
   revealer: SeatId = res.controller,
+  /** The targets of the spell or ability that is resolving (`sharesCardTypeWith: 'target'`, Reality Scramble: the permanent an earlier instruction put into the library). */
+  targets?: readonly ChosenTarget[],
 ): StepOutcome {
   const seat = revealer;
   const revealed: ObjectId[] = [];
@@ -62,6 +65,8 @@ export function runRevealUntil(
           ...(res.triggerSubject === undefined ? {} : { triggerSubject: res.triggerSubject }),
           // CR 701.21a, 113.7a (Descendants' Fury): "shares a creature type with the sacrificed creature": the permanent the effects before this one sacrificed.
           ...(res.sacrificed === undefined ? {} : { sacrificed: res.sacrificed }),
+          // CR 205.2a, 608.2h (Reality Scramble): "shares a card type with that permanent": the target of the resolving spell, as it last existed if it has left the zone it was in.
+          ...(targets === undefined ? {} : { targets }),
         },
       )
     ) {
@@ -115,7 +120,7 @@ export function runRevealUntil(
                 )
               : bottomInRandomOrder(state, seat, leftOver)
             : bottomInRandomOrder(state, seat, leftOver);
-  const put =
+  const moves =
     found.length === 0 || effect.put === 'none'
       ? []
       : moveInstructions(
@@ -130,6 +135,8 @@ export function runRevealUntil(
               : 'you'
             : undefined,
         );
+  // CR 303.4f, 303.4g (Reality Scramble): an Aura found chooses what it enchants as it enters (`rules/aura-entry.ts`); with nothing it could enchant it stays in the library.
+  const put = effect.put === 'battlefield' ? withAuraEntries(state, moves) : moves;
   return {
     ...done(bottom.state, [...events, ...bottom.events], [...put, ...bottom.front]),
     // D-659: with `put: 'none'` the card found is what the effects after this one move ("You may put that card onto the battlefield").

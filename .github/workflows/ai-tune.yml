@@ -18,6 +18,11 @@ on:
       pairs:
         description: Pairs per iteration (each pair is one seed played twice, seats swapped)
         default: '8'
+      seats:
+        description: 2 for duels; 3 or 4 for tables scored by finishing place (the threat weights act only there)
+        type: choice
+        options: ['2', '3', '4']
+        default: '2'
       seed:
         description: The run seed (the game seeds used are logged; validate on others)
         default: '1'
@@ -37,6 +42,7 @@ jobs:
       FIELDS: ${{ github.event.inputs.fields }}
       ITERATIONS: ${{ github.event.inputs.iterations }}
       PAIRS: ${{ github.event.inputs.pairs }}
+      SEATS: ${{ github.event.inputs.seats }}
       SEED: ${{ github.event.inputs.seed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -49,7 +55,7 @@ jobs:
       - name: Tune
         shell: bash
         run: |
-          args=(--iterations "$ITERATIONS" --pairs "$PAIRS" --seed "$SEED" --out tuned.json)
+          args=(--iterations "$ITERATIONS" --pairs "$PAIRS" --seats "$SEATS" --seed "$SEED" --workers "$(nproc)" --out tuned.json)
           if [ -n "$FIELDS" ]; then args+=(--fields "$FIELDS"); fi
           node tools/ai/tune.ts "${args[@]}" 2>&1 | tee tune.log
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

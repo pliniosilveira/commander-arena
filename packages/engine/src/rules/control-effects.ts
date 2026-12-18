@@ -36,6 +36,9 @@ export function endOf(
   switch (duration) {
     case 'untilEndOfTurn':
       return 'endOfTurn';
+    case 'untilEndOfCombat':
+      // CR 500.5a: it expires as the combat phase ends (`expireEndOfCombatEffects`), not as the end of combat step begins.
+      return 'endOfCombat';
     case 'permanent':
       return 'permanent';
     case 'untilEndOfYourNextTurn': {

@@ -1036,8 +1036,26 @@ export function checkDragonsEffect(
       }
       return true;
     case 'enterAttacking':
-      // CR 508.4 (D-151): the creatures an earlier effect of the sequence put onto the battlefield.
-      if (kindOf(e.objects) !== 'moved') {
+      // CR 508.4 (D-151): the creatures an earlier effect of the sequence put onto the battlefield; with `amongAttacked` (Tahngarth, First Mate) the permanent with the ability.
+      if (e.amongAttacked !== undefined && e.amongAttacked !== true) {
+        issue(out, `${path}.amongAttacked`, 'it is true or left out');
+      }
+      if (e.amongAttacked === true) {
+        if (kindOf(e.objects) !== 'this' || scope.owner !== 'ability') {
+          issue(
+            out,
+            `${path}.objects`,
+            "the permanent that attacks a player or planeswalker the attacker attacks is the permanent with the ability: 'this'",
+          );
+        }
+        if (e.thatPlayerOrTheirPlaneswalkers !== undefined) {
+          issue(
+            out,
+            `${path}.thatPlayerOrTheirPlaneswalkers`,
+            'amongAttacked does not go with thatPlayerOrTheirPlaneswalkers',
+          );
+        }
+      } else if (kindOf(e.objects) !== 'moved') {
         issue(out, `${path}.objects`, "the creatures that enter attacking are what moved: 'moved'");
       } else {
         checkRef(e.objects, 'object', `${path}.objects`, scope, out);

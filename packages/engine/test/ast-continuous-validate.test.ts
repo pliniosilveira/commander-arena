@@ -127,6 +127,8 @@ describe('the continuous-effect nodes that are valid and supported', () => {
       'untilNextUntapStep',
       // Issue 144: "attacks this combat if able", the duration of a `restrict` of `attacksEachCombat` only.
       'thisCombat',
+      // CR 500.5a, 611.2a (Tahngarth, First Mate): `gainControl`, "until end of combat".
+      'untilEndOfCombat',
       'untilItsControllersNextCombat',
     ]);
     // loseAllAbilities and a color change with no end are read now (a Treasure that stays one; The Master's Mutant that stays green); a switch of power and toughness has no end that runs.

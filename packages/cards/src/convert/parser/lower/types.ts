@@ -529,6 +529,11 @@ export interface LowerContext {
    */
   searched: string | null;
   /**
+   * What the last search looked for, when it put every card it found onto the battlefield (Hunting Wilds, CR 608.2c): the reference of its noun (`searched` while that holds) and the land
+   * types its filter names, so "untap all Forests put onto the battlefield this way" is read only for the cards that search moved. Null before one, after a search that put cards elsewhere.
+   */
+  searchedOntoBattlefield: { readonly ref: string; readonly subtypes: readonly string[] } | null;
+  /**
    * The reference of the noun the last "put a creature card from your hand onto the battlefield" put (U.S.S. Farragut, CR 400.3, 401.3): the card came from the controller's own hand,
    * so "put it on the bottom of your library" is the same as the owner's. Null before one; "it" is read so only while `searched` is still this reference.
    */
@@ -838,6 +843,7 @@ export function newContext(
     drewBefore: null,
     putCounters: [],
     searched: null,
+    searchedOntoBattlefield: null,
     putFromHandRef: null,
     sacrificedRef: null,
     gainedControlRef: null,
