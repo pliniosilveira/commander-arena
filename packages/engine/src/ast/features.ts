@@ -128,6 +128,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activatorOpponents',
     // CR 602.2, 506.3 (Capricopian): "Only the player this creature is attacking may activate this ability" (`ActivatedAbility.activator` 'attackedPlayer').
     'activatorAttackedPlayer',
+    // CR 602.2 (Xantcha, Sleeper Agent): "Any player may activate this ability" (`ActivatedAbility.activator` 'anyPlayer').
+    'activatorAnyPlayer',
     // D-145: "If you control a creature with power 4 or greater, add two mana of any one color instead" (`ManaAbility.instead`).
     'manaInstead',
     // D-149: "Spend this mana only to cast an Angel spell." (`ManaAbility.spendOnly`)
@@ -407,6 +409,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'objectMatchesOnBattlefield',
     // Cryptic Pursuit (CR 603.10a, 400.7): "exile it if it's an instant or sorcery card" in a trigger about a permanent that died (`objectMatches` of `triggerCard`).
     'objectMatchesTriggerCard',
+    // Emissary of Grudges (CR 115.1, 608.2b): "if it targets you or a permanent you control" of a target spell or ability, read on resolution (`objectMatches` of a target slot of the stack, its filter `targetsPlayer` and `targetsObject`).
+    'objectMatchesTargetsOfStack',
     // Issue 103: "Return it to the command zone at the beginning of the next end step." (`delayedTrigger` of a `moveToZone` to the command zone).
     'delayedReturnToCommandZone',
     // Leadership Vacuum (issue 202, CR 903.9, 400.3): "Target player returns each commander they control from the battlefield to the command zone" (a `moveToZone` of an `each` commander selector to the command zone).
@@ -3434,6 +3438,8 @@ export const RESTRICTIONS: readonly Restriction[] = [
   'cantBeBlockedExceptBySixOrMore',
   // CR 509.1b: "~ can't be blocked unless all creatures defending player controls block it."
   'cantBeBlockedUnlessAllDefenderCreaturesBlock',
+  // CR 508.1a, 506.3 (Xantcha, Sleeper Agent): "~ can't attack its owner or planeswalkers its owner controls."
+  'cantAttackOwner',
   // CR 508.1a, 508.6: "~ can't attack a player it has already attacked this turn."
   'cantAttackPlayersAlreadyAttacked',
   // D-648: "This creature can block only creatures with flying."
@@ -3543,6 +3549,8 @@ export const ABILITY_FEATURES = [
   'activatorOpponents',
   /** "Only the player this creature is attacking may activate this ability" (CR 602.2, 506.3, Capricopian): `ActivatedAbility.activator` 'attackedPlayer'. */
   'activatorAttackedPlayer',
+  /** "Any player may activate this ability" (CR 602.2, Xantcha, Sleeper Agent): `ActivatedAbility.activator` 'anyPlayer'. */
+  'activatorAnyPlayer',
   'manaInstead',
   'manaSpendOnly',
   /** "Spend this mana only to cast a creature spell of the chosen type" (issue 199): `ManaAbility.spendOnly.chosenType`. */
@@ -3823,6 +3831,8 @@ export const ABILITY_FEATURES = [
   'objectMatchesOnBattlefield',
   /** Cryptic Pursuit (CR 603.10a, 400.7): "exile it if it's an instant or sorcery card" in a trigger about a permanent that died (`objectMatches` of `triggerCard`). */
   'objectMatchesTriggerCard',
+  /** Emissary of Grudges (CR 115.1, 608.2b): "if it targets you or a permanent you control" of a target spell or ability, read on resolution: the engine's `objectMatches` of a target slot of the stack, its filter `targetsPlayer` and `targetsObject`. */
+  'objectMatchesTargetsOfStack',
   /** "Return it to the command zone at the beginning of the next end step" (issue 103, CR 603.7c, 903.9): a `delayedTrigger` of a `moveToZone` to the command zone of the `moved` commander. */
   'delayedReturnToCommandZone',
   /** "Target player returns each commander they control from the battlefield to the command zone" (Leadership Vacuum, CR 903.9, 400.3): a `moveToZone` of an `each` selector of commanders to the command zone, each going to the command zone of its owner. */
@@ -5645,6 +5655,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   exhaust: true,
   activatorOpponents: true,
   activatorAttackedPlayer: true,
+  activatorAnyPlayer: true,
   manaInstead: true,
   manaSpendOnly: true,
   manaSpendOnlyChosenType: true,
@@ -5786,6 +5797,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   movedSharesTypeWithSpell: true,
   objectMatchesOnBattlefield: true,
   objectMatchesTriggerCard: true,
+  objectMatchesTargetsOfStack: true,
   delayedReturnToCommandZone: true,
   moveToCommandZone: true,
   delayedReturnToHand: true,

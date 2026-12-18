@@ -544,6 +544,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Ancestral Communion: "copy ~" is the spell of its own cast trigger.
   'effect.copy-spell': permanent((e) => `When you cast this spell, ${e}.`),
   'restriction.opponents-only': permanent((e) => `{1}: Draw a card. ${e}`),
+  'restriction.any-player': permanent((e) => `{1}: Draw a card. ${e}`),
   'cost.reveal-this': permanent((e) => `{B}, ${e}: Draw a card.`),
   // Stalking Leonin: the cost of the ability that reveals the player the permanent chose secretly.
   'cost.reveal-chosen-player': permanent((e) => `${e}: Draw a card.`),
@@ -1389,6 +1390,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.its-owner': permanent((e) => `When ~ dies, ${e} draws a card.`),
   'noun.self-owner': permanent((e) => `When ~ dies, ${e} draws a card.`),
+  'noun.self-controller': permanent((e) => `When ~ dies, ${e} draws a card.`),
   'condition.had-counters': permanent(
     (e) =>
       `Whenever another permanent you control leaves the battlefield, if ${e}, you gain 1 life.`,

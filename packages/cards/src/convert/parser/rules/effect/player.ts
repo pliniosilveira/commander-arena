@@ -908,6 +908,8 @@ export const PLAYER_SUBJECTS = [
   'noun.its-owner',
   // Pendant of Prosperity: "this artifact's owner draws a card".
   'noun.self-owner',
+  // Xantcha, Sleeper Agent: "~'s controller loses 2 life and you draw a card".
+  'noun.self-controller',
   'noun.each-exiled-controller',
   // Terastodon: "for each permanent put into a graveyard this way, its controller creates a 3/3 green Elephant creature token".
   'noun.each-graveyarded-controller',

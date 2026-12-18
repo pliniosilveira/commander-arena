@@ -3,11 +3,11 @@
  * chosen player" as the ability that reveals it is paid. The engine runs `choosePlayer` with `secret`, and an `exile` of a target inside a `conditional` over `objectMatches` of the
  * controller `chosenPlayer` (`lower/secret-player.ts`).
  */
-import { literal, pattern, sequence } from '../../combinators';
+import { fail, literal, pattern, sequence } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
 import { BOUNDARY } from '../noun/phrases';
 import { defineRule } from '../registry';
-import { type Clauses, operands, single } from './operands';
+import { type Clauses, makeClause, operands, single } from './operands';
 
 /**
  * `effect.secretly-choose-opponent`: "secretly choose an opponent" (CR 102.2: an opponent; the CR has no rule for a secret choice, the ruling says to note it on paper kept with the
@@ -152,8 +152,75 @@ export const EFFECT_YOU_AND_PERMANENT_PROTECTION_FROM_CHOSEN = defineRule<Clause
   ),
 });
 
+const NEW_TARGETS_ID = 'effect.choose-new-targets-if-chosen-player-targets-you';
+
+/**
+ * `effect.choose-new-targets-if-chosen-player-targets-you`: "choose new targets for target spell or ability if it's controlled by the chosen player and if it targets you or a permanent you
+ * control" (Emissary of Grudges; CR 115.7 and 115.7d: new targets, any of them may be left; 115.1: the target is any spell or ability; 608.2b, 113.7a): as the ability resolves, the spell or
+ * ability is retargeted only if its controller is the player the permanent chose secretly and one of its targets is you or a permanent you control (the check is made on resolution, not
+ * when the target is chosen). The engine's `conditional` over `objectMatches` of the stack target, whose effect is `chooseNewTargets`. Not read: only a spell or only an ability, another
+ * condition ("if it targets you"), another controller ("an opponent", "that player"), only one of the two conditions, the conditions in the other order, more words after.
+ */
+export const EFFECT_CHOOSE_NEW_TARGETS_IF_CHOSEN_PLAYER_TARGETS_YOU = defineRule<Clauses>({
+  id: NEW_TARGETS_ID,
+  family: 'effect',
+  leading: ['choose', 'you'],
+  cites: [
+    'CR 115.7 (Targets)',
+    'CR 115.7d (Targets)',
+    'CR 608.2b (Resolving Spells and Abilities)',
+    'CR 113.7a (Abilities)',
+  ],
+  examples: [
+    "choose new targets for target spell or ability if it's controlled by the chosen player and if it targets you or a permanent you control",
+    "Choose new targets for target spell or ability if it's controlled by the chosen player and if it targets you or a permanent you control",
+    "you may choose new targets for target spell or ability if it's controlled by the chosen player and if it targets you or a permanent you control",
+  ],
+  rejects: [
+    'choose new targets for target spell or ability',
+    "choose new targets for target spell or ability if it's controlled by the chosen player",
+    "choose new targets for target spell or ability if it's controlled by the chosen player and if it targets you",
+    "choose new targets for target spell or ability if it's controlled by the chosen player and if it targets a permanent you control",
+    "choose new targets for target spell if it's controlled by the chosen player and if it targets you or a permanent you control",
+    "choose new targets for target ability if it's controlled by the chosen player and if it targets you or a permanent you control",
+    "choose new targets for target spell or ability if it's controlled by an opponent and if it targets you or a permanent you control",
+    "choose new targets for target spell or ability if it's controlled by that player and if it targets you or a permanent you control",
+    "choose new targets for target spell or ability if it targets you or a permanent you control and if it's controlled by the chosen player",
+    "choose new targets for target spell or ability if it's controlled by the chosen player and if it targets you or a creature you control",
+    "choose new targets for target spell or ability if it's controlled by the chosen player and if it targets you or a permanent you control and draw a card",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      new RegExp(
+        `(?:you may )?choose new targets for target spell or ability if it['’]s controlled by the chosen player and if it targets you or a permanent you control${BOUNDARY}(?= ?\\.|$)`,
+        'iu',
+      ),
+    )(ctx, pos);
+    if (!r.ok) return fail(ctx, pos);
+    const span = { start: pos, end: r.pos };
+    const spell: IrNoun = {
+      kind: 'noun',
+      det: 'target',
+      filter: { zone: 'stack', raw: 'target spell or ability' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span,
+      rule: NEW_TARGETS_ID,
+    };
+    return {
+      ok: true,
+      value: [
+        makeClause(NEW_TARGETS_ID, 'chooseNewTargetsIfChosenPlayerTargetsYou', { spell }, span),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const SECRET_PLAYER_EFFECT_RULES = [
   EFFECT_YOU_AND_PERMANENT_PROTECTION_FROM_CHOSEN,
   EFFECT_SECRETLY_CHOOSE_OPPONENT,
   EFFECT_EXILE_ATTACKER_IF_CHOSEN_PLAYER,
+  EFFECT_CHOOSE_NEW_TARGETS_IF_CHOSEN_PLAYER_TARGETS_YOU,
 ];

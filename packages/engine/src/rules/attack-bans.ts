@@ -66,6 +66,18 @@ export function withoutBannedTargets(
       .map((a) => a.player);
     allowed = allowed.filter((t) => t.kind !== 'player' || !already.includes(t.seat));
   }
+  // CR 508.1a, 506.3 (Xantcha, Sleeper Agent): "can't attack its owner or planeswalkers its owner controls": the player who owns the card (not whoever controls the permanent), and the
+  // planeswalkers that player controls, may not be attacked; a battle may.
+  if (hasRestriction(state, obj, 'cantAttackOwner')) {
+    allowed = allowed.filter((t) => {
+      if (t.kind === 'player') return t.seat !== obj.owner;
+      const attacked = getObject(state, t.object);
+      return !(
+        derive(state, attacked).types.includes('planeswalker') &&
+        controllerOf(state, attacked) === obj.owner
+      );
+    });
+  }
   // CR 508.1a (Elrond of the White Council): "This creature can't attack its owner": the player who owns it may not be attacked by it (planeswalkers they control still may be).
   if (
     derive(state, obj).abilities.some(
