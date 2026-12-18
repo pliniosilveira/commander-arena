@@ -202,6 +202,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'nextSpellFree',
     // CR 605.1a, 608.2d: "{T}: A player of your choice adds {C}." (`ManaAbility.toChosenPlayer`).
     'manaToChosenPlayer',
+    // Cliffside Rescuer: "Target permanent you control gains protection from each of your opponents until end of turn" (`grantProtectionFromPlayer` with no `player`, only `objects`, CR 702.16k).
+    'protectionFromPlayerObjectsOnly',
     // Sunken Palace: "When you spend this mana to cast a spell or activate an ability, copy that spell or ability" (`spentRider.orAbility`, CR 707.10).
     'manaSpentRiderCopyAbility',
     // D-327: "Mill a card. You may play that card this turn." (`mayPlay` of the cards a `mill` put into the graveyard).
@@ -3607,6 +3609,8 @@ export const ABILITY_FEATURES = [
   'nextSpellFree',
   /** "{T}: A player of your choice adds {C}." (Victory Chimes, CR 605.1a, 608.2d): `ManaAbility.toChosenPlayer`, the mana goes to a player the controller names as the ability is activated. */
   'manaToChosenPlayer',
+  /** "Target permanent you control gains protection from each of your opponents until end of turn" (Cliffside Rescuer, CR 702.16k): the engine's `grantProtectionFromPlayer` with no `player`, the permanents of `objects` only. */
+  'protectionFromPlayerObjectsOnly',
   /** Sunken Palace (CR 707.10): `spentRider.orAbility`: the rider also triggers when the mana pays for an activated ability, and copies that ability. */
   'manaSpentRiderCopyAbility',
   /** "Mill a card. You may play that card this turn" (D-327, CR 601.2, 305.1): the engine's `mayPlay` of a card a `mill` put into its owner's graveyard. */
@@ -5666,6 +5670,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   nextSpellAffinity: true,
   nextSpellFree: true,
   manaToChosenPlayer: true,
+  protectionFromPlayerObjectsOnly: true,
   mayPlayFromGraveyard: true,
   chooseAmongMoved: true,
   chooseAmongMovedExile: true,
