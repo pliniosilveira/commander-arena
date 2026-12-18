@@ -63,6 +63,7 @@ import { TOKEN_PLUS_PREDEFINED_REPLACEMENT_RULES } from './token-plus-predefined
 import { TOKEN_SWAP_REPLACEMENT_RULES } from './token-swap';
 import { TRANSFORM_COPY_REPLACEMENT_RULES } from './transform-copy';
 import { UNLESS_RULES } from './unless';
+import { UNLESS_CAST_FROM_HAND_REPLACEMENT_RULES } from './unless-cast-from-hand';
 import { WIN_INSTEAD_OF_DRAW_REPLACEMENT_RULES } from './win-instead-of-draw';
 import { YOUR_GRAVEYARD_EXILE_REPLACEMENT_RULES } from './your-graveyard-exile';
 
@@ -539,6 +540,8 @@ export const REPLACEMENT_RULES = [
   ...REVEAL_REPLACEMENT_RULES,
   ...TRANSFORM_COPY_REPLACEMENT_RULES,
   ...KICKED_REPLACEMENT_RULES,
+  // Epochrasite (issue 211): "~ enters with three +1/+1 counters on it if you didn't cast it from your hand."
+  ...UNLESS_CAST_FROM_HAND_REPLACEMENT_RULES,
   ...DIE_REPLACEMENT_RULES,
   // Primeval Spawn: "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead."
   ...EXILE_UNCAST_REPLACEMENT_RULES,

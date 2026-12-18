@@ -13443,6 +13443,11 @@ export type Replacement =
        * (`validateCard`).
        */
       readonly onlyIfKicked?: true;
+      /**
+       * "~ enters with three +1/+1 counters on it if you didn't cast it from your hand" (Epochrasite, CR 601.2a, 614.1c; ruling 2007-05-01: cast from another zone, or put onto the
+       * battlefield by an effect): the counters are put on it unless it came from a spell cast from its caster's hand. A token is never cast, so it gets them.
+       */
+      readonly unlessCastFromHand?: true;
     }
   /**
    * "As this enters, choose a creature type" / "choose a color" (CR 614.1c, 614.12, 614.12a; D-100). The

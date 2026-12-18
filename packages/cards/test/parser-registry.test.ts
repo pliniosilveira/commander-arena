@@ -362,6 +362,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Whenever you discard a creature card, create ${e}.`,
   ),
   'replacement.enters-with-counters-kicked': asIs,
+  'replacement.enters-with-counters-unless-cast-from-hand': asIs,
   'replacement.as-enters-choose': asIs,
   'replacement.enters-under-opponent-control': asIs,
   'replacement.as-enters-pay-life': asIs,

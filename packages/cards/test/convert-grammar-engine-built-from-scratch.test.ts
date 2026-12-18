@@ -109,3 +109,48 @@ describe("Loreseeker's Stone", () => {
     ).toBe(false);
   });
 });
+
+describe('Epochrasite', () => {
+  const EPOCHRASITE = real('Epochrasite');
+
+  test('cast from the hand it is a 1/1; when it dies it is exiled with three time counters and suspend, and comes back cast from exile with three +1/+1 counters', () => {
+    const g = scenario()
+      .define(EPOCHRASITE)
+      .seat(0)
+      .hand(EPOCHRASITE.name, 'Lightning Bolt')
+      .battlefield(...mountains(5))
+      .library(...FILLER)
+      .seat(1)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast(EPOCHRASITE.name, { pay: true });
+    g.passAll();
+    g.expect.pt(EPOCHRASITE.name, 1, 1);
+    g.expect.counters(EPOCHRASITE.name, {});
+    g.act(0).cast('Lightning Bolt', { pay: true, targets: [EPOCHRASITE.name] });
+    g.passAll();
+    // The dies trigger.
+    g.passAll();
+    const exiled = g.find({ name: EPOCHRASITE.name, zone: 'exile' });
+    expect(exiled).toHaveLength(1);
+    expect(exiled[0]?.counters.time).toBe(3);
+    for (let i = 0; i < 3; i += 1) {
+      g.advanceTo('upkeep', { turn: 'next' });
+      g.advanceTo('upkeep', { turn: 'next' });
+      g.pass();
+      g.pass();
+    }
+    // The last counter came off: its owner may cast it without paying its mana cost, from exile.
+    g.pass();
+    g.pass();
+    g.expect.pending('confirmOptional', 0);
+    g.act(0).accept();
+    g.pass();
+    g.pass();
+    g.expect.zone(EPOCHRASITE.name, 'battlefield', { seat: 0 });
+    g.expect.counters(EPOCHRASITE.name, { '+1/+1': 3 });
+    g.expect.pt(EPOCHRASITE.name, 4, 4);
+    g.expect.invariants();
+  });
+});

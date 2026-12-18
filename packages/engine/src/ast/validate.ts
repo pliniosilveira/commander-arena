@@ -595,6 +595,9 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       if (r.onlyIfKicked !== undefined && r.onlyIfKicked !== true) {
         issue(out, `${path}.onlyIfKicked`, 'onlyIfKicked is true or absent');
       }
+      if (r.unlessCastFromHand !== undefined && r.unlessCastFromHand !== true) {
+        issue(out, `${path}.unlessCastFromHand`, 'unlessCastFromHand is true or absent');
+      }
       if (r.ifEscaped !== undefined && r.ifEscaped !== true) {
         issue(out, `${path}.ifEscaped`, 'ifEscaped is true or absent');
       }
