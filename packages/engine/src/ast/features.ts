@@ -365,6 +365,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyEntersAddsTypes',
     // "You may have ~ enter tapped as a copy of any land on the battlefield" (`entersAsCopy.entersTapped`, CR 614.1c, 614.12).
     'copyEntersTapped',
+    // Ghired, Conclave Exile (CR 110.5b): "Populate. The token enters tapped" (`populate.tapped`).
+    'populateTapped',
     // "You may have ~ enter as a copy of any creature card in your graveyard that was put there from the battlefield this turn, except her name is ~ and she's a legendary Trill in addition to her other types" (`entersAsCopy.fromGraveyard`, `keepName`, `addSupertypes`, CR 614.12, 707.9, 700.4).
     'copyEntersFromGraveyard',
     // "~ becomes a copy of target creature card in your graveyard with mana value X, except ... it has this ability" (`becomeCopy.withThisAbility`, CR 707.9b, 707.2).
@@ -3771,6 +3773,8 @@ export const ABILITY_FEATURES = [
   'copyEntersAddsTypes',
   /** "You may have ~ enter tapped as a copy of any land on the battlefield" (CR 614.1c, 614.12): the engine's `entersAsCopy.entersTapped`. */
   'copyEntersTapped',
+  /** "Populate. The token enters tapped" (CR 110.5b, 701.36): the engine's `populate.tapped`. */
+  'populateTapped',
   /** "... enter as a copy of any creature card in your graveyard that was put there from the battlefield this turn, except her name is ~ and she's a legendary Trill in addition to her other types" (CR 614.12, 707.9, 700.4): the engine's `entersAsCopy.fromGraveyard`, `keepName` and `addSupertypes`. */
   'copyEntersFromGraveyard',
   /** "... becomes a copy of target creature card in your graveyard with mana value X, except ... it has this ability" (CR 707.9b, 707.2): the engine's `becomeCopy.withThisAbility`, the ability that is resolving as one of the abilities of the copy. */
@@ -5747,6 +5751,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   copyEntersWithX: true,
   copyEntersAddsTypes: true,
   copyEntersTapped: true,
+  populateTapped: true,
   copyEntersFromGraveyard: true,
   becomeCopyWithThisAbility: true,
   copyEntersExilesTwo: true,

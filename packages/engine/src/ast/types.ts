@@ -4427,9 +4427,10 @@ export type Effect =
    * chooses among the creature tokens they control (a `choosePermanent` decision of purpose 'populate', asked only with two or more) and creates a token with the copiable values
    * of the one chosen (CR 707.2, 111.10: a copy of a token that is itself a copy has the copiable values of the original token). With no creature token to choose nothing is created
    * (CR 701.36b). The token is made as any token is (the replacement effects of its creation apply; a question it asks as it enters is asked) and is what `moved` names after
-   * this effect ("The token created this way gains haste", "Sacrifice it at the beginning of the next end step").
+   * this effect ("The token created this way gains haste", "Sacrifice it at the beginning of the next end step"). `tapped` ("Whenever ~ attacks, populate. The token enters tapped and
+   * attacking.", Ghired, Conclave Exile; CR 110.5b): the token enters tapped; the attacking half is the `enterAttacking` of `moved` after it.
    */
-  | { readonly kind: 'populate' }
+  | { readonly kind: 'populate'; readonly tapped?: true }
   /**
    * "Exile up to one target instant or sorcery card from your graveyard and copy it. You may cast the copy without paying its mana cost." (CR 707.12, 707.2, 608.2g, 704.5e, D-654,
    * Renegade Bull): the copy of the card `objects` names (`moved`: the card the effect before it exiled, read as it is in exile) is created in exile, with its copiable values (CR 707.2); the
@@ -8001,11 +8002,6 @@ export type Effect =
    * 205.1b: a permanent continuous effect of layer 4). `subtype` is the creature type of the token and of the change; `count` is N, read as the effect runs.
    */
   | { readonly kind: 'amass'; readonly subtype: Subtype; readonly count: Amount }
-  /**
-   * "Populate." (CR 701.36, issue 160, D-627): the controller chooses a creature token they control and creates a token that is a copy of it (CR 707.2); with none, nothing
-   * is created (CR 701.36b). With two or more creature tokens the controller is asked which (a `choosePermanent` decision of purpose 'populate'); with one it is chosen.
-   */
-  | { readonly kind: 'populate' }
   /**
    * "Bolster N." (CR 701.39a): the controller chooses a creature they control with the least toughness, or tied for it, among the creatures they control and puts `count`
    * +1/+1 counters on it. With a tie the controller is asked which (a `choosePermanent` decision of purpose 'bolster'); with one candidate it is chosen; with no creature

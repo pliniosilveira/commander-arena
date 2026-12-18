@@ -1764,8 +1764,8 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       // CR 608.2d (Vastwood Hydra): the effect as the card writes it.
       return `Distribute a number of ${effect.counter} counters equal to ${amountPhrase(effect.count)} among any number of creatures you control`;
     case 'populate':
-      // D-627 (CR 701.36): the keyword action.
-      return 'Populate';
+      // D-627 (CR 701.36): the keyword action; Ghired, Conclave Exile (CR 110.5b): the token enters tapped.
+      return effect.tapped === true ? 'Populate. The token enters tapped' : 'Populate';
     case 'bolster':
       // CR 701.39a: the keyword action, as the cards write it.
       return `Bolster ${amountPhrase(effect.count)}`;

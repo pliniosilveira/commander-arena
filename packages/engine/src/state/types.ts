@@ -2144,6 +2144,8 @@ export type Instruction =
        * battlefield) instead of among the creature tokens the controller controls, and the decision's purpose is 'copyTrigger'.
        */
       readonly among?: readonly ObjectId[];
+      /** CR 110.5b (Ghired, Conclave Exile): the token enters tapped. */
+      readonly tapped?: true;
       readonly chosen: readonly ObjectId[] | null;
     }
   /**

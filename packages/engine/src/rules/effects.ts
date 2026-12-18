@@ -4570,7 +4570,17 @@ function runEffect(
 
     case 'populate':
       // CR 701.36 (D-627): the choice of the creature token and its copy come up as the instruction runs (rules/populate.ts).
-      return done(state, [], [{ kind: 'populate', chosen: null }]);
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'populate',
+            ...(effect.tapped === true ? { tapped: true as const } : {}),
+            chosen: null,
+          },
+        ],
+      );
 
     case 'distributeCountersAmong': {
       // CR 608.2d, 608.2h (Vastwood Hydra): the count is read now (a creature that left is read as it last existed, CR 113.7a); the objects are the ones the group names now, and the
