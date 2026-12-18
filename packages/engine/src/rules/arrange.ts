@@ -245,7 +245,11 @@ function noCards(purpose: ArrangeInstruction['purpose'], seat: ArrangeInstructio
 const NUMBERS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 
 function putOnTopPrompt(count: number, toBottom = false, from = 'hand'): string {
-  if (toBottom) return 'Put a card from your hand on the bottom of your library.';
+  if (toBottom && count === 1) return 'Put a card from your hand on the bottom of your library.';
+  if (toBottom) {
+    const word = NUMBERS[count] ?? String(count);
+    return `Put ${word} cards from your hand on the bottom of your library. The first card you choose ends up deepest.`;
+  }
   if (count === 1) return `Put a card from your ${from} on top of your library.`;
   const word = NUMBERS[count] ?? String(count);
   return `Put ${word} cards from your ${from} on top of your library in any order. The first card you choose ends up on top.`;
@@ -281,7 +285,7 @@ export function runPutOnTop(
       min: anyNumber ? 0 : count,
       max: count,
       reveal: false,
-      ...(anyNumber ? { to: 'bottom' as const } : {}),
+      ...(anyNumber || instruction.toBottom === true ? { to: 'bottom' as const } : {}),
       prompt: anyNumber
         ? 'Put any number of cards from your hand on the bottom of your library. The first card you choose ends up deepest.'
         : putOnTopPrompt(

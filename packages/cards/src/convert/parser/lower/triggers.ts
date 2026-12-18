@@ -634,7 +634,12 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     case 'dealsCombatDamage': {
       const what = whatOf(t, ctx);
       // `opponents` is a recipient of the batch trigger only (`combatDamageBatch`); `you` is read here too (Teysa, Envoy of Ghosts: "deals combat damage to you").
-      if (t.damaged === 'opponents' || t.damaged === 'players' || t.damaged === 'spellCaster') {
+      if (
+        t.damaged === 'opponents' ||
+        t.damaged === 'players' ||
+        t.damaged === 'spellCaster' ||
+        t.damaged === 'enteredChosenPlayers'
+      ) {
         return failure(t);
       }
       return what.ok
@@ -662,7 +667,13 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     }
     case 'playerDealtDamage': {
       // "Whenever you're dealt damage" (issue 190, Sun Droplet, CR 120.2, 603.2c): damage of any kind to a player, once for each source.
-      if (t.damaged !== 'you' && t.damaged !== 'opponent' && t.damaged !== 'player') {
+      // Sower of Discord (CR 607.2d): "damage is dealt to one of the chosen players", the two players the permanent chose as it entered.
+      if (
+        t.damaged !== 'you' &&
+        t.damaged !== 'opponent' &&
+        t.damaged !== 'player' &&
+        t.damaged !== 'enteredChosenPlayers'
+      ) {
         return failure(t);
       }
       const missing = missingFeatures(['trigger:dealtDamageToPlayer']);
@@ -2017,12 +2028,23 @@ function eventAmountThatMany(ability: Triggered): Triggered {
       ? 'triggerTargetCount'
       : 'triggerDamage';
   let counted = false;
+  // Whether the clause being read had a "that many" or "that much" read as the event's amount.
+  let readsEvent = false;
   const retarget = (amount: IrAmount): IrAmount => {
     switch (amount.kind) {
       case 'thisWay':
-        return amount.thatMany === true && !counted
-          ? { kind: eventAmount, span: amount.span }
-          : amount;
+        if (amount.thatMany === true && !counted) {
+          readsEvent = true;
+          return { kind: eventAmount, span: amount.span };
+        }
+        return amount;
+      case 'triggerDamage':
+        // Varina, Lich Queen: "You gain that much life" in the body of an attack trigger is the number of creatures that attacked (CR 603.2c), never a damage.
+        if (attackers && !counted) {
+          readsEvent = true;
+          return { kind: eventAmount, span: amount.span };
+        }
+        return amount;
       case 'half':
       case 'multiple':
       case 'minus':
@@ -2052,7 +2074,11 @@ function eventAmountThatMany(ability: Triggered): Triggered {
       // (cards milled, a card discarded, life gained by a second instruction), which this does not know, so it is left for the lowering to refuse.
       // D-364: but the payment of "that much life" counts nothing of its own: it is the life gained itself, so "If you do, draw that many cards" after it
       // still means the event's amount. Any other payment ("pay 2 life. If you do, draw that many cards") leaves "that many" unclear, so it is refused.
-      if (!paysThatMuchLife(clause)) counted = true;
+      // Varina, Lich Queen: "draw that many cards, then discard that many cards. You gain that much life." An instruction whose own number is the event's amount
+      // counts nothing new, so a later "that many" or "that much" still names the event's amount (CR 608.2c); the rulings of the card say the discard and the life are
+      // the number of Zombies that attacked, whatever the number of cards drawn.
+      if (!paysThatMuchLife(clause) && !readsEvent) counted = true;
+      readsEvent = false;
       return { ...clause, args };
     }),
   }));

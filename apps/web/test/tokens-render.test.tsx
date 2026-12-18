@@ -12,6 +12,7 @@ import { createAppStore } from '../src/store';
 import { CardFace } from '../src/ui/board/CardFace';
 import { groupEqual } from '../src/ui/board/group';
 import { layoutRow } from '../src/ui/board/layout';
+import { stackShape } from '../src/ui/board/stack-shape';
 import { Tile, tokenLine } from '../src/ui/board/Tile';
 import { StoreProvider } from '../src/ui/store-context';
 
@@ -120,6 +121,19 @@ describe('a stack of tokens is tapped or untapped as a whole', () => {
     expect(html).toContain('is-group');
     expect(html).toContain('board-tile-stack');
     expect(html).toContain('13 Zombie tokens, 2/2, tapped');
+  });
+});
+
+describe('a dimmed stack shows one faded card, not its copies through it', () => {
+  test('the stack carries its steps, and a dimmed tile fades the cards behind and keeps only their edges', () => {
+    const shape = stackShape(4);
+    const html = render(<Tile object={zombie('a')} count={4} w={90} h={120} />);
+    expect(html).toContain(`--stack-dx:${shape.dx}px`);
+    expect(html).toContain(`--stack-dy:${shape.dy}px`);
+    const css = readFileSync(new URL('../src/ui/board/board.css', import.meta.url), 'utf8');
+    const rule = /\.board-tile\.is-dimmed \.board-tile-layer \{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(rule).toContain('opacity: 0.42');
+    expect(rule).toContain('calc(100% - var(--stack-dx)) var(--stack-dy)');
   });
 });
 

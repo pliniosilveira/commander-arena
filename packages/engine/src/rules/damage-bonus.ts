@@ -139,9 +139,23 @@ export function bonusesFor(
         const chosen = chosenOf(state, id)?.player;
         if (chosen === undefined || !isChosenSide(state, chosen, event.to)) return;
       }
+      // CR 607.2d (Bitter Feud): a source one chosen player controls, dealing damage to the other chosen player or a permanent they control; none chosen, nothing is doubled.
+      if (effect.kind === 'damageDouble' && effect.recipients === 'betweenChosenPlayers') {
+        const players = chosenOf(state, id)?.players;
+        if (players === undefined) return;
+        const [a, b] = players;
+        const controls = (seat: SeatId) =>
+          damageSourceMatches(state, event.source, { controller: 'you' }, seat);
+        const between =
+          (controls(a) && isChosenSide(state, b, event.to)) ||
+          (controls(b) && isChosenSide(state, a, event.to));
+        if (!between) return;
+      }
       if (
         (effect.kind === 'damageDouble' &&
-        (effect.recipients === undefined || effect.recipients === 'chosenPlayer')
+        (effect.recipients === undefined ||
+          effect.recipients === 'chosenPlayer' ||
+          effect.recipients === 'betweenChosenPlayers')
           ? true
           : isOpponentSide(state, controller, event.to)) &&
         damageSourceMatches(state, event.source, effect.sources, controller, id)

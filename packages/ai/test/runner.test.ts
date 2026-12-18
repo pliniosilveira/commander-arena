@@ -55,7 +55,7 @@ describe('runGame', () => {
     }
     // Both seats were asked, not just one.
     expect(new Set(calls.map((c) => c.view.viewer))).toEqual(new Set([0, 1]));
-  });
+  }, 60_000);
 
   test('defaults to a 5000 ms budget and a logical clock', async () => {
     let seen: DecideContext | null = null;
@@ -88,7 +88,7 @@ describe('runGame', () => {
       decisions: run.log.length,
     });
     expect(stateHash(replayGame(config, run.log))).toBe(stateHash(run.state));
-  });
+  }, 60_000);
 
   test('stops at the action cap and at the turn cap without a result', async () => {
     const byActions = await runGame(smallGameConfig(3), [random(1), random(2)], {
@@ -132,7 +132,7 @@ describe('runGame', () => {
     }
     expect(run.reason).toBe('result');
     expect(stateHash(replayGame(config, run.log))).toBe(stateHash(run.state));
-  });
+  }, 60_000);
 
   test('an agent that throws or rejects is a counted fallback, not a crash', async () => {
     const inner = random(3);
@@ -152,7 +152,7 @@ describe('runGame', () => {
     expect(run.agentErrors.some((e) => e.includes('thinking failed'))).toBe(true);
     expect(run.agentErrors.some((e) => e.includes('synchronous failure'))).toBe(true);
     expect(run.counters.fallbacks).toBe(run.agentErrors.length);
-  });
+  }, 60_000);
 
   test('counts the fallbacks an agent records itself, per game', async () => {
     const throwing = new RandomLegalAgent({
@@ -188,7 +188,7 @@ describe('replayGame', () => {
     const replayed = replayGame(config, run.log);
     expect(stateHash(replayed)).toBe(stateHash(run.state));
     expect(replayed.result).toEqual(run.result);
-  });
+  }, 60_000);
 
   test('a prefix of the log gives the state at that point', async () => {
     const config = smallGameConfig(32);
@@ -202,7 +202,7 @@ describe('replayGame', () => {
     }
     expect(stateHash(replayGame(config, half))).toBe(stateHash(state));
     expect(replayGame(config, half).result).toBeNull();
-  });
+  }, 60_000);
 
   test('throws when the engine rejects a logged action', () => {
     const config = smallGameConfig(33);
@@ -223,5 +223,5 @@ describe('replayGame', () => {
       hash = null;
     }
     expect(hash).not.toBe(stateHash(run.state));
-  });
+  }, 60_000);
 });

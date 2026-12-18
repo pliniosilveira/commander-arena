@@ -421,6 +421,7 @@ export function dealDamageAsking(
     },
   ];
 
+  const pairKey = `${source}>${to.kind === 'player' ? `p${to.seat}` : to.id}`;
   // CR 120.3, 608.2c (Chandra, Fire of Kaladesh): "if ~ has dealt 3 or more damage this turn": the total this source has dealt this turn, after prevention.
   state = {
     ...state,
@@ -429,6 +430,11 @@ export function dealDamageAsking(
       damageBySource: {
         ...state.turnLog.damageBySource,
         [source]: (state.turnLog.damageBySource?.[source] ?? 0) + amount,
+      },
+      // CR 120.3 (Impact Resonance): and what this source has dealt this one permanent or player this turn.
+      damageByPair: {
+        ...state.turnLog.damageByPair,
+        [pairKey]: (state.turnLog.damageByPair?.[pairKey] ?? 0) + amount,
       },
     },
   };

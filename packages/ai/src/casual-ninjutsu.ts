@@ -29,9 +29,20 @@ function unblockedAttackersOf(view: GameView): ObjectView[] {
   return out;
 }
 
-/** Whether to put `ninja`, a card of ours in hand, onto the battlefield attacking in place of our weakest unblocked attacker. */
+/**
+ * Whether to put `ninja`, a card of ours in hand (or, with Commander ninjutsu, CR 702.49d, our commander in the command zone), onto the battlefield attacking in place of our weakest
+ * unblocked attacker. From the command zone a Ninja that hits as hard is enough: it reaches the battlefield with no cast and no commander tax (CR 903.8).
+ */
 export function wantsNinjutsu(view: GameView, ninja: ObjectView): boolean {
-  if (ninja.zone !== 'hand' || ninja.owner !== view.viewer || !isCreature(ninja)) return false;
+  const fromCommand = ninja.zone === 'command';
+  if (
+    (ninja.zone !== 'hand' && !fromCommand) ||
+    ninja.owner !== view.viewer ||
+    !isCreature(ninja)
+  ) {
+    return false;
+  }
   const weakest = Math.min(...unblockedAttackersOf(view).map(powerOf));
-  return Number.isFinite(weakest) && powerOf(ninja) > weakest;
+  if (!Number.isFinite(weakest)) return false;
+  return fromCommand ? powerOf(ninja) >= weakest : powerOf(ninja) > weakest;
 }

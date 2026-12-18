@@ -317,6 +317,9 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
       return opponentControlsWords(condition, negate);
     case 'objectMatches':
       return matchesWords(condition, negate, ctx);
+    case 'allTargetsLegal':
+      // CR 608.2b (Goblin Welder): "if both targets are still legal".
+      return negate ? 'a target is no longer legal' : 'every target is still legal';
     case 'movedAtLeast':
       // CR 608.2c (Mysterious Stranger): "if two or more cards are exiled this way".
       return `${condition.count === 1 ? 'a card is' : `${condition.count} or more cards are`} exiled this way`;

@@ -226,6 +226,30 @@ export const NOUN_ENTERED_CHOSEN_PLAYER = defineRule<IrNoun>({
 });
 
 /**
+ * `noun.other-entered-chosen-player`: "the other chosen player" (Sower of Discord; CR 614.12a, 607.2d): of the two players the permanent chose as it entered, by the linked "As ~
+ * enters, choose two players", the one the trigger is not about. The engine's `PlayerSelector` `otherEnteredChosenPlayer`; a face without that choice, or an ability whose event is
+ * about no player, refuses it (`validateCard`). Not read: "the other chosen players", "another chosen player", the possessive.
+ */
+export const NOUN_OTHER_ENTERED_CHOSEN_PLAYER = defineRule<IrNoun>({
+  id: 'noun.other-entered-chosen-player',
+  family: 'noun',
+  leading: ['the'],
+  cites: ['CR 614.12a (Replacement Effects)', 'CR 607.2d (Linked Abilities)'],
+  examples: ['the other chosen player', 'The other chosen player'],
+  rejects: [
+    'the other chosen players',
+    'other chosen player',
+    'the other chosen player’s',
+    'another chosen player',
+  ],
+  parse: phrase(
+    'noun.other-entered-chosen-player',
+    new RegExp(`the other chosen player(?!['’]|s)${END}`, 'iu'),
+    (raw) => bare('otherEnteredChosenPlayer', raw),
+  ),
+});
+
+/**
  * `noun.enchanted-player`: "enchanted player" (Fraying Sanity; CR 303.4m, 113.7a): the player the Aura with the ability is attached to. The engine's `PlayerSelector`
  * `enchantedPlayer`; a face that is no Aura refuses it (the lowering). Not read: "enchanted players", "the enchanted player", "enchanted opponent", "enchanted creature".
  */
@@ -562,6 +586,7 @@ export const PLAYER_NOUN_RULES = [
   NOUN_DEFENDING_PLAYER,
   NOUN_PLAYER_TO_YOUR_RIGHT,
   NOUN_ENTERED_CHOSEN_PLAYER,
+  NOUN_OTHER_ENTERED_CHOSEN_PLAYER,
   NOUN_ENCHANTED_PLAYER,
   NOUN_ENCHANTED_OPPONENT,
   NOUN_THAT_PLAYER,
