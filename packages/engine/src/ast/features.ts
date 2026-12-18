@@ -395,6 +395,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'lookTakeAll',
     // "Reveal the top X cards of your library. You may put any number of permanent cards with mana value X or less from among them onto the battlefield" (`lookAtTop` with `take.any`, CR 701.20, 202.3).
     'lookTakeAny',
+    // Moonlight Bargain (CR 119.4, 701.20e): "For each card, put that card into your graveyard unless you pay 2 life. Then put the rest into your hand" (`lookAtTop` with `take.payLife`).
+    'lookTakePayLife',
     // Dihada (CR 608.2c): "Create a Treasure token for each card put into your graveyard this way" after a reveal whose rest goes to the graveyard (`lookAtTop.movedIsRest`).
     'lookTakeRestMoved',
     // Smelting Vat (CR 202.3, 608.2h): "Put up to two noncreature artifact cards with total mana value less than or equal to the sacrificed artifact's mana value from among them onto the battlefield" (`lookAtTop` with `take.totalManaValueAtMost`).
@@ -3809,6 +3811,8 @@ export const ABILITY_FEATURES = [
   'lookTakeAll',
   /** "You may put any number of permanent cards with mana value X or less from among them onto the battlefield" (CR 701.20, 202.3): the engine's `lookAtTop` with `take.any`. */
   'lookTakeAny',
+  /** "Look at the top five cards of your library. For each card, put that card into your graveyard unless you pay 2 life. Then put the rest into your hand" (Moonlight Bargain, CR 119.4, 701.20e): the engine's `lookAtTop` with `take.payLife`, the cards kept chosen at once and paid for one by one. */
+  'lookTakePayLife',
   /** "... Create a Treasure token for each card put into your graveyard this way" (Dihada, CR 608.2c): the engine's `lookAtTop` with `movedIsRest`. */
   'lookTakeRestMoved',
   /** "... with total mana value less than or equal to the sacrificed artifact's mana value" (Smelting Vat, CR 202.3, 608.2h): the engine's `lookAtTop` with `take.totalManaValueAtMost`, a total read as the effect runs. */
@@ -5776,6 +5780,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   exchangeControlOfSpell: true,
   lookTakeAll: true,
   lookTakeAny: true,
+  lookTakePayLife: true,
   lookTakeRestMoved: true,
   lookTakeTotalAtMost: true,
   movedSharesTypeWithSpell: true,

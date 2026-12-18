@@ -180,6 +180,7 @@ import { SYNTHETIC_LIFE_GAIN_LIST } from './synthetic-life-gain';
 import { SYNTHETIC_LIFE_LOST_GROUP_LIST } from './synthetic-life-lost-group';
 import { SYNTHETIC_LIVING_LIST } from './synthetic-living';
 import { SYNTHETIC_LIVING_DEATH_LIST } from './synthetic-living-death';
+import { SYNTHETIC_LOOK_PAY_LIFE_LIST } from './synthetic-look-pay-life';
 import { SYNTHETIC_LORE_EXILE_LIST } from './synthetic-lore-exile';
 import { SYNTHETIC_LOREHOLD_G1_LIST } from './synthetic-lorehold-g1';
 import { SYNTHETIC_LOREHOLD_G2_LIST } from './synthetic-lorehold-g2';
@@ -732,6 +733,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_BATCH_LIST,
   ...SYNTHETIC_BRAIDS_LIST,
   ...SYNTHETIC_LIBRARY_SCRAMBLE_LIST,
+  ...SYNTHETIC_LOOK_PAY_LIFE_LIST,
   ...SYNTHETIC_RESELECT_LIST,
   ...SYNTHETIC_CHOOSE_ONE_LIST,
   ...SYNTHETIC_TAP_CHOICE_LIST,

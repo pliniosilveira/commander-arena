@@ -6845,6 +6845,8 @@ function runEffect(
                 }),
             // D-324 (CR 701.20a): "Put two of them into your hand" does not reveal them.
             ...(effect.take.hidden === true ? { hidden: true as const } : {}),
+            // CR 119.4 (Moonlight Bargain): each card kept is paid for with life.
+            ...(effect.take.payLife === undefined ? {} : { payLife: effect.take.payLife }),
             // CR 608.2c: "If you don't, put a card from among them into your hand."
             ...(effect.take.elseAnyToHand === true ? { elseAnyToHand: true as const } : {}),
             // CR 701.20, 608.2c: "Put all land cards from among them onto the battlefield tapped": no choice.

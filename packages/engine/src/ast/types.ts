@@ -8834,6 +8834,15 @@ export type Effect =
          * card matches). Only with `revealAll` and `to: 'battlefield'`, `max` of 1, and no `all`, `any`, `min`, `kinds`, `hidden`, `totalManaValue`, `manaValueAtMost` or `elseAnyToHand`.
          */
         readonly alsoHand?: ObjectFilter;
+        /**
+         * "Look at the top five cards of your library. For each card, put that card into your graveyard unless you pay 2 life. Then put the rest into your hand." (Moonlight Bargain, CR 701.20e,
+         * 119.4, 119.3, 608.2c): each card taken into the hand is paid for with this much life, one payment (one loss of life) for each, and the cards not taken go where `rest` says (the
+         * graveyard): choosing the cards to keep is the same as answering "pay or not" for each in turn, as nothing is learned in between. The player may choose only as many cards as their
+         * life total pays for (`floor(life / payLife)`, CR 119.4): with fewer than `payLife` life none is asked and all go where `rest` says. `max` is at least the number of cards looked at. Only with
+         * `to` `hand` (or left out), `hidden` (the cards are looked at, not revealed) and `rest` `graveyard`, and with no `min`, `all`, `any`, `kinds`, `tapped`, `totalManaValue`, `manaValueAtMost`,
+         * `elseAnyToHand`, `alsoHand`, `revealAll` or `from`.
+         */
+        readonly payLife?: number;
       };
       /**
        * What happens to the cards looked at and not taken: the bottom of the library in a random order, the graveyard, or (D-151, "look at the top card of

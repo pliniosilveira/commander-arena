@@ -14235,6 +14235,38 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'any is true, and only for a reveal of the top (revealAll), or a look whose rest goes into the hand, whose cards go onto the battlefield or into the hand, with max 1 and no all, min, totalManaValue, hidden or elseAnyToHand',
         );
       }
+      // Moonlight Bargain (CR 119.4, 701.20e, 608.2c): "For each card, put that card into your graveyard unless you pay 2 life. Then put the rest into your hand": the cards looked at, the
+      // ones kept paid for with life one by one, and the others put into the graveyard.
+      if (
+        e.take?.payLife !== undefined &&
+        (!isCount(e.take.payLife) ||
+          e.take.payLife < 1 ||
+          (e.take.to !== undefined && e.take.to !== 'hand') ||
+          e.take.hidden !== true ||
+          e.rest !== 'graveyard' ||
+          e.take.min !== undefined ||
+          e.take.all !== undefined ||
+          e.take.any !== undefined ||
+          e.take.kinds !== undefined ||
+          e.take.tapped !== undefined ||
+          e.take.totalManaValue !== undefined ||
+          e.take.totalManaValueAtMost !== undefined ||
+          e.take.manaValueAtMost !== undefined ||
+          e.take.elseAnyToHand !== undefined ||
+          e.take.alsoHand !== undefined ||
+          e.take.otherChosenToHand !== undefined ||
+          e.take.withCounters !== undefined ||
+          e.revealAll !== undefined ||
+          e.from !== undefined ||
+          typeof e.count !== 'number' ||
+          e.take.max < e.count)
+      ) {
+        issue(
+          out,
+          `${path}.take.payLife`,
+          'payLife is a whole number of life, one or more, for a fixed number of cards looked at (count) and a max of at least that many; the cards are looked at (hidden) and put into the hand while the rest go into the graveyard, with no min, all, any, kinds, tapped, totalManaValue, manaValueAtMost, elseAnyToHand, alsoHand, otherChosenToHand, withCounters, revealAll or from',
+        );
+      }
       // Dihada (CR 608.2c): `moved` names the cards put into the graveyard, so there is a rest and it goes there.
       if (e.movedIsRest !== undefined && (e.movedIsRest !== true || e.rest !== 'graveyard')) {
         issue(out, `${path}.movedIsRest`, 'movedIsRest is true, and only with rest graveyard');

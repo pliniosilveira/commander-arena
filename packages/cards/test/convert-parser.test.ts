@@ -2189,6 +2189,7 @@ describe('unmatched abilities', () => {
       'effect.reveal-that-many-take-hand',
       'effect.look-top-x-may-put-battlefield-rest-bottom',
       'effect.look-top-x-one-on-top',
+      'effect.look-pay-life-each-rest-hand',
       'effect.look-top-land-else-hand',
       'effect.look-top-land-may-battlefield',
       'effect.look-top-x-cast-free-mana-value',

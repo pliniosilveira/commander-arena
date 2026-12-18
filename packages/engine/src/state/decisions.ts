@@ -940,6 +940,11 @@ export interface ChooseCardsDecision extends DecisionBase {
     readonly values: Readonly<Record<ObjectId, number>>;
   };
   /**
+   * For `'lookTake'` that costs life for each card kept ("For each card, put that card into your graveyard unless you pay 2 life", Moonlight Bargain, CR 119.4): the life paid
+   * for each card chosen. `max` already holds only as many cards as the life total pays for. Absent otherwise.
+   */
+  readonly lifePerCard?: number;
+  /**
    * For `'lookSplit'` (D-216, "Put one of them into your hand, put one of them on the bottom of your library, and exile one of them"): every card looked
    * at is in `looked` (only `seat` sees them), `legal` are those still to place and exactly `min` = `max` of them are chosen for this pile, `to` says which:
    * the hand or the bottom of the library, or (`lookAndSplit.top`, "one on top of your library") the top, where the card chosen stays. Absent for every other question.
