@@ -1234,6 +1234,7 @@ describe('unmatched abilities', () => {
       'effect.becomes-creature-with-keywords',
       'effect.becomes-creature-with-keywords-where-x',
       'effect.that-land-becomes-creature-for-good',
+      'effect.untap-searched-become-creatures',
       'effect.create-tokens-per-opponent-attacking',
       'effect.add-mana-stays',
       'effect.exile-self-time-counters',

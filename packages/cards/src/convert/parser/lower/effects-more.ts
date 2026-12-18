@@ -285,6 +285,10 @@ export const SEARCH: Lowering<IrClause, Effects> = {
     }
     // D-178: the cards that were found are "it" and "that land" for what follows (the engine's `moved`).
     ctx.searched = cards.ref ?? null;
+    ctx.searchedOntoBattlefield =
+      cards.ref !== undefined && destinations.every((d) => d.zone === 'battlefield')
+        ? { ref: cards.ref, subtypes: filter.value.subtypes ?? [] }
+        : null;
     ctx.didSearch = true;
     const total = destinations.reduce((sum, d) => sum + (d.count === 'rest' ? 0 : d.count), 0);
     // Nissa's Pilgrimage: "put one onto the battlefield tapped and the rest into your hand" in a search for up to two or three cards: the cards that are left go to the last place.
