@@ -11782,7 +11782,14 @@ export type Keyword =
    * only while an unblocked attacker you control exists (the declare blockers step and later). The card enters attacking the same player, planeswalker or battle the returned creature
    * attacked (recorded as the cost is paid, `StackData.returnedAttack`). Only `mana` costs are supported.
    */
-  | { readonly kind: 'ninjutsu'; readonly cost: readonly Cost[] }
+  | {
+      readonly kind: 'ninjutsu';
+      readonly cost: readonly Cost[];
+      /**
+       * "Commander ninjutsu [cost]" (CR 702.49d): the ability also functions while the card is in the command zone, and it puts the card onto the battlefield from there.
+       */
+      readonly commander?: true;
+    }
   /**
    * CR 702.33c (Multikicker): "Multikicker [cost]" means "You may pay an additional [cost] any number of
    * times as you cast this spell." A kicker cost (CR 702.33c): the caster is asked how many times to pay
@@ -16168,6 +16175,16 @@ export type Ability =
        * Unearth (CR 702.84a, D-124) the graveyard.
        */
       readonly functionsIn?: 'battlefield' | 'hand' | 'graveyard' | 'exile';
+      /**
+       * Commander ninjutsu (CR 702.49d): the ability functions in the command zone as well as in the zone `functionsIn` names (the hand). The engine writes it as it expands the
+       * Ninjutsu keyword with `commander`; a card never does (`validateCard` refuses it).
+       */
+      readonly alsoFunctionsIn?: 'command';
+      /**
+       * The ability is a ninjutsu ability, the one a Ninjutsu or Commander ninjutsu keyword expands to (CR 702.49a, 702.49d): what `abilityCostReduction` of `ninjutsu` and the trigger
+       * `activatesAbility` with `ninjutsu` name. The engine writes it when it expands the keyword; a card never does (`validateCard` refuses it).
+       */
+      readonly ninjutsu?: true;
       /**
        * "This ability costs {4} less to activate if an opponent controls four or more nonbasic lands" (D-135, CR 601.2f, 602.2b):
        * when the condition holds as the ability is activated, `generic` is taken off the generic part of its mana cost (never

@@ -4344,6 +4344,21 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           'equip is written by the engine for the Equip keyword: a card writes the keyword',
         );
       }
+      // CR 702.49a, 702.49d: the engine writes these as it expands a Ninjutsu or Commander ninjutsu keyword; card data writes the keyword.
+      if (a.alsoFunctionsIn !== undefined) {
+        issue(
+          out,
+          `${path}.alsoFunctionsIn`,
+          'alsoFunctionsIn is written by the engine for commander ninjutsu',
+        );
+      }
+      if (a.ninjutsu !== undefined) {
+        issue(
+          out,
+          `${path}.ninjutsu`,
+          'ninjutsu is written by the engine for the Ninjutsu keyword',
+        );
+      }
       // CR 702.142a: the Boast marker, which a card data may write.
       if (a.boast !== undefined && a.boast !== true) {
         issue(out, `${path}.boast`, 'boast must be true when present');

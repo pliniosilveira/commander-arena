@@ -1,5 +1,5 @@
 /**
- * Keyword rule of Ninjutsu (CR 702.49a, UNVERIFIED rule number: the CR text is not in the repository): "Ninjutsu {1}{R}".
+ * Keyword rules of Ninjutsu (CR 702.49a): "Ninjutsu {1}{R}", and of its variant Commander ninjutsu (CR 702.49d): "Commander ninjutsu {U}{B}".
  */
 import { literal, map, sequence } from '../../combinators';
 import type { IrCost, IrKeyword } from '../../ir/types';
@@ -10,7 +10,7 @@ const MANA_COST = family<IrCost>('cost', { only: ['cost.mana'] });
 /**
  * `keyword.ninjutsu`: "Ninjutsu {1}{R}" (an activated ability that works from the hand: pay the cost and return an unblocked attacker you control to its owner's hand, and the card enters
  * the battlefield tapped and attacking the same defender). The line is the cost and nothing else; the return of the attacker, the timing and the attack target are the engine's. A plain
- * mana cost without {X}. Not read: another kind of cost (the "Commander ninjutsu" form is another keyword), a second ninjutsu on one line, other words on the line.
+ * mana cost without {X}. Not read: another kind of cost (the "Commander ninjutsu" form is `keyword.commander-ninjutsu`), a second ninjutsu on one line, other words on the line.
  */
 export const KEYWORD_NINJUTSU = defineRule<readonly IrKeyword[]>({
   id: 'keyword.ninjutsu',
@@ -42,4 +42,41 @@ export const KEYWORD_NINJUTSU = defineRule<readonly IrKeyword[]>({
   ),
 });
 
-export const NINJUTSU_KEYWORD_RULES = [KEYWORD_NINJUTSU];
+/**
+ * `keyword.commander-ninjutsu`: "Commander ninjutsu {U}{B}" (CR 702.49d: the variant of ninjutsu that also functions while the card is in the command zone). The same keyword as
+ * `keyword.ninjutsu`, marked `commanderNinjutsu`, which the lowering turns into the engine's `commander` flag. A plain mana cost without {X}; nothing else on the line.
+ */
+export const KEYWORD_COMMANDER_NINJUTSU = defineRule<readonly IrKeyword[]>({
+  id: 'keyword.commander-ninjutsu',
+  family: 'keyword',
+  leading: ['commander'],
+  cites: ['CR 702.49d (Ninjutsu)', 'CR 702.49a (Ninjutsu)', 'CR 509.1h (Unblocked)'],
+  examples: ['Commander ninjutsu {U}{B}', 'Commander ninjutsu {2}{B}'],
+  rejects: [
+    'Commander ninjutsu',
+    'Commander ninjutsu {X}',
+    'Commander ninjutsu {U}{B}.',
+    'Commander ninjutsu {U}{B}, flying',
+    'Commander ninjutsu—Pay 2 life.',
+    'Ninjutsu {U}{B}',
+    'Commander ninjutsus {U}{B}',
+  ],
+  parse: map(
+    node<readonly IrCost[], IrKeyword>(
+      'keyword.commander-ninjutsu',
+      map(sequence(literal('commander ninjutsu '), MANA_COST), ([, cost]): readonly IrCost[] => [
+        cost,
+      ]),
+      (cost) => ({
+        kind: 'keyword',
+        name: 'ninjutsu',
+        params: [],
+        cost,
+        commanderNinjutsu: true,
+      }),
+    ),
+    (keyword): readonly IrKeyword[] => [keyword],
+  ),
+});
+
+export const NINJUTSU_KEYWORD_RULES = [KEYWORD_NINJUTSU, KEYWORD_COMMANDER_NINJUTSU];

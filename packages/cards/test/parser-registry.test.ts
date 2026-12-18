@@ -1990,6 +1990,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.plot': asIs,
   // Ninjutsu (CR 702.49a): the keyword line stands alone.
   'keyword.ninjutsu': asIs,
+  'keyword.commander-ninjutsu': asIs,
   'keyword.transmute': asIs,
   'keyword.outlast': asIs,
   'keyword.fortify': asIs,

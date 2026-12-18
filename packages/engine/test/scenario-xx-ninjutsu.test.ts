@@ -80,6 +80,7 @@ describe('the keyword', () => {
         ],
       },
       functionsIn: 'hand',
+      ninjutsu: true,
     });
   });
 

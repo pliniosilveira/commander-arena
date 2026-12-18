@@ -455,6 +455,7 @@ function lowerCostedKeyword(
       ? (['ability:escalateTapCost'] as const)
       : []),
     ...(ability.xNotZero === true ? (['ability:kickerX'] as const) : []),
+    ...(ability.commanderNinjutsu === true ? (['ability:commanderNinjutsu'] as const) : []),
     ...(name === 'kicker' && cost.value.kind === 'sacrifice'
       ? (['ability:kickerSacrifice'] as const)
       : []),
@@ -469,6 +470,8 @@ function lowerCostedKeyword(
   ) {
     return failure(ability);
   }
+  // CR 702.49d: "Commander ninjutsu" is a form of ninjutsu only.
+  if (ability.commanderNinjutsu === true && name !== 'ninjutsu') return failure(ability);
   // "Equip {2}. This ability costs {2} less to activate if you have one or fewer cards in hand." (Ahoy Mateys group 10, CR 601.2f, 602.2b): the reduction of the equip ability.
   let costReducedIf: { generic: number; condition: Condition } | undefined;
   if (ability.costReducedIf !== undefined) {
@@ -510,6 +513,8 @@ function lowerCostedKeyword(
             ? { restriction: { types: ['creature'], supertypes: ['legendary'] } }
             : {}),
           ...(ability.xNotZero === true ? { xNotZero: true } : {}),
+          // "Commander ninjutsu {U}{B}" (CR 702.49d): the ability also functions from the command zone.
+          ...(ability.commanderNinjutsu === true ? { commander: true } : {}),
         } as Keyword,
       },
     ],
@@ -517,7 +522,9 @@ function lowerCostedKeyword(
     rule:
       name === 'unearth' && cost.value.kind === 'energy'
         ? 'keyword.unearth-energy'
-        : KEYWORD_RULE[name],
+        : ability.commanderNinjutsu === true
+          ? 'keyword.commander-ninjutsu'
+          : KEYWORD_RULE[name],
   };
 }
 
