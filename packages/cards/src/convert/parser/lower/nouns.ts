@@ -445,6 +445,8 @@ function lowerFilterAt(
   if (filter.blockingAttached === true) parts.push('selector:blockingAttached');
   if (filter.unblocked === true) parts.push('selector:unblocked');
   if (filter.powerLessThanSource === true) parts.push('selector:powerLessThanSource');
+  // "with lesser mana value" is read only by the target of a trigger (`declareTarget`), which takes the flag off; anywhere else the comparison would be dropped.
+  if (filter.lesserThanTriggerSubject === true) return bad([]);
   if (filter.manaValueBelowSourcePower === true) parts.push('selector:manaValueBelow');
   if (filter.manaValueBelowRevealedCard === true)
     parts.push('selector:manaValueBelow', 'amount:revealedCard');
@@ -1710,7 +1712,12 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
           'amount:manaValueOf',
         ]);
         if (blockedLesser.length > 0) return failure(noun, blockedLesser);
-        if (!ctx.diesTrigger || noun.filter.zone !== 'graveyard' || atMost !== undefined) {
+        // Clement, the Worrywort (CR 202.3, 603.2, 608.2h): "return up to one target creature you control with lesser mana value" in the trigger of a permanent entering: less than the
+        // mana value of the permanent that entered, as it is (or as it last was, once it has left).
+        const ofDeath = ctx.diesTrigger && noun.filter.zone === 'graveyard';
+        const ofEntering =
+          ctx.entersTrigger && (noun.filter.zone ?? 'battlefield') === 'battlefield';
+        if ((!ofDeath && !ofEntering) || atMost !== undefined) {
           return failure(noun, []);
         }
         const { lesserThanTriggerSubject: _lesser, ...rest } = subject.filter;

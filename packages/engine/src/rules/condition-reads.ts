@@ -235,6 +235,12 @@ export function enteredThisTurnHolds(
     if (condition.types?.some((t) => !e.types.includes(t))) continue;
     if (condition.notTypes?.some((t) => e.types.includes(t))) continue;
     if (condition.subtypes?.some((t) => !e.subtypes.includes(t))) continue;
+    if (
+      condition.subtypesAnyOf !== undefined &&
+      !condition.subtypesAnyOf.some((t) => e.subtypes.includes(t))
+    ) {
+      continue;
+    }
     if (condition.token !== undefined && e.token !== condition.token) continue;
     n += 1;
     counts.set(e.controller, (counts.get(e.controller) ?? 0) + 1);

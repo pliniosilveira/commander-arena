@@ -4881,7 +4881,10 @@ export const CONDITION_KINDS = [
   'ownTurnNumber',
   /** "You control three or more lands with the same name" (D-149): the engine's `sameNameAtLeast`. */
   'sameNameAtLeast',
-  /** "Two or more nonland permanents entered the battlefield under your control this turn" (D-151): the engine's `enteredThisTurn`. */
+  /**
+   * "Two or more nonland permanents entered the battlefield under your control this turn" (D-151): the engine's `enteredThisTurn`. Also "a Bird, Frog, Otter, or Rat entered ..."
+   * (Lilypad Village, CR 205.3m): `subtypesAnyOf`, one of the subtypes listed.
+   */
   'enteredThisTurn',
   /** "As long as this Aura entered this turn" (CR 400.7, D-423): the engine's `thisEnteredThisTurn`. */
   'thisEnteredThisTurn',

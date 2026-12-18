@@ -465,7 +465,8 @@ export interface IrFilter {
   readonly lesserSharingTypeWithTriggerSpell?: true;
   /**
    * "target artifact card in your graveyard with lesser mana value" (Scrap Trawler, CR 202.3, 603.10a): the permanent the trigger is about is the object compared with: the card's mana
-   * value is less than the one that permanent had on the battlefield (its last-known information, once it has left). Read in the target of the effect of a dies trigger only.
+   * value is less than the one that permanent had on the battlefield (its last-known information, once it has left). Read in the target of the effect of a dies trigger only, and (Clement,
+   * the Worrywort, CR 603.2) in the target permanent of the effect of a trigger about a permanent entering.
    */
   readonly lesserThanTriggerSubject?: true;
   /**
@@ -1740,6 +1741,8 @@ export interface IrCondition extends IrNode {
         readonly types?: readonly string[];
         readonly notTypes?: readonly string[];
         readonly subtypes?: readonly string[];
+        /** "a Bird, Frog, Otter, or Rat entered the battlefield under your control this turn" (Lilypad Village, CR 205.3m): at least one of these creature types. */
+        readonly subtypesAnyOf?: readonly string[];
         readonly token?: boolean;
         /** "another Elf entered the battlefield under your control this turn" (issue 17, CR 400.7): the permanent with the condition does not count. */
         readonly other?: true;
