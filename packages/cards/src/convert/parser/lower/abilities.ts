@@ -251,6 +251,40 @@ function lowerFlashbackSacrifice(
   };
 }
 
+/**
+ * "Beam me up {1}{G}" (Final Frontier; CR 702.196, UNVERIFIED number, read from the reminder text and the rulings of 2026-10-07): the engine's `flashback` with `beamMeUp`, whose cost is
+ * the mana cost written and the return of a creature the caster controls to its owner's hand.
+ */
+function lowerBeamMeUp(ability: IrKeyword): LowerResult<readonly Ability[]> {
+  const [only, ...more] = ability.cost ?? [];
+  if (only?.kind !== 'mana' || more.length > 0 || ability.params.length > 0) {
+    return failure(ability);
+  }
+  const mana = lowerCost(only, { flashback: true });
+  if (!mana.ok) return mana;
+  const blocked = gate(ability, [
+    'ability:keyword',
+    'keyword:flashback',
+    'cost:mana',
+    'cost:returnToHand',
+  ]);
+  if (blocked !== null) return blocked;
+  return {
+    ok: true,
+    value: [
+      {
+        kind: 'keyword',
+        keyword: {
+          kind: 'flashback',
+          beamMeUp: true,
+          cost: [mana.value, { kind: 'returnToHand', what: { types: ['creature'] } }],
+        },
+      },
+    ],
+    rule: 'keyword.beam-me-up',
+  };
+}
+
 /** "Reconfigure—Pay {2} or {E}{E}{E}." (CR 702.151a, 601.2b, 107.14): the engine's `reconfigure` with a mana `cost` and an energy `orCost`, each one cost. */
 function lowerReconfigureOrCost(ability: IrKeyword): LowerResult<readonly Ability[]> {
   const [only, ...more] = ability.cost ?? [];
@@ -970,6 +1004,7 @@ export function lowerKeyword(
     return lowerLivingWeapon(ability, ctx);
   }
   if (ability.name === 'mayhem') return lowerMayhem(ability);
+  if (ability.name === 'beamMeUp') return lowerBeamMeUp(ability);
   if (ability.name === 'canBeCommander') return lowerCanBeCommander(ability);
   if (ability.name === 'startYourEngines') return lowerStartYourEngines(ability);
   if (ability.name === 'crew') return lowerCrew(ability, ctx);

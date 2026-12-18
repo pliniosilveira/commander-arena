@@ -308,6 +308,7 @@ describe('unmatched abilities', () => {
       'keyword.kicker-and-or',
       'keyword.multikicker',
       'keyword.flashback',
+      'keyword.beam-me-up',
       'keyword.overload',
       'keyword.evoke',
       'keyword.evoke-exile',

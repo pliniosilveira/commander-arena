@@ -231,6 +231,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.kicker-x': asIs,
   'keyword.multikicker': asIs,
   'keyword.flashback': asIs,
+  'keyword.beam-me-up': asIs,
   // Stage P22: the named alternative costs are lines of their own.
   'keyword.overload': asIs,
   'keyword.evoke': asIs,

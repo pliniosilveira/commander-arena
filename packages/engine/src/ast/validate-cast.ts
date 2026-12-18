@@ -112,11 +112,21 @@ export function checkFlashbackCost(cost: readonly Cost[], path: string, out: Ast
       ) {
         issue(out, `${path}[${i}]`, 'a flashback tap is one cost of a count of permanents');
       }
+    } else if (c?.kind === 'returnToHand') {
+      // CR 702.196 (Beam me up, UNVERIFIED number): "returning a creature you control to its owner's hand": one permanent of a filter, once.
+      if (
+        'kind' in c.what ||
+        (c.count !== undefined && c.count !== 1) ||
+        c.toLibraryBottom !== undefined ||
+        cost.filter((o) => o?.kind === 'returnToHand').length > 1
+      ) {
+        issue(out, `${path}[${i}]`, 'a flashback return is one permanent named by a filter');
+      }
     } else if (c?.kind !== 'mana') {
       issue(
         out,
         `${path}[${i}]`,
-        'a flashback cost may be mana, life, a sacrifice, a tap or an exile of X graveyard cards only',
+        'a flashback cost may be mana, life, a sacrifice, a tap, a return or an exile of X graveyard cards only',
       );
     } else if (
       c.symbols?.includes('X') &&

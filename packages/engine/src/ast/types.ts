@@ -11392,8 +11392,13 @@ export type Keyword =
    * paying `cost` rather than its mana cost (an alternative cost, CR 118.9), and a spell cast that
    * way is exiled instead of going anywhere else when it leaves the stack. `mana` and `payLife` costs, and one `sacrifice` of `count` permanents that match a filter
    * ("Flashback—Sacrifice three creatures", CR 118.9, 601.2h, 701.21a): chosen after the targets, like the sacrifice of an additional cost.
+   *
+   * `beamMeUp` (Final Frontier; CR 702.196, whose text is not in the repository: read from the reminder text and the rulings of 2026-10-07): "Beam me up [cost]" means "You may cast
+   * this card from your graveyard by paying [cost] and returning a creature you control to its owner's hand rather than paying its mana cost" and "If the beam me up cost was paid,
+   * exile this card instead of putting it anywhere else any time it would leave the stack": the flashback casting, with the keyword's own name and a `returnToHand` of one creature
+   * the caster controls in `cost`, chosen once the mana is paid (`rules/cast-additional.ts`).
    */
-  | { readonly kind: 'flashback'; readonly cost: readonly Cost[] }
+  | { readonly kind: 'flashback'; readonly cost: readonly Cost[]; readonly beamMeUp?: true }
   | { readonly kind: 'ward'; readonly cost: readonly Cost[] }
   /**
    * CR 702.122a (Crew): "Crew N" means "Tap any number of other untapped creatures you control with

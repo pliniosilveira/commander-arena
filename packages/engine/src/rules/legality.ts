@@ -74,7 +74,7 @@ import {
 } from './own-flash';
 import { hasGrantedFlashCasting } from './player-flash';
 import { preparedPermanentOf } from './prepare';
-import { tapCandidates } from './sacrifice';
+import { controlledCandidates, tapCandidates } from './sacrifice';
 import { legalTargets, matchesFilter } from './select';
 import { sneakCandidates, sneakTimingAllows } from './sneak';
 import { splitSecondOnStack } from './split-second';
@@ -1102,6 +1102,17 @@ export function canCast(
         );
   if (!timing.allowed) return false;
   if (alternative === 'sneak' && sneakCandidates(state, seat, obj.id).length === 0) return false;
+  // CR 702.196 (Beam me up), 601.2h: a flashback cost that returns a permanent can be paid only with one to return.
+  if (alternative === 'flashback') {
+    const back = flashbackCostOf(faceOf(state, obj))?.find((c) => c.kind === 'returnToHand');
+    if (
+      back?.kind === 'returnToHand' &&
+      !('kind' in back.what) &&
+      controlledCandidates(state, seat, obj.id, back.what).length === 0
+    ) {
+      return false;
+    }
+  }
   // CR 702.170d: a plotted card is cast during its owner's main phase while the stack is empty, whatever its types (flash does not change that), unless another permission lets it
   // be cast now.
   if (

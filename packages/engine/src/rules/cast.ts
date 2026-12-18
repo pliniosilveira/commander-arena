@@ -1624,7 +1624,11 @@ function toPayment(state: GameState, events: GameEvent[]): Result {
               },
             }),
         tap: cost.tap,
-        ...(alternativeOfStack(stack) === 'sneak' ? { returnToHand: SNEAK_RETURN_FILTER } : {}),
+        ...(alternativeOfStack(stack) === 'sneak'
+          ? { returnToHand: SNEAK_RETURN_FILTER }
+          : cost.returnToHand === undefined
+            ? {}
+            : { returnToHand: cost.returnToHand }),
         ...(cost.blight === undefined ? {} : { blight: cost.blight }),
         ...(cost.collectEvidence === undefined ? {} : { collectEvidence: cost.collectEvidence }),
       },

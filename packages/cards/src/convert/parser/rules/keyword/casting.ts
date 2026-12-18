@@ -219,6 +219,33 @@ export const KEYWORD_FLASHBACK = defineRule<readonly IrKeyword[]>({
 });
 
 /**
+ * `keyword.beam-me-up`: "Beam me up {1}{G}" (Final Frontier; CR 702.196, whose text is not in the repository: read from the reminder text and the rulings of 2026-10-07): "You may
+ * cast this card from your graveyard by paying [cost] and returning a creature you control to its owner's hand rather than paying its mana cost", and the spell is exiled whenever
+ * it would leave the stack. A plain mana cost; the lowering adds the return of a creature. Not read: an {X}, a hybrid symbol, a cost after an em dash, a second cost.
+ */
+export const KEYWORD_BEAM_ME_UP = defineRule<readonly IrKeyword[]>({
+  id: 'keyword.beam-me-up',
+  family: 'keyword',
+  leading: ['beam'],
+  cites: ['CR 118.9 (Costs)', 'CR 601.2b (Casting Spells)', 'CR 702.34a (Flashback)'],
+  examples: ['Beam me up {1}{G}', 'Beam me up {3}{U}', 'beam me up {2}'],
+  rejects: [
+    'Beam me up',
+    'Beam me up {X}{G}',
+    'Beam me up {G/U}',
+    'Beam me up—Pay 3 life',
+    'Beam me up {1}{G}.',
+    'Beam me up {1}{G} and flying',
+    'Beam me {1}{G}',
+  ],
+  parse: keyword(
+    'keyword.beam-me-up',
+    'beamMeUp',
+    map(sequence(pattern(/beam me up /iu), MANA_COST), ([, cost]): readonly IrCost[] => [cost]),
+  ),
+});
+
+/**
  * `keyword.kicker-x`: "Kicker {X}. X can't be 0." (Thieving Skydiver; CR 702.33a, 107.3a: the kicker cost is {X}, the X announced as the spell is cast, at least 1). The two sentences are one
  * keyword line, the engine's `kicker` with an {X} cost and `xNotZero`. Not read: a kicker {X} that may be 0 (`keyword.kicker` does not read an {X}), another number, another cost with it.
  */
@@ -259,4 +286,5 @@ export const CASTING_KEYWORD_RULES = [
   KEYWORD_KICKER_AND_OR,
   KEYWORD_MULTIKICKER,
   KEYWORD_FLASHBACK,
+  KEYWORD_BEAM_ME_UP,
 ];

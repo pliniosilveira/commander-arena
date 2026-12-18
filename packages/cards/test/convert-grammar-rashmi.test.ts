@@ -22,6 +22,7 @@ const SUPPORTED = [
   'Voidmage Husher',
   'Stable Wormhole',
   'Samut, Tyrant of Naktamun',
+  'Final Frontier',
 ];
 
 describe('the real cards, whole', () => {
@@ -122,4 +123,21 @@ test('Samut: the instant and sorcery spells its controller controls have split s
       what: { controller: 'you' },
     },
   });
+});
+
+// Engine: packages/engine/test/scenario-xx-beam-me-up.test.ts.
+test("Final Frontier: beam me up is flashback whose cost also returns a creature you control to its owner's hand", () => {
+  const abilities = real('Final Frontier').definition.faces[0]?.abilities ?? [];
+  expect(abilities).toContainEqual(
+    expect.objectContaining({
+      kind: 'keyword',
+      keyword: expect.objectContaining({
+        kind: 'flashback',
+        beamMeUp: true,
+        cost: expect.arrayContaining([
+          expect.objectContaining({ kind: 'returnToHand', what: { types: ['creature'] } }),
+        ]),
+      }),
+    }),
+  );
 });

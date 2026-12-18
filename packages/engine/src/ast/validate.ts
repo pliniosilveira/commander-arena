@@ -295,6 +295,13 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
     case 'flashback':
       // CR 702.34a: an alternative cost, paid instead of the mana cost from the graveyard.
       checkFlashbackCost(k.cost, `${path}.cost`, out);
+      // CR 702.196 (Beam me up): the flashback casting under its own name, whose cost returns a creature.
+      if (
+        k.beamMeUp !== undefined &&
+        (k.beamMeUp !== true || !k.cost.some((c) => c?.kind === 'returnToHand'))
+      ) {
+        issue(out, `${path}.beamMeUp`, 'beam me up is true and its cost returns a creature');
+      }
       break;
     case 'protection':
       // D-259 (CR 903.4f): "each color that's not in your commander's color identity" names no color: the engine works them out.

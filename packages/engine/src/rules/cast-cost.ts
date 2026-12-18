@@ -158,6 +158,8 @@ export interface SpellCost {
   readonly waterbend?: number;
   /** The permanents tapped as part of the cost, or null (the `tapPermanents` alternative cost, D-149). */
   readonly tap: TapRequirement | null;
+  /** CR 702.196 (Beam me up): the permanent of the caster a flashback cost returns to its owner's hand, chosen once the mana is paid; absent for none. */
+  readonly returnToHand?: ObjectFilter;
   /** D-351 (CR 609.4b): mana of any type can be spent on the spell, so any mana pays any symbol of `symbols`. */
   readonly anyType?: true;
   /** Issue 144 (CR 609.4b): mana can be spent as though it were mana of any color, so a mana of a color pays any colored symbol of `symbols`. */
@@ -1006,6 +1008,15 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     sacrifice = flashbackSacrifice.what;
     sacrificeCount = flashbackSacrifice.count ?? 1;
   }
+  // CR 702.196 (Beam me up, Final Frontier): "returning a creature you control to its owner's hand", a cost of the flashback casting.
+  const flashbackReturn =
+    alternative === 'flashback'
+      ? (flashbackCostOf(face)?.find((c) => c.kind === 'returnToHand') ?? null)
+      : null;
+  const returnToHand =
+    flashbackReturn?.kind === 'returnToHand' && !('kind' in flashbackReturn.what)
+      ? flashbackReturn.what
+      : undefined;
   // CR 702.33a, 118.8, 601.2h, 701.21a: "Kicker—Sacrifice a creature." is an additional cost paid when the spell is kicked: the permanent is chosen after the mana is paid, as an
   // additional cost's sacrifice is (`validateCard` refuses a card with another sacrifice in the same cast).
   const kickerSacrifice = kicker?.find((c) => c.kind === 'sacrifice') ?? null;
@@ -1061,6 +1072,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     ...(collectEvidence === 0 ? {} : { collectEvidence }),
     ...(waterbend === null ? {} : { waterbend }),
     tap,
+    ...(returnToHand === undefined ? {} : { returnToHand }),
     ...(anyType ? { anyType: true as const } : {}),
     ...(anyColor ? { anyColor: true as const } : {}),
     castFrom: zone,
