@@ -12103,6 +12103,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'delayedDies':
       // CR 603.7, 603.10a (Together Forever): the permanents are named as the effect resolves; what the delayed ability does reads the card each one became.
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      if (e.ifDamageDealt !== undefined && e.ifDamageDealt !== true) {
+        issue(out, `${path}.ifDamageDealt`, 'ifDamageDealt must be true when present');
+      }
       if (e.targets !== undefined) {
         // Heroic Sacrifice (CR 603.7, 603.3d): a delayed ability with targets of its own, chosen as it goes on the stack, whose effect reads the permanent that died as `triggerSubject`.
         const own = declareTargets(e.targets, `${path}.targets`, out);

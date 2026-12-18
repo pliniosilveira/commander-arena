@@ -4489,6 +4489,12 @@ export type Effect =
       readonly objects: ObjectSelector;
       readonly targets?: readonly TargetSpec[];
       readonly interveningIf?: Condition;
+      /**
+       * "Whenever a creature dealt damage this way dies this turn, populate." (Ghired's Belligerence, CR 603.7c, 120.3, 615.6): only the objects the `dealDamage` or `dealDividedDamage`
+       * effects of this resolution before it really dealt damage to get a delayed ability (damage that was prevented is not dealt); with none dealt, none is made. Needs such an
+       * effect before it in the same resolution.
+       */
+      readonly ifDamageDealt?: true;
       readonly effect: Effect;
     }
   /**

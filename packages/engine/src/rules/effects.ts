@@ -3469,12 +3469,17 @@ function runEffect(
     case 'delayedDies':
       // CR 603.7, 603.7c, 603.10a, 514.2 (Together Forever): "When that creature dies this turn, return that card to its owner's hand": one delayed ability of the controller for each
       // permanent the effect names as it resolves, about that object only (`watched`), once, ended with the turn. A permanent that is not on the battlefield as it resolves makes none.
+      // CR 120.3, 615.6 (Ghired's Belligerence): "a creature dealt damage this way" is only one the damage of this resolution was really dealt to; with none dealt, none is made.
       return done({
         ...state,
         delayedTriggers: [
           ...state.delayedTriggers,
           ...resolveObjects(state, effect.objects, ctx, targets)
-            .filter((id) => state.objects[id]?.zone === 'battlefield')
+            .filter(
+              (id) =>
+                state.objects[id]?.zone === 'battlefield' &&
+                (effect.ifDamageDealt !== true || ctx.thisWay?.damagedObjectIds?.includes(id)),
+            )
             .map((watched) => ({
               source: res.source,
               controller: res.controller,

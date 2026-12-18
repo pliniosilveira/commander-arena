@@ -489,6 +489,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'reflexivePerThisWay',
     'attachedToMoved',
     'delayedReturnAttached',
+    // Ghired's Belligerence (CR 603.7c, 120.3): "Whenever a creature dealt damage this way dies this turn, ..." (`delayedDies.ifDamageDealt`).
+    'delayedDiesIfDamageDealt',
     // CR 603.12 (Valentin, Dean of the Vein): "If a creature would die, exile it instead. When you do, you may pay {2}. If you do, create a token" (`wouldDie.alsoMayPay`).
     'wouldDieMayPay',
     // CR 614.1a, 608.2h (Ravenous Slime): "instead exile it and put a number of +1/+1 counters equal to that creature's power on this creature" (`wouldDie.alsoPowerCounters`).
@@ -3897,6 +3899,8 @@ export const ABILITY_FEATURES = [
   'attachedToMoved',
   /** "Return this card to the battlefield attached to that creature at the beginning of the next end step" (CR 603.7c, 303.4f, issue 89): a delayed `moveToZone` of `thisCard` with `attachTo` `moved`. */
   'delayedReturnAttached',
+  /** "Whenever a creature dealt damage this way dies this turn, populate" (CR 603.7c, 120.3, Ghired's Belligerence): `delayedDies` with `ifDamageDealt`, only the creatures really damaged. */
+  'delayedDiesIfDamageDealt',
   /** "If a creature would die, exile it instead. When you do, you may pay {2}. If you do, create a token" (CR 603.12, Valentin, Dean of the Vein): `wouldDie.alsoMayPay`. */
   'wouldDieMayPay',
   /** "..., instead exile it and put a number of +1/+1 counters equal to that creature's power on this creature" (CR 614.1a, 608.2h, Ravenous Slime): `wouldDie.alsoPowerCounters`. */
@@ -5810,6 +5814,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   reflexivePerThisWay: true,
   attachedToMoved: true,
   delayedReturnAttached: true,
+  delayedDiesIfDamageDealt: true,
   wouldDieMayPay: true,
   wouldDieCounters: true,
   commanderCostReduction: true,
