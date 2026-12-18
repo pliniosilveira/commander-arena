@@ -4368,6 +4368,18 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           issue(out, `${path}.costReducedBy`, 'only a mana cost can be reduced');
         }
       }
+      // Loreseeker's Stone (CR 601.2f): "This ability costs {1} more to activate for each ...": an amount that reads the game as it is activated.
+      if (a.costIncreasedBy !== undefined) {
+        checkStateAmount(
+          a.costIncreasedBy.amount,
+          `${path}.costIncreasedBy.amount`,
+          out,
+          'a cost increase',
+        );
+        if (!Array.isArray(a.cost) || !a.cost.some((c) => c?.kind === 'mana')) {
+          issue(out, `${path}.costIncreasedBy`, 'only a mana cost is increased');
+        }
+      }
       // Belt of Giant Strength (CR 601.2c, 602.2b): a reduction by the power of the first target, an object.
       if (a.costReducedByTargetPower !== undefined) {
         if (a.costReducedByTargetPower !== true) {

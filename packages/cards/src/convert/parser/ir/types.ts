@@ -2835,6 +2835,11 @@ export interface IrRestriction extends IrNode {
    * an amount that reads the game as the ability is activated (a count, or a multiple of one for "{2} less for each").
    */
   readonly costReducedBy?: IrAmount;
+  /**
+   * "This ability costs {1} more to activate for each card in your hand." (Loreseeker's Stone, CR 601.2f, 602.2b): generic mana more by an
+   * amount that reads the game as the ability is activated.
+   */
+  readonly costIncreasedBy?: IrAmount;
 }
 
 /** What a static ability or a `restrict` clause says its subject can't or must do (D-094). */

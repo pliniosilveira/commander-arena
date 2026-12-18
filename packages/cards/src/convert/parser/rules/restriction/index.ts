@@ -299,6 +299,56 @@ export const RESTRICTION_COST_REDUCED_BY = defineRule<IrRestriction>({
   },
 });
 
+/**
+ * `restriction.cost-increased-by`: "This ability costs {1} more to activate for each card in your hand." (Loreseeker's Stone, CR 601.2f,
+ * 602.2b): generic mana more for each object counted as the ability is activated; the increase of `restriction.cost-reduced-by`.
+ */
+export const RESTRICTION_COST_INCREASED_BY = defineRule<IrRestriction>({
+  id: 'restriction.cost-increased-by',
+  family: 'restriction',
+  leading: ['this'],
+  cites: ['CR 601.2f (Casting Spells)', 'CR 602.2b (Activating Activated Abilities)'],
+  examples: [
+    'This ability costs {1} more to activate for each card in your hand.',
+    'This ability costs {1} more to activate for each artifact you control.',
+  ],
+  rejects: [
+    'This ability costs {1} more to activate for each card in your hand',
+    'This ability costs {R} more to activate for each card in your hand.',
+    'This ability costs {X} more to activate for each card in your hand.',
+    'This ability costs {0} more to activate for each card in your hand.',
+    'This ability costs {1} more to activate.',
+    'This ability costs {1} less to activate for each card in your hand.',
+    'This spell costs {1} more to cast for each card in your hand.',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('this ability costs {'),
+      pattern(/[1-9][0-9]*/u),
+      literal('} more to activate'),
+      FOR_EACH_TAIL,
+      literal('.'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, digits, , each] = r.value;
+    const start = pos + 'this ability costs {'.length;
+    const quantity: IrAmount = {
+      kind: 'number',
+      value: Number(digits[0]),
+      span: { start, end: start + digits[0].length },
+    };
+    const amount = scaled(quantity, each);
+    if (amount === null) return fail(ctx, pos);
+    const restriction: IrRestriction = {
+      kind: 'restriction',
+      costIncreasedBy: amount,
+      span: { start: pos, end: r.pos },
+      rule: 'restriction.cost-increased-by',
+    };
+    return { ok: true, value: restriction, pos: r.pos };
+  },
+});
+
 export const RESTRICTION_RULES = [
   RESTRICTION_SORCERY,
   RESTRICTION_OPPONENTS_ONLY,
@@ -306,6 +356,8 @@ export const RESTRICTION_RULES = [
   RESTRICTION_ONCE_EACH_TURN,
   RESTRICTION_COST_REDUCTION,
   RESTRICTION_COST_REDUCED_BY,
+  // Loreseeker's Stone: "This ability costs {1} more to activate for each card in your hand."
+  RESTRICTION_COST_INCREASED_BY,
   ...FEATHER_G2_RESTRICTION_RULES,
   // Gisa deck, group 4 (D-462): "Activate only during your turn."
   ...GISA_G4_RESTRICTION_RULES,

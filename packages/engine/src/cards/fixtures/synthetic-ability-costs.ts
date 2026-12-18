@@ -145,6 +145,24 @@ export const SYNTHETIC_ABILITY_COSTS_LIST: readonly CardDefinition[] = [
     { kind: 'countOf', filter: { zone: 'graveyard', types: ['creature'], controller: 'you' } },
     '{4}, {T}: Draw a card. This ability costs {1} less to activate for each creature card in your graveyard.',
   ),
+  // "{3}, {T}: Draw three cards. This ability costs {1} more to activate for each card in your hand." (an increase, CR 601.2f)
+  singleFace({
+    name: 'SYNTHETIC Heavy Lamp',
+    manaCost: ['2'],
+    types: ['artifact'],
+    subtypes: [],
+    colors: [],
+    colorIdentity: [],
+    oracleText:
+      '{3}, {T}: Draw three cards. This ability costs {1} more to activate for each card in your hand.',
+    abilities: [
+      activated([{ kind: 'mana', symbols: ['3'] }, { kind: 'tap' }], draw(3), {
+        costIncreasedBy: {
+          amount: { kind: 'countOf', filter: { zone: 'hand', controller: 'you' } },
+        },
+      }),
+    ],
+  }),
   // ---- Counters as a cost and a state trigger on them (CR 603.8)
   singleFace({
     name: 'SYNTHETIC Reading Tome',

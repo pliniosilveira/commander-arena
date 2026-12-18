@@ -110,6 +110,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'selfCostReducedIf',
     // D-139: "this ability costs {1} less to activate for each other artifact you control".
     'costReducedBy',
+    // Loreseeker's Stone (CR 601.2f, 602.2b): "This ability costs {1} more to activate for each card in your hand".
+    'costIncreasedBy',
     // Wayta (CR 601.2c, 602.2b): "This ability costs {2} less to activate if it targets two creatures you control".
     'costReducedIfTargets',
     // Belt of Giant Strength (CR 601.2c, 602.2b): "costs {X} less to activate, where X is the power of the creature it targets".
@@ -3524,6 +3526,8 @@ export const ABILITY_FEATURES = [
   /** D-181: "This spell costs {3} less to cast if you control a creature with power 4 or greater": a `costReduction` of `this` with a condition (CR 601.2f). */
   'selfCostReducedIf',
   'costReducedBy',
+  /** Loreseeker's Stone (CR 601.2f, 602.2b): `ActivatedAbility.costIncreasedBy`, generic mana added for each of something as the ability is activated. */
+  'costIncreasedBy',
   /** Wayta (CR 601.2c, 602.2b): `ActivatedAbility.costReducedIfTargets`, a reduction read once the targets are chosen. */
   'costReducedIfTargets',
   /** Belt of Giant Strength (CR 601.2c, 602.2b): `ActivatedAbility.costReducedByTargetPower`, a reduction by the power of the target. */
@@ -5632,6 +5636,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   additionalCostChoice: true,
   selfCostReducedIf: true,
   costReducedBy: true,
+  costIncreasedBy: true,
   costReducedIfTargets: true,
   costReducedByTargetPower: true,
   oncePerTurn: true,

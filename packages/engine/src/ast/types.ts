@@ -16146,6 +16146,12 @@ export type Ability =
        */
       readonly costReducedBy?: { readonly amount: Amount };
       /**
+       * "This ability costs {1} more to activate for each card in your hand" (Loreseeker's Stone, CR 601.2f, 602.2b): `amount` generic mana is added to the
+       * total cost as the ability is activated, `amount` an `Amount` read like `costReducedBy`'s (for the controller, the source as "this"; never below zero). An
+       * increase is added before the reductions are taken off (CR 601.2f). Only `mana` costs.
+       */
+      readonly costIncreasedBy?: { readonly amount: Amount };
+      /**
        * "This ability costs {2} less to activate if it targets two creatures you control" (Wayta, CR 601.2c, 601.2f, 602.2b): the targets are chosen before the total cost is determined, so once
        * they are, `generic` is taken off the generic part of the mana cost (never below zero, only the generic part) when at least `count` (default 1) of the chosen objects match `filter`, read
        * for the controller of the ability with the source as "this" (a player target never matches). The question "may this be activated at all?" reads the cost without it. Only `mana` costs.

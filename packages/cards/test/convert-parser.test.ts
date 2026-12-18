@@ -2400,6 +2400,7 @@ describe('unmatched abilities', () => {
       'restriction.once-each-turn',
       'restriction.cost-reduction',
       'restriction.cost-reduced-by',
+      'restriction.cost-increased-by',
       'restriction.sorcery-and-if',
       'restriction.sorcery-once-each-turn',
       'restriction.during-your-turn',
