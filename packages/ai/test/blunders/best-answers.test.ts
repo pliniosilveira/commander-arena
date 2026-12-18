@@ -4,7 +4,8 @@
 // certain, and the agent (seat 0) has a line that the answer punishes and one it does not:
 // - a counterspell: one big spell is countered and the turn is lost; two smaller ones leave one on the board;
 // - a counterspell again: the smaller spell first draws the counter out, and the big one then resolves;
-// - a pump trick: a lone attacker into an untapped blocker dies to block-and-pump for no damage;
+// - a pump trick: the agent's commander attacking alone into an untapped blocker dies to block-and-pump for no
+//   damage (a plain creature may take that risk: the trade is even);
 // - a board wipe the opponent can cast on its turn: more creatures cast now die with the rest;
 // - a commander the opponent casts next turn: the only removal spent on a 1/1 leaves nothing for it.
 // The last case is the other side, at a table of four: the agent is at 20 life and a defender at 4 has no
@@ -36,6 +37,12 @@ const DRAGON: CardDefinition = creature('SYNTHETIC Night Dragon 6/6', 6, 6, ['fl
   commander: true,
 });
 
+/** The agent's commander, a 3/3 for {2}{G}: a SYNTHETIC test card. */
+const CAPTAIN: CardDefinition = creature('SYNTHETIC Captain 3/3', 3, 3, [], {
+  cost: ['2', 'G'],
+  commander: true,
+});
+
 /** The opponent (seat 1) of the counterspell cases: two open Islands, and a deck of Counterspells. */
 const counterDeck = (b: ReturnType<typeof scenario>) =>
   b
@@ -50,13 +57,11 @@ function mainPhase(
   lands: readonly string[],
   opp: (b: ReturnType<typeof scenario>) => ReturnType<typeof scenario>,
   mine: readonly string[] = [],
+  commander?: string,
 ): ScenarioGame {
-  let b = scenario()
-    .define(TITAN)
-    .define(FOUR)
-    .define(DRAGON)
-    .seat(0)
-    .hand(...hand);
+  let b = scenario().define(TITAN).define(FOUR).define(DRAGON).define(CAPTAIN).seat(0);
+  if (hand.length > 0) b = b.hand(...hand);
+  if (commander !== undefined) b = b.battlefield(commander, { commander: true });
   b = b
     .battlefield(...lands, ...mine)
     .landsPlayed(1)
@@ -98,12 +103,13 @@ describe('a counterspell is likely', () => {
   });
 });
 
-/** The attackers seat 0 declares, by name, with its board `mine` against `opp`. */
+/** The attackers seat 0 declares, by name, with its board `mine` (and its `commander`) against `opp`. */
 async function attackers(
   mine: readonly string[],
   opp: (b: ReturnType<typeof scenario>) => ReturnType<typeof scenario>,
+  commander?: string,
 ): Promise<string[]> {
-  const g = mainPhase([], forests(3), opp, mine);
+  const g = mainPhase([], forests(3), opp, mine, commander);
   g.advanceTo('declareAttackers', { attack: false });
   const action: Action = await askHeuristic(g, blunderAgent());
   if (action.kind !== 'declareAttackers')
@@ -112,26 +118,33 @@ async function attackers(
 }
 
 describe('a pump trick is likely', () => {
-  test.fails('a lone 3/3 stays home against an untapped 2/2 and an open Forest of a deck of +3/+3 tricks', async () => {
-    // Wrong to attack here: the 2/2 blocks and the +3/+3 trick kills the 3/3 for no damage. Today it attacks: combat assumes no trick.
-    const names = await attackers([V3], (b) =>
-      b
-        .hand(GROWTH, GROWTH, 'Forest')
-        .battlefield('Grizzly Bears', 'Forest')
-        .library(GROWTH, { count: 10 })
-        .library('Forest', { count: 10 }),
-    );
-    expect(names).toEqual([]);
+  /** The opponent of the trick cases: an untapped 2/2, an open Forest, and a deck of +3/+3 tricks (or none). */
+  const tricks =
+    (deck: boolean) =>
+    (b: ReturnType<typeof scenario>): ReturnType<typeof scenario> =>
+      deck
+        ? b
+            .hand(GROWTH, GROWTH, 'Forest')
+            .battlefield('Grizzly Bears', 'Forest')
+            .library(GROWTH, { count: 10 })
+            .library('Forest', { count: 10 })
+        : b
+            .hand('Forest', 'Forest')
+            .battlefield('Grizzly Bears', 'Forest')
+            .library('Forest', { count: 20 });
+
+  test('a plain 3/3 attacks anyway: losing it to the trick is an even trade', async () => {
+    // Not a blunder to attack: the trick is spent on a creature worth a card, and with no trick the 3 damage is free.
+    expect(await attackers([V3], tricks(true))).toEqual([V3]);
   });
 
-  test('control: with no trick in the deck, the 3/3 attacks into the 2/2', async () => {
-    const names = await attackers([V3], (b) =>
-      b
-        .hand('Forest', 'Forest')
-        .battlefield('Grizzly Bears', 'Forest')
-        .library('Forest', { count: 20 }),
-    );
-    expect(names).toEqual([V3]);
+  test.fails('the agent commander, a 3/3, stays home', async () => {
+    // Wrong to attack here: the 2/2 blocks and the trick kills the commander, which then costs {2} more each time. Today it attacks: combat assumes no trick.
+    expect(await attackers([], tricks(true), CAPTAIN.name)).toEqual([]);
+  });
+
+  test('control: with no trick in the deck, the commander attacks into the 2/2', async () => {
+    expect(await attackers([], tricks(false), CAPTAIN.name)).toEqual([CAPTAIN.name]);
   });
 });
 
