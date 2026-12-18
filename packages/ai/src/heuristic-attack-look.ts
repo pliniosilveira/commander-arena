@@ -21,6 +21,10 @@ export interface Played {
   readonly crack: number;
   /** The life the opponent loses in it. */
   readonly dealt: number;
+  /** What the defender's likely trick costs the agent in it (`trickTerm`, zero or less; 0 with no trick). */
+  readonly trick: number;
+  /** What the commanders that left the battlefield in it cost past their bodies (`taxLost`), part of `raw`. */
+  readonly tax: number;
   /** The state at the end of the combat (the sample itself for "no attack"), and the agent's view of it. */
   readonly end: GameState;
   readonly view: GameView;
@@ -34,13 +38,14 @@ export interface Scored<O> {
   readonly combatRaw: number;
   readonly crack: number;
   readonly dealt: number;
-  /** The score the choice is made by: `raw`, `crack` and `dealt` as the search weighs them. */
+  readonly trick: number;
+  /** The score the choice is made by: `raw`, `crack`, `dealt` and `trick` as the search weighs them. */
   readonly score: number;
   /** The play of the combat. */
   readonly play: Played;
 }
 
-type Numbers = { raw: number; crack: number; dealt: number };
+type Numbers = { raw: number; crack: number; dealt: number; trick: number };
 
 export interface AttackLook<O> {
   readonly look: Look;
@@ -56,7 +61,7 @@ export interface AttackLook<O> {
   /** Whether a candidate is "no attack". */
   readonly isHome: (o: O) => boolean;
   /** The score of a candidate's numbers (the library clock's weighting, `scoreOf` of the search). */
-  readonly scoreOf: (c: { raw: number; crack: number; dealt: number }) => number;
+  readonly scoreOf: (c: Numbers) => number;
 }
 
 /**
@@ -73,7 +78,8 @@ export function lookAtAttacks<O>(
   if (home === undefined) return null;
   // Ranked without the crack-back: it is what the look replaces, and a candidate the formula fears too much
   // must still be played (the search's own choice is looked at as well).
-  const calm = (s: Scored<O>): number => a.scoreOf({ raw: s.raw, crack: 0, dealt: s.dealt });
+  const calm = (s: Scored<O>): number =>
+    a.scoreOf({ raw: s.raw, crack: 0, dealt: s.dealt, trick: s.trick });
   const set = lookSet(
     [...ranked].sort((x, y) => calm(y) - calm(x)),
     home,
@@ -98,9 +104,12 @@ export function lookAtAttacks<O>(
       : 0;
     const life = next.seats.find((x) => x.id === a.opp)?.life ?? a.oppLife;
     return {
-      raw: a.look.score(next),
+      // The look scores the board of the next turn; what a lost commander costs past its body is not on it.
+      raw: a.look.score(next) + p.tax,
       crack: unseen,
       dealt: Math.max(a.oppLife - life, 0),
+      // The combat's trick term: the play-out to the next turn starts from the combat without the trick.
+      trick: p.trick,
     };
   };
   for (const s of order) {
