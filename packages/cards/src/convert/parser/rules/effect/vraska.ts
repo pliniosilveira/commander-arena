@@ -323,6 +323,8 @@ export const EFFECT_CHOOSE_TARGET = defineRule<Clauses>({
     'choose two target creatures controlled by different players',
     // Jolted Awake (issue 114): one card of your graveyard or none; the sentences after say "it".
     'choose up to one target artifact or creature card in your graveyard',
+    // Heroic Feast (CR 119.9, 603.3d): in a life gain trigger, as many creatures, at most, as the life gained; the sentence after says "each of them".
+    'choose up to that many target creatures you control',
   ],
   rejects: [
     'choose',
@@ -362,6 +364,8 @@ export const EFFECT_CHOOSE_TARGET = defineRule<Clauses>({
           // Jolted Awake (issue 114): a card of your graveyard only as "up to one": "choose target creature card in your graveyard" is `effect.choose-graveyard-cards`.
           accept: (noun) =>
             noun.differentControllers === true ||
+            // Heroic Feast: "up to that many target creatures you control", read by the lowering only where "that many" is the number of the trigger's event.
+            (noun.upToThatMany === true && noun.rule === 'noun.target-permanent') ||
             (!noun.plural &&
               noun.anyNumber === undefined &&
               (noun.rule !== 'noun.target-cards-in-your-graveyard' || noun.upTo) &&

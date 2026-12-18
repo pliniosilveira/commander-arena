@@ -1285,6 +1285,18 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
     ctx.triggeredBody &&
     ctx.xIs === null &&
     noun.rule !== 'noun.up-to-x-target-graveyard-cards';
+  // Heroic Feast (CR 119.9, 603.3d): "Whenever you gain life, choose up to that many target creatures you control": in the body of a life gain trigger, "that many" is the life the event
+  // gained, which it carries as its number, so the slot is the engine's `upToTriggerAmount` (fixed as the ability triggers), not the count of a sacrifice before a reflexive ability.
+  const upToLifeGained =
+    noun.det === 'target' &&
+    noun.upToThatMany === true &&
+    noun.upTo === true &&
+    noun.count === undefined &&
+    ctx.lifeGainTrigger &&
+    ctx.owner === 'ability' &&
+    ctx.triggeredBody &&
+    !ctx.payReflexive &&
+    !ctx.payXReflexive;
   // "When you cycle this card, destroy up to X target artifacts" (Rampaging War Mammoth, CR 702.29a, 107.3, 603.3d): X is the X announced for the cycling cost, which the cycled
   // event carries as its number, so the slot is the engine's `upToTriggerAmount`; only the body of a cycling trigger reads it.
   const upToCycleX =
@@ -1793,7 +1805,9 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
       // "up to that many target creatures" (stage P41, D-188, CR 603.12): as many targets, at most, as the permanents the resolution that created
       // the reflexive ability sacrificed.
       if (noun.upToThatMany === true) {
-        const blocked = missingFeatures(['selector:upToThatMany']);
+        const blocked = missingFeatures([
+          upToLifeGained ? 'selector:upToTriggerAmount' : 'selector:upToThatMany',
+        ]);
         if (blocked.length > 0) return failure(noun, blocked);
       }
       // "tap up to X target nonland permanents, where X is the number of cards looked at while scrying this way" (D-513, CR 603.3d, 701.22): the number of the scry event, so
@@ -1969,7 +1983,10 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
                 }
               : upToAmount !== undefined
                 ? { id, what: { kind: 'object', filter: filter.value }, upToAmount }
-                : noun.upToTriggerAmount === true || upToCycleX || upToMilledAmount
+                : noun.upToTriggerAmount === true ||
+                    upToCycleX ||
+                    upToMilledAmount ||
+                    upToLifeGained
                   ? { id, what: { kind: 'object', filter: filter.value }, upToTriggerAmount: true }
                   : noun.upToThatMany === true
                     ? {

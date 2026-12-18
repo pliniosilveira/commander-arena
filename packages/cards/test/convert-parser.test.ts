@@ -2058,6 +2058,7 @@ describe('unmatched abilities', () => {
       'effect.do-once-each-turn',
       'effect.pay-x-at-most',
       'effect.x-cant-exceed-life-lost',
+      'effect.x-cant-exceed-life-gained',
       'effect.pay-x',
       'effect.pay-x-x',
       'effect.pay-x-plus',
