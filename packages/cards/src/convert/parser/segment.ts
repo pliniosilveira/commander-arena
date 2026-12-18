@@ -1210,6 +1210,11 @@ const EACH_WHO_SEARCHED_SHUFFLES =
 const TAP_MINE_AND_OPPONENT_CHOICE =
   /(?:^|: )tap target creature you control and target creature of an opponent['’]s choice they control\.$/i;
 const THOSE_CREATURES_FIGHT = /^those creatures fight each other\.$/i;
+/** Goblin Welder: the two targets and the swap that needs both, one instruction (`effect.swap-artifact-with-graveyard-card`). */
+const CHOOSE_ARTIFACT_AND_GRAVEYARD_CARD =
+  /(?:^|: )choose target artifact a player controls and target artifact card in that player['’]s graveyard\.$/i;
+const IF_BOTH_LEGAL_SWAP =
+  /^if both targets are still legal as this ability resolves, that player simultaneously sacrifices the artifact and returns the artifact card to the battlefield\.$/i;
 const ENTERS_WITH_TOTAL_MV_REVEALED =
   /^~ enters with X \+1\/\+1 counters on it, where X is the total mana value of all cards revealed this way\.$/i;
 const FOR_EACH_NONLAND_REVEALED_TOKEN =
@@ -3175,6 +3180,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, EACH_PLAYER_REVEALS_TOP) && said(b, ENTERS_WITH_TOTAL_MV_REVEALED)) ||
         (said(a, FOR_EACH_LAND_DESTROYED_SEARCH) && said(b, EACH_WHO_SEARCHED_SHUFFLES)) ||
         (said(a, TAP_MINE_AND_OPPONENT_CHOICE) && said(b, THOSE_CREATURES_FIGHT)) ||
+        (said(a, CHOOSE_ARTIFACT_AND_GRAVEYARD_CARD) && said(b, IF_BOTH_LEGAL_SWAP)) ||
         (said(a, EXILE_UP_TO_ONE_NONLAND) && said(b, OWNER_MAY_CAST_WHILE_EXILED)) ||
         (said(a, FOR_EACH_PLAYER_CHOOSE) && said(b, THEN_SACRIFICE_OTHERS)) ||
         (said(a, FOR_EACH_PLAYER_CHOOSE_CREATURE) && said(b, SACRIFICE_CREATURES_NOT_CHOSEN)) ||

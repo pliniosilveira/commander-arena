@@ -1852,7 +1852,7 @@ export function resolvePlayers(
     case 'otherEnteredChosenPlayer': {
       // CR 614.12a, 607.2d (Sower of Discord): of the two players the permanent chose as it entered (from its last-known information once it has left, CR 113.7a), the one the
       // trigger is not about; nobody when that player has left the game, or when the trigger's player is not one of them.
-      const players = chosenOf(state, ctx.source)?.players ?? [];
+      const players: readonly SeatId[] = chosenOf(state, ctx.source)?.players ?? [];
       const about = ctx.triggerPlayer;
       if (about === undefined || !players.includes(about)) return [];
       return players.filter((seat) => seat !== about && !getSeat(state, seat).hasLost);

@@ -19,7 +19,6 @@ type Choice =
   | 'lifePaid'
   | 'player'
   | 'cardName'
-  // Sower of Discord: "choose two players".
   | 'twoPlayers'
   // Stalking Leonin: the player a `choosePlayer` with `secret` chose (not an entry-time choice: `GameObject.secretChoice`).
   | 'secretPlayer';
@@ -84,6 +83,8 @@ function referencedChoices(value: unknown, found: Set<Choice>): void {
   if (o.kind === 'lifePaidAsEntered') found.add('lifePaid');
   // CR 614.12a, 607.2d (Stuffy Doll): "the chosen player" reads the player the permanent chose.
   if (o.kind === 'enteredChosenPlayer') found.add('player');
+  // CR 607.2d (Bitter Feud): damage between the chosen players reads the two players the permanent chose.
+  if (o.kind === 'damageDouble' && o.recipients === 'betweenChosenPlayers') found.add('twoPlayers');
   // CR 614.12a, 607.2d (Sower of Discord): "one of the chosen players" and "the other chosen player" read the two players the permanent chose.
   if (o.kind === 'otherEnteredChosenPlayer') found.add('twoPlayers');
   if (o.kind === 'dealtDamageToPlayer' && o.who === 'enteredChosenPlayers') found.add('twoPlayers');
@@ -331,11 +332,13 @@ export function chosenIssues(
                     ? 'it refers to the player it chose secretly but does not choose one when it enters'
                     : choice === 'player'
                       ? 'it refers to the chosen player but does not choose one as it enters (CR 607.2d)'
-                      : choice === 'cardName'
-                        ? 'it refers to the chosen name but does not choose one as it enters (CR 607.2d)'
-                        : choice === 'option'
-                          ? 'it refers to the chosen option but does not choose one as it enters (CR 607.2d)'
-                          : 'it refers to the chosen color but does not choose one as it enters (CR 607.2d)',
+                      : choice === 'twoPlayers'
+                        ? 'it refers to the two chosen players but does not choose them as it enters (CR 607.2d)'
+                        : choice === 'cardName'
+                          ? 'it refers to the chosen name but does not choose one as it enters (CR 607.2d)'
+                          : choice === 'option'
+                            ? 'it refers to the chosen option but does not choose one as it enters (CR 607.2d)'
+                            : 'it refers to the chosen color but does not choose one as it enters (CR 607.2d)',
       });
     }
   }

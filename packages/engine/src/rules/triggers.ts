@@ -2149,7 +2149,8 @@ function matches(
       if (damaged?.kind !== 'player') return false;
       // CR 607.2d (Sower of Discord): "one of the chosen players": either of the two players the permanent chose as it entered.
       if (trigger.who === 'enteredChosenPlayers') {
-        return (chosenOf(state, candidate.id)?.players ?? []).includes(damaged.seat);
+        const chosen: readonly SeatId[] = chosenOf(state, candidate.id)?.players ?? [];
+        return chosen.includes(damaged.seat);
       }
       // CR 113.7a: "you" is the controller of the ability (of the host's controller, for an ability an Aura grants); "an opponent" is another player.
       if (trigger.who === 'you') return damaged.seat === candidate.controller;

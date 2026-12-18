@@ -187,6 +187,7 @@ The ready-made decks work without any setup:
 | Mystic Intellect | A Commander precon led by Sevinne, the Chronoclasm. |
 | Adaptive Enchantment | A Commander precon led by Estrid, the Masked. |
 | Breed Lethality | A Commander precon led by Atraxa, Praetors' Voice. |
+| Built from Scratch | A Commander precon led by Daretti, Scrap Savant. |
 | Swell the Host | A Commander precon led by Ezuri, Claw of Progress. |
 | Timeless Wisdom | A Commander precon led by Gavi, Nest Warden. |
 | Odds and Ends | A Commander precon led by Yennett, Cryptic Sovereign. |

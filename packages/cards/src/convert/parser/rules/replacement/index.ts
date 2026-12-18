@@ -63,6 +63,7 @@ import { TOKEN_PLUS_PREDEFINED_REPLACEMENT_RULES } from './token-plus-predefined
 import { TOKEN_SWAP_REPLACEMENT_RULES } from './token-swap';
 import { TRANSFORM_COPY_REPLACEMENT_RULES } from './transform-copy';
 import { UNLESS_RULES } from './unless';
+import { UNLESS_CAST_FROM_HAND_REPLACEMENT_RULES } from './unless-cast-from-hand';
 import { WIN_INSTEAD_OF_DRAW_REPLACEMENT_RULES } from './win-instead-of-draw';
 import { YOUR_GRAVEYARD_EXILE_REPLACEMENT_RULES } from './your-graveyard-exile';
 
@@ -195,10 +196,12 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
     'As ~ enters, secretly choose an opponent.',
     // Pramikon, Sky Rampart (CR 614.12a, 101.4): a direction.
     'As ~ enters, choose left or right.',
-    // Sower of Discord (CR 614.12a, 607.2d): two different players.
+    // Bitter Feud (CR 614.12a, 607.2d): two players.
     'As ~ enters, choose two players.',
   ],
   rejects: [
+    'As ~ enters, choose two opponents.',
+    'As ~ enters, choose three players.',
     'As ~ enters, choose left or right',
     'As ~ enters, choose left.',
     'As ~ enters, choose right or left.',
@@ -219,9 +222,6 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
     'As ~ enters, choose a land card name.',
     'As ~ enters, choose a number.',
     'As ~ enters, choose a player',
-    'As ~ enters, choose two players',
-    'As ~ enters, choose three players.',
-    'As ~ enters, choose two opponents.',
     'As ~ enters, choose a nonland card name',
     'As ~ enters, choose a nonland card.',
     'As ~ enters, choose an opponent.',
@@ -267,7 +267,7 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
         pattern(/, secretly choose an (opponent)\./i),
         // Pramikon, Sky Rampart (CR 614.12a, 101.4): "choose left or right", kept as the permanent's chosen direction.
         pattern(/, choose (left or right)\./i),
-        // Sower of Discord (CR 614.12a, 607.2d): "choose two players", two different players kept on the permanent.
+        // Bitter Feud (CR 614.12a, 607.2d): "choose two players", kept as the permanent's chosen players.
         pattern(/, choose (two players)\./i),
         // Stage P34 (D-152, CR 614.12, 607.2d): "As ~ enters, choose Khans or Dragons." The names are the card's own, capitalized.
         pattern(/, choose (\p{Lu}[^.,—•\n]*(?:(?:, or | or |, )\p{Lu}[^.,—•\n]*)+)\./u),
@@ -547,6 +547,8 @@ export const REPLACEMENT_RULES = [
   ...REVEAL_REPLACEMENT_RULES,
   ...TRANSFORM_COPY_REPLACEMENT_RULES,
   ...KICKED_REPLACEMENT_RULES,
+  // Epochrasite (issue 211): "~ enters with three +1/+1 counters on it if you didn't cast it from your hand."
+  ...UNLESS_CAST_FROM_HAND_REPLACEMENT_RULES,
   ...DIE_REPLACEMENT_RULES,
   // Primeval Spawn: "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead."
   ...EXILE_UNCAST_REPLACEMENT_RULES,

@@ -469,6 +469,14 @@ export function namedOptionRows(
   if (isCounterPickChoice(d)) {
     return d.options.map((option) => ({ option, label: option, detail: null }));
   }
+  // CR 614.12a (Bitter Feud): "Player 1 and player 3".
+  if (d.purpose === 'twoPlayers') {
+    return d.options.map((option) => ({
+      option,
+      label: optionText('twoPlayers', option).replace(/^p/, 'P'),
+      detail: null,
+    }));
+  }
   if (isPlayerChoice(d)) {
     return d.options.map((option) => ({
       option,
@@ -491,14 +499,6 @@ export function namedOptionRows(
       option,
       label: UNLEASH_ROWS[option]?.label ?? option,
       detail: UNLEASH_ROWS[option]?.detail ?? null,
-    }));
-  }
-  // Sower of Discord (CR 614.12a): "Player 1 and player 3".
-  if (d.purpose === 'twoPlayers') {
-    return d.options.map((option) => ({
-      option,
-      label: capitalised(optionText('twoPlayers', option)),
-      detail: null,
     }));
   }
   // CR 101.4 (Pramikon, Sky Rampart): "Left" and "Right".

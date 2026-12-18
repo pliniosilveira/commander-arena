@@ -2,9 +2,10 @@
  * Lowerings of the Nature of the Beast deck (issue 240).
  */
 
+import type { Effect } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { amountArg, type Effects, failure, operand } from './clauses';
-import type { FeatureRef } from './features';
+import { type FeatureRef, missingFeatures } from './features';
 import { recipientOf } from './nouns';
 import type { Lowering } from './types';
 
@@ -137,6 +138,107 @@ const TAP_FIGHT_OPPONENT_CHOICE: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Choose target artifact a player controls and target artifact card in that player's graveyard. If both targets are still legal as this ability resolves, that player simultaneously
+ * sacrifices the artifact and returns the artifact card to the battlefield." (Goblin Welder; CR 115.1, 109.4, 608.2b, 701.21a): two slots, the card's in the graveyard of the
+ * artifact's controller (`sameControllerAs`); when both are still legal (`allTargetsLegal`), that player sacrifices the artifact and the card returns under its owner's control (that
+ * player's). Only an activated ability. The two moves are one after the other in the same resolution (`docs/ROADMAP.md`).
+ */
+const SWAP_ARTIFACT_WITH_GRAVEYARD_CARD: Lowering<IrClause, Effects> = {
+  head: 'swapArtifactWithGraveyardCard',
+  id: 'lower.swap-artifact-with-graveyard-card',
+  needs: ['effect:sacrifice', 'effect:moveToZone', 'selector:target', 'condition:allTargetsLegal'],
+  lower(clause, ctx) {
+    if (ctx.owner !== 'ability' || ctx.triggeredBody || ctx.targets.length > 0) {
+      return failure(clause);
+    }
+    ctx.targets.push(
+      {
+        id: 't1',
+        what: { kind: 'object', filter: { zone: 'battlefield', types: ['artifact'] } },
+      },
+      {
+        id: 't2',
+        what: { kind: 'object', filter: { zone: 'graveyard', types: ['artifact'] } },
+        sameControllerAs: 't1',
+      },
+    );
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'conditional',
+          condition: { kind: 'allTargetsLegal' },
+          effect: {
+            kind: 'sequence',
+            effects: [
+              { kind: 'sacrifice', objects: { kind: 'target', id: 't1' }, byController: true },
+              {
+                kind: 'moveToZone',
+                objects: { kind: 'target', id: 't2' },
+                to: 'battlefield',
+                controller: 'owner',
+              },
+            ],
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
+ * "Destroy target nonbasic land you don't control and target nonbasic land of an opponent's choice you don't control." and "~ deals 7 damage to target creature you don't control and 7
+ * damage to target creature of an opponent's choice you don't control." (Volcanic Offering; CR 601.2c, 115.1, 109.4): two slots of the same permanents the caster doesn't control, the
+ * second `chosenByAnOpponent`; the engine's `destroy` of each, or `dealDamage` of the amount to each. Only a spell's own text, its first instruction with targets.
+ */
+const OFFERING_OPPONENT_CHOICE_PAIR: Lowering<IrClause, Effects> = {
+  head: 'offeringOpponentChoicePair',
+  id: 'lower.offering-opponent-choice-pair',
+  needs: ['selector:target', 'ability:targetChosenByAnOpponent'],
+  lower(clause, ctx) {
+    if (ctx.owner !== 'spell' || ctx.triggeredBody) return failure(clause);
+    const land = clause.args.land;
+    const amount = clause.args.amount;
+    if (land?.kind !== 'flag' || (amount !== undefined && amount.kind !== 'number')) {
+      return failure(clause);
+    }
+    const blocked = missingFeatures([
+      amount === undefined ? 'effect:destroy' : 'effect:dealDamage',
+      'ability:targetChosenByAnOpponent',
+    ]);
+    if (blocked.length > 0) return failure(clause, blocked);
+    const filter = land.value
+      ? {
+          zone: 'battlefield' as const,
+          types: ['land' as const],
+          notSupertypes: ['basic' as const],
+          controller: 'opponent' as const,
+        }
+      : {
+          zone: 'battlefield' as const,
+          types: ['creature' as const],
+          controller: 'opponent' as const,
+        };
+    // The two slots are numbered with the other targets of the face (`bind`).
+    const a = operand(clause, 'mine');
+    const b = operand(clause, 'theirs');
+    const mine = a?.kind === 'noun' ? a.ref : undefined;
+    const theirs = b?.kind === 'noun' ? b.ref : undefined;
+    if (mine === undefined || theirs === undefined) return failure(clause);
+    ctx.targets.push(
+      { id: mine, what: { kind: 'object', filter } },
+      { id: theirs, what: { kind: 'object', filter }, chosenByAnOpponent: true },
+    );
+    const act = (id: string): Effect =>
+      amount?.kind === 'number'
+        ? { kind: 'dealDamage', amount: amount.value, to: { kind: 'target', id } }
+        : { kind: 'destroy', objects: { kind: 'target', id } };
+    return { ok: true, value: [act(mine), act(theirs)], rule: clause.rule };
+  },
+};
+
+/**
  * "Choose left or right." (Mystic Barrier; CR 101.4, 607.2a): the engine's `chooseOne` of the two directions, each a `rememberDirection` on the permanent. Only in an ability of a permanent.
  */
 const CHOOSE_DIRECTION: Lowering<IrClause, Effects> = {
@@ -172,6 +274,8 @@ export const NATURE_BEAST_NEEDS: readonly FeatureRef[] = [
   'effect:fight',
   'effect:chooseOne',
   'effect:rememberDirection',
+  'effect:destroy',
+  'ability:targetChosenByAnOpponent',
 ];
 
 export const NATURE_BEAST_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
@@ -179,5 +283,7 @@ export const NATURE_BEAST_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_TOP_ENTERS_WITH_TOTAL_MANA_VALUE,
   EACH_DESTROYED_LAND_CONTROLLER_SEARCHES,
   TAP_FIGHT_OPPONENT_CHOICE,
+  SWAP_ARTIFACT_WITH_GRAVEYARD_CARD,
+  OFFERING_OPPONENT_CHOICE_PAIR,
   CHOOSE_DIRECTION,
 ];

@@ -1,0 +1,75 @@
+Commander
+1x Daretti, Scrap Savant
+
+Mainboard
+1x Arcane Lighthouse
+1x Beetleback Chief
+1x Bitter Feud
+1x Blasphemous Act
+1x Bogardan Hellkite
+1x Bosh, Iron Golem
+1x Bottle Gnomes
+1x Buried Ruin
+1x Caged Sun
+1x Cathodion
+1x Chaos Warp
+1x Commander's Sphere
+1x Darksteel Citadel
+1x Dormant Volcano
+1x Dreamstone Hedron
+1x Dualcaster Mage
+1x Epochrasite
+1x Everflowing Chalice
+1x Faithless Looting
+1x Feldon of the Third Path
+1x Fire Diamond
+1x Flamekin Village
+1x Flametongue Kavu
+1x Forgotten Cave
+1x Ghost Quarter
+1x Goblin Welder
+1x Great Furnace
+1x Hoard-Smelter Dragon
+1x Ichor Wellspring
+1x Impact Resonance
+1x Incite Rebellion
+1x Ingot Chewer
+1x Jalum Tome
+1x Junk Diver
+1x Liquimetal Coating
+1x Loreseeker's Stone
+1x Magmaquake
+1x Mind Stone
+1x Mycosynth Wellspring
+1x Myr Battlesphere
+1x Myr Retriever
+1x Myr Sire
+1x Palladium Myr
+1x Panic Spellbomb
+1x Pentavus
+1x Phyrexia's Core
+1x Pilgrim's Eye
+1x Pristine Talisman
+1x Reliquary Tower
+1x Ruby Medallion
+1x Scrap Mastery
+1x Smoldering Crater
+1x Sol Ring
+1x Solemn Simulacrum
+1x Spine of Ish Sah
+1x Spitebellows
+1x Starstorm
+1x Steel Hellkite
+1x Swiftfoot Boots
+1x Temple of the False God
+1x Trading Post
+1x Tuktuk the Explorer
+1x Tyrant's Familiar
+1x Unstable Obelisk
+1x Volcanic Offering
+1x Warmonger Hellkite
+1x Wayfarer's Bauble
+1x Whipflare
+1x Word of Seizing
+1x Wurmcoil Engine
+29x Mountain

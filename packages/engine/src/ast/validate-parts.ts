@@ -2424,6 +2424,28 @@ export function declareTargets(
         );
       }
     }
+    if (spec.chosenByAnOpponent !== undefined) {
+      // CR 601.2c, 115.1 (Volcanic Offering): "target land of an opponent's choice you don't control": one object target of a spell's own text.
+      if (
+        spec.chosenByAnOpponent !== true ||
+        countXAllowed !== true ||
+        what?.kind !== 'object' ||
+        (spec.min ?? 1) !== 1 ||
+        (spec.max ?? 1) !== 1 ||
+        spec.anyNumber === true ||
+        spec.countX === true ||
+        spec.divide !== undefined ||
+        spec.chosenByControllerOf !== undefined ||
+        spec.chosenByOpponentControlling !== undefined ||
+        spec.chosenBy !== undefined
+      ) {
+        issue(
+          out,
+          `${p}.chosenByAnOpponent`,
+          "chosenByAnOpponent is one object target of a spell's own text",
+        );
+      }
+    }
     if (spec.sameControllerAs !== undefined) {
       // CR 115.1, 109.4: "another target creature that player controls": an earlier object slot of the ability, and permanents on the battlefield.
       if (
@@ -3744,6 +3766,8 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'lifeGainedOrLostThisTurn':
     case 'enteredThisTurn':
     case 'diedThisTurn':
+    // CR 120.3 (Impact Resonance): the damage of the turn so far, read when the amount is.
+    case 'greatestDamageThisTurn':
     case 'timesSquadPaid':
     // CR 702.140c, 730.2: the permanent's own merges, read as the condition is checked.
     case 'timesMutated':
@@ -4489,6 +4513,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       break;
     case 'energyCounters':
       // CR 107.14, 122.1 (Razorfield Ripper): the controller's own energy counters now, as `experienceCounters` is.
+      break;
+    case 'greatestDamageThisTurn':
+      // CR 120.3 (Impact Resonance): a total of the turn so far; valid wherever an amount of an effect is.
       break;
     case 'cardsDiscardedThisTurn':
       // CR 701.9a (Living Laser): the controller's own count this turn; valid wherever an amount of an effect is (statics refuse it in `checkStateAmount`).
@@ -6658,6 +6685,7 @@ export function checkCondition(
     case 'youDiscardedGreatestThisWay':
     case 'movedTotalManaValue':
     case 'movedAtLeast':
+    case 'allTargetsLegal':
     case 'movedShareAllCardTypes':
     case 'movedShareColorNonland':
     case 'manaValueAtMostAmount':
@@ -9565,6 +9593,12 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
       break;
     case 'not':
       checkEffectCondition(c.term, `${path}.term`, scope, out);
+      break;
+    case 'allTargetsLegal':
+      // CR 608.2b (Goblin Welder): "if both targets are still legal": the spell or ability has targets.
+      if (scope.targets.size === 0) {
+        issue(out, path, 'allTargetsLegal reads the targets: the spell or ability must have some');
+      }
       break;
     default:
       checkCondition(c, path, out);

@@ -9,7 +9,7 @@ import { namedOptionPrompt, namedOptionRows } from '../src/ui/decisions/option-n
 describe('choose two players', () => {
   const ask = {
     purpose: 'twoPlayers',
-    options: ['seat:0,seat:1', 'seat:0,seat:2', 'seat:1,seat:2'],
+    options: ['seat:0+seat:1', 'seat:0+seat:2', 'seat:1+seat:2'],
     sourceName: 'Sower of Discord',
     sourceOracleText: '',
     replacement: undefined,
@@ -18,18 +18,18 @@ describe('choose two players', () => {
   test('is worded, with a button for each pair', () => {
     expect(namedOptionPrompt(ask as never)).toBe('As Sower of Discord enters, choose two players.');
     expect(namedOptionRows(ask as never).map((r) => [r.option, r.label])).toEqual([
-      ['seat:0,seat:1', 'Player 1 and player 2'],
-      ['seat:0,seat:2', 'Player 1 and player 3'],
-      ['seat:1,seat:2', 'Player 2 and player 3'],
+      ['seat:0+seat:1', 'Player 1 and player 2'],
+      ['seat:0+seat:2', 'Player 1 and player 3'],
+      ['seat:1+seat:2', 'Player 2 and player 3'],
     ]);
     expect(purposeNoun('twoPlayers')).toBe('two players');
-    expect(optionText('twoPlayers', 'seat:1,seat:2')).toBe('player 2 and player 3');
+    expect(optionText('twoPlayers', 'seat:1+seat:2')).toBe('player 2 and player 3');
   });
 
   test('the permanent shows the players it chose', () => {
     expect(chosenLabel({ chosen: { players: [0, 2] } })).toEqual({
-      short: 'player 1 and player 3',
-      title: 'Chosen players: player 1 and player 3',
+      short: 'players 1 and 3',
+      title: 'Chosen players: players 1 and 3',
       heading: 'Chosen players',
     });
   });

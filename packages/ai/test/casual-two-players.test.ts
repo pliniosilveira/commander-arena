@@ -81,10 +81,10 @@ function expectLegal(g: ScenarioGame, action: Action) {
 
 describe('choose two players', () => {
   test.each([
-    { lives: [40, 30, 20, 10], answer: 'seat:2,seat:3' },
-    { lives: [40, 10, 20, 30], answer: 'seat:1,seat:2' },
-    { lives: [5, 20, 20], answer: 'seat:1,seat:2' },
-    { lives: [40, 20], answer: 'seat:0,seat:1' },
+    { lives: [40, 30, 20, 10], answer: 'seat:2+seat:3' },
+    { lives: [40, 10, 20, 30], answer: 'seat:1+seat:2' },
+    { lives: [5, 20, 20], answer: 'seat:1+seat:2' },
+    { lives: [40, 20], answer: 'seat:0+seat:1' },
   ])('the casual agent with lives $lives answers $answer', async ({ lives, answer }) => {
     const g = asked(lives);
     g.expect.pending('chooseOption', 0);

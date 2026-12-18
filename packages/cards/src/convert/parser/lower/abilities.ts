@@ -1231,6 +1231,10 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (event.args.toChosenPlayer?.kind === 'flag' && event.args.toChosenPlayer.value) {
       return built({ kind: 'damageDouble', sources: filter, recipients: 'chosenPlayer' });
     }
+    // Bitter Feud (CR 607.2d, 614.1a): a source of one of the two chosen players, to the other one or a permanent they control (`asEntersChoose` of two players).
+    if (event.args.betweenChosenPlayers?.kind === 'flag' && event.args.betweenChosenPlayers.value) {
+      return built({ kind: 'damageDouble', sources: filter, recipients: 'betweenChosenPlayers' });
+    }
     // Fiendish Duo, Gisela (CR 102.2, 614.1a): "to an opponent" / "to an opponent or a permanent an opponent controls": the source is any source, whoever controls it.
     if (event.args.toOpponents?.kind === 'flag' && event.args.toOpponents.value) {
       const playersOnly =
@@ -2316,6 +2320,18 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     const count = event.args.count;
     const counter = event.args.counter;
     if (counter?.kind !== 'counterSpec') return failure(ability);
+    // "~ enters with three +1/+1 counters on it if you didn't cast it from your hand" (Epochrasite, CR 601.2a, 614.1c): a fixed number, unless its spell was cast from a hand.
+    if (event.args.notCastFromHand?.kind === 'flag') {
+      if (count?.kind !== 'number' || kickedOnly) return failure(ability);
+      const blocked = gate(ability, ['ability:replacement', 'replacement:entersWithCounters']);
+      if (blocked !== null) return blocked;
+      return entry({
+        kind: 'entersWithCounters',
+        counter: counter.name,
+        count: count.value,
+        unlessCastFromHand: true,
+      });
+    }
     // "~ escapes with two +1/+1 counters on it" (D-482, CR 702.138c): the counters of a permanent that escaped, a fixed number of them.
     if (event.args.escapes?.kind === 'flag') {
       if (count?.kind !== 'number') return failure(ability);

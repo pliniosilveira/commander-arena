@@ -34,6 +34,7 @@ import {
 import { exileUntilText, PROLIFERATE_TEXT } from '../../game/angels-text';
 import {
   chosenCardMoveText,
+  costIncreasedByNote,
   costReducedByNote,
   discardUnlessTail,
   duringStepPhrase,
@@ -2406,7 +2407,7 @@ export function activationLabel(
   // D-139: "This ability costs {1} less to activate for each other artifact you control. Activate only once each turn."
   // D-149 (CR 602.5b): "Activate only if you control three or more lands with the same name."
   const only = activateOnlyIfNote(ability);
-  const notes = `${costReducedByNote(ability)}${oncePerTurnNote(ability)}${only}`;
+  const notes = `${costReducedByNote(ability)}${costIncreasedByNote(ability)}${oncePerTurnNote(ability)}${only}`;
   return `${base}${sorcery}${costReductionNote(ability)}${notes === '' ? '' : `.${notes}`}`;
 }
 

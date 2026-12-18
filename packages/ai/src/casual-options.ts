@@ -26,7 +26,7 @@ import { choosePile } from './casual-piles';
 import { chooseProtectionCardType, chooseProtectionColor } from './casual-protection';
 import { chooseResolvingCardType } from './casual-resolving-type';
 import { chooseReturnUnlessDraw } from './casual-return-unless-draw';
-import { chooseTwoPlayers } from './casual-two-players';
+import { chooseTwoPlayers, drainsOtherChosenPlayer } from './casual-two-players';
 import { isLand, ownCommandZone, ownHand } from './casual-view';
 import { chooseColorWord, chooseVote } from './casual-vote';
 import { chooseWalkerType } from './casual-walker-type';
@@ -186,6 +186,26 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
     return chooseFirstReplacement(d);
   // CR 614.12a, 101.4 (Pramikon, Sky Rampart): "choose left or right", toward the opponent with the least life (casual-direction.ts).
   if (d.purpose === 'direction') return chooseDirection(view, d);
+  // CR 614.12a, 607.2d (Sower of Discord): when one chosen player's damage drains the other, two opponents when it can (casual-two-players.ts).
+  if (d.purpose === 'twoPlayers' && drainsOtherChosenPlayer(d)) return chooseTwoPlayers(view, d);
+  // CR 614.12a (Bitter Feud): "choose two players": itself and the opponent with the least life, so the damage between them is what is doubled; else the first pair.
+  if (d.purpose === 'twoPlayers') {
+    const lifeOf = (seat: string): number =>
+      view.seats.find((s) => `seat:${s.id}` === seat)?.life ?? Number.POSITIVE_INFINITY;
+    let best: string | undefined;
+    for (const option of d.options) {
+      const seats = option.split('+');
+      const other = seats.find((s) => s !== `seat:${d.seat}`);
+      if (other === undefined || seats.length !== 2 || !seats.includes(`seat:${d.seat}`)) continue;
+      if (best === undefined) {
+        best = option;
+        continue;
+      }
+      const bestOther = best.split('+').find((s) => s !== `seat:${d.seat}`) ?? '';
+      if (lifeOf(other) < lifeOf(bestOther)) best = option;
+    }
+    return { kind: 'chooseOption', option: best ?? d.options[0] ?? '' };
+  }
   // CR 106.1b (Spectral Searchlight): the color of the one mana the agent gets; any of the five does.
   if (d.purpose === 'manaColor') return chooseFirstReplacement(d);
   // CR 701.49b, 309.5a: the room to move a venture marker into (casual-dungeon.ts).
@@ -217,8 +237,6 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   if (d.purpose === 'planeswalkerType') return chooseWalkerType(view, d);
   // CR 614.12a, 607.2d: "choose a player" and "choose a nonland card name" as it enters (casual-chosen-subject.ts).
   if (d.purpose === 'player') return choosePlayerOption(view, d);
-  // CR 614.12a, 607.2d (Sower of Discord): "choose two players", two opponents when it can (casual-two-players.ts).
-  if (d.purpose === 'twoPlayers') return chooseTwoPlayers(view, d);
   if (d.purpose === 'cardName') return chooseCardNameOption(view, d);
   // CR 201.4 (Predict, Conundrum Sphinx): "choose a card name" as an effect resolves, the name most of its own cards have (casual-chosen-subject.ts).
   if (d.purpose === 'resolvingCardName') return chooseResolvingCardName(d);

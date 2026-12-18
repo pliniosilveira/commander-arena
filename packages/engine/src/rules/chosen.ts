@@ -32,24 +32,15 @@ export const DIRECTIONS: readonly string[] = ['left', 'right'];
 /** The option of the question that stands for `seat` (`seat:<n>`), as the other player questions spell it. */
 export const playerOption = (seat: SeatId): string => `seat:${seat}`;
 
-/** The option of a `twoPlayers` question that stands for two players (`seat:<a>,seat:<b>`, the lower seat first). */
-export const playersOption = (a: SeatId, b: SeatId): string =>
-  `${playerOption(Math.min(a, b))},${playerOption(Math.max(a, b))}`;
-
-/** The two seats an option of a `twoPlayers` question stands for, lower first, or null when it is not one (two different seats). */
-export function seatsOfOption(option: string): readonly [SeatId, SeatId] | null {
-  const [first, second, ...rest] = option.split(',');
-  if (first === undefined || second === undefined || rest.length > 0) return null;
-  const a = seatOfOption(first);
-  const b = seatOfOption(second);
-  return a === null || b === null || a >= b ? null : [a, b];
-}
-
 /** The seat an option of a `player` choice stands for, or null when it is not one (`seat:<n>`, a whole number). */
 export function seatOfOption(option: string): SeatId | null {
   const m = /^seat:(0|[1-9]\d*)$/u.exec(option);
   return m?.[1] === undefined ? null : Number(m[1]);
 }
+
+/** The option of a `twoPlayers` question that stands for the two seats (`seat:<a>+seat:<b>`, the lower seat first). */
+export const playersOption = (a: SeatId, b: SeatId): string =>
+  `${playerOption(Math.min(a, b))}+${playerOption(Math.max(a, b))}`;
 
 /**
  * The most a name may be: "choose a nonland card name" is free text (the engine has no list of every card), so an answer is any text of one line up to this long; a longer one is no card name
@@ -108,8 +99,7 @@ export function optionsFor(
     if (game === undefined) return [];
     return game.state.seats.flatMap((s, i) => (s.hasLost ? [] : [playerOption(i)]));
   }
-  // CR 614.12a (Sower of Discord): "choose two players" is two different players still in the game, the chooser may be one of them (ruling 2018-07-13): one option for each pair,
-  // in seat order. With fewer than two players there is no pair to offer.
+  // CR 614.12a (Bitter Feud): "choose two players" is a pair of different players still in the game, the chooser may be one of them, in seat order.
   if (what === 'twoPlayers') {
     if (game === undefined) return [];
     const seats = game.state.seats.flatMap((s, i) => (s.hasLost ? [] : [i]));
@@ -161,10 +151,20 @@ export function chosenFromOption(
     const seat = seatOfOption(option);
     return seat === null ? null : { player: seat };
   }
-  // CR 614.12a (Sower of Discord): "choose two players", two different seats (the caller checks the option list).
+  // CR 614.12a (Bitter Feud): two different players, one of the pairs the question offered (the caller checks the option list).
   if (what === 'twoPlayers') {
-    const seats = seatsOfOption(option);
-    return seats === null ? null : { players: [...seats] };
+    const [a, b, ...rest] = option.split('+').map(seatOfOption);
+    if (
+      a === undefined ||
+      b === undefined ||
+      a === null ||
+      b === null ||
+      rest.length > 0 ||
+      a >= b
+    ) {
+      return null;
+    }
+    return { players: [a, b] };
   }
   // The secret opponent only travels with the entering permanent, which keeps it as `secretChoice`, never as a public `chosen` value.
   if (what === 'secretOpponent') {

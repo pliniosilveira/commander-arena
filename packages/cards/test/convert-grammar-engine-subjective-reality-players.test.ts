@@ -348,12 +348,12 @@ describe('Sower of Discord: damage to one chosen player drains the other', () =>
     g.expect.pending('chooseOption', 0);
     const pending = g.state.pending;
     expect(pending?.kind === 'chooseOption' ? pending.options : []).toEqual([
-      'seat:0,seat:1',
-      'seat:0,seat:2',
-      'seat:0,seat:3',
-      'seat:1,seat:2',
-      'seat:1,seat:3',
-      'seat:2,seat:3',
+      'seat:0+seat:1',
+      'seat:0+seat:2',
+      'seat:0+seat:3',
+      'seat:1+seat:2',
+      'seat:1+seat:3',
+      'seat:2+seat:3',
     ]);
   });
 
@@ -361,7 +361,7 @@ describe('Sower of Discord: damage to one chosen player drains the other', () =>
     const g = start();
     g.act(0).cast(SOWER.name, { pay: true });
     g.passAll();
-    g.act(0).chooseOption('seat:1,seat:2');
+    g.act(0).chooseOption('seat:1+seat:2');
     g.expect.chosen(SOWER.name, { players: [1, 2] });
     g.act(0).cast('Lightning Bolt', { targets: [{ player: 1 }], pay: true });
     g.passAll();
@@ -375,7 +375,7 @@ describe('Sower of Discord: damage to one chosen player drains the other', () =>
     const g = start();
     g.act(0).cast(SOWER.name, { pay: true });
     g.passAll();
-    g.act(0).chooseOption('seat:0,seat:2');
+    g.act(0).chooseOption('seat:0+seat:2');
     g.act(0).cast('Lightning Bolt', { targets: [{ player: 1 }], pay: true });
     g.passAll();
     g.expect.life(1, 17);
@@ -402,7 +402,7 @@ describe('Sower of Discord: damage to one chosen player drains the other', () =>
       .build();
     g.act(0).cast(SOWER.name, { pay: true });
     g.passAll();
-    g.act(0).chooseOption('seat:1,seat:2');
+    g.act(0).chooseOption('seat:1+seat:2');
     g.act(0).cast('Lightning Bolt', { targets: [{ player: 1 }], pay: true });
     g.act(0).pass();
     g.act(1).pass();
@@ -419,7 +419,7 @@ describe('Sower of Discord: damage to one chosen player drains the other', () =>
     const g = start();
     g.act(0).cast(SOWER.name, { pay: true });
     g.passAll();
-    g.act(0).chooseOption('seat:0,seat:2');
+    g.act(0).chooseOption('seat:0+seat:2');
     g.act(0).cast('Lightning Bolt', { targets: [{ player: 2 }], pay: true });
     g.passAll();
     g.expect.life(2, 17);

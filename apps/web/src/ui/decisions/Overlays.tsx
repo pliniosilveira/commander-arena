@@ -330,8 +330,8 @@ export function ModalOverlay(props: OverlayProps): ReactNode {
         <PilesDialog key={d.id} d={d} view={view} act={act} />
       ) : d.purpose === 'option' ||
         d.purpose === 'player' ||
-        d.purpose === 'direction' ||
         d.purpose === 'twoPlayers' ||
+        d.purpose === 'direction' ||
         d.purpose === 'cardType' ||
         d.purpose === 'effect' ||
         d.purpose === 'riot' ||

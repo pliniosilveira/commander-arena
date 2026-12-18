@@ -24,6 +24,7 @@ import { activationLockedByName } from './name-locks';
 import { hasRestriction } from './restrictions';
 import { legalTargets } from './select';
 import { splitSecondOnStack } from './split-second';
+import { sameControllerFillable } from './target-choice';
 import { targetSlotsFillable } from './target-distinct';
 
 /** Whether `obj`, a card in a graveyard, has an Encore ability that a permanent gave it: its derived abilities hold an activated one that works from the graveyard. */
@@ -226,7 +227,9 @@ export function activationRefusal(
   // CR 115.3, 602.2b (issue 638): "another target": the slots that must differ are filled together, not each on its own.
   const targetable =
     modal === null
-      ? targetSlotsFillable(ability.targets ?? [], (spec) => legalTargets(state, spec, ctx))
+      ? targetSlotsFillable(ability.targets ?? [], (spec) => legalTargets(state, spec, ctx)) &&
+        // CR 115.1, 109.4 (Goblin Welder): the slots that must have one controller are filled together.
+        sameControllerFillable(state, ability.targets ?? [], ctx)
       : legalModeSets(state, modal, ctx).length > 0;
   if (!targetable) return 'That ability has no legal targets';
   // Kozilek, the Great Distortion (CR 202.3, 602.2b): "Discard a card with mana value X: Counter target spell with mana value X" needs a spell the hand holds a card of the same mana value for.
