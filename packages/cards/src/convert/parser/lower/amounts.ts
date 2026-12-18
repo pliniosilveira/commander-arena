@@ -325,7 +325,10 @@ export function lowerAmount(
     case 'amassedArmyPower': {
       // Surrounded by Orcs (CR 701.47a, 701.47b, 208.1): "the amassed Army" is the Army creature the amass before it in the same text chose, which the engine's `amass` leaves as what the
       // resolution moved (`moved`), even when no counter was put on it. Refused after any other instruction, as the Army is only named by the amass just before.
-      if (ctx.lastEffectKind !== 'amass') return { ok: false, needs: [], at: amount.span, rule };
+      // Foray of Orcs (CR 603.12): in the reflexive ability of "Amass Orcs 2. When you do, ...", the Army the ability carries from the amass.
+      if (ctx.lastEffectKind !== 'amass' && !ctx.amassReflexive) {
+        return { ok: false, needs: [], at: amount.span, rule };
+      }
       const blocked = needs('powerOf');
       if (blocked !== null) return blocked;
       const moved = missingFeatures(['selector:moved']);
