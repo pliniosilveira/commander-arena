@@ -62,7 +62,7 @@ function mainPhase(
 ): ScenarioGame {
   let b = scenario().define(TITAN).define(FOUR).define(DRAGON).define(CAPTAIN).seat(0);
   if (hand.length > 0) b = b.hand(...hand);
-  if (commander !== undefined) b = b.battlefield(commander, { commander: true });
+  if (commander !== undefined) b = b.battlefield(commander, { commander: true, casts: 1 });
   b = b
     .battlefield(...lands, ...mine)
     .landsPlayed(1)
@@ -139,8 +139,8 @@ describe('a pump trick is likely', () => {
     expect(await attackers([V3], tricks(true))).toEqual([V3]);
   });
 
-  test.fails('the agent commander, a 3/3, stays home', async () => {
-    // Wrong to attack here: the 2/2 blocks and the trick kills the commander, which then costs {2} more each time. Today it attacks: combat assumes no trick.
+  test('the agent commander, a 3/3 cast once, stays home', async () => {
+    // Wrong to attack here: the 2/2 blocks and the trick kills the commander, which then costs {2} more than its body to bring back.
     expect(await attackers([], tricks(true), CAPTAIN.name)).toEqual([]);
   });
 
