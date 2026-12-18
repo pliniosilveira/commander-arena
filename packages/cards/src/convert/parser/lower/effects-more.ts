@@ -151,6 +151,14 @@ export const SEARCH: Lowering<IrClause, Effects> = {
     // Another player searches their own library, and a "may" is theirs to answer (CR 608.2d).
     const who = arg(clause, 'player');
     const may = arg(clause, 'may');
+    // Borderland Explorer (CR 701.23a, 608.2d): "search their library ...", said of the players a sentence asks (`ctx.askedActs`): the search is the asked player's own, so it is lowered as
+    // the search of "you", which `lowerPlayersMay` runs for each of the players asked.
+    const their = arg(clause, 'their');
+    if (their !== undefined) {
+      if (their.kind !== 'flag' || !their.value || !ctx.askedActs || who !== undefined) {
+        return failure(clause);
+      }
+    }
     // `may` is said only with a player ("its controller may search ..."); a player with no "may" (Field of Ruin: "each player searches ...") searches as an instruction.
     if (who === undefined && may !== undefined) return failure(clause);
     let player: PlayerSelector = { kind: 'you' };
