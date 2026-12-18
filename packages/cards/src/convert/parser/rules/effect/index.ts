@@ -177,6 +177,7 @@ import { DRAW_GAP_TO_MOST_EFFECT_RULES } from './draw-gap-to-most';
 import { DURNAN_EFFECT_RULES } from './durnan';
 import { EACH_LIBRARY_EFFECT_RULES } from './each-library';
 import { EACH_OF_THOSE_DEALS_BACK_EFFECT_RULES } from './each-of-those-deals-back';
+import { EACH_OPPONENT_CHOOSES_GAIN_CONTROL_RULES } from './each-opponent-chooses-gain-control';
 import { EACH_PLAYER_CHOOSES_RULES } from './each-player-chooses';
 import { EACH_PLAYER_CHOOSES_EXILE_RULES } from './each-player-chooses-exile';
 import { EACH_RETURNS_EFFECT_RULES } from './each-returns';
@@ -459,6 +460,7 @@ import { RETURN_AS_CREATURES_EFFECT_RULES } from './return-as-creatures-if-x';
 import { RETURN_CONTROL_EFFECT_RULES } from './return-control';
 import { RETURN_IT_SELF_ATTACKING_EFFECT_RULES } from './return-it-self-attacking';
 import { RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES } from './return-it-self-graveyard';
+import { RETURN_ONE_OF_THEM_EFFECT_RULES } from './return-one-of-them';
 import { RETURN_THEN_CHOSEN_PUT_EFFECT_RULES } from './return-then-chosen-put';
 import { RETURN_TOTAL_MANA_VALUE_EFFECT_RULES } from './return-total-mana-value';
 import { EFFECT_CHOOSE_TARGETS_RETURN_WITH_COUNTER_ARTIFACTS } from './return-total-mana-value-artifacts';
@@ -2737,6 +2739,7 @@ export const EFFECT_RULES = [
   ...CHOOSE_A_PLAYER_EFFECT_RULES,
   ...DO_ALL_ABOVE_EFFECT_RULES,
   ...EACH_PLAYER_CHOOSES_EXILE_RULES,
+  ...EACH_OPPONENT_CHOOSES_GAIN_CONTROL_RULES,
   ...CAST_FREE_HAND_VALUE_EFFECT_RULES,
   // Geode Golem (CR 903.8): "you may cast your commander from the command zone without paying its mana cost".
   ...CAST_COMMANDER_FREE_EFFECT_RULES,
@@ -2758,6 +2761,8 @@ export const EFFECT_RULES = [
   ...COPY_ONE_OF_THEM_EFFECT_RULES,
   // Sliver Swarm deck, group D (issue 133): "Each player chooses a creature type."
   ...SLIVER_D_EFFECT_RULES,
+  // Kaito, Dancing Shadow: "return one of them to its owner's hand" and the loyalty permission.
+  ...RETURN_ONE_OF_THEM_EFFECT_RULES,
   ...ADDITIONAL_LAND_EFFECT_RULES,
   ...RAMP_LANDS_EFFECT_RULES,
   // Enduring Enchantments deck, group A (issue 131): "for each creature card exiled this way, you gain 1 life".

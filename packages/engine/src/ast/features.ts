@@ -1004,6 +1004,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // Gatewatch Beacon: "move a loyalty counter from this artifact onto that planeswalker" (CR 122.1).
     'moveCounterFromThis',
     'forgetLoyaltyActivations',
+    // Kaito, Dancing Shadow: "you may activate loyalty abilities of ~ twice this turn rather than only once" (CR 606.3).
+    'loyaltyTimesThisTurn',
     // D-201: "You get an emblem with ..." (CR 114).
     'createEmblem',
     'delayedSacrifice',
@@ -6177,6 +6179,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   moveCountersOnto: true,
   moveCounterFromThis: true,
   forgetLoyaltyActivations: true,
+  loyaltyTimesThisTurn: true,
   createEmblem: true,
   delayedSacrifice: true,
   myriad: true,

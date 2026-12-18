@@ -25,6 +25,7 @@ import type { NewDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
 import { patchObject } from '../state/ops';
 import type { GameState } from '../state/types';
+import { rememberAttack } from './activate-bounce';
 import { statOf } from './amounts';
 import { beholdCandidates } from './behold';
 import { blightCandidates } from './blight-candidates';
@@ -176,10 +177,12 @@ function returnChosen(
       automatic,
     });
   }
-  const moved = moveObject(state, { object: id, to: 'hand', commanderChoice: answer });
+  // CR 702.190b: what the returned attacker was attacking is written on the spell before it leaves combat; the permanent the spell becomes attacks the same.
+  const remembered = rememberAttack(state, casting.object, id);
+  const moved = moveObject(remembered, { object: id, to: 'hand', commanderChoice: answer });
   if (moved.kind === 'needsDecision') {
     const paused: GameState = {
-      ...state,
+      ...remembered,
       casting: { ...casting, stage: 'bounce', bounce: { queue: [id] } },
     };
     return ok(setPending(collectTriggers(paused, events), moved.decision), events);

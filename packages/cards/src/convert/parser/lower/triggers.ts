@@ -3009,6 +3009,8 @@ function lowerTriggeredAbility(
       c.verb === 'mayCastSpellFromThatPlayersGraveyard' ||
       // Yusri, Fortune's Flame (CR 118.9): "you may cast spells from your hand this turn without paying their mana costs" is a permission, no question of the ability's.
       c.verb === 'mayCastHandFree' ||
+      // Kaito, Dancing Shadow (CR 606.3): "you may activate loyalty abilities of ~ twice this turn ..." is a permission, no question of the ability's.
+      c.verb === 'loyaltyTwiceThisTurn' ||
       // Issue 102 (Diviner of Mist): the engine's `castFree` of a card of the graveyard asks, and may be declined.
       c.verb === 'castChosenGraveyardSpell' ||
       // Summon: Esper Valigarmanda (issue 97): the engine's `castFree` with `paying` asks (and may be declined).

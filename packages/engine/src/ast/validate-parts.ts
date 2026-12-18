@@ -9971,9 +9971,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 101.4, 608.2d (Seize the Spotlight): "for each player who chose fame, gain control of a creature that player controls": the controller chooses among the permanents of each player who chose.
       if (
         e.byChoosingPlayer !== undefined &&
-        (e.byChoosingPlayer !== true || e.perChoice === undefined)
+        (e.byChoosingPlayer !== true || (e.perChoice === undefined && e.perOpponent !== true))
       ) {
-        issue(out, `${path}.byChoosingPlayer`, 'byChoosingPlayer is true, and goes with perChoice');
+        issue(
+          out,
+          `${path}.byChoosingPlayer`,
+          'byChoosingPlayer is true, and goes with perChoice or perOpponent',
+        );
       }
       if (e.perChoice !== undefined) {
         if (e.chooser !== undefined || e.perVote !== undefined) {
@@ -12811,6 +12815,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.count`, 'blight puts a positive whole number of -1/-1 counters');
       }
       break;
+    case 'loyaltyTimesThisTurn':
+      // CR 606.3 (Kaito, Dancing Shadow): a number of activations of 2 or more, for the permanent with the ability.
+      if (!isCount(e.times) || e.times < 2) {
+        issue(out, `${path}.times`, 'times is a whole number of 2 or more');
+      }
+      if (scope.owner !== 'ability') {
+        issue(out, path, 'loyaltyTimesThisTurn is the effect of an ability of a permanent');
+      }
+      break;
     case 'forgetLoyaltyActivations':
       if (kindOf(e.objects) !== 'each') {
         issue(out, `${path}.objects`, 'forgetLoyaltyActivations names a group (each)');
@@ -13792,6 +13805,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         } else if (e.attachTo?.kind === 'this') {
           // Bruna, Light of Alabaster (CR 303.4f): "attached to it": the permanent with the ability, which only an ability of a permanent has.
           checkRef(e.attachTo as ObjectRef, 'object', `${path}.attachTo`, scope, out);
+        } else if (e.attachTo?.kind === 'triggerSubject') {
+          // Smoke Shroud (CR 303.4f, 603.2): "attached to that creature": the permanent that caused the trigger.
+          checkSubjectRef(e.attachTo as ObjectRef, 'permanent', `${path}.attachTo`, scope, out);
         } else if (e.attachTo?.kind === 'moved') {
           // Issue 89 (CR 400.7j): "attached to that token", "attached to that creature": the object an effect before it made or moved, or the one a reflexive ability carries.
           checkRef(e.attachTo as ObjectRef, 'object', `${path}.attachTo`, scope, out);

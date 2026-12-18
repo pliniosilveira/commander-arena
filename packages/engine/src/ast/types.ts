@@ -4100,7 +4100,8 @@ export interface ChooseSelector {
   readonly exceptSacrificed?: true;
   /**
    * "You may sacrifice one of them" (Descendants' Fury, CR 603.2c, 701.21a, 400.7): the candidates are only the creatures that dealt the combat damage of a `combatDamageBatch` trigger
-   * (`triggerSources`) that are still the same permanent on the battlefield under the chooser's control. Only for `sacrifice`, in the effect of such a trigger.
+   * (`triggerSources`) that are still the same permanent on the battlefield under the chooser's control. For `sacrifice`, and for `moveToZone` to the hand ("you may return one of them to its
+   * owner's hand", Kaito, Dancing Shadow), in the effect of such a trigger.
    */
   readonly fromTriggerSources?: true;
   /**
@@ -4269,7 +4270,8 @@ export type Effect =
       /**
        * "Each friend creates a token that's a copy of a creature they control" (Zndrsplt's Judgment; CR 101.4, 608.2d): with `perChoice`, each player who chose the option makes their own choice
        * (a `choosePermanent` decision of theirs) among the permanents the filter matches that they control, in the order of the choices, each seeing the choices before; the controller of the
-       * ability chooses nothing. Only with `perChoice`.
+       * ability chooses nothing. With `perOpponent` instead (Riches: "Each opponent chooses a creature they control"), each opponent makes their own choice among their own permanents, in
+       * turn order from the controller. Only with `perChoice` or `perOpponent`.
        */
       readonly byChoosingPlayer?: true;
       /**
@@ -7016,6 +7018,9 @@ export type Effect =
         | { readonly kind: 'this' }
         // Mantle of the Ancients (CR 303.4f, 303.4b): "... to the battlefield attached to enchanted creature": the permanent the source is attached to (`ObjectRef` `attached`), as it is or as it was.
         | { readonly kind: 'attached' }
+        // Smoke Shroud (CR 303.4f, 303.4g, 603.2): "When a Ninja you control enters, you may return this card from your graveyard to the battlefield attached to that creature": the permanent
+        // that caused the trigger, when it is still on the battlefield.
+        | Extract<ObjectRef, { readonly kind: 'triggerSubject' }>
         | Extract<ObjectRef, { readonly kind: 'boundObjects' }>;
       /**
        * "Return enchanted creature card to the battlefield under your control" for an Aura that then enchants it (CR 400.7, 303.4; Animate Dead): the permanent the card becomes remembers it
@@ -8088,6 +8093,13 @@ export type Effect =
    * or not. `objects` is `each`.
    */
   | { readonly kind: 'forgetLoyaltyActivations'; readonly objects: ObjectSelector }
+  /**
+   * "You may activate loyalty abilities of ~ twice this turn rather than only once." (Kaito, Dancing Shadow; CR 606.3, 611.2a): for the rest of the turn the loyalty abilities of the permanent
+   * with the ability may be activated `times` times in all instead of once (the limit is the permanent's, over all its loyalty abilities, and each activation pays its cost, CR 606.4). Not
+   * additive: two such effects on one permanent allow the greatest number, not the sum (the rulings of 2023-02-04), and a `loyaltyActivationLimit` static ability that allows more decides.
+   * Nothing happens when the permanent is no longer on the battlefield. Only in an ability of a permanent.
+   */
+  | { readonly kind: 'loyaltyTimesThisTurn'; readonly times: number }
   /**
    * "Move a loyalty counter from this artifact onto that planeswalker." (CR 122.1, 122.6; Gatewatch Beacon): up to `count` counters of the kind `counter` are taken off the permanent with the
    * ability and put on each permanent `to` names (the one the trigger is about, `triggerSubject`), as the effect runs. With none on the source, or the source gone, nothing moves; a
