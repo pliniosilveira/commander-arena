@@ -5282,6 +5282,8 @@ const LAYOUT_FACES: Readonly<Record<string, number>> = {
   leveler: 1,
   // D-277: the front face and the combined back face of the meld pair.
   meld: 2,
+  // CR 710: the top half and the alternative half.
+  flip: 2,
 };
 
 /** Structural validity only: is the AST well-formed, regardless of what the engine can execute. */

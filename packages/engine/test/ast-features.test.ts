@@ -587,7 +587,8 @@ describe('feature references', () => {
     expect(isFeatureSupported('layout:saga')).toBe(true);
     expect(isFeatureSupported('trigger:chapter')).toBe(true);
     expect(isFeatureSupported('layout:meld')).toBe(true); // D-277
-    expect(isFeatureSupported('layout:flip')).toBe(false);
+    expect(isFeatureSupported('layout:flip')).toBe(true); // CR 710
+    expect(isFeatureSupported('layout:fuse')).toBe(false);
   });
 
   test('a value outside the universe is not known', () => {

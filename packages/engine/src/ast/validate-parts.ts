@@ -14991,6 +14991,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.costReduction`, 'costReduction must be a whole number of at least 0');
       }
       break;
+    case 'flip':
+      // CR 710, 110.5: "flip this creature": the permanent the ability belongs to; the only form the engine runs. A spell has no permanent of its own to flip.
+      if (e.objects.kind !== 'this') {
+        issue(out, `${path}.objects`, 'flip is for "this" only (CR 710)');
+      } else if (scope.owner !== 'ability') {
+        issue(out, path, 'only an ability of a permanent flips it');
+      }
+      break;
     case 'solve':
       // CR 719.3a: no fields; the permanent the ability belongs to.
       if (scope.owner !== 'ability') {

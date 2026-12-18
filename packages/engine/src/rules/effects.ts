@@ -174,6 +174,7 @@ import {
   runGainFlashbackToTarget,
   runGainUnearth,
 } from './flashback-grant';
+import { runFlip } from './flip-effect';
 import { runMayCastEachType } from './free-cast-effect';
 import { runEndGoad, runGoad } from './goad';
 import { landCardsToGraveyard } from './graveyard-lands';
@@ -184,6 +185,7 @@ import { hideawayFields } from './hideaway-look';
 import { bakeStillExiled, runExileTop, runMayPlay } from './impulse';
 import { takeInitiative } from './initiative';
 import { runGainJumpStart } from './jump-start-grant';
+import { layoutParts } from './layouts';
 import {
   costWithAmounts,
   costWithHandSizeX,
@@ -5663,7 +5665,7 @@ function runEffect(
                 }),
             abilities: [...values.abilities, ...(effect.abilities ?? [])],
             ...(prepareOf === null ? {} : { prepareOf }),
-            ...(values.doors === undefined ? {} : { doors: values.doors }),
+            ...layoutParts(values),
             copy: true as const,
           },
           count: 1,
@@ -7599,6 +7601,10 @@ function runEffect(
       // CR 701.27: the other face of a double-faced permanent comes up; it stays the same object.
       return runTransform(state, res, effect, ctx, targets);
 
+    case 'flip':
+      // CR 710, 110.5: the permanent becomes flipped; its alternative half applies from now on.
+      return runFlip(state, res, effect, ctx, targets);
+
     case 'becomeCopy':
       // CR 707.2, 613.2a: a layer 1 effect that gives the object the copiable values of another.
       return runBecomeCopy(state, effect, ctx, targets, state.objects[res.object]?.stack?.ability);
@@ -7763,7 +7769,7 @@ function runEffect(
         ...values.characteristics,
         abilities: values.abilities,
         ...(prepareOf === null ? {} : { prepareOf }),
-        ...(values.doors === undefined ? {} : { doors: values.doors }),
+        ...layoutParts(values),
       };
       const opponents = resolvePlayers(state, { kind: 'eachOpponent' }, ctx, targets);
       return {

@@ -724,6 +724,8 @@ describe('supported feature gate', () => {
       'prepare',
       // D-277: a meld card (CR 701.42, 712.4).
       'meld',
+      // CR 710: a flip card.
+      'flip',
       // CR 711: a leveler card.
       'leveler',
     ]);

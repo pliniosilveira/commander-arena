@@ -176,6 +176,8 @@ export interface PermanentOptions extends PlaceOptions {
   readonly level?: number;
   /** The Case on the battlefield is solved (CR 719.3b). Unsolved by default. */
   readonly solved?: true;
+  /** The permanent of a flip card is on the battlefield flipped (CR 110.5, 710). Unflipped by default. */
+  readonly flipped?: true;
   /** The unlocked halves of a Room on the battlefield (CR 709.5c): 0 the left half, 1 the right half. Neither by default. */
   readonly unlocked?: readonly number[];
 }
