@@ -309,6 +309,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'revealUntilCount',
     // "Reveal cards from the top of your library until you reveal X creature cards. Put all creature cards revealed this way into your graveyard, then put the rest on the bottom" (`revealUntil` with `put: 'graveyard'`).
     'revealUntilGraveyard',
+    // Treasure Hunt (CR 701.20a, 608.2c): "Reveal cards ... until you reveal a nonland card, then put all cards revealed this way into your hand" (`revealUntil` with `rest: 'hand'`).
+    'revealUntilRestHand',
     // Issue 102 (Consuming Aberration): "Each opponent reveals cards from the top of their library until they reveal a land card, then puts those cards into their graveyard" (`revealUntil` with `perPlayer`).
     'revealUntilEachPlayer',
     // CR 401.4, 608.2d: "Put any number of cards from your hand on the bottom of your library, then draw that many cards plus one" (`putFromHandOnBottom` with `anyNumber`).
@@ -3729,6 +3731,8 @@ export const ABILITY_FEATURES = [
   'revealUntilCount',
   /** "Reveal cards until you reveal X creature cards. Put all creature cards revealed this way into your graveyard, then put the rest on the bottom of your library in a random order" (Death Toll deck group B, CR 701.20, 401.4): the engine's `revealUntil` with `put: 'graveyard'`. */
   'revealUntilGraveyard',
+  /** "Reveal cards from the top of your library until you reveal a nonland card, then put all cards revealed this way into your hand" (Treasure Hunt, CR 701.20a, 608.2c): the engine's `revealUntil` with `put: 'hand'` and `rest: 'hand'`. */
+  'revealUntilRestHand',
   /** "Each opponent reveals cards from the top of their library until they reveal a land card, then puts those cards into their graveyard" (issue 102, CR 701.20, 101.4): the engine's `revealUntil` with `perPlayer` and `rest: 'graveyard'`. */
   'revealUntilEachPlayer',
   /** "Put any number of cards from your hand on the bottom of your library, then draw that many cards plus one" (CR 401.4, 608.2d): the engine's `putFromHandOnBottom` with `anyNumber`, the cards put being `moved`. */
@@ -5743,6 +5747,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   morphSacrifice: true,
   revealUntilCount: true,
   revealUntilGraveyard: true,
+  revealUntilRestHand: true,
   revealUntilEachPlayer: true,
   putFromHandOnBottomAny: true,
   handCardsAnyNumber: true,

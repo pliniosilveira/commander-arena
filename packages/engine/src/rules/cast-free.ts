@@ -250,7 +250,10 @@ export function runCastFree(
                               : ins.objects.filter.zone === 'command'
                                 ? 'your commander from the command zone'
                                 : 'a card from your hand'
-                          : 'the exiled card'
+                          : zone === 'library'
+                            ? // Djinn of Wishes (CR 701.20a): the card revealed on top of the library.
+                              'the revealed card'
+                            : 'the exiled card'
               } ${
                 ins.paying === true
                   ? 'by paying its mana cost'

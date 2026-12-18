@@ -4653,6 +4653,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       if (a.fewer !== undefined && a.fewer !== true) {
         issue(out, `${path}.fewer`, 'fewer is true when present');
       }
+      if (a.by !== undefined && (!Number.isSafeInteger(a.by) || a.by < 2)) {
+        issue(out, `${path}.by`, 'by is a whole number from 2 when present');
+      }
       break;
     case 'chosenPlayerLead':
     case 'statGapToMost':
@@ -14851,9 +14854,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         e.rest !== undefined &&
         e.rest !== 'stay' &&
         e.rest !== 'bottomChosen' &&
-        e.rest !== 'graveyard'
+        e.rest !== 'graveyard' &&
+        e.rest !== 'hand'
       ) {
-        issue(out, `${path}.rest`, 'rest is stay, bottomChosen or graveyard when present');
+        issue(out, `${path}.rest`, 'rest is stay, bottomChosen, graveyard or hand when present');
+      }
+      // Treasure Hunt (CR 701.20a, 608.2c): "then put all cards revealed this way into your hand": the card found goes into the hand too, from the controller's own library.
+      if (e.rest === 'hand' && (e.put !== 'hand' || e.from !== undefined)) {
+        issue(
+          out,
+          `${path}.rest`,
+          'rest hand goes with a card found put into the hand, from your own library',
+        );
       }
       // Issue 102 (Consuming Aberration): "then puts those cards into their graveyard": the cards found and the rest both go to the graveyard.
       // Curse of Unbinding (CR 701.20a, 404.1): or the card found is put onto the battlefield (or into the hand) and the others go to the graveyard. Not with `put: 'none'`, where the card

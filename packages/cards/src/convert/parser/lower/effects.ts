@@ -345,6 +345,7 @@ import { REVEAL_CHOOSE_KEYWORD_CARDS_LOWERINGS } from './reveal-choose-keyword-c
 import { REVEAL_CHOSEN_TYPE_LOWERINGS } from './reveal-chosen-type';
 import { REVEAL_COMPARE_LOWERINGS } from './reveal-compare';
 import { REVEAL_HAND_CHOOSE_DISCARD } from './reveal-hand-discard';
+import { REVEAL_LIBRARY_TOP_LOWERINGS } from './reveal-library-top';
 import { REVEAL_PAY_LIFE_LOWERINGS } from './reveal-pay-life';
 import { REVEAL_TAKE_LOWERINGS } from './reveal-take';
 import { REVEAL_TOP_CARD_LOWERINGS } from './reveal-top-card';
@@ -5010,6 +5011,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...PLAYER_PUTS_GRAVEYARD_CARD_LOWERINGS,
   ...ELVEN_COUNCIL_REVEAL_LOWERINGS,
   ...REVEAL_TOP_CARD_LOWERINGS,
+  ...REVEAL_LIBRARY_TOP_LOWERINGS,
   ...NIV_LOWERINGS,
   ...LIMIT_BREAK_G1_LOWERINGS,
   ...COUNTER_BLITZ_G_LOWERINGS,

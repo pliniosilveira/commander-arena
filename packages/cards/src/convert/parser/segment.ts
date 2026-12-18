@@ -1737,6 +1737,19 @@ const TIED_TARGETS_REMAIN =
 const CHANGING_DOES_NOT_TRIGGER =
   /^changing targets this way doesn['’]t trigger abilities of permanents named [^.]+\.$/i;
 const IF_NOT_CAST_DRAW = /^if you don['’]t cast it, draw a card\.$/i;
+/**
+ * "Reveal the top card of your library. You may play that card without paying its mana cost. If you don't, exile it." (Djinn of Wishes, CR 701.20a, 608.2g, 305.1): the offer of the
+ * card the reveal shows and what is done with it when it is not played, kept with the reveal for `effect.reveal-top-play-free`.
+ */
+const MAY_PLAY_THAT_CARD_FREE =
+  /^you may (?:play|cast) (?:that card|it) without paying its mana cost\.$/i;
+const IF_YOU_DONT_EXILE_OR_HAND = /^if you don['’]t, (?:exile it|put it into your hand)\.$/i;
+/**
+ * "Reveal the top four cards of your library. You may put a creature card from among them onto the battlefield. It gains "...". Then put the rest of the cards revealed this way on the
+ * bottom of your library in any order." (Aethermage's Touch, CR 701.20a, 401.4): the quoted ability stays in the sentence of the rest (the splitter keeps the text after a quote), and
+ * the three sentences are one instruction for `effect.reveal-put-onto`.
+ */
+const GAINS_QUOTED_THEN_REST = /^it gains ["“].*["”] then put the rest [^"“”]*\.$/i;
 const MAY_PUT_CREATURE_OR_SPACECRAFT =
   /(?:^|: )you may put a creature or spacecraft card from your hand onto the battlefield\.$/i;
 const ENTERS_WITH_COUNTERS_BY_KIND =
@@ -2370,6 +2383,30 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, REVEAL_TOP_CARD) &&
       said(b, MAY_CAST_IT_IF_ODD) &&
       said(c, IF_NOT_CAST_DRAW)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+      continue;
+    }
+    // Djinn of Wishes: the reveal, the offer to play the card for free and what is done with it when it is not played.
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, REVEAL_TOP_CARD) &&
+      said(b, MAY_PLAY_THAT_CARD_FREE) &&
+      said(c, IF_YOU_DONT_EXILE_OR_HAND)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+      continue;
+    }
+    // Aethermage's Touch: the reveal, the offer of a card for the battlefield (with an ability it gains) and the rest.
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, REVEAL_THE_TOP) &&
+      said(b, PUT_FROM_AMONG_ONTO) &&
+      (said(c, GAINS_QUOTED_THEN_REST) || said(c, PUT_THE_REST) || said(c, THEN_PUT_THE_REST))
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
