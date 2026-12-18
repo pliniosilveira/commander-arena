@@ -2852,6 +2852,10 @@ function finishCast(state: GameState, events: GameEvent[]): Result {
               : {}),
             // Issue 159: "if you've cast a spell from a graveyard this turn".
             ...(obj.stack.castFrom === 'graveyard' ? { fromGraveyard: true as const } : {}),
+            // CR 404.1, 108.3 (Sevinne, the Chronoclasm): "your first instant or sorcery spell from your graveyard each turn": a graveyard of the caster's own.
+            ...(obj.stack.castFrom === 'graveyard' && obj.owner === casting.seat
+              ? { fromOwnGraveyard: true as const }
+              : {}),
             // Wild-Magic Sorcerer: "the first spell you cast from exile each turn".
             ...(obj.stack.castFrom === 'exile' ? { fromExile: true as const } : {}),
             // CR 105.2, 601.2i (First Family): the colors the spell has as it is cast.

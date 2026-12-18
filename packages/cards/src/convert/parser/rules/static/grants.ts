@@ -27,6 +27,7 @@ import type { IrClause, IrCost, IrNoun, IrStatic, IrStaticEffect } from '../../i
 import { KEYWORD_WORD, KEYWORD_WORDS, keywordWordsOf } from '../keyword/list';
 import {
   PROTECTION_CARD_TYPES,
+  PROTECTION_CARD_TYPES_AND_COLORS,
   PROTECTION_COLORS,
   PROTECTION_CREATURE_TYPES,
   PROTECTION_EVERYTHING,
@@ -221,6 +222,14 @@ const PROTECTION: Parser<Effects> = choice(
   map(
     (ctx, pos) => PROTECTION_CREATURE_TYPES(ctx, pos),
     (subtypes): Effects => [{ kind: 'grantProtection', subtypes }],
+  ),
+  // Pristine Angel (CR 702.16g, 702.16h): "protection from artifacts and from each color", two protections; before the card types alone, whose phrase is a prefix of it.
+  map(
+    (ctx, pos) => PROTECTION_CARD_TYPES_AND_COLORS(ctx, pos),
+    ({ cardTypes, colors }): Effects => [
+      { kind: 'grantProtection', cardTypes },
+      { kind: 'grantProtection', colors },
+    ],
   ),
   // D-402 (Danitha group 1b, CR 702.16a): "protection from creatures".
   map(

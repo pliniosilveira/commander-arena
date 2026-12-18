@@ -46,6 +46,15 @@ export type Shield = ContinuousEffect & {
 
 export const isShield = (e: ContinuousEffect): e is Shield => e.change.kind === 'preventDamage';
 
+/** The filter with `chosenColor` replaced by the color chosen (`ctx.sourceChosen.color`, CR 608.2d), or null when none was chosen; any other filter as it is. */
+function fixChosenColor(filter: ObjectFilter, ctx: SelectContext): ObjectFilter | null {
+  if (filter.chosenColor !== true) return filter;
+  const color = ctx.sourceChosen?.color;
+  if (color === undefined) return null;
+  const { chosenColor: _chosen, ...rest } = filter;
+  return { ...rest, colors: [...(rest.colors ?? []), color] };
+}
+
 /**
  * "Prevent ... damage that would be dealt ... this turn" resolves (CR 615.7, 615.11): records the
  * shield or shields. Nothing is made when the recipient is gone (a target that is no longer legal,
@@ -64,6 +73,10 @@ export function runPreventDamage(
   if (until === null) return done(state);
   const add = (from: GameState, made: readonly NewShield[]): GameState =>
     addShields(from, made, until);
+  // CR 608.2d (Prismatic Strands): "sources of the color of your choice": the color a `chooseColor` of this resolution chose is fixed now, as plain colors; the colors of
+  // the source are still read as the damage would be dealt (CR 611.2c). No color chosen: no shield.
+  const byFilter = node.byFilter === undefined ? undefined : fixChosenColor(node.byFilter, ctx);
+  if (byFilter === null) return done(state);
   let sources: readonly ObjectId[] | undefined;
   if (node.by !== undefined) {
     sources = resolveObjects(state, node.by, ctx, targets);
@@ -74,9 +87,9 @@ export function runPreventDamage(
     amount: node.amount,
     ...(sources === undefined ? {} : { sources }),
     // CR 611.2c (D-145): "by non-Spider creatures" is read as the damage would be dealt, with the controller as "you".
-    ...(node.byFilter === undefined
+    ...(byFilter === undefined
       ? {}
-      : { sourceFilter: { filter: node.byFilter, controller: ctx.controller } }),
+      : { sourceFilter: { filter: byFilter, controller: ctx.controller } }),
     // CR 615.8 (Deflecting Palm): "the next time a source ... would deal damage": used up by the first event it prevents.
     ...(node.once === true ? { once: true as const } : {}),
     // CR 615.5 (Comeuppance, Deflecting Palm): "~ deals that much damage to ...": the spell or ability is the source of the new damage.

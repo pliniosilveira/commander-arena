@@ -11054,9 +11054,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'grantProtectionFromPlayer':
       // CR 702.16k, 611.2c: who gets it, the permanents it reaches (optional) and the player it is from.
-      checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      if (e.player !== undefined) checkPlayerSelector(e.player, `${path}.player`, scope, out);
       checkPlayerSelector(e.from, `${path}.from`, scope, out);
       if (e.objects !== undefined) checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      if (e.player === undefined && e.objects === undefined) {
+        issue(out, path, 'this protection names the players or the permanents that get it');
+      }
       if (e.duration !== 'untilEndOfTurn' && e.duration !== 'untilYourNextTurn') {
         issue(
           out,
@@ -15087,6 +15090,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           (typeof e.own.counter !== 'string' || e.own.counter === '')
         ) {
           issue(out, `${path}.own.counter`, 'counter names the kind of counter put on each kept');
+        }
+        // Divine Reckoning (CR 701.8): the permanents of the named types that are not kept are destroyed.
+        if (
+          e.own.destroy !== undefined &&
+          (e.own.destroy !== true || e.own.typesOnly !== true || e.own.counter !== undefined)
+        ) {
+          issue(
+            out,
+            `${path}.own.destroy`,
+            'destroy is true or absent, with typesOnly, without counter',
+          );
         }
         if (e.own.cantAttackYou !== undefined) {
           if (e.own.cantAttackYou !== true) {

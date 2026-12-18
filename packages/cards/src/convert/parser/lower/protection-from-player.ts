@@ -40,6 +40,33 @@ const PROTECTION_FROM_THAT_PLAYER: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * Cliffside Rescuer (CR 702.16i, 702.16k, 611.2c): "Target permanent you control gains protection from each of your opponents until end of turn": the engine's `grantProtectionFromPlayer` with
+ * no player, for the permanent the noun names, from each opponent of the controller as it resolves.
+ */
+const PROTECTION_FROM_OPPONENTS: Lowering<IrClause, Effects> = {
+  head: 'protectionFromOpponents',
+  id: 'lower.protection-from-opponents',
+  needs: ['effect:grantProtectionFromPlayer', 'selector:eachOpponent', 'duration:untilEndOfTurn'],
+  takesDuration: true,
+  lower(clause, ctx) {
+    const noun = arg(clause, 'objects');
+    if (noun?.kind !== 'noun' || clause.duration?.scope !== 'untilEndOfTurn') {
+      return failure(clause);
+    }
+    const objects = objectSelectorOf(noun, ctx);
+    if (!objects.ok) return objects;
+    const effect: Effect = {
+      kind: 'grantProtectionFromPlayer',
+      objects: objects.value,
+      from: { kind: 'eachOpponent' },
+      duration: 'untilEndOfTurn',
+    };
+    return { ok: true, value: [effect], rule: clause.rule };
+  },
+};
+
 export const PROTECTION_FROM_PLAYER_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   PROTECTION_FROM_THAT_PLAYER,
+  PROTECTION_FROM_OPPONENTS,
 ];

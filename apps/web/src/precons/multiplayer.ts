@@ -27,18 +27,21 @@ export async function prepareGuestDeck(
   const decklist = replay.decklist;
   if (decklist === undefined) return { ok: false, reason: 'The deck has no list.' };
   let cards: readonly SnapshotCard[] = replay.cards ?? [];
+  let asPrinted = false;
   if (replay.precon !== undefined) {
     const base = snapshots.find((s) => s.id === replay.precon);
     if (base === undefined)
       return { ok: false, reason: 'The deck edits a precon this game does not have.' };
     cards = [...base.cards, ...cards];
+    asPrinted = decklist === base.decklist;
   }
   try {
     const report = await serviceFor(snapshotClient(cards)).run({
       text: decklist,
       deckName: replay.name,
     });
-    const check = checkPlayable(report);
+    // A guest's unedited precon is played as printed, a banned card included, as on the host (`buildPreconDeck`).
+    const check = checkPlayable(report, { allowBanned: asPrinted });
     return check.ok
       ? { ok: true, deck: check.deck }
       : { ok: false, reason: `"${replay.name}" cannot be played: ${check.reason}.` };

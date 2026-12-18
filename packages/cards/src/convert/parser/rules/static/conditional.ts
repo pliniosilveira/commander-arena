@@ -539,6 +539,9 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
     // Archelos, Lagoon Mystic (CR 614.12): a replacement effect of the permanent while it is tapped or untapped.
     'As long as ~ is tapped, other permanents enter tapped.',
     'As long as ~ is untapped, other permanents enter untapped.',
+    // Pristine Angel (CR 702.16g, 702.16h): "it" is ~ after a condition about its tapped status; two protections.
+    'As long as ~ is untapped, it has protection from artifacts and from each color.',
+    'As long as ~ is tapped, it has flying.',
   ],
   rejects: [
     'As long as this card is in your graveyard and you control a Mountain, ~ gets +2/+2',
@@ -564,6 +567,9 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
     'As long as enchanted creature is green or white, it gets +1/+1.',
     'As long as ~ entered this turn, it has hexproof.',
     'As long as it has four or more +1/+1 counters on it, it has flying.',
+    "As long as it's untapped, it has flying.",
+    'As long as ~ is untapped, it has protection from each color and from artifacts.',
+    'As long as ~ is untapped, it has protection from artifacts and from each color that shares a color with it.',
     'As long as ~ has four or more +1/+1 counters on it, you draw a card.',
     'As long as ~ is attached to a creature, you may play lands and cast spells from the top of your library',
     'As long as ~ is attached to a creature, you may play lands and cast creature spells from the top of your library.',
@@ -688,6 +694,10 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
       condition?.rule === 'condition.this-enchanted-equipped-counter' ||
       // Beast, Erudite Aerialist: after "As long as you've put one or more +1/+1 counters on ~ this turn", "he" (or "it") is ~.
       condition?.rule === 'condition.you-put-counters-on-self-this-turn' ||
+      // Pristine Angel: after "As long as ~ is untapped", "it" is ~.
+      (condition?.rule === 'condition.this-tapped' &&
+        condition.test.kind === 'thisMatches' &&
+        condition.test.who === 'self') ||
       (condition?.rule === 'condition.this-has-counter' &&
         condition.test.kind === 'thisMatches' &&
         condition.test.who === 'self');

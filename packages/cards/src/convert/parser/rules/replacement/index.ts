@@ -14,6 +14,7 @@ import { COPY_EXCEPT_REPLACEMENT_RULES } from './copy-except';
 import { COPY_EXCEPT_QUOTED_REPLACEMENT_RULES } from './copy-except-quoted';
 import { COPY_EXCEPT_TYPES_MANA_REPLACEMENT_RULES } from './copy-except-types-mana';
 import { COPY_EXCEPT_VEHICLE_REPLACEMENT_RULES } from './copy-except-vehicle';
+import { COPY_EXCEPT_WHEN_YOU_DO_RULES } from './copy-except-when-you-do';
 import { COPY_GRAVEYARD_EXCEPT_REPLACEMENT_RULES } from './copy-graveyard-except';
 import { COPY_PLAIN_REPLACEMENT_RULES } from './copy-plain';
 import { COPY_SPELL_REPLACEMENT_RULES } from './copy-spell';
@@ -192,8 +193,14 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
     'As ~ enters the battlefield, choose a player.',
     // Guardian Archon (CR 614.12a): a secret choice of an opponent.
     'As ~ enters, secretly choose an opponent.',
+    // Pramikon, Sky Rampart (CR 614.12a, 101.4): a direction.
+    'As ~ enters, choose left or right.',
   ],
   rejects: [
+    'As ~ enters, choose left or right',
+    'As ~ enters, choose left.',
+    'As ~ enters, choose right or left.',
+    'As ~ enters, choose left or right or up.',
     'As ~ enters, choose Khans, Dragons or Wolves.',
     'As ~ enters, choose Khans or Khans.',
     'As ~ enters, choose Khans.',
@@ -255,6 +262,8 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
         pattern(/, choose a (color) other than (white|blue|black|red|green)\./i),
         // Guardian Archon (CR 614.12a, 102.2): the choice is kept secret; the engine keeps it as the permanent's secret choice.
         pattern(/, secretly choose an (opponent)\./i),
+        // Pramikon, Sky Rampart (CR 614.12a, 101.4): "choose left or right", kept as the permanent's chosen direction.
+        pattern(/, choose (left or right)\./i),
         // Stage P34 (D-152, CR 614.12, 607.2d): "As ~ enters, choose Khans or Dragons." The names are the card's own, capitalized.
         pattern(/, choose (\p{Lu}[^.,—•\n]*(?:(?:, or | or |, )\p{Lu}[^.,—•\n]*)+)\./u),
         // CR 205.2a (Cloud Key): "choose artifact, creature, enchantment, instant, or sorcery": some of the card types, in lowercase.
@@ -273,6 +282,7 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
       kind === 'planeswalker type' ||
       kind === 'player' ||
       kind === 'opponent' ||
+      kind === 'left or right' ||
       kind === 'nonland card name';
     // Cloud Key: a choice among card types listed in lowercase (the capitalized names of Khans or Dragons are the card's own).
     const types = plain ? null : cardTypeNames(tail[1] ?? '');
@@ -298,7 +308,9 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
                           ? 'player'
                           : kind === 'nonland card name'
                             ? 'cardName'
-                            : 'creatureType',
+                            : kind === 'left or right'
+                              ? 'direction'
+                              : 'creatureType',
               ...(excluded === undefined ? {} : { except: excluded }),
               span,
               rule: id,
@@ -566,6 +578,7 @@ export const REPLACEMENT_RULES = [
   ...COPY_EXCEPT_TYPES_MANA_REPLACEMENT_RULES,
   // Buckle Up deck (issue 176, Imposter Mech): "... except it's a Vehicle artifact with crew 3 and it loses all other card types."
   ...COPY_EXCEPT_VEHICLE_REPLACEMENT_RULES,
+  ...COPY_EXCEPT_WHEN_YOU_DO_RULES,
   // Miracle Worker deck build (issue 109), Mirrormade: "You may have ~ enter as a copy of any artifact or enchantment on the battlefield."
   ...COPY_PLAIN_REPLACEMENT_RULES,
   // Grand Larceny deck (issue 119), The Mimeoplasm: "As ~ enters, you may exile two creature cards from graveyards. If you do, it enters as a copy of one of those cards ...".

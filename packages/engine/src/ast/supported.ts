@@ -1203,14 +1203,21 @@ function walkAbility(
         activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana', 'payLife']);
       } else if (a.keyword.kind === 'flashback') {
         // CR 702.34a: an alternative cost; mana, life, the sacrifice of N permanents and the exile of X cards of the graveyard ("Flashback—{1}{U}, Pay 3 life.", "Flashback—Sacrifice three creatures", "Flashback—{3}{U}{R}, Exile X cards from your graveyard"; rules/cast-cost.ts, rules/cast.ts).
-        activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, [
-          'mana',
-          'payLife',
-          'sacrifice',
-          'exileFromGraveyard',
-          // CR 118.3, 118.9 (Battle Screech): "Flashback—Tap three untapped white creatures you control" (rules/cast-cost.ts `flashbackTapCost`).
-          'tapPermanents',
-        ]);
+        activationCostIssues(
+          a.keyword.cost,
+          `${path}.keyword.cost`,
+          out,
+          [
+            'mana',
+            'payLife',
+            'sacrifice',
+            'exileFromGraveyard',
+            // CR 118.3, 118.9 (Battle Screech): "Flashback—Tap three untapped white creatures you control" (rules/cast-cost.ts `flashbackTapCost`).
+            'tapPermanents',
+          ],
+          // CR 107.3a (Devil's Play, "Flashback {X}{R}{R}{R}"): the {X} of the flashback cost is announced as the spell is cast (rules/x-value.ts).
+          true,
+        );
       } else if (a.keyword.kind === 'ninjutsu') {
         // CR 702.49a (unverified): paid like any activation cost; only mana is run (rules/derive-keywords.ts adds the return of an unblocked attacker).
         activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);

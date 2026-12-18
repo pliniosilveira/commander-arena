@@ -141,6 +141,8 @@ export const DAMAGE_RECIPIENTS = [
   'noun.its-controller',
   // Exit from Exile deck (Bonecrusher Giant): "that spell's controller", the controller of the spell that targeted.
   'noun.that-spells-controller',
+  // Refuse (CR 115.1, 109.4): "target spell's controller", the controller of a target spell.
+  'noun.target-spells-controller',
   // Breaking of the Fellowship (CR 115.3): "another target creature that player controls", a second target of the controller of the first.
   'noun.another-target-of-same-controller',
   // Fear, Fire, Foes! (CR 109.4, 608.2c): "1 damage to each other creature with the same controller", the controller of the target before it.

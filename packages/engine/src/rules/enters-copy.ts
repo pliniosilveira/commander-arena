@@ -11,6 +11,7 @@ import type { GameState } from '../state/types';
 import { copiableValues, valuesToCopy } from './copiable';
 import { withCopyExceptions } from './copy-exceptions';
 import { counterBlocked } from './counter-prevention';
+import { copyReflexive } from './reflexive-trigger';
 import { matchesFilter } from './select';
 
 export type CopyRule = Extract<Replacement, { kind: 'entersAsCopy' }>;
@@ -196,6 +197,16 @@ export function becomeCopyAsItEnters(
         by: controller,
       });
     }
+  }
+  // CR 603.12 (Wall of Stolen Identity): "When you do, ...": the reflexive ability is created as the permanent becomes the copy, and waits for the next time a player would receive priority.
+  if (!asTurnedUp && rule.whenYouDo !== undefined) {
+    next = {
+      ...next,
+      pendingTriggers: [
+        ...next.pendingTriggers,
+        copyReflexive(entering, controller, rule.whenYouDo, copied),
+      ],
+    };
   }
   return { state: next, events, counterEvents };
 }

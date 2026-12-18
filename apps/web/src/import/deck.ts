@@ -10,8 +10,15 @@ import type { ImportReport } from './types';
  * resolved, a commander, the Commander rules hold (`validateDeck`: 100 cards, singleton, color
  * identity, legality, partners) and every card fully supported (D-056). The report's own
  * `playable` flag is not trusted on its own: each condition is checked again here.
+ *
+ * `allowBanned`: a card banned in Commander does not refuse the deck. Only for a ready-made deck played as printed (a
+ * precon's own list, by the owner's choice: a precon is playable as it was sold); a player's list, and a precon list the
+ * player edited, still follow the ban list.
  */
-export function unplayableReason(report: ImportReport): string | null {
+export function unplayableReason(
+  report: ImportReport,
+  options: PlayableOptions = {},
+): string | null {
   if (report.notFound.length > 0) {
     return `${report.notFound.length} card name(s) were not found`;
   }
@@ -31,14 +38,23 @@ export function unplayableReason(report: ImportReport): string | null {
   }
   if (report.commanders.length === 0) return 'no commander is set';
   if (report.validation === null) return 'the deck was not checked';
-  const errors = report.validation.issues.filter((issue) => issue.severity === 'error');
+  const allErrors = report.validation.issues.filter((issue) => issue.severity === 'error');
+  const errors =
+    options.allowBanned === true ? allErrors.filter((issue) => issue.code !== 'banned') : allErrors;
   const first = errors[0];
   if (first) return first.message;
-  if (!report.validation.ok) return 'the deck is not valid';
+  // A waived ban is the reason `validation.ok` and `playable` are false; every other condition was checked above.
+  const waived = errors.length < allErrors.length;
+  if (!report.validation.ok && !waived) return 'the deck is not valid';
   if (report.companion !== null && report.companion.card === null) {
     return 'the companion was not found';
   }
-  return report.playable ? null : 'the deck is not valid';
+  return report.playable || waived ? null : 'the deck is not valid';
+}
+
+/** How a deck is checked: `allowBanned` for a precon played as printed (`unplayableReason`). */
+export interface PlayableOptions {
+  readonly allowBanned?: boolean;
 }
 
 /** Whether a game may start from the report, and why not. */
@@ -47,8 +63,8 @@ export type DeckCheck =
   | { readonly ok: false; readonly reason: string };
 
 /** `toDeckConfig` that returns the reason instead of throwing. */
-export function checkPlayable(report: ImportReport): DeckCheck {
-  const reason = unplayableReason(report);
+export function checkPlayable(report: ImportReport, options: PlayableOptions = {}): DeckCheck {
+  const reason = unplayableReason(report, options);
   if (reason !== null) return { ok: false, reason };
   return { ok: true, deck: deckConfigOf(report) };
 }

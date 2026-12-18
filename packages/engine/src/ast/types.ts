@@ -5337,6 +5337,11 @@ export type Effect =
         /** The kind of counter put on each permanent kept (`vow`), as the choices are made and before the rest are sacrificed (CR 122.1). */
         readonly counter?: string;
         /**
+         * "Each player chooses a creature they control. Destroy the rest." (Divine Reckoning; CR 101.4, 701.8): the permanents not kept are destroyed, all together, instead of
+         * sacrificed (an indestructible one stays, a regeneration shield replaces it). Only with `typesOnly`, without `counter`.
+         */
+        readonly destroy?: true;
+        /**
          * "Each of those creatures can't attack you or planeswalkers you control for as long as it has a vow counter on it." (CR 508.1a, 611.2b): each permanent kept (a
          * creature) can't attack the controller of the effect or the planeswalkers they control, until it no longer has the `counter` (it ends for good, CR 611.2b). Needs `counter`.
          */
@@ -7894,10 +7899,12 @@ export type Effect =
    * abilities that player controls can't target them, Auras that player controls can't enchant them, and damage from objects that player controls (or owns, when nobody controls them) is
    * prevented, for `duration`. `untilYourNextTurn` ends as the next turn of the controller begins, the turn it resolves in not counted (an extra turn of another player in between is part of it).
    * Nothing happens for a `from` that names nobody (the player has left the game). Unlike `grantPlayerProtectionFromChosenPlayer` the player is read from a selector (a target, "that player").
+   * With no `player` only the permanents get it: "Target permanent you control gains protection from each of your opponents until end of turn." (Cliffside Rescuer, CR 702.16i, 702.16k:
+   * one protection from each opponent, the opponents fixed as it resolves, so a later controller of the permanent is still one of them).
    */
   | {
       readonly kind: 'grantProtectionFromPlayer';
-      readonly player: PlayerSelector;
+      readonly player?: PlayerSelector;
       readonly objects?: ObjectSelector;
       readonly from: PlayerSelector;
       readonly duration: 'untilEndOfTurn' | 'untilYourNextTurn';
@@ -13468,8 +13475,11 @@ export type Replacement =
         | 'player'
         | 'cardName'
         | 'secretOpponent'
-        | 'opponentControl';
+        | 'opponentControl'
+        | 'direction';
       /**
+       * `direction` ("As this creature enters, choose left or right", Pramikon, Sky Rampart, CR 614.12a, 101.4): the answer is `left` or `right`, kept as `GameObject.chosen.direction` and
+       * read by the static `attackOnlyNearestChosen` of the same permanent.
        * `secretOpponent` ("As this creature enters, secretly choose an opponent", Guardian Archon, CR 614.12a, 102.2): the controller chooses one of their opponents still in the game as the permanent
        * enters; the answer is kept as the permanent's secret choice (`GameObject.secretChoice`, shown only to the player who chose it until it is revealed) and read by what reads that choice
        * ("Reveal the player you chose", `chosenPlayer`), never as `GameObject.chosen`.
@@ -13836,6 +13846,13 @@ export type Replacement =
        * effect with `until` `whileFaceUp`). Only `true`, with `duration` `permanent`.
        */
       readonly untilTurnedFaceDown?: true;
+      /**
+       * "..., except it's a Wall in addition to its other types and has defender. When you do, tap the copied creature and it doesn't untap during its controller's untap step for as
+       * long as you control this creature." (Wall of Stolen Identity; CR 603.12, 707.9, 614.12): when the permanent enters as a copy (not when its controller declines), a reflexive
+       * triggered ability is created, controlled by that controller, whose source is the permanent that entered; `moved` in its effect names the permanent copied. It goes on the
+       * stack the next time a player would receive priority, so players may act before it resolves (the card's rulings). Not with `orTurnedFaceUp` or a copy of a graveyard card.
+       */
+      readonly whenYouDo?: Effect;
     }
   /**
    * "If you would gain life, you gain that much life plus 1 instead." (D-149, CR 119.10, 614.1a): a replacement effect of a permanent on the
@@ -15606,6 +15623,12 @@ export type StaticEffect =
        * such permanent the spell cannot be cast that way. A cast of the card from another zone is not changed by it.
        */
       readonly sacrifice?: ObjectFilter;
+      /**
+       * "If you cast a spell this way, you may cast it as though it had flash." (Elsha of the Infinite; CR 601.3b, 702.8a): a spell cast from the library through this ability may be
+       * cast at the timing of an instant. The permission is only about when the spell may be cast; it gives the spell no flash keyword, and a cast of the card by another permission
+       * (a free cast from the top) is not changed by it.
+       */
+      readonly asThoughFlash?: true;
     }
   /**
    * "Once during each of your turns, you may play a land from your graveyard or cast a permanent spell with mana value 3 or less from your graveyard. If you do, it gains

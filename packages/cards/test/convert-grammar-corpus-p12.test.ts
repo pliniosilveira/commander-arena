@@ -177,7 +177,7 @@ const EFFECTS: readonly Line[] = [
   {
     kind: 'instant',
     text: "Target creatures can't block this turn.",
-    expect: no("creatures can't block this turn.", 'noun.target-permanent'),
+    expect: no("creatures can't block this turn.", 'noun.target-permanent-of-that-player'),
     note: 'SYNTHETIC; the engine takes one creature',
   },
 ];

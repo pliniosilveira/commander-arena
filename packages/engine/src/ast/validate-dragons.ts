@@ -1271,6 +1271,9 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
       if (s.gainsHaste !== undefined && s.gainsHaste !== true) {
         issue(out, `${path}.gainsHaste`, 'gainsHaste must be true when present');
       }
+      if (s.asThoughFlash !== undefined && s.asThoughFlash !== true) {
+        issue(out, `${path}.asThoughFlash`, 'asThoughFlash must be true when present');
+      }
       // CR 601.2b, 118.8: the permanent sacrificed as an additional cost, a filter of permanents the caster controls.
       if (s.sacrifice !== undefined) {
         checkFilter(s.sacrifice, `${path}.sacrifice`, out);

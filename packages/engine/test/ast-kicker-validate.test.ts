@@ -363,7 +363,7 @@ describe('flashback', () => {
     expect(validateCard(spell([flashback(mana('2', 'U'))], draw, ['instant']))).toEqual([]);
   });
 
-  test('a mana cost with life is fine (Deep Analysis, CR 702.34a); another cost, X and an empty cost are not', () => {
+  test("a mana cost with life is fine (Deep Analysis, CR 702.34a), and one with an {X} (Devil's Play, CR 107.3a); another cost, X beside an exile of X cards and an empty cost are not", () => {
     expect(
       structure(spell([flashback(mana('1', 'U'), { kind: 'payLife', amount: 3 })], draw)),
     ).toEqual([]);
@@ -373,9 +373,22 @@ describe('flashback', () => {
     expect(structure(spell([flashback({ kind: 'discard', count: 1 })], draw))).toEqual([
       'a flashback cost may be mana, life, a sacrifice, a tap or an exile of X graveyard cards only',
     ]);
-    expect(structure(spell([flashback(mana('X'))], draw))).toEqual([
-      'X in a flashback cost is not supported',
-    ]);
+    expect(structure(spell([flashback(mana('X', 'R', 'R', 'R'))], draw))).toEqual([]);
+    expect(
+      structure(
+        spell(
+          [
+            flashback(mana('X', 'U'), {
+              kind: 'exileFromGraveyard',
+              filter: {},
+              count: 1,
+              countX: true,
+            }),
+          ],
+          draw,
+        ),
+      ),
+    ).toEqual(['X in a flashback cost with an exile of X cards is not supported']);
     expect(structure(spell([flashback()], draw))).toHaveLength(1);
   });
 

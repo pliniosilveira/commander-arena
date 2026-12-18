@@ -1444,6 +1444,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-as-copy-extra-counters': asIs,
   'replacement.enters-as-copy-keep-name': asIs,
   'replacement.enters-as-copy-except-quoted': asIs,
+  // Mystic Intellect deck (issue 204, Wall of Stolen Identity).
+  'replacement.enters-as-copy-except-when-you-do-tap': asIs,
   // Dungeons of Death deck (issue 184, Phantasmal Image).
   'replacement.enters-as-copy-except-type-quoted': asIs,
   'replacement.enters-as-copy-except-not-legendary-quoted': asIs,
@@ -2299,6 +2301,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.that-spells-controller': permanent(
     (e) => `Whenever ~ becomes the target of a spell, ~ deals 2 damage to ${e}.`,
   ),
+  // Mystic Intellect deck (issue 204): Refuse's target spell's controller, and Runic Repetition's exiled card with flashback.
+  'noun.target-spells-controller': spell((e) => `~ deals 2 damage to ${e}.`),
+  'noun.target-exiled-card': spell((e) => `Return ${e} to your hand.`),
   // Stage P65 (D-218): the batch triggers, magecraft and the attackers of the opponents.
   'trigger.attack-one-or-more': whenever,
   'trigger.enchanted-by-you-attack': whenever,

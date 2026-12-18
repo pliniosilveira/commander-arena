@@ -12,6 +12,7 @@ import {
   SHIPPED,
   snapshotClient,
 } from '../src/precons';
+import { prepareGuestDeck } from '../src/precons/multiplayer';
 import {
   playableSnapshot,
   preconsOf,
@@ -192,5 +193,24 @@ test.skipIf(zombies === undefined)(
     if (!result.ok) throw new Error(`The Zombies precon cannot start: ${result.reason}`);
     expect(result.deck.cards).toHaveLength(100);
     expect(result.info.commander).toBe('Ghoulcaller Gisa');
+  },
+);
+
+// A precon is played as printed, a card banned in Commander since then included (the owner's choice); the
+// same list as a player's own deck, or as a guest's edited precon, still follows the ban list.
+const withBan = SHIPPED.snapshots.find((snapshot) =>
+  snapshot.cards.some((card) => card.commanderLegality === 'banned'),
+);
+test.runIf(withBan !== undefined)(
+  'a shipped precon with a banned card starts as printed, and only as printed',
+  async () => {
+    if (withBan === undefined) return;
+    expect((await buildPreconDeck(withBan, serviceFor)).ok).toBe(true);
+    const asPrinted = { name: withBan.name, precon: withBan.id, decklist: withBan.decklist };
+    expect((await prepareGuestDeck(asPrinted, SHIPPED.snapshots, serviceFor)).ok).toBe(true);
+    const own = { name: withBan.name, decklist: withBan.decklist, cards: withBan.cards };
+    const refused = await prepareGuestDeck(own, SHIPPED.snapshots, serviceFor);
+    expect(refused.ok).toBe(false);
+    if (!refused.ok) expect(refused.reason).toMatch(/Banned in Commander/);
   },
 );

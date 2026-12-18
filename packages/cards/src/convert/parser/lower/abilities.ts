@@ -425,9 +425,10 @@ function lowerCostedKeyword(
   // "Kicker {X}. X can't be 0." (Thieving Skydiver, CR 702.33a, 107.3a): only the kicker keyword, and only with that sentence.
   if (ability.xNotZero === true && name !== 'kicker') return failure(ability);
   // Issue 81 (Shark Typhoon, "Cycling {X}{1}{U}", CR 702.29a, 107.3): the cycling ability is an activated ability, which announces its X.
+  // Devil's Play ("Flashback {X}{R}{R}{R}", CR 107.3a): the X of the flashback cost is announced as the spell is cast.
   const cost = lowerCost(
     only,
-    name === 'cycling' || (name === 'kicker' && ability.xNotZero === true)
+    name === 'cycling' || name === 'flashback' || (name === 'kicker' && ability.xNotZero === true)
       ? { x: true }
       : name === 'ward'
         ? { ward: true }
@@ -1669,6 +1670,15 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       ...(event.args.untilFaceDown === undefined
         ? []
         : (['ability:copyEntersUntilFaceDown'] as const)),
+      ...(event.args.tapCopiedWhileYouControl === undefined
+        ? []
+        : ([
+            'ability:copyEntersWhenYouDo',
+            'effect:sequence',
+            'effect:tap',
+            'effect:restrict',
+            'duration:forAsLongAsYouControlThis',
+          ] as const)),
     ]);
     if (blocked !== null) return blocked;
     const filter = lowerFilter(what);
@@ -1853,6 +1863,25 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         : {}),
       ...(event.args.untilFaceDown?.kind === 'flag' && event.args.untilFaceDown.value
         ? { untilTurnedFaceDown: true as const }
+        : {}),
+      // CR 603.12, 502.3, 611.2b (Wall of Stolen Identity): "When you do, tap the copied creature and it doesn't untap during its controller's untap step for as long as you control ~.":
+      // the reflexive ability made as the copy is made; `moved` is the creature copied.
+      ...(event.args.tapCopiedWhileYouControl?.kind === 'flag' &&
+      event.args.tapCopiedWhileYouControl.value
+        ? {
+            whenYouDo: {
+              kind: 'sequence' as const,
+              effects: [
+                { kind: 'tap' as const, objects: { kind: 'moved' as const } },
+                {
+                  kind: 'restrict' as const,
+                  objects: { kind: 'moved' as const },
+                  restriction: 'doesntUntap' as const,
+                  duration: 'forAsLongAsYouControlThis' as const,
+                },
+              ],
+            },
+          }
         : {}),
       // CR 707.9a, 707.9b, 205.4a: "except her name is ~ and she's a legendary Trill in addition to her other types".
       ...(event.args.keepName?.kind === 'flag' && event.args.keepName.value

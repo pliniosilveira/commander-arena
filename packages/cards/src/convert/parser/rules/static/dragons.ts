@@ -107,7 +107,8 @@ export const STATIC_UNSPENT_MANA = defineRule<IrStatic>({
 
 /**
  * `static.attack-only-nearest-chosen`: "Each player may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that opponent." (Mystic Barrier; CR 508.1a,
- * 604.1, 101.4): a rule for every player while the permanent is on the battlefield, read in the direction its own "choose left or right" last chose. The engine's static
+ * 604.1, 101.4): a rule for every player while the permanent is on the battlefield, read in the direction its own "choose left or right" last chose. "In the chosen direction"
+ * (Pramikon, Sky Rampart) reads the same direction, chosen as it entered. The engine's static
  * `attackOnlyNearestChosen`. Not read: "until your next turn" (an effect, Teyo), another group of players, "may attack" without "only".
  */
 export const STATIC_ATTACK_ONLY_NEAREST_CHOSEN = defineRule<IrStatic>({
@@ -121,15 +122,19 @@ export const STATIC_ATTACK_ONLY_NEAREST_CHOSEN = defineRule<IrStatic>({
   ],
   examples: [
     'Each player may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that opponent.',
+    // Pramikon, Sky Rampart: the direction chosen as it entered (`asEntersChoose` of `direction`), the same `chosen.direction`.
+    'Each player may attack only the nearest opponent in the chosen direction and planeswalkers controlled by that opponent.',
   ],
   rejects: [
     'Each player may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that opponent',
     'Each player may attack only the nearest opponent in the last chosen direction.',
+    'Each player may attack only the nearest opponent in the chosen direction.',
+    'Each player may attack only the nearest opponent in the first chosen direction and planeswalkers controlled by that opponent.',
     'Each opponent may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that opponent.',
   ],
   parse: (ctx, pos) => {
     const r = pattern(
-      /each player may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that opponent\./iu,
+      /each player may attack only the nearest opponent in the (?:last )?chosen direction and planeswalkers controlled by that opponent\./iu,
     )(ctx, pos);
     if (!r.ok) return r;
     return {
@@ -412,6 +417,8 @@ interface SpellKind {
   readonly orColorless?: readonly string[];
   /** "instant and sorcery spells" (Melek, Izzet Paragon): a spell of either card type. */
   readonly anyOfTypes?: readonly string[];
+  /** "noncreature spells" (Elsha of the Infinite): a spell that is not of the card type. */
+  readonly notTypes?: readonly string[];
 }
 
 /**
@@ -452,8 +459,17 @@ export const STATIC_CAST_FROM_TOP = defineRule<IrStatic>({
     // Melek, Izzet Paragon (CR 205.2a): spells of either of two card types.
     'You may cast instant and sorcery spells from the top of your library.',
     'You may cast instant, sorcery, and creature spells from the top of your library.',
+    // Elsha of the Infinite (CR 601.3b, 702.8a): a spell that is not a creature, cast at the timing of an instant when it is cast this way.
+    'You may cast noncreature spells from the top of your library. If you cast a spell this way, you may cast it as though it had flash.',
+    'You may cast noncreature spells from the top of your library.',
   ],
   rejects: [
+    'You may cast noncreature spells from the top of your library. If you cast a spell this way, you may cast it as though it had flash',
+    'You may cast noncreature spells from the top of your library. If you cast a spell this way, you may cast it as though it had haste.',
+    'You may cast noncreature spells from the top of your library. If you cast a creature spell this way, it gains haste until end of turn.',
+    'You may cast nongoblin spells from the top of your library.',
+    'You may cast creature spells from the top of your library. If you cast a spell this way, you may cast it as though it had flash. Draw a card.',
+    'You may cast noncreature spells from the top of your library by sacrificing a nonland permanent in addition to paying their other costs. If you cast a spell this way, you may cast it as though it had flash.',
     'You may cast instant or sorcery spells from the top of your library.',
     'You may cast instant and sorcery spells from the top of your library. If you cast a creature spell this way, it gains haste until end of turn.',
     'You may cast instant and sorcery from the top of your library.',
@@ -494,6 +510,11 @@ export const STATIC_CAST_FROM_TOP = defineRule<IrStatic>({
       literal('you may cast '),
       optional(
         choice(
+          // Elsha of the Infinite (CR 205.2a): "noncreature spells", a spell that is not of the card type.
+          map(
+            sequence(literal('non'), typeWords(CARD_TYPES, false), literal(' ')),
+            ([, types]): SpellKind => ({ types: [], subtypes: [], notTypes: types }),
+          ),
           // Melek, Izzet Paragon (CR 205.2a, 601.3): "instant and sorcery spells", a spell of either card type.
           map(
             sequence(typeChoice(CARD_TYPES, false, 'and'), literal(' ')),
@@ -555,6 +576,7 @@ export const STATIC_CAST_FROM_TOP = defineRule<IrStatic>({
     const anyOfSubtypes = (kind as SpellKind).anyOfSubtypes;
     const orColorless = (kind as SpellKind).orColorless;
     const anyOfTypes = (kind as SpellKind).anyOfTypes;
+    const notTypes = (kind as SpellKind).notTypes;
     const sacrifice = /by sacrificing/iu.test(ended[0] ?? '');
     // "artifact spells and colorless spells" names two kinds of spell; a word after it ("of the chosen type", "with mana value 3 or less") would say of which one.
     if (orColorless !== undefined && (chosenType || compared !== undefined || sacrifice)) {
@@ -577,6 +599,7 @@ export const STATIC_CAST_FROM_TOP = defineRule<IrStatic>({
               { colorless: true as const, raw: 'colorless' },
             ],
           }),
+      ...(notTypes === undefined ? {} : { notTypes }),
       ...(chosenType ? { chosen: 'type' as const } : {}),
       raw: ctx.text.slice(pos, r.pos),
     };
@@ -598,7 +621,13 @@ export const STATIC_CAST_FROM_TOP = defineRule<IrStatic>({
     if (riderLead.ok && (haste.ok || sacrifice || rider === null || !rider.ok)) {
       return fail(ctx, r.pos);
     }
-    const end = rider?.ok ? rider.pos : haste.ok ? haste.pos : r.pos;
+    // Elsha of the Infinite (CR 601.3b, 702.8a): "If you cast a spell this way, you may cast it as though it had flash.": the timing of an instant for the spells cast with this
+    // permission. Said of a permission with no other rider and no sacrifice.
+    const flash = pattern(
+      / if you cast a spell this way, you may cast it as though it had flash\./iu,
+    )(ctx, r.pos);
+    if (flash.ok && sacrifice) return fail(ctx, r.pos);
+    const end = flash.ok ? flash.pos : rider?.ok ? rider.pos : haste.ok ? haste.pos : r.pos;
     return {
       ok: true,
       value: {
@@ -609,6 +638,7 @@ export const STATIC_CAST_FROM_TOP = defineRule<IrStatic>({
             kind: 'castFromTop',
             spells,
             gainsHaste: haste.ok,
+            ...(flash.ok ? { asThoughFlash: true as const } : {}),
             ...(rider?.ok ? { onCast: { subtype: 'Equipment', quoted: rider.value } } : {}),
             ...(sacrifice ? { sacrifice: { notTypes: ['land'], raw: 'a nonland permanent' } } : {}),
           },

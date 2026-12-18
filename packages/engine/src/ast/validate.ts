@@ -693,6 +693,7 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
           'cardName',
           'secretOpponent',
           'opponentControl',
+          'direction',
         ])
       ) {
         issue(out, `${path}.what`, `unknown choice ${JSON.stringify(r.what)}`);
@@ -5077,6 +5078,28 @@ function checkFace(
         checkAbility(inner, `${at}[${j}]`, out);
       }
     });
+  });
+  // CR 603.12 (Wall of Stolen Identity): "When you do, ...": the effect of the reflexive ability made as the copy is made, an effect of an ability of the permanent. Not for a copy
+  // made as the permanent is turned face up or of a graveyard card.
+  face.abilities.forEach((a, i) => {
+    if (a?.kind !== 'replacement' || a.replacement?.kind !== 'entersAsCopy') return;
+    const effect = a.replacement.whenYouDo;
+    if (effect === undefined) return;
+    const at = `${path}.abilities[${i}].replacement.whenYouDo`;
+    if (
+      a.replacement.orTurnedFaceUp !== undefined ||
+      a.replacement.fromGraveyard !== undefined ||
+      a.replacement.exileTwoFromGraveyards !== undefined
+    ) {
+      issue(out, at, 'whenYouDo is for a copy of a permanent made as it enters');
+    }
+    // The creature copied is what `moved` names in it.
+    checkEffect(
+      effect,
+      at,
+      { ...HOOKS, owner: 'ability', targets: new Map(), xAllowed: false, movedAvailable: true },
+      out,
+    );
   });
   // CR 107.3m: the X of a copy's "enters with X additional counters" is the spell's X, so the cost needs an {X}.
   face.abilities.forEach((a, i) => {

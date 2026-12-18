@@ -85,14 +85,17 @@ export async function rebuildDeck(deck: ReplayDeck, seat: number): Promise<DeckC
   if (deck.precon !== undefined && base === undefined) {
     throw new Error(`seat ${seat}: there is no precon "${deck.precon}" in this tree`);
   }
-  const built = await buildDeck({
-    id: base?.id ?? 'replay',
-    name: deck.name === '' ? `seat ${seat}` : deck.name,
-    blurb: '',
-    source: 'AI report',
-    decklist: deck.decklist ?? '',
-    cards: [...(base?.cards ?? []), ...(deck.cards ?? [])],
-  });
+  const built = await buildDeck(
+    {
+      id: base?.id ?? 'replay',
+      name: deck.name === '' ? `seat ${seat}` : deck.name,
+      blurb: '',
+      source: 'AI report',
+      decklist: deck.decklist ?? '',
+      cards: [...(base?.cards ?? []), ...(deck.cards ?? [])],
+    },
+    { allowBanned: base !== undefined && deck.decklist === base.decklist },
+  );
   if (!built.ok) throw new Error(`seat ${seat}: ${built.reason}`);
   return built.deck;
 }

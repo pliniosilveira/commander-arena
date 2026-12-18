@@ -59,7 +59,8 @@ export async function buildPreconDeck(
       text: snapshot.decklist,
       deckName: snapshot.name,
     });
-    const check = checkPlayable(report);
+    // A ready-made deck is played as printed, a card banned since then included (`unplayableReason`).
+    const check = checkPlayable(report, { allowBanned: true });
     if (!check.ok) {
       return {
         ok: false,
