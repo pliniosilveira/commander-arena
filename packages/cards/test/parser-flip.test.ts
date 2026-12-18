@@ -61,6 +61,12 @@ describe('flip ~ (CR 710, 710.4)', () => {
     },
   );
 
+  test('"it" that is another permanent (the one whose entering caused the trigger) is not flipped', () => {
+    expect(
+      read('Whenever another creature enters under your control, flip it.', 'creature').abilities,
+    ).toEqual([]);
+  });
+
   test('"it" with nothing to point at is refused', () => {
     expect(read('{2}: Flip it.', 'creature').abilities).toEqual([]);
   });
