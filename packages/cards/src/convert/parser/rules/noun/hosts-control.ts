@@ -5,7 +5,7 @@
 import { pattern, sequence } from '../../combinators';
 import type { IrFilter, IrNoun } from '../../ir/types';
 import { defineRule, node } from '../registry';
-import { permanentPhrase } from './phrases';
+import { BOUNDARY, permanentPhrase } from './phrases';
 
 /**
  * `noun.target-permanent-power-at-most-amassed`: "target nonlegendary creature an opponent controls with power less than or equal to the amassed Army's power": one target
@@ -63,4 +63,39 @@ export const NOUN_TARGET_PERMANENT_POWER_AT_MOST_AMASSED = defineRule<IrNoun>({
   ),
 });
 
-export const HOSTS_CONTROL_NOUN_RULES = [NOUN_TARGET_PERMANENT_POWER_AT_MOST_AMASSED];
+/**
+ * `noun.amassed-army`: "the amassed Army", "the Army you amassed" (Goblin Plate Mail, Widespread Brutality; CR 701.47a, 701.47b): the Army creature the amass just before it chose, which
+ * counts as amassed even when no counter was put on it. The engine's `moved`; the lowering refuses it anywhere but right after an amass (or in the reflexive ability of one).
+ */
+export const NOUN_AMASSED_ARMY = defineRule<IrNoun>({
+  id: 'noun.amassed-army',
+  family: 'noun',
+  leading: ['the'],
+  cites: ['CR 701.47a (Amass)', 'CR 701.47b (Amass)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: ['the amassed Army', 'the Army you amassed'],
+  rejects: [
+    'the Army',
+    'the amassed Armies',
+    'the Armies you amassed',
+    'the Army you control',
+    "the amassed Army's power",
+    'an amassed Army',
+  ],
+  parse: node<RegExpExecArray, IrNoun>(
+    'noun.amassed-army',
+    pattern(new RegExp(`the (?:amassed Army|Army you amassed)(?!['’])${BOUNDARY}`, 'iu')),
+    (m) => ({
+      kind: 'noun',
+      det: 'amassedArmy',
+      filter: { raw: m[0] },
+      upTo: false,
+      plural: false,
+      other: false,
+    }),
+  ),
+});
+
+export const HOSTS_CONTROL_NOUN_RULES = [
+  NOUN_TARGET_PERMANENT_POWER_AT_MOST_AMASSED,
+  NOUN_AMASSED_ARMY,
+];

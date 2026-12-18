@@ -2942,6 +2942,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `When ~ enters, amass Orcs 2. When you do, until end of turn, gain control of ${e}. Untap that creature.`,
   ),
+  // Widespread Brutality: the Army the amass before it chose.
+  'noun.amassed-army': spell(
+    (e) => `Amass Zombies 2, then ${e} deals damage equal to its power to each non-Army creature.`,
+  ),
   'condition.card-types-among': permanent(
     (e) =>
       `At the beginning of each opponent's upkeep, if ${e}, tap target creature that player controls.`,
@@ -2996,6 +3000,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.searched-this-way': permanent(
     (e) =>
       `When ~ enters, you may search your library for a Plains card and put it onto the battlefield tapped. If ${e}, shuffle.`,
+  ),
+  // Bolg of the North: after damage.
+  'condition.excess-damage-this-way': spell(
+    (e) =>
+      `~ deals 3 damage to target creature. If ${e}, amass Goblins X, where X is that excess damage.`,
   ),
   // Elven Council deck (issue 17): what a vote came to.
   'condition.vote-result': permanent(
