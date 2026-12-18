@@ -1,6 +1,7 @@
 /**
  * Static lowering of the Eternal Might deck (issue 104): "Each creature card in your hand has cycling {1}{U}." (CR 702.29a, 613.1f, 611.3a): the engine's
- * `grantKeywordToHandCards`, a static ability of a permanent that gives the cards of the controller's hand a cycling ability.
+ * `grantKeywordToHandCards`, a static ability of a permanent that gives the cards of the controller's hand a cycling ability; and "Each creature card in your hand has ninjutsu
+ * {2}{U}{B}." (Satoru Umezawa, CR 702.49a), the same with a ninjutsu ability.
  */
 import { type Ability, CARD_TYPES, type CardType } from '@commander-arena/engine';
 import type { IrAbility, IrStaticEffect } from '../ir/types';
@@ -39,7 +40,12 @@ export function lowerHandCyclingStatic(ability: Static): LowerResult<readonly Ab
   }
   const known = effect.cardTypes.every((t) => (CARD_TYPES as readonly string[]).includes(t));
   if (!known || effect.cardTypes.length === 0) return failure(ability);
-  const blocked = missingFeatures(['ability:static', 'static:grantKeywordToHandCards']);
+  const ninjutsu = effect.keyword === 'ninjutsu';
+  const blocked = missingFeatures([
+    'ability:static',
+    'static:grantKeywordToHandCards',
+    ...(ninjutsu ? (['keyword:ninjutsu'] as const) : []),
+  ]);
   if (blocked.length > 0) return failure(ability, blocked);
   const cost = lowerCost(effect.cost);
   if (!cost.ok) return cost;
@@ -51,7 +57,7 @@ export function lowerHandCyclingStatic(ability: Static): LowerResult<readonly Ab
         static: {
           kind: 'grantKeywordToHandCards',
           what: { types: effect.cardTypes as CardType[] },
-          keyword: { kind: 'cycling', cost: [cost.value] },
+          keyword: { kind: ninjutsu ? 'ninjutsu' : 'cycling', cost: [cost.value] },
         },
       },
     ],

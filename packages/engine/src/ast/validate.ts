@@ -821,8 +821,16 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       break;
     case 'grantKeywordToHandCards':
       // Issue 104 (CR 702.29a): "Each creature card in your hand has cycling {1}{U}": only Cycling, for the cards of the controller's hand a filter names.
-      if (s.keyword?.kind !== 'cycling') {
-        issue(out, `${path}.keyword`, 'only cycling can be given to the cards in a hand');
+      // Satoru Umezawa (CR 702.49a): "Each creature card in your hand has ninjutsu {2}{U}{B}" (not the commander variant, which is about the command zone).
+      if (
+        s.keyword?.kind !== 'cycling' &&
+        !(s.keyword?.kind === 'ninjutsu' && s.keyword.commander === undefined)
+      ) {
+        issue(
+          out,
+          `${path}.keyword`,
+          'only cycling or ninjutsu can be given to the cards in a hand',
+        );
       } else {
         checkKeyword(s.keyword, `${path}.keyword`, out);
       }
@@ -2282,7 +2290,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         issue(out, `${path}.firstTimeEachTurn`, 'firstTimeEachTurn must be true when present');
       }
       if (t.kind === 'activatesAbility') {
-        for (const flag of ['xCost', 'anySource', 'sacrificedAsCost'] as const) {
+        for (const flag of ['xCost', 'anySource', 'sacrificedAsCost', 'ninjutsu'] as const) {
           if (t[flag] !== undefined && t[flag] !== true) {
             issue(out, `${path}.${flag}`, 'must be true when present');
           }

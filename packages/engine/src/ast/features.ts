@@ -1343,6 +1343,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activatesAbilityOfSource',
     // Ajani Unrelenting: "whenever you activate a loyalty ability" (`activatesAbility` with `loyalty`, CR 606.2).
     'activatesAbilityLoyalty',
+    // Satoru Umezawa: "whenever you activate a ninjutsu ability" (`activatesAbility` with `ninjutsu`, CR 702.49a).
+    'activatesAbilityNinjutsu',
     // Ashnod the Uncaring: "if one or more permanents were sacrificed to activate it" (`activatesAbility` with `sacrificedAsCost`).
     'activatesAbilitySacrificed',
     // Verrak, Warped Sengir: "if life was paid to activate it" (`activatesAbility` with `lifePaidAsCost`).
@@ -4036,6 +4038,8 @@ export const TRIGGER_FEATURES = [
   'activatesAbilityOfSource',
   /** "Whenever you activate a loyalty ability" (CR 606.2, 602.2): the engine's `activatesAbility` with `loyalty`. */
   'activatesAbilityLoyalty',
+  /** "Whenever you activate a ninjutsu ability" (CR 702.49a, 602.2): the engine's `activatesAbility` with `ninjutsu`. */
+  'activatesAbilityNinjutsu',
   /** "Whenever you activate an ability, if one or more permanents were sacrificed to activate it" (CR 602.2b, 603.4): the engine's `activatesAbility` with `sacrificedAsCost`. */
   'activatesAbilitySacrificed',
   /** "Whenever you activate an ability, if life was paid to activate it" (CR 602.2b, 119.4, 603.4): the engine's `activatesAbility` with `lifePaidAsCost`. */
@@ -6349,6 +6353,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   activatesAbilityX: true,
   activatesAbilityOfSource: true,
   activatesAbilityLoyalty: true,
+  activatesAbilityNinjutsu: true,
   activatesAbilitySacrificed: true,
   activatesAbilityLifePaid: true,
   countersAddedEach: true,

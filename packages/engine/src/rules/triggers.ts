@@ -931,8 +931,11 @@ function occurrences(
     case 'activatesAbility':
       // CR 602.2, 605.1a: an activated ability of a permanent that uses the stack (a mana ability is no such event); the ability on the stack is the subject.
       // `anySource` (Unbound Flourishing, "activate an ability"): an ability of a card in a hand or a graveyard counts as well.
+      // `ninjutsu` (Satoru Umezawa, CR 702.49a, 702.49d): a ninjutsu ability works from the hand or the command zone, never from the battlefield.
       return event.kind === 'abilityActivated' &&
-        (event.fromBattlefield === true || trigger.anySource === true) &&
+        (event.fromBattlefield === true ||
+          trigger.anySource === true ||
+          trigger.ninjutsu === true) &&
         event.stackObject !== null
         ? [
             {
@@ -1766,6 +1769,14 @@ function matches(
         trigger.kind === 'activatesAbility' &&
         trigger.lifePaidAsCost === true &&
         (subject?.stack?.lifePaidAsCost ?? 0) <= 0
+      ) {
+        return false;
+      }
+      // CR 702.49a, 702.49d (Satoru Umezawa): "a ninjutsu ability": one a Ninjutsu or Commander ninjutsu keyword expanded to.
+      if (
+        trigger.kind === 'activatesAbility' &&
+        trigger.ninjutsu === true &&
+        !(subject?.stack?.ability?.kind === 'activated' && subject.stack.ability.ninjutsu === true)
       ) {
         return false;
       }

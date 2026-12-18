@@ -82,3 +82,74 @@ describe("Yuriko, the Tiger's Shadow (CR 702.49d)", () => {
     g.expect.invariants();
   });
 });
+
+describe('Satoru Umezawa (CR 702.49a, 613.1f, 603.2h)', () => {
+  const imported = golden('Satoru Umezawa');
+  const SATORU = imported.definition.name;
+
+  test('the whole card is supported', () => {
+    expect(imported.support.unparsed).toEqual([]);
+    expect(imported.support.status).toBe('supported');
+    expect(validateCard(imported.definition)).toEqual([]);
+  });
+
+  const build = () =>
+    scenario({ seats: 3 })
+      .define(imported.definition)
+      .seat(0)
+      .life(20)
+      .battlefield(SATORU, 'Grizzly Bears', 'Raging Goblin')
+      .battlefield('Island', { count: 4 })
+      .battlefield('Swamp', { count: 4 })
+      .hand('Giant Spider', 'Serra Angel')
+      // The top three cards: one goes to the hand, the other two to the bottom.
+      .library('Wall of Stone', 'Typhoid Rats', 'Llanowar Elves', 'Island', 'Island')
+      .seat(1)
+      .life(20)
+      .library('Island', 'Island', 'Island')
+      .seat(2)
+      .life(20)
+      .library('Island', 'Island', 'Island')
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('a creature card in hand has ninjutsu {2}{U}{B}; activating it looks at the top three, once each turn', () => {
+    const g = build();
+    g.advanceTo('declareAttackers');
+    g.act(0).declareAttackers([
+      { attacker: 'Raging Goblin', target: { player: 1 } },
+      { attacker: 'Grizzly Bears', target: { player: 2 } },
+    ]);
+    g.advanceTo('declareBlockers');
+    expect(
+      getLegalActions(g.state, 0).filter(
+        (a) => a.kind === 'activate' && a.object === g.id('Giant Spider'),
+      ),
+    ).toHaveLength(1);
+    g.act(0).activate('Giant Spider', { pay: true });
+    g.act(0).choosePermanents('Grizzly Bears');
+    // Satoru's trigger is on top of the ninjutsu ability.
+    expect(g.state.stack).toHaveLength(2);
+    g.passAll();
+    g.expect.pending('chooseCards', 0);
+    g.act(0).chooseCards('Typhoid Rats');
+    g.expect.pending('arrangeCards', 0);
+    g.act(0).arrange({ top: [], other: ['Llanowar Elves', 'Wall of Stone'] });
+    const library = g.state.seats[0]?.library ?? [];
+    expect(library.slice(-2)).toEqual([g.id('Llanowar Elves'), g.id('Wall of Stone')]);
+    g.passAll();
+    g.expect.zone('Typhoid Rats', 'hand', { seat: 0 });
+    g.expect.zone('Giant Spider', 'battlefield', { seat: 0 });
+    g.expect.combat({
+      targets: [
+        { attacker: 'Raging Goblin', target: { player: 1 } },
+        { attacker: 'Giant Spider', target: { player: 2 } },
+      ],
+    });
+    // A second ninjutsu ability this turn does not trigger Satoru again (CR 603.2h).
+    g.act(0).activate('Serra Angel', { pay: true });
+    g.act(0).choosePermanents('Raging Goblin');
+    expect(g.state.stack).toHaveLength(1);
+    g.expect.invariants();
+  });
+});

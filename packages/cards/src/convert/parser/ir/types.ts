@@ -3462,7 +3462,13 @@ export type IrStaticEffect =
    * "Each creature card in your hand has cycling {1}{U}." (issue 104, CR 702.29a, 613.1f): the cards of the card types in the hand of the controller have a cycling ability with
    * `cost` (a mana cost). The subject of the statement is `you`.
    */
-  | { readonly kind: 'handCycling'; readonly cardTypes: readonly string[]; readonly cost: IrCost }
+  | {
+      readonly kind: 'handCycling';
+      readonly cardTypes: readonly string[];
+      readonly cost: IrCost;
+      /** "Each creature card in your hand has ninjutsu {2}{U}{B}." (Satoru Umezawa, CR 702.49a): the keyword given is Ninjutsu, not Cycling. */
+      readonly keyword?: 'ninjutsu';
+    }
   /**
    * "is a 4/4 Elemental creature in addition to its other types and has indestructible, haste, and "Whenever ~ deals combat damage to a player, draw a card."" (Bello, Bard of
    * the Brambles; CR 613.1d, 613.1f, 613.4b, 613.6): the group of the statement has the card types and creature types as well as its own, the base power and toughness, and

@@ -349,7 +349,7 @@ export interface ExiledCounterPlaySource {
 interface HandGrantSource {
   readonly object: GameObject;
   readonly what: ObjectFilter;
-  readonly keyword: Extract<Keyword, { readonly kind: 'cycling' }>;
+  readonly keyword: Extract<Keyword, { readonly kind: 'cycling' | 'ninjutsu' }>;
   readonly condition?: Condition;
   readonly conditionKey?: string;
 }

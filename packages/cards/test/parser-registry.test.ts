@@ -1920,6 +1920,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.activate-ability-of-kinds': whenever,
   'trigger.activate-any-ability': whenever,
   'trigger.activate-loyalty-ability': whenever,
+  'trigger.activate-ninjutsu-ability': whenever,
   // Battlemage's Bracers (CR 602.2, 301.5a): an Equipment or an Aura (the examples say "equipped" and "enchanted").
   'trigger.activate-ability-of-attached': whenever,
   'trigger.targets-activated-batch': whenever,
@@ -2032,6 +2033,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.graveyard-cards-have-unearth': asIs,
   'static.every-creature-type': asIs,
   'static.hand-cards-have-cycling': asIs,
+  'static.hand-cards-have-ninjutsu': asIs,
   'static.group-is-equipment': asIs,
   'static.graveyard-cards-have-flashback': asIs,
   'static.cards-have-keyword-from-mana-cost': asIs,

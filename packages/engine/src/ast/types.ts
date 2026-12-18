@@ -10150,6 +10150,11 @@ export type Trigger =
        * the event itself, so it is read as the ability is activated. The life paid is the event's amount, which "that much" (`triggerDamage`) names.
        */
       readonly lifePaidAsCost?: true;
+      /**
+       * "Whenever you activate a ninjutsu ability" (Satoru Umezawa, CR 702.49a, 702.49d, 602.2, 603.2): only a ninjutsu ability (`ActivatedAbility.ninjutsu`: one a Ninjutsu or Commander
+       * ninjutsu keyword expanded to, printed or granted), wherever its card is (the hand or the command zone), so no `anySource` is needed with it.
+       */
+      readonly ninjutsu?: true;
     }
   | { readonly kind: 'upkeep'; readonly whose: 'you' | 'each' }
   | { readonly kind: 'endStep'; readonly whose: 'you' | 'each' }
@@ -14334,13 +14339,14 @@ export type StaticEffect =
    * "Each creature card in your hand has cycling {1}{U}." (issue 104, CR 702.29a, 613.1f, 604.3, 611.3a): a static ability of a permanent on the battlefield that gives the cards in
    * its controller's hand that `what` matches the keyword `keyword`, in layer 6 with the permanent's timestamp. The cards are the controller's own ("your hand"), read as the cards
    * are looked at (a card that enters the hand has it at once, a card that leaves does not). Only Cycling (a cycling ability, `{cost}, Discard this card: Draw a card`, which works only
-   * from the hand and is expanded as printed Cycling is); a card that already has the keyword with the same cost has it once. `what` is a filter of the card as it is in hand (its types
+   * from the hand and is expanded as printed Cycling is) and Ninjutsu ("Each creature card in your hand has ninjutsu {2}{U}{B}.", Satoru Umezawa, CR 702.49a: an ability of the hand,
+   * expanded as printed Ninjutsu is); a card that already has the keyword with the same cost has it once. `what` is a filter of the card as it is in hand (its types
    * and the like after layers 4 and 5), with no zone, controller, owner, stack kind or combat. A permanent that lost all its abilities gives nothing (CR 613.1f).
    */
   | {
       readonly kind: 'grantKeywordToHandCards';
       readonly what: ObjectFilter;
-      readonly keyword: Extract<Keyword, { readonly kind: 'cycling' }>;
+      readonly keyword: Extract<Keyword, { readonly kind: 'cycling' | 'ninjutsu' }>;
     }
   /**
    * "Creature spells you cast have demonstrate." (CR 702.144a, 702.51a, 613.1f, 604.2, 611.3a): a static ability of a permanent on the battlefield that gives the keyword `keyword` to the
