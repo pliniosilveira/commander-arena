@@ -59,6 +59,26 @@ export function visibleNonlandNames(state: GameState): readonly string[] {
   return [...names].sort();
 }
 
+/**
+ * The names the question "choose a card name" asked as an effect resolves suggests (CR 201.4: any card name may be chosen; Predict, Conundrum Sphinx): the names of the cards `seat` owns, in
+ * any zone, each once, the names that most of their cards have first, then sorted. The owner knows the cards of their own deck, so the list tells them nothing hidden, and it says nothing
+ * about the order of a library. A token, an emblem and a card with no name as it is now (face down) are left out.
+ */
+export function ownedCardNames(state: GameState, seat: SeatId): readonly string[] {
+  const counts = new Map<string, number>();
+  for (const obj of Object.values(state.objects)) {
+    if (obj.card === null || obj.token !== null || obj.emblem === true || obj.owner !== seat) {
+      continue;
+    }
+    const { name } = copiableValues(state, obj).characteristics;
+    if (name !== '') counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return [...counts.keys()].sort((a, b) => {
+    const byCount = (counts.get(b) ?? 0) - (counts.get(a) ?? 0);
+    return byCount !== 0 ? byCount : a < b ? -1 : a > b ? 1 : 0;
+  });
+}
+
 /** The options of a question, in the fixed order its legal actions follow. */
 export function optionsFor(
   what: ChoiceKind,

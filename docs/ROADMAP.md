@@ -137,6 +137,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 
 ## Unread wordings and small limits
 
+- A card name chosen while an effect resolves (`chosenName`: Predict, Conundrum Sphinx) is compared with the object's one name: a split card's half or a double-faced card's back face (CR 709.4a, 712.19) is not matched.
 - **A changed target of `chosenByOpponentControlling`** (Magus of the Arena): an effect that changes the target can pick any opponent's creature, not only one the chosen opponent controls (CR 115.7, ruling 2007-02-01).
 - **"Can't attack unless defending player ..."**: "is poisoned" and "enchanted permanent" are unread.
 - **A free "next spell" cast** (World War Hulk): "can be cast without paying its mana cost" is offered for a spell cast from the hand or the command zone only, not from a graveyard or exile.

@@ -1240,6 +1240,8 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'mutatePosition'
     | 'pile'
     | 'protectionColor'
+    // CR 201.4, 608.2d (Predict, Conundrum Sphinx): "Choose a card name" as an effect resolves: `options` are suggestions (the names of the cards the chooser owns), any non-empty name is an answer.
+    | 'resolvingCardName'
     // CR 105.1, 608.2d (Oona, Queen of the Fae): "Choose a color" as an effect resolves: the options are `W`, `U`, `B`, `R`, `G`; the answer is kept for the rest of the resolution.
     | 'resolvingColor'
     // CR 110.4, 608.2d (Creeping Renaissance): "Choose a permanent type" as an effect resolves: the options are the permanent types; the answer is kept for the rest of the resolution.

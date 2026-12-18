@@ -1354,6 +1354,7 @@ export function checkFilter(
     'notChosenType',
     'chosenPlaneswalkerType',
     'chosenCardType',
+    'chosenName',
   ] as const) {
     if (f[key] !== undefined && f[key] !== true)
       issue(out, `${path}.${key}`, `${key} must be true`);
@@ -9994,6 +9995,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'chooseColor':
+      break;
+    case 'chooseCardName':
+      // CR 201.4, 101.4: the controller chooses, or each player the selector names.
+      if (e.players !== undefined) checkPlayerSelector(e.players, `${path}.players`, scope, out);
       break;
     case 'chooseCommanderValue':
       // CR 903.3, 108.3 (Stinging Study): the zones a commander of the controller counts in.

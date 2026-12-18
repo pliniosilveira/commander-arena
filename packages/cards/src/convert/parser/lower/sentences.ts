@@ -414,6 +414,11 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
       lowered.value.length === 1 &&
       lowered.value[0]?.kind === 'mill' &&
       lowered.value[0].player.kind === 'eachPlayer';
+    // Predict: "If a card with the chosen name was milled this way" after "target player mills a card".
+    ctx.milledTarget =
+      lowered.value.length === 1 &&
+      lowered.value[0]?.kind === 'mill' &&
+      lowered.value[0].player.kind === 'target';
     // Anowon, the Ruin Thief: "If the player mills at least one creature card this way": the clause before it was one mill by the player the trigger is about.
     ctx.milledTriggerPlayer =
       lowered.value.length === 1 &&

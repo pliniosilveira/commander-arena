@@ -1655,6 +1655,12 @@ export interface ObjectFilter {
    */
   readonly named?: string;
   /**
+   * "A card with the chosen name" (Predict), "the card a player revealed has the name they chose" (Conundrum Sphinx) (CR 201.2, 201.4, 608.2d): the object's name (as `named` reads it) is the
+   * card name a `chooseCardName` earlier in the same resolution had the player this filter is read for ("you") choose. Matches nothing when that player chose no name. Read only in a
+   * resolving effect after such a choice.
+   */
+  readonly chosenName?: true;
+  /**
    * "Token" (`true`) or "nontoken" (`false`) (D-133, CR 111.1): a token is a permanent that is not represented by a
    * card, and so is a copy of a permanent spell that became one (CR 707.10f). Read from the object as it is or, for
    * one that has left, as it was. Left out, tokens and nontokens match alike.
@@ -4325,6 +4331,13 @@ export type Effect =
    * when nothing chose one while resolving).
    */
   | { readonly kind: 'chooseColor' }
+  /**
+   * "Choose a card name" (Predict) and "each player chooses a card name" (Conundrum Sphinx) as the effect resolves (CR 201.4, 608.2d, 101.4): the controller, or with `players` each player
+   * the selector names one after the other in the order of CR 101.4 (the active player first), chooses a card name, a `chooseOption` decision of purpose `resolvingCardName` (free text,
+   * the options only suggestions: the names of the cards the chooser owns, CR 201.4 lets them name any card). Each answer is kept for the rest of the resolution under the player who
+   * chose it; the filter `chosenName` reads the name the player it is read for chose.
+   */
+  | { readonly kind: 'chooseCardName'; readonly players?: PlayerSelector }
   /**
    * "The mana value of a commander you own on the battlefield or in the command zone" (Stinging Study, CR 903.3, 108.3, 202.3, 608.2d): the controller chooses one of the mana values
    * their commanders in those zones have (a `chooseOption` decision of purpose `resolvingValue`, the options the distinct values, least first); nothing is asked with one value, and with

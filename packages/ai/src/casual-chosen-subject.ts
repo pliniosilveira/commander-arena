@@ -45,3 +45,11 @@ export function chooseCardNameOption(view: GameView, d: ChooseOptionDecision): A
   const option = best ?? d.options.find((name) => !mine.has(name)) ?? d.sourceName;
   return { kind: 'chooseOption', option };
 }
+
+/**
+ * "Choose a card name" as an effect resolves (CR 201.4; Predict, Conundrum Sphinx: the name usually guesses the top card of a library): the first suggestion, which is the name most of
+ * its own cards have (the engine lists the names it owns that way), so the likeliest top card of its own library; else the name of the source, as the legal actions offer it.
+ */
+export function chooseResolvingCardName(d: ChooseOptionDecision): Action {
+  return { kind: 'chooseOption', option: d.options[0] ?? d.sourceName };
+}

@@ -55,6 +55,7 @@ import { BLIGHT_LOWERINGS } from './blight';
 import { BOLSTER_LOWERINGS } from './bolster';
 import { BOTTOM_GRAVEYARD_LOWERINGS } from './bottom-graveyard';
 import { CANT_GAIN_LIFE_LOWERINGS } from './cant-gain-life';
+import { CARD_NAMES_LOWERINGS } from './card-names';
 import { CASE_LOWERINGS } from './case-solved';
 import { CAST_FREE_BOUNDED_LOWERINGS } from './cast-free-bounded';
 import { CAST_HAND_OR_GRAVEYARD_FOR_LIFE } from './cast-hand-graveyard-life';
@@ -5142,6 +5143,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...COPY_ONE_OF_THEM_LOWERINGS,
   // Sliver Swarm deck, group D (issue 133): Harsh Mercy.
   ...SLIVER_D_LOWERINGS,
+  // Issue 209: "choose a card name", "each player chooses a card name. Then each player reveals ...", "each player reveals ..., loses life equal to that card's mana value, ...".
+  ...CARD_NAMES_LOWERINGS,
   // Mirkwood Trapper: "that player chooses an attacking creature".
   ...PLAYER_CHOOSES_ATTACKER_LOWERINGS,
   ...ADDITIONAL_LAND_LOWERINGS,

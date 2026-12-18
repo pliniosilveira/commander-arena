@@ -1757,6 +1757,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.milled-this-way': spell(
     (e) => `Mill three cards. If ${e}, each opponent loses 2 life.`,
   ),
+  // Predict (CR 201.4, 701.17a): the name is chosen before the mill.
+  'condition.chosen-name-milled-this-way': spell(
+    (e) => `Choose a card name, then target player mills a card. If ${e}, you draw two cards.`,
+  ),
   'condition.cast-from-graveyard-this-turn': permanent(
     (e) => `At the beginning of your end step, draw a card if ${e}.`,
   ),

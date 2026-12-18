@@ -530,6 +530,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseCreatureType',
     // Oona, Queen of the Fae: "Choose a color" as an effect resolves (`chooseColor`, CR 105.1, 608.2d).
     'chooseColor',
+    // Predict, Conundrum Sphinx: "Choose a card name" / "each player chooses a card name" as an effect resolves (`chooseCardName`, CR 201.4, 608.2d, 101.4).
+    'chooseCardName',
     // Stinging Study: "the mana value of a commander you own on the battlefield or in the command zone" chosen as an effect resolves (`chooseCommanderValue`, CR 903.3, 608.2d).
     'chooseCommanderValue',
     // Expel the Interlopers: "Choose a number between 0 and 10" (`chooseNumber`, CR 608.2d).
@@ -2180,6 +2182,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chosenPlaneswalkerType',
     // CR 205.2a, 607.2d (Cloud Key): `ObjectFilter.chosenCardType` and `asEntersChoose` of `cardType` among listed `options`.
     'chosenCardType',
+    // CR 201.4, 608.2d (Predict, Conundrum Sphinx): `ObjectFilter.chosenName`, the card name the player chose while the effect resolves.
+    'chosenName',
     // CR 101.4 (Harsh Mercy): `chooseCreatureType.players`, "each player chooses a creature type".
     'chooseCreatureTypePlayers',
     // CR 205.3i, 608.2d (March from Velis Vel): `chooseCreatureType.landType`, "choose a nonbasic land type".
@@ -4343,6 +4347,8 @@ export const SELECTOR_KINDS = [
   'chosenPlaneswalkerType',
   /** "Spells you cast of the chosen type" (CR 205.2a, 607.2d, Cloud Key): the engine's `ObjectFilter.chosenCardType`, and a choice among some card types. */
   'chosenCardType',
+  /** "A card with the chosen name" (CR 201.4, 608.2d, Predict, Conundrum Sphinx): the engine's `ObjectFilter.chosenName`. */
+  'chosenName',
   /** "Each player chooses a creature type" (CR 101.4, Harsh Mercy): the engine's `chooseCreatureType.players`. */
   'chooseCreatureTypePlayers',
   /** "Choose a nonbasic land type" (CR 205.3i, 608.2d, March from Velis Vel): the engine's `chooseCreatureType.landType`. */
@@ -6111,6 +6117,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   chooseOne: true,
   chooseCreatureType: true,
   chooseColor: true,
+  chooseCardName: true,
   chooseCommanderValue: true,
   chooseNumber: true,
   addManaCombination: true,
