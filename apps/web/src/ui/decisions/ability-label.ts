@@ -34,6 +34,7 @@ import {
 import { exileUntilText, PROLIFERATE_TEXT } from '../../game/angels-text';
 import {
   chosenCardMoveText,
+  costIncreasedByNote,
   costReducedByNote,
   discardUnlessTail,
   duringStepPhrase,
@@ -609,6 +610,8 @@ function recipientText(
       return 'the player to your right';
     case 'enteredChosenPlayer':
       return 'the chosen player';
+    case 'otherEnteredChosenPlayer':
+      return 'the other chosen player';
     case 'enchantedPlayer':
       return 'the enchanted player';
     case 'chosenPlayer':
@@ -893,6 +896,8 @@ function payerWords(player: PlayerSelector): { readonly who: string; readonly th
       return { who: 'the player to your right', third: true };
     case 'enteredChosenPlayer':
       return { who: 'the chosen player', third: true };
+    case 'otherEnteredChosenPlayer':
+      return { who: 'the other chosen player', third: true };
     case 'enchantedPlayer':
       return { who: 'the enchanted player', third: true };
     case 'chosenPlayer':
@@ -2402,7 +2407,7 @@ export function activationLabel(
   // D-139: "This ability costs {1} less to activate for each other artifact you control. Activate only once each turn."
   // D-149 (CR 602.5b): "Activate only if you control three or more lands with the same name."
   const only = activateOnlyIfNote(ability);
-  const notes = `${costReducedByNote(ability)}${oncePerTurnNote(ability)}${only}`;
+  const notes = `${costReducedByNote(ability)}${costIncreasedByNote(ability)}${oncePerTurnNote(ability)}${only}`;
   return `${base}${sorcery}${costReductionNote(ability)}${notes === '' ? '' : `.${notes}`}`;
 }
 

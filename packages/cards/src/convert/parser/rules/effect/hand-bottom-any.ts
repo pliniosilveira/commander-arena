@@ -1,8 +1,9 @@
 /**
  * Effect rule of the From Cute to Brute deck, group C (Valakut Awakening): "Put any number of cards from your hand on the bottom of your library, then draw that many cards plus one."
  */
-import { literal } from '../../combinators';
+import { literal, map, pattern, sequence } from '../../combinators';
 import { defineRule } from '../registry';
+import { AT_LEAST_TWO } from './library';
 import { type Clauses, single } from './operands';
 
 /**
@@ -39,4 +40,44 @@ export const EFFECT_PUT_HAND_BOTTOM_ANY_DRAW_ONE_MORE = defineRule<Clauses>({
   ),
 });
 
-export const HAND_BOTTOM_ANY_EFFECT_RULES = [EFFECT_PUT_HAND_BOTTOM_ANY_DRAW_ONE_MORE];
+/**
+ * `effect.put-hand-both-top-or-bottom` (Dream Cache): "put two cards from your hand both on top of your library or both on the bottom of your library" (CR 401.4 Library, 608.2d): as the
+ * instruction resolves the controller chooses the top or the bottom, then that many cards of their hand and the order they go in. The engine's `chooseOne` of `putFromHandOnTop` and
+ * `putFromHandOnBottom` with `count`. Not read: one card, any number, another player's hand or library, a split between the top and the bottom.
+ */
+export const EFFECT_PUT_HAND_BOTH_TOP_OR_BOTTOM = defineRule<Clauses>({
+  id: 'effect.put-hand-both-top-or-bottom',
+  family: 'effect',
+  leading: ['put'],
+  cites: ['CR 401.4 (Library)', 'CR 608.2d (Resolving Spells and Abilities)'],
+  examples: [
+    'put two cards from your hand both on top of your library or both on the bottom of your library',
+    'put three cards from your hand both on top of your library or both on the bottom of your library',
+  ],
+  rejects: [
+    'put a card from your hand both on top of your library or both on the bottom of your library',
+    'put any number of cards from your hand both on top of your library or both on the bottom of your library',
+    'put two cards from your graveyard both on top of your library or both on the bottom of your library',
+    'put two cards from your hand both on top of your library or both on the bottom of target player’s library',
+    'put two cards from your hand on top of your library or on the bottom of your library',
+  ],
+  parse: single(
+    'effect.put-hand-both-top-or-bottom',
+    map(
+      sequence(
+        literal('put '),
+        AT_LEAST_TWO,
+        pattern(
+          / cards from your hand both on top of your library or both on the bottom of your library(?![\p{L}\p{N}])/iu,
+        ),
+      ),
+      ([, count]) => count,
+    ),
+    (count) => ({ verb: 'putFromHandBothTopOrBottom', args: { count } }),
+  ),
+});
+
+export const HAND_BOTTOM_ANY_EFFECT_RULES = [
+  EFFECT_PUT_HAND_BOTTOM_ANY_DRAW_ONE_MORE,
+  EFFECT_PUT_HAND_BOTH_TOP_OR_BOTTOM,
+];

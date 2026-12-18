@@ -362,7 +362,12 @@ const TOKEN_NAME = map(
  */
 const LEGENDARY_TOKEN_NAME = map(
   sequence(
-    TOKEN_NAME,
+    choice(
+      // Tuktuk the Explorer (CR 111.4, 201.2): "create ~ the Returned": the card's own short name ("Tuktuk", written `~`) and an epithet of its own. The lowering
+      // puts the short name back; `~` alone is not a token's name.
+      map(pattern(/~ the [A-Z][\p{L}'’-]*(?: [A-Z][\p{L}'’-]*)*(?=, a legendary )/u), (m) => m[0]),
+      TOKEN_NAME,
+    ),
     optional(
       map(pattern(/, the [A-Z][\p{L}'’-]*(?: [A-Z][\p{L}'’-]*)*/u), (m) => m[0]),
       '',
@@ -765,9 +770,12 @@ export const TOKEN_NAMED_LEGENDARY = defineRule<IrToken>({
     'Hero, a legendary 2/2 white Soldier creature token with flying and "When Hero dies, you gain 1 life."',
     'Beau, a legendary blue Ox creature token with "Beau\'s power and toughness are each equal to the number of lands you control."',
     'Hero, a legendary green Wolf creature token with "Hero\'s power is equal to the number of creatures you control."',
+    '~ the Returned, a legendary 5/5 colorless Goblin Golem artifact creature token',
   ],
   rejects: [
     'Smaug, a 6/6 red Dragon creature token',
+    '~, a legendary 5/5 colorless Goblin Golem artifact creature token',
+    '~ the returned, a legendary 5/5 colorless Goblin Golem artifact creature token',
     'Smaug, a legendary 6/6 red Dragon creature token with',
     'The Blackjack, a legendary 3/3 colorless Vehicle artifact tokens with flying and crew 2',
     'Smaug, a legendary 6/6 red Dragon creature token with flash',

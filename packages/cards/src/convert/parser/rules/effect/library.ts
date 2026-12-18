@@ -371,9 +371,11 @@ export const NONLAND_PERMANENT_TAKEN_CARD: Parser<IrNoun> = (ctx, pos) => {
   });
 };
 
-/** The supertype or the subtype a taken card has or does not have, before its types: "legendary ", "nonlegendary ", "non-Human ". */
+/** The supertype or the subtype a taken card has or does not have, before its types: "legendary ", "basic ", "nonlegendary ", "non-Human ". */
 const TAKEN_QUALIFIER: Parser<Partial<IrFilter>> = choice(
   map(pattern(/legendary /iu), (): Partial<IrFilter> => ({ supertypes: ['legendary'] })),
+  // Isolated Watchtower (CR 205.4c): "a basic land card": the card has the supertype basic.
+  map(pattern(/basic /iu), (): Partial<IrFilter> => ({ supertypes: ['basic'] })),
   map(pattern(/nonlegendary /iu), (): Partial<IrFilter> => ({ notSupertypes: ['legendary'] })),
   map(
     sequence(

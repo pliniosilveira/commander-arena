@@ -218,7 +218,11 @@ export function Tile({ object: o, w, h, role, count = 1, onActivate }: TileProps
     >
       {count > 1 && (
         // One card behind the front one for each other copy, each drawn with the card's own picture, the furthest first.
-        <span className="board-tile-stack" aria-hidden="true">
+        <span
+          className="board-tile-stack"
+          aria-hidden="true"
+          style={{ '--stack-dx': `${stack.dx}px`, '--stack-dy': `${stack.dy}px` } as CSSProperties}
+        >
           {Array.from({ length: stack.behind }, (_, i) => {
             const k = stack.behind - i;
             return (

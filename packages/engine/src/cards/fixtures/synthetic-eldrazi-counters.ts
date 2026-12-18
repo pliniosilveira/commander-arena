@@ -61,6 +61,30 @@ export const SYNTHETIC_ELDRAZI_COUNTERS_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "This creature enters with three +1/+1 counters on it if you didn't cast it from your hand." (CR 601.2a, 614.1c)
+  singleFace({
+    name: 'SYNTHETIC Hand Shy Golem',
+    manaCost: ['2'],
+    types: ['artifact', 'creature'],
+    subtypes: ['Golem'],
+    colors: [],
+    colorIdentity: [],
+    power: 1,
+    toughness: 1,
+    oracleText:
+      "This creature enters with three +1/+1 counters on it if you didn't cast it from your hand.",
+    abilities: [
+      {
+        kind: 'replacement',
+        replacement: {
+          kind: 'entersWithCounters',
+          counter: '+1/+1',
+          count: 3,
+          unlessCastFromHand: true,
+        },
+      },
+    ],
+  }),
   // "{T}: Add {C}." with no basic land type: a nonbasic land of the opponents for the count above.
   singleFace({
     name: 'SYNTHETIC Odd Land',

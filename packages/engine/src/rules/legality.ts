@@ -220,14 +220,23 @@ function ownFlashPermission(
 export function canPlayLandByEffect(state: GameState, seat: SeatId, obj: GameObject): boolean {
   if (
     obj.card === null ||
-    (obj.zone !== 'hand' && obj.zone !== 'exile' && obj.zone !== 'graveyard')
+    (obj.zone !== 'hand' &&
+      obj.zone !== 'exile' &&
+      obj.zone !== 'graveyard' &&
+      obj.zone !== 'library')
   ) {
     return false;
   }
   // D-149 (CR 702.75a, 608.2g): a card in exile is the effect's to name, whoever owns it (a Hideaway permanent that changed controller lets its
   // new controller play the card its old one exiled); a card in a hand is the player's own.
   // CR 404.1 (Horde of Notions: "play target Elemental card from your graveyard"): a card of a graveyard is the player's own to play.
-  if ((obj.zone === 'hand' || obj.zone === 'graveyard') && obj.owner !== seat) return false;
+  // Djinn of Wishes (CR 701.20a, 608.2g): "You may play that card": the card revealed on top of the player's own library.
+  if (
+    (obj.zone === 'hand' || obj.zone === 'graveyard' || obj.zone === 'library') &&
+    obj.owner !== seat
+  ) {
+    return false;
+  }
   if (state.turn.activeSeat !== seat) return false;
   return getSeat(state, seat).landsPlayedThisTurn < landPlaysAllowed(state, seat);
 }

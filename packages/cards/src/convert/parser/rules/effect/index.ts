@@ -74,6 +74,7 @@ import { BOTTOM_GRAVEYARD_EFFECT_RULES } from './bottom-graveyard';
 import { BRAINSTEALER_G9_EFFECT_RULES } from './brainstealer-g9';
 import { BRUNA_EFFECT_RULES } from './bruna';
 import { CANT_GAIN_LIFE_EFFECT_RULES } from './cant-gain-life';
+import { CARD_NAMES_EFFECT_RULES } from './card-names';
 import { CASE_EFFECT_RULES } from './case-solved';
 import { CAST_AMONG_EXILED_EFFECT_RULES } from './cast-among-exiled';
 import { CAST_COMMANDER_FREE_EFFECT_RULES } from './cast-commander-free';
@@ -469,6 +470,7 @@ import { REVEAL_CHOSEN_TYPE_EFFECT_RULES } from './reveal-chosen-type';
 import { REVEAL_COMPARE_EFFECT_RULES } from './reveal-compare';
 import { REVEAL_FROM_HAND_EFFECT_RULES } from './reveal-from-hand';
 import { EFFECT_REVEAL_HAND_CHOOSE_DISCARD } from './reveal-hand-discard';
+import { REVEAL_LIBRARY_TOP_EFFECT_RULES } from './reveal-library-top';
 import { REVEAL_NUMBER_SACRIFICED_EFFECT_RULES } from './reveal-number-sacrificed';
 import { REVEAL_PAY_LIFE_EFFECT_RULES } from './reveal-pay-life';
 import { REVEAL_TAKE_EFFECT_RULES } from './reveal-take';
@@ -2497,6 +2499,8 @@ export const EFFECT_RULES = [
   ...DRAW_COMMANDER_CASTS_EFFECT_RULES,
   // Quandrix Unlimited deck, group D2: "reveal the top X cards ... put all land cards from among them onto the battlefield tapped", "reveal cards until you reveal X land cards".
   ...REVEAL_X_CARDS_EFFECT_RULES,
+  // Subjective Reality deck (issue 209): Treasure Hunt, Djinn of Wishes, Aethermage's Touch.
+  ...REVEAL_LIBRARY_TOP_EFFECT_RULES,
   ...REVEAL_THAT_MANY_EFFECT_RULES,
   ...REVEAL_NUMBER_SACRIFICED_EFFECT_RULES,
   ...COPY_SPELL_TWICE_EFFECT_RULES,
@@ -2762,6 +2766,8 @@ export const EFFECT_RULES = [
   ...COPY_ONE_OF_THEM_EFFECT_RULES,
   // Sliver Swarm deck, group D (issue 133): "Each player chooses a creature type."
   ...SLIVER_D_EFFECT_RULES,
+  // Issue 209: "choose a card name" (Predict), "each player chooses a card name. Then ..." (Conundrum Sphinx), Duskmantle Seer's reveal.
+  ...CARD_NAMES_EFFECT_RULES,
   ...ADDITIONAL_LAND_EFFECT_RULES,
   ...RAMP_LANDS_EFFECT_RULES,
   // Enduring Enchantments deck, group A (issue 131): "for each creature card exiled this way, you gain 1 life".

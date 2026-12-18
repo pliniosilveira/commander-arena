@@ -32,6 +32,7 @@ export function optionText(
     | 'secretOpponent'
     | 'opponentControl'
     | 'direction'
+    | 'twoPlayers'
     | 'attackTarget'
     | 'assignOpponent'
     | 'clashOpponent'
@@ -54,6 +55,7 @@ export function optionText(
     | 'resolvingCounterKind'
     | 'protectionCardType'
     | 'resolvingCardType'
+    | 'resolvingCardName'
     | 'counterPick'
     | 'drawRevealKind'
     | 'sector',
@@ -89,6 +91,11 @@ export function optionText(
     const seat = /^seat:(\d+)$/.exec(option)?.[1];
     return seat === undefined ? option : `player ${Number(seat) + 1}`;
   }
+  // CR 614.12a (Bitter Feud): "seat:0+seat:2" is two players.
+  if (purpose === 'twoPlayers') {
+    const seats = [...option.matchAll(/seat:(\d+)/g)].map((m) => `player ${Number(m[1]) + 1}`);
+    return seats.length === 2 ? `${seats[0]} and ${seats[1]}` : option;
+  }
   // D-139 (CR 508.7): "player:1" is a player (seats count from 0), "permanent:o17" a planeswalker or battle.
   if (purpose === 'attackTarget') {
     const seat = /^player:(\d+)$/.exec(option)?.[1];
@@ -110,6 +117,7 @@ export function purposeNoun(
     | 'secretOpponent'
     | 'opponentControl'
     | 'direction'
+    | 'twoPlayers'
     | 'attackTarget'
     | 'assignOpponent'
     | 'clashOpponent'
@@ -135,6 +143,7 @@ export function purposeNoun(
     | 'resolvingCounterKind'
     | 'protectionCardType'
     | 'resolvingCardType'
+    | 'resolvingCardName'
     | 'counterPick'
     | 'drawRevealKind'
     | 'sector',
@@ -162,6 +171,7 @@ export function purposeNoun(
   if (purpose === 'secretOpponent') return 'opponent';
   if (purpose === 'opponentControl') return 'opponent to control it';
   if (purpose === 'cardName') return 'nonland card name';
+  if (purpose === 'resolvingCardName') return 'card name';
   if (purpose === 'protector') return 'protector';
   if (purpose === 'chooseOpponent') return 'opponent';
   if (purpose === 'standIn') return 'player to make the choice';
@@ -173,6 +183,7 @@ export function purposeNoun(
   if (purpose === 'lifePaid') return 'amount of life to pay';
   // CR 101.4 (Pramikon, Sky Rampart): "choose left or right".
   if (purpose === 'direction') return 'direction';
+  if (purpose === 'twoPlayers') return 'two players';
   return purpose === 'color' ? 'color' : 'creature type';
 }
 
@@ -228,6 +239,11 @@ export function chosenLabel(object: Pick<ObjectView, 'chosen'>): ChosenLabel | n
   if (chosen.player !== undefined) {
     const name = `player ${chosen.player + 1}`;
     return { short: name, title: `Chosen player: ${name}`, heading: 'Chosen player' };
+  }
+  // CR 614.12a, 607.2d (Bitter Feud): "choose two players".
+  if (chosen.players !== undefined) {
+    const name = `players ${chosen.players[0] + 1} and ${chosen.players[1] + 1}`;
+    return { short: name, title: `Chosen players: ${name}`, heading: 'Chosen players' };
   }
   // CR 201.2, 607.2d (Phyrexian Revoker): "choose a nonland card name".
   if (chosen.cardName !== undefined) {

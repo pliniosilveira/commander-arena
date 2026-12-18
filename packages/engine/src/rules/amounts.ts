@@ -72,6 +72,7 @@ type StateAmount = Extract<
       | 'cardsStillExiled'
       | 'cardsDrawnThisTurn'
       | 'cardsDiscardedThisTurn'
+      | 'greatestDamageThisTurn'
       | 'creaturesAttackedThisTurn'
       | 'creaturesDealtCombatDamageThisTurn'
       | 'opponentsAttackedThisTurn'
@@ -171,6 +172,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'cardsStillExiled' ||
     amount.kind === 'cardsDrawnThisTurn' ||
     amount.kind === 'cardsDiscardedThisTurn' ||
+    amount.kind === 'greatestDamageThisTurn' ||
     amount.kind === 'creaturesAttackedThisTurn' ||
     amount.kind === 'creaturesDealtCombatDamageThisTurn' ||
     amount.kind === 'opponentsAttackedThisTurn' ||
@@ -454,10 +456,12 @@ export function opponentsWithMore(
   stat: PlayerStat,
   /** D-626: count the opponents whose stat is less than `seat`'s instead. */
   fewer = false,
+  /** Isolated Watchtower (CR 602.5b): "at least two more lands than you": the least difference that counts (1 is "more than"). */
+  by = 1,
 ): number {
   const mine = playerStatOf(state, seat, stat);
   return opponentsOf(state, seat).filter((o) =>
-    fewer ? playerStatOf(state, o, stat) < mine : playerStatOf(state, o, stat) > mine,
+    fewer ? playerStatOf(state, o, stat) <= mine - by : playerStatOf(state, o, stat) >= mine + by,
   ).length;
 }
 
@@ -948,7 +952,13 @@ export function stateAmountOf(
       if (amount.what === 'destroyedCreaturesOfAffected') return 0;
       return thisWayCount(state, ctx.thisWay, amount.what);
     case 'opponentsWithMore':
-      return opponentsWithMore(state, ctx.controller, amount.stat, amount.fewer === true);
+      return opponentsWithMore(
+        state,
+        ctx.controller,
+        amount.stat,
+        amount.fewer === true,
+        amount.by ?? 1,
+      );
     case 'chosenPlayerLead': {
       // CR 608.2c (Slithermuse): the stat of the player the resolution chose, more than the controller's, or 0.
       if (ctx.chosenPlayer === undefined || getSeat(state, ctx.chosenPlayer).hasLost) return 0;
@@ -1044,6 +1054,12 @@ export function stateAmountOf(
     case 'cardsDiscardedThisTurn':
       // CR 701.9a (Living Laser): "for each card you've discarded this turn": the cards the controller of the effect has discarded so far this turn (`TurnLog.discardedBy`).
       return (state.turnLog.discards ?? []).filter((d) => d.seat === ctx.controller).length;
+    case 'greatestDamageThisTurn':
+      // CR 120.3 (Impact Resonance): the most damage one source has dealt one permanent or player this turn (`TurnLog.damageByPair`), or 0.
+      return Object.values(state.turnLog.damageByPair ?? {}).reduce(
+        (most, n) => Math.max(most, n),
+        0,
+      );
     case 'creaturesAttackedThisTurn':
       // CR 508.1 (Rowdy Research): the different creatures any player declared as attackers this turn; the turn log keeps the ones that have since left the battlefield.
       return new Set(state.turnLog.attackedWith.map((a) => a.object)).size;
