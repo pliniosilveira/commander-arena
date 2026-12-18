@@ -2501,6 +2501,11 @@ export type PlayerSelector =
    */
   | { readonly kind: 'eachPlayerWithFewerThanMost'; readonly stat: PlayerStat }
   /**
+   * "Each player who controls the most lands" (Tectonic Hellion; CR 102.1, 101.4): the players still in the game whose `stat` equals the greatest `stat` among the players still in the
+   * game (a tie: each of them; all equal: everyone), read as the effect resolves, in the order of CR 101.4.
+   */
+  | { readonly kind: 'eachPlayerWithMost'; readonly stat: PlayerStat }
+  /**
    * Several selectors at once (D-131): "you and target opponent" is `all` of `you` and a `target` player. The players
    * they name together, each once (a player named twice acts once), in the order CR 101.4 gives (the active player
    * first, then in turn order): the order in which each acts in a draw, a life change, a sacrifice or a token
@@ -3878,6 +3883,11 @@ export type Duration = 'untilEndOfTurn' | 'permanent';
 /** How long a `gainControl` lasts (D-189): see that node. */
 export type ControlDuration =
   | 'untilEndOfTurn'
+  /**
+   * "Until end of combat" (CR 500.5a, 611.2a, Tahngarth, First Mate): ends as the combat phase ends, not as the end of combat step begins. Only in the effect of a triggered ability of an
+   * attack (`attacks`, `attackBatch`): the combat phase is going on as it resolves.
+   */
+  | 'untilEndOfCombat'
   | 'untilEndOfYourNextTurn'
   | 'forAsLongAsYouControlThis'
   /** "For as long as this creature remains on the battlefield" (CR 611.2b, issue 103): ends, for good, as the permanent with the ability leaves, whoever controls it. */
@@ -4431,9 +4441,10 @@ export type Effect =
    * chooses among the creature tokens they control (a `choosePermanent` decision of purpose 'populate', asked only with two or more) and creates a token with the copiable values
    * of the one chosen (CR 707.2, 111.10: a copy of a token that is itself a copy has the copiable values of the original token). With no creature token to choose nothing is created
    * (CR 701.36b). The token is made as any token is (the replacement effects of its creation apply; a question it asks as it enters is asked) and is what `moved` names after
-   * this effect ("The token created this way gains haste", "Sacrifice it at the beginning of the next end step").
+   * this effect ("The token created this way gains haste", "Sacrifice it at the beginning of the next end step"). `tapped` ("Whenever ~ attacks, populate. The token enters tapped and
+   * attacking.", Ghired, Conclave Exile; CR 110.5b): the token enters tapped; the attacking half is the `enterAttacking` of `moved` after it.
    */
-  | { readonly kind: 'populate' }
+  | { readonly kind: 'populate'; readonly tapped?: true }
   /**
    * "Exile up to one target instant or sorcery card from your graveyard and copy it. You may cast the copy without paying its mana cost." (CR 707.12, 707.2, 608.2g, 704.5e, D-654,
    * Renegade Bull): the copy of the card `objects` names (`moved`: the card the effect before it exiled, read as it is in exile) is created in exile, with its copiable values (CR 707.2); the
@@ -4493,6 +4504,12 @@ export type Effect =
       readonly objects: ObjectSelector;
       readonly targets?: readonly TargetSpec[];
       readonly interveningIf?: Condition;
+      /**
+       * "Whenever a creature dealt damage this way dies this turn, populate." (Ghired's Belligerence, CR 603.7c, 120.3, 615.6): only the objects the `dealDamage` or `dealDividedDamage`
+       * effects of this resolution before it really dealt damage to get a delayed ability (damage that was prevented is not dealt); with none dealt, none is made. Needs such an
+       * effect before it in the same resolution.
+       */
+      readonly ifDamageDealt?: true;
       readonly effect: Effect;
     }
   /**
@@ -5741,13 +5758,23 @@ export type Effect =
    */
   | {
       readonly kind: 'enterAttacking';
-      readonly objects: Extract<ObjectRef, { readonly kind: 'moved' }>;
+      readonly objects:
+        | Extract<ObjectRef, { readonly kind: 'moved' }>
+        | Extract<ObjectRef, { readonly kind: 'this' }>;
       /**
        * Written by the engine for Ninjutsu (CR 702.49a, UNVERIFIED): the creature enters attacking what the creature returned as the cost had been attacking (`StackData.returnedAttack`),
        * with no choice of target (CR 508.4 does not apply to it), and in any step after the blockers were declared. A card cannot write it (`validateCard`).
        */
       readonly asReturned?: true;
       readonly thatPlayerOrTheirPlaneswalkers?: true;
+      /**
+       * "Choose a player or planeswalker that opponent is attacking. ~ is attacking that player or planeswalker" (Tahngarth, First Mate, CR 508.4, 506.4): with `objects` `this`, the permanent
+       * with the ability, which an earlier effect of the sequence gave to the attacking player, starts attacking. The candidates are the players, and the planeswalkers, that a creature of
+       * its controller (the active player) still attacks as this runs (never a battle; a player whose planeswalker alone is attacked is not one, and a creature that has left combat or the
+       * battlefield attacks no one). The controller of the ability chooses among them with a `chooseOption` decision of purpose 'attackTarget'. With none, it does not attack. Never declared as an
+       * attacker. Only with `objects` `this`, in a triggered ability of an attack. `thatPlayerOrTheirPlaneswalkers` and `asReturned` do not go with it.
+       */
+      readonly amongAttacked?: true;
     }
   /**
    * "Create a 1/1 white Cat Soldier creature token with vigilance that's blocking that creature" (CR 506.3, 509.1g, Brimaz, King of Oreskos): the second half, after an effect of the
@@ -8013,11 +8040,6 @@ export type Effect =
    */
   | { readonly kind: 'amass'; readonly subtype: Subtype; readonly count: Amount }
   /**
-   * "Populate." (CR 701.36, issue 160, D-627): the controller chooses a creature token they control and creates a token that is a copy of it (CR 707.2); with none, nothing
-   * is created (CR 701.36b). With two or more creature tokens the controller is asked which (a `choosePermanent` decision of purpose 'populate'); with one it is chosen.
-   */
-  | { readonly kind: 'populate' }
-  /**
    * "Bolster N." (CR 701.39a): the controller chooses a creature they control with the least toughness, or tied for it, among the creatures they control and puts `count`
    * +1/+1 counters on it. With a tie the controller is asked which (a `choosePermanent` decision of purpose 'bolster'); with one candidate it is chosen; with no creature
    * nothing happens. `count` is N, read as the effect runs (CR 608.2h).
@@ -8399,7 +8421,7 @@ export type Effect =
    * each permanent `objects` names, which must be a `target`, the `triggerSubject` permanent, `this` or a group (`each`: "gain control of all artifacts that player controls"). The set is fixed when it begins (CR 611.2c); a permanent
    * that is no longer on the battlefield is skipped (CR 608.2b; a Treasure sacrificed for the mana that triggered the ability is such an object).
    * The effect has a timestamp (CR 613.7b): the one that began last decides when several give control of the same permanent. `duration`:
-   * `untilEndOfTurn` (cleanup, CR 514.2), `untilEndOfYourNextTurn` (the end of the next turn of the controller that comes after this moment, even
+   * `untilEndOfTurn` (cleanup, CR 514.2), `untilEndOfCombat` (the end of the combat phase, CR 500.5a: only in a triggered ability of an attack), `untilEndOfYourNextTurn` (the end of the next turn of the controller that comes after this moment, even
    * when this is the turn of the controller, D-151), `forAsLongAsYouControlThis` (CR 611.2b: ends as the permanent with the ability, this one, leaves the
    * battlefield or is no longer controlled by the controller of the effect; the effect does nothing at all when that is already so as it would begin;
    * only in the ability of a permanent) and `permanent` (no duration stated, CR 611.2a: until the game ends or something else changes control).

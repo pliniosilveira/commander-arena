@@ -5,12 +5,14 @@
  * instruction (rules/reselect-attack.ts) asks for each one, unless it has no other target to attack.
  */
 import type { Effect } from '../ast/types';
+import type { AttackTarget } from '../state/combat-types';
 import { opponentsOf } from '../state/ops';
 import type { AttackerState, ChosenTarget, GameState, ResolutionContext } from '../state/types';
+import { attackTargets } from './attack-targets';
 import { controllerOf } from './control';
-import { attackedTarget, attackerDefender, defendingPlayerOf } from './defending';
+import { attackedTarget, attackerDefender, defenderRecord, defendingPlayerOf } from './defending';
 import { derive } from './derive';
-import { reselectAttackInstructions } from './reselect-attack';
+import { attackTargetOption, reselectAttackInstructions } from './reselect-attack';
 import { resolveObjects, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
 
@@ -26,6 +28,7 @@ export function runEnterAttacking(
   const combat = state.combat;
   if (combat === null) return done(state);
   if (effect.asReturned === true) return enterLikeReturned(state, res, effect, ctx, targets);
+  if (effect.amongAttacked === true) return enterAmongAttacked(state, effect, ctx, targets);
   // The player the source attacks; else, when the source is not attacking (an ability of "whenever you attack"), the player the first declared attacker attacks; else the first
   // opponent of the controller (CR 508.4: the controller chooses; with one choice there is none to make).
   const [firstAttacker] = combat.attackers;
@@ -110,4 +113,80 @@ function enterLikeReturned(
     return attackedTarget(state, entry) === null ? { ...entry, targetGone: true as const } : entry;
   });
   return done({ ...state, combat: { ...combat, attackers: [...combat.attackers, ...added] } });
+}
+
+/**
+ * The players and planeswalkers a creature of `seat` attacks right now (Tahngarth, First Mate: "a player or planeswalker that opponent is attacking"), in combat order, each once:
+ * the player an attacking creature attacks, or the planeswalker it attacks (the player whose planeswalker alone is attacked is not one, nor is a battle). A creature that has left the
+ * battlefield, left combat or lost what it attacked (CR 506.4, 506.4c) names nothing, and a player who has lost the game is not one.
+ */
+function attackedBy(state: GameState, seat: number): AttackTarget[] {
+  const combat = state.combat;
+  if (combat === null) return [];
+  const attackable = new Set(attackTargets(state, seat).map(attackTargetOption));
+  const found = new Map<string, AttackTarget>();
+  for (const attacker of combat.attackers) {
+    const obj = state.objects[attacker.object];
+    if (obj === undefined || obj.zone !== 'battlefield' || controllerOf(state, obj) !== seat) {
+      continue;
+    }
+    const target = attackedTarget(state, attacker);
+    if (target === null) continue;
+    if (target.kind === 'player' && state.seats[target.seat]?.hasLost === true) continue;
+    if (target.kind === 'permanent') {
+      const attacked = state.objects[target.object];
+      if (attacked === undefined || !derive(state, attacked).types.includes('planeswalker')) {
+        continue;
+      }
+    }
+    const option = attackTargetOption(target);
+    if (attackable.has(option) && !found.has(option)) found.set(option, target);
+  }
+  return [...found.values()];
+}
+
+/**
+ * "Choose a player or planeswalker that opponent is attacking. ~ is attacking that player or planeswalker." (Tahngarth, First Mate; CR 508.4, 506.4, rulings of 2019-08-23): the permanent
+ * with the ability, now controlled by the player whose turn it is, starts attacking one of the players or planeswalkers that player's creatures attack as this runs. The controller of the
+ * ability chooses (a `reselectAttack` instruction, nothing is asked when there is one candidate); with no candidate it does not attack. It was never declared as an attacker, so
+ * nothing that triggers on an attack sees it, and what keeps a creature from being declared as an attacker does not stop it (Propaganda, defender).
+ */
+function enterAmongAttacked(
+  state: GameState,
+  effect: EnterAttacking,
+  ctx: SelectContext,
+  targets: readonly ChosenTarget[],
+): StepOutcome {
+  const combat = state.combat;
+  if (combat === null) return done(state);
+  const active = state.turn.activeSeat;
+  const entering = resolveObjects(state, effect.objects, ctx, targets).filter((id) => {
+    const obj = state.objects[id];
+    return (
+      obj !== undefined &&
+      obj.zone === 'battlefield' &&
+      derive(state, obj).types.includes('creature') &&
+      controllerOf(state, obj) === active &&
+      !combat.attackers.some((a) => a.object === id)
+    );
+  });
+  const candidates = attackedBy(state, active);
+  const [first] = candidates;
+  if (entering.length === 0 || first === undefined) return done(state);
+  const entered: GameState = {
+    ...state,
+    combat: {
+      ...combat,
+      attackers: [
+        ...combat.attackers,
+        ...entering.map((object) => ({
+          object,
+          target: first,
+          blocked: false,
+          ...(first.kind === 'permanent' ? defenderRecord(state, first) : {}),
+        })),
+      ],
+    },
+  };
+  return done(entered, [], reselectAttackInstructions(entered, entering, candidates));
 }

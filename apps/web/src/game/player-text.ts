@@ -41,6 +41,9 @@ export function playerSubject(
     case 'eachPlayerWithFewerThanMost':
       // CR 102.1: the players with fewer of a kind than the player with the most.
       return { text: 'each player who controls fewer of them than the most', base: false };
+    case 'eachPlayerWithMost':
+      // CR 102.1: the players with as many of a kind as the player with the most (a tie: each of them).
+      return { text: 'each player who controls the most of them', base: false };
     case 'controllerOf':
       return { text: 'its controller', base: false };
     case 'ownerOf':

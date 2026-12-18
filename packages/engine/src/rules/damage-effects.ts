@@ -13,7 +13,13 @@ import type { ObjectId } from '../ids';
 import type { DamageRecipient } from '../state/combat-types';
 import type { GameEvent } from '../state/events';
 import { getSeat, opponentsOf } from '../state/ops';
-import type { ChosenTarget, GameObject, GameState, ResolutionContext } from '../state/types';
+import type {
+  ChosenTarget,
+  GameObject,
+  GameState,
+  ResolutionContext,
+  ThisWayCounts,
+} from '../state/types';
 import { pickRandom } from './attack-random-opponent';
 import { controllerOf } from './control';
 import {
@@ -182,8 +188,18 @@ export function runDealDamage(
   if (gained.kind === 'asked') return asking(state, gained);
   next = gained.state;
   events.push(...gained.events);
+  const thisWay = damageThisWay(events, excess);
+  return { ...done(next, events), ...(thisWay === undefined ? {} : { thisWay }) };
+}
+
+/**
+ * What the damage events of one instruction did, for "the damage dealt this way" and "each creature dealt damage this way": nothing when none was really dealt (prevented damage is
+ * not dealt, CR 615.6, 120.3). `excess` is the damage dealt beyond lethal (CR 120.10), left out when the instruction does not count it.
+ */
+function damageThisWay(events: readonly GameEvent[], excess: number): ThisWayCounts | undefined {
   // Issue 159: "you gain life equal to the damage dealt this way" reads the damage that was dealt, after prevention (CR 615.6).
   const dealt = events.reduce((n, e) => (e.kind === 'damageDealt' ? n + e.amount : n), 0);
+  if (dealt <= 0) return undefined;
   // CR 120.3, 608.2c (Chandra, Fire of Kaladesh): "each player dealt damage this way": the players the damage was really dealt to, after prevention.
   const damagedPlayers = [
     ...new Set(
@@ -202,17 +218,10 @@ export function runDealDamage(
   ];
   const damagedObjects = damagedObjectIds.length;
   return {
-    ...done(next, events),
-    ...(dealt > 0
-      ? {
-          thisWay: {
-            damageDealt: dealt,
-            ...(damagedObjects > 0 ? { objectsDamaged: damagedObjects, damagedObjectIds } : {}),
-            ...(excess > 0 ? { excessDamageDealt: excess } : {}),
-            ...(damagedPlayers.length > 0 ? { damagedPlayers } : {}),
-          },
-        }
-      : {}),
+    damageDealt: dealt,
+    ...(damagedObjects > 0 ? { objectsDamaged: damagedObjects, damagedObjectIds } : {}),
+    ...(excess > 0 ? { excessDamageDealt: excess } : {}),
+    ...(damagedPlayers.length > 0 ? { damagedPlayers } : {}),
   };
 }
 
@@ -352,5 +361,8 @@ export function runDealDividedDamage(
   }
   const gained = gainTalliedLife(after, tally, flow);
   if (gained.kind === 'asked') return asking(state, gained);
-  return done(gained.state, [...events, ...gained.events]);
+  const all = [...events, ...gained.events];
+  // CR 120.3, 608.2c (Ghired's Belligerence): "a creature dealt damage this way" reads the shares really dealt, after prevention.
+  const thisWay = damageThisWay(all, 0);
+  return { ...done(gained.state, all), ...(thisWay === undefined ? {} : { thisWay }) };
 }

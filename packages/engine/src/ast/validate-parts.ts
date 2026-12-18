@@ -2909,6 +2909,7 @@ export function selectsSeveralPlayers(sel: PlayerSelector | undefined): boolean 
     case 'eachControllerOf':
     case 'eachPlayerControllingMore':
     case 'eachPlayerWithFewerThanMost':
+    case 'eachPlayerWithMost':
     case 'attackedPlayers':
     case 'triggerDamagedPlayers':
     case 'triggerAttackedPlayers':
@@ -2985,6 +2986,7 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
       }
       break;
     case 'eachPlayerWithFewerThanMost':
+    case 'eachPlayerWithMost':
       if (!isOneOf(sel.stat, PLAYER_STATS)) {
         issue(out, `${path}.stat`, `unknown player stat ${JSON.stringify(sel.stat)}`);
       }
@@ -3338,6 +3340,7 @@ export const PLAYER_ONLY = [
   'eachPlayerControlling',
   'eachPlayerControllingMore',
   'eachPlayerWithFewerThanMost',
+  'eachPlayerWithMost',
   'all',
   'controllerOf',
   'eachControllerOf',
@@ -11197,6 +11200,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (
         !isOneOf(e.duration, [
           'untilEndOfTurn',
+          'untilEndOfCombat',
           'untilEndOfYourNextTurn',
           'forAsLongAsYouControlThis',
           'forAsLongAsThisRemains',
@@ -11204,6 +11208,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         ])
       ) {
         issue(out, `${path}.duration`, `unknown duration ${JSON.stringify(e.duration)}`);
+      }
+      // CR 500.5a (Tahngarth, First Mate): the effect ends as the combat phase ends, so it is begun in a combat phase: the effect of a triggered ability of an attack.
+      if (
+        e.duration === 'untilEndOfCombat' &&
+        scope.attackTrigger !== true &&
+        scope.attackBatchTrigger !== true
+      ) {
+        issue(
+          out,
+          `${path}.duration`,
+          '"until end of combat" is the effect of a triggered ability of an attack',
+        );
       }
       if (e.duration === 'forAsLongAsThisRemains' && scope.owner !== 'ability') {
         issue(
@@ -12130,6 +12146,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'delayedDies':
       // CR 603.7, 603.10a (Together Forever): the permanents are named as the effect resolves; what the delayed ability does reads the card each one became.
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      if (e.ifDamageDealt !== undefined && e.ifDamageDealt !== true) {
+        issue(out, `${path}.ifDamageDealt`, 'ifDamageDealt must be true when present');
+      }
       if (e.targets !== undefined) {
         // Heroic Sacrifice (CR 603.7, 603.3d): a delayed ability with targets of its own, chosen as it goes on the stack, whose effect reads the permanent that died as `triggerSubject`.
         const own = declareTargets(e.targets, `${path}.targets`, out);
@@ -12763,7 +12782,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'populate':
-      // CR 701.36 (D-627): no fields.
+      // CR 701.36 (D-627), 110.5b: `tapped` is true or left out.
+      if (e.tapped !== undefined && e.tapped !== true) {
+        issue(out, `${path}.tapped`, 'tapped is true or left out');
+      }
       break;
     case 'bolster':
       // CR 701.39a: N +1/+1 counters.

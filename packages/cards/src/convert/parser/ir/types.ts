@@ -168,6 +168,7 @@ export interface IrNoun extends IrNode {
     | 'combatDamagedThisTurn' // "your opponents who were dealt combat damage by ~ or a Dragon this turn" (CR 120.2a): the players of the group `whoGroup` that source hurt
     | 'eachPlayerControllingMore' // "the number of players who control more lands than you" (CR 102.1): the other players with more battlefield permanents like `of` than the controller
     | 'eachPlayerWithFewerThanMost' // "each player who controls fewer lands than the player who controls the most lands" (CR 102.1): the players with fewer permanents like `of` than the player with the most
+    | 'eachPlayerWithMost' // "each player who controls the most lands" (CR 102.1): the players with as many permanents like `of` as the player with the most (ties included)
     | 'eachControllerOfThose' // "each opponent who controls one or more of those permanents" (Sudden Salvation, CR 109.4): the players who control one of the permanents the effect before it moved
     | 'eachPlayerControlling' // "each player who controls a creature with power 4 or greater" (CR 102.1): the players with a battlefield permanent like `of`
     | 'selfAndEnchanted' // "~ and enchanted creature" (a bestow card, CR 702.103): the permanent and the creature it is attached to
@@ -1206,6 +1207,8 @@ export interface IrDuration extends IrNode {
   readonly kind: 'duration';
   readonly scope:
     | 'untilEndOfTurn'
+    // "until end of combat" (Tahngarth, First Mate, CR 500.5a): the effect ends as the combat phase ends
+    | 'untilEndOfCombat'
     | 'untilYourNextTurn'
     | 'untilEndOfNextTurn'
     // "until your next end step" (stage P34, D-152, CR 611.2a): it ends as the next end step of the controller begins
@@ -2418,6 +2421,8 @@ export interface IrSentence extends IrNode {
       | 'creatureDies'
       // T'Pring, Never Parted (CR 701.14, 603.7, 603.10a): "Whenever a creature that fought this way dies this turn, ": the creatures an optional fight before it made fight.
       | 'fightersDie'
+      // Ghired's Belligerence (CR 603.7, 603.7c, 120.3): "Whenever a creature dealt damage this way dies this turn, ": the creatures a damage effect before it really damaged.
+      | 'damagedDie'
       | 'permanentEnters'
       | 'creatureBlocks'
       | 'creatureAttacks'

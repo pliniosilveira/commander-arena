@@ -2052,6 +2052,8 @@ export type Instruction =
       readonly chosen: string | null;
       /** CR 508.4: only this player and the planeswalkers they control may be chosen (an effect that names "that player or a planeswalker they control"). */
       readonly among?: SeatId;
+      /** CR 508.4 (Tahngarth, First Mate): only these players and planeswalkers may be chosen, the ones the effect names ("a player or planeswalker that opponent is attacking"). */
+      readonly amongTargets?: readonly AttackTarget[];
       /** "Reselect which player ..." (CR 508.7): only players are offered, never a planeswalker or a battle. */
       readonly playersOnly?: true;
     }
@@ -2144,6 +2146,8 @@ export type Instruction =
        * battlefield) instead of among the creature tokens the controller controls, and the decision's purpose is 'copyTrigger'.
        */
       readonly among?: readonly ObjectId[];
+      /** CR 110.5b (Ghired, Conclave Exile): the token enters tapped. */
+      readonly tapped?: true;
       readonly chosen: readonly ObjectId[] | null;
     }
   /**

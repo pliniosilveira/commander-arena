@@ -991,6 +991,11 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
       step: 'fightersDie' as const,
       whose: 'you' as const,
     })),
+    // Ghired's Belligerence (CR 603.7, 603.7c, 120.3): the creatures the damage of the sentence before it was really dealt to, for the rest of the turn.
+    map(literal('whenever a creature dealt damage this way dies this turn, '), () => ({
+      step: 'damagedDie' as const,
+      whose: 'you' as const,
+    })),
     // Massacre Girl (CR 603.7, 603.10a, 700.4): the creatures that die, any player's, for the rest of the turn.
     map(literal('whenever a creature dies this turn, '), () => ({
       step: 'creatureDies' as const,
