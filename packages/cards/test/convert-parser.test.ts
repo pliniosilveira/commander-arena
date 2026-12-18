@@ -536,6 +536,7 @@ describe('unmatched abilities', () => {
       'trigger.permanent-owned-by-another-dies',
       'trigger.creature-dealt-damage-by-self-dies',
       'trigger.enters-and-cast',
+      'trigger.permanent-enters-and-room',
       'trigger.enters-and-upkeep',
       'trigger.unlock-this-door',
       'trigger.fully-unlock-room',
