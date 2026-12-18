@@ -14807,6 +14807,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'the cards are in the library: no zone, controller, owner, stackKind, other, or anything read from the game',
         );
       }
+      // CR 205.2a, 608.2h (Reality Scramble): "shares a card type with that permanent" reads the target of the spell or ability, which must have one.
+      if (
+        filterSome(e.filter, (f) => f.sharesCardTypeWith === 'target') &&
+        ![...scope.targets.values()].includes('object')
+      ) {
+        issue(
+          out,
+          `${path}.filter.sharesCardTypeWith`,
+          "sharesCardTypeWith 'target' in a revealUntil needs an object target slot of the spell or ability",
+        );
+      }
       // Bag of Tricks (CR 706.2, 202.3): "a creature card with mana value equal to the result": the die rolled earlier in the same sequence.
       if (kindOf(e.filter?.manaValueAtMost) === 'dieResult' && scope.dieSides === undefined) {
         issue(

@@ -89,6 +89,7 @@ import { NOUN_LIBRARY_CARD_MANA_VALUE_BOUND } from './library-mv-bound';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_N } from './library-mv-n';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_RESULT } from './library-mv-result';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_X } from './library-mv-x';
+import { NOUN_LIBRARY_CARD_SHARES_TYPE_WITH_THAT_PERMANENT } from './library-shares-type';
 import { LIMIT_BREAK_G4_EARLY_NOUN_RULES } from './limit-break-g4';
 import { LOREHOLD_G1_NOUN_RULES } from './lorehold-g1';
 import { LOREHOLD_G2_NOUN_RULES } from './lorehold-g2';
@@ -2123,6 +2124,8 @@ export const NOUN_RULES = [
   NOUN_LIBRARY_CARD_MANA_COST,
   // Bag of Tricks: "a creature card with mana value equal to the result" in a reveal.
   NOUN_LIBRARY_CARD_MANA_VALUE_RESULT,
+  // Reality Scramble: "a card that shares a card type with that permanent" in a reveal.
+  NOUN_LIBRARY_CARD_SHARES_TYPE_WITH_THAT_PERMANENT,
   NOUN_LIBRARY_CARD_MANA_VALUE_BELOW_POWER,
 ];
 

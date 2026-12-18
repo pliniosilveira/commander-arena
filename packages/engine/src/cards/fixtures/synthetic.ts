@@ -173,6 +173,7 @@ import { SYNTHETIC_LEVELER_LIST } from './synthetic-leveler';
 import { SYNTHETIC_LIBRARY_LIST } from './synthetic-library';
 import { SYNTHETIC_LIBRARY_ARTIFACTS_LIST } from './synthetic-library-artifacts';
 import { SYNTHETIC_LIBRARY_DRAW_LIST } from './synthetic-library-draw';
+import { SYNTHETIC_LIBRARY_SCRAMBLE_LIST } from './synthetic-library-scramble';
 import { SYNTHETIC_LIFE_COST_LIST } from './synthetic-life-cost';
 import { SYNTHETIC_LIFE_FOR_MANA_LIST } from './synthetic-life-for-mana';
 import { SYNTHETIC_LIFE_GAIN_LIST } from './synthetic-life-gain';
@@ -730,6 +731,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_ABILITY_COSTS_LIST,
   ...SYNTHETIC_BATCH_LIST,
   ...SYNTHETIC_BRAIDS_LIST,
+  ...SYNTHETIC_LIBRARY_SCRAMBLE_LIST,
   ...SYNTHETIC_RESELECT_LIST,
   ...SYNTHETIC_CHOOSE_ONE_LIST,
   ...SYNTHETIC_TAP_CHOICE_LIST,

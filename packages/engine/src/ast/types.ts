@@ -2098,6 +2098,8 @@ export interface ObjectFilter {
    * a `sacrifice` that comes after that sacrifice (or the `may` of one) in the same sequence.
    * `target` (CR 205.2a, 608.2c; Spirit-Sister's Call): the first object target of the spell or ability that is resolving, a card in a graveyard ("sacrifice a permanent that shares a
    * card type with the chosen card"), with the card types it has now; a target that is not a legal object any more shares nothing. Read in the filter of a `sacrifice`.
+   * Also in the filter of a `revealUntil` (CR 608.2h, 113.7a; Reality Scramble: "a card that shares a card type with that permanent"): a target an earlier effect of the resolution moved
+   * from the battlefield is a new object now, so its card types are those it last had there (an animated land counts as a creature, a token has its own types).
    */
   readonly sharesCardTypeWith?: 'triggerSubject' | 'sacrificed' | 'target';
   /**

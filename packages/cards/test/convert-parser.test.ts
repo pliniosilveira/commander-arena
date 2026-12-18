@@ -2692,6 +2692,7 @@ describe('unmatched abilities', () => {
       'noun.library-card-mana-value-bound',
       'noun.library-card-mana-cost',
       'noun.library-card-mana-value-result',
+      'noun.library-card-shares-type-with-that-permanent',
       'noun.library-card-mana-value-below-power',
       'amount.excess-damage-dealt-this-way',
       'amount.for-each-died',

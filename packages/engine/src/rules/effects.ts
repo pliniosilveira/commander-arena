@@ -7037,7 +7037,7 @@ function runEffect(
       // Issue 102 (Consuming Aberration): "each opponent reveals ... until they reveal a land card, then puts those cards into their graveyard": every player named reveals from their own library.
       if (effect.from !== undefined && effect.perPlayer === true) {
         const outcomes = resolvePlayers(state, effect.from, ctx, targets).map((revealer) =>
-          runRevealUntil(state, res, effect, 1, revealer),
+          runRevealUntil(state, res, effect, 1, revealer, targets),
         );
         const together = done(
           state,
@@ -7062,6 +7062,7 @@ function runEffect(
           effect,
           effect.count === undefined ? 1 : amountOf(state, effect.count, ctx, targets),
           revealer,
+          targets,
         );
       }
       return runRevealUntil(
@@ -7069,6 +7070,8 @@ function runEffect(
         res,
         effect,
         effect.count === undefined ? 1 : amountOf(state, effect.count, ctx, targets),
+        res.controller,
+        targets,
       );
 
     case 'assimilate':
