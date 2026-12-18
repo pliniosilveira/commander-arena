@@ -6,7 +6,7 @@ import { optionPrompt } from './option-picker';
 /**
  * The modal of "As this creature enters, choose a nonland card name" (CR 201.2, 614.12a, 607.2d): a text box that has the focus, with the nonland cards the game shows
  * (battlefield, graveyards, exile, stack) as suggestions. Any one-line name is an answer, so a card nobody has played yet can be named; nothing hidden is listed. There is no way
- * out: the permanent cannot enter before it has chosen.
+ * out: the permanent cannot enter before it has chosen. "Choose a card name" as an effect resolves (CR 201.4) uses it too, with the names of the chooser's own cards as suggestions.
  */
 export function CardNameDialog({
   d,

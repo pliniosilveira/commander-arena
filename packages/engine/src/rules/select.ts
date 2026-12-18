@@ -65,6 +65,8 @@ export interface SelectContext {
   readonly sourceChosen?: ChosenValues;
   /** The objects selected by resolving choices earlier in this spell or ability. */
   readonly chosenObjects?: Readonly<Record<string, readonly ObjectId[]>>;
+  /** The card names players chose while the effect resolves (CR 201.4, 608.2d), for `chosenName`: the one the player `controller` chose is read. */
+  readonly chosenCardNames?: readonly { readonly seat: SeatId; readonly name: string }[];
   /**
    * While an ability is being activated: the ability's own object on the stack, which never
    * targets itself. `source` is then the permanent the ability belongs to, so "another" and

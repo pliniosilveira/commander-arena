@@ -1859,6 +1859,15 @@ export type Instruction =
       readonly chosen: string | null;
     }
   /**
+   * `chooseCardName` (CR 201.4, 608.2d, 101.4): `seat` chooses a card name, null until then, asked as a `chooseOption` decision of purpose `resolvingCardName`. The answer is added to
+   * `ResolutionContext.chosenCardNames` under `seat`. "Each player chooses a card name" is one of these for each player, in the order of CR 101.4.
+   */
+  | {
+      readonly kind: 'chooseCardName';
+      readonly seat: SeatId;
+      readonly chosen: string | null;
+    }
+  /**
    * `attachNow` (Sanctuary Blade, CR 701.3): attaches `object` to `host`. With `asked`, the instruction before it was a `chooseColor` the object's own "As this Equipment becomes
    * attached to a creature, choose a color" (`asAttachedChoose`) asked, and the color chosen becomes the one the object keeps (`GameObject.chosen.color`) if it became attached.
    */
@@ -3413,6 +3422,8 @@ export interface ResolutionContext {
   readonly chosenCreatureType?: string;
   /** The color a resolving `chooseColor` instruction had its controller choose (CR 105.1, 608.2d), what `chosenColor` of a filter reads in the instructions after it. */
   readonly chosenColor?: string;
+  /** The card names `chooseCardName` instructions of this resolution had players choose (CR 201.4, 608.2d), each with the player who chose it; what `chosenName` of a filter reads. */
+  readonly chosenCardNames?: readonly { readonly seat: SeatId; readonly name: string }[];
   /** The permanent type a resolving `chooseCreatureType` of `permanentType` had its controller choose (CR 110.4, 608.2d), what `chosenCardType` of a filter reads in the instructions after it. */
   readonly chosenCardType?: string;
   /** The kind of counter a resolving `chooseCounterKind` chose (CR 122.1, 608.2d), "" for none; what `addCounters` with `counterKind` `chosen` reads. */

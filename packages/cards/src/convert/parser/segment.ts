@@ -1187,6 +1187,17 @@ const WHEN_NONLAND_EXILED =
  * counts the cards the first one revealed, so the two are read as one instruction.
  */
 const EACH_PLAYER_REVEALS_TOP = /^each player reveals the top card of their library\.$/i;
+/**
+ * "Whenever ~ attacks, each player chooses a card name. Then each player reveals the top card of their library. If the card a player revealed has the name they chose, that player puts it
+ * into their hand. If it doesn't, that player puts it on the bottom of their library." (Conundrum Sphinx, CR 101.4, 201.4, 701.20a): the reveal reads the names, and the last two sentences
+ * the card revealed, so the four are read as one instruction (`effect.each-player-names-then-reveals-top`).
+ */
+const EACH_PLAYER_CHOOSES_CARD_NAME = /(?:^|, )each player chooses a card name\.$/i;
+const THEN_EACH_PLAYER_REVEALS_TOP = /^then each player reveals the top card of their library\.$/i;
+const IF_REVEALED_CHOSEN_NAME_HAND =
+  /^if the card a player revealed has the name they chose, that player puts it into their hand\.$/i;
+const IF_NOT_THAT_PLAYER_BOTTOM =
+  /^if it doesn['’]t, that player puts it on the bottom of their library\.$/i;
 /** "When you cast this spell, each player reveals the top card of their library. ~ enters with X +1/+1 counters on it, where X is the total mana value of all cards revealed this way." (Naya Soulbeast): one instruction, `effect.reveal-top-enters-with-total-mana-value`. */
 /** From the Ashes: the search for each land destroyed and the shuffle of the players who searched, one instruction (`effect.each-destroyed-land-controller-searches`). */
 const FOR_EACH_LAND_DESTROYED_SEARCH =
@@ -2896,6 +2907,16 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
+    } else if (
+      a !== undefined &&
+      d !== undefined &&
+      said(a, EACH_PLAYER_CHOOSES_CARD_NAME) &&
+      said(b, THEN_EACH_PLAYER_REVEALS_TOP) &&
+      said(c, IF_REVEALED_CHOSEN_NAME_HAND) &&
+      said(d, IF_NOT_THAT_PLAYER_BOTTOM)
+    ) {
+      out.push({ start: a.start, end: d.end });
+      i += 3;
     } else if (
       a !== undefined &&
       d !== undefined &&

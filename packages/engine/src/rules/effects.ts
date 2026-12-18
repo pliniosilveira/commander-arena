@@ -73,6 +73,7 @@ import { runChooseEach } from './choose-each';
 import { runChooseNumber } from './choose-number';
 import { runChooseOne } from './choose-one';
 import { askBeforeEffect, opponentOf, runChooseOpponent } from './choose-opponent';
+import { ownedCardNames } from './chosen';
 import { newClash, runClash } from './clash';
 import { flipCoinReplaced } from './coin-flip';
 import { enterCombatAttacking } from './combat-enter';
@@ -456,6 +457,25 @@ export function runInstruction(
         seat: res.controller,
         purpose: 'resolvingColor',
         options: COLORS,
+        source: res.object,
+        sourceName: info?.name ?? '',
+        sourceOracleText: info?.oracleText ?? '',
+      },
+    };
+  }
+  if (instruction.kind === 'chooseCardName') {
+    // CR 201.4, 608.2d (Predict, Conundrum Sphinx): the player names a card; the options are only suggestions, the names of the cards the chooser owns (`ownedCardNames`).
+    if (instruction.chosen !== null) return done(state);
+    const info = sourceInfo(state, res.source);
+    return {
+      state,
+      events: [],
+      front: [],
+      needs: {
+        kind: 'chooseOption',
+        seat: instruction.seat,
+        purpose: 'resolvingCardName',
+        options: ownedCardNames(state, instruction.seat),
         source: res.object,
         sourceName: info?.name ?? '',
         sourceOracleText: info?.oracleText ?? '',
@@ -1433,6 +1453,8 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
           },
         }),
     ...(res.chosenObjects === undefined ? {} : { chosenObjects: res.chosenObjects }),
+    // CR 201.4, 608.2d: the card names chosen as this resolved, read by `chosenName`.
+    ...(res.chosenCardNames === undefined ? {} : { chosenCardNames: res.chosenCardNames }),
     ...(res.chosenNumber === undefined ? {} : { chosenNumber: res.chosenNumber }),
     ...(res.dieResult === undefined ? {} : { dieResult: res.dieResult }),
     ...(res.chosenValue === undefined ? {} : { chosenValue: res.chosenValue }),
@@ -1718,6 +1740,16 @@ function runEffect(
     }
     case 'chooseColor':
       return done(state, [], [{ kind: 'chooseColor', chosen: null }]);
+    case 'chooseCardName':
+      // CR 201.4, 101.4 (Predict, Conundrum Sphinx): the controller chooses, or each player the selector names, one after the other, the active player first.
+      return done(
+        state,
+        [],
+        (effect.players === undefined
+          ? [res.controller]
+          : apnapOrder(state, resolvePlayers(state, effect.players, ctx, targets))
+        ).map((seat) => ({ kind: 'chooseCardName' as const, seat, chosen: null })),
+      );
     case 'chooseCounterKind':
       return done(
         state,
