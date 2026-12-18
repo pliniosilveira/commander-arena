@@ -675,11 +675,11 @@ function returnWithCounter(counter: string): Ability {
 }
 
 /**
- * CR 702.49a (Ninjutsu; UNVERIFIED: the CR text is not in the repository): "Ninjutsu [cost]" means "[Cost], Return an unblocked attacker you control to hand: Put this card onto the
+ * CR 702.49a (Ninjutsu): "Ninjutsu [cost]" means "[Cost], Return an unblocked attacker you control to hand: Put this card onto the
  * battlefield from your hand tapped and attacking." It functions only from the hand. The return is the cost (paid by `rules/activate-bounce.ts`, which records what the creature was
  * attacking), and `enterAttacking` with `asReturned` makes the card attack that same player, planeswalker or battle.
  */
-function ninjutsuAbility(cost: readonly Cost[]): Ability {
+function ninjutsuAbility(cost: readonly Cost[], commander: boolean): Ability {
   return {
     kind: 'activated',
     cost: [
@@ -697,6 +697,8 @@ function ninjutsuAbility(cost: readonly Cost[]): Ability {
       ],
     },
     functionsIn: 'hand',
+    // CR 702.49d (Commander ninjutsu): the ability also functions while the card is in the command zone, and puts it onto the battlefield from there.
+    ...(commander ? { alsoFunctionsInCommandZone: true as const } : {}),
   };
 }
 
@@ -1470,7 +1472,7 @@ export function expansionOf(ability: Ability): Ability[] {
     case 'undying':
       return [returnWithCounter('+1/+1')];
     case 'ninjutsu':
-      return [ninjutsuAbility(ability.keyword.cost)];
+      return [ninjutsuAbility(ability.keyword.cost, ability.keyword.commander === true)];
     case 'typecycling':
       return [typecyclingAbility(ability.keyword.filter, ability.keyword.cost)];
     case 'transmute':

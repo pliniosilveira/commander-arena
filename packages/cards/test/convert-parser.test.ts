@@ -367,6 +367,7 @@ describe('unmatched abilities', () => {
       'keyword.replicate-tap',
       'keyword.plot',
       'keyword.ninjutsu',
+      'keyword.commander-ninjutsu',
       'keyword.transmute',
       'keyword.outlast',
       'keyword.fortify',

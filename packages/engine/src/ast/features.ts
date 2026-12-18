@@ -430,6 +430,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'escalateTapCost',
     // Grand Larceny deck, group D1: "Kicker {X}. X can't be 0." (CR 702.33a, 107.3a): the engine's `kicker` keyword with an {X} in its cost and `xNotZero`.
     'kickerX',
+    // Subjective Reality deck (issue 209): "Commander ninjutsu {U}{B}" (CR 702.49d): the engine's `ninjutsu` keyword with `commander`, which also works from the command zone.
+    'commanderNinjutsu',
     // Plunder the Graves deck: "Kicker—Sacrifice a creature." (CR 702.33a, 118.8, 701.21a): the engine's `kicker` keyword with a `sacrifice` cost, paid after the mana.
     'kickerSacrifice',
     // Eldrazi Incursion deck (issue 115): "Emerge {5}{U}{U}" (CR 702.119a): the `sacrificePermanents` alternative cost with `reduceByManaValue`.
@@ -3846,6 +3848,8 @@ export const ABILITY_FEATURES = [
   'escalateTapCost',
   /** "Kicker {X}. X can't be 0." (CR 702.33a, 107.3a, Thieving Skydiver): the engine's `kicker` keyword with an {X} in its cost and `xNotZero`. */
   'kickerX',
+  /** "Commander ninjutsu {U}{B}" (CR 702.49d, Yuriko, the Tiger's Shadow): the engine's `ninjutsu` keyword with `commander`, an ability that also works from the command zone. */
+  'commanderNinjutsu',
   /** "Kicker—Sacrifice a creature." (CR 702.33a, 118.8, 701.21a): the engine's `kicker` keyword with a `sacrifice` cost of one permanent chosen by a filter, paid after the mana. */
   'kickerSacrifice',
   /** "Emerge {5}{U}{U}" (CR 702.119a, 702.119c): the `sacrificePermanents` alternative cost of one creature with `reduceByManaValue`. */
@@ -5794,6 +5798,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   spellPermanentOrCard: true,
   escalateTapCost: true,
   kickerX: true,
+  commanderNinjutsu: true,
   kickerSacrifice: true,
   emerge: true,
   moveChoosePlayers: true,

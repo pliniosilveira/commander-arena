@@ -50,6 +50,18 @@ function hasExileAbility(state: GameState, id: ObjectId): boolean {
   return face?.abilities.some((a) => a.kind === 'activated' && a.functionsIn === 'exile') === true;
 }
 
+/** A card in the command zone whose printed face has Commander ninjutsu (CR 702.49d): the one ability of a card there that a player may activate. */
+function hasCommandZoneAbility(state: GameState, id: ObjectId): boolean {
+  const obj = getObject(state, id);
+  if (obj.card === null) return false;
+  const face = definitionOf(state, obj.card).faces[0];
+  return (
+    face?.abilities.some(
+      (a) => a.kind === 'keyword' && a.keyword.kind === 'ninjutsu' && a.keyword.commander === true,
+    ) === true
+  );
+}
+
 function hasGraveyardAbility(state: GameState, id: ObjectId): boolean {
   const obj = getObject(state, id);
   if (obj.card === null) return false;
@@ -124,7 +136,11 @@ export function activationRefusal(
     return 'A spell with split second is on the stack: abilities cannot be activated (CR 702.61a)';
   }
   const { ability } = entry;
-  const zone = obj.emblem === true ? 'command' : (ability.functionsIn ?? 'battlefield');
+  // CR 702.49d (Commander ninjutsu): an ability that also functions in the command zone is activated from there as from its own zone.
+  const zone =
+    obj.emblem === true || (ability.alsoFunctionsInCommandZone === true && obj.zone === 'command')
+      ? 'command'
+      : (ability.functionsIn ?? 'battlefield');
   if (obj.zone !== zone) return `That ability works only from the ${zone}`;
   // CR 602.5 (Galadriel group 3): "Its activated abilities can't be activated this turn": a permanent such an effect named has none to activate (a mana ability, a loyalty ability and
   // the abilities of a keyword included, CR 605.1a, 606.1).
@@ -244,7 +260,9 @@ export function activatableAbilities(
   const candidates = [
     // Every permanent: an ability only opponents may activate is offered on the others' permanents (CR 602.2); `activationRefusal` decides which.
     ...state.battlefield,
-    ...zoneList(state, 'command', seat).filter((id) => state.objects[id]?.emblem === true),
+    ...zoneList(state, 'command', seat).filter(
+      (id) => state.objects[id]?.emblem === true || hasCommandZoneAbility(state, id),
+    ),
     ...zoneList(state, 'hand', seat),
     ...zoneList(state, 'graveyard', seat).filter((id) => hasGraveyardAbility(state, id)),
     // CR 113.6b, 702.62b (Greater Gargadon): the cards of the seat in exile whose ability works only while they are suspended; `activationRefusal` asks that they are.
