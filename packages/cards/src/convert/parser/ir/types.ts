@@ -526,6 +526,11 @@ export interface IrFilter {
    */
   readonly sharesCardTypeWithChosen?: true;
   /**
+   * "a card that shares a card type with that permanent" (Reality Scramble, CR 205.2a, 608.2h): the card has a card type the one target of the text had, as it last existed on the
+   * battlefield when an earlier instruction put it away. Read in the filter of a reveal only; the engine's `sharesCardTypeWith: 'target'`, which the lowering allows with one target.
+   */
+  readonly sharesCardTypeWithTarget?: true;
+  /**
    * "up to two basic land cards that share a land type" (D-262, CR 205.3i, 701.23): the cards found share a land type among them, which is a condition on the whole
    * choice and not on a card. A filter that still has it is not lowered; the search lowering takes it off (the engine's `search.sharedLandType`).
    */

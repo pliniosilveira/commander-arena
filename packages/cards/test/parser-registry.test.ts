@@ -656,6 +656,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Roll a d8. Reveal cards from the top of your library until you reveal ${e}. Put that card onto the battlefield and the rest on the bottom of your library in a random order.`,
   ),
+  // Reality Scramble: the permanent put away is the one target of the spell.
+  'noun.library-card-shares-type-with-that-permanent': spell(
+    (e) =>
+      `Put target permanent you own on the bottom of your library. Reveal cards from the top of your library until you reveal ${e}. Put that card onto the battlefield and the rest on the bottom of your library in a random order.`,
+  ),
   'noun.library-card-mana-value-x': spell(
     (e) => `Search your library for ${e} and put it onto the battlefield.`,
   ),

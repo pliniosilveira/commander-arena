@@ -6845,6 +6845,8 @@ function runEffect(
                 }),
             // D-324 (CR 701.20a): "Put two of them into your hand" does not reveal them.
             ...(effect.take.hidden === true ? { hidden: true as const } : {}),
+            // CR 119.4 (Moonlight Bargain): each card kept is paid for with life.
+            ...(effect.take.payLife === undefined ? {} : { payLife: effect.take.payLife }),
             // CR 608.2c: "If you don't, put a card from among them into your hand."
             ...(effect.take.elseAnyToHand === true ? { elseAnyToHand: true as const } : {}),
             // CR 701.20, 608.2c: "Put all land cards from among them onto the battlefield tapped": no choice.
@@ -7037,7 +7039,7 @@ function runEffect(
       // Issue 102 (Consuming Aberration): "each opponent reveals ... until they reveal a land card, then puts those cards into their graveyard": every player named reveals from their own library.
       if (effect.from !== undefined && effect.perPlayer === true) {
         const outcomes = resolvePlayers(state, effect.from, ctx, targets).map((revealer) =>
-          runRevealUntil(state, res, effect, 1, revealer),
+          runRevealUntil(state, res, effect, 1, revealer, targets),
         );
         const together = done(
           state,
@@ -7062,6 +7064,7 @@ function runEffect(
           effect,
           effect.count === undefined ? 1 : amountOf(state, effect.count, ctx, targets),
           revealer,
+          targets,
         );
       }
       return runRevealUntil(
@@ -7069,6 +7072,8 @@ function runEffect(
         res,
         effect,
         effect.count === undefined ? 1 : amountOf(state, effect.count, ctx, targets),
+        res.controller,
+        targets,
       );
 
     case 'assimilate':

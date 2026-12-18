@@ -17,7 +17,7 @@ import type { ObjectId } from '../ids';
 import { shuffle } from '../rng';
 import type { ChooseCardsDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
-import { getSeat } from '../state/ops';
+import { getSeat, loseLifeBy } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import { auraCanEnter, withAuraEntries } from './aura-entry';
 import { derive } from './derive';
@@ -142,6 +142,11 @@ export function runLookTake(state: GameState, res: ResolutionContext, ins: LookT
     );
   });
   const to = ins.to ?? 'hand';
+  // CR 119.4 (Moonlight Bargain): a card kept costs life, and a player may pay only as many times as their life total allows.
+  const affordable =
+    ins.payLife === undefined
+      ? undefined
+      : Math.floor(Math.max(0, getSeat(state, seat).life) / ins.payLife);
   // CR 608.2g, 118.9 (Velomachus Lorehold shape): "You may cast an instant or sorcery spell ... from among them without paying its mana cost": the cards that match
   // are offered, those that could be cast now, by a `castFree` of their own (the cast starts there and the resolution goes on), and the rest goes where `rest` says.
   if (to === 'castFree') {
@@ -174,7 +179,12 @@ export function runLookTake(state: GameState, res: ResolutionContext, ins: LookT
     (ins.min ?? 0) >= legal.length &&
     legal.length > 0;
   // `take.all`: "put all land cards from among them": every card that matches goes, with no question.
-  const chosenNow = ins.all === true ? legal : (ins.chosen ?? (forced ? legal : null));
+  // With no life to pay for any card nothing can be kept, so nobody is asked (the cards looked at go where `rest` says).
+  const nothingAffordable = affordable === 0 && legal.length > 0;
+  const chosenNow =
+    ins.all === true
+      ? legal
+      : (ins.chosen ?? (forced ? legal : nothingAffordable ? ([] as ObjectId[]) : null));
   // A kind with no card to take asks nothing: the next kind is asked, or the cards chosen are taken.
   if (ins.kinds !== undefined && legal.length === 0) {
     return runLookTake(state, res, { ...ins, chosen: [] });
@@ -194,7 +204,12 @@ export function runLookTake(state: GameState, res: ResolutionContext, ins: LookT
       looked,
       // CR 702.75a (D-145): Hideaway exiles one of the cards looked at; every other take is a "you may".
       min: Math.min(ins.min ?? 0, legal.length),
-      max: Math.min(ins.kinds === undefined ? ins.max : 1, legal.length),
+      max: Math.min(
+        ins.kinds === undefined ? ins.max : 1,
+        legal.length,
+        affordable ?? Number.POSITIVE_INFINITY,
+      ),
+      ...(ins.payLife === undefined ? {} : { lifePerCard: ins.payLife }),
       // CR 202.3 (D-230): "with total mana value 4 or less": the answer is checked against the mana value of each card.
       ...(ins.totalManaValue === undefined
         ? {}
@@ -231,9 +246,12 @@ export function runLookTake(state: GameState, res: ResolutionContext, ins: LookT
                         ? ins.min === undefined
                           ? 'Put up to one of them on top of your library'
                           : 'Put one of them on top of your library'
-                        : ins.hidden === true && to === 'hand'
-                          ? `Put ${ins.max === 1 ? 'one of them' : `${ins.max} of them`} into your hand`
-                          : mayTakeWords(ins, to)
+                        : ins.payLife !== undefined && to === 'hand'
+                          ? // CR 119.4 (Moonlight Bargain): the cards kept are paid for, the others go where `rest` says.
+                            `Choose the cards to put into your hand, paying ${ins.payLife} life for each`
+                          : ins.hidden === true && to === 'hand'
+                            ? `Put ${ins.max === 1 ? 'one of them' : `${ins.max} of them`} into your hand`
+                            : mayTakeWords(ins, to)
             }; the rest ${
               ins.rest === 'graveyard'
                 ? 'go into your graveyard'
@@ -251,6 +269,16 @@ export function runLookTake(state: GameState, res: ResolutionContext, ins: LookT
     return { state, events: [], front: [], needs: decision };
   }
   const chosen = chosenNow ?? [];
+  // CR 119.4, 119.3 (Moonlight Bargain): each card kept is paid for with life, one loss of life for each card, in the order the cards were chosen.
+  let paid = state;
+  const payments: GameEvent[] = [];
+  if (ins.payLife !== undefined) {
+    for (let i = 0; i < chosen.length; i += 1) {
+      const before = getSeat(paid, seat).life;
+      paid = loseLifeBy(paid, seat, ins.payLife);
+      payments.push({ kind: 'lifeChanged', seat, from: before, to: before - ins.payLife });
+    }
+  }
   // CR 608.2c: "If you don't, put a card from among them into your hand": nothing was taken (declined, or no card matched), so the same cards are looked at again for one
   // card of any kind that goes to the hand unrevealed. The instruction is rewritten as that take, and nothing is announced twice.
   if (ins.elseAnyToHand === true && chosen.length === 0) {
@@ -261,8 +289,12 @@ export function runLookTake(state: GameState, res: ResolutionContext, ins: LookT
     return done(state, [], [{ ...rest, filter: {}, to: 'hand', min: 1, max: 1, chosen: null }]);
   }
   // CR 701.20a (D-396): with `revealAll` the whole top was shown already and nothing is said of the cards looked at.
-  const events: GameEvent[] =
-    ins.revealAll === true ? [] : [{ kind: 'topCardsLooked', seat, count: looked.length }];
+  const events: GameEvent[] = [
+    ...(ins.revealAll === true
+      ? []
+      : [{ kind: 'topCardsLooked' as const, seat, count: looked.length }]),
+    ...payments,
+  ];
   // CR 701.20: a card put into the hand or onto the battlefield is revealed; one exiled face down by Hideaway is not (CR 702.75a), and nor
   // is one put into the hand by an effect that does not say reveal (D-324).
   if (
@@ -318,7 +350,7 @@ export function runLookTake(state: GameState, res: ResolutionContext, ins: LookT
                     : i,
                 );
   // Dihada (CR 608.2c): "for each card put into your graveyard this way" counts only the rest, so the cards taken are not what `moved` names.
-  return done(state, events, [
+  return done(paid, events, [
     ...(ins.movedIsRest === true
       ? taken.map((i) => (i.kind === 'move' ? { ...i, notMoved: true as const } : i))
       : taken),

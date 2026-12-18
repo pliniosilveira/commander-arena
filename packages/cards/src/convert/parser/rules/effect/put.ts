@@ -59,6 +59,12 @@ const OWN_GRAVEYARD_ONLY: Restriction = {
   locate: (noun, text) => text.indexOf(' from ', noun.span.start),
 };
 
+/** A permanent put into "your library" must be one you own (CR 108.3, 401.1: it goes to its owner's library). */
+const OWNED_BY_YOU_ONLY: Restriction = {
+  accept: (noun) => noun.filter.ownedByYou === true,
+  locate: (noun, text) => text.indexOf(' on the bottom of ', noun.span.start),
+};
+
 interface Put {
   readonly objects: IrNoun | IrNounList;
   readonly to: IrZoneSpec;
@@ -83,6 +89,18 @@ const PUT_LIBRARY: Parser<Put> = choice(
     ([, objects, where]): Put => ({
       objects,
       to: zone(where.value[0], 'owner', where.span),
+    }),
+  ),
+  // Reality Scramble (CR 108.3, 401.1): "target permanent you own" to "your library": the library of its owner, who is you.
+  map(
+    sequence(
+      literal('put '),
+      operands(['noun.target-permanent-you-own'], RULE, OWNED_BY_YOU_ONLY),
+      spanned(sequence(literal(' on the bottom of your library'))),
+    ),
+    ([, objects, where]): Put => ({
+      objects,
+      to: zone('bottom', 'owner', where.span),
     }),
   ),
   // Bow of Nylea (CR 401.4): cards from your own graveyard to the bottom of your library "in any order": you arrange them there.
@@ -163,8 +181,15 @@ export const EFFECT_PUT_LIBRARY = defineRule<Clauses>({
     'put all artifacts on the bottom of their owners’ libraries',
     // Bow of Nylea (CR 401.4): the owner arranges the cards at the bottom.
     'put up to four target cards from your graveyard on the bottom of your library in any order',
+    // Reality Scramble (CR 108.3): a permanent you own goes to your library, as its owner's.
+    'put target permanent you own on the bottom of your library',
+    'put target creature you own on the bottom of your library',
   ],
   rejects: [
+    'put target permanent you own on top of your library',
+    'put target permanent you control on the bottom of your library',
+    'put target permanent on the bottom of your library',
+    'put target permanent you own on the bottom of your library in any order',
     "put all creatures on top of their owners' libraries",
     "put target creature on the bottom of their owners' libraries",
     "put ~ on the bottom of their owners' libraries",

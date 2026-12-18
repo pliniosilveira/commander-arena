@@ -738,7 +738,11 @@ function lowerFilterAt(
     parts.push('selector:sharesCreatureTypeWithSource');
   }
   // CR 205.2a, 701.21a (Braids): "shares a card type with it", the permanent an earlier sacrifice sacrificed.
-  if (filter.sharesCardTypeWithSacrificed === true || filter.sharesCardTypeWithChosen === true) {
+  if (
+    filter.sharesCardTypeWithSacrificed === true ||
+    filter.sharesCardTypeWithChosen === true ||
+    filter.sharesCardTypeWithTarget === true
+  ) {
     parts.push('selector:sharesCardTypeWith');
   }
   // D-181 (stage P38): "with a single target" (CR 115.9a), a spell or ability on the stack (a target slot, never a member of a choice).
@@ -1106,7 +1110,9 @@ function lowerFilterAt(
     ...(filter.sharesCardTypeWithSacrificed === true
       ? { sharesCardTypeWith: 'sacrificed' as const }
       : {}),
-    ...(filter.sharesCardTypeWithChosen === true ? { sharesCardTypeWith: 'target' as const } : {}),
+    ...(filter.sharesCardTypeWithChosen === true || filter.sharesCardTypeWithTarget === true
+      ? { sharesCardTypeWith: 'target' as const }
+      : {}),
     ...(filter.sharesCreatureTypeWithSacrificed === true
       ? { sharesCreatureTypeWith: 'sacrificed' as const }
       : {}),
