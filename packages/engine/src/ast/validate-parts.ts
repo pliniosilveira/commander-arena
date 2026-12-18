@@ -16291,6 +16291,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           : {}),
         // D-177: the reflexive ability reads the permanent the resolution that created it sacrificed.
         ...(scope.sacrificedEarlier === true ? { sacrificedEarlier: true } : {}),
+        // CR 603.12, 608.2h (Biting-Palm Ninja): "that player" of the creating ability is the player of its event, which the reflexive ability reads too (`rules/may-effects.ts`).
+        ...(scope.triggerPlayer === true ? { triggerPlayer: true } : {}),
         // D-231: and the count the `ifThisWay` names.
         // Summon: Kujata: a reflexive ability of the cards discarded also reads their total mana value ("that card's mana value", `discardedValue`), counted with them.
         ...(e.ifThisWay === undefined

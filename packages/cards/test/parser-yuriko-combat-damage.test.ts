@@ -350,3 +350,97 @@ describe('Dokuchi Silencer: you may discard a creature card. When you do, destro
     g.expect.zone('Serra Angel', 'battlefield', { seat: 1 });
   });
 });
+
+describe('Biting-Palm Ninja: remove a menace counter. When you do, that player reveals their hand and you choose a nonland card from it. Exile that card', () => {
+  const ninja = real('Biting-Palm Ninja');
+
+  test('is valid: enters with a menace counter; the reflexive exile is from the hand of the player dealt damage', () => {
+    expect(validateCard(ninja)).toEqual([]);
+    expect(ninja.faces[0]?.abilities[1]).toMatchObject({
+      kind: 'replacement',
+      replacement: { kind: 'entersWithCounters', counter: 'menace', count: 1 },
+    });
+    expect(ninja.faces[0]?.abilities[2]).toMatchObject({
+      kind: 'triggered',
+      effect: {
+        kind: 'sequence',
+        effects: [
+          { kind: 'may', effect: { kind: 'removeCounters', counter: 'menace', count: 1 } },
+          {
+            kind: 'reflexive',
+            effect: {
+              kind: 'moveToZone',
+              objects: { kind: 'choose', fromHandOf: { kind: 'triggerPlayer' }, revealHand: true },
+              to: 'exile',
+            },
+          },
+        ],
+      },
+    });
+  });
+
+  test('"that player" with no player before it is not read', () => {
+    expect(
+      dropped(
+        'That player reveals their hand and you choose a nonland card from it. Exile that card.',
+      ),
+    ).toBeDefined();
+  });
+
+  const board = (menace: number) =>
+    scenario({ seats: 3 })
+      .define(ninja)
+      .seat(0)
+      .library(...FILLER)
+      .battlefield(ninja.name, menace > 0 ? { counters: { menace } } : {})
+      .seat(1)
+      .library(...FILLER)
+      .hand('Divination')
+      .seat(2)
+      .library(...FILLER)
+      .hand('Lightning Bolt', 'Forest')
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('removing the counter exiles a nonland card of the hand of the player dealt damage (three seats)', () => {
+    const g = board(1);
+    g.advanceTo('declareAttackers');
+    g.act(0).declareAttackers([{ attacker: ninja.name, target: { player: 2 } }]);
+    g.advanceTo('combatDamage');
+    g.passAll();
+    g.expect.pending('confirmOptional', 0);
+    g.act(0).accept();
+    g.expect.counters(ninja.name, {});
+    g.passAll();
+    // The one nonland card of seat 2's hand is the only choice.
+    if (g.state.pending?.kind === 'chooseCards') g.act(0).chooseCards('Lightning Bolt');
+    g.passAll();
+    g.expect.zone('Lightning Bolt', 'exile', { seat: 2 });
+    g.expect.zone('Forest', 'hand', { seat: 2 });
+    g.expect.zone('Divination', 'hand', { seat: 1 });
+    g.expect.invariants();
+  });
+
+  test('no menace counter to remove: nothing is exiled (CR 603.12)', () => {
+    const g = board(0);
+    g.advanceTo('declareAttackers');
+    g.act(0).declareAttackers([{ attacker: ninja.name, target: { player: 2 } }]);
+    g.advanceTo('combatDamage');
+    g.passAll();
+    if (g.state.pending?.kind === 'confirmOptional') g.act(0).accept();
+    g.passAll();
+    g.expect.zone('Lightning Bolt', 'hand', { seat: 2 });
+  });
+
+  test('declining keeps the counter and the hand', () => {
+    const g = board(1);
+    g.advanceTo('declareAttackers');
+    g.act(0).declareAttackers([{ attacker: ninja.name, target: { player: 1 } }]);
+    g.advanceTo('combatDamage');
+    g.passAll();
+    g.act(0).decline();
+    g.passAll();
+    g.expect.counters(ninja.name, { menace: 1 });
+    g.expect.zone('Divination', 'hand', { seat: 1 });
+  });
+});

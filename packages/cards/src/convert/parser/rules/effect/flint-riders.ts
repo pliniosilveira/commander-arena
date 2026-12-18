@@ -3,7 +3,7 @@
  * Bloodsoaked Insight; Outrageous Robbery; Inside Information; CR 609.4b, 118.9, 601.2f). None is an instruction of its own: each is the rider of the `mayPlay` of the sentence before it,
  * which the lowering (`lower/flint-riders.ts`) completes and refuses everywhere else.
  */
-import { fail, literal, pattern, satisfy, sequence } from '../../combinators';
+import { choice, fail, literal, pattern, satisfy, sequence } from '../../combinators';
 import type { IrArg, IrDuration, IrNoun } from '../../ir/types';
 import { REVEAL_HAND_CHOOSE_SOURCE, revealHandLimit } from '../../reveal-hand-filters';
 import { possessedNoun } from '../noun/controller';
@@ -779,7 +779,7 @@ const REVEAL_ID = 'effect.reveal-hand-choose-exile';
 export const EFFECT_REVEAL_HAND_CHOOSE_EXILE = defineRule<Clauses>({
   id: REVEAL_ID,
   family: 'effect',
-  leading: ['target'],
+  leading: ['target', 'that'],
   cites: [
     'CR 701.20 (Reveal)',
     'CR 402.3 (Hand)',
@@ -794,8 +794,13 @@ export const EFFECT_REVEAL_HAND_CHOOSE_EXILE = defineRule<Clauses>({
     'target player reveals their hand. You choose a card from it with mana value 3 or greater and exile that card',
     'target opponent reveals their hand. You choose a noncreature, nonland card from it. Exile that card until ~ leaves the battlefield',
     'target opponent reveals their hand. You choose a nonland card from it. Exile that card until ~ leaves the battlefield',
+    // Biting-Palm Ninja: the player of the trigger, the reveal and the choice joined by "and".
+    'that player reveals their hand and you choose a nonland card from it. Exile that card',
   ],
   rejects: [
+    'that player reveals their hand. You choose a nonland card from it. Exile that card',
+    'target opponent reveals their hand and you choose a nonland card from it. Exile that card',
+    'that opponent reveals their hand and you choose a nonland card from it. Exile that card',
     'target opponent reveals their hand',
     'target opponent reveals their hand. You choose a nonland card from it',
     'target opponent reveals their hand. You choose a nonland card from it. That player discards that card',
@@ -807,14 +812,22 @@ export const EFFECT_REVEAL_HAND_CHOOSE_EXILE = defineRule<Clauses>({
     'you reveal your hand. You choose a nonland card from it. Exile that card',
   ],
   parse: (ctx, pos) => {
-    const who = satisfy(
-      family<IrNoun>('noun', { only: ['noun.player'] }),
-      (n) => n.det === 'target' && n.anyNumber !== true,
+    const who = choice(
+      satisfy(
+        family<IrNoun>('noun', { only: ['noun.player'] }),
+        (n) => n.det === 'target' && n.anyNumber !== true,
+      ),
+      // Biting-Palm Ninja (CR 603.2, 603.12): "that player reveals their hand and you choose ...", the player the trigger is about, bound by the binding pass.
+      satisfy(
+        family<IrNoun>('noun', { only: ['noun.that-player'] }),
+        (n) => n.filter.raw === 'that player',
+      ),
     )(ctx, pos);
     if (!who.ok) return who;
+    const target = who.value.det === 'target';
     const tail = pattern(
       new RegExp(
-        `\\s+reveals their hand\\.\\s+${REVEAL_HAND_CHOOSE_SOURCE}(?:\\.\\s+| and )exile that card(?<until> until ~ leaves the battlefield)?(?![\\p{L}\\p{N}])(?!,| and\\b| then\\b| until\\b)`,
+        `\\s+reveals their hand${target ? '\\.\\s+' : ' and '}${REVEAL_HAND_CHOOSE_SOURCE}(?:\\.\\s+| and )exile that card(?<until> until ~ leaves the battlefield)?(?![\\p{L}\\p{N}])(?!,| and\\b| then\\b| until\\b)`,
         'iu',
       ),
     )(ctx, who.pos);
