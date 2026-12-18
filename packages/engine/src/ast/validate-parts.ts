@@ -12813,6 +12813,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.count`, 'blight puts a positive whole number of -1/-1 counters');
       }
       break;
+    case 'loyaltyTimesThisTurn':
+      // CR 606.3 (Kaito, Dancing Shadow): a number of activations of 2 or more, for the permanent with the ability.
+      if (!isCount(e.times) || e.times < 2) {
+        issue(out, `${path}.times`, 'times is a whole number of 2 or more');
+      }
+      if (scope.owner !== 'ability') {
+        issue(out, path, 'loyaltyTimesThisTurn is the effect of an ability of a permanent');
+      }
+      break;
     case 'forgetLoyaltyActivations':
       if (kindOf(e.objects) !== 'each') {
         issue(out, `${path}.objects`, 'forgetLoyaltyActivations names a group (each)');

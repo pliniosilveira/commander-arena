@@ -2469,6 +2469,10 @@ function runEffect(
                   })()),
               // D-411: "from among them": only the cards the effect before it moved can be chosen (CR 608.2c).
               ...(sel.fromMoved === true ? { among: ctx.moved ?? [] } : {}),
+              // CR 603.2c, 400.7 (Kaito, Dancing Shadow): "return one of them": only the creatures that dealt the combat damage of the batch, still the same permanents.
+              ...(sel.fromTriggerSources === true
+                ? { amongPermanents: res.triggerCards ?? [] }
+                : {}),
               // CR 701.21a, 608.2c (Danse Macabre): "a creature card put into a graveyard this way": the cards the permanents sacrificed earlier in this resolution became.
               ...(sel.fromSacrificed === true
                 ? {
@@ -4501,6 +4505,26 @@ function runEffect(
     case 'blight':
       // CR 701.68a (Blight): the controller chooses a creature they control and puts the counters on it as the instruction runs (rules/blight-effect.ts).
       return done(state, [], [{ kind: 'blight', count: effect.count, chosen: null }]);
+
+    case 'loyaltyTimesThisTurn': {
+      // CR 606.3, 611.2a (Kaito, Dancing Shadow): the permanent with the ability may have its loyalty abilities activated this many times this turn (`rules/loyalty.ts` reads it).
+      const sourceId = ctx.source;
+      if (sourceId === null || state.objects[sourceId]?.zone !== 'battlefield') return done(state);
+      const [timestamp, stamped] = allocateTimestamp(state);
+      return done({
+        ...stamped,
+        continuousEffects: [
+          ...stamped.continuousEffects,
+          {
+            id: `ce${timestamp}`,
+            timestamp,
+            objects: [sourceId],
+            until: 'endOfTurn',
+            change: { kind: 'loyaltyTimes', times: effect.times },
+          },
+        ],
+      });
+    }
 
     case 'forgetLoyaltyActivations': {
       // CR 606.3 (The Chain Veil): the loyalty activations of these permanents this turn no longer count toward the limit of one.

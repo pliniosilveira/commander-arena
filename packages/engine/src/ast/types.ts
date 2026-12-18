@@ -4095,7 +4095,8 @@ export interface ChooseSelector {
   readonly exceptSacrificed?: true;
   /**
    * "You may sacrifice one of them" (Descendants' Fury, CR 603.2c, 701.21a, 400.7): the candidates are only the creatures that dealt the combat damage of a `combatDamageBatch` trigger
-   * (`triggerSources`) that are still the same permanent on the battlefield under the chooser's control. Only for `sacrifice`, in the effect of such a trigger.
+   * (`triggerSources`) that are still the same permanent on the battlefield under the chooser's control. For `sacrifice`, and for `moveToZone` to the hand ("you may return one of them to its
+   * owner's hand", Kaito, Dancing Shadow), in the effect of such a trigger.
    */
   readonly fromTriggerSources?: true;
   /**
@@ -8086,6 +8087,13 @@ export type Effect =
    * or not. `objects` is `each`.
    */
   | { readonly kind: 'forgetLoyaltyActivations'; readonly objects: ObjectSelector }
+  /**
+   * "You may activate loyalty abilities of ~ twice this turn rather than only once." (Kaito, Dancing Shadow; CR 606.3, 611.2a): for the rest of the turn the loyalty abilities of the permanent
+   * with the ability may be activated `times` times in all instead of once (the limit is the permanent's, over all its loyalty abilities, and each activation pays its cost, CR 606.4). Not
+   * additive: two such effects on one permanent allow the greatest number, not the sum (the rulings of 2023-02-04), and a `loyaltyActivationLimit` static ability that allows more decides.
+   * Nothing happens when the permanent is no longer on the battlefield. Only in an ability of a permanent.
+   */
+  | { readonly kind: 'loyaltyTimesThisTurn'; readonly times: number }
   /**
    * "Move a loyalty counter from this artifact onto that planeswalker." (CR 122.1, 122.6; Gatewatch Beacon): up to `count` counters of the kind `counter` are taken off the permanent with the
    * ability and put on each permanent `to` names (the one the trigger is about, `triggerSubject`), as the effect runs. With none on the source, or the source gone, nothing moves; a

@@ -435,9 +435,15 @@ export function runChooseMove(
               // D-411: only the cards the effect before it moved.
               (id) => instruction.among === undefined || instruction.among.includes(id),
             )
-          : ownedChoice(instruction.filter)
-            ? ownedCandidates(state, chooser, res.source, instruction.filter)
-            : controlledCandidates(state, chooser, res.source, instruction.filter);
+          : (ownedChoice(instruction.filter)
+              ? ownedCandidates(state, chooser, res.source, instruction.filter)
+              : controlledCandidates(state, chooser, res.source, instruction.filter)
+            ).filter(
+              // CR 603.2c (Kaito, Dancing Shadow): "one of them": only the creatures of the batch trigger.
+              (id) =>
+                instruction.amongPermanents === undefined ||
+                instruction.amongPermanents.includes(id),
+            );
   // "A creature with the greatest mana value among creatures they control" (`moveToZone.player`, CR 608.2d): only the candidates tied for the extreme value of the stat can be chosen.
   const extreme =
     instruction.greatest !== undefined

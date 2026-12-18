@@ -781,7 +781,7 @@ export const EFFECT_RESTRICT_WHILE_CONTROLLING = defineRule<Clauses>({
 
 /**
  * `effect.restrict-attack-block`: "target creature can't attack or block this turn" (Endbringer, issue 115; CR 508.1a, 509.1a, 611.2a, 514.2): two restrictions of the same
- * creatures for the turn, the engine's `restrict` of `cantAttack` and of `cantBlock`. Both clauses share the one noun, so a chosen target is one target (CR 115.1). The creatures
+ * creatures for the turn (or "until your next turn", Kaito, Dancing Shadow, CR 500.1), the engine's `restrict` of `cantAttack` and of `cantBlock`. Both clauses share the one noun, so a chosen target is one target (CR 115.1). The creatures
  * are those of `effect.restrict`. A restriction declared on a creature already attacking or blocking changes nothing of that combat (the ruling: CR 508.1a and 509.1a are read
  * only as attackers and blockers are declared).
  */
@@ -801,10 +801,13 @@ export const EFFECT_RESTRICT_ATTACK_BLOCK = defineRule<Clauses>({
     "target creature an opponent controls can't attack or block this turn",
     "up to one target creature can't attack or block this turn",
     "up to two target creatures can't attack or block this turn",
+    // Kaito, Dancing Shadow (CR 611.2a, 500.1): until the next turn of the controller of the effect begins.
+    "up to one target creature can't attack or block until your next turn",
   ],
   rejects: [
     "target creature can't attack or block",
     "target creature can't attack or block until end of turn",
+    "target creature can't attack or block until your next end step",
     "target creature can't block or attack this turn",
     "target creature can't attack or block this turn and draw a card",
     "target creatures can't attack or block this turn",
@@ -817,13 +820,20 @@ export const EFFECT_RESTRICT_ATTACK_BLOCK = defineRule<Clauses>({
     const rule = `${RULE}-attack-block`;
     const r = chain(targetCreatures, (objects) =>
       map(
-        spanned(pattern(/ can['’]t attack or block this turn(?![\p{L}\p{N}])/iu)),
+        spanned(
+          pattern(/ can['’]t attack or block (this turn|until your next turn)(?![\p{L}\p{N}])/iu),
+        ),
         (tailed) => [objects, tailed] as const,
       ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [objects, { span }] = r.value;
-    const duration: IrDuration = { kind: 'duration', scope: 'thisTurn', span, rule };
+    const [objects, { span, value: m }] = r.value;
+    const duration: IrDuration = {
+      kind: 'duration',
+      scope: /^this turn$/iu.test(m[1] ?? '') ? 'thisTurn' : 'untilYourNextTurn',
+      span,
+      rule,
+    };
     const clause = (restriction: IrRestrictionKind): IrClause => ({
       ...makeClause(
         rule,
