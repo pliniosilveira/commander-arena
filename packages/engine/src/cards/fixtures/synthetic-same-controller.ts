@@ -87,4 +87,40 @@ export const SYNTHETIC_SAME_CONTROLLER_LIST: readonly CardDefinition[] = [
       },
     },
   }),
+  // The shape of Volcanic Offering (CR 601.2c, 115.1, 109.4): "Destroy target creature you don't control and target creature of an opponent's choice you don't control."
+  singleFace({
+    name: 'SYNTHETIC Grim Offering',
+    manaCost: ['1', 'B'],
+    types: ['instant'],
+    colors: ['B'],
+    colorIdentity: ['B'],
+    oracleText:
+      "Destroy target creature you don't control and target creature of an opponent's choice you don't control.",
+    spell: {
+      targets: [
+        {
+          id: 't1',
+          what: {
+            kind: 'object',
+            filter: { zone: 'battlefield', types: ['creature'], controller: 'opponent' },
+          },
+        },
+        {
+          id: 't2',
+          what: {
+            kind: 'object',
+            filter: { zone: 'battlefield', types: ['creature'], controller: 'opponent' },
+          },
+          chosenByAnOpponent: true,
+        },
+      ],
+      effect: {
+        kind: 'sequence',
+        effects: [
+          { kind: 'destroy', objects: { kind: 'target', id: 't1' } },
+          { kind: 'destroy', objects: { kind: 'target', id: 't2' } },
+        ],
+      },
+    },
+  }),
 ];

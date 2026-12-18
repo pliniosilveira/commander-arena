@@ -1463,8 +1463,17 @@ function toTargets(state: GameState, events: GameEvent[]): Result {
   const object = getObject(state, casting.object);
   const x = object.stack?.x ?? 0;
   // D-386: a slot of "X target ..." with X = 0 has no target to choose; the spell is cast with none for it.
-  const specs = targetSpecsOf(state, object).filter((spec) => spec.countX !== true || x > 0);
-  if (specs.length === 0) return toPayment(state, events);
+  const all = targetSpecsOf(state, object).filter((spec) => spec.countX !== true || x > 0);
+  if (all.length === 0) return toPayment(state, events);
+  // CR 601.2c (Volcanic Offering): a slot an opponent chooses is asked after the caster has chosen the others (`answerTargets`).
+  const specs = all.filter((spec) => spec.chosenByAnOpponent !== true);
+  if (specs.length === 0) {
+    return answerTargets(
+      { ...state, casting: { ...casting, stage: 'targets' }, pending: null },
+      [],
+      true,
+    );
+  }
   const ctx = { controller: seat, source: casting.object };
   const modal = modalOfSpellText(faceOf(state, object)?.spell);
   return ok(
@@ -2251,7 +2260,14 @@ export function answerCastChooseOpponent(state: GameState, option: string): Resu
     return fail('No opponent is being chosen');
   }
   const obj = getObject(state, casting.object);
-  const deferred = deferredTargetSpecs(state, obj);
+  const soFar = casting.targetsSoFar;
+  // Volcanic Offering (CR 601.2c): a spell's slot of an opponent's choice, the first one not chosen yet.
+  const deferred =
+    casting.activation === null
+      ? targetSpecsOf(state, obj)
+          .filter((s) => s.chosenByAnOpponent === true && !soFar.some((t) => t.specId === s.id))
+          .slice(0, 1)
+      : deferredTargetSpecs(state, obj);
   const chooser = Number(option.slice('seat:'.length));
   const event: GameEvent = {
     kind: 'optionChosen',
@@ -2291,15 +2307,69 @@ function deferredChooser(
   return getSeat(state, who).hasLost ? fallback : who;
 }
 
-export function answerTargets(state: GameState, chosen: readonly ChosenTarget[]): Result {
+/**
+ * The next slot of a spell that an opponent chooses (`TargetSpec.chosenByAnOpponent`, Volcanic Offering, CR 601.2c, 109.4) once `soFar` holds the targets chosen until now: the caster
+ * chooses which opponent when more than one is left, then that opponent chooses the target. Null when every such slot has its target.
+ */
+function askOpponentSlot(
+  state: GameState,
+  casting: NonNullable<GameState['casting']>,
+  obj: GameObject,
+  soFar: readonly ChosenTarget[],
+): GameState | null {
+  const next = targetSpecsOf(state, obj).find(
+    (s) => s.chosenByAnOpponent === true && !soFar.some((t) => t.specId === s.id),
+  );
+  if (next === undefined) return null;
+  const opponents = opponentsOf(state, casting.seat).filter((s) => !getSeat(state, s).hasLost);
+  if (opponents.length > 1) {
+    const info = sourceInfo(state, casting.object);
+    return setPending(
+      { ...state, pending: null, casting: { ...casting, targetsSoFar: soFar } },
+      {
+        kind: 'chooseOption',
+        seat: casting.seat,
+        source: casting.object,
+        purpose: 'chooseOpponent',
+        options: opponents.map((s) => `seat:${s}`),
+        sourceName: info?.name ?? '',
+        sourceOracleText: info?.oracleText ?? '',
+      },
+    );
+  }
+  return askDeferredTargets(
+    { ...state, pending: null },
+    casting,
+    [next],
+    opponents[0] ?? casting.seat,
+    soFar,
+  );
+}
+
+export function answerTargets(
+  state: GameState,
+  chosen: readonly ChosenTarget[],
+  /** Volcanic Offering (CR 601.2c): the spell has no slot of the caster's own, so nothing was asked and the opponents' slots come next. */
+  noneAsked = false,
+): Result {
   const casting = state.casting;
   const pending = state.pending;
-  if (!casting || pending?.kind !== 'targets') return fail('No targets are being chosen');
-  const refused = targetAnswerError(pending, chosen);
-  if (refused !== null) return fail(refused);
+  if (!casting || (pending?.kind !== 'targets' && !noneAsked)) {
+    return fail('No targets are being chosen');
+  }
+  if (pending?.kind === 'targets') {
+    const refused = targetAnswerError(pending, chosen);
+    if (refused !== null) return fail(refused);
+  }
   const obj = getObject(state, casting.object);
   const stack = obj.stack;
   if (!stack) return fail('The spell is not on the stack');
+  // CR 601.2c, 109.4 (Volcanic Offering): "target ... of an opponent's choice": after the caster's own slots, each such slot is chosen by an opponent the caster names, one after the other.
+  if (casting.activation === null) {
+    const soFar = [...(casting.targetsSoFar ?? []), ...chosen];
+    const asked = askOpponentSlot(state, casting, obj, soFar);
+    if (asked !== null) return ok(asked, []);
+  }
   // CR 601.2c, 602.2b, 109.4 (Mogg Assassin): "You choose target creature an opponent controls, and that opponent chooses target creature": once the activator has chosen the other
   // slots, the controller of the object chosen for the slot a deferred slot names chooses the target of that slot.
   const deferred = casting.activation === null ? [] : deferredTargetSpecs(state, obj);
@@ -2334,12 +2404,13 @@ export function answerTargets(state: GameState, chosen: readonly ChosenTarget[])
     return ok(askDeferredTargets(state, casting, deferred, chooser, chosen), []);
   }
   // The targets chosen by an opponent among their own permanents remember that opponent (`group`): only their permanents stay legal (CR 608.2b).
+  const answeredBy = pending?.kind === 'targets' ? pending : null;
   const theirs =
-    pending.forActivator !== undefined
+    answeredBy?.forActivator !== undefined
       ? chosen.map((t) => {
           const spec = targetSpecsOf(state, obj).find((s) => s.id === t.specId);
           return spec?.chosenByOpponentControlling === true && t.kind === 'object'
-            ? { ...t, group: pending.seat }
+            ? { ...t, group: answeredBy.seat }
             : t;
         })
       : chosen;

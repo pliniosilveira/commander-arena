@@ -230,3 +230,39 @@ describe('Bitter Feud', () => {
     g.expect.invariants();
   });
 });
+
+describe('Volcanic Offering', () => {
+  const OFFERING = real('Volcanic Offering');
+
+  test("the caster chooses a land and a creature; opponents the caster names choose the other two, among what the caster doesn't control", () => {
+    const b = scenario({ seats: 3 }).define(OFFERING);
+    b.seat(0)
+      .hand(OFFERING.name)
+      .battlefield(...mountains(5), 'Grizzly Bears')
+      .library(...FILLER);
+    b.seat(1)
+      .battlefield('Command Tower', { label: 'tower1' })
+      .battlefield('SYNTHETIC Vanilla 5/5', { label: 'big1' })
+      .library(...FILLER);
+    b.seat(2)
+      .battlefield('Command Tower', { label: 'tower2' })
+      .battlefield('SYNTHETIC Vanilla 3/3', { label: 'mid2' })
+      .library(...FILLER);
+    const g = b.at('precombatMain', { active: 0, turn: 1 }).build();
+    g.act(0).cast(OFFERING.name, { targets: ['tower1', 'big1'] });
+    // The land slot of an opponent's choice: the caster names seat 2, who chooses.
+    g.act(0).chooseOption('seat:2');
+    g.act(2).chooseTargets('tower2');
+    // The creature slot: the caster names seat 1, who chooses seat 2's creature.
+    g.act(0).chooseOption('seat:1');
+    g.act(1).chooseTargets('mid2');
+    g.act(0).payAuto();
+    g.passAll();
+    g.expect.zone('Command Tower', 'graveyard', { seat: 1 });
+    g.expect.zone('Command Tower', 'graveyard', { seat: 2 });
+    g.expect.zone('SYNTHETIC Vanilla 5/5', 'graveyard', { seat: 1 });
+    g.expect.zone('SYNTHETIC Vanilla 3/3', 'graveyard', { seat: 2 });
+    g.expect.zone('Grizzly Bears', 'battlefield', { seat: 0 });
+    g.expect.invariants();
+  });
+});

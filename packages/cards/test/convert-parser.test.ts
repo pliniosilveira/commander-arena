@@ -1570,6 +1570,7 @@ describe('unmatched abilities', () => {
       'effect.reveal-top-enters-with-total-mana-value',
       'effect.tap-fight-opponent-choice',
       'effect.swap-artifact-with-graveyard-card',
+      'effect.offering-opponent-choice-pair',
       'effect.choose-direction',
       'effect.remove-counter-from-each-chosen',
       'effect.exile-that-many-top',

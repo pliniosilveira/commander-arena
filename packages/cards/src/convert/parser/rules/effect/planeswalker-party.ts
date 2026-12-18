@@ -28,6 +28,7 @@ import { type Clauses, makeClause, single } from './operands';
 import { impliedYou } from './player';
 import { EFFECT_REVEAL_TOP_ENTERS_WITH_TOTAL_MANA_VALUE } from './reveal-enters-counters';
 import {
+  EFFECT_OFFERING_OPPONENT_CHOICE_PAIR,
   EFFECT_SWAP_ARTIFACT_WITH_GRAVEYARD_CARD,
   EFFECT_TAP_FIGHT_OPPONENT_CHOICE,
 } from './tap-fight-opponent-choice';
@@ -1083,6 +1084,8 @@ export const PLANESWALKER_PARTY_EFFECT_RULES = [
   quietly(EFFECT_TAP_FIGHT_OPPONENT_CHOICE),
   // Goblin Welder (issue 211).
   quietly(EFFECT_SWAP_ARTIFACT_WITH_GRAVEYARD_CARD),
+  // Volcanic Offering (issue 211).
+  quietly(EFFECT_OFFERING_OPPONENT_CHOICE_PAIR),
   quietly(EFFECT_CHOOSE_DIRECTION),
   quietly(EFFECT_REMOVE_COUNTER_FROM_EACH_CHOSEN),
   quietly(EFFECT_EXILE_THAT_MANY_TOP),

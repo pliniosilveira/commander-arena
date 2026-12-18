@@ -295,6 +295,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseFromDefendersHand',
     // "{T}: You choose target creature an opponent controls, and that opponent chooses target creature" (`TargetSpec.chosenByControllerOf`, CR 601.2c, 602.2b, 109.4).
     'targetChosenByControllerOf',
+    // Volcanic Offering (CR 601.2c, 115.1): "target land of an opponent's choice you don't control" (`TargetSpec.chosenByAnOpponent`).
+    'targetChosenByAnOpponent',
     // Grand Larceny deck, group B (Oblivion Sower): "put any number of land cards that player owns from exile onto the battlefield under your control" (`ChooseSelector.fromExileOf`).
     'chooseFromExileOwnedBy',
     // Yedora, Grave Gardener (CR 708.2, 708.3): "return it to the battlefield face down ... It's a Forest land" (`moveToZone.faceDownAs`).
@@ -3715,6 +3717,8 @@ export const ABILITY_FEATURES = [
   'chooseFromDefendersHand',
   /** "... and that opponent chooses target creature" (CR 601.2c, 602.2b, 109.4): the engine's `TargetSpec.chosenByControllerOf`. */
   'targetChosenByControllerOf',
+  /** "Target nonbasic land of an opponent's choice you don't control" (Volcanic Offering, CR 601.2c, 115.1, 109.4): the engine's `TargetSpec.chosenByAnOpponent`. */
+  'targetChosenByAnOpponent',
   /** "Put any number of land cards that player owns from exile onto the battlefield under your control" (Oblivion Sower, CR 608.2d, 108.3): the engine's `ChooseSelector.fromExileOf` of a `moveToZone` onto the battlefield. */
   'chooseFromExileOwnedBy',
   /** "Return it to the battlefield face down ... It's a Forest land" (Yedora, CR 708.2, 708.3, 613.2b): the engine's `moveToZone.faceDownAs`, a face-down land with the Forest subtype. */
@@ -5738,6 +5742,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   chooseFromCommandZone: true,
   chooseFromDefendersHand: true,
   targetChosenByControllerOf: true,
+  targetChosenByAnOpponent: true,
   chooseFromExileOwnedBy: true,
   moveFaceDownLand: true,
   manifestFromHand: true,

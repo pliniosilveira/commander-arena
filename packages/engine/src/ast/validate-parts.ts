@@ -2404,6 +2404,28 @@ export function declareTargets(
         );
       }
     }
+    if (spec.chosenByAnOpponent !== undefined) {
+      // CR 601.2c, 115.1 (Volcanic Offering): "target land of an opponent's choice you don't control": one object target of a spell's own text.
+      if (
+        spec.chosenByAnOpponent !== true ||
+        countXAllowed !== true ||
+        what?.kind !== 'object' ||
+        (spec.min ?? 1) !== 1 ||
+        (spec.max ?? 1) !== 1 ||
+        spec.anyNumber === true ||
+        spec.countX === true ||
+        spec.divide !== undefined ||
+        spec.chosenByControllerOf !== undefined ||
+        spec.chosenByOpponentControlling !== undefined ||
+        spec.chosenBy !== undefined
+      ) {
+        issue(
+          out,
+          `${p}.chosenByAnOpponent`,
+          "chosenByAnOpponent is one object target of a spell's own text",
+        );
+      }
+    }
     if (spec.sameControllerAs !== undefined) {
       // CR 115.1, 109.4: "another target creature that player controls": an earlier object slot of the ability, and permanents on the battlefield.
       if (

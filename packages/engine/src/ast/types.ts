@@ -2944,6 +2944,13 @@ export interface TargetSpec {
    */
   readonly chosenByOpponentControlling?: true;
   /**
+   * "Destroy target nonbasic land you don't control and target nonbasic land of an opponent's choice you don't control" (Volcanic Offering, CR 601.2c, 115.1, 109.4; ruling 2014-11-07: the
+   * caster chooses the opponents as the spell is cast): after the caster chose the other slots, the caster chooses an opponent for this slot (asked only with more than one left) and that
+   * opponent chooses its target among the legal targets, the filter being read for the caster ("you don't control"); the caster stays the controller of the spell (hexproof, ward and "you"
+   * read the caster's). Each such slot is asked on its own, in order, so two of them may go to two different opponents. Only a slot of a spell's own text, one object target (`min` and `max` 1).
+   */
+  readonly chosenByAnOpponent?: true;
+  /**
    * "~ deals 5 damage to target opponent chosen at random from among your opponents" (Explosion of Riches, CR 115.1, 603.3d; ruling 2020-11-10: "put on the stack with random targets
    * chosen"): nobody chooses the one target of this slot; as the ability goes on the stack the game picks it from the targets that are legal, with the seeded generator. The slot is a
    * player of the one slot of a `reflexive` ability, with `min` and `max` left out; a player that cannot be targeted is not picked, and with none the ability is removed.
