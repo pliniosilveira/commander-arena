@@ -255,12 +255,7 @@ describe('Goblin Plate Mail', () => {
 });
 
 const gale = real('Glorious Gale');
-const LEGEND = synthetic(
-  'SYNTHETIC Legendary Bear',
-  'Legendary Creature — Bear',
-  '',
-  ['2', '2'],
-);
+const LEGEND = synthetic('SYNTHETIC Legendary Bear', 'Legendary Creature — Bear', '', ['2', '2']);
 
 describe('Glorious Gale', () => {
   test('is valid: counter, then the Ring tempts you if the spell was legendary', () => {
@@ -314,5 +309,74 @@ describe('Glorious Gale', () => {
   test('a nonlegendary creature spell countered: the Ring does not tempt', () => {
     const g = counter('Grizzly Bears');
     g.expect.ringLevel(1, 0);
+  });
+});
+
+const greatGoblin = real('The Great Goblin');
+const BOOST = synthetic('SYNTHETIC Boost', 'Sorcery', 'Put a +1/+1 counter on target creature.');
+
+describe('The Great Goblin', () => {
+  test('is valid: counters put on a Goblin, Orc, or Army you control', () => {
+    expect(validateCard(greatGoblin)).toEqual([]);
+    const [counters] = greatGoblin.faces[0]?.abilities ?? [];
+    expect(counters).toMatchObject({
+      kind: 'triggered',
+      trigger: {
+        kind: 'countersAdded',
+        by: 'you',
+        what: {
+          controller: 'you',
+          anyOf: [{ subtypes: ['Goblin'] }, { subtypes: ['Orc'] }, { subtypes: ['Army'] }],
+        },
+      },
+      effect: { kind: 'dealDamage', amount: 2, to: { kind: 'target', id: 't1' } },
+    });
+  });
+
+  function boost(target: { name: string; seat: number }) {
+    const g = scenario({ seats: 3 })
+      .define(greatGoblin)
+      .define(BOOST)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(BOOST.name)
+      .battlefield('Swamp', greatGoblin.name, ARMY_CARD, 'Grizzly Bears')
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield('Giant Spider')
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 1 })
+      .build();
+    g.act(0).cast(BOOST.name, { targets: [target], pay: true });
+    g.passAll();
+    return g;
+  }
+
+  test('a counter you put on an Army you control: 2 damage to the opponent you target (3 seats)', () => {
+    const g = boost({ name: ARMY_CARD, seat: 0 });
+    g.act(0).chooseTargets({ player: 2 });
+    g.passAll();
+    expect(g.state.seats[2]?.life).toBe(38);
+    expect(g.state.seats[1]?.life).toBe(40);
+    expect(g.state.seats[0]?.life).toBe(40);
+  });
+
+  test('a counter on itself (a Goblin) triggers it too', () => {
+    const g = boost({ name: greatGoblin.name, seat: 0 });
+    g.act(0).chooseTargets({ player: 1 });
+    g.passAll();
+    expect(g.state.seats[1]?.life).toBe(38);
+  });
+
+  test("a counter on a creature of another type, or on an opponent's creature, does not", () => {
+    for (const target of [
+      { name: 'Grizzly Bears', seat: 0 },
+      { name: 'Giant Spider', seat: 1 },
+    ]) {
+      const g = boost(target);
+      g.expect.noEvent({ kind: 'damageDealt' });
+      expect(g.state.pending?.kind).not.toBe('targets');
+    }
   });
 });
