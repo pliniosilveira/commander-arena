@@ -2817,8 +2817,8 @@ export interface IrRestriction extends IrNode {
   readonly perTurn?: number;
   /** "Activate only once." (Stalking Leonin): once in the life of the object. */
   readonly once?: true;
-  /** "Only your opponents may activate this ability." (CR 602.2): who may activate it. `attackedPlayer`: "Only the player ~ is attacking may activate this ability." (Capricopian). */
-  readonly activator?: 'opponents' | 'attackedPlayer';
+  /** "Only your opponents may activate this ability." (CR 602.2): who may activate it. `attackedPlayer`: "Only the player ~ is attacking may activate this ability." (Capricopian). `anyPlayer`: "Any player may activate this ability." (Xantcha). */
+  readonly activator?: 'opponents' | 'attackedPlayer' | 'anyPlayer';
   /** "... and only during the declare attackers step." (Capricopian, CR 602.5b, 506.1): the step of the combat phase the ability can be activated in. */
   readonly duringStep?: 'declareAttackers';
   /** "X can't be 0." (Lair of the Hydra, CR 107.3a, 602.2b): the X announced for the activation is at least 1. */
@@ -2870,6 +2870,8 @@ export type IrRestrictionKind =
   | 'goaded'
   // "~ can block only creatures with flying" (Prismari deck group 2, D-648, CR 509.1b): only of `~` itself.
   | 'canBlockOnlyFlying'
+  // "~ can't attack its owner or planeswalkers its owner controls" (Xantcha, Sleeper Agent, CR 508.1a, 506.3): only of `~` itself.
+  | 'cantAttackOwner'
   // "~ can't attack a player it has already attacked this turn" (Ahoy Mateys deck, group 6, CR 508.1a, 508.6): only of `~` itself.
   | 'cantAttackPlayersAlreadyAttacked'
   // "Creatures you control can attack as though they didn't have defender" (CR 609.4, 702.3b): a static ability of a group or of `~`, and "target creature can attack this turn as though it didn't have defender".

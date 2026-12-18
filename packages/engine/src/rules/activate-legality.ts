@@ -151,6 +151,11 @@ export function activationRefusal(
     if (zone !== 'battlefield' || attack?.target.kind !== 'player' || attack.target.seat !== seat) {
       return 'Only the player that creature is attacking may activate that ability';
     }
+  } else if (ability.activator === 'anyPlayer') {
+    // CR 602.2 (Xantcha, Sleeper Agent): "Any player may activate this ability": the object says otherwise, so every player in the game may, its controller too.
+    if (zone !== 'battlefield' || state.seats[seat]?.hasLost !== false) {
+      return 'That ability can be activated only from the battlefield, by a player in the game';
+    }
   } else if (zone === 'battlefield' ? controllerOf(state, obj) !== seat : obj.owner !== seat) {
     return 'You cannot activate an ability of an object you do not control';
   }

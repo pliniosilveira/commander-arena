@@ -128,6 +128,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activatorOpponents',
     // CR 602.2, 506.3 (Capricopian): "Only the player this creature is attacking may activate this ability" (`ActivatedAbility.activator` 'attackedPlayer').
     'activatorAttackedPlayer',
+    // CR 602.2 (Xantcha, Sleeper Agent): "Any player may activate this ability" (`ActivatedAbility.activator` 'anyPlayer').
+    'activatorAnyPlayer',
     // D-145: "If you control a creature with power 4 or greater, add two mana of any one color instead" (`ManaAbility.instead`).
     'manaInstead',
     // D-149: "Spend this mana only to cast an Angel spell." (`ManaAbility.spendOnly`)
@@ -3434,6 +3436,8 @@ export const RESTRICTIONS: readonly Restriction[] = [
   'cantBeBlockedExceptBySixOrMore',
   // CR 509.1b: "~ can't be blocked unless all creatures defending player controls block it."
   'cantBeBlockedUnlessAllDefenderCreaturesBlock',
+  // CR 508.1a, 506.3 (Xantcha, Sleeper Agent): "~ can't attack its owner or planeswalkers its owner controls."
+  'cantAttackOwner',
   // CR 508.1a, 508.6: "~ can't attack a player it has already attacked this turn."
   'cantAttackPlayersAlreadyAttacked',
   // D-648: "This creature can block only creatures with flying."
@@ -3543,6 +3547,8 @@ export const ABILITY_FEATURES = [
   'activatorOpponents',
   /** "Only the player this creature is attacking may activate this ability" (CR 602.2, 506.3, Capricopian): `ActivatedAbility.activator` 'attackedPlayer'. */
   'activatorAttackedPlayer',
+  /** "Any player may activate this ability" (CR 602.2, Xantcha, Sleeper Agent): `ActivatedAbility.activator` 'anyPlayer'. */
+  'activatorAnyPlayer',
   'manaInstead',
   'manaSpendOnly',
   /** "Spend this mana only to cast a creature spell of the chosen type" (issue 199): `ManaAbility.spendOnly.chosenType`. */
@@ -5645,6 +5651,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   exhaust: true,
   activatorOpponents: true,
   activatorAttackedPlayer: true,
+  activatorAnyPlayer: true,
   manaInstead: true,
   manaSpendOnly: true,
   manaSpendOnlyChosenType: true,

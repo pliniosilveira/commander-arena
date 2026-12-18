@@ -741,6 +741,7 @@ const RESTRICTION_EFFECT: Readonly<Record<Restriction, string>> = {
   cantBeBlocked: "can't be blocked",
   // Issue 81 (CR 509.1b): the Gingerbrute token.
   cantBeBlockedExceptByHaste: "can't be blocked except by creatures with haste",
+  cantAttackOwner: "can't attack its owner or planeswalkers its owner controls",
   cantAttackPlayersAlreadyAttacked: "can't attack a player it has already attacked this turn",
   cantBeBlockedExceptByThreeOrMore: "can't be blocked except by three or more creatures",
   canBlockAdditionalCreature: 'can block an additional creature each combat',

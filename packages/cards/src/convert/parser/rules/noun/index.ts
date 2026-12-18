@@ -38,6 +38,7 @@ import {
   NOUN_EACH_GRAVEYARDED_CONTROLLER,
   NOUN_ITS_CONTROLLER,
   NOUN_ITS_OWNER,
+  NOUN_SELF_CONTROLLER,
   NOUN_SELF_OWNER,
   NOUN_TARGET_SPELLS_CONTROLLER,
 } from './controller';
@@ -2106,6 +2107,8 @@ export const NOUN_RULES = [
   // Oft-Nabbed Goat: "its owner draws that many cards".
   NOUN_ITS_OWNER,
   NOUN_SELF_OWNER,
+  // Xantcha, Sleeper Agent: "~'s controller loses 2 life".
+  NOUN_SELF_CONTROLLER,
   // Issue 279 (Curse of the Swine): "for each creature exiled this way, its controller".
   NOUN_EACH_EXILED_CONTROLLER,
   // Terastodon: "for each permanent put into a graveyard this way, its controller".

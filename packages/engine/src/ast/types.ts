@@ -11114,6 +11114,8 @@ export type Trigger =
  *   that does not fly is not one it can block);
  * - `cantBeBlockedExceptByHaste`: it can't be blocked except by creatures with haste (CR 509.1b, issue 81, Gingerbrute: "{1}: This token can't be blocked this turn except by creatures with
  *   haste"; the blocker's haste is read as the blockers are declared);
+ * - `cantAttackOwner`: it can't be declared attacking its owner or a planeswalker its owner controls (CR 508.1a, 506.3; Xantcha, Sleeper Agent: "can't attack its owner or planeswalkers its owner
+ *   controls"; the owner is the player who owns the card, not whoever controls the permanent now; a battle is not covered);
  * - `cantAttackPlayersAlreadyAttacked`: it can't be declared attacking a player it has already attacked this turn (CR 508.1a, 508.6: "~ can't attack a player it has already attacked this turn",
  *   read from `turnLog.attackedPlayers`; an attack on a planeswalker or a battle is not an attack on a player);
  * - `canAttackAsThoughNoDefender`: it can attack as though it didn't have defender (CR 609.4, 702.3b, 508.1a: "Creatures you control can attack as though they didn't have defender"; a permission,
@@ -11160,6 +11162,7 @@ export type Restriction =
   | 'cantBeBlockedExceptByThreeOrMore'
   | 'cantBeBlockedExceptBySixOrMore'
   | 'cantBeBlockedUnlessAllDefenderCreaturesBlock'
+  | 'cantAttackOwner'
   | 'cantAttackPlayersAlreadyAttacked'
   | 'canBlockOnlyFlying'
   | 'canAttackAsThoughNoDefender'
@@ -16196,8 +16199,10 @@ export type Ability =
        * `'attackedPlayer'` ("Only the player this creature is attacking may activate this ability", Capricopian; CR 602.2, 506.3, 508.5): the permanent is an attacking creature whose
        * attack target is a player and the activator is that player; one attacking a planeswalker or a battle has no such player, so nobody may activate it. The ability is controlled
        * by the activator as `'opponents'` is.
+       * `'anyPlayer'` ("Any player may activate this ability.", Xantcha, Sleeper Agent; CR 602.2: "unless the object specifically says otherwise", only its controller may): every player
+       * still in the game may activate it, its controller included, and the ability is controlled by the player who did (CR 602.2a), so "you" in its effect is that player.
        */
-      readonly activator?: 'opponents' | 'attackedPlayer';
+      readonly activator?: 'opponents' | 'attackedPlayer' | 'anyPlayer';
       /**
        * "Activate only if you control five or more lands." (CR 602.5b, D-099): a restriction on
        * activating the ability, read for its controller with the permanent as the source, when it is

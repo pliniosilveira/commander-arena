@@ -83,6 +83,41 @@ export const RESTRICTION_OPPONENTS_ONLY = defineRule<IrRestriction>({
 });
 
 /**
+ * `restriction.any-player`: "Any player may activate this ability." (CR 602.2: the object says who may activate it; Xantcha, Sleeper Agent). The engine's `activator` 'anyPlayer': every
+ * player in the game, its controller too, and the ability is controlled by the player who activated it (CR 602.2a). Not read: "Any opponent may activate this ability", "Only any player ...",
+ * a timing after it, a missing full stop, "Any player may activate abilities".
+ */
+export const RESTRICTION_ANY_PLAYER = defineRule<IrRestriction>({
+  id: 'restriction.any-player',
+  family: 'restriction',
+  leading: ['any'],
+  cites: [
+    'CR 602.2 (Activating Activated Abilities)',
+    'CR 602.2a (Activating Activated Abilities)',
+  ],
+  examples: ['Any player may activate this ability.', 'any player may activate this ability.'],
+  rejects: [
+    'Any player may activate this ability',
+    'Any opponent may activate this ability.',
+    'Any player may activate this ability and only as a sorcery.',
+    'Any player may activate abilities.',
+    'Any players may activate this ability.',
+    'Any player may activate this ability once each turn.',
+  ],
+  parse: (ctx, pos) => {
+    const r = literal('any player may activate this ability.')(ctx, pos);
+    if (!r.ok) return r;
+    const restriction: IrRestriction = {
+      kind: 'restriction',
+      activator: 'anyPlayer',
+      span: { start: pos, end: r.pos },
+      rule: 'restriction.any-player',
+    };
+    return { ok: true, value: restriction, pos: r.pos };
+  },
+});
+
+/**
  * `restriction.if`: "Activate only if you control five or more lands.", "Activate only if you
  * control a Swamp." (CR 602.5b: a restriction on the use of an activated ability; it is looked at
  * when the ability is activated, and a mana ability that asks what another could produce does not
@@ -302,6 +337,7 @@ export const RESTRICTION_COST_REDUCED_BY = defineRule<IrRestriction>({
 export const RESTRICTION_RULES = [
   RESTRICTION_SORCERY,
   RESTRICTION_OPPONENTS_ONLY,
+  RESTRICTION_ANY_PLAYER,
   RESTRICTION_IF,
   RESTRICTION_ONCE_EACH_TURN,
   RESTRICTION_COST_REDUCTION,
