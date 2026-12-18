@@ -110,6 +110,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'selfCostReducedIf',
     // D-139: "this ability costs {1} less to activate for each other artifact you control".
     'costReducedBy',
+    // Loreseeker's Stone (CR 601.2f, 602.2b): "This ability costs {1} more to activate for each card in your hand".
+    'costIncreasedBy',
     // Wayta (CR 601.2c, 602.2b): "This ability costs {2} less to activate if it targets two creatures you control".
     'costReducedIfTargets',
     // Belt of Giant Strength (CR 601.2c, 602.2b): "costs {X} less to activate, where X is the power of the creature it targets".
@@ -297,6 +299,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'enterAttackingThis',
     // "{T}: You choose target creature an opponent controls, and that opponent chooses target creature" (`TargetSpec.chosenByControllerOf`, CR 601.2c, 602.2b, 109.4).
     'targetChosenByControllerOf',
+    // Volcanic Offering (CR 601.2c, 115.1): "target land of an opponent's choice you don't control" (`TargetSpec.chosenByAnOpponent`).
+    'targetChosenByAnOpponent',
     // Grand Larceny deck, group B (Oblivion Sower): "put any number of land cards that player owns from exile onto the battlefield under your control" (`ChooseSelector.fromExileOf`).
     'chooseFromExileOwnedBy',
     // Yedora, Grave Gardener (CR 708.2, 708.3): "return it to the battlefield face down ... It's a Forest land" (`moveToZone.faceDownAs`).
@@ -2578,6 +2582,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'movedTotalManaValue',
     // Mysterious Stranger (CR 608.2c): "If two or more cards are exiled this way".
     'movedAtLeast',
+    // Goblin Welder (CR 608.2b): "If both targets are still legal as this ability resolves".
+    'allTargetsLegal',
     // CR 205.2a: "If two cards that share all their card types were milled this way" (`movedShareAllCardTypes`).
     'movedShareAllCardTypes',
     // CR 105.1: "If two nonland cards that share a color were milled this way" (`movedShareColorNonland`).
@@ -3215,6 +3221,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cardsDrawnThisTurn',
     // CR 701.9a (Living Laser): "for each card you've discarded this turn".
     'cardsDiscardedThisTurn',
+    // CR 120.3 (Impact Resonance): "the greatest amount of damage dealt by a source to a permanent or player this turn".
+    'greatestDamageThisTurn',
     'creaturesAttackedThisTurn',
     'creaturesDealtCombatDamageThisTurn',
     'opponentsAttackedThisTurn',
@@ -3542,6 +3550,8 @@ export const ABILITY_FEATURES = [
   /** D-181: "This spell costs {3} less to cast if you control a creature with power 4 or greater": a `costReduction` of `this` with a condition (CR 601.2f). */
   'selfCostReducedIf',
   'costReducedBy',
+  /** Loreseeker's Stone (CR 601.2f, 602.2b): `ActivatedAbility.costIncreasedBy`, generic mana added for each of something as the ability is activated. */
+  'costIncreasedBy',
   /** Wayta (CR 601.2c, 602.2b): `ActivatedAbility.costReducedIfTargets`, a reduction read once the targets are chosen. */
   'costReducedIfTargets',
   /** Belt of Giant Strength (CR 601.2c, 602.2b): `ActivatedAbility.costReducedByTargetPower`, a reduction by the power of the target. */
@@ -3730,6 +3740,8 @@ export const ABILITY_FEATURES = [
   'enterAttackingThis',
   /** "... and that opponent chooses target creature" (CR 601.2c, 602.2b, 109.4): the engine's `TargetSpec.chosenByControllerOf`. */
   'targetChosenByControllerOf',
+  /** "Target nonbasic land of an opponent's choice you don't control" (Volcanic Offering, CR 601.2c, 115.1, 109.4): the engine's `TargetSpec.chosenByAnOpponent`. */
+  'targetChosenByAnOpponent',
   /** "Put any number of land cards that player owns from exile onto the battlefield under your control" (Oblivion Sower, CR 608.2d, 108.3): the engine's `ChooseSelector.fromExileOf` of a `moveToZone` onto the battlefield. */
   'chooseFromExileOwnedBy',
   /** "Return it to the battlefield face down ... It's a Forest land" (Yedora, CR 708.2, 708.3, 613.2b): the engine's `moveToZone.faceDownAs`, a face-down land with the Forest subtype. */
@@ -4797,6 +4809,8 @@ export const CONDITION_KINDS = [
   'movedTotalManaValue',
   /** "If two or more cards are exiled this way" (Mysterious Stranger, CR 608.2c): the engine's `movedAtLeast`. */
   'movedAtLeast',
+  /** "If both targets are still legal as this ability resolves" (Goblin Welder, CR 608.2b): the engine's `allTargetsLegal`. */
+  'allTargetsLegal',
   /** "If two cards that share all their card types were milled this way" (CR 205.2a, 608.2c): the engine's `movedShareAllCardTypes`. */
   'movedShareAllCardTypes',
   /** "If two nonland cards that share a color were milled this way" (CR 105.1, 608.2c): the engine's `movedShareColorNonland`. */
@@ -5502,6 +5516,8 @@ export const AMOUNT_KINDS = [
   'cardsDrawnThisTurn',
   /** "For each card you've discarded this turn" (CR 701.9a, Living Laser): the engine's `cardsDiscardedThisTurn`. */
   'cardsDiscardedThisTurn',
+  /** "The greatest amount of damage dealt by a source to a permanent or player this turn" (CR 120.3, Impact Resonance): the engine's `greatestDamageThisTurn`. */
+  'greatestDamageThisTurn',
   /** "For each creature that attacked this turn" (CR 508.1, Rowdy Research): the engine's `creaturesAttackedThisTurn`. */
   'creaturesAttackedThisTurn',
   /** "For each creature you controlled that dealt combat damage to a player this turn" (CR 510.2, Excess): the engine's `creaturesDealtCombatDamageThisTurn`. */
@@ -5667,6 +5683,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   additionalCostChoice: true,
   selfCostReducedIf: true,
   costReducedBy: true,
+  costIncreasedBy: true,
   costReducedIfTargets: true,
   costReducedByTargetPower: true,
   oncePerTurn: true,
@@ -5762,6 +5779,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   chooseFromDefendersHand: true,
   enterAttackingThis: true,
   targetChosenByControllerOf: true,
+  targetChosenByAnOpponent: true,
   chooseFromExileOwnedBy: true,
   moveFaceDownLand: true,
   manifestFromHand: true,

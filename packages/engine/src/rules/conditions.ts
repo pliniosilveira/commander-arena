@@ -38,7 +38,7 @@ import { ownsAndControlsNamedHolds } from './meld-condition';
 import { partnerOf } from './pairing';
 import { isRingBearerOf, ringBearerOf, ringLevel } from './ring-bearer';
 import { secretChoiceOf } from './secret-choice';
-import { matchesFilter, resolveObjects, resolvePlayers, targetsRead } from './select';
+import { matchesFilter, resolveObjects, resolvePlayers, sameTarget, targetsRead } from './select';
 import { soulbondReadyHolds } from './soulbond';
 import { objectOrLki } from './source-info';
 import { TIME_COUNTER } from './time-counter';
@@ -365,6 +365,13 @@ export function evaluateCondition(
     case 'didPrevious':
       // CR 603.12, 608.2c (D-135; Learn, CR 701.48a, reads the same way): "if you do": the nearest `may` effect before this was accepted and did something.
       return (ctx.performed ?? 0) > 0;
+    case 'allTargetsLegal': {
+      // CR 608.2b (Goblin Welder): every target chosen for the resolving spell or ability is among the targets still legal as it resolves.
+      const resolution = state.resolution;
+      if (resolution == null) return false;
+      const chosen = state.objects[resolution.object]?.stack?.chosenTargets ?? [];
+      return chosen.every((c) => resolution.legalTargets.some((l) => sameTarget(c, l)));
+    }
     case 'movedAtLeast':
       // CR 608.2c (Mysterious Stranger): "If two or more cards are exiled this way": the objects the earlier instruction moved.
       return (ctx.moved ?? []).length >= condition.count;

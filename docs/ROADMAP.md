@@ -137,6 +137,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 
 ## Unread wordings and small limits
 
+- **Goblin Welder's swap**: the sacrifice and the return are two events of one resolution, not one simultaneous event; a trigger that cares about the order could see them apart.
 - **A changed target of `chosenByOpponentControlling`** (Magus of the Arena): an effect that changes the target can pick any opponent's creature, not only one the chosen opponent controls (CR 115.7, ruling 2007-02-01).
 - **"Can't attack unless defending player ..."**: "is poisoned" and "enchanted permanent" are unread.
 - **A free "next spell" cast** (World War Hulk): "can be cast without paying its mana cost" is offered for a spell cast from the hand or the command zone only, not from a graveyard or exile.

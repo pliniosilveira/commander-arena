@@ -1098,6 +1098,8 @@ interface Restrictions {
   };
   /** "This ability costs {1} less to activate for each other artifact you control." (stage P31, D-140, CR 601.2f). */
   readonly costReducedBy?: { readonly amount: Amount };
+  /** "This ability costs {1} more to activate for each card in your hand." (Loreseeker's Stone, CR 601.2f). */
+  readonly costIncreasedBy?: { readonly amount: Amount };
   /** "Activate only once each turn." (stage P31, D-140, CR 602.5b). */
   readonly oncePerTurn?: true;
   /** "Boast — [Cost]: [Effect]" (CR 702.142a): the ability is a Boast ability, which "Boast abilities you activate cost {1} less" names. */
@@ -1127,6 +1129,7 @@ function restrictionsOf(
   let activateOnlyIf: Condition | undefined;
   let costReducedIf: Restrictions['costReducedIf'];
   let costReducedBy: Restrictions['costReducedBy'];
+  let costIncreasedBy: Restrictions['costIncreasedBy'];
   let costReducedIfTargets: Restrictions['costReducedIfTargets'];
   let oncePerTurn = false;
   let timesPerTurn: number | undefined;
@@ -1161,6 +1164,21 @@ function restrictionsOf(
       // A plain number is not "for each" anything: the reading always counts.
       if (typeof amount.value === 'number') return failure(restriction);
       costReducedBy = { amount: amount.value };
+      continue;
+    }
+    // "This ability costs {1} more to activate for each card in your hand." (Loreseeker's Stone, CR 601.2f): the same reading, added.
+    if (restriction.costIncreasedBy !== undefined) {
+      if (!allowTiming || costIncreasedBy !== undefined) return failure(restriction);
+      const blocked = gate(restriction, ['ability:costIncreasedBy']);
+      if (blocked !== null) return blocked;
+      const amount = lowerAmount(
+        restriction.costIncreasedBy,
+        newContext('ability', []),
+        restriction.rule,
+      );
+      if (!amount.ok) return amount;
+      if (typeof amount.value === 'number') return failure(restriction);
+      costIncreasedBy = { amount: amount.value };
       continue;
     }
     // "Activate only once each turn." (stage P31, D-140, CR 602.5b): an ordinary activation's own count; a mana ability has none.
@@ -1285,6 +1303,7 @@ function restrictionsOf(
     ...(activateOnlyIf === undefined ? {} : { activateOnlyIf }),
     ...(costReducedIf === undefined ? {} : { costReducedIf }),
     ...(costReducedBy === undefined ? {} : { costReducedBy }),
+    ...(costIncreasedBy === undefined ? {} : { costIncreasedBy }),
     ...(costReducedIfTargets === undefined ? {} : { costReducedIfTargets }),
     ...(oncePerTurn ? { oncePerTurn: true as const } : {}),
     ...(ability.boast === true ? { boast: true as const } : {}),
@@ -1451,6 +1470,9 @@ function restrictionFields(restrictions: Restrictions) {
     ...(restrictions.costReducedBy === undefined
       ? {}
       : { costReducedBy: restrictions.costReducedBy }),
+    ...(restrictions.costIncreasedBy === undefined
+      ? {}
+      : { costIncreasedBy: restrictions.costIncreasedBy }),
     ...(restrictions.costReducedIfTargets === undefined
       ? {}
       : { costReducedIfTargets: restrictions.costReducedIfTargets }),
@@ -1871,6 +1893,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:activateOnlyIf',
   'ability:costReducedIf',
   'ability:costReducedBy',
+  'ability:costIncreasedBy',
   'ability:costReducedIfTargets',
   'ability:costReducedByTargetPower',
   'ability:oncePerTurn',

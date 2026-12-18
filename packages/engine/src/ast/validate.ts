@@ -596,6 +596,9 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       if (r.onlyIfKicked !== undefined && r.onlyIfKicked !== true) {
         issue(out, `${path}.onlyIfKicked`, 'onlyIfKicked is true or absent');
       }
+      if (r.unlessCastFromHand !== undefined && r.unlessCastFromHand !== true) {
+        issue(out, `${path}.unlessCastFromHand`, 'unlessCastFromHand is true or absent');
+      }
       if (r.ifEscaped !== undefined && r.ifEscaped !== true) {
         issue(out, `${path}.ifEscaped`, 'ifEscaped is true or absent');
       }
@@ -695,6 +698,7 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
           'secretOpponent',
           'opponentControl',
           'direction',
+          'twoPlayers',
         ])
       ) {
         issue(out, `${path}.what`, `unknown choice ${JSON.stringify(r.what)}`);
@@ -4372,6 +4376,18 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         );
         if (!Array.isArray(a.cost) || !a.cost.some((c) => c?.kind === 'mana')) {
           issue(out, `${path}.costReducedBy`, 'only a mana cost can be reduced');
+        }
+      }
+      // Loreseeker's Stone (CR 601.2f): "This ability costs {1} more to activate for each ...": an amount that reads the game as it is activated.
+      if (a.costIncreasedBy !== undefined) {
+        checkStateAmount(
+          a.costIncreasedBy.amount,
+          `${path}.costIncreasedBy.amount`,
+          out,
+          'a cost increase',
+        );
+        if (!Array.isArray(a.cost) || !a.cost.some((c) => c?.kind === 'mana')) {
+          issue(out, `${path}.costIncreasedBy`, 'only a mana cost is increased');
         }
       }
       // Belt of Giant Strength (CR 601.2c, 602.2b): a reduction by the power of the first target, an object.

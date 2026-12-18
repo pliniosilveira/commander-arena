@@ -362,6 +362,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Whenever you discard a creature card, create ${e}.`,
   ),
   'replacement.enters-with-counters-kicked': asIs,
+  'replacement.enters-with-counters-unless-cast-from-hand': asIs,
   'replacement.as-enters-choose': asIs,
   'replacement.enters-under-opponent-control': asIs,
   'replacement.as-enters-pay-life': asIs,
@@ -1175,6 +1176,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'restriction.x-not-zero': permanent((e) => `{X}{G}: Draw a card. ${e}`),
   'restriction.attacked-player-only': permanent((e) => `{2}: Draw a card. ${e}`),
   'restriction.cost-reduced-by': permanent((e) => `{4}: Draw a card. ${e}`),
+  'restriction.cost-increased-by': permanent((e) => `{4}: Draw a card. ${e}`),
   'noun.attacked-by-it': permanent((e) => `Whenever ~ attacks, ~ deals 1 damage to ${e}.`),
   'noun.that-permanent-or-player': permanent(
     (e) =>

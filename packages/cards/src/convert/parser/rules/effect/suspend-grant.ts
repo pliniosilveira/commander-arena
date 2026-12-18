@@ -199,7 +199,56 @@ export const EFFECT_MAY_EXILE_IT_AND_TARGET_TIME_COUNTERS_SUSPEND = defineRule<C
   },
 });
 
+const D_ID = 'effect.exile-it-time-counters-gains-suspend';
+
+/**
+ * `effect.exile-it-time-counters-gains-suspend`: "exile it with three time counters on it and it gains suspend" (Epochrasite; CR 122.1, 702.62a, 603.10a, 608.2c): in a trigger about the
+ * permanent itself dying, the card it became is exiled with the counters and gains suspend. Not read: another kind of counter, "you may", "that card", the suspend clause missing,
+ * anything after it.
+ */
+export const EFFECT_EXILE_IT_TIME_COUNTERS_GAINS_SUSPEND = defineRule<Clauses>({
+  id: D_ID,
+  family: 'effect',
+  leading: ['exile'],
+  cites: [
+    'CR 122.1 (Counters)',
+    'CR 702.62a (Suspend)',
+    'CR 603.10a (Handling Triggered Abilities)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    'exile it with three time counters on it and it gains suspend',
+    'exile it with a time counter on it and it gains suspend',
+  ],
+  rejects: [
+    'exile it with three time counters on it',
+    'exile it with three charge counters on it and it gains suspend',
+    'exile that card with three time counters on it and it gains suspend',
+    'exile it with three time counters on it and it gains flying',
+    'exile it with three time counters on it and it gains suspend. draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('exile it with '),
+      spanned(positiveCount),
+      pattern(new RegExp(` time counters? on it and it gains suspend${BOUNDARY}`, 'iu')),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, count] = r.value;
+    const amount: IrAmount = { kind: 'number', value: count.value, span: count.span };
+    return {
+      ok: true,
+      value: [
+        makeClause(D_ID, 'exileItTimeSuspend', { count: amount }, { start: pos, end: r.pos }),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const SUSPEND_GRANT_EFFECT_RULES = [
+  // Epochrasite (issue 211).
+  EFFECT_EXILE_IT_TIME_COUNTERS_GAINS_SUSPEND,
   EFFECT_MAY_EXILE_IT_AND_TARGET_TIME_COUNTERS_SUSPEND,
   EFFECT_EXILE_WITH_TIME_COUNTERS_SUSPEND,
   EFFECT_EXILE_TOP_UNTIL_TIME_COUNTERS_SUSPEND,

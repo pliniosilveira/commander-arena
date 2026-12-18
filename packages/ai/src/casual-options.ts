@@ -181,6 +181,24 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
     return chooseFirstReplacement(d);
   // CR 614.12a, 101.4 (Pramikon, Sky Rampart): "choose left or right", toward the opponent with the least life (casual-direction.ts).
   if (d.purpose === 'direction') return chooseDirection(view, d);
+  // CR 614.12a (Bitter Feud): "choose two players": itself and the opponent with the least life, so the damage between them is what is doubled; else the first pair.
+  if (d.purpose === 'twoPlayers') {
+    const lifeOf = (seat: string): number =>
+      view.seats.find((s) => `seat:${s.id}` === seat)?.life ?? Number.POSITIVE_INFINITY;
+    let best: string | undefined;
+    for (const option of d.options) {
+      const seats = option.split('+');
+      const other = seats.find((s) => s !== `seat:${d.seat}`);
+      if (other === undefined || seats.length !== 2 || !seats.includes(`seat:${d.seat}`)) continue;
+      if (best === undefined) {
+        best = option;
+        continue;
+      }
+      const bestOther = best.split('+').find((s) => s !== `seat:${d.seat}`) ?? '';
+      if (lifeOf(other) < lifeOf(bestOther)) best = option;
+    }
+    return { kind: 'chooseOption', option: best ?? d.options[0] ?? '' };
+  }
   // CR 106.1b (Spectral Searchlight): the color of the one mana the agent gets; any of the five does.
   if (d.purpose === 'manaColor') return chooseFirstReplacement(d);
   // CR 701.49b, 309.5a: the room to move a venture marker into (casual-dungeon.ts).
