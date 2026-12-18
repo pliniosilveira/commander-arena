@@ -31,6 +31,7 @@ export function optionText(
     | 'cardName'
     | 'secretOpponent'
     | 'opponentControl'
+    | 'direction'
     | 'attackTarget'
     | 'assignOpponent'
     | 'clashOpponent'
@@ -108,6 +109,7 @@ export function purposeNoun(
     | 'cardName'
     | 'secretOpponent'
     | 'opponentControl'
+    | 'direction'
     | 'attackTarget'
     | 'assignOpponent'
     | 'clashOpponent'
@@ -169,6 +171,8 @@ export function purposeNoun(
   if (purpose === 'cardType') return 'card type';
   if (purpose === 'planeswalkerType') return 'planeswalker type';
   if (purpose === 'lifePaid') return 'amount of life to pay';
+  // CR 101.4 (Pramikon, Sky Rampart): "choose left or right".
+  if (purpose === 'direction') return 'direction';
   return purpose === 'color' ? 'color' : 'creature type';
 }
 
@@ -232,6 +236,11 @@ export function chosenLabel(object: Pick<ObjectView, 'chosen'>): ChosenLabel | n
       title: `Chosen name: ${chosen.cardName}`,
       heading: 'Chosen card name',
     };
+  }
+  // CR 101.4 (Pramikon, Sky Rampart, Mystic Barrier): "choose left or right", the direction it chose.
+  if (chosen.direction !== undefined) {
+    const name = chosen.direction === 'left' ? 'Left' : 'Right';
+    return { short: name, title: `Chosen direction: ${name}`, heading: 'Chosen direction' };
   }
   // CR 119.4, 614.12: "pay any amount of life" as it entered (Phyrexian Processor), which its ability reads.
   if (chosen.lifePaid !== undefined) {

@@ -311,17 +311,24 @@ describe('Spirit Mantle: "Enchanted creature gets +1/+1 and has protection from 
     ]);
   });
 
-  test('colors are still read as before: red and a color after a card type are not mixed (SYNTHETIC)', () => {
+  test('colors are still read as before; a color after a card type is a second protection (SYNTHETIC)', () => {
     expect(aura('Enchanted creature has protection from red.')).toMatchObject([
       { static: { keyword: { kind: 'protection', from: 'color', colors: ['R'] } } },
     ]);
-    const parsed = read(
-      'Enchant creature\nEnchanted creature has protection from creatures and from red.',
-      'enchantment',
-      ['Aura'],
-    );
-    expect(parsed.abilities).toHaveLength(1);
-    expect(parsed.unparsed).toHaveLength(1);
+    // CR 702.16g: "protection from creatures and from red" is two protection abilities (the Pristine Angel rule).
+    expect(aura('Enchanted creature has protection from creatures and from red.')).toMatchObject([
+      { static: { keyword: { kind: 'protection', from: 'cardType', types: ['creature'] } } },
+      { static: { keyword: { kind: 'protection', from: 'color', colors: ['R'] } } },
+    ]);
+    // A color first, or a quality that is not a color after the card type, is still not read.
+    for (const line of [
+      'Enchanted creature has protection from red and from creatures.',
+      'Enchanted creature has protection from creatures and from monocolored.',
+    ]) {
+      const parsed = read(`Enchant creature\n${line}`, 'enchantment', ['Aura']);
+      expect(parsed.abilities).toHaveLength(1);
+      expect(parsed.unparsed).toHaveLength(1);
+    }
   });
 
   test.each([

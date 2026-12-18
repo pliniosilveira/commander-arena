@@ -276,3 +276,51 @@ export const NOUN_EACH_GRAVEYARDED_CONTROLLER = defineRule<IrNoun>({
     return { ok: true, value: noun, pos: end };
   }) satisfies Parser<IrNoun>,
 });
+
+/**
+ * `noun.target-spells-controller`: "target spell's controller" (Refuse; CR 115.1, 109.4, 110.2: the spell on the stack is the target, and the player is whoever controls it, read as the
+ * instruction resolves, or from its last-known information once it has left the stack, CR 608.2h). The target is a spell of any controller (the engine's `stackKind` 'spell'). Not read:
+ * a kind of spell ("target creature spell's controller"), "owner", the plural, "up to".
+ */
+export const NOUN_TARGET_SPELLS_CONTROLLER = defineRule<IrNoun>({
+  id: 'noun.target-spells-controller',
+  family: 'noun',
+  leading: ['target'],
+  cites: ['CR 115.1 (Targets)', 'CR 109.4 (Objects)', 'CR 608.2h (Resolving Spells and Abilities)'],
+  examples: ["target spell's controller", 'target spell’s controller'],
+  rejects: [
+    "target spell's owner",
+    "target spells' controller",
+    "target spell's controllers",
+    "target creature spell's controller",
+    "up to one target spell's controller",
+    'target spell controller',
+  ],
+  parse: ((ctx, pos) => {
+    const m = pattern(/target spell['’]s controller(?![\p{L}\p{N}'’])/iu)(ctx, pos);
+    if (!m.ok) return fail(ctx, pos);
+    const end = m.pos;
+    const of: IrNoun = {
+      kind: 'noun',
+      det: 'target',
+      filter: { zone: 'stack', stackKind: 'spell', raw: 'spell' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: pos + 'target spell'.length },
+      rule: 'noun.target-spells-controller',
+    };
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'controllerOf',
+      filter: { raw: ctx.text.slice(pos, end) },
+      upTo: false,
+      plural: false,
+      other: false,
+      of,
+      span: { start: pos, end },
+      rule: 'noun.target-spells-controller',
+    };
+    return { ok: true, value: noun, pos: end };
+  }) satisfies Parser<IrNoun>,
+});

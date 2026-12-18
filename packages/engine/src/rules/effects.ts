@@ -6541,6 +6541,7 @@ function runEffect(
                   ...(effect.own.nonland === true ? { nonland: true as const } : {}),
                   ...(effect.own.counter === undefined ? {} : { counter: effect.own.counter }),
                   ...(effect.own.cantAttackYou === true ? { cantAttackYou: true as const } : {}),
+                  ...(effect.own.destroy === true ? { destroy: true as const } : {}),
                 },
           ),
         ],

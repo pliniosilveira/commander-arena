@@ -2,7 +2,7 @@
  * Effects of the "you may" family (D-135): the reflexive triggered ability of CR 603.12 ("When you do, ...") and the permission to
  * cast a card from the graveyard this turn.
  */
-import type { Effect, TargetSpec, Trigger } from '../ast/types';
+import type { Effect, TargetSpec } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import { allocateTimestamp, setObject } from '../state/ops';
 import type {
@@ -20,15 +20,9 @@ import { evaluateCondition } from './conditions';
 import { runContinuous } from './continuous';
 import { derive } from './derive';
 import { playEnd } from './impulse';
+import { REFLEXIVE_TRIGGER } from './reflexive-trigger';
 import { matchesFilter, resolveObjects, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
-
-/**
- * The text a reflexive triggered ability carries in place of an event: it has no event to match (CR 603.12: it triggers because
- * of what happened earlier in the resolution that created it), so nothing ever reads this; it only makes the ability a
- * `TriggeredAbility`, which the stack and the view treat like any other.
- */
-const REFLEXIVE_TRIGGER: Trigger = { kind: 'step', step: 'endStep', whose: 'you' };
 
 /**
  * CR 603.12: "When you do, [effect]". If the earlier part of this resolution did what its `may` offered (`res.performed` is more

@@ -441,6 +441,15 @@ const COPY_ABILITY_COPIES =
 /** Ulalek, Fused Atrocity (CR 707.10c): "copy all spells you control, then copy all other activated and triggered abilities you control." takes the sentence about the copies' new targets. */
 const COPY_ALL_ON_STACK =
   /(?:^|, )copy all spells you control, then copy all other activated and triggered abilities you control\.$/i;
+/**
+ * Increasing Vengeance (CR 601.2a, 707.10): "If this spell was cast from a graveyard, copy that spell twice instead." says how many copies the sentence before it makes of its target
+ * spell, so the two are read as one (`effect.copy-spell`), and that one takes the sentence about the new targets of the copies.
+ */
+const COPY_TWICE_IF_GRAVEYARD_SENTENCE =
+  /^if ~ was cast from a graveyard, copy that spell twice instead\.$/i;
+const COPY_TARGET_SPELL_YOU_CONTROL_END = /(?:^|, )copy target [^.]* spell you control\.$/i;
+const COPY_TWICE_INSTEAD_END =
+  /\. if ~ was cast from a graveyard, copy that spell twice instead\.$/i;
 /** Display of Power (CR 707.10c): "Copy any number of target instant and/or sorcery spells." takes the sentence about the new targets of the copies. */
 const COPY_ANY_NUMBER_SPELLS =
   /(?:^|, )copy any number of target instant and\/or sorcery spells\.$/i;
@@ -591,6 +600,9 @@ function newTargetsOf(text: string, before: Span | undefined, span: Span): boole
       BECOMES_CREATURE_WHERE_X_END.test(beforeText) ||
       THAT_LAND_BECOMES_CREATURE_END.test(beforeText)
     );
+  if (COPY_TWICE_IF_GRAVEYARD_SENTENCE.test(said)) {
+    return COPY_TARGET_SPELL_YOU_CONTROL_END.test(beforeText);
+  }
   if (NEW_TARGETS_SENTENCE.test(said)) return true;
   if (NEW_TARGET_ONE_SENTENCE.test(said)) return COPY_SELF_END.test(beforeText);
   return (
@@ -599,7 +611,8 @@ function newTargetsOf(text: string, before: Span | undefined, span: Span): boole
       COPY_TWICE.test(text.slice(before.start, before.end)) ||
       COPY_ABILITY_COPIES.test(text.slice(before.start, before.end)) ||
       COPY_ALL_ON_STACK.test(text.slice(before.start, before.end)) ||
-      COPY_ANY_NUMBER_SPELLS.test(text.slice(before.start, before.end)))
+      COPY_ANY_NUMBER_SPELLS.test(text.slice(before.start, before.end)) ||
+      COPY_TWICE_INSTEAD_END.test(text.slice(before.start, before.end)))
   );
 }
 
@@ -1221,6 +1234,12 @@ const SACRIFICE_CREATURES_NOT_CHOSEN =
  */
 const EACH_PLAYER_VOW_KEEP =
   /^each player puts an? [a-z]+ counter on a creature they control and sacrifices the rest\.$/i;
+/**
+ * "Each player chooses a creature they control. Destroy the rest." (Divine Reckoning, CR 101.4, 701.8): "the rest" are the permanents not chosen, so the two sentences are read as one
+ * instruction.
+ */
+const EACH_PLAYER_CHOOSES_ONE_THEY_CONTROL =
+  /^each player chooses an? (?:artifact|creature|enchantment|land|planeswalker|battle) they control\.$/i;
 const THOSE_CREATURES_CANT_ATTACK_YOU =
   /^each of those creatures can['’]t attack you or planeswalkers you control for as long as it has an? [a-z]+ counter on it\.$/i;
 
@@ -3099,6 +3118,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, FOR_EACH_PLAYER_CHOOSE) && said(b, THEN_SACRIFICE_OTHERS)) ||
         (said(a, FOR_EACH_PLAYER_CHOOSE_CREATURE) && said(b, SACRIFICE_CREATURES_NOT_CHOSEN)) ||
         (said(a, EACH_PLAYER_VOW_KEEP) && said(b, THOSE_CREATURES_CANT_ATTACK_YOU)) ||
+        (said(a, EACH_PLAYER_CHOOSES_ONE_THEY_CONTROL) && said(b, DESTROY_THE_REST)) ||
         (said(a, OPPONENT_CHOOSES_EXILED) && said(b, PUT_THAT_CARD_BOTTOM_RETURN_OTHER)) ||
         (said(a, FOR_EACH_OPPONENT_CHOOSE) && said(b, DESTROY_THE_CHOSEN_PERMANENTS)) ||
         (said(a, FOR_EACH_OPPONENT_CHOOSE) && said(b, DESTROY_THOSE_CREATURES)) ||

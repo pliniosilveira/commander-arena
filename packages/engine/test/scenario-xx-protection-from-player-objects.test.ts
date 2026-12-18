@@ -150,7 +150,7 @@ describe('the node is valid', () => {
       spell: { effect: bare as Effect },
     });
     expect(validateCard(bad).map((i) => i.message)).toContain(
-      'a protection with no player names the permanents it reaches',
+      'this protection names the players or the permanents that get it',
     );
   });
 });

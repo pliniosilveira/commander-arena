@@ -202,8 +202,6 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'nextSpellFree',
     // CR 605.1a, 608.2d: "{T}: A player of your choice adds {C}." (`ManaAbility.toChosenPlayer`).
     'manaToChosenPlayer',
-    // Cliffside Rescuer: "Target permanent you control gains protection from each of your opponents until end of turn" (`grantProtectionFromPlayer` with no `player`, only `objects`, CR 702.16k).
-    'protectionFromPlayerObjectsOnly',
     // Sunken Palace: "When you spend this mana to cast a spell or activate an ability, copy that spell or ability" (`spentRider.orAbility`, CR 707.10).
     'manaSpentRiderCopyAbility',
     // D-327: "Mill a card. You may play that card this turn." (`mayPlay` of the cards a `mill` put into the graveyard).
@@ -385,6 +383,12 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyEntersAddsActivated',
     // "..., except it's a Vehicle artifact with crew 3 and it loses all other card types" (`entersAsCopy.setTypes`, CR 707.9b, 205.1a).
     'copyEntersSetsTypes',
+    // Elsha of the Infinite (CR 601.3b): "If you cast a spell this way, you may cast it as though it had flash." (`castFromTopOfLibrary.asThoughFlash`).
+    'castFromTopAsThoughFlash',
+    // Divine Reckoning (CR 101.4, 701.8): "Each player chooses a creature they control. Destroy the rest." (`sparePermanents.own.destroy`).
+    'spareDestroysRest',
+    // Wall of Stolen Identity (CR 603.12, 707.9): "You may have ~ enter as a copy of ... When you do, tap the copied creature ..." (`entersAsCopy.whenYouDo`).
+    'copyEntersWhenYouDo',
     // Vesuvan Shapeshifter (CR 708.11, 707.9, 611.2a): "As ~ enters or is turned face up, you may choose another creature on the battlefield. If you do, until ~ is turned face down, it becomes a copy of that creature, except it has \"...\"" (`entersAsCopy.orTurnedFaceUp`, `untilTurnedFaceDown`).
     'copyAsTurnedFaceUp',
     // Vesuvan Shapeshifter (CR 611.2a, 708.8): "..., until ~ is turned face down, it becomes a copy of that creature" (`entersAsCopy.untilTurnedFaceDown`).
@@ -3419,6 +3423,8 @@ export const FILTERABLE_KEYWORDS: readonly Keyword['kind'][] = [
   'flash',
   // CR 702.85a (Cascade): "you cast a spell with cascade" (Aurora Phoenix): cascade is printed or granted by an effect that applies as the spell is cast; a filter reads its presence.
   'cascade',
+  // CR 702.34a (Runic Repetition): "target exiled card with flashback": flashback is a keyword ability of the card; a filter reads its presence.
+  'flashback',
 ];
 
 /**
@@ -3620,7 +3626,6 @@ export const ABILITY_FEATURES = [
   /** "{T}: A player of your choice adds {C}." (Victory Chimes, CR 605.1a, 608.2d): `ManaAbility.toChosenPlayer`, the mana goes to a player the controller names as the ability is activated. */
   'manaToChosenPlayer',
   /** "Target permanent you control gains protection from each of your opponents until end of turn" (Cliffside Rescuer, CR 702.16k): the engine's `grantProtectionFromPlayer` with no `player`, the permanents of `objects` only. */
-  'protectionFromPlayerObjectsOnly',
   /** Sunken Palace (CR 707.10): `spentRider.orAbility`: the rider also triggers when the mana pays for an activated ability, and copies that ability. */
   'manaSpentRiderCopyAbility',
   /** "Mill a card. You may play that card this turn" (D-327, CR 601.2, 305.1): the engine's `mayPlay` of a card a `mill` put into its owner's graveyard. */
@@ -3803,6 +3808,12 @@ export const ABILITY_FEATURES = [
   'copyEntersAddsActivated',
   /** "..., except it's a Vehicle artifact ... and it loses all other card types" (CR 707.9b, 205.1a): the engine's `entersAsCopy.setTypes`. */
   'copyEntersSetsTypes',
+  /** "If you cast a spell this way, you may cast it as though it had flash." (CR 601.3b): the engine's `castFromTopOfLibrary.asThoughFlash`. */
+  'castFromTopAsThoughFlash',
+  /** "Each player chooses a creature they control. Destroy the rest." (CR 101.4, 701.8): the engine's `sparePermanents.own.destroy`. */
+  'spareDestroysRest',
+  /** "You may have ~ enter as a copy of ... When you do, ..." (CR 603.12, 707.9): the engine's `entersAsCopy.whenYouDo`, a reflexive ability made as the copy is made. */
+  'copyEntersWhenYouDo',
   /** "As ~ enters or is turned face up, you may choose another creature ... until ~ is turned face down, it becomes a copy of that creature" (CR 708.11, 707.9, 611.2a): the engine's `entersAsCopy.orTurnedFaceUp` and `untilTurnedFaceDown`. */
   'copyAsTurnedFaceUp',
   /** "..., until ~ is turned face down, it becomes a copy of that creature" (CR 611.2a, 708.8): the engine's `entersAsCopy.untilTurnedFaceDown`. */
@@ -5690,7 +5701,6 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   nextSpellAffinity: true,
   nextSpellFree: true,
   manaToChosenPlayer: true,
-  protectionFromPlayerObjectsOnly: true,
   mayPlayFromGraveyard: true,
   chooseAmongMoved: true,
   chooseAmongMovedExile: true,
@@ -5781,6 +5791,9 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   copyEntersAddsTriggered: true,
   copyEntersAddsActivated: true,
   copyEntersSetsTypes: true,
+  castFromTopAsThoughFlash: true,
+  spareDestroysRest: true,
+  copyEntersWhenYouDo: true,
   copyAsTurnedFaceUp: true,
   copyEntersUntilFaceDown: true,
   exchangeControlOfSpell: true,

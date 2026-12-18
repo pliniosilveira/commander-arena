@@ -3,7 +3,13 @@
 import { RandomLegalAgent, runGame } from '@commander-arena/ai';
 import { createGame, type GameConfig } from '@commander-arena/engine';
 import { expect, test } from 'vitest';
-import { deckLabel, toDeckConfig, unplayableReason, unsupportedCount } from '../src/import';
+import {
+  checkPlayable,
+  deckLabel,
+  toDeckConfig,
+  unplayableReason,
+  unsupportedCount,
+} from '../src/import';
 import { harness, hundredCardText, supportedHundredText } from './import-helpers';
 
 async function importDeck(text = supportedHundredText(), name = 'Synthetic Deck') {
@@ -68,6 +74,40 @@ test('a deck with unsupported cards is not playable, and says why (D-056)', asyn
   expect(issue?.severity).toBe('error');
   expect(issue?.cards).toHaveLength(7);
   expect(report.validation?.ok).toBe(false);
+});
+
+test('a banned card refuses a deck, unless the caller ships it as printed (a precon list)', async () => {
+  // SYNTHETIC: a valid report with a ban added by hand, as validateDeck writes it.
+  const report = await importDeck();
+  const ban = {
+    severity: 'error' as const,
+    code: 'banned',
+    message: 'Banned in Commander: Synthetic Vanilla 1.',
+    cards: ['Synthetic Vanilla 1'],
+  };
+  const validation = report.validation;
+  if (validation === null) throw new Error('missing validation');
+  const banned = {
+    ...report,
+    playable: false,
+    validation: { ...validation, ok: false, issues: [...validation.issues, ban] },
+  };
+  expect(unplayableReason(banned)).toBe('Banned in Commander: Synthetic Vanilla 1.');
+  expect(checkPlayable(banned).ok).toBe(false);
+  expect(unplayableReason(banned, { allowBanned: true })).toBeNull();
+  expect(checkPlayable(banned, { allowBanned: true }).ok).toBe(true);
+  // Only the ban is waived: another error still refuses the deck.
+  const short = {
+    ...banned,
+    validation: {
+      ...banned.validation,
+      issues: [
+        ...banned.validation.issues,
+        { severity: 'error' as const, code: 'size', message: 'The deck has 99 cards.', cards: [] },
+      ],
+    },
+  };
+  expect(unplayableReason(short, { allowBanned: true })).toBe('The deck has 99 cards.');
 });
 
 test('unsupportedCount counts distinct unsupported cards; deckLabel names deck and commander', async () => {

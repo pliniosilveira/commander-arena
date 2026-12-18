@@ -555,6 +555,22 @@ const SPARE_PERMANENTS: Lowering<IrClause, Effects> = {
         rule: clause.rule,
       };
     }
+    // Divine Reckoning (CR 101.4, 701.8): "Each player chooses a creature they control. Destroy the rest.": each player keeps one of the type; every other one is destroyed.
+    if (arg(clause, 'eachPlayer')?.kind === 'flag' && arg(clause, 'destroy')?.kind === 'flag') {
+      const blocked = missingFeatures(['ability:spareDestroysRest']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'sparePermanents',
+            types: types.cardTypes as CardType[],
+            own: { players: { kind: 'eachPlayer' as const }, typesOnly: true, destroy: true },
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     if (arg(clause, 'eachPlayer')?.kind === 'flag') {
       if (counter === undefined || counter.kind !== 'counterSpec') return failure(clause);
       return {

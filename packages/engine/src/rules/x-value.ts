@@ -199,6 +199,11 @@ function spellXCostOfMana(
   ) {
     return { mana: 0, life, ...extra, exile: 1 };
   }
+  // CR 702.34a, 107.3a (Devil's Play, "Flashback {X}{R}{R}{R}"): a printed flashback cost with an {X} of its own: that X is announced and paid (the {X} of the mana cost is not).
+  if (alternative === 'flashback') {
+    const flashbackX = xSymbolCount(manaSymbolsOf(flashbackCostOf(face) ?? []));
+    if (flashbackX > 0) return { mana: flashbackX, life, ...extra };
+  }
   // CR 702.34a, 107.3a: a flashback cost equal to the mana cost (a card given flashback, not one that prints it) has the {X} of the mana cost, which is announced as for any cast.
   const flashbackOfManaCost = alternative === 'flashback' && flashbackCostOf(face) === null;
   if (flashbackOfManaCost) return { mana: printed, life, ...extra };

@@ -109,12 +109,18 @@ export function castTiming(
   state: GameState,
   seat: SeatId,
   obj: GameObject,
+  /** The card in the library when it is cast with a `castFromTopOfLibrary` permission (no alternative cost): the cast "this way" of its `asThoughFlash`. */
+  fromTop: GameObject | null = null,
 ): { readonly allowed: boolean; readonly onlyIf: Condition | null } {
   const types = derive(state, obj).types;
   const free = { allowed: true, onlyIf: null } as const;
   if (types.includes('instant') || hasKeyword(state, obj, 'flash')) return free;
   // CR 601.3b (D-139): "You may cast artifact spells as though they had flash": a permanent of the caster's gives the permission.
   if (flashPermitted(state, seat, obj)) return free;
+  // CR 601.3b (Elsha of the Infinite): "If you cast a spell this way, you may cast it as though it had flash": the permission to cast the top card of the library carries the timing.
+  if (fromTop !== null && libraryCastPermission(state, seat, fromTop)?.asThoughFlash === true) {
+    return free;
+  }
   // CR 601.3b (Alchemist's Refuge): "You may cast spells this turn as though they had flash": an effect of this turn gives the permission.
   if (hasGrantedFlashCasting(state, seat, obj)) return free;
   // CR 601.3b (Progenitor's Icon): "The next spell of the chosen type you cast this turn can be cast as though it had flash."
@@ -537,10 +543,16 @@ export function libraryCastPermission(
   state: GameState,
   seat: SeatId,
   obj: GameObject,
-): { readonly gainsHaste: boolean; readonly source: ObjectId } | null {
+): {
+  readonly gainsHaste: boolean;
+  readonly source: ObjectId;
+  /** CR 601.3b (Elsha of the Infinite): a permission that matches says "you may cast it as though it had flash". */
+  readonly asThoughFlash: boolean;
+} | null {
   if (obj.zone !== 'library' || obj.owner !== seat || obj.card === null) return null;
   if (getSeat(state, seat).library[0] !== obj.id) return null;
   let gainsHaste = false;
+  let asThoughFlash = false;
   let allowed: ObjectId | null = null;
   for (const source of libraryCastSources(state)) {
     if (controllerOf(state, source.object) !== seat) continue;
@@ -562,8 +574,9 @@ export function libraryCastPermission(
     }
     allowed ??= source.object.id;
     if (source.gainsHaste) gainsHaste = true;
+    if (source.asThoughFlash) asThoughFlash = true;
   }
-  return allowed === null ? null : { gainsHaste, source: allowed };
+  return allowed === null ? null : { gainsHaste, source: allowed, asThoughFlash };
 }
 
 /**
@@ -1081,7 +1094,12 @@ export function canCast(
   const timing =
     alternative === 'sneak'
       ? { allowed: sneakTimingAllows(state, seat), onlyIf: null }
-      : castTiming(state, seat, spell);
+      : castTiming(
+          state,
+          seat,
+          spell,
+          alternative === undefined && obj.zone === 'library' ? obj : null,
+        );
   if (!timing.allowed) return false;
   if (alternative === 'sneak' && sneakCandidates(state, seat, obj.id).length === 0) return false;
   // CR 702.170d: a plotted card is cast during its owner's main phase while the stack is empty, whatever its types (flash does not change that), unless another permission lets it

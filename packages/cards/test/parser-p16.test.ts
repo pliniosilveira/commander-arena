@@ -345,7 +345,8 @@ describe('what stays unread: X where the engine has no X (CR 107.3, 107.3j)', ()
   });
 
   test.each([
-    ['Flashback {X}{R}', 'sorcery', '{X}{R}', 'keyword.flashback'],
+    // "Flashback {X}{R}" is read since Devil's Play (CR 107.3a); Buyback's cost still has no X the engine runs.
+    ['Buyback {X}', 'sorcery', '{X}', 'keyword.buyback'],
     ['Kicker {X}', 'sorcery', '{X}', 'keyword.kicker'],
     ['Equip {X}', 'artifact', '{X}', 'keyword.equip'],
     ['Ward {X}', 'creature', '{X}', 'keyword.ward'],

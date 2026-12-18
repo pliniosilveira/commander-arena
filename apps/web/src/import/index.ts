@@ -6,6 +6,7 @@ export {
   checkPlayable,
   type DeckCheck,
   deckLabel,
+  type PlayableOptions,
   toDeckConfig,
   unplayableReason,
   unsupportedCount,

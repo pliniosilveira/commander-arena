@@ -18,6 +18,7 @@ import {
   optional,
   type Parser,
   pattern,
+  satisfy,
   separatedBy1,
   sequence,
 } from '../../combinators';
@@ -25,6 +26,15 @@ import type { IrCost, IrKeyword } from '../../ir/types';
 import { defineRule, family, node } from '../registry';
 
 const MANA_COST = family<IrCost>('cost', { only: ['cost.mana'] });
+
+/** A plain mana cost, or one with an {X} (`cost.mana-x`, Devil's Play: "Flashback {X}{R}{R}{R}", CR 107.3a); no hybrid symbol beside the {X}. */
+const MANA_COST_WITH_X = satisfy(
+  family<IrCost>('cost', { only: ['cost.mana', 'cost.mana-x'] }),
+  (cost) =>
+    cost.kind !== 'mana' ||
+    !cost.symbols.includes('X') ||
+    !cost.symbols.some((symbol) => symbol.includes('/')),
+);
 
 /** "Kicker—Pay 3 life", "Flashback—{1}{U}, Pay 3 life": one or more costs after an em dash. */
 const DASH_COSTS = separatedBy1(family<IrCost>('cost'), literal(', '));
@@ -45,11 +55,12 @@ function keyword(
   );
 }
 
-/** "<word> {M}" (a plain mana cost) or "<word>—<costs>". */
-function costed(word: string): Parser<readonly IrCost[]> {
-  const plain = map(sequence(literal(`${word} `), MANA_COST), ([, cost]): readonly IrCost[] => [
-    cost,
-  ]);
+/** "<word> {M}" (a plain mana cost, with an {X} when `x` is set) or "<word>—<costs>". */
+function costed(word: string, x = false): Parser<readonly IrCost[]> {
+  const plain = map(
+    sequence(literal(`${word} `), x ? MANA_COST_WITH_X : MANA_COST),
+    ([, cost]): readonly IrCost[] => [cost],
+  );
   // A keyword whose cost is an action ends like a sentence: "Flashback—Sacrifice three creatures."
   // (the backlog's real text), where "Flashback {2}{R}" has no period.
   const dashed = map(
@@ -165,7 +176,7 @@ export const KEYWORD_KICKER = defineRule<readonly IrKeyword[]>({
  * paying [cost] rather than its mana cost, and exile it instead of putting it anywhere else when
  * it leaves the stack). The engine pays a mana cost for it, so a cost after an em dash ("Flashback—
  * {1}{U}, Pay 3 life", "Flashback—Sacrifice a creature") is read and refused by the lowering.
- * "Flashback {X}" and hybrid costs are not read. The dash form ends with a period, as the corpus's
+ * An {X} in the plain form is announced as the spell is cast (Devil's Play, CR 107.3a); hybrid costs are not read. The dash form ends with a period, as the corpus's
  * real text does ("Flashback—Sacrifice three creatures."); the plain form does not. Read on any face: on a card that is not an instant
  * or a sorcery the engine's own check says why it cannot work.
  */
@@ -174,9 +185,16 @@ export const KEYWORD_FLASHBACK = defineRule<readonly IrKeyword[]>({
   family: 'keyword',
   // The keyword, alone or glued to the em dash of its cost ("Flashback—Pay 3 life").
   leading: ['flashback', 'flashback—'],
-  cites: ['CR 702.34a (Flashback)', 'CR 118.9 (Costs)', 'CR 601.2b (Casting Spells)'],
+  cites: [
+    'CR 702.34a (Flashback)',
+    'CR 118.9 (Costs)',
+    'CR 601.2b (Casting Spells)',
+    'CR 107.3a (Numbers and Symbols)',
+  ],
   examples: [
     'Flashback {2}{B}',
+    // Devil's Play (CR 107.3a): the {X} of the flashback cost is announced as the spell is cast.
+    'Flashback {X}{R}{R}{R}',
     'Flashback {W}',
     'Flashback {4}{U}',
     'Flashback—Pay 3 life',
@@ -187,7 +205,8 @@ export const KEYWORD_FLASHBACK = defineRule<readonly IrKeyword[]>({
   ],
   rejects: [
     'Flashback',
-    'Flashback {X}',
+    'Flashback {X}{W/U}',
+    'Flashback {X}{R}.',
     'Flashback {W/U}',
     'Flashback {2}.',
     'Flashback—',
@@ -196,7 +215,7 @@ export const KEYWORD_FLASHBACK = defineRule<readonly IrKeyword[]>({
     'Flashback {1}, flashback {2}',
     'Flashback {2}{R} and flying',
   ],
-  parse: keyword('keyword.flashback', 'flashback', costed('flashback')),
+  parse: keyword('keyword.flashback', 'flashback', costed('flashback', true)),
 });
 
 /**

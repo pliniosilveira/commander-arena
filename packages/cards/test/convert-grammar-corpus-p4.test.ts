@@ -202,9 +202,9 @@ const FLASHBACK: readonly Line[] = [
   },
   {
     kind: 'sorcery',
-    text: 'Draw a card.\nFlashback {X}{R}',
-    expect: no('{X}{R}', 'keyword.flashback'),
-    note: 'SYNTHETIC',
+    text: 'Draw a card.\nFlashback {X}{W/U}',
+    expect: no('{X}{W/U}', 'keyword.flashback'),
+    note: "SYNTHETIC; an {X} is read (Devil's Play), a hybrid symbol beside it is not",
   },
   {
     kind: 'creature',

@@ -2309,7 +2309,9 @@ export interface IrChoiceArg extends IrNode {
     | 'cardName'
     // CR 614.12a (Guardian Archon): "As this creature enters, secretly choose an opponent."
     | 'secretOpponent'
-    | 'opponentControl';
+    | 'opponentControl'
+    // CR 614.12a, 101.4 (Pramikon, Sky Rampart): "As ~ enters, choose left or right."
+    | 'direction';
   /** `option` (stage P34, D-152, CR 614.12, 607.2d): "As ~ enters, choose Khans or Dragons", the names the card gives, as it writes them. */
   readonly options?: readonly string[];
   /** `color` (issue 184, Thriving Isle): "choose a color other than blue", the color that cannot be chosen, as its letter. */
@@ -3781,6 +3783,8 @@ export type IrStaticEffect =
        * spells of that subtype cast with this permission gain, read as a triggered ability of the permanent of its own.
        */
       readonly onCast?: { readonly subtype: string; readonly quoted: IrQuotedAbility };
+      /** "If you cast a spell this way, you may cast it as though it had flash." (Elsha of the Infinite, CR 601.3b): the timing of an instant for the spells cast this way. */
+      readonly asThoughFlash?: true;
     }
   /**
    * "Once during each of your turns, you may play a land from your graveyard or cast a permanent spell with mana value 3 or less from your graveyard. If you do, it

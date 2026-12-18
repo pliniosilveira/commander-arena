@@ -422,6 +422,7 @@ import { PLOTTED_EFFECT_RULES } from './plotted';
 import { POPULATE_EFFECT_RULES } from './populate';
 import { PREPARE_EFFECT_RULES } from './prepare';
 import { PREVENT_RULES } from './prevent';
+import { PREVENT_CHOSEN_COLOR_EFFECT_RULES } from './prevent-chosen-color';
 import { PRIMORDIAL_EFFECT_RULES } from './primordial';
 import { PRISMARI_G1_EFFECT_RULES } from './prismari-g1';
 import { PRISMARI_G2_EFFECT_RULES } from './prismari-g2';
@@ -712,6 +713,8 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
     '~ deals damage to each opponent equal to the total mana value of those cards',
     // Audacious Reshapers (CR 701.20a): the cards a reveal-until before it revealed.
     '~ deals damage to you equal to the number of cards revealed this way',
+    // Refuse (CR 115.1, 109.4, 202.3): the controller of a target spell, for that spell's mana value.
+    "~ deals damage to target spell's controller equal to that spell's mana value",
   ],
   rejects: [
     '~ deals damage to that creature equal to the total mana value of those cards',
@@ -728,6 +731,9 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
     '~ deals 2 damage to target player equal to the number of creatures you control',
     '~ deals X damage to target player equal to the number of creatures you control',
     'it deals damage to target player equal to the number of creatures you control',
+    "~ deals damage to target spell's controller equal to the number of creatures you control",
+    "~ deals damage to target spell's controller equal to that creature's mana value",
+    "~ deals damage to target creature equal to that spell's mana value",
   ],
   parse: single(
     'effect.damage-count',
@@ -740,6 +746,8 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
             // Stage P52 (D-210): "that player", the one a sentence before it asked (the binding pass makes it that target).
             (noun.det === 'target' ||
               noun.det === 'you' ||
+              // Refuse (CR 115.1, 109.4, 202.3): "target spell's controller", read only with that spell's mana value (below).
+              noun.rule === 'noun.target-spells-controller' ||
               // Lorehold group 2: "each opponent" is one number for every opponent, read only with the milled value (a count would be counted again for each, below).
               noun.det === 'eachOpponent' ||
               (noun.det === 'anaphor' && noun.rule === 'noun.that-player')) &&
@@ -752,11 +760,19 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
             'amount.milled-value-this-way',
             // Audacious Reshapers (CR 701.20a): the cards a reveal-until before it revealed.
             'amount.cards-revealed-this-way',
+            // Refuse (CR 202.3, 608.2h): "equal to that spell's mana value", the target spell whose controller is dealt the damage.
+            'amount.mana-value-of',
           ],
         }),
       ),
       ([, to, , amount]) =>
-        to.det !== 'eachOpponent' || (amount.kind === 'thisWay' && amount.what === 'milledValue'),
+        (to.det !== 'eachOpponent' ||
+          (amount.kind === 'thisWay' && amount.what === 'milledValue')) &&
+        // The mana value is that of the target spell of "target spell's controller", and only that recipient reads it.
+        (to.rule === 'noun.target-spells-controller') ===
+          (amount.kind === 'manaValueOf' &&
+            amount.of.det === 'anaphor' &&
+            amount.of.filter.raw === 'that spell'),
     ),
     ([, to, , amount]) => ({ verb: 'dealDamage', args: { amount, to } }),
   ),
@@ -1202,7 +1218,12 @@ const RETURN_TARGET_OWNED: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec
     sequence(
       literal('return '),
       operands(
-        ['noun.target-permanent-you-own', 'noun.any-number-targets-you-own'],
+        [
+          'noun.target-permanent-you-own',
+          'noun.any-number-targets-you-own',
+          // Runic Repetition (CR 406.1, 108.3): a card in exile the caster owns, to its owner's hand.
+          'noun.target-exiled-card',
+        ],
         'effect.return',
       ),
       spanned(pattern(/ to your hand(?![\p{L}\p{N}])/iu)),
@@ -1911,6 +1932,8 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     // Limit Break deck, group 1 (Unfinished Business): the creature the instruction before returned.
     'return target Aura card from your graveyard to the battlefield attached to that creature',
     'return up to two target Aura and/or Equipment cards from your graveyard to the battlefield attached to that creature',
+    // Runic Repetition (CR 406.1, 108.3, 702.34a): a card in exile, which its owner, the caster, puts into their hand.
+    'return target exiled card with flashback you own to your hand',
     // Mantle of the Ancients (CR 303.4b, 303.4f): the permanent the Aura with the ability is attached to.
     'return any number of target Aura and/or Equipment cards from your graveyard to the battlefield attached to enchanted creature',
   ],
@@ -1993,6 +2016,8 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     'return it to the battlefield transformed under your control',
     'return this card to the battlefield transformed tapped',
     'return this card to the battlefield transformed under their control',
+    "return target exiled card with flashback you own to its owner's hand",
+    'return target exiled card with flashback you own to the battlefield',
   ],
   parse: single(
     'effect.return',
@@ -3016,6 +3041,8 @@ export const EFFECT_RULES = [
   ...SEARCH_CONTROLLED_RULES,
   ...SEARCH_RULES,
   ...PREVENT_RULES,
+  // Prismatic Strands (CR 608.2d): the sources of the color chosen as it resolves.
+  ...PREVENT_CHOSEN_COLOR_EFFECT_RULES,
   ...TRANSFORM_RULES,
   ...ATTACH_RULES,
   // Heavenly Blademaster, Bruna, Light of Alabaster: "any number of" Auras and Equipment attached to the permanent with the ability (before effect.attach reads less of the line).
