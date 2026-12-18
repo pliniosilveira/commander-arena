@@ -248,6 +248,72 @@ const CLONE = solo(
   }),
 );
 
+// "You may have this creature enter as a copy of any creature on the battlefield, except it's legendary and has haste." (exceptions of an enters-as-copy, CR 707.9b)
+const CLONE_HASTE = solo(
+  'SYNTHETIC Flip Haste Clone',
+  face({
+    name: 'SYNTHETIC Flip Haste Clone',
+    manaCost: ['1', 'U'],
+    types: ['creature'],
+    subtypes: ['Shapeshifter'],
+    colors: ['U'],
+    power: 0,
+    toughness: 0,
+    abilities: [
+      {
+        kind: 'replacement',
+        replacement: {
+          kind: 'entersAsCopy',
+          what: { types: ['creature'] },
+          optional: true,
+          duration: 'permanent',
+          gains: [{ kind: 'haste' }],
+          addSupertypes: ['legendary'],
+        },
+      },
+    ],
+  }),
+);
+
+// "Create a token that's a copy of target creature, except it isn't legendary and it has flying." (`createCopies`, the exceptions of D-213)
+const GROUP_COPY = solo(
+  'SYNTHETIC Flying Mirror',
+  face({
+    name: 'SYNTHETIC Flying Mirror',
+    manaCost: ['1'],
+    types: ['instant'],
+    spell: {
+      targets: [
+        {
+          id: 't1',
+          what: { kind: 'object', filter: { zone: 'battlefield', types: ['creature'] } },
+        },
+      ],
+      effect: {
+        kind: 'createCopies',
+        objects: { kind: 'target', id: 't1' },
+        removeSupertypes: ['legendary'],
+        abilities: [{ kind: 'keyword', keyword: { kind: 'flying' } }],
+      },
+    },
+  }),
+);
+
+// A 1/1 flyer: the component under a flip card in a merged permanent.
+const FLYER = solo(
+  'SYNTHETIC Merge Flyer',
+  face({
+    name: 'SYNTHETIC Merge Flyer',
+    manaCost: ['1', 'U'],
+    types: ['creature'],
+    subtypes: ['Bird'],
+    colors: ['U'],
+    power: 1,
+    toughness: 1,
+    abilities: [{ kind: 'keyword', keyword: { kind: 'flying' } }],
+  }),
+);
+
 // "Target creature phases out."
 const FADE = solo(
   'SYNTHETIC Fade Out',
@@ -268,7 +334,19 @@ const FADE = solo(
   }),
 );
 
-const ALL = [MONK, CUB, GROVE, BLUE_WASH, TWIN, TWIN_ART, CLONE, FADE];
+const ALL = [
+  MONK,
+  CUB,
+  GROVE,
+  BLUE_WASH,
+  TWIN,
+  TWIN_ART,
+  CLONE,
+  CLONE_HASTE,
+  GROUP_COPY,
+  FADE,
+  FLYER,
+];
 const FOREST = 'Forest';
 const FILLER = Array.from({ length: 8 }, () => 'Mountain');
 
@@ -775,6 +853,48 @@ describe("copies take the half the copy's own status picks (CR 707.2, 707.3, 110
 });
 
 describe('copy exceptions apply to both halves (CR 707.9, 110.5c)', () => {
+  test('a copy of a flipped permanent "except it isn\'t legendary and has flying" has both in both halves', () => {
+    const g = table((b) =>
+      b
+        .battlefield(MONK.name, { label: 'monk', flipped: true })
+        .battlefield('Mountain')
+        .hand(GROUP_COPY.name),
+    );
+    g.act(0).cast(GROUP_COPY.name, { targets: ['monk'], pay: true });
+    g.passAll();
+    const token = tokenOf(g).token;
+    // The original's bottom half is legendary and without flying; the token's copiable values of both halves are changed.
+    expect(token?.characteristics.supertypes).toEqual([]);
+    expect(token?.abilities.some((a) => a.kind === 'keyword')).toBe(true);
+    expect(token?.flip?.characteristics.name).toBe('SYNTHETIC Weaver Prime');
+    expect(token?.flip?.characteristics.supertypes).toEqual([]);
+    expect(token?.flip?.abilities.some((a) => a.kind === 'keyword')).toBe(true);
+    expect(g.object('monk').flipped).toBe(true);
+    expect(viewOf(g, 'monk').supertypes).toEqual(['legendary']);
+  });
+
+  test('an enters-as-copy with "legendary and haste" is legendary with haste in both halves', () => {
+    const g = table((b) =>
+      b
+        .battlefield(CUB.name, { label: 'cub' })
+        .battlefield('Island', 'Island', 'Mountain')
+        .hand(CLONE_HASTE.name),
+    );
+    g.act(0).cast(CLONE_HASTE.name, { pay: true });
+    g.passAll();
+    g.act(0).choosePermanents('cub');
+    const clone = g.object(CLONE_HASTE.name);
+    expect(viewById(g, clone.id).name).toBe('SYNTHETIC Ember Cub');
+    g.expect.derived(CLONE_HASTE.name, { supertypes: ['legendary'], keywords: ['haste'] });
+    g.act(0).activate(clone.id, { pay: true });
+    g.passAll();
+    expect(viewById(g, clone.id).name).toBe('SYNTHETIC Ember Drake');
+    g.expect.derived(CLONE_HASTE.name, {
+      supertypes: ['legendary'],
+      keywords: ['haste', 'flying'],
+    });
+  });
+
   test('a token copy that is an artifact in addition to its other types is one in both halves', () => {
     const g = table((b) =>
       b
@@ -889,7 +1009,7 @@ describe("status is the permanent's own (CR 110.5c)", () => {
 describe('a merged permanent with a flip component (CR 730.2h)', () => {
   const merged = (flipped: boolean) =>
     table((b) =>
-      b.battlefield('Grizzly Bears', { label: 'bear' }).battlefield(MONK.name, {
+      b.battlefield(FLYER.name, { label: 'bear' }).battlefield(MONK.name, {
         label: 'top',
         merged: ['bear'],
         ...(flipped ? { flipped: true as const } : {}),
@@ -902,6 +1022,7 @@ describe('a merged permanent with a flip component (CR 730.2h)', () => {
     expect(v.name).toBe('SYNTHETIC Garden Monk');
     expect([v.power, v.toughness]).toEqual([2, 1]);
     expect(v.flipped).toBeUndefined();
+    g.expect.derived('top', { keywords: ['flying'] });
   });
 
   test("flipped, the flip card component uses its alternative characteristics; the other component's abilities stay", () => {
@@ -912,6 +1033,13 @@ describe('a merged permanent with a flip component (CR 730.2h)', () => {
     expect(v.supertypes).toEqual(['legendary']);
     expect(v.flipped).toBe(true);
     expect(v.colors).toEqual(['G']);
+    // Mutate gives the merged permanent the abilities of every component (CR 702.140e): the flyer's flying stays, and the bottom half's ability replaces the top half's.
+    g.expect.derived('top', { keywords: ['flying'] });
+    expect(
+      derive(g.state, g.object('top'))
+        .abilities.map((a) => a.kind)
+        .sort(),
+    ).toEqual(['activated', 'keyword']);
   });
 });
 
@@ -920,7 +1048,8 @@ describe('the printed face and the invariant of the status', () => {
     const g = monkTable(0, { flipped: true });
     const obj = g.object('monk');
     expect(printedFaceOf(MONK, obj)?.name).toBe('SYNTHETIC Weaver Prime');
-    expect(printedFaceOf(MONK, { ...obj, flipped: undefined })?.name).toBe('SYNTHETIC Garden Monk');
+    const { flipped: _status, ...unflipped } = obj;
+    expect(printedFaceOf(MONK, unflipped)?.name).toBe('SYNTHETIC Garden Monk');
     // A flipped status on an object in a hand is no status (CR 110.5d, 400.7): the top half.
     expect(printedFaceOf(MONK, { ...obj, zone: 'hand' })?.name).toBe('SYNTHETIC Garden Monk');
   });

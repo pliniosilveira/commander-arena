@@ -105,6 +105,7 @@ import {
 } from './control-effects';
 import { valuesToCopy } from './copiable';
 import { runCopyFromCards, startCopyFromCards } from './copy-card';
+import { alsoOnFlip } from './copy-exceptions';
 import { copiedSpell, copyInstructions, grantKeywordsToSpells } from './copy-source';
 import { counterBonuses, counterCountOn } from './counter-bonus';
 import { bakeCounterKind, counterKindScope } from './counter-kinds';
@@ -5650,20 +5651,27 @@ function runEffect(
         if (original === undefined) continue;
         ownerOfWanted.push(controllerOf(state, original));
         originals.push(id);
-        const values = valuesToCopy(state, original);
-        const prepareOf = prepareCardOf(state, original); // CR 722.2b (D-225)
-        wanted.push({
-          definition: {
-            ...values.characteristics,
+        // CR 707.9b, 110.5c: the exceptions are part of the copiable values of both halves of a flip card (`alsoOnFlip`).
+        const values = alsoOnFlip(valuesToCopy(state, original), (half) => ({
+          characteristics: {
+            ...half.characteristics,
             // CR 707.9b, 205.4a: "except it isn't legendary": the copiable values of the token lack the supertypes the exception names.
             ...(effect.removeSupertypes === undefined
               ? {}
               : {
-                  supertypes: values.characteristics.supertypes.filter(
+                  supertypes: half.characteristics.supertypes.filter(
                     (t) => !(effect.removeSupertypes ?? []).includes(t),
                   ),
                 }),
-            abilities: [...values.abilities, ...(effect.abilities ?? [])],
+          },
+          abilities: [...half.abilities, ...(effect.abilities ?? [])],
+          ...layoutParts(half),
+        }));
+        const prepareOf = prepareCardOf(state, original); // CR 722.2b (D-225)
+        wanted.push({
+          definition: {
+            ...values.characteristics,
+            abilities: values.abilities,
             ...(prepareOf === null ? {} : { prepareOf }),
             ...layoutParts(values),
             copy: true as const,
