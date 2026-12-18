@@ -2316,6 +2316,7 @@ describe('unmatched abilities', () => {
       'effect.search-under-control',
       'effect.search',
       'effect.search-by',
+      'effect.search-their-library',
       'effect.choose-redirect-damage',
       'effect.prevent-next-source-of-choice',
       'effect.prevent-all-reflect-creature',

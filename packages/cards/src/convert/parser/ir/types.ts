@@ -1237,8 +1237,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'declined' }
     // "If you don't put it onto the battlefield, ..." (Danitha deck group 1b, D-403, CR 608.2c): the card the sentence before it offered to put onto the battlefield did not enter it
     | { readonly kind: 'notPutOntoBattlefield' }
-    // "If a creature card was discarded this way", "if a noncreature card was discarded this way" (stage P52, D-210, CR 608.2c)
-    | { readonly kind: 'discardedThisWay'; readonly creature: boolean }
+    // "If a creature card was discarded this way", "if a noncreature card was discarded this way" (stage P52, D-210, CR 608.2c), "if a land card is discarded this way" (Lord Windgrace)
+    | { readonly kind: 'discardedThisWay'; readonly card: 'creature' | 'noncreature' | 'land' }
     // "If you discarded an instant or sorcery card this way" (D-358, CR 608.2c, 701.9): what a discard before it in the same text did
     | { readonly kind: 'discardedSpellThisWay' }
     // "If you discarded the card with the greatest mana value among those cards or tied for greatest" (Cait, Cage Brawler, CR 202.3, 608.2c): what the discards before it in the same text did

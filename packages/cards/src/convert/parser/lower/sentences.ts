@@ -6880,6 +6880,26 @@ function lowerPlayersMay(
     if (!other.ok) return refused(other);
     otherwise = oneEffect(other.value);
   }
+  // Borderland Explorer (CR 701.23i, 101.4): "Each player who discarded a card this way may search their library for a basic land card, ...": the players asked, in turn order, say yes or
+  // no, and those who accept search together, so it is the engine's group `search` with `optional` and not one `playersMay` per player (the cards found are revealed together).
+  const lone = body.value.length === 1 ? body.value[0] : undefined;
+  if (
+    !by.haveYou &&
+    otherwise === undefined &&
+    trailing === undefined &&
+    lone?.kind === 'search' &&
+    lone.player.kind === 'you' &&
+    lone.optional !== true
+  ) {
+    return {
+      result: {
+        ok: true,
+        value: [{ ...lone, player: players.value, optional: true }],
+        rule: sentence.clauses[0]?.rule ?? sentence.rule,
+      },
+      last: i,
+    };
+  }
   const asked: Effect = {
     kind: 'playersMay',
     players: players.value,

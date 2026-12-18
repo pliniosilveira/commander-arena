@@ -886,6 +886,8 @@ export const EFFECT_DESTROY = defineRule<Clauses>({
   examples: [
     'destroy target creature',
     'destroy any number of target artifacts and/or enchantments with total mana value X or less',
+    'destroy any number of target artifacts and/or enchantments',
+    'destroy any number of target creatures',
     'destroy all nonland permanents',
     'destroy each creature',
     'destroy each creature you don’t control that was dealt damage this turn',
@@ -926,6 +928,8 @@ export const EFFECT_DESTROY = defineRule<Clauses>({
             ...SELF_OR_PERMANENT_OPERANDS,
             // Rampaging Yao Guai (CR 115.1, 202.3): "destroy any number of target artifacts and/or enchantments with total mana value X or less".
             'noun.any-number-targets-total-mana-value',
+            // Consign to Dust (CR 115.1, 601.2d, 701.8): "destroy any number of target artifacts and/or enchantments", none to every legal target.
+            'noun.any-number-targets',
             'noun.target-permanent-of-that-player',
             // "destroy target nonland permanent of that player's choice that one of your opponents controls" (Bladegriff Prototype, CR 603.3d).
             'noun.target-permanent-of-that-players-choice',
