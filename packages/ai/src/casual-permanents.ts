@@ -16,6 +16,7 @@ import {
 } from '@commander-arena/engine';
 import { answerAttachToEntered } from './casual-attachments';
 import { LAND_TARGET } from './casual-choices';
+import { answerGiveControl } from './casual-give-control';
 import { answerGraft } from './casual-graft';
 import { answerHarmTarget } from './casual-may-target';
 import { answerPairReturn } from './casual-pair';
@@ -595,6 +596,9 @@ export function confirmOptional(d: ConfirmOptionalDecision, view: GameView): Act
   // D-284: read the ability on the stack, not the text of the creature it belongs to (a granted ability is not in that text).
   const delayed = answerDelayedMay(view, d);
   if (delayed !== null) return delayed;
+  // Tahngarth, First Mate: "you may have that opponent gain control of ~ until end of combat" gives the agent's creature to an opponent to attack with: only when it hits a third player.
+  const gift = answerGiveControl(view, d);
+  if (gift !== null) return gift;
   // Issue 1073: "you may exile another target creature" costs the agent nothing when the target is an opponent's.
   const harm = answerHarmTarget(view, d);
   if (harm !== null) return harm;
