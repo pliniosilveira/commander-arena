@@ -1,0 +1,17 @@
+{
+  "name": "Kozilek's Unsealing",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "Whenever you cast a creature spell with mana value 4, 5, or 6, create two 0/1 colorless Eldrazi Spawn creature tokens with \"Sacrifice ~: Add {C}.\"",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "ability.triggered"
+    }
+  ],
+  "reasons": [],
+  "ast": "312d8e44"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Thryx, the Sudden Storm",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 2,
+      "text": "Spells you cast with mana value 5 or greater cost {1} less to cast and can't be countered.",
+      "reason": "unrecognised",
+      "slot": "static",
+      "closestRule": "static.spells-cost-reduction"
+    }
+  ],
+  "reasons": [],
+  "ast": "05c889e8"
+}

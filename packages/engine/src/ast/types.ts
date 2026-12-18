@@ -11224,8 +11224,11 @@ export type Restriction =
  * The condition of a Companion ability (CR 702.139a), a closed set: a card is read as a companion only when its condition is one of these. Each member is the condition of a real
  * card's wording; the other companions are added with their own Oracle text, never from memory.
  * - `noRepeatedManaSymbol`: "No card in your starting deck has more than one of the same mana symbol in its mana cost." The symbols are compared exactly as printed, so {X}{X} and {R/G}{R/G} count as repeats.
+ * - `minManaValueOrLand`: "Your starting deck contains only cards with mana value N or greater and land cards." (Keruga, the Macrosage: N is 3). {X} in a mana cost counts as 0 (CR 202.3e).
  */
-export type CompanionCondition = { readonly kind: 'noRepeatedManaSymbol' };
+export type CompanionCondition =
+  | { readonly kind: 'noRepeatedManaSymbol' }
+  | { readonly kind: 'minManaValueOrLand'; readonly min: number };
 
 export type Keyword =
   | { readonly kind: 'flying' }

@@ -19,6 +19,19 @@ describe('the companion keyword', () => {
     ).toEqual([]);
   });
 
+  test("Keruga's condition validates with a positive minimum, and not without one", () => {
+    expect(
+      validateCard(
+        withKeyword({ kind: 'companion', condition: { kind: 'minManaValueOrLand', min: 3 } }),
+      ),
+    ).toEqual([]);
+    const bad = {
+      kind: 'companion',
+      condition: { kind: 'minManaValueOrLand', min: 0 },
+    } as unknown as Keyword;
+    expect(validateCard(withKeyword(bad)).length).toBe(1);
+  });
+
   test('an unknown condition is refused', () => {
     const bad = { kind: 'companion', condition: { kind: 'unknown' } } as unknown as Keyword;
     const issues = validateCard(withKeyword(bad));
