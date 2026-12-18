@@ -362,6 +362,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Whenever you discard a creature card, create ${e}.`,
   ),
   'replacement.enters-with-counters-kicked': asIs,
+  'replacement.enters-with-counters-unless-cast-from-hand': asIs,
   'replacement.as-enters-choose': asIs,
   'replacement.enters-under-opponent-control': asIs,
   'replacement.as-enters-pay-life': asIs,
@@ -983,6 +984,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.player-to-your-right': spell((e) => `${cap(e)} draws a card.`),
   'noun.entered-chosen-player': spell((e) => `~ deals 2 damage to ${e}.`),
+  // Sower of Discord: the subject of the life loss of a damage trigger.
+  'noun.other-entered-chosen-player': permanent(
+    (e) => `Whenever damage is dealt to one of the chosen players, ${e} also loses that much life.`,
+  ),
   // Stage P21: the life lost by the instruction before it.
   'amount.life-lost-this-way': spell((e) => `Each opponent loses 1 life. You gain life ${e}.`),
   // Stage P19: the header line of a modal spell, followed by two bullets.
@@ -1175,6 +1180,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'restriction.x-not-zero': permanent((e) => `{X}{G}: Draw a card. ${e}`),
   'restriction.attacked-player-only': permanent((e) => `{2}: Draw a card. ${e}`),
   'restriction.cost-reduced-by': permanent((e) => `{4}: Draw a card. ${e}`),
+  'restriction.cost-increased-by': permanent((e) => `{4}: Draw a card. ${e}`),
   'noun.attacked-by-it': permanent((e) => `Whenever ~ attacks, ~ deals 1 damage to ${e}.`),
   'noun.that-permanent-or-player': permanent(
     (e) =>
@@ -1764,6 +1770,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.milled-this-way': spell(
     (e) => `Mill three cards. If ${e}, each opponent loses 2 life.`,
   ),
+  // Predict (CR 201.4, 701.17a): the name is chosen before the mill.
+  'condition.chosen-name-milled-this-way': spell(
+    (e) => `Choose a card name, then target player mills a card. If ${e}, you draw two cards.`,
+  ),
   'condition.cast-from-graveyard-this-turn': permanent(
     (e) => `At the beginning of your end step, draw a card if ${e}.`,
   ),
@@ -1990,6 +2000,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.plot': asIs,
   // Ninjutsu (CR 702.49a): the keyword line stands alone.
   'keyword.ninjutsu': asIs,
+  'keyword.commander-ninjutsu': asIs,
   'keyword.transmute': asIs,
   'keyword.outlast': asIs,
   'keyword.fortify': asIs,
@@ -2260,6 +2271,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.your-source-deals-damage': whenever,
   'trigger.source-deals-damage-at-least': whenever,
   'trigger.player-dealt-damage': whenever,
+  'trigger.damage-dealt-to-chosen-player': whenever,
+  // Adarkar Valkyrie: the instruction of an activated ability.
+  'effect.when-target-dies-return-under-your-control': permanent((e) => `{T}: ${cap(e)}.`),
   'trigger.damage-to-player-prevented': whenever,
   'trigger.enchanted-player-attacked': whenever,
   'trigger.enchanted-opponent-attacks': permanent((e) => `When ${e}, you gain 1 life.`),
@@ -2928,6 +2942,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `When ~ enters, amass Orcs 2. When you do, until end of turn, gain control of ${e}. Untap that creature.`,
   ),
+  // Widespread Brutality: the Army the amass before it chose.
+  'noun.amassed-army': spell(
+    (e) => `Amass Zombies 2, then ${e} deals damage equal to its power to each non-Army creature.`,
+  ),
   'condition.card-types-among': permanent(
     (e) =>
       `At the beginning of each opponent's upkeep, if ${e}, tap target creature that player controls.`,
@@ -2982,6 +3000,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.searched-this-way': permanent(
     (e) =>
       `When ~ enters, you may search your library for a Plains card and put it onto the battlefield tapped. If ${e}, shuffle.`,
+  ),
+  // Bolg of the North: after damage.
+  'condition.excess-damage-this-way': spell(
+    (e) =>
+      `~ deals 3 damage to target creature. If ${e}, amass Goblins X, where X is that excess damage.`,
   ),
   // Elven Council deck (issue 17): what a vote came to.
   'condition.vote-result': permanent(

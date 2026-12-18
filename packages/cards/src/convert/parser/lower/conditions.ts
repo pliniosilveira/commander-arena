@@ -1256,7 +1256,16 @@ export function lowerCondition(
       // Anowon, the Ruin Thief: "If the player mills at least one creature card this way": the mill before it was the trigger player's, and no other mill is read.
       if (test.byTriggerPlayer === true) {
         if (ctx?.milledTriggerPlayer !== true) return failure(c, []);
-      } else if (ctx?.milled !== true && ctx?.milledEach !== true) return failure(c, []);
+      } else if (
+        ctx?.milled !== true &&
+        ctx?.milledEach !== true &&
+        // Predict (CR 701.17a): "target player mills a card. If a card with the chosen name was milled this way": the mill of a target player.
+        !(test.chosenName === true && ctx?.milledTarget === true)
+      )
+        return failure(c, []);
+      if (test.chosenName === true && missingFeatures(['selector:chosenName']).length > 0) {
+        return failure(c, missingFeatures(['selector:chosenName']));
+      }
       const filter = lowerFilter({
         kind: 'noun',
         det: 'a',
@@ -1267,9 +1276,14 @@ export function lowerCondition(
         span: c.span,
         rule: c.rule,
       });
-      return filter.ok
-        ? ok({ kind: 'objectMatches', of: { kind: 'moved' }, filter: filter.value, any: true })
-        : filter;
+      if (!filter.ok) return filter;
+      return ok({
+        kind: 'objectMatches',
+        of: { kind: 'moved' },
+        // CR 201.4 (Predict): "with the chosen name", the name chosen earlier in the same resolution.
+        filter: test.chosenName === true ? { ...filter.value, chosenName: true } : filter.value,
+        any: true,
+      });
     }
     case 'exiledThisWay':
     case 'putThisWay': {
@@ -1831,6 +1845,13 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:youDiscardedGreatestThisWay']);
       if (blocked.length > 0) return failure(c, blocked);
       return ok({ kind: 'youDiscardedGreatestThisWay' });
+    }
+    case 'excessDamageThisWay': {
+      // Bolg of the North (CR 120.10, 608.2c): "If excess damage was dealt this way": the excess of the damage instruction right before it; refused after anything else.
+      const blocked = missingFeatures(['condition:thisWayAtLeast']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.lastEffectKind !== 'dealDamage') return failure(c, []);
+      return ok({ kind: 'thisWayAtLeast', what: 'excessDamageDealt', count: 1 });
     }
     case 'searchedThisWay': {
       // "If you search your library this way" (Lorehold group 1, CR 608.2c, 701.23a): what a search before it in the same text did; with no search lowered before it there is nothing to ask.

@@ -62,6 +62,7 @@ export const SELECTOR_NEEDS: Readonly<Partial<Record<IrNoun['det'], FeatureRef>>
   playerToRight: 'selector:playerToYourRight',
   // "the chosen player" of "As ~ enters, choose a player" (Stuffy Doll).
   enteredChosenPlayer: 'selector:enteredChosenPlayer',
+  otherEnteredChosenPlayer: 'selector:otherEnteredChosenPlayer',
   // "enchanted player" of an Aura that enchants a player (Fraying Sanity).
   enchantedPlayer: 'selector:enchantedPlayer',
   // Stage P33 (D-150): "this card".
@@ -1291,6 +1292,18 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
     ctx.triggeredBody &&
     ctx.xIs === null &&
     noun.rule !== 'noun.up-to-x-target-graveyard-cards';
+  // Heroic Feast (CR 119.9, 603.3d): "Whenever you gain life, choose up to that many target creatures you control": in the body of a life gain trigger, "that many" is the life the event
+  // gained, which it carries as its number, so the slot is the engine's `upToTriggerAmount` (fixed as the ability triggers), not the count of a sacrifice before a reflexive ability.
+  const upToLifeGained =
+    noun.det === 'target' &&
+    noun.upToThatMany === true &&
+    noun.upTo === true &&
+    noun.count === undefined &&
+    ctx.lifeGainTrigger &&
+    ctx.owner === 'ability' &&
+    ctx.triggeredBody &&
+    !ctx.payReflexive &&
+    !ctx.payXReflexive;
   // "When you cycle this card, destroy up to X target artifacts" (Rampaging War Mammoth, CR 702.29a, 107.3, 603.3d): X is the X announced for the cycling cost, which the cycled
   // event carries as its number, so the slot is the engine's `upToTriggerAmount`; only the body of a cycling trigger reads it.
   const upToCycleX =
@@ -1799,7 +1812,9 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
       // "up to that many target creatures" (stage P41, D-188, CR 603.12): as many targets, at most, as the permanents the resolution that created
       // the reflexive ability sacrificed.
       if (noun.upToThatMany === true) {
-        const blocked = missingFeatures(['selector:upToThatMany']);
+        const blocked = missingFeatures([
+          upToLifeGained ? 'selector:upToTriggerAmount' : 'selector:upToThatMany',
+        ]);
         if (blocked.length > 0) return failure(noun, blocked);
       }
       // "tap up to X target nonland permanents, where X is the number of cards looked at while scrying this way" (D-513, CR 603.3d, 701.22): the number of the scry event, so
@@ -1975,7 +1990,10 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
                 }
               : upToAmount !== undefined
                 ? { id, what: { kind: 'object', filter: filter.value }, upToAmount }
-                : noun.upToTriggerAmount === true || upToCycleX || upToMilledAmount
+                : noun.upToTriggerAmount === true ||
+                    upToCycleX ||
+                    upToMilledAmount ||
+                    upToLifeGained
                   ? { id, what: { kind: 'object', filter: filter.value }, upToTriggerAmount: true }
                   : noun.upToThatMany === true
                     ? {
@@ -2128,11 +2146,14 @@ export function objectRefOf(
       }
     );
   }
-  // Experimental Lab (CR 701.62a, 608.2c, 400.7j): "that creature" after "manifest dread" is the creature it manifested, the engine's `moved`.
+  // Experimental Lab (CR 701.62a, 608.2c, 400.7j): "that creature" after "manifest dread" is the creature it manifested, the engine's `moved`. Cloudform (CR 701.40a, 701.3): so is "it"
+  // of "manifest the top card of your library and attach ~ to it" (the attach's own "it", `itWord`).
   if (
     options.moved === true &&
     ctx.manifestedCreature &&
-    (noun.rule === 'noun.that-object' || noun.rule === 'noun.it') &&
+    (noun.rule === 'noun.that-object' ||
+      noun.rule === 'noun.it' ||
+      (noun.itWord === true && noun.ref === 'moved')) &&
     (noun.det === 'anaphor' || noun.det === 'triggerSubject')
   ) {
     return (
@@ -2343,6 +2364,14 @@ export function objectRefOf(
     if (ctx.activatedBody && !ctx.costExiles) {
       return { ok: true, value: { kind: 'linkedExile' }, rule: noun.rule };
     }
+    return (
+      gate(noun, ['selector:moved']) ?? { ok: true, value: { kind: 'moved' }, rule: noun.rule }
+    );
+  }
+  // Goblin Plate Mail, Widespread Brutality (CR 701.47a, 701.47b): "the amassed Army" is the Army the amass just before it chose, which the engine's `amass` leaves as what the resolution
+  // moved (`moved`), or the Army a reflexive ability of the amass carries. Refused anywhere else: no other instruction names an Army.
+  if (noun.det === 'amassedArmy') {
+    if (ctx.lastEffectKind !== 'amass' && !ctx.amassReflexive) return failure(noun, []);
     return (
       gate(noun, ['selector:moved']) ?? { ok: true, value: { kind: 'moved' }, rule: noun.rule }
     );
@@ -2780,6 +2809,11 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       const blocked = gate(noun, need === undefined ? [] : [need]);
       return blocked ?? ok({ kind: 'enteredChosenPlayer' });
     }
+    case 'otherEnteredChosenPlayer': {
+      // Sower of Discord (CR 614.12a, 607.2d): the other one of the two players the permanent chose as it entered.
+      const blocked = gate(noun, need === undefined ? [] : [need]);
+      return blocked ?? ok({ kind: 'otherEnteredChosenPlayer' });
+    }
     case 'enchantedPlayer': {
       // Fraying Sanity (CR 303.4m): the player the Aura with the ability is attached to; only an Aura can enchant a player.
       if (!(ctx.faceSubtypes ?? []).includes('Aura')) return failure(noun, []);
@@ -2818,7 +2852,13 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       // CR 701.21a: only after a sacrifice of the same text, whose players it names.
       if (ctx.thisWay !== 'sacrificed') return failure(noun, []);
       const blocked = gate(noun, need === undefined ? [] : [need]);
-      return blocked ?? ok({ kind: 'couldntSacrificeThisWay' });
+      return (
+        blocked ??
+        ok({
+          kind: 'couldntSacrificeThisWay',
+          ...(noun.whoGroup === undefined ? {} : { of: { kind: noun.whoGroup } }),
+        })
+      );
     }
     case 'attackedPlayers': {
       // D-269 (CR 508.6): the permanent of the ability, which `~` is: only an ability of a permanent has attacked.
@@ -3124,6 +3164,7 @@ export function recipientOf(
     noun.det === 'defendingPlayer' ||
     // Stuffy Doll (CR 614.12a): "it deals that much damage to the chosen player".
     noun.det === 'enteredChosenPlayer' ||
+    noun.det === 'otherEnteredChosenPlayer' ||
     // Fraying Sanity (CR 303.4m): "enchanted player mills X cards".
     noun.det === 'enchantedPlayer' ||
     (noun.det === 'anaphor' && /^that (?:player|opponent)$/iu.test(noun.filter.raw)) ||

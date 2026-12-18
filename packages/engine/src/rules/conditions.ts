@@ -38,7 +38,7 @@ import { ownsAndControlsNamedHolds } from './meld-condition';
 import { partnerOf } from './pairing';
 import { isRingBearerOf, ringBearerOf, ringLevel } from './ring-bearer';
 import { secretChoiceOf } from './secret-choice';
-import { matchesFilter, resolveObjects, resolvePlayers, targetsRead } from './select';
+import { matchesFilter, resolveObjects, resolvePlayers, sameTarget, targetsRead } from './select';
 import { soulbondReadyHolds } from './soulbond';
 import { objectOrLki } from './source-info';
 import { TIME_COUNTER } from './time-counter';
@@ -75,6 +75,8 @@ function attackersTotalPower(state: GameState, seat: SeatId): number {
 export interface ConditionContext {
   /** Whose "you": the controller of the permanent that is entering (CR 614.12). */
   readonly controller: SeatId;
+  /** The card names chosen as the effect resolves (CR 201.4, 608.2d), for a filter's `chosenName` in `objectMatches` (Predict). */
+  readonly chosenCardNames?: readonly { readonly seat: SeatId; readonly name: string }[];
   /**
    * The permanent the condition belongs to, which "other" leaves out and `kicked` reads; for a
    * spell's own effect, the spell on the stack. Null when there is none.
@@ -365,6 +367,13 @@ export function evaluateCondition(
     case 'didPrevious':
       // CR 603.12, 608.2c (D-135; Learn, CR 701.48a, reads the same way): "if you do": the nearest `may` effect before this was accepted and did something.
       return (ctx.performed ?? 0) > 0;
+    case 'allTargetsLegal': {
+      // CR 608.2b (Goblin Welder): every target chosen for the resolving spell or ability is among the targets still legal as it resolves.
+      const resolution = state.resolution;
+      if (resolution == null) return false;
+      const chosen = state.objects[resolution.object]?.stack?.chosenTargets ?? [];
+      return chosen.every((c) => resolution.legalTargets.some((l) => sameTarget(c, l)));
+    }
     case 'movedAtLeast':
       // CR 608.2c (Mysterious Stranger): "If two or more cards are exiled this way": the objects the earlier instruction moved.
       return (ctx.moved ?? []).length >= condition.count;
@@ -497,6 +506,10 @@ export function evaluateCondition(
               ...(ctx.triggerSubject === undefined ? {} : { triggerSubject: ctx.triggerSubject }),
               ...(ctx.triggerDamage === undefined ? {} : { triggerDamage: ctx.triggerDamage }),
               ...(secret === undefined ? {} : { sourceChosen: { player: secret.player } }),
+              // CR 201.4, 608.2d (Predict): "a card with the chosen name" reads the name chosen as this resolved.
+              ...(ctx.chosenCardNames === undefined
+                ? {}
+                : { chosenCardNames: ctx.chosenCardNames }),
             },
           )
         );

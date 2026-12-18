@@ -280,6 +280,7 @@ const OBJECT_VIEW_FIELDS: Readonly<Record<keyof ObjectView, FieldClass>> = {
   level: 'public',
   monstrous: 'public',
   renowned: 'public',
+  flipped: 'masked', // a face-up permanent's status only (CR 110.5c: kept under a face-down status, not shown)
   solved: 'public',
   suspected: 'public',
   secretChoice: 'controllerOnly',
@@ -433,6 +434,7 @@ const EVENT_CARD_FIELDS: Readonly<Record<GameEvent['kind'], readonly string[]>> 
   counterAdded: [],
   becameMonstrous: [],
   becameRenowned: [],
+  flipped: [],
   becameCrewed: [],
   transformed: [],
   chapterAbilityResolved: [],

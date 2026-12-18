@@ -26,6 +26,7 @@ import { derive, oracleTextOf } from './rules/derive';
 import { DUNGEONS, roomData } from './rules/dungeon-data';
 import { faceDownBy, faceDownLabel, withoutFaceDown } from './rules/face-down';
 import { turnUpCostSymbols, turnUpSacrificeOf, turnUpSymbols } from './rules/face-down-legality';
+import { isFlipped } from './rules/flip';
 import { goadersOf } from './rules/goad';
 import { INHERENT_TEXT, inherentName } from './rules/inherent';
 import { keywordsOf } from './rules/keywords';
@@ -85,6 +86,8 @@ export interface ObjectView {
   readonly monstrous?: true;
   /** The renowned designation of a permanent on the battlefield (CR 702.112b). Absent otherwise. */
   readonly renowned?: true;
+  /** The flipped status of a face-up permanent of a flip card on the battlefield (CR 110.5, 710.2, 710.3: it must be clear whether it is flipped): its alternative half is up, `face` is 1. Absent otherwise. */
+  readonly flipped?: true;
   /** The solved designation of a Case on the battlefield (CR 719.3b). Absent otherwise. */
   readonly solved?: true;
   /** The suspected designation of a permanent on the battlefield (CR 701.60a, 701.60b): it has menace and can't block while it has it (the keywords of the view say so). Public. Absent otherwise. */
@@ -956,6 +959,9 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
       : {}),
     ...(obj.zone === 'battlefield' && obj.monstrous === true ? { monstrous: true as const } : {}),
     ...(obj.zone === 'battlefield' && obj.renowned === true ? { renowned: true as const } : {}),
+    ...(obj.zone === 'battlefield' && down === null && isFlipped(obj)
+      ? { flipped: true as const }
+      : {}),
     ...(obj.zone === 'battlefield' && obj.solved === true ? { solved: true as const } : {}),
     ...(obj.zone === 'battlefield' && obj.suspected !== undefined
       ? { suspected: true as const }
@@ -1095,7 +1101,8 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
     // as a card with two faces; the melded permanent says what it is made of (`meld`).
     ...(down === null && def !== null && def.faces.length > 1 && def.layout !== 'meld'
       ? {
-          face: obj.face,
+          // CR 710.2: the half of a flip card that is up on a flipped permanent is its second.
+          face: isFlipped(obj) && def.layout === 'flip' ? 1 : obj.face,
           ...(obj.fused === true ? { fused: true as const } : {}),
           layout: def.layout,
           faces: def.faces.map(({ abilities: _abilities, spell: _spell, ...printed }) => printed),

@@ -120,7 +120,36 @@ const MAY_EXILE_IT_AND_TARGET_TIME_SUSPEND: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "When ~ dies, exile it with three time counters on it and it gains suspend." (Epochrasite, CR 122.1, 702.62a, 603.10a): the card the permanent became (`thisCard`) is exiled; when it
+ * was (`didPrevious`: not when it had already left the graveyard, CR 400.7), it gets the counters and suspend.
+ */
+const EXILE_IT_TIME_SUSPEND: Lowering<IrClause, Effects> = {
+  head: 'exileItTimeSuspend',
+  id: 'lower.exile-it-time-suspend',
+  needs: ['effect:exile', 'selector:thisCard', 'condition:didPrevious', ...FEATURES],
+  lower(clause, ctx) {
+    if (!ctx.itIsCard) return failure(clause);
+    const count = amountArg(clause, 'count', ctx);
+    if (!count.ok) return count;
+    if (typeof count.value !== 'number' || count.value < 1) return failure(clause);
+    return {
+      ok: true,
+      value: [
+        { kind: 'exile', objects: { kind: 'thisCard' } },
+        {
+          kind: 'conditional',
+          condition: { kind: 'didPrevious' },
+          effect: { kind: 'sequence', effects: timeCountersAndSuspend(count.value) },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const SUSPEND_GRANT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  EXILE_IT_TIME_SUSPEND,
   MAY_EXILE_IT_AND_TARGET_TIME_SUSPEND,
   EXILE_TOP_UNTIL_TIME_SUSPEND,
   TIME_COUNTERS_SUSPEND,

@@ -78,4 +78,24 @@ export const SYNTHETIC_DIVIDE_LIST: readonly CardDefinition[] = [
       effect: { kind: 'dealDividedDamage', to: { kind: 'target', id: 't1' } },
     },
   }),
+  // CR 120.3, 601.2d (Impact Resonance): X is the most damage one source has dealt one permanent or player this turn, read as the spell is cast.
+  singleFace({
+    name: 'SYNTHETIC Echo Volley',
+    manaCost: ['1', 'R'],
+    types: ['instant'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    oracleText:
+      'SYNTHETIC Echo Volley deals X damage divided as you choose among any number of target creatures, where X is the greatest amount of damage dealt by a source to a permanent or player this turn.',
+    spell: {
+      targets: [
+        {
+          id: 't1',
+          what: { kind: 'object', filter: { types: ['creature'] } },
+          divide: { total: { kind: 'greatestDamageThisTurn' } },
+        },
+      ],
+      effect: { kind: 'dealDividedDamage', to: { kind: 'target', id: 't1' } },
+    },
+  }),
 ];

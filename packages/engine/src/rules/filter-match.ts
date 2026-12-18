@@ -136,6 +136,8 @@ export interface FilterContext {
    * from the source object. A filter that asks for a choice the source did not make matches nothing.
    */
   readonly sourceChosen?: ChosenValues;
+  /** The card names players chose while the effect resolves (CR 201.4, 608.2d), for `chosenName`: the one the player `controller` chose is read. */
+  readonly chosenCardNames?: readonly { readonly seat: SeatId; readonly name: string }[];
   /**
    * The creatures that are attacking, for `attacking` (D-120): the caller reads them from the combat in
    * progress. A filter that asks for an attacking creature matches nothing without it. Static subjects read
@@ -590,6 +592,11 @@ export function matchesFilterWith(
   const d = describe();
   // CR 201.2 (D-489): "a card named X": the name is exactly the text.
   if (filter.named !== undefined && d.name !== filter.named) return false;
+  // CR 201.2, 201.4, 608.2d (Predict, Conundrum Sphinx): "with the chosen name": the name "you" (the player the filter is read for) chose as this resolved; no name chosen matches nothing.
+  if (filter.chosenName === true) {
+    const chosen = ctx.chosenCardNames?.find((c) => c.seat === ctx.controller)?.name;
+    if (chosen === undefined || d.name === '' || d.name !== chosen) return false;
+  }
   if (filter.types && !filter.types.every((t) => d.types.includes(t))) return false;
   if (filter.notTypes?.some((t) => d.types.includes(t))) return false;
   if (filter.supertypes && !filter.supertypes.every((t) => d.supertypes.includes(t))) return false;

@@ -480,6 +480,10 @@ export function checkInvariants(state: GameState): string[] {
         problems.push(`${id} is a prepare spell in exile whose permanent is not prepared`);
       }
     }
+    // CR 110.5d: only a permanent has status, so a flipped object is on the battlefield (or phased out, which keeps its status).
+    if (obj.flipped === true && obj.zone !== 'battlefield' && obj.zone !== 'phased') {
+      problems.push(`${id} is flipped but is not a permanent`);
+    }
     // CR 715.3d: only a card in exile can be on an Adventure.
     if (obj.onAdventure === true && (obj.zone !== 'exile' || obj.card === null)) {
       problems.push(`${id} is on an Adventure but is not a card in exile`);

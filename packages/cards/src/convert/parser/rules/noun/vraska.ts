@@ -145,30 +145,33 @@ export const NOUN_EACH_PLAYER_DISCARDED_HAND = defineRule<IrNoun>({
 /**
  * `noun.each-player-cant-sacrifice`: "each player who can't" (CR 701.21a, 101.4, Plaguecrafter: "each player sacrifices a creature or planeswalker of their choice. Each
  * player who can't discards a card"): the players for whom the sacrifice before it found nothing to sacrifice, in turn order. The engine's `PlayerSelector`
- * `couldntSacrificeThisWay`; only after a sacrifice of the same text (the lowering checks it). Not read: "each opponent who can't", "each player who can", another verb
- * than "can't" or a single player.
+ * `couldntSacrificeThisWay`; only after a sacrifice of the same text (the lowering checks it). "each opponent who can't" (Skull Storm) keeps the opponents among them (`whoGroup`).
+ * Not read: "each player who can", another verb than "can't" or a single player.
  */
 export const NOUN_EACH_PLAYER_CANT_SACRIFICE = defineRule<IrNoun>({
   id: 'noun.each-player-cant-sacrifice',
   family: 'noun',
   leading: ['each'],
   cites: ['CR 701.21 (Sacrifice)', 'CR 101.4 (Handling Simultaneous Decisions)'],
-  examples: ["each player who can't", 'Each player who can’t'],
+  examples: ["each player who can't", 'Each player who can’t', "Each opponent who can't"],
   rejects: [
-    "each opponent who can't",
     'each player who can',
+    "each opponents who can't",
     'each player who cant',
     "each player that can't",
     "a player who can't",
     "each players who can't",
   ],
-  parse: node<string, IrNoun>(
+  parse: node<string[], IrNoun>(
     'noun.each-player-cant-sacrifice',
-    map(pattern(/each player who can(?:'|’)t(?![\p{L}\p{N}])/iu), (m) => m[0]),
-    (raw) => ({
+    map(pattern(/each (player|opponent) who can(?:'|’)t(?![\p{L}\p{N}])/iu), (m) =>
+      [...m].map((part) => part ?? ''),
+    ),
+    (m) => ({
       kind: 'noun',
       det: 'couldntSacrificeThisWay',
-      filter: { raw },
+      ...((m[1] ?? '').toLowerCase() === 'opponent' ? { whoGroup: 'eachOpponent' as const } : {}),
+      filter: { raw: m[0] ?? '' },
       upTo: false,
       plural: true,
       other: false,
