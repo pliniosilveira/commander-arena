@@ -2411,6 +2411,8 @@ export interface IrSentence extends IrNode {
       | 'creatureDies'
       // T'Pring, Never Parted (CR 701.14, 603.7, 603.10a): "Whenever a creature that fought this way dies this turn, ": the creatures an optional fight before it made fight.
       | 'fightersDie'
+      // Ghired's Belligerence (CR 603.7, 603.7c, 120.3): "Whenever a creature dealt damage this way dies this turn, ": the creatures a damage effect before it really damaged.
+      | 'damagedDie'
       | 'permanentEnters'
       | 'creatureBlocks'
       | 'creatureAttacks'
