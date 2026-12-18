@@ -1,6 +1,9 @@
 /**
- * The opponent's combat trick in the attack search (issue 1152): a strong player attacks against the trick the
- * defender is likely to hold, not against an empty hand.
+ * The opponent's combat trick in the attack and block searches (issue 1152): a strong player attacks and blocks
+ * against the trick the other side is likely to hold, not against an empty hand. Below, for an attack; the blocks
+ * (`heuristic-blocks.ts`) are the mirror: the ATTACKER holds the trick (`trickOf` with its seat), the agent's blocks
+ * are its own, and the attacker pumps the blocked attacker whose blockers' loss costs the agent most
+ * (`blockTrickPolicy`). The cost is the same `trickTerm`.
  *
  * WHEN. The defender's pool (its hand and library on the sample, `heuristic-threats.ts`) holds a TRICK (an
  * instant-speed spell that helps its own creature: a pump, a keyword, a shield) it can pay for with the mana it
@@ -65,6 +68,11 @@ export function trickOf(
   return { seat: defender, chance: threat.chance, state, object };
 }
 
+const powerOfId = (v: GameView, id: ObjectId): number => {
+  const o = findObject(v, id);
+  return o === undefined ? 0 : powerOf(o);
+};
+
 /** Whether the turn of `from` is over (its cleanup step done) or the game is: where a trick line is scored. */
 export const turnOver =
   (from: GameState) =>
@@ -104,12 +112,41 @@ function trickBlocks(
 }
 
 /**
- * The play-out policy of a defender that answers the attack with `trick` (see the module comment), on top of
- * `base` (the budget's abort and engine). Made for one play-out: it remembers the blocker it pumps.
+ * What the trick's holder does at its other decisions in a play-out: once blockers are declared and the stack is
+ * empty, it casts the trick on the creature `on` names (null: it does not cast), and aims it there.
+ */
+function castTrick(
+  trick: Trick,
+  on: (v: GameView) => ObjectId | null,
+): NonNullable<SimPolicy['theirChoices']> {
+  let target: ObjectId | null = null;
+  return (_state, d, view) => {
+    if (d.seat !== trick.seat) return null;
+    if (d.kind === 'priority' && target === null) {
+      const v = view();
+      if (v.step !== 'declareBlockers' || v.stack.length > 0) return null;
+      if (!d.options.some((o) => o.kind === 'castSpell' && o.object === trick.object)) return null;
+      target = on(v);
+      return target === null ? null : { kind: 'castSpell', object: trick.object };
+    }
+    if (d.kind === 'targets' && d.source === trick.object && target !== null) {
+      const id = target;
+      const option = legalActionsForDecision(d).find(
+        (a) =>
+          a.kind === 'chooseTargets' && a.targets.some((t) => t.kind === 'object' && t.id === id),
+      );
+      return option ?? null;
+    }
+    return null;
+  };
+}
+
+/**
+ * The play-out policy of a defender that answers the agent's attack with `trick` (see the module comment), on top
+ * of `base` (the budget's abort and engine). Made for one play-out: it remembers the blocker it pumps.
  */
 export function trickPolicy(trick: Trick, base: SimPolicy, weights: AgentWeights): SimPolicy {
   let pumped: ObjectId | null = null;
-  let cast = false;
   return {
     ...base,
     blocks: (v, d): Action => {
@@ -118,26 +155,35 @@ export function trickPolicy(trick: Trick, base: SimPolicy, weights: AgentWeights
       pumped = blocks.some((b) => b.blocker === plan.pumped) ? plan.pumped : null;
       return { kind: 'declareBlockers', blocks };
     },
-    theirChoices: (_state, d, view) => {
-      if (d.seat !== trick.seat || pumped === null) return null;
-      if (d.kind === 'priority' && !cast) {
-        const v = view();
-        if (v.step !== 'declareBlockers' || v.stack.length > 0) return null;
-        if (!d.options.some((o) => o.kind === 'castSpell' && o.object === trick.object))
-          return null;
-        cast = true;
-        return { kind: 'castSpell', object: trick.object };
-      }
-      if (d.kind === 'targets' && d.source === trick.object) {
-        const on = pumped;
-        const option = legalActionsForDecision(d).find(
-          (a) =>
-            a.kind === 'chooseTargets' && a.targets.some((t) => t.kind === 'object' && t.id === on),
-        );
-        return option ?? null;
-      }
-      return null;
-    },
+    theirChoices: castTrick(trick, () => pumped),
+  };
+}
+
+/**
+ * The play-out policy of an attacker that answers the agent's blocks with `trick`: it pumps its blocked attacker
+ * whose blockers' loss costs the agent most (`lossValue`), on top of `base`; with nothing blocked, its biggest attacker
+ * at the agent, for the damage.
+ */
+export function blockTrickPolicy(trick: Trick, base: SimPolicy, weights: AgentWeights): SimPolicy {
+  const worth = (v: GameView, id: ObjectId): number => {
+    const o = findObject(v, id);
+    return o === undefined ? 0 : lossValue(o, weights);
+  };
+  return {
+    ...base,
+    theirChoices: castTrick(trick, (v) => {
+      const blocked = (v.combat?.attackers ?? [])
+        .filter((a) => a.blockedBy.length > 0)
+        .map((a) => ({ id: a.object, at: Math.max(...a.blockedBy.map((b) => worth(v, b))) }))
+        .sort((x, y) => y.at - x.at || (x.id < y.id ? -1 : 1));
+      if (blocked[0] !== undefined) return blocked[0].id;
+      // Nothing blocked: the trick can still pump an attacker for more damage, the biggest one at the agent.
+      const at = (v.combat?.attackers ?? [])
+        .filter((a) => a.target.kind === 'player' && a.target.seat === v.viewer)
+        .map((a) => ({ id: a.object, power: powerOfId(v, a.object) }))
+        .sort((x, y) => y.power - x.power || (x.id < y.id ? -1 : 1));
+      return at[0]?.id ?? null;
+    }),
   };
 }
 

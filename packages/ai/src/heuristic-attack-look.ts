@@ -23,6 +23,8 @@ export interface Played {
   readonly dealt: number;
   /** What the defender's likely trick costs the agent in it (`trickTerm`, zero or less; 0 with no trick). */
   readonly trick: number;
+  /** What the commanders that left the battlefield in it cost past their bodies (`taxLost`), part of `raw`. */
+  readonly tax: number;
   /** The state at the end of the combat (the sample itself for "no attack"), and the agent's view of it. */
   readonly end: GameState;
   readonly view: GameView;
@@ -102,7 +104,8 @@ export function lookAtAttacks<O>(
       : 0;
     const life = next.seats.find((x) => x.id === a.opp)?.life ?? a.oppLife;
     return {
-      raw: a.look.score(next),
+      // The look scores the board of the next turn; what a lost commander costs past its body is not on it.
+      raw: a.look.score(next) + p.tax,
       crack: unseen,
       dealt: Math.max(a.oppLife - life, 0),
       // The combat's trick term: the play-out to the next turn starts from the combat without the trick.

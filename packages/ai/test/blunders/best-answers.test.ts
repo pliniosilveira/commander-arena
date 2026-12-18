@@ -5,7 +5,8 @@
 // - a counterspell: one big spell is countered and the turn is lost; two smaller ones leave one on the board;
 // - a counterspell again: the smaller spell first draws the counter out, and the big one then resolves;
 // - a pump trick: the agent's commander attacking alone into an untapped blocker dies to block-and-pump for no
-//   damage (a plain creature may take that risk: the trade is even);
+//   damage (a plain creature may take that risk: the trade is even); the same commander blocking an attacker
+//   that the trick turns into its killer;
 // - a board wipe the opponent can cast on its turn: more creatures cast now die with the rest (unless the
 //   wipe would cost the opponent more than the agent: then it is not cast);
 // - a commander the opponent casts next turn: the only removal spent on a 1/1 leaves nothing for it.
@@ -258,5 +259,55 @@ describe('a table of four', () => {
       throw new Error(`declareAttackers expected: ${action.kind}`);
     const atSeat2 = action.attacks.filter((a) => a.target.kind === 'player' && a.target.seat === 2);
     expect(atSeat2.length).toBeLessThan(3);
+  });
+});
+
+/** Seat 0's blocks, as [blocker, attacker] names, when seat 1 attacks with Grizzly Bears into `mine` (and its `commander`). */
+async function blocksOf(
+  mine: readonly string[],
+  trick: boolean,
+  commander?: string,
+): Promise<[string, string][]> {
+  let b = scenario().define(CAPTAIN).seat(0);
+  if (commander !== undefined) b = b.battlefield(commander, { commander: true, casts: 1 });
+  b = b
+    .battlefield(...forests(3), ...mine)
+    .library('Forest', { count: 10 })
+    .seat(1);
+  b = trick
+    ? b
+        .hand(GROWTH, GROWTH, 'Forest')
+        .battlefield('Grizzly Bears', 'Forest')
+        .library(GROWTH, { count: 10 })
+        .library('Forest', { count: 10 })
+    : b
+        .hand('Forest', 'Forest')
+        .battlefield('Grizzly Bears', 'Forest')
+        .library('Forest', { count: 20 });
+  const g = b.at('precombatMain', { active: 1 }).build();
+  g.advanceTo('declareAttackers');
+  g.act(1).attack([{ name: 'Grizzly Bears', seat: 1, zone: 'battlefield', nth: 0 }]);
+  g.advanceTo('declareBlockers', { block: false });
+  const action: Action = await askHeuristic(g, blunderAgent());
+  if (action.kind !== 'declareBlockers')
+    throw new Error(`declareBlockers expected: ${action.kind}`);
+  return action.blocks.map((x) => [nameOf(g, x.blocker), nameOf(g, x.attacker)]);
+}
+
+describe('a pump trick is likely, on the other side of the combat', () => {
+  // The attacker's 2/2 comes in with an open Forest and a deck of +3/+3 tricks: a block by a 3/3 kills it, unless
+  // the trick makes it a 5/5 that kills the blocker.
+  test('a plain 3/3 blocks anyway: losing it to the trick is an even trade', async () => {
+    // Not a blunder to block: the trick is spent on a creature worth a card, and with no trick the 2/2 dies.
+    expect(await blocksOf([V3], true)).toEqual([[V3, 'Grizzly Bears']]);
+  });
+
+  test('the agent commander, a 3/3 cast once, does not block', async () => {
+    // Wrong to block here: the trick kills the commander, which then costs {2} more than its body to bring back; 2 damage out of 20 is cheap.
+    expect(await blocksOf([], true, CAPTAIN.name)).toEqual([]);
+  });
+
+  test('control: with no trick in the deck, the commander blocks the 2/2', async () => {
+    expect(await blocksOf([], false, CAPTAIN.name)).toEqual([[CAPTAIN.name, 'Grizzly Bears']]);
   });
 });

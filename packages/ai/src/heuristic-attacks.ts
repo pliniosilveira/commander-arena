@@ -282,8 +282,10 @@ export function chooseHeuristicAttack(
     }
     if (end === null) return null;
     const v = engine.view(end, me);
+    const tax = taxLost(view, v, w);
     return {
-      raw: evaluate(untappedFor(v, me), me, w).score + taxLost(view, v, w),
+      raw: evaluate(untappedFor(v, me), me, w).score + tax,
+      tax,
       crack: crackBackPenalty(v, me, w, hidden),
       dealt: Math.max(oppLife - (v.seats.find((x) => x.id === opp)?.life ?? oppLife), 0),
       end,
