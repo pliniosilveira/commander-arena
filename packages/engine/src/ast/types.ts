@@ -655,6 +655,11 @@ export type Amount =
       readonly stat: PlayerStat;
       /** D-626 (issue 160, "for each opponent who controls fewer creatures than you"): the opponents whose `stat` is less than the controller's. */
       readonly fewer?: true;
+      /**
+       * "An opponent controls at least two more lands than you" (Isolated Watchtower, CR 102.2, 602.5b): the opponents whose `stat` exceeds the controller's by at least this much (with `fewer`,
+       * falls short of it by at least this much). A whole number from 2; left out it is 1, "more than".
+       */
+      readonly by?: number;
     }
   /**
    * "If that player has more cards in hand than you, draw cards equal to the difference" (Slithermuse; CR 608.2c, 119.1, 402.1): how much the player a `choosePlayer` before it in the same
@@ -767,6 +772,12 @@ export type Amount =
    * nothing refreshes a layer effect when a card is discarded.
    */
   | { readonly kind: 'cardsDiscardedThisTurn' }
+  /**
+   * "The greatest amount of damage dealt by a source to a permanent or player this turn" (Impact Resonance; CR 120.3, 608.2c): for each source and each permanent or player it
+   * dealt damage to this turn, the damage it dealt that one (after prevention, added up over the turn, `TurnLog.damageByPair`), and the greatest of those amounts (0 when no damage
+   * was dealt). Not valid in a static ability, a trigger's subject or a characteristic-defining ability: nothing refreshes a layer effect when damage is dealt.
+   */
+  | { readonly kind: 'greatestDamageThisTurn' }
   /**
    * "For each creature that attacked this turn" (Rowdy Research; CR 508.1, 601.2f): the number of different creatures that were declared as attackers this turn by any player, in any combat
    * phase (a creature that attacked twice counts once; one put onto the battlefield attacking was never declared, CR 508.4; one that has since left the battlefield still counts), read from
@@ -1661,6 +1672,12 @@ export interface ObjectFilter {
    * filter is matched against the game (a target slot, an `each` selector, a search of a library); refused in a static ability, as `attacking` is.
    */
   readonly named?: string;
+  /**
+   * "A card with the chosen name" (Predict), "the card a player revealed has the name they chose" (Conundrum Sphinx) (CR 201.2, 201.4, 608.2d): the object's name (as `named` reads it) is the
+   * card name a `chooseCardName` earlier in the same resolution had the player this filter is read for ("you") choose. Matches nothing when that player chose no name. Read only in a
+   * resolving effect after such a choice.
+   */
+  readonly chosenName?: true;
   /**
    * "Token" (`true`) or "nontoken" (`false`) (D-133, CR 111.1): a token is a permanent that is not represented by a
    * card, and so is a copy of a permanent spell that became one (CR 707.10f). Read from the object as it is or, for
@@ -2573,6 +2590,13 @@ export type PlayerSelector =
    */
   | { readonly kind: 'enteredChosenPlayer' }
   /**
+   * "The other chosen player" of "As this creature enters, choose two players. Whenever damage is dealt to one of the chosen players, the other chosen player also loses that much life"
+   * (Sower of Discord, CR 614.12a, 607.2d): of the two players the permanent with the ability chose as it entered (`GameObject.chosen.players`, read from it or from its last-known
+   * information once it has left, CR 113.7a), the one that is not the player the trigger is about (`triggerPlayer`). Nobody when that player has left the game. Valid only in a
+   * triggered ability whose event is about a player, on a face with an `asEntersChoose` of `twoPlayers`.
+   */
+  | { readonly kind: 'otherEnteredChosenPlayer' }
+  /**
    * "Enchanted player" (Fraying Sanity, CR 303.4m, 303.4, 113.7a): the player the Aura with the ability is attached to, read from the Aura or from its last-known information once it
    * has left the battlefield. Nobody when it is attached to no player (it is no longer on the battlefield) or the player has left the game. Only in an ability of an Aura that enchants
    * a player (`validateCard` checks the face has the Aura subtype and an `enchant` of a player).
@@ -2659,9 +2683,10 @@ export type PlayerSelector =
   /**
    * "Each player who can't" after "each player sacrifices a creature or planeswalker of their choice"(CR 701.21a, 101.4, Plaguecrafter): the players for whom a `sacrifice` effect of
    * this same resolution had nothing to sacrifice (no permanent they control matched, so they sacrificed nothing), in the order CR 101.4 gives. A player who chose to sacrifice nothing
-   * ("any number") is not one of them. Valid after a `sacrifice` effect in the same sequence.
+   * ("any number") is not one of them. Valid after a `sacrifice` effect in the same sequence. `of` (`eachPlayer` or `eachOpponent`) narrows them to that group: "each opponent who can't"
+   * (Skull Storm).
    */
-  | { readonly kind: 'couldntSacrificeThisWay' }
+  | { readonly kind: 'couldntSacrificeThisWay'; readonly of?: PlayerSelector }
   /**
    * "Each player who sacrificed a creature this way" (Infernal Offering; CR 701.21a, 101.4): the players who really sacrificed a permanent to a `sacrifice` effect of this same resolution
    * so far, still in the game, in the order of CR 101.4. A player with nothing to sacrifice is not one. Valid after such an effect in the same sequence.
@@ -2951,6 +2976,13 @@ export interface TargetSpec {
    * controls it, and a changed target is another permanent of theirs. Only a slot of an activated ability, one object target (`min` and `max` 1) whose filter names `controller` `opponent`.
    */
   readonly chosenByOpponentControlling?: true;
+  /**
+   * "Destroy target nonbasic land you don't control and target nonbasic land of an opponent's choice you don't control" (Volcanic Offering, CR 601.2c, 115.1, 109.4; ruling 2014-11-07: the
+   * caster chooses the opponents as the spell is cast): after the caster chose the other slots, the caster chooses an opponent for this slot (asked only with more than one left) and that
+   * opponent chooses its target among the legal targets, the filter being read for the caster ("you don't control"); the caster stays the controller of the spell (hexproof, ward and "you"
+   * read the caster's). Each such slot is asked on its own, in order, so two of them may go to two different opponents. Only a slot of a spell's own text, one object target (`min` and `max` 1).
+   */
+  readonly chosenByAnOpponent?: true;
   /**
    * "~ deals 5 damage to target opponent chosen at random from among your opponents" (Explosion of Riches, CR 115.1, 603.3d; ruling 2020-11-10: "put on the stack with random targets
    * chosen"): nobody chooses the one target of this slot; as the ability goes on the stack the game picks it from the targets that are legal, with the seeded generator. The slot is a
@@ -4346,6 +4378,13 @@ export type Effect =
    * when nothing chose one while resolving).
    */
   | { readonly kind: 'chooseColor' }
+  /**
+   * "Choose a card name" (Predict) and "each player chooses a card name" (Conundrum Sphinx) as the effect resolves (CR 201.4, 608.2d, 101.4): the controller, or with `players` each player
+   * the selector names one after the other in the order of CR 101.4 (the active player first), chooses a card name, a `chooseOption` decision of purpose `resolvingCardName` (free text,
+   * the options only suggestions: the names of the cards the chooser owns, CR 201.4 lets them name any card). Each answer is kept for the rest of the resolution under the player who
+   * chose it; the filter `chosenName` reads the name the player it is read for chose.
+   */
+  | { readonly kind: 'chooseCardName'; readonly players?: PlayerSelector }
   /**
    * "The mana value of a commander you own on the battlefield or in the command zone" (Stinging Study, CR 903.3, 108.3, 202.3, 608.2d): the controller chooses one of the mana values
    * their commanders in those zones have (a `chooseOption` decision of purpose `resolvingValue`, the options the distinct values, least first); nothing is asked with one value, and with
@@ -9205,8 +9244,11 @@ export type Effect =
        * they go on the bottom in (`rules/arrange.ts`). Without it they go to the bottom in a random order (CR 401.5). `graveyard` (Consuming Aberration, with `put: 'graveyard'`;
        * Curse of Unbinding, CR 701.20a, 404.1: "Put that card onto the battlefield under your control. That player puts the rest of the revealed cards into their graveyard", with any `put` but
        * `none`): every card revealed that was not found goes to its owner's graveyard.
+       *
+       * `hand` (Treasure Hunt, CR 701.20a, 608.2c: "then put all cards revealed this way into your hand"): every card revealed that was not found goes into the hand too. Only with
+       * `put: 'hand'` and the controller's own library (no `from`).
        */
-      readonly rest?: 'stay' | 'bottomChosen' | 'graveyard';
+      readonly rest?: 'stay' | 'bottomChosen' | 'graveyard' | 'hand';
       /**
        * "Each opponent reveals cards from the top of their library until they reveal a land card, then puts those cards into their graveyard" (issue 102, Consuming Aberration; CR 701.20,
        * 101.4): the effect is done for every player `from` names, in the order it names them, each with their own library. Only with `from`, `put` `graveyard` and `rest` `graveyard` (no
@@ -9304,8 +9346,10 @@ export type Effect =
    * `anyNumber` ("Put any number of cards from your hand on the bottom of your library", CR 401.4, 608.2d): the controller chooses none up to every card of their hand, and the order
    * they go on the bottom in is the order of the answer (the first chosen ends deepest), which stays hidden. The cards put are what `moved` names for the effects after it
    * ("then draw that many cards plus one": `movedCount`); with no card chosen it names nothing.
+   * `count` ("put two cards from your hand ... on the bottom of your library", Dream Cache, CR 401.4): the controller chooses that many cards of their hand (all of it when it holds
+   * fewer) and the order they go on the bottom in, the first chosen ending deepest. Not with `anyNumber`.
    */
-  | { readonly kind: 'putFromHandOnBottom'; readonly anyNumber?: true }
+  | { readonly kind: 'putFromHandOnBottom'; readonly anyNumber?: true; readonly count?: Amount }
   | {
       readonly kind: 'choosePlayer';
       /** `mostLife`: "Choose a player with the most life or tied for most life" (CR 608.2d, 119.1): the controller of the effect chooses among the players with the greatest life total; one candidate is chosen without asking. */
@@ -10339,7 +10383,11 @@ export type Trigger =
    */
   | {
       readonly kind: 'dealtDamageToPlayer';
-      readonly who: 'you' | 'opponent' | 'player';
+      /**
+       * `enteredChosenPlayers` ("Whenever damage is dealt to one of the chosen players", Sower of Discord, CR 607.2d): either of the two players the permanent with the ability chose as it
+       * entered (`GameObject.chosen.players`); only on a face with an `asEntersChoose` of `twoPlayers`.
+       */
+      readonly who: 'you' | 'opponent' | 'player' | 'enteredChosenPlayers';
     }
   /**
    * "Whenever damage that would be dealt to you is prevented" (Selfless Squire; CR 615.6, 120.2, 603.2c): damage of any kind, from any source, that would have been dealt to a player `who`
@@ -11811,14 +11859,11 @@ export type Keyword =
    * only while an unblocked attacker you control exists (the declare blockers step and later). The card enters attacking the same player, planeswalker or battle the returned creature
    * attacked (recorded as the cost is paid, `StackData.returnedAttack`). Only `mana` costs are supported.
    */
-  | {
-      readonly kind: 'ninjutsu';
-      readonly cost: readonly Cost[];
-      /**
-       * "Commander ninjutsu [cost]" (CR 702.49d): the ability also functions while the card is in the command zone, and it puts the card onto the battlefield from there.
-       */
-      readonly commander?: true;
-    }
+  /**
+   * CR 702.49a (Ninjutsu). `commander` is "Commander ninjutsu [cost]" (CR 702.49d): the same ability, which also functions while the card is in the command zone (the
+   * activated ability `derive` writes has `alsoFunctionsInCommandZone`).
+   */
+  | { readonly kind: 'ninjutsu'; readonly cost: readonly Cost[]; readonly commander?: true }
   /**
    * CR 702.33c (Multikicker): "Multikicker [cost]" means "You may pay an additional [cost] any number of
    * times as you cast this spell." A kicker cost (CR 702.33c): the caster is asked how many times to pay
@@ -12764,6 +12809,11 @@ export type Condition =
    */
   | { readonly kind: 'movedAtLeast'; readonly count: number }
   /**
+   * "If both targets are still legal as this ability resolves, ..." (Goblin Welder, CR 608.2b; ruling 2008-08-01: if either target has become illegal, nothing happens): every target
+   * chosen for the resolving spell or ability is still legal. Only in a `conditional` effect of a spell or ability with targets.
+   */
+  | { readonly kind: 'allTargetsLegal' }
+  /**
    * "If two cards that share all their card types were milled this way" (CR 205.2a, 608.2c, Demonic Covenant): among the cards the earlier effects of this resolution moved (`moved`:
    * the cards a `mill` put into a graveyard), at least two have the same card types, no more and no fewer (supertypes and subtypes are not card types: a creature and a legendary
    * creature share all their card types; a land and an artifact land do not). A card of `moved` that is no longer there is read as it last was; with fewer than two cards the test is false.
@@ -13517,6 +13567,11 @@ export type Replacement =
        * (`validateCard`).
        */
       readonly onlyIfKicked?: true;
+      /**
+       * "~ enters with three +1/+1 counters on it if you didn't cast it from your hand" (Epochrasite, CR 601.2a, 614.1c; ruling 2007-05-01: cast from another zone, or put onto the
+       * battlefield by an effect): the counters are put on it unless it came from a spell cast from its caster's hand. A token is never cast, so it gets them.
+       */
+      readonly unlessCastFromHand?: true;
     }
   /**
    * "As this enters, choose a creature type" / "choose a color" (CR 614.1c, 614.12, 614.12a; D-100). The
@@ -13550,8 +13605,11 @@ export type Replacement =
         | 'cardName'
         | 'secretOpponent'
         | 'opponentControl'
-        | 'direction';
+        | 'direction'
+        | 'twoPlayers';
       /**
+       * `twoPlayers` ("As this enchantment enters, choose two players", Bitter Feud, CR 614.12a, 607.2d): the controller chooses two different players still in the game, the controller
+       * may be one of them; kept as `GameObject.chosen.players` and read by the `damageDouble` of `recipients` `betweenChosenPlayers`.
        * `direction` ("As this creature enters, choose left or right", Pramikon, Sky Rampart, CR 614.12a, 101.4): the answer is `left` or `right`, kept as `GameObject.chosen.direction` and
        * read by the static `attackOnlyNearestChosen` of the same permanent.
        * `secretOpponent` ("As this creature enters, secretly choose an opponent", Guardian Archon, CR 614.12a, 102.2): the controller chooses one of their opponents still in the game as the permanent
@@ -14176,11 +14234,14 @@ export type Replacement =
    * source, whoever controls it, to any player or permanent, the controller's own included; two of them quadruple the damage (CR 614.5, 616.1).
    * `chosenPlayer` (Sawhorn Nemesis, CR 607.2d, 614.1a): "to the chosen player or a permanent they control": only the player the permanent with the ability chose as it entered
    * (`asEntersChoose` of `player`) and the creatures, planeswalkers and battles that player controls; nothing applies when no player was chosen.
+   * `betweenChosenPlayers` (Bitter Feud, CR 607.2d, 614.1a): "If a source controlled by one of the chosen players would deal damage to the other chosen player or a permanent that player
+   * controls": the two players the permanent chose as it entered (`asEntersChoose` of `twoPlayers`); the source is controlled by one of them and the recipient is the other one or a
+   * creature, planeswalker or battle they control. Nothing applies when no players were chosen.
    */
   | {
       readonly kind: 'damageDouble';
       readonly sources: ObjectFilter;
-      readonly recipients?: 'opponents' | 'opponentPlayers' | 'chosenPlayer';
+      readonly recipients?: 'opponents' | 'opponentPlayers' | 'chosenPlayer' | 'betweenChosenPlayers';
     }
   /**
    * "If a Zombie you control would deal combat damage to a player, instead that player mills that many cards." (Undead Alchemist, CR 614.1a, 120.3, 510.2, 701.17a, 616.1): a replacement
@@ -16217,10 +16278,10 @@ export type Ability =
        */
       readonly functionsIn?: 'battlefield' | 'hand' | 'graveyard' | 'exile';
       /**
-       * Commander ninjutsu (CR 702.49d): the ability functions in the command zone as well as in the zone `functionsIn` names (the hand). The engine writes it as it expands the
-       * Ninjutsu keyword with `commander`; a card never does (`validateCard` refuses it).
+       * Commander ninjutsu (CR 702.49d): the ability functions in the command zone as well as in `functionsIn` (the hand). Written by the engine (`rules/derive-keywords.ts`)
+       * for the `ninjutsu` keyword with `commander`; a card does not write it.
        */
-      readonly alsoFunctionsIn?: 'command';
+      readonly alsoFunctionsInCommandZone?: true;
       /**
        * The ability is a ninjutsu ability, the one a Ninjutsu or Commander ninjutsu keyword expands to (CR 702.49a, 702.49d): what `abilityCostReduction` of `ninjutsu` and the trigger
        * `activatesAbility` with `ninjutsu` name. The engine writes it when it expands the keyword; a card never does (`validateCard` refuses it).
@@ -16241,6 +16302,12 @@ export type Ability =
        * `costReducedIf`. Only `mana` costs.
        */
       readonly costReducedBy?: { readonly amount: Amount };
+      /**
+       * "This ability costs {1} more to activate for each card in your hand" (Loreseeker's Stone, CR 601.2f, 602.2b): `amount` generic mana is added to the
+       * total cost as the ability is activated, `amount` an `Amount` read like `costReducedBy`'s (for the controller, the source as "this"; never below zero). An
+       * increase is added before the reductions are taken off (CR 601.2f). Only `mana` costs.
+       */
+      readonly costIncreasedBy?: { readonly amount: Amount };
       /**
        * "This ability costs {2} less to activate if it targets two creatures you control" (Wayta, CR 601.2c, 601.2f, 602.2b): the targets are chosen before the total cost is determined, so once
        * they are, `generic` is taken off the generic part of the mana cost (never below zero, only the generic part) when at least `count` (default 1) of the chosen objects match `filter`, read

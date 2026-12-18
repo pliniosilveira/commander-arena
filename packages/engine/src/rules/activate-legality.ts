@@ -24,6 +24,7 @@ import { activationLockedByName } from './name-locks';
 import { hasRestriction } from './restrictions';
 import { legalTargets } from './select';
 import { splitSecondOnStack } from './split-second';
+import { sameControllerFillable } from './target-choice';
 import { targetSlotsFillable } from './target-distinct';
 
 /** Whether `obj`, a card in a graveyard, has an Encore ability that a permanent gave it: its derived abilities hold an activated one that works from the graveyard. */
@@ -50,10 +51,7 @@ function hasExileAbility(state: GameState, id: ObjectId): boolean {
   return face?.abilities.some((a) => a.kind === 'activated' && a.functionsIn === 'exile') === true;
 }
 
-/**
- * Whether the card in the command zone has a printed ability that also functions there (Commander ninjutsu, CR 702.49d): only a card whose face lists the keyword is derived, so the
- * command zone is not read card by card otherwise.
- */
+/** A card in the command zone whose printed face has Commander ninjutsu (CR 702.49d): the one ability of a card there that a player may activate. */
 function hasCommandZoneAbility(state: GameState, id: ObjectId): boolean {
   const obj = getObject(state, id);
   if (obj.card === null) return false;
@@ -139,13 +137,11 @@ export function activationRefusal(
     return 'A spell with split second is on the stack: abilities cannot be activated (CR 702.61a)';
   }
   const { ability } = entry;
+  // CR 702.49d (Commander ninjutsu): an ability that also functions in the command zone is activated from there as from its own zone.
   const zone =
-    obj.emblem === true
+    obj.emblem === true || (ability.alsoFunctionsInCommandZone === true && obj.zone === 'command')
       ? 'command'
-      : // CR 702.49d (Commander ninjutsu): the ability functions in the command zone as well as in the hand.
-        ability.alsoFunctionsIn !== undefined && obj.zone === ability.alsoFunctionsIn
-        ? ability.alsoFunctionsIn
-        : (ability.functionsIn ?? 'battlefield');
+      : (ability.functionsIn ?? 'battlefield');
   if (obj.zone !== zone) return `That ability works only from the ${zone}`;
   // CR 602.5 (Galadriel group 3): "Its activated abilities can't be activated this turn": a permanent such an effect named has none to activate (a mana ability, a loyalty ability and
   // the abilities of a keyword included, CR 605.1a, 606.1).
@@ -231,7 +227,9 @@ export function activationRefusal(
   // CR 115.3, 602.2b (issue 638): "another target": the slots that must differ are filled together, not each on its own.
   const targetable =
     modal === null
-      ? targetSlotsFillable(ability.targets ?? [], (spec) => legalTargets(state, spec, ctx))
+      ? targetSlotsFillable(ability.targets ?? [], (spec) => legalTargets(state, spec, ctx)) &&
+        // CR 115.1, 109.4 (Goblin Welder): the slots that must have one controller are filled together.
+        sameControllerFillable(state, ability.targets ?? [], ctx)
       : legalModeSets(state, modal, ctx).length > 0;
   if (!targetable) return 'That ability has no legal targets';
   // Kozilek, the Great Distortion (CR 202.3, 602.2b): "Discard a card with mana value X: Counter target spell with mana value X" needs a spell the hand holds a card of the same mana value for.

@@ -68,7 +68,7 @@ describe('the second sentence is read only as what it says', () => {
   });
 
   test('another subject or verb is not read', () => {
-    expect(edict(`${SAC} Each opponent who can't discards a card.`).support.status).toBe(
+    expect(edict(`${SAC} Each other player who can't discards a card.`).support.status).toBe(
       'unsupported',
     );
     expect(edict(`${SAC} Each player who can discards a card.`).support.status).toBe('unsupported');

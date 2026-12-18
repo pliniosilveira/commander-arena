@@ -65,6 +65,7 @@ import { acceptCastExiled, declineCastExiled } from './rules/cast-exiled-answer'
 import { isLandCard } from './rules/cast-free';
 import { acceptCastFree, declineCastFree } from './rules/cast-free-answer';
 import { answerChangedTarget } from './rules/change-target-answer';
+import { answerResolutionCardName } from './rules/choose-card-name';
 import { chosenFromOption } from './rules/chosen';
 import {
   answerAttackers,
@@ -776,6 +777,11 @@ function answerChooseOption(
       return ok(r.state, r.events);
     }
     return finishResolutionAnswer(answerResolutionRevealKind(state, option));
+  }
+  if (d.purpose === 'resolvingCardName') {
+    // CR 201.4, 608.2d (Predict, Conundrum Sphinx): the card name the player typed or picked from the suggestions.
+    if (chosenFromOption('cardName', option) === null) return fail('That is not a card name');
+    return finishResolutionAnswer(answerResolutionCardName(state, option));
   }
   if (d.purpose === 'resolvingColor') {
     // CR 105.1, 608.2d (Oona): the color the controller chose for "Choose a color".

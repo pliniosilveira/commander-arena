@@ -1,5 +1,5 @@
 /**
- * Keyword rules of Ninjutsu (CR 702.49a): "Ninjutsu {1}{R}", and of its variant Commander ninjutsu (CR 702.49d): "Commander ninjutsu {U}{B}".
+ * Keyword rules of Ninjutsu (CR 702.49a): "Ninjutsu {1}{R}", and of Commander ninjutsu (CR 702.49d): "Commander ninjutsu {U}{B}".
  */
 import { literal, map, sequence } from '../../combinators';
 import type { IrCost, IrKeyword } from '../../ir/types';
@@ -43,23 +43,24 @@ export const KEYWORD_NINJUTSU = defineRule<readonly IrKeyword[]>({
 });
 
 /**
- * `keyword.commander-ninjutsu`: "Commander ninjutsu {U}{B}" (CR 702.49d: the variant of ninjutsu that also functions while the card is in the command zone). The same keyword as
- * `keyword.ninjutsu`, marked `commanderNinjutsu`, which the lowering turns into the engine's `commander` flag. A plain mana cost without {X}; nothing else on the line.
+ * `keyword.commander-ninjutsu`: "Commander ninjutsu {U}{B}" (CR 702.49d): ninjutsu that also functions while the card is in the command zone, from where the card is put onto the
+ * battlefield tapped and attacking. The engine's `ninjutsu` keyword with `commander`. A plain mana cost without {X}, as for Ninjutsu; nothing else on the line.
  */
 export const KEYWORD_COMMANDER_NINJUTSU = defineRule<readonly IrKeyword[]>({
   id: 'keyword.commander-ninjutsu',
   family: 'keyword',
   leading: ['commander'],
   cites: ['CR 702.49d (Ninjutsu)', 'CR 702.49a (Ninjutsu)', 'CR 509.1h (Unblocked)'],
-  examples: ['Commander ninjutsu {U}{B}', 'Commander ninjutsu {2}{B}'],
+  examples: ['Commander ninjutsu {U}{B}', 'Commander ninjutsu {2}{U}', 'commander ninjutsu {B}'],
   rejects: [
     'Commander ninjutsu',
     'Commander ninjutsu {X}',
     'Commander ninjutsu {U}{B}.',
     'Commander ninjutsu {U}{B}, flying',
     'Commander ninjutsu—Pay 2 life.',
-    'Ninjutsu {U}{B}',
+    'Commanders ninjutsu {U}{B}',
     'Commander ninjutsus {U}{B}',
+    'Ninjutsu {U}{B}',
   ],
   parse: map(
     node<readonly IrCost[], IrKeyword>(
@@ -67,13 +68,7 @@ export const KEYWORD_COMMANDER_NINJUTSU = defineRule<readonly IrKeyword[]>({
       map(sequence(literal('commander ninjutsu '), MANA_COST), ([, cost]): readonly IrCost[] => [
         cost,
       ]),
-      (cost) => ({
-        kind: 'keyword',
-        name: 'ninjutsu',
-        params: [],
-        cost,
-        commanderNinjutsu: true,
-      }),
+      (cost) => ({ kind: 'keyword', name: 'commanderNinjutsu', params: [], cost }),
     ),
     (keyword): readonly IrKeyword[] => [keyword],
   ),

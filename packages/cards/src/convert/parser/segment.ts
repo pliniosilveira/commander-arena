@@ -1189,6 +1189,17 @@ const WHEN_NONLAND_EXILED =
  * counts the cards the first one revealed, so the two are read as one instruction.
  */
 const EACH_PLAYER_REVEALS_TOP = /^each player reveals the top card of their library\.$/i;
+/**
+ * "Whenever ~ attacks, each player chooses a card name. Then each player reveals the top card of their library. If the card a player revealed has the name they chose, that player puts it
+ * into their hand. If it doesn't, that player puts it on the bottom of their library." (Conundrum Sphinx, CR 101.4, 201.4, 701.20a): the reveal reads the names, and the last two sentences
+ * the card revealed, so the four are read as one instruction (`effect.each-player-names-then-reveals-top`).
+ */
+const EACH_PLAYER_CHOOSES_CARD_NAME = /(?:^|, )each player chooses a card name\.$/i;
+const THEN_EACH_PLAYER_REVEALS_TOP = /^then each player reveals the top card of their library\.$/i;
+const IF_REVEALED_CHOSEN_NAME_HAND =
+  /^if the card a player revealed has the name they chose, that player puts it into their hand\.$/i;
+const IF_NOT_THAT_PLAYER_BOTTOM =
+  /^if it doesn['’]t, that player puts it on the bottom of their library\.$/i;
 /** "When you cast this spell, each player reveals the top card of their library. ~ enters with X +1/+1 counters on it, where X is the total mana value of all cards revealed this way." (Naya Soulbeast): one instruction, `effect.reveal-top-enters-with-total-mana-value`. */
 /** From the Ashes: the search for each land destroyed and the shuffle of the players who searched, one instruction (`effect.each-destroyed-land-controller-searches`). */
 const FOR_EACH_LAND_DESTROYED_SEARCH =
@@ -1199,6 +1210,11 @@ const EACH_WHO_SEARCHED_SHUFFLES =
 const TAP_MINE_AND_OPPONENT_CHOICE =
   /(?:^|: )tap target creature you control and target creature of an opponent['’]s choice they control\.$/i;
 const THOSE_CREATURES_FIGHT = /^those creatures fight each other\.$/i;
+/** Goblin Welder: the two targets and the swap that needs both, one instruction (`effect.swap-artifact-with-graveyard-card`). */
+const CHOOSE_ARTIFACT_AND_GRAVEYARD_CARD =
+  /(?:^|: )choose target artifact a player controls and target artifact card in that player['’]s graveyard\.$/i;
+const IF_BOTH_LEGAL_SWAP =
+  /^if both targets are still legal as this ability resolves, that player simultaneously sacrifices the artifact and returns the artifact card to the battlefield\.$/i;
 const ENTERS_WITH_TOTAL_MV_REVEALED =
   /^~ enters with X \+1\/\+1 counters on it, where X is the total mana value of all cards revealed this way\.$/i;
 const FOR_EACH_NONLAND_REVEALED_TOKEN =
@@ -1735,6 +1751,19 @@ const TIED_TARGETS_REMAIN =
 const CHANGING_DOES_NOT_TRIGGER =
   /^changing targets this way doesn['’]t trigger abilities of permanents named [^.]+\.$/i;
 const IF_NOT_CAST_DRAW = /^if you don['’]t cast it, draw a card\.$/i;
+/**
+ * "Reveal the top card of your library. You may play that card without paying its mana cost. If you don't, exile it." (Djinn of Wishes, CR 701.20a, 608.2g, 305.1): the offer of the
+ * card the reveal shows and what is done with it when it is not played, kept with the reveal for `effect.reveal-top-play-free`.
+ */
+const MAY_PLAY_THAT_CARD_FREE =
+  /^you may (?:play|cast) (?:that card|it) without paying its mana cost\.$/i;
+const IF_YOU_DONT_EXILE_OR_HAND = /^if you don['’]t, (?:exile it|put it into your hand)\.$/i;
+/**
+ * "Reveal the top four cards of your library. You may put a creature card from among them onto the battlefield. It gains "...". Then put the rest of the cards revealed this way on the
+ * bottom of your library in any order." (Aethermage's Touch, CR 701.20a, 401.4): the quoted ability stays in the sentence of the rest (the splitter keeps the text after a quote), and
+ * the three sentences are one instruction for `effect.reveal-put-onto`.
+ */
+const GAINS_QUOTED_THEN_REST = /^it gains ["“].*["”] then put the rest [^"“”]*\.$/i;
 const MAY_PUT_CREATURE_OR_SPACECRAFT =
   /(?:^|: )you may put a creature or spacecraft card from your hand onto the battlefield\.$/i;
 const ENTERS_WITH_COUNTERS_BY_KIND =
@@ -2392,6 +2421,30 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       i += 2;
       continue;
     }
+    // Djinn of Wishes: the reveal, the offer to play the card for free and what is done with it when it is not played.
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, REVEAL_TOP_CARD) &&
+      said(b, MAY_PLAY_THAT_CARD_FREE) &&
+      said(c, IF_YOU_DONT_EXILE_OR_HAND)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+      continue;
+    }
+    // Aethermage's Touch: the reveal, the offer of a card for the battlefield (with an ability it gains) and the rest.
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, REVEAL_THE_TOP) &&
+      said(b, PUT_FROM_AMONG_ONTO) &&
+      (said(c, GAINS_QUOTED_THEN_REST) || said(c, PUT_THE_REST) || said(c, THEN_PUT_THE_REST))
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+      continue;
+    }
     // Durnan of the Yawning Portal: the look, the offer of a creature card, the rest, the permission and undaunted.
     if (
       a !== undefined &&
@@ -2928,6 +2981,16 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     } else if (
       a !== undefined &&
       d !== undefined &&
+      said(a, EACH_PLAYER_CHOOSES_CARD_NAME) &&
+      said(b, THEN_EACH_PLAYER_REVEALS_TOP) &&
+      said(c, IF_REVEALED_CHOSEN_NAME_HAND) &&
+      said(d, IF_NOT_THAT_PLAYER_BOTTOM)
+    ) {
+      out.push({ start: a.start, end: d.end });
+      i += 3;
+    } else if (
+      a !== undefined &&
+      d !== undefined &&
       said(a, EACH_PLAYER_REVEALS_TOP) &&
       said(b, FOR_EACH_LAND_REVEALED_TOKEN) &&
       said(c, THEN_CREATURES_GET_PER_NONLAND) &&
@@ -3131,6 +3194,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, EACH_PLAYER_REVEALS_TOP) && said(b, ENTERS_WITH_TOTAL_MV_REVEALED)) ||
         (said(a, FOR_EACH_LAND_DESTROYED_SEARCH) && said(b, EACH_WHO_SEARCHED_SHUFFLES)) ||
         (said(a, TAP_MINE_AND_OPPONENT_CHOICE) && said(b, THOSE_CREATURES_FIGHT)) ||
+        (said(a, CHOOSE_ARTIFACT_AND_GRAVEYARD_CARD) && said(b, IF_BOTH_LEGAL_SWAP)) ||
         (said(a, EXILE_UP_TO_ONE_NONLAND) && said(b, OWNER_MAY_CAST_WHILE_EXILED)) ||
         (said(a, FOR_EACH_PLAYER_CHOOSE) && said(b, THEN_SACRIFICE_OTHERS)) ||
         (said(a, FOR_EACH_PLAYER_CHOOSE_CREATURE) && said(b, SACRIFICE_CREATURES_NOT_CHOSEN)) ||

@@ -66,6 +66,8 @@ export interface SelectContext {
   readonly sourceChosen?: ChosenValues;
   /** The objects selected by resolving choices earlier in this spell or ability. */
   readonly chosenObjects?: Readonly<Record<string, readonly ObjectId[]>>;
+  /** The card names players chose while the effect resolves (CR 201.4, 608.2d), for `chosenName`: the one the player `controller` chose is read. */
+  readonly chosenCardNames?: readonly { readonly seat: SeatId; readonly name: string }[];
   /**
    * While an ability is being activated: the ability's own object on the stack, which never
    * targets itself. `source` is then the permanent the ability belongs to, so "another" and
@@ -1836,6 +1838,14 @@ export function resolvePlayers(
       const seat = chosenOf(state, ctx.source)?.player;
       return seat === undefined || getSeat(state, seat).hasLost ? [] : [seat];
     }
+    case 'otherEnteredChosenPlayer': {
+      // CR 614.12a, 607.2d (Sower of Discord): of the two players the permanent chose as it entered (from its last-known information once it has left, CR 113.7a), the one the
+      // trigger is not about; nobody when that player has left the game, or when the trigger's player is not one of them.
+      const players: readonly SeatId[] = chosenOf(state, ctx.source)?.players ?? [];
+      const about = ctx.triggerPlayer;
+      if (about === undefined || !players.includes(about)) return [];
+      return players.filter((seat) => seat !== about && !getSeat(state, seat).hasLost);
+    }
     case 'enchantedPlayer': {
       // CR 303.4m, 113.7a (Fraying Sanity): the player the Aura with the ability is attached to, as it was if it has left.
       const aura =
@@ -2009,12 +2019,18 @@ export function resolvePlayers(
         state,
         (ctx.thisWay?.sacrificedBy ?? []).filter((seat) => !getSeat(state, seat).hasLost),
       );
-    case 'couldntSacrificeThisWay':
-      // CR 701.21a, 101.4 (Plaguecrafter): "each player who can't": the players the `sacrifice` effects of this resolution found nothing to sacrifice for, in the order of CR 101.4.
+    case 'couldntSacrificeThisWay': {
+      // CR 701.21a, 101.4 (Plaguecrafter): "each player who can't": the players the `sacrifice` effects of this resolution found nothing to sacrifice for, in the order of CR 101.4;
+      // `of` (Skull Storm: "each opponent who can't") keeps those of the group.
+      const group =
+        selector.of === undefined ? undefined : resolvePlayers(state, selector.of, ctx, targets);
       return apnapOrder(
         state,
-        (ctx.thisWay?.couldntSacrifice ?? []).filter((seat) => !getSeat(state, seat).hasLost),
+        (ctx.thisWay?.couldntSacrifice ?? []).filter(
+          (seat) => !getSeat(state, seat).hasLost && (group === undefined || group.includes(seat)),
+        ),
       );
+    }
     case 'attackedPlayers': {
       // CR 508.6 (D-269): the players the source was declared as an attacker attacking this turn, read under the id the source has (an ability
       // that outlives its source reads the log of the id it had, CR 608.2h), without the players who have left the game.
@@ -2144,6 +2160,7 @@ export function isPlayerSelector(sel: ObjectSelector | PlayerSelector): sel is P
     sel.kind === 'playerToYourRight' ||
     sel.kind === 'chosenPlayer' ||
     sel.kind === 'enteredChosenPlayer' ||
+    sel.kind === 'otherEnteredChosenPlayer' ||
     sel.kind === 'enchantedPlayer' ||
     sel.kind === 'triggerPlayer' ||
     sel.kind === 'discardedThisWay' ||

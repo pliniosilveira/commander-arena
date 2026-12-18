@@ -623,6 +623,12 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'cardsDiscardedThisTurn' }, rule };
     }
+    case 'greatestDamageThisTurn': {
+      // CR 120.3 (Impact Resonance): the most damage one source has dealt one permanent or player so far this turn; `validateCard` refuses it in a static ability.
+      const blocked = needs('greatestDamageThisTurn');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'greatestDamageThisTurn' }, rule };
+    }
     case 'creaturesAttackedThisTurn': {
       // CR 508.1 (Rowdy Research): the different creatures declared as attackers this turn, read as the cost is determined; `validateCard` refuses it in a static ability's power.
       const blocked = needs('creaturesAttackedThisTurn');
@@ -1361,6 +1367,7 @@ export function lowerAmount(
           kind: 'opponentsWithMore',
           stat: amount.stat,
           ...(amount.fewer === true ? { fewer: true as const } : {}),
+          ...(amount.by === undefined ? {} : { by: amount.by }),
         },
         rule,
       };
@@ -2146,6 +2153,7 @@ export const AMOUNT_NEEDS = [
   'amount:cardsDrawnThisTurn',
   'amount:greatestCardsDrawnByAnOpponent',
   'amount:cardsDiscardedThisTurn',
+  'amount:greatestDamageThisTurn',
   'amount:creaturesAttackedThisTurn',
   'amount:creaturesDealtCombatDamageThisTurn',
   'amount:opponentsAttackedThisTurn',

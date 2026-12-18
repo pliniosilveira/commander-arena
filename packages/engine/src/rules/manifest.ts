@@ -9,7 +9,7 @@
  * (CR 708.6). The events name no card (CR 708.5: nobody but its controller may look at it).
  */
 import type { Effect } from '../ast/types';
-import type { SeatId } from '../ids';
+import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { getSeat } from '../state/ops';
 import type { ChosenTarget, GameState } from '../state/types';
@@ -26,7 +26,7 @@ export function manifestTop(
   manifesting: SeatId,
   from: SeatId,
   by: 'manifest' | 'cloak' = 'manifest',
-): { state: GameState; events: GameEvent[]; manifested: boolean } {
+): { state: GameState; events: GameEvent[]; manifested: boolean; object?: ObjectId } {
   const top = getSeat(state, from).library[0];
   if (top === undefined) return { state, events: [], manifested: false };
   const moved = moveObject(state, {
@@ -51,6 +51,7 @@ export function manifestTop(
       },
     ],
     manifested: true,
+    object: moved.newObject,
   };
 }
 
@@ -64,6 +65,7 @@ export function runManifest(
   let next = state;
   const events: GameEvent[] = [];
   let count = 0;
+  const made: ObjectId[] = [];
   for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
     const libraries =
       effect.fromLibraryOf === undefined
@@ -74,7 +76,9 @@ export function runManifest(
       next = r.state;
       events.push(...r.events);
       if (r.manifested) count += 1;
+      if (r.object !== undefined) made.push(r.object);
     }
   }
-  return { ...done(next, events), performed: count };
+  // Cloudform (CR 701.40a, 400.7j): "manifest the top card of your library and attach ~ to it": the face-down creatures made are what `moved` names after this effect.
+  return { ...done(next, events), performed: count, lastMoved: made };
 }

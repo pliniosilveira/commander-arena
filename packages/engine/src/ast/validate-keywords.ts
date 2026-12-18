@@ -553,6 +553,10 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
           'ninjutsu already returns an unblocked attacker; do not list returnToHand',
         );
       }
+      // CR 702.49d: "Commander ninjutsu" is the flag `commander`, true when present.
+      if (k.commander !== undefined && k.commander !== true) {
+        issue(out, `${path}.commander`, 'commander must be true when present');
+      }
       return true;
     case 'echo':
     case 'cumulativeUpkeep':

@@ -571,6 +571,8 @@ export interface LowerContext {
    * True right after a clause that was one mill by each player (Locke, Treasure Hunter, CR 701.17a, 608.2c): "If a land card was milled this way" reads the cards every player
    * milled. Any other clause lowered after it makes it false again.
    */
+  /** True right after a clause that was one mill by a target player (Predict, CR 701.17a): "If a card with the chosen name was milled this way" reads it. */
+  milledTarget: boolean;
   milledEach: boolean;
   /**
    * True right after a clause that was one mill by the player a trigger is about (Anowon, the Ruin Thief, CR 701.17a, 608.2c): "If the player mills at least one creature card this way" reads
@@ -855,6 +857,7 @@ export function newContext(
     chosenExiled: false,
     milled: false,
     milledEach: false,
+    milledTarget: false,
     milledTriggerPlayer: false,
     milledBefore: false,
     destroyed: false,

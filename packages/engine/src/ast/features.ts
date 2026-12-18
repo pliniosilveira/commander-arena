@@ -110,6 +110,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'selfCostReducedIf',
     // D-139: "this ability costs {1} less to activate for each other artifact you control".
     'costReducedBy',
+    // Loreseeker's Stone (CR 601.2f, 602.2b): "This ability costs {1} more to activate for each card in your hand".
+    'costIncreasedBy',
     // Wayta (CR 601.2c, 602.2b): "This ability costs {2} less to activate if it targets two creatures you control".
     'costReducedIfTargets',
     // Belt of Giant Strength (CR 601.2c, 602.2b): "costs {X} less to activate, where X is the power of the creature it targets".
@@ -297,6 +299,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'enterAttackingThis',
     // "{T}: You choose target creature an opponent controls, and that opponent chooses target creature" (`TargetSpec.chosenByControllerOf`, CR 601.2c, 602.2b, 109.4).
     'targetChosenByControllerOf',
+    // Volcanic Offering (CR 601.2c, 115.1): "target land of an opponent's choice you don't control" (`TargetSpec.chosenByAnOpponent`).
+    'targetChosenByAnOpponent',
     // Grand Larceny deck, group B (Oblivion Sower): "put any number of land cards that player owns from exile onto the battlefield under your control" (`ChooseSelector.fromExileOf`).
     'chooseFromExileOwnedBy',
     // Yedora, Grave Gardener (CR 708.2, 708.3): "return it to the battlefield face down ... It's a Forest land" (`moveToZone.faceDownAs`).
@@ -313,10 +317,14 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'revealUntilCount',
     // "Reveal cards from the top of your library until you reveal X creature cards. Put all creature cards revealed this way into your graveyard, then put the rest on the bottom" (`revealUntil` with `put: 'graveyard'`).
     'revealUntilGraveyard',
+    // Treasure Hunt (CR 701.20a, 608.2c): "Reveal cards ... until you reveal a nonland card, then put all cards revealed this way into your hand" (`revealUntil` with `rest: 'hand'`).
+    'revealUntilRestHand',
     // Issue 102 (Consuming Aberration): "Each opponent reveals cards from the top of their library until they reveal a land card, then puts those cards into their graveyard" (`revealUntil` with `perPlayer`).
     'revealUntilEachPlayer',
     // CR 401.4, 608.2d: "Put any number of cards from your hand on the bottom of your library, then draw that many cards plus one" (`putFromHandOnBottom` with `anyNumber`).
     'putFromHandOnBottomAny',
+    // CR 401.4 (Dream Cache): "put two cards from your hand ... on the bottom of your library" (`putFromHandOnBottom` with `count`).
+    'putFromHandOnBottomCount',
     // Nightshade Assassin (CR 701.20a, 608.2d): "you may reveal X black cards in your hand. If you do, ..." (`handCards` with `anyNumber`).
     'handCardsAnyNumber',
     // Issue 102 (Diviner of Mist): "You may cast an instant or sorcery spell from your graveyard with mana value 4 or less without paying its mana cost. If that spell would be put into your graveyard, exile it instead" (`castFree` of a `choose` from the graveyard, with `exileInstead`).
@@ -440,7 +448,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'escalateTapCost',
     // Grand Larceny deck, group D1: "Kicker {X}. X can't be 0." (CR 702.33a, 107.3a): the engine's `kicker` keyword with an {X} in its cost and `xNotZero`.
     'kickerX',
-    // Yuriko deck (issue 1120): "Commander ninjutsu {U}{B}" (CR 702.49d): the engine's `ninjutsu` keyword with `commander`, which also functions from the command zone.
+    // Subjective Reality deck (issue 209): "Commander ninjutsu {U}{B}" (CR 702.49d): the engine's `ninjutsu` keyword with `commander`, which also works from the command zone.
     'commanderNinjutsu',
     // Plunder the Graves deck: "Kicker—Sacrifice a creature." (CR 702.33a, 118.8, 701.21a): the engine's `kicker` keyword with a `sacrifice` cost, paid after the mana.
     'kickerSacrifice',
@@ -544,6 +552,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseCreatureType',
     // Oona, Queen of the Fae: "Choose a color" as an effect resolves (`chooseColor`, CR 105.1, 608.2d).
     'chooseColor',
+    // Predict, Conundrum Sphinx: "Choose a card name" / "each player chooses a card name" as an effect resolves (`chooseCardName`, CR 201.4, 608.2d, 101.4).
+    'chooseCardName',
     // Stinging Study: "the mana value of a commander you own on the battlefield or in the command zone" chosen as an effect resolves (`chooseCommanderValue`, CR 903.3, 608.2d).
     'chooseCommanderValue',
     // Expel the Interlopers: "Choose a number between 0 and 10" (`chooseNumber`, CR 608.2d).
@@ -2202,6 +2212,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chosenPlaneswalkerType',
     // CR 205.2a, 607.2d (Cloud Key): `ObjectFilter.chosenCardType` and `asEntersChoose` of `cardType` among listed `options`.
     'chosenCardType',
+    // CR 201.4, 608.2d (Predict, Conundrum Sphinx): `ObjectFilter.chosenName`, the card name the player chose while the effect resolves.
+    'chosenName',
     // CR 101.4 (Harsh Mercy): `chooseCreatureType.players`, "each player chooses a creature type".
     'chooseCreatureTypePlayers',
     // CR 205.3i, 608.2d (March from Velis Vel): `chooseCreatureType.landType`, "choose a nonbasic land type".
@@ -2232,6 +2244,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chosenPlayer',
     // Stuffy Doll: `PlayerSelector` `enteredChosenPlayer`, "the chosen player" of "As this enters, choose a player".
     'enteredChosenPlayer',
+    // Sower of Discord: `PlayerSelector` `otherEnteredChosenPlayer`, "the other chosen player" of "As this enters, choose two players".
+    'otherEnteredChosenPlayer',
     // Fraying Sanity: `PlayerSelector` `enchantedPlayer`, "enchanted player" of an Aura that enchants a player.
     'enchantedPlayer',
     'thisCard',
@@ -2586,6 +2600,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'movedTotalManaValue',
     // Mysterious Stranger (CR 608.2c): "If two or more cards are exiled this way".
     'movedAtLeast',
+    // Goblin Welder (CR 608.2b): "If both targets are still legal as this ability resolves".
+    'allTargetsLegal',
     // CR 205.2a: "If two cards that share all their card types were milled this way" (`movedShareAllCardTypes`).
     'movedShareAllCardTypes',
     // CR 105.1: "If two nonland cards that share a color were milled this way" (`movedShareColorNonland`).
@@ -3224,6 +3240,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cardsDrawnThisTurn',
     // CR 701.9a (Living Laser): "for each card you've discarded this turn".
     'cardsDiscardedThisTurn',
+    // CR 120.3 (Impact Resonance): "the greatest amount of damage dealt by a source to a permanent or player this turn".
+    'greatestDamageThisTurn',
     'creaturesAttackedThisTurn',
     'creaturesDealtCombatDamageThisTurn',
     'opponentsAttackedThisTurn',
@@ -3551,6 +3569,8 @@ export const ABILITY_FEATURES = [
   /** D-181: "This spell costs {3} less to cast if you control a creature with power 4 or greater": a `costReduction` of `this` with a condition (CR 601.2f). */
   'selfCostReducedIf',
   'costReducedBy',
+  /** Loreseeker's Stone (CR 601.2f, 602.2b): `ActivatedAbility.costIncreasedBy`, generic mana added for each of something as the ability is activated. */
+  'costIncreasedBy',
   /** Wayta (CR 601.2c, 602.2b): `ActivatedAbility.costReducedIfTargets`, a reduction read once the targets are chosen. */
   'costReducedIfTargets',
   /** Belt of Giant Strength (CR 601.2c, 602.2b): `ActivatedAbility.costReducedByTargetPower`, a reduction by the power of the target. */
@@ -3739,6 +3759,8 @@ export const ABILITY_FEATURES = [
   'enterAttackingThis',
   /** "... and that opponent chooses target creature" (CR 601.2c, 602.2b, 109.4): the engine's `TargetSpec.chosenByControllerOf`. */
   'targetChosenByControllerOf',
+  /** "Target nonbasic land of an opponent's choice you don't control" (Volcanic Offering, CR 601.2c, 115.1, 109.4): the engine's `TargetSpec.chosenByAnOpponent`. */
+  'targetChosenByAnOpponent',
   /** "Put any number of land cards that player owns from exile onto the battlefield under your control" (Oblivion Sower, CR 608.2d, 108.3): the engine's `ChooseSelector.fromExileOf` of a `moveToZone` onto the battlefield. */
   'chooseFromExileOwnedBy',
   /** "Return it to the battlefield face down ... It's a Forest land" (Yedora, CR 708.2, 708.3, 613.2b): the engine's `moveToZone.faceDownAs`, a face-down land with the Forest subtype. */
@@ -3755,10 +3777,14 @@ export const ABILITY_FEATURES = [
   'revealUntilCount',
   /** "Reveal cards until you reveal X creature cards. Put all creature cards revealed this way into your graveyard, then put the rest on the bottom of your library in a random order" (Death Toll deck group B, CR 701.20, 401.4): the engine's `revealUntil` with `put: 'graveyard'`. */
   'revealUntilGraveyard',
+  /** "Reveal cards from the top of your library until you reveal a nonland card, then put all cards revealed this way into your hand" (Treasure Hunt, CR 701.20a, 608.2c): the engine's `revealUntil` with `put: 'hand'` and `rest: 'hand'`. */
+  'revealUntilRestHand',
   /** "Each opponent reveals cards from the top of their library until they reveal a land card, then puts those cards into their graveyard" (issue 102, CR 701.20, 101.4): the engine's `revealUntil` with `perPlayer` and `rest: 'graveyard'`. */
   'revealUntilEachPlayer',
   /** "Put any number of cards from your hand on the bottom of your library, then draw that many cards plus one" (CR 401.4, 608.2d): the engine's `putFromHandOnBottom` with `anyNumber`, the cards put being `moved`. */
   'putFromHandOnBottomAny',
+  /** "Put two cards from your hand ... on the bottom of your library" (Dream Cache, CR 401.4): the engine's `putFromHandOnBottom` with `count`, the controller arranging them. */
+  'putFromHandOnBottomCount',
   /** "You may reveal X black cards in your hand. If you do, target creature gets -X/-X until end of turn" (Nightshade Assassin, CR 701.20a, 608.2d): the engine's `handCards` with `anyNumber`, the cards named being `moved`. */
   'handCardsAnyNumber',
   /** "Cast an instant or sorcery spell from your graveyard without paying its mana cost, then exile it instead" (issue 102, CR 608.2g, 614.1a): the engine's `castFree` of a `choose` from the graveyard. */
@@ -3884,7 +3910,7 @@ export const ABILITY_FEATURES = [
   'escalateTapCost',
   /** "Kicker {X}. X can't be 0." (CR 702.33a, 107.3a, Thieving Skydiver): the engine's `kicker` keyword with an {X} in its cost and `xNotZero`. */
   'kickerX',
-  /** "Commander ninjutsu {U}{B}" (CR 702.49d, Yuriko, the Tiger's Shadow): the engine's `ninjutsu` keyword with `commander`: the ability also functions from the command zone. */
+  /** "Commander ninjutsu {U}{B}" (CR 702.49d, Yuriko, the Tiger's Shadow): the engine's `ninjutsu` keyword with `commander`, an ability that also works from the command zone. */
   'commanderNinjutsu',
   /** "Kicker—Sacrifice a creature." (CR 702.33a, 118.8, 701.21a): the engine's `kicker` keyword with a `sacrifice` cost of one permanent chosen by a filter, paid after the mana. */
   'kickerSacrifice',
@@ -4391,6 +4417,8 @@ export const SELECTOR_KINDS = [
   'chosenPlaneswalkerType',
   /** "Spells you cast of the chosen type" (CR 205.2a, 607.2d, Cloud Key): the engine's `ObjectFilter.chosenCardType`, and a choice among some card types. */
   'chosenCardType',
+  /** "A card with the chosen name" (CR 201.4, 608.2d, Predict, Conundrum Sphinx): the engine's `ObjectFilter.chosenName`. */
+  'chosenName',
   /** "Each player chooses a creature type" (CR 101.4, Harsh Mercy): the engine's `chooseCreatureType.players`. */
   'chooseCreatureTypePlayers',
   /** "Choose a nonbasic land type" (CR 205.3i, 608.2d, March from Velis Vel): the engine's `chooseCreatureType.landType`. */
@@ -4421,6 +4449,8 @@ export const SELECTOR_KINDS = [
   'chosenPlayer',
   /** "The chosen player" of "As this creature enters, choose a player" (Stuffy Doll, CR 614.12a, 607.2d): the engine's `PlayerSelector` `enteredChosenPlayer`. */
   'enteredChosenPlayer',
+  /** "The other chosen player" of "As this creature enters, choose two players" (Sower of Discord, CR 614.12a, 607.2d): the engine's `PlayerSelector` `otherEnteredChosenPlayer`. */
+  'otherEnteredChosenPlayer',
   /** "Enchanted player" of an Aura that enchants a player (Fraying Sanity, CR 303.4m): the engine's `PlayerSelector` `enchantedPlayer`. */
   'enchantedPlayer',
   /** "Return it" for the card the source became in another zone (CR 400.7, Persist): the engine's `thisCard`. */
@@ -4812,6 +4842,8 @@ export const CONDITION_KINDS = [
   'movedTotalManaValue',
   /** "If two or more cards are exiled this way" (Mysterious Stranger, CR 608.2c): the engine's `movedAtLeast`. */
   'movedAtLeast',
+  /** "If both targets are still legal as this ability resolves" (Goblin Welder, CR 608.2b): the engine's `allTargetsLegal`. */
+  'allTargetsLegal',
   /** "If two cards that share all their card types were milled this way" (CR 205.2a, 608.2c): the engine's `movedShareAllCardTypes`. */
   'movedShareAllCardTypes',
   /** "If two nonland cards that share a color were milled this way" (CR 105.1, 608.2c): the engine's `movedShareColorNonland`. */
@@ -5519,6 +5551,8 @@ export const AMOUNT_KINDS = [
   'cardsDrawnThisTurn',
   /** "For each card you've discarded this turn" (CR 701.9a, Living Laser): the engine's `cardsDiscardedThisTurn`. */
   'cardsDiscardedThisTurn',
+  /** "The greatest amount of damage dealt by a source to a permanent or player this turn" (CR 120.3, Impact Resonance): the engine's `greatestDamageThisTurn`. */
+  'greatestDamageThisTurn',
   /** "For each creature that attacked this turn" (CR 508.1, Rowdy Research): the engine's `creaturesAttackedThisTurn`. */
   'creaturesAttackedThisTurn',
   /** "For each creature you controlled that dealt combat damage to a player this turn" (CR 510.2, Excess): the engine's `creaturesDealtCombatDamageThisTurn`. */
@@ -5684,6 +5718,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   additionalCostChoice: true,
   selfCostReducedIf: true,
   costReducedBy: true,
+  costIncreasedBy: true,
   costReducedIfTargets: true,
   costReducedByTargetPower: true,
   oncePerTurn: true,
@@ -5779,6 +5814,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   chooseFromDefendersHand: true,
   enterAttackingThis: true,
   targetChosenByControllerOf: true,
+  targetChosenByAnOpponent: true,
   chooseFromExileOwnedBy: true,
   moveFaceDownLand: true,
   manifestFromHand: true,
@@ -5787,8 +5823,10 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   morphSacrifice: true,
   revealUntilCount: true,
   revealUntilGraveyard: true,
+  revealUntilRestHand: true,
   revealUntilEachPlayer: true,
   putFromHandOnBottomAny: true,
+  putFromHandOnBottomCount: true,
   handCardsAnyNumber: true,
   castFreeFromGraveyard: true,
   castFreeAnyGraveyard: true,
@@ -6170,6 +6208,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   chooseOne: true,
   chooseCreatureType: true,
   chooseColor: true,
+  chooseCardName: true,
   chooseCommanderValue: true,
   chooseNumber: true,
   addManaCombination: true,
