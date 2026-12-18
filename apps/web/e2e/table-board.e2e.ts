@@ -80,6 +80,8 @@ for (const opponents of [2, 3]) {
     expect(first.x).toBeCloseTo(me.x, 0);
     expect(second.y).toBeCloseTo(first.y, 0);
     expect(second.x).toBeGreaterThanOrEqual(first.r - 1);
+    // At a table of three no one sits beside you: your mat takes the whole row below.
+    if (opponents === 2) expect(me.x + me.width).toBeCloseTo(second.r, 0);
     // The third below the second, beside you.
     if (third !== undefined) {
       expect(third.y).toBeCloseTo(me.y, 0);

@@ -177,6 +177,8 @@ export function namedOptionPrompt(
   if (d.purpose === 'opponentControl')
     return `${d.sourceName} enters under the control of an opponent of your choice. Choose one.`;
   if (isPlayerChoice(d)) return `As ${d.sourceName} enters, choose a player.`;
+  // CR 614.12a (Sower of Discord): one answer for each pair of different players.
+  if (d.purpose === 'twoPlayers') return `As ${d.sourceName} enters, choose two players.`;
   // CR 105.1, 608.2d (Oona): asked as the ability resolves, so there is no "enters".
   if (isResolvingColorChoice(d)) return `Choose a color for ${d.sourceName}.`;
   // CR 903.3, 608.2d (Stinging Study): asked as the spell resolves.

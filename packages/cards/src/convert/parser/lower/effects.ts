@@ -55,6 +55,7 @@ import { BLIGHT_LOWERINGS } from './blight';
 import { BOLSTER_LOWERINGS } from './bolster';
 import { BOTTOM_GRAVEYARD_LOWERINGS } from './bottom-graveyard';
 import { CANT_GAIN_LIFE_LOWERINGS } from './cant-gain-life';
+import { CARD_NAMES_LOWERINGS } from './card-names';
 import { CASE_LOWERINGS } from './case-solved';
 import { CAST_FREE_BOUNDED_LOWERINGS } from './cast-free-bounded';
 import { CAST_HAND_OR_GRAVEYARD_FOR_LIFE } from './cast-hand-graveyard-life';
@@ -349,6 +350,7 @@ import { REVEAL_CHOOSE_KEYWORD_CARDS_LOWERINGS } from './reveal-choose-keyword-c
 import { REVEAL_CHOSEN_TYPE_LOWERINGS } from './reveal-chosen-type';
 import { REVEAL_COMPARE_LOWERINGS } from './reveal-compare';
 import { REVEAL_HAND_CHOOSE_DISCARD } from './reveal-hand-discard';
+import { REVEAL_LIBRARY_TOP_LOWERINGS } from './reveal-library-top';
 import { REVEAL_PAY_LIFE_LOWERINGS } from './reveal-pay-life';
 import { REVEAL_TAKE_LOWERINGS } from './reveal-take';
 import { REVEAL_TOP_CARD_LOWERINGS } from './reveal-top-card';
@@ -5030,6 +5032,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...PLAYER_PUTS_GRAVEYARD_CARD_LOWERINGS,
   ...ELVEN_COUNCIL_REVEAL_LOWERINGS,
   ...REVEAL_TOP_CARD_LOWERINGS,
+  ...REVEAL_LIBRARY_TOP_LOWERINGS,
   ...NIV_LOWERINGS,
   ...LIMIT_BREAK_G1_LOWERINGS,
   ...COUNTER_BLITZ_G_LOWERINGS,
@@ -5165,6 +5168,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...COPY_ONE_OF_THEM_LOWERINGS,
   // Sliver Swarm deck, group D (issue 133): Harsh Mercy.
   ...SLIVER_D_LOWERINGS,
+  // Issue 209: "choose a card name", "each player chooses a card name. Then each player reveals ...", "each player reveals ..., loses life equal to that card's mana value, ...".
+  ...CARD_NAMES_LOWERINGS,
   // Mirkwood Trapper: "that player chooses an attacking creature".
   ...PLAYER_CHOOSES_ATTACKER_LOWERINGS,
   ...ADDITIONAL_LAND_LOWERINGS,

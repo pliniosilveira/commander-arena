@@ -1378,6 +1378,7 @@ export function lowerAmount(
           kind: 'opponentsWithMore',
           stat: amount.stat,
           ...(amount.fewer === true ? { fewer: true as const } : {}),
+          ...(amount.by === undefined ? {} : { by: amount.by }),
         },
         rule,
       };

@@ -85,6 +85,9 @@ function referencedChoices(value: unknown, found: Set<Choice>): void {
   if (o.kind === 'enteredChosenPlayer') found.add('player');
   // CR 607.2d (Bitter Feud): damage between the chosen players reads the two players the permanent chose.
   if (o.kind === 'damageDouble' && o.recipients === 'betweenChosenPlayers') found.add('twoPlayers');
+  // CR 614.12a, 607.2d (Sower of Discord): "one of the chosen players" and "the other chosen player" read the two players the permanent chose.
+  if (o.kind === 'otherEnteredChosenPlayer') found.add('twoPlayers');
+  if (o.kind === 'dealtDamageToPlayer' && o.who === 'enteredChosenPlayers') found.add('twoPlayers');
   for (const [key, v] of Object.entries(o)) {
     if (key === 'definition' && o.kind === 'custom') continue;
     referencedChoices(v, found);

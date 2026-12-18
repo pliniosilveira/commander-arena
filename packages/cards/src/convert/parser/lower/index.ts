@@ -58,6 +58,7 @@ import { PHASE_OUT_SOME_NEEDS } from './phase-out-some';
 import { PLANESWALKER_NEEDS } from './planeswalker';
 import { PLAYER_CHOICES_NEEDS } from './player-choices';
 import { PLAYER_PUTS_GRAVEYARD_CARD_NEEDS } from './player-puts-graveyard-card';
+import { REVEAL_LIBRARY_TOP_NEEDS } from './reveal-library-top';
 import { REVEAL_PAY_LIFE_NEEDS } from './reveal-pay-life';
 import { REVEAL_TOP_CARD_NEEDS } from './reveal-top-card';
 import { REVEAL_TOP_DUEL_NEEDS } from './reveal-top-duel';
@@ -261,6 +262,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     ...ELVEN_COUNCIL_REVEAL_NEEDS,
     ...LEGENDS_LEGACY_NEEDS,
     ...REVEAL_TOP_CARD_NEEDS,
+    ...REVEAL_LIBRARY_TOP_NEEDS,
     ...ALEXANDER_NEEDS,
     ...PLANESWALKER_NEEDS,
     ...NATURE_BEAST_NEEDS,

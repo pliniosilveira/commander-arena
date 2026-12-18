@@ -10,7 +10,11 @@
 
 import type { Action, ChooseOptionDecision, GameView, ObjectView } from '@commander-arena/engine';
 import { chooseCardType } from './casual-card-type';
-import { chooseCardNameOption, choosePlayerOption } from './casual-chosen-subject';
+import {
+  chooseCardNameOption,
+  choosePlayerOption,
+  chooseResolvingCardName,
+} from './casual-chosen-subject';
 import { chooseCounterKindOption } from './casual-counter-kind';
 import { chooseCounterPick } from './casual-counter-pick';
 import { chooseDirection } from './casual-direction';
@@ -22,6 +26,7 @@ import { choosePile } from './casual-piles';
 import { chooseProtectionCardType, chooseProtectionColor } from './casual-protection';
 import { chooseResolvingCardType } from './casual-resolving-type';
 import { chooseReturnUnlessDraw } from './casual-return-unless-draw';
+import { chooseTwoPlayers, drainsOtherChosenPlayer } from './casual-two-players';
 import { isLand, ownCommandZone, ownHand } from './casual-view';
 import { chooseColorWord, chooseVote } from './casual-vote';
 import { chooseWalkerType } from './casual-walker-type';
@@ -181,6 +186,8 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
     return chooseFirstReplacement(d);
   // CR 614.12a, 101.4 (Pramikon, Sky Rampart): "choose left or right", toward the opponent with the least life (casual-direction.ts).
   if (d.purpose === 'direction') return chooseDirection(view, d);
+  // CR 614.12a, 607.2d (Sower of Discord): when one chosen player's damage drains the other, two opponents when it can (casual-two-players.ts).
+  if (d.purpose === 'twoPlayers' && drainsOtherChosenPlayer(d)) return chooseTwoPlayers(view, d);
   // CR 614.12a (Bitter Feud): "choose two players": itself and the opponent with the least life, so the damage between them is what is doubled; else the first pair.
   if (d.purpose === 'twoPlayers') {
     const lifeOf = (seat: string): number =>
@@ -231,6 +238,8 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   // CR 614.12a, 607.2d: "choose a player" and "choose a nonland card name" as it enters (casual-chosen-subject.ts).
   if (d.purpose === 'player') return choosePlayerOption(view, d);
   if (d.purpose === 'cardName') return chooseCardNameOption(view, d);
+  // CR 201.4 (Predict, Conundrum Sphinx): "choose a card name" as an effect resolves, the name most of its own cards have (casual-chosen-subject.ts).
+  if (d.purpose === 'resolvingCardName') return chooseResolvingCardName(d);
   // D-451 (CR 702.16, 608.2d): "gains protection from the color of your choice", the color that threatens the protected permanents (casual-protection.ts).
   if (d.purpose === 'protectionColor') return chooseProtectionColor(view, d);
   // D-514 (CR 702.16a, 608.2d): "gains protection from the card type of your choice", the card type that threatens the protected permanents (casual-protection.ts).

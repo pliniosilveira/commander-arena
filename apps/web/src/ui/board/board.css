@@ -1869,6 +1869,22 @@
   opacity: 0.42;
 }
 
+/* A dimmed stack fades the cards behind its front one too. Each draws only the edge that the card in front of it leaves
+   showing (the strip above it and the strip to its right, `--stack-dx`/`--stack-dy` from stack-shape.ts): a faded card
+   is see-through, so a whole card behind it would show its text and picture again, a few pixels off, through the faded
+   front card. */
+.board-tile.is-dimmed .board-tile-layer {
+  opacity: 0.42;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 100%,
+    calc(100% - var(--stack-dx)) 100%,
+    calc(100% - var(--stack-dx)) var(--stack-dy),
+    0 var(--stack-dy)
+  );
+}
+
 .board-tile.is-unsupported .board-tile-inner {
   border-style: dashed;
   border-color: var(--bad);

@@ -55,6 +55,7 @@ export function optionText(
     | 'resolvingCounterKind'
     | 'protectionCardType'
     | 'resolvingCardType'
+    | 'resolvingCardName'
     | 'counterPick'
     | 'drawRevealKind'
     | 'sector',
@@ -142,6 +143,7 @@ export function purposeNoun(
     | 'resolvingCounterKind'
     | 'protectionCardType'
     | 'resolvingCardType'
+    | 'resolvingCardName'
     | 'counterPick'
     | 'drawRevealKind'
     | 'sector',
@@ -169,6 +171,7 @@ export function purposeNoun(
   if (purpose === 'secretOpponent') return 'opponent';
   if (purpose === 'opponentControl') return 'opponent to control it';
   if (purpose === 'cardName') return 'nonland card name';
+  if (purpose === 'resolvingCardName') return 'card name';
   if (purpose === 'protector') return 'protector';
   if (purpose === 'chooseOpponent') return 'opponent';
   if (purpose === 'standIn') return 'player to make the choice';

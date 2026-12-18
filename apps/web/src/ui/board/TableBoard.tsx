@@ -138,6 +138,8 @@ export function TableBoard({ flow }: { flow?: ReactNode }) {
       attacked: attacked.has(me.id),
       col: 1,
       row: 2,
+      // At a table of three no one sits beside you: your mat takes the whole row below.
+      wide: opponents.length === 2,
       content: myField,
     },
   ];

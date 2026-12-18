@@ -62,6 +62,7 @@ export const SELECTOR_NEEDS: Readonly<Partial<Record<IrNoun['det'], FeatureRef>>
   playerToRight: 'selector:playerToYourRight',
   // "the chosen player" of "As ~ enters, choose a player" (Stuffy Doll).
   enteredChosenPlayer: 'selector:enteredChosenPlayer',
+  otherEnteredChosenPlayer: 'selector:otherEnteredChosenPlayer',
   // "enchanted player" of an Aura that enchants a player (Fraying Sanity).
   enchantedPlayer: 'selector:enchantedPlayer',
   // Stage P33 (D-150): "this card".
@@ -2122,11 +2123,14 @@ export function objectRefOf(
       }
     );
   }
-  // Experimental Lab (CR 701.62a, 608.2c, 400.7j): "that creature" after "manifest dread" is the creature it manifested, the engine's `moved`.
+  // Experimental Lab (CR 701.62a, 608.2c, 400.7j): "that creature" after "manifest dread" is the creature it manifested, the engine's `moved`. Cloudform (CR 701.40a, 701.3): so is "it"
+  // of "manifest the top card of your library and attach ~ to it" (the attach's own "it", `itWord`).
   if (
     options.moved === true &&
     ctx.manifestedCreature &&
-    (noun.rule === 'noun.that-object' || noun.rule === 'noun.it') &&
+    (noun.rule === 'noun.that-object' ||
+      noun.rule === 'noun.it' ||
+      (noun.itWord === true && noun.ref === 'moved')) &&
     (noun.det === 'anaphor' || noun.det === 'triggerSubject')
   ) {
     return (
@@ -2782,6 +2786,11 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       const blocked = gate(noun, need === undefined ? [] : [need]);
       return blocked ?? ok({ kind: 'enteredChosenPlayer' });
     }
+    case 'otherEnteredChosenPlayer': {
+      // Sower of Discord (CR 614.12a, 607.2d): the other one of the two players the permanent chose as it entered.
+      const blocked = gate(noun, need === undefined ? [] : [need]);
+      return blocked ?? ok({ kind: 'otherEnteredChosenPlayer' });
+    }
     case 'enchantedPlayer': {
       // Fraying Sanity (CR 303.4m): the player the Aura with the ability is attached to; only an Aura can enchant a player.
       if (!(ctx.faceSubtypes ?? []).includes('Aura')) return failure(noun, []);
@@ -2820,7 +2829,13 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       // CR 701.21a: only after a sacrifice of the same text, whose players it names.
       if (ctx.thisWay !== 'sacrificed') return failure(noun, []);
       const blocked = gate(noun, need === undefined ? [] : [need]);
-      return blocked ?? ok({ kind: 'couldntSacrificeThisWay' });
+      return (
+        blocked ??
+        ok({
+          kind: 'couldntSacrificeThisWay',
+          ...(noun.whoGroup === undefined ? {} : { of: { kind: noun.whoGroup } }),
+        })
+      );
     }
     case 'attackedPlayers': {
       // D-269 (CR 508.6): the permanent of the ability, which `~` is: only an ability of a permanent has attacked.
@@ -3126,6 +3141,7 @@ export function recipientOf(
     noun.det === 'defendingPlayer' ||
     // Stuffy Doll (CR 614.12a): "it deals that much damage to the chosen player".
     noun.det === 'enteredChosenPlayer' ||
+    noun.det === 'otherEnteredChosenPlayer' ||
     // Fraying Sanity (CR 303.4m): "enchanted player mills X cards".
     noun.det === 'enchantedPlayer' ||
     (noun.det === 'anaphor' && /^that (?:player|opponent)$/iu.test(noun.filter.raw)) ||

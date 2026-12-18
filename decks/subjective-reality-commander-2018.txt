@@ -1,0 +1,90 @@
+Commander
+1x Aminatou, the Fateshifter
+
+Mainboard
+1x Adarkar Valkyrie
+1x Aethermage's Touch
+1x Akroma's Vengeance
+1x Aminatou's Augury
+1x Arcane Sanctum
+1x Army of the Damned
+1x Azorius Chancery
+1x Azorius Guildgate
+1x Azorius Signet
+1x Banishing Stroke
+1x Barren Moor
+1x Boreas Charger
+1x Brainstorm
+1x Cloudform
+1x Command Tower
+1x Commander's Sphere
+1x Conundrum Sphinx
+1x Crib Swap
+1x Crystal Ball
+1x Devastation Tide
+1x Dimir Aqueduct
+1x Dimir Guildgate
+1x Dimir Signet
+1x Dismal Backwater
+1x Djinn of Wishes
+1x Dream Cache
+1x Duskmantle Seer
+1x Enigma Sphinx
+1x Entreat the Angels
+1x Entreat the Dead
+1x Esper Charm
+1x Forge of Heroes
+1x Forsaken Sanctuary
+1x Geode Golem
+1x Halimar Depths
+1x High Priest of Penance
+1x Isolated Watchtower
+1x Jeskai Infiltrator
+1x Jwar Isle Refuge
+1x Lightform
+1x Lonely Sandbar
+1x Loyal Subordinate
+1x Loyal Unicorn
+1x Magus of the Balance
+1x Meandering River
+1x Mind Stone
+1x Mortify
+1x Mortuary Mire
+1x Mulldrifter
+1x New Benalia
+1x Night Incarnate
+1x Ninja of the Deep Hours
+1x Orzhov Basilica
+1x Orzhov Guildgate
+1x Orzhov Signet
+1x Phyrexian Delver
+1x Pilgrim's Eye
+1x Ponder
+1x Portent
+1x Predict
+1x Primordial Mist
+1x Return to Dust
+1x Scoured Barrens
+1x Secluded Steppe
+1x Seer's Lantern
+1x Sejiri Refuge
+1x Serra Avatar
+1x Sigiled Starfish
+1x Silent-Blade Oni
+1x Skull Storm
+1x Sol Ring
+1x Sower of Discord
+1x Sphinx of Jwar Isle
+1x Sphinx of Uthuun
+1x Submerged Boneyard
+1x Telling Time
+1x Terminus
+1x Tranquil Cove
+1x Treasure Hunt
+1x Utter End
+1x Varina, Lich Queen
+1x Yennett, Cryptic Sovereign
+1x Yuriko, the Tiger's Shadow
+3x Swamp
+5x Island
+8x Plains
