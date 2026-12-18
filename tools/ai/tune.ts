@@ -8,6 +8,10 @@
 //               default: DEFAULT_FIELDS below
 // --iterations  the iteration to stop before (default 100); with --resume, the run continues up to it
 // --pairs       pairs per iteration (default 8): each pair is one seed played twice, seats swapped
+// --seats       2 (default) to 6. With 3 to 6 each pair is one seed at a table: theta+, theta- and the default
+//               weights in the other seats, each seat its own precon, once for each rotation; theta+'s score in a
+//               game is read from the places (`table-duel.ts`, `pairScores`). The weights that only act with
+//               several opponents (`threat.*`) are tuned this way: in a duel they change nothing
 // --workers     processes that play the pairs of an iteration in parallel (default 1); the same flags give the
 //               same weights whatever the number of workers: use the machine's core count
 // --seed        the run seed (default 1): the signs of the perturbations, and the first game seed
@@ -46,7 +50,7 @@ import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import type { AgentFactory, PartialWeights } from '@commander-arena/ai';
-import { gameScore } from './benchmark-stats.ts';
+import type { DeckConfig } from '@commander-arena/engine';
 import {
   DEFAULT_GAINS,
   flatten,
@@ -84,6 +88,7 @@ const { values } = parseArgs({
     fields: { type: 'string' },
     iterations: { type: 'string', default: '100' },
     pairs: { type: 'string', default: '8' },
+    seats: { type: 'string' },
     workers: { type: 'string', default: '1' },
     seed: { type: 'string' },
     a: { type: 'string' },
@@ -128,6 +133,8 @@ interface TuneState {
   readonly firstSeed: number;
   /** theta in normalised units, one per field. */
   readonly theta: readonly number[];
+  /** The seats of a game (`--seats`); absent in a state written before it: two. */
+  readonly seats?: number;
 }
 
 const stateFile = (weightsFile: string): string => `${weightsFile}.state.json`;
@@ -155,15 +162,16 @@ const workers = whole(values.workers, 'workers', 1) as number;
 const maxTurns = whole(values['max-turns'], 'max-turns', 1);
 const maxActions = whole(values['max-actions'], 'max-actions', 1);
 
-const { DEFAULT_WEIGHTS, HeuristicAgent, MATCH_LIMITS, playMatch, withWeights } = await import(
+const { DEFAULT_WEIGHTS, HeuristicAgent, MATCH_LIMITS, withWeights } = await import(
   '@commander-arena/ai'
 );
-const { loadPreconDecks, mirrorPairs } = await import('./precons.ts');
+const { loadPreconDecks, mirrorPairs, tableSets } = await import('./precons.ts');
+const { pairScores } = await import('./table-duel.ts');
 
 let state: TuneState;
 if (values.resume !== undefined) {
   state = readState(values.resume);
-  for (const flag of ['fields', 'seed', 'a', 'c', 'A'] as const) {
+  for (const flag of ['fields', 'seed', 'a', 'c', 'A', 'seats'] as const) {
     if (values[flag] !== undefined) fail(`--${flag} is taken from the resumed run`);
   }
 } else {
@@ -192,13 +200,20 @@ if (values.resume !== undefined) {
     nextSeed: seed,
     firstSeed: seed,
     theta: fields.map((f) => normalise(f, f.initial)),
+    seats: whole(values.seats, 'seats', 2) ?? 2,
   };
 }
+const seats = state.seats ?? 2;
+if (seats > 6) fail('--seats must be 2 to 6');
 
 const loaded = await loadPreconDecks();
 for (const problem of loaded.problems) process.stderr.write(`precon left out: ${problem}\n`);
 if (loaded.decks.length === 0) fail('no playable precon snapshot');
-const decks = mirrorPairs(loaded.decks);
+if (loaded.decks.length < seats) fail(`--seats ${seats} needs ${seats} playable precons`);
+// A duel's deck entry is one precon for both seats; a table's is a precon for each seat (`tableSets`).
+const decks: readonly (DeckConfig | readonly DeckConfig[])[] =
+  seats > 2 ? tableSets(loaded.decks, seats) : mirrorPairs(loaded.decks);
+const fill: AgentFactory = { label: 'default', create: (s) => new HeuristicAgent({ seed: s }) };
 
 const agentOf = (label: string, theta: readonly number[]): AgentFactory => {
   const weights = withWeights(unflatten(rawValues(state.fields, theta)) as PartialWeights);
@@ -230,22 +245,29 @@ async function playOnWorkers(
   work: readonly { gameSeed: number; deck: number }[],
   plus: PartialWeights,
   minus: PartialWeights,
-): Promise<('a' | 'b' | null)[]> {
+): Promise<number[]> {
   const chunks = pool.map((_, i) => work.filter((_, j) => j % pool.length === i));
   const replies = await Promise.all(
     pool.map(
       (child, i) =>
-        new Promise<readonly ('a' | 'b' | null)[]>((done, failed) => {
+        new Promise<readonly number[]>((done, failed) => {
           requestId += 1;
           const id = requestId;
           const onMessage = (reply: WorkReply): void => {
             if (reply.id !== id) return;
             child.off('message', onMessage);
-            done(reply.winners);
+            done(reply.scores);
           };
           child.on('message', onMessage);
           child.once('exit', (code) => failed(new Error(`worker exited with ${code}`)));
-          child.send({ id, plus, minus, pairs: chunks[i] ?? [], limits } satisfies WorkRequest);
+          child.send({
+            id,
+            plus,
+            minus,
+            seats,
+            pairs: chunks[i] ?? [],
+            limits,
+          } satisfies WorkRequest);
         }),
     ),
   );
@@ -256,7 +278,7 @@ const fmt = (x: number): string => Number(x.toPrecision(4)).toString();
 
 process.stderr.write(
   `tuning ${state.fields.length} fields (${state.fields.map((f) => f.path).join(', ')}), ` +
-    `iterations ${state.iteration}..${iterations - 1}, ${pairs} pairs each\n`,
+    `iterations ${state.iteration}..${iterations - 1}, ${pairs} pairs each, ${seats} seats\n`,
 );
 
 while (state.iteration < iterations) {
@@ -266,44 +288,43 @@ while (state.iteration < iterations) {
   const { plus, minus } = perturb(state.fields, state.theta, delta, ck);
   const a = agentOf('theta+', plus);
   const b = agentOf('theta-', minus);
-  let total = 0;
   const tally = { won: 0, lost: 0, other: 0 };
   const work = Array.from({ length: pairs }, (_, j) => {
     const gameSeed = state.nextSeed + j;
     return { gameSeed, deck: (gameSeed - state.firstSeed) % decks.length };
   });
-  let winners: ('a' | 'b' | null)[] = [];
+  let scores: number[] = [];
   if (pool.length > 0) {
-    winners = await playOnWorkers(
+    scores = await playOnWorkers(
       work,
       unflatten(rawValues(state.fields, plus)) as PartialWeights,
       unflatten(rawValues(state.fields, minus)) as PartialWeights,
     );
   } else {
     for (const pair of work) {
-      const result = await playMatch({
-        a,
-        b,
-        decks: [decks[pair.deck] as (typeof decks)[number]],
-        games: 2,
-        baseSeed: pair.gameSeed,
-        limits,
-      });
-      for (const game of result.log) winners.push(game.winner);
+      scores.push(
+        ...(await pairScores({
+          a,
+          b,
+          fill,
+          seats,
+          decks: decks[pair.deck] ?? [],
+          seed: pair.gameSeed,
+          limits,
+        })),
+      );
     }
   }
-  for (const winner of winners) {
-    total += gameScore(winner === 'a' ? 'win' : winner === 'b' ? 'loss' : 'draw');
-    tally[winner === 'a' ? 'won' : winner === 'b' ? 'lost' : 'other'] += 1;
-  }
-  const score = total / (2 * pairs);
+  for (const x of scores) tally[x > 0.5 ? 'won' : x < 0.5 ? 'lost' : 'other'] += 1;
+  const total = scores.reduce((sum, x) => sum + x, 0);
+  const score = scores.length === 0 ? 0.5 : total / scores.length;
   const theta = update(state.fields, state.theta, delta, 2 * score - 1, state.gains, k);
   const moved = largestChanges(state.fields, state.theta, theta, 3)
     .map((m) => `${m.path} ${fmt(m.from)} -> ${fmt(m.to)}`)
     .join(', ');
   process.stderr.write(
     `iteration ${k}: seeds ${state.nextSeed}..${state.nextSeed + pairs - 1}, ` +
-      `theta+ scored ${fmt(score)} (${tally.won} won, ${tally.lost} lost, ${tally.other} drawn or unfinished); ` +
+      `theta+ scored ${fmt(score)} (${tally.won} ahead, ${tally.lost} behind, ${tally.other} even); ` +
       `${moved}\n`,
   );
   state = { ...state, iteration: k + 1, nextSeed: state.nextSeed + pairs, theta };
