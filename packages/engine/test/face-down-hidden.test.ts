@@ -357,6 +357,7 @@ const OBJECT_VIEW_FIELDS: Readonly<Record<keyof ObjectView, FieldClass>> = {
   preparedSpell: 'public',
   finalChapter: 'public',
   chapter: 'public',
+  combatDamagePrevented: 'public',
 };
 
 /** The fields of an event that hold a card (its id or its name). Typed by the kinds: a new kind does not compile until it is classified here. */

@@ -33,9 +33,10 @@ const strikesFirst = (o: ObjectView): boolean =>
 /** Damage `o` deals over a whole combat (double strike deals its power twice). */
 const dealt = (o: ObjectView): number => powerOf(o) * (hasKeyword(o, 'doubleStrike') ? 2 : 1);
 
-/** Whether `damage` from `source` destroys `target` (CR 702.2 deathtouch, 702.12 indestructible). */
+/** Whether `damage` combat damage from `source` destroys `target` (CR 702.2 deathtouch, 702.12 indestructible; none when combat damage to it is prevented, CR 615.1). */
 function lethalTo(source: ObjectView, damage: number, target: ObjectView): boolean {
-  if (hasKeyword(target, 'indestructible') || damage <= 0) return false;
+  if (hasKeyword(target, 'indestructible') || target.combatDamagePrevented === true || damage <= 0)
+    return false;
   return hasKeyword(source, 'deathtouch') || damage >= toughnessOf(target) - target.damage;
 }
 
