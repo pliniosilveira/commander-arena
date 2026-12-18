@@ -2579,6 +2579,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.each-player-with-fewer-than-most': permanent(
     (e) => `At the beginning of your end step, ${e} draws a card.`,
   ),
+  // Tectonic Hellion (CR 102.1): the players with as many lands as the one with the most, as the subject of "draws a card".
+  'noun.each-player-with-most': permanent(
+    (e) => `At the beginning of your end step, ${e} draws a card.`,
+  ),
   // Song of Inspiration (issue 182, CR 202.3): the total mana value of the cards the spell targeted.
   'amount.their-total-mana-value': spell(
     (e) => `Choose up to two target permanent cards in your graveyard. You gain life ${e}.`,

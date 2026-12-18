@@ -1943,6 +1943,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'eachPlayerControllingMore',
     // Scholarship Sponsor: "each player who controls fewer lands than the player who controls the most lands" (`eachPlayerWithFewerThanMost`, CR 102.1).
     'eachPlayerWithFewerThanMost',
+    // Tectonic Hellion: "each player who controls the most lands" (`eachPlayerWithMost`, CR 102.1).
+    'eachPlayerWithMost',
     // D-269: "each player this creature attacked this turn" (`attackedPlayers`, CR 508.6).
     'attackedPlayers',
     // "Each opponent dealt combat damage this game by a creature named X" (`combatDamagedByNamed`, CR 120.2a).
@@ -4074,6 +4076,8 @@ export const SELECTOR_KINDS = [
   'eachPlayerControllingMore',
   /** "Each player who controls fewer lands than the player who controls the most lands" (CR 102.1, Scholarship Sponsor): the engine's `PlayerSelector` `eachPlayerWithFewerThanMost`. */
   'eachPlayerWithFewerThanMost',
+  /** "Each player who controls the most lands" (CR 102.1, Tectonic Hellion): the engine's `PlayerSelector` `eachPlayerWithMost`. */
+  'eachPlayerWithMost',
   /** "Each player this creature attacked this turn" (D-269, CR 508.6): the players the permanent of the ability was declared attacking this turn. */
   'attackedPlayers',
   /** "Each opponent dealt combat damage this game by a creature named X" (CR 120.2a, 510.2): the opponents the game history says a creature with the name dealt combat damage to. */

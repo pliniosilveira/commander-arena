@@ -877,6 +877,8 @@ export const PLAYER_SUBJECTS = [
   'noun.each-player-who-controls',
   // Scholarship Sponsor: "each player who controls fewer lands than the player who controls the most lands searches their library".
   'noun.each-player-with-fewer-than-most',
+  // Tectonic Hellion: "each player who controls the most lands sacrifices two lands of their choice".
+  'noun.each-player-with-most',
   // Papalymo Totolymo: "each opponent who lost life this turn sacrifices a creature with the greatest power among creatures they control".
   'noun.each-player-who-lost-life',
   'noun.each-player-who-dealt-combat-damage',

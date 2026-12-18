@@ -2890,6 +2890,7 @@ export function selectsSeveralPlayers(sel: PlayerSelector | undefined): boolean 
     case 'eachControllerOf':
     case 'eachPlayerControllingMore':
     case 'eachPlayerWithFewerThanMost':
+    case 'eachPlayerWithMost':
     case 'attackedPlayers':
     case 'triggerDamagedPlayers':
     case 'triggerAttackedPlayers':
@@ -2966,6 +2967,7 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
       }
       break;
     case 'eachPlayerWithFewerThanMost':
+    case 'eachPlayerWithMost':
       if (!isOneOf(sel.stat, PLAYER_STATS)) {
         issue(out, `${path}.stat`, `unknown player stat ${JSON.stringify(sel.stat)}`);
       }
@@ -3319,6 +3321,7 @@ export const PLAYER_ONLY = [
   'eachPlayerControlling',
   'eachPlayerControllingMore',
   'eachPlayerWithFewerThanMost',
+  'eachPlayerWithMost',
   'all',
   'controllerOf',
   'eachControllerOf',

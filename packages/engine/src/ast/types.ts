@@ -2497,6 +2497,11 @@ export type PlayerSelector =
    */
   | { readonly kind: 'eachPlayerWithFewerThanMost'; readonly stat: PlayerStat }
   /**
+   * "Each player who controls the most lands" (Tectonic Hellion; CR 102.1, 101.4): the players still in the game whose `stat` equals the greatest `stat` among the players still in the
+   * game (a tie: each of them; all equal: everyone), read as the effect resolves, in the order of CR 101.4.
+   */
+  | { readonly kind: 'eachPlayerWithMost'; readonly stat: PlayerStat }
+  /**
    * Several selectors at once (D-131): "you and target opponent" is `all` of `you` and a `target` player. The players
    * they name together, each once (a player named twice acts once), in the order CR 101.4 gives (the active player
    * first, then in turn order): the order in which each acts in a draw, a life change, a sacrifice or a token
