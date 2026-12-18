@@ -1,17 +1,8 @@
 {
   "name": "Loreseeker's Stone",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "{3}, {T}: Draw three cards. This ability costs {1} more to activate for each card in your hand.",
-      "reason": "unrecognised",
-      "slot": "restriction",
-      "closestRule": "restriction.cost-reduction"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "99cf5794"
+  "ast": "4c8cd2eb"
 }

@@ -1,17 +1,8 @@
 {
   "name": "Goblin Welder",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "{T}: Choose target artifact a player controls and target artifact card in that player's graveyard. If both targets are still legal as this ability resolves, that player simultaneously sacrifices the artifact and returns the artifact card to the battlefield.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "effect.tempting-offer-copy-spell"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "b38af920"
+  "ast": "d785e799"
 }
