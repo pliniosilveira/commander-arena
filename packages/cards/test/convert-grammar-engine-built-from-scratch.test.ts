@@ -178,3 +178,28 @@ describe('Goblin Welder', () => {
     g.expect.invariants();
   });
 });
+
+describe('Impact Resonance', () => {
+  const IMPACT = real('Impact Resonance');
+
+  test('X is the most damage one source dealt one permanent or player this turn, divided among target creatures', () => {
+    const b = scenario({ seats: 3 }).define(IMPACT);
+    b.seat(0)
+      .hand(IMPACT.name, 'Lightning Bolt')
+      .battlefield(...mountains(3))
+      .library(...FILLER);
+    b.seat(1)
+      .battlefield('Grizzly Bears', { label: 'bears' })
+      .battlefield('SYNTHETIC Vanilla 5/5', { label: 'big' })
+      .library(...FILLER);
+    b.seat(2).library(...FILLER);
+    const g = b.at('precombatMain', { active: 0, turn: 1 }).build();
+    g.act(0).cast('Lightning Bolt', { pay: true, targets: [{ player: 2 }] });
+    g.passAll();
+    g.act(0).cast(IMPACT.name, { pay: true, targets: ['bears', 'big'], divide: [2, 1] });
+    g.passAll();
+    g.expect.zone('Grizzly Bears', 'graveyard');
+    g.expect.damage('big', 1);
+    g.expect.invariants();
+  });
+});

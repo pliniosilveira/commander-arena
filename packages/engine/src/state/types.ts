@@ -4580,6 +4580,12 @@ export interface TurnLog {
    */
   readonly damageBySource?: Readonly<Record<ObjectId, number>>;
   /**
+   * The damage each source has dealt each permanent or player this turn (CR 120.3, after prevention, combat or not), added up over every damage event, keyed by the source's id as it
+   * dealt the damage, `>`, then `p` and the seat for a player or the permanent's id as it was dealt the damage (CR 400.7), for "the greatest amount of damage dealt by a source to a
+   * permanent or player this turn" (`Amount` `greatestDamageThisTurn`, Impact Resonance). Absent until some damage was dealt, so the state of a game without any hashes as before.
+   */
+  readonly damageByPair?: Readonly<Record<string, number>>;
+  /**
    * The damage each permanent has been dealt this turn (CR 120.3, after prevention, combat or not), by the id it had as it was dealt the damage and then by the seat of the player who
    * controlled the source as the damage was dealt (CR 608.2h: a source that changes controller or leaves afterwards changes nothing), for "the amount of damage dealt to this creature
    * this turn by sources they controlled" (`Amount` `damageToThisThisTurn`). It is read through the old id once the permanent has left (CR 400.7, 603.10a). Absent until some permanent

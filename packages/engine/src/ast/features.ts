@@ -3203,6 +3203,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cardsDrawnThisTurn',
     // CR 701.9a (Living Laser): "for each card you've discarded this turn".
     'cardsDiscardedThisTurn',
+    // CR 120.3 (Impact Resonance): "the greatest amount of damage dealt by a source to a permanent or player this turn".
+    'greatestDamageThisTurn',
     'creaturesAttackedThisTurn',
     'creaturesDealtCombatDamageThisTurn',
     'opponentsAttackedThisTurn',
@@ -5475,6 +5477,8 @@ export const AMOUNT_KINDS = [
   'cardsDrawnThisTurn',
   /** "For each card you've discarded this turn" (CR 701.9a, Living Laser): the engine's `cardsDiscardedThisTurn`. */
   'cardsDiscardedThisTurn',
+  /** "The greatest amount of damage dealt by a source to a permanent or player this turn" (CR 120.3, Impact Resonance): the engine's `greatestDamageThisTurn`. */
+  'greatestDamageThisTurn',
   /** "For each creature that attacked this turn" (CR 508.1, Rowdy Research): the engine's `creaturesAttackedThisTurn`. */
   'creaturesAttackedThisTurn',
   /** "For each creature you controlled that dealt combat damage to a player this turn" (CR 510.2, Excess): the engine's `creaturesDealtCombatDamageThisTurn`. */

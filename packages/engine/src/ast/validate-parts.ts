@@ -3696,6 +3696,8 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'lifeGainedOrLostThisTurn':
     case 'enteredThisTurn':
     case 'diedThisTurn':
+    // CR 120.3 (Impact Resonance): the damage of the turn so far, read when the amount is.
+    case 'greatestDamageThisTurn':
     case 'timesSquadPaid':
     // CR 702.140c, 730.2: the permanent's own merges, read as the condition is checked.
     case 'timesMutated':
@@ -4441,6 +4443,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       break;
     case 'energyCounters':
       // CR 107.14, 122.1 (Razorfield Ripper): the controller's own energy counters now, as `experienceCounters` is.
+      break;
+    case 'greatestDamageThisTurn':
+      // CR 120.3 (Impact Resonance): a total of the turn so far; valid wherever an amount of an effect is.
       break;
     case 'cardsDiscardedThisTurn':
       // CR 701.9a (Living Laser): the controller's own count this turn; valid wherever an amount of an effect is (statics refuse it in `checkStateAmount`).

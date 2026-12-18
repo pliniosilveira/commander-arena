@@ -876,6 +876,8 @@ export type IrAmount =
   | { readonly kind: 'greatestCardsDrawnByAnOpponent'; readonly span: Span }
   // "for each card you've discarded this turn" (Living Laser, CR 701.9a): the cards the controller has discarded so far this turn
   | { readonly kind: 'cardsDiscardedThisTurn'; readonly span: Span }
+  // "the greatest amount of damage dealt by a source to a permanent or player this turn" (Impact Resonance, CR 120.3): the most one source has dealt one permanent or player this turn
+  | { readonly kind: 'greatestDamageThisTurn'; readonly span: Span }
   // "for each creature that attacked this turn" (Rowdy Research, CR 508.1): the different creatures declared as attackers this turn
   | { readonly kind: 'creaturesAttackedThisTurn'; readonly span: Span }
   // "for each creature you controlled that dealt combat damage to a player this turn" (Excess, CR 510.2): the different creatures the controller controlled as they dealt it
@@ -4105,6 +4107,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'cardsDrawnThisTurn',
   'greatestCardsDrawnByAnOpponent',
   'cardsDiscardedThisTurn',
+  'greatestDamageThisTurn',
   'creaturesAttackedThisTurn',
   'creaturesDealtCombatDamageThisTurn',
   'opponentsAttackedThisTurn',
