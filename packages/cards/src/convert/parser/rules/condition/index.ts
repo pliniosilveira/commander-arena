@@ -161,6 +161,7 @@ import {
   CONDITION_UNLESS_PAYS_X_POWER,
 } from './unless';
 import { UNLESS_DEALS_DAMAGE_CONDITION_RULES } from './unless-deals-damage';
+import { UNLESS_ENTERED_CONDITION_RULES } from './unless-entered';
 import { VELOCI_B_CONDITION_RULES } from './veloci-b';
 import { VIRTUE_AURA_CONDITION_RULES } from './virtue-auras';
 import { VOTE_RESULT_CONDITION_RULES } from './vote-results';
@@ -708,6 +709,7 @@ export const CONDITION_RULES = [
   ...QUANDRIX_G_CONDITION_RULES,
   ...AMOUNT_GREATER_CONDITION_RULES,
   ...UNLESS_DEALS_DAMAGE_CONDITION_RULES,
+  ...UNLESS_ENTERED_CONDITION_RULES,
   // Happily Ever After: three conditions in a list, the colors among permanents, a life total against the starting one.
   ...HAPPILY_EVER_AFTER_CONDITION_RULES,
   // The Urza's lands: "you control an Urza's Power-Plant and an Urza's Tower", before the single conditions it starts with.

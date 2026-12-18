@@ -189,3 +189,82 @@ describe("Skullsnatcher: exile up to two target cards from that player's graveya
     g.expect.zone('Grizzly Bears', 'graveyard', { seat: 2 });
   });
 });
+
+describe('Moon-Circuit Hacker: you may draw a card. If you do, discard a card unless ~ entered this turn', () => {
+  const hacker = real('Moon-Circuit Hacker');
+
+  test('is valid; the discard is conditional on the permanent not having entered this turn', () => {
+    expect(validateCard(hacker)).toEqual([]);
+    expect(JSON.stringify(hacker.faces[0]?.abilities[1])).toContain(
+      '"condition":{"kind":"not","term":{"kind":"thisEnteredThisTurn"}},"effect":{"kind":"discard"',
+    );
+  });
+
+  const board = (onBattlefield: boolean) => {
+    const b = scenario({ seats: 3 })
+      .define(hacker)
+      .seat(0)
+      .library(...FILLER);
+    if (onBattlefield) b.battlefield(hacker.name);
+    else b.hand(hacker.name).battlefield('Island', 'Grizzly Bears');
+    return b
+      .hand('Lightning Bolt')
+      .seat(1)
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+  };
+  const handOf = (g: ReturnType<typeof board>) => g.state.seats[0]?.hand.length ?? 0;
+
+  test('on the battlefield since an earlier turn: draw, then discard (three seats)', () => {
+    const g = board(true);
+    g.advanceTo('declareAttackers');
+    g.act(0).declareAttackers([{ attacker: hacker.name, target: { player: 2 } }]);
+    g.advanceTo('combatDamage');
+    const before = handOf(g);
+    g.passAll();
+    g.expect.pending('confirmOptional', 0);
+    g.act(0).accept();
+    g.expect.pending('chooseCards', 0);
+    g.act(0).chooseCards('Lightning Bolt');
+    g.passAll();
+    g.expect.zone('Lightning Bolt', 'graveyard', { seat: 0 });
+    expect(handOf(g)).toBe(before);
+    g.expect.invariants();
+  });
+
+  test('declining the draw: no discard either', () => {
+    const g = board(true);
+    g.advanceTo('declareAttackers');
+    g.act(0).declareAttackers([{ attacker: hacker.name, target: { player: 1 } }]);
+    g.advanceTo('combatDamage');
+    const before = handOf(g);
+    g.passAll();
+    g.act(0).decline();
+    g.passAll();
+    expect(handOf(g)).toBe(before);
+    g.expect.zone('Lightning Bolt', 'hand', { seat: 0 });
+  });
+
+  test('put onto the battlefield this turn by ninjutsu: draw and keep the hand (CR 400.7)', () => {
+    const g = board(false);
+    g.advanceTo('declareAttackers');
+    g.act(0).declareAttackers([{ attacker: 'Grizzly Bears', target: { player: 2 } }]);
+    g.advanceTo('declareBlockers');
+    g.act(0).activate(hacker.name, { pay: true });
+    g.passAll();
+    g.expect.zone(hacker.name, 'battlefield', { seat: 0 });
+    g.advanceTo('combatDamage');
+    const before = handOf(g);
+    g.passAll();
+    g.expect.pending('confirmOptional', 0);
+    g.act(0).accept();
+    g.passAll();
+    expect(handOf(g)).toBe(before + 1);
+    g.expect.zone('Lightning Bolt', 'hand', { seat: 0 });
+    g.expect.life(2, 38);
+    g.expect.invariants();
+  });
+});

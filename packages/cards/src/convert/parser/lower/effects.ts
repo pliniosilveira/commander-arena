@@ -5218,6 +5218,23 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
       rule: clause.rule,
     };
   }
+  // Moon-Circuit Hacker (CR 400.7, 608.2c): "discard a card unless ~ entered this turn": the one instruction runs when the permanent did not enter this turn, checked as it comes up.
+  if (clause.condition?.rule === 'condition.unless-this-entered-this-turn') {
+    const blocked = missingFeatures(['effect:conditional']);
+    if (blocked.length > 0) return failure(clause, blocked);
+    const test = lowerCondition(clause.condition, false, ctx);
+    if (!test.ok) return test;
+    const { condition: _test, ...plain } = clause;
+    const inner = lowering.lower(plain, ctx);
+    if (!inner.ok) return inner;
+    return {
+      ok: true,
+      value: inner.value.map(
+        (effect): Effect => ({ kind: 'conditional', condition: test.value, effect }),
+      ),
+      rule: clause.rule,
+    };
+  }
   if (clause.condition !== undefined) {
     const test = clause.condition.test.kind;
     // The IR's "if you control N or more ..." is the engine's `controlsAtLeast`.
