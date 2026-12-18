@@ -96,3 +96,66 @@ describe('Scuzzback Scrounger', () => {
     expect(tokens(g, 0)).toBe(0);
   });
 });
+
+describe('Dawnhand Dissident', () => {
+  const dissident = real('Dawnhand Dissident');
+  const NAME = dissident.name;
+  const fromExile = (name: string, seat = 0) => ({ name, zone: 'exile' as const, seat });
+
+  /** Seat 0 has the Dissident, four Forests and the Spider with `counters`; their graveyard holds the Bears and a Lightning Bolt; seat 1 has a Serra Angel there. */
+  const start = (counters: Readonly<Record<string, number>>) =>
+    scenario({ seats: 3 })
+      .define(dissident)
+      .seat(0)
+      .library(...LIBRARY)
+      .graveyard(BEARS, 'Lightning Bolt')
+      .battlefield(NAME, 'Forest', 'Forest', 'Forest', 'Forest')
+      .battlefield(SPIDER, { counters })
+      .seat(1)
+      .library(...LIBRARY)
+      .graveyard('Serra Angel')
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+
+  /** "{T}, Blight 2: Exile target card from a graveyard.": the -1/-1 counters go on the Spider (the Dissident is the other creature). */
+  const exileWith = (g: ScenarioGame, card: string, seat: number) => {
+    g.act(0).activate(NAME, { ability: 1, targets: [{ name: card, zone: 'graveyard', seat }] });
+    if (g.state.pending?.kind === 'choosePermanent') g.act(0).choosePermanents(SPIDER);
+    g.passAll();
+    g.expect.zone(card, 'exile', { seat });
+  };
+
+  test('the card is valid', () => {
+    expect(validateCard(dissident)).toEqual([]);
+  });
+
+  test('a creature card you own it exiled is cast by removing three counters from among your creatures', () => {
+    const g = start({ '+1/+1': 5 });
+    exileWith(g, BEARS, 0);
+    // Blight 2 put two -1/-1 counters on the Spider; they and two +1/+1 counters cancel out (CR 704.5q).
+    g.expect.counters(SPIDER, { '+1/+1': 3 });
+    g.expect.legal(0, { cast: fromExile(BEARS) });
+    g.act(0).cast(fromExile(BEARS), { pay: true });
+    g.expect.counters(SPIDER, {});
+    g.passAll();
+    g.expect.zone(BEARS, 'battlefield', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('with fewer than three counters left it cannot be cast this way', () => {
+    const g = start({ '+1/+1': 4 });
+    exileWith(g, BEARS, 0);
+    g.expect.illegal(0, { cast: fromExile(BEARS) });
+  });
+
+  test("an instant it exiled, or an opponent's creature card, cannot be cast with it", () => {
+    const g = start({ '+1/+1': 9 });
+    exileWith(g, 'Lightning Bolt', 0);
+    g.expect.illegal(0, { cast: fromExile('Lightning Bolt') });
+    const h = start({ '+1/+1': 9 });
+    exileWith(h, 'Serra Angel', 1);
+    h.expect.illegal(0, { cast: fromExile('Serra Angel', 1) });
+  });
+});

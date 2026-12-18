@@ -842,6 +842,13 @@ export interface StackData {
   /** The permanent whose `playFromLinkedExile` permission this spell was cast with (Share the Spoils, CR 607.2a), kept for the `spellCast` event ("when they do"). */
   readonly viaLinkedExile?: ObjectId;
   /**
+   * Dawnhand Dissident (CR 601.2b, 118.8, 122.1): the counters of any kind this spell, cast with a `playFromLinkedExile` permission that asks for them, removes from among the permanents
+   * `among` matches that the caster controls as an additional cost; paid as the spell is cast (`rules/cast-remove-counters.ts`).
+   */
+  readonly linkedExileRemoveCounters?: { readonly count: number; readonly among: ObjectFilter };
+  /** Dawnhand Dissident: the counters of `linkedExileRemoveCounters` have been removed (CR 601.2h). */
+  readonly linkedExileCountersPaid?: true;
+  /**
    * A spell cast from the graveyard with the permission of a permanent (`playFromGraveyardOnceEachTurn`, D-232): that permanent, and what the permanent the spell becomes
    * does or has because of it (enters tapped; gains an ability). Applied as the spell enters the battlefield (`rules/zones.ts`).
    */
@@ -1626,6 +1633,8 @@ export interface CastingContext {
    * turn (a `choosePermanent` of purpose `removeCountersCost`). Absent otherwise.
    */
   readonly countersOwed?: number;
+  /** Dawnhand Dissident (CR 601.2b, 122.1): how many counters of the linked-exile permission's additional cost are still to be picked. */
+  readonly linkedCountersOwed?: number;
   /** True once the offering question (CR 702.48a) has been asked or settled for this cast, so it is asked once. */
   readonly offeringAsked?: true;
   /**

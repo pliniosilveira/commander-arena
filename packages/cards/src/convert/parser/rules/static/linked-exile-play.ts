@@ -466,6 +466,94 @@ export const STATIC_EACH_PLAYER_PLAY_EXILED_BY_THEM = defineRule<IrStatic>({
   },
 });
 
+/** The number of counters of `static.cast-linked-exile-creatures-removing-counters`, as a word (Oracle text writes words here). */
+const COUNTER_WORDS: Readonly<Record<string, number>> = {
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+};
+
+/**
+ * `static.cast-linked-exile-creatures-removing-counters`: "During your turn, you may cast creature spells from among cards you own exiled with ~ by removing three counters from among
+ * creatures you control in addition to paying their other costs." (Dawnhand Dissident; CR 607.2a, 108.3, 601.2a, 601.2b, 118.8, 122.1): while it is the controller's turn, they may cast the
+ * creature cards they own among the cards the permanent exiled with its linked ability, each removing that many counters of any kind from among the creatures they control as an additional
+ * cost. Not read: another turn or none, "play" or "spells" for "creature spells", cards a player doesn't own, "a counter" or a number in digits, a kind of counter named, other permanents than
+ * "creatures you control", "its other costs", a missing comma or period.
+ */
+export const STATIC_CAST_LINKED_EXILE_CREATURES_REMOVING_COUNTERS = defineRule<IrStatic>({
+  id: 'static.cast-linked-exile-creatures-removing-counters',
+  family: 'static',
+  leading: ['during'],
+  cites: [
+    'CR 607.2a (Linked Abilities)',
+    'CR 108.3 (Cards)',
+    'CR 601.2b (Casting Spells)',
+    'CR 118.8 (Costs)',
+    'CR 122.1 (Counters)',
+  ],
+  examples: [
+    'During your turn, you may cast creature spells from among cards you own exiled with ~ by removing three counters from among creatures you control in addition to paying their other costs.',
+    'During your turn, you may cast creature spells from among cards you own exiled with ~ by removing two counters from among creatures you control in addition to paying their other costs.',
+  ],
+  rejects: [
+    'During your turn, you may cast creature spells from among cards you own exiled with ~ by removing three counters from among creatures you control in addition to paying their other costs',
+    "During an opponent's turn, you may cast creature spells from among cards you own exiled with ~ by removing three counters from among creatures you control in addition to paying their other costs.",
+    'You may cast creature spells from among cards you own exiled with ~ by removing three counters from among creatures you control in addition to paying their other costs.',
+    'During your turn, you may cast spells from among cards you own exiled with ~ by removing three counters from among creatures you control in addition to paying their other costs.',
+    'During your turn, you may play cards you own exiled with ~ by removing three counters from among creatures you control in addition to paying their other costs.',
+    'During your turn, you may cast creature spells from among cards exiled with ~ by removing three counters from among creatures you control in addition to paying their other costs.',
+    'During your turn, you may cast creature spells from among cards you own exiled with ~ by removing three +1/+1 counters from among creatures you control in addition to paying their other costs.',
+    'During your turn, you may cast creature spells from among cards you own exiled with ~ by removing 3 counters from among creatures you control in addition to paying their other costs.',
+    'During your turn, you may cast creature spells from among cards you own exiled with ~ by removing three counters from among permanents you control in addition to paying their other costs.',
+    'During your turn, you may cast creature spells from among cards you own exiled with ~ by removing three counters from among creatures you control in addition to paying its other costs.',
+    'During your turn you may cast creature spells from among cards you own exiled with ~ by removing three counters from among creatures you control in addition to paying their other costs.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.cast-linked-exile-creatures-removing-counters';
+    const r = sequence(
+      literal(
+        'during your turn, you may cast creature spells from among cards you own exiled with ~ by removing ',
+      ),
+      pattern(/(one|two|three|four|five) counters/iu),
+      literal(' from among creatures you control in addition to paying their other costs.'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const count = COUNTER_WORDS[(r.value[1][1] ?? '').toLowerCase()] ?? 0;
+    const span = { start: pos, end: r.pos };
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'you',
+      filter: { raw: 'you' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span,
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [
+          { kind: 'linkedExilePlay', what: 'spells', creatureSpellsRemovingCounters: count },
+        ],
+        condition: {
+          kind: 'condition',
+          test: { kind: 'yourTurn' },
+          span: { start: pos, end: pos + 'during your turn'.length },
+          rule: id,
+        },
+        span,
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const LINKED_EXILE_PLAY_STATIC_RULES = [
   STATIC_EACH_PLAYER_PLAY_EXILED_BY_THEM,
   STATIC_PLAY_LINKED_EXILE_LANDS,
@@ -474,4 +562,5 @@ export const LINKED_EXILE_PLAY_STATIC_RULES = [
   STATIC_PLAY_LINKED_EXILE,
   STATIC_PLAY_LINKED_EXILE_LANDS_AND_SPELLS,
   STATIC_PLAY_LINKED_EXILE_EACH_TURN,
+  STATIC_CAST_LINKED_EXILE_CREATURES_REMOVING_COUNTERS,
 ];

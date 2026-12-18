@@ -46,6 +46,7 @@ import {
   answerGiftChoice,
   answerKicker,
   answerKicks,
+  answerLinkedCounterPick,
   answerModes,
   answerOffspring,
   answerPayment,
@@ -804,7 +805,9 @@ function answerChooseOption(
   }
   if (d.purpose === 'counterPick' && d.forCost === true) {
     // CR 118.3, 122.1, 602.2b: the counter the activating player picks to remove for the cost of an ability.
+    // Dawnhand Dissident (CR 601.2b): or for the cost of a spell cast with a linked-exile permission.
     if (!d.options.includes(option)) return fail('That is not one of the options');
+    if (state.casting?.activation == null) return answerLinkedCounterPick(state, option);
     return answerRemoveCountersKind(state, option);
   }
   if (d.purpose === 'counterPick') {

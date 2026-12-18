@@ -13,12 +13,14 @@
  * (Hedonist's Trove; `what`, `onceEachTurn`): two permissions of one permanent, the first for the lands among the cards, the second for the spells, of which the controller casts one in a turn
  * (marked in `TurnLog.linkedExileTurnPlays` like the permission of Share the Spoils); a land played does not use the spell up.
  */
+import type { ObjectFilter } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import { getSeat } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { type LinkedExilePlaySource, linkedExilePlaySources } from './derive-statics';
+import { matchesFilter } from './select';
 
 /** Whether `source` lists `obj` among the cards it exiled with its linked ability. */
 function exiledWith(source: LinkedExilePlaySource, obj: GameObject): boolean {
@@ -50,6 +52,19 @@ function ownPermissionSource(
       if (obj.exiledBy !== seat) continue;
     } else if (controllerOf(state, source.object) !== seat) continue;
     if (!exiledWith(source, obj) || !coversKind(source, asLand)) continue;
+    // Dawnhand Dissident (CR 108.3, 601.2a): "creature spells from among cards you own exiled with this creature".
+    if (source.ownedByYou === true && obj.owner !== seat) continue;
+    if (
+      source.cast !== undefined &&
+      !matchesFilter(
+        state,
+        obj,
+        { ...source.cast, zone: 'exile' },
+        { controller: seat, source: source.object.id },
+      )
+    ) {
+      continue;
+    }
     // CR 601.2a (Hedonist's Trove): "You can't cast more than one spell this way each turn."
     if (source.onceEachTurn === true && used.includes(source.object.id)) continue;
     if (
@@ -57,7 +72,14 @@ function ownPermissionSource(
       evaluateCondition(state, source.condition, { controller: seat, source: source.object.id })
     ) {
       if (source.anyManaColor === true) return source;
-      if (found === null || (found.onceEachTurn === true && source.onceEachTurn !== true)) {
+      // A permission that is not used up is preferred, then one that asks for no additional cost (CR 601.2b: the player chooses which permission they use).
+      if (
+        found === null ||
+        (found.onceEachTurn === true && source.onceEachTurn !== true) ||
+        (found.removeCounters !== undefined &&
+          source.removeCounters === undefined &&
+          (source.onceEachTurn !== true || found.onceEachTurn === true))
+      ) {
         found = source;
       }
     }
@@ -141,4 +163,25 @@ export function markLinkedExileTurnUse(state: GameState, source: ObjectId): Game
       linkedExileTurnPlays: [...(state.turnLog.linkedExileTurnPlays ?? []), source],
     },
   };
+}
+
+/**
+ * Dawnhand Dissident (CR 601.2b, 118.8, 122.1): the counters `seat` removes as an additional cost to cast `obj`, a card in exile, with the linked-exile permission that asks for them; null when
+ * the card is cast with another permission (one that asks for nothing, an effect's permission, the permission of the player whose turn it is) or with none of this kind.
+ */
+export function linkedExileCounterCost(
+  state: GameState,
+  seat: SeatId,
+  obj: GameObject,
+): { readonly count: number; readonly among: ObjectFilter } | null {
+  if (obj.zone !== 'exile') return null;
+  if (
+    state.continuousEffects.some(
+      (e) =>
+        e.change.kind === 'playPermission' && e.change.seat === seat && e.objects.includes(obj.id),
+    )
+  ) {
+    return null;
+  }
+  return ownPermissionSource(state, seat, obj, false)?.removeCounters ?? null;
 }
