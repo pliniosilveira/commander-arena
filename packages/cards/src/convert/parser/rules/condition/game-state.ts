@@ -375,12 +375,16 @@ export const CONDITION_COUNTERS_AMONG = defineRule<IrCondition>({
 });
 
 const OPPONENT_HAS_MORE =
-  /an opponent (?:has more (life|cards in hand)|controls more (creatures|lands)) than you(?![\p{L}\p{N}])/iu;
+  /an opponent (?:has more (life|cards in hand)|controls (?:at least (two|three|four|five|[2-9]) )?more (creatures|lands)) than you(?![\p{L}\p{N}])/iu;
+
+/** The margin of "at least two more lands than you" (Isolated Watchtower): a number word or a digit from 2. */
+const MARGIN: Readonly<Record<string, number>> = { two: 2, three: 3, four: 4, five: 5 };
 
 /**
  * `condition.opponent-has-more`: "an opponent controls more creatures than you", "an opponent controls more lands than you" (Hylda group 3, Loyal Warhound), "an opponent has more life than
  * you", "an opponent has more cards in hand than you" (CR 102.2, 603.4): at least one opponent has more than the
- * controller of the ability, now. The engine's `amountIs` of `opponentsWithMore` that is at least 1.
+ * controller of the ability, now. The engine's `amountIs` of `opponentsWithMore` that is at least 1. "An opponent controls at least two more lands than you" (Isolated Watchtower, CR 602.5b):
+ * more by at least that margin (`by`), for creatures and lands.
  */
 export const CONDITION_OPPONENT_HAS_MORE = defineRule<IrCondition>({
   id: 'condition.opponent-has-more',
@@ -392,8 +396,15 @@ export const CONDITION_OPPONENT_HAS_MORE = defineRule<IrCondition>({
     'an opponent controls more lands than you',
     'an opponent has more life than you',
     'an opponent has more cards in hand than you',
+    // Isolated Watchtower (CR 602.5b): the opponent's lands exceed the controller's by at least two.
+    'an opponent controls at least two more lands than you',
+    'an opponent controls at least 3 more creatures than you',
   ],
   rejects: [
+    'an opponent controls at least one more land than you',
+    'an opponent controls at least two more lands',
+    'an opponent has at least two more life than you',
+    'each opponent controls at least two more lands than you',
     'an opponent controls more creatures',
     'an opponent has more life',
     'an opponent has more lands than you',
@@ -406,7 +417,9 @@ export const CONDITION_OPPONENT_HAS_MORE = defineRule<IrCondition>({
   parse: (ctx, pos) => {
     const r = spanned(pattern(OPPONENT_HAS_MORE))(ctx, pos);
     if (!r.ok) return r;
-    const word = (r.value.value[1] ?? r.value.value[2] ?? '').toLowerCase();
+    const word = (r.value.value[1] ?? r.value.value[3] ?? '').toLowerCase();
+    const margin = r.value.value[2]?.toLowerCase();
+    const by = margin === undefined ? undefined : (MARGIN[margin] ?? Number(margin));
     const stat =
       word === 'life'
         ? 'life'
@@ -415,7 +428,12 @@ export const CONDITION_OPPONENT_HAS_MORE = defineRule<IrCondition>({
           : word === 'lands'
             ? 'lands'
             : 'cardsInHand';
-    const amount: IrAmount = { kind: 'opponentsWithMore', stat, span: r.value.span };
+    const amount: IrAmount = {
+      kind: 'opponentsWithMore',
+      stat,
+      ...(by === undefined ? {} : { by }),
+      span: r.value.span,
+    };
     return {
       ok: true,
       value: condition('condition.opponent-has-more', pos, r.pos, {

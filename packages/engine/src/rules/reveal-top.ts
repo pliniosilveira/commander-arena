@@ -50,7 +50,12 @@ export function runRevealTop(
         state,
         card,
         { ...effect.ifMatches, zone: 'library' },
-        { controller: seat, source: res.source },
+        {
+          controller: seat,
+          source: res.source,
+          // CR 201.4, 608.2d (Conundrum Sphinx): "the name they chose" is the one the player who revealed the card chose.
+          ...(ctx.chosenCardNames === undefined ? {} : { chosenCardNames: ctx.chosenCardNames }),
+        },
       )
     ) {
       if (effect.onMatch !== undefined) {

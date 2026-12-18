@@ -146,6 +146,7 @@ export interface IrNoun extends IrNode {
     | 'defendingPlayer' // "defending player" (CR 508.5) body
     | 'playerToRight' // "the player to your right" (Hithlain Rope)
     | 'enteredChosenPlayer' // "the chosen player" of "As ~ enters, choose a player" (Stuffy Doll)
+    | 'otherEnteredChosenPlayer' // "the other chosen player" of "As ~ enters, choose two players" (Sower of Discord): the one the trigger is not about
     | 'enchantedPlayer' // "enchanted player" of an Aura that enchants a player (Fraying Sanity)
     | 'sacrificed' // "the sacrificed creature": what the cost of the ability sacrificed (stage P29, D-133)
     | 'discardedCost' // "the discarded card": what the cost of the ability discarded (Mercurial Chemister, CR 602.2b)
@@ -1084,6 +1085,8 @@ export type IrAmount =
 
       readonly stat: 'life' | 'cardsInHand' | 'creatures' | 'lands';
       readonly fewer?: true;
+      // "at least two more lands than you" (Isolated Watchtower, CR 602.5b): the least margin, from 2.
+      readonly by?: number;
       readonly span: Span;
     }
   // "for each creature sacrificed this way", "for each opponent who drew a card this way": what an earlier
@@ -1547,7 +1550,13 @@ export interface IrCondition extends IrNode {
     // "a Dinosaur is dealt damage this way" (Marauding Raptor, CR 608.2c, 120.3): the object the instruction before it dealt damage to, against a filter that says what it is
     | { readonly kind: 'dealtDamageThisWay'; readonly filter: IrFilter }
     // "at least one Zombie card is milled this way" (issue 159, CR 608.2c, 701.17a): any card the mill before it put into the graveyard is described by the filter.
-    | { readonly kind: 'milledThisWay'; readonly filter: IrFilter; readonly byTriggerPlayer?: true }
+    // "a card with the chosen name was milled this way" (Predict, CR 201.4): `chosenName`, the name chosen earlier in the same resolution.
+    | {
+        readonly kind: 'milledThisWay';
+        readonly filter: IrFilter;
+        readonly byTriggerPlayer?: true;
+        readonly chosenName?: true;
+      }
     // "If you don't, put a +1/+1 counter on ~" (Danitha deck group 2, D-411, CR 608.2c): the player did not put a card from among the cards the sentence before it milled into their hand
     | { readonly kind: 'youDont' }
     // "If you can't, sacrifice ~" (Eldrazi Monument, CR 608.2c, 701.21a): the sacrifice the sentence before it asks for sacrificed nothing
@@ -2644,7 +2653,9 @@ export interface IrTrigger extends IrNode {
     | 'playerOrBattle' // Furnace Reins: "to a player or battle"
     | 'you'
     // 'dealsDamage' (Hellish Rebuke, CR 603.2): "deals damage to the player who cast ¤", the player who cast the spell that gave the ability.
-    | 'spellCaster';
+    | 'spellCaster'
+    // 'playerDealtDamage' (Sower of Discord, CR 607.2d): "damage is dealt to one of the chosen players" of "As ~ enters, choose two players".
+    | 'enteredChosenPlayers';
   /** 'endStep' "At the beginning of the monarch's end step" (CR 725.2, 603.2b): the turn of the player who is the monarch; `actor` is `eachPlayer`. */
   readonly monarchTurn?: true;
   /** 'endStep' "At the beginning of enchanted opponent's end step" (Tenuous Truce, CR 303.4m, 603.2b): the turn of the player the Aura is attached to; `actor` is `eachPlayer`. */

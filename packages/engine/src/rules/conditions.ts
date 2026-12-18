@@ -75,6 +75,8 @@ function attackersTotalPower(state: GameState, seat: SeatId): number {
 export interface ConditionContext {
   /** Whose "you": the controller of the permanent that is entering (CR 614.12). */
   readonly controller: SeatId;
+  /** The card names chosen as the effect resolves (CR 201.4, 608.2d), for a filter's `chosenName` in `objectMatches` (Predict). */
+  readonly chosenCardNames?: readonly { readonly seat: SeatId; readonly name: string }[];
   /**
    * The permanent the condition belongs to, which "other" leaves out and `kicked` reads; for a
    * spell's own effect, the spell on the stack. Null when there is none.
@@ -504,6 +506,10 @@ export function evaluateCondition(
               ...(ctx.triggerSubject === undefined ? {} : { triggerSubject: ctx.triggerSubject }),
               ...(ctx.triggerDamage === undefined ? {} : { triggerDamage: ctx.triggerDamage }),
               ...(secret === undefined ? {} : { sourceChosen: { player: secret.player } }),
+              // CR 201.4, 608.2d (Predict): "a card with the chosen name" reads the name chosen as this resolved.
+              ...(ctx.chosenCardNames === undefined
+                ? {}
+                : { chosenCardNames: ctx.chosenCardNames }),
             },
           )
         );

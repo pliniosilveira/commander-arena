@@ -194,6 +194,7 @@ The ready-made decks work without any setup:
 | Nature of the Beast | A Commander precon led by Marath, Will of the Wild. |
 | Klingon Fury | A Commander precon led by Worf, Defiant Commander. |
 | Primal Genesis | A Commander precon led by Ghired, Conclave Exile. |
+| Subjective Reality | A Commander precon led by Aminatou, the Fateshifter. |
 
 ## Playing with your own deck
 

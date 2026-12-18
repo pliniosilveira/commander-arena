@@ -111,11 +111,39 @@ const DELAYED_DIES_TAPPED: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "When target creature other than ~ dies this turn, return that card to the battlefield under your control." (Adarkar Valkyrie; CR 603.7c, 603.7d, 603.10a, 400.7): the engine's `delayedDies`
+ * moving the card the creature became (`triggerCard`) to the battlefield under the controller of the ability that made the delayed trigger.
+ */
+const DELAYED_DIES_UNDER_YOUR_CONTROL: Lowering<IrClause, Effects> = {
+  head: 'delayedDiesUnderYourControl',
+  id: 'lower.delayed-dies-under-your-control',
+  needs: ['effect:delayedDies', 'effect:moveToZone', 'selector:target', 'selector:triggerCard'],
+  lower(clause, ctx) {
+    const noun = operand(clause, 'objects');
+    if (noun?.kind !== 'noun' || noun.det !== 'target') return failure(clause);
+    const objects = objectSelectorOf(noun, ctx);
+    if (!objects.ok) return objects;
+    const effect: Effect = {
+      kind: 'delayedDies',
+      objects: objects.value,
+      effect: {
+        kind: 'moveToZone',
+        objects: { kind: 'triggerCard' },
+        to: 'battlefield',
+        controller: 'you',
+      },
+    };
+    return { ok: true, value: [effect], rule: clause.rule };
+  },
+};
+
 export const COUNTER_GROUP_A_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   SUPPORT,
   CANT_BE_BLOCKED_BY_OPPONENTS,
   DELAYED_DIES,
   DELAYED_DIES_TAPPED,
+  DELAYED_DIES_UNDER_YOUR_CONTROL,
 ];
 
 /** Features the lowerings of this file can name, for the dimension test. */

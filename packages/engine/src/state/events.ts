@@ -964,6 +964,7 @@ export type GameEvent =
         | 'resolvingColor'
         | 'resolvingCardType'
         | 'resolvingCounterKind'
+        | 'resolvingCardName'
         | 'clashOpponent'
         | 'returnUnlessDraw'
         | 'playerChoice'
