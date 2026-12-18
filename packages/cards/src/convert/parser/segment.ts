@@ -48,6 +48,7 @@ import { KEYWORD_CARDS_PAIR_JOINS } from './segment-keyword-cards';
 import { REVEAL_CHOOSE_KEYWORD_TRIPLE_JOINS } from './segment-keyword-choose';
 import { KEYWORD_COUNTERS_TRIPLE_JOINS } from './segment-keyword-counters';
 import { KEYWORD_GAIN_PAIR_JOINS } from './segment-keyword-gain';
+import { LOOK_PAY_LIFE_TRIPLE_JOINS } from './segment-look-pay-life';
 import { REVEAL_OPPONENTS_CHOOSE_TRIPLE_JOINS } from './segment-opponents-choose';
 import {
   PEACE_OFFERING_PAIR_JOINS,
@@ -65,6 +66,7 @@ import { SEARCH_COUNTED_SPLIT_TRIPLE_JOINS, SEARCH_SPLIT_REST_JOIN } from './seg
 import { SECRET_NUMBERS_PAIR_JOINS } from './segment-secret-numbers';
 import { SUSPEND_GRANT_PAIR_JOINS, SUSPEND_GRANT_TRIPLE_JOINS } from './segment-suspend-grant';
 import { UNDEAD_UNLEASHED_F_JOINS } from './segment-undead-unleashed-f';
+import { UNTAP_ANIMATE_PAIR_JOINS } from './segment-untap-animate';
 
 export type FaceKind = 'spell' | 'permanent';
 
@@ -2676,6 +2678,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         ...SEARCH_INSTEAD_TRIPLE_JOINS,
         ...SEARCH_COUNTED_SPLIT_TRIPLE_JOINS,
         ...REVEAL_UNTIL_TRIPLE_JOINS,
+        ...LOOK_PAY_LIFE_TRIPLE_JOINS,
         ...SUSPEND_GRANT_TRIPLE_JOINS,
         ...FORETELL_TRIPLE_JOINS,
       ].some(([first, second, third]) => said(a, first) && said(b, second) && said(c, third))
@@ -3122,6 +3125,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...AURA_TOKENS_EACH_PAIR_JOINS,
           ...KEYWORD_CARDS_PAIR_JOINS,
           ...KEYWORD_GAIN_PAIR_JOINS,
+          ...UNTAP_ANIMATE_PAIR_JOINS,
           ...UNDEAD_UNLEASHED_F_JOINS,
         ].some(([first, second]) => said(a, first) && said(b, second)) ||
         (said(a, EXILE_TOP_CARD_SENTENCE) && said(b, PLAY_UNTIL_EXILE_ANOTHER)) ||
@@ -3779,7 +3783,7 @@ function activatedSkeleton(
   const all = splitSentences(text, colon + 1, text.length);
   // "Activate only ..." (CR 602.5) and "This ability costs {4} less to activate if ..." (stage P30, CR 601.2f) follow the effect.
   const firstRestriction = all.findIndex((s) =>
-    /^(?:activate\b|this ability costs\b|only your opponents may activate\b|only the player ~ is attacking may activate\b|x can['’]t be 0\.)/i.test(
+    /^(?:activate\b|this ability costs\b|only your opponents may activate\b|any player may activate\b|only the player ~ is attacking may activate\b|x can['’]t be 0\.)/i.test(
       text.slice(s.start),
     ),
   );

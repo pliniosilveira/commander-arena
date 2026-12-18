@@ -963,6 +963,8 @@ export type ThisWayKind =
   | 'discardedNoncreature'
   // Federation Fleet deck, group D (CR 608.2c, 603.12): "When you discard a nonland card this way": the nonland cards `discard` effects discarded.
   | 'discardedNonland'
+  // Lord Windgrace (CR 608.2c, 701.9): "If a land card is discarded this way": the land cards `discard` effects discarded, read in the hand (one that a replacement effect exiles still counts).
+  | 'discardedLand'
   // CR 202.3, 608.2c (Summon: Kujata): "that card's mana value": the total mana value of the cards `discard` effects discarded.
   | 'discardedValue'
   // Federation Fleet deck, group D (CR 122.6, 608.2c): "If you put two or more +1/+1 counters on creatures this way": the counters `addCounters` effects of this resolution put on objects.
@@ -2098,6 +2100,8 @@ export interface ObjectFilter {
    * a `sacrifice` that comes after that sacrifice (or the `may` of one) in the same sequence.
    * `target` (CR 205.2a, 608.2c; Spirit-Sister's Call): the first object target of the spell or ability that is resolving, a card in a graveyard ("sacrifice a permanent that shares a
    * card type with the chosen card"), with the card types it has now; a target that is not a legal object any more shares nothing. Read in the filter of a `sacrifice`.
+   * Also in the filter of a `revealUntil` (CR 608.2h, 113.7a; Reality Scramble: "a card that shares a card type with that permanent"): a target an earlier effect of the resolution moved
+   * from the battlefield is a new object now, so its card types are those it last had there (an animated land counts as a creature, a token has its own types).
    */
   readonly sharesCardTypeWith?: 'triggerSubject' | 'sacrificed' | 'target';
   /**
@@ -8832,6 +8836,15 @@ export type Effect =
          * card matches). Only with `revealAll` and `to: 'battlefield'`, `max` of 1, and no `all`, `any`, `min`, `kinds`, `hidden`, `totalManaValue`, `manaValueAtMost` or `elseAnyToHand`.
          */
         readonly alsoHand?: ObjectFilter;
+        /**
+         * "Look at the top five cards of your library. For each card, put that card into your graveyard unless you pay 2 life. Then put the rest into your hand." (Moonlight Bargain, CR 701.20e,
+         * 119.4, 119.3, 608.2c): each card taken into the hand is paid for with this much life, one payment (one loss of life) for each, and the cards not taken go where `rest` says (the
+         * graveyard): choosing the cards to keep is the same as answering "pay or not" for each in turn, as nothing is learned in between. The player may choose only as many cards as their
+         * life total pays for (`floor(life / payLife)`, CR 119.4): with fewer than `payLife` life none is asked and all go where `rest` says. `max` is at least the number of cards looked at. Only with
+         * `to` `hand` (or left out), `hidden` (the cards are looked at, not revealed) and `rest` `graveyard`, and with no `min`, `all`, `any`, `kinds`, `tapped`, `totalManaValue`, `manaValueAtMost`,
+         * `elseAnyToHand`, `alsoHand`, `revealAll` or `from`.
+         */
+        readonly payLife?: number;
       };
       /**
        * What happens to the cards looked at and not taken: the bottom of the library in a random order, the graveyard, or (D-151, "look at the top card of
@@ -11114,6 +11127,8 @@ export type Trigger =
  *   that does not fly is not one it can block);
  * - `cantBeBlockedExceptByHaste`: it can't be blocked except by creatures with haste (CR 509.1b, issue 81, Gingerbrute: "{1}: This token can't be blocked this turn except by creatures with
  *   haste"; the blocker's haste is read as the blockers are declared);
+ * - `cantAttackOwner`: it can't be declared attacking its owner or a planeswalker its owner controls (CR 508.1a, 506.3; Xantcha, Sleeper Agent: "can't attack its owner or planeswalkers its owner
+ *   controls"; the owner is the player who owns the card, not whoever controls the permanent now; a battle is not covered);
  * - `cantAttackPlayersAlreadyAttacked`: it can't be declared attacking a player it has already attacked this turn (CR 508.1a, 508.6: "~ can't attack a player it has already attacked this turn",
  *   read from `turnLog.attackedPlayers`; an attack on a planeswalker or a battle is not an attack on a player);
  * - `canAttackAsThoughNoDefender`: it can attack as though it didn't have defender (CR 609.4, 702.3b, 508.1a: "Creatures you control can attack as though they didn't have defender"; a permission,
@@ -11160,6 +11175,7 @@ export type Restriction =
   | 'cantBeBlockedExceptByThreeOrMore'
   | 'cantBeBlockedExceptBySixOrMore'
   | 'cantBeBlockedUnlessAllDefenderCreaturesBlock'
+  | 'cantAttackOwner'
   | 'cantAttackPlayersAlreadyAttacked'
   | 'canBlockOnlyFlying'
   | 'canAttackAsThoughNoDefender'
@@ -16196,8 +16212,10 @@ export type Ability =
        * `'attackedPlayer'` ("Only the player this creature is attacking may activate this ability", Capricopian; CR 602.2, 506.3, 508.5): the permanent is an attacking creature whose
        * attack target is a player and the activator is that player; one attacking a planeswalker or a battle has no such player, so nobody may activate it. The ability is controlled
        * by the activator as `'opponents'` is.
+       * `'anyPlayer'` ("Any player may activate this ability.", Xantcha, Sleeper Agent; CR 602.2: "unless the object specifically says otherwise", only its controller may): every player
+       * still in the game may activate it, its controller included, and the ability is controlled by the player who did (CR 602.2a), so "you" in its effect is that player.
        */
-      readonly activator?: 'opponents' | 'attackedPlayer';
+      readonly activator?: 'opponents' | 'attackedPlayer' | 'anyPlayer';
       /**
        * "Activate only if you control five or more lands." (CR 602.5b, D-099): a restriction on
        * activating the ability, read for its controller with the permanent as the source, when it is

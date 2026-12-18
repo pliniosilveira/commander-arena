@@ -272,6 +272,8 @@ export function restrictionPhrase(subject: RestrictionSubject): Parser<IrStaticE
       ),
       // D-648 (Prismari deck group 2, CR 509.1b): "~ can block only creatures with flying", said of `~` itself.
       phrase('can block only creatures with flying', 'canBlockOnlyFlying'),
+      // Xantcha, Sleeper Agent (CR 508.1a, 506.3): "~ can't attack its owner or planeswalkers its owner controls", said of `~` itself.
+      phrase("can['’]t attack its owner or planeswalkers its owner controls", 'cantAttackOwner'),
       // Ahoy Mateys deck, group 6 (Port Razer, CR 508.1a, 508.6): said of `~` itself.
       phrase(
         "can['’]t attack a player it has already attacked this turn",

@@ -38,6 +38,10 @@ const LOOK_TAKE_WORDS = {
   reveal: ' to reveal', // CR 701.20a: the card stays on top of the library (Fisher's Talent)
 } as const;
 
+/** What a look-and-take question whose cards are paid for with life does with them (`lifePerCard`, CR 119.4). */
+const lifeWords = (life: number): string =>
+  ` to put into your hand, paying ${life} life for each; the rest go into your graveyard`;
+
 /**
  * The dock panel of a chooseCards decision (a library search, a discard from the hand, or the exile
  * cost of Escape from the graveyard): a row
@@ -76,6 +80,8 @@ export function CardPickerPanel({
   const piles = separate ? pilesPreview(pickerCards(view, decision), ui.found) : null;
   // D-145: a free cast or play ("You may cast a spell ... without paying its mana cost") and where a looked-at card goes.
   const cast = decision.purpose === 'cast';
+  // CR 119.4 (Moonlight Bargain): each card kept is paid for with life, and the cards not kept go into the graveyard.
+  const lifePerCard = lookTake ? decision.lifePerCard : undefined;
   const takeTo = lookTake ? lookTakeDestination(decision, objectIndex(view)) : 'hand';
   // D-139: the cards looked at that cannot be taken, which only this player sees (looked-cards.ts).
   const others = useLookedCards();
@@ -172,7 +178,12 @@ export function CardPickerPanel({
                   ? `Choose ${cardsRange(decision.min, decision.max)}`
                   : `Choose ${cardsRange(decision.max, decision.max)}, or one card marked “${ALONE}”`}
         {exile ? ' from your graveyard' : ''}
-        {lookTake ? LOOK_TAKE_WORDS[takeTo] : ''}.
+        {lookTake
+          ? lifePerCard === undefined
+            ? LOOK_TAKE_WORDS[takeTo]
+            : lifeWords(lifePerCard)
+          : ''}
+        .
         {lookTake
           ? revealedToAll
             ? ' Everyone sees these cards.'

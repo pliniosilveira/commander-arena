@@ -1816,7 +1816,12 @@ export function lowerCondition(
       if (blocked.length > 0) return failure(c, blocked);
       return ok({
         kind: 'thisWayAtLeast',
-        what: test.creature ? 'discardedCreature' : 'discardedNoncreature',
+        what:
+          test.card === 'land'
+            ? 'discardedLand'
+            : test.card === 'creature'
+              ? 'discardedCreature'
+              : 'discardedNoncreature',
         count: 1,
       });
     }

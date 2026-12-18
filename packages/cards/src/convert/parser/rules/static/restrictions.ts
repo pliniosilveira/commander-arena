@@ -41,6 +41,9 @@ export const STATIC_SELF = defineRule<IrStatic>({
     "~ can't be countered.",
     "~ can't block and can't be blocked.",
     "~ attacks each combat if able and can't block.",
+    // Xantcha, Sleeper Agent (CR 508.1a, 506.3): the owner and the planeswalkers its owner controls may not be attacked.
+    "~ can't attack its owner or planeswalkers its owner controls.",
+    "~ attacks each combat if able and can't attack its owner or planeswalkers its owner controls.",
     "~ can't be countered and can't block.",
     // Hosts of Mordor deck (CR 509.1b): like menace, with three blockers.
     "~ can't be blocked except by three or more creatures.",
@@ -100,6 +103,10 @@ export const STATIC_SELF = defineRule<IrStatic>({
     "~ can't block creatures with flying.",
     "~ can't block and can't block.",
     "~ can't attack.",
+    "~ can't attack its owner.",
+    "~ can't attack its owner or planeswalkers.",
+    "~ can't attack its owner or planeswalkers its owner controls",
+    "~ can't attack you or planeswalkers you control.",
     "~ can't attack or block.",
     '~ attack each combat if able.',
     '~ attacks or blocks each turn if able.',

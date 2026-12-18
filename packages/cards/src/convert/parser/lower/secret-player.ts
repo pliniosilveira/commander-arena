@@ -4,8 +4,9 @@
  */
 import type { Effect } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
-import { type Effects, eachObject, failure } from './clauses';
+import { arg, type Effects, eachObject, failure } from './clauses';
 import type { FeatureRef } from './features';
+import { objectRefOf } from './nouns';
 import type { Lowering } from './types';
 
 /** "Secretly choose an opponent." (CR 102.2): the engine's `choosePlayer` with `secret`; the choice stays on the permanent and is not "that player" of the sentences after it. */
@@ -79,6 +80,48 @@ const PROTECTION_FROM_CHOSEN_PLAYER: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Choose new targets for target spell or ability if it's controlled by the chosen player and if it targets you or a permanent you control." (CR 115.7d, 608.2b, 113.7a): the target is
+ * any spell or ability (it need not qualify when chosen), and on resolution a `conditional` checks that its controller is the player the permanent chose secretly and that it targets
+ * the controller of this ability or a permanent they control (`objectMatches` of the stack target with the filters `targetsPlayer` and `targetsObject`), then `chooseNewTargets`.
+ */
+const CHOOSE_NEW_TARGETS_IF_CHOSEN_PLAYER_TARGETS_YOU: Lowering<IrClause, Effects> = {
+  head: 'chooseNewTargetsIfChosenPlayerTargetsYou',
+  id: 'lower.choose-new-targets-if-chosen-player-targets-you',
+  needs: [
+    'effect:conditional',
+    'effect:chooseNewTargets',
+    'condition:objectMatches',
+    'ability:objectMatchesTargetsOfStack',
+    'selector:target',
+    'selector:chosenPlayerController',
+  ],
+  acceptsOptional: true,
+  lower(clause, ctx) {
+    const noun = arg(clause, 'spell');
+    if (noun?.kind !== 'noun') return failure(clause);
+    const ref = objectRefOf(noun, ctx);
+    if (!ref.ok) return ref;
+    if (ref.value.kind !== 'target') return failure(clause);
+    const effect: Effect = {
+      kind: 'conditional',
+      condition: {
+        kind: 'objectMatches',
+        of: ref.value,
+        filter: {
+          controller: 'chosenPlayer',
+          anyOf: [
+            { targetsPlayer: 'you' },
+            { targetsObject: { zone: 'battlefield', controller: 'you' } },
+          ],
+        },
+      },
+      effect: { kind: 'chooseNewTargets', spell: ref.value },
+    };
+    return { ok: true, value: [effect], rule: clause.rule };
+  },
+};
+
 /** Features the lowerings of this file can name, for the dimension test. */
 export const SECRET_PLAYER_NEEDS: readonly FeatureRef[] = [
   'effect:choosePlayer',
@@ -86,7 +129,9 @@ export const SECRET_PLAYER_NEEDS: readonly FeatureRef[] = [
   'effect:grantKeyword',
   'effect:conditional',
   'effect:exile',
+  'effect:chooseNewTargets',
   'condition:objectMatches',
+  'ability:objectMatchesTargetsOfStack',
   'selector:target',
   'selector:choosePlayerSecret',
   'selector:chosenPlayerController',
@@ -96,4 +141,5 @@ export const SECRET_PLAYER_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   SECRETLY_CHOOSE_OPPONENT,
   PROTECTION_FROM_CHOSEN_PLAYER,
   EXILE_IF_CHOSEN_PLAYER_CONTROLS,
+  CHOOSE_NEW_TARGETS_IF_CHOSEN_PLAYER_TARGETS_YOU,
 ];

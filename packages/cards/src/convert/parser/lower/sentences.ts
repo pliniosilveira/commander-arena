@@ -401,7 +401,17 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
         clause.args.objects.rule === 'noun.x-target-graveyard-cards' &&
         clause.verb === 'exile' &&
         lowered.value.length === 1 &&
-        lowered.value[0]?.kind === 'exile');
+        lowered.value[0]?.kind === 'exile') ||
+      // Gyrus, Waker of Corpses (CR 400.7j, 608.2c): "exile target creature card with lesser power from your graveyard. If you do, create a token that's a copy of that card": the one
+      // card of the target that exile put into exile.
+      (clause.args.objects?.kind === 'noun' &&
+        clause.args.objects.rule === 'noun.target-graveyard-card' &&
+        clause.args.objects.det === 'target' &&
+        !clause.args.objects.plural &&
+        clause.verb === 'exile' &&
+        lowered.value.length === 1 &&
+        lowered.value[0]?.kind === 'exile' &&
+        lowered.value[0].objects.kind === 'target');
     noteCreated(lowered.value, ctx);
     noteMadeToken(clause, lowered.value, ctx);
     // D-411: "them" of a choice from among the cards milled: the clause before it was one mill of the controller's own library.
@@ -6879,6 +6889,26 @@ function lowerPlayersMay(
     ctx.declinedPlayer = wasDeclined;
     if (!other.ok) return refused(other);
     otherwise = oneEffect(other.value);
+  }
+  // Borderland Explorer (CR 701.23i, 101.4): "Each player who discarded a card this way may search their library for a basic land card, ...": the players asked, in turn order, say yes or
+  // no, and those who accept search together, so it is the engine's group `search` with `optional` and not one `playersMay` per player (the cards found are revealed together).
+  const lone = body.value.length === 1 ? body.value[0] : undefined;
+  if (
+    !by.haveYou &&
+    otherwise === undefined &&
+    trailing === undefined &&
+    lone?.kind === 'search' &&
+    lone.player.kind === 'you' &&
+    lone.optional !== true
+  ) {
+    return {
+      result: {
+        ok: true,
+        value: [{ ...lone, player: players.value, optional: true }],
+        rule: sentence.clauses[0]?.rule ?? sentence.rule,
+      },
+      last: i,
+    };
   }
   const asked: Effect = {
     kind: 'playersMay',

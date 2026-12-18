@@ -22,6 +22,7 @@ import { chooseEnteringExile } from './casual-enters-exile';
 import { chooseEvidenceCover } from './casual-evidence';
 import { chooseFreeCast } from './casual-free';
 import { choosePutOnTop } from './casual-library';
+import { chooseLifePaidTake } from './casual-look-pay-life';
 import { chooseLeastWorthCard } from './casual-pair';
 import { chooseCardToSetAside, chooseSeparation } from './casual-piles';
 import { findObject, isLand, manaValueOf } from './casual-view';
@@ -322,6 +323,10 @@ export function chooseCardsFromZone(view: GameView, d: ChooseCardsDecision): Act
   if (d.minTotalManaValue !== undefined) return chooseEvidenceCover(d);
   // CR 205.2a: "any number of cards from your graveyard with four or more card types among them": the smallest set that reaches the minimum.
   if (d.minCardTypes !== undefined) return chooseCardTypeCover(view, d);
+  // CR 119.4 (Moonlight Bargain): each card kept is paid for with life.
+  if (d.purpose === 'lookTake' && d.lifePerCard !== undefined) {
+    return chooseLifePaidTake(view, d, d.lifePerCard);
+  }
   if (d.purpose === 'move' || d.purpose === 'lookTake' || d.purpose === 'drawEmpty') {
     return chooseToTake(view, d);
   }

@@ -188,6 +188,13 @@ export const REVEAL_UNTIL: Lowering<IrClause, Effects> = {
         return { ok: false, needs: blocked, at: card.span, rule: clause.rule };
       if (ctx.dieSides === null) return failure(clause);
     }
+    // Reality Scramble (CR 608.2h): "that permanent" is the one target of the text, which an earlier instruction put away; the engine reads its card types as it last existed.
+    if (
+      plain.sharesCardTypeWithTarget === true &&
+      (ctx.targets.length !== 1 || ctx.targets[0]?.what.kind !== 'object')
+    ) {
+      return failure(clause);
+    }
     const lowered = lowerFilter({ ...card, filter: withoutZone(plain) });
     if (!lowered.ok) return lowered;
     const filter = byResult

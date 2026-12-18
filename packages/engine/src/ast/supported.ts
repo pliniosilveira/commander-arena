@@ -254,8 +254,7 @@ function walkEffect(
       }
       return;
     case 'revealUntil':
-      // D-145: a card that could be an Aura cannot be put onto the battlefield without casting it (CR 303.4f); and it is "it" afterwards.
-      if (effect.put === 'battlefield') auraEntryIssue(effect.filter, `${path}.filter`, out);
+      // CR 303.4f (Reality Scramble): an Aura found chooses what it enchants as it enters (`withAuraEntries` in `rules/reveal-until.ts`); it is "it" afterwards (D-145).
       moved.current = effect.filter;
       return;
     case 'lookAtTop':

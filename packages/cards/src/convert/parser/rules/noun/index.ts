@@ -38,6 +38,7 @@ import {
   NOUN_EACH_GRAVEYARDED_CONTROLLER,
   NOUN_ITS_CONTROLLER,
   NOUN_ITS_OWNER,
+  NOUN_SELF_CONTROLLER,
   NOUN_SELF_OWNER,
   NOUN_TARGET_SPELLS_CONTROLLER,
 } from './controller';
@@ -89,6 +90,7 @@ import { NOUN_LIBRARY_CARD_MANA_VALUE_BOUND } from './library-mv-bound';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_N } from './library-mv-n';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_RESULT } from './library-mv-result';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_X } from './library-mv-x';
+import { NOUN_LIBRARY_CARD_SHARES_TYPE_WITH_THAT_PERMANENT } from './library-shares-type';
 import { LIMIT_BREAK_G4_EARLY_NOUN_RULES } from './limit-break-g4';
 import { LOREHOLD_G1_NOUN_RULES } from './lorehold-g1';
 import { LOREHOLD_G2_NOUN_RULES } from './lorehold-g2';
@@ -664,6 +666,8 @@ export const NOUN_TARGET_GRAVEYARD_CARD = defineRule<IrNoun>({
     'target creature card with mana value less than or equal to the amount of life you lost this turn from your graveyard',
     // Mirko, Obsessive Theorist (CR 208.1): less than the power of the permanent with the ability.
     "target creature card with power less than ~'s from your graveyard",
+    // Gyrus, Waker of Corpses (CR 208.1): the same comparison, said as "lesser power".
+    'target creature card with lesser power from your graveyard',
     // Carmen, Cruel Skymarcher (CR 202.3, 208.1): a limit of the power of the permanent with the ability.
     "target permanent card with mana value less than or equal to ~'s power from your graveyard",
     "up to one target permanent card with mana value less than or equal to ~'s power from your graveyard",
@@ -672,6 +676,9 @@ export const NOUN_TARGET_GRAVEYARD_CARD = defineRule<IrNoun>({
   ],
   rejects: [
     "target creature card with power less than ~'s",
+    'target creature card with lesser power',
+    'target creature card with greater power from your graveyard',
+    'target creature card with lesser toughness from your graveyard',
     "target creature card with power less than ~'s power from your graveyard",
     "target permanent card with mana value less than or equal to ~'s power",
     'target permanent card with mana value less than or equal to its power from your graveyard',
@@ -2106,6 +2113,8 @@ export const NOUN_RULES = [
   // Oft-Nabbed Goat: "its owner draws that many cards".
   NOUN_ITS_OWNER,
   NOUN_SELF_OWNER,
+  // Xantcha, Sleeper Agent: "~'s controller loses 2 life".
+  NOUN_SELF_CONTROLLER,
   // Issue 279 (Curse of the Swine): "for each creature exiled this way, its controller".
   NOUN_EACH_EXILED_CONTROLLER,
   // Terastodon: "for each permanent put into a graveyard this way, its controller".
@@ -2123,6 +2132,8 @@ export const NOUN_RULES = [
   NOUN_LIBRARY_CARD_MANA_COST,
   // Bag of Tricks: "a creature card with mana value equal to the result" in a reveal.
   NOUN_LIBRARY_CARD_MANA_VALUE_RESULT,
+  // Reality Scramble: "a card that shares a card type with that permanent" in a reveal.
+  NOUN_LIBRARY_CARD_SHARES_TYPE_WITH_THAT_PERMANENT,
   NOUN_LIBRARY_CARD_MANA_VALUE_BELOW_POWER,
 ];
 
