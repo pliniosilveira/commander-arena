@@ -243,6 +243,42 @@ export const CONDITION_MILLED_THIS_WAY = defineRule<IrCondition>({
 });
 
 /**
+ * `condition.chosen-name-milled-this-way`: "a card with the chosen name was milled this way" (Predict; CR 201.4, 608.2c, 701.17a): a card the mill before it put into the graveyard has the
+ * name chosen earlier in the same resolution. The engine's `objectMatches` of the cards moved, with `any`, of a filter `chosenName`; the lowering refuses it when the clause before is not one
+ * mill. Not read: "is milled", "at least one", a card type, "the chosen card name", "that name".
+ */
+export const CONDITION_CHOSEN_NAME_MILLED_THIS_WAY = defineRule<IrCondition>({
+  id: 'condition.chosen-name-milled-this-way',
+  family: 'condition',
+  leading: ['a'],
+  cites: ['CR 201.4 (Name)', 'CR 608.2c (Resolving Spells and Abilities)', 'CR 701.17a (Mill)'],
+  examples: ['a card with the chosen name was milled this way'],
+  rejects: [
+    'a card with the chosen name was milled',
+    'a card with the chosen name was exiled this way',
+    'a creature card with the chosen name was milled this way',
+    'a card with that name was milled this way',
+    'a card with the chosen name was milled this way.',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(/a card with the chosen name was milled this way(?![\p{L}\p{N}.])/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'milledThisWay', filter: { raw: 'card' }, chosenName: true },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.chosen-name-milled-this-way',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `condition.your-combat-phase`: "it's your combat phase" (CR 506.1: the combat phase has the beginning of combat, declare attackers, declare blockers, combat damage and end of
  * combat steps; it is your combat phase when it is the combat phase of a turn of yours; issue 144, Great Train Heist). The engine's `yourCombatPhase`, read as the instruction
  * runs. Not read: another phase ("it's your main phase" is `condition.your-main-phase`), another turn ("it's not your combat phase"), "a combat phase", a step ("it's your declare
@@ -320,6 +356,7 @@ export const CONDITION_A_COMBAT_PHASE = defineRule<IrCondition>({
 export const KORVOLD_CONDITION_RULES = [
   CONDITION_PUT_THIS_WAY,
   CONDITION_MILLED_THIS_WAY,
+  CONDITION_CHOSEN_NAME_MILLED_THIS_WAY,
   CONDITION_YOUR_TURN,
   CONDITION_YOUR_MAIN_PHASE,
   CONDITION_YOUR_COMBAT_PHASE,

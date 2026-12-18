@@ -143,6 +143,8 @@ const RECURSION_LEAD_CONDITIONS = [
   'condition.put-this-way',
   // Issue 159 (Liliana, Untouched by Death): "If at least one Zombie card is milled this way, each opponent loses 2 life."
   'condition.milled-this-way',
+  // Predict (CR 201.4, 701.17a): "If a card with the chosen name was milled this way, you draw two cards."
+  'condition.chosen-name-milled-this-way',
   // Anowon, the Ruin Thief: "If the player mills at least one creature card this way, you draw a card."
   'condition.that-player-mills-this-way',
   // D-412 (Danitha deck group 2): "If you control a Squirrel or returned a Squirrel card to your hand this way, create a Food token."
@@ -327,6 +329,8 @@ const LEAD_CONDITIONS = [
   'condition.returned-own-nontoken-this-way',
   // Lorehold group 1: "If you search your library this way, shuffle." after a search.
   'condition.searched-this-way',
+  // Bolg of the North: "If excess damage was dealt this way, amass Goblins X, where X is that excess damage." after damage.
+  'condition.excess-damage-this-way',
   // Mr. Foxglove: "If you didn't draw cards this way, you may put a creature card from your hand onto the battlefield." after a draw.
   'condition.didnt-draw-this-way',
   // Bounty of the Luxa: "If no counters were removed this way, ..." after a removal of counters.

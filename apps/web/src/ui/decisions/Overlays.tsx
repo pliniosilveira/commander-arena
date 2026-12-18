@@ -316,7 +316,7 @@ export function ModalOverlay(props: OverlayProps): ReactNode {
       ) : d.purpose === 'lifePaid' ? (
         // CR 119.4, 614.12: "As this artifact enters, pay any amount of life": a number from 0 to the life total, not a list of buttons.
         <LifePaidDialog key={d.id} d={d} act={act} />
-      ) : d.purpose === 'cardName' ? (
+      ) : d.purpose === 'cardName' || d.purpose === 'resolvingCardName' ? (
         // CR 201.2, 614.12a: "choose a nonland card name" is typed, with the names the game shows as suggestions.
         <CardNameDialog key={d.id} d={d} act={act} />
       ) : drawQuestionOf(d) !== null ? (
@@ -330,6 +330,7 @@ export function ModalOverlay(props: OverlayProps): ReactNode {
         <PilesDialog key={d.id} d={d} view={view} act={act} />
       ) : d.purpose === 'option' ||
         d.purpose === 'player' ||
+        d.purpose === 'twoPlayers' ||
         d.purpose === 'direction' ||
         d.purpose === 'cardType' ||
         d.purpose === 'effect' ||

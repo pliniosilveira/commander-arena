@@ -558,6 +558,11 @@ export interface LowerContext {
    * exiled creature" names the permanent that exile chose, which the engine's `movedFrom` names in the ability (the object as it last was on the battlefield).
    */
   exiledCreature: boolean;
+  /**
+   * True while the reflexive ability after an amass is lowered ("Amass Orcs 2. When you do, ~ deals X damage to target creature an opponent controls, where X is the amassed Army's power.",
+   * Foray of Orcs; CR 603.12, 701.47a): "the amassed Army" names the Army the amass chose, which the ability carries (`moved`).
+   */
+  amassReflexive: boolean;
   /** The mention of the last "tap any number of untapped ..." lowered (Urge to Feed, CR 608.2c): "each of those Vampires" of that mention names the permanents the tap tapped (the engine's `tappedThisWay`). Null before one. */
   tappedRef: string | null;
   /**
@@ -574,6 +579,8 @@ export interface LowerContext {
    * True right after a clause that was one mill by each player (Locke, Treasure Hunter, CR 701.17a, 608.2c): "If a land card was milled this way" reads the cards every player
    * milled. Any other clause lowered after it makes it false again.
    */
+  /** True right after a clause that was one mill by a target player (Predict, CR 701.17a): "If a card with the chosen name was milled this way" reads it. */
+  milledTarget: boolean;
   milledEach: boolean;
   /**
    * True right after a clause that was one mill by the player a trigger is about (Anowon, the Ruin Thief, CR 701.17a, 608.2c): "If the player mills at least one creature card this way" reads
@@ -854,10 +861,12 @@ export function newContext(
     madeToken: null,
     movedFromRef: null,
     exiledCreature: false,
+    amassReflexive: false,
     tappedRef: null,
     chosenExiled: false,
     milled: false,
     milledEach: false,
+    milledTarget: false,
     milledTriggerPlayer: false,
     milledBefore: false,
     destroyed: false,

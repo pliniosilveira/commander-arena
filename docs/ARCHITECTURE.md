@@ -141,7 +141,7 @@ The modules of `packages/engine/src/rules/` by area. The nodes a module runs are
 | Library, hand, graveyard | `search.ts`, `share-type.ts`, `arrange.ts`, `look-take.ts`, `reveal-top.ts`, `reveal-until.ts`, `draw.ts`, `mill.ts`, `roll-die.ts` |
 | Combat and restrictions | `combat*.ts`, `damage.ts`, `attack-tax.ts`, `block-tax.ts`, `restrictions.ts`, `reselect-attack.ts`, `crew.ts`, `fight.ts` |
 | Prevention and replacement | `prevention.ts`, `damage-order.ts`, `shield-contest.ts`, `damage-redirect.ts`, `damage-modifier.ts`, `damage-order-text.ts`, `damage-effects.ts`, `die-replacement.ts`, `enters.ts`, `life-gain.ts`, `regenerate.ts` |
-| Layouts and Sagas | `layouts.ts`, `transform.ts`, `saga.ts` |
+| Layouts and Sagas | `layouts.ts`, `transform.ts`, `flip.ts`, `saga.ts` |
 | Keywords | `derive-keywords.ts`, `keywords.ts`, `split-second.ts` |
 | Player state and designations | `monarch.ts`, `ring-bearer.ts`, `inherent.ts`, `player-protection.ts`, `proliferate.ts`, `mana-outcomes.ts` |
 | Planeswalkers and emblems | `loyalty.ts`, `emblem.ts`, `activate-legality.ts`, `empower.ts`, `defending.ts`, `combat-removal.ts` |

@@ -1228,6 +1228,8 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'opponentControl'
     // CR 614.12a, 101.4 (Pramikon, Sky Rampart): "As this enters, choose left or right": the options are `left` and `right`.
     | 'direction'
+    // CR 614.12a (Bitter Feud): "As this enters, choose two players": the options are `seat:<a>+seat:<b>`, each pair of players still in the game once.
+    | 'twoPlayers'
     // CR 106.1b, 605.1a (Spectral Searchlight): the player a mana ability gives its mana to chooses its color: the options are `W`, `U`, `B`, `R`, `G`; `source` is the permanent with the ability, whose controller has priority again after.
     | 'manaColor'
     | 'option'
@@ -1245,6 +1247,8 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'mutatePosition'
     | 'pile'
     | 'protectionColor'
+    // CR 201.4, 608.2d (Predict, Conundrum Sphinx): "Choose a card name" as an effect resolves: `options` are suggestions (the names of the cards the chooser owns), any non-empty name is an answer.
+    | 'resolvingCardName'
     // CR 105.1, 608.2d (Oona, Queen of the Fae): "Choose a color" as an effect resolves: the options are `W`, `U`, `B`, `R`, `G`; the answer is kept for the rest of the resolution.
     | 'resolvingColor'
     // CR 110.4, 608.2d (Creeping Renaissance): "Choose a permanent type" as an effect resolves: the options are the permanent types; the answer is kept for the rest of the resolution.

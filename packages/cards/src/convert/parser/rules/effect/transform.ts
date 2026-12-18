@@ -33,4 +33,23 @@ export const EFFECT_TRANSFORM = defineRule<Clauses>({
   ),
 });
 
-export const TRANSFORM_RULES = [EFFECT_TRANSFORM];
+/**
+ * `effect.flip-self`: "Flip ~" (CR 710 Flip Cards, 710.4, 110.5). The permanent with the ability gets the flipped status, the one-way turn of
+ * a flip card (the coin of CR 705 reads "flip a coin" and is another rule). Only "~" is read, as for `effect.transform`; "it" means "~" only where
+ * the binding pass says so, and the lowering refuses any other "it". Nothing reads another permanent: no card flips one.
+ */
+export const EFFECT_FLIP_SELF = defineRule<Clauses>({
+  id: 'effect.flip-self',
+  family: 'effect',
+  leading: ['flip'],
+  cites: ['CR 710 (Flip Cards)', 'CR 710.4 (Flip Cards)', 'CR 110.5 (Permanents)'],
+  examples: ['flip ~', 'flip it'],
+  rejects: ['flip target creature', 'flip', 'flip a coin', 'flip ~ and ~', 'flip all creatures'],
+  parse: single(
+    'effect.flip-self',
+    sequence(literal('flip '), family<IrNoun>('noun', { only: ['noun.self', 'noun.it'] })),
+    ([, objects]) => ({ verb: 'flip', args: { objects } }),
+  ),
+});
+
+export const TRANSFORM_RULES = [EFFECT_TRANSFORM, EFFECT_FLIP_SELF];

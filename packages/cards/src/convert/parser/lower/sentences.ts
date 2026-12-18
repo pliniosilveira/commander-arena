@@ -379,8 +379,9 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
     noteRemoved(lowered.value, ctx);
     if (lowered.value.some((e) => e.kind === 'createToken')) ctx.madeAToken = true;
     // CR 701.62a: "that creature" after manifest dread is the manifested one, and stays so through the counters and the turning face up that follow.
+    // Cloudform (CR 701.40a): so is the creature a manifest of the top card of one library made.
     ctx.manifestedCreature = lowered.value.some((e) =>
-      e.kind === 'lookAtTop' && e.take.to === 'manifest'
+      (e.kind === 'lookAtTop' && e.take.to === 'manifest') || e.kind === 'manifest'
         ? true
         : ctx.manifestedCreature && (e.kind === 'addCounters' || e.kind === 'turnFaceUp'),
     );
@@ -435,6 +436,11 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
       lowered.value.length === 1 &&
       lowered.value[0]?.kind === 'mill' &&
       lowered.value[0].player.kind === 'eachPlayer';
+    // Predict: "If a card with the chosen name was milled this way" after "target player mills a card".
+    ctx.milledTarget =
+      lowered.value.length === 1 &&
+      lowered.value[0]?.kind === 'mill' &&
+      lowered.value[0].player.kind === 'target';
     // Anowon, the Ruin Thief: "If the player mills at least one creature card this way": the clause before it was one mill by the player the trigger is about.
     ctx.milledTriggerPlayer =
       lowered.value.length === 1 &&
@@ -1582,11 +1588,11 @@ function lowerPayXCapped(
   ) {
     return refuse(sentence);
   }
-  const blocked = missingFeatures([
-    'effect:payAnyAmount',
-    'amount:x',
-    'amount:controllerLifeLostThisTurn',
-  ]);
+  // Shanna, Purifying Blade: the limit may also be the life gained this turn (CR 119.3).
+  if (limit.kind !== 'controllerLifeLostThisTurn' && limit.kind !== 'lifeGainedThisTurn') {
+    return refuse(sentence);
+  }
+  const blocked = missingFeatures(['effect:payAnyAmount', 'amount:x', `amount:${limit.kind}`]);
   if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
   const most = lowerAmount(limit, ctx, cap.rule);
   if (!most.ok) return most;
@@ -4113,10 +4119,12 @@ function lowerDoneReflexive(
   // CR 603.12 (Auron, Venerated Guardian): "Put a +1/+1 counter on it. When you do, ...": a counter put is something done.
   // Earth Rumble: "Earthbend 2. When you do, ...": the land bent and the counters put on it are something done.
   const putCounter = only?.kind === 'addCounters' || only?.kind === 'earthbend';
+  // Foray of Orcs (CR 603.12, 701.47a): "Amass Orcs 2. When you do, ...": the ability is created when the amass chose an Army, and carries it ("the amassed Army").
+  const amassed = only?.kind === 'amass';
   if (
     only === undefined ||
     rest.length > 0 ||
-    !(MAY_KINDS.has(only.kind) || madeToken || putCounter || only.kind === 'surveil')
+    !(MAY_KINDS.has(only.kind) || madeToken || putCounter || amassed || only.kind === 'surveil')
   ) {
     return refuse(sentence);
   }
@@ -4145,6 +4153,8 @@ function lowerDoneReflexive(
   const outerExiled = ctx.exiledCreature;
   const exilesUntilLeaves = only?.kind === 'moveToZone' && only.untilSourceLeaves === true;
   ctx.exiledCreature = exilesUntilLeaves;
+  const outerAmassed = ctx.amassReflexive;
+  ctx.amassReflexive = amassed;
   // "When you do, you may ...": the offer is the engine's `may` around the instruction, asked as it resolves (CR 603.5); the reflexive ability still chooses its targets as it goes on the stack.
   const effect = lowerReflexive(
     offered === true
@@ -4153,6 +4163,7 @@ function lowerDoneReflexive(
     ctx,
   );
   ctx.exiledCreature = outerExiled;
+  ctx.amassReflexive = outerAmassed;
   ctx.xIs = outerX;
   if (!effect.ok) return effect;
   if (offered === true && effect.value.kind === 'reflexive') {
@@ -4196,6 +4207,17 @@ function lowerDoneReflexive(
       rule: clause.rule,
     };
   }
+  // Foray of Orcs (CR 603.12, 701.47a, 701.47b): the ability is created when the amass chose an Army (`ifMoved`) and carries that Army (`carriesMoved`), even when no counter was put on it.
+  if (amassed && effect.value.kind === 'reflexive') {
+    const blockedMoved = missingFeatures(['ability:reflexiveIfMoved']);
+    if (blockedMoved.length > 0) return { ...refuse(next), needs: blockedMoved };
+    return {
+      ok: true,
+      value: [only, { ...effect.value, carriesMoved: true, ifMoved: true }],
+      rule: clause.rule,
+    };
+  }
+  if (amassed) return refuse(next);
   // A reflexive ability that does not read the token knows nothing of it: only an effect that reads it follows a token.
   if (madeToken) return refuse(next);
   return { ok: true, value: [only, effect.value], rule: clause.rule };

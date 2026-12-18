@@ -155,6 +155,8 @@ const PLAYER_DETS: ReadonlySet<IrNoun['det']> = new Set([
   'playerToRight',
   // "the chosen player": one player the permanent chose as it entered.
   'enteredChosenPlayer',
+  // "the other chosen player": one player of the two the permanent chose as it entered.
+  'otherEnteredChosenPlayer',
   // "enchanted player": one player the Aura enchants, so a later "that player" is bound to it.
   'enchantedPlayer',
   // D-269: "each player ~ attacked this turn": several players, so a later "that player" is bound to it and refused by the lowering.
@@ -644,9 +646,14 @@ class Binder {
         }
         // Necromancy (CR 701.3, 400.7): "Put target creature card from a graveyard onto the battlefield under your control and attach ~ to it": where the instruction before named a target,
         // "it" of an attach is that target (the lowering reads it as the object the instruction put onto the battlefield).
+        // Cloudform (CR 701.40a, 701.3): "Manifest the top card of your library and attach ~ to it": "it" is the creature the manifest made (`moved`).
         if (found === undefined && noun.itWord === true && this.clauseVerb === 'attach') {
           const [latest] = recent;
-          if (latest?.kind === 'object' && /^t\d+$/u.test(latest.noun.ref ?? '')) found = latest;
+          if (
+            latest?.kind === 'object' &&
+            (/^t\d+$/u.test(latest.noun.ref ?? '') || latest.noun.ref === 'moved')
+          )
+            found = latest;
         }
         // Hero's Blade (CR 701.3): "attach ~ to it" where the sentence made no token: "it" is the object the trigger is about.
         if (found === undefined && noun.itWord === true) {
@@ -1278,7 +1285,12 @@ class Binder {
     }
     // Experimental Lab (CR 701.62a, 400.7j): "Manifest dread, then put two +1/+1 counters ... on that creature": "that creature" is the creature manifest dread manifested, which the
     // engine names `moved`. Pushed after the clause's own nouns, so that it is the most recent object of the text.
-    if (clause.verb === 'manifestDread' || clause.verb === 'manifestDreadTwice') {
+    // Cloudform (CR 701.40a, 400.7j): "Manifest the top card of your library and attach ~ to it": "it" is the face-down creature the manifest put onto the battlefield, the engine's `moved`.
+    if (
+      clause.verb === 'manifestDread' ||
+      clause.verb === 'manifestDreadTwice' ||
+      clause.verb === 'manifest'
+    ) {
       this.antecedents.push({
         kind: 'object',
         noun: {

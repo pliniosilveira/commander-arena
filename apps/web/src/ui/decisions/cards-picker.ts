@@ -306,7 +306,9 @@ export function confirmLabel(
     return 'Discard none';
   }
   if (decision.purpose === 'search') return chosen.length === 0 ? 'Find nothing' : 'Confirm';
-  if (decision.purpose === 'putOnTop') return 'Put on top';
+  if (decision.purpose === 'putOnTop') {
+    return decision.to === 'bottom' ? 'Put on the bottom' : 'Put on top';
+  }
   // D-216: the piles of the cards looked at (Expressive Iteration): the hand, then the bottom of the library; the rest is exiled.
   if (decision.purpose === 'lookSplit') {
     return decision.to === 'bottom'

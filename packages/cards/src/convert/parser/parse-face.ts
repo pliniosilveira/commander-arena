@@ -105,9 +105,13 @@ export function parseFaceText(
       ? joinDieTableLines(joinUntapLines(joinReferenceLines(joinInsteadLines(split))))
       : split;
   const ruleSet = buildRuleSet(rules);
-  // CR 702.103a: a card with bestow is an Aura while it is attached, so its abilities may speak of "enchanted creature".
+  // CR 702.103a: a card with bestow is an Aura while it is attached, so its abilities may speak of "enchanted creature". CR 303.4, 205.1b (Cloudform): so may an enchantment whose
+  // enters ability makes it an Aura with an enchant ability ("When ~ enters, it becomes an Aura with enchant creature"), the only way it is ever attached.
+  const becomesAura = (l: string): boolean =>
+    faceTypes.includes('enchantment') &&
+    /^when ~ enters, it becomes an Aura with enchant /iu.test(l);
   const hostSubtypes =
-    faceSubtypes.includes('Aura') || !lines.some((l) => /^bestow \{/iu.test(l))
+    faceSubtypes.includes('Aura') || !lines.some((l) => /^bestow \{/iu.test(l) || becomesAura(l))
       ? faceSubtypes
       : [...faceSubtypes, 'Aura'];
   const namedInQuotes = namesItselfInQuotes(oracleText, options);

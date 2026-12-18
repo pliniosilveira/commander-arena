@@ -18,6 +18,7 @@ import { derive } from './derive';
 import { replacementSources } from './die-replacement';
 import { isFirstDrawOfDrawStep } from './draw-replace';
 import { drawSkippedBy, drawWinBy, emptyLibraryReturnBy } from './draw-skip';
+import { layoutParts } from './layouts';
 import { gainLife, type LifeGainResult } from './life-gain';
 import { lifeTotalIsLocked } from './player-lock';
 import { drawLimitReached } from './player-protection';
@@ -47,6 +48,7 @@ export const PLAYER_ONLY_KINDS: readonly string[] = [
   'playerToYourRight',
   'chosenPlayer',
   'enteredChosenPlayer',
+  'otherEnteredChosenPlayer',
   'enchantedPlayer',
   'triggerPlayer',
   // CR 608.2d (Star Athlete): "deals 5 damage to that player" of the player who declined an offer.
@@ -374,6 +376,6 @@ export function tokenDefinitionOf(
       ? {}
       : { entryCounters: { [token.entersWithCounters.counter]: token.entersWithCounters.count } }),
     // CR 709.5b: the halves of a copied Room are part of the copiable values.
-    ...(values.doors === undefined ? {} : { doors: values.doors }),
+    ...layoutParts(values),
   };
 }

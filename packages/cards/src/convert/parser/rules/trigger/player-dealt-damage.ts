@@ -83,4 +83,59 @@ export const TRIGGER_PLAYER_DEALT_DAMAGE = quietly(
   }),
 );
 
-export const PLAYER_DEALT_DAMAGE_TRIGGER_RULES = [TRIGGER_PLAYER_DEALT_DAMAGE];
+/**
+ * `trigger.damage-dealt-to-chosen-player`: "damage is dealt to one of the chosen players" (Sower of Discord; CR 120.2, 120.3, 603.2c, 603.2g, 607.2d): damage of any kind, from any source,
+ * to either of the two players the permanent chose as it entered ("As ~ enters, choose two players"), once for each source and each player it damages. "That much" is the damage that
+ * source dealt, and the player damaged is the player of the event, whom "the other chosen player" is read against. The engine's `dealtDamageToPlayer` of `enteredChosenPlayers`. Not
+ * read: "combat damage", "the chosen player" alone, "each of the chosen players", a past tense.
+ */
+export const TRIGGER_DAMAGE_DEALT_TO_CHOSEN_PLAYER = quietly(
+  defineRule<IrTrigger>({
+    id: 'trigger.damage-dealt-to-chosen-player',
+    family: 'trigger',
+    leading: ['damage'],
+    cites: [
+      'CR 120.2 (Damage)',
+      'CR 120.3 (Damage)',
+      'CR 603.2c (Handling Triggered Abilities)',
+      'CR 603.2g (Handling Triggered Abilities)',
+      'CR 607.2d (Linked Abilities)',
+    ],
+    examples: [
+      'damage is dealt to one of the chosen players',
+      'Damage is dealt to one of the chosen players',
+    ],
+    rejects: [
+      'combat damage is dealt to one of the chosen players',
+      'damage is dealt to the chosen player',
+      'damage is dealt to each of the chosen players',
+      'damage was dealt to one of the chosen players',
+      'damage is dealt to one of the chosen creatures',
+    ],
+    parse: (ctx, pos) => {
+      const id = 'trigger.damage-dealt-to-chosen-player';
+      const r = pattern(/damage is dealt to one of the chosen players(?![\p{L}\p{N}'’])/iu)(
+        ctx,
+        pos,
+      );
+      if (!r.ok) return r;
+      return {
+        ok: true,
+        value: {
+          kind: 'trigger',
+          event: 'playerDealtDamage',
+          damaged: 'enteredChosenPlayers',
+          args: {},
+          span: { start: pos, end: r.pos },
+          rule: id,
+        },
+        pos: r.pos,
+      };
+    },
+  }),
+);
+
+export const PLAYER_DEALT_DAMAGE_TRIGGER_RULES = [
+  TRIGGER_PLAYER_DEALT_DAMAGE,
+  TRIGGER_DAMAGE_DEALT_TO_CHOSEN_PLAYER,
+];

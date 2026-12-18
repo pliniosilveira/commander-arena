@@ -73,6 +73,7 @@ import { runChooseEach } from './choose-each';
 import { runChooseNumber } from './choose-number';
 import { runChooseOne } from './choose-one';
 import { askBeforeEffect, opponentOf, runChooseOpponent } from './choose-opponent';
+import { ownedCardNames } from './chosen';
 import { newClash, runClash } from './clash';
 import { flipCoinReplaced } from './coin-flip';
 import { enterCombatAttacking } from './combat-enter';
@@ -105,6 +106,7 @@ import {
 } from './control-effects';
 import { valuesToCopy } from './copiable';
 import { runCopyFromCards, startCopyFromCards } from './copy-card';
+import { alsoOnFlip } from './copy-exceptions';
 import { copiedSpell, copyInstructions, grantKeywordsToSpells } from './copy-source';
 import { counterBonuses, counterCountOn } from './counter-bonus';
 import { bakeCounterKind, counterKindScope } from './counter-kinds';
@@ -174,6 +176,7 @@ import {
   runGainFlashbackToTarget,
   runGainUnearth,
 } from './flashback-grant';
+import { runFlip } from './flip-effect';
 import { runMayCastEachType } from './free-cast-effect';
 import { runEndGoad, runGoad } from './goad';
 import { landCardsToGraveyard } from './graveyard-lands';
@@ -184,6 +187,7 @@ import { hideawayFields } from './hideaway-look';
 import { bakeStillExiled, runExileTop, runMayPlay } from './impulse';
 import { takeInitiative } from './initiative';
 import { runGainJumpStart } from './jump-start-grant';
+import { layoutParts } from './layouts';
 import {
   costWithAmounts,
   costWithHandSizeX,
@@ -456,6 +460,25 @@ export function runInstruction(
         seat: res.controller,
         purpose: 'resolvingColor',
         options: COLORS,
+        source: res.object,
+        sourceName: info?.name ?? '',
+        sourceOracleText: info?.oracleText ?? '',
+      },
+    };
+  }
+  if (instruction.kind === 'chooseCardName') {
+    // CR 201.4, 608.2d (Predict, Conundrum Sphinx): the player names a card; the options are only suggestions, the names of the cards the chooser owns (`ownedCardNames`).
+    if (instruction.chosen !== null) return done(state);
+    const info = sourceInfo(state, res.source);
+    return {
+      state,
+      events: [],
+      front: [],
+      needs: {
+        kind: 'chooseOption',
+        seat: instruction.seat,
+        purpose: 'resolvingCardName',
+        options: ownedCardNames(state, instruction.seat),
         source: res.object,
         sourceName: info?.name ?? '',
         sourceOracleText: info?.oracleText ?? '',
@@ -1433,6 +1456,8 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
           },
         }),
     ...(res.chosenObjects === undefined ? {} : { chosenObjects: res.chosenObjects }),
+    // CR 201.4, 608.2d: the card names chosen as this resolved, read by `chosenName`.
+    ...(res.chosenCardNames === undefined ? {} : { chosenCardNames: res.chosenCardNames }),
     ...(res.chosenNumber === undefined ? {} : { chosenNumber: res.chosenNumber }),
     ...(res.dieResult === undefined ? {} : { dieResult: res.dieResult }),
     ...(res.chosenValue === undefined ? {} : { chosenValue: res.chosenValue }),
@@ -1718,6 +1743,16 @@ function runEffect(
     }
     case 'chooseColor':
       return done(state, [], [{ kind: 'chooseColor', chosen: null }]);
+    case 'chooseCardName':
+      // CR 201.4, 101.4 (Predict, Conundrum Sphinx): the controller chooses, or each player the selector names, one after the other, the active player first.
+      return done(
+        state,
+        [],
+        (effect.players === undefined
+          ? [res.controller]
+          : apnapOrder(state, resolvePlayers(state, effect.players, ctx, targets))
+        ).map((seat) => ({ kind: 'chooseCardName' as const, seat, chosen: null })),
+      );
     case 'chooseCounterKind':
       return done(
         state,
@@ -5648,22 +5683,29 @@ function runEffect(
         if (original === undefined) continue;
         ownerOfWanted.push(controllerOf(state, original));
         originals.push(id);
-        const values = valuesToCopy(state, original);
-        const prepareOf = prepareCardOf(state, original); // CR 722.2b (D-225)
-        wanted.push({
-          definition: {
-            ...values.characteristics,
+        // CR 707.9b, 110.5c: the exceptions are part of the copiable values of both halves of a flip card (`alsoOnFlip`).
+        const values = alsoOnFlip(valuesToCopy(state, original), (half) => ({
+          characteristics: {
+            ...half.characteristics,
             // CR 707.9b, 205.4a: "except it isn't legendary": the copiable values of the token lack the supertypes the exception names.
             ...(effect.removeSupertypes === undefined
               ? {}
               : {
-                  supertypes: values.characteristics.supertypes.filter(
+                  supertypes: half.characteristics.supertypes.filter(
                     (t) => !(effect.removeSupertypes ?? []).includes(t),
                   ),
                 }),
-            abilities: [...values.abilities, ...(effect.abilities ?? [])],
+          },
+          abilities: [...half.abilities, ...(effect.abilities ?? [])],
+          ...layoutParts(half),
+        }));
+        const prepareOf = prepareCardOf(state, original); // CR 722.2b (D-225)
+        wanted.push({
+          definition: {
+            ...values.characteristics,
+            abilities: values.abilities,
             ...(prepareOf === null ? {} : { prepareOf }),
-            ...(values.doors === undefined ? {} : { doors: values.doors }),
+            ...layoutParts(values),
             copy: true as const,
           },
           count: 1,
@@ -7190,12 +7232,17 @@ function runEffect(
           lastMoved: [],
         };
       }
-      // CR 401.4 (issue 81): one card of the hand goes on the bottom of the library (rules/arrange.ts).
-      return done(
-        state,
-        [],
-        [{ kind: 'putOnTop', seat: res.controller, count: 1, chosen: null, toBottom: true }],
-      );
+      // CR 401.4 (issue 81): one card of the hand goes on the bottom of the library (rules/arrange.ts); with `count` (Dream Cache), that many cards, in the order the controller
+      // chooses (CR 401.4: the owner of the cards arranges them).
+      {
+        const count = effect.count === undefined ? 1 : amountOf(state, effect.count, ctx, targets);
+        if (count <= 0) return done(state);
+        return done(
+          state,
+          [],
+          [{ kind: 'putOnTop', seat: res.controller, count, chosen: null, toBottom: true }],
+        );
+      }
 
     case 'search':
       // CR 701.23a: each player the effect names searches their own library, in turn; a "may"
@@ -7599,6 +7646,10 @@ function runEffect(
       // CR 701.27: the other face of a double-faced permanent comes up; it stays the same object.
       return runTransform(state, res, effect, ctx, targets);
 
+    case 'flip':
+      // CR 710, 110.5: the permanent becomes flipped; its alternative half applies from now on.
+      return runFlip(state, res, effect, ctx, targets);
+
     case 'becomeCopy':
       // CR 707.2, 613.2a: a layer 1 effect that gives the object the copiable values of another.
       return runBecomeCopy(state, effect, ctx, targets, state.objects[res.object]?.stack?.ability);
@@ -7763,7 +7814,7 @@ function runEffect(
         ...values.characteristics,
         abilities: values.abilities,
         ...(prepareOf === null ? {} : { prepareOf }),
-        ...(values.doors === undefined ? {} : { doors: values.doors }),
+        ...layoutParts(values),
       };
       const opponents = resolvePlayers(state, { kind: 'eachOpponent' }, ctx, targets);
       return {
