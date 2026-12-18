@@ -6607,6 +6607,7 @@ export function checkCondition(
     case 'youDiscardedGreatestThisWay':
     case 'movedTotalManaValue':
     case 'movedAtLeast':
+    case 'allTargetsLegal':
     case 'movedShareAllCardTypes':
     case 'movedShareColorNonland':
     case 'manaValueAtMostAmount':
@@ -9508,6 +9509,12 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
       break;
     case 'not':
       checkEffectCondition(c.term, `${path}.term`, scope, out);
+      break;
+    case 'allTargetsLegal':
+      // CR 608.2b (Goblin Welder): "if both targets are still legal": the spell or ability has targets.
+      if (scope.targets.size === 0) {
+        issue(out, path, 'allTargetsLegal reads the targets: the spell or ability must have some');
+      }
       break;
     default:
       checkCondition(c, path, out);

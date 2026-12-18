@@ -154,3 +154,27 @@ describe('Epochrasite', () => {
     g.expect.invariants();
   });
 });
+
+describe('Goblin Welder', () => {
+  const WELDER = real('Goblin Welder');
+
+  test("swaps an opponent's artifact for an artifact card of their graveyard, under their control (three seats)", () => {
+    const b = scenario({ seats: 3 }).define(WELDER);
+    b.seat(0)
+      .battlefield(WELDER.name)
+      .library(...FILLER);
+    b.seat(1)
+      .battlefield('Sol Ring')
+      .library(...FILLER);
+    b.seat(2)
+      .graveyard('SYNTHETIC Trinket 1')
+      .library(...FILLER);
+    b.seat(1).graveyard('SYNTHETIC Trinket 2');
+    const g = b.at('precombatMain', { active: 0, turn: 1 }).build();
+    g.act(0).activate(WELDER.name, { targets: ['Sol Ring', 'SYNTHETIC Trinket 2'] });
+    g.passAll();
+    g.expect.zone('Sol Ring', 'graveyard', { seat: 1 });
+    g.expect.zone('SYNTHETIC Trinket 2', 'battlefield', { seat: 1 });
+    g.expect.invariants();
+  });
+});

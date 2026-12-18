@@ -1569,6 +1569,7 @@ describe('unmatched abilities', () => {
       'effect.each-destroyed-land-controller-searches',
       'effect.reveal-top-enters-with-total-mana-value',
       'effect.tap-fight-opponent-choice',
+      'effect.swap-artifact-with-graveyard-card',
       'effect.choose-direction',
       'effect.remove-counter-from-each-chosen',
       'effect.exile-that-many-top',

@@ -2566,6 +2566,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'movedTotalManaValue',
     // Mysterious Stranger (CR 608.2c): "If two or more cards are exiled this way".
     'movedAtLeast',
+    // Goblin Welder (CR 608.2b): "If both targets are still legal as this ability resolves".
+    'allTargetsLegal',
     // CR 205.2a: "If two cards that share all their card types were milled this way" (`movedShareAllCardTypes`).
     'movedShareAllCardTypes',
     // CR 105.1: "If two nonland cards that share a color were milled this way" (`movedShareColorNonland`).
@@ -4768,6 +4770,8 @@ export const CONDITION_KINDS = [
   'movedTotalManaValue',
   /** "If two or more cards are exiled this way" (Mysterious Stranger, CR 608.2c): the engine's `movedAtLeast`. */
   'movedAtLeast',
+  /** "If both targets are still legal as this ability resolves" (Goblin Welder, CR 608.2b): the engine's `allTargetsLegal`. */
+  'allTargetsLegal',
   /** "If two cards that share all their card types were milled this way" (CR 205.2a, 608.2c): the engine's `movedShareAllCardTypes`. */
   'movedShareAllCardTypes',
   /** "If two nonland cards that share a color were milled this way" (CR 105.1, 608.2c): the engine's `movedShareColorNonland`. */

@@ -137,6 +137,56 @@ const TAP_FIGHT_OPPONENT_CHOICE: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Choose target artifact a player controls and target artifact card in that player's graveyard. If both targets are still legal as this ability resolves, that player simultaneously
+ * sacrifices the artifact and returns the artifact card to the battlefield." (Goblin Welder; CR 115.1, 109.4, 608.2b, 701.21a): two slots, the card's in the graveyard of the
+ * artifact's controller (`sameControllerAs`); when both are still legal (`allTargetsLegal`), that player sacrifices the artifact and the card returns under its owner's control (that
+ * player's). Only an activated ability. The two moves are one after the other in the same resolution (`docs/ROADMAP.md`).
+ */
+const SWAP_ARTIFACT_WITH_GRAVEYARD_CARD: Lowering<IrClause, Effects> = {
+  head: 'swapArtifactWithGraveyardCard',
+  id: 'lower.swap-artifact-with-graveyard-card',
+  needs: ['effect:sacrifice', 'effect:moveToZone', 'selector:target', 'condition:allTargetsLegal'],
+  lower(clause, ctx) {
+    if (ctx.owner !== 'ability' || ctx.triggeredBody || ctx.targets.length > 0) {
+      return failure(clause);
+    }
+    ctx.targets.push(
+      {
+        id: 't1',
+        what: { kind: 'object', filter: { zone: 'battlefield', types: ['artifact'] } },
+      },
+      {
+        id: 't2',
+        what: { kind: 'object', filter: { zone: 'graveyard', types: ['artifact'] } },
+        sameControllerAs: 't1',
+      },
+    );
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'conditional',
+          condition: { kind: 'allTargetsLegal' },
+          effect: {
+            kind: 'sequence',
+            effects: [
+              { kind: 'sacrifice', objects: { kind: 'target', id: 't1' }, byController: true },
+              {
+                kind: 'moveToZone',
+                objects: { kind: 'target', id: 't2' },
+                to: 'battlefield',
+                controller: 'owner',
+              },
+            ],
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Choose left or right." (Mystic Barrier; CR 101.4, 607.2a): the engine's `chooseOne` of the two directions, each a `rememberDirection` on the permanent. Only in an ability of a permanent.
  */
 const CHOOSE_DIRECTION: Lowering<IrClause, Effects> = {
@@ -179,5 +229,6 @@ export const NATURE_BEAST_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_TOP_ENTERS_WITH_TOTAL_MANA_VALUE,
   EACH_DESTROYED_LAND_CONTROLLER_SEARCHES,
   TAP_FIGHT_OPPONENT_CHOICE,
+  SWAP_ARTIFACT_WITH_GRAVEYARD_CARD,
   CHOOSE_DIRECTION,
 ];

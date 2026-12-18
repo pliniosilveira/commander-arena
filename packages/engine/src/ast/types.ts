@@ -12690,6 +12690,11 @@ export type Condition =
    */
   | { readonly kind: 'movedAtLeast'; readonly count: number }
   /**
+   * "If both targets are still legal as this ability resolves, ..." (Goblin Welder, CR 608.2b; ruling 2008-08-01: if either target has become illegal, nothing happens): every target
+   * chosen for the resolving spell or ability is still legal. Only in a `conditional` effect of a spell or ability with targets.
+   */
+  | { readonly kind: 'allTargetsLegal' }
+  /**
    * "If two cards that share all their card types were milled this way" (CR 205.2a, 608.2c, Demonic Covenant): among the cards the earlier effects of this resolution moved (`moved`:
    * the cards a `mill` put into a graveyard), at least two have the same card types, no more and no fewer (supertypes and subtypes are not card types: a creature and a legendary
    * creature share all their card types; a land and an artifact land do not). A card of `moved` that is no longer there is read as it last was; with fewer than two cards the test is false.
