@@ -291,6 +291,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseFromCommandZone',
     // Ahoy Mateys deck, group 3 (Zara): "You may put a creature card from defending player's hand onto the battlefield" (`ChooseSelector.fromHandOf`).
     'chooseFromDefendersHand',
+    // Tahngarth, First Mate: "choose a player or planeswalker that opponent is attacking. ~ is attacking that player or planeswalker" (`enterAttacking.amongAttacked`, CR 508.4).
+    'enterAttackingThis',
     // "{T}: You choose target creature an opponent controls, and that opponent chooses target creature" (`TargetSpec.chosenByControllerOf`, CR 601.2c, 602.2b, 109.4).
     'targetChosenByControllerOf',
     // Grand Larceny deck, group B (Oblivion Sower): "put any number of land cards that player owns from exile onto the battlefield under your control" (`ChooseSelector.fromExileOf`).
@@ -2758,6 +2760,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'forAsLongAsThisRemainsTapped',
     'untilNextUntapStep',
     'thisCombat',
+    // CR 500.5a, 611.2a (Tahngarth, First Mate): `gainControl`, "until end of combat".
+    'untilEndOfCombat',
     // CR 508.1d, 611.2a (Sizzling Soloist): "attacks during its controller's next combat phase if able".
     'untilItsControllersNextCombat',
   ],
@@ -3697,6 +3701,8 @@ export const ABILITY_FEATURES = [
   'chooseFromCommandZone',
   /** "You may put a creature card from defending player's hand onto the battlefield" (Zara, CR 608.2d, 402.3): the engine's `ChooseSelector.fromHandOf` of a `moveToZone` onto the battlefield. */
   'chooseFromDefendersHand',
+  /** "Choose a player or planeswalker that opponent is attacking. ~ is attacking that player or planeswalker" (Tahngarth, First Mate, CR 508.4): the engine's `enterAttacking` of the permanent with the ability, with `amongAttacked`. */
+  'enterAttackingThis',
   /** "... and that opponent chooses target creature" (CR 601.2c, 602.2b, 109.4): the engine's `TargetSpec.chosenByControllerOf`. */
   'targetChosenByControllerOf',
   /** "Put any number of land cards that player owns from exile onto the battlefield under your control" (Oblivion Sower, CR 608.2d, 108.3): the engine's `ChooseSelector.fromExileOf` of a `moveToZone` onto the battlefield. */
@@ -4963,6 +4969,8 @@ export const DURATION_KINDS = [
   'forAsLongAsThisRemainsTapped',
   /** "Doesn't untap during its controller's next untap step" (CR 502.3, D-517): the duration of a `restrict` of `doesntUntap`. */
   'untilNextUntapStep',
+  /** "Until end of combat" (CR 500.5a, 611.2a, Tahngarth, First Mate): the duration of a `gainControl` in a triggered ability of an attack; it ends as the combat phase does. */
+  'untilEndOfCombat',
   /** "Attacks this combat if able" (CR 506.1, 508.1d, 611.2a): the duration of a `restrict` of `attacksEachCombat` that ends with the combat. */
   'thisCombat',
   /** "Attacks during its controller's next combat phase if able" (CR 508.1d, 611.2a, Sizzling Soloist): the duration of a `restrict` of `attacksEachCombat`. */
@@ -5710,6 +5718,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   moveWithCountersIfX: true,
   chooseFromCommandZone: true,
   chooseFromDefendersHand: true,
+  enterAttackingThis: true,
   targetChosenByControllerOf: true,
   chooseFromExileOwnedBy: true,
   moveFaceDownLand: true,

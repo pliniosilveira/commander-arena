@@ -11170,6 +11170,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (
         !isOneOf(e.duration, [
           'untilEndOfTurn',
+          'untilEndOfCombat',
           'untilEndOfYourNextTurn',
           'forAsLongAsYouControlThis',
           'forAsLongAsThisRemains',
@@ -11177,6 +11178,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         ])
       ) {
         issue(out, `${path}.duration`, `unknown duration ${JSON.stringify(e.duration)}`);
+      }
+      // CR 500.5a (Tahngarth, First Mate): the effect ends as the combat phase ends, so it is begun in a combat phase: the effect of a triggered ability of an attack.
+      if (
+        e.duration === 'untilEndOfCombat' &&
+        scope.attackTrigger !== true &&
+        scope.attackBatchTrigger !== true
+      ) {
+        issue(
+          out,
+          `${path}.duration`,
+          '"until end of combat" is the effect of a triggered ability of an attack',
+        );
       }
       if (e.duration === 'forAsLongAsThisRemains' && scope.owner !== 'ability') {
         issue(
