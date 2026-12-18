@@ -1331,6 +1331,7 @@ describe('unmatched abilities', () => {
       'effect.counter-unless-pays-each',
       'effect.damage-hand-of-player',
       'effect.damage-count-of-each-opponent',
+      'effect.for-each-player-damage-player-and-creatures-count',
       'effect.draw-gap-to-most',
       'effect.remove-all-of-them',
       'effect.damage-by-it-count',

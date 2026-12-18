@@ -1,0 +1,111 @@
+// The cards of the Built from Scratch precon (issue 211) the engine learned to run: the REAL Oracle text from the golden corpus, run through `applyAction` with the scenario
+// DSL, with three seats where the card speaks of players. Pins: CR 120.3 (damage), CR 608.2c and 101.4 (each player in turn order), CR 601.2f (the total cost of an
+// activated ability), CR 111.4 and 704.5j (a named legendary token and the legend rule).
+import { readFileSync } from 'node:fs';
+import { type CardDefinition, validateCard } from '@commander-arena/engine';
+import { scenario } from '@commander-arena/engine/testing';
+import { describe, expect, test } from 'vitest';
+import { fromGoldenCard, type GoldenCard, importCard, parseGolden } from '../src/index';
+import { NO_OVERRIDES } from './convert-grammar-helpers';
+
+const GOLDEN: readonly GoldenCard[] = parseGolden(
+  readFileSync(new URL('./fixtures/corpus/golden.jsonl', import.meta.url), 'utf8'),
+);
+
+const real = (name: string): CardDefinition => {
+  const card = GOLDEN.find((c) => c.name === name);
+  if (card === undefined) throw new Error(`${name} is not in the golden corpus`);
+  const imported = importCard(fromGoldenCard(card), undefined, NO_OVERRIDES);
+  expect(imported.support.unparsed, name).toEqual([]);
+  expect(imported.support.status, name).toBe('supported');
+  expect(validateCard(imported.definition), name).toEqual([]);
+  return imported.definition;
+};
+
+const FILLER = Array.from({ length: 12 }, () => 'Plains');
+const mountains = (n: number) => Array.from({ length: n }, () => 'Mountain');
+
+describe('Incite Rebellion', () => {
+  const INCITE = real('Incite Rebellion');
+
+  test('each player, the caster too, and each of their creatures is dealt the number of creatures that player controls', () => {
+    const b = scenario({ seats: 3 }).define(INCITE);
+    b.seat(0)
+      .hand(INCITE.name)
+      .battlefield(...mountains(6), 'SYNTHETIC Vanilla 3/3')
+      .library(...FILLER);
+    b.seat(1)
+      .battlefield('Grizzly Bears', 'Grizzly Bears', 'SYNTHETIC Vanilla 5/5')
+      .library(...FILLER);
+    b.seat(2).library(...FILLER);
+    const g = b.at('precombatMain', { active: 0, turn: 1 }).build();
+    g.act(0).cast(INCITE.name, { pay: true });
+    g.passAll();
+    // Seat 0 controls one creature: 1 damage to the player and to its 3/3, which lives.
+    g.expect.life(0, 39);
+    g.expect.damage('SYNTHETIC Vanilla 3/3', 1);
+    // Seat 1 controls three: 3 damage to the player and to each creature; the 2/2s die, the 5/5 lives.
+    g.expect.life(1, 37);
+    g.expect.zone('Grizzly Bears', 'graveyard');
+    g.expect.damage('SYNTHETIC Vanilla 5/5', 3);
+    // Seat 2 controls none: no damage.
+    g.expect.life(2, 40);
+    g.expect.invariants();
+  });
+});
+
+describe('Tuktuk the Explorer', () => {
+  const TUKTUK = real('Tuktuk the Explorer');
+
+  test('when it dies, its controller creates Tuktuk the Returned, a legendary 5/5 artifact creature that the legend rule does not touch', () => {
+    const b = scenario({ seats: 3 }).define(TUKTUK);
+    b.seat(0)
+      .battlefield(TUKTUK.name, 'Mountain')
+      .hand('Lightning Bolt')
+      .library(...FILLER);
+    b.seat(1).library(...FILLER);
+    b.seat(2).library(...FILLER);
+    const g = b.at('precombatMain', { active: 0, turn: 1 }).build();
+    g.act(0).cast('Lightning Bolt', { pay: true, targets: [TUKTUK.name] });
+    g.passAll();
+    g.expect.zone(TUKTUK.name, 'graveyard');
+    // The dies trigger.
+    g.passAll();
+    g.expect.zone('Tuktuk the Returned', 'battlefield');
+    g.expect.pt('Tuktuk the Returned', 5, 5);
+    g.expect.invariants();
+  });
+});
+
+describe("Loreseeker's Stone", () => {
+  const STONE = real("Loreseeker's Stone");
+
+  test('{3}, {T}: draw three cards, {1} more for each card in hand', () => {
+    const b = scenario({ seats: 3 }).define(STONE);
+    b.seat(0)
+      .battlefield(STONE.name, ...mountains(5))
+      .hand('Grizzly Bears', 'Grizzly Bears')
+      .library(...FILLER);
+    b.seat(1).library(...FILLER);
+    b.seat(2).library(...FILLER);
+    const g = b.at('precombatMain', { active: 0, turn: 1 }).build();
+    g.act(0).activate(STONE.name, { pay: true });
+    g.passAll();
+    g.expect.handSize(0, 5);
+    g.expect.invariants();
+  });
+
+  test('with two cards in hand, four lands do not pay for it', () => {
+    const b = scenario({ seats: 3 }).define(STONE);
+    b.seat(0)
+      .battlefield(STONE.name, ...mountains(4))
+      .hand('Grizzly Bears', 'Grizzly Bears')
+      .library(...FILLER);
+    b.seat(1).library(...FILLER);
+    b.seat(2).library(...FILLER);
+    const g = b.at('precombatMain', { active: 0, turn: 1 }).build();
+    expect(
+      g.legalActions(0).some((a) => a.kind === 'activate' && a.object === g.id(STONE.name)),
+    ).toBe(false);
+  });
+});
