@@ -384,6 +384,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P13: what a spell costs. The statements are lines of their own.
   'static.self-cost-reduction': asIs,
   'static.self-cost-reduction-this-way': asIs,
+  'static.self-cost-reduction-life-below-starting': asIs,
   'static.spells-cost-reduction': asIs,
   'static.first-x-spell-cost-reduction': asIs,
   'static.nth-spell-cost-reduction': asIs,
@@ -1745,6 +1746,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.paired': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'noun.paired-creatures': permanent(
     (e) => `As long as ~ is paired with another creature, ${e} has flying.`,
+  ),
+  // Wingcrafter (CR 702.95b): the same pair with a plural verb.
+  'noun.both-paired-creatures': permanent(
+    (e) => `As long as ~ is paired with another creature, ${e} have flying.`,
   ),
   // Anowon, the Ruin Thief (CR 120.3, 603.2c, 701.17a): the mill of the combat damage trigger, and what it milled.
   'amount.for-each-damage-dealt-to-them': permanent(

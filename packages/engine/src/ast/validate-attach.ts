@@ -98,6 +98,8 @@ export function checkStaticSubject(
             powerLessThanSource,
             attackingOpponents,
             attackingChosenPlayer: _attackingChosenPlayer,
+            // CR 509.1h (Throatseeker): "unblocked" is read from the combat in progress, as `attacking` is (`subjectAffects`).
+            unblocked: _unblocked,
             // CR 400.7 (Deathleaper, Terror Weapon): "creatures you control that entered this turn" is read from the turn log, which no layer changes (`subjectAffects`).
             enteredThisTurn: _entered,
             notEnteredThisTurn: _notEntered,

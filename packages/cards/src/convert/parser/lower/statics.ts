@@ -1583,11 +1583,14 @@ function lowerPart(
   ) {
     return failure(part.subject);
   }
-  // D-286 (CR 702.95b): "each of those creatures" is read for a granted ability (the Seraph's line) and only "as long as ~ is paired with another creature": the engine
-  // would run a keyword or a +N/+N of the pair too, but those lines are not read yet (`docs/ROADMAP.md`), and without that condition nothing is ever paired.
+  // D-286 (CR 702.95b): "each of those creatures" and "both creatures" are read only "as long as ~ is paired with another creature" (without that condition nothing is ever
+  // paired), for a granted ability (Breathkeeper Seraph), a granted keyword (Wingcrafter) or a "+N/+N": the three static abilities `derive` applies to a pair (`subjectAffects`).
   if (
     subject.value.kind === 'pair' &&
-    (condition?.kind !== 'paired' || part.effects.some((e) => e.kind !== 'grantAbility'))
+    (condition?.kind !== 'paired' ||
+      part.effects.some(
+        (e) => e.kind !== 'grantAbility' && e.kind !== 'grantKeyword' && e.kind !== 'pt',
+      ))
   ) {
     return failure(part.subject);
   }

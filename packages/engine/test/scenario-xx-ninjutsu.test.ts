@@ -156,6 +156,16 @@ describe('when it can be activated (CR 509.1h)', () => {
     expect(activates(g)).toEqual([{ kind: 'activate', object: g.id(NINJA), abilityIndex: 1 }]);
   });
 
+  test('still offered in the end of combat step: the attacker stays unblocked until the combat phase ends (CR 509.1h, 511.3)', () => {
+    const g = game(2, [BEARS]);
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(BEARS);
+    g.advanceTo('endOfCombat');
+    expect(activates(g)).toEqual([{ kind: 'activate', object: g.id(NINJA), abilityIndex: 1 }]);
+    g.advanceTo('postcombatMain');
+    expect(activates(g)).toHaveLength(0);
+  });
+
   test('not offered when the only attacker was blocked', () => {
     const g = game(2, [BEARS], [WALL]);
     g.advanceTo('declareAttackers');

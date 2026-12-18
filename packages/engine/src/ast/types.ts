@@ -251,6 +251,11 @@ export type Amount =
    */
   | { readonly kind: 'opponentsLifeLostThisTurn' }
   /**
+   * "If your life total is less than your starting life total, ... where X is the difference" (Shadow of Mortality, CR 119.1, 903.7): the starting life total of the game
+   * (`GameSettings.startingLife`) less the controller's life total now, and 0 when the life total is not below it. Read as the amount is counted. Valid anywhere an amount is.
+   */
+  | { readonly kind: 'lifeBelowStarting' }
+  /**
    * "The amount of life you gained this turn or the amount of life you lost this turn, whichever is greater" (CR 119.3, 608.2h): the larger of the life the controller has
    * gained this turn (`TurnLog.lifeGainedTotal`) and the life the controller has lost this turn (`SeatState.lifeLostThisTurn`), read as the instruction runs.
    */
