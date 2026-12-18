@@ -136,3 +136,25 @@ test('with several opponents the preview of a taken permanent names the numbered
     "Taken from its owner (yours) until the end of Opponent 1's turn",
   );
 });
+
+test('Tahngarth: control until end of combat given to the attacking opponent, and the creature attacking (CR 500.5a, 508.4)', () => {
+  expect(controlDurationText('untilEndOfCombat', 'creature')).toBe(' until end of combat');
+  const say = (effect: unknown) =>
+    triggerGist(
+      { kind: 'triggered', effect } as unknown as StackAbility,
+      {
+        types: ['creature'],
+      } as never,
+    );
+  expect(
+    say({
+      kind: 'gainControl',
+      objects: { kind: 'this' },
+      player: { kind: 'triggerPlayer' },
+      duration: 'untilEndOfCombat',
+    }),
+  ).toBe('That player gains control of this creature until end of combat');
+  expect(say({ kind: 'enterAttacking', objects: { kind: 'this' }, amongAttacked: true })).toBe(
+    'Choose a player or planeswalker that player is attacking. This creature is attacking that player or planeswalker',
+  );
+});

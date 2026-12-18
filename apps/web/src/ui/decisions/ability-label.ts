@@ -1938,7 +1938,8 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       return `${capital(object(effect.objects))} ${RESTRICTION_EFFECT[effect.restriction]}${effect.duration === 'untilEndOfTurn' ? ' this turn' : effect.duration === 'forAsLongAsYouControlThis' ? ' for as long as you control this' : effect.duration === 'forAsLongAsThisRemainsTapped' ? ' for as long as this remains tapped' : ''}`;
     case 'gainControl':
       // D-189 (CR 613.1b, 611.2): "Gain control of target creature until end of turn".
-      return `Gain control of ${object(effect.objects)}${controlDurationText(effect.duration, self)}`;
+      // "That player gains control of this creature until end of combat" (Tahngarth, CR 500.5a) names the player when it is not the controller.
+      return `${effect.player === undefined || effect.player.kind === 'you' ? 'Gain' : `${capital(recipientText(effect.player, ability, self))} gains`} control of ${object(effect.objects)}${controlDurationText(effect.duration, self)}`;
     case 'returnControlToOwners':
       // D-628 (CR 613.1b): "Each player gains control of all creatures they own".
       return `Each player gains control of ${object(effect.objects)} they own`;
@@ -2045,6 +2046,11 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       // D-356 (CR 500.8): "After this phase, there is an additional beginning phase".
       return EXTRA_BEGINNING_PHASE_TEXT;
     case 'enterAttacking':
+      // Tahngarth (CR 508.4): the permanent itself enters attacking a player or planeswalker the triggering opponent attacks.
+      if (effect.amongAttacked === true) {
+        return `Choose a player or planeswalker that player is attacking. This ${self} is attacking that player or planeswalker`;
+      }
+      return UNSAID;
     case 'enterBlocking':
       // D-151 (CR 508.4, 506.3e): said with the move that put the creature onto the battlefield (`sequenceText`).
       return UNSAID;
