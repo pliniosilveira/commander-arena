@@ -485,14 +485,12 @@ class StuckPool implements PlayOutPool {
     service.open(1, structuredClone(spec));
     let asked = 0;
     let answered = 0;
-    const stuck: (() => void) | null = null;
     return {
       run: (line, scenarioIndex, record, _group, horizon) => {
         asked += 1;
         if (answered >= this.answers) {
-          return new Promise<PlayOutTrace>(() => {
-            stuck?.();
-          });
+          // Never settles: the play-out that never comes back.
+          return new Promise<PlayOutTrace>(() => {});
         }
         answered += 1;
         const trace = service.run(1, line, scenarioIndex, record, horizon);
