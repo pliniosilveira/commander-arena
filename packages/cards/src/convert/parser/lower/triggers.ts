@@ -2017,12 +2017,23 @@ function eventAmountThatMany(ability: Triggered): Triggered {
       ? 'triggerTargetCount'
       : 'triggerDamage';
   let counted = false;
+  // Whether the clause being read had a "that many" or "that much" read as the event's amount.
+  let readsEvent = false;
   const retarget = (amount: IrAmount): IrAmount => {
     switch (amount.kind) {
       case 'thisWay':
-        return amount.thatMany === true && !counted
-          ? { kind: eventAmount, span: amount.span }
-          : amount;
+        if (amount.thatMany === true && !counted) {
+          readsEvent = true;
+          return { kind: eventAmount, span: amount.span };
+        }
+        return amount;
+      case 'triggerDamage':
+        // Varina, Lich Queen: "You gain that much life" in the body of an attack trigger is the number of creatures that attacked (CR 603.2c), never a damage.
+        if (attackers && !counted) {
+          readsEvent = true;
+          return { kind: eventAmount, span: amount.span };
+        }
+        return amount;
       case 'half':
       case 'multiple':
       case 'minus':
@@ -2052,7 +2063,11 @@ function eventAmountThatMany(ability: Triggered): Triggered {
       // (cards milled, a card discarded, life gained by a second instruction), which this does not know, so it is left for the lowering to refuse.
       // D-364: but the payment of "that much life" counts nothing of its own: it is the life gained itself, so "If you do, draw that many cards" after it
       // still means the event's amount. Any other payment ("pay 2 life. If you do, draw that many cards") leaves "that many" unclear, so it is refused.
-      if (!paysThatMuchLife(clause)) counted = true;
+      // Varina, Lich Queen: "draw that many cards, then discard that many cards. You gain that much life." An instruction whose own number is the event's amount
+      // counts nothing new, so a later "that many" or "that much" still names the event's amount (CR 608.2c); the rulings of the card say the discard and the life are
+      // the number of Zombies that attacked, whatever the number of cards drawn.
+      if (!paysThatMuchLife(clause) && !readsEvent) counted = true;
+      readsEvent = false;
       return { ...clause, args };
     }),
   }));

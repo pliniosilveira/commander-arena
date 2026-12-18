@@ -2011,12 +2011,18 @@ export function resolvePlayers(
         state,
         (ctx.thisWay?.sacrificedBy ?? []).filter((seat) => !getSeat(state, seat).hasLost),
       );
-    case 'couldntSacrificeThisWay':
-      // CR 701.21a, 101.4 (Plaguecrafter): "each player who can't": the players the `sacrifice` effects of this resolution found nothing to sacrifice for, in the order of CR 101.4.
+    case 'couldntSacrificeThisWay': {
+      // CR 701.21a, 101.4 (Plaguecrafter): "each player who can't": the players the `sacrifice` effects of this resolution found nothing to sacrifice for, in the order of CR 101.4;
+      // `of` (Skull Storm: "each opponent who can't") keeps those of the group.
+      const group =
+        selector.of === undefined ? undefined : resolvePlayers(state, selector.of, ctx, targets);
       return apnapOrder(
         state,
-        (ctx.thisWay?.couldntSacrifice ?? []).filter((seat) => !getSeat(state, seat).hasLost),
+        (ctx.thisWay?.couldntSacrifice ?? []).filter(
+          (seat) => !getSeat(state, seat).hasLost && (group === undefined || group.includes(seat)),
+        ),
       );
+    }
     case 'attackedPlayers': {
       // CR 508.6 (D-269): the players the source was declared as an attacker attacking this turn, read under the id the source has (an ability
       // that outlives its source reads the log of the id it had, CR 608.2h), without the players who have left the game.

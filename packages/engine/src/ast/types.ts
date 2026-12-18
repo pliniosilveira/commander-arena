@@ -2645,9 +2645,10 @@ export type PlayerSelector =
   /**
    * "Each player who can't" after "each player sacrifices a creature or planeswalker of their choice"(CR 701.21a, 101.4, Plaguecrafter): the players for whom a `sacrifice` effect of
    * this same resolution had nothing to sacrifice (no permanent they control matched, so they sacrificed nothing), in the order CR 101.4 gives. A player who chose to sacrifice nothing
-   * ("any number") is not one of them. Valid after a `sacrifice` effect in the same sequence.
+   * ("any number") is not one of them. Valid after a `sacrifice` effect in the same sequence. `of` (`eachPlayer` or `eachOpponent`) narrows them to that group: "each opponent who can't"
+   * (Skull Storm).
    */
-  | { readonly kind: 'couldntSacrificeThisWay' }
+  | { readonly kind: 'couldntSacrificeThisWay'; readonly of?: PlayerSelector }
   /**
    * "Each player who sacrificed a creature this way" (Infernal Offering; CR 701.21a, 101.4): the players who really sacrificed a permanent to a `sacrifice` effect of this same resolution
    * so far, still in the game, in the order of CR 101.4. A player with nothing to sacrifice is not one. Valid after such an effect in the same sequence.
@@ -9251,8 +9252,10 @@ export type Effect =
    * `anyNumber` ("Put any number of cards from your hand on the bottom of your library", CR 401.4, 608.2d): the controller chooses none up to every card of their hand, and the order
    * they go on the bottom in is the order of the answer (the first chosen ends deepest), which stays hidden. The cards put are what `moved` names for the effects after it
    * ("then draw that many cards plus one": `movedCount`); with no card chosen it names nothing.
+   * `count` ("put two cards from your hand ... on the bottom of your library", Dream Cache, CR 401.4): the controller chooses that many cards of their hand (all of it when it holds
+   * fewer) and the order they go on the bottom in, the first chosen ending deepest. Not with `anyNumber`.
    */
-  | { readonly kind: 'putFromHandOnBottom'; readonly anyNumber?: true }
+  | { readonly kind: 'putFromHandOnBottom'; readonly anyNumber?: true; readonly count?: Amount }
   | {
       readonly kind: 'choosePlayer';
       /** `mostLife`: "Choose a player with the most life or tied for most life" (CR 608.2d, 119.1): the controller of the effect chooses among the players with the greatest life total; one candidate is chosen without asking. */

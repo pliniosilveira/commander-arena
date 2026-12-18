@@ -2804,7 +2804,13 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       // CR 701.21a: only after a sacrifice of the same text, whose players it names.
       if (ctx.thisWay !== 'sacrificed') return failure(noun, []);
       const blocked = gate(noun, need === undefined ? [] : [need]);
-      return blocked ?? ok({ kind: 'couldntSacrificeThisWay' });
+      return (
+        blocked ??
+        ok({
+          kind: 'couldntSacrificeThisWay',
+          ...(noun.whoGroup === undefined ? {} : { of: { kind: noun.whoGroup } }),
+        })
+      );
     }
     case 'attackedPlayers': {
       // D-269 (CR 508.6): the permanent of the ability, which `~` is: only an ability of a permanent has attacked.

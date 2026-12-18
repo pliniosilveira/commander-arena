@@ -3252,6 +3252,18 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
           "'couldntSacrificeThisWay' needs a sacrifice effect before it in the same sequence",
         );
       }
+      // Skull Storm: "each opponent who can't" narrows the players to a group.
+      if (
+        sel.of !== undefined &&
+        kindOf(sel.of) !== 'eachPlayer' &&
+        kindOf(sel.of) !== 'eachOpponent'
+      ) {
+        issue(
+          out,
+          `${path}.of`,
+          "'couldntSacrificeThisWay' reads the group 'eachPlayer' or 'eachOpponent'",
+        );
+      }
       break;
     case 'all':
       // D-131: "you and target opponent": two or more selectors, each a selector of its own (not another `all`).
@@ -16915,6 +16927,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'putFromHandOnBottom':
       if (e.anyNumber !== undefined && e.anyNumber !== true) {
         issue(out, `${path}.anyNumber`, 'anyNumber is true when present');
+      }
+      if (e.count !== undefined) {
+        if (e.anyNumber === true) issue(out, `${path}.count`, 'count is not read with anyNumber');
+        checkAmount(e.count, `${path}.count`, scope, out);
       }
       break;
     case 'choosePlayer':

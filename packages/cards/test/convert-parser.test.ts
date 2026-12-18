@@ -2183,6 +2183,7 @@ describe('unmatched abilities', () => {
       'effect.reveal-until-may-cast',
       'effect.reveal-until-may-put-rest-bottom',
       'effect.put-hand-bottom-any-draw-one-more',
+      'effect.put-hand-both-top-or-bottom',
       'effect.put-graveyard-top',
       'effect.look-put-attacking-return',
       'effect.look-top-x-up-to-one-on-top-win-if-library-small',

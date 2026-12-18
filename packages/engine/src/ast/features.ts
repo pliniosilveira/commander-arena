@@ -313,6 +313,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'revealUntilEachPlayer',
     // CR 401.4, 608.2d: "Put any number of cards from your hand on the bottom of your library, then draw that many cards plus one" (`putFromHandOnBottom` with `anyNumber`).
     'putFromHandOnBottomAny',
+    // CR 401.4 (Dream Cache): "put two cards from your hand ... on the bottom of your library" (`putFromHandOnBottom` with `count`).
+    'putFromHandOnBottomCount',
     // Nightshade Assassin (CR 701.20a, 608.2d): "you may reveal X black cards in your hand. If you do, ..." (`handCards` with `anyNumber`).
     'handCardsAnyNumber',
     // Issue 102 (Diviner of Mist): "You may cast an instant or sorcery spell from your graveyard with mana value 4 or less without paying its mana cost. If that spell would be put into your graveyard, exile it instead" (`castFree` of a `choose` from the graveyard, with `exileInstead`).
@@ -3727,6 +3729,8 @@ export const ABILITY_FEATURES = [
   'revealUntilEachPlayer',
   /** "Put any number of cards from your hand on the bottom of your library, then draw that many cards plus one" (CR 401.4, 608.2d): the engine's `putFromHandOnBottom` with `anyNumber`, the cards put being `moved`. */
   'putFromHandOnBottomAny',
+  /** "Put two cards from your hand ... on the bottom of your library" (Dream Cache, CR 401.4): the engine's `putFromHandOnBottom` with `count`, the controller arranging them. */
+  'putFromHandOnBottomCount',
   /** "You may reveal X black cards in your hand. If you do, target creature gets -X/-X until end of turn" (Nightshade Assassin, CR 701.20a, 608.2d): the engine's `handCards` with `anyNumber`, the cards named being `moved`. */
   'handCardsAnyNumber',
   /** "Cast an instant or sorcery spell from your graveyard without paying its mana cost, then exile it instead" (issue 102, CR 608.2g, 614.1a): the engine's `castFree` of a `choose` from the graveyard. */
@@ -5735,6 +5739,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   revealUntilGraveyard: true,
   revealUntilEachPlayer: true,
   putFromHandOnBottomAny: true,
+  putFromHandOnBottomCount: true,
   handCardsAnyNumber: true,
   castFreeFromGraveyard: true,
   castFreeAnyGraveyard: true,
