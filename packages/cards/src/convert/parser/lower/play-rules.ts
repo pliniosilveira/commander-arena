@@ -12,6 +12,7 @@ import type { IrStaticEffect } from '../ir/types';
 import { lowerAmount } from './amounts';
 import { lowerCost } from './costs';
 import { type FeatureRef, missingFeatures } from './features';
+import { lowerFilter } from './nouns';
 import type { LowerContext, LowerResult } from './types';
 
 type At = { readonly span: { start: number; end: number }; readonly rule: string };
@@ -83,7 +84,9 @@ export function playRuleNeeds(effect: PlayRuleEffect): FeatureRef[] {
     case 'playLandsFromGraveyard':
       return ['static:playLandsFromGraveyard'];
     case 'playFromExiledByYou':
-      return ['static:playFromExiledByYou'];
+      return effect.owned === true
+        ? ['static:playFromExiledByYou', 'ability:playFromExiledOwned']
+        : ['static:playFromExiledByYou'];
     case 'graveyardPlayEachType':
       return ['static:playFromGraveyardEachType'];
     case 'activateAsThoughHaste':
@@ -156,7 +159,11 @@ export function lowerPlayRule(
     case 'playFromExiledByYou':
       return ok({
         kind: 'static',
-        static: { kind: 'playFromExiledByYou', counter: effect.counter, anyManaColor: true },
+        static:
+          effect.owned === true
+            ? // "You may play lands and cast spells from among cards you own in exile with croak counters on them." (Grolnok, the Omnivore, CR 601.2a, 305.1, 108.3): every spell, no mana rider.
+              { kind: 'playFromExiledByYou', counter: effect.counter, owned: true, anySpell: true }
+            : { kind: 'playFromExiledByYou', counter: effect.counter, anyManaColor: true },
       });
     // "During each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard." (Muldrotha, CR 601.2a, 305.1).
     case 'graveyardPlayEachType':
@@ -164,6 +171,28 @@ export function lowerPlayRule(
     // "You may play lands from the top of your library." (Oracle of Mul Daya, CR 305.1, 401.5): any land card on top; with `alsoLook`, "You may look at the top card of your library any time" is in the same sentence (issue 345).
     case 'playLandsFromTopOfLibrary': {
       const play: Ability = { kind: 'static', static: { kind: 'playLandsFromTopOfLibrary' } };
+      // Glarb, Calamity's Augur (CR 202.3, 601.3): "cast spells with mana value 4 or greater": the spells of the permission to cast; the land permission is for every land.
+      if (effect.alsoCast === true && effect.castSpells !== undefined) {
+        const spells = lowerFilter({
+          kind: 'noun',
+          det: 'a',
+          filter: effect.castSpells,
+          upTo: false,
+          plural: true,
+          other: false,
+          span: at.span,
+          rule: at.rule,
+        });
+        if (!spells.ok) return spells;
+        return {
+          ok: true,
+          value: [
+            play,
+            { kind: 'static', static: { kind: 'castFromTopOfLibrary', spells: spells.value } },
+          ],
+          rule: at.rule,
+        };
+      }
       return {
         ok: true,
         value:

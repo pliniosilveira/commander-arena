@@ -6,8 +6,9 @@
  * step." (CR 502.3). Each is one whole line and one engine `static` ability; the wordings are the real ones of
  * `reports/templates.json`, and a near miss (another subject, another cost, a count in the cost) is not read.
  */
-import { fail, type Parser, pattern, satisfy } from '../../combinators';
+import { fail, optional, type Parser, pattern, satisfy } from '../../combinators';
 import type { IrAmount, IrCost, IrNoun, IrStatic, IrStaticEffect, Span } from '../../ir/types';
+import { comparisonSuffix, withComparison } from '../noun/phrases';
 import { defineRule, family } from '../registry';
 
 type Det = IrNoun['det'];
@@ -394,6 +395,62 @@ export const STATIC_PLAY_EXILED_BY_YOU_WITH_COUNTERS = defineRule<IrStatic>({
         id,
         who,
         { kind: 'playFromExiledByYou', counter },
+        { start: pos, end: r.pos },
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
+const OWNED_ID = 'static.play-owned-exiled-with-counters';
+
+/**
+ * `static.play-owned-exiled-with-counters`: "You may play lands and cast spells from among cards you own in exile with croak counters on them." (Grolnok, the Omnivore; CR 601.2a, 305.1,
+ * 108.3, 122.1, 604.1): the lands and the spells (of every kind) among the cards in exile the controller owns that have counters of the named kind (one word) on them, whoever exiled them.
+ * The engine's `playFromExiledByYou` with `owned`. Not read: "cards you exiled", "noncreature spells", a counter with no kind or with a symbol in its name ("+1/+1"), a singular "a croak
+ * counter", another zone, a missing period, and a line with more text.
+ */
+export const STATIC_PLAY_OWNED_EXILED_WITH_COUNTERS = defineRule<IrStatic>({
+  id: OWNED_ID,
+  family: 'static',
+  leading: ['you'],
+  cites: [
+    'CR 601.2a (Casting Spells)',
+    'CR 305.1 (Lands)',
+    'CR 108.3 (Card Ownership)',
+    'CR 122.1 (Counters)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: [
+    'You may play lands and cast spells from among cards you own in exile with croak counters on them.',
+    'You may play lands and cast spells from among cards you own in exile with void counters on them.',
+  ],
+  rejects: [
+    'You may play lands and cast spells from among cards you own in exile with croak counters on them',
+    'You may play lands and cast spells from among cards you exiled with croak counters on them.',
+    'You may play lands and cast noncreature spells from among cards you own in exile with croak counters on them.',
+    'You may play lands and cast spells from among cards you own in exile with counters on them.',
+    'You may play lands and cast spells from among cards you own in exile with +1/+1 counters on them.',
+    'You may play lands and cast spells from among cards you own in exile with a croak counter on it.',
+    'You may play lands and cast spells from among cards you own in exile with no counters on them.',
+    'You may play lands and cast spells from among cards you own in your graveyard with croak counters on them.',
+    'You may play lands and cast spells from among cards you own in exile with croak counters on them. Draw a card.',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /you may play lands and cast spells from among cards you own in exile with ([a-z]+) counters on them\.(?!\s*\S)/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const counter = (r.value[1] ?? '').toLowerCase();
+    // "no" and "any" are not a kind of counter.
+    if (counter === '' || counter === 'no' || counter === 'any') return fail(ctx, pos);
+    const who = subject('you', 'you', { start: pos, end: pos + 3 }, OWNED_ID);
+    return {
+      ok: true,
+      value: statement(
+        OWNED_ID,
+        who,
+        { kind: 'playFromExiledByYou', counter, owned: true },
         { start: pos, end: r.pos },
       ),
       pos: r.pos,
@@ -1036,9 +1093,18 @@ export const STATIC_PLAY_LANDS_AND_CAST_FROM_TOP = defineRule<IrStatic>({
     'CR 401.5 (Library)',
     'CR 604.1 (Handling Static Abilities)',
   ],
-  examples: ['You may play lands and cast spells from the top of your library.'],
+  examples: [
+    'You may play lands and cast spells from the top of your library.',
+    // Glarb, Calamity's Augur (CR 202.3, 601.3): the spells are those of a mana value; the lands are any land.
+    'You may play lands and cast spells with mana value 4 or greater from the top of your library.',
+    'You may play lands and cast spells with mana value 3 or less from the top of your library.',
+  ],
   rejects: [
     'You may play lands and cast spells from the top of your library',
+    'You may play lands and cast spells with mana value 4 or greater from the top of your library',
+    'You may play lands and cast spells with power 4 or greater from the top of your library.',
+    'You may play lands and cast spells with mana value greater than 4 from the top of your library.',
+    'You may play lands with mana value 4 or greater and cast spells from the top of your library.',
     'You may play lands and cast creature spells from the top of your library.',
     'You may play Forests and cast spells from the top of your library.',
     'You may play lands and cast spells from your graveyard.',
@@ -1049,17 +1115,31 @@ export const STATIC_PLAY_LANDS_AND_CAST_FROM_TOP = defineRule<IrStatic>({
   ],
   parse: (ctx, pos) => {
     const id = 'static.play-lands-and-cast-from-top';
-    const r = pattern(
-      /you may play lands and cast spells from the top of your library\.(?!\s*\S)/iu,
-    )(ctx, pos);
+    const head = pattern(/you may play lands and cast spells/iu)(ctx, pos);
+    if (!head.ok) return head;
+    // Glarb, Calamity's Augur (CR 202.3): "spells with mana value 4 or greater", a comparison of the spells only.
+    const compared = optional(comparisonSuffix(['manaValue']), undefined)(ctx, head.pos);
+    if (!compared.ok) return compared;
+    const r = pattern(/ from the top of your library\.(?!\s*\S)/iu)(ctx, compared.pos);
     if (!r.ok) return r;
     const who = subject('you', 'you', { start: pos, end: pos + 3 }, id);
+    const castSpells =
+      compared.value === undefined
+        ? undefined
+        : withComparison(
+            { raw: ctx.text.slice(head.pos - 'spells'.length, compared.pos) },
+            compared.value,
+          );
     return {
       ok: true,
       value: statement(
         id,
         who,
-        { kind: 'playLandsFromTopOfLibrary', alsoCast: true },
+        {
+          kind: 'playLandsFromTopOfLibrary',
+          alsoCast: true,
+          ...(castSpells === undefined ? {} : { castSpells }),
+        },
         { start: pos, end: r.pos },
       ),
       pos: r.pos,
@@ -1216,6 +1296,7 @@ export const PLAY_RULE_STATIC_RULES = [
   STATIC_PLAY_LANDS_FROM_TOP,
   STATIC_PLAY_LANDS_FROM_GRAVEYARD,
   STATIC_PLAY_EXILED_BY_YOU_WITH_COUNTERS,
+  STATIC_PLAY_OWNED_EXILED_WITH_COUNTERS,
   STATIC_GRAVEYARD_PLAY_EACH_TYPE,
   STATIC_LOOK_AND_PLAY_LANDS_FROM_TOP,
   STATIC_PLAY_LANDS_AND_CAST_FROM_TOP,

@@ -206,6 +206,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cast-from-hand-free': asIs,
   'static.play-lands-from-graveyard': asIs,
   'static.play-exiled-by-you-with-counters': asIs,
+  'static.play-owned-exiled-with-counters': asIs,
   'static.graveyard-play-each-type': asIs,
   // Issue 345: the play-from-the-top lines are lines of their own.
   'static.look-and-play-lands-from-top': asIs,

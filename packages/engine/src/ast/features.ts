@@ -387,6 +387,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyEntersSetsTypes',
     // Elsha of the Infinite (CR 601.3b): "If you cast a spell this way, you may cast it as though it had flash." (`castFromTopOfLibrary.asThoughFlash`).
     'castFromTopAsThoughFlash',
+    // Grolnok, the Omnivore (CR 108.3, 601.2a): "You may play lands and cast spells from among cards you own in exile with croak counters on them." (`playFromExiledByYou.owned`, `anySpell`).
+    'playFromExiledOwned',
     // Divine Reckoning (CR 101.4, 701.8): "Each player chooses a creature they control. Destroy the rest." (`sparePermanents.own.destroy`).
     'spareDestroysRest',
     // Wall of Stolen Identity (CR 603.12, 707.9): "You may have ~ enter as a copy of ... When you do, tap the copied creature ..." (`entersAsCopy.whenYouDo`).
@@ -3820,6 +3822,8 @@ export const ABILITY_FEATURES = [
   'copyEntersSetsTypes',
   /** "If you cast a spell this way, you may cast it as though it had flash." (CR 601.3b): the engine's `castFromTopOfLibrary.asThoughFlash`. */
   'castFromTopAsThoughFlash',
+  /** "You may play lands and cast spells from among cards you own in exile with croak counters on them." (CR 108.3, 601.2a): the engine's `playFromExiledByYou.owned` and `anySpell`. */
+  'playFromExiledOwned',
   /** "Each player chooses a creature they control. Destroy the rest." (CR 101.4, 701.8): the engine's `sparePermanents.own.destroy`. */
   'spareDestroysRest',
   /** "You may have ~ enter as a copy of ... When you do, ..." (CR 603.12, 707.9): the engine's `entersAsCopy.whenYouDo`, a reflexive ability made as the copy is made. */
@@ -5807,6 +5811,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   copyEntersAddsActivated: true,
   copyEntersSetsTypes: true,
   castFromTopAsThoughFlash: true,
+  playFromExiledOwned: true,
   spareDestroysRest: true,
   copyEntersWhenYouDo: true,
   copyAsTurnedFaceUp: true,
