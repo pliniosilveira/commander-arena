@@ -26,7 +26,7 @@ export interface Played {
   readonly view: GameView;
 }
 
-/** One candidate attack with its numbers: the mean of the plays against the two assumed opponents. */
+/** One candidate attack with its numbers, played out against an opponent that makes its best block. */
 export interface Scored<O> {
   readonly o: O;
   readonly raw: number;
@@ -34,12 +34,10 @@ export interface Scored<O> {
   readonly combatRaw: number;
   readonly crack: number;
   readonly dealt: number;
-  /** The score the choice is made by: `raw`, `crack` and `dealt` as the search weighs them, less `risk`. */
+  /** The score the choice is made by: `raw`, `crack` and `dealt` as the search weighs them. */
   readonly score: number;
-  /** What the choice takes off for the worse of the two assumed opponents (0 before the look-ahead). */
-  readonly risk: number;
-  /** The play against the sensible opponent and the one against the passive one (the same play twice when one). */
-  readonly parts: readonly [Played, Played];
+  /** The play of the combat. */
+  readonly play: Played;
 }
 
 type Numbers = { raw: number; crack: number; dealt: number };
@@ -52,8 +50,6 @@ export interface AttackLook<O> {
   readonly opp: SeatId;
   /** The opponent's life before the attack. */
   readonly oppLife: number;
-  /** The chance that the opponent blocks only in danger (`heuristic-model.ts`), the share of the second part. */
-  readonly weight: number;
   readonly hidden: ReadonlyMap<SeatId, HiddenAttacker>;
   /** The state the next turn is played from: the end of the combat, or "no attack" declared on the sample. */
   readonly start: (s: Scored<O>, p: Played) => GameState | null;
@@ -107,34 +103,11 @@ export function lookAtAttacks<O>(
       dealt: Math.max(a.oppLife - life, 0),
     };
   };
-  // The opponent blocks sensibly until what the agent has seen says otherwise: of the chance that it is passive
-  // (1/2 before anything is seen, `heuristic-model.ts`) only what is above that prior counts here. The
-  // play-out of the next turn is the stronger model of the opponent throughout, and the agent does not rest an
-  // attack on an obvious block being missed.
-  const passive = Math.max(2 * a.weight - 1, 0);
   for (const s of order) {
     if (search.expired(done) !== null) break;
-    const [x, y] = s.parts;
-    const parts = x === y || passive === 0 ? [x] : passive === 1 ? [y] : [x, y];
-    const got = parts.map((p) => numbersOf(s, p));
-    const nums = got.filter((n): n is Numbers => n !== null);
-    if (nums.length < parts.length) continue;
-    const [one, two] = nums;
-    const mix = (f: (n: Numbers) => number): number =>
-      one === undefined
-        ? 0
-        : two === undefined
-          ? f(one)
-          : (1 - passive) * f(one) + passive * f(two);
-    const c = { raw: mix((n) => n.raw), crack: mix((n) => n.crack), dealt: mix((n) => n.dealt) };
-    // As the planner's lines (`lineValue`): the gap between the mean and the worse of the two plays is
-    // partly taken off, so an attack that is good only if the opponent does not block is not chosen on it.
-    const mean = a.scoreOf(c);
-    const risk =
-      two === undefined || one === undefined
-        ? 0
-        : w.plan.riskAversion * Math.max(mean - Math.min(a.scoreOf(one), a.scoreOf(two)), 0);
-    out.set(s, { ...s, ...c, score: mean - risk, risk });
+    const c = numbersOf(s, s.play);
+    if (c === null) continue;
+    out.set(s, { ...s, ...c, score: a.scoreOf(c) });
   }
   const looked = [...out.values()];
   const hasHome = looked.some((s) => a.isHome(s.o));
