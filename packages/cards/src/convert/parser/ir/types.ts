@@ -3063,6 +3063,8 @@ export type IrStaticEffect =
   | { readonly kind: 'boastAbilityCostReduction'; readonly amount: IrAmount }
   /** "Cycling abilities you activate cost {1} less to activate." (Fluctuator, CR 702.29a, 601.2f, 602.2b): the generic mana taken off a cycling cost; the engine's `abilityCostReduction` of `cycling`. */
   | { readonly kind: 'cyclingAbilityCostReduction'; readonly amount: number }
+  /** "Ninjutsu abilities you activate cost {1} less to activate." (Silver-Fur Master, CR 702.49a, 601.2f, 602.2b): the engine's `abilityCostReduction` of `ninjutsu`. */
+  | { readonly kind: 'ninjutsuAbilityCostReduction'; readonly amount: number }
   /** "You may pay {1} rather than pay the cycling cost of the first card you cycle each turn." (Gavi, Nest Warden), "you may pay {0} rather than pay cycling costs" (New Perspectives; CR 702.29a, 118.9): the engine's `cyclingCostReplacement`. */
   | {
       readonly kind: 'cyclingCostReplacement';

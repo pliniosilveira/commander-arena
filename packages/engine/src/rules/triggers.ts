@@ -354,17 +354,20 @@ function occurrences(
             seat: null,
             ...(entered === undefined ? {} : { player: controllerOf(state, entered) }),
             // CR 603.6a, 400.7 (The Lost and the Damned): "enters from anywhere other than your hand": the zone it moved from, read for the controller of each ability.
-            ...(trigger.kind === 'entersBattlefield' && trigger.notFromYourHand === true
+            ...(trigger.kind === 'entersBattlefield' &&
+            (trigger.notFromYourHand === true || trigger.fromYourHand === true)
               ? { fromZone: event.fromZone }
               : {}),
           },
         ];
       }
-      // A token was never in a graveyard (issue 102).
+      // A token was never in a graveyard (issue 102), nor in a hand (Thousand-Faced Shadow).
       return event.kind === 'tokenCreated' &&
         !(
           trigger.kind === 'entersBattlefield' &&
-          (trigger.fromGraveyard === true || trigger.fromExile === true)
+          (trigger.fromGraveyard === true ||
+            trigger.fromExile === true ||
+            trigger.fromYourHand === true)
         )
         ? [{ subject: event.object, seat: event.seat, player: event.seat }]
         : [];
@@ -1505,6 +1508,13 @@ function matches(
         trigger.notFromYourHand === true &&
         occ.fromZone === 'hand' &&
         subject?.owner === candidate.controller
+      ) {
+        return false;
+      }
+      // CR 603.6a, 400.3 (Thousand-Faced Shadow): "enters from your hand": a hand is its owner's, so the permanent came from the hand and is owned by the controller of this ability.
+      if (
+        trigger.fromYourHand === true &&
+        (occ.fromZone !== 'hand' || subject?.owner !== candidate.controller)
       ) {
         return false;
       }

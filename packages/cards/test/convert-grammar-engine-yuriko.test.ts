@@ -153,3 +153,46 @@ describe('Satoru Umezawa (CR 702.49a, 613.1f, 603.2h)', () => {
     g.expect.invariants();
   });
 });
+
+describe('Silver-Fur Master: "Ninjutsu abilities you activate cost {1} less to activate." (CR 702.49a, 601.2f)', () => {
+  const imported = golden('Silver-Fur Master');
+
+  test('the cost reduction line reads as the engine’s reduction of ninjutsu abilities', () => {
+    expect(imported.definition.faces[0]?.abilities).toContainEqual({
+      kind: 'static',
+      static: { kind: 'abilityCostReduction', abilities: 'ninjutsu', amount: 1 },
+    });
+    expect(
+      imported.support.unparsed.some((u) => u.text.startsWith('Ninjutsu abilities you activate')),
+    ).toBe(false);
+  });
+
+  test('with it on the battlefield, Satoru’s granted ninjutsu {2}{U}{B} costs {1}{U}{B}', () => {
+    const satoru = golden('Satoru Umezawa').definition;
+    const g = scenario({ seats: 3 })
+      .define(imported.definition)
+      .define(satoru)
+      .seat(0)
+      .battlefield(imported.definition.name, satoru.name, 'Grizzly Bears', 'Raging Goblin')
+      .battlefield('Island', 'Swamp', 'Swamp')
+      .hand('Giant Spider')
+      .library('Island', { count: 6 })
+      .seat(1)
+      .library('Island', { count: 6 })
+      .seat(2)
+      .library('Island', { count: 6 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.advanceTo('declareAttackers');
+    g.act(0).declareAttackers([
+      { attacker: 'Raging Goblin', target: { player: 1 } },
+      { attacker: 'Grizzly Bears', target: { player: 2 } },
+    ]);
+    g.advanceTo('declareBlockers');
+    expect(
+      getLegalActions(g.state, 0).filter(
+        (a) => a.kind === 'activate' && a.object === g.id('Giant Spider'),
+      ),
+    ).toHaveLength(1);
+  });
+});

@@ -625,6 +625,7 @@ describe('supported feature gate', () => {
       'entersBattlefieldFromExile',
       // The Lost and the Damned: "a land you control enters from anywhere other than your hand".
       'entersBattlefieldNotFromYourHand',
+      'entersBattlefieldFromYourHand',
       'leftGraveyardDuringYourTurn',
       // Szarel, Genesis Shepherd: "Whenever you sacrifice another nontoken permanent during your turn".
       'sacrificedDuringYourTurn',

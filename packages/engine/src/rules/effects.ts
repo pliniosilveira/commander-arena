@@ -1804,10 +1804,16 @@ function runEffect(
       );
     case 'sequence':
       // CR 608.2c: one instruction after the other; each is a `step`, so the triggers of the ones before are checked before it runs (`continueResolution`).
+      // CR 508.4: "put onto the battlefield tapped and attacking" is one instruction: the permanent enters attacking, so the `enterAttacking` half is no step of its own and an
+      // enters trigger sees the permanent attacking ("When this creature enters from your hand, if it's attacking", Thousand-Faced Shadow; CR 603.4).
       return done(
         state,
         [],
-        effect.effects.map((e) => ({ kind: 'effect' as const, effect: e, step: true as const })),
+        effect.effects.map((e) =>
+          e.kind === 'enterAttacking'
+            ? { kind: 'effect' as const, effect: e }
+            : { kind: 'effect' as const, effect: e, step: true as const },
+        ),
       );
 
     case 'dealDamage':

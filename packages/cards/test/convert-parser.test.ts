@@ -3042,6 +3042,7 @@ describe('unmatched abilities', () => {
       'static.boast-ability-cost-reduction',
       'static.cycling-ability-cost-reduction',
       'static.cycling-cost-replacement',
+      'static.ninjutsu-ability-cost-reduction',
       'static.each-creature-spell-has-blitz',
       'static.blitz-costs-cost-less',
       'static.your-commander-costs-less-per-cast',

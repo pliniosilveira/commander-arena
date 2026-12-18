@@ -1020,6 +1020,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'firstTargetingAbilityCostReduction':
     case 'boastAbilityCostReduction':
     case 'cyclingAbilityCostReduction':
+    case 'ninjutsuAbilityCostReduction':
     case 'graveyardAbilityCostReduction':
     case 'permanentAbilityCostReduction':
     case 'creatureAbilityCostReductionByPower':
@@ -2566,6 +2567,25 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
         {
           kind: 'static',
           static: { kind: 'abilityCostReduction', abilities: 'cycling', amount: first.amount },
+        },
+      ],
+      rule: ability.rule,
+    };
+  }
+  // "Ninjutsu abilities you activate cost {1} less to activate." (Silver-Fur Master, CR 702.49a, 601.2f, 602.2b).
+  if (first.kind === 'ninjutsuAbilityCostReduction') {
+    const { statement } = ability;
+    if (more.length > 0 || statement.condition !== undefined || statement.also !== undefined) {
+      return failure(ability);
+    }
+    const blocked = missingFeatures(['ability:static', 'static:abilityCostReduction']);
+    if (blocked.length > 0) return failure(ability, blocked);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'static',
+          static: { kind: 'abilityCostReduction', abilities: 'ninjutsu', amount: first.amount },
         },
       ],
       rule: ability.rule,

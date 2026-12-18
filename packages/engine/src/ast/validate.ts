@@ -2001,6 +2001,14 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           issue(out, `${path}.fromExile`, 'fromExile and fromGraveyard name two different zones');
         }
       }
+      // Thousand-Faced Shadow (CR 603.6a): "enters from your hand" names one zone, the controller's hand.
+      if (t.kind === 'entersBattlefield' && t.fromYourHand !== undefined) {
+        if (t.fromYourHand !== true)
+          issue(out, `${path}.fromYourHand`, 'fromYourHand must be true when present');
+        if (t.fromGraveyard === true || t.fromExile === true || t.notFromYourHand === true) {
+          issue(out, `${path}.fromYourHand`, 'fromYourHand names one zone: no other zone with it');
+        }
+      }
       // The Lost and the Damned (CR 603.6a): "enters from anywhere other than your hand" belongs to the enters trigger and names no one zone.
       if (t.kind === 'entersBattlefield' && t.notFromYourHand !== undefined) {
         if (t.notFromYourHand !== true)
@@ -3809,6 +3817,13 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         triggeredAbility: true,
         ...(a.trigger.kind === 'tappedForMana' ? { triggeredMana: true } : {}),
         ...(a.trigger?.kind === 'attacks' ? { attackTrigger: true } : {}),
+        // Thousand-Faced Shadow (CR 603.4, 508.4): "When this creature enters, if it's attacking": the source attacks as the ability resolves, so a creature may enter attacking.
+        ...(a.trigger?.kind === 'entersBattlefield' &&
+        kindOf(a.trigger.what) === 'this' &&
+        a.interveningIf?.kind === 'thisMatches' &&
+        a.interveningIf.filter?.attacking === true
+          ? { attackingSourceTrigger: true }
+          : {}),
         ...(a.trigger?.kind === 'exerted' ? { exertTrigger: true } : {}),
         ...(a.trigger?.kind === 'attackBatch' ? { attackBatchTrigger: true } : {}),
         ...(a.trigger?.kind === 'dealsCombatDamage' ? { combatDamageTrigger: true } : {}),

@@ -9858,6 +9858,12 @@ export type Trigger =
        * other zone, or a token, counts. Not with `fromGraveyard` or `fromExile`.
        */
       readonly notFromYourHand?: true;
+      /**
+       * "When this creature enters from your hand" (Thousand-Faced Shadow, CR 603.6a, 400.7, 400.3): only a permanent that came onto the battlefield from the hand of the controller of this
+       * ability (the zone it moved from, read as the event happens, and the hand is its owner's). A token, or a permanent from any other zone, does not count. Not with `fromGraveyard`,
+       * `fromExile` or `notFromYourHand`.
+       */
+      readonly fromYourHand?: true;
     }
   | { readonly kind: 'dies'; readonly what: TriggerSubject; readonly graveyardOwner?: 'you' }
   /**
@@ -14980,6 +14986,17 @@ export type StaticEffect =
   | {
       readonly kind: 'abilityCostReduction';
       readonly abilities: 'cycling';
+      readonly amount: Amount;
+    }
+  /**
+   * "Ninjutsu abilities you activate cost {1} less to activate." (Silver-Fur Master, CR 702.49a, 601.2f, 602.2b, 118.7): a static ability of a permanent on the battlefield that takes
+   * `amount` generic mana off the generic part of the mana cost of every ninjutsu ability (`ActivatedAbility.ninjutsu`: Ninjutsu or Commander ninjutsu, printed or granted) its controller
+   * activates, whatever card it is of. Worked out as the ability is activated, with the other reductions; never below zero, only the generic part, and the reductions of several
+   * permanents add up.
+   */
+  | {
+      readonly kind: 'abilityCostReduction';
+      readonly abilities: 'ninjutsu';
       readonly amount: Amount;
     }
   /**

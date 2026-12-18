@@ -203,3 +203,86 @@ describe('the trigger on activating a ninjutsu ability (CR 602.2, 603.2h)', () =
     g.expect.zone(COMMANDER, 'battlefield', { seat: 0 });
   });
 });
+
+describe('"Ninjutsu abilities you activate cost {1} less to activate" (CR 702.49a, 601.2f, 118.7)', () => {
+  const FUR = 'SYNTHETIC Fur Master';
+  const PRICEY = 'SYNTHETIC Pricey Ninja';
+  const FUR_CARD = singleFace({
+    name: FUR,
+    manaCost: ['U', 'B'],
+    types: ['creature'],
+    subtypes: ['Rat', 'Ninja'],
+    colors: ['U', 'B'],
+    colorIdentity: ['U', 'B'],
+    power: 2,
+    toughness: 2,
+    oracleText: 'Ninjutsu abilities you activate cost {1} less to activate.',
+    abilities: [
+      {
+        kind: 'static',
+        static: { kind: 'abilityCostReduction', abilities: 'ninjutsu', amount: 1 },
+      },
+    ],
+  });
+  const PRICEY_CARD = singleFace({
+    name: PRICEY,
+    manaCost: ['1', 'U'],
+    types: ['creature'],
+    subtypes: ['Ninja'],
+    colors: ['U'],
+    colorIdentity: ['U'],
+    power: 2,
+    toughness: 2,
+    oracleText: 'Ninjutsu {1}{U}',
+    abilities: [
+      {
+        kind: 'keyword',
+        keyword: { kind: 'ninjutsu', cost: [{ kind: 'mana', symbols: ['1', 'U'] }] },
+      },
+    ],
+  });
+
+  /** Seat 0 with the reduction (or not), two attackers, the Ninjas in hand and `lands`. */
+  const board = (fur: boolean, lands: readonly string[]) => {
+    const b = scenario({ seats: 3 })
+      .define(FUR_CARD)
+      .define(PRICEY_CARD)
+      .define(ninja(NINJA, false))
+      .seat(0);
+    if (fur) b.battlefield(FUR);
+    return b
+      .battlefield(BEARS, GOBLIN, ...lands)
+      .hand(PRICEY, NINJA)
+      .library('Island', { count: 5 })
+      .seat(1)
+      .library('Island', { count: 5 })
+      .seat(2)
+      .library('Island', { count: 5 })
+      .at('precombatMain', { active: 0 })
+      .build();
+  };
+
+  test('the card is valid', () => {
+    expect(validateCard(FUR_CARD)).toEqual([]);
+  });
+
+  test('with one Island, Ninjutsu {1}{U} is affordable only with the reduction', () => {
+    const without = board(false, ['Island']);
+    attackWithBoth(without);
+    expect(activatable(without, PRICEY)).toHaveLength(0);
+    const g = board(true, ['Island']);
+    attackWithBoth(g);
+    expect(activatable(g, PRICEY)).toHaveLength(1);
+    g.act(0).activate(PRICEY, { pay: true });
+    g.act(0).choosePermanents(GOBLIN);
+    g.passAll();
+    g.expect.zone(PRICEY, 'battlefield', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('a cost with no generic mana is not reduced: Ninjutsu {U} still needs its {U}', () => {
+    const g = board(true, ['Swamp']);
+    attackWithBoth(g);
+    expect(activatable(g, NINJA)).toHaveLength(0);
+  });
+});
