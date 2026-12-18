@@ -2883,6 +2883,7 @@ describe('unmatched abilities', () => {
       'static.reveal-first-draw',
       'static.untap-in-others-step',
       'static.additional-cost-remove-counters',
+      'static.self-cost-reduction-life-below-starting',
       'static.self-cost-reduction',
       'static.self-cost-reduction-this-way',
       'static.first-x-spell-cost-reduction',

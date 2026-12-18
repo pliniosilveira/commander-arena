@@ -3717,6 +3717,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'lifeGainedThisTurn':
     case 'controllerLifeLostThisTurn':
     case 'opponentsLifeLostThisTurn':
+    case 'lifeBelowStarting':
     case 'lifeGainedOrLostThisTurn':
     case 'enteredThisTurn':
     case 'diedThisTurn':
@@ -4521,6 +4522,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
     case 'lifeGainedThisTurn':
     case 'controllerLifeLostThisTurn':
     case 'opponentsLifeLostThisTurn':
+    case 'lifeBelowStarting':
     case 'lifeGainedOrLostThisTurn':
       if (Object.keys(a).some((key) => key !== 'kind')) {
         issue(out, path, 'life gained this turn reads only the controller; no extra fields');

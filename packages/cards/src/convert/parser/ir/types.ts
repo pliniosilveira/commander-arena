@@ -853,6 +853,8 @@ export type IrAmount =
   // "the amount of life you lost this turn" (Betor, CR 119.3): the controller's own, valid anywhere an amount is
   | { readonly kind: 'controllerLifeLostThisTurn'; readonly span: Span }
   | { readonly kind: 'opponentsLifeLostThisTurn'; readonly span: Span }
+  // "where X is the difference" between the starting life total and yours (Shadow of Mortality, CR 119.1, 903.7): never below 0
+  | { readonly kind: 'lifeBelowStarting'; readonly span: Span }
   | { readonly kind: 'lifeGainedOrLostThisTurn'; readonly span: Span }
   | {
       readonly kind: 'enteredThisTurn';
@@ -4106,6 +4108,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'lifeGainedThisTurn',
   'controllerLifeLostThisTurn',
   'opponentsLifeLostThisTurn',
+  'lifeBelowStarting',
   'lifeGainedOrLostThisTurn',
   'enteredThisTurn',
   'diedThisTurn',
