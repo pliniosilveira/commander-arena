@@ -196,3 +196,73 @@ describe('Silver-Fur Master: "Ninjutsu abilities you activate cost {1} less to a
     ).toHaveLength(1);
   });
 });
+
+describe('Thousand-Faced Shadow (CR 603.6a, 603.4, 707.2, 508.4)', () => {
+  const imported = golden('Thousand-Faced Shadow');
+  const SHADOW = imported.definition.name;
+
+  test('the whole card is supported', () => {
+    expect(imported.support.unparsed).toEqual([]);
+    expect(imported.support.status).toBe('supported');
+    expect(validateCard(imported.definition)).toEqual([]);
+  });
+
+  const build = () =>
+    scenario({ seats: 3 })
+      .define(imported.definition)
+      .seat(0)
+      .battlefield('Grizzly Bears', 'Raging Goblin', 'Giant Spider')
+      .battlefield('Island', { count: 4 })
+      .hand(SHADOW)
+      .library('Island', { count: 6 })
+      .seat(1)
+      .library('Island', { count: 6 })
+      .seat(2)
+      .library('Island', { count: 6 })
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('by ninjutsu it enters from the hand attacking: the copy of another attacker enters tapped and attacking whom its controller chooses', () => {
+    const g = build();
+    g.advanceTo('declareAttackers');
+    g.act(0).declareAttackers([
+      { attacker: 'Grizzly Bears', target: { player: 1 } },
+      { attacker: 'Raging Goblin', target: { player: 1 } },
+      { attacker: 'Giant Spider', target: { player: 2 } },
+    ]);
+    g.advanceTo('declareBlockers');
+    g.act(0).activate(SHADOW, { pay: true });
+    g.act(0).choosePermanents('Raging Goblin');
+    g.passAll();
+    g.expect.pending('targets', 0);
+    g.act(0).chooseTargets('Giant Spider');
+    g.passAll();
+    const d = g.state.pending;
+    if (d?.kind !== 'chooseOption' || d.purpose !== 'attackTarget') {
+      throw new Error(`expected the choice of what to attack, got ${d?.kind}`);
+    }
+    g.act(0).chooseOption('player:1');
+    const token = Object.values(g.state.objects).find(
+      (o) => o.zone === 'battlefield' && o.card === null,
+    );
+    expect(token?.tapped).toBe(true);
+    expect(g.state.combat?.attackers.find((a) => a.object === token?.id)?.target).toEqual({
+      kind: 'player',
+      seat: 1,
+    });
+    g.advanceTo('endOfCombat');
+    // Seat 1: the Bears (2), the Shadow (1) and the Spider's copy (2); seat 2: the Spider (2).
+    g.expect.life(1, 35);
+    g.expect.life(2, 38);
+    g.expect.invariants();
+  });
+
+  test('cast in a main phase it is not attacking: nothing happens', () => {
+    const g = build();
+    g.act(0).cast(SHADOW, { pay: true });
+    g.passAll();
+    g.expect.zone(SHADOW, 'battlefield', { seat: 0 });
+    expect(g.state.stack).toEqual([]);
+    expect(Object.values(g.state.objects).some((o) => o.card === null)).toBe(false);
+  });
+});

@@ -2708,6 +2708,8 @@ export interface IrTrigger extends IrNode {
   readonly fromExile?: true;
   /** 'enters' (The Lost and the Damned, CR 603.6a): "enters from anywhere other than your hand", the permanent did not come from the hand of the controller of the ability. */
   readonly notFromYourHand?: true;
+  /** 'enters' (Thousand-Faced Shadow, CR 603.6a): "enters from your hand", the permanent came from the hand of the controller of the ability. */
+  readonly fromYourHand?: true;
   /** 'playsCard' (Shanid, Sleepers' Scourge, CR 205.4a): "you play a legendary land or cast a legendary spell", only a card that is legendary as it is played or cast. */
   readonly legendary?: true;
   /**

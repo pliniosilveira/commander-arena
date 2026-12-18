@@ -697,6 +697,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.attached-or-another': whenever,
   'trigger.self-dies-or-another': whenever,
   'trigger.enters-from-graveyard': whenever,
+  'trigger.enters-from-your-hand': whenever,
   'trigger.cast': whenever,
   'trigger.becomes-target': whenever,
   'trigger.upkeep': atStep,
@@ -1013,10 +1014,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.life-below-half-starting': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.this-tapped': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.your-permanent-is-attacking': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
-  // Azula deck (issue 597): "~ is attacking", the "while" of a cast trigger.
-  'condition.this-attacking': permanent(
-    (e) => `Whenever you cast a spell while ${e}, you gain 1 life.`,
-  ),
+  // Azula deck (issue 597): "~ is attacking", the "while" of a cast trigger; Thousand-Faced Shadow: "it's attacking", the intervening "if" of the creature's own enters trigger.
+  'condition.this-attacking': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   // Tromokratis (CR 506.4): "it's attacking or blocking", the condition of a static ability.
   'condition.this-attacking-or-blocking': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   // CR 602.5b: "Activate only if ~ has a +1/+1 counter on it." is read after "if", like every condition.

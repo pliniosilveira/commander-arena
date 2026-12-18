@@ -251,6 +251,11 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         const blocked = missingFeatures(['trigger:entersBattlefieldFromExile']);
         if (blocked.length > 0) return failure(t, blocked);
       }
+      // Thousand-Faced Shadow (CR 603.6a, 400.3): "enters from your hand".
+      if (t.fromYourHand === true) {
+        const blocked = missingFeatures(['trigger:entersBattlefieldFromYourHand']);
+        if (blocked.length > 0) return failure(t, blocked);
+      }
       // The Lost and the Damned (CR 603.6a, 400.3): "enters from anywhere other than your hand".
       if (t.notFromYourHand === true) {
         const blocked = missingFeatures(['trigger:entersBattlefieldNotFromYourHand']);
@@ -261,6 +266,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         kind: 'entersBattlefield',
         what: what.value,
         ...(t.notFromYourHand === true ? { notFromYourHand: true as const } : {}),
+        ...(t.fromYourHand === true ? { fromYourHand: true as const } : {}),
         ...(t.entersTapped === undefined ? {} : { tapped: t.entersTapped }),
         ...(t.fromGraveyard === true ? { fromGraveyard: true as const } : {}),
         ...(t.fromExile === true ? { fromExile: true as const } : {}),
@@ -2851,6 +2857,14 @@ function lowerTriggeredAbility(
   ctx.selfAttackTrigger =
     triggers.length > 0 &&
     triggers.every((t) => t.kind === 'attacks' && 'kind' in t.what && t.what.kind === 'this');
+  // Thousand-Faced Shadow (CR 603.4, 508.4): "When ~ enters, if it's attacking": the source is an attacker as the ability resolves.
+  ctx.attackingSourceEntersTrigger =
+    triggers.length > 0 &&
+    triggers.every(
+      (t) => t.kind === 'entersBattlefield' && 'kind' in t.what && t.what.kind === 'this',
+    ) &&
+    interveningIf?.kind === 'thisMatches' &&
+    interveningIf.filter.attacking === true;
   ctx.blocksCreatureTrigger =
     triggers.length > 0 &&
     triggers.every(
