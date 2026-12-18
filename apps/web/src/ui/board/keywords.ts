@@ -356,6 +356,8 @@ const RESTRICTIONS: Readonly<Record<Restriction, readonly [short: string, full: 
   cantBeBlocked: ['Unbl', "Can't be blocked"],
   // Issue 81 (CR 509.1b): the Gingerbrute token.
   cantBeBlockedExceptByHaste: ['UnblH', "Can't be blocked except by creatures with haste"],
+  // CR 508.1a, 506.3 (Xantcha, Sleeper Agent): "can't attack its owner or planeswalkers its owner controls".
+  cantAttackOwner: ['NoAtk', "Can't attack its owner or planeswalkers its owner controls"],
   // CR 508.1a, 508.6: "can't attack a player it has already attacked this turn".
   cantAttackPlayersAlreadyAttacked: [
     'NoAtk',

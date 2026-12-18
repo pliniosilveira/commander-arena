@@ -4,6 +4,7 @@
  */
 import {
   choice,
+  fail,
   literal,
   map,
   optional,
@@ -14,7 +15,7 @@ import {
 } from '../../combinators';
 import type { IrArg, IrClause, IrDuration, IrNameArg, IrNoun } from '../../ir/types';
 import { BOUNDARY, permanentPhrase } from '../noun/phrases';
-import { defineRule, family, spanned } from '../registry';
+import { defineRule, family, quietly, spanned } from '../registry';
 import { perOpponentNoun } from './angels';
 import { type Clauses, makeClause, single } from './operands';
 
@@ -352,8 +353,9 @@ export const EFFECT_GAIN_CONTROL_FOR_PLAYER = defineRule<Clauses>({
 });
 
 /**
- * `effect.have-player-gain-control`: "have that player gain control of equipped creature until end of turn" (Assault Suit; CR 613.1b, 611.2a, 611.2c, 301.5a): the player the ability is about
- * (not "you") controls the permanent the Equipment is attached to, for the turn: the engine's `gainControl` with `player`. Only that permanent, and only "until end of turn": a text
+ * `effect.have-player-gain-control`: "have that player gain control of equipped creature until end of turn" (Assault Suit; CR 613.1b, 611.2a, 611.2c, 301.5a), "have that opponent gain
+ * control of ~ until end of combat" (Tahngarth, First Mate; CR 500.5a, 611.2a): the player the ability is about (not "you") controls the permanent the Equipment is attached to, or
+ * the permanent with the ability, for the turn or until the end of the combat phase: the engine's `gainControl` with `player`. Only those two permanents and those two durations: a text
  * that names another object, another player word or another duration is not read. The "you may" before it is the sentence's (the controller of the ability chooses).
  */
 export const EFFECT_HAVE_PLAYER_GAIN_CONTROL = defineRule<Clauses>({
@@ -365,8 +367,15 @@ export const EFFECT_HAVE_PLAYER_GAIN_CONTROL = defineRule<Clauses>({
     'CR 611.2a (Continuous Effects)',
     'CR 611.2c (Continuous Effects)',
     'CR 301.5a (Equipment)',
+    'CR 500.5a (General)',
   ],
-  examples: ['have that player gain control of equipped creature until end of turn'],
+  examples: [
+    'have that player gain control of equipped creature until end of turn',
+    // Tahngarth, First Mate (CR 500.5a, 611.2a): the permanent with the ability, until the combat phase ends.
+    'have that opponent gain control of ~ until end of combat',
+    'have that player gain control of ~ until end of turn',
+    'have that player gain control of equipped creature until end of combat',
+  ],
   rejects: [
     'have that player gain control of equipped creature',
     'have that player gain control of equipped creature until your next turn',
@@ -376,6 +385,11 @@ export const EFFECT_HAVE_PLAYER_GAIN_CONTROL = defineRule<Clauses>({
     'have that player gain control of equipped creature until end of turn and untap it',
     'have that player gain control of equipped creatures until end of turn',
     'that player gain control of equipped creature until end of turn',
+    'have that opponent gain control of ~',
+    'have that opponent gain control of target creature until end of combat',
+    'have that opponent gain control of ~ until end of the combat',
+    'have that opponent gain control of ~ until end of combat and untap it',
+    'have you gain control of ~ until end of combat',
   ],
   parse: single(
     `${RULE}-have-player`,
@@ -386,15 +400,21 @@ export const EFFECT_HAVE_PLAYER_GAIN_CONTROL = defineRule<Clauses>({
         (n) => n.det !== 'you',
       ),
       literal(' gain control of '),
-      family<IrNoun>('noun', { only: ['noun.attached-permanent'] }),
-      spanned(literal(' until end of turn')),
+      family<IrNoun>('noun', { only: ['noun.attached-permanent', 'noun.self'] }),
+      spanned(
+        choice(
+          map(literal(' until end of turn'), () => 'untilEndOfTurn' as const),
+          // CR 500.5a: the effects that last "until end of combat" expire at the end of the combat phase.
+          map(literal(' until end of combat'), () => 'untilEndOfCombat' as const),
+        ),
+      ),
     ),
     ([, player, , objects, ended]) => ({
       verb: 'gainControl',
       args: { player, objects },
       duration: {
         kind: 'duration',
-        scope: 'untilEndOfTurn',
+        scope: ended.value,
         span: ended.span,
         rule: `${RULE}-have-player`,
       },
@@ -633,6 +653,51 @@ export const EFFECT_GAIN_CONTROL_WHILE_COUNTER = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.choose-attacked-self-attacks`: "Choose a player or planeswalker that opponent is attacking. ~ is attacking that player or planeswalker." (Tahngarth, First Mate; CR 508.4, 506.4):
+ * the two sentences are one instruction (kept together by `segment.ts`), read after the permanent was given to the attacking player: the permanent with the ability starts attacking a
+ * player or planeswalker that player attacks, which the controller of the ability chooses. The engine's `enterAttacking` of `this` with `amongAttacked`. Not read: another object,
+ * another choice, another player word, more text.
+ */
+export const EFFECT_CHOOSE_ATTACKED_SELF_ATTACKS = defineRule<Clauses>({
+  id: 'effect.choose-attacked-self-attacks',
+  family: 'effect',
+  leading: ['choose'],
+  cites: [
+    'CR 508.4 (Declare Attackers Step)',
+    'CR 506.4 (Combat Phase)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    'choose a player or planeswalker that opponent is attacking. ~ is attacking that player or planeswalker',
+    'Choose a player or planeswalker that opponent is attacking. ~ is attacking that player or planeswalker',
+  ],
+  rejects: [
+    'choose a player or planeswalker that opponent is attacking',
+    'choose a player or planeswalker that opponent is attacking. ~ is attacking that player',
+    'choose a player or planeswalker that opponent is attacking. ~ is attacking that player or planeswalker and draw a card',
+    'choose a player or planeswalker that player is attacking. ~ is attacking that player or planeswalker',
+    'choose a player that opponent is attacking. ~ is attacking that player or planeswalker',
+    'choose a player or planeswalker that opponent is attacking. it is attacking that player or planeswalker',
+    'choose a player or planeswalker that opponent is attacking. ~ is attacking that player or planeswalkers',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.choose-attacked-self-attacks';
+    const r = spanned(
+      pattern(
+        /choose a player or planeswalker that opponent is attacking\. ~ is attacking that player or planeswalker(?![\p{L}\p{N}])/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    if (!/^(?:\.|$)/u.test(ctx.text.slice(r.pos))) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: [makeClause(id, 'enterAttackingThis', {}, r.value.span)],
+      pos: r.pos,
+    };
+  },
+});
+
 export const CONTROL_EFFECT_RULES = [
   EFFECT_GAIN_CONTROL,
   EFFECT_GAIN_CONTROL_WHILE_COUNTER,
@@ -643,3 +708,6 @@ export const CONTROL_EFFECT_RULES = [
   EFFECT_CONTROL_WHILE_REMAINS,
   EFFECT_EXCHANGE_CONTROL_OF_ALL,
 ];
+
+/** Before `effect.choose-a-player`, which reads the first words of the same sentence ("choose a player"). */
+export const CHOOSE_ATTACKED_EFFECT_RULES = [quietly(EFFECT_CHOOSE_ATTACKED_SELF_ATTACKS)];

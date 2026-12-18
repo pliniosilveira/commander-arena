@@ -130,6 +130,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activatorOpponents',
     // CR 602.2, 506.3 (Capricopian): "Only the player this creature is attacking may activate this ability" (`ActivatedAbility.activator` 'attackedPlayer').
     'activatorAttackedPlayer',
+    // CR 602.2 (Xantcha, Sleeper Agent): "Any player may activate this ability" (`ActivatedAbility.activator` 'anyPlayer').
+    'activatorAnyPlayer',
     // D-145: "If you control a creature with power 4 or greater, add two mana of any one color instead" (`ManaAbility.instead`).
     'manaInstead',
     // D-149: "Spend this mana only to cast an Angel spell." (`ManaAbility.spendOnly`)
@@ -293,6 +295,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseFromCommandZone',
     // Ahoy Mateys deck, group 3 (Zara): "You may put a creature card from defending player's hand onto the battlefield" (`ChooseSelector.fromHandOf`).
     'chooseFromDefendersHand',
+    // Tahngarth, First Mate: "choose a player or planeswalker that opponent is attacking. ~ is attacking that player or planeswalker" (`enterAttacking.amongAttacked`, CR 508.4).
+    'enterAttackingThis',
     // "{T}: You choose target creature an opponent controls, and that opponent chooses target creature" (`TargetSpec.chosenByControllerOf`, CR 601.2c, 602.2b, 109.4).
     'targetChosenByControllerOf',
     // Volcanic Offering (CR 601.2c, 115.1): "target land of an opponent's choice you don't control" (`TargetSpec.chosenByAnOpponent`).
@@ -369,6 +373,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyEntersAddsTypes',
     // "You may have ~ enter tapped as a copy of any land on the battlefield" (`entersAsCopy.entersTapped`, CR 614.1c, 614.12).
     'copyEntersTapped',
+    // Ghired, Conclave Exile (CR 110.5b): "Populate. The token enters tapped" (`populate.tapped`).
+    'populateTapped',
     // "You may have ~ enter as a copy of any creature card in your graveyard that was put there from the battlefield this turn, except her name is ~ and she's a legendary Trill in addition to her other types" (`entersAsCopy.fromGraveyard`, `keepName`, `addSupertypes`, CR 614.12, 707.9, 700.4).
     'copyEntersFromGraveyard',
     // "~ becomes a copy of target creature card in your graveyard with mana value X, except ... it has this ability" (`becomeCopy.withThisAbility`, CR 707.9b, 707.2).
@@ -399,6 +405,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'lookTakeAll',
     // "Reveal the top X cards of your library. You may put any number of permanent cards with mana value X or less from among them onto the battlefield" (`lookAtTop` with `take.any`, CR 701.20, 202.3).
     'lookTakeAny',
+    // Moonlight Bargain (CR 119.4, 701.20e): "For each card, put that card into your graveyard unless you pay 2 life. Then put the rest into your hand" (`lookAtTop` with `take.payLife`).
+    'lookTakePayLife',
     // Dihada (CR 608.2c): "Create a Treasure token for each card put into your graveyard this way" after a reveal whose rest goes to the graveyard (`lookAtTop.movedIsRest`).
     'lookTakeRestMoved',
     // Smelting Vat (CR 202.3, 608.2h): "Put up to two noncreature artifact cards with total mana value less than or equal to the sacrificed artifact's mana value from among them onto the battlefield" (`lookAtTop` with `take.totalManaValueAtMost`).
@@ -409,6 +417,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'objectMatchesOnBattlefield',
     // Cryptic Pursuit (CR 603.10a, 400.7): "exile it if it's an instant or sorcery card" in a trigger about a permanent that died (`objectMatches` of `triggerCard`).
     'objectMatchesTriggerCard',
+    // Emissary of Grudges (CR 115.1, 608.2b): "if it targets you or a permanent you control" of a target spell or ability, read on resolution (`objectMatches` of a target slot of the stack, its filter `targetsPlayer` and `targetsObject`).
+    'objectMatchesTargetsOfStack',
     // Issue 103: "Return it to the command zone at the beginning of the next end step." (`delayedTrigger` of a `moveToZone` to the command zone).
     'delayedReturnToCommandZone',
     // Leadership Vacuum (issue 202, CR 903.9, 400.3): "Target player returns each commander they control from the battlefield to the command zone" (a `moveToZone` of an `each` commander selector to the command zone).
@@ -499,6 +509,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'reflexivePerThisWay',
     'attachedToMoved',
     'delayedReturnAttached',
+    // Ghired's Belligerence (CR 603.7c, 120.3): "Whenever a creature dealt damage this way dies this turn, ..." (`delayedDies.ifDamageDealt`).
+    'delayedDiesIfDamageDealt',
     // CR 603.12 (Valentin, Dean of the Vein): "If a creature would die, exile it instead. When you do, you may pay {2}. If you do, create a token" (`wouldDie.alsoMayPay`).
     'wouldDieMayPay',
     // CR 614.1a, 608.2h (Ravenous Slime): "instead exile it and put a number of +1/+1 counters equal to that creature's power on this creature" (`wouldDie.alsoPowerCounters`).
@@ -1951,6 +1963,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'eachPlayerControllingMore',
     // Scholarship Sponsor: "each player who controls fewer lands than the player who controls the most lands" (`eachPlayerWithFewerThanMost`, CR 102.1).
     'eachPlayerWithFewerThanMost',
+    // Tectonic Hellion: "each player who controls the most lands" (`eachPlayerWithMost`, CR 102.1).
+    'eachPlayerWithMost',
     // D-269: "each player this creature attacked this turn" (`attackedPlayers`, CR 508.6).
     'attackedPlayers',
     // "Each opponent dealt combat damage this game by a creature named X" (`combatDamagedByNamed`, CR 120.2a).
@@ -2770,6 +2784,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'forAsLongAsThisRemainsTapped',
     'untilNextUntapStep',
     'thisCombat',
+    // CR 500.5a, 611.2a (Tahngarth, First Mate): `gainControl`, "until end of combat".
+    'untilEndOfCombat',
     // CR 508.1d, 611.2a (Sizzling Soloist): "attacks during its controller's next combat phase if able".
     'untilItsControllersNextCombat',
   ],
@@ -3440,6 +3456,8 @@ export const RESTRICTIONS: readonly Restriction[] = [
   'cantBeBlockedExceptBySixOrMore',
   // CR 509.1b: "~ can't be blocked unless all creatures defending player controls block it."
   'cantBeBlockedUnlessAllDefenderCreaturesBlock',
+  // CR 508.1a, 506.3 (Xantcha, Sleeper Agent): "~ can't attack its owner or planeswalkers its owner controls."
+  'cantAttackOwner',
   // CR 508.1a, 508.6: "~ can't attack a player it has already attacked this turn."
   'cantAttackPlayersAlreadyAttacked',
   // D-648: "This creature can block only creatures with flying."
@@ -3551,6 +3569,8 @@ export const ABILITY_FEATURES = [
   'activatorOpponents',
   /** "Only the player this creature is attacking may activate this ability" (CR 602.2, 506.3, Capricopian): `ActivatedAbility.activator` 'attackedPlayer'. */
   'activatorAttackedPlayer',
+  /** "Any player may activate this ability" (CR 602.2, Xantcha, Sleeper Agent): `ActivatedAbility.activator` 'anyPlayer'. */
+  'activatorAnyPlayer',
   'manaInstead',
   'manaSpendOnly',
   /** "Spend this mana only to cast a creature spell of the chosen type" (issue 199): `ManaAbility.spendOnly.chosenType`. */
@@ -3625,6 +3645,7 @@ export const ABILITY_FEATURES = [
   'nextSpellFree',
   /** "{T}: A player of your choice adds {C}." (Victory Chimes, CR 605.1a, 608.2d): `ManaAbility.toChosenPlayer`, the mana goes to a player the controller names as the ability is activated. */
   'manaToChosenPlayer',
+  /** "Target permanent you control gains protection from each of your opponents until end of turn" (Cliffside Rescuer, CR 702.16k): the engine's `grantProtectionFromPlayer` with no `player`, the permanents of `objects` only. */
   /** Sunken Palace (CR 707.10): `spentRider.orAbility`: the rider also triggers when the mana pays for an activated ability, and copies that ability. */
   'manaSpentRiderCopyAbility',
   /** "Mill a card. You may play that card this turn" (D-327, CR 601.2, 305.1): the engine's `mayPlay` of a card a `mill` put into its owner's graveyard. */
@@ -3715,6 +3736,8 @@ export const ABILITY_FEATURES = [
   'chooseFromCommandZone',
   /** "You may put a creature card from defending player's hand onto the battlefield" (Zara, CR 608.2d, 402.3): the engine's `ChooseSelector.fromHandOf` of a `moveToZone` onto the battlefield. */
   'chooseFromDefendersHand',
+  /** "Choose a player or planeswalker that opponent is attacking. ~ is attacking that player or planeswalker" (Tahngarth, First Mate, CR 508.4): the engine's `enterAttacking` of the permanent with the ability, with `amongAttacked`. */
+  'enterAttackingThis',
   /** "... and that opponent chooses target creature" (CR 601.2c, 602.2b, 109.4): the engine's `TargetSpec.chosenByControllerOf`. */
   'targetChosenByControllerOf',
   /** "Target nonbasic land of an opponent's choice you don't control" (Volcanic Offering, CR 601.2c, 115.1, 109.4): the engine's `TargetSpec.chosenByAnOpponent`. */
@@ -3791,6 +3814,8 @@ export const ABILITY_FEATURES = [
   'copyEntersAddsTypes',
   /** "You may have ~ enter tapped as a copy of any land on the battlefield" (CR 614.1c, 614.12): the engine's `entersAsCopy.entersTapped`. */
   'copyEntersTapped',
+  /** "Populate. The token enters tapped" (CR 110.5b, 701.36): the engine's `populate.tapped`. */
+  'populateTapped',
   /** "... enter as a copy of any creature card in your graveyard that was put there from the battlefield this turn, except her name is ~ and she's a legendary Trill in addition to her other types" (CR 614.12, 707.9, 700.4): the engine's `entersAsCopy.fromGraveyard`, `keepName` and `addSupertypes`. */
   'copyEntersFromGraveyard',
   /** "... becomes a copy of target creature card in your graveyard with mana value X, except ... it has this ability" (CR 707.9b, 707.2): the engine's `becomeCopy.withThisAbility`, the ability that is resolving as one of the abilities of the copy. */
@@ -3821,6 +3846,8 @@ export const ABILITY_FEATURES = [
   'lookTakeAll',
   /** "You may put any number of permanent cards with mana value X or less from among them onto the battlefield" (CR 701.20, 202.3): the engine's `lookAtTop` with `take.any`. */
   'lookTakeAny',
+  /** "Look at the top five cards of your library. For each card, put that card into your graveyard unless you pay 2 life. Then put the rest into your hand" (Moonlight Bargain, CR 119.4, 701.20e): the engine's `lookAtTop` with `take.payLife`, the cards kept chosen at once and paid for one by one. */
+  'lookTakePayLife',
   /** "... Create a Treasure token for each card put into your graveyard this way" (Dihada, CR 608.2c): the engine's `lookAtTop` with `movedIsRest`. */
   'lookTakeRestMoved',
   /** "... with total mana value less than or equal to the sacrificed artifact's mana value" (Smelting Vat, CR 202.3, 608.2h): the engine's `lookAtTop` with `take.totalManaValueAtMost`, a total read as the effect runs. */
@@ -3831,6 +3858,8 @@ export const ABILITY_FEATURES = [
   'objectMatchesOnBattlefield',
   /** Cryptic Pursuit (CR 603.10a, 400.7): "exile it if it's an instant or sorcery card" in a trigger about a permanent that died (`objectMatches` of `triggerCard`). */
   'objectMatchesTriggerCard',
+  /** Emissary of Grudges (CR 115.1, 608.2b): "if it targets you or a permanent you control" of a target spell or ability, read on resolution: the engine's `objectMatches` of a target slot of the stack, its filter `targetsPlayer` and `targetsObject`. */
+  'objectMatchesTargetsOfStack',
   /** "Return it to the command zone at the beginning of the next end step" (issue 103, CR 603.7c, 903.9): a `delayedTrigger` of a `moveToZone` to the command zone of the `moved` commander. */
   'delayedReturnToCommandZone',
   /** "Target player returns each commander they control from the battlefield to the command zone" (Leadership Vacuum, CR 903.9, 400.3): a `moveToZone` of an `each` selector of commanders to the command zone, each going to the command zone of its owner. */
@@ -3923,6 +3952,8 @@ export const ABILITY_FEATURES = [
   'attachedToMoved',
   /** "Return this card to the battlefield attached to that creature at the beginning of the next end step" (CR 603.7c, 303.4f, issue 89): a delayed `moveToZone` of `thisCard` with `attachTo` `moved`. */
   'delayedReturnAttached',
+  /** "Whenever a creature dealt damage this way dies this turn, populate" (CR 603.7c, 120.3, Ghired's Belligerence): `delayedDies` with `ifDamageDealt`, only the creatures really damaged. */
+  'delayedDiesIfDamageDealt',
   /** "If a creature would die, exile it instead. When you do, you may pay {2}. If you do, create a token" (CR 603.12, Valentin, Dean of the Vein): `wouldDie.alsoMayPay`. */
   'wouldDieMayPay',
   /** "..., instead exile it and put a number of +1/+1 counters equal to that creature's power on this creature" (CR 614.1a, 608.2h, Ravenous Slime): `wouldDie.alsoPowerCounters`. */
@@ -4096,6 +4127,8 @@ export const SELECTOR_KINDS = [
   'eachPlayerControllingMore',
   /** "Each player who controls fewer lands than the player who controls the most lands" (CR 102.1, Scholarship Sponsor): the engine's `PlayerSelector` `eachPlayerWithFewerThanMost`. */
   'eachPlayerWithFewerThanMost',
+  /** "Each player who controls the most lands" (CR 102.1, Tectonic Hellion): the engine's `PlayerSelector` `eachPlayerWithMost`. */
+  'eachPlayerWithMost',
   /** "Each player this creature attacked this turn" (D-269, CR 508.6): the players the permanent of the ability was declared attacking this turn. */
   'attackedPlayers',
   /** "Each opponent dealt combat damage this game by a creature named X" (CR 120.2a, 510.2): the opponents the game history says a creature with the name dealt combat damage to. */
@@ -4991,6 +5024,8 @@ export const DURATION_KINDS = [
   'forAsLongAsThisRemainsTapped',
   /** "Doesn't untap during its controller's next untap step" (CR 502.3, D-517): the duration of a `restrict` of `doesntUntap`. */
   'untilNextUntapStep',
+  /** "Until end of combat" (CR 500.5a, 611.2a, Tahngarth, First Mate): the duration of a `gainControl` in a triggered ability of an attack; it ends as the combat phase does. */
+  'untilEndOfCombat',
   /** "Attacks this combat if able" (CR 506.1, 508.1d, 611.2a): the duration of a `restrict` of `attacksEachCombat` that ends with the combat. */
   'thisCombat',
   /** "Attacks during its controller's next combat phase if able" (CR 508.1d, 611.2a, Sizzling Soloist): the duration of a `restrict` of `attacksEachCombat`. */
@@ -5658,6 +5693,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   exhaust: true,
   activatorOpponents: true,
   activatorAttackedPlayer: true,
+  activatorAnyPlayer: true,
   manaInstead: true,
   manaSpendOnly: true,
   manaSpendOnlyChosenType: true,
@@ -5741,6 +5777,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   moveWithCountersIfX: true,
   chooseFromCommandZone: true,
   chooseFromDefendersHand: true,
+  enterAttackingThis: true,
   targetChosenByControllerOf: true,
   targetChosenByAnOpponent: true,
   chooseFromExileOwnedBy: true,
@@ -5779,6 +5816,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   copyEntersWithX: true,
   copyEntersAddsTypes: true,
   copyEntersTapped: true,
+  populateTapped: true,
   copyEntersFromGraveyard: true,
   becomeCopyWithThisAbility: true,
   copyEntersExilesTwo: true,
@@ -5794,11 +5832,13 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   exchangeControlOfSpell: true,
   lookTakeAll: true,
   lookTakeAny: true,
+  lookTakePayLife: true,
   lookTakeRestMoved: true,
   lookTakeTotalAtMost: true,
   movedSharesTypeWithSpell: true,
   objectMatchesOnBattlefield: true,
   objectMatchesTriggerCard: true,
+  objectMatchesTargetsOfStack: true,
   delayedReturnToCommandZone: true,
   moveToCommandZone: true,
   delayedReturnToHand: true,
@@ -5845,6 +5885,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   reflexivePerThisWay: true,
   attachedToMoved: true,
   delayedReturnAttached: true,
+  delayedDiesIfDamageDealt: true,
   wouldDieMayPay: true,
   wouldDieCounters: true,
   commanderCostReduction: true,

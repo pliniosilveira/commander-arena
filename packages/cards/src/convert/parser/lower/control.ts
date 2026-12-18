@@ -19,6 +19,8 @@ function durationOf(clause: IrClause): ControlDuration | null {
       return 'permanent';
     case 'untilEndOfTurn':
       return 'untilEndOfTurn';
+    case 'untilEndOfCombat':
+      return 'untilEndOfCombat';
     case 'untilEndOfNextTurn':
       return 'untilEndOfYourNextTurn';
     case 'whileYouControlSelf':
@@ -41,6 +43,12 @@ export const GAIN_CONTROL: Lowering<IrClause, Effects> = {
     if (duration === 'forAsLongAsThisRemains') {
       // CR 611.2b (issue 103): "for as long as ~ remains on the battlefield", the duration of an ability of a permanent.
       const blocked = missingFeatures(['duration:forAsLongAsThisRemains']);
+      if (blocked.length > 0)
+        return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
+    }
+    if (duration === 'untilEndOfCombat') {
+      // CR 500.5a (Tahngarth, First Mate): "until end of combat", the duration of an ability of an attack.
+      const blocked = missingFeatures(['duration:untilEndOfCombat']);
       if (blocked.length > 0)
         return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
     }
@@ -142,6 +150,25 @@ export const EXCHANGE_CONTROL_OF_ALL: Lowering<IrClause, Effects> = {
           duration: duration === undefined ? 'permanent' : 'untilEndOfTurn',
         },
       ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
+ * "Choose a player or planeswalker that opponent is attacking. ~ is attacking that player or planeswalker." (Tahngarth, First Mate; CR 508.4, 506.4): the engine's `enterAttacking` of the
+ * permanent with the ability, among the players and planeswalkers the attacking player attacks. "That opponent" is the player of a trigger about an opponent attacking (the engine's
+ * `triggerPlayer`, who has been given the permanent by the instruction before): anywhere else the words are not read.
+ */
+export const ENTER_ATTACKING_THIS: Lowering<IrClause, Effects> = {
+  head: 'enterAttackingThis',
+  id: 'lower.enter-attacking-this',
+  needs: ['effect:enterAttacking', 'ability:enterAttackingThis'],
+  lower(clause, ctx) {
+    if (ctx.thatPlayer?.selector.kind !== 'triggerPlayer') return failure(clause);
+    return {
+      ok: true,
+      value: [{ kind: 'enterAttacking', objects: { kind: 'this' }, amongAttacked: true }],
       rule: clause.rule,
     };
   },

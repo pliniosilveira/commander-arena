@@ -240,12 +240,48 @@ const LOOK_TOP_X_MAY_PUT_BATTLEFIELD: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Look at the top five cards of your library. For each card, put that card into your graveyard unless you pay 2 life. Then put the rest into your hand." (Moonlight Bargain, CR
+ * 701.20e, 119.4, 608.2c): the engine's `lookAtTop` of `count` cards, any number of them taken into the hand unrevealed with `payLife` life for each, the rest into the graveyard.
+ */
+const LOOK_PAY_LIFE_EACH_REST_HAND: Lowering<IrClause, Effects> = {
+  head: 'lookPayLifeEachRestHand',
+  id: 'lower.look-pay-life-each-rest-hand',
+  needs: ['effect:lookAtTop', 'ability:lookTakePayLife'],
+  lower(clause, ctx) {
+    const count = amountArg(clause, 'count', ctx);
+    if (!count.ok) return count;
+    const life = amountArg(clause, 'life', ctx);
+    if (!life.ok) return life;
+    if (typeof count.value !== 'number' || typeof life.value !== 'number') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'lookAtTop',
+          count: count.value,
+          take: {
+            filter: {},
+            max: count.value,
+            to: 'hand',
+            hidden: true,
+            payLife: life.value,
+          },
+          rest: 'graveyard',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const LIBRARY_TOP_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_PUT_ONE_BATTLEFIELD,
   REVEAL_THAT_MANY_TAKE_HAND,
   LOOK_TOP_X_MAY_PUT_BATTLEFIELD,
   LOOK_TOP_X_ONE_ON_TOP,
   LOOK_TOP_X_UP_TO_ONE_ON_TOP_WIN,
+  LOOK_PAY_LIFE_EACH_REST_HAND,
   LOOK_TOP_ELSE_HAND,
   LOOK_TOP_ELSE_HAND_UNTAPPED,
   LOOK_TOP_MAY_BATTLEFIELD,

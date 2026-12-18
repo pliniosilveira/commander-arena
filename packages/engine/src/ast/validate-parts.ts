@@ -67,6 +67,8 @@ export interface Scope {
   readonly owner: 'ability' | 'spell';
   /** Target specs declared on the same ability or spell mode, by id. */
   readonly targets: ReadonlyMap<string, TargetKind>;
+  /** The ids of the target slots of this ability or spell that name a spell or ability on the stack: an `objectMatches` of one reads what it targets (`stackTargetIds`). */
+  readonly stackTargets?: ReadonlySet<string>;
   /** Resolving choices already made earlier in a sequence. */
   readonly chosenObjects?: ReadonlySet<string>;
   /** The `otherwise` branch of a playersMay can refer to the player whose choice was declined. */
@@ -1631,6 +1633,23 @@ const READS_NO_OBJECT: ReadonlySet<string> = new Set([
   'lifeLostThisWay',
 ]);
 
+/**
+ * The ids of the slots that name a spell or ability on the stack (the filter's zone is 'stack' or it has a stackKind): a condition on resolution may ask what such a target
+ * targets (Emissary of Grudges, CR 115.1, 608.2b), which a permanent does not have.
+ */
+export function stackTargetIds(specs: readonly TargetSpec[] | undefined): ReadonlySet<string> {
+  const ids = new Set<string>();
+  for (const spec of specs ?? []) {
+    if (
+      spec?.what?.kind === 'object' &&
+      (spec.what.filter?.zone === 'stack' || spec.what.filter?.stackKind !== undefined)
+    ) {
+      ids.add(spec.id);
+    }
+  }
+  return ids;
+}
+
 /** Validates a list of target specs and returns the ids they declare. */
 export function declareTargets(
   specs: readonly TargetSpec[] | undefined,
@@ -2912,6 +2931,7 @@ export function selectsSeveralPlayers(sel: PlayerSelector | undefined): boolean 
     case 'eachControllerOf':
     case 'eachPlayerControllingMore':
     case 'eachPlayerWithFewerThanMost':
+    case 'eachPlayerWithMost':
     case 'attackedPlayers':
     case 'triggerDamagedPlayers':
     case 'triggerAttackedPlayers':
@@ -2988,6 +3008,7 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
       }
       break;
     case 'eachPlayerWithFewerThanMost':
+    case 'eachPlayerWithMost':
       if (!isOneOf(sel.stat, PLAYER_STATS)) {
         issue(out, `${path}.stat`, `unknown player stat ${JSON.stringify(sel.stat)}`);
       }
@@ -3341,6 +3362,7 @@ export const PLAYER_ONLY = [
   'eachPlayerControlling',
   'eachPlayerControllingMore',
   'eachPlayerWithFewerThanMost',
+  'eachPlayerWithMost',
   'all',
   'controllerOf',
   'eachControllerOf',
@@ -3455,6 +3477,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   discardedCreature: 'a discard effect',
   discardedNoncreature: 'a discard effect',
   discardedNonland: 'a discard effect',
+  discardedLand: 'a discard effect',
   discardedValue: 'a discard effect',
   countersPut: 'an addCounters effect',
   discardedInstantOrSorcery: 'a discard effect',
@@ -3534,6 +3557,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
       'discardedCreature',
       'discardedNoncreature',
       'discardedNonland',
+      'discardedLand',
       'discardedValue',
       'discardedInstantOrSorcery',
       'discardedMost',
@@ -9128,7 +9152,10 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
         out,
         undefined,
         undefined,
-        ofKind === 'triggerSubject' && scope.triggerSubject === 'stack' ? { onStack: true } : {},
+        (ofKind === 'triggerSubject' && scope.triggerSubject === 'stack') ||
+          (c.of.kind === 'target' && scope.stackTargets?.has(c.of.id) === true)
+          ? { onStack: true }
+          : {},
       );
       // Stalking Leonin ("if it's controlled by the chosen player"): the one controller an `objectMatches` may name is the player the permanent chose secretly.
       if (
@@ -11207,6 +11234,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (
         !isOneOf(e.duration, [
           'untilEndOfTurn',
+          'untilEndOfCombat',
           'untilEndOfYourNextTurn',
           'forAsLongAsYouControlThis',
           'forAsLongAsThisRemains',
@@ -11214,6 +11242,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         ])
       ) {
         issue(out, `${path}.duration`, `unknown duration ${JSON.stringify(e.duration)}`);
+      }
+      // CR 500.5a (Tahngarth, First Mate): the effect ends as the combat phase ends, so it is begun in a combat phase: the effect of a triggered ability of an attack.
+      if (
+        e.duration === 'untilEndOfCombat' &&
+        scope.attackTrigger !== true &&
+        scope.attackBatchTrigger !== true
+      ) {
+        issue(
+          out,
+          `${path}.duration`,
+          '"until end of combat" is the effect of a triggered ability of an attack',
+        );
       }
       if (e.duration === 'forAsLongAsThisRemains' && scope.owner !== 'ability') {
         issue(
@@ -12140,6 +12180,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'delayedDies':
       // CR 603.7, 603.10a (Together Forever): the permanents are named as the effect resolves; what the delayed ability does reads the card each one became.
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      if (e.ifDamageDealt !== undefined && e.ifDamageDealt !== true) {
+        issue(out, `${path}.ifDamageDealt`, 'ifDamageDealt must be true when present');
+      }
       if (e.targets !== undefined) {
         // Heroic Sacrifice (CR 603.7, 603.3d): a delayed ability with targets of its own, chosen as it goes on the stack, whose effect reads the permanent that died as `triggerSubject`.
         const own = declareTargets(e.targets, `${path}.targets`, out);
@@ -12773,7 +12816,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'populate':
-      // CR 701.36 (D-627): no fields.
+      // CR 701.36 (D-627), 110.5b: `tapped` is true or left out.
+      if (e.tapped !== undefined && e.tapped !== true) {
+        issue(out, `${path}.tapped`, 'tapped is true or left out');
+      }
       break;
     case 'bolster':
       // CR 701.39a: N +1/+1 counters.
@@ -14269,6 +14315,38 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'any is true, and only for a reveal of the top (revealAll), or a look whose rest goes into the hand, whose cards go onto the battlefield or into the hand, with max 1 and no all, min, totalManaValue, hidden or elseAnyToHand',
         );
       }
+      // Moonlight Bargain (CR 119.4, 701.20e, 608.2c): "For each card, put that card into your graveyard unless you pay 2 life. Then put the rest into your hand": the cards looked at, the
+      // ones kept paid for with life one by one, and the others put into the graveyard.
+      if (
+        e.take?.payLife !== undefined &&
+        (!isCount(e.take.payLife) ||
+          e.take.payLife < 1 ||
+          (e.take.to !== undefined && e.take.to !== 'hand') ||
+          e.take.hidden !== true ||
+          e.rest !== 'graveyard' ||
+          e.take.min !== undefined ||
+          e.take.all !== undefined ||
+          e.take.any !== undefined ||
+          e.take.kinds !== undefined ||
+          e.take.tapped !== undefined ||
+          e.take.totalManaValue !== undefined ||
+          e.take.totalManaValueAtMost !== undefined ||
+          e.take.manaValueAtMost !== undefined ||
+          e.take.elseAnyToHand !== undefined ||
+          e.take.alsoHand !== undefined ||
+          e.take.otherChosenToHand !== undefined ||
+          e.take.withCounters !== undefined ||
+          e.revealAll !== undefined ||
+          e.from !== undefined ||
+          typeof e.count !== 'number' ||
+          e.take.max < e.count)
+      ) {
+        issue(
+          out,
+          `${path}.take.payLife`,
+          'payLife is a whole number of life, one or more, for a fixed number of cards looked at (count) and a max of at least that many; the cards are looked at (hidden) and put into the hand while the rest go into the graveyard, with no min, all, any, kinds, tapped, totalManaValue, manaValueAtMost, elseAnyToHand, alsoHand, otherChosenToHand, withCounters, revealAll or from',
+        );
+      }
       // Dihada (CR 608.2c): `moved` names the cards put into the graveyard, so there is a rest and it goes there.
       if (e.movedIsRest !== undefined && (e.movedIsRest !== true || e.rest !== 'graveyard')) {
         issue(out, `${path}.movedIsRest`, 'movedIsRest is true, and only with rest graveyard');
@@ -14839,6 +14917,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           out,
           `${path}.filter`,
           'the cards are in the library: no zone, controller, owner, stackKind, other, or anything read from the game',
+        );
+      }
+      // CR 205.2a, 608.2h (Reality Scramble): "shares a card type with that permanent" reads the target of the spell or ability, which must have one.
+      if (
+        filterSome(e.filter, (f) => f.sharesCardTypeWith === 'target') &&
+        ![...scope.targets.values()].includes('object')
+      ) {
+        issue(
+          out,
+          `${path}.filter.sharesCardTypeWith`,
+          "sharesCardTypeWith 'target' in a revealUntil needs an object target slot of the spell or ability",
         );
       }
       // Bag of Tricks (CR 706.2, 202.3): "a creature card with mana value equal to the result": the die rolled earlier in the same sequence.

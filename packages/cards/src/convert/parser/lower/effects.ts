@@ -105,7 +105,12 @@ import {
   RESTRICT,
   SET_PT,
 } from './continuous';
-import { EXCHANGE_CONTROL_OF_ALL, GAIN_CONTROL, GAIN_CONTROL_WHILE_COUNTER } from './control';
+import {
+  ENTER_ATTACKING_THIS,
+  EXCHANGE_CONTROL_OF_ALL,
+  GAIN_CONTROL,
+  GAIN_CONTROL_WHILE_COUNTER,
+} from './control';
 import { CONTROLLER_DAMAGE_LOWERINGS } from './controller-damage';
 import { CONTROLLERS_MAY_EXILE_LOWERINGS } from './controllers-may-exile';
 import { lowerCopyToken } from './copies';
@@ -386,6 +391,7 @@ import { UNBOUND_I_LOWERINGS } from './unbound-i';
 import { UNDEAD_UNLEASHED_D_LOWERINGS } from './undead-unleashed-d';
 import { UNDEAD_UNLEASHED_E_LOWERINGS } from './undead-unleashed-e';
 import { UNDEAD_UNLEASHED_F_LOWERINGS } from './undead-unleashed-f';
+import { UNTAP_SEARCHED_ANIMATE_LOWERINGS } from './untap-searched-animate';
 import { UPGRADES_SORCERIES_LOWERINGS } from './upgrades-sorceries';
 import { VALKI_LOWERINGS } from './valki';
 import { VAMPIRIC_BLOODLINE_F_LOWERINGS } from './vampiric-bloodline-f';
@@ -5115,6 +5121,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...CANT_GAIN_LIFE_LOWERINGS,
   ...PLOTTED_LOWERINGS,
   ...ANIMATE_FOR_GOOD_LOWERINGS,
+  // Hunting Wilds: "untap all Forests put onto the battlefield this way. They become 3/3 green creatures with haste that are still lands."
+  ...UNTAP_SEARCHED_ANIMATE_LOWERINGS,
   ...HASHATON_G7_LOWERINGS,
   ...HASHATON_GROUP_4_LOWERINGS,
   ...BOLSTER_LOWERINGS,
@@ -5179,6 +5187,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   GIVE_POISON,
   GAIN_CONTROL,
   GAIN_CONTROL_WHILE_COUNTER,
+  ENTER_ATTACKING_THIS,
   EXCHANGE_CONTROL_OF_ALL,
 ];
 

@@ -991,6 +991,11 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
       step: 'fightersDie' as const,
       whose: 'you' as const,
     })),
+    // Ghired's Belligerence (CR 603.7, 603.7c, 120.3): the creatures the damage of the sentence before it was really dealt to, for the rest of the turn.
+    map(literal('whenever a creature dealt damage this way dies this turn, '), () => ({
+      step: 'damagedDie' as const,
+      whose: 'you' as const,
+    })),
     // Massacre Girl (CR 603.7, 603.10a, 700.4): the creatures that die, any player's, for the rest of the turn.
     map(literal('whenever a creature dies this turn, '), () => ({
       step: 'creatureDies' as const,
@@ -1026,7 +1031,7 @@ const PLAYER_MAY: Parser<NonNullable<IrSentence['mayBy']>> = quiet((ctx, pos) =>
   // Yawgmoth Praetor, `effect.its-controller-may-pay-draw`). "Each opponent may create a Treasure token. For each opponent who does, you create a Treasure token." (Tempting Contract) is one
   // instruction of its own too (`effect.opponents-may-create-tokens`). "Each player may put a land card from their hand onto the battlefield, then each opponent who didn't draws a card." (Kynaios and Tiro of Meletis) is one too (`effect.each-player-may-put-from-hand-then-didnt-draw`).
   const ahead = pattern(
-    /(?=(?:each (?:other )?(?:player|opponent)|target (?:player|opponent)) may (?!create [^.]*\. for each opponent who does, |put an? [^.,]* card from their hand onto the battlefield, then each opponent who didn['’]t draws a card)|(?:its|that (?:creature|permanent|land|artifact|enchantment|planeswalker)['’]s) controller may (?!search |pay [^.]*\. if they do, they draw )|(?:they|that player) may (?:tap|draw )|that attacking player may discard )/iu,
+    /(?=(?:each (?:other )?(?:player|opponent)|target (?:player|opponent)) may (?!create [^.]*\. for each opponent who does, |put an? [^.,]* card from their hand onto the battlefield, then each opponent who didn['’]t draws a card)|(?:its|that (?:creature|permanent|land|artifact|enchantment|planeswalker)['’]s) controller may (?!search |pay [^.]*\. if they do, they draw )|(?:they|that player) may (?:tap|draw )|that attacking player may discard |each player who discarded a card this way may )/iu,
   )(ctx, pos);
   if (!ahead.ok) return ahead;
   return map(
@@ -1040,6 +1045,8 @@ const PLAYER_MAY: Parser<NonNullable<IrSentence['mayBy']>> = quiet((ctx, pos) =>
           'noun.that-player',
           // Curse of Chaos (CR 508.1, 603.2c): the player who declared the attackers of the trigger.
           'noun.that-attacking-player',
+          // Borderland Explorer (CR 608.2d, 701.9): "Each player who discarded a card this way may search their library ...": the players of the discard before it.
+          'noun.each-player-discarded',
         ],
       }),
       literal(' may '),

@@ -1,8 +1,8 @@
 name: AI benchmark
 
 # The AI benchmark (issue 624, phase 1): the HeuristicAgent of the branch this workflow is started on
-# against the agent of the baseline ref, on the real precons, paired seeds with the seats swapped, in 8
-# shards. The report (verdict, score with its 95% interval, score per precon) is the run's summary.
+# against the agent of the baseline ref, on the real precons, paired seeds with the seats swapped (or, with
+# `seats` 3 or 4, at a table with the opponent in the other seats), in 8 shards. The report (verdict, score with its 95% interval, score per precon) is the run's summary.
 # Manual only: start it on a branch that changes the agent, with main as the baseline.
 # `opponent: greedy` plays the fixed GreedyAgent of the branch instead of a baseline, and `candidate`
 # plays the HeuristicAgent of another ref (an old commit) instead of the branch's: together they score
@@ -22,8 +22,13 @@ on:
       candidate:
         description: The ref whose HeuristicAgent is the candidate (a branch, tag or full commit); empty for the branch the workflow runs on
         default: ''
+      seats:
+        description: 2 for duels; 3 or 4 for a table with copies of the opponent in the other seats (each seed once per rotation)
+        type: choice
+        options: ['2', '3', '4']
+        default: '2'
       games:
-        description: Total games, a multiple of 16 (each seed is played twice, over 8 shards)
+        description: Total games, a multiple of 8 times the seats (each seed is played once per seat, over 8 shards)
         default: '400'
       seed:
         description: The first game seed
@@ -51,6 +56,7 @@ jobs:
       OPPONENT: ${{ github.event.inputs.opponent }}
       CANDIDATE: ${{ github.event.inputs.candidate }}
       GAMES: ${{ github.event.inputs.games }}
+      SEATS: ${{ github.event.inputs.seats }}
       SEED: ${{ github.event.inputs.seed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -74,7 +80,7 @@ jobs:
           node tools/ai/baseline.ts --ref FETCH_HEAD --out tools/ai/.candidate
       - name: Play the shard
         run: |
-          args=(--games "$GAMES" --seed "$SEED" --shard ${{ matrix.shard }}/8 --out shard-${{ matrix.shard }}.json)
+          args=(--games "$GAMES" --seats "$SEATS" --seed "$SEED" --shard ${{ matrix.shard }}/8 --out shard-${{ matrix.shard }}.json)
           if [ "$OPPONENT" = greedy ]; then args+=(--opponent greedy); fi
           if [ -n "$CANDIDATE" ]; then args+=(--candidate tools/ai/.candidate); fi
           node tools/ai/benchmark.ts "${args[@]}"

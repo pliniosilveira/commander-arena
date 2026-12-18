@@ -898,7 +898,7 @@ const DEFINES_PT_QUOTED: Parser<IrQuotedAbility> = satisfy(
  * `token.defined-pt`: "a green Treefolk creature token with reach and \"This token's power and toughness are each equal to the number of lands you control.\"" (Wrenn and Seven; Death Toll
  * deck, group C; CR 111.4, 208.2a, 604.3): one token with no numbers of power and toughness, its own characteristic-defining ability in the quotes defines both (the same as `token.named-
  * legendary` reads for a token with a name of its own); keywords of the token may come before the quote. One token ("a"), the colors and creature types written out. Not read: numbers of
- * power and toughness with the ability, no quote, another static ability in the quote, a plural, an artifact creature.
+ * power and toughness with the ability, no quote, another static ability in the quote, a plural, another card type than artifact beside creature.
  */
 export const TOKEN_DEFINED_PT = defineRule<IrToken>({
   id: 'token.defined-pt',
@@ -912,6 +912,8 @@ export const TOKEN_DEFINED_PT = defineRule<IrToken>({
   examples: [
     'a green Treefolk creature token with reach and "~\'s power and toughness are each equal to the number of lands you control."',
     'a green Treefolk creature token with "~\'s power and toughness are each equal to the number of lands you control."',
+    // Doomed Artisan (issue 205): an artifact creature token.
+    'a colorless Sculpture artifact creature token with "~\'s power and toughness are each equal to the number of Sculptures you control."',
   ],
   rejects: [
     'a green Treefolk creature token',
@@ -921,7 +923,10 @@ export const TOKEN_DEFINED_PT = defineRule<IrToken>({
     'a green Treefolk creature token with reach and "Creatures you control get +1/+1."',
     'a green Treefolk creature token with reach and "~\'s power and toughness are each equal to the number of lands you control"',
     'two green Treefolk creature tokens with reach and "~\'s power and toughness are each equal to the number of lands you control."',
-    'a green Treefolk artifact creature token with reach and "~\'s power and toughness are each equal to the number of lands you control."',
+    'a colorless Sculpture artifact token with "~\'s power and toughness are each equal to the number of Sculptures you control."',
+    'a colorless Sculpture artifact enchantment creature token with "~\'s power and toughness are each equal to the number of Sculptures you control."',
+    'a colorless Sculpture artifact creatures token with "~\'s power and toughness are each equal to the number of Sculptures you control."',
+    'two colorless Sculpture artifact creature tokens with "~\'s power and toughness are each equal to the number of Sculptures you control."',
   ],
   parse: node<Bare, IrToken>(
     'token.defined-pt',
@@ -931,15 +936,19 @@ export const TOKEN_DEFINED_PT = defineRule<IrToken>({
         COLORS,
         literal(' '),
         SUBTYPES,
-        literal(' creature'),
+        // "a colorless Sculpture artifact creature token" (Doomed Artisan): an artifact creature, the type line's order (CR 205.2a).
+        choice(
+          map(literal(' artifact creature'), () => ['artifact', 'creature']),
+          map(literal(' creature'), () => ['creature']),
+        ),
         satisfy(TOKEN_WORD, (plural) => !plural),
         literal(' with '),
         satisfy(tokenWith(DEFINES_PT_QUOTED), (w) => w.abilities.length > 0),
       ),
-      ([article, colors, , subtypes, , , , { keywords, abilities }]): Bare => ({
+      ([article, colors, , subtypes, types, , , { keywords, abilities }]): Bare => ({
         kind: 'token',
         colors,
-        types: ['creature'],
+        types,
         subtypes,
         count: { kind: 'number', value: 1, span: article.span },
         ...(keywords.length > 0 ? { keywords } : {}),

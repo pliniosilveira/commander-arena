@@ -193,6 +193,7 @@ The ready-made decks work without any setup:
 | Odds and Ends | A Commander precon led by Yennett, Cryptic Sovereign. |
 | Nature of the Beast | A Commander precon led by Marath, Will of the Wild. |
 | Klingon Fury | A Commander precon led by Worf, Defiant Commander. |
+| Primal Genesis | A Commander precon led by Ghired, Conclave Exile. |
 
 ## Playing with your own deck
 

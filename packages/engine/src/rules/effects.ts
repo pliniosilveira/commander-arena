@@ -3469,12 +3469,17 @@ function runEffect(
     case 'delayedDies':
       // CR 603.7, 603.7c, 603.10a, 514.2 (Together Forever): "When that creature dies this turn, return that card to its owner's hand": one delayed ability of the controller for each
       // permanent the effect names as it resolves, about that object only (`watched`), once, ended with the turn. A permanent that is not on the battlefield as it resolves makes none.
+      // CR 120.3, 615.6 (Ghired's Belligerence): "a creature dealt damage this way" is only one the damage of this resolution was really dealt to; with none dealt, none is made.
       return done({
         ...state,
         delayedTriggers: [
           ...state.delayedTriggers,
           ...resolveObjects(state, effect.objects, ctx, targets)
-            .filter((id) => state.objects[id]?.zone === 'battlefield')
+            .filter(
+              (id) =>
+                state.objects[id]?.zone === 'battlefield' &&
+                (effect.ifDamageDealt !== true || ctx.thisWay?.damagedObjectIds?.includes(id)),
+            )
             .map((watched) => ({
               source: res.source,
               controller: res.controller,
@@ -4570,7 +4575,17 @@ function runEffect(
 
     case 'populate':
       // CR 701.36 (D-627): the choice of the creature token and its copy come up as the instruction runs (rules/populate.ts).
-      return done(state, [], [{ kind: 'populate', chosen: null }]);
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'populate',
+            ...(effect.tapped === true ? { tapped: true as const } : {}),
+            chosen: null,
+          },
+        ],
+      );
 
     case 'distributeCountersAmong': {
       // CR 608.2d, 608.2h (Vastwood Hydra): the count is read now (a creature that left is read as it last existed, CR 113.7a); the objects are the ones the group names now, and the
@@ -6845,6 +6860,8 @@ function runEffect(
                 }),
             // D-324 (CR 701.20a): "Put two of them into your hand" does not reveal them.
             ...(effect.take.hidden === true ? { hidden: true as const } : {}),
+            // CR 119.4 (Moonlight Bargain): each card kept is paid for with life.
+            ...(effect.take.payLife === undefined ? {} : { payLife: effect.take.payLife }),
             // CR 608.2c: "If you don't, put a card from among them into your hand."
             ...(effect.take.elseAnyToHand === true ? { elseAnyToHand: true as const } : {}),
             // CR 701.20, 608.2c: "Put all land cards from among them onto the battlefield tapped": no choice.
@@ -7037,7 +7054,7 @@ function runEffect(
       // Issue 102 (Consuming Aberration): "each opponent reveals ... until they reveal a land card, then puts those cards into their graveyard": every player named reveals from their own library.
       if (effect.from !== undefined && effect.perPlayer === true) {
         const outcomes = resolvePlayers(state, effect.from, ctx, targets).map((revealer) =>
-          runRevealUntil(state, res, effect, 1, revealer),
+          runRevealUntil(state, res, effect, 1, revealer, targets),
         );
         const together = done(
           state,
@@ -7062,6 +7079,7 @@ function runEffect(
           effect,
           effect.count === undefined ? 1 : amountOf(state, effect.count, ctx, targets),
           revealer,
+          targets,
         );
       }
       return runRevealUntil(
@@ -7069,6 +7087,8 @@ function runEffect(
         res,
         effect,
         effect.count === undefined ? 1 : amountOf(state, effect.count, ctx, targets),
+        res.controller,
+        targets,
       );
 
     case 'assimilate':

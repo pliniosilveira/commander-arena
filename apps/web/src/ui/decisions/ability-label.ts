@@ -587,6 +587,8 @@ function recipientText(
       return 'each player who controls more of them than you';
     case 'eachPlayerWithFewerThanMost':
       return 'each player who controls fewer of them than the most';
+    case 'eachPlayerWithMost':
+      return 'each player who controls the most of them';
     case 'controllerOf':
       return 'its controller';
     case 'eachControllerOf':
@@ -742,6 +744,7 @@ const RESTRICTION_EFFECT: Readonly<Record<Restriction, string>> = {
   cantBeBlocked: "can't be blocked",
   // Issue 81 (CR 509.1b): the Gingerbrute token.
   cantBeBlockedExceptByHaste: "can't be blocked except by creatures with haste",
+  cantAttackOwner: "can't attack its owner or planeswalkers its owner controls",
   cantAttackPlayersAlreadyAttacked: "can't attack a player it has already attacked this turn",
   cantBeBlockedExceptByThreeOrMore: "can't be blocked except by three or more creatures",
   canBlockAdditionalCreature: 'can block an additional creature each combat',
@@ -875,6 +878,7 @@ function payerWords(player: PlayerSelector): { readonly who: string; readonly th
     case 'eachPlayerControlling':
     case 'eachPlayerControllingMore':
     case 'eachPlayerWithFewerThanMost':
+    case 'eachPlayerWithMost':
     case 'eachPlayer':
       return { who: 'they', third: false };
     case 'controllerOf':
@@ -1765,8 +1769,8 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       // CR 608.2d (Vastwood Hydra): the effect as the card writes it.
       return `Distribute a number of ${effect.counter} counters equal to ${amountPhrase(effect.count)} among any number of creatures you control`;
     case 'populate':
-      // D-627 (CR 701.36): the keyword action.
-      return 'Populate';
+      // D-627 (CR 701.36): the keyword action; Ghired, Conclave Exile (CR 110.5b): the token enters tapped.
+      return effect.tapped === true ? 'Populate. The token enters tapped' : 'Populate';
     case 'bolster':
       // CR 701.39a: the keyword action, as the cards write it.
       return `Bolster ${amountPhrase(effect.count)}`;
@@ -1939,7 +1943,8 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       return `${capital(object(effect.objects))} ${RESTRICTION_EFFECT[effect.restriction]}${effect.duration === 'untilEndOfTurn' ? ' this turn' : effect.duration === 'forAsLongAsYouControlThis' ? ' for as long as you control this' : effect.duration === 'forAsLongAsThisRemainsTapped' ? ' for as long as this remains tapped' : ''}`;
     case 'gainControl':
       // D-189 (CR 613.1b, 611.2): "Gain control of target creature until end of turn".
-      return `Gain control of ${object(effect.objects)}${controlDurationText(effect.duration, self)}`;
+      // "That player gains control of this creature until end of combat" (Tahngarth, CR 500.5a) names the player when it is not the controller.
+      return `${effect.player === undefined || effect.player.kind === 'you' ? 'Gain' : `${capital(recipientText(effect.player, ability, self))} gains`} control of ${object(effect.objects)}${controlDurationText(effect.duration, self)}`;
     case 'returnControlToOwners':
       // D-628 (CR 613.1b): "Each player gains control of all creatures they own".
       return `Each player gains control of ${object(effect.objects)} they own`;
@@ -2046,6 +2051,11 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       // D-356 (CR 500.8): "After this phase, there is an additional beginning phase".
       return EXTRA_BEGINNING_PHASE_TEXT;
     case 'enterAttacking':
+      // Tahngarth (CR 508.4): the permanent itself enters attacking a player or planeswalker the triggering opponent attacks.
+      if (effect.amongAttacked === true) {
+        return `Choose a player or planeswalker that player is attacking. This ${self} is attacking that player or planeswalker`;
+      }
+      return UNSAID;
     case 'enterBlocking':
       // D-151 (CR 508.4, 506.3e): said with the move that put the creature onto the battlefield (`sequenceText`).
       return UNSAID;

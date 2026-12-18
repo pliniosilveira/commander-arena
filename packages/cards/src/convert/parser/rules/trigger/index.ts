@@ -2153,6 +2153,62 @@ export const TRIGGER_ENTERS_AND_CAST = quietly(
 );
 
 /**
+ * `trigger.permanent-enters-and-room`: "an enchantment you control enters and whenever you fully unlock a Room" (Entity Tracker, Ghostly Dancers, Balemurk Leech; CR 603.2c, 603.6a, 709.5i):
+ * one ability that two events cause, each by its own words. It lowers to one engine ability for each event, sharing the effect, as `trigger.enters-and-cast` does. The first event is an
+ * entering permanent of a kind ("an enchantment you control"), not this permanent; the second is the Room event as a card writes it. Not read: two entering events, another second event,
+ * "or", a missing "whenever", the Room event first.
+ */
+export const TRIGGER_PERMANENT_ENTERS_AND_ROOM = quietly(
+  defineRule<IrTrigger>({
+    id: 'trigger.permanent-enters-and-room',
+    family: 'trigger',
+    leading: ['a', 'an'],
+    cites: [
+      'CR 603.2c (Handling Triggered Abilities)',
+      'CR 603.6a (Handling Triggered Abilities)',
+      'CR 709.5i (Split Cards)',
+    ],
+    examples: [
+      'an enchantment you control enters and whenever you fully unlock a Room',
+      'a creature you control enters and whenever you fully unlock a Room',
+    ],
+    rejects: [
+      'an enchantment you control enters or you fully unlock a Room',
+      'an enchantment you control enters and you fully unlock a Room',
+      'an enchantment you control enters, and whenever you fully unlock a Room',
+      'an enchantment you control enters and whenever you unlock a Room',
+      'an enchantment you control enters and whenever an opponent fully unlocks a Room',
+      'an enchantment you control enters and whenever you fully unlock a Room or',
+      'you fully unlock a Room and whenever an enchantment you control enters',
+      '~ enters and whenever you fully unlock a Room',
+    ],
+    parse: (ctx, pos) => {
+      const r = sequence(
+        satisfy(
+          family<IrTrigger>('trigger', { only: ['trigger.enters'] }),
+          (t) => t.subject !== undefined && t.subject.det !== 'self',
+        ),
+        literal(' and whenever '),
+        family<IrTrigger>('trigger', { only: ['trigger.fully-unlock-room'] }),
+      )(ctx, pos);
+      if (!r.ok) return r;
+      const [enters, , room] = r.value;
+      const span = { start: pos, end: r.pos };
+      return {
+        ok: true,
+        value: {
+          ...enters,
+          span,
+          rule: 'trigger.permanent-enters-and-room',
+          alternatives: [room],
+        },
+        pos: r.pos,
+      };
+    },
+  }),
+);
+
+/**
  * `trigger.enters-and-upkeep`: "~ enters and at the beginning of your upkeep" (Grell Philosopher, CR 603.2c, 603.6a, 503.1a): one ability that two events cause, each by its own
  * words ("When ~ enters and at the beginning of your upkeep, ..."). It lowers to one engine ability for each event, sharing the effect, as `trigger.enters-and-cast` does. The
  * second event is the upkeep trigger as a card writes it; two entering events or any other pair are not read.
@@ -2214,6 +2270,7 @@ export const TRIGGER_RULES = [
   ...NOT_OWNED_DIES_TRIGGER_RULES,
   ...DEALT_DAMAGE_BY_DIES_TRIGGER_RULES,
   TRIGGER_ENTERS_AND_CAST,
+  TRIGGER_PERMANENT_ENTERS_AND_ROOM,
   TRIGGER_ENTERS_AND_UPKEEP,
   // CR 709.5h, 709.5i: "you unlock this door", "you fully unlock a Room" (a Room), and "~ or another enchantment enters and whenever you fully unlock a Room", which comes before the
   // `trigger.or-subjects` it extends.

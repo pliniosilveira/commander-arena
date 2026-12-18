@@ -9,7 +9,7 @@
       "text": "+2: Look at the top card of target player's library. You may put that card on the bottom of that player's library.",
       "reason": "unrecognised",
       "slot": "amount",
-      "closestRule": "effect.look-take-one-graveyard"
+      "closestRule": "effect.put-that-number-counters"
     },
     {
       "face": 0,

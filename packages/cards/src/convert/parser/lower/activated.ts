@@ -1109,7 +1109,7 @@ interface Restrictions {
   /** "Activate only once." (Stalking Leonin): once in the life of the object, the engine's `exhaust` count. */
   readonly once?: true;
   /** "Only your opponents may activate this ability" (CR 602.2); "Only the player ~ is attacking may activate this ability" (Capricopian). */
-  readonly activator?: 'opponents' | 'attackedPlayer';
+  readonly activator?: 'opponents' | 'attackedPlayer' | 'anyPlayer';
   /** "X can't be 0." (Lair of the Hydra, CR 107.3a, 602.2b): the X announced is at least 1. */
   readonly xNotZero?: true;
 }
@@ -1134,7 +1134,7 @@ function restrictionsOf(
   let oncePerTurn = false;
   let timesPerTurn: number | undefined;
   let once = false;
-  let activator: 'opponents' | 'attackedPlayer' | undefined;
+  let activator: 'opponents' | 'attackedPlayer' | 'anyPlayer' | undefined;
   let xNotZero = false;
   // CR 702.142a (Boast): "Boast — [Cost]: [Effect]" means "[Cost]: [Effect]. Activate only if this creature attacked this turn and only once each turn."
   if (ability.boast === true) {
@@ -1262,7 +1262,9 @@ function restrictionsOf(
       const blocked = gate(restriction, [
         restriction.activator === 'opponents'
           ? 'ability:activatorOpponents'
-          : 'ability:activatorAttackedPlayer',
+          : restriction.activator === 'anyPlayer'
+            ? 'ability:activatorAnyPlayer'
+            : 'ability:activatorAttackedPlayer',
       ]);
       if (blocked !== null) return blocked;
       activator = restriction.activator;
@@ -1899,6 +1901,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:activatedXFromLinkedExile',
   'ability:activatorOpponents',
   'ability:activatorAttackedPlayer',
+  'ability:activatorAnyPlayer',
   'ability:manaInstead',
   'manaAlso:dealDamage',
   'manaAlso:loseLife',

@@ -114,6 +114,7 @@ describe('the dimensions', () => {
       // D-517: "doesn't untap during its controller's next untap step".
       'untilNextUntapStep',
       'thisCombat',
+      'untilEndOfCombat',
       'untilItsControllersNextCombat',
     ]);
     // Only what the interpreter runs: replacement and `conditional` conditions, and "was kicked".

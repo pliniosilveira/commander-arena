@@ -1794,6 +1794,15 @@ export function resolvePlayers(
         order.filter((seat) => playerStatOf(state, seat, selector.stat) < most),
       );
     }
+    case 'eachPlayerWithMost': {
+      // CR 102.1, 101.4 (Tectonic Hellion): the players whose stat equals the greatest stat among the players still in the game, ties included.
+      const order = seatsInOrder(state, ctx.controller);
+      const most = Math.max(...order.map((seat) => playerStatOf(state, seat, selector.stat)));
+      return apnapOrder(
+        state,
+        order.filter((seat) => playerStatOf(state, seat, selector.stat) === most),
+      );
+    }
     case 'all':
       // D-131: "you and target opponent": the players the members name, each once, in APNAP order (CR 101.4).
       return apnapOrder(
@@ -2137,6 +2146,7 @@ export function isPlayerSelector(sel: ObjectSelector | PlayerSelector): sel is P
     sel.kind === 'eachPlayerControlling' ||
     sel.kind === 'eachPlayerControllingMore' ||
     sel.kind === 'eachPlayerWithFewerThanMost' ||
+    sel.kind === 'eachPlayerWithMost' ||
     sel.kind === 'all' ||
     sel.kind === 'controllerOf' ||
     sel.kind === 'eachControllerOf' ||

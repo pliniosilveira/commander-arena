@@ -104,7 +104,7 @@ import { COIN_COUNT_EFFECT_RULES } from './coin-counts';
 import { COLOR_COUNTERS_EFFECT_RULES } from './color-counters';
 import { COLORS_AMONG_MANA_EFFECT_RULES } from './colors-among-mana';
 import { COMBAT_RULE_EFFECT_RULES } from './combat-rules';
-import { CONTROL_EFFECT_RULES } from './control';
+import { CHOOSE_ATTACKED_EFFECT_RULES, CONTROL_EFFECT_RULES } from './control';
 import { CONTROLLER_DAMAGE_EFFECT_RULES } from './controller-damage';
 import { CONTROLLERS_MAY_EXILE_EFFECT_RULES } from './controllers-may-exile';
 import { COPIES_BLOCKING_ATTACKERS_EFFECT_RULES } from './copies-blocking-attackers';
@@ -886,6 +886,8 @@ export const EFFECT_DESTROY = defineRule<Clauses>({
   examples: [
     'destroy target creature',
     'destroy any number of target artifacts and/or enchantments with total mana value X or less',
+    'destroy any number of target artifacts and/or enchantments',
+    'destroy any number of target creatures',
     'destroy all nonland permanents',
     'destroy each creature',
     'destroy each creature you don’t control that was dealt damage this turn',
@@ -926,6 +928,8 @@ export const EFFECT_DESTROY = defineRule<Clauses>({
             ...SELF_OR_PERMANENT_OPERANDS,
             // Rampaging Yao Guai (CR 115.1, 202.3): "destroy any number of target artifacts and/or enchantments with total mana value X or less".
             'noun.any-number-targets-total-mana-value',
+            // Consign to Dust (CR 115.1, 601.2d, 701.8): "destroy any number of target artifacts and/or enchantments", none to every legal target.
+            'noun.any-number-targets',
             'noun.target-permanent-of-that-player',
             // "destroy target nonland permanent of that player's choice that one of your opponents controls" (Bladegriff Prototype, CR 603.3d).
             'noun.target-permanent-of-that-players-choice',
@@ -2622,6 +2626,8 @@ export const EFFECT_RULES = [
   // Before the plain group gain (`effect.gain-keyword-targets`), which would read the start of the same sentence.
   ...GAIN_CANT_BE_BLOCKED_HASTE_EFFECT_RULES,
   ...KORVOLD_EFFECT_RULES,
+  // Tahngarth, First Mate: "choose a player or planeswalker that opponent is attacking. ~ is attacking ..." starts like `effect.choose-a-player`.
+  ...CHOOSE_ATTACKED_EFFECT_RULES,
   // Victory Chimes, Spectral Searchlight: the mana a player of the controller's choice gets.
   ...MANA_CHOSEN_PLAYER_EFFECT_RULES,
   // Blinkmoth Urn: "that player adds {C} for each artifact they control".

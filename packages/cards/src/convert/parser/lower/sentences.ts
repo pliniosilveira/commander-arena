@@ -401,7 +401,17 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
         clause.args.objects.rule === 'noun.x-target-graveyard-cards' &&
         clause.verb === 'exile' &&
         lowered.value.length === 1 &&
-        lowered.value[0]?.kind === 'exile');
+        lowered.value[0]?.kind === 'exile') ||
+      // Gyrus, Waker of Corpses (CR 400.7j, 608.2c): "exile target creature card with lesser power from your graveyard. If you do, create a token that's a copy of that card": the one
+      // card of the target that exile put into exile.
+      (clause.args.objects?.kind === 'noun' &&
+        clause.args.objects.rule === 'noun.target-graveyard-card' &&
+        clause.args.objects.det === 'target' &&
+        !clause.args.objects.plural &&
+        clause.verb === 'exile' &&
+        lowered.value.length === 1 &&
+        lowered.value[0]?.kind === 'exile' &&
+        lowered.value[0].objects.kind === 'target');
     noteCreated(lowered.value, ctx);
     noteMadeToken(clause, lowered.value, ctx);
     // D-411: "them" of a choice from among the cards milled: the clause before it was one mill of the controller's own library.
@@ -5227,6 +5237,68 @@ function lowerFightersDie(
   return { last: i };
 }
 
+/**
+ * "~ deals X damage divided as you choose among any number of target creatures. Whenever a creature dealt damage this way dies this turn, populate." (Ghired's Belligerence; CR 603.7,
+ * 603.7c, 120.3, 615.6): the sentence before it is a damage effect to chosen targets, and a delayed ability is created for each of the creatures it really dealt damage to (the engine's
+ * `delayedDies` with `ifDamageDealt`), triggering when it dies before the end of the turn, for any reason. What it does names no target of its own, and a test, a "you may" or a "where X"
+ * in the sentence is not read inside it.
+ */
+function lowerDamagedDie(
+  sentence: IrSentence,
+  i: number,
+  steps: Step[],
+  ctx: LowerContext,
+): StepResult {
+  const stop = (failed: LowerFailure): StepResult => ({ stopped: failed });
+  const blocked = missingFeatures(['effect:delayedDies', 'ability:delayedDiesIfDamageDealt']);
+  if (blocked.length > 0) return stop({ ...refuse(sentence), needs: blocked });
+  if (
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    sentence.instead === true ||
+    sentence.clauses.some((c) => c.optional || c.condition !== undefined)
+  ) {
+    return stop(refuse(sentence));
+  }
+  const damaging = steps[steps.length - 1]?.effects.at(-1);
+  if (
+    (damaging?.kind !== 'dealDividedDamage' && damaging?.kind !== 'dealDamage') ||
+    (damaging.to.kind !== 'target' && damaging.to.kind !== 'each')
+  ) {
+    return stop(refuse(sentence));
+  }
+  // "A creature dealt damage this way": the recipients are creatures only (a player, a planeswalker or a card in a graveyard is not one).
+  const recipient = damaging.to;
+  const named =
+    recipient.kind === 'target' ? ctx.targets.find((t) => t.id === recipient.id) : undefined;
+  const creaturesOnly = (types: readonly string[] | undefined): boolean =>
+    types !== undefined && types.length > 0 && types.every((t) => t === 'creature');
+  if (
+    recipient.kind === 'target'
+      ? named?.what.kind !== 'object' || !creaturesOnly(named.what.filter.types)
+      : recipient.kind !== 'each' || !creaturesOnly(recipient.filter?.types)
+  ) {
+    return stop(refuse(sentence));
+  }
+  const before = ctx.targets.length;
+  const inner = lowerClauses(sentence.clauses, ctx);
+  if (!inner.ok) return stop(inner);
+  if (ctx.targets.length !== before) return stop(refuse(sentence));
+  steps.push({
+    effects: [
+      {
+        kind: 'delayedDies',
+        objects: damaging.to,
+        ifDamageDealt: true,
+        effect: oneEffect(inner.value),
+      },
+    ],
+    replaceable: false,
+  });
+  return { last: i };
+}
+
 /** What "Whenever a nontoken creature an opponent controls enters this turn, ..." needs of the engine (Theoretical Duplication). */
 export const PERMANENT_ENTERS_NEEDS: readonly FeatureRef[] = ['effect:delayedEntersTurn'];
 
@@ -6049,6 +6121,7 @@ function lowerStep(
     if (step === 'combatDamageBatch') return lowerCombatDamageBatch(sentence, i, steps, ctx);
     if (step === 'creatureDies') return lowerCreatureDies(sentence, i, steps, ctx);
     if (step === 'fightersDie') return lowerFightersDie(sentence, i, steps, ctx);
+    if (step === 'damagedDie') return lowerDamagedDie(sentence, i, steps, ctx);
     if (step === 'permanentEnters') return lowerPermanentEnters(sentence, i, steps, ctx);
     if (step === 'creatureBlocks') return lowerCreatureBlocks(sentence, i, steps, ctx);
     if (step === 'combatDamageToYouTurn')
@@ -6879,6 +6952,26 @@ function lowerPlayersMay(
     ctx.declinedPlayer = wasDeclined;
     if (!other.ok) return refused(other);
     otherwise = oneEffect(other.value);
+  }
+  // Borderland Explorer (CR 701.23i, 101.4): "Each player who discarded a card this way may search their library for a basic land card, ...": the players asked, in turn order, say yes or
+  // no, and those who accept search together, so it is the engine's group `search` with `optional` and not one `playersMay` per player (the cards found are revealed together).
+  const lone = body.value.length === 1 ? body.value[0] : undefined;
+  if (
+    !by.haveYou &&
+    otherwise === undefined &&
+    trailing === undefined &&
+    lone?.kind === 'search' &&
+    lone.player.kind === 'you' &&
+    lone.optional !== true
+  ) {
+    return {
+      result: {
+        ok: true,
+        value: [{ ...lone, player: players.value, optional: true }],
+        rule: sentence.clauses[0]?.rule ?? sentence.rule,
+      },
+      last: i,
+    };
   }
   const asked: Effect = {
     kind: 'playersMay',

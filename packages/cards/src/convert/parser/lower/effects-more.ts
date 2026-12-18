@@ -151,6 +151,14 @@ export const SEARCH: Lowering<IrClause, Effects> = {
     // Another player searches their own library, and a "may" is theirs to answer (CR 608.2d).
     const who = arg(clause, 'player');
     const may = arg(clause, 'may');
+    // Borderland Explorer (CR 701.23a, 608.2d): "search their library ...", said of the players a sentence asks (`ctx.askedActs`): the search is the asked player's own, so it is lowered as
+    // the search of "you", which `lowerPlayersMay` runs for each of the players asked.
+    const their = arg(clause, 'their');
+    if (their !== undefined) {
+      if (their.kind !== 'flag' || !their.value || !ctx.askedActs || who !== undefined) {
+        return failure(clause);
+      }
+    }
     // `may` is said only with a player ("its controller may search ..."); a player with no "may" (Field of Ruin: "each player searches ...") searches as an instruction.
     if (who === undefined && may !== undefined) return failure(clause);
     let player: PlayerSelector = { kind: 'you' };
@@ -285,6 +293,10 @@ export const SEARCH: Lowering<IrClause, Effects> = {
     }
     // D-178: the cards that were found are "it" and "that land" for what follows (the engine's `moved`).
     ctx.searched = cards.ref ?? null;
+    ctx.searchedOntoBattlefield =
+      cards.ref !== undefined && destinations.every((d) => d.zone === 'battlefield')
+        ? { ref: cards.ref, subtypes: filter.value.subtypes ?? [] }
+        : null;
     ctx.didSearch = true;
     const total = destinations.reduce((sum, d) => sum + (d.count === 'rest' ? 0 : d.count), 0);
     // Nissa's Pilgrimage: "put one onto the battlefield tapped and the rest into your hand" in a search for up to two or three cards: the cards that are left go to the last place.

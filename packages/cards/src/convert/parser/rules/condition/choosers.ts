@@ -95,7 +95,10 @@ export const CONDITION_EACH_OPPONENT_DECLINES = defineRule<IrCondition>({
   },
 });
 
-/** `condition.discarded-this-way`: "a creature card was discarded this way", "a noncreature card was discarded this way" (CR 608.2c, 701.9). */
+/**
+ * `condition.discarded-this-way`: "a creature card was discarded this way", "a noncreature card was discarded this way", "a land card is discarded this way" (Lord Windgrace) (CR 608.2c,
+ * 701.9). Not "nonland" or a plural.
+ */
 export const CONDITION_DISCARDED_THIS_WAY = defineRule<IrCondition>({
   id: 'condition.discarded-this-way',
   family: 'condition',
@@ -105,24 +108,37 @@ export const CONDITION_DISCARDED_THIS_WAY = defineRule<IrCondition>({
     'a creature card was discarded this way',
     'a noncreature card was discarded this way',
     'A creature card was discarded this way',
+    'a land card was discarded this way',
+    // Lord Windgrace (CR 608.2c, 701.9): the same count, said in the present tense.
+    'a land card is discarded this way',
+    'a creature card is discarded this way',
   ],
   rejects: [
-    'a land card was discarded this way',
     'a creature card was discarded',
-    'a creature card is discarded this way',
+    'a land card is discarded',
     'a creature was discarded this way',
     'creature cards were discarded this way',
     'a nonland card was discarded this way',
     'a creature card was discarded this turn',
   ],
   parse: (ctx, pos) => {
-    const r = pattern(/a (non)?creature card was discarded this way(?![\p{L}\p{N}])/iu)(ctx, pos);
+    const r = pattern(
+      /a (creature|noncreature|land) card (?:was|is) discarded this way(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
     if (!r.ok) return r;
     return {
       ok: true,
       value: {
         kind: 'condition',
-        test: { kind: 'discardedThisWay', creature: r.value[1] === undefined },
+        test: {
+          kind: 'discardedThisWay',
+          card:
+            r.value[1] === 'noncreature'
+              ? 'noncreature'
+              : r.value[1] === 'land'
+                ? 'land'
+                : 'creature',
+        },
         span: { start: pos, end: r.pos },
         rule: 'condition.discarded-this-way',
       },
