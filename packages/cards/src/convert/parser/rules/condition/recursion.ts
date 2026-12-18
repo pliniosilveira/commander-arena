@@ -208,6 +208,8 @@ export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
     // Jared Carthalion (CR 105.2b): the number of colors, said of an object an earlier instruction named.
     'that card was all colors',
     'that card was multicolored',
+    // Glorious Gale: the spell an earlier instruction countered.
+    'it was a legendary spell',
   ],
   rejects: [
     "it's a card",
@@ -241,6 +243,8 @@ export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
     'equipped creature is not a Vampire',
     'equipped land is a Vampire',
     'equipped creature was a Vampire',
+    'it was a legendary spells',
+    'it was a spell',
   ],
   parse: (ctx, pos) => {
     // "equipped creature is a Vampire" (CR 301.5a, 303.4b): the permanent the Equipment or Aura is attached to, which the lowering reads as the engine's `attached`.
@@ -278,7 +282,20 @@ export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
     const bare = lead.ok ? lead : spanned(pattern(/(that [a-z]+ (?:is|was)) /iu))(ctx, pos);
     if (!bare.ok) return bare;
     const what = lead.ok
-      ? WHAT_IT_IS(ctx, lead.pos)
+      ? choice(
+          // Glorious Gale (CR 205.4a, 608.2h, 113.7a): "If it was a legendary spell": the supertype of the spell the text named, as it last was on the stack.
+          map(
+            pattern(/(legendary) spell(?![\p{L}\p{N}])/iu),
+            (m): IrFilter =>
+              whatItIs(
+                [(p) => ({ ...p, supertypes: [...p.supertypes, (m[1] ?? '').toLowerCase()] })],
+                [],
+                [],
+                m[0],
+              ),
+          ),
+          WHAT_IT_IS,
+        )(ctx, lead.pos)
       : choice(
           map(
             pattern(/(legendary|snow)(?![\p{L}\p{N}])/iu),

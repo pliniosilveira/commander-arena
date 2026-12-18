@@ -253,3 +253,66 @@ describe('Goblin Plate Mail', () => {
     ).toBe('unsupported');
   });
 });
+
+const gale = real('Glorious Gale');
+const LEGEND = synthetic(
+  'SYNTHETIC Legendary Bear',
+  'Legendary Creature — Bear',
+  '',
+  ['2', '2'],
+);
+
+describe('Glorious Gale', () => {
+  test('is valid: counter, then the Ring tempts you if the spell was legendary', () => {
+    expect(validateCard(gale)).toEqual([]);
+    expect(gale.faces[0]?.spell?.effect).toEqual({
+      kind: 'sequence',
+      effects: [
+        { kind: 'counter', objects: { kind: 'target', id: 't1' } },
+        {
+          kind: 'conditional',
+          condition: {
+            kind: 'objectMatches',
+            of: { kind: 'target', id: 't1' },
+            filter: { supertypes: ['legendary'] },
+          },
+          effect: { kind: 'ringTempts' },
+        },
+      ],
+    });
+  });
+
+  function counter(creature: string) {
+    const g = scenario()
+      .define(gale)
+      .define(LEGEND)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(creature)
+      .battlefield('Forest', 'Forest')
+      .seat(1)
+      .library(...LIBRARY)
+      .hand(gale.name)
+      .battlefield('Island', 'Island', 'Giant Spider')
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(creature, { pay: true });
+    g.pass(0);
+    g.act(1).cast(gale.name, { targets: [creature], pay: true });
+    g.passAll();
+    g.expect.zone(creature, 'graveyard', { seat: 0 });
+    return g;
+  }
+
+  test('a legendary creature spell countered: the Ring tempts the caster of Glorious Gale (CR 701.54a)', () => {
+    const g = counter(LEGEND.name);
+    g.expect.ringLevel(1, 1);
+    g.expect.ringLevel(0, 0);
+    g.expect.invariants();
+  });
+
+  test('a nonlegendary creature spell countered: the Ring does not tempt', () => {
+    const g = counter('Grizzly Bears');
+    g.expect.ringLevel(1, 0);
+  });
+});
