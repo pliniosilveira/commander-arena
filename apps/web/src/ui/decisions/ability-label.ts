@@ -1372,6 +1372,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'transform':
       // CR 701.27a (D-395 provisional): "Transform this creature".
       return `Transform ${object(effect.objects)}`;
+    case 'flip':
+      // CR 710, 110.5: "Flip this creature" (the status of a flip card, not a coin).
+      return `Flip ${object(effect.objects)}`;
     case 'exileRandomFromHand':
       // CR 701.13 (D-393 provisional): "That player exiles a card from their hand at random"; the player is the one the selector names.
       return `${playerVerb(effect.player, ability, 'exile')} a card from ${

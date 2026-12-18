@@ -130,6 +130,7 @@ export function planFor(effect: Effect, id: string): SlotPlan | null {
         : null;
     case 'grantKeyword':
     case 'transform':
+    case 'flip':
     case 'becomeCopy':
       return isTarget(effect.objects, id) ? help() : null;
     case 'addCounters':

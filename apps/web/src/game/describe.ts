@@ -790,6 +790,9 @@ export function describeEvent(
         [event.object],
         'CR 701.27',
       );
+    case 'flipped':
+      // CR 710, 110.5: the permanent of a flip card flipped; its alternative half is up now.
+      return line('major', `${label(event.object)} flipped.`, null, [event.object], 'CR 710');
     case 'mutated':
       // CR 702.140c-d: the mutating creature spell merged with the creature, over or under it.
       return line(
