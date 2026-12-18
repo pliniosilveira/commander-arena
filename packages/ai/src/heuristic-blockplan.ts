@@ -31,7 +31,7 @@ import type {
 } from '@commander-arena/engine';
 import { poisonDamageOf } from './casual-poison';
 import { findObject, hasKeyword, powerOf, toughnessOf } from './casual-view';
-import { creatureValue } from './evaluate';
+import { lossValue } from './evaluate';
 import { type Breakthrough, hitDamage, threatBonus, verdict } from './heuristic-danger';
 import { duel, gangWins } from './heuristic-duel';
 import type { AgentWeights } from './weights';
@@ -125,9 +125,9 @@ class Planner {
     }
   }
 
-  /** A creature's value under the planner's weights. */
+  /** What losing a creature costs under the planner's weights (a commander's counts its tax, `lossValue`). */
   private value(o: ObjectView): number {
-    return creatureValue(o, this.weights);
+    return lossValue(o, this.weights);
   }
 
   /** What trading with attacker `a` is worth: its value, plus `threatBonus` in the agent's own blocks. */

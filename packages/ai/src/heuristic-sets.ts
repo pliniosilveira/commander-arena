@@ -44,10 +44,7 @@ export function worthOf(view: GameView, p: Play, weights: AgentWeights): number 
   const o = p.obj;
   const w = weights.main;
   if (o.types.includes('creature')) {
-    return (
-      creatureValue({ ...o, power: o.power ?? 0, toughness: o.toughness ?? 0 }, weights) +
-      (o.isCommander ? w.commanderBonus : 0)
-    );
+    return creatureValue({ ...o, power: o.power ?? 0, toughness: o.toughness ?? 0 }, weights);
   }
   if (isRemovalSpell(o)) return w.removalShare * (bestRemovalTarget(view, o, weights)?.value ?? 0);
   return w.spellBase + w.spellPerMana * manaValueOf(o);

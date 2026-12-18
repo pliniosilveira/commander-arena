@@ -285,6 +285,7 @@ const OBJECT_VIEW_FIELDS: Readonly<Record<keyof ObjectView, FieldClass>> = {
   suspected: 'public',
   secretChoice: 'controllerOnly',
   isCommander: 'masked',
+  commanderTax: 'masked', // absent, as `isCommander` is false, for the viewers who may not look
   summoningSick: 'public',
   controlEnds: 'public',
   ringBearer: 'public',

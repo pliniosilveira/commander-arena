@@ -94,6 +94,12 @@ export interface ObjectView {
   /** The suspected designation of a permanent on the battlefield (CR 701.60a, 701.60b): it has menace and can't block while it has it (the keywords of the view say so). Public. Absent otherwise. */
   readonly suspected?: true;
   readonly isCommander: boolean;
+  /**
+   * For a commander (`isCommander`) its owner has cast from the command zone before: the commander tax of its next cast from
+   * there, {2} for each earlier cast (CR 903.8). Public, as the casts are. Absent for a commander never cast, for one whose tax
+   * is paid in life (`commanderTaxLife`), and for every other object.
+   */
+  readonly commanderTax?: number;
   readonly summoningSick: boolean;
   /**
    * For a permanent controlled by a player other than the one it entered under, because of a control-changing effect (D-189, CR 613.1b): when that
@@ -887,6 +893,19 @@ function specialActionFields(
 }
 
 /** `viewer` is the seat looking; a card face down in exile is shown in full only to its owner (D-128). */
+/** `ObjectView.commanderTax` of `obj`, as a field to spread (`shown`: the viewer may know it is a commander). */
+function commanderTaxOf(
+  state: GameState,
+  obj: GameObject,
+  shown: boolean,
+): { commanderTax?: number } {
+  const card = shown ? commanderCardOf(state, obj) : null;
+  if (card === null) return {};
+  if (definitionOf(state, card).faces[0]?.commanderTaxLife !== undefined) return {};
+  const casts = state.commanderCasts[card] ?? 0;
+  return casts > 0 ? { commanderTax: 2 * casts } : {};
+}
+
 function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView {
   const obj = getObject(state, id);
   if (isFaceDownTo(state, obj, viewer)) return faceDownView(state, obj);
@@ -974,6 +993,7 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
       ? { suspected: true as const }
       : {}),
     isCommander: (down === null || controls) && commanderCardOf(state, obj) !== null,
+    ...commanderTaxOf(state, obj, down === null || controls),
     summoningSick: obj.zone === 'battlefield' && isSummoningSick(state, obj),
     ...controlEndsOf(state, obj),
     ...(bearerSeat === null ? {} : { ringBearer: bearerSeat }),
