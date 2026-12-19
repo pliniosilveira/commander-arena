@@ -1,7 +1,9 @@
 // The cards of the "cast" group of the Kellan, the Kid deck (issue 1148), read from the golden corpus and played. Surge of Brilliance: "Paradox — Draw a card for each spell you've
 // cast this turn from anywhere other than your hand." with foretell; CR 601.2a (a spell is cast from the zone its card was in), CR 702.143a (Foretell), and the card's ruling: cast
 // from exile, it counts itself. River Song's Diary: a spell cast from a hand is exiled with the artifact as it resolves (CR 607.2a, 614.1a), and at four or more cards exiled with it
-// (CR 603.4, intervening "if") one of them is picked at random and may be cast without paying its mana cost as the ability resolves (CR 608.2d, 608.2g).
+// (CR 603.4, intervening "if") one of them is picked at random and may be cast without paying its mana cost as the ability resolves (CR 608.2d, 608.2g). Kellan, the Kid: after a spell
+// cast from elsewhere than the hand, a permanent spell (CR 110.4b) of the hand with mana value at most that spell's (CR 202.3) may be cast free; if none is, a land card of the hand may
+// be put onto the battlefield, which is not playing a land (CR 305.4, the card's ruling).
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { real } from './agatha-helpers';
@@ -10,6 +12,10 @@ import { parsed } from './convert-grammar-helpers';
 const SURGE = real('Surge of Brilliance');
 const DIARY = real("River Song's Diary");
 const PEEK = parsed('SYNTHETIC Peek', 'Instant', 'Draw a card.', { manaCost: '{U}' });
+const KELLAN = real('Kellan, the Kid');
+const RECALL = parsed('SYNTHETIC Recall', 'Sorcery', 'Draw a card.\nFlashback {1}{U}', {
+  manaCost: '{1}{U}',
+});
 const LIB = Array.from({ length: 8 }, () => 'Island');
 
 describe('Surge of Brilliance', () => {
@@ -144,5 +150,105 @@ describe("River Song's Diary", () => {
     g.advanceTo('upkeep', { turn: 5 });
     expect(g.state.stack).toHaveLength(0);
     expect(g.state.pending?.kind).not.toBe('chooseCards');
+  });
+});
+
+describe('Kellan, the Kid', () => {
+  test('lowers to a free cast of a permanent spell of the hand at most the mana value of the spell cast, then the land offer when none was cast', () => {
+    expect(KELLAN.faces[0]?.abilities[2]).toMatchObject({
+      kind: 'triggered',
+      trigger: { kind: 'castSpell', filter: { notCastFromHand: true }, by: 'you' },
+      effect: {
+        kind: 'sequence',
+        effects: [
+          {
+            kind: 'castFree',
+            objects: {
+              kind: 'choose',
+              filter: {
+                zone: 'hand',
+                notTypes: ['instant', 'sorcery', 'land'],
+                manaValueAtMost: { kind: 'manaValueOf', of: { kind: 'triggerSubject' } },
+              },
+            },
+          },
+          {
+            kind: 'conditional',
+            condition: { kind: 'not', term: { kind: 'didPrevious' } },
+            effect: {
+              kind: 'moveToZone',
+              objects: {
+                kind: 'choose',
+                filter: { zone: 'hand', types: ['land'] },
+                optional: true,
+              },
+              to: 'battlefield',
+            },
+          },
+        ],
+      },
+    });
+  });
+
+  /** Seat 0 controls Kellan and four Islands, with Recall (mana value 2, flashback) in the graveyard and in hand Grizzly Bears (2), Serra Angel (5), Peek (an instant, 1), a Forest, a Plains and another Recall. */
+  function board(): ScenarioGame {
+    const b = scenario().define(KELLAN).define(RECALL).define(PEEK);
+    b.seat(0)
+      .library(...LIB)
+      .battlefield(KELLAN.name)
+      .battlefield('Island', { count: 4 })
+      .graveyard(RECALL.name)
+      .hand('Grizzly Bears', 'Serra Angel', PEEK.name, 'Forest', 'Plains', RECALL.name);
+    b.seat(1).library(...LIB);
+    return b.at('precombatMain', { active: 0, turn: 3 }).build();
+  }
+
+  /** Casts Recall from the graveyard with flashback; Kellan's ability resolves first. */
+  function flashback(g: ScenarioGame) {
+    g.act(0).cast(
+      { name: RECALL.name, zone: 'graveyard', seat: 0 },
+      { alternative: 'flashback', pay: true },
+    );
+    g.passAll();
+  }
+
+  const inHand = (g: ScenarioGame, name: string) =>
+    g.find({ name, zone: 'hand', seat: 0 }).map((o) => o.id);
+  const offered = (g: ScenarioGame) => {
+    const d = g.state.pending;
+    expect(d?.kind).toBe('chooseCards');
+    if (d?.kind !== 'chooseCards') return [];
+    return d.legal;
+  };
+
+  test('only a permanent spell of equal or lesser mana value is offered; cast free, the land is not offered', () => {
+    const g = board();
+    flashback(g);
+    expect(offered(g)).toEqual(inHand(g, 'Grizzly Bears'));
+    g.act(0).chooseCards('Grizzly Bears');
+    g.passAll();
+    g.expect.zone('Grizzly Bears', 'battlefield');
+    // A spell was cast: the land offer does not come, and the lands stay in hand.
+    g.expect.zone('Forest', 'hand');
+    g.expect.zone('Plains', 'hand');
+    g.expect.invariants();
+  });
+
+  test("declining the cast, a land card of the hand is offered and put onto the battlefield, even after the turn's land play (not a land play)", () => {
+    const g = board();
+    g.act(0).playLand('Plains');
+    flashback(g);
+    g.act(0).chooseCards();
+    expect(offered(g)).toEqual(inHand(g, 'Forest'));
+    g.act(0).chooseCards('Forest');
+    g.passAll();
+    g.expect.zone('Forest', 'battlefield');
+    expect(g.state.seats[0]?.landsPlayedThisTurn).toBe(1);
+  });
+
+  test('a spell cast from the hand does not trigger it', () => {
+    const g = board();
+    g.act(0).cast({ name: RECALL.name, zone: 'hand', seat: 0 }, { pay: true });
+    expect(g.state.stack).toHaveLength(1);
   });
 });

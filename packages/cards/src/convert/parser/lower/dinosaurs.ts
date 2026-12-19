@@ -428,6 +428,16 @@ export const CAST_FREE: Lowering<IrClause, Effects> = {
       subject = { ...subject, filter: rest };
       relative = true;
     }
+    // Kellan, the Kid (issue 1148, CR 202.3, 603.3d): "a permanent spell with equal or lesser mana value": at most the mana value of the spell of the cast trigger.
+    if (subject.filter.atMostTriggerSpellManaValue === true) {
+      if (!ctx.castTrigger || atMost !== undefined) return failure(clause);
+      const missing = missingFeatures(['selector:manaValueAtMost']);
+      if (missing.length > 0) return failure(clause, missing);
+      const { atMostTriggerSpellManaValue: _equal, ...rest } = subject.filter;
+      void _equal;
+      subject = { ...subject, filter: rest };
+      atMost = { kind: 'manaValueOf', of: { kind: 'triggerSubject' } };
+    }
     const filter = lowerFilter(subject);
     if (!filter.ok) return filter;
     const limited = {
