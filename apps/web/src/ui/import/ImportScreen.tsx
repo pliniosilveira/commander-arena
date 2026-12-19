@@ -160,8 +160,7 @@ export function ImportScreen() {
   const buildEntry = canBuild ? (
     <div className="imp-build-entry">
       <span className="scr-help">
-        No list at hand? Describe the deck you want and Claude builds it (uses your Anthropic API
-        key).
+        Describe the deck you want and Claude builds it (uses your Anthropic API key).
       </span>
       <button type="button" className="scr-btn" onClick={() => setTab('build')}>
         Build a deck with Claude

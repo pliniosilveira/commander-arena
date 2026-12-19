@@ -21,6 +21,7 @@ import {
   stepText,
 } from '../src/builder/agent';
 import { withCacheBreakpoint } from '../src/builder/claude';
+import { buildDeckFromSpec, specMessage } from '../src/builder/headless';
 import { BuilderSession } from '../src/builder/session';
 import { runTool, targetsOf } from '../src/builder/tools';
 
@@ -351,5 +352,70 @@ describe('runTurn', () => {
     expect(marked[0]?.content[0]?.cache_control).toBeUndefined();
     expect(marked[2]?.content[0]?.cache_control).toEqual({ type: 'ephemeral' });
     expect(JSON.stringify(messages)).not.toContain('cache_control');
+  });
+});
+
+describe('buildDeckFromSpec', () => {
+  const build = answer(
+    [
+      {
+        type: 'tool_use',
+        id: 'b',
+        name: 'build_deck',
+        input: { commanders: ['Synthetic Elf Lord'], must_include: ['Synthetic Theme Elf'] },
+      },
+    ],
+    'tool_use',
+  );
+  const finish = answer(
+    [{ type: 'tool_use', id: 'f', name: 'finish', input: { deck_name: 'Elf Warband' } }],
+    'tool_use',
+  );
+  const done = answer([{ type: 'text', text: 'Ready.' }], 'end_turn');
+
+  test('the spec becomes one message, and a ready deck comes back', async () => {
+    const { session } = fakes();
+    const api = scripted([build, finish, done]);
+    const spec = {
+      description: 'The elf queen guarding the forest gate.',
+      commander: 'Synthetic Elf Lord',
+      powerLevel: 'casual' as const,
+      mustInclude: ['Synthetic Theme Elf'],
+    };
+    const result = await buildDeckFromSpec({ api, session, spec });
+    if (!result.ok) throw new Error(result.problem);
+    expect(result.name).toBe('Elf Warband');
+    expect(result.text).toContain('1 Synthetic Theme Elf');
+    expect(result.report.ready).toBe(true);
+    const first = api.calls[0]?.messages[0]?.content[0] as { text: string };
+    expect(first.text).toBe(specMessage(spec));
+    expect(first.text).toContain('max_game_changers 0');
+  });
+
+  test('a question gets one nudge; a second stop without finish is a problem', async () => {
+    const question = answer([{ type: 'text', text: 'Which colors?' }], 'end_turn');
+    const nudged = await buildDeckFromSpec({
+      api: scripted([question, build, finish, done]),
+      session: fakes().session,
+      spec: { description: 'Elves.' },
+    });
+    expect(nudged.ok).toBe(true);
+    const failed = await buildDeckFromSpec({
+      api: scripted([question, question]),
+      session: fakes().session,
+      spec: { description: 'Elves.' },
+    });
+    expect(failed).toEqual({ ok: false, problem: 'Claude did not finish the deck.' });
+  });
+
+  test('a refusal is reported, not retried', async () => {
+    const api = scripted([answer([], 'refusal')]);
+    const result = await buildDeckFromSpec({
+      api,
+      session: fakes().session,
+      spec: { description: 'x' },
+    });
+    expect(result).toEqual({ ok: false, problem: 'Claude declined this request.' });
+    expect(api.calls).toHaveLength(1);
   });
 });
