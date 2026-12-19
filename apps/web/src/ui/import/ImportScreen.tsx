@@ -13,7 +13,9 @@ import type { ImportTab } from '../../store';
 import { usePrecons } from '../precons-context';
 import { useActions, useApp } from '../store-context';
 import { useDeckChoices } from '../use-deck-choices';
+import { BuildPanel } from './BuildPanel';
 import { type CardPrint, fetchListedArt, findPrints, printArtOf } from './card-prints';
+import { ImportedDeckGrid } from './DeckGrid';
 import { DeckScreen } from './DeckScreen';
 import { withPreferredPrintings, withPrinting } from './deck-text';
 import { InputPanel } from './InputPanel';
@@ -74,6 +76,8 @@ export function ImportScreen() {
   useEffect(() => env.decks.subscribe?.(refreshDecks), [env, refreshDecks]);
 
   const report = flow.report;
+  const canBuild =
+    env.search !== undefined && env.support !== undefined && env.client !== undefined;
   const dialogCard =
     dialog?.kind === 'why' && report !== null
       ? report.entries.find((e) => e.card.stored.oracleId === dialog.oracleId)?.card
@@ -152,6 +156,43 @@ export function ImportScreen() {
     void flow.start({ text: deck.text, name: deck.name });
   };
 
+  // Deliberately quieter than the import (issue 1174): the builder mainly serves the campaign mode.
+  const buildEntry = canBuild ? (
+    <div className="imp-build-entry">
+      <span className="scr-help">
+        No list at hand? Describe the deck you want and Claude builds it (uses your Anthropic API
+        key).
+      </span>
+      <button type="button" className="scr-btn" onClick={() => setTab('build')}>
+        Build a deck with Claude
+      </button>
+    </div>
+  ) : null;
+
+  const results = (
+    <>
+      {flow.error !== null && (
+        <div role="alert" className="imp-alert">
+          <p>The import failed: {flow.error}</p>
+          <OfflineNotice />
+        </div>
+      )}
+      {report !== null && (
+        <ResultsView
+          report={report}
+          actions={{
+            busy: flow.running,
+            rejectedFuzzy: flow.rejectedFuzzy,
+            onAccept: (r) => void flow.acceptFuzzy(r),
+            onReject: flow.rejectFuzzy,
+            onChooseCommanders: (names) => void flow.chooseCommanders(names),
+            onWhy: (oracleId) => setDialog({ kind: 'why', oracleId }),
+          }}
+        />
+      )}
+    </>
+  );
+
   if (viewing !== null) {
     return <DeckScreen {...viewing} onBack={() => setViewing(null)} />;
   }
@@ -186,22 +227,6 @@ export function ImportScreen() {
 
       {tab === 'import' && (
         <div className="imp-body">
-          <LinkImportPanel
-            busy={flow.running}
-            onDeck={(name, text) => {
-              // Like Import: the list is imported and saved under the deck's Archidekt name.
-              keepSaved.current = true;
-              setSaveMessage(null);
-              niceArtLinks.current = {};
-              void flow.start({ text, name });
-            }}
-            onSaved={refreshDecks}
-            onOpen={(name, text) => {
-              setSaveMessage(null);
-              keepSaved.current = false;
-              void flow.start({ text, name });
-            }}
-          />
           <InputPanel
             text={flow.text}
             name={flow.name}
@@ -233,25 +258,53 @@ export function ImportScreen() {
               })();
             }}
           />
-          {flow.error !== null && (
-            <div role="alert" className="imp-alert">
-              <p>The import failed: {flow.error}</p>
-              <OfflineNotice />
-            </div>
+          {buildEntry}
+          <LinkImportPanel
+            busy={flow.running}
+            onDeck={(name, text) => {
+              // Like Import: the list is imported and saved under the deck's Archidekt name.
+              keepSaved.current = true;
+              setSaveMessage(null);
+              niceArtLinks.current = {};
+              void flow.start({ text, name });
+            }}
+            onSaved={refreshDecks}
+            onOpen={(name, text) => {
+              setSaveMessage(null);
+              keepSaved.current = false;
+              void flow.start({ text, name });
+            }}
+          />
+          {results}
+        </div>
+      )}
+      {canBuild && (
+        // Kept mounted on the other tabs, so the conversation with Claude survives a look at "My decks".
+        <div className="imp-body" hidden={tab !== 'build'}>
+          <button
+            type="button"
+            className="scr-link imp-build-back"
+            onClick={() => setTab('import')}
+          >
+            ← Back to paste a list
+          </button>
+          <BuildPanel
+            env={env}
+            onDeck={(name, text) => {
+              // Like Import: the finished deck is imported and saved under the name Claude gave it.
+              keepSaved.current = true;
+              setSaveMessage(null);
+              niceArtLinks.current = {};
+              void flow.start({ text, name });
+            }}
+          />
+          {saveMessage !== null && (
+            <p role="status" className="scr-help">
+              {saveMessage}
+            </p>
           )}
-          {report !== null && (
-            <ResultsView
-              report={report}
-              actions={{
-                busy: flow.running,
-                rejectedFuzzy: flow.rejectedFuzzy,
-                onAccept: (r) => void flow.acceptFuzzy(r),
-                onReject: flow.rejectFuzzy,
-                onChooseCommanders: (names) => void flow.chooseCommanders(names),
-                onWhy: (oracleId) => setDialog({ kind: 'why', oracleId }),
-              }}
-            />
-          )}
+          {report !== null && !flow.running && <ImportedDeckGrid report={report} />}
+          {results}
         </div>
       )}
       {tab === 'decks' && (
@@ -287,6 +340,7 @@ export function ImportScreen() {
             }
             onRemove={(deck) => void env.decks.remove(deck.id).then(refreshDecks)}
           />
+          {buildEntry}
         </div>
       )}
       {tab === 'precons' && (

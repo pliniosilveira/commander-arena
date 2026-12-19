@@ -1,0 +1,355 @@
+/**
+ * The deck builder's session, tools and Claude loop (issue 1174), with a scripted API and no network. Every card is
+ * SYNTHETIC: invented names, ids, ranks and rules text.
+ */
+import {
+  type CardSearch,
+  type ColorLetter,
+  normalizeNameKey,
+  type ScryfallClient,
+  type StoredCard,
+  type SupportReport,
+} from '@commander-arena/cards';
+import { describe, expect, test } from 'vitest';
+import {
+  type BuilderAnswer,
+  type BuilderApi,
+  type BuilderCall,
+  type BuilderEvent,
+  type HistoryMessage,
+  runTurn,
+  stepText,
+} from '../src/builder/agent';
+import { withCacheBreakpoint } from '../src/builder/claude';
+import { BuilderSession } from '../src/builder/session';
+import { runTool, targetsOf } from '../src/builder/tools';
+
+let serial = 0;
+function stored(
+  name: string,
+  typeLine: string,
+  text: string,
+  identity: readonly ColorLetter[] = [],
+  rank: number | null = null,
+): StoredCard {
+  serial += 1;
+  return {
+    oracleId: `synthetic-oracle-${serial}`,
+    scryfallId: `synthetic-id-${serial}`,
+    name,
+    layout: 'normal',
+    faces: [
+      {
+        name,
+        manaCost: identity.length > 0 ? `{${identity[0]}}` : '{2}',
+        typeLine,
+        oracleText: text,
+        power: typeLine.includes('Creature') ? '2' : null,
+        toughness: typeLine.includes('Creature') ? '2' : null,
+        loyalty: null,
+        defense: null,
+        colors: [...identity],
+        imageUris: null,
+        artist: null,
+      },
+    ],
+    cmc: 2,
+    colorIdentity: identity,
+    keywords: [],
+    producedMana: [],
+    commanderLegality: 'legal',
+    edhrecRank: rank,
+    gameChanger: null,
+    relatedParts: [],
+    fetchedAt: 0,
+  };
+}
+
+function library(): StoredCard[] {
+  const cards: StoredCard[] = [
+    stored(
+      'Synthetic Elf Lord',
+      'Legendary Creature — Elf',
+      'Elves you control get +1/+1.',
+      ['G'],
+      1,
+    ),
+    stored(
+      'Synthetic Theme Elf',
+      'Creature — Elf',
+      'Other Elves you control get +1/+1.',
+      ['G'],
+      500,
+    ),
+    stored('Synthetic Broken Elf', 'Creature — Elf', 'Synthetic unplayable text.', ['G'], 2),
+    stored('Plains', 'Basic Land — Plains', '({T}: Add {W}.)', ['W']),
+    stored('Forest', 'Basic Land — Forest', '({T}: Add {G}.)', ['G']),
+    stored('Synthetic Red Rock', 'Artifact', '{T}: Add {R}.', ['R'], 3),
+  ];
+  for (let i = 1; i <= 15; i += 1)
+    cards.push(stored(`Synthetic Rock ${i}`, 'Artifact', '{T}: Add {C}.', [], 10 + i));
+  for (let i = 1; i <= 15; i += 1)
+    cards.push(stored(`Synthetic Draw ${i}`, 'Sorcery', 'Draw two cards.', ['G'], 30 + i));
+  for (let i = 1; i <= 12; i += 1)
+    cards.push(stored(`Synthetic Removal ${i}`, 'Instant', 'Destroy target creature.', [], 50 + i));
+  for (let i = 1; i <= 4; i += 1)
+    cards.push(stored(`Synthetic Wipe ${i}`, 'Sorcery', 'Destroy all creatures.', [], 70 + i));
+  for (let i = 1; i <= 60; i += 1)
+    cards.push(stored(`Synthetic Bear ${i}`, 'Creature — Bear', '', ['G'], 100 + i));
+  for (let i = 1; i <= 20; i += 1)
+    cards.push(stored(`Synthetic Land ${i}`, 'Land', '{T}: Add {C}.', [], 200 + i));
+  return cards;
+}
+
+function fakes() {
+  const cards = library();
+  const searches: { query: string; identity: readonly ColorLetter[]; page: number }[] = [];
+  const inIdentity = (card: StoredCard, identity: readonly ColorLetter[]) =>
+    card.colorIdentity.every((c) => identity.includes(c));
+  const search: CardSearch = {
+    async search(query, options) {
+      searches.push({ query, identity: options.identity, page: options.page ?? 1 });
+      const hits = cards
+        .filter((card) => inIdentity(card, options.identity))
+        .filter((card) =>
+          query === ''
+            ? true
+            : query.includes('t:land')
+              ? card.faces[0]?.typeLine.includes('Land')
+              : query.includes('elf')
+                ? card.name.includes('Elf')
+                : false,
+        );
+      return { cards: hits, total: hits.length, hasMore: false };
+    },
+  };
+  const client: ScryfallClient = {
+    async resolveNames(names) {
+      const found = new Map<string, StoredCard>();
+      const notFound: string[] = [];
+      for (const name of names) {
+        const card = cards.find((c) => normalizeNameKey(c.name) === normalizeNameKey(name));
+        if (card) found.set(normalizeNameKey(name), card);
+        else notFound.push(name);
+      }
+      return { found, notFound, fuzzy: [], failures: [] };
+    },
+  };
+  const support = async (card: StoredCard): Promise<SupportReport> => ({
+    status: card.name.includes('Broken') ? 'unsupported' : 'supported',
+    parserVersion: 1,
+    source: 'parser',
+    unparsed: card.name.includes('Broken')
+      ? [
+          {
+            face: 0,
+            ability: 0,
+            text: 'Synthetic unplayable text.',
+            stoppedAt: '',
+            closestRule: 'none',
+          },
+        ]
+      : [],
+    reasons: [],
+  });
+  const session = new BuilderSession({ search, client, support });
+  return { session, searches };
+}
+
+describe('BuilderSession', () => {
+  test('searches inside the commander identity once a commander is set, all colors before', async () => {
+    const { session, searches } = fakes();
+    await session.searchCards('is:commander elf');
+    expect(searches[0]?.identity).toEqual(['W', 'U', 'B', 'R', 'G']);
+    await session.buildDeck({ commanders: ['Synthetic Elf Lord'] });
+    await session.searchCards('elf');
+    expect(searches[searches.length - 1]?.identity).toEqual(['G']);
+  });
+
+  test('builds a ready 100-card deck and its decklist text', async () => {
+    const { session } = fakes();
+    const result = await session.buildDeck({
+      commanders: ['Synthetic Elf Lord'],
+      picks: [
+        'Synthetic Theme Elf',
+        'Synthetic Broken Elf',
+        'Synthetic Red Rock',
+        'Synthetic Nowhere',
+      ],
+    });
+    if ('error' in result) throw new Error(result.error);
+    expect(result.report.ready).toBe(true);
+    expect(result.report.cardCount).toBe(100);
+    expect(result.deck).toContain('1 Synthetic Theme Elf');
+    expect(result.skipped).toEqual([
+      { name: 'Synthetic Broken Elf', reason: 'unsupported' },
+      { name: 'Synthetic Red Rock', reason: 'outside color identity' },
+      { name: 'Synthetic Nowhere', reason: 'not found' },
+    ]);
+    const text = session.decklistText() ?? '';
+    expect(text.startsWith('Commander\n1 Synthetic Elf Lord\n\nDeck\n')).toBe(true);
+    const total = text
+      .split('\n')
+      .map((line) => Number(/^(\d+) /.exec(line)?.[1] ?? 0))
+      .reduce((a, b) => a + b, 0);
+    expect(total).toBe(100);
+  });
+
+  test('swap_cards keeps a removed card out and puts the new one in', async () => {
+    const { session } = fakes();
+    await session.buildDeck({ commanders: ['Synthetic Elf Lord'], picks: ['Synthetic Theme Elf'] });
+    const swapped = await session.swapCards(['Synthetic Rock 1'], ['Synthetic Bear 60']);
+    if ('error' in swapped) throw new Error(swapped.error);
+    expect(swapped.deck).not.toContain('1 Synthetic Rock 1');
+    expect(swapped.deck).toContain('1 Synthetic Bear 60');
+    expect(swapped.deck).toContain('1 Synthetic Theme Elf');
+  });
+
+  test('card_details shows the text the engine cannot play', async () => {
+    const { session } = fakes();
+    const details = await session.cardDetails(['Synthetic Broken Elf', 'Synthetic Nowhere']);
+    expect(details.cards[0]?.supported).toBe(false);
+    expect(details.cards[0]?.unsupportedText).toEqual(['Synthetic unplayable text.']);
+    expect(details.notFound).toEqual(['Synthetic Nowhere']);
+  });
+
+  test('refuses a commander that cannot be one', async () => {
+    const { session } = fakes();
+    const result = await session.buildDeck({ commanders: ['Synthetic Theme Elf'] });
+    expect(result).toEqual({ error: 'Synthetic Theme Elf cannot be a commander' });
+  });
+});
+
+describe('runTool', () => {
+  test('a bad input is an error Claude can read, not a throw', async () => {
+    const { session } = fakes();
+    const outcome = await runTool(session, 'card_details', { names: 'Sol Ring' });
+    expect(outcome.isError).toBe(true);
+    expect(JSON.parse(outcome.content).error).toContain('names');
+    expect((await runTool(session, 'nope', {})).isError).toBe(true);
+    expect((await runTool(session, 'finish', { deck_name: 'X' })).isError).toBe(true);
+  });
+
+  test('targets: known fields only, inside their bounds', () => {
+    expect(targetsOf({ lands: 38, ramp: 99, max_game_changers: null, extra: 1 })).toEqual({
+      lands: 38,
+      maxGameChangers: null,
+    });
+    expect(targetsOf('x')).toBeNull();
+  });
+
+  test('step lines in plain words', () => {
+    expect(stepText('search_cards', { query: 'o:elf' })).toBe('Searching cards: o:elf');
+    expect(stepText('swap_cards', { remove: ['A'], add: ['B'] })).toBe('Swapping out A in B');
+  });
+});
+
+function answer(content: BuilderAnswer['content'], stop: string): BuilderAnswer {
+  return {
+    content,
+    stop_reason: stop,
+    model: 'claude-sonnet-5-5',
+    usage: { input_tokens: 100, output_tokens: 20, cache_read_input_tokens: 50 },
+  };
+}
+
+function scripted(answers: BuilderAnswer[]): BuilderApi & { calls: BuilderCall[] } {
+  const calls: BuilderCall[] = [];
+  return {
+    calls,
+    async create(call) {
+      calls.push({ ...call, messages: structuredClone(call.messages) as HistoryMessage[] });
+      const next = answers.shift();
+      if (!next) throw new Error('no more scripted answers');
+      return next;
+    },
+  };
+}
+
+describe('runTurn', () => {
+  test('runs the tools until Claude answers, and hands the finished deck over', async () => {
+    const { session } = fakes();
+    const api = scripted([
+      answer(
+        [
+          { type: 'text', text: 'Building an elf deck.' },
+          {
+            type: 'tool_use',
+            id: 't1',
+            name: 'build_deck',
+            input: { commanders: ['Synthetic Elf Lord'], picks: ['Synthetic Theme Elf'] },
+          },
+        ],
+        'tool_use',
+      ),
+      answer(
+        [{ type: 'tool_use', id: 't2', name: 'finish', input: { deck_name: 'Elves' } }],
+        'tool_use',
+      ),
+      answer([{ type: 'text', text: 'Here is your elf deck.' }], 'end_turn'),
+    ]);
+    const history: HistoryMessage[] = [];
+    const events: BuilderEvent[] = [];
+    let cost = 0;
+    const result = await runTurn({
+      api,
+      session,
+      history,
+      message: 'An elf deck, please.',
+      onEvent: (e) => events.push(e),
+      onUsage: (u) => {
+        cost += u.input;
+      },
+    });
+    expect(result.problem).toBeNull();
+    expect(result.finished?.name).toBe('Elves');
+    expect(result.finished?.text).toContain('1 Synthetic Theme Elf');
+    expect(result.reply).toBe('Building an elf deck.\n\nHere is your elf deck.');
+    expect(cost).toBe(300);
+    expect(events.map((e) => e.kind)).toEqual(['reply', 'step', 'step', 'finished', 'reply']);
+    // The second call saw the build result as the answer to its tool call.
+    const second = api.calls[1]?.messages ?? [];
+    const results = second[second.length - 1]?.content as {
+      tool_use_id: string;
+      content: string;
+    }[];
+    expect(results[0]?.tool_use_id).toBe('t1');
+    expect(JSON.parse(results[0]?.content ?? '{}').report.ready).toBe(true);
+    expect(history.map((m) => m.role)).toEqual([
+      'user',
+      'assistant',
+      'user',
+      'assistant',
+      'user',
+      'assistant',
+    ]);
+  });
+
+  test('stops after the step limit, and a new message joins the waiting tool results', async () => {
+    const { session } = fakes();
+    const search = answer(
+      [{ type: 'tool_use', id: 's', name: 'search_cards', input: { query: 'elf' } }],
+      'tool_use',
+    );
+    const api = scripted([search, search, answer([{ type: 'text', text: 'Done.' }], 'end_turn')]);
+    const history: HistoryMessage[] = [];
+    const first = await runTurn({ api, session, history, message: 'Elves', maxSteps: 2 });
+    expect(first.problem).toContain('2 steps');
+    expect(history[history.length - 1]?.role).toBe('user');
+    await runTurn({ api, session, history, message: 'Go on' });
+    const roles = history.map((m) => m.role);
+    expect(roles.every((role, i) => i === 0 || role !== roles[i - 1])).toBe(true);
+  });
+
+  test('the cache breakpoint goes on the last block of the last message only', () => {
+    const messages: HistoryMessage[] = [
+      { role: 'user', content: [{ type: 'text', text: 'a' }] },
+      { role: 'assistant', content: [{ type: 'text', text: 'b' }] },
+      { role: 'user', content: [{ type: 'text', text: 'c' }] },
+    ];
+    const marked = withCacheBreakpoint(messages) as { content: Record<string, unknown>[] }[];
+    expect(marked[0]?.content[0]?.cache_control).toBeUndefined();
+    expect(marked[2]?.content[0]?.cache_control).toEqual({ type: 'ephemeral' });
+    expect(JSON.stringify(messages)).not.toContain('cache_control');
+  });
+});
