@@ -13,6 +13,7 @@ import { cardId, objectId } from '../ids';
 import { checkInvariants } from '../invariants';
 import type { ManaObject } from '../mana/types';
 import { createRng } from '../rng';
+import { becomeChosenAsItEnters } from '../rules/enters-become';
 import { meldCardsIssue } from '../rules/melded';
 import { grantPriority, priorityOptions } from '../rules/priority';
 import { setPending } from '../rules/set-pending';
@@ -490,13 +491,18 @@ export function assemble(
     result: null,
   };
 
+  // CR 614.12a, 613.2a (Corrupted Shapeshifter): a permanent placed with what it chose as it entered is what it became, as if it had entered.
+  const became = Object.keys(base.objects).reduce(
+    (s, id) => becomeChosenAsItEnters(s, id as ObjectId),
+    base,
+  );
   const state =
     build.settle === true
-      ? grantPriority(base, priority).state
-      : setPending(base, {
+      ? grantPriority(became, priority).state
+      : setPending(became, {
           kind: 'priority',
           seat: priority,
-          options: priorityOptions(base, priority),
+          options: priorityOptions(became, priority),
         });
   const problems = checkInvariants(state);
   if (problems.length > 0) {

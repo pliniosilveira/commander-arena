@@ -384,5 +384,7 @@ function atLevelBand(values: CopiableValues, counters: number): CopiableValues {
 
 /** Whether a copy effect currently gives `obj` the values of another object (layer 1). */
 export function isCopying(state: GameState, obj: GameObject): boolean {
-  return effectsOn(state, obj.id).some((effect) => effect.change.kind === 'copy');
+  return effectsOn(state, obj.id).some(
+    (effect) => effect.change.kind === 'copy' && effect.change.asEntersBecomes !== true,
+  );
 }

@@ -98,6 +98,7 @@ import { SYNTHETIC_ELDRAZI_COUNTERS_LIST } from './synthetic-eldrazi-counters';
 import { SYNTHETIC_EMBALM_LIST } from './synthetic-embalm';
 import { SYNTHETIC_ENCHANTED_LAND_MANA_LIST } from './synthetic-enchanted-land-mana';
 import { SYNTHETIC_ENERGY_LIST } from './synthetic-energy';
+import { SYNTHETIC_ENTERS_BECOME_LIST } from './synthetic-enters-become';
 import { SYNTHETIC_ENTERS_GROUP_LIST } from './synthetic-enters-group';
 import { SYNTHETIC_ENTWINE_LIST } from './synthetic-entwine';
 import { SYNTHETIC_ESCALATE_LIST } from './synthetic-escalate';
@@ -618,6 +619,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_HASHATON_G6_LIST,
   ...SYNTHETIC_CHOSEN_WALKER_LIST,
   ...SYNTHETIC_CHOSEN_SUBJECT_LIST,
+  ...SYNTHETIC_ENTERS_BECOME_LIST,
   ...SYNTHETIC_HASHATON_G5_LIST,
   ...SYNTHETIC_EMBALM_LIST,
   ...SYNTHETIC_GRAVEYARD_COPY_LIST,

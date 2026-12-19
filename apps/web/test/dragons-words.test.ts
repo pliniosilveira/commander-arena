@@ -295,6 +295,10 @@ describe('statics and replacements', () => {
     expect(notes('Siege of Choices')).toEqual([
       'As this enchantment enters, choose Khans or Dragons.',
     ]);
+    // Corrupted Shapeshifter (CR 614.12a): a choice of forms the permanent becomes.
+    expect(notes('Shifting Ooze')).toEqual([
+      'As this creature enters, it becomes your choice of a 3/3 creature with flying, a 2/5 creature with vigilance, or a 0/12 creature with defender.',
+    ]);
     // A choice of a creature type or a color is worded by its own dialog, not here.
     expect(replacementWording({ kind: 'asEntersChoose', what: 'creatureType' })).toBeNull();
   });

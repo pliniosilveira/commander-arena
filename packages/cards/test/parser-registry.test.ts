@@ -2463,6 +2463,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.as-enters-exile-from-graveyard': asIs,
   'replacement.as-enters-turn-face-down': asIs,
   'replacement.as-becomes-attached-choose': asIs,
+  'replacement.as-enters-becomes-choice': asIs,
   'replacement.would-enter-may-discard': asIs,
   'condition.devotion': permanent((e) => `As long as ${e}, ~ has flying.`),
   'condition.control-different-powers': permanent(

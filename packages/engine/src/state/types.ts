@@ -4261,7 +4261,15 @@ export type ContinuousChange =
    * Layer 1 (CR 613.2a): the object becomes a copy: the copiable values (CR 707.2) it was given when
    * the effect began replace its own (CR 707.2b: later changes to the original do not reach it).
    */
-  | { readonly kind: 'copy'; readonly values: CopiableValues }
+  | {
+      readonly kind: 'copy';
+      readonly values: CopiableValues;
+      /**
+       * The effect is the permanent's own choice as it entered (`asEntersChoose` with `becomes`, Corrupted Shapeshifter, CR 613.2a, 707.2): a copiable effect of layer 1a that is not a
+       * copy of another object, so the permanent is not "a copy" for what asks (`isCopying`).
+       */
+      readonly asEntersBecomes?: true;
+    }
   /**
    * A prevention shield (CR 615): no layer, it is read where damage is dealt (`rules/prevention.ts`).
    * It protects the effect's `objects` and `players`, unless `recipients` widens that. `amount` is
