@@ -72,6 +72,7 @@ export function CardPicture({ card }: { card: ObjectView }) {
       <Art
         name={art.name}
         back={art.back}
+        turned={art.turned === true}
         isToken={card.isToken || card.emblem === true}
         owner={card.owner}
         {...(card.tokenDefinition === undefined ? {} : { tokenDefinition: card.tokenDefinition })}

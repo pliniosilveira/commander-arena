@@ -138,7 +138,7 @@ describe('the pool', () => {
   test('answers each play-out with the trace the planning service gives, on any worker', async () => {
     const { spec, lines } = await planningOf();
     const workers: FakeWorker[] = [];
-    const pool = new WorkerPlayOutPool({ size: 3, spawn: spawnOf(workers) });
+    const pool = new WorkerPlayOutPool({ size: 3, now: () => 0, spawn: spawnOf(workers) });
     const job = pool.open(spec);
     const alone = new PlanService(simAgentsOf);
     alone.open(1, spec);
@@ -158,7 +158,7 @@ describe('the pool', () => {
   test('sends the horizon of a play-out to the worker, which plays that many turns', async () => {
     const { spec } = await planningOf();
     const workers: FakeWorker[] = [];
-    const pool = new WorkerPlayOutPool({ size: 2, spawn: spawnOf(workers) });
+    const pool = new WorkerPlayOutPool({ size: 2, now: () => 0, spawn: spawnOf(workers) });
     const job = pool.open(spec);
     const alone = new PlanService(simAgentsOf);
     alone.open(1, spec);
@@ -174,7 +174,7 @@ describe('the pool', () => {
 
   test('workers start when asked or on the first planning, not before, and once', async () => {
     const workers: FakeWorker[] = [];
-    const pool = new WorkerPlayOutPool({ size: 2, spawn: spawnOf(workers) });
+    const pool = new WorkerPlayOutPool({ size: 2, now: () => 0, spawn: spawnOf(workers) });
     expect(workers).toHaveLength(0);
     pool.warm();
     expect(workers).toHaveLength(2);
@@ -182,14 +182,14 @@ describe('the pool', () => {
     pool.open(spec);
     expect(workers).toHaveLength(2);
     const lazy: FakeWorker[] = [];
-    new WorkerPlayOutPool({ size: 2, spawn: spawnOf(lazy) }).open(spec);
+    new WorkerPlayOutPool({ size: 2, now: () => 0, spawn: spawnOf(lazy) }).open(spec);
     expect(lazy).toHaveLength(2);
   });
 
   test('a group of play-outs stays on one worker while the other has work of its own', async () => {
     const { spec } = await planningOf();
     const workers: FakeWorker[] = [];
-    const pool = new WorkerPlayOutPool({ size: 2, spawn: spawnOf(workers, 3) });
+    const pool = new WorkerPlayOutPool({ size: 2, now: () => 0, spawn: spawnOf(workers, 3) });
     const job = pool.open(spec);
     // Eight play-outs of two groups, interleaved the way a planning asks for them (the line says the group here).
     const groups = [0, 0, 1, 1, 0, 1, 0, 1];
@@ -208,7 +208,7 @@ describe('the pool', () => {
   test('a worker with nothing of its own takes the oldest play-out of another group rather than wait', async () => {
     const { spec } = await planningOf();
     const workers: FakeWorker[] = [];
-    const pool = new WorkerPlayOutPool({ size: 2, spawn: spawnOf(workers, 3) });
+    const pool = new WorkerPlayOutPool({ size: 2, now: () => 0, spawn: spawnOf(workers, 3) });
     const job = pool.open(spec);
     // One group only: the second worker must help.
     await Promise.all([0, 0, 0, 0, 0, 0].map((g, i) => job.run(g, 0, i === 0, g, 1)));
@@ -217,10 +217,45 @@ describe('the pool', () => {
     expect(b.received.filter((m) => m.t === 'run').length).toBeGreaterThan(0);
   });
 
+  test('the play-out the planner waits for goes to the next free worker before older ones', async () => {
+    const { spec } = await planningOf();
+    const workers: FakeWorker[] = [];
+    const pool = new WorkerPlayOutPool({ size: 1, now: () => 0, spawn: spawnOf(workers, 3) });
+    const job = pool.open(spec);
+    // Six play-outs, asked ahead; one is running when the planner says it waits for the last one.
+    const runs = [0, 1, 2, 3, 0, 1].map((line, i) => job.run(line, 0, false, 0, i < 4 ? 1 : 2));
+    await Promise.resolve();
+    job.first?.(1, 0, 2);
+    await Promise.all(runs);
+    const [worker] = workers as [FakeWorker];
+    const order = worker.received.flatMap((m) => (m.t === 'run' ? [`${m.line}/${m.horizon}`] : []));
+    expect(order).toEqual(['0/1', '1/2', '1/1', '2/1', '3/1', '0/2']);
+  });
+
+  test("the planner's timer fires at a time of the decision's clock, and never after the planning is closed", async () => {
+    const { spec } = await planningOf();
+    let t = 1000;
+    const pool = new WorkerPlayOutPool({ size: 2, spawn: spawnOf([]), now: () => t });
+    const job = pool.open(spec);
+    let fired: string[] = [];
+    void job.until?.(990).then(() => fired.push('past'));
+    void job.until?.(1020).then(() => fired.push('soon'));
+    await new Promise((r) => setTimeout(r, 5));
+    expect(fired).toEqual(['past']);
+    await new Promise((r) => setTimeout(r, 40));
+    expect(fired).toEqual(['past', 'soon']);
+    fired = [];
+    t = 2000;
+    void job.until?.(2010).then(() => fired.push('closed'));
+    job.close();
+    await new Promise((r) => setTimeout(r, 40));
+    expect(fired).toEqual([]);
+  });
+
   test('closing a planning drops what has not started and never answers what was running', async () => {
     const { spec, lines } = await planningOf();
     const workers: FakeWorker[] = [];
-    const pool = new WorkerPlayOutPool({ size: 2, spawn: spawnOf(workers, 5) });
+    const pool = new WorkerPlayOutPool({ size: 2, now: () => 0, spawn: spawnOf(workers, 5) });
     const job = pool.open(spec);
     let settled = 0;
     for (let i = 0; i < 8; i += 1) {
@@ -249,7 +284,7 @@ describe('the pool', () => {
   test('a play-out a worker fails is rejected for the planner to play itself, and the worker goes on', async () => {
     const { spec } = await planningOf();
     const workers: FakeWorker[] = [];
-    const pool = new WorkerPlayOutPool({ size: 2, spawn: spawnOf(workers) });
+    const pool = new WorkerPlayOutPool({ size: 2, now: () => 0, spawn: spawnOf(workers) });
     const job = pool.open(spec);
     for (const w of workers) w.mode = 'throw';
     await expect(job.run(0, 0, true, 0, 1)).rejects.toThrow('engine threw');
@@ -260,7 +295,12 @@ describe('the pool', () => {
   test('a worker that crashes or goes silent is given up; with none left the pool refuses new planning', async () => {
     const { spec } = await planningOf();
     const workers: FakeWorker[] = [];
-    const pool = new WorkerPlayOutPool({ size: 2, spawn: spawnOf(workers), timeoutMs: 30 });
+    const pool = new WorkerPlayOutPool({
+      size: 2,
+      now: () => 0,
+      spawn: spawnOf(workers),
+      timeoutMs: 30,
+    });
     const job = pool.open(spec);
     const [a, b] = workers as [FakeWorker, FakeWorker];
     a.mode = 'crash';
@@ -276,7 +316,12 @@ describe('the pool', () => {
   test('a request whose planning cannot be posted is rejected, not lost, and its worker is given up', async () => {
     const { spec } = await planningOf();
     const workers: FakeWorker[] = [];
-    const pool = new WorkerPlayOutPool({ size: 2, spawn: spawnOf(workers), timeoutMs: 1000 });
+    const pool = new WorkerPlayOutPool({
+      size: 2,
+      now: () => 0,
+      spawn: spawnOf(workers),
+      timeoutMs: 1000,
+    });
     const job = pool.open(spec);
     const [a, b] = workers as [FakeWorker, FakeWorker];
     a.refuses = 'open';
@@ -303,6 +348,7 @@ describe('the pool', () => {
     const { spec } = await planningOf();
     const pool = new WorkerPlayOutPool({
       size: 2,
+      now: () => 0,
       spawn: () => {
         throw new Error('no Worker here');
       },
@@ -334,7 +380,7 @@ describe('a game on the host with the pool', () => {
       return { turn: snap.view.turn, log };
     };
     const workers: FakeWorker[] = [];
-    const pool = new WorkerPlayOutPool({ size: 3, spawn: spawnOf(workers) });
+    const pool = new WorkerPlayOutPool({ size: 3, now: () => 0, spawn: spawnOf(workers) });
     const alone = await play(new GameHost({ clock: () => 0 }));
     const together = await play(new GameHost({ clock: () => 0, playOuts: pool }));
     expect(together).toEqual(alone);
@@ -344,7 +390,7 @@ describe('a game on the host with the pool', () => {
 
   test('starts the workers when the game against the heuristic opponent begins, and not for the casual one', async () => {
     const started: FakeWorker[] = [];
-    const pool = new WorkerPlayOutPool({ size: 2, spawn: spawnOf(started) });
+    const pool = new WorkerPlayOutPool({ size: 2, now: () => 0, spawn: spawnOf(started) });
     const base = { seed: 7, humanDeck: 'white-knights', aiDeck: 'swamp-forest' } as const;
     await new GameHost({ clock: () => 0, playOuts: pool }).newGame({ ...base, ai: 'casual' });
     expect(started).toHaveLength(0);

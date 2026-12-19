@@ -20,7 +20,7 @@ const V5 = 'SYNTHETIC Vanilla 5/5';
 const BEARS = 'Grizzly Bears'; // 2/2
 const ANGEL = 'Serra Angel'; // 4/4 flying vigilance
 
-type Permanent = string | [string, { commander: true }];
+type Permanent = string | [string, { commander: true; casts?: number }];
 
 /** Seat 0 in its main phase with `spell` in hand, `lands`, and `mine`; seat 1 with `theirs`. */
 function removalSetup(
@@ -105,6 +105,26 @@ describe('removal goes at the real threat', () => {
     });
     const targets = await targetsOf(g, 'Murder');
     expect(targetName(g, targets?.[0])).toBe(V5);
+  });
+
+  test('Murder goes at the 5/5, not a 4/4 commander never cast from the command zone', async () => {
+    // Wrong to hit the commander here: the 5/5 is the bigger threat, and the commander comes back at no tax.
+    const boss = creature('SYNTHETIC Boss 4/4', 4, 4, [], { cost: ['4'] });
+    const g = removalSetup('Murder', SWAMPS, [], [V5, [boss.name, { commander: true }]], {
+      defs: [boss],
+    });
+    const targets = await targetsOf(g, 'Murder');
+    expect(targetName(g, targets?.[0])).toBe(V5);
+  });
+
+  test('Murder goes at a 4/4 commander cast twice, not the 5/5', async () => {
+    // Wrong to hit the 5/5 here: the commander comes back only for {4} more than its cost, worth more than one point of body.
+    const boss = creature('SYNTHETIC Boss 4/4', 4, 4, [], { cost: ['4'] });
+    const g = removalSetup('Murder', SWAMPS, [], [V5, [boss.name, { commander: true, casts: 2 }]], {
+      defs: [boss],
+    });
+    const targets = await targetsOf(g, 'Murder');
+    expect(targetName(g, targets?.[0])).toBe(boss.name);
   });
 
   test('Unsummon goes at the Serra Angel, not the Grizzly Bears', async () => {

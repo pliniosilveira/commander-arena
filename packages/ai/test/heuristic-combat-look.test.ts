@@ -56,7 +56,6 @@ function attackWith(g: ScenarioGame, bounds: WorkBounds, agents: SimAgents | und
     sample: determinize(state, seat, createRng(1)),
     budget: startBudget({ budgetMs: 5000, now: () => 0 }, bounds),
     weights: DEFAULT_WEIGHTS,
-    passiveWeight: 0.5,
     ...(agents === undefined ? {} : { agents }),
   });
 }
