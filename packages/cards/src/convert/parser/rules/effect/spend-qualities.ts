@@ -20,7 +20,9 @@ function flag(rule: string, span: Span): IrFlag {
  * `effect.spend-only-qualities`: "Spend this mana only to cast spells with mana value 5 or greater or spells with {X} in their mana costs." (CR 106.6, 202.3, 107.3: a
  * mana ability may restrict what its mana can be spent on; here the mana value of the spell and an {X} in its mana cost). One quality, or two of different kinds joined by
  * "or spells with"; the spell needs one of them. It says something about the mana ability before it: the lowering of that ability gives the engine its `spendOnly` with
- * `qualities`; anywhere else it is read and not run. Not read: a type, a color or another quality ("with flying"), "or less", a quality said twice, "abilities".
+ * `qualities`; anywhere else it is read and not run. "creature spells" in both places (Helga, Skittish Seer, issue 1125: "creature spells with mana value 4 or greater or creature
+ * spells with {X} in their mana costs") narrows it to creature spells as well (`creature`). Not read: another type, a type said once only, a color or another quality ("with
+ * flying"), "or less", a quality said twice, "abilities".
  */
 export const EFFECT_SPEND_ONLY_QUALITIES = defineRule<Clauses>({
   id: 'effect.spend-only-qualities',
@@ -37,6 +39,7 @@ export const EFFECT_SPEND_ONLY_QUALITIES = defineRule<Clauses>({
     'spend this mana only to cast spells with mana value 4 or greater',
     'spend this mana only to cast spells with {X} in their mana costs',
     'spend this mana only to cast spells with {X} in their mana costs or spells with mana value 6 or greater',
+    'spend this mana only to cast creature spells with mana value 4 or greater or creature spells with {X} in their mana costs',
   ],
   rejects: [
     'spend this mana only to cast spells with mana value 5 or less',
@@ -46,6 +49,9 @@ export const EFFECT_SPEND_ONLY_QUALITIES = defineRule<Clauses>({
     'spend this mana only to cast spells with mana value 5 or greater or creature spells',
     'spend this mana only to cast spells with mana value 5 or greater or activate abilities',
     'spend this mana only to cast creature spells with mana value 5 or greater',
+    'spend this mana only to cast creature spells with mana value 4 or greater or spells with {X} in their mana costs',
+    'spend this mana only to cast spells with mana value 4 or greater or creature spells with {X} in their mana costs',
+    'spend this mana only to cast artifact spells with mana value 4 or greater or artifact spells with {X} in their mana costs',
     'spend this mana only to cast spells with flying',
     'spend this mana only to cast spells with mana value 5 or greater and spells with {X} in their mana costs',
     'spend this mana only to cast spells with mana value 5 or greater or spells with {X} in their mana costs and draw a card',
@@ -55,7 +61,7 @@ export const EFFECT_SPEND_ONLY_QUALITIES = defineRule<Clauses>({
   parse: (ctx, pos) => {
     const r = pattern(
       new RegExp(
-        `spend this mana only to cast spells with ${QUALITY}(?: or spells with ${QUALITY})?(?![\\p{L}\\p{N}])`,
+        `spend this mana only to cast (creature )?spells with ${QUALITY}(?: or (creature )?spells with ${QUALITY})?(?![\\p{L}\\p{N}])`,
         'iu',
       ),
     )(ctx, pos);
@@ -70,6 +76,12 @@ export const EFFECT_SPEND_ONLY_QUALITIES = defineRule<Clauses>({
     const xs = [...text.matchAll(/\{X\} in their mana costs/giu)].length;
     // Two qualities must differ in kind: "mana value 5 or greater or ... mana value 7 or greater" says one twice.
     if (values.length > 1 || xs > 1) return fail(ctx, pos);
+    // "creature spells" names the type in both places or in none: "creature spells ... or spells ..." would be two different restrictions joined.
+    const creature = /^spend this mana only to cast creature /iu.test(text);
+    const second = /\bor (creature )?spells with /iu.exec(text);
+    if (creature !== (second === null ? creature : second[1] !== undefined)) return fail(ctx, pos);
+    // A single quality said of "creature spells" alone is still read the old way: refused (the noun rules read "creature spells with ...").
+    if (creature && second === null) return fail(ctx, pos);
     const span = { start: pos, end: r.pos };
     const atLeast = values[0];
     return {
@@ -83,6 +95,7 @@ export const EFFECT_SPEND_ONLY_QUALITIES = defineRule<Clauses>({
               ? {}
               : { manaValueAtLeast: { kind: 'number' as const, value: atLeast, span } }),
             ...(xs === 0 ? {} : { hasX: flag(id, span) }),
+            ...(creature ? { creature: flag(id, span) } : {}),
           },
           span,
         ),

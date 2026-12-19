@@ -25,7 +25,7 @@ const ALLOWED: ReadonlySet<string> = new Set([
 /**
  * `static.spells-you-cast-have-keyword`: "Creature spells you cast have demonstrate." A static ability of a permanent that gives a keyword to the spells its controller casts that the
  * subject names, as they are cast (CR 702.144a: Demonstrate triggers when its spell is cast; CR 702.51a: Convoke applies while its spell is on the stack). The engine's
- * `grantKeywordToSpells`, for the keywords it reads from a spell as it is cast: Demonstrate, Convoke, Improvise (CR 702.126a) and Cascade (CR 702.85a). "you cast from your hand" limits the spells to those cast from the hand (CR 601.2a). The subject is the same one the cost reductions of spells read ("Artifact spells",
+ * `grantKeywordToSpells`, for the keywords it reads from a spell as it is cast: Demonstrate, Convoke, Improvise (CR 702.126a) and Cascade (CR 702.85a). "you cast from your hand" limits the spells to those cast from the hand (CR 601.2a), and "with mana value N or greater" (Imoti, CR 202.3) to those of that mana value. The subject is the same one the cost reductions of spells read ("Artifact spells",
  * "Creature spells", "Red creature spells", "Instant and sorcery spells"). Not read: spells of other players or of every player ("Creature spells have ...", "... your opponents cast"),
  * other qualities of the spell ("with flying", "with power 4 or greater"), other keywords, two keywords, a keyword with a cost, a duration, no period.
  */
@@ -49,6 +49,8 @@ export const STATIC_SPELLS_YOU_CAST_HAVE_KEYWORD = defineRule<IrStatic>({
     'Legendary creature spells you cast have convoke.',
     'Enchantment spells you cast from your hand have cascade.',
     'Creature spells you cast have cascade.',
+    // Imoti, Celebrant of Bounty (CR 202.3): the spells of a mana value or greater.
+    'Spells you cast with mana value 6 or greater have cascade.',
     'Instant and sorcery spells you cast have demonstrate.',
     // Fallaji Wayfarer (CR 105.2b): the number of colors of the spell.
     'Multicolored spells you cast have convoke.',
@@ -73,6 +75,8 @@ export const STATIC_SPELLS_YOU_CAST_HAVE_KEYWORD = defineRule<IrStatic>({
     'Creature cards in your hand have demonstrate.',
     'Creature spells you cast with flying have demonstrate.',
     'Creature spells you cast with power 4 or greater have demonstrate.',
+    'Spells you cast with mana value 6 or less have cascade.',
+    'Spells you cast with mana value 6 or greater have flying.',
     'Creature spells you cast of the chosen type have demonstrate.',
     'Creature spells you cast from your graveyard have demonstrate.',
     'Creature spell you cast has demonstrate.',
@@ -93,6 +97,11 @@ export const STATIC_SPELLS_YOU_CAST_HAVE_KEYWORD = defineRule<IrStatic>({
             map(literal(' from your hand'), () => true as const),
             undefined,
           ),
+          // Imoti, Celebrant of Bounty (CR 202.3): "with mana value 6 or greater": the mana value of the spell as it is cast.
+          optional(
+            map(pattern(/ with mana value (\d+) or greater/u), (m) => Number(m[1])),
+            undefined,
+          ),
           literal(' have '),
           choice(
             map(literal('demonstrate'), () => 'demonstrate' as const),
@@ -105,10 +114,14 @@ export const STATIC_SPELLS_YOU_CAST_HAVE_KEYWORD = defineRule<IrStatic>({
       literal('.'),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [[spells, , fromHand, , keyword]] = r.value;
-    const filter: IrFilter = fromHand === true ? { ...spells, castFromHand: true } : spells;
+    const [[spells, , fromHand, minManaValue, , keyword]] = r.value;
+    const fromZone: IrFilter = fromHand === true ? { ...spells, castFromHand: true } : spells;
     // The spells are named by what they are: types, colors and subtypes. A quality the engine's filter of a granted spell does not read is never dropped.
-    if (!Object.keys(filter).every((k) => ALLOWED.has(k))) return fail(ctx, pos);
+    if (!Object.keys(fromZone).every((k) => ALLOWED.has(k))) return fail(ctx, pos);
+    const filter: IrFilter =
+      minManaValue === undefined
+        ? fromZone
+        : { ...fromZone, manaValue: { cmp: 'atLeast', value: minManaValue } };
     const rule = 'static.spells-you-cast-have-keyword';
     const subject: IrNoun = {
       kind: 'noun',

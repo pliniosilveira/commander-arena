@@ -847,6 +847,15 @@ export function matchesFilterWith(
     if (from !== 'library' || obj.owner !== controllerOf(state, obj)) return false;
   }
   // CR 601.2a, 404.1 (Emet-Selch of the Third Seat): "spells you cast from your graveyard": cast from a graveyard, the card owned by the caster (a graveyard is its owner's, CR 404.1).
+  // CR 601.2a, 707.10 (Thryx, the Sudden Storm): "spells you cast": a spell on the stack that was cast, not a copy.
+  if (
+    filter.wasCast === true &&
+    (ctx.castFrom ??
+      (obj.zone === 'stack' && obj.stack?.kind === 'spell' ? obj.stack.castFrom : undefined)) ===
+      undefined
+  ) {
+    return false;
+  }
   if (filter.castFromOwnGraveyard === true) {
     const from =
       ctx.castFrom ??

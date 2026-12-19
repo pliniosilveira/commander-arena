@@ -794,6 +794,8 @@ export const FLICKER: Lowering<IrClause, Effects> = {
       to: 'battlefield',
       ...(to.tapped === true ? { tapped: true } : {}),
       ...(to.transformed === true ? { transformed: true as const } : {}),
+      // Lilysplash Mentor (CR 122.6): "with a +1/+1 counter on it".
+      ...(to.counters === undefined ? {} : { withCounters: { ...to.counters } }),
       controller: to.whose,
     };
     return {

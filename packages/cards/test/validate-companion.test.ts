@@ -212,6 +212,39 @@ describe('companionIssues', () => {
   });
 });
 
+describe('companionIssues: Keruga, the Macrosage (cards with mana value 3 or greater and lands)', () => {
+  // The companion line is Keruga's real Oracle text; the decks are SYNTHETIC.
+  const keruga = legend('Keruga, the Macrosage', ['G', 'U'], {
+    text: 'Companion — Your starting deck contains only cards with mana value 3 or greater and land cards. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)',
+    manaCost: '{3}{G/U}{G/U}',
+    keywords: ['Companion'],
+  });
+  const withCmc = (c: StoredCard, cmc: number): StoredCard => ({ ...c, cmc });
+  const cmdr = withCmc(commander('{2}{G}{U}', ['G', 'U']), 4);
+  const land = card('Synthetic Land', { typeLine: 'Land' });
+
+  test('a deck of lands and cards of mana value 3 or more passes', () => {
+    expect(check(keruga, cmdr, [land, withCmc(spell('Three', '{2}{G}'), 3)])).toEqual([]);
+  });
+
+  test('a card of mana value 2 fails it, and the message names the card', () => {
+    const issues = check(keruga, cmdr, [withCmc(spell('Two', '{1}{G}'), 2)]);
+    expect(codes(issues)).toEqual(['companion-condition']);
+    expect(issues[0]?.cards).toEqual(['Two']);
+  });
+
+  test('a commander of mana value 2 fails it (CR 702.139b: the starting deck includes it)', () => {
+    const small = withCmc(commander('{G}{U}', ['G', 'U']), 2);
+    expect(codes(check(keruga, small))).toEqual(['companion-condition']);
+  });
+
+  test('{X} counts as 0: a card costing {X}{G} fails it (ruling 2020-04-17)', () => {
+    expect(codes(check(keruga, cmdr, [withCmc(spell('X Spell', '{X}{G}'), 1)]))).toEqual([
+      'companion-condition',
+    ]);
+  });
+});
+
 describe('validateDeck with a companion', () => {
   const cmdr = commander();
   const main = fullMain(1);

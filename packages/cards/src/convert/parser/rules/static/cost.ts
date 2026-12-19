@@ -173,6 +173,8 @@ interface ReductionTail {
   readonly colors?: readonly ('W' | 'U' | 'B' | 'R' | 'G')[];
   /** Gran-Gran: " as long as there are three or more Lesson cards in your graveyard" (CR 601.2f, 604.2). */
   readonly condition?: IrCondition;
+  /** Thryx, the Sudden Storm: "... cost {1} less to cast and can't be countered." (CR 101.2, 701.6a): the same spells can't be countered either. */
+  readonly uncounterable?: true;
 }
 
 /** The conditions of "... cost {1} less to cast as long as ..." of a permanent: read as the total cost is determined, with the condition of a static ability. */
@@ -734,6 +736,8 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
     'Spells you cast from your graveyard cost {2} less to cast.',
     'Instant and sorcery spells you cast from your graveyard cost {1} less to cast.',
     'Spells you cast with mana value 5 or greater cost {1} less to cast.',
+    // Thryx, the Sudden Storm (CR 101.2, 701.6a): the same spells can't be countered.
+    "Spells you cast with mana value 5 or greater cost {1} less to cast and can't be countered.",
     'Creature spells you cast with toughness 3 or less cost {1} less to cast.',
     // D-426 (Danitha group 3): the spells that target the permanent the Aura is attached to.
     'Aura spells you cast that target enchanted creature cost {3} less to cast.',
@@ -754,6 +758,9 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
     'Creature spells you cast cost {2} less to cast as long as you control an artifact.',
   ],
   rejects: [
+    "Spells you cast with mana value 5 or greater cost {1} less to cast and can't be countered",
+    "Spells you cast with mana value 5 or greater cost {1} less to cast and can't be copied.",
+    "Spells you cast cost {1} less to cast as long as you control an artifact and can't be countered.",
     'Colorless blue spells you cast cost {2} less to cast.',
     'Colorless spells you cast cost {2} more to cast.',
     'Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast.',
@@ -821,6 +828,11 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
       // Bard Class (CR 205.4a): "Legendary spells you cast": a supertype is a quality of the spell the filter reads.
       quiet(sequence(spellSubject(undefined, { supertypes: true }), CAST_HEAD)),
       choice<ReductionTail>(
+        // Thryx, the Sudden Storm: "cost {1} less to cast and can't be countered." (no condition with it).
+        map(
+          sequence(reduction(), pattern(/ and can['’]t be countered/u), PERIOD),
+          ([amount]): ReductionTail => ({ amount, uncounterable: true }),
+        ),
         map(
           sequence(reduction(), optional(AS_LONG_AS, undefined), PERIOD),
           ([amount, condition]) => ({
@@ -849,7 +861,7 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
           aimed,
         },
       ],
-      { amount, colors, condition },
+      { amount, colors, condition, uncounterable },
     ] = r.value;
     const subjectEnd = pos + filter.raw.length;
     const subject: IrNoun = {
@@ -883,6 +895,14 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
       ...(colors === undefined ? {} : { colors }),
     };
     const read = statement('static.spells-cost-reduction', subject, effect, pos, r.pos);
+    if (uncounterable === true) {
+      // CR 601.2a, 707.10: "spells you cast": a copy on the stack was not cast, so it is not among the spells that can't be countered.
+      return {
+        ok: true,
+        value: { ...read, effects: [effect, { kind: 'spellsCantBeCountered' }] },
+        pos: r.pos,
+      };
+    }
     return {
       ok: true,
       value: condition === undefined ? read : { ...read, condition },

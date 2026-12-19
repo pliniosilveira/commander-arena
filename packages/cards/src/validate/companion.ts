@@ -17,7 +17,7 @@
  */
 import type { CompanionCondition } from '@commander-arena/engine';
 import type { ColorLetter, StoredCard, ValidationIssue } from '../types';
-import { colorIdentityOf, offIdentityColors } from './card-facts';
+import { colorIdentityOf, frontType, offIdentityColors } from './card-facts';
 import { isBannedCompanion } from './companion-banned';
 import { companionConditionOf, hasCompanionAbility } from './companion-conditions';
 
@@ -74,6 +74,13 @@ function violations(
         const repeated = repeatedManaSymbols(card);
         return repeated.length === 0 ? [] : [{ name: card.name, detail: repeated.join('') }];
       });
+    case 'minManaValueOrLand':
+      // A card in the deck has the characteristics of its front face (CR 712.8a) and its mana value is Scryfall's `cmc` ({X} is 0, CR 202.3e; a split card adds its halves, CR 709.4).
+      return startingDeck.flatMap((card) =>
+        frontType(card).types.includes('Land') || card.cmc >= condition.min
+          ? []
+          : [{ name: card.name, detail: `mana value ${card.cmc}` }],
+      );
   }
 }
 

@@ -46,6 +46,52 @@ export const PREPARE_EFFECT_RULES = [
         ],
       )(ctx, pos),
   }),
+  /**
+   * `effect.delayed-combat-flicker`: "Whenever that creature deals combat damage this turn, you may exile it. If you do, return it to the battlefield under its owner's control."
+   * (Long River Lurker; CR 603.7, 603.7c, 510.2, 514.2, 400.7): a delayed triggered ability about the creature an earlier instruction named, that triggers each time it deals combat
+   * damage to anything until the end of the turn; its controller may flicker it. The creature that comes back is a new object the ability is no longer about (CR 400.7, 603.7c).
+   * Not read: "to a player", "this combat", another effect, "under your control".
+   */
+  defineRule<Clauses>({
+    id: 'effect.delayed-combat-flicker',
+    family: 'effect',
+    leading: ['whenever'],
+    cites: [
+      'CR 603.7 (Handling Triggered Abilities)',
+      'CR 603.7c (Handling Triggered Abilities)',
+      'CR 510.2 (Combat Damage Step)',
+      'CR 400.7 (General)',
+    ],
+    examples: [
+      "Whenever that creature deals combat damage this turn, you may exile it. If you do, return it to the battlefield under its owner's control",
+    ],
+    rejects: [
+      "Whenever that creature deals combat damage to a player this turn, you may exile it. If you do, return it to the battlefield under its owner's control",
+      "Whenever that creature deals combat damage this combat, you may exile it. If you do, return it to the battlefield under its owner's control",
+      'Whenever that creature deals combat damage this turn, you may exile it. If you do, return it to the battlefield under your control',
+      'Whenever that creature deals combat damage this turn, you may exile it',
+    ],
+    parse: (ctx, pos) =>
+      map(
+        spanned(
+          sequence(
+            literal('whenever '),
+            family<IrNoun>('noun', { only: ['noun.that-object'] }),
+            pattern(
+              / deals combat damage this turn, you may exile it\. if you do, return it to the battlefield under its owner['’]s control(?![\p{L}\p{N}])/iu,
+            ),
+          ),
+        ),
+        ({ value, span }) => [
+          makeClause(
+            'effect.delayed-combat-flicker',
+            'delayedCombatFlicker',
+            { objects: value[1] },
+            span,
+          ),
+        ],
+      )(ctx, pos),
+  }),
   defineRule<Clauses>({
     id: 'effect.create-per-opponent',
     family: 'effect',

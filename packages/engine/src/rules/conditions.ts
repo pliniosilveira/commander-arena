@@ -822,7 +822,8 @@ export function evaluateCondition(
       // CR 601.2h (D-206): the spell that caused the cast trigger, as it is on the stack.
       const spell =
         ctx.triggerSubject === undefined ? null : objectOrLki(state, ctx.triggerSubject);
-      return manaSpentOf(spell) >= condition.count;
+      // Issue 1125 (Inga and Esika, CR 106.3): "mana from creatures": only the mana a source of that card type made.
+      return manaSpentOf(spell, condition.fromType) >= condition.count;
     }
     case 'manaSpentLessThanManaValue': {
       // CR 601.2h, 202.3, 603.4: the mana spent on the spell that caused the cast trigger against its mana value (its X counted while it is on the stack, last-known information once it has left).
