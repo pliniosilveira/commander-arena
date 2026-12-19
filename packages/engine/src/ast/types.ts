@@ -6689,11 +6689,14 @@ export type Effect =
    * triggered ability of the controller, made as this resolves, that triggers at each attack of a creature of a player who is an opponent of the controller and gives it `power` and
    * `toughness` until end of turn (as the attack is declared), until the controller's next turn begins (the turn it resolves in not counted). It is no ability of any object, so it
    * goes on whatever happens to the source.
+   * `at` 'youOrPlaneswalkers' ("whenever a creature attacks you or a planeswalker you control", Jace, Reality Sculptor; CR 508.1b): any creature declared as attacking the controller as
+   * a player or a planeswalker the controller controls, the `attacks` trigger's `at`, instead of any creature of an opponent.
    */
   | {
       readonly kind: 'delayedAttackerPump';
       readonly power: number;
       readonly toughness: number;
+      readonly at?: 'youOrPlaneswalkers';
     }
   /**
    * "That creature enters with two additional +1/+1 counters on it" (Yuna, Grand Summoner, CR 614.1c, 122.6, 603.7): only in the effect of a `delayedCast` whose filter names creature spells: the spell
