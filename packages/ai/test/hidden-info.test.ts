@@ -187,6 +187,12 @@ function auditView(state: GameState, viewer: SeatId, audit: Audit): void {
       ? [...searching.legal, ...(searching.looked ?? [])]
       : (arranging?.cards ?? []),
   );
+  // An "as it enters" choice (riot, unleash, a color) is made before the permanent enters (CR 614.12), so a card put onto the battlefield from a library is still there while
+  // its controller answers: the decision names it, to that player only. The other viewers are still audited without this exemption.
+  if (choosing !== null && choosing.seat === viewer && 'source' in choosing) {
+    const source = choosing.source as ObjectId;
+    if (state.objects[source]?.zone === 'library') exemptIds.add(source);
+  }
   // The third exception (CR 401.5, D-125): a permanent that says "You may look at the top card of your library
   // any time" shows its controller the top card of their own library, in their own view and nowhere else.
   // The fourth (CR 401.5): "Play with the top card of your library revealed" shows the top card to every player.

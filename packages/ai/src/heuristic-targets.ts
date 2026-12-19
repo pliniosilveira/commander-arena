@@ -11,10 +11,11 @@
  *  - it has ward (CR 702.21) with a cost the agent cannot pay with the mana left after the spell.
  * Exile and bounce ignore the "will come back" and indestructible filters (they do not destroy).
  *
- * The survivors are ranked by what removing them is worth: for a creature `creatureValue`, plus
+ * The survivors are ranked by what removing them is worth: for a creature `lossValue` (a commander's counts what it costs
+ * to cast again, CR 903.8), plus
  * `threat.lethal` for an opposing commander whose next hit is lethal commander damage (CR 903.10a), a
- * planeswalker by its loyalty; other permanents are not aimed at. The OPPOSING COMMANDER goes first among near-equals:
- * when its value is at least `removal.nearEqual` (`weights.ts`) of the best one it is taken. Ties are broken by object id with a
+ * planeswalker by its loyalty; other permanents are not aimed at. An opposing commander is ranked like any creature,
+ * by what losing it costs. Ties are broken by object id with a
  * plain code-unit compare (the lint bans locale compare, and the choice must be the same in every sample).
  * A damage spell that can aim at a player goes at the player when its damage is lethal to them, or when no
  * creature qualifies and it is not wasted (never when the spell is also bounce or destroy: those need an
@@ -23,7 +24,7 @@
 import type { ChosenTarget, GameView, ObjectView, SeatId } from '@commander-arena/engine';
 import { isHelpfulSpell } from './casual-helpful';
 import { findObject, hasKeyword, isCreature, toughnessOf } from './casual-view';
-import { creatureValue, threatsOf } from './evaluate';
+import { creatureValue, lossValue, threatsOf } from './evaluate';
 import { commanderLethalNext } from './heuristic-danger';
 import { duel } from './heuristic-duel';
 import { ownUnits } from './heuristic-mana';
@@ -66,7 +67,7 @@ export function threatValue(view: GameView, o: ObjectView, weights: AgentWeights
   const w = weights.removal;
   if (isCreature(o)) {
     const lethal = commanderLethalNext(view, o) ? weights.threat.lethal : 0;
-    return creatureValue(o, weights) + lethal;
+    return lossValue(o, weights) + lethal;
   }
   if (o.types.includes('planeswalker'))
     return w.walkerBase + w.walkerLoyalty * (o.counters.loyalty ?? 0);
@@ -159,11 +160,7 @@ export function rankTargets(
         threatValue(view, object, ctx.weights) * blendShare(shares.get(object.controller), blend),
     }))
     .sort((a, b) => b.value - a.value || byId(a.object.id, b.object.id));
-  const top = worth[0];
-  if (top === undefined) return worth;
-  const near = ctx.weights.removal.nearEqual;
-  const commander = worth.find((r) => r.object.isCommander && r.value >= near * top.value);
-  return commander === undefined ? worth : [commander, ...worth.filter((r) => r !== commander)];
+  return worth;
 }
 
 /** The attackers of the combat in progress that `seat` does not control (a defender may aim at them first). */

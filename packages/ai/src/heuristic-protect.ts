@@ -41,7 +41,7 @@ import { helpsItsTarget, hurtsItsTarget } from './casual-helpful';
 import { chooseModesAnswer, isModalText, modeLines } from './casual-modes';
 import { type Play, spendOf } from './casual-priority';
 import { findObject, isCreature, isLand, withoutReminder } from './casual-view';
-import { creatureValue } from './evaluate';
+import { commanderFactor, lossValue } from './evaluate';
 import type { Think } from './heuristic-budget';
 import { shieldsOwn, wipesCreatures } from './heuristic-card-traits';
 import { type Answer, scoreCast } from './heuristic-delta';
@@ -73,10 +73,11 @@ export const isProtectionSpell = (o: ObjectView): boolean =>
 
 const byId = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
+/** What losing the permanent costs: a creature's `lossValue`; another permanent's flat value, a commander's times `commanderFactor`. */
 const worthOf = (o: ObjectView, weights: AgentWeights): number =>
-  (isCreature(o)
-    ? creatureValue({ ...o, power: o.power ?? 0, toughness: o.toughness ?? 0 }, weights)
-    : weights.protection.permanentValue) + (o.isCommander ? weights.protection.commanderBonus : 0);
+  isCreature(o)
+    ? lossValue({ ...o, power: o.power ?? 0, toughness: o.toughness ?? 0 }, weights)
+    : weights.protection.permanentValue * commanderFactor(o);
 
 /** The permanents of the agent's that an opponent's object on the stack names as a target. */
 export function threatened(view: GameView): ObjectView[] {
@@ -261,15 +262,16 @@ const RESTRICTED = /spend this mana only|damage|\blife\b|sacrifice|unless/i;
 /** The most mana sources the payment that holds mana open searches among (2^n subsets). */
 const MAX_SOURCES = 10;
 
-/** Whether the agent has a permanent worth holding protection mana for: its commander, or a creature worth `protection.saveValue`. */
+/**
+ * Whether the agent has a permanent worth holding protection mana for: one whose loss costs `protection.saveValue` or
+ * more (`worthOf`: a commander counts what it costs to cast again, not more for being one alone).
+ */
 export const hasPermanentWorthSaving = (view: GameView, weights: AgentWeights): boolean =>
   view.battlefield.some(
     (o) =>
       o.controller === view.viewer &&
-      (o.isCommander === true ||
-        (isCreature(o) &&
-          creatureValue({ ...o, power: o.power ?? 0, toughness: o.toughness ?? 0 }, weights) >=
-            weights.protection.saveValue)),
+      (isCreature(o) || o.isCommander) &&
+      worthOf(o, weights) >= weights.protection.saveValue,
   );
 
 /**
