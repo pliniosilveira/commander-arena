@@ -7,10 +7,11 @@ import type { Replacement } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { allocateTimestamp, patchObject, seatsInOrderAll } from '../state/ops';
-import type { GameState } from '../state/types';
+import type { CopiableValues, GameState } from '../state/types';
 import { copiableValues, valuesToCopy } from './copiable';
-import { withCopyExceptions } from './copy-exceptions';
+import { alsoOnFlip, withCopyExceptions } from './copy-exceptions';
 import { counterBlocked } from './counter-prevention';
+import { layoutParts } from './layouts';
 import { copyReflexive } from './reflexive-trigger';
 import { matchesFilter } from './select';
 
@@ -108,12 +109,12 @@ export function becomeCopyAsItEnters(
         });
   // CR 707.9a, 707.9b, 205.4a: "except her name is ~ and she's a legendary Trill in addition to her other types": the name the card has itself, and the supertypes added.
   const own = rule.keepName === true ? state.objects[entering] : undefined;
-  const values =
-    rule.addSupertypes === undefined && own === undefined
-      ? excepted
-      : {
-          ...excepted,
-          characteristics: {
+  // CR 707.9b, 110.5c: what the exceptions give is part of the copiable values of both halves of a flip card (`alsoOnFlip`).
+  const finish = (excepted: CopiableValues): CopiableValues => {
+    const characteristics =
+      rule.addSupertypes === undefined && own === undefined
+        ? excepted.characteristics
+        : {
             ...excepted.characteristics,
             ...(own === undefined ? {} : { name: copiableValues(state, own).characteristics.name }),
             supertypes: [
@@ -122,8 +123,30 @@ export function becomeCopyAsItEnters(
                 (t) => !excepted.characteristics.supertypes.includes(t),
               ),
             ],
-          },
-        };
+          };
+    return {
+      characteristics,
+      abilities: [
+        ...excepted.abilities,
+        ...(rule.gains ?? []).map((keyword) => ({ kind: 'keyword' as const, keyword })),
+        // CR 707.9b (Moritte of the Frost): "if it's a creature, ... has changeling": only a copy that is a creature has the keywords.
+        ...(characteristics.types.includes('creature')
+          ? (rule.gainsIfCreature ?? []).map((keyword) => ({
+              kind: 'keyword' as const,
+              keyword,
+            }))
+          : []),
+        // CR 707.9b (Mocking Doppelganger): "except it has \"...\"": the abilities of the exception are copiable values too.
+        ...(rule.addStatics ?? []),
+        // CR 707.9b (Machine God's Effigy): "except it has \"{T}: Add {U}.\"": activated and mana abilities of the exception, copiable values as well.
+        ...(rule.addActivated ?? []),
+        // CR 707.9b (Phantasmal Image): "except ... it has \"When this creature becomes the target ...\"": triggered abilities of the exception, copiable values as well.
+        ...(rule.addTriggered ?? []),
+      ],
+      ...layoutParts(excepted),
+    };
+  };
+  const values = alsoOnFlip(excepted, finish);
   const [stamp, stamped] = allocateTimestamp(state);
   let next: GameState = {
     ...stamped,
@@ -142,27 +165,7 @@ export function becomeCopyAsItEnters(
               : 'permanent',
         change: {
           kind: 'copy',
-          values: {
-            characteristics: values.characteristics,
-            abilities: [
-              ...values.abilities,
-              ...(rule.gains ?? []).map((keyword) => ({ kind: 'keyword' as const, keyword })),
-              // CR 707.9b (Moritte of the Frost): "if it's a creature, ... has changeling": only a copy that is a creature has the keywords.
-              ...(values.characteristics.types.includes('creature')
-                ? (rule.gainsIfCreature ?? []).map((keyword) => ({
-                    kind: 'keyword' as const,
-                    keyword,
-                  }))
-                : []),
-              // CR 707.9b (Mocking Doppelganger): "except it has \"...\"": the abilities of the exception are copiable values too.
-              ...(rule.addStatics ?? []),
-              // CR 707.9b (Machine God's Effigy): "except it has \"{T}: Add {U}.\"": activated and mana abilities of the exception, copiable values as well.
-              ...(rule.addActivated ?? []),
-              // CR 707.9b (Phantasmal Image): "except ... it has \"When this creature becomes the target ...\"": triggered abilities of the exception, copiable values as well.
-              ...(rule.addTriggered ?? []),
-            ],
-            ...(values.doors === undefined ? {} : { doors: values.doors }),
-          },
+          values,
         },
       },
     ],

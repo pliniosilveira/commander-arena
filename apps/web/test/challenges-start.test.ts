@@ -44,7 +44,8 @@ test('every shipped challenge is a valid, fully supported deck', async () => {
     const result = await challenges.prepare(info.id);
     expect(result.ok, result.ok ? '' : result.reason).toBe(true);
   }
-});
+  // It builds every challenge deck, about 5 s on a CI runner and more as challenges are added.
+}, 60_000);
 
 test.each([
   ['medium', 2],

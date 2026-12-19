@@ -13,7 +13,7 @@
  *     it is cast now (the others at the next priority decision, which makes the plan again). Order: cost
  *     reducers and land-drop grants first; removal before creatures when its target is worth at least as
  *     much as the best creature of the set; Storm last. The commander is a play like any other (valued
- *     as a creature plus `main.commanderBonus`) with one rule for the commander tax (CR 903.8): with a tax of
+ *     as a creature: its tax is its price, not its worth) with one rule for the commander tax (CR 903.8): with a tax of
  *     `main.highTax` or more (two casts or more) it is cast only when the best set without it uses less than
  *     `main.spareShare` of the mana and the agent is not clearly losing (`evaluate` at least `main.losing`). Each play of the set is then cast on the
  *     sample (`heuristic-delta.ts`) and dropped when the board it leaves scores clearly worse than

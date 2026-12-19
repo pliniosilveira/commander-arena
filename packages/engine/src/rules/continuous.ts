@@ -22,6 +22,7 @@ import type {
   ChosenTarget,
   ContinuousChange,
   ContinuousEffect,
+  CopiableValues,
   EffectEnd,
   GameObject,
   GameState,
@@ -33,7 +34,7 @@ import { amountOf } from './amounts';
 import { controllerOf } from './control';
 import { dropEffects, endOf } from './control-effects';
 import { copiableValues, valuesToCopy } from './copiable';
-import { withCopyExceptions } from './copy-exceptions';
+import { alsoOnFlip, withCopyExceptions } from './copy-exceptions';
 import { derive } from './derive';
 import { ptAmountOf } from './effect-support';
 import { boundToExiled } from './granted-exiled';
@@ -428,57 +429,60 @@ export function copyEffect(
             turnsTaken: (state.seats[controller]?.turnsTaken ?? 0) + 1,
           }
         : 'permanent';
-  const original = valuesToCopy(state, source);
-  // D-217 (CR 707.9b): "except it's an artifact in addition to its other types" changes the copiable values the copy effect gives.
-  const added = (node.addTypes ?? []).filter((t) => !original.characteristics.types.includes(t));
-  // Issue 103 (CR 707.9b, 205.4a): "except it's legendary in addition to its other types": the supertypes the exception adds.
-  const addedSupertypes = (node.addSupertypes ?? []).filter(
-    (t) => !original.characteristics.supertypes.includes(t),
-  );
-  // CR 707.9b, 205.3 (Shore Leave Planet): "it isn't legendary" and "it's a Robot artifact in addition to its other types".
-  const addedSubtypes = (node.addSubtypes ?? []).filter(
-    (t) => !original.characteristics.subtypes.includes(t),
-  );
-  const removed = node.removeSupertypes ?? [];
-  const typed =
-    added.length === 0 &&
-    addedSupertypes.length === 0 &&
-    addedSubtypes.length === 0 &&
-    removed.length === 0
-      ? original
-      : {
-          ...original,
-          characteristics: {
-            ...original.characteristics,
-            types: [...original.characteristics.types, ...added],
-            supertypes: [
-              ...original.characteristics.supertypes.filter((t) => !removed.includes(t)),
-              ...addedSupertypes,
-            ],
-            subtypes: [...original.characteristics.subtypes, ...addedSubtypes],
-          },
-        };
-  // CR 707.9b, 707.9d (Ludevic, Necrogenius; unchecked): "..., except it's 4/4 ... and a blue and black Zombie in addition to its other colors": the colors the exception adds and the
-  // power and toughness it sets are part of the copiable values; a characteristic-defining power or toughness of the original is not copied (`withCopyExceptions`).
-  const addedColors = (node.addColors ?? []).filter(
-    (c) => !typed.characteristics.colors.includes(c),
-  );
-  const sized = node.setPt === undefined ? typed : withCopyExceptions(typed, { setPt: node.setPt });
-  const colored =
-    addedColors.length === 0
-      ? sized
-      : {
-          ...sized,
-          characteristics: {
-            ...sized.characteristics,
-            colors: [...sized.characteristics.colors, ...addedColors],
-          },
-        };
-  // D-640 (CR 707.9b): "..., except it has myriad": the abilities of the exception are part of the copiable values the effect gives, after the ones it copies.
-  const copied =
-    node.abilities === undefined || node.abilities.length === 0
+  // CR 707.9, 110.5c, 707.3: the exceptions are part of the copiable values of both halves of a flip card (`alsoOnFlip`), each half read as its own original.
+  const excepted = (original: CopiableValues): CopiableValues => {
+    // D-217 (CR 707.9b): "except it's an artifact in addition to its other types" changes the copiable values the copy effect gives.
+    const added = (node.addTypes ?? []).filter((t) => !original.characteristics.types.includes(t));
+    // Issue 103 (CR 707.9b, 205.4a): "except it's legendary in addition to its other types": the supertypes the exception adds.
+    const addedSupertypes = (node.addSupertypes ?? []).filter(
+      (t) => !original.characteristics.supertypes.includes(t),
+    );
+    // CR 707.9b, 205.3 (Shore Leave Planet): "it isn't legendary" and "it's a Robot artifact in addition to its other types".
+    const addedSubtypes = (node.addSubtypes ?? []).filter(
+      (t) => !original.characteristics.subtypes.includes(t),
+    );
+    const removed = node.removeSupertypes ?? [];
+    const typed =
+      added.length === 0 &&
+      addedSupertypes.length === 0 &&
+      addedSubtypes.length === 0 &&
+      removed.length === 0
+        ? original
+        : {
+            ...original,
+            characteristics: {
+              ...original.characteristics,
+              types: [...original.characteristics.types, ...added],
+              supertypes: [
+                ...original.characteristics.supertypes.filter((t) => !removed.includes(t)),
+                ...addedSupertypes,
+              ],
+              subtypes: [...original.characteristics.subtypes, ...addedSubtypes],
+            },
+          };
+    // CR 707.9b, 707.9d (Ludevic, Necrogenius; unchecked): "..., except it's 4/4 ... and a blue and black Zombie in addition to its other colors": the colors the exception adds and the
+    // power and toughness it sets are part of the copiable values; a characteristic-defining power or toughness of the original is not copied (`withCopyExceptions`).
+    const addedColors = (node.addColors ?? []).filter(
+      (c) => !typed.characteristics.colors.includes(c),
+    );
+    const sized =
+      node.setPt === undefined ? typed : withCopyExceptions(typed, { setPt: node.setPt });
+    const colored =
+      addedColors.length === 0
+        ? sized
+        : {
+            ...sized,
+            characteristics: {
+              ...sized.characteristics,
+              colors: [...sized.characteristics.colors, ...addedColors],
+            },
+          };
+    // D-640 (CR 707.9b): "..., except it has myriad": the abilities of the exception are part of the copiable values the effect gives, after the ones it copies.
+    return node.abilities === undefined || node.abilities.length === 0
       ? colored
       : { ...colored, abilities: [...colored.abilities, ...node.abilities] };
+  };
+  const copied = alsoOnFlip(valuesToCopy(state, source), excepted);
   // D-212 (CR 707.9a): "except its name is ~": each permanent keeps the name it has, so there is one effect for each.
   const groups: readonly (readonly ObjectId[])[] =
     node.keepName === true ? affected.map((id) => [id]) : [affected];

@@ -34,13 +34,15 @@ function blockSetup(
   let b = scenario();
   for (const d of opts.defs ?? []) b = b.define(d);
   b = b.seat(0).life(life);
-  if (opts.myCommander !== undefined) b = b.battlefield(opts.myCommander, { commander: true });
+  // A commander on the battlefield here was cast once from the command zone: it comes back at {2} more (CR 903.8).
+  if (opts.myCommander !== undefined)
+    b = b.battlefield(opts.myCommander, { commander: true, casts: 1 });
   b = b
     .battlefield(...blockers)
     .library('Island', { count: 10 })
     .seat(1);
   for (const a of attackers) {
-    b = b.battlefield(a, a === opts.theirCommander ? { commander: true } : {});
+    b = b.battlefield(a, a === opts.theirCommander ? { commander: true, casts: 1 } : {});
   }
   const g = b.library('Island', { count: 10 }).at('precombatMain', { active: 1 }).build();
   g.advanceTo('declareAttackers');

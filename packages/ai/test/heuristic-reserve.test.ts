@@ -30,7 +30,10 @@ function board(
     .battlefield(...lands)
     .landsPlayed(1)
     .library('Plains', { count: 4 });
-  b = withCommander ? b.battlefield(BOSS.name, { commander: true }) : b.battlefield(BEARS);
+  // The commander was cast once: losing it costs its 3/3 body and {2} more to cast it again (CR 903.8).
+  b = withCommander
+    ? b.battlefield(BOSS.name, { commander: true, casts: 1 })
+    : b.battlefield(BEARS);
   return b.seat(1).library('Plains', { count: 4 }).at('precombatMain', { active: 0 }).build();
 }
 

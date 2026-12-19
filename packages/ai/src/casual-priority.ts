@@ -73,8 +73,7 @@ import {
   withoutReminder,
 } from './casual-view';
 import { multikickerHasRoom, needsPaidX, xSpellHasRoom } from './casual-x';
-import { creatureValue } from './evaluate';
-import { DEFAULT_WEIGHTS } from './weights';
+import { lossValue } from './evaluate';
 
 /**
  * What a spell's text says it targets. The targets decision comes only after the cast has started
@@ -108,8 +107,8 @@ const isNonPermanentSpell = (o: ObjectView): boolean =>
 /**
  * Whether a wipe of the creatures `lost` picks is worth casting: the opponents lose more creatures than the agent does (the wipe is
  * a card, so an even trade of creatures is no gain) and the creatures they lose are worth more than the agent's, each valued as the
- * board evaluator values a creature (`creatureValue`: its body, its keywords, a token at a share), a commander with
- * `main.commanderBonus` more, since it comes back only at a higher tax (CR 903.8). The count alone let the AI pilot games wipe a
+ * board evaluator values a creature (`creatureValue`: its body, its keywords, a token at a share), a commander's times
+ * what it costs to cast again (`lossValue`, CR 903.8). The count alone let the AI pilot games wipe a
  * winning board of a 7/8, a 2/5 flier and a 2/2 to kill a 3/3, a 2/4 and two 1/1s.
  */
 function sweeperWorthCasting(view: GameView, lost: (o: ObjectView) => boolean): boolean {
@@ -117,12 +116,7 @@ function sweeperWorthCasting(view: GameView, lost: (o: ObjectView) => boolean): 
     view.battlefield.filter(
       (o) => isCreature(o) && (o.controller === view.viewer) === own && lost(o),
     );
-  const worth = (own: boolean): number =>
-    side(own).reduce(
-      (sum, o) =>
-        sum + creatureValue(o) + (o.isCommander ? DEFAULT_WEIGHTS.main.commanderBonus : 0),
-      0,
-    );
+  const worth = (own: boolean): number => side(own).reduce((sum, o) => sum + lossValue(o), 0);
   return side(false).length > side(true).length && worth(false) > worth(true);
 }
 

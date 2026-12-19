@@ -227,6 +227,12 @@ export interface Budget {
    * decision on the same clock, so the budget reads it no more often than the searches need.
    */
   readonly seen: () => number;
+  /**
+   * The time on the decision's clock (`DecideContext.now`, not the milliseconds since it began) at which a running
+   * play-out is dropped (`HARD_SHARE`, or `DEEP_HARD_SHARE` on the deep budget), read without reading the clock:
+   * a planner that waits on a pool of workers stops waiting there (`heuristic-plan-pool.ts`).
+   */
+  readonly deadline: () => number;
   /** The first cut any search of the decision met, the clock first when both did; null when none did. */
   readonly cut: () => Cut | null;
   /**
@@ -300,6 +306,7 @@ export function startBudget(
       },
       elapsed: read,
       seen: () => last,
+      deadline: () => start + hardMs,
       cut: () => first,
       deep: () => deeper,
     };
@@ -338,6 +345,7 @@ export const NO_BUDGET: Budget = {
   over: () => null,
   elapsed: () => 0,
   seen: () => 0,
+  deadline: () => Number.POSITIVE_INFINITY,
   cut: () => null,
   deep: () => NO_BUDGET,
 };

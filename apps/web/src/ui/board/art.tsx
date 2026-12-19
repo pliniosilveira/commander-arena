@@ -44,17 +44,28 @@ export function imageUrl(
 /**
  * What to ask Scryfall for to draw an object: the card's front face name, and `back` when the
  * face up is the back of a transforming or modal double-faced card (it has its own art; the
- * request is `face=back`). A multi-face card asks by its first face's name whichever face is up,
+ * request is `face=back`), and `turned` when it is a flipped permanent of a flip card (CR 710.1b): the one picture
+ * of the whole card is drawn turned half way round, so the bottom half reads upright. A multi-face card asks by its first face's name whichever face is up,
  * because `ObjectView.name` is the face (or "A // B") and Scryfall finds a card by its front name
  * (D-048). Other cards ask by `name`.
  */
-export function artOf(object: ObjectView): { readonly name: string; readonly back: boolean } {
+export function artOf(object: ObjectView): {
+  readonly name: string;
+  readonly back: boolean;
+  readonly turned?: true;
+} {
   // D-277 (CR 701.42a, 712.4a): a melded permanent is drawn as the combined face, which is a card of its own that Scryfall finds by name: never one of the two front halves.
   if (object.meld !== undefined) return { name: object.name, back: false };
   const front = object.faces?.[0]?.name;
   if (front === undefined) return { name: object.name, back: false };
   const doubleFaced = object.layout === 'transform' || object.layout === 'modal_dfc';
-  return { name: front, back: doubleFaced && object.face === 1 };
+  const flipped =
+    object.layout === 'flip' && object.flipped === true && object.zone === 'battlefield';
+  return {
+    name: front,
+    back: doubleFaced && object.face === 1,
+    ...(flipped ? { turned: true } : {}),
+  };
 }
 
 interface ArtProps {
@@ -63,6 +74,8 @@ interface ArtProps {
   readonly version: ArtVersion;
   /** The back face of a double-faced card (`artOf`). */
   readonly back?: boolean;
+  /** A flipped permanent of a flip card (`artOf`): the whole card picture is turned; the art crop, the middle picture every half shares, is not. */
+  readonly turned?: boolean;
   readonly className: string;
   readonly style?: CSSProperties;
   readonly tokenDefinition?: TokenDefinition;
@@ -86,6 +99,7 @@ export function Art({
   isToken,
   version,
   back = false,
+  turned: flippedCard = false,
   className,
   style,
   tokenDefinition,
@@ -128,7 +142,9 @@ export function Art({
   if (url === null) return null;
   // A Role drawn from the lower half of its flip card is turned, so it reads upright (issue 783).
   const turned =
-    !emblem && !copiesACard && tokenDefinition !== undefined && tokenPicture?.turned === true;
+    (!emblem && !copiesACard && tokenDefinition !== undefined && tokenPicture?.turned === true) ||
+    // CR 710.1b: the lower half of a flipped permanent of a flip card, drawn from the card's one picture.
+    (flippedCard && version !== 'art_crop');
   return (
     <LoadedArt
       key={url}

@@ -110,7 +110,6 @@ const SHARES = new Set([
   'attacks.crackLethalShare',
   'main.spareShare',
   'main.removalShare',
-  'removal.nearEqual',
 ]);
 
 /** A tuned field with its scale and its default bounds: [0, 1] for a share, [0, inf) for a positive default, none otherwise. */

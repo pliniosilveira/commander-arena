@@ -62,7 +62,7 @@ describe('the layout gate reads the engine registry', () => {
     expect(resolveLayout(syntheticCard()).reasons).toEqual([]);
   });
 
-  test.each(['flip', 'prototype', 'battle', 'token'])(
+  test.each(['prototype', 'battle', 'token'])(
     'the layout %s is not modelled: face 0 as a normal card and a reason naming it',
     (layout) => {
       const resolved = resolveLayout(multi(layout, faces));
@@ -71,6 +71,16 @@ describe('the layout gate reads the engine registry', () => {
       expect(resolved.reasons).toEqual([`layout "${layout}" is not supported`]);
     },
   );
+
+  test('a flip card (CR 710) is two faces of the layout flip, with no reason', () => {
+    const resolved = resolveLayout(multi('flip', faces));
+    expect(resolved.layout).toBe('flip');
+    expect(resolved.faces.map((f) => f.index)).toEqual([0, 1]);
+    expect(resolved.reasons).toEqual([]);
+    expect(resolveLayout(multi('flip', [faces[0] as (typeof faces)[number]])).reasons).toEqual([
+      'layout "flip" needs 2 face(s), found 1',
+    ]);
+  });
 
   test('a mutate card (CR 702.140) is one face of the normal layout, with no reason', () => {
     const resolved = resolveLayout(syntheticCard({}, { layout: 'mutate' }));

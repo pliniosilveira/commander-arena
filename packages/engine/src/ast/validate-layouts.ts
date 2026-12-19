@@ -388,8 +388,45 @@ function dayNightStructureIssues(def: CardDefinition, out: AstIssue[]): void {
   }
 }
 
+/**
+ * CR 710.1, 710.1a, 710.1b, 710.1c: a flip card has the top half, which is the card, and a bottom half whose alternative characteristics a flipped permanent has. The card is cast as its top
+ * half, so a bottom half has no mana cost (its color and mana cost are the top half's) and no spell or cost to cast it; both halves are permanents, or the card could not flip.
+ */
+function flipStructureIssues(def: CardDefinition, out: AstIssue[]): void {
+  if (def.layout !== 'flip') return;
+  def.faces.forEach((face, i) => {
+    if (!face.types.some((t) => isPermanentType(t))) {
+      out.push({
+        path: `faces[${i}].types`,
+        message: 'both halves of a flip card are permanents (CR 710.1)',
+      });
+    }
+    if (i === 0) return;
+    if (face.manaCost !== null) {
+      out.push({
+        path: `faces[${i}].manaCost`,
+        message:
+          "the bottom half of a flip card has no mana cost: its mana cost is the top half's (CR 710.1c)",
+      });
+    }
+    if (
+      face.spell !== null ||
+      (face.alternativeCosts?.length ?? 0) > 0 ||
+      (face.additionalCosts?.length ?? 0) > 0 ||
+      (face.additionalCostChoice?.length ?? 0) > 0
+    ) {
+      out.push({
+        path: `faces[${i}]`,
+        message:
+          'the bottom half of a flip card is never cast: it has no spell text and no costs to cast it (CR 710.1b)',
+      });
+    }
+  });
+}
+
 export function layoutStructureIssues(def: CardDefinition): AstIssue[] {
   const out: AstIssue[] = [];
+  flipStructureIssues(def, out);
   sagaStructureIssues(def, out);
   meldStructureIssues(def, out);
   classStructureIssues(def, out);

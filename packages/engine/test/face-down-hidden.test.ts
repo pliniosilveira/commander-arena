@@ -280,10 +280,12 @@ const OBJECT_VIEW_FIELDS: Readonly<Record<keyof ObjectView, FieldClass>> = {
   level: 'public',
   monstrous: 'public',
   renowned: 'public',
+  flipped: 'masked', // a face-up permanent's status only (CR 110.5c: kept under a face-down status, not shown)
   solved: 'public',
   suspected: 'public',
   secretChoice: 'controllerOnly',
   isCommander: 'masked',
+  commanderTax: 'masked', // absent, as `isCommander` is false, for the viewers who may not look
   summoningSick: 'public',
   controlEnds: 'public',
   ringBearer: 'public',
@@ -356,6 +358,7 @@ const OBJECT_VIEW_FIELDS: Readonly<Record<keyof ObjectView, FieldClass>> = {
   preparedSpell: 'public',
   finalChapter: 'public',
   chapter: 'public',
+  combatDamagePrevented: 'public',
 };
 
 /** The fields of an event that hold a card (its id or its name). Typed by the kinds: a new kind does not compile until it is classified here. */
@@ -433,6 +436,7 @@ const EVENT_CARD_FIELDS: Readonly<Record<GameEvent['kind'], readonly string[]>> 
   counterAdded: [],
   becameMonstrous: [],
   becameRenowned: [],
+  flipped: [],
   becameCrewed: [],
   transformed: [],
   chapterAbilityResolved: [],

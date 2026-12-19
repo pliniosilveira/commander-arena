@@ -20,7 +20,7 @@
  * without the chump fill, the chump fill alone, and a block-everything plan when the danger does not
  * go away). The agent scores each by playing it on a sample (`heuristic-blocks.ts`); without a sample
  * it takes `defaultPlan`, the deepest tier with its chump fill. The same planner stands in for the
- * opponent when an attack is simulated (the opponent is assumed to block this way).
+ * opponent when an attack is simulated (the opponent is assumed to block this way, its best block: issue 1084).
  */
 import type {
   DeclareBlockersDecision,
@@ -31,7 +31,7 @@ import type {
 } from '@commander-arena/engine';
 import { poisonDamageOf } from './casual-poison';
 import { findObject, hasKeyword, powerOf, toughnessOf } from './casual-view';
-import { creatureValue } from './evaluate';
+import { lossValue } from './evaluate';
 import { type Breakthrough, hitDamage, threatBonus, verdict } from './heuristic-danger';
 import { duel, gangWins } from './heuristic-duel';
 import type { AgentWeights } from './weights';
@@ -125,9 +125,9 @@ class Planner {
     }
   }
 
-  /** A creature's value under the planner's weights. */
+  /** What losing a creature costs under the planner's weights (a commander's counts its tax, `lossValue`). */
   private value(o: ObjectView): number {
-    return creatureValue(o, this.weights);
+    return lossValue(o, this.weights);
   }
 
   /** What trading with attacker `a` is worth: its value, plus `threatBonus` in the agent's own blocks. */
@@ -356,18 +356,6 @@ export function defaultPlan(
   p.good(draft);
   p.trades(draft);
   p.gangs(draft);
-  p.chump(draft);
-  return finish(draft);
-}
-
-/** What an opponent that blocks only when it is in danger does: the chump fill alone. */
-export function dangerOnlyPlan(
-  view: GameView,
-  d: DeclareBlockersDecision,
-  weights: AgentWeights,
-): BlockPlan {
-  const p = new Planner(view, d, weights, false);
-  const draft = emptyDraft();
   p.chump(draft);
   return finish(draft);
 }
