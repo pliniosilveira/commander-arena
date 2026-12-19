@@ -365,6 +365,7 @@ import { RIDERS_B_LOWERINGS } from './riders-b';
 import { ROLL_DICE_COUNT_LOWERINGS } from './roll-dice-count';
 import { SAME_COUNTERS_LOWERINGS } from './same-counters';
 import { SEARCH_INSTEAD_EVIDENCE_LOWERINGS } from './search-instead-evidence';
+import { SEARCH_OPPONENT_LIBRARY_LOWERINGS } from './search-opponent-library';
 import { SEARCH_PAIR_LOWERINGS } from './search-pair';
 import { SECRET_CHOICES_LOWERINGS } from './secret-choices';
 import { SECRET_PLAYER_LOWERINGS } from './secret-player';
@@ -5038,6 +5039,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...REVEAL_TOP_DUEL_LOWERINGS,
   ...REVEAL_PAY_LIFE_LOWERINGS,
   ...PLAYER_PUTS_GRAVEYARD_CARD_LOWERINGS,
+  ...SEARCH_OPPONENT_LIBRARY_LOWERINGS,
   ...ELVEN_COUNCIL_REVEAL_LOWERINGS,
   ...REVEAL_TOP_CARD_LOWERINGS,
   ...REVEAL_LIBRARY_TOP_LOWERINGS,

@@ -3380,6 +3380,13 @@ export type Cost =
       readonly optional?: true;
     }
   /**
+   * "Exile a nonland card from your hand" (Jhoira of the Ghitu; CR 118.3, 602.2b, 406.1, 400.7): as the cost of an ordinary activated ability, the player exiles `count` cards of their own
+   * hand that `filter` matches (a filter of cards: card types, colors, mana value; no zone, controller or owner), chosen as the cost is paid (`chooseCards`, purpose `exile`, `forCost`; the
+   * engine takes them when there are only that many). With fewer such cards the ability cannot be activated. The cards as they are in exile are what `moved` ("the exiled card") names in
+   * the effect. Only the cost of an ordinary activated ability.
+   */
+  | { readonly kind: 'exileHandCards'; readonly filter: ObjectFilter; readonly count: number }
+  /**
    * "Put a creature card exiled with ~ into its owner's graveyard" (Shelob, Dread Weaver; CR 607.2a, 118.3, 602.2b, 400.7): as the cost of an activated ability of a permanent, the
    * player chooses one of the cards the permanent exiled with its linked ability (`exile.linked`) that are still in exile and that `filter` matches (a filter of cards in exile: card
    * types, subtypes, colors, mana value; no zone, controller or owner), and puts it into its owner's graveyard. The player chooses with a `chooseCards` decision of purpose `exile` and
@@ -9503,6 +9510,8 @@ export type Effect =
        * effect, not the owner of the library, looks through each library `player` names and chooses the cards (every question goes to the controller, in turn order of the libraries);
        * the owner's library is shuffled after it, when `shuffle` says so. A card found goes to its owner's zone `destinations` names, and is what `moved` names after the effect when a
        * destination is `exile`. Only with a `player` that is not `you`, an `exile` destination and no `optional`, `zones`, `mayPut`, `reveal`.
+       * "Search target opponent's library for a creature card and put that card onto the battlefield under your control. Then that player shuffles." (Inevitable Betrayal; CR 110.2a): the
+       * destination may be the battlefield instead (untapped), and the card enters under the control of the controller of the effect.
        */
       readonly byController?: true;
       /**

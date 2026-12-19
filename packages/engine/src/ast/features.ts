@@ -1937,6 +1937,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'mill',
     // D-232: "Exile two creature cards from your graveyard" as the cost of an activated ability (not an additional cost of a spell: `additionalCostIssues` refuses it).
     'exileFromGraveyard',
+    // CR 118.3, 602.2b (Jhoira of the Ghitu): "Exile a nonland card from your hand" as the cost of an activated ability.
+    'exileHandCards',
     // CR 607.2a, 118.3 (Shelob, Dread Weaver): "Put a creature card exiled with ~ into its owner's graveyard" as the cost of an activated ability.
     'putLinkedExileInGraveyard',
     // CR 108.3, 118.3 (Void Attendant): "Put a card an opponent owns from exile into that player's graveyard" as the cost of an activated ability.
@@ -6674,6 +6676,7 @@ const COST_TABLE: KindTable<Cost['kind']> = {
   payXLife: true,
   discardX: true,
   exileFromHand: true,
+  exileHandCards: true,
   exileAnyFromGraveyard: true,
   sacrifice: true,
   discard: true,

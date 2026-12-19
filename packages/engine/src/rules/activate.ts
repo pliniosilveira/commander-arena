@@ -936,15 +936,22 @@ function payExileCards(state: GameState, events: GameEvent[]): Result {
     costs.exileCards.filter,
     // CR 107.3a, 202.3: "with mana value X" is the X announced for the ability.
     casting.activation?.x ?? 0,
+    costs.exileCards.zone,
   );
   if (legal.length < costs.exileCards.count) {
-    return fail('You do not have enough cards in your graveyard to exile');
+    return fail(`You do not have enough cards in your ${costs.exileCards.zone} to exile`);
   }
   if (legal.length === costs.exileCards.count) return exileCardsChosen(state, events, legal);
   return pause(
     { ...state, casting: { ...casting, stage: 'exile' } },
     events,
-    activationExileDecision(casting.seat, casting.object, legal, costs.exileCards.count),
+    activationExileDecision(
+      casting.seat,
+      casting.object,
+      legal,
+      costs.exileCards.count,
+      costs.exileCards.zone,
+    ),
   );
 }
 
@@ -955,7 +962,7 @@ function exileCardsChosen(
 ): Result {
   const casting = state.casting;
   if (!casting) return fail('No activation is in progress');
-  const moved = exileChosen(state, chosen);
+  const moved = exileChosen(state, chosen, inProgress(state)?.costs.exileCards?.zone);
   if (moved === null) return fail('Those cards cannot be exiled');
   const stack = moved.state.objects[casting.object]?.stack;
   let next =

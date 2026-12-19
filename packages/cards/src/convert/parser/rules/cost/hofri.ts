@@ -274,6 +274,64 @@ export const COST_EXILE_ANY_HAND = defineRule<IrCost>({
 });
 
 /**
+ * `cost.exile-hand-card`: "Exile a nonland card from your hand" (Jhoira of the Ghitu; CR 118.3, 602.2b, 406.1): the player exiles one card of their hand of the kind named as the cost of an
+ * ordinary activated ability, chosen as it is activated; "the exiled card" of the effect is that card in exile (CR 400.7). The engine's `exileHandCards`. Not read: more than one card,
+ * "any number" (`cost.exile-any-hand`), "this card" (`cost.exile-this-from-hand`), another zone, a color, another cost joined by "and".
+ */
+export const COST_EXILE_HAND_CARD = defineRule<IrCost>({
+  id: 'cost.exile-hand-card',
+  family: 'cost',
+  leading: ['exile'],
+  cites: ['CR 118.3 (Costs)', 'CR 602.2b (Activating Activated Abilities)', 'CR 406.1 (Exile)'],
+  examples: [
+    'Exile a nonland card from your hand',
+    'exile a creature card from your hand',
+    'Exile a card from your hand',
+  ],
+  rejects: [
+    'Exile two cards from your hand',
+    'Exile a nonland card from your graveyard',
+    'Exile a nonland card from your hand and',
+    'Exile a blue card from your hand',
+    'Exile this card from your hand',
+    'Exile a nonland card',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        /exile an? (?:(nonland|artifact|creature|land|enchantment|planeswalker|instant|sorcery|battle) )?card from your hand(?![\p{L}\p{N}'’])(?!\s+and)/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const word = r.value.value[1]?.toLowerCase();
+    const span = r.value.span;
+    const what: IrNoun = {
+      kind: 'noun',
+      det: 'a',
+      filter: {
+        ...(word === undefined
+          ? {}
+          : word === 'nonland'
+            ? { notTypes: ['land'] }
+            : { types: [word] }),
+        raw: ctx.text.slice(pos, r.pos),
+      },
+      count: { kind: 'number', value: 1, span },
+      upTo: false,
+      plural: false,
+      other: false,
+      span,
+      rule: 'cost.exile-hand-card',
+    };
+    return {
+      ok: true,
+      value: { kind: 'exileFromHand', what, span, rule: 'cost.exile-hand-card' },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `cost.exile-any-graveyard`: "exile any number of creature cards from your graveyard" as a spell additional cost (Gorex, the Tombshell; CR 118.8, 601.2b): any
  * number of cards of one kind, none too, the engine's `exileAnyFromGraveyard`.
  */
@@ -330,5 +388,6 @@ export const HOFRI_COST_RULES = [
   COST_EXILE_THIS,
   COST_EXILE_GRAVEYARD_CARDS,
   COST_EXILE_ANY_HAND,
+  COST_EXILE_HAND_CARD,
   COST_EXILE_ANY_GRAVEYARD,
 ];
