@@ -5,7 +5,7 @@
  * Pure.
  */
 import type { Effect, ObjectFilter, TokenSpec } from '@commander-arena/engine';
-import { isPermanentCard } from './artifacts-text';
+import { isPermanentCard } from './permanent-card';
 import { COLOR_NAMES } from './words';
 
 type CopyToken = Extract<TokenSpec, { kind: 'copyOf' }>;
