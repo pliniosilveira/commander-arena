@@ -15479,7 +15479,8 @@ export type StaticEffect =
   | { readonly kind: 'cantLoseGame' }
   /**
    * "This creature can't attack its owner." (CR 508.1a, 113.1, 113.6; Elrond of the White Council gives it to the creatures it takes): the creature can't be declared as attacking its owner (the
-   * player, not planeswalkers or battles they control or protect). Read from the abilities the creature has after the layers, where attackers are declared; given for good by `grantAbility`.
+   * player, not planeswalkers or battles they control or protect). Read from the abilities the creature has after the layers, where attackers are declared; given for good by `grantAbility`,
+   * or printed on the card (Alexios, Deimos of Kosmos).
    */
   | { readonly kind: 'cantAttackItsOwner' }
   /**

@@ -579,6 +579,9 @@ function effectOf(
         });
       }
       return subject.kind === 'this' ? ok({ kind: 'cantBeSacrificed' }) : failure(at);
+    case 'cantAttackItsOwner':
+      // CR 508.1a (Alexios, Deimos of Kosmos): said of the permanent itself; the owner is the player who owns the card, whoever controls it.
+      return subject.kind === 'this' ? ok({ kind: 'cantAttackItsOwner' }) : failure(at);
     case 'allColors':
       // CR 604.3: a characteristic-defining ability, said of the permanent itself.
       return subject.kind === 'this' ? ok({ kind: 'allColors' }) : failure(at);
@@ -1161,6 +1164,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:cantHaveCounters'];
     case 'cantBeSacrificed':
       return ['static:cantBeSacrificed', 'static:grantAbility'];
+    case 'cantAttackItsOwner':
+      return ['static:cantAttackItsOwner'];
     case 'allColors':
       return ['static:allColors'];
     case 'notesExiledManaValue':
@@ -3206,6 +3211,7 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:playerProtection',
   'static:cantHaveCounters',
   'static:cantBeSacrificed',
+  'static:cantAttackItsOwner',
   'static:allColors',
   'static:notesExiledManaValue',
   'ability:functionsInGraveyard',
