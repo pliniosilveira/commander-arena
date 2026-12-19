@@ -144,3 +144,57 @@ describe('validation', () => {
     expect(validateCard(syntheticCard(KEEPER))).toEqual([]);
   });
 });
+
+// "Empower Jace X, where X is ..." (Jace, Reality Sculptor; Repurposed Enforcer; CR 107.3c, 608.2h): X is read as the instruction runs. SYNTHETIC Counted Empower Rite:
+// "Empower Jace X, where X is the number of creatures you control."
+describe('empower Jace X: X is read as the effect resolves', () => {
+  const COUNTED = 'SYNTHETIC Counted Empower Rite';
+
+  test('X is the number counted: two creatures put two loyalty counters', () => {
+    const g = scenario()
+      .seat(0)
+      .library('Island', { count: 3 })
+      .hand(COUNTED)
+      .battlefield('Island', 'Grizzly Bears', 'Grizzly Bears')
+      .build();
+    g.act(0).cast(COUNTED, { pay: true });
+    g.passAll();
+    expect(jaces(g)).toHaveLength(1);
+    expect(jaces(g)[0]?.counters.loyalty).toBe(2);
+  });
+
+  test('the count is read at resolution, with what is on the battlefield then', () => {
+    const g = scenario()
+      .seat(0)
+      .library('Island', { count: 4 })
+      .hand(KEEPER, COUNTED)
+      .battlefield('Island', 'Island', 'Island', 'Island', 'Grizzly Bears')
+      .build();
+    g.act(0).cast(KEEPER, { pay: true });
+    g.passAll();
+    expect(jaces(g)[0]?.counters.loyalty).toBe(2);
+    g.act(0).cast(COUNTED, { pay: true });
+    g.passAll();
+    // Grizzly Bears and the Keeper: two creatures, on the token the Keeper made (no second one, CR 701.71a).
+    expect(jaces(g)).toHaveLength(1);
+    expect(jaces(g)[0]?.counters.loyalty).toBe(4);
+  });
+
+  test('an X of 0 still creates the token, with no counter, and it dies to the state-based actions (CR 701.71a, 704.5i)', () => {
+    const g = scenario()
+      .seat(0)
+      .library('Island', { count: 3 })
+      .hand(COUNTED)
+      .battlefield('Island')
+      .build();
+    g.act(0).cast(COUNTED, { pay: true });
+    g.passAll();
+    g.expect.eventLog([{ kind: 'tokenCreated', name: JACE }]);
+    g.expect.noEvent({ kind: 'counterAdded', counter: 'loyalty' });
+    expect(jaces(g)).toHaveLength(0);
+  });
+
+  test('the card is valid', () => {
+    expect(validateCard(syntheticCard(COUNTED))).toEqual([]);
+  });
+});

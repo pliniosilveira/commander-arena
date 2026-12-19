@@ -417,6 +417,12 @@ export type Amount =
    */
   | { readonly kind: 'creatureTypesAmong'; readonly filter: ObjectFilter }
   /**
+   * "Proliferate X times, where X is the number of planeswalker types among planeswalkers you control" (Tam, the Possibility; CR 205.3j): how many distinct planeswalker types the
+   * battlefield permanents `filter` matches have between them, each counted once however many have it, as the permanents have them now (layers 1 and 4). Subtypes that are not
+   * planeswalker types are not counted. The filter names the battlefield (or leaves it out) and reads no power, toughness, combat or source power.
+   */
+  | { readonly kind: 'planeswalkerTypesAmong'; readonly filter: ObjectFilter }
+  /**
    * "Domain: ... for each basic land type among lands you control" (Leyline Binding, Radha's Firebrand; CR 205.3i, 207.2c): how many of the five basic land types (Plains, Island, Swamp,
    * Mountain, Forest) the battlefield permanents `filter` matches have between them, each counted once however many have it, as the permanents have them now (layers 1 and 4). Other land
    * types (Desert, Gate, ...) are not counted. The filter names the battlefield (or leaves it out) and reads no power, toughness, combat or source power.
@@ -8081,9 +8087,10 @@ export type Effect =
    * "Empower Jace N" (CR 701.71a, D-201): "If you don't control a Jace planeswalker token, create a blue Jace planeswalker token with 0 loyalty,
    * '[-1]: Surveil 1,' and '[-3]: Draw a card.' Choose a Jace planeswalker token you control. Put N loyalty counters on it." The controller of the
    * effect is the player; the token is the engine's own (`JACE_TOKEN`, `cards/tokens.ts`); the choice is a `choosePermanent` decision of purpose
-   * 'empowerJace', not asked with one token. `amount` is a positive whole number.
+   * 'empowerJace', not asked with one token. `amount` is a positive whole number, or an amount read as the effect resolves ("Empower Jace X, where X is the number of
+   * Islands you control", CR 107.3c, 608.2h); one that comes to 0 or less still creates the token when there is none, and puts no counters on it.
    */
-  | { readonly kind: 'empowerJace'; readonly amount: number }
+  | { readonly kind: 'empowerJace'; readonly amount: Amount }
   /**
    * "Amass Zombies 1" (CR 701.47a, D-367): "If you don't control an Army creature, create a 0/0 black Zombie Army creature token. Choose an Army creature you
    * control. Put N +1/+1 counters on that creature. If it isn't a Zombie, it becomes a Zombie in addition to its other types." The controller of the effect is

@@ -4499,8 +4499,18 @@ function runEffect(
     }
 
     case 'empowerJace':
-      // CR 701.71a (D-201): the token, the choice and the counters come up as the instruction runs (rules/empower.ts).
-      return done(state, [], [{ kind: 'empowerJace', amount: effect.amount, chosen: null }]);
+      // CR 701.71a (D-201): N is read now (CR 107.3c, 608.2h); the token, the choice and the counters come up as the instruction runs (rules/empower.ts).
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'empowerJace',
+            amount: Math.max(0, amountOf(state, effect.amount, ctx, targets)),
+            chosen: null,
+          },
+        ],
+      );
 
     case 'damageCantBePreventedThisTurn':
       // CR 615.12, 611.2a: for the rest of this turn no damage is prevented (read by `damageCantBePrevented`, `rules/global-statics.ts`).
