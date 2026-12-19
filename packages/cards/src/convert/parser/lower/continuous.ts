@@ -786,7 +786,11 @@ export const FLICKER: Lowering<IrClause, Effects> = {
     // Hylda group 3 (Ojutai Exemplars): "Exile ~, then return it ...": the permanent with the ability, which must still be there to be exiled; a spell, or an ability whose
     // permanent is gone by now (a "dies" trigger), has nothing to flicker.
     if (what.det === 'self' && (ctx.owner === 'spell' || ctx.selfGone)) return failure(clause);
-    const objects = objectSelectorOf(what, ctx);
+    // Gossip's Talent (CR 603.2, 400.7, 400.7j): "Whenever a creature you control deals combat damage to a player, you may exile it, then return it ...": "it" is the permanent the
+    // event is about (the engine's `triggerSubject`), still on the battlefield as the ability resolves. Not after a trigger whose subject left it (a dies or leaves trigger).
+    const subject = what.det === 'triggerSubject';
+    if (subject && (ctx.diesTrigger || ctx.itIsCard || what.plural)) return failure(clause);
+    const objects = objectSelectorOf(what, ctx, subject ? { triggerSubject: true } : {});
     if (!objects.ok) return objects;
     const back: Effect = {
       kind: 'moveToZone',

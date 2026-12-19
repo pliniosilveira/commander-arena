@@ -876,6 +876,7 @@ export function permanentPhrase(
     aboveBase: 'base' | 'toughness' | false;
     basePower: BasePt | undefined;
     lessThanSelf: boolean;
+    lesser: boolean;
   }> = (ctx, pos) => {
     const control = optional(EVENT_CONTROL_SUFFIX, undefined)(ctx, pos);
     if (!control.ok) return control;
@@ -936,7 +937,11 @@ export function permanentPhrase(
     // "creature defending player controls with power less than ~'s power" (Auron, Venerated Guardian).
     const lessThanSelf = optional(quiet(powerLessThanSelf), false)(ctx, basePower.pos);
     if (!lessThanSelf.ok) return lessThanSelf;
-    let end = lessThanSelf.pos;
+    // Clement, the Worrywort (CR 202.3, 603.2): "target creature you control with lesser mana value": less than the mana value of the permanent the trigger is about, which the
+    // lowering reads (only in the trigger of a permanent entering).
+    const lesser = optional(quiet(LESSER_MANA_VALUE), false)(ctx, lessThanSelf.pos);
+    if (!lesser.ok) return lesser;
+    let end = lesser.pos;
     // "creature of the chosen type you control", "creature with power 4 or greater you control".
     if (
       controller === undefined &&
@@ -973,6 +978,7 @@ export function permanentPhrase(
         aboveBase: aboveBase.value,
         basePower: basePower.value,
         lessThanSelf: lessThanSelf.value,
+        lesser: lesser.value,
       },
       pos: end,
     };
@@ -1042,6 +1048,7 @@ export function permanentPhrase(
         aboveBase,
         basePower,
         lessThanSelf,
+        lesser,
       },
     ] = r.value;
     const parts = modifiers.reduce<FilterParts>((acc, m) => m(acc), {
@@ -1078,6 +1085,7 @@ export function permanentPhrase(
           ...(aboveBase === 'toughness' ? { toughnessAbovePower: true as const } : {}),
           ...(basePower === undefined ? {} : basePower),
           ...(lessThanSelf ? { powerLessThanSource: true as const } : {}),
+          ...(lesser ? { lesserThanTriggerSubject: true as const } : {}),
         },
         compared,
       ),

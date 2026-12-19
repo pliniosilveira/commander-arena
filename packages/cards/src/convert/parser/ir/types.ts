@@ -467,7 +467,8 @@ export interface IrFilter {
   readonly lesserSharingTypeWithTriggerSpell?: true;
   /**
    * "target artifact card in your graveyard with lesser mana value" (Scrap Trawler, CR 202.3, 603.10a): the permanent the trigger is about is the object compared with: the card's mana
-   * value is less than the one that permanent had on the battlefield (its last-known information, once it has left). Read in the target of the effect of a dies trigger only.
+   * value is less than the one that permanent had on the battlefield (its last-known information, once it has left). Read in the target of the effect of a dies trigger only, and (Clement,
+   * the Worrywort, CR 603.2) in the target permanent of the effect of a trigger about a permanent entering.
    */
   readonly lesserThanTriggerSubject?: true;
   /**
@@ -1764,6 +1765,8 @@ export interface IrCondition extends IrNode {
         readonly types?: readonly string[];
         readonly notTypes?: readonly string[];
         readonly subtypes?: readonly string[];
+        /** "a Bird, Frog, Otter, or Rat entered the battlefield under your control this turn" (Lilypad Village, CR 205.3m): at least one of these creature types. */
+        readonly subtypesAnyOf?: readonly string[];
         readonly token?: boolean;
         /** "another Elf entered the battlefield under your control this turn" (issue 17, CR 400.7): the permanent with the condition does not count. */
         readonly other?: true;
@@ -2718,6 +2721,8 @@ export interface IrTrigger extends IrNode {
    * (Reyhan, CR 903.9: a commander leaves the battlefield for the command zone by the owner's choice).
    */
   readonly to?: readonly ('graveyard' | 'exile' | 'command')[];
+  /** 'leavesBattlefield', 'leavesBatch': "leave(s) the battlefield without dying" (CR 700.4): to any zone but a graveyard. */
+  readonly withoutDying?: true;
   /** 'chapter': the chapter numbers of the symbol, as written ("I, II" is [1, 2]; CR 714.2a, 714.2c). */
   readonly chapters?: readonly number[];
   /** 'state': "there are four or more page counters on ~" (stage P31, CR 603.8), the game state that triggers it. */
@@ -3223,6 +3228,11 @@ export type IrStaticEffect =
       /** "You may play lands and cast spells from the top of your library." (One with the Multiverse, CR 305.1, 601.3): also the permission to cast every spell from there. */
       readonly alsoCast?: true;
       /**
+       * "You may play lands and cast spells with mana value 4 or greater from the top of your library." (Glarb, Calamity's Augur, CR 202.3, 601.3): with `alsoCast`, the spells that may
+       * be cast from there (a comparison of their mana value); the lands are any land. Absent for every spell.
+       */
+      readonly castSpells?: IrFilter;
+      /**
        * "You may play lands and cast spells from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost." (Bolas's
        * Citadel, CR 305.1, 601.3, 118.9, 119.4): also the permission to cast every spell from there, for that alternative cost only.
        */
@@ -3234,7 +3244,15 @@ export type IrStaticEffect =
    * "You may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them, and you may spend mana as though it were mana of any color to cast those spells."
    * (Haldan, Avid Arcanist; CR 601.2a, 305.1, 609.4b, 122.1): `counter` is the kind named ("fetch"). The subject is `you`.
    */
-  | { readonly kind: 'playFromExiledByYou'; readonly counter: string }
+  | {
+      readonly kind: 'playFromExiledByYou';
+      readonly counter: string;
+      /**
+       * "You may play lands and cast spells from among cards you own in exile with croak counters on them." (Grolnok, the Omnivore; CR 601.2a, 305.1, 108.3, 122.1): the cards in
+       * exile the controller owns, whoever exiled them, and every spell among them (a creature spell too), with no mana rider.
+       */
+      readonly owned?: true;
+    }
   /** "During each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard." (CR 601.2a, 305.1): the subject is `you`. */
   | { readonly kind: 'graveyardPlayEachType' }
   /** "You may activate abilities of creatures you control as though those creatures had haste." (issue 345, CR 702.10b, 302.6): the subject is `you`. */

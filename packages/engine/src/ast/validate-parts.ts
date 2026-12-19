@@ -2004,7 +2004,7 @@ export function declareTargets(
         issue(
           out,
           `${p}.upToTriggerAmount`,
-          'only a slot of a triggered ability whose event carries a number (whenever you scry, when you cycle this card) takes up to as many targets as that number',
+          'only a slot of a triggered ability whose event carries a number (whenever you scry, when you cycle this card, whenever this deals combat damage to a player) takes up to as many targets as that number',
         );
       } else if (
         spec.min !== undefined ||
@@ -7014,6 +7014,19 @@ export function checkCondition(
           c.subtypes.some((s) => typeof s !== 'string' || s === ''))
       ) {
         issue(out, `${path}.subtypes`, 'subtypes must be a non-empty list of names when present');
+      }
+      // Lilypad Village (CR 205.3m): one of two or more subtypes.
+      if (
+        c.subtypesAnyOf !== undefined &&
+        (!Array.isArray(c.subtypesAnyOf) ||
+          c.subtypesAnyOf.length < 2 ||
+          c.subtypesAnyOf.some((s) => typeof s !== 'string' || s === ''))
+      ) {
+        issue(
+          out,
+          `${path}.subtypesAnyOf`,
+          'subtypesAnyOf must be a list of two or more names when present',
+        );
       }
       if (c.token !== undefined && typeof c.token !== 'boolean') {
         issue(out, `${path}.token`, 'token must be a boolean when present');

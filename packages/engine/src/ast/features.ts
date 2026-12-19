@@ -395,6 +395,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyEntersSetsTypes',
     // Elsha of the Infinite (CR 601.3b): "If you cast a spell this way, you may cast it as though it had flash." (`castFromTopOfLibrary.asThoughFlash`).
     'castFromTopAsThoughFlash',
+    // Grolnok, the Omnivore (CR 108.3, 601.2a): "You may play lands and cast spells from among cards you own in exile with croak counters on them." (`playFromExiledByYou.owned`, `anySpell`).
+    'playFromExiledOwned',
     // Divine Reckoning (CR 101.4, 701.8): "Each player chooses a creature they control. Destroy the rest." (`sparePermanents.own.destroy`).
     'spareDestroysRest',
     // Wall of Stolen Identity (CR 603.12, 707.9): "You may have ~ enter as a copy of ... When you do, tap the copied creature ..." (`entersAsCopy.whenYouDo`).
@@ -1333,6 +1335,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'entersBattlefieldNotFromYourHand',
     // Issue 102 (Kishla Skimmer): "Whenever a card leaves your graveyard during your turn" (`leftGraveyard` with `duringTurn`).
     'leftGraveyardDuringYourTurn',
+    // CR 700.4 (Dour Port-Mage, Three Tree Scribe): "leave the battlefield without dying" (`leavesBattlefield` or `leavesBatch` with `withoutDying`).
+    'leavesWithoutDying',
     // CR 603.2 (Szarel, Genesis Shepherd): "Whenever you sacrifice another nontoken permanent during your turn" (`permanentSacrificed` with `duringTurn`).
     'sacrificedDuringYourTurn',
     // CR 701.21a, 603.10a (Ordeal of Nylea): "When you sacrifice this Aura" (`permanentSacrificed` with `self`).
@@ -3856,6 +3860,8 @@ export const ABILITY_FEATURES = [
   'copyEntersSetsTypes',
   /** "If you cast a spell this way, you may cast it as though it had flash." (CR 601.3b): the engine's `castFromTopOfLibrary.asThoughFlash`. */
   'castFromTopAsThoughFlash',
+  /** "You may play lands and cast spells from among cards you own in exile with croak counters on them." (CR 108.3, 601.2a): the engine's `playFromExiledByYou.owned` and `anySpell`. */
+  'playFromExiledOwned',
   /** "Each player chooses a creature they control. Destroy the rest." (CR 101.4, 701.8): the engine's `sparePermanents.own.destroy`. */
   'spareDestroysRest',
   /** "You may have ~ enter as a copy of ... When you do, ..." (CR 603.12, 707.9): the engine's `entersAsCopy.whenYouDo`, a reflexive ability made as the copy is made. */
@@ -4038,6 +4044,8 @@ export const TRIGGER_FEATURES = [
   'castDuringYourTurn',
   /** "Whenever a card leaves your graveyard during your turn" (issue 102, CR 603.2): `leftGraveyard` with `duringTurn`. */
   'leftGraveyardDuringYourTurn',
+  /** "Whenever one or more other creatures you control leave the battlefield without dying" (CR 700.4): `leavesBattlefield` or `leavesBatch` with `withoutDying`. */
+  'leavesWithoutDying',
   /** "Whenever you sacrifice another nontoken permanent during your turn" (CR 603.2, Szarel): `permanentSacrificed` with `duringTurn`. */
   'sacrificedDuringYourTurn',
   /** "When you sacrifice this Aura" (CR 701.21a, 603.10a, Ordeal of Nylea): `permanentSacrificed` with `self`. */
@@ -4925,7 +4933,10 @@ export const CONDITION_KINDS = [
   'ownTurnNumber',
   /** "You control three or more lands with the same name" (D-149): the engine's `sameNameAtLeast`. */
   'sameNameAtLeast',
-  /** "Two or more nonland permanents entered the battlefield under your control this turn" (D-151): the engine's `enteredThisTurn`. */
+  /**
+   * "Two or more nonland permanents entered the battlefield under your control this turn" (D-151): the engine's `enteredThisTurn`. Also "a Bird, Frog, Otter, or Rat entered ..."
+   * (Lilypad Village, CR 205.3m): `subtypesAnyOf`, one of the subtypes listed.
+   */
   'enteredThisTurn',
   /** "As long as this Aura entered this turn" (CR 400.7, D-423): the engine's `thisEnteredThisTurn`. */
   'thisEnteredThisTurn',
@@ -5861,6 +5872,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   copyEntersAddsActivated: true,
   copyEntersSetsTypes: true,
   castFromTopAsThoughFlash: true,
+  playFromExiledOwned: true,
   spareDestroysRest: true,
   copyEntersWhenYouDo: true,
   copyAsTurnedFaceUp: true,
@@ -6386,6 +6398,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   castDuringOpponentTurn: true,
   castDuringYourTurn: true,
   leftGraveyardDuringYourTurn: true,
+  leavesWithoutDying: true,
   sacrificedDuringYourTurn: true,
   putIntoGraveyardFromHand: true,
   entersBattlefieldFromGraveyard: true,

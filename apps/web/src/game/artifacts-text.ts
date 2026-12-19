@@ -10,7 +10,6 @@
 import {
   type Ability,
   type Amount,
-  type CardType,
   type ChooseSelector,
   type CombatStep,
   type Condition,
@@ -24,7 +23,10 @@ import { amountPhrase, UNKNOWN_AMOUNT } from './amount-text';
 import { COMBAT_STEP_WORDS, gameConditionWords } from './condition-text';
 import { tappedWhat } from './cost-words';
 import { thingsPhrase } from './filter-text';
+import { isPermanentCard } from './permanent-card';
 import { filterPhrase, type TriggerContext, triggerWording, withText } from './trigger-text';
+
+export { isPermanentCard };
 
 const NUMBER_WORDS: readonly string[] = [
   'zero',
@@ -63,24 +65,6 @@ export function asCreatures(filter: ObjectFilter): ObjectFilter {
   return subtypes.every((s) => CREATURE_TYPE_SET.has(s))
     ? { ...filter, types: ['creature'] }
     : filter;
-}
-
-/** The six types a "permanent card" is (CR 110.4): `anyOf` of exactly these says "permanent". */
-const PERMANENT_TYPES: readonly CardType[] = [
-  'artifact',
-  'creature',
-  'enchantment',
-  'land',
-  'planeswalker',
-  'battle',
-];
-
-/** True when the filter is the union of the six permanent types and nothing else. */
-export function isPermanentCard(filter: ObjectFilter): boolean {
-  const members = filter.anyOf;
-  if (members === undefined || Object.keys(filter).length !== 1) return false;
-  const types = members.flatMap((m) => (Object.keys(m).length === 1 ? (m.types ?? []) : []));
-  return types.length === members.length && PERMANENT_TYPES.every((t) => types.includes(t));
 }
 
 /**

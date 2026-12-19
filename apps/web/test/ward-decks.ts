@@ -139,10 +139,11 @@ export function canTwin(view: GameView): boolean {
 export async function searchWard(
   start: (seed: number) => Promise<Session>,
   accept: (view: GameView) => boolean,
-  opts: { seeds?: number; maxClicks?: number } = {},
+  opts: { seeds?: number; maxClicks?: number; from?: number } = {},
 ): Promise<{ session: Session; seed: number } | null> {
-  const { seeds = 60, maxClicks = 500 } = opts;
-  for (let seed = 1; seed <= seeds; seed += 1) {
+  // `from` starts the search at a verified seed, so a slow situation is not searched again from seed 1.
+  const { seeds = 60, maxClicks = 500, from = 1 } = opts;
+  for (let seed = from; seed <= seeds; seed += 1) {
     const session = await start(seed);
     for (let clicks = 0; clicks < maxClicks; clicks += 1) {
       const view = session.snapshot().view;

@@ -1502,6 +1502,13 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
       if (s.anyManaColor !== undefined && s.anyManaColor !== true) {
         issue(out, `${path}.anyManaColor`, 'anyManaColor must be true when present');
       }
+      // Grolnok, the Omnivore (CR 108.3, 601.2a): the cards the controller owns, and every spell among them.
+      if (s.owned !== undefined && s.owned !== true) {
+        issue(out, `${path}.owned`, 'owned must be true when present');
+      }
+      if (s.anySpell !== undefined && s.anySpell !== true) {
+        issue(out, `${path}.anySpell`, 'anySpell must be true when present');
+      }
       return true;
     case 'playFromGraveyardOnceEachTurn':
       // CR 601.2a, 305.1 (D-232): the spells (as the card in the graveyard is) and/or the land that may be played from the graveyard, once each turn.

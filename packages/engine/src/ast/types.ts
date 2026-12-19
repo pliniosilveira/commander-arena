@@ -3014,7 +3014,7 @@ export interface TargetSpec {
   /**
    * "Tap up to X target nonland permanents, where X is the number of cards looked at while scrying this way" (CR 603.3d, 701.22, D-513): the slot takes up to as many targets as
    * the number the trigger event carries (`triggerDamage`: the cards looked at by the scry, or the X announced for the cycling cost of "When you cycle this card", CR 702.29a), none to that many; the number is fixed as the ability is put on the stack, and the
-   * engine writes it into `max` (and a `min` of 0) of the ability that goes on the stack. Only a slot of a triggered ability whose trigger is `scries`, `cycled` or `milled` (the cards milled the trigger names), with `min` and `max` left out.
+   * engine writes it into `max` (and a `min` of 0) of the ability that goes on the stack. Only a slot of a triggered ability whose trigger is `scries`, `cycled` or `milled` (the cards milled the trigger names), or `dealsCombatDamage` to a `player` (Froghemoth, CR 510.2: the damage dealt), with `min` and `max` left out.
    */
   readonly upToTriggerAmount?: true;
   /**
@@ -10439,6 +10439,11 @@ export type Trigger =
        * trigger fires when the permanent went to any of them. A list has at least two zones.
        */
       readonly to?: Zone | readonly Zone[];
+      /**
+       * "leaves the battlefield without dying" (CR 700.4: "dies" means "is put into a graveyard from the battlefield"): any zone but a graveyard, or the game with its owner (CR 603.6c).
+       * Never with `to`.
+       */
+      readonly withoutDying?: true;
     }
   /**
    * "Whenever you sacrifice a permanent" (CR 701.21): `by` is who sacrificed it, `filter` limits
@@ -10724,7 +10729,13 @@ export type Trigger =
    * each as it was on the battlefield (the controller of this ability is "you" in the filter; a token leaves too). It looks back in time. `triggerSubject` is the first of them.
    * `duringTurn` (CR 603.2): only while the active player is the controller of this ability.
    */
-  | { readonly kind: 'leavesBatch'; readonly what: ObjectFilter; readonly duringTurn?: 'you' }
+  | {
+      readonly kind: 'leavesBatch';
+      readonly what: ObjectFilter;
+      readonly duringTurn?: 'you';
+      /** "one or more other creatures you control leave the battlefield without dying" (CR 700.4, Dour Port-Mage): only those that went to a zone other than a graveyard (or left the game, CR 603.6c). */
+      readonly withoutDying?: true;
+    }
   /**
    * "Whenever one or more cards leave your graveyard" (CR 400.7, 603.2c, D-229): a batch trigger. The cards that leave the graveyard of the controller of
    * this ability for any other zone in one run of events (a spell that returns two of them, a cost that exiles them) are one occurrence: the ability
@@ -12680,6 +12691,7 @@ export type Condition =
    * `inZone` (D-412, "If you put a Town card into your hand this way", CR 608.2c, 400.7j): the object must also be in that zone as it is now (or was, once it has
    * left): the card an earlier instruction put into the hand or exiled, not one that went anywhere else. Only in a `conditional` effect (a static ability does not read it).
    * `battlefield` (Liliana, Heretical Healer, CR 608.2c, 400.7j, 712.14a; rules text unchecked): "Exile ~, then return her to the battlefield transformed. If you do, ...": the permanent the return made, which is on the battlefield.
+   * Dreamdew Entrancer (CR 608.2h, 109.4): "If you control that creature": with a `target` reference the filter may say `controller: 'you'`, the controller the target permanent has now.
    */
   | {
       readonly kind: 'objectMatches';
@@ -13092,6 +13104,11 @@ export type Condition =
       readonly notTypes?: readonly CardType[];
       /** "If a Food entered the battlefield under your control this turn": subtypes (all of them) it had as it entered. */
       readonly subtypes?: readonly string[];
+      /**
+       * "If a Bird, Frog, Otter, or Rat entered the battlefield under your control this turn" (Lilypad Village, CR 205.3m, 400.7): at least one of these subtypes it had as it entered
+       * (the ruling: what it is afterwards, or whether it is still there, does not matter). Never empty.
+       */
+      readonly subtypesAnyOf?: readonly string[];
       readonly token?: boolean;
       /**
        * "If another Human entered the battlefield under your control this turn" (Éowyn, Shieldmaiden; CR 400.7): the permanent with the ability does not count, whatever it is. Only where
@@ -15948,6 +15965,13 @@ export type StaticEffect =
       /** The kind of counter the exiled card has on it ("fetch"). */
       readonly counter: string;
       readonly anyManaColor?: true;
+      /**
+       * "... from among cards you own in exile with croak counters on them" (Grolnok, the Omnivore; CR 108.3, 122.1): the cards in exile the controller owns (`GameObject.owner`), whoever
+       * exiled them, in place of the cards they exiled. A card exiled by an earlier object of the permanent's card counts as well (the Scryfall ruling of 2021-11-19).
+       */
+      readonly owned?: true;
+      /** "You may play lands and cast spells" (Grolnok, the Omnivore; CR 601.2a): a creature spell may be cast as well; without it only a noncreature spell may. */
+      readonly anySpell?: true;
     }
   /**
    * "You may activate abilities of creatures you control as though those creatures had haste." (CR 702.10b, 302.6, issue 345): while the permanent has the ability, a creature `creatures`

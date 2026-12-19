@@ -101,10 +101,32 @@ describe('the target slot of up to as many targets as the trigger says', () => {
     ).toEqual([]);
   });
 
+  // Froghemoth (CR 510.2, 603.3d): the combat damage dealt to a player is the number.
+  test('valid on a combat damage to a player trigger', () => {
+    expect(
+      messages(
+        withAbility(
+          PILOT,
+          triggered(
+            { kind: 'dealsCombatDamage', what: { kind: 'this' }, to: 'player' },
+            { targets: [slot()], effect: tap },
+          ),
+          1,
+        ),
+      ),
+    ).toEqual([]);
+  });
+
   test.each([
     [
       'another trigger',
       { kind: 'attacks', what: { kind: 'this' } },
+      {},
+      'only a slot of a triggered ability whose event carries a number',
+    ],
+    [
+      'combat damage to a creature',
+      { kind: 'dealsCombatDamage', what: { kind: 'this' }, to: 'creature' },
       {},
       'only a slot of a triggered ability whose event carries a number',
     ],

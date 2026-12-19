@@ -148,7 +148,7 @@ describe('Improvise', () => {
   test('the artifacts to tap are listed, and the log says "improvise"', async () => {
     const reached = await reachKeywords2(asksPayOptions('improvise'), {
       prefer: ['SYNTHETIC Trinket', 'SYNTHETIC Resourceful Hulk'],
-      seed: 26,
+      seed: 149,
     });
     if (reached === null) throw new Error('no seed reaches the situation');
     const { host, snap } = reached;
@@ -231,7 +231,7 @@ describe('Extort', () => {
 
 describe('Cascade', () => {
   test('the question names the exiled card; accepting casts it and declining puts the cards on the bottom', async () => {
-    const { host, snap } = await must(asksConfirm('cascade'), { prefer: CASCADE, seed: 28 });
+    const { host, snap } = await must(asksConfirm('cascade'), { prefer: CASCADE, seed: 45 });
     const q = snap.view.pending;
     if (q?.kind !== 'confirmOptional' || q.subject === undefined) throw new Error('wrong decision');
     const card = snap.view.exile.find((o) => o.id === q.subject)?.name;
@@ -253,7 +253,7 @@ describe('Cascade', () => {
   });
 
   test('accepting casts the card without paying', async () => {
-    const { host, snap } = await must(asksConfirm('cascade'), { prefer: CASCADE, seed: 28 });
+    const { host, snap } = await must(asksConfirm('cascade'), { prefer: CASCADE, seed: 45 });
     const q = snap.view.pending;
     if (q?.kind !== 'confirmOptional' || q.subject === undefined) throw new Error('wrong decision');
     const card = snap.view.exile.find((o) => o.id === q.subject)?.name;

@@ -102,8 +102,8 @@ describe('Rowan, Scion of War: black and/or red spells cost the life lost this t
     g.act(0).activate(ROWAN);
     g.passAll();
     g.act(0).cast('Yargle, Glutton of Urborg', { pay: true });
-    // Bolt {R} and Yargle {3}{B} less 3: two lands in all.
-    expect(tappedLands(g)).toBe(2);
+    // Bolt {R} and Yargle {4}{B} less 3: three lands in all.
+    expect(tappedLands(g)).toBe(3);
     g.expect.invariants();
   });
 
@@ -126,8 +126,8 @@ describe('Rowan, Scion of War: black and/or red spells cost the life lost this t
     g.passAll();
     g.expect.life(0, 37);
     g.act(0).cast('Yargle, Glutton of Urborg', { pay: true });
-    // X was 0 as the ability resolved: Bolt {R} and Yargle {3}{B} in full are five lands.
-    expect(tappedLands(g)).toBe(5);
+    // X was 0 as the ability resolved: Bolt {R} and Yargle {4}{B} in full are six lands.
+    expect(tappedLands(g)).toBe(6);
     g.expect.pool(0, {});
   });
 

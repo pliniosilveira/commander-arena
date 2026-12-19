@@ -16,7 +16,7 @@ const GROWTH = 'SYNTHETIC Growth Lord';
 const VANILLA = 'SYNTHETIC Vanilla 3/3';
 const BEARS = 'Grizzly Bears';
 const ISAMARU = 'Isamaru, Hound of Konda'; // mana value 1
-const YARGLE = 'Yargle, Glutton of Urborg'; // mana value 4
+const YARGLE = 'Yargle, Glutton of Urborg'; // mana value 5
 
 const hasManaAbility = (g: ScenarioGame, label: string): boolean =>
   derive(g.state, g.object(label)).abilities.some((a) => a.kind === 'mana');
@@ -79,11 +79,11 @@ describe('"the greatest mana value among your commanders" (CR 903.3, 202.3)', ()
       .battlefield(YARGLE, { commander: true })
       .build();
 
-  test('equipped creature gets the commander mana value: +4/+4 for a mana value 4 commander', () => {
+  test('equipped creature gets the commander mana value: +5/+5 for a mana value 5 commander', () => {
     const g = game((b) => b.battlefield(YARGLE, { commander: true, label: 'cmd' }));
     g.act(0).activate(BLADE, { targets: ['bears'], pay: true });
     g.passAll();
-    g.expect.pt('bears', 6, 6);
+    g.expect.pt('bears', 7, 7);
   });
 
   test('the commander can be anywhere: here it waits in the command zone', () => {
@@ -99,7 +99,7 @@ describe('"the greatest mana value among your commanders" (CR 903.3, 202.3)', ()
     );
     g.act(0).activate(BLADE, { targets: ['bears'], pay: true });
     g.passAll();
-    g.expect.pt('bears', 6, 6);
+    g.expect.pt('bears', 7, 7);
   });
 
   test("an opponent's commander does not count: only seat 0's own Isamaru, +1/+1", () => {

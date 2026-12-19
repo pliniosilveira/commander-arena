@@ -568,7 +568,7 @@ export const TRIGGER_COMBAT_DAMAGE = defineRule<IrTrigger>({
  * `trigger.leaves`: "~ leaves the battlefield", "a creature you control leaves the battlefield",
  * "equipped creature leaves the battlefield" (CR 603.6c: leaves-the-battlefield abilities trigger when a
  * permanent goes to another zone; CR 603.10a they look back in time). Where the permanent went ("and is
- * put into a graveyard") is not read; "dies" is `trigger.dies`.
+ * put into a graveyard") is not read; "dies" is `trigger.dies`; "without dying" (CR 700.4) is any zone but a graveyard.
  */
 export const TRIGGER_LEAVES = defineRule<IrTrigger>({
   id: 'trigger.leaves',
@@ -586,6 +586,7 @@ export const TRIGGER_LEAVES = defineRule<IrTrigger>({
     'a creature leaves the battlefield',
     'equipped creature leaves the battlefield',
     'a permanent you control leaves the battlefield',
+    'another creature you control leaves the battlefield without dying',
   ],
   rejects: [
     '~ leaves',
@@ -601,6 +602,8 @@ export const TRIGGER_LEAVES = defineRule<IrTrigger>({
     const r = sequence(
       permanentOrAttachedSubject('trigger.leaves'),
       pattern(new RegExp(` leaves the battlefield${NOT_IN_WORD}`, 'iu')),
+      // CR 700.4: "without dying": to any zone but a graveyard.
+      optional(pattern(new RegExp(` without dying${NOT_IN_WORD}`, 'iu')), null),
     )(ctx, pos);
     if (!r.ok) return r;
     return {
@@ -609,6 +612,7 @@ export const TRIGGER_LEAVES = defineRule<IrTrigger>({
         kind: 'trigger',
         event: 'leavesBattlefield',
         subject: r.value[0],
+        ...(r.value[2] === null ? {} : { withoutDying: true as const }),
         args: {},
         span: { start: pos, end: r.pos },
         rule: 'trigger.leaves',

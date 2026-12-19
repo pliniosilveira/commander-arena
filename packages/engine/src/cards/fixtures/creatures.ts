@@ -53,10 +53,10 @@ export const CREATURE_FIXTURES: readonly CardDefinition[] = [
   }),
   singleFace({
     name: 'Yargle, Glutton of Urborg',
-    manaCost: ['3', 'B'],
+    manaCost: ['4', 'B'],
     supertypes: ['legendary'],
     types: ['creature'],
-    subtypes: ['Frog', 'Beast'],
+    subtypes: ['Frog', 'Spirit'],
     colors: ['B'],
     colorIdentity: ['B'],
     power: 9,

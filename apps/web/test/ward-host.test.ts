@@ -30,8 +30,8 @@ type Reached = { session: Session & { host: GameHost }; seed: number };
 
 const texts = (snap: Snapshot) => snap.log.map((l) => l.text);
 
-async function reach(accept: Parameters<typeof searchWard>[1]): Promise<Reached> {
-  const reached = await searchWard(startHost(), accept);
+async function reach(accept: Parameters<typeof searchWard>[1], from = 1): Promise<Reached> {
+  const reached = await searchWard(startHost(), accept, { from });
   if (reached === null) throw new Error('no seed reaches the situation');
   return reached as Reached;
 }
@@ -46,8 +46,8 @@ function modelOf(snap: Snapshot) {
 }
 
 /** Everything the human did to reach a ward question for `spell` at `creature`. */
-async function askWard(spell: string, creature: string, spare: number) {
-  const reached = await reach((view) => canStrike(view, spell, creature, spare));
+async function askWard(spell: string, creature: string, spare: number, from = 1) {
+  const reached = await reach((view) => canStrike(view, spell, creature, spare), from);
   const snap = await strikeWarded(reached.session, spell, creature);
   if (!wardAsk(snap.view)) throw new Error(`no ward question: ${snap.view.pending?.kind}`);
   return { ...reached, snap };
@@ -72,7 +72,8 @@ describe('the ward question', () => {
   });
 
   test('the spell is named from the stack: Murder against a ward of {2}', async () => {
-    const { snap } = await askWard('Murder', 'SYNTHETIC Warded Sentinel', 2);
+    // Seed 28 is the first that reaches it; searching from 1 took most of the 30 seconds on a loaded CI runner.
+    const { snap } = await askWard('Murder', 'SYNTHETIC Warded Sentinel', 2, 28);
     expect(modelOf(snap).model.bar.prompt).toBe('Pay {2} or Murder is countered?');
   });
 

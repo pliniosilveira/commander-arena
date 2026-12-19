@@ -206,6 +206,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cast-from-hand-free': asIs,
   'static.play-lands-from-graveyard': asIs,
   'static.play-exiled-by-you-with-counters': asIs,
+  'static.play-owned-exiled-with-counters': asIs,
   'static.graveyard-play-each-type': asIs,
   // Issue 345: the play-from-the-top lines are lines of their own.
   'static.look-and-play-lands-from-top': asIs,
@@ -785,6 +786,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.target-graveyard-card': spell((e) => `Exile ${e}.`),
   // Power Pack: the one card a trigger picks at random.
   'noun.target-graveyard-card-at-random': permanent((e) => `Whenever ~ attacks, exile ${e}.`),
+  // Froghemoth: the targets of a combat damage trigger, as many as the damage dealt.
+  'noun.up-to-that-many-target-graveyard-cards': permanent(
+    (e) => `Whenever ~ deals combat damage to a player, exile ${e}.`,
+  ),
   // Maestros Massacre deck, group 3 (issue 173).
   'noun.target-card-named-self': permanent(
     (e) => `At the beginning of your upkeep, return ${e} to the battlefield.`,

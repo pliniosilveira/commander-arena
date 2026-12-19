@@ -121,6 +121,7 @@ import { SYNTHETIC_FOLLOWUP_LIST } from './synthetic-followups';
 import { SYNTHETIC_FORETELL_EFFECTS_LIST } from './synthetic-foretell-effects';
 import { SYNTHETIC_FORTIFICATION_LIST } from './synthetic-fortification';
 import { SYNTHETIC_FREE_CAST_LIST } from './synthetic-free-cast';
+import { SYNTHETIC_FROG_ZONES_LIST } from './synthetic-frog-zones';
 import { SYNTHETIC_G8_LIST } from './synthetic-g8';
 import { SYNTHETIC_GALADRIEL_G1_LIST } from './synthetic-galadriel-g1';
 import { SYNTHETIC_GALADRIEL_G2_LIST } from './synthetic-galadriel-g2';
@@ -794,6 +795,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_SACRIFICE_PLAYS_LIST,
   ...SYNTHETIC_SHARE_SPOILS_LIST,
   ...SYNTHETIC_HALDAN_LIST,
+  ...SYNTHETIC_FROG_ZONES_LIST,
   ...SYNTHETIC_CHOSEN_REVEAL_LIST,
   ...SYNTHETIC_PILES_LIST,
   ...SYNTHETIC_HASHATON_G2_LIST,
