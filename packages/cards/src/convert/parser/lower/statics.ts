@@ -1577,6 +1577,22 @@ function lowerConditionalFlash(
   };
 }
 
+/**
+ * Whether the permanent a static ability gives an ability to is an Equipment whenever it has it (Rune of Mortality, CR 301.5): the Aura's host, while the condition says the host is
+ * one ("As long as enchanted permanent is an Equipment, it has ...").
+ */
+function receiverIsEquipment(subject: StaticSubject, condition: Condition | undefined): boolean {
+  return (
+    subject.kind === 'attached' &&
+    !('andThis' in subject && subject.andThis === true) &&
+    condition?.kind === 'objectMatches' &&
+    condition.of.kind === 'attached' &&
+    Object.keys(condition.filter).length === 1 &&
+    condition.filter.subtypes?.length === 1 &&
+    condition.filter.subtypes[0] === 'Equipment'
+  );
+}
+
 /** One subject with what it gets or has: one engine `static` ability for each effect, with the condition when there is one. */
 function lowerPart(
   part: IrStaticPart,
@@ -1700,7 +1716,13 @@ function lowerPart(
       effect.ability.ability.statement.effects[0]?.kind !== 'noMaxHandSize' &&
       (subject.value.kind === 'attached' || subject.value.kind === 'this')
     ) {
-      const each = lowerGrantedGroupStatics(effect.ability, ability, ctx, lowerStatic);
+      const each = lowerGrantedGroupStatics(
+        effect.ability,
+        ability,
+        ctx,
+        lowerStatic,
+        receiverIsEquipment(subject.value, condition),
+      );
       if (!each.ok) return each;
       for (const granted of each.value) {
         abilities.push({
