@@ -4574,13 +4574,22 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       // D-646 (CR 202.3): and the greatest mana value among them, read the same way.
       checkEnumList(out, `${path}.ofTypes`, a.ofTypes, CARD_TYPES, 'card type');
       for (const key of Object.keys(a)) {
-        if (key !== 'kind' && key !== 'ofTypes' && key !== 'otherThanThis') {
+        if (
+          key !== 'kind' &&
+          key !== 'ofTypes' &&
+          key !== 'otherThanThis' &&
+          !(key === 'notFromHand' && a.kind === 'spellsCastThisTurn')
+        ) {
           issue(
             out,
             `${path}.${key}`,
-            'spells cast this turn reads only the controller, the card types and whether to leave out this spell',
+            'spells cast this turn reads only the controller, the card types, whether to leave out this spell and (a count) whether to leave out the spells cast from the hand',
           );
         }
+      }
+      // CR 601.2a (Surge of Brilliance): "from anywhere other than your hand" is a flag.
+      if ('notFromHand' in a && a.notFromHand !== true) {
+        issue(out, `${path}.notFromHand`, 'notFromHand is true or absent');
       }
       break;
     case 'lifeGainedThisTurn':

@@ -9,16 +9,22 @@ import { defineRule } from '../registry';
 
 /**
  * `amount.for-each-spell-cast`: "for each spell you've cast this turn" and "for each spell you have cast this turn" (CR 601.2i, 608.2h: counted as the effect resolves,
- * so the spell that triggered the ability counts). Not read: another player's spells, the whole game, a plural "spells", a kind of spell, the past tense "cast" with no
- * "this turn".
+ * so the spell that triggered the ability counts). Since Surge of Brilliance (issue 1148, paradox), "... this turn from anywhere other than your hand" (CR 601.2a): only the
+ * spells cast from another zone. Not read: another player's spells, the whole game, a plural "spells", a kind of spell, the past tense "cast" with no "this turn", "from your
+ * graveyard" or another zone named.
  */
 export const AMOUNT_FOR_EACH_SPELL_CAST = defineRule<IrAmount>({
   id: 'amount.for-each-spell-cast',
   family: 'amount',
   leading: ['for'],
-  cites: ['CR 601.2i (Casting Spells)', 'CR 608.2h (Resolving Spells and Abilities)'],
+  cites: [
+    'CR 601.2a (Casting Spells)',
+    'CR 601.2i (Casting Spells)',
+    'CR 608.2h (Resolving Spells and Abilities)',
+  ],
   examples: [
     "for each spell you've cast this turn",
+    "for each spell you've cast this turn from anywhere other than your hand",
     'for each spell you have cast this turn',
     'for each spell you’ve cast this turn',
     "For each spell you've cast this turn",
@@ -30,19 +36,24 @@ export const AMOUNT_FOR_EACH_SPELL_CAST = defineRule<IrAmount>({
     "for each spells you've cast this turn",
     "for each creature spell you've cast this turn",
     "for each spell you've cast this turn.",
+    "for each spell you've cast this turn from anywhere other than their hand",
+    "for each spell you've cast this turn from your graveyard",
     "each spell you've cast this turn",
     'for each spell cast this turn',
     'for each spell',
   ],
   parse: (ctx, pos) => {
-    const r = pattern(/for each spell you(?:['’]ve| have) cast this turn(?![\p{L}\p{N}])/iu)(
-      ctx,
-      pos,
-    );
+    const r = pattern(
+      /for each spell you(?:['’]ve| have) cast this turn( from anywhere other than your hand)?(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
     if (!r.ok) return r;
     return {
       ok: true,
-      value: { kind: 'spellsCastThisTurn', span: { start: pos, end: r.pos } },
+      value: {
+        kind: 'spellsCastThisTurn',
+        ...(r.value[1] === undefined ? {} : { notFromHand: true as const }),
+        span: { start: pos, end: r.pos },
+      },
       pos: r.pos,
     };
   },

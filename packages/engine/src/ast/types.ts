@@ -850,6 +850,11 @@ export type Amount =
        * copy of a spell, which is not cast, CR 707.10, has none to leave out). Only on an instant or sorcery spell's own text; the other spells are counted by their object.
        */
       readonly otherThanThis?: true;
+      /**
+       * "For each spell you've cast this turn from anywhere other than your hand" (Surge of Brilliance, paradox; CR 601.2a): only the spells cast from a zone other than the
+       * caster's hand (a graveyard, exile, the command zone, a library, outside the game). The spell that is resolving counts itself when it was cast that way.
+       */
+      readonly notFromHand?: true;
     }
   /**
    * "The greatest mana value among instant and sorcery spells you've cast this turn" (Prismari deck, group 2, D-646, CR 202.3, 202.3e, 601.2i, 707.10): the largest mana value
