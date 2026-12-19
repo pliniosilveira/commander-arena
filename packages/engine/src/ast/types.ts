@@ -5755,6 +5755,14 @@ export type Effect =
    */
   | { readonly kind: 'revealTopPayLife'; readonly players: PlayerSelector }
   /**
+   * "Reveal the top card of your library. Any opponent may have you put that card into your graveyard. If a player does, this creature deals damage to that player equal to that card's
+   * mana value. Otherwise, put that card into your hand." (Sin Prodder; CR 701.20a Reveal, 202.3 Mana Value, 120.3, 101.4, 608.2d; ruling 2016-04-08): the controller reveals the top card
+   * of their library (nothing happens with an empty library); each opponent still in the game, in turn order starting with the one after the controller, is asked in turn (a
+   * `confirmOptional` of purpose `anyOpponentMay`, answered by that opponent). The first who accepts has the card put into the controller's graveyard and is dealt damage equal to its mana
+   * value as it was revealed by the source of the ability, and nobody after them is asked; when none accepts, the card goes into the controller's hand. The wording is fixed.
+   */
+  | { readonly kind: 'revealTopAnyOpponentMay' }
+  /**
    * "Scry 3, then reveal the top card of your library. Draw cards equal to that card's mana value." (CR 701.20a Reveal, 400.7j, 202.3, 608.2c): each player `player` names reveals
    * the top card of their own library (a `cardsRevealed` event; nothing for an empty library) and the card stays on top. The card revealed is what `moved` names for the effects after
    * it in the same sequence ("that card's mana value"); `moved` is empty when no card was revealed, so an amount read from it is 0. With several players, `moved` is every card revealed,

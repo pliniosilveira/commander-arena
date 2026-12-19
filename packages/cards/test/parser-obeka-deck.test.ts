@@ -86,3 +86,39 @@ describe('Obeka, Splitter of Seconds: "you get that many additional upkeep steps
     expect(parsed.unparsed).toHaveLength(1);
   });
 });
+
+const PRODDER =
+  "At the beginning of your upkeep, reveal the top card of your library. Any opponent may have you put that card into your graveyard. If a player does, this creature deals damage to that player equal to that card's mana value. Otherwise, put that card into your hand.";
+
+describe('Sin Prodder: "Any opponent may have you put that card into your graveyard" (CR 701.20a, 101.4, 608.2d)', () => {
+  test('the real line: one upkeep trigger with the engine’s revealTopAnyOpponentMay', () => {
+    const parsed = read(PRODDER, 'creature');
+    expect(parsed.unparsed).toEqual([]);
+    expect(parsed.abilities).toEqual([
+      {
+        kind: 'triggered',
+        trigger: { kind: 'upkeep', whose: 'you' },
+        effect: { kind: 'revealTopAnyOpponentMay' },
+      },
+    ]);
+  });
+
+  test('without the engine feature the line is flagged, not half run', () => {
+    const first = withoutFeature('effect:revealTopAnyOpponentMay', PRODDER);
+    expect(first.reason).toBe('notRunnable');
+    expect(first.needs).toContain('effect:revealTopAnyOpponentMay');
+  });
+
+  test.each([
+    ['any player', PRODDER.replace('Any opponent', 'Any player')],
+    ['two cards', PRODDER.replace('top card', 'top two cards')],
+    ['power', PRODDER.replace('mana value', 'power')],
+    ['exile', PRODDER.replace('into your graveyard', 'into exile')],
+    ['one sentence missing', PRODDER.replace(/ Otherwise, put that card into your hand\./u, '')],
+    ['extra instruction', PRODDER.replace('into your hand.', 'into your hand and draw a card.')],
+  ])('not read: %s', (_name, text) => {
+    const parsed = read(text, 'creature');
+    expect(parsed.abilities).toEqual([]);
+    expect(parsed.unparsed).toHaveLength(1);
+  });
+});

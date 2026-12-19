@@ -43,6 +43,7 @@ const DIALOG_LABELS: Readonly<
   exileMore: 'Exile another card',
   exert: 'Exert',
   clash: 'Clash',
+  anyOpponentMay: 'Deny the revealed card',
   openingHand: 'Opening hand',
   searchPut: 'Search',
 };

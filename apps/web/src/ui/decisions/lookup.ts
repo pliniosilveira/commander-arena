@@ -27,6 +27,8 @@ export function objectIndex(view: GameView): ReadonlyMap<ObjectId, ObjectView> {
     // D-151 (CR 401.5): the top card of the viewer's own library, while they may look at it or cast it (the opponent's is never in the view).
     add(seat.libraryTop === undefined ? null : [seat.libraryTop]);
   }
+  // Sin Prodder (CR 701.20a): the card another player revealed from their library, which the viewer's question is about.
+  add(view.pendingCards ?? null);
   return map;
 }
 

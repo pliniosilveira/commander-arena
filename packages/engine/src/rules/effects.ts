@@ -53,6 +53,7 @@ import type {
 import { runSplitExiled, startSplit } from './activation-exile';
 import { runAmass } from './amass';
 import { playerStatOf } from './amounts';
+import { runAnyOpponentMay, runRevealTopAnyOpponentMay } from './any-opponent-may';
 import { runArrange, runArrangeMoved, runPutOnTop } from './arrange';
 import { runAssignControl } from './assign-control';
 import { runAssimilate } from './assimilate';
@@ -354,6 +355,7 @@ export function runInstruction(
   if (instruction.kind === 'venture') return runVenture(state, res, instruction);
   // CR 701.20a, 119.4 (Protection Racket): one turn of "repeat the following process for each opponent" (rules/reveal-pay-life.ts).
   if (instruction.kind === 'revealPayLife') return runRevealPayLife(state, res, instruction);
+  if (instruction.kind === 'anyOpponentMay') return runAnyOpponentMay(state, res, instruction);
   if (instruction.kind === 'effect') {
     const asked = askBeforeEffect(state, res, instruction);
     if (asked !== null) return asked;
@@ -7748,6 +7750,10 @@ function runEffect(
     case 'revealTopPayLife':
       // CR 701.20a, 119.4: for each player, reveal, that player may pay life equal to the mana value (exile) or the card goes to the hand (rules/reveal-pay-life.ts).
       return runRevealTopPayLife(state, effect, ctx, targets);
+
+    case 'revealTopAnyOpponentMay':
+      // CR 701.20a, 101.4, 608.2d (Sin Prodder): reveal, the opponents in turn order may have the card put into the graveyard for damage, else it goes to the hand (rules/any-opponent-may.ts).
+      return runRevealTopAnyOpponentMay(state, res);
 
     case 'exileUntilCast':
       // CR 701.57 (D-151): Discover and "exile until you exile a nonland card; you may cast it, else put it into your hand".

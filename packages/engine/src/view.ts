@@ -676,7 +676,7 @@ export interface GameView {
     readonly declared: readonly SeatId[];
   };
   /**
-   * The cards a pending `chooseCards` or `arrangeCards` decision of the viewer offers, in the
+   * The cards a pending `chooseCards` or `arrangeCards` decision of the viewer offers (or, for a `confirmOptional` of purpose `anyOpponentMay`, the card revealed it is about), in the
    * decision's order (the cards looked at, top first, for an arrangement). A search shows its
    * matching library cards to its searcher alone (CR 701.23a) and a scry or surveil the top of the
    * library to the one who looks (CR 701.22a, 701.25a); the library is no part of the view, so the
@@ -1357,6 +1357,13 @@ export function getView(state: GameState, viewer: SeatId): GameView {
     ...(state.mulliganRound === undefined ? {} : { mulliganRound: state.mulliganRound }),
     ...(choosing !== null && choosing.seat === viewer
       ? { pendingCards: choosing.cards.map((id) => objectView(state, id, viewer)) }
+      : {}),
+    // Sin Prodder (CR 701.20a): the card revealed from another player's library, which the opponent asked about it reads here (the library is no part of the view).
+    ...(pending?.kind === 'confirmOptional' &&
+    pending.purpose === 'anyOpponentMay' &&
+    pending.subject !== undefined &&
+    pending.seat === viewer
+      ? { pendingCards: [objectView(state, pending.subject, viewer)] }
       : {}),
     ...(choosing !== null && choosing.seat !== viewer
       ? {

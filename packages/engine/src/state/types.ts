@@ -1950,6 +1950,18 @@ export type Instruction =
    * of their library, `seats[0]` is asked whether to pay life equal to its mana value (exile it) or not (the controller puts it into their hand), then the instruction goes on with the rest.
    */
   | { readonly kind: 'revealPayLife'; readonly seats: readonly SeatId[] }
+  /**
+   * `revealTopAnyOpponentMay` (Sin Prodder, CR 101.4, 608.2d): the card the controller revealed, its mana value as it was revealed (`damage`), and the opponents still to be asked, in turn
+   * order; `seats[0]` is asked now (a `confirmOptional` of purpose `anyOpponentMay`), `answer` is theirs, null until asked. Accepting puts the card into the graveyard and deals the damage
+   * to that player; declining asks the next one, and when none is left the card goes into the controller's hand. See rules/any-opponent-may.ts.
+   */
+  | {
+      readonly kind: 'anyOpponentMay';
+      readonly card: ObjectId;
+      readonly damage: number;
+      readonly seats: readonly SeatId[];
+      readonly answer: boolean | null;
+    }
   /** Run one effect node of the resolving spell or ability. */
   | {
       readonly kind: 'effect';

@@ -2809,6 +2809,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.extra-beginning-phase': permanent(
     (e) => `At the beginning of each of your postcombat main phases, ${e}.`,
   ),
+  // Sin Prodder (issue 1130): the four sentences follow the comma of an upkeep trigger.
+  'effect.reveal-top-any-opponent-may': permanent((e) => `At the beginning of your upkeep, ${e}.`),
   // Obeka (issue 1130): the additional upkeep steps are said in the body of a combat damage trigger.
   'effect.extra-upkeep-steps': permanent(
     (e) => `Whenever ~ deals combat damage to a player, ${e}.`,

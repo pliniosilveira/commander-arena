@@ -644,6 +644,9 @@ export function checkDragonsEffect(
         );
       }
       return true;
+    case 'revealTopAnyOpponentMay':
+      // Sin Prodder (CR 701.20a, 101.4): the controller's library and the opponents are fixed by the wording; nothing to check.
+      return true;
     case 'revealTopPayLife':
       // CR 701.20a, 119.4: the players who may pay, one after the other.
       checkPlayerSelector(e.players, `${path}.players`, scope, out);
