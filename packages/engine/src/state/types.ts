@@ -1270,6 +1270,8 @@ export interface TurnState {
    * the phase after that one, and an effect that adds a phase "after this phase" in the added one adds it after the added one.
    */
   readonly addedAfter?: PhaseId;
+  /** Present while an added phase with `upkeepOnly` goes on (CR 500.10, 500.11): its draw step is skipped, so the phase ends with its upkeep step. */
+  readonly upkeepOnly?: true;
   /**
    * Present, and `true`, once the active player has drawn a card (or tried to, from an empty library) in the draw step that is going on (D-379, CR 504.1): "except
    * the first one you draw in each of your draw steps" reads it. Every step that begins clears it; a draw that was skipped or replaced is not a draw.
@@ -1306,6 +1308,11 @@ export interface AddedPhase {
   readonly phase: 'combat' | 'beginning' | 'main';
   /** The phase of the turn's own sequence it follows (what `TurnState.addedAfter` becomes as it begins). */
   readonly after: PhaseId;
+  /**
+   * An added upkeep step (Obeka, CR 500.10, 500.11): a beginning phase whose untap and draw steps are skipped, so it begins with its upkeep step and ends with it
+   * (`TurnState.upkeepOnly` while it goes on).
+   */
+  readonly upkeepOnly?: true;
   /**
    * "At the beginning of that combat, untap all creatures you control" (CR 603.7, D-187): a delayed triggered ability of the player who controlled
    * the effect, created as this phase begins (nothing can happen between the effect and the phase that is not a step of this turn), that triggers as
@@ -1943,6 +1950,18 @@ export type Instruction =
    * of their library, `seats[0]` is asked whether to pay life equal to its mana value (exile it) or not (the controller puts it into their hand), then the instruction goes on with the rest.
    */
   | { readonly kind: 'revealPayLife'; readonly seats: readonly SeatId[] }
+  /**
+   * `revealTopAnyOpponentMay` (Sin Prodder, CR 101.4, 608.2d): the card the controller revealed, its mana value as it was revealed (`damage`), and the opponents still to be asked, in turn
+   * order; `seats[0]` is asked now (a `confirmOptional` of purpose `anyOpponentMay`), `answer` is theirs, null until asked. Accepting puts the card into the graveyard and deals the damage
+   * to that player; declining asks the next one, and when none is left the card goes into the controller's hand. See rules/any-opponent-may.ts.
+   */
+  | {
+      readonly kind: 'anyOpponentMay';
+      readonly card: ObjectId;
+      readonly damage: number;
+      readonly seats: readonly SeatId[];
+      readonly answer: boolean | null;
+    }
   /** Run one effect node of the resolving spell or ability. */
   | {
       readonly kind: 'effect';

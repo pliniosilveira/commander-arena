@@ -1103,6 +1103,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'revealTopDuel',
     // CR 701.20a, 119.4: "repeat the following process for each opponent in turn order. Reveal the top card of your library. That player may pay life equal to that card's mana value. If they do, exile that card. Otherwise, put it into your hand."
     'revealTopPayLife',
+    // Sin Prodder: "Any opponent may have you put that card into your graveyard. If a player does, ..." (CR 101.4, 608.2d).
+    'revealTopAnyOpponentMay',
     // CR 701.20a, 400.7j: "reveal the top card of your library. Draw cards equal to that card's mana value" (the card revealed is `moved` for what follows).
     'revealTopCard',
     // Concerted Effort (CR 702.9, 611.2a): "creatures you control gain flying until end of turn if a creature you control has flying. The same is true for fear, ...".
@@ -6283,6 +6285,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   revealTop: true,
   revealTopDuel: true,
   revealTopPayLife: true,
+  revealTopAnyOpponentMay: true,
   revealTopCard: true,
   shareKeywords: true,
   endCombatPhase: true,

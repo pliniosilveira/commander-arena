@@ -643,6 +643,19 @@ export function optionalAsk(d: ConfirmOptionalDecision, index: Index, seatCount 
       cancellable: false,
     };
   }
+  if (d.purpose === 'anyOpponentMay') {
+    // Sin Prodder (CR 608.2d, 101.4): the card another player revealed goes into their graveyard, and the source deals this player damage equal to its mana value; otherwise the next
+    // opponent is asked, and when nobody accepts it goes into that player's hand. Nothing is rewound.
+    const card = d.subject === undefined ? undefined : index.get(d.subject);
+    const name = card?.name ?? 'the card';
+    const damage = card?.manaCost === null || card === undefined ? 0 : manaValue(card.manaCost);
+    return {
+      prompt: `${d.sourceName}: have ${name} put into its owner's graveyard? If you do, ${d.sourceName} deals ${damage} damage to you. If no opponent does, it goes into its owner's hand.`,
+      yes: `Graveyard, take ${damage} damage`,
+      no: 'Let them keep it',
+      cancellable: false,
+    };
+  }
   if (d.purpose === 'clash') {
     // CR 701.30a, 701.30c: "clash with an opponent": the card this player revealed is the top card of their library; they may put it on the bottom. Nothing is rewound.
     const card = (d.subject === undefined ? undefined : index.get(d.subject)?.name) ?? 'the card';

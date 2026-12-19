@@ -41,6 +41,7 @@ import {
   turnOrderRank,
 } from '../state/ops';
 import type {
+  AddedPhase,
   ChosenTarget,
   GameState,
   Instruction,
@@ -52,6 +53,7 @@ import type {
 import { runSplitExiled, startSplit } from './activation-exile';
 import { runAmass } from './amass';
 import { playerStatOf } from './amounts';
+import { runAnyOpponentMay, runRevealTopAnyOpponentMay } from './any-opponent-may';
 import { runArrange, runArrangeMoved, runPutOnTop } from './arrange';
 import { runAssignControl } from './assign-control';
 import { runAssimilate } from './assimilate';
@@ -353,6 +355,7 @@ export function runInstruction(
   if (instruction.kind === 'venture') return runVenture(state, res, instruction);
   // CR 701.20a, 119.4 (Protection Racket): one turn of "repeat the following process for each opponent" (rules/reveal-pay-life.ts).
   if (instruction.kind === 'revealPayLife') return runRevealPayLife(state, res, instruction);
+  if (instruction.kind === 'anyOpponentMay') return runAnyOpponentMay(state, res, instruction);
   if (instruction.kind === 'effect') {
     const asked = askBeforeEffect(state, res, instruction);
     if (asked !== null) return asked;
@@ -5001,19 +5004,31 @@ function runEffect(
         },
       });
     }
-    case 'extraBeginningPhase':
+    case 'extraBeginningPhase': {
       // CR 500.8 (D-356): a whole beginning phase directly after the phase that is going on; the most recently created one occurs first, so a second
       // one added in the same step goes before the first (both happen before the end step they were added in front of).
+      // CR 500.10a (Obeka): "you get" an additional upkeep step adds nothing in a turn that is not the controller's.
+      if (effect.upkeepOnly === true && state.turn.activeSeat !== res.controller)
+        return done(state);
+      const count = effect.count === undefined ? 1 : amountOf(state, effect.count, ctx, targets);
+      if (count <= 0) return done(state);
+      const after = state.turn.addedAfter ?? state.turn.phase;
+      // CR 500.10, 500.11: an added upkeep step is a beginning phase whose untap and draw steps are skipped (`rules/flow.ts`).
+      const phase: AddedPhase =
+        effect.upkeepOnly === true
+          ? { phase: 'beginning', after, upkeepOnly: true }
+          : { phase: 'beginning', after };
       return done({
         ...state,
         turn: {
           ...state.turn,
           addedPhases: [
-            { phase: 'beginning', after: state.turn.addedAfter ?? state.turn.phase },
+            ...Array.from({ length: count }, () => phase),
             ...(state.turn.addedPhases ?? []),
           ],
         },
       });
+    }
     case 'enterAttacking':
       // CR 508.4 (D-151): creatures put onto the battlefield attacking (rules/enter-attacking.ts).
       return runEnterAttacking(state, res, effect, ctx, targets);
@@ -7735,6 +7750,10 @@ function runEffect(
     case 'revealTopPayLife':
       // CR 701.20a, 119.4: for each player, reveal, that player may pay life equal to the mana value (exile) or the card goes to the hand (rules/reveal-pay-life.ts).
       return runRevealTopPayLife(state, effect, ctx, targets);
+
+    case 'revealTopAnyOpponentMay':
+      // CR 701.20a, 101.4, 608.2d (Sin Prodder): reveal, the opponents in turn order may have the card put into the graveyard for damage, else it goes to the hand (rules/any-opponent-may.ts).
+      return runRevealTopAnyOpponentMay(state, res);
 
     case 'exileUntilCast':
       // CR 701.57 (D-151): Discover and "exile until you exile a nonland card; you may cast it, else put it into your hand".

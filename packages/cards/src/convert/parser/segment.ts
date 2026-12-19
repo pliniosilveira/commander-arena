@@ -2233,6 +2233,18 @@ const IF_THEY_DO_EXILE_THAT_CARD = /^if they do, exile that card\.$/i;
 const OTHERWISE_PUT_IT_INTO_YOUR_HAND = /^otherwise, put it into your hand\.$/i;
 
 /**
+ * "..., reveal the top card of your library. Any opponent may have you put that card into your graveyard. If a player does, ~ deals damage to that player equal to that card's mana
+ * value. Otherwise, put that card into your hand." (Sin Prodder, CR 701.20a, 101.4, 608.2d): four sentences, one instruction (`effect.reveal-top-any-opponent-may`); the first follows the
+ * comma of a trigger.
+ */
+const REVEAL_YOUR_TOP_CARD_LEAD = /(?:^|, )reveal the top card of your library\.$/i;
+const ANY_OPPONENT_MAY_HAVE_YOU_BIN_IT =
+  /^any opponent may have you put that card into your graveyard\.$/i;
+const IF_A_PLAYER_DOES_DAMAGE_MV =
+  /^if a player does, ~ deals damage to that player equal to that card['’]s mana value\.$/i;
+const OTHERWISE_PUT_THAT_CARD_INTO_YOUR_HAND = /^otherwise, put that card into your hand\.$/i;
+
+/**
  * "When ~ enters, look at the top X cards of your library, where X is your devotion to blue. Put up to one of them on top of your library and the rest on the bottom of your library in a
  * random order. If X is greater than or equal to the number of cards in your library, you win the game." (Thassa's Oracle, CR 401.2, 104.2b): the three sentences are one instruction
  * (`effect.look-top-x-up-to-one-on-top-win-if-library-small`); the first may follow the comma of a trigger.
@@ -2265,6 +2277,19 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: e.end });
       i += 4;
+      continue;
+    }
+    // Sin Prodder: the reveal, the opponents' choice, the damage and the hand.
+    if (
+      a !== undefined &&
+      d !== undefined &&
+      said(a, REVEAL_YOUR_TOP_CARD_LEAD) &&
+      said(b, ANY_OPPONENT_MAY_HAVE_YOU_BIN_IT) &&
+      said(c, IF_A_PLAYER_DOES_DAMAGE_MV) &&
+      said(d, OTHERWISE_PUT_THAT_CARD_INTO_YOUR_HAND)
+    ) {
+      out.push({ start: a.start, end: d.end });
+      i += 3;
       continue;
     }
     // Thassa's Oracle: the look at the top X cards, the card kept on top and the win when X reaches the library.

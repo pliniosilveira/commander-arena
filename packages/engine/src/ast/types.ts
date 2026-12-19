@@ -5618,7 +5618,17 @@ export type Effect =
    * goes on as it would have. Several of them add up (CR 500.8), the phase is added to the turn state (`TurnState.addedPhases`). Only in a triggered
    * ability of "the beginning of your postcombat main phase" (`main2`), the place the phase that is going on is known and a beginning phase can not recur on its own.
    */
-  | { readonly kind: 'extraBeginningPhase' }
+  | {
+      readonly kind: 'extraBeginningPhase';
+      /**
+       * "You get that many additional upkeep steps after this phase." (Obeka, Splitter of Seconds; CR 500.10, 500.10a, 500.11): an upkeep step outside a beginning phase is a beginning
+       * phase added after this phase in which only the upkeep step happens (its untap and draw steps are skipped). Nothing is added when the turn is not the controller's (CR 500.10a: "you
+       * get"). Also in a triggered ability of combat damage (`dealsCombatDamage`), which resolves in the combat phase.
+       */
+      readonly upkeepOnly?: true;
+      /** "That many": how many phases are added, worked out as the effect resolves (each one directly after this phase, CR 500.8). One when absent; nothing for 0 or less. */
+      readonly count?: Amount;
+    }
   /**
    * "You may pay any amount of {R}. When you do, it deals that much damage to any target" (D-151, CR 603.12 reflexive triggers, 118.1): the controller
    * chooses how many times to pay one `symbol` of mana, from 0 to as many as they could pay now (a `chooseX` decision of purpose 'payAnyAmount',
@@ -5751,6 +5761,14 @@ export type Effect =
    * no life but is still asked), and the card is exiled when they pay and put into the controller's hand when they do not. Each player's turn of the process starts after the one before it is done.
    */
   | { readonly kind: 'revealTopPayLife'; readonly players: PlayerSelector }
+  /**
+   * "Reveal the top card of your library. Any opponent may have you put that card into your graveyard. If a player does, this creature deals damage to that player equal to that card's
+   * mana value. Otherwise, put that card into your hand." (Sin Prodder; CR 701.20a Reveal, 202.3 Mana Value, 120.3, 101.4, 608.2d; ruling 2016-04-08): the controller reveals the top card
+   * of their library (nothing happens with an empty library); each opponent still in the game, in turn order starting with the one after the controller, is asked in turn (a
+   * `confirmOptional` of purpose `anyOpponentMay`, answered by that opponent). The first who accepts has the card put into the controller's graveyard and is dealt damage equal to its mana
+   * value as it was revealed by the source of the ability, and nobody after them is asked; when none accepts, the card goes into the controller's hand. The wording is fixed.
+   */
+  | { readonly kind: 'revealTopAnyOpponentMay' }
   /**
    * "Scry 3, then reveal the top card of your library. Draw cards equal to that card's mana value." (CR 701.20a Reveal, 400.7j, 202.3, 608.2c): each player `player` names reveals
    * the top card of their own library (a `cardsRevealed` event; nothing for an empty library) and the card stays on top. The card revealed is what `moved` names for the effects after
