@@ -174,8 +174,65 @@ export const TRIGGER_ENTERS_AND_FIRST_MAIN = quietly(
   }),
 );
 
+/**
+ * `trigger.enters-or-dies`: "~ enters or a planeswalker you control dies" (Carth the Lion, CR 603.2c, 603.6a, 700.4, 603.6c): one ability that two events cause, each with its own subject: `~`
+ * entering, and another permanent of a kind dying as `trigger.dies` reads it. It lowers to one engine ability for each event, sharing the effect, as `trigger.enters-and-attacks` does.
+ * Not read: another first event, `~` as the second subject (that is `trigger.or`), a second event that is not "dies", a comma, a third event.
+ */
+export const TRIGGER_ENTERS_OR_DIES = quietly(
+  defineRule<IrTrigger>({
+    id: 'trigger.enters-or-dies',
+    family: 'trigger',
+    leading: ['~'],
+    cites: [
+      'CR 603.2c (Handling Triggered Abilities)',
+      'CR 603.6a (Handling Triggered Abilities)',
+      'CR 603.6c (Handling Triggered Abilities)',
+      'CR 700.4 (General)',
+    ],
+    examples: [
+      '~ enters or a planeswalker you control dies',
+      '~ enters or another creature you control dies',
+    ],
+    rejects: [
+      '~ enters or ~ dies',
+      '~ enters, or a planeswalker you control dies',
+      '~ enters or a planeswalker you control attacks',
+      '~ enters or a planeswalker you control dies or a creature dies',
+      '~ attacks or a planeswalker you control dies',
+      'a creature enters or a planeswalker you control dies',
+    ],
+    parse: (ctx, pos) => {
+      const r = sequence(
+        satisfy(
+          family<IrTrigger>('trigger', { only: ['trigger.enters'] }),
+          (t) => t.subject?.det === 'self' && t.alternatives === undefined,
+        ),
+        literal(' or '),
+        satisfy(
+          family<IrTrigger>('trigger', { only: ['trigger.dies'] }),
+          (t) => t.subject !== undefined && t.subject.det !== 'self',
+        ),
+      )(ctx, pos);
+      if (!r.ok) return r;
+      const [enters, , dies] = r.value;
+      return {
+        ok: true,
+        value: {
+          ...enters,
+          span: { start: pos, end: r.pos },
+          rule: 'trigger.enters-or-dies',
+          alternatives: [dies],
+        },
+        pos: r.pos,
+      };
+    },
+  }),
+);
+
 export const ENTERS_AND_ATTACKS_TRIGGER_RULES = [
   TRIGGER_ENTERS_AND_ATTACKS,
   TRIGGER_CAST_SELF_AND_ATTACKS,
   TRIGGER_ENTERS_AND_FIRST_MAIN,
+  TRIGGER_ENTERS_OR_DIES,
 ];

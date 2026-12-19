@@ -569,6 +569,7 @@ describe('unmatched abilities', () => {
       'trigger.enters-and-attacks',
       'trigger.cast-self-and-attacks',
       'trigger.enters-and-first-main',
+      'trigger.enters-or-dies',
       'trigger.sacrifice-and-graveyard',
       'trigger.sacrifice-self',
       'trigger.cast-x',
