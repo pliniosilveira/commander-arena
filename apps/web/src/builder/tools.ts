@@ -42,7 +42,7 @@ export const TOOLS = [
   {
     name: 'build_deck',
     description:
-      'Build the whole 100-card deck. Your picks go in first (best first); the game fills the rest with the most popular supported cards for the jobs every deck needs (ramp, card draw, removal, board wipes), then lands. Returns the deck and a report: legality, unsupported cards with replacements, jobs below target with candidates, the average mana value and the Game Changers. Call it again with changed picks or targets as often as needed; every call replaces the deck.',
+      'Build the whole 100-card deck. Your picks go in first (best first); the game fills the rest with the most popular supported cards for the jobs every deck needs (ramp, card draw, removal, board wipes), then lands. Returns the deck and a report: legality, unsupported cards with replacements, jobs below target with candidates, the average mana value, the Game Changers and the tutors. Call it again with changed picks or targets as often as needed; every call replaces the deck.',
     input_schema: {
       type: 'object',
       properties: {
@@ -55,7 +55,7 @@ export const TOOLS = [
         targets: {
           type: 'object',
           description:
-            'Overrides of the deck shape. Defaults: 36 lands, 10 ramp, 10 draw, 8 removal (counterspells count), 2 wipes, no Game Changer cap.',
+            'Overrides of the deck shape. Defaults: 36 lands, 10 ramp, 10 draw, 8 removal (counterspells count), 2 wipes, no Game Changer or tutor cap. The game may hold a deck to lower caps than you ask for.',
           properties: {
             lands: { type: 'integer', minimum: 28, maximum: 45 },
             ramp: { type: 'integer', minimum: 0, maximum: 25 },
@@ -67,6 +67,12 @@ export const TOOLS = [
               minimum: 0,
               description:
                 'At most this many Game Changers: the main power-level knob (null: no cap).',
+            },
+            max_tutors: {
+              type: ['integer', 'null'],
+              minimum: 0,
+              description:
+                'At most this many tutors (cards that search the library for a nonland card; null: no cap).',
             },
           },
         },
@@ -149,6 +155,11 @@ export function targetsOf(value: unknown): Partial<DeckTargets> | null {
   else {
     const cap = integer(t.max_game_changers, 0, 100);
     if (cap !== undefined) out.maxGameChangers = cap;
+  }
+  if (t.max_tutors === null) out.maxTutors = null;
+  else {
+    const cap = integer(t.max_tutors, 0, 100);
+    if (cap !== undefined) out.maxTutors = cap;
   }
   return out;
 }

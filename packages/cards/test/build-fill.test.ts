@@ -101,6 +101,28 @@ describe('fillDeck', () => {
     expect(result.main.filter((e) => e.card.gameChanger === true)).toHaveLength(2);
   });
 
+  test('keeps to the tutor cap, for picks and for the filler alike', () => {
+    const tutorText = 'Search your library for a card, put it into your hand, then shuffle.';
+    const tutors = many('Tutor', 4, { typeLine: 'Sorcery', text: tutorText }).map((c) => ({
+      ...c,
+      stored: { ...c.stored, edhrecRank: 0 },
+    }));
+    const pool = [...tutors, ...fullPool()];
+    const none = fillDeck({
+      commanders: [commander],
+      pool,
+      picks: [tutors[0]?.stored.name ?? ''],
+      targets: { maxTutors: 0 },
+    });
+    expect(none.main.filter((e) => cardRoles(e.card).includes('tutor'))).toHaveLength(0);
+    expect(none.skipped).toContainEqual({
+      name: tutors[0]?.stored.name,
+      reason: 'too many tutors',
+    });
+    const one = fillDeck({ commanders: [commander], pool, targets: { maxTutors: 1 } });
+    expect(one.main.filter((e) => cardRoles(e.card).includes('tutor'))).toHaveLength(1);
+  });
+
   test('says what the pool could not supply', () => {
     const pool = fullPool().filter((c) => !cardRoles(c.stored).includes('ramp'));
     const result = fillDeck({ commanders: [commander], pool });

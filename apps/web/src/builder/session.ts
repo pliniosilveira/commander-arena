@@ -42,6 +42,30 @@ export interface BuildRequest {
   readonly targets?: Partial<DeckTargets>;
 }
 
+/**
+ * Caps Claude cannot lift: the campaign's enemy decks (issue 1175) get no Game Changers and no tutors, a boss at most a
+ * few. Every build is held to them, whatever targets Claude asks for.
+ */
+export interface DeckLimits {
+  readonly maxGameChangers: number;
+  readonly maxTutors: number;
+}
+
+/** The targets of a request, held to the limits. */
+export function limitedTargets(
+  targets: Partial<DeckTargets> | undefined,
+  limits: DeckLimits | null,
+): Partial<DeckTargets> | undefined {
+  if (limits === null) return targets;
+  const cap = (asked: number | null | undefined, limit: number) =>
+    asked === null || asked === undefined ? limit : Math.min(asked, limit);
+  return {
+    ...targets,
+    maxGameChangers: cap(targets?.maxGameChangers, limits.maxGameChangers),
+    maxTutors: cap(targets?.maxTutors, limits.maxTutors),
+  };
+}
+
 /** One card as a search result shows it to Claude. */
 export interface CardLine {
   readonly name: string;
@@ -96,8 +120,14 @@ export class BuilderSession {
   private request: BuildRequest | null = null;
   private result: DeckResult | null = null;
   private commanderCards: CandidateCard[] = [];
+  private limits: DeckLimits | null = null;
 
   constructor(private readonly deps: BuilderDeps) {}
+
+  /** Holds every later build to these caps (null: none). */
+  setLimits(limits: DeckLimits | null): void {
+    this.limits = limits;
+  }
 
   /** The current deck, or null before the first `build_deck`. */
   get current(): DeckResult | null {
@@ -233,13 +263,14 @@ export class BuilderSession {
     const { missing: notFound } = await this.lookUp(named);
 
     this.request = request;
+    const targets = limitedTargets(request.targets, this.limits);
     const filled = fillDeck({
       commanders: commanders.map((c) => c.stored),
       pool: [...new Set(this.pool.values())],
       mustInclude: request.mustInclude ?? [],
       picks: request.picks ?? [],
       exclude: request.exclude ?? [],
-      ...(request.targets === undefined ? {} : { targets: request.targets }),
+      ...(targets === undefined ? {} : { targets }),
     });
     const entries = filled.main.map((entry) => ({
       card: this.pool.get(normalizeNameKey(entry.card.name)) ?? {
@@ -252,7 +283,7 @@ export class BuilderSession {
       commanders,
       main: entries,
       pool: [...new Set(this.pool.values())],
-      ...(request.targets === undefined ? {} : { targets: request.targets }),
+      ...(targets === undefined ? {} : { targets }),
     });
     const lands = (card: StoredCard) => cardRoles(card).includes('land');
     const ordered = [...filled.main].sort((a, b) => Number(lands(a.card)) - Number(lands(b.card)));

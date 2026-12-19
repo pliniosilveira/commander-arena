@@ -61,7 +61,9 @@ export interface DeckReport {
   readonly gameChangers: readonly string[];
   /** Over the cap of the targets, when one is set. */
   readonly tooManyGameChangers: boolean;
-  readonly tutors: number;
+  /** The non-land tutors in the deck, by name. */
+  readonly tutors: readonly string[];
+  readonly tooManyTutors: boolean;
 }
 
 const COUNTED = ['land', 'ramp', 'draw', 'removal', 'wipe'] as const;
@@ -103,6 +105,7 @@ export function checkDeck(input: ReportInput): DeckReport {
   const gameChangers = [
     ...new Set(allCards.filter((c) => c.gameChanger === true).map((c) => c.name)),
   ];
+  const tutors = [...new Set(cards.filter((c) => rolesOf(c).includes('tutor')).map((c) => c.name))];
   const pool = [...(input.pool ?? [])].sort(byPopularity);
   const eligible = (candidate: CandidateCard) =>
     ineligibility(candidate, {
@@ -111,6 +114,8 @@ export function checkDeck(input: ReportInput): DeckReport {
       excluded: new Set(),
       gameChangers: gameChangers.length,
       maxGameChangers: targets.maxGameChangers,
+      tutors: tutors.length,
+      maxTutors: targets.maxTutors,
     }) === null;
 
   const roles: RoleCount[] = COUNTED.map((role) => ({
@@ -150,9 +155,15 @@ export function checkDeck(input: ReportInput): DeckReport {
       : Math.round((spells.reduce((sum, card) => sum + card.cmc, 0) / spells.length) * 100) / 100;
   const tooManyGameChangers =
     targets.maxGameChangers !== null && gameChangers.length > targets.maxGameChangers;
+  const tooManyTutors = targets.maxTutors !== null && tutors.length > targets.maxTutors;
 
   return {
-    ready: validation.ok && unsupported.length === 0 && short.length === 0 && !tooManyGameChangers,
+    ready:
+      validation.ok &&
+      unsupported.length === 0 &&
+      short.length === 0 &&
+      !tooManyGameChangers &&
+      !tooManyTutors,
     legal: validation.ok,
     cardCount: allCards.length,
     issues,
@@ -162,6 +173,7 @@ export function checkDeck(input: ReportInput): DeckReport {
     averageManaValue,
     gameChangers,
     tooManyGameChangers,
-    tutors: cards.filter((card) => rolesOf(card).includes('tutor')).length,
+    tutors,
+    tooManyTutors,
   };
 }

@@ -11,9 +11,7 @@ import {
   type HistoryMessage,
   runTurn,
 } from './agent';
-import type { BuilderSession } from './session';
-
-export type PowerLevel = 'casual' | 'upgraded' | 'high';
+import type { BuilderSession, DeckLimits } from './session';
 
 /** What the campaign asks for. */
 export interface DeckSpec {
@@ -21,7 +19,8 @@ export interface DeckSpec {
   readonly description: string;
   /** The commander, when the story fixes it (a character tied to a legendary card). */
   readonly commander?: string;
-  readonly powerLevel?: PowerLevel;
+  /** A boss battle: the only enemy deck allowed a few Game Changers and tutors. */
+  readonly boss?: boolean;
   /** Cards the story puts in the deck. */
   readonly mustInclude?: readonly string[];
 }
@@ -30,20 +29,29 @@ export type HeadlessResult =
   | { readonly ok: true; readonly name: string; readonly text: string; readonly report: DeckReport }
   | { readonly ok: false; readonly problem: string };
 
-const POWER: Record<PowerLevel, string> = {
-  casual: 'casual (max_game_changers 0)',
-  upgraded: 'upgraded (at most 3 Game Changers)',
-  high: 'high power (no Game Changer cap)',
-};
+/** Game Changers and tutors make a deck much stronger: an ordinary enemy has none, a boss at most these. */
+export const ENEMY_LIMITS: DeckLimits = { maxGameChangers: 0, maxTutors: 0 };
+export const BOSS_LIMITS: DeckLimits = { maxGameChangers: 1, maxTutors: 1 };
+
+export function limitsFor(spec: DeckSpec): DeckLimits {
+  return spec.boss === true ? BOSS_LIMITS : ENEMY_LIMITS;
+}
+
+const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
 /** The message Claude gets for a spec. */
 export function specMessage(spec: DeckSpec): string {
+  const limits = limitsFor(spec);
   const lines = [
     'Build a deck for a story battle in the campaign mode. Nobody will read your reply or answer questions: decide everything yourself, then call finish.',
     `The deck: ${spec.description.trim()}`,
   ];
   if (spec.commander !== undefined) lines.push(`Commander: ${spec.commander}`);
-  if (spec.powerLevel !== undefined) lines.push(`Power level: ${POWER[spec.powerLevel]}`);
+  lines.push(
+    spec.boss === true
+      ? `A boss battle: a strong, focused deck, with at most ${count(limits.maxGameChangers, 'Game Changer')} and ${count(limits.maxTutors, 'tutor')} (none is fine).`
+      : 'An ordinary battle: a fair, casual deck with no Game Changers and no tutors.',
+  );
   if (spec.mustInclude !== undefined && spec.mustInclude.length > 0) {
     lines.push(`Must include (use must_include): ${spec.mustInclude.join('; ')}`);
   }
@@ -59,6 +67,8 @@ export async function buildDeckFromSpec(options: {
   readonly onEvent?: (event: BuilderEvent) => void;
   readonly onUsage?: (usage: BuilderUsage) => void;
 }): Promise<HeadlessResult> {
+  // Code holds the caps, whatever targets Claude asks for.
+  options.session.setLimits(limitsFor(options.spec));
   const history: HistoryMessage[] = [];
   const turn = (message: string) =>
     runTurn({

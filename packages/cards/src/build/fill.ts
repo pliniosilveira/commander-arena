@@ -158,6 +158,7 @@ export function fillDeck(input: FillInput): FillResult {
   const inDeck = new Set(input.commanders.map((card) => card.name.toLowerCase()));
   const excluded = new Set((input.exclude ?? []).map((name) => name.toLowerCase()));
   let gameChangers = input.commanders.filter((card) => card.gameChanger === true).length;
+  let tutors = 0;
   const skipped: SkippedCard[] = [];
   const shortfalls: string[] = [];
 
@@ -168,11 +169,14 @@ export function fillDeck(input: FillInput): FillResult {
       excluded,
       gameChangers,
       maxGameChangers: targets.maxGameChangers,
+      tutors,
+      maxTutors: targets.maxTutors,
     });
   const add = (candidate: CandidateCard) => {
     main.push(candidate.stored);
     inDeck.add(candidate.stored.name.toLowerCase());
     if (candidate.stored.gameChanger === true) gameChangers += 1;
+    if (cardRoles(candidate.stored).includes('tutor')) tutors += 1;
   };
   const spells = () => main.filter((card) => !isLand(card)).length;
   const lands = () => main.filter((card) => isLand(card)).length;

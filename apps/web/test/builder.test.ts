@@ -86,6 +86,14 @@ function library(): StoredCard[] {
     stored('Plains', 'Basic Land — Plains', '({T}: Add {W}.)', ['W']),
     stored('Forest', 'Basic Land — Forest', '({T}: Add {G}.)', ['G']),
     stored('Synthetic Red Rock', 'Artifact', '{T}: Add {R}.', ['R'], 3),
+    stored(
+      'Synthetic Elf Tutor',
+      'Sorcery',
+      'Search your library for a card, put it into your hand, then shuffle.',
+      ['G'],
+      4,
+    ),
+    { ...stored('Synthetic Elf Changer', 'Creature — Elf', '', ['G'], 5), gameChanger: true },
   ];
   for (let i = 1; i <= 15; i += 1)
     cards.push(stored(`Synthetic Rock ${i}`, 'Artifact', '{T}: Add {C}.', [], 10 + i));
@@ -379,7 +387,6 @@ describe('buildDeckFromSpec', () => {
     const spec = {
       description: 'The elf queen guarding the forest gate.',
       commander: 'Synthetic Elf Lord',
-      powerLevel: 'casual' as const,
       mustInclude: ['Synthetic Theme Elf'],
     };
     const result = await buildDeckFromSpec({ api, session, spec });
@@ -389,7 +396,10 @@ describe('buildDeckFromSpec', () => {
     expect(result.report.ready).toBe(true);
     const first = api.calls[0]?.messages[0]?.content[0] as { text: string };
     expect(first.text).toBe(specMessage(spec));
-    expect(first.text).toContain('max_game_changers 0');
+    expect(first.text).toContain('no Game Changers and no tutors');
+    expect(specMessage({ description: 'x', boss: true })).toContain(
+      'at most 1 Game Changer and 1 tutor',
+    );
   });
 
   test('a question gets one nudge; a second stop without finish is a problem', async () => {
@@ -406,6 +416,45 @@ describe('buildDeckFromSpec', () => {
       spec: { description: 'Elves.' },
     });
     expect(failed).toEqual({ ok: false, problem: 'Claude did not finish the deck.' });
+  });
+
+  test('an ordinary enemy gets no Game Changer or tutor even when Claude asks for no cap', async () => {
+    const { session } = fakes();
+    const uncapped = answer(
+      [
+        {
+          type: 'tool_use',
+          id: 'u',
+          name: 'build_deck',
+          input: {
+            commanders: ['Synthetic Elf Lord'],
+            picks: ['Synthetic Elf Tutor', 'Synthetic Elf Changer'],
+            targets: { max_game_changers: null, max_tutors: null },
+          },
+        },
+      ],
+      'tool_use',
+    );
+    const ordinary = await buildDeckFromSpec({
+      api: scripted([uncapped, finish, done]),
+      session,
+      spec: { description: 'Elves.' },
+    });
+    if (!ordinary.ok) throw new Error(ordinary.problem);
+    expect(ordinary.text).not.toContain('Synthetic Elf Tutor');
+    expect(ordinary.text).not.toContain('Synthetic Elf Changer');
+    expect(session.current?.skipped.map((s) => s.reason)).toEqual([
+      'too many tutors',
+      'too many Game Changers',
+    ]);
+    const boss = await buildDeckFromSpec({
+      api: scripted([uncapped, finish, done]),
+      session: fakes().session,
+      spec: { description: 'The elf queen.', boss: true },
+    });
+    if (!boss.ok) throw new Error(boss.problem);
+    expect(boss.text).toContain('1 Synthetic Elf Tutor');
+    expect(boss.text).toContain('1 Synthetic Elf Changer');
   });
 
   test('a refusal is reported, not retried', async () => {

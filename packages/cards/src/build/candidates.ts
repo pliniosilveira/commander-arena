@@ -4,6 +4,7 @@
  */
 import type { ColorLetter, StoredCard } from '../types';
 import { colorIdentityOf, isBasicLand, offIdentityColors } from '../validate/card-facts';
+import { cardRoles } from './roles';
 
 /** A card the builder may pick, with whether the engine fully supports it (SPEC 7.1). */
 export interface CandidateCard {
@@ -14,7 +15,7 @@ export interface CandidateCard {
 /**
  * How many cards of each job a deck aims for. `removal` counts removal and counterspells together (both answer a threat).
  * `maxGameChangers` caps the Game Changers (Scryfall's `game_changer` flag), the main knob of a deck's power level;
- * null means no cap.
+ * `maxTutors` caps the non-land tutors (`cardRoles`), the other one. Null means no cap.
  */
 export interface DeckTargets {
   readonly lands: number;
@@ -23,6 +24,7 @@ export interface DeckTargets {
   readonly removal: number;
   readonly wipe: number;
   readonly maxGameChangers: number | null;
+  readonly maxTutors: number | null;
 }
 
 /** The usual shape of a casual Commander deck: 36 lands, 10 ramp, 10 draw, 8 removal, 2 wipes. */
@@ -33,6 +35,7 @@ export const DEFAULT_TARGETS: DeckTargets = {
   removal: 8,
   wipe: 2,
   maxGameChangers: null,
+  maxTutors: null,
 };
 
 /** Why a candidate cannot go into the deck, or null when it can. */
@@ -42,7 +45,8 @@ export type Ineligibility =
   | 'not legal in Commander'
   | 'excluded'
   | 'already in the deck'
-  | 'too many Game Changers';
+  | 'too many Game Changers'
+  | 'too many tutors';
 
 export interface EligibilityContext {
   readonly identity: readonly ColorLetter[];
@@ -52,6 +56,8 @@ export interface EligibilityContext {
   readonly excluded: ReadonlySet<string>;
   readonly gameChangers: number;
   readonly maxGameChangers: number | null;
+  readonly tutors: number;
+  readonly maxTutors: number | null;
 }
 
 export function identityOf(commanders: readonly StoredCard[]): ColorLetter[] {
@@ -77,6 +83,13 @@ export function ineligibility(
     context.gameChangers >= context.maxGameChangers
   ) {
     return 'too many Game Changers';
+  }
+  if (
+    context.maxTutors !== null &&
+    context.tutors >= context.maxTutors &&
+    cardRoles(stored).includes('tutor')
+  ) {
+    return 'too many tutors';
   }
   return null;
 }
