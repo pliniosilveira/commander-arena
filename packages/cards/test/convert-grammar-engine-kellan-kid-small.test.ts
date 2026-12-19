@@ -65,7 +65,7 @@ describe('Plan the Heist: surveil 3 if you have no cards in hand, then draw thre
     g.act(0).cast(HEIST.name).pay();
     g.passAll();
     expect(g.state.pending?.kind).toBe('priority');
-    expect(g.events.some((e) => e.kind === 'surveilled')).toBe(false);
+    expect(g.events.some((e) => e.kind === 'surveiled')).toBe(false);
     expect(inZone(g, 'hand', 0)).toHaveLength(4);
     g.expect.invariants();
   });
@@ -156,5 +156,42 @@ describe('Kellan, Inquisitive Prodigy: destroy up to one target artifact; if you
     g.act(0).chooseTargets();
     g.passAll();
     g.expect.librarySize(0, LIBRARY.length);
+  });
+});
+
+describe('Kellan, Daring Traveler: reveal the top card; a creature card with mana value 3 or less goes to the hand, another may go to the graveyard', () => {
+  const KELLAN = real('Kellan, Daring Traveler // Journey On');
+  const attackWith = (top: string, seats = 2) => {
+    let b = scenario({ seats })
+      .define(KELLAN)
+      .seat(0)
+      .battlefield(KELLAN.name)
+      .library(top, ...LIBRARY);
+    for (let s = 1; s < seats; s++) b = b.seat(s).library(...LIBRARY);
+    const g = b.build();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(KELLAN.name, { player: 1 });
+    for (let s = 0; s < seats; s++) g.pass();
+    return g;
+  };
+
+  test('Grizzly Bears (mana value 2) goes into the hand', () => {
+    const g = attackWith('Grizzly Bears');
+    g.expect.zone('Grizzly Bears', 'hand', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('a land may go into the graveyard (three players)', () => {
+    const g = attackWith('Forest', 3);
+    g.expect.pending('confirmOptional', 0);
+    g.act(0).accept();
+    expect(g.find({ name: 'Forest', zone: 'graveyard', seat: 0 })).toHaveLength(1);
+  });
+
+  test('a creature card with mana value 5, declined, stays on top (ruling)', () => {
+    const g = attackWith('Serra Angel');
+    g.act(0).decline();
+    g.expect.zone('Serra Angel', 'library', { seat: 0 });
+    expect(g.state.seats[0]?.library[0]).toBe(g.id({ name: 'Serra Angel', zone: 'library' }));
   });
 });

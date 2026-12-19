@@ -5670,9 +5670,10 @@ export type Effect =
       readonly onMatch?: Effect;
       /**
        * "Reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put that card into your hand." (CR 701.20, 608.2c, issue 310):
-       * where the card goes when it does not match `ifMatches`, instead of staying on top. Only with `to`, and only into the hand.
+       * where the card goes when it does not match `ifMatches`, instead of staying on top. Only with `to`: the hand, the bottom of the library (Lurking Predators) or, with
+       * `otherwiseOptional`, the graveyard ("Otherwise, you may put it into your graveyard.", Kellan, Daring Traveler; CR 608.2d).
        */
-      readonly otherwiseTo?: 'hand' | 'bottom';
+      readonly otherwiseTo?: 'hand' | 'bottom' | 'graveyard';
       /**
        * "Otherwise, you may put that card on the bottom of your library" (Lurking Predators, CR 701.20a, 608.2d, 401.4): the card that does not match is moved to `otherwiseTo` only if the player who
        * revealed it says so; otherwise it stays on top, revealed. Only with `to` and `otherwiseTo`, and not with `optional`.
