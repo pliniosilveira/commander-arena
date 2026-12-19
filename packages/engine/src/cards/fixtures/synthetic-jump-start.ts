@@ -131,8 +131,8 @@ export const SYNTHETIC_JUMP_START_LIST: readonly CardDefinition[] = [
     name: 'SYNTHETIC Plot No Cost',
     manaCost: null,
     types: ['sorcery'],
-    colors: ['U'],
-    colorIdentity: ['U'],
+    colors: [],
+    colorIdentity: [],
     oracleText: 'Draw a card.',
     spell: { effect: { kind: 'draw', player: { kind: 'you' }, count: 1 } },
   }),
@@ -142,8 +142,8 @@ export const SYNTHETIC_JUMP_START_LIST: readonly CardDefinition[] = [
     name: 'SYNTHETIC Look Plot',
     manaCost: ['3', 'G', 'U'],
     types: ['sorcery'],
-    colors: ['G', 'U'],
-    colorIdentity: ['G', 'U'],
+    colors: ['U', 'G'],
+    colorIdentity: ['U', 'G'],
     oracleText:
       'Look at the top three cards of your library. You may exile a nonland card from among them. If you do, it becomes plotted. Put the rest into your hand.',
     spell: {
