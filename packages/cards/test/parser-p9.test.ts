@@ -129,8 +129,14 @@ describe('"its controller" and "equal to its power" (CR 109.4, 208.1, 608.2h)', 
     ).toMatchObject({ kind: 'sequence' });
   });
 
+  test('"its loyalty" with nothing for "its" to name is dropped as an unbound reference (issue 1144)', () => {
+    expect(dropped('You gain life equal to its loyalty.')).toMatchObject({
+      reason: 'unboundReference',
+      stoppedAt: 'its loyalty.',
+    });
+  });
+
   test.each([
-    ['You gain life equal to its loyalty.', 'equal to its loyalty.'],
     [
       'You gain life equal to the power of target creature.',
       'equal to the power of target creature.',
