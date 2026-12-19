@@ -1,0 +1,22 @@
+{
+  "name": "Corrupted Shapeshifter",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "As ~ enters, it becomes your choice of a 3/3 creature with flying, a 2/5 creature with vigilance, or a 0/12 creature with defender.",
+      "reason": "unrecognised",
+      "slot": "replacement",
+      "closestRule": "replacement.as-enters-choose"
+    }
+  ],
+  "reasons": [
+    "faces[0].power: a printed '*' power needs a characteristic-defining ability that defines it (CR 208.2a, 604.3)",
+    "faces[0].toughness: a printed '*' toughness needs a characteristic-defining ability that defines it (CR 208.2a, 604.3)",
+    "faces[0].power: a printed '*' power with no characteristic-defining ability is not implemented by the engine",
+    "faces[0].toughness: a printed '*' toughness with no characteristic-defining ability is not implemented by the engine"
+  ],
+  "ast": "1cc46c72"
+}
