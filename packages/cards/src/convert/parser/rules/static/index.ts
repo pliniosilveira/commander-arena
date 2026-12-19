@@ -91,6 +91,7 @@ import { OPPONENTS_PARITY_CANT_BLOCK_STATIC_RULES } from './opponents-parity-can
 import { PAY_LIFE_FOR_MANA_STATIC_RULES } from './pay-life-for-mana';
 import { PERMANENT_ABILITY_COST_STATIC_RULES } from './permanent-ability-cost';
 import { PLAY_RULE_STATIC_RULES } from './play-rules';
+import { PLOT_LIBRARY_STATIC_RULES } from './plot-library';
 import { POWER_LESS_GOADED_STATIC_RULES } from './power-less-goaded';
 import { PREVENT_COUNTERS_STATIC_RULES } from './prevent-counters';
 import { PREVENT_GIVE_CONTROL_STATIC_RULES } from './prevent-give-control';
@@ -311,6 +312,8 @@ export const STATIC_RULES = [
   // Limit Break deck, group 4 (Professor Hojo): "The first activated ability you activate during your turn that targets a creature you control costs {2} less to activate."
   ...LIMIT_BREAK_G4_STATIC_RULES,
   ...GRAND_LARCENY_C_STATIC_RULES,
+  // Fblthp, Lost on the Range: "The top card of your library has plot. ..." and "You may plot nonland cards from the top of your library."
+  ...PLOT_LIBRARY_STATIC_RULES,
   // Ranar the Ever-Watchful: "The first card you foretell each turn costs {0} to foretell."
   ...FORETELL_FIRST_FREE_STATIC_RULES,
   // Issue 41 (the Gisa deck, D-461): "Activated abilities of creature cards in your graveyard cost {1} less to activate."

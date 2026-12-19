@@ -137,6 +137,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 
 ## Unread wordings and small limits
 
+- **A plot cost equal to a mana cost with {X}** (Fblthp, Lost on the Range): X is always 0; CR 107.3d lets the player choose a larger X, which nothing rewards.
 - **Goblin Welder's swap**: the sacrifice and the return are two events of one resolution, not one simultaneous event; a trigger that cares about the order could see them apart.
 - A card name chosen while an effect resolves (`chosenName`: Predict, Conundrum Sphinx) is compared with the object's one name: a split card's half or a double-faced card's back face (CR 709.4a, 712.19) is not matched.
 - **A changed target of `chosenByOpponentControlling`** (Magus of the Arena): an effect that changes the target can pick any opponent's creature, not only one the chosen opponent controls (CR 115.7, ruling 2007-02-01).

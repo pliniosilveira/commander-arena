@@ -35,8 +35,12 @@ export function timeCounters(count: number): string {
 export function specialActionLabel(
   kind: SpecialAction['kind'],
   card: ObjectView | undefined,
+  byManaCost = false,
 ): string {
-  const entry = card?.specialActions?.find((a) => a.kind === kind);
+  // CR 702.170a (Fblthp, Lost on the Range): the top card of the library may have two plots, its own and the one whose cost is its mana cost.
+  const entry = card?.specialActions?.find(
+    (a) => a.kind === kind && (a.byManaCost === true) === byManaCost,
+  );
   if (kind === 'foretell') {
     return entry === undefined ? 'Foretell' : `Foretell ${manaText(entry.cost)}`;
   }
@@ -89,7 +93,8 @@ export function specialPayDetail(
 ): string {
   const entry = card?.specialActions?.find((a) => a.kind === purpose);
   if (purpose === 'plot') {
-    return `Once this is paid, ${name} is exiled face up; from a later turn you may cast it for free in your main phase. Cancel keeps it in your hand.`;
+    const where = card?.zone === 'library' ? 'on top of your library' : 'in your hand';
+    return `Once this is paid, ${name} is exiled face up; from a later turn you may cast it for free in your main phase. Cancel keeps it ${where}.`;
   }
   if (purpose === 'suspend') {
     const counters = entry?.counters === undefined ? '' : ` with ${timeCounters(entry.counters)}`;

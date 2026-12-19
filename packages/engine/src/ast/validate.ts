@@ -1512,6 +1512,10 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       }
       if (s.anyTurn !== true) issue(out, `${path}.anyTurn`, 'a foretell action boost is anyTurn');
       break;
+    case 'topCardHasPlotOfManaCost':
+    case 'plotFromTopOfLibrary':
+      // CR 702.170a, 702.170f (Fblthp, Lost on the Range): no parameters.
+      break;
     case 'plotCostReduction':
       // CR 702.170a (Doc Aurlock, Grizzled Genius): the generic mana taken off a plot cost, a positive whole number.
       if (!isCount(s.amount) || s.amount < 1) {

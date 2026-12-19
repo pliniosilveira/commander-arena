@@ -38,16 +38,27 @@ import { moveObject } from './zones';
 export type SpecialKind = 'suspend' | 'foretell' | 'plot';
 
 /** The mana of the action: the suspend cost of the card, or {2} (CR 702.143a). */
-function costOf(state: GameState, kind: SpecialKind, object: ObjectId): readonly string[] {
+function costOf(
+  state: GameState,
+  kind: SpecialKind,
+  object: ObjectId,
+  byManaCost: boolean,
+): readonly string[] {
   if (kind === 'foretell') return foretellActionCost(state, getObject(state, object).owner);
-  if (kind === 'plot') return plotSymbols(state, getObject(state, object)) ?? [];
+  if (kind === 'plot') return plotSymbols(state, getObject(state, object), byManaCost) ?? [];
   return suspendSymbols(state, getObject(state, object)) ?? [];
 }
 
-function allowed(state: GameState, seat: SeatId, kind: SpecialKind, object: ObjectId): boolean {
+function allowed(
+  state: GameState,
+  seat: SeatId,
+  kind: SpecialKind,
+  object: ObjectId,
+  byManaCost: boolean,
+): boolean {
   const obj = state.objects[object];
   if (obj === undefined) return false;
-  if (kind === 'plot') return canPlot(state, seat, obj);
+  if (kind === 'plot') return canPlot(state, seat, obj, byManaCost);
   return kind === 'suspend' ? canSuspend(state, seat, obj) : canForetell(state, seat, obj);
 }
 
@@ -61,8 +72,9 @@ export function beginSpecialAction(
   seat: SeatId,
   kind: SpecialKind,
   object: ObjectId,
+  byManaCost = false,
 ): Result {
-  if (!allowed(state, seat, kind, object)) {
+  if (!allowed(state, seat, kind, object, byManaCost)) {
     return fail(
       kind === 'suspend'
         ? 'That card cannot be suspended now'
@@ -71,7 +83,7 @@ export function beginSpecialAction(
           : 'That card cannot be foretold now',
     );
   }
-  const symbols = costOf(state, kind, object);
+  const symbols = costOf(state, kind, object, byManaCost);
   if (symbols.length === 0)
     return takeSpecialAction({ ...state, pending: null }, seat, kind, object, []);
   const decision: Omit<PayManaDecision, 'id'> = {
@@ -125,7 +137,7 @@ export function answerSpecialPayment(
   return takeSpecialAction({ ...paid.state, pending: null }, seat, kind, d.source, paid.events);
 }
 
-/** The cost is paid: exile the card (CR 702.62a, 702.143a), then the player gets priority again (CR 116.1). */
+/** The cost is paid: exile the card (CR 702.62a, 702.143a; CR 702.170f: from the zone it is in, the hand or the top of the library), then the player gets priority again (CR 116.1). */
 function takeSpecialAction(
   state: GameState,
   seat: SeatId,

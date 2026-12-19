@@ -87,6 +87,26 @@ describe('special actions of a hand card', () => {
     expect(playableObjects(decision).has(charge.id)).toBe(true);
   });
 
+  test('Plot from the top of the library: its own plot and the one for its mana cost are two items (CR 702.170a, 702.170f)', () => {
+    const top = card('Draw', {
+      zone: 'library',
+      specialActions: [
+        { kind: 'plot', cost: ['1', 'U'] },
+        { kind: 'plot', cost: ['2', 'U'], byManaCost: true },
+      ],
+    });
+    const d = priority(
+      { kind: 'plot', object: top.id },
+      { kind: 'plot', object: top.id, byManaCost: true },
+    );
+    const items = menuItems(d, top.id, new Map([[top.id, top]]));
+    expect(items.map((i) => [i.key, i.label])).toEqual([
+      ['plot', 'Plot {1}{U}'],
+      ['plot-mana-cost', 'Plot {2}{U}'],
+    ]);
+    expect(items[1]?.action).toEqual({ kind: 'plot', object: top.id, byManaCost: true });
+  });
+
   test('a card with only a special action is asked about, never acted on by the click', () => {
     const d = priority({ kind: 'suspend', object: 'o1' });
     expect(playableObjects(d).has('o1')).toBe(true);

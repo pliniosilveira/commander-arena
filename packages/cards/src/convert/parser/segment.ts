@@ -2153,6 +2153,13 @@ const PUT_REST_ANY_ORDER = /^put the rest on the bottom of your library in any o
 const CAST_THAT_CARD_WHILE_EXILED = /^for as long as that card remains exiled, you may cast it\.$/i;
 const THAT_SPELL_HAS_UNDAUNTED = /^that spell has undaunted\.$/i;
 /**
+ * "Look at the top three cards of your library. You may exile a nonland card from among them. If you do, it becomes plotted. Put the rest into your hand." (Make Your Own Luck, CR 401.2,
+ * 702.170c-d): four sentences, one instruction (`effect.look-exile-nonland-plotted-rest-hand`).
+ */
+const MAY_EXILE_NONLAND_FROM_AMONG = /^you may exile a nonland card from among them\.$/i;
+const IF_YOU_DO_IT_BECOMES_PLOTTED = /^if you do, it becomes plotted\.$/i;
+const PUT_REST_INTO_HAND = /^put the rest into your hand\.$/i;
+/**
  * "Look at the top six cards of your library. You may put a creature card from among them onto the battlefield tapped and attacking. Put the rest on the bottom of your library in a random
  * order. Return that creature to its owner's hand at end of combat." (Arthur, Marigold Knight, CR 508.4, 603.7c): four sentences, one instruction (`effect.look-put-attacking-return`).
  */
@@ -2465,6 +2472,19 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: e.end });
       i += 4;
+      continue;
+    }
+    // Make Your Own Luck: the look, the offer of a nonland card for exile, the plot designation and the rest.
+    if (
+      a !== undefined &&
+      d !== undefined &&
+      said(a, LOOK_AT_TOP_OWN) &&
+      said(b, MAY_EXILE_NONLAND_FROM_AMONG) &&
+      said(c, IF_YOU_DO_IT_BECOMES_PLOTTED) &&
+      said(d, PUT_REST_INTO_HAND)
+    ) {
+      out.push({ start: a.start, end: d.end });
+      i += 3;
       continue;
     }
     // Arthur, Marigold Knight: the look, the creature put onto the battlefield attacking, the rest and the return at end of combat.

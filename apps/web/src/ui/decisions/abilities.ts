@@ -123,11 +123,15 @@ export function menuItems(decision: PriorityDecision, id: ObjectId, index?: Inde
   for (const o of decision.options) {
     if ((o.kind !== 'suspend' && o.kind !== 'foretell' && o.kind !== 'plot') || o.object !== id)
       continue;
+    // CR 702.170a (Fblthp, Lost on the Range): a plot whose cost is the card's mana cost is an item of its own.
+    const byManaCost = o.kind === 'plot' && o.byManaCost === true;
     items.push({
-      key: o.kind,
-      label: specialActionLabel(o.kind, card),
+      key: byManaCost ? 'plot-mana-cost' : o.kind,
+      label: specialActionLabel(o.kind, card, byManaCost),
       detail: specialActionDetail(o.kind, card),
-      action: { kind: o.kind, object: id },
+      action: byManaCost
+        ? { kind: 'plot', object: id, byManaCost: true }
+        : { kind: o.kind, object: id },
     });
   }
   // CR 116.2b, 701.40b (D-310): turning a face-down permanent face up, "Turn face up {2}{G}": a special action of the permanent.

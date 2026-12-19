@@ -1030,6 +1030,10 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:cyclingCostReplacement'];
     case 'plotCostReduction':
       return ['static:plotCostReduction'];
+    case 'topCardHasPlotOfManaCost':
+      return ['static:topCardHasPlotOfManaCost'];
+    case 'plotFromTopOfLibrary':
+      return ['static:plotFromTopOfLibrary'];
     case 'firstForetellFree':
       return ['static:firstForetellFree'];
     case 'foretellActionBoost':
@@ -2711,6 +2715,20 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
       rule: ability.rule,
     };
   }
+  // "The top card of your library has plot. ..." and "You may plot nonland cards from the top of your library." (Fblthp, Lost on the Range, CR 702.170a, 702.170f).
+  if (first.kind === 'topCardHasPlotOfManaCost' || first.kind === 'plotFromTopOfLibrary') {
+    const { statement } = ability;
+    if (more.length > 0 || statement.condition !== undefined || statement.also !== undefined) {
+      return failure(ability);
+    }
+    const blocked = missingFeatures(['ability:static', `static:${first.kind}`]);
+    if (blocked.length > 0) return failure(ability, blocked);
+    return {
+      ok: true,
+      value: [{ kind: 'static', static: { kind: first.kind } }],
+      rule: ability.rule,
+    };
+  }
   // "The first card you foretell each turn costs {0} to foretell." (Ranar the Ever-Watchful, CR 702.143a, 116.2h).
   if (first.kind === 'firstForetellFree') {
     const { statement } = ability;
@@ -3182,6 +3200,8 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:costIncrease',
   'static:abilityCostIncrease',
   'static:plotCostReduction',
+  'static:topCardHasPlotOfManaCost',
+  'static:plotFromTopOfLibrary',
   'static:firstForetellFree',
   'static:foretellActionBoost',
   // Issue 115 (Morophon, the Boundless): "cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay."

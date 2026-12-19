@@ -469,6 +469,9 @@ describe('the dimensions', () => {
       // Issue 345 (CR 702.10b, 302.6): "You may activate abilities of creatures you control as though those creatures had haste."
       'activateAsThoughHaste',
       'plotCostReduction',
+      // CR 702.170a, 702.170f (Fblthp, Lost on the Range): the top card of the library has plot, and may be plotted from there.
+      'topCardHasPlotOfManaCost',
+      'plotFromTopOfLibrary',
       // CR 702.143a, 116.2h (Ranar the Ever-Watchful): "The first card you foretell each turn costs {0} to foretell."
       'firstForetellFree',
       // CR 702.143a, 118.7a (Cosmos Charger): "Foretelling cards from your hand costs {1} less and can be done on any player's turn."

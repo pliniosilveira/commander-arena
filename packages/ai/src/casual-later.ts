@@ -139,6 +139,21 @@ export function chooseSpecialAction(
         action: { kind: 'suspend', object: o.object },
         rank: [permanent ? 0 : 1, special?.counters ?? 99, -manaValueOf(card)],
       });
+    } else if (o.kind === 'plot' && card.zone === 'library') {
+      // CR 702.170f (Fblthp, Lost on the Range): plotting the top card of the library is a card more, cast free from a later turn; the cheaper of its plot costs first, after the
+      // special actions of the hand.
+      if (!worth(view, card)) continue;
+      const own = card.specialActions?.find((a) => a.kind === 'plot');
+      const cost =
+        o.byManaCost === true || own === undefined ? manaValueOf(card) : manaValue(own.cost);
+      candidates.push({
+        action: {
+          kind: 'plot',
+          object: o.object,
+          ...(o.byManaCost === true ? { byManaCost: true } : {}),
+        },
+        rank: [4, cost, -manaValueOf(card)],
+      });
     } else if (o.kind === 'plot') {
       // CR 702.170a: plotting pays the plot cost now so the card is cast free later: worth it when that saves mana and the spell is worth casting.
       const special = card.specialActions?.find((a) => a.kind === 'plot');
