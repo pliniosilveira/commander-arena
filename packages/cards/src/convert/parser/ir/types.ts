@@ -3109,6 +3109,9 @@ export type IrStaticEffect =
   | { readonly kind: 'firstTargetingAbilityCostReduction'; readonly amount: number }
   /** "Plotting cards from your hand costs {2} less." (Doc Aurlock, Grizzled Genius, CR 702.170a): the engine's `plotCostReduction`, generic mana only. */
   | { readonly kind: 'plotCostReduction'; readonly amount: number }
+  /** "The top card of your library has plot. The plot cost is equal to its mana cost." and "You may plot nonland cards from the top of your library." (Fblthp, Lost on the Range, CR 702.170a, 702.170f). */
+  | { readonly kind: 'topCardHasPlotOfManaCost' }
+  | { readonly kind: 'plotFromTopOfLibrary' }
   /** "The first card you foretell each turn costs {0} to foretell." (Ranar the Ever-Watchful, CR 702.143a, 116.2h): the engine's `firstForetellFree`. */
   | { readonly kind: 'firstForetellFree' }
   // "Strive — ~ costs {2}{R} more to cast for each target beyond the first." (Prismari deck, group 1, D-641, CR 601.2f): the mana symbols added once for each target beyond the first.

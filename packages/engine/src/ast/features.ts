@@ -3000,6 +3000,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activateAsThoughHaste',
     // CR 702.170a (Doc Aurlock, Grizzled Genius): "Plotting cards from your hand costs {2} less."
     'plotCostReduction',
+    // CR 702.170a, 702.170f (Fblthp, Lost on the Range): "The top card of your library has plot. The plot cost is equal to its mana cost." and "You may plot nonland cards from the top of your library."
+    'topCardHasPlotOfManaCost',
+    'plotFromTopOfLibrary',
     // CR 702.143a, 116.2h (Ranar the Ever-Watchful): "The first card you foretell each turn costs {0} to foretell."
     'firstForetellFree',
     // Issue 115 (Morophon, the Boundless, CR 601.2f, 118.7): "cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay."
@@ -5283,6 +5286,10 @@ export const STATIC_KINDS = [
   'activateAsThoughHaste',
   /** "Plotting cards from your hand costs {2} less" (CR 702.170a, Doc Aurlock, Grizzled Genius): the engine's `plotCostReduction`. */
   'plotCostReduction',
+  /** "The top card of your library has plot. The plot cost is equal to its mana cost." (CR 702.170a, Fblthp, Lost on the Range): the engine's `topCardHasPlotOfManaCost`. */
+  'topCardHasPlotOfManaCost',
+  /** "You may plot nonland cards from the top of your library." (CR 702.170f, Fblthp, Lost on the Range): the engine's `plotFromTopOfLibrary`. */
+  'plotFromTopOfLibrary',
   /** "The first card you foretell each turn costs {0} to foretell" (CR 702.143a, Ranar the Ever-Watchful): the engine's `firstForetellFree`. */
   'firstForetellFree',
   /** "Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay." (CR 601.2f, 118.7, issue 115): the engine's `colorCostReduction`. */

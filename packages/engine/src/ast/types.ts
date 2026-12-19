@@ -15110,6 +15110,18 @@ export type StaticEffect =
    */
   | { readonly kind: 'plotCostReduction'; readonly amount: number }
   /**
+   * "The top card of your library has plot. The plot cost is equal to its mana cost." (Fblthp, Lost on the Range, CR 702.170a, 202.1b, 118.6): while the permanent is on the battlefield,
+   * the top card of its controller's library has plot with its mana cost as the plot cost (an {X} in it is 0, CR 107.3d); a card with no mana cost has an unpayable plot cost. A card
+   * with plot of its own may be plotted for either cost. The ability works in the library only with `plotFromTopOfLibrary` (CR 702.170f); it gives nothing to a card in the hand.
+   */
+  | { readonly kind: 'topCardHasPlotOfManaCost' }
+  /**
+   * "You may plot nonland cards from the top of your library." (Fblthp, Lost on the Range, CR 702.170a, 702.170f): while the permanent is on the battlefield, its controller may take the
+   * plot special action for the top card of their library when it is not a land and has plot (of its own or from `topCardHasPlotOfManaCost`); the card is exiled from the library.
+   * "Plotting cards from your hand costs less" does not apply to it.
+   */
+  | { readonly kind: 'plotFromTopOfLibrary' }
+  /**
    * "The first card you foretell each turn costs {0} to foretell." (Ranar the Ever-Watchful, CR 702.143a, 116.2h, 118.7): a static ability of a permanent on the battlefield that makes the
    * special action of foretelling the first card its controller foretells in a turn cost no mana instead of {2} (a cost that is replaced, not reduced: no effect that raises it applies). A
    * card an effect made foretold (CR 702.143d) was not foretold with the action (CR 702.143c) and does not count. Several instances need no more than one card to be free.

@@ -1505,6 +1505,10 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'firstForetellFree':
       // CR 702.143a, 116.2h (Ranar the Ever-Watchful): no parameters.
       break;
+    case 'topCardHasPlotOfManaCost':
+    case 'plotFromTopOfLibrary':
+      // CR 702.170a, 702.170f (Fblthp, Lost on the Range): no parameters.
+      break;
     case 'plotCostReduction':
       // CR 702.170a (Doc Aurlock, Grizzled Genius): the generic mana taken off a plot cost, a positive whole number.
       if (!isCount(s.amount) || s.amount < 1) {

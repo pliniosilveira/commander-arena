@@ -165,3 +165,23 @@ export function topCardVisibleTo(
   }
   return top;
 }
+
+/**
+ * CR 604.1, 702.170a, 702.170f (Fblthp, Lost on the Range): whether `seat` controls a battlefield permanent with a static ability of `kind` that has no parameters ("The top card of your
+ * library has plot", "You may plot nonland cards from the top of your library"). Read from the derived abilities, so a permanent that lost its abilities gives nothing; several do the
+ * same as one.
+ */
+export function controlsStatic(
+  state: GameState,
+  seat: SeatId,
+  kind: 'topCardHasPlotOfManaCost' | 'plotFromTopOfLibrary',
+): boolean {
+  return state.battlefield.some((id) => {
+    const obj = getObject(state, id);
+    return (
+      controllerOf(state, obj) === seat &&
+      mayHaveStatic(state, obj, kind) &&
+      derive(state, obj).abilities.some((a) => a.kind === 'static' && a.static.kind === kind)
+    );
+  });
+}
