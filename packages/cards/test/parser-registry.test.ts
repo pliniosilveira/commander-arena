@@ -428,6 +428,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.pay-energy-alt-cost-permanents': asIs,
   'static.pay-zero-alt-cost-creatures-from-exile': asIs,
   'static.pay-zero-alt-cost-colorless-from-hand': asIs,
+  'static.pay-zero-alt-cost-mana-value-counters': asIs,
   'static.pay-zero-alt-cost-typed-creature-spells': asIs,
   'effect.each-player-may-choose': permanent(
     (e) => `When ~ enters, ${e}. Destroy each permanent chosen this way.`,
@@ -2727,6 +2728,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.exile-any-hand': spell(
     (e) => `As an additional cost to cast ~, you may ${e}. Draw a card.`,
   ),
+  // Jhoira of the Ghitu (issue 1130): a card of the hand exiled as the cost of an activated ability, and what the effect does to it.
+  'cost.exile-hand-card': permanent((e) => `{2}, ${e}: Draw a card.`),
+  'effect.put-time-counters-exiled-card-suspend': permanent(
+    (e) => `{2}, Exile a nonland card from your hand: ${cap(e)}.`,
+  ),
+  'effect.search-target-player-library-put-battlefield': spell((e) => `${cap(e)}.`),
   'cost.exile-any-graveyard': spell(
     (e) => `As an additional cost to cast ~, you may ${e}. Draw a card.`,
   ),

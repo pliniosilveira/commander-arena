@@ -2126,9 +2126,21 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
               ...(first.types === undefined ? {} : { types: [...first.types] as never }),
               ...(first.subtypes === undefined ? {} : { subtypes: [...first.subtypes] as never }),
               ...(first.colorless === true ? { colorless: true as const } : {}),
+              // As Foretold (CR 202.3, 122.1): the mana value of the spell is at most the counters of that kind on the permanent with the ability.
+              ...(first.manaValueAtMostCounters === undefined
+                ? {}
+                : {
+                    manaValueAtMost: {
+                      kind: 'countersOn' as const,
+                      of: { kind: 'this' as const },
+                      counter: first.manaValueAtMostCounters,
+                    },
+                  }),
             },
             energy: first.count,
-            ...(first.colorless === true ? { anySpell: true as const } : {}),
+            ...(first.colorless === true || first.manaValueAtMostCounters !== undefined
+              ? { anySpell: true as const }
+              : {}),
             // "from your hand" is only read for the colorless rule (Darksteel Monolith); a grant that names no zone is for any zone the spell is cast from.
             ...(first.fromExile === true ? { from: 'exile' as const } : {}),
             ...(first.colorless === true ? { from: 'hand' as const } : {}),

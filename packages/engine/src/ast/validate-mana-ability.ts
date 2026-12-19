@@ -54,6 +54,10 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
         issue(out, `${path}.cost[${i}]`, 'a mana ability has one cost that exiles cards');
       }
     }
+    // CR 118.3, 602.2b (Jhoira of the Ghitu): the exile of cards of the hand is paid as an ability on the stack is activated (`rules/activate.ts`), not by the mana ability payment.
+    if (c?.kind === 'exileHandCards') {
+      issue(out, `${path}.cost[${i}]`, 'a mana ability cannot exile cards of the hand as a cost');
+    }
     if (c?.kind === 'sacrifice' && c.anyNumber !== undefined) {
       issue(
         out,

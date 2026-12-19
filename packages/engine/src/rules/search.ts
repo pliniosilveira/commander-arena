@@ -399,7 +399,8 @@ export function runSearch(
         ? { ...search, destinations: [{ zone: 'graveyard', count: 1 }] }
         : search,
     found,
-    instruction.controlSeat,
+    // CR 110.2a (Inevitable Betrayal, `byController`): a card the controller of the effect found in another player's library enters under that controller's control.
+    instruction.controlSeat ?? (search.byController === true ? res.controller : undefined),
   );
   const shuffled: Instruction[] = search.shuffle
     ? [

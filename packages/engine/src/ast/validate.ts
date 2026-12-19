@@ -4543,12 +4543,18 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           ? { dieSides: costRoll.sides }
           : {}),
         // D-232: "the exiled cards" are readable where the cost exiled cards from the graveyard.
-        ...(Array.isArray(a.cost) && a.cost.some((c) => c?.kind === 'exileFromGraveyard')
+        ...(Array.isArray(a.cost) &&
+        a.cost.some((c) => c?.kind === 'exileFromGraveyard' || c?.kind === 'exileHandCards')
           ? { exiledCost: true }
           : {}),
         // Primordial Mist: "that card" is the card the cost exiled from the battlefield, which `moved` names; Osgir: so is the card it exiled from the graveyard.
         ...(Array.isArray(a.cost) &&
-        a.cost.some((c) => c?.kind === 'exilePermanent' || c?.kind === 'exileFromGraveyard')
+        a.cost.some(
+          (c) =>
+            c?.kind === 'exilePermanent' ||
+            c?.kind === 'exileFromGraveyard' ||
+            c?.kind === 'exileHandCards',
+        )
           ? { movedAvailable: true }
           : {}),
         ...HOOKS,

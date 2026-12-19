@@ -6210,6 +6210,25 @@ export function checkCost(
       }
       break;
     }
+    case 'exileHandCards':
+      // CR 118.3, 602.2b (Jhoira of the Ghitu): cards of the player's own hand, described by what they are.
+      checkFilter(cost.filter, `${path}.filter`, out);
+      if (
+        filterSome(
+          cost.filter,
+          (f) => f.controller !== undefined || f.owner !== undefined || readsCombatOrSource(f),
+        )
+      ) {
+        issue(
+          out,
+          `${path}.filter`,
+          'the cards of the hand are named by what they are: no controller, owner or combat',
+        );
+      }
+      if (!isCount(cost.count) || cost.count < 1) {
+        issue(out, `${path}.count`, 'count must be a positive integer');
+      }
+      break;
     case 'putLinkedExileInGraveyard':
       // CR 607.2a (Shelob, Dread Weaver): a card the permanent exiled with its linked ability, so the filter describes a card in exile.
       checkFilter(cost.filter, `${path}.filter`, out);
@@ -8968,21 +8987,24 @@ function checkSearch(
     issue(out, `${path}.destinations`, 'a search needs at least one destination');
     return;
   }
-  // CR 701.23a (Jace, Architect of Thought): the controller searches the library of each player named and exiles the cards found.
+  // CR 701.23a (Jace, Architect of Thought): the controller searches the library of each player named and exiles the cards found. CR 110.2a (Inevitable Betrayal): or puts the card
+  // found onto the battlefield under their own control.
   if (e.byController !== undefined) {
+    const zone = e.destinations[0]?.zone;
     if (
       e.byController !== true ||
       e.optional !== undefined ||
       e.zones !== undefined ||
       e.mayPut !== undefined ||
       e.reveal === true ||
-      e.destinations.some((d) => d?.zone !== 'exile') ||
+      (zone !== 'exile' && zone !== 'battlefield') ||
+      e.destinations.some((d) => d?.zone !== zone || d.tapped !== undefined) ||
       e.max !== 1
     ) {
       issue(
         out,
         `${path}.byController`,
-        'byController is true, for one card exiled, with no optional, zones, mayPut or reveal',
+        'byController is true, for one card exiled or put onto the battlefield untapped, with no optional, zones, mayPut or reveal',
       );
     }
   }
