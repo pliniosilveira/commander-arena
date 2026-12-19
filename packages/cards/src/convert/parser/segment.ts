@@ -466,8 +466,13 @@ const COPY_ALL_ON_STACK =
 const COPY_TWICE_IF_GRAVEYARD_SENTENCE =
   /^if ~ was cast from a graveyard, copy that spell twice instead\.$/i;
 const COPY_TARGET_SPELL_YOU_CONTROL_END = /(?:^|, )copy target [^.]* spell you control\.$/i;
-const COPY_TWICE_INSTEAD_END =
-  /\. if ~ was cast from a graveyard, copy that spell twice instead\.$/i;
+/**
+ * Tomb of Horrors Adventurer (CR 608.2c, 707.10): "If you've completed a dungeon, copy that spell twice instead." after "copy it." or a copy of a target spell, the same with a condition of the
+ * game; `effect.copy-spell` decides which conditions it reads.
+ */
+const COPY_TWICE_IF_CONDITION_SENTENCE = /^if [^,.]+, copy that spell twice instead\.$/i;
+const COPY_ONE_SPELL_END = /(?:^|, )copy (?:it|that spell|target [^.]* spell)\.$/i;
+const COPY_TWICE_INSTEAD_END = /\. if [^,.]+, copy that spell twice instead\.$/i;
 /** Display of Power (CR 707.10c): "Copy any number of target instant and/or sorcery spells." takes the sentence about the new targets of the copies. */
 const COPY_ANY_NUMBER_SPELLS =
   /(?:^|, )copy any number of target instant and\/or sorcery spells\.$/i;
@@ -626,6 +631,7 @@ function newTargetsOf(text: string, before: Span | undefined, span: Span): boole
   if (COPY_TWICE_IF_GRAVEYARD_SENTENCE.test(said)) {
     return COPY_TARGET_SPELL_YOU_CONTROL_END.test(beforeText);
   }
+  if (COPY_TWICE_IF_CONDITION_SENTENCE.test(said)) return COPY_ONE_SPELL_END.test(beforeText);
   if (NEW_TARGETS_SENTENCE.test(said)) return true;
   if (NEW_TARGET_ONE_SENTENCE.test(said)) return COPY_SELF_END.test(beforeText);
   return (

@@ -1429,6 +1429,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.attacked-has-more-life': permanent(
     (e) => `Whenever a player attacks one of your opponents, if ${e}, draw a card.`,
   ),
+  // Sword Coast Sailor (CR 603.4): the intervening "if" of an attack trigger at a player.
+  'condition.no-opponent-more-life-than-attacked': permanent(
+    (e) => `Whenever ~ attacks a player, if ${e}, ~ can't be blocked this turn.`,
+  ),
   // Norn's Decree (CR 508.1b): the intervening "if" of "a player attacks".
   'condition.attacked-players-poisoned': permanent(
     (e) => `Whenever a player attacks, if ${e}, draw a card.`,
@@ -2500,6 +2504,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.blocking-or-blocked-by': permanent(
     (e) => `Equipped creature has first strike as long as ${e}.`,
   ),
+  // Security Bypass (CR 506.5): the creature an Aura enchants, while it is attacking alone.
+  'condition.attacking-alone': permanent((e) => `As long as ${e}, it can't be blocked.`),
   'condition.host-is-color': permanent((e) => `As long as ${e}, it gets +1/+1.`),
   'condition.other-attached-to-host': permanent((e) => `As long as ${e}, it has first strike.`),
   'condition.host-is-creature': permanent((e) => `As long as ${e}, it gets +1/+1.`),

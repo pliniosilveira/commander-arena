@@ -2691,6 +2691,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackedPlayerPoisoned',
     // Namor: "attacks a player who has more life than you" (`attackedHasMoreLifeThanYou`).
     'attackedHasMoreLifeThanYou',
+    // Sword Coast Sailor: "if no opponent has more life than that player" in an attacks trigger at a player.
+    'noOpponentHasMoreLifeThanAttacked',
     // The Spear of Bashenga, M'Baku: "attacks the monarch", "if that player is the monarch" (`attackedPlayerHasDesignation`).
     'attackedPlayerHasDesignation',
     // Galadriel group 1: "if this is the second time this ability has resolved this turn", "if you chose a creature other than ~ as your Ring-bearer".
@@ -2732,6 +2734,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'thisInCombat',
     // CR 506.4, 509.1g (Sting, the Glinting Dagger): "as long as it's blocking or blocked by a Goblin or Orc".
     'blockingOrBlockedBy',
+    // CR 506.5 (Security Bypass): "as long as enchanted creature is attacking alone".
+    'attackingAlone',
     // CR 702.187b: "Mayhem" ("As long as you discarded this card this turn").
     'thisDiscardedThisTurn',
     // Chandra, Fire of Kaladesh: "If ~ has dealt 3 or more damage this turn".
@@ -4925,6 +4929,8 @@ export const CONDITION_KINDS = [
   'attackedPlayerPoisoned',
   /** "Whenever ~ attacks a player who has more life than you" (CR 603.2; Namor): the engine's `attackedHasMoreLifeThanYou`. */
   'attackedHasMoreLifeThanYou',
+  /** "If no opponent has more life than that player" (CR 603.4, Sword Coast Sailor): the engine's `noOpponentHasMoreLifeThanAttacked`. */
+  'noOpponentHasMoreLifeThanAttacked',
   /** "Whenever equipped creature attacks the monarch", "if that player is the monarch" (CR 725.1, 603.2, 603.4; The Spear of Bashenga, M'Baku): the engine's `attackedPlayerHasDesignation`. */
   'attackedPlayerHasDesignation',
   /** "If this is the second time this ability has resolved this turn" (CR 608.2c, Galadriel group 1): the engine's `abilityResolvedTimes`. */
@@ -4974,6 +4980,8 @@ export const CONDITION_KINDS = [
   'thisInCombat',
   /** "As long as it's blocking or blocked by a Goblin or Orc" (CR 506.4, 509.1g, Sting, the Glinting Dagger): the engine's `blockingOrBlockedBy`. */
   'blockingOrBlockedBy',
+  /** "As long as enchanted creature is attacking alone" (CR 506.5, Security Bypass): the engine's `attackingAlone`. */
+  'attackingAlone',
   /** "Mayhem {cost}" (CR 702.187b): "As long as you discarded this card this turn", the engine's `thisDiscardedThisTurn`. */
   'thisDiscardedThisTurn',
   /** "If ~ has dealt 3 or more damage this turn" (Chandra, Fire of Kaladesh, CR 120.3): the engine's `thisDealtDamageThisTurn`. */

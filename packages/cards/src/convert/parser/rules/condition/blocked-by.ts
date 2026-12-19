@@ -88,4 +88,59 @@ export const CONDITION_BLOCKING_OR_BLOCKED_BY = defineRule<IrCondition>({
   },
 });
 
-export const BLOCKED_BY_CONDITION_RULES = [CONDITION_BLOCKING_OR_BLOCKED_BY];
+/**
+ * `condition.attacking-alone`: "enchanted creature is attacking alone", "equipped creature is attacking alone", "~ is attacking alone", "it's attacking alone" (CR 506.5: a creature is
+ * attacking alone if it's attacking but no other creatures are). The engine's `attackingAlone`. Not read: "attacks alone" (the trigger's words), "blocking alone", another creature, a negative.
+ */
+export const CONDITION_ATTACKING_ALONE = defineRule<IrCondition>({
+  id: 'condition.attacking-alone',
+  family: 'condition',
+  leading: ['~', 'it', 'it’s', "it's", 'enchanted', 'equipped'],
+  cites: ['CR 506.5 (Combat Phase)', 'CR 506.4 (Combat Phase)', 'CR 611.3a (Continuous Effects)'],
+  examples: [
+    'enchanted creature is attacking alone',
+    'equipped creature is attacking alone',
+    '~ is attacking alone',
+    "it's attacking alone",
+    'it is attacking alone',
+  ],
+  rejects: [
+    'enchanted creature attacks alone',
+    'enchanted creature is blocking alone',
+    "enchanted creature isn't attacking alone",
+    'target creature is attacking alone',
+    'enchanted creature is attacking alone with',
+    'enchanted creature is attacking',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `(?:(enchanted|equipped) creature is|(~) is|it(?: is|['’]s)) attacking alone${BOUNDARY}(?! with)`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const host = (r.value.value[1] ?? '').toLowerCase();
+    const test: IrCondition['test'] =
+      host === 'enchanted' || host === 'equipped'
+        ? { kind: 'attackingAlone', who: 'host', via: host }
+        : { kind: 'attackingAlone', who: r.value.value[2] === undefined ? 'it' : 'self' };
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test,
+        span: r.value.span,
+        rule: 'condition.attacking-alone',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const BLOCKED_BY_CONDITION_RULES = [
+  CONDITION_BLOCKING_OR_BLOCKED_BY,
+  CONDITION_ATTACKING_ALONE,
+];

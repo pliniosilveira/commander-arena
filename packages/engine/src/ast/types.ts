@@ -12789,6 +12789,12 @@ export type Condition =
    */
   | { readonly kind: 'attackedHasMoreLifeThanYou' }
   /**
+   * "Whenever this creature attacks a player, if no opponent has more life than that player" (Sword Coast Sailor; CR 603.4, 508.1b, 119.1): no opponent of the controller who is still in the
+   * game has a greater life total than the player the attack was declared at (the controller's own life is not compared; a tie holds). Read as the attack is declared and again as the
+   * ability resolves, from the declaration. Only the `interveningIf` or `triggerCondition` of an `attacks` trigger with `at: 'opponent'` or `'player'` (`validateCard`).
+   */
+  | { readonly kind: 'noOpponentHasMoreLifeThanAttacked' }
+  /**
    * "Whenever equipped creature attacks the monarch" (The Spear of Bashenga) and "Whenever a creature attacks one of your opponents, if that player is the monarch" (M'Baku, Jabari
    * Chieftain; CR 725.1, 508.1b, 603.2, 603.4): the player the creature was declared as attacking (as a player, not through a planeswalker or a battle) has the designation `designation`
    * as the condition is read: as the attack is declared, and for the intervening "if" again as the ability resolves (the player stays with the ability, `StackData.triggerAttacked`). Only the
@@ -13269,6 +13275,15 @@ export type Condition =
       readonly kind: 'blockingOrBlockedBy';
       readonly of: { readonly kind: 'this' } | { readonly kind: 'attached' };
       readonly filter: ObjectFilter;
+    }
+  /**
+   * "As long as enchanted creature is attacking alone, it can't be blocked." (Security Bypass; CR 506.5, 506.4, 611.3a): the creature `of` names (the permanent the ability belongs to, or
+   * the one it is attached to) is attacking in the combat in progress and no other creature is (`CombatState.attackers`, which no layer changes; a creature removed from combat or gone
+   * from the battlefield no longer counts, CR 506.4). Never holds outside combat.
+   */
+  | {
+      readonly kind: 'attackingAlone';
+      readonly of: { readonly kind: 'this' } | { readonly kind: 'attached' };
     }
   /**
    * "As long as you discarded this card this turn" (Mayhem, CR 702.187b): the card the condition belongs to, as the object it is now, was discarded this turn by the player the condition
