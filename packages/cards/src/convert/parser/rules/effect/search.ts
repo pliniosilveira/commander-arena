@@ -342,7 +342,7 @@ function tailFor(
 export const EFFECT_SEARCH = defineRule<Clauses>({
   id: RULE,
   family: 'effect',
-  leading: ['search'],
+  leading: ['search', 'you'],
   cites: ['CR 701.23 (Search)', 'CR 701.23b (Search)', 'CR 701.20 (Reveal)', 'CR 701.24 (Shuffle)'],
   examples: [
     'search your library for a basic land card, put it onto the battlefield tapped, then shuffle',
@@ -399,6 +399,9 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
     'search your library and/or graveyard for a creature card with mana value X or less and put it onto the battlefield',
     // Tower Winder (CR 701.23a, 701.20a): several zones, the card revealed; the shuffle is another sentence.
     'search your library and/or graveyard for a card named Command Tower, reveal it, and put it into your hand',
+    // Liliana's Influence, Jace's Ruse (CR 701.23a, 608.2d): the search is the controller's choice.
+    'you may search your library and/or graveyard for a card named Liliana, Death Mage, reveal it, and put it into your hand',
+    'you may search your library for a creature card, reveal it, put it into your hand, then shuffle',
     'search your library and/or graveyard for a creature card, reveal it, put it into your hand',
     'search your library for a creature card, reveal it, and put it into your hand',
     // Moonsilver Key (CR 605.1a, 701.23): a card with a mana ability, or a basic land card.
@@ -450,12 +453,18 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
     'search your library for an instant card and cast those cards without paying its mana cost',
     'search your library and/or graveyard for an instant card and cast it without paying its mana cost',
     'search your library for an instant card and cast it',
+    'you may search their library for a creature card, reveal it, put it into your hand, then shuffle',
+    'you may search your library for a creature card, reveal it, put it into your hand, then shuffle and',
+    'you may you may search your library for a creature card, reveal it, put it into your hand',
   ],
   parse: single(
     RULE,
     (ctx, pos) => {
+      // Liliana's Influence (CR 701.23a, 608.2d): "You may search ...": the searcher is asked before anything is searched.
+      const may = spanned(pattern(/you may (?=search your )/iu))(ctx, pos);
+      const from = may.ok ? may.pos : pos;
       // Issue 104 (CR 701.23a): "search your graveyard, hand, and/or library for ...": the player searches the zones they choose, and finds one card among them.
-      const where = pattern(WHERE)(ctx, pos);
+      const where = pattern(WHERE)(ctx, from);
       if (!where.ok) return where;
       const zones = zonesOf(where.value[1] ?? '', { start: pos, end: where.pos });
       if (zones === 'bad') return fail(ctx, pos);
@@ -548,11 +557,16 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
       if (zones !== null && tail.value.destinations.items.some((i) => i.zone === 'cast')) {
         return fail(ctx, pos);
       }
-      return { ok: true, value: { cards, amount, zones, ...tail.value }, pos: tail.pos };
+      return {
+        ok: true,
+        value: { cards, amount, zones, may: may.ok ? may.value.span : null, ...tail.value },
+        pos: tail.pos,
+      };
     },
-    ({ cards, amount, zones, reveal, destinations, shuffle }) => ({
+    ({ cards, amount, zones, may, reveal, destinations, shuffle }) => ({
       verb: 'search',
       args: {
+        ...(may === null ? {} : { may: flag(true, may) }),
         cards,
         destinations,
         reveal,
