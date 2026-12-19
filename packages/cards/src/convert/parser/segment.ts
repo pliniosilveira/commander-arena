@@ -330,9 +330,11 @@ function insideDiscardedNonList(text: string, at: number): boolean {
 function insideSubjectTypeList(text: string, at: number): boolean {
   const TYPE = "\\p{Lu}[\\p{L}'’-]*";
   return (
-    new RegExp(`(?:[Ww]henever|[Ww]hen) (?:an?|another) ${TYPE}(?:, ${TYPE})*$`, 'u').test(
-      text.slice(Math.max(0, at - 120), at),
-    ) &&
+    // The Great Goblin (CR 122.6): "Whenever you put one or more counters on a Goblin, Orc, or Army you control, ...": the same list, as what the counters are put on.
+    new RegExp(
+      `(?:[Ww]henever|[Ww]hen) (?:you put one or more (?:\\S+ )?counters on )?(?:an?|another) ${TYPE}(?:, ${TYPE})*$`,
+      'u',
+    ).test(text.slice(Math.max(0, at - 120), at)) &&
     new RegExp(`^, (?:${TYPE}, )*or ${TYPE}(?![\\p{L}\\p{N}'’-])`, 'u').test(
       text.slice(at, at + 80),
     )

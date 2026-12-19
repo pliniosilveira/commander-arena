@@ -325,7 +325,10 @@ export function lowerAmount(
     case 'amassedArmyPower': {
       // Surrounded by Orcs (CR 701.47a, 701.47b, 208.1): "the amassed Army" is the Army creature the amass before it in the same text chose, which the engine's `amass` leaves as what the
       // resolution moved (`moved`), even when no counter was put on it. Refused after any other instruction, as the Army is only named by the amass just before.
-      if (ctx.lastEffectKind !== 'amass') return { ok: false, needs: [], at: amount.span, rule };
+      // Foray of Orcs (CR 603.12): in the reflexive ability of "Amass Orcs 2. When you do, ...", the Army the ability carries from the amass.
+      if (ctx.lastEffectKind !== 'amass' && !ctx.amassReflexive) {
+        return { ok: false, needs: [], at: amount.span, rule };
+      }
       const blocked = needs('powerOf');
       if (blocked !== null) return blocked;
       const moved = missingFeatures(['selector:moved']);
@@ -365,6 +368,15 @@ export function lowerAmount(
       if (amount.excess === true && ctx.combatDamageToCreatureTrigger) {
         const blocked = needs('damagedExcessThisTurn');
         return blocked ?? { ok: true, value: { kind: 'damagedExcessThisTurn' }, rule };
+      }
+      // Bolg of the North (CR 120.10, 608.2c): after "If excess damage was dealt this way", "that excess damage" is the excess the damage instruction right before it dealt.
+      if (
+        amount.excess === true &&
+        !ctx.excessDamageTrigger &&
+        ctx.lastEffectKind === 'dealDamage'
+      ) {
+        const blocked = needs('thisWay');
+        return blocked ?? { ok: true, value: { kind: 'thisWay', what: 'excessDamageDealt' }, rule };
       }
       // "That excess damage" is the amount of a "dealt excess damage" trigger (CR 120.10), so it means nothing in the body of any other ability.
       if (amount.excess === true && !ctx.excessDamageTrigger)

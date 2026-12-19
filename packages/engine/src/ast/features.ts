@@ -816,6 +816,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // Archnemesis (CR 303.4m, 701.3): `attachToPlayer`, "you may attach this Aura to that player".
     'attachToPlayer',
     'transform',
+    // CR 710, 110.5 (the flip card status, not a coin flip): `flip`.
+    'flip',
     'conditional',
     'counterUnlessPays',
     // D-111: "[do something] unless that player pays [cost]" (CR 118.12a).
@@ -1851,7 +1853,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
   tokenTypes: ['artifact', 'creature', 'enchantment', 'land', 'planeswalker'],
   // CR 709 split (either half is cast), CR 715 Adventure, CR 712 modal and nonmodal double-faced, CR
   // 714 Saga (lore counters and chapter abilities; read ahead is a keyword and is not run), CR 701.42 and 712.4 meld
-  // (D-277: two cards, one melded permanent). Fuse, Rooms and flip are not run (`validateCard` names the layout); Aftermath is (CR 702.127).
+  // (D-277: two cards, one melded permanent), CR 710 flip. Fuse is not run (`validateCard` names the layout); Aftermath is (CR 702.127).
   layouts: [
     'normal',
     'split',
@@ -1864,6 +1866,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'case',
     'prepare',
     'meld',
+    // CR 710 (Flip Cards).
+    'flip',
     // CR 711 (Leveler Cards).
     'leveler',
   ],
@@ -6107,6 +6111,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   attachToRandomOpponent: true,
   attachToPlayer: true,
   transform: true,
+  flip: true,
   conditional: true,
   counterUnlessPays: true,
   unlessPays: true,

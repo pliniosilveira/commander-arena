@@ -35,6 +35,7 @@ import { ATTACKED_YOU_CONDITION_RULES } from './attacked-you';
 import { ATTACKING_OPPONENTS_CONDITION_RULES } from './attacking-opponents';
 import { AVENGERS_TRIGGERS_CONDITION_RULES } from './avengers-triggers';
 import { BLOCKED_BY_CONDITION_RULES } from './blocked-by';
+import { BOLG_CONDITION_RULES } from './bolg';
 import { BRUNA_CONDITION_RULES } from './bruna';
 import { CONDITION_CAST_IN_OWN_MAIN_PHASE } from './cast-phase';
 import { CHOICE_RESULT_CONDITION_RULES } from './choice-results';
@@ -905,6 +906,8 @@ export const CONDITION_RULES = [
   ...GRAVEYARD_MANA_VALUES_CONDITION_RULES,
   // Lorehold Spirit deck, group 1 (issue 86): "you search your library this way".
   ...LOREHOLD_G1_CONDITION_RULES,
+  // Sauron deck, issue 1123 (Bolg of the North): "excess damage was dealt this way".
+  ...BOLG_CONDITION_RULES,
   // Issue 17 (Elven Council): "if time gets more votes", "if the vote is tied".
   ...VOTE_RESULT_CONDITION_RULES,
   // Prisoner's Dilemma: "if each opponent chose silence" after a choice.

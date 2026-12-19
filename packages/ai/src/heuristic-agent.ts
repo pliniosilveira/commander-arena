@@ -60,7 +60,6 @@ import {
 } from './heuristic-budget';
 import type { LookRecord } from './heuristic-combat-look';
 import { choosePriorityHeuristic, type PriorityChoice, spareAbility } from './heuristic-main';
-import { OpponentModel } from './heuristic-model';
 import { chooseHeuristicMulligan } from './heuristic-mulligan';
 import {
   choosePlan,
@@ -158,8 +157,6 @@ export class HeuristicAgent implements ExplainingAgent {
   private readonly activations = new Set<string>();
   /** The mana the payment of the cast just chosen keeps open for a protection spell (`heuristic-protect.ts`). */
   private reserve: readonly string[] | null = null;
-  /** How the opponent has blocked (heuristic-model.ts). */
-  readonly opponent: OpponentModel;
   /** The plan of the turn (`heuristic-plan.ts`); its end-step steps last into the opponents' turns. */
   private plan: TurnPlan | null = null;
   private readonly planList: PlanRecord[] = [];
@@ -181,7 +178,6 @@ export class HeuristicAgent implements ExplainingAgent {
     this.rng = createRng(options.seed);
     this.overrides = options.handlerOverrides ?? {};
     this.weights = options.weights ?? DEFAULT_WEIGHTS;
-    this.opponent = new OpponentModel(this.weights);
     this.simAgents = simAgentsOf(this.weights);
   }
 
@@ -309,7 +305,6 @@ export class HeuristicAgent implements ExplainingAgent {
     note: (reason: Reason) => void,
     planning: boolean,
   ): Generator<PlanQuery, Action, Planning> {
-    this.opponent.observe(view);
     this.reserve = null;
     const open = withoutTried(view, d, this.activations);
     const choice = yield* this.priorityChoice(view, open, think, answer, planning);
@@ -473,11 +468,6 @@ export class HeuristicAgent implements ExplainingAgent {
         const choice = chooseHeuristicAttack(view, d, {
           ...combatOf(think, inner, this.simAgents),
           weights: this.weights,
-          // Inside a play-out the defender blocks as the play-out does, sensibly (`defaultPlan`): the opponent's
-          // search counts on that, not on what an agent has seen of a real opponent's blocks.
-          passiveWeight: inner === undefined ? this.opponent.passiveWeight : 0,
-          passiveWeightFor: (seat) =>
-            inner === undefined ? this.opponent.passiveWeightFor(seat) : 0,
         });
         this.look = choice.look ?? null;
         note(choice.reason);

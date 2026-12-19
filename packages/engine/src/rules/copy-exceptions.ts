@@ -54,6 +54,25 @@ function copiedAbilities(abilities: readonly Ability[], exceptions: CopyExceptio
 }
 
 /**
+ * CR 707.9, 110.5c, 707.3: an exception of a copy effect is part of the copiable values of the copy, and so of both halves of a flip card, as the copy takes the half its own status picks
+ * (the Dimir Doppelganger that flips as a copy of Jushi Apprentice has its own ability on Tomoya the Revealer). `change` is applied to the values and to the alternative half
+ * (`CopiableValues.flip`); the values `change` makes keep the halves of what they came from only through this.
+ */
+export function alsoOnFlip(
+  values: CopiableValues,
+  change: (values: CopiableValues) => CopiableValues,
+): CopiableValues {
+  const top = change(values);
+  const alternative = values.flip;
+  if (alternative === undefined) return top;
+  const { characteristics, abilities } = change({
+    characteristics: alternative.characteristics,
+    abilities: alternative.abilities,
+  });
+  return { ...top, flip: { characteristics, abilities } };
+}
+
+/**
  * The copiable values of a copy: those of the original with the exceptions applied (CR 707.9), then the abilities the exception gives (CR 707.9a). The creature types an
  * exception sets replace the creature types of the original; its other subtypes (an artifact type, a land type) belong to a card type the copy keeps and stay.
  */
@@ -61,6 +80,11 @@ export function withCopyExceptions(
   values: CopiableValues,
   exceptions: CopyExceptions,
 ): CopiableValues {
+  return alsoOnFlip(values, (half) => withCopyExceptionsTo(half, exceptions));
+}
+
+/** `withCopyExceptions` for one set of values (the card's, or the alternative half's). */
+function withCopyExceptionsTo(values: CopiableValues, exceptions: CopyExceptions): CopiableValues {
   const original = values.characteristics;
   // CR 707.9b (Espers to Magicite): "except it's an artifact and it loses all other card types": the copy has exactly the types the exception gives. A card that is no creature has no creature
   // types, so those go; the subtypes of the other types stay (as `setCreatureTypes` keeps them).

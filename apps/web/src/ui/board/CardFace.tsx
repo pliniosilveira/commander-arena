@@ -354,6 +354,7 @@ export function CardFace({
           <Art
             name={art.name}
             back={art.back}
+            turned={art.turned === true}
             isToken={object.isToken || object.emblem === true}
             emblem={object.emblem === true}
             {...emblemArtProps(object)}
@@ -369,6 +370,7 @@ export function CardFace({
         <Art
           name={art.name}
           back={art.back}
+          turned={art.turned === true}
           isToken={object.isToken}
           owner={object.owner}
           {...(object.tokenDefinition === undefined

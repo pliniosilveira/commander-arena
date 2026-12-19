@@ -14,6 +14,7 @@ import {
   type GameState,
   type GameView,
   type ObjectView,
+  printedFaceOf,
 } from '@commander-arena/engine';
 import { hasEveryCreatureType } from '../ui/format';
 
@@ -93,9 +94,10 @@ export function typeChangeNotes(
     // CR 708.2 (D-312): a face-down permanent's card is nobody's to read here.
     if (obj === undefined || obj.faceDown !== undefined || obj.card === null) continue;
     const card = state.cards[obj.card];
-    const face =
-      card === undefined ? undefined : state.definitions[card.definition]?.faces?.[obj.face];
-    if (face === undefined) continue;
+    // CR 710.1b: the half of a flipped permanent that is up, not the top half.
+    const def = card === undefined ? undefined : state.definitions[card.definition];
+    const face = def === undefined ? undefined : printedFaceOf(def, obj);
+    if (face === undefined || face === null) continue;
     // CR 702.73a: the changeling's card defines every creature type, so that is what it prints.
     const printed: PrintedTypes = {
       supertypes: face.supertypes,

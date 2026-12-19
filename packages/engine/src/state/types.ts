@@ -201,6 +201,13 @@ export interface GameObject {
    */
   readonly paired?: { readonly with: ObjectId; readonly by: SeatId };
   /**
+   * The flipped status (CR 110.5, 710): present on a permanent of a flip card that has been flipped, which then has the alternative characteristics of its card (CR 710.1b, 710.2). It is
+   * status, not a characteristic (CR 110.5a) and not copiable (CR 707.2: a copy is flipped or not by its own status, CR 707.3). Flipping is one way (CR 710.4), a permanent that
+   * becomes a copy keeps it even where it is irrelevant (CR 110.5c), and it survives phasing and a change of control (the same object); a new object after any zone change (CR 400.7, 710.4)
+   * is not flipped, and only a permanent has status (CR 110.5d). Read only through `rules/flip.ts`, never as the field (`test/flip-reads.test.ts`). Absent for every object not flipped.
+   */
+  readonly flipped?: true;
+  /**
    * The permanent is phased out (CR 702.26b, D-234): `zone` is `'phased'` and this is the player who controlled it as it phased out (or, for an Aura, Equipment or
    * Fortification that phased out indirectly with what it is attached to, the controller of that permanent): it phases in as that player's untap step begins.
    */
@@ -553,6 +560,8 @@ export interface TokenData {
   };
   /** The two halves of a token that is a copy of a Room (CR 709.5, 709.5b): part of the copiable values, see `CopiableValues.doors`. Absent for every other token. */
   readonly doors?: readonly [DoorValues, DoorValues];
+  /** The alternative half of a token that is a copy of a flip card (CR 710.1b, 707.2): part of the copiable values, see `CopiableValues.flip`. Absent for every other token. */
+  readonly flip?: DoorValues;
   /**
    * The card whose prepare spell this token has, when it is a copy of a preparation card or of a token that has one (CR 722.2b: the existence and values of the
    * prepare spell are part of the copiable values, D-225). Absent for every other token.
@@ -4346,6 +4355,12 @@ export interface CopiableValues {
    * that was cast); on the battlefield `rules/rooms.ts` replaces them by those of the unlocked halves (CR 709.5: a locked half has no name, mana cost or rules text).
    */
   readonly doors?: readonly [DoorValues, DoorValues];
+  /**
+   * For the object of a flip card (CR 710): the values of its alternative (bottom) half, which exist whatever the status is (they are part of the copiable values, CR 707.2). `characteristics`
+   * and `abilities` are those of the top half; on the battlefield `rules/flip.ts` replaces the name, type line, power, toughness, text and abilities by these when the permanent is flipped
+   * (CR 710.1b, 710.2), keeping the mana cost and colors (CR 710.1c). A copy has both halves and takes the one its own status picks (CR 707.3).
+   */
+  readonly flip?: DoorValues;
 }
 
 /**

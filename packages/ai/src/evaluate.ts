@@ -29,7 +29,8 @@
  *   blocking and surviving need it does little (unless the creature assigns combat damage by its toughness).
  *   Evasion and combat keywords grow with power; deathtouch, hexproof and indestructible are mostly flat.
  *   Tokens are worth `tokenFactor` of the same card, a tapped creature `tappedFactor` and a summoning-sick
- *   one `sickFactor` (the factors multiply).
+ *   one `sickFactor` (the factors multiply). A commander's body counts like any other's on the board; what LOSING
+ *   one costs is more (`lossValue`).
  * - Other permanents (not lands, not creatures) a flat point each (half for tokens), plus loyalty.
  * - Pressure (M7c): `pressure * min(1, P / L)` where P is the power the seat's creatures could put on the
  *   weakest opponent in one turn (every creature with power and without defender) and L that opponent's life.
@@ -47,7 +48,7 @@
  * which no view lists. The searches that score an activation (`heuristic-activations.ts`, `heuristic-sacrifice.ts`)
  * add it to what the board gains.
  */
-import type { GameView, ObjectView, SeatId } from '@commander-arena/engine';
+import { type GameView, manaValue, type ObjectView, type SeatId } from '@commander-arena/engine';
 import { COMMANDER_LETHAL, commanderClock, POISON_LETHAL } from './clocks';
 import { blendShare, threatScores, threatShares } from './threat-score';
 import { type AgentWeights, DEFAULT_WEIGHTS, type EvaluatorWeights } from './weights';
@@ -137,6 +138,29 @@ export function creatureTerms(
     }
   }
   return terms;
+}
+
+/**
+ * What losing the creature costs its controller (a removal target, a trade in combat, what protection saves, what a wipe
+ * takes): its value, and for a commander that times what its owner pays to cast it again over its own cost
+ * (`commanderFactor`), so a 4-drop cast once weighs as a 6-drop and cast twice as an 8-drop (CR 903.8). A commander is
+ * not worth more for being one alone: one never cast comes back at no tax. The tax is the price of bringing it back,
+ * not what it adds on the board, so the board score and the choice of what to cast read `creatureValue`.
+ */
+export function lossValue(o: ObjectView, weights: AgentWeights = DEFAULT_WEIGHTS): number {
+  return creatureValue(o, weights) * commanderFactor(o);
+}
+
+/**
+ * What a commander costs its owner to cast again from the command zone over its own cost: (mana value + tax) / mana
+ * value, with the tax of its next cast (CR 903.8, `ObjectView.commanderTax`); 1 for any other object and for a
+ * commander never cast. A mana value below 1 counts as 1.
+ */
+export function commanderFactor(o: ObjectView): number {
+  const tax = o.isCommander ? (o.commanderTax ?? 0) : 0;
+  if (tax <= 0) return 1;
+  const value = Math.max(o.manaCost === null ? 0 : manaValue(o.manaCost), 1);
+  return (value + tax) / value;
 }
 
 /** The value of one creature: the sum of its terms. */

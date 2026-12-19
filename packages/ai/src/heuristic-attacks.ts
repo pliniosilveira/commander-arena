@@ -18,6 +18,10 @@
  *    also counted with that creature cast from the hand, in the share of the chance that it holds one
  *    (the opponent profile, `heuristic-profile.ts`, issue 653 step 2b).
  * 3. The best score wins; an attack must beat staying home by `attacks.margin`. Ties go to fewer attackers.
+ *    When the defender likely holds a combat trick it can pay for, each candidate is also played out with the
+ *    defender blocking and casting it, and its cost to the agent is counted at that chance (`heuristic-trick.ts`:
+ *    a card for a card, so only what a lost commander costs past its body and the damage not dealt remain).
+ *    A commander that leaves the battlefield in a play-out costs its owner its tax on top of the board score (`taxLost`).
  * 4. With two players, "no attack" and the best two other attacks are played on to the start of the agent's next
  *    turn and chosen again by that position (`heuristic-attack-look.ts`, issue 653 step 5); the crack-back above
  *    is then replaced where the play-out shows it, and is the answer when the work budget cannot pay for it.
@@ -44,7 +48,6 @@ import type {
   GameView,
   ObjectId,
   ObjectView,
-  SeatId,
 } from '@commander-arena/engine';
 import { rankOpponents, targetFor } from './attack-targets';
 import { isUnblockable } from './casual-evasion';
@@ -53,13 +56,14 @@ import { findObject, powerOf } from './casual-view';
 import { creatureValue, evaluate } from './evaluate';
 import { survivesAttack } from './greedy-combat';
 import { lookAtAttacks, type Played, type Scored } from './heuristic-attack-look';
-import { dangerOnlyPlan, defaultPlan } from './heuristic-blockplan';
+import { defaultPlan } from './heuristic-blockplan';
 import type { BlockContext } from './heuristic-blocks';
 import { Look, type LookRecord, twoPlayers, untappedFor } from './heuristic-combat-look';
 import { crackBackPenalty, guardHome } from './heuristic-crack-back';
 import { attackIsLethal } from './heuristic-danger';
-import { applyOrNull, playOut, within } from './heuristic-sim';
+import { applyOrNull, playOut, type SimPolicy, within } from './heuristic-sim';
 import { hiddenAttackersOf, opponentsOf } from './heuristic-threats';
+import { taxLost, trickOf, trickPolicy, trickTerm, turnOver } from './heuristic-trick';
 import { withinAttackBudget, withinBlockBudget } from './legal';
 import type { Reason } from './reasons';
 import { splitKills } from './split-kills';
@@ -114,13 +118,6 @@ function planned(c: Candidate, target: AttackTarget = c.target): PlannedAttack {
 
 export interface AttackContext extends BlockContext {
   readonly sample: GameState | undefined;
-  /**
-   * The chance, from 0 to 1, that the opponent blocks only when it is in danger rather than sensibly (what the
-   * agent has seen of it, `heuristic-model.ts`).
-   */
-  readonly passiveWeight: number;
-  /** The same chance for one defending seat (issue 483); `passiveWeight` when absent. */
-  readonly passiveWeightFor?: (seat: SeatId) => number;
 }
 
 const keyOf = (cs: readonly Candidate[], targets: ReadonlyMap<ObjectId, AttackTarget>): string =>
@@ -251,12 +248,13 @@ export function chooseHeuristicAttack(
   }
   const engine = ctx.budget.engine;
   // The creatures the opponents may cast and attack with at once, from what their decks can do (issue 653, 2b).
-  const hidden = hiddenAttackersOf(view, sample, opponentsOf(view, sample, engine.view));
+  const known = opponentsOf(view, sample, engine.view);
+  const hidden = hiddenAttackersOf(view, sample, known);
+  // The trick the defender likely holds, when it can pay for one now (issue 1152).
+  const trick = trickOf(view, sample, known, opp, w);
 
-  // 3. Play each candidate out on the sample and score it. The opponent is assumed to block sensibly
-  // (`defaultPlan`) with probability 1 - `passive` and to block only in danger (`dangerOnlyPlan`) with
-  // probability `passive`, which the agent learns from what it has seen (`heuristic-model.ts`); a
-  // candidate's numbers are the average of the two plays.
+  // 3. Play each candidate out on the sample and score it. The opponent is assumed to make its best block
+  // (`defaultPlan`, issue 1084): an attack that is good only if an obvious block is missed is not made.
   const policyOf = (plan: typeof defaultPlan) => ({
     ...within(ctx.budget),
     blocks: (v: GameView, bd: Parameters<typeof defaultPlan>[1]): Action => ({
@@ -265,53 +263,62 @@ export function chooseHeuristicAttack(
     }),
   });
   const sensible = policyOf(defaultPlan);
-  const passive = policyOf(dangerOnlyPlan);
   const scored: Scored<Option>[] = [];
   const oppLife = view.seats.find((x) => x.id === opp)?.life ?? 0;
   const hurry = urgency(view, w);
-  const scoreOf = (c: { raw: number; crack: number; dealt: number }, u: number): number =>
-    c.raw - (1 - u) * c.crack + u * w.attacks.desperation * c.dealt;
+  const scoreOf = (c: { raw: number; crack: number; dealt: number; trick: number }, u: number) =>
+    c.raw - (1 - u) * c.crack + u * w.attacks.desperation * c.dealt + c.trick;
   /** The numbers of one candidate played out against one assumed opponent, or null. */
-  const playCandidate = (o: Option, policy: typeof sensible): Played | null => {
-    let end: GameState | null = sample;
+  const playCandidate = (
+    o: Option,
+    policy: SimPolicy,
+    from: GameState = sample,
+    stop?: (s: GameState) => boolean,
+  ): Omit<Played, 'trick'> | null => {
+    let end: GameState | null = from;
     if (o.cs.length > 0) {
-      const declared = applyOrNull(sample, me, toAction(o), engine);
-      end = declared === null ? null : playOut(declared, me, policy);
+      const declared = applyOrNull(from, me, toAction(o), engine);
+      end = declared === null ? null : playOut(declared, me, policy, stop);
     }
     if (end === null) return null;
     const v = engine.view(end, me);
+    const tax = taxLost(view, v, w);
     return {
-      raw: evaluate(untappedFor(v, me), me, w).score,
+      raw: evaluate(untappedFor(v, me), me, w).score + tax,
+      tax,
       crack: crackBackPenalty(v, me, w, hidden),
       dealt: Math.max(oppLife - (v.seats.find((x) => x.id === opp)?.life ?? oppLife), 0),
       end,
       view: v,
     };
   };
-  const weight = ctx.passiveWeightFor?.(opp) ?? ctx.passiveWeight;
+  /** The trick term of a candidate (see `heuristic-trick.ts`), 0 when no trick is likely or nothing attacks. */
+  const trickOn = (o: Option, plain: number): number => {
+    if (trick === null || o.cs.length === 0) return 0;
+    // Played to the end of the turn: a pump lasts "until end of turn" (CR 514.2), and the board left is scored without it.
+    const tricked = playCandidate(
+      o,
+      trickPolicy(trick, sensible, w),
+      trick.state,
+      turnOver(sample),
+    );
+    return tricked === null ? 0 : trickTerm(trick, plain, tricked.raw, view, tricked.view, w);
+  };
   // The stay-home candidate and the safe one are always scored; the others while the budget lasts.
   const order = [...options].sort((x, y) => x.cs.length - y.cs.length);
   const search = ctx.budget.search();
   for (const [i, o] of order.entries()) {
     if (i >= 2 && search.expired(i) !== null) break;
-    const careful = weight < 1 || o.cs.length === 0 ? playCandidate(o, sensible) : null;
-    const loose = weight > 0 && o.cs.length > 0 ? playCandidate(o, passive) : careful;
-    if (careful === null && weight < 1) continue;
-    const a = careful ?? loose;
-    const b = loose ?? careful;
-    if (a === null || b === null) continue;
-    const mix = (x: number, y: number): number => (1 - weight) * x + weight * y;
-    const c = {
-      raw: mix(a.raw, b.raw),
-      crack: mix(a.crack, b.crack),
-      dealt: mix(a.dealt, b.dealt),
-    };
-    scored.push({ o, ...c, combatRaw: c.raw, score: scoreOf(c, hurry), risk: 0, parts: [a, b] });
+    const plain = playCandidate(o, sensible);
+    if (plain === null) continue;
+    const play: Played = { ...plain, trick: trickOn(o, plain.raw) };
+    const c = { raw: play.raw, crack: play.crack, dealt: play.dealt, trick: play.trick };
+    scored.push({ o, ...c, combatRaw: c.raw, score: scoreOf(c, hurry), play });
   }
   // Nothing scored, or a play-out was dropped before two were: the rules-based attack answers.
   if (scored.length === 0 || (scored.length < 2 && ctx.budget.over() !== null)) return fallback();
   const rank = (a: Scored<Option>, b: Scored<Option>, u: number): number =>
-    scoreOf(b, u) - b.risk - (scoreOf(a, u) - a.risk) || a.o.cs.length - b.o.cs.length;
+    scoreOf(b, u) - scoreOf(a, u) || a.o.cs.length - b.o.cs.length;
   /** The best of `pool` (the stay-home candidate unless another beats it by the margin) and why. */
   const choose = (pool: readonly Scored<Option>[]) => {
     const home = pool.find((s) => s.o.cs.length === 0);
@@ -360,7 +367,6 @@ export function chooseHeuristicAttack(
         me,
         opp,
         oppLife,
-        weight,
         hidden,
         start: (s, p) =>
           s.o.cs.length === 0 ? applyOrNull(sample, me, toAction(s.o), engine) : p.end,

@@ -13,6 +13,8 @@
  *                           face cast stays up on the battlefield (CR 712.13).
  *   transform (CR 712.2)    only the front face is cast (CR 712.11); it enters front face up (CR
  *                           712.13, 712.14) and `transform` flips it on the battlefield (CR 701.27).
+ *   flip (CR 710)          faces[0] is the card (the top half, CR 710.1a), faces[1] the alternative half that a flipped permanent has on the battlefield (CR 710.1b, 710.2); only the
+ *                           top half is cast and exists anywhere else. A flip card cannot transform (`isDoubleFaced` is false), see `rules/flip.ts`.
  *   meld (CR 701.42, 712.4) only the front face exists (and is cast) outside the battlefield (CR 712.4b, 712.8a,
  *                           712.8b); faces[1] is the combined back face, which only a melded permanent has
  *                           (CR 712.8g). A meld card is not a double-faced card that can transform (CR 712.4c,
@@ -34,6 +36,7 @@ import {
 } from '../characteristics';
 import { definitionOf } from '../state/ops';
 import type { CopiableValues, GameObject, GameState } from '../state/types';
+import { isFlipped } from './flip';
 import { meldedManaCost } from './melded';
 
 /** The faces a player may choose to cast (or play as a land), as indexes into `def.faces`. */
@@ -210,9 +213,14 @@ export function fusedFace(def: CardDefinition): CardFace {
   return face;
 }
 
-/** The printed face of the object on the stack or in a zone: the combined face of a fused split spell (CR 702.102b), else the face that is up. */
+/**
+ * The printed face of the object on the stack or in a zone: the combined face of a fused split spell (CR 702.102b), the alternative half of a flipped permanent of a flip card (CR 710.1b,
+ * 710.2; its mana cost and colors stay the top half's, CR 710.1c, which this face does not say: read them from the values `copiable.ts` gives), else the face that is up.
+ */
 export function printedFaceOf(def: CardDefinition, obj: GameObject): CardFace | null {
-  return obj.fused === true ? fusedFace(def) : (def.faces[obj.face] ?? null);
+  if (obj.fused === true) return fusedFace(def);
+  if (def.layout === 'flip' && isFlipped(obj)) return def.faces[1] ?? null;
+  return def.faces[obj.face] ?? null;
 }
 
 /**
@@ -292,4 +300,15 @@ export function isOmenSpell(state: GameState, obj: GameObject): boolean {
   if (obj.card === null || obj.zone !== 'stack' || obj.stack?.kind !== 'spell') return false;
   const def = definitionOf(state, obj.card);
   return obj.face === 1 && isOmenFace(def);
+}
+
+/**
+ * The halves a copy of a Room or of a flip card carries (CR 709.5b, 710.1b, 707.2): `values.doors` and `values.flip`, present or absent as they are, for the places that rebuild the
+ * values of a token or a copy field by field. One spot for every layout whose halves are part of the copiable values.
+ */
+export function layoutParts(values: CopiableValues): Pick<CopiableValues, 'doors' | 'flip'> {
+  return {
+    ...(values.doors === undefined ? {} : { doors: values.doors }),
+    ...(values.flip === undefined ? {} : { flip: values.flip }),
+  };
 }
