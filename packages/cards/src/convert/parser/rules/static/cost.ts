@@ -246,10 +246,19 @@ const REDUCTION_CONDITIONS = [
   'condition.creature-attacking-you',
   // Grim Reaper's Sprint (Morbid): "~ costs {3} less to cast if a creature died this turn" (CR 700.4: read from the turn's history as the total cost is determined).
   'condition.creature-died-this-turn',
+  // Drag to the Roots (Delirium, CR 207.2c, 205.2a): "~ costs {2} less to cast as long as there are four or more card types among cards in your graveyard".
+  'condition.card-types-among',
 ] as const;
 
+/**
+ * " if ..." or " as long as ..." (Drag to the Roots): the spell's own reduction applies while the condition holds, and that is read once, as the total cost
+ * is determined (CR 601.2f), so the two words say the same thing for a spell.
+ */
 const REDUCTION_IF: Parser<IrCondition> = map(
-  sequence(literal(' if '), family<IrCondition>('condition', { only: REDUCTION_CONDITIONS })),
+  sequence(
+    choice(literal(' if '), literal(' as long as ')),
+    family<IrCondition>('condition', { only: REDUCTION_CONDITIONS }),
+  ),
   ([, condition]) => condition,
 );
 
@@ -321,6 +330,9 @@ export const STATIC_SELF_COST_REDUCTION = defineRule<IrStatic>({
     '~ costs {1} less to cast for each creature that died this turn.',
     // Grim Reaper's Sprint (CR 700.4, 601.2f): a condition on the turn's deaths.
     '~ costs {3} less to cast if a creature died this turn.',
+    // Drag to the Roots (Delirium, CR 601.2f): "as long as", read as the cost is determined.
+    '~ costs {2} less to cast as long as there are four or more card types among cards in your graveyard.',
+    '~ costs {2} less to cast if there are four or more card types among cards in your graveyard.',
   ],
   rejects: [
     "~ costs {1} less to cast for each creature type among creatures you control. This effect can't reduce the amount of mana this spell costs by more than {W}.",
@@ -339,6 +351,8 @@ export const STATIC_SELF_COST_REDUCTION = defineRule<IrStatic>({
     '~ costs {2} less to cast if a player attacked you during their last turn',
     '~ costs {2} less to cast if an opponent attacked you during their last turn.',
     '~ costs {3} less to cast if.',
+    '~ costs {2} less to cast as long as there are four or more card types among cards in your graveyard',
+    '~ costs {2} less to cast as long as.',
     '~ costs {3} less to cast if you control a creature with power 4 or greater if you control a Dragon.',
     '~ costs {1} more to cast.',
     '~ costs {1} less to activate.',

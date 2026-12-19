@@ -446,6 +446,8 @@ function lowerFilterAt(
   if (filter.blockingAttached === true) parts.push('selector:blockingAttached');
   if (filter.unblocked === true) parts.push('selector:unblocked');
   if (filter.powerLessThanSource === true) parts.push('selector:powerLessThanSource');
+  // "with lesser mana value" is read only by the target of a trigger (`declareTarget`), which takes the flag off; anywhere else the comparison would be dropped.
+  if (filter.lesserThanTriggerSubject === true) return bad([]);
   if (filter.manaValueBelowSourcePower === true) parts.push('selector:manaValueBelow');
   if (filter.manaValueBelowRevealedCard === true)
     parts.push('selector:manaValueBelow', 'amount:revealedCard');
@@ -1729,7 +1731,12 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
           'amount:manaValueOf',
         ]);
         if (blockedLesser.length > 0) return failure(noun, blockedLesser);
-        if (!ctx.diesTrigger || noun.filter.zone !== 'graveyard' || atMost !== undefined) {
+        // Clement, the Worrywort (CR 202.3, 603.2, 608.2h): "return up to one target creature you control with lesser mana value" in the trigger of a permanent entering: less than the
+        // mana value of the permanent that entered, as it is (or as it last was, once it has left).
+        const ofDeath = ctx.diesTrigger && noun.filter.zone === 'graveyard';
+        const ofEntering =
+          ctx.entersTrigger && (noun.filter.zone ?? 'battlefield') === 'battlefield';
+        if ((!ofDeath && !ofEntering) || atMost !== undefined) {
           return failure(noun, []);
         }
         const { lesserThanTriggerSubject: _lesser, ...rest } = subject.filter;
@@ -1822,7 +1829,12 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
       if (noun.upToTriggerAmount === true) {
         const blocked = missingFeatures(['selector:upToTriggerAmount']);
         if (blocked.length > 0) return failure(noun, blocked);
-        if (!ctx.scryTrigger || noun.det !== 'target') return failure(noun, []);
+        // Froghemoth (CR 510.2, 603.3d): "up to that many target cards" in the body of "Whenever ~ deals combat damage to a player" is the damage that event carries.
+        const carriesNumber =
+          ctx.scryTrigger ||
+          (ctx.combatDamageToPlayerTrigger &&
+            noun.rule === 'noun.up-to-that-many-target-graveyard-cards');
+        if (!carriesNumber || noun.det !== 'target') return failure(noun, []);
       }
       if (upToCycleX) {
         const blocked = missingFeatures(['selector:upToTriggerAmount']);

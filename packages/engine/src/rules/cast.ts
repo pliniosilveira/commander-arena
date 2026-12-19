@@ -150,6 +150,7 @@ import {
   instantSpeedManaOf,
   instantSpeedTapOf,
   libraryCastPermission,
+  libraryXAllowed,
   mayCastFromGraveyard,
   mayCastPlotted,
   mayPlayFromExile,
@@ -1424,11 +1425,19 @@ function toX(state: GameState, events: GameEvent[]): Result {
       slotCanBeFilled(aimed, spec, { controller: casting.seat, source: casting.object }),
     );
   };
+  // CR 601.3, 202.3e (Glarb, Calamity's Augur): a spell cast from the top of the library with "spells with mana value 4 or greater" announces an X that makes it one.
+  const fromLibrary = libraryXAllowed(casting, alternative);
+  let libraryLimits = false;
+  if (fromLibrary !== null) {
+    for (let x = least; x <= max && !libraryLimits; x += 1) libraryLimits = !fromLibrary(x);
+  }
   const values: number[] = [];
-  const listed = readsX || paidX !== undefined;
+  const listed = readsX || paidX !== undefined || libraryLimits;
   if (listed) {
     for (let x = least; x <= max; x += 1) {
-      if (targetable(x) && paidX?.includes(x) !== false) values.push(x);
+      if (targetable(x) && paidX?.includes(x) !== false && fromLibrary?.(x) !== false) {
+        values.push(x);
+      }
     }
     if (values.length === 0) return fail('No X leaves legal targets and a cost that can be paid');
   }
@@ -1448,7 +1457,7 @@ function toX(state: GameState, events: GameEvent[]): Result {
         sourceOracleText: info?.oracleText ?? '',
         purpose: 'spell',
         // D-282 (CR 202.3e): "Your opponents can't cast spells with mana value 3 or less" takes the X that leaves the spell inside it out of the offer.
-        min: least,
+        min: libraryLimits ? (values[0] ?? least) : least,
         max,
         ...(listed ? { values } : {}),
         perX,

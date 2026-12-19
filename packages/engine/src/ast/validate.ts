@@ -3712,6 +3712,8 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         a.trigger?.kind === 'scries' ||
           a.trigger?.kind === 'cycled' ||
           a.trigger?.kind === 'milled' ||
+          // Froghemoth (CR 510.2, 603.3d): "Whenever ~ deals combat damage to a player, exile up to that many target cards": the damage the event carries.
+          (a.trigger?.kind === 'dealsCombatDamage' && a.trigger.to === 'player') ||
           // CR 119.9, 603.3d (Heroic Feast): a life gain event carries the life gained.
           a.trigger?.kind === 'lifeGained',
         true,

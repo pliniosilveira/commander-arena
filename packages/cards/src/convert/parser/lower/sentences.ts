@@ -120,6 +120,16 @@ function noteMoved(effects: readonly Effect[], ctx: LowerContext): void {
         (effect.to === 'battlefield' &&
           (effect.objects.filter.zone === 'hand' || effect.objects.filter.zone === 'graveyard')));
     if (!fromCommandZone) ctx.searched = null;
+    // Splash Portal (CR 400.7, 400.7j): the return of `moved` right after the exile of a target is a flicker of that target, the object the return put onto the battlefield.
+    const flickeredRef =
+      effect.kind === 'moveToZone' &&
+      effect.to === 'battlefield' &&
+      effect.objects.kind === 'moved' &&
+      ctx.exiledRef !== null &&
+      ctx.exiledRef !== 'self'
+        ? ctx.exiledRef
+        : null;
+    ctx.flickered = flickeredRef !== null;
     ctx.selfMoved = effect.objects.kind === 'this';
     ctx.exiledThisCard = effect.kind === 'exile' && effect.objects.kind === 'thisCard';
     // Lorehold group 1: "that card" of "you may play that card this turn" after "exile that card from your graveyard": the card the exile moved.
@@ -146,7 +156,7 @@ function noteMoved(effects: readonly Effect[], ctx: LowerContext): void {
       effect.kind === 'moveToZone' && effect.to === 'battlefield'
         ? effect.objects.kind === 'target'
           ? effect.objects.id
-          : '*'
+          : (flickeredRef ?? '*')
         : null;
   }
 }
@@ -1954,6 +1964,34 @@ const MAY_KINDS: ReadonlySet<string> = new Set([
   // Scuzzback Scrounger (CR 701.68a, 608.2c): "you may blight 1. If you do, create a Treasure token.": done when the counters were put.
   'blight',
 ]);
+
+/**
+ * The instructions of an "Otherwise, ..." sentence. "Otherwise, you may return ~ to its owner's hand." (Mistbreath Elder, CR 608.2c, 608.2d): one instruction the text offers, whose
+ * lowering does not ask the question itself, is the engine's `may` of it (which `validateCard` allows only for an instruction whose doing it can tell). Nothing else of the sentence
+ * is read with it: another clause, a player other than the controller asked, a test or a duration is left to `lowerClauses`, which refuses an optional clause it cannot ask about.
+ */
+function lowerOtherwiseClauses(sentence: IrSentence, ctx: LowerContext): LowerResult<Effects> {
+  const plain = lowerClauses(sentence.clauses, ctx);
+  const [clause, ...more] = sentence.clauses;
+  if (
+    plain.ok ||
+    clause === undefined ||
+    more.length > 0 ||
+    !clause.optional ||
+    sentence.mayBy !== undefined ||
+    clause.condition !== undefined ||
+    clause.duration !== undefined
+  ) {
+    return plain;
+  }
+  const blocked = missingFeatures(['effect:may']);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  const offered = lowerClauses([{ ...clause, optional: false }], ctx);
+  if (!offered.ok) return offered;
+  const [only, ...rest] = offered.value;
+  if (only === undefined || rest.length > 0) return plain;
+  return { ok: true, value: [{ kind: 'may', effect: only }], rule: clause.rule };
+}
 
 /**
  * "..., you may sacrifice it." before "When you do, choose one —" (Gorbag of Minas Morgul; CR 603.12, 608.2d, 701.21): the offer, one optional sacrifice, as the engine's `may` of
@@ -6065,7 +6103,7 @@ function lowerStep(
     }
     // "Otherwise, you may cast it without paying its mana cost." (D-394, CR 608.2c): a clause the text made optional is lowered only by an instruction that asks the question
     // itself (`acceptsOptional`: the engine's `castFree`); any other optional clause makes `lowerClauses` fail, so it is never run as if it were not a choice.
-    const other = lowerClauses(sentence.clauses, ctx);
+    const other = lowerOtherwiseClauses(sentence, ctx);
     if (!other.ok) return stop(other);
     // "If it was a creature card, create a Rogue. If it was a land card, create a Treasure. Otherwise, you gain 3 life." (Misfortune Teller, CR 608.2c, 205.2): after a run of
     // conditional instructions that each test the same object (they do not exclude each other: a card that is both a creature and a land does both), "otherwise" is

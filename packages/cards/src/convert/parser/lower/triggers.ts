@@ -629,7 +629,14 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const [first, second] = t.to ?? [];
       const to =
         first === undefined ? {} : second === undefined ? { to: first } : { to: [first, second] };
-      return ok({ kind: 'leavesBattlefield', what: what.value, ...to });
+      // CR 700.4: "without dying" is every zone but a graveyard.
+      if (t.withoutDying === true && t.to !== undefined) return failure(t);
+      return ok({
+        kind: 'leavesBattlefield',
+        what: what.value,
+        ...to,
+        ...(t.withoutDying === true ? { withoutDying: true as const } : {}),
+      });
     }
     case 'dealsCombatDamage': {
       const what = whatOf(t, ctx);
@@ -1112,6 +1119,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         kind: 'leavesBatch',
         what: filter.value,
         ...(t.duringTurn === 'you' ? { duringTurn: 'you' as const } : {}),
+        ...(t.withoutDying === true ? { withoutDying: true as const } : {}),
       });
     }
     case 'cyclesCard': {
@@ -2743,6 +2751,13 @@ function lowerTriggeredAbility(
     ...(triggers.some((t) => t.kind === 'leavesBattlefield' && t.to !== undefined)
       ? (['trigger:leavesToAnyOf'] as const)
       : []),
+    // CR 700.4: "leave(s) the battlefield without dying".
+    ...(triggers.some(
+      (t) =>
+        (t.kind === 'leavesBattlefield' || t.kind === 'leavesBatch') && t.withoutDying === true,
+    )
+      ? (['trigger:leavesWithoutDying'] as const)
+      : []),
     ...(ability.modal === undefined ? [] : MODAL_NEEDS),
     // "Equipped creature" is the engine's `attached` subject (D-111).
     ...(triggers.some(hasAttachedSubject) ? (['selector:attached'] as const) : []),
@@ -3097,7 +3112,11 @@ function lowerTriggeredAbility(
     s.clauses[0].connector === 'then' &&
     s.clauses[1]?.verb === 'addCounters' &&
     s.clauses[1].optional;
+  // Mistbreath Elder (CR 608.2c, 608.2d): "Otherwise, you may return ~ to its owner's hand.": the "you may" is the engine's `may` of the `else` (`lowerSentences` reads it), not a
+  // question of the whole ability.
+  const otherwiseMay = (s: Sentence) => s.otherwise === true && s.clauses.length === 1;
   const ownMay = (s: Sentence, i: number) =>
+    !otherwiseMay(s) &&
     !permission(s) &&
     !andMay(s) &&
     !returnThen(s) &&
@@ -3589,6 +3608,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:leavesBattlefield',
   'trigger:entersUntapped',
   'trigger:leavesToAnyOf',
+  'trigger:leavesWithoutDying',
   'trigger:combatDamageBatch',
   'trigger:damageBatch',
   'trigger:diesBatch',

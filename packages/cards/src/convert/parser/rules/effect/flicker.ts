@@ -186,13 +186,16 @@ export const EFFECT_FLICKER = defineRule<Clauses>({
             'noun.self',
             // Eerie Interlude, Brago, King Eternal (CR 115.1, 601.2c): "any number of target nonland permanents you control".
             'noun.any-number-targets',
+            // Gossip's Talent (CR 603.2, 400.7): "exile it" of a trigger, the permanent the event is about, which the binding pass names.
+            'noun.it',
           ],
         }),
         (n) =>
           (n.rule === 'noun.target-permanent' ||
             n.rule === 'noun.target-permanent-you-own' ||
             n.rule === 'noun.self' ||
-            n.rule === 'noun.any-number-targets') &&
+            n.rule === 'noun.any-number-targets' ||
+            n.rule === 'noun.it') &&
           !(n.rule === 'noun.self' && n.plural),
       ),
       RETURN_BACK,

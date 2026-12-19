@@ -346,6 +346,10 @@ export interface ExiledCounterPlaySource {
   readonly counter: string;
   /** The mana to cast a spell with this permission may be spent as though it were mana of any color (CR 609.4b). */
   readonly anyManaColor?: true;
+  /** Grolnok, the Omnivore (CR 108.3): the cards in exile its controller owns, in place of those they exiled. */
+  readonly owned?: true;
+  /** Grolnok, the Omnivore (CR 601.2a): a creature spell may be cast with it as well. */
+  readonly anySpell?: true;
 }
 
 /**
@@ -1095,6 +1099,8 @@ function buildIndex(state: GameState): BoardIndex {
           object,
           counter: a.static.counter,
           ...(a.static.anyManaColor === true ? { anyManaColor: true as const } : {}),
+          ...(a.static.owned === true ? { owned: true as const } : {}),
+          ...(a.static.anySpell === true ? { anySpell: true as const } : {}),
         });
       }
       if (a.kind === 'static' && a.static.kind === 'playFromLinkedExile') {

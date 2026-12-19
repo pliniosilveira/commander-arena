@@ -28,11 +28,13 @@ import {
   NO_PARTS,
   PERMANENT_CARD_TYPES,
   permanentPhrase,
+  SUBTYPE_WORD,
   toFilter,
+  typeChoice,
   typeWords,
   withoutZone,
 } from '../noun/phrases';
-import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
+import { SUBTYPE_WORD_NUMBERED, subtypeOf } from '../noun/subtypes';
 import { defineRule, spanned } from '../registry';
 
 /** One or more singular subtype words in a row ("Zombie", "Elf Warrior"): the words of CR 205.3 the grammar knows. */
@@ -102,6 +104,29 @@ export const WHAT_IT_IS: Parser<IrFilter> = (ctx, pos) => {
       spells: true,
     }),
   );
+  // Splash Portal (CR 205.3, 608.2c): "a Bird, Frog, Otter, or Rat" is an object with any one of the subtypes ("A, B, or C"), each a singular subtype the grammar knows. Two types
+  // ("was a Goblin or Orc") are `condition.that-was-either`.
+  const subtypeChoice = satisfy(typeChoice(SUBTYPE_WORD, true, 'or'), (words) => {
+    if (words.length < 3) return false;
+    return words.every((word) => {
+      const found = subtypeOf(word);
+      return found !== undefined && found.plural !== true;
+    });
+  });
+  const listed = subtypeChoice(ctx, pos);
+  if (listed.ok) {
+    return {
+      ok: true,
+      value: {
+        raw: ctx.text.slice(pos, listed.pos),
+        anyOf: listed.value.map((word): IrFilter => {
+          const subtype = subtypeOf(word)?.subtype ?? word;
+          return { subtypes: [subtype], raw: subtype };
+        }),
+      },
+      pos: listed.pos,
+    };
+  }
   const r = choice(eitherSpell, permanentCard, named, typed, modifiedCard)(ctx, pos);
   if (!r.ok) return r;
   const { modifiers, subtypes, types } = r.value;
@@ -205,9 +230,15 @@ export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
     'that card is a creature card',
     // Ringwraiths: only a supertype or a color, with no article and no type after it.
     'that creature is legendary',
+    // Coiling Rebirth (CR 205.4): the denial of the supertype alone, the object without it.
+    "that creature isn't legendary",
+    'that creature is not legendary',
     // Jared Carthalion (CR 105.2b): the number of colors, said of an object an earlier instruction named.
     'that card was all colors',
     'that card was multicolored',
+    // Splash Portal (CR 205.3): any one of several subtypes.
+    'that creature is a Bird, Frog, Otter, or Rat',
+    "it's a Bird, Frog, or Rat",
     // Glorious Gale: the spell an earlier instruction countered.
     'it was a legendary spell',
   ],
@@ -220,6 +251,9 @@ export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
     "it's not a Zombie card",
     "it's tapped",
     "it's a Zombie or a Goblin",
+    'that creature is a Bird, Frog or Rat',
+    'that creature is a Bird, Banana, or Rat',
+    'that creature is a Birds or Frogs',
     'it is a Zombie card',
     'it was Zombie',
     'it was not a creature card',
@@ -233,7 +267,9 @@ export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
     'that land is a Plains or a Forest',
     'that is a Plains',
     'that land card is a Plains',
-    'that creature is not legendary',
+    "that creature isn't a legendary",
+    "that creature wasn't legendary",
+    "that creature isn't legendary or snow",
     'that card was all color',
     'that card was not all colors',
     'that card was all colors or multicolored',
@@ -278,6 +314,41 @@ export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
     const lead = spanned(
       pattern(/(it(?:['’]s| was)|(?:she|he) was|that [a-z]+ (?:is|was)) (?:a|an) /iu),
     )(ctx, pos);
+    // "that creature isn't legendary" (Coiling Rebirth, CR 205.4 supertypes): the denial of the adjective alone, the object without that supertype.
+    const denied = lead.ok
+      ? null
+      : spanned(pattern(/(that [a-z]+) (?:isn['’]t|is not) (legendary|snow)(?![\p{L}\p{N}])/iu))(
+          ctx,
+          pos,
+        );
+    if (denied !== null && denied.ok) {
+      const words = denied.value.value[1] ?? '';
+      const supertype = (denied.value.value[2] ?? '').toLowerCase();
+      const that: IrNoun = {
+        kind: 'noun',
+        det: 'anaphor',
+        filter: { raw: words },
+        upTo: false,
+        plural: false,
+        other: false,
+        span: { start: pos, end: pos + words.length },
+        rule: 'condition.it-matches',
+      };
+      return {
+        ok: true,
+        value: {
+          kind: 'condition',
+          test: {
+            kind: 'objectMatches',
+            who: that,
+            filter: { notSupertypes: [supertype], raw: ctx.text.slice(pos, denied.pos) },
+          },
+          span: { start: pos, end: denied.pos },
+          rule: 'condition.it-matches',
+        },
+        pos: denied.pos,
+      };
+    }
     // "that creature is legendary" (Ringwraiths, CR 205.4 supertypes): the adjective alone, with no article and no type after it.
     const bare = lead.ok ? lead : spanned(pattern(/(that [a-z]+ (?:is|was)) /iu))(ctx, pos);
     if (!bare.ok) return bare;

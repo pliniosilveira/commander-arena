@@ -89,6 +89,9 @@ export const JOINABLE = [
   'condition.colors-among',
   'condition.card-types-among',
   'condition.life-total-starting',
+  // Coiling Rebirth (CR 702.174k, 205.4): "if the gift was promised and that creature isn't legendary".
+  'condition.gift-promised',
+  'condition.it-matches',
 ] as const;
 
 /**
@@ -107,6 +110,7 @@ export const CONDITION_AND = defineRule<IrCondition>({
     'you control a prime number of lands and a creature entered the battlefield under your control this turn',
     'you control three or more lands and you control a prime number of creatures',
     "~ was cast from your hand and you've cast another spell named ~ this game",
+    "the gift was promised and that creature isn't legendary",
   ],
   rejects: [
     'a land entered the battlefield under your control this turn and',

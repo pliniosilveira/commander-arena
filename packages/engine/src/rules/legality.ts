@@ -4,7 +4,7 @@
  */
 
 import { overloadedText } from '../ast/overload';
-import type { AlternativeCost, Condition, Cost } from '../ast/types';
+import type { AlternativeCost, Condition, Cost, ObjectFilter } from '../ast/types';
 import type { CardFace } from '../cards/definition';
 import type { CardType } from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
@@ -34,6 +34,7 @@ import {
   castForbiddenByOpponentsPermanent,
   castForbiddenByOwnAbility,
   leastAllowedX,
+  withAnnouncedX,
 } from './cast-restrictions';
 import { sameCreatureType } from './chosen';
 import { evaluateCondition } from './conditions';
@@ -83,7 +84,7 @@ import { sameControllerFillable, slotCanBeFilled } from './target-choice';
 import { costReadsTargets, payableXs, readsSpellTargets } from './target-discount';
 import { differentTargetsFillable } from './target-distinct';
 import { faceOf, targetSpecsOf } from './target-specs';
-import { hasX } from './x-value';
+import { hasX, xSymbolCount } from './x-value';
 
 export { faceOf, targetSpecsOf } from './target-specs';
 export type { CastAlternative, CastFrom };
@@ -552,6 +553,12 @@ export function libraryCastPermission(
   state: GameState,
   seat: SeatId,
   obj: GameObject,
+  /**
+   * The X announced for the spell (CR 107.3a, 202.3e), once it is: a filter of mana value ("spells with mana value 4 or greater", Glarb, Calamity's Augur) is read with the mana value
+   * that X gives it. Left out, a card with {X} in its mana cost matches when some X would make it match: the caster must then announce such an X (the Scryfall ruling of 2024-07-26
+   * on Glarb, Calamity's Augur; `libraryXAllowed`).
+   */
+  x?: number,
 ): {
   readonly gainsHaste: boolean;
   readonly source: ObjectId;
@@ -571,21 +578,69 @@ export function libraryCastPermission(
     ) {
       continue;
     }
-    if (
-      !matchesFilter(
-        state,
-        obj,
-        { ...source.spells, zone: 'library' },
-        { controller: seat, source: source.object.id },
-      )
-    ) {
-      continue;
-    }
+    if (!librarySpellMatches(state, seat, obj, source.spells, source.object.id, x)) continue;
     allowed ??= source.object.id;
     if (source.gainsHaste) gainsHaste = true;
     if (source.asThoughFlash) asThoughFlash = true;
   }
   return allowed === null ? null : { gainsHaste, source: allowed, asThoughFlash };
+}
+
+/** The greatest X tried for a mana-value filter of a permission to cast from the top of a library (the engine's own bound on X, `MAX_X`, is far above it). */
+const MOST_LIBRARY_X = 60;
+
+/**
+ * CR 601.3, 202.3e, 107.3a: whether the top card `obj` is a spell `spells` describes. A filter that reads no mana value, or a card with no {X} in its mana cost, is read on the card as it
+ * is in the library. Otherwise the mana value is that of the spell with the announced `x`, or, before X is announced, with some X up to `MOST_LIBRARY_X` (Glarb, Calamity's Augur: "If the
+ * top card of your library has {X} in its mana cost, you must choose a value of X that makes that spell's mana value 4 or greater in order to cast it.").
+ */
+function librarySpellMatches(
+  state: GameState,
+  seat: SeatId,
+  obj: GameObject,
+  spells: ObjectFilter,
+  source: ObjectId,
+  x: number | undefined,
+): boolean {
+  const ctx = { controller: seat, source };
+  const cost = derive(state, obj).manaCost;
+  if (!JSON.stringify(spells).includes('"manaValue') || cost === null || xSymbolCount(cost) === 0) {
+    return matchesFilter(state, obj, { ...spells, zone: 'library' }, ctx);
+  }
+  const asSpell = (value: number): GameObject => ({ ...withAnnouncedX(obj, value), zone: 'stack' });
+  if (x !== undefined) return matchesFilter(state, asSpell(x), { ...spells, zone: 'stack' }, ctx);
+  for (let value = 0; value <= MOST_LIBRARY_X; value += 1) {
+    if (matchesFilter(state, asSpell(value), { ...spells, zone: 'stack' }, ctx)) return true;
+  }
+  return false;
+}
+
+/** The least X from `from` up with which a permission lets `seat` cast the top card `obj` of their library (`libraryCastPermission`), or null when none does. */
+function leastLibraryX(
+  state: GameState,
+  seat: SeatId,
+  obj: GameObject,
+  from: number,
+): number | null {
+  for (let x = from; x <= MOST_LIBRARY_X; x += 1) {
+    if (libraryCastPermission(state, seat, obj, x) !== null) return x;
+  }
+  return null;
+}
+
+/**
+ * CR 601.2b, 601.3 (Glarb, Calamity's Augur): for a spell being cast from the top of its owner's library with a permission of a static ability, whether the X announced keeps it a spell
+ * the permission lets the caster cast; null for every other cast (nothing to check). `casting` is the cast under way: its `snapshot` holds the card as it was on top of the library.
+ */
+export function libraryXAllowed(
+  casting: NonNullable<GameState['casting']>,
+  alternative: CastAlternative | undefined,
+): ((x: number) => boolean) | null {
+  if (casting.fromZone !== 'library' || alternative !== undefined) return null;
+  const before = casting.snapshot;
+  const card = before.objects[casting.from];
+  if (card === undefined || libraryCastPermission(before, casting.seat, card) === null) return null;
+  return (x) => libraryCastPermission(before, casting.seat, card, x) !== null;
 }
 
 /**
@@ -1092,12 +1147,14 @@ export function canCast(
   if (castForbiddenByOwnAbility(state, seat, spell)) return false;
   // CR 101.2 (D-179): "Your opponents can't cast spells during your turn"; (D-282) "... with mana value 3 or less", read with the least X the spell can be cast with.
   // CR 107.3b: a spell cast with a `castOnceEachTurn` permission has X 0, as one cast without paying its mana cost.
-  const least = leastAllowedX(
-    state,
-    seat,
-    spell,
-    hasX(spellXCostOf(state, spell, once === null ? alternative : 'free')),
-  );
+  const withX = hasX(spellXCostOf(state, spell, once === null ? alternative : 'free'));
+  const leastAllowed = leastAllowedX(state, seat, spell, withX);
+  if (leastAllowed === null) return false;
+  // CR 601.3, 202.3e (Glarb, Calamity's Augur): a spell cast from the top of the library with a permission of its mana value has the least X that makes it one the permission names.
+  const least =
+    withX && alternative === undefined && obj.zone === 'library' && once === null
+      ? leastLibraryX(state, seat, obj, leastAllowed)
+      : leastAllowed;
   if (least === null) return false;
   // Sneak (rulings of Donatello's Technique): only in the declare blockers step of the caster's turn, whatever the spell's types, and only with an unblocked attacker to return.
   const timing =

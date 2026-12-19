@@ -1514,6 +1514,8 @@ function matches(
       if (trigger.duringTurn === 'you' && state.turn.activeSeat !== candidate.controller) {
         return false;
       }
+      // CR 700.4: "without dying": it went to a zone other than a graveyard.
+      if (trigger.withoutDying === true && occ.toZone === 'graveyard') return false;
       return subject !== null && matchesFilter(state, subject, trigger.what, ctx);
     case 'leftGraveyard': {
       if (occ.seat !== candidate.controller) return false;
@@ -2169,6 +2171,8 @@ function matches(
         const zones = typeof trigger.to === 'string' ? [trigger.to] : trigger.to;
         if (occ.toZone === undefined || !zones.includes(occ.toZone)) return false;
       }
+      // CR 700.4: "without dying": it went to a zone other than a graveyard (a permanent that left the game with its owner has no zone, CR 603.6c).
+      if (trigger.withoutDying === true && occ.toZone === 'graveyard') return false;
       return matchesWhat(state, trigger.what, subject, candidate);
     case 'upkeep':
     case 'endStep':
