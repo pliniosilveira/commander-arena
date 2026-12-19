@@ -1,6 +1,29 @@
 // Issue 1125 (Helga deck): the lines its cards needed, read to the engine's AST. Real Oracle lines are marked with their card; near misses are SYNTHETIC.
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
+import { fromGoldenCard, importCard, parseGolden } from '../src/index';
+import { NO_OVERRIDES } from './convert-grammar-helpers';
 import { read, readAll } from './parser-p5-helpers';
+
+const corpus = parseGolden(
+  readFileSync(new URL('./fixtures/corpus/golden.jsonl', import.meta.url), 'utf8'),
+);
+const imported = (name: string) => {
+  const card = corpus.find((c) => c.name === name);
+  if (card === undefined) throw new Error(`no golden card ${name}`);
+  return importCard(fromGoldenCard(card), undefined, NO_OVERRIDES);
+};
+
+describe('the cards of issue 1125 this deck supports (real corpus text)', () => {
+  test.each([
+    'Keruga, the Macrosage',
+    'Thryx, the Sudden Storm',
+    'Imoti, Celebrant of Bounty',
+    'Hivespine Wolverine',
+  ])('%s is fully supported', (name) => {
+    expect(imported(name).support.status).toBe('supported');
+  });
+});
 
 describe("Thryx, the Sudden Storm: cost {1} less and can't be countered", () => {
   const THRYX =
@@ -46,5 +69,13 @@ describe('Imoti, Celebrant of Bounty: spells of mana value 6 or greater have cas
     'Spells your opponents cast with mana value 6 or greater have cascade.',
   ])('is not read: %s', (text) => {
     expect(read(text, 'creature').unparsed).not.toEqual([]);
+  });
+});
+
+describe('Hivespine Wolverine: ~ fights target creature token', () => {
+  test('the fight mode targets a creature token', () => {
+    const modes = JSON.stringify(imported('Hivespine Wolverine').definition.faces[0]?.abilities);
+    expect(modes).toContain('"kind":"fight"');
+    expect(modes).toContain('"types":["creature"],"token":true');
   });
 });
