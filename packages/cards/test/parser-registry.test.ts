@@ -2168,6 +2168,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.mana-spent-less-than-mana-value': permanent(
     (e) => `Whenever you cast a spell, if ${e}, you gain 1 life.`,
   ),
+  // Boromir, Warden of the Tower: the intervening "if" of a trigger about a spell an opponent cast.
+  'condition.no-mana-spent': permanent(
+    (e) => `Whenever an opponent casts a spell, if ${e}, counter that spell.`,
+  ),
   'condition.mana-spent-or-more': permanent(
     (e) =>
       `Whenever you cast an instant or sorcery spell, you gain 1 life. If ${e}, you gain 3 life instead.`,
