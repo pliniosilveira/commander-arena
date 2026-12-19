@@ -625,6 +625,7 @@ describe('supported feature gate', () => {
       'entersBattlefieldFromExile',
       // The Lost and the Damned: "a land you control enters from anywhere other than your hand".
       'entersBattlefieldNotFromYourHand',
+      'entersBattlefieldFromYourHand',
       'leftGraveyardDuringYourTurn',
       // Dour Port-Mage, Three Tree Scribe: "leave the battlefield without dying".
       'leavesWithoutDying',
@@ -646,6 +647,7 @@ describe('supported feature gate', () => {
       // Avalanche of Sector 7: "an opponent activates an ability of an artifact they control".
       'activatesAbilityOfSource',
       'activatesAbilityLoyalty',
+      'activatesAbilityNinjutsu',
       'activatesAbilitySacrificed',
       // Verrak, Warped Sengir: "if life was paid to activate it" (CR 602.2).
       'activatesAbilityLifePaid',

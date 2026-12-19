@@ -2803,7 +2803,9 @@ function lowerMay(
         c.verb !== 'putFromAmong' &&
         c.verb !== 'exileFromAmongMilled' &&
         c.verb !== 'putFromZone' &&
-        c.verb !== 'castFree',
+        c.verb !== 'castFree' &&
+        // Kaito, Dancing Shadow (CR 606.3): "If you do, you may activate loyalty abilities of ~ twice this turn ...": a permission, no question.
+        c.verb !== 'loyaltyTwiceThisTurn',
     )
   ) {
     return refuse(next);
@@ -6594,7 +6596,8 @@ function lowerStep(
     return { last: i };
   }
   // "Whenever ~ blocks or becomes blocked by a nonblack creature, destroy that creature at end of combat." (Gorgon Recluse, CR 603.7, 603.7c, 701.8, 511.1).
-  if (first.verb === 'destroyAtEndOfCombat') {
+  // "When ~ blocks, return it to its owner's hand at end of combat." (Wall of Junk): the same, for a return.
+  if (first.verb === 'destroyAtEndOfCombat' || first.verb === 'returnAtEndOfCombat') {
     const delayed = lowerDestroyAtEndOfCombat(sentence, ctx);
     if (!delayed.ok) return stop(delayed);
     steps.push({ effects: delayed.value, replaceable: false });

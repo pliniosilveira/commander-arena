@@ -1203,6 +1203,44 @@ export const TRIGGER_DIES_OR_SUBJECTS = defineRule<IrTrigger>({
 });
 
 /**
+ * `trigger.enters-from-your-hand`: "~ enters from your hand" (Thousand-Faced Shadow; CR 603.6a, 400.7, 400.3): the permanent itself, which came onto the battlefield from the hand of the
+ * controller of the ability (the engine's `fromYourHand`; a token or a card from another zone is not). Not read: another permanent, "a hand", "their hand", another zone after it.
+ */
+export const TRIGGER_ENTERS_FROM_YOUR_HAND = defineRule<IrTrigger>({
+  id: 'trigger.enters-from-your-hand',
+  family: 'trigger',
+  leading: ['~'],
+  cites: ['CR 603.6a (Handling Triggered Abilities)', 'CR 400.7 (General)', 'CR 400.3 (General)'],
+  examples: ['~ enters from your hand', '~ enters the battlefield from your hand'],
+  rejects: [
+    '~ enters from a hand',
+    '~ enters from your hand or graveyard',
+    '~ enters from your hand or exile',
+    'another creature enters from your hand',
+    '~ enters from their hand',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/~ enters(?: the battlefield)? from your hand(?![\p{L}\p{N}])(?! or\b)/iu)(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const id = 'trigger.enters-from-your-hand';
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: {
+        ...trigger(id, span, 'enters', {
+          subject: makeNoun(id, { start: pos, end: pos + 1 }, 'self', { raw: '~' }),
+        }),
+        fromYourHand: true,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `trigger.enters-from-graveyard`: "~ or another permanent enters from a graveyard" (issue 102, River Kelpie; CR 603.6a, 603.2c, 400.7), "~ or another creature enters from your graveyard"
  * (Flayer of the Hatebound; CR 404.1: a graveyard is its owner's): one ability that triggers for the permanent itself and for any other permanent (or creature) that came onto the
  * battlefield from a graveyard (the zone it moved from; a token or a spell cast from a graveyard is not that). As for `trigger.or-subjects`, each subject is an engine ability of its
@@ -2329,6 +2367,7 @@ export const TRIGGER_RULES = [
   ...ABOLETH_TRIGGER_RULES,
   ...CLASS_TRIGGER_RULES,
   TRIGGER_ENTERS_FROM_GRAVEYARD,
+  TRIGGER_ENTERS_FROM_YOUR_HAND,
   // Gorgon Recluse: "~ blocks or becomes blocked by a nonblack creature" starts like `trigger.or`, which stops before the rest.
   ...BLOCKS_OR_BLOCKED_BY_TRIGGER_RULES,
   TRIGGER_OR,

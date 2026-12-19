@@ -834,8 +834,16 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       break;
     case 'grantKeywordToHandCards':
       // Issue 104 (CR 702.29a): "Each creature card in your hand has cycling {1}{U}": only Cycling, for the cards of the controller's hand a filter names.
-      if (s.keyword?.kind !== 'cycling') {
-        issue(out, `${path}.keyword`, 'only cycling can be given to the cards in a hand');
+      // Satoru Umezawa (CR 702.49a): "Each creature card in your hand has ninjutsu {2}{U}{B}" (not the commander variant, which is about the command zone).
+      if (
+        s.keyword?.kind !== 'cycling' &&
+        !(s.keyword?.kind === 'ninjutsu' && s.keyword.commander === undefined)
+      ) {
+        issue(
+          out,
+          `${path}.keyword`,
+          'only cycling or ninjutsu can be given to the cards in a hand',
+        );
       } else {
         checkKeyword(s.keyword, `${path}.keyword`, out);
       }
@@ -1441,13 +1449,17 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'restriction':
       // "Goaded creatures your opponents control can't block" (CR 701.15b): the subject may name a goaded creature.
       // CR 508.1a, 509.1b, 613.8: a restriction on attacking or blocking changes no characteristic and is read as the attackers or blockers are declared, so its subject may
-      // name a keyword the objects have or lack (Stormtide Leviathan); any other restriction keeps the refusal.
+      // name a keyword the objects have or lack (Stormtide Leviathan); any other restriction keeps the refusal. The same holds for the two rules of combat that change no
+      // characteristic either (Arcades, the Strategist, CR 508.1a, 510.1a, 609.4): "can attack as though it didn't have defender" and "assigns combat damage equal to its toughness".
       // Noble Quarry (CR 702.103b, 303.4b): "~ or enchanted creature" (`andThis`) is read by `subjectAffects` like any other subject; a soulbond pair is still refused.
       checkStaticSubject(
         s.subject,
         `${path}.subject`,
         out,
-        s.restriction === 'cantAttack' || s.restriction === 'cantBlock',
+        s.restriction === 'cantAttack' ||
+          s.restriction === 'cantBlock' ||
+          s.restriction === 'canAttackAsThoughNoDefender' ||
+          s.restriction === 'assignsDamageByToughness',
         s.subject?.kind !== 'pair',
         true,
         false,
@@ -2025,6 +2037,14 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           issue(out, `${path}.fromExile`, 'fromExile and fromGraveyard name two different zones');
         }
       }
+      // Thousand-Faced Shadow (CR 603.6a): "enters from your hand" names one zone, the controller's hand.
+      if (t.kind === 'entersBattlefield' && t.fromYourHand !== undefined) {
+        if (t.fromYourHand !== true)
+          issue(out, `${path}.fromYourHand`, 'fromYourHand must be true when present');
+        if (t.fromGraveyard === true || t.fromExile === true || t.notFromYourHand === true) {
+          issue(out, `${path}.fromYourHand`, 'fromYourHand names one zone: no other zone with it');
+        }
+      }
       // The Lost and the Damned (CR 603.6a): "enters from anywhere other than your hand" belongs to the enters trigger and names no one zone.
       if (t.kind === 'entersBattlefield' && t.notFromYourHand !== undefined) {
         if (t.notFromYourHand !== true)
@@ -2314,7 +2334,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         issue(out, `${path}.firstTimeEachTurn`, 'firstTimeEachTurn must be true when present');
       }
       if (t.kind === 'activatesAbility') {
-        for (const flag of ['xCost', 'anySource', 'sacrificedAsCost'] as const) {
+        for (const flag of ['xCost', 'anySource', 'sacrificedAsCost', 'ninjutsu'] as const) {
           if (t[flag] !== undefined && t[flag] !== true) {
             issue(out, `${path}.${flag}`, 'must be true when present');
           }
@@ -3846,6 +3866,13 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         triggeredAbility: true,
         ...(a.trigger.kind === 'tappedForMana' ? { triggeredMana: true } : {}),
         ...(a.trigger?.kind === 'attacks' ? { attackTrigger: true } : {}),
+        // Thousand-Faced Shadow (CR 603.4, 508.4): "When this creature enters, if it's attacking": the source attacks as the ability resolves, so a creature may enter attacking.
+        ...(a.trigger?.kind === 'entersBattlefield' &&
+        kindOf(a.trigger.what) === 'this' &&
+        a.interveningIf?.kind === 'thisMatches' &&
+        a.interveningIf.filter?.attacking === true
+          ? { attackingSourceTrigger: true }
+          : {}),
         ...(a.trigger?.kind === 'exerted' ? { exertTrigger: true } : {}),
         ...(a.trigger?.kind === 'attackBatch' ? { attackBatchTrigger: true } : {}),
         ...(a.trigger?.kind === 'dealsCombatDamage' ? { combatDamageTrigger: true } : {}),
@@ -4387,6 +4414,21 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           out,
           `${path}.equip`,
           'equip is written by the engine for the Equip keyword: a card writes the keyword',
+        );
+      }
+      // CR 702.49a, 702.49d: the engine writes these as it expands a Ninjutsu or Commander ninjutsu keyword; card data writes the keyword.
+      if (a.alsoFunctionsInCommandZone !== undefined) {
+        issue(
+          out,
+          `${path}.alsoFunctionsInCommandZone`,
+          'alsoFunctionsInCommandZone is written by the engine for commander ninjutsu',
+        );
+      }
+      if (a.ninjutsu !== undefined) {
+        issue(
+          out,
+          `${path}.ninjutsu`,
+          'ninjutsu is written by the engine for the Ninjutsu keyword',
         );
       }
       // CR 702.142a: the Boast marker, which a card data may write.

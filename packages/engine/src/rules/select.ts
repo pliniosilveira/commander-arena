@@ -55,6 +55,7 @@ import { mayHaveStatic } from './printed-statics';
 import { hasProtectionFrom } from './protection';
 import { ringBearerOf } from './ring-bearer';
 import { objectOrLki } from './source-info';
+import { unblockedAttackers } from './unblocked';
 import { objectOfOption, seatOfOption } from './vote-options';
 
 export interface SelectContext {
@@ -900,18 +901,6 @@ export function manaValueLimitOf(
     return manaValueOfCost(cost, live ?? state.lki[ctx.triggerSubject]?.object);
   }
   return 0;
-}
-
-/**
- * The attackers no creature blocked (CR 509.1h, unverified number): still on the battlefield and in combat, `blocked` false, and only once the blockers were declared. Priority is
- * given in the declare blockers step only after every defending player declared, so the step and the later combat steps are the ones in which an attacker is unblocked.
- */
-function unblockedAttackers(state: GameState): readonly ObjectId[] {
-  const step = state.turn.step;
-  if (step !== 'declareBlockers' && step !== 'firstStrikeDamage' && step !== 'combatDamage') {
-    return [];
-  }
-  return (state.combat?.attackers ?? []).filter((a) => !a.blocked).map((a) => a.object);
 }
 
 /** The creatures blocking the permanent `source` (an Equipment or an Aura) is attached to (CR 509.1g, 301.5): none with the source attached to nothing or out of combat. */

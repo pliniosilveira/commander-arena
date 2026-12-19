@@ -40,6 +40,7 @@ import {
 import { dungeonChosen, roomChosen } from './dungeon';
 import { shuffleLibrary } from './effect-support';
 import { runInstruction } from './effects';
+import { enterAttackingLikeReturned } from './enter-attacking';
 import { exiledAsItResolves, returnExiledSpell } from './exile-on-resolve';
 import { faceDownBy, isFaceDown } from './face-down';
 import { isAdventureSpell, isOmenSpell } from './layouts';
@@ -1102,6 +1103,8 @@ function finish(
       ...(adventure && timeCounters === null ? { onAdventure: true as const } : {}),
       // CR 702.37c, 708.4: "When the spell resolves, it enters the battlefield with the same characteristics the spell had": a face-down spell becomes a face-down permanent.
       ...(permanent && downBy !== null ? { entersFaceDown: downBy } : {}),
+      // CR 702.190b: a permanent spell whose sneak cost was paid enters tapped (and attacking, below).
+      ...(permanent && obj.stack?.alt === 'sneak' ? { tapped: true } : {}),
     });
     if (moved.kind === 'done') {
       next = moved.state;
@@ -1144,6 +1147,10 @@ function finish(
             },
           ],
         };
+      }
+      // CR 702.190b, 508.4: a permanent spell whose sneak cost was paid enters attacking what the returned creature attacked.
+      if (permanent && obj.stack?.alt === 'sneak' && moved.newObject !== null) {
+        next = enterAttackingLikeReturned(next, moved.newObject, obj.stack.returnedAttack);
       }
       // CR 702.152a, 603.7: a blitz spell creates, as it resolves, the delayed triggered ability that sacrifices the permanent it became at the beginning of the next end step.
       if (obj.stack?.alt === 'blitz' && moved.newObject !== null) {

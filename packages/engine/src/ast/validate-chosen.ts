@@ -7,6 +7,7 @@
  * only imports types, so `validate-parts.ts` can call it.
  */
 import { CARD_TYPES } from '../characteristics';
+import { GRANTABLE_KEYWORDS } from './features';
 import type { Ability } from './types';
 import type { AstIssue } from './validate-base';
 
@@ -214,6 +215,15 @@ export function chosenIssues(
             message: 'a choice among options names at least two different options',
           });
         }
+        // Corrupted Shapeshifter (CR 614.12a, 613.2a): what each option makes the permanent, one form for each option, in their order.
+        const becomes = (a.replacement as { becomes?: unknown }).becomes;
+        if (becomes !== undefined && !formsFit(becomes, Array.isArray(named) ? named.length : 0)) {
+          out.push({
+            path: `${path}.abilities`,
+            message:
+              'a choice of what the permanent becomes gives one form (power, toughness, keywords anyone may be granted) for each option',
+          });
+        }
       } else if (a.replacement.what === 'cardType' && named !== undefined) {
         // Cloud Key (CR 205.2a): "choose artifact, creature, enchantment, instant, or sorcery": the card types the controller may choose among, at least two different ones.
         if (
@@ -227,7 +237,10 @@ export function chosenIssues(
             message: 'a choice among some card types names at least two different card types',
           });
         }
-      } else if (named !== undefined) {
+      } else if (
+        named !== undefined ||
+        (a.replacement as { becomes?: unknown }).becomes !== undefined
+      ) {
         out.push({
           path: `${path}.abilities`,
           message: 'only a choice among options (what: "option") or card types lists options',
@@ -342,4 +355,20 @@ export function chosenIssues(
       });
     }
   }
+}
+
+/** Whether `becomes` gives `count` forms, each a whole power and toughness of 0 or more and keywords that a permanent can be given (CR 702), none twice. */
+function formsFit(becomes: unknown, count: number): boolean {
+  if (!Array.isArray(becomes) || becomes.length !== count) return false;
+  return becomes.every((form: unknown) => {
+    if (form === null || typeof form !== 'object') return false;
+    const f = form as { power?: unknown; toughness?: unknown; keywords?: unknown };
+    const whole = (n: unknown): boolean => Number.isInteger(n) && (n as number) >= 0;
+    if (!whole(f.power) || !whole(f.toughness) || !Array.isArray(f.keywords)) return false;
+    const kinds = f.keywords.map((k: unknown) => (k as { kind?: unknown } | null)?.kind);
+    return (
+      new Set(kinds).size === kinds.length &&
+      kinds.every((k) => (GRANTABLE_KEYWORDS as readonly unknown[]).includes(k))
+    );
+  });
 }

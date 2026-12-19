@@ -593,15 +593,21 @@ const DAMAGED_BY_SOURCE: Parser<boolean> = map(
 
 /**
  * " with power greater than its base power" (D-431, CR 208.4b): the object's power as it is now is more than its base power, the power before
- * counters and the effects that only modify it (the engine's `powerAboveBase`). Said of a creature only; "greater than" any other number or value is
- * not read (`comparisonSuffix` reads "with power 4 or greater").
+ * counters and the effects that only modify it (the engine's `powerAboveBase`), and " with toughness greater than its power" (Ghalta the Immovable,
+ * CR 208.1): the object's toughness as it is now is more than its power as it is now (the engine's `toughnessAbovePower`). Said of a creature only;
+ * "greater than" any other number or value is not read (`comparisonSuffix` reads "with power 4 or greater").
  */
-function powerAboveBase(plural: boolean): Parser<boolean> {
+function powerAboveBase(plural: boolean): Parser<'base' | 'toughness'> {
   // "creatures you control each with power greater than its base power": the plural says "each" (Kutzil).
   const each = plural ? '(?: each)?' : '';
   return map(
-    pattern(new RegExp(`${each} with power greater than its base power${BOUNDARY}`, 'iu')),
-    () => true,
+    pattern(
+      new RegExp(
+        `${each} with (?:power greater than its base power|(toughness) greater than its power)${BOUNDARY}`,
+        'iu',
+      ),
+    ),
+    (m): 'base' | 'toughness' => (m[1] === undefined ? 'base' : 'toughness'),
   );
 }
 
@@ -867,7 +873,7 @@ export function permanentPhrase(
     damaged: boolean;
     counter: true | string | undefined;
     noCounter: true | string | undefined;
-    aboveBase: boolean;
+    aboveBase: 'base' | 'toughness' | false;
     basePower: BasePt | undefined;
     lessThanSelf: boolean;
     lesser: boolean;
@@ -918,8 +924,11 @@ export function permanentPhrase(
     // "creatures without a +1/+1 counter on it" (Wave Goodbye, CR 122.1).
     const noCounter = optional(quiet(noCounterSuffix(plural)), undefined)(ctx, counter.pos);
     if (!noCounter.ok) return noCounter;
-    // "creatures you control with power greater than its base power" (D-431).
-    const aboveBase = optional(quiet(powerAboveBase(plural)), false)(ctx, noCounter.pos);
+    // "creatures you control with power greater than its base power" (D-431), "with toughness greater than its power" (Ghalta the Immovable).
+    const aboveBase = optional<'base' | 'toughness', false>(quiet(powerAboveBase(plural)), false)(
+      ctx,
+      noCounter.pos,
+    );
     if (!aboveBase.ok) return aboveBase;
     let controller = control.value;
     // "creatures you control with base power 0" (Quandrix Unlimited deck, group G).
@@ -943,7 +952,7 @@ export function permanentPhrase(
         noManaAbilities.value ||
         counter.value !== undefined ||
         noCounter.value !== undefined ||
-        aboveBase.value ||
+        aboveBase.value !== false ||
         basePower.value !== undefined ||
         lessThanSelf.value)
     ) {
@@ -1072,7 +1081,8 @@ export function permanentPhrase(
           ...(damaged ? { controllerDamagedBySource: true as const } : {}),
           ...(counter === undefined ? {} : { hasCounter: counter }),
           ...(noCounter === undefined ? {} : { noCounter }),
-          ...(aboveBase ? { powerAboveBase: true as const } : {}),
+          ...(aboveBase === 'base' ? { powerAboveBase: true as const } : {}),
+          ...(aboveBase === 'toughness' ? { toughnessAbovePower: true as const } : {}),
           ...(basePower === undefined ? {} : basePower),
           ...(lessThanSelf ? { powerLessThanSource: true as const } : {}),
           ...(lesser ? { lesserThanTriggerSubject: true as const } : {}),

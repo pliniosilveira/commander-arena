@@ -1042,7 +1042,8 @@ export interface StackData {
   readonly revealedCard?: { readonly manaValue: number; readonly power: number };
   /**
    * For an activated ability whose cost returned an attacking creature to its owner's hand (Ninjutsu, CR 702.49a, UNVERIFIED rule text): what that creature was attacking as it left
-   * combat (the attacked player, planeswalker or battle, and the defending player of a permanent), which `enterAttacking.asReturned` reads. Absent for every other object.
+   * combat (the attacked player, planeswalker or battle, and the defending player of a permanent), which `enterAttacking.asReturned` reads. Also for a spell cast for its sneak cost
+   * (CR 702.190b): the permanent it becomes attacks the same. Absent for every other object.
    */
   readonly returnedAttack?: Pick<AttackerState, 'target' | 'defender' | 'targetGone'>;
   /**
@@ -2450,6 +2451,8 @@ export type Instruction =
        * before it moved (`ResolutionContext.lastMoved`), when the choice was made; the instruction also starts `performed` again, as a "you may" does (D-135).
        */
       readonly among?: readonly ObjectId[];
+      /** "Return one of them to its owner's hand" (`ChooseSelector.fromTriggerSources`, Kaito, Dancing Shadow, CR 603.2c): the only permanents that can be chosen. */
+      readonly amongPermanents?: readonly ObjectId[];
       /** "Mill three cards, then return a land card from your graveyard to your hand. If you can't, ..." (`ChooseSelector.startsDid`, CR 608.2c): the choice starts `performed` again, as an offer does. */
       readonly startsDid?: true;
       /** `ChooseSelector.fromAnyGraveyard` (issue 159): the cards may be in the graveyard of any player (with `among` the moved ones only, without it every graveyard's). */
@@ -3829,6 +3832,11 @@ export interface CombatState {
  */
 export type ContinuousChange =
   /**
+   * "You may activate loyalty abilities of ~ twice this turn rather than only once" (`loyaltyTimesThisTurn`, Kaito, Dancing Shadow, CR 606.3): the loyalty abilities of the permanent the
+   * effect names may be activated `times` times this turn. No layer: read where the limit is counted (`rules/loyalty.ts`).
+   */
+  | { readonly kind: 'loyaltyTimes'; readonly times: number }
+  /**
    * "You may cast spells from your hand this turn without paying their mana costs" (`mayCastHandFree`, Yusri, CR 118.9, 611.2a): `seat` may cast any spell of its hand for the
    * alternative cost `free` until the effect ends with the turn. No layer: read where casting is decided (`rules/legality.ts`, `alternativeCostAllowed`).
    */
@@ -4263,7 +4271,15 @@ export type ContinuousChange =
    * Layer 1 (CR 613.2a): the object becomes a copy: the copiable values (CR 707.2) it was given when
    * the effect began replace its own (CR 707.2b: later changes to the original do not reach it).
    */
-  | { readonly kind: 'copy'; readonly values: CopiableValues }
+  | {
+      readonly kind: 'copy';
+      readonly values: CopiableValues;
+      /**
+       * The effect is the permanent's own choice as it entered (`asEntersChoose` with `becomes`, Corrupted Shapeshifter, CR 613.2a, 707.2): a copiable effect of layer 1a that is not a
+       * copy of another object, so the permanent is not "a copy" for what asks (`isCopying`).
+       */
+      readonly asEntersBecomes?: true;
+    }
   /**
    * A prevention shield (CR 615): no layer, it is read where damage is dealt (`rules/prevention.ts`).
    * It protects the effect's `objects` and `players`, unless `recipients` widens that. `amount` is

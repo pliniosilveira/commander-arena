@@ -3,7 +3,9 @@
  *
  * - `effect.combat-rule-change`: "Target creature with defender can attack this turn as though it didn't have defender." (Assault Formation), "Creatures you control with defender can attack this
  *   turn as though they didn't have defender." (Wakestone Gargoyle) and "Until end of turn, target creature with defender gains haste, can attack as though it didn't have defender, and assigns
- *   combat damage equal to its toughness rather than its power." (Walking Bulwark).
+ *   combat damage equal to its toughness rather than its power." (Walking Bulwark), and, beside the rule changes, the pump and the ability in quotes of "Until end of turn, target creature you
+ *   control gets +1/+0, gains \"Whenever this creature deals combat damage to a player, draw cards equal to its toughness,\" and can attack as though it didn't have defender." (The Pride of
+ *   Hull Clade, issue 1126).
  */
 import {
   choice,
@@ -16,10 +18,21 @@ import {
   separatedBy1,
   sequence,
 } from '../../combinators';
-import type { IrArg, IrClause, IrDuration, IrNoun, IrRestrictionKind, Span } from '../../ir/types';
+import type {
+  IrArg,
+  IrClause,
+  IrDuration,
+  IrNoun,
+  IrPtChange,
+  IrQuotedAbility,
+  IrRestrictionKind,
+  Span,
+} from '../../ir/types';
 import { KEYWORD_WORDS } from '../keyword/list';
 import { defineRule, family, spanned } from '../registry';
+import { readQuotedAbility } from '../static/quoted';
 import { type Clauses, makeClause } from './operands';
+import { ptChange } from './pump';
 
 const RULE = 'effect.combat-rule-change';
 const END = '(?![\\p{L}\\p{N}])';
@@ -32,7 +45,11 @@ type Item =
       readonly restriction: IrRestrictionKind;
       readonly thisTurn: boolean;
       readonly span: Span;
-    };
+    }
+  // The Pride of Hull Clade (CR 611.2a, 613.4c): "gets +1/+0" for the turn, beside a rule change.
+  | { readonly kind: 'pump'; readonly pt: IrPtChange; readonly span: Span }
+  // The Pride of Hull Clade (CR 611.2a, 613.1f): "gains \"Whenever this creature deals combat damage to a player, ...,\"": a triggered ability for the turn, beside a rule change.
+  | { readonly kind: 'grant'; readonly quoted: IrQuotedAbility; readonly span: Span };
 
 /** The items of one sentence: the keywords the subject gains, "can attack as though it didn't have defender" and "assigns combat damage equal to its toughness rather than its power". */
 function itemParser(plural: boolean): Parser<Item> {
@@ -76,7 +93,25 @@ function itemParser(plural: boolean): Parser<Item> {
       span,
     }),
   );
-  return choice(gains, attack, assign);
+  // Only one creature gets the pump and the ability in quotes: a group's are not read here.
+  if (plural) return choice(gains, attack, assign);
+  const pump = map(
+    sequence(pattern(/gets /iu), ptChange(RULE)),
+    ([, pt]): Item => ({ kind: 'pump', pt, span: pt.span }),
+  );
+  const grant: Parser<Item> = (ctx, pos) => {
+    const verb = pattern(/gains (?=["“])/iu)(ctx, pos);
+    if (!verb.ok) return verb;
+    const quoted = readQuotedAbility(ctx, verb.pos, { mana: false });
+    if (!quoted.ok) return quoted;
+    if (quoted.value.ability.kind !== 'triggered') return fail(ctx, verb.pos);
+    return {
+      ok: true,
+      value: { kind: 'grant', quoted: quoted.value, span: quoted.value.span },
+      pos: quoted.pos,
+    };
+  };
+  return choice(gains, grant, pump, attack, assign);
 }
 
 /** Between the items of one sentence: "gains haste, can attack ..., and assigns ...". */
@@ -126,6 +161,13 @@ function clausesOf(
         const keyword = { kind: 'keywordName' as const, name, span: item.span, rule: RULE };
         push(makeClause(RULE, 'grantKeyword', { objects: subject, keyword }, item.span), item);
       }
+    } else if (item.kind === 'pump') {
+      push(makeClause(RULE, 'modifyPt', { objects: subject, pt: item.pt }, item.span), item);
+    } else if (item.kind === 'grant') {
+      push(
+        makeClause(RULE, 'grantAbility', { objects: subject, ability: item.quoted }, item.span),
+        item,
+      );
     } else {
       const restriction: IrArg = {
         kind: 'restrictionKind',
@@ -197,6 +239,8 @@ export const EFFECT_COMBAT_RULE_CHANGE = defineRule<Clauses>({
     'until end of turn, target creature assigns combat damage equal to its toughness rather than its power',
     'until end of turn, creatures you control assign combat damage equal to their toughness rather than their power',
     "until end of turn, target creature you control can attack as though it didn't have defender",
+    // Issue 1126 (The Pride of Hull Clade, CR 611.2a, 613.1f, 613.4c): a pump and a triggered ability in quotes beside the rule change.
+    'Until end of turn, target creature you control gets +1/+0, gains "Whenever ~ deals combat damage to a player, draw cards equal to its toughness," and can attack as though it didn\'t have defender',
   ],
   rejects: [
     "target creature with defender can attack as though it didn't have defender",
@@ -214,6 +258,9 @@ export const EFFECT_COMBAT_RULE_CHANGE = defineRule<Clauses>({
     'target creature assigns combat damage equal to its toughness rather than its power',
     "until your next turn, target creature can attack as though it didn't have defender",
     "until end of turn, up to two target creatures can attack as though they didn't have defender",
+    'until end of turn, target creature you control gets +1/+0 and gains "Whenever ~ deals combat damage to a player, draw a card."',
+    'until end of turn, target creature you control gets +1/+0, gains "{T}: Draw a card," and can attack as though it didn\'t have defender',
+    "until end of turn, creatures you control get +1/+0 and can attack as though they didn't have defender",
   ],
   parse: parseSentence,
 });

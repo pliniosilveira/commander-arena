@@ -1279,6 +1279,13 @@ const EACH_PLAYER_VOW_KEEP =
  */
 const EACH_PLAYER_CHOOSES_ONE_THEY_CONTROL =
   /^each player chooses an? (?:artifact|creature|enchantment|land|planeswalker|battle) they control\.$/i;
+/**
+ * "Each opponent chooses a creature they control. You gain control of those creatures." (Riches, CR 101.4, 608.2d, 613.1b): "those creatures" are the ones the first sentence has each
+ * opponent choose, so the two sentences are one instruction (`effect.each-opponent-chooses-gain-control`).
+ */
+const EACH_OPPONENT_CHOOSES_ONE_THEY_CONTROL =
+  /^each opponent chooses an? (?:artifact|creature|enchantment|land|planeswalker) they control\.$/i;
+const YOU_GAIN_CONTROL_OF_THOSE = /^you gain control of those [a-z]+\.$/i;
 const THOSE_CREATURES_CANT_ATTACK_YOU =
   /^each of those creatures can['’]t attack you or planeswalkers you control for as long as it has an? [a-z]+ counter on it\.$/i;
 
@@ -2108,6 +2115,11 @@ const YOU_CHOOSE_FROM_IT_AND_EXILE = new RegExp(
  * "they revealed this way" is the hand the first sentence reveals, so the two are one instruction (`effect.reveal-hands-exile-creature-until-leaves`; the first may follow the comma of a trigger).
  */
 const EACH_OPPONENT_REVEALS_HAND = /(?:^|, )each opponent reveals their hand\.$/i;
+/** Biting-Palm Ninja (CR 603.12): "When you do, that player reveals their hand and you choose a nonland card from it. Exile that card.": the reveal and choice of the player of the trigger and the exile of "that card" are one instruction (`effect.reveal-hand-choose-exile`). */
+const THAT_PLAYER_REVEALS_AND_CHOOSES = new RegExp(
+  `(?:^|, )that player reveals their hand and ${REVEAL_HAND_CHOOSE_SOURCE}\\.$`,
+  'i',
+);
 const FOR_EACH_OPPONENT_EXILE_REVEALED_CREATURE =
   /^for each opponent, exile a creature card they revealed this way until ~ leaves the battlefield\.$/i;
 /**
@@ -2698,8 +2710,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     if (
       a !== undefined &&
       b !== undefined &&
-      said(a, REVEALS_THEIR_HAND) &&
-      said(b, YOU_CHOOSE_FROM_IT_AND_EXILE)
+      ((said(a, REVEALS_THEIR_HAND) && said(b, YOU_CHOOSE_FROM_IT_AND_EXILE)) ||
+        (said(a, THAT_PLAYER_REVEALS_AND_CHOOSES) && said(b, EXILE_THAT_CARD)))
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;
@@ -3199,6 +3211,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, CREATE_TOKENS) && said(b, TOKENS_HAVE_QUOTED_ABILITY)) ||
         (said(a, CREATE_NAMED_TOKEN) && said(b, NAMED_TOKEN_ENTERS_TAPPED_ATTACKING)) ||
         (said(a, CREATE_COPY_TOKEN) && said(b, TOKEN_ENTERS_TAPPED_ATTACKING_THAT_PLAYER)) ||
+        // Thousand-Faced Shadow (CR 508.4): "... a copy of another target attacking creature. The token enters tapped and attacking." names no player.
+        (said(a, CREATE_COPY_TOKEN) && said(b, TOKEN_ENTERS_TAPPED_ATTACKING)) ||
         (said(a, FOR_EACH_CREATE_COPY_TOKEN) && said(b, TOKENS_ENTER_TAPPED_ATTACKING)) ||
         (said(a, POPULATE_SENTENCE) && said(b, TOKEN_ENTERS_TAPPED_ATTACKING)) ||
         (said(a, LOOK_AT_DEFENDERS_HAND) && said(b, PUT_CREATURE_FROM_IT_ATTACKING)) ||
@@ -3244,6 +3258,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, FOR_EACH_PLAYER_CHOOSE_CREATURE) && said(b, SACRIFICE_CREATURES_NOT_CHOSEN)) ||
         (said(a, EACH_PLAYER_VOW_KEEP) && said(b, THOSE_CREATURES_CANT_ATTACK_YOU)) ||
         (said(a, EACH_PLAYER_CHOOSES_ONE_THEY_CONTROL) && said(b, DESTROY_THE_REST)) ||
+        (said(a, EACH_OPPONENT_CHOOSES_ONE_THEY_CONTROL) && said(b, YOU_GAIN_CONTROL_OF_THOSE)) ||
         (said(a, OPPONENT_CHOOSES_EXILED) && said(b, PUT_THAT_CARD_BOTTOM_RETURN_OTHER)) ||
         (said(a, FOR_EACH_OPPONENT_CHOOSE) && said(b, DESTROY_THE_CHOSEN_PERMANENTS)) ||
         (said(a, FOR_EACH_OPPONENT_CHOOSE) && said(b, DESTROY_THOSE_CREATURES)) ||

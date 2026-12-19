@@ -21,7 +21,7 @@ import type {
 } from './types';
 import { kickerOnlyTargets } from './validate-cast';
 import { layoutSupportIssues } from './validate-layouts';
-import type { AstIssue } from './validate-parts';
+import { type AstIssue, becomesAsEnters } from './validate-parts';
 
 const NO_TARGETS: ReadonlyMap<string, TargetSpec> = new Map();
 
@@ -1449,7 +1449,7 @@ export function unsupportedFeatureIssues(def: CardDefinition): AstIssue[] {
           a.static.kind === 'characteristicPt' &&
           a.static[key] !== undefined,
       );
-      if (face[key] === '*' && !defined) {
+      if (face[key] === '*' && !defined && !becomesAsEnters(face.abilities)) {
         out.push({
           path: `${base}.${key}`,
           message: `a printed '*' ${key} with no characteristic-defining ability is not implemented by the engine`,

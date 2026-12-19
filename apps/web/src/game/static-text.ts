@@ -571,6 +571,15 @@ export function replacementWording(replacement: Replacement, noun = 'permanent')
   if (replacement.kind === 'asEntersChoose') {
     // CR 119.4, 614.12: "As this artifact enters, pay any amount of life".
     if (replacement.what === 'lifePaid') return `As this ${noun} enters, pay any amount of life`;
+    // Corrupted Shapeshifter (CR 614.12a, 613.2a): each option is a form the permanent becomes.
+    if (replacement.what === 'option' && replacement.becomes !== undefined) {
+      const forms = (replacement.options ?? []).map((o) => `a ${o}`);
+      const list =
+        forms.length <= 2
+          ? forms.join(' or ')
+          : `${forms.slice(0, -1).join(', ')}, or ${forms[forms.length - 1]}`;
+      return `As this ${noun} enters, it becomes your choice of ${list}`;
+    }
     return replacement.what === 'option' && replacement.options !== undefined
       ? entersOptionText(replacement.options, noun)
       : null;

@@ -1107,6 +1107,8 @@ const UNLESS_PAYS: Parser<IrCondition> = map(
         'condition.unless-mana-color-spent',
         'condition.unless-return',
         'condition.unless-controller-has-source-deal-damage',
+        // Moon-Circuit Hacker (CR 400.7): " unless ~ entered this turn", the permanent's own history.
+        'condition.unless-this-entered-this-turn',
       ],
     }),
   ),

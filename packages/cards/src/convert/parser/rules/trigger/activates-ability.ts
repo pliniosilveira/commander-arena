@@ -394,6 +394,58 @@ export const TRIGGER_ACTIVATE_LOYALTY_ABILITY = defineRule<IrTrigger>({
   },
 });
 
+/**
+ * `trigger.activate-ninjutsu-ability`: "you activate a ninjutsu ability" (Satoru Umezawa; CR 702.49a, 702.49d, 602.2, 603.2): the engine's `activatesAbility` with `ninjutsu`, an ability a
+ * Ninjutsu or Commander ninjutsu keyword stands for (printed or given), activated from the hand or the command zone. Only the controller ("you"). Not read: another player, the past
+ * tense, a plural, "an ability", a trailing "or" or "and".
+ */
+export const TRIGGER_ACTIVATE_NINJUTSU_ABILITY = defineRule<IrTrigger>({
+  id: 'trigger.activate-ninjutsu-ability',
+  family: 'trigger',
+  leading: ['you'],
+  cites: [
+    'CR 702.49a (Ninjutsu)',
+    'CR 602.2 (Activating Activated Abilities)',
+    'CR 603.2 (Handling Triggered Abilities)',
+  ],
+  examples: ['you activate a ninjutsu ability'],
+  rejects: [
+    'an opponent activates a ninjutsu ability',
+    'you activated a ninjutsu ability',
+    'you activate ninjutsu abilities',
+    'you activate a ninjutsu',
+    'you activate a ninjutsu ability or',
+    'you activate a ninjutsu ability and',
+    'you activate a ninjutsu ability of a creature',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      new RegExp(
+        `(you activate) a ninjutsu ability${NOT_IN_WORD}(?!\\s+(?:or|and|of)${NOT_IN_WORD})`,
+        'iu',
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span: Span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'activatesAbility',
+        actor: actorNoun('you', pos),
+        // The ability activated is the subject, which "it" and "that ability" of the body name (CR 113.7a).
+        subject: makeNoun('trigger.activate-ninjutsu-ability', span, 'a', { raw: 'ability' }),
+        args: {
+          ninjutsu: { kind: 'flag', value: true, span, rule: 'trigger.activate-ninjutsu-ability' },
+        },
+        span,
+        rule: 'trigger.activate-ninjutsu-ability',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const ACTIVATES_ABILITY_TRIGGER_RULES = [
   TRIGGER_ACTIVATE_ABILITY,
   TRIGGER_ACTIVATE_ABILITY_OF_KIND,
@@ -401,4 +453,5 @@ export const ACTIVATES_ABILITY_TRIGGER_RULES = [
   TRIGGER_ACTIVATE_ANY_ABILITY,
   TRIGGER_ACTIVATE_ABILITY_OF_ATTACHED,
   TRIGGER_ACTIVATE_LOYALTY_ABILITY,
+  TRIGGER_ACTIVATE_NINJUTSU_ABILITY,
 ].map(quietly);

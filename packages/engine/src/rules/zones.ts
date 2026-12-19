@@ -88,6 +88,7 @@ import {
   entersWithCounters,
   lifeOf,
 } from './enters';
+import { becomeChosenAsItEnters } from './enters-become';
 import {
   becomeCopyAsItEnters,
   copiesFromGraveyard,
@@ -1725,6 +1726,8 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       }
     }
   }
+  // CR 614.12a, 613.2a, 707.2 (Corrupted Shapeshifter): "As this creature enters, it becomes your choice of a 3/3 creature with flying, ...": after the copy effect it may enter with.
+  if (to === 'battlefield') next = becomeChosenAsItEnters(next, newId);
   // CR 707.9b, 614.12, 122.6 (Spark Double): "except it enters with an additional +1/+1 counter on it if it's a creature, ... an additional loyalty counter on it if it's a planeswalker".
   if (to === 'battlefield' && copyRule?.extraCounters !== undefined && copiedObject !== undefined) {
     const types = derive(next, getObject(next, newId)).types;

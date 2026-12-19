@@ -294,6 +294,8 @@ const EXPANDED_WHEN_GRANTED: readonly (string | null)[] = [
   'equip',
   // CR 702.122a: a granted crew is the activated ability it stands for ("Vehicles you control have crew 2", an Aura that makes a permanent a Vehicle with crew 5).
   'crew',
+  // CR 702.49a: ninjutsu given to a card in a hand (Satoru Umezawa) is the activated ability it stands for.
+  'ninjutsu',
 ];
 
 function keywordKindOf(ability: Ability): string | null {

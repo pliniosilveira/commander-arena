@@ -366,4 +366,4 @@ export const AND_THEY_RESTRICTION = /,\sand they (?=can['’]t )/i;
 
 /** What can follow " and " to start another restriction: a lookahead, so a failure stays at " and". */
 export const AND_RESTRICTION =
-  /\sand (?=can['’]t |attacks? |doesn['’]t |is goaded|must be blocked if able|its activated abilities )|,\sand (?=can['’]t |its activated abilities )|,\s(?=can['’]t |must be blocked if able)/i;
+  /\sand (?=can['’]t |can attack as though |attacks? |doesn['’]t |is goaded|must be blocked if able|its activated abilities )|,\sand (?=can['’]t |its activated abilities )|,\s(?=can['’]t |must be blocked if able)/i;

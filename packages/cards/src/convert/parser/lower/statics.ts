@@ -1020,6 +1020,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'firstTargetingAbilityCostReduction':
     case 'boastAbilityCostReduction':
     case 'cyclingAbilityCostReduction':
+    case 'ninjutsuAbilityCostReduction':
     case 'graveyardAbilityCostReduction':
     case 'permanentAbilityCostReduction':
     case 'creatureAbilityCostReductionByPower':
@@ -1260,6 +1261,7 @@ function comparesPowerOrToughness(filter: ObjectFilter): boolean {
   return (
     filter.power !== undefined ||
     filter.toughness !== undefined ||
+    filter.toughnessAbovePower === true ||
     (filter.anyOf?.some(comparesPowerOrToughness) ?? false)
   );
 }
@@ -1608,6 +1610,11 @@ function lowerPart(
         // CR 508.1a, 509.1b (Stormtide Leviathan): "Creatures without flying or islandwalk can't attack." is read as the attackers are declared, after the layers.
         (e.kind === 'restriction' &&
           (e.restriction === 'cantAttack' || e.restriction === 'cantBlock')) ||
+        // CR 508.1a, 510.1a, 609.4 (Arcades, the Strategist): "Each creature you control with defender assigns combat damage equal to its toughness ... and can attack as though it
+        // didn't have defender" is read as attackers are declared and as damage is assigned, after the layers.
+        (e.kind === 'restriction' &&
+          (e.restriction === 'canAttackAsThoughNoDefender' ||
+            e.restriction === 'assignsDamageByToughness')) ||
         // D-149: a group named by a keyword may be given the cost increase: it gives no keyword, so it cannot change who is in the group (CR 613.8).
         (e.kind === 'grantAbility' && e.ability.ability.kind === 'static'),
     ),
@@ -1627,11 +1634,14 @@ function lowerPart(
   ) {
     return failure(part.subject);
   }
-  // D-286 (CR 702.95b): "each of those creatures" is read for a granted ability (the Seraph's line) and only "as long as ~ is paired with another creature": the engine
-  // would run a keyword or a +N/+N of the pair too, but those lines are not read yet (`docs/ROADMAP.md`), and without that condition nothing is ever paired.
+  // D-286 (CR 702.95b): "each of those creatures" and "both creatures" are read only "as long as ~ is paired with another creature" (without that condition nothing is ever
+  // paired), for a granted ability (Breathkeeper Seraph), a granted keyword (Wingcrafter) or a "+N/+N": the three static abilities `derive` applies to a pair (`subjectAffects`).
   if (
     subject.value.kind === 'pair' &&
-    (condition?.kind !== 'paired' || part.effects.some((e) => e.kind !== 'grantAbility'))
+    (condition?.kind !== 'paired' ||
+      part.effects.some(
+        (e) => e.kind !== 'grantAbility' && e.kind !== 'grantKeyword' && e.kind !== 'pt',
+      ))
   ) {
     return failure(part.subject);
   }
@@ -2650,6 +2660,25 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
         {
           kind: 'static',
           static: { kind: 'abilityCostReduction', abilities: 'cycling', amount: first.amount },
+        },
+      ],
+      rule: ability.rule,
+    };
+  }
+  // "Ninjutsu abilities you activate cost {1} less to activate." (Silver-Fur Master, CR 702.49a, 601.2f, 602.2b).
+  if (first.kind === 'ninjutsuAbilityCostReduction') {
+    const { statement } = ability;
+    if (more.length > 0 || statement.condition !== undefined || statement.also !== undefined) {
+      return failure(ability);
+    }
+    const blocked = missingFeatures(['ability:static', 'static:abilityCostReduction']);
+    if (blocked.length > 0) return failure(ability, blocked);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'static',
+          static: { kind: 'abilityCostReduction', abilities: 'ninjutsu', amount: first.amount },
         },
       ],
       rule: ability.rule,

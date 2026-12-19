@@ -11,6 +11,7 @@ import { copiableValues } from './copiable';
 import { type FilterContext, type FilterSubject, matchesFilterWith } from './filter-match';
 import { modifiedBeforeLayers } from './modified-before-layers';
 import { partnerOf } from './pairing';
+import { unblockedAttackers } from './unblocked';
 
 /** What a filter of `source`'s static ability reads of the source: whose "you" it is, which permanent "other" leaves out, what it chose (D-100). */
 export function subjectContextOf(state: GameState, source: GameObject): FilterContext {
@@ -134,6 +135,10 @@ export function subjectAffects(
     // CR 508.1b, 506.3 (Blast-Furnace Hellkite, D-650): "creatures attacking your opponents" are the attackers whose attack target is an opponent of the source's controller as a player.
     ...(filter.attackingOpponents === 'players'
       ? { attackersOfOpponentPlayers: attackersOfOpponentPlayers(state, context.controller) }
+      : {}),
+    // CR 509.1h (Throatseeker): "unblocked attacking creatures" are read from the combat in progress, as `attacking` is.
+    ...(filter.unblocked === true || (filter.anyOf?.some((m) => m.unblocked === true) ?? false)
+      ? { unblockedAttackers: unblockedAttackers(state) }
       : {}),
     // CR 508.1b, 607.2d (Triarch Stalker): "creatures attacking the last chosen player" are the attackers whose attack target is the player the source chose.
     ...(filter.attackingChosenPlayer === true

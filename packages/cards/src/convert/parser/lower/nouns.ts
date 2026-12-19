@@ -243,6 +243,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   // Radiant Performer (CR 115.9c): "target spell or ability that targets only a single permanent or player".
   'selector:targetsOnlyPermanentOrPlayer',
   'selector:powerAboveBase',
+  'selector:toughnessAbovePower',
   'selector:powerDiffersFromBase',
   'selector:basePowerIs',
   'selector:baseToughnessIs',
@@ -683,6 +684,8 @@ function lowerFilterAt(
   }
   // D-431: "with power greater than its base power" (CR 208.4b), read from the object where the filter is matched against the game.
   if (filter.powerAboveBase === true) parts.push('selector:powerAboveBase');
+  // Ghalta the Immovable (CR 208.1): "with toughness greater than its power", both as the object has them now.
+  if (filter.toughnessAbovePower === true) parts.push('selector:toughnessAbovePower');
   if (filter.powerDiffersFromBase === true) parts.push('selector:powerDiffersFromBase');
   if (filter.basePowerIs !== undefined) parts.push('selector:basePowerIs');
   if (filter.baseToughnessIs !== undefined) parts.push('selector:baseToughnessIs');
@@ -1088,6 +1091,7 @@ function lowerFilterAt(
     ...(filter.facing === undefined ? {} : { facing: filter.facing }),
     ...(filter.sameNameAsSource === true ? { sameNameAsSource: true as const } : {}),
     ...(filter.powerAboveBase === true ? { powerAboveBase: true as const } : {}),
+    ...(filter.toughnessAbovePower === true ? { toughnessAbovePower: true as const } : {}),
     ...(filter.powerDiffersFromBase === true ? { powerDiffersFromBase: true as const } : {}),
     ...(filter.basePowerIs === undefined ? {} : { basePowerIs: filter.basePowerIs }),
     ...(filter.baseToughnessIs === undefined ? {} : { baseToughnessIs: filter.baseToughnessIs }),
@@ -2732,6 +2736,23 @@ function selectorOf(
   // CR 509.3d (Extraction Integrant): "that creature" of "Whenever a creature blocks ~" is the creature that blocked, the engine's `triggerSources` (its `triggerSubject` is `~`).
   if (ctx.blockerTrigger && noun.det === 'triggerSubject') {
     if (options.triggerSubject !== true) return failure(noun, []);
+    return (
+      gate(noun, ['selector:triggerSources']) ?? {
+        ok: true,
+        value: { kind: 'triggerSources' },
+        rule: noun.rule,
+      }
+    );
+  }
+  // CR 509.3b (Wall of Frost): "that creature" of "Whenever ~ blocks a creature, ..." is the creature blocked, the engine's `triggerSources`, where the caller reads the object of the
+  // trigger (`objectRefOf` refuses it anywhere else, since the binding pass names `~`).
+  if (
+    ctx.blocksCreatureTrigger &&
+    options.triggerSubject === true &&
+    noun.rule === 'noun.that-object' &&
+    noun.ref === 'self' &&
+    /^that creature$/iu.test(noun.filter.raw.trim())
+  ) {
     return (
       gate(noun, ['selector:triggerSources']) ?? {
         ok: true,

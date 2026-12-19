@@ -25,6 +25,7 @@ import {
   keywordKind,
   landwalkOf,
   plainKeyword,
+  SIMPLE_KEYWORDS,
   typecyclingFilter,
 } from '../rules/keyword/vocabulary';
 import { CREATURE_TYPES } from '../rules/noun/creature-types';
@@ -1692,9 +1693,30 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     // "As ~ enters, choose Khans or Dragons" (stage P34, D-152, CR 614.12, 607.2d): the names are the card's own.
     if (what.what === 'option') {
-      return what.options === undefined || what.options.length < 2
-        ? failure(ability)
-        : built({ kind: 'asEntersChoose', what: 'option', options: [...what.options] });
+      if (what.options === undefined || what.options.length < 2) return failure(ability);
+      // Corrupted Shapeshifter (CR 614.12a, 613.2a): "it becomes your choice of a 3/3 creature with flying, ...": what each option makes the permanent.
+      const becomes = what.becomes?.map((form) => ({
+        power: form.power,
+        toughness: form.toughness,
+        keywords: form.keywords.map((word) => {
+          const kind = SIMPLE_KEYWORDS.find(([w]) => w === word)?.[1];
+          return kind === undefined ? null : plainKeyword(kind);
+        }),
+      }));
+      if (becomes?.some((form) => form.keywords.includes(null)) === true) return failure(ability);
+      return built({
+        kind: 'asEntersChoose',
+        what: 'option',
+        options: [...what.options],
+        ...(becomes === undefined
+          ? {}
+          : {
+              becomes: becomes.map((form) => ({
+                ...form,
+                keywords: form.keywords.flatMap((k) => (k === null ? [] : [k])),
+              })),
+            }),
+      });
     }
     // CR 205.2a (Cloud Key): "choose artifact, creature, enchantment, instant, or sorcery": the card types the question offers.
     if (what.what === 'cardType' && what.options !== undefined) {
