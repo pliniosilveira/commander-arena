@@ -3661,6 +3661,8 @@ export type IrStaticEffect =
   | { readonly kind: 'cantHaveCounters'; readonly counter: string }
   /** "This artifact can't be sacrificed." (CR 701.21a, 101.2; Hithlain Rope). The subject is `~`. */
   | { readonly kind: 'cantBeSacrificed' }
+  /** "~ can't attack its owner." (Alexios, Deimos of Kosmos; CR 508.1a): the player who owns it, not the planeswalkers that player controls. The subject is `~`. */
+  | { readonly kind: 'cantAttackItsOwner' }
   /** "~ is all colors." (Transguild Courier; CR 105.1, 604.3, 613.1e): a characteristic-defining ability of the permanent itself, the engine's `allColors`. The subject is `~`. */
   | { readonly kind: 'allColors' }
   /** "Note the mana value of each card as it's put into exile." (Bell Borca, Spectral Sergeant; CR 202.3, 604.1). The subject is `~`. */

@@ -1839,17 +1839,21 @@ const PUT_FROM_ZONE: Lowering<IrClause, Effects> = {
     'amount:votesFor',
     'effect:forEachPlayer',
     'selector:chosenPlayer',
+    'selector:triggerPlayer',
     'ability:moveWithCountersAmount',
   ],
   lower(clause, ctx) {
     // Infernal Offering (CR 608.2d, 110.2a): "that player returns a creature card from their graveyard to the battlefield": the player chosen before does it as themselves ("you" in it).
     if (arg(clause, 'thatPlayer') !== undefined) {
       // Pendant of Prosperity: with no player chosen before, "that player" is the one the sentence before it was said of ("its owner draws a card. That player may ...").
+      // Braids, Conjurer Adept (CR 603.2b, 102.1): with neither, it is the player the trigger is about ("At the beginning of each player's upkeep, that player may ..."), the active player.
       const who: PlayerSelector | null = ctx.choseAPlayer
         ? { kind: 'chosenPlayer' }
         : ctx.lastPlayer?.kind === 'ownerOf' || ctx.lastPlayer?.kind === 'controllerOf'
           ? ctx.lastPlayer
-          : null;
+          : ctx.thatPlayer?.selector.kind === 'triggerPlayer'
+            ? ctx.thatPlayer.selector
+            : null;
       if (who === null) return failure(clause);
       const { thatPlayer: _that, ...args } = clause.args;
       void _that;
