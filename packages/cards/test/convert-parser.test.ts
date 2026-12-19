@@ -1185,6 +1185,7 @@ describe('unmatched abilities', () => {
       'effect.exile-one-of-each-type-from-graveyard',
       'effect.add-counters-at-end-step',
       'effect.destroy-at-end-of-combat',
+      'effect.return-at-end-of-combat',
       'effect.you-and-opponent-choose-target-creature',
       'effect.destroy-the-creature-chosen',
       'effect.for-each-player-put-counter-on-target',

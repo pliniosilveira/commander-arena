@@ -2697,6 +2697,23 @@ function selectorOf(
       }
     );
   }
+  // CR 509.3b (Wall of Frost): "that creature" of "Whenever ~ blocks a creature, ..." is the creature blocked, the engine's `triggerSources`, where the caller reads the object of the
+  // trigger (`objectRefOf` refuses it anywhere else, since the binding pass names `~`).
+  if (
+    ctx.blocksCreatureTrigger &&
+    options.triggerSubject === true &&
+    noun.rule === 'noun.that-object' &&
+    noun.ref === 'self' &&
+    /^that creature$/iu.test(noun.filter.raw.trim())
+  ) {
+    return (
+      gate(noun, ['selector:triggerSources']) ?? {
+        ok: true,
+        value: { kind: 'triggerSources' },
+        rule: noun.rule,
+      }
+    );
+  }
   // CR 603.2c, 510.2 (Heroes in a Half Shell): "those creatures" of "Whenever one or more Mutants you control deal combat damage to a player" are the creatures that dealt the damage,
   // the engine's `triggerSources`; the `triggerSubject` of such a trigger names no one object.
   if (ctx.damageBatchTrigger && noun.det === 'triggerSubject' && noun.plural) {
