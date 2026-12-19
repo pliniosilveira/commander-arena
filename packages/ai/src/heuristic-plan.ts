@@ -2,9 +2,9 @@
  * The turn planner of the HeuristicAgent (issue 624, phase 3). At its first priority decision of a main
  * phase (after the land decision) the agent builds candidate LINES for the whole turn
  * (`heuristic-plan-lines.ts`), plays each on the threat scenarios of the sample (`heuristic-threats.ts`,
- * `heuristic-plan-sim.ts`) to the start of its next turn, and scores the end with `evaluate`. A line's
- * value is the scenarios' weighted mean less `plan.riskAversion` times the gap between that mean and its
- * worst scenario. Lines are scored best guess first within the decision's work budget (`heuristic-budget.ts`);
+ * `heuristic-plan-sim.ts`) to the start of its next turn, and scores the end (`planScore`). A line's
+ * value is its result in the base scenario plus each threat's change at its chance, a loss counting
+ * `plan.lossWeight` times (`lineValue`, issue 1152). Lines are scored best guess first within the decision's work budget (`heuristic-budget.ts`);
  * today's line is always scored, and another line replaces it only when it beats it by `plan.margin`.
  *
  * The chosen line becomes a `TurnPlan`: the agent's decisions on the base scenario, each with the board
@@ -15,10 +15,11 @@
  * window with activated abilities is planned on its own when today's rules would pass there.
  */
 import type { Action, GameState, GameView, PendingDecision, SeatId } from '@commander-arena/engine';
-import { evaluate } from './evaluate';
 import type { Think } from './heuristic-budget';
+import { exposureOf } from './heuristic-exposure';
 import { deepen, lineValue, type Scored } from './heuristic-plan-deep';
 import { type BoardPrint, boardPrint } from './heuristic-plan-print';
+import { planScore } from './heuristic-plan-score';
 import {
   isListed,
   type Line,
@@ -27,7 +28,7 @@ import {
   type SimAgents,
   type Window,
 } from './heuristic-plan-sim';
-import type { PlanRequest, PlayScore } from './heuristic-plan-types';
+import type { Answer, PlanRequest, PlayScore } from './heuristic-plan-types';
 import { PlanCounter, type PlanWork } from './heuristic-plan-work';
 import { scenariosOf } from './heuristic-threats';
 
@@ -145,10 +146,15 @@ export function* planning(
   }
   const weights = think.weights;
   const see = (state: GameState, seat: SeatId): GameView => work.view(state, seat);
-  const all = scenariosOf(view, sample, weights, see);
+  // Issue 1152, step 2: the threats asked about are those the agent's turn is exposed to.
+  const all = scenariosOf(view, sample, weights, see, exposureOf(view, weights));
   // With more than one opponent every opponent's turn is played out: fewer scenarios.
   const scenarios = view.seats.length > 2 ? all.slice(0, 2) : all;
-  yield { kind: 'open', states: scenarios.map((s) => s.state) };
+  yield {
+    kind: 'open',
+    states: scenarios.map((s) => s.state),
+    answers: scenarios.map((s) => s.answer),
+  };
   const scored: Scored[] = [];
   const usedAtStart = think.budget.used();
   // Today's line is always played; each later play-out only when it fits in what is left of the decision's
@@ -187,7 +193,7 @@ export function* planning(
     }
     scored.push({
       index: i,
-      value: lineValue(scores, scenarios, weights.plan.riskAversion),
+      value: lineValue(scores, scenarios, weights.plan.lossWeight),
       steps,
     });
   }
@@ -273,11 +279,13 @@ export function choosePlan(
   const ctx = { agents, budget: think.budget, weights: think.weights, work };
   const gen = planning(view, now, lines, think, work);
   let states: readonly GameState[] = [];
+  let answers: readonly (Answer | null)[] = [];
   let step = gen.next();
   while (!step.done) {
     const request = step.value;
     if (request.kind === 'open') {
       states = request.states;
+      answers = request.answers;
       step = gen.next();
       continue;
     }
@@ -287,7 +295,8 @@ export function choosePlan(
     }
     const start = states[request.scenario] as GameState;
     // The deepening phase plays on its own, stretched bounds (`Budget.deep`).
-    const on = request.horizon > 1 ? { ...ctx, budget: think.budget.deep() } : ctx;
+    const answer = answers[request.scenario] ?? null;
+    const on = { ...ctx, answer, ...(request.horizon > 1 ? { budget: think.budget.deep() } : {}) };
     const result = playLine(
       start,
       me,
@@ -300,7 +309,7 @@ export function choosePlan(
       result === null
         ? null
         : {
-            score: evaluate(work.view(result.end, me), me, think.weights).score,
+            score: planScore(work.view(result.end, me), me, think.weights),
             steps: result.steps,
           },
     );
