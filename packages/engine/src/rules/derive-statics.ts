@@ -379,10 +379,13 @@ interface SpellGrantSource {
             | 'offspring'
             | 'replicate'
             | 'casualty'
-            | 'conspire';
+            | 'conspire'
+            | 'splitSecond';
         }
       >
     | { readonly kind: 'replicateAtManaCost' };
+  /** "Spells you control" (Samut, Tyrant of Naktamun): a copy of a spell gets the keyword too. */
+  readonly controlled?: true;
   readonly condition?: Condition;
   readonly conditionKey?: string;
 }
@@ -890,6 +893,7 @@ function spellGrantsOf(object: GameObject, abilities: readonly Ability[]): Spell
         object,
         what: a.static.what,
         keyword: a.static.keyword,
+        ...(a.static.controlled === true ? { controlled: true as const } : {}),
         ...(a.condition === undefined
           ? {}
           : { condition: a.condition, conditionKey: JSON.stringify(a.condition) }),
@@ -1703,17 +1707,18 @@ function graveyardGrantsOn(state: GameState, target: GameObject, base: StaticBas
 /**
  * The keywords the static abilities of the permanents on the battlefield give to `target`, a spell on the stack (issue 145, `grantKeywordToSpells`, CR 702.144a, 702.51a, 613.1f):
  * "Creature spells you cast have demonstrate." The spell is the one its controller cast, so `what` is read with the permanent's controller as "you" against the spell as it is after
- * layers 4 and 5 (`base`). A copy of a spell is not cast (CR 707.10) and an ability on the stack is no spell: neither gets a keyword. The object may be the card as it is cast
+ * layers 4 and 5 (`base`). A copy of a spell is not cast (CR 707.10) and an ability on the stack is no spell: neither gets a keyword, but a copy does get the keyword of a grant to the
+ * spells "you control" (`controlled`). The object may be the card as it is cast
  * (`castAs`, no stack data yet), which is how the cost of a spell and the question whether it can be paid see a granted Convoke.
  */
 function spellGrantsOn(state: GameState, target: GameObject, base: StaticBase): StaticGrant[] {
   const sources = indexOf(state).spellGrants;
   if (sources.length === 0) return [];
-  if (target.copyOf !== undefined || (target.stack !== null && target.stack.kind !== 'spell')) {
-    return [];
-  }
+  if (target.stack !== null && target.stack.kind !== 'spell') return [];
   const grants: StaticGrant[] = [];
   for (const source of sources) {
+    // CR 707.10: a copy of a spell is not cast, so only a grant to the spells "you control" reaches it (Samut, Tyrant of Naktamun).
+    if (target.copyOf !== undefined && source.controlled !== true) continue;
     if (
       source.condition !== undefined &&
       !conditionHolds(state, source.condition, source.conditionKey ?? '', source.object)

@@ -551,7 +551,7 @@ export function checkFilter(
     issue(out, `${path}.controller`, `unknown controller filter ${JSON.stringify(f.controller)}`);
   }
   if (f.stackKind !== undefined) {
-    if (!isOneOf(f.stackKind, ['spell', 'ability', 'triggeredAbility'])) {
+    if (!isOneOf(f.stackKind, ['spell', 'ability', 'triggeredAbility', 'activatedAbility'])) {
       issue(out, `${path}.stackKind`, `unknown stack kind ${JSON.stringify(f.stackKind)}`);
     } else if (f.zone !== undefined && f.zone !== 'stack') {
       issue(out, `${path}.stackKind`, 'stackKind only applies to the stack zone');

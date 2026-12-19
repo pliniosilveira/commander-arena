@@ -408,7 +408,7 @@ export interface IrFilter {
   readonly chosen?: 'type' | 'color';
   /** "aren't of the chosen type" after a resolving creature-type choice (D-566). */
   readonly notChosenType?: true;
-  readonly stackKind?: 'spell' | 'ability' | 'triggeredAbility';
+  readonly stackKind?: 'spell' | 'ability' | 'triggeredAbility' | 'activatedAbility';
   /** A cast trigger that counts any chosen targets (D-574). */
   readonly targetCountAtLeast?: number;
   /** "with a single target" (stage P38, D-182, CR 115.9a): a spell or ability that was put on the stack with exactly one target. */
@@ -3451,7 +3451,10 @@ export type IrStaticEffect =
         | 'cascade'
         | 'replicateAtManaCost'
         | 'casualty'
-        | 'conspire';
+        | 'conspire'
+        | 'splitSecond';
+      /** "Instant and sorcery spells you control have split second." (Samut, Tyrant of Naktamun, CR 702.61a, 707.10): the spells the controller controls, copies too; only with `splitSecond`. */
+      readonly controlled?: true;
       /** "The first instant or sorcery spell you cast each turn has casualty 2." (Anhelo, CR 702.153a): the number after the keyword, a positive whole number; only with `casualty`. */
       readonly count?: number;
       /** "Cascade, cascade." (Zhulodok, CR 702.85a): the keyword is given this many times (2), each an instance that triggers by itself; left out, once. */

@@ -296,6 +296,13 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
     case 'flashback':
       // CR 702.34a: an alternative cost, paid instead of the mana cost from the graveyard.
       checkFlashbackCost(k.cost, `${path}.cost`, out);
+      // CR 702.196 (Beam me up): the flashback casting under its own name, whose cost returns a creature.
+      if (
+        k.beamMeUp !== undefined &&
+        (k.beamMeUp !== true || !k.cost.some((c) => c?.kind === 'returnToHand'))
+      ) {
+        issue(out, `${path}.beamMeUp`, 'beam me up is true and its cost returns a creature');
+      }
       break;
     case 'protection':
       // D-259 (CR 903.4f): "each color that's not in your commander's color identity" names no color: the engine works them out.
@@ -862,13 +869,21 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         s.keyword?.kind !== 'replicate' &&
         s.keyword?.kind !== 'casualty' &&
         s.keyword?.kind !== 'conspire' &&
-        s.keyword?.kind !== 'replicateAtManaCost'
+        s.keyword?.kind !== 'replicateAtManaCost' &&
+        !(s.keyword?.kind === 'splitSecond' && s.controlled === true)
       ) {
         issue(
           out,
           `${path}.keyword`,
-          'only demonstrate and convoke (and improvise, cascade, offspring, replicate, casualty, conspire, replicateAtManaCost) can be given to spells',
+          'only demonstrate and convoke (and improvise, cascade, offspring, replicate, casualty, conspire, replicateAtManaCost, and split second to the spells you control) can be given to spells',
         );
+      }
+      // Samut, Tyrant of Naktamun (CR 702.61a, 707.10): "spells you control" is read only for split second, the keyword a spell has while it is on the stack.
+      if (
+        s.controlled !== undefined &&
+        (s.controlled !== true || s.keyword?.kind !== 'splitSecond')
+      ) {
+        issue(out, `${path}.controlled`, 'controlled is true and only with split second');
       }
       // CR 702.153a: the power a casualty given to spells asks for is a positive whole number.
       if (s.keyword?.kind === 'casualty' && (!isCount(s.keyword.count) || s.keyword.count < 1)) {

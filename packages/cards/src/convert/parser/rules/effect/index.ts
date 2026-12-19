@@ -2080,6 +2080,8 @@ export const EFFECT_COUNTER = defineRule<Clauses>({
     'counter target triggered ability or colorless spell',
     // Issue 100 (Sublime Epiphany): an activated or a triggered ability.
     'counter target activated or triggered ability',
+    // Voidmage Husher (CR 602.1, 605.3b): an activated ability, never a mana ability.
+    'counter target activated ability',
     // Ahoy Mateys deck, group 10 (Siren Stormtamer): a spell or an ability that targets you or a creature you control.
     'counter target spell or ability that targets you or a creature you control',
     'counter target spell, activated ability, or triggered ability',
@@ -2105,6 +2107,8 @@ export const EFFECT_COUNTER = defineRule<Clauses>({
           'noun.target-triggered-ability-or-spell',
           'noun.target-ability-from-source',
           'noun.target-activated-or-triggered-ability',
+          // Voidmage Husher: an activated ability alone.
+          'noun.target-activated-ability',
           // Summary Dismissal (CR 701.6a): "counter all abilities".
           'noun.all-abilities',
           // Issue 105 (Disallow).
