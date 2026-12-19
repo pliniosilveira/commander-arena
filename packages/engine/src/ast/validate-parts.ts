@@ -69,6 +69,8 @@ export interface Scope {
   readonly targets: ReadonlyMap<string, TargetKind>;
   /** The ids of the target slots of this ability or spell that name a spell or ability on the stack: an `objectMatches` of one reads what it targets (`stackTargetIds`). */
   readonly stackTargets?: ReadonlySet<string>;
+  /** The ids of the target slots that name a permanent on the battlefield: an `objectMatches` of one may ask who controls it (`battlefieldTargetIds`, Dreamdew Entrancer). */
+  readonly battlefieldTargets?: ReadonlySet<string>;
   /** Resolving choices already made earlier in a sequence. */
   readonly chosenObjects?: ReadonlySet<string>;
   /** The `otherwise` branch of a playersMay can refer to the player whose choice was declined. */
@@ -1648,6 +1650,17 @@ export function stackTargetIds(specs: readonly TargetSpec[] | undefined): Readon
     ) {
       ids.add(spec.id);
     }
+  }
+  return ids;
+}
+
+/** The ids of the target slots that name a permanent on the battlefield (CR 108.4: only a permanent has a controller; a card in a graveyard has none). */
+export function battlefieldTargetIds(
+  specs: readonly TargetSpec[] | undefined,
+): ReadonlySet<string> {
+  const ids = new Set<string>();
+  for (const spec of specs ?? []) {
+    if (spec?.what?.kind === 'object' && spec.what.filter?.zone === 'battlefield') ids.add(spec.id);
   }
   return ids;
 }
@@ -9202,14 +9215,18 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
             f.stackKind !== undefined ||
             (f.controller !== undefined &&
               f.controller !== 'chosenPlayer' &&
-              !(f.controller === 'you' && c.of.kind === 'target')) ||
+              !(
+                f.controller === 'you' &&
+                c.of.kind === 'target' &&
+                scope.battlefieldTargets?.has(c.of.id) === true
+              )) ||
             f.owner !== undefined,
         )
       ) {
         issue(
           out,
           `${path}.filter`,
-          "objectMatches describes the object (type, subtype, color, ...): no zone, owner or stackKind, and no controller but 'chosenPlayer' (or 'you' of a target)",
+          "objectMatches describes the object (type, subtype, color, ...): no zone, owner or stackKind, and no controller but 'chosenPlayer' (or 'you' of a target on the battlefield)",
         );
       }
       // D-412: "If you put a Town card into your hand this way": the card is where the earlier instruction put it.
