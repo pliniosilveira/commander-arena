@@ -113,7 +113,51 @@ export const CONDITION_MANA_SPENT_LESS_THAN_MANA_VALUE = defineRule<IrCondition>
   },
 });
 
+/**
+ * `condition.no-mana-spent`: "no mana was spent to cast it" (Boromir, Warden of the Tower; Vexing Bauble; CR 601.2h, 603.4): the spell that caused a cast trigger was cast with no mana
+ * spent on its total cost, the additional costs (kicker, a tax) included: the engine's `manaSpentAtLeast` of one, negated. A spell cast without paying its mana cost but with mana paid for
+ * an additional cost has had mana spent (the rulings of Boromir), and so has a spell cast for an alternative cost that includes mana (flashback). "It" and "that spell" both name the spell
+ * of the trigger, so the lowering reads it in such a trigger only (`ofTriggerSpell`). Not read: "no colored mana" (Void Mirror), "this spell", "them", "wasn't cast or".
+ */
+export const CONDITION_NO_MANA_SPENT = defineRule<IrCondition>({
+  id: 'condition.no-mana-spent',
+  family: 'condition',
+  leading: ['no'],
+  cites: ['CR 601.2h (Casting Spells)', 'CR 603.4 (Handling Triggered Abilities)'],
+  examples: ['no mana was spent to cast it', 'no mana was spent to cast that spell'],
+  rejects: [
+    'no mana was spent to cast it.',
+    'no colored mana was spent to cast it',
+    'no mana was spent to cast this spell',
+    'no mana was spent to cast them',
+    'no mana was spent to cast its',
+    'no mana were spent to cast it',
+    'no mana was spent',
+  ],
+  parse: (ctx, pos) => {
+    const m = spanned(pattern(/no mana was spent to cast (?:it|that spell)(?![\p{L}\p{N}'’])/iu))(
+      ctx,
+      pos,
+    );
+    if (!m.ok) return m;
+    const span = { start: pos, end: m.pos };
+    const rule = 'condition.no-mana-spent';
+    const spent: IrCondition = {
+      kind: 'condition',
+      test: { kind: 'manaSpentAtLeast', count: 1, ofTriggerSpell: true },
+      span,
+      rule,
+    };
+    return {
+      ok: true,
+      value: { kind: 'condition', test: { kind: 'not', term: spent }, span, rule },
+      pos: m.pos,
+    };
+  },
+});
+
 export const NIV_CONDITION_RULES = [
   CONDITION_MANA_SPENT_OR_MORE,
   CONDITION_MANA_SPENT_LESS_THAN_MANA_VALUE,
+  CONDITION_NO_MANA_SPENT,
 ];

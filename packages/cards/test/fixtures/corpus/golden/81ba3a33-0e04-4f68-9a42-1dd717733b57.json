@@ -1,0 +1,17 @@
+{
+  "name": "Lavinia, Azorius Renegade",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Each opponent can't cast noncreature spells with mana value greater than the number of lands that player controls.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "noun.each-pair"
+    }
+  ],
+  "reasons": [],
+  "ast": "77e151e7"
+}
