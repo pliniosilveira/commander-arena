@@ -1,12 +1,13 @@
 // Kellan, the Kid deck (issue 1148), the cards read by grammar over existing primitives: the REAL Oracle text of the golden corpus goes through the grammar with no override, is
 // defined in an engine scenario and is played through applyAction.
-// Pins: CR 608.2c (a trailing "if" is checked as the instruction comes up: Plan the Heist surveils only with an empty hand, and draws either way).
+// Pins: CR 608.2c (a trailing "if" is checked as the instruction comes up: Plan the Heist surveils only with an empty hand, and draws either way); CR 608.2h and 113.7a (Kellan,
+// Inquisitive Prodigy: "that permanent" is the target, read under the control it has or had as it left the battlefield; ruling: an artifact that survives still draws if you control it).
 import { readFileSync } from 'node:fs';
 import type { CardDefinition } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
-import { NO_OVERRIDES } from './convert-grammar-helpers';
+import { NO_OVERRIDES, parsed } from './convert-grammar-helpers';
 
 const GOLDEN = parseGolden(
   readFileSync(new URL('./fixtures/corpus/golden.jsonl', import.meta.url), 'utf8'),
@@ -67,5 +68,93 @@ describe('Plan the Heist: surveil 3 if you have no cards in hand, then draw thre
     expect(g.events.some((e) => e.kind === 'surveilled')).toBe(false);
     expect(inZone(g, 'hand', 0)).toHaveLength(4);
     g.expect.invariants();
+  });
+});
+
+describe('Kellan, Inquisitive Prodigy: destroy up to one target artifact; if you controlled it, draw a card', () => {
+  const KELLAN = real('Kellan, Inquisitive Prodigy // Tail the Suspect');
+  const NAME = KELLAN.name;
+  const TRINKET = parsed('SYNTHETIC Trinket', 'Artifact', '', { manaCost: '{1}' });
+  const STURDY = parsed('SYNTHETIC Sturdy Trinket', 'Artifact', 'Indestructible', {
+    manaCost: '{1}',
+  });
+  const STEAL = parsed('SYNTHETIC Borrow', 'Sorcery', 'Gain control of target artifact.', {
+    manaCost: '{U}',
+    colors: ['U'],
+  });
+  const table = (seats = 2) => {
+    let b = scenario({ seats })
+      .define(KELLAN)
+      .define(TRINKET)
+      .define(STURDY)
+      .define(STEAL)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(NAME, TRINKET.name, STURDY.name, 'Island')
+      .hand(STEAL.name);
+    for (let s = 1; s < seats; s++) {
+      b = b
+        .seat(s)
+        .library(...LIBRARY)
+        .battlefield(TRINKET.name);
+    }
+    return b.build();
+  };
+  const attack = (g: Game) => {
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(NAME, { player: 1 });
+  };
+
+  test('your own artifact: destroyed, and you draw a card', () => {
+    const g = table();
+    attack(g);
+    g.act(0).chooseTargets({ name: TRINKET.name, seat: 0 });
+    g.passAll();
+    expect(g.find({ name: TRINKET.name, zone: 'graveyard', seat: 0 })).toHaveLength(1);
+    g.expect.librarySize(0, LIBRARY.length - 1);
+    g.expect.invariants();
+  });
+
+  test("an opponent's artifact (four players): destroyed, and no card", () => {
+    const g = table(4);
+    attack(g);
+    g.act(0).chooseTargets({ name: TRINKET.name, seat: 2 });
+    g.passAll();
+    expect(g.find({ name: TRINKET.name, zone: 'graveyard', seat: 2 })).toHaveLength(1);
+    g.expect.librarySize(0, LIBRARY.length);
+    g.expect.invariants();
+  });
+
+  test('your indestructible artifact survives, and you still draw (ruling)', () => {
+    const g = table();
+    attack(g);
+    g.act(0).chooseTargets(STURDY.name);
+    g.passAll();
+    g.expect.zone(STURDY.name, 'battlefield');
+    g.expect.librarySize(0, LIBRARY.length - 1);
+  });
+
+  test("an opponent's artifact you control: its owner's graveyard, and you draw (CR 608.2h)", () => {
+    const g = table();
+    g.advanceTo('precombatMain');
+    g.act(0)
+      .cast(STEAL.name)
+      .targets([{ name: TRINKET.name, seat: 1 }])
+      .pay();
+    g.passAll();
+    attack(g);
+    g.act(0).chooseTargets({ name: TRINKET.name, seat: 0, nth: 1 });
+    g.passAll();
+    expect(g.find({ name: TRINKET.name, zone: 'graveyard' })).toHaveLength(1);
+    expect(g.find({ name: TRINKET.name, zone: 'graveyard' })[0]?.owner).toBe(1);
+    g.expect.librarySize(0, LIBRARY.length - 1);
+  });
+
+  test('no target: nothing is destroyed and no card', () => {
+    const g = table();
+    attack(g);
+    g.act(0).chooseTargets();
+    g.passAll();
+    g.expect.librarySize(0, LIBRARY.length);
   });
 });
