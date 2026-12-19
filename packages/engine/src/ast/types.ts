@@ -13604,6 +13604,11 @@ export type Replacement =
        * battlefield by an effect): the counters are put on it unless it came from a spell cast from its caster's hand. A token is never cast, so it gets them.
        */
       readonly unlessCastFromHand?: true;
+      /**
+       * "If you control five or more untapped lands, this creature enters with two +1/+1 counters ... on it." (Dust Animus, CR 614.1c, 614.12): the counters are put on it only if the
+       * condition holds as it enters, read for its controller without the permanent on the battlefield (the condition of `entersTapped.unless`).
+       */
+      readonly onlyIf?: Condition;
     }
   /**
    * "As this enters, choose a creature type" / "choose a color" (CR 614.1c, 614.12, 614.12a; D-100). The

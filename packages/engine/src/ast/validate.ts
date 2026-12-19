@@ -610,6 +610,7 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       if (r.ifEscaped !== undefined && r.ifEscaped !== true) {
         issue(out, `${path}.ifEscaped`, 'ifEscaped is true or absent');
       }
+      if (r.onlyIf !== undefined) checkCondition(r.onlyIf, `${path}.onlyIf`, out);
       break;
     case 'asEntersEmblem':
       // CR 114.1, 114.4, 614.12 (Tibalt, Cosmic Impostor): the emblem has static, triggered or activated abilities that work from the command zone: at least one, and no other kind.

@@ -391,6 +391,7 @@ describe('unmatched abilities', () => {
       'replacement.enters-prepared',
       'replacement.as-transforms-copy-linked',
       'replacement.enters-with-counters-kicked',
+      'replacement.enters-with-counters-if',
       'replacement.enters-with-counters-unless-cast-from-hand',
       'replacement.would-die',
       'replacement.exile-instead-of-opponent-graveyard',

@@ -1456,6 +1456,24 @@ export function spellPhrase(plural = false): Parser<IrFilter> {
     return { ok: true, value: { ...filter, stackKind: 'spell' }, pos: r.pos };
   };
   const subtype: Parser<IrFilter> = (ctx, pos) => {
+    // Lucky Clover (CR 205.3k, 715.3b): "an Adventure instant or sorcery spell": a subtype and a choice of card types, the spell having the subtype and one of the types.
+    const chosen = sequence(
+      map(pattern(new RegExp(`${SUBTYPE_WORD}${BOUNDARY}`, 'u')), (m) => m[0]),
+      literal(' '),
+      typeChoice(CARD_TYPES),
+      literal(' '),
+      spellWord,
+    )(ctx, pos);
+    if (chosen.ok) {
+      const [word, , words] = chosen.value;
+      const filter = toFilter('stack', NO_PARTS, ctx.text.slice(pos, chosen.pos));
+      const anyOf = words.map((w): IrFilter => ({ types: [w], raw: w }));
+      return {
+        ok: true,
+        value: { ...filter, stackKind: 'spell', subtypes: [word], anyOf },
+        pos: chosen.pos,
+      };
+    }
     const r = sequence(
       map(pattern(new RegExp(`${SUBTYPE_WORD}${BOUNDARY}`, 'u')), (m) => m[0]),
       literal(' '),

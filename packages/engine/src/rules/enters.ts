@@ -10,7 +10,7 @@
  * as it would be with the permanent not yet on the battlefield. That is how the state is when
  * `moveObject` calls these: the object has left its old zone and is not yet on the battlefield.
  */
-import type { Ability, Amount, Cost, CountAmount, Replacement } from '../ast/types';
+import type { Ability, Amount, Condition, Cost, CountAmount, Replacement } from '../ast/types';
 import type { GameState } from '../state/types';
 import type { ChoiceKind } from './chosen';
 import { type ConditionContext, evaluateCondition } from './conditions';
@@ -182,6 +182,8 @@ export function entersWithCounters(
   commanderCasts = 0,
   /** The permanent came from a spell cast from its caster's hand (CR 601.2a): an `entersWithCounters` with `unlessCastFromHand` puts nothing on it (Epochrasite). */
   castFromHand = false,
+  /** Whether the condition of an `entersWithCounters` with `onlyIf` holds as the permanent enters (Dust Animus, CR 614.12): read without it on the battlefield. */
+  holds: (condition: Condition) => boolean = () => false,
 ): Record<string, number> {
   let counters: Record<string, number> = { ...base };
   // CR 702.63a (Vanishing): "This permanent enters with N time counters on it"; each instance works separately (CR 702.63c).
@@ -221,6 +223,8 @@ export function entersWithCounters(
       if (r.onlyIfKicked === true && kicks < 1) continue;
       // Epochrasite (CR 601.2a, 614.1c): "if you didn't cast it from your hand".
       if (r.unlessCastFromHand === true && castFromHand) continue;
+      // CR 614.1c, 614.12 (Dust Animus): "If you control five or more untapped lands, this creature enters with ...": the condition as it enters.
+      if (r.onlyIf !== undefined && !holds(r.onlyIf)) continue;
       const count =
         typeof r.count === 'number'
           ? r.count
