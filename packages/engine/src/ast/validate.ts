@@ -1505,6 +1505,13 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'firstForetellFree':
       // CR 702.143a, 116.2h (Ranar the Ever-Watchful): no parameters.
       break;
+    case 'foretellActionBoost':
+      // CR 702.143a, 118.7a (Cosmos Charger): the generic mana taken off the foretell action, a positive whole number, and the timing on any player's turn.
+      if (!isCount(s.amount) || s.amount < 1) {
+        issue(out, `${path}.amount`, 'a foretell action reduction must be a positive integer');
+      }
+      if (s.anyTurn !== true) issue(out, `${path}.anyTurn`, 'a foretell action boost is anyTurn');
+      break;
     case 'plotCostReduction':
       // CR 702.170a (Doc Aurlock, Grizzled Genius): the generic mana taken off a plot cost, a positive whole number.
       if (!isCount(s.amount) || s.amount < 1) {

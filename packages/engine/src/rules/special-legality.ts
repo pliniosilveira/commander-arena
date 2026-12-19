@@ -22,7 +22,7 @@ import { castAs, reduceGeneric } from './cast-cost';
 import { castForbiddenByOpponentsPermanent } from './cast-restrictions';
 import { controllerOf } from './control';
 import { derive } from './derive';
-import { foretellFreeSources, plotReductionSources } from './derive-statics';
+import { foretellBoostSources, foretellFreeSources, plotReductionSources } from './derive-statics';
 import { faceOf, hasSorceryTiming, timingAllows } from './legality';
 import { planFor } from './mana-engine';
 import { splitSecondOnStack } from './split-second';
@@ -112,13 +112,28 @@ export function suspendableObjects(state: GameState, seat: SeatId): ObjectId[] {
 export function foretellActionCost(state: GameState, seat: SeatId): readonly string[] {
   const first = !(state.turnLog.foretold ?? []).includes(seat);
   if (first && foretellFreeSources(state).some((o) => controllerOf(state, o) === seat)) return [];
-  return FORETELL_ACTION_COST;
+  // CR 118.7, 118.7a (Cosmos Charger): "Foretelling cards from your hand costs {1} less": generic mana off the {2}, every instance, never below {0}; after a replaced cost above.
+  let less = 0;
+  for (const source of foretellBoostSources(state)) {
+    if (controllerOf(state, source.object) === seat) less += source.amount;
+  }
+  return less === 0 ? FORETELL_ACTION_COST : reduceGeneric(FORETELL_ACTION_COST, less);
 }
 
-/** CR 702.143a, 116.2h: whether `seat` may foretell `obj` now: it is their turn and they can pay the cost of the action. */
+/** Whether a permanent `seat` controls lets them foretell on any player's turn (Cosmos Charger: "can be done on any player's turn", CR 702.143a, 116.2h). */
+function foretellsAnyTurn(state: GameState, seat: SeatId): boolean {
+  return foretellBoostSources(state).some(
+    (s) => s.anyTurn && controllerOf(state, s.object) === seat,
+  );
+}
+
+/**
+ * CR 702.143a, 116.2h: whether `seat` may foretell `obj` now: it is their turn (or a permanent they control lets them on any player's turn) and they can pay the cost of the action.
+ * They hold priority whenever this is asked (the options of a priority decision, and the action taken from one).
+ */
 export function canForetell(state: GameState, seat: SeatId, obj: GameObject): boolean {
   if (obj.zone !== 'hand' || obj.owner !== seat || obj.card === null) return false;
-  if (state.turn.activeSeat !== seat) return false;
+  if (state.turn.activeSeat !== seat && !foretellsAnyTurn(state, seat)) return false;
   if (foretellCostOf(faceOf(state, obj)) === null) return false;
   if (derive(state, castAs(obj, seat, 0)).types.includes('land')) return false;
   return canPay(state, seat, foretellActionCost(state, seat), true);

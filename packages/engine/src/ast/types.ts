@@ -15116,6 +15116,12 @@ export type StaticEffect =
    */
   | { readonly kind: 'firstForetellFree' }
   /**
+   * "Foretelling cards from your hand costs {1} less and can be done on any player's turn." (Cosmos Charger, CR 702.143a, 116.2h, 118.7a): a static ability of a permanent on the battlefield
+   * that takes `amount` generic mana off the {2} of the special action of foretelling for its controller (every instance applies, never below zero) and, with `anyTurn`, lets them take it any
+   * time they have priority, on any player's turn. It is about the action only: the foretell cost a foretold card is cast for is unchanged.
+   */
+  | { readonly kind: 'foretellActionBoost'; readonly amount: number; readonly anyTurn: true }
+  /**
    * "Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay." (Morophon, the Boundless, issue 115;
    * CR 601.2f, 118.7, 118.7e, 118.7f, 604.2): a static ability of a permanent on the battlefield that takes up to one mana of each color of `colors` off the total cost of each spell
    * `spells` describes (a spell being cast, as `costReduction`'s filter does), as that cost is determined, with the other reductions. It reduces only colored mana: a color the cost

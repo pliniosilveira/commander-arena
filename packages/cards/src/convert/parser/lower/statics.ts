@@ -1032,6 +1032,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:plotCostReduction'];
     case 'firstForetellFree':
       return ['static:firstForetellFree'];
+    case 'foretellActionBoost':
+      return ['static:foretellActionBoost'];
     case 'restrictUnless':
       return ['static:restrictionUnless'];
     case 'ptAmount':
@@ -2723,6 +2725,25 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
       rule: ability.rule,
     };
   }
+  // "Foretelling cards from your hand costs {1} less and can be done on any player's turn." (Cosmos Charger, CR 702.143a, 118.7a).
+  if (first.kind === 'foretellActionBoost') {
+    const { statement } = ability;
+    if (more.length > 0 || statement.condition !== undefined || statement.also !== undefined) {
+      return failure(ability);
+    }
+    const blocked = missingFeatures(['ability:static', 'static:foretellActionBoost']);
+    if (blocked.length > 0) return failure(ability, blocked);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'static',
+          static: { kind: 'foretellActionBoost', amount: first.amount, anyTurn: true },
+        },
+      ],
+      rule: ability.rule,
+    };
+  }
   // "Activated abilities of Foods you control cost {1} less to activate." (Food and Fellowship deck, group B, CR 601.2f, 602.2b, 118.7).
   if (first.kind === 'permanentAbilityCostReduction')
     return lowerPermanentAbilityCostReduction(ability, first, more.length);
@@ -3162,6 +3183,7 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:abilityCostIncrease',
   'static:plotCostReduction',
   'static:firstForetellFree',
+  'static:foretellActionBoost',
   // Issue 115 (Morophon, the Boundless): "cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay."
   'static:colorCostReduction',
   // D-428 (Danitha group 3): "Equip abilities you activate that target enchanted creature cost {3} less to activate."

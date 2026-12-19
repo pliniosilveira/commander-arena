@@ -1803,6 +1803,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.for-each-foretold': spell((e) => `You gain 2 life ${e}.`),
   // Ranar the Ever-Watchful (CR 702.143a, 116.2h).
   'static.first-foretell-free': asIs,
+  // Cosmos Charger (CR 702.143a, 118.7a).
+  'static.foretell-action-boost': asIs,
+  // The Foretold Soldier (CR 702.143d): "it" is the permanent with the ability.
+  'effect.exile-it-foretold': permanent((e) => `Whenever ~ deals damage, ${e}.`),
   'amount.for-each-card-type': spell((e) => `Target creature gets +1/+1 until end of turn ${e}.`),
   // Eris (issue 121): the count of distinct mana values among the cards of a zone.
   'amount.for-each-different-mana-value': spell(
