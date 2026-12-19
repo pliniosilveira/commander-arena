@@ -5611,7 +5611,17 @@ export type Effect =
    * goes on as it would have. Several of them add up (CR 500.8), the phase is added to the turn state (`TurnState.addedPhases`). Only in a triggered
    * ability of "the beginning of your postcombat main phase" (`main2`), the place the phase that is going on is known and a beginning phase can not recur on its own.
    */
-  | { readonly kind: 'extraBeginningPhase' }
+  | {
+      readonly kind: 'extraBeginningPhase';
+      /**
+       * "You get that many additional upkeep steps after this phase." (Obeka, Splitter of Seconds; CR 500.10, 500.10a, 500.11): an upkeep step outside a beginning phase is a beginning
+       * phase added after this phase in which only the upkeep step happens (its untap and draw steps are skipped). Nothing is added when the turn is not the controller's (CR 500.10a: "you
+       * get"). Also in a triggered ability of combat damage (`dealsCombatDamage`), which resolves in the combat phase.
+       */
+      readonly upkeepOnly?: true;
+      /** "That many": how many phases are added, worked out as the effect resolves (each one directly after this phase, CR 500.8). One when absent; nothing for 0 or less. */
+      readonly count?: Amount;
+    }
   /**
    * "You may pay any amount of {R}. When you do, it deals that much damage to any target" (D-151, CR 603.12 reflexive triggers, 118.1): the controller
    * chooses how many times to pay one `symbol` of mana, from 0 to as many as they could pay now (a `chooseX` decision of purpose 'payAnyAmount',

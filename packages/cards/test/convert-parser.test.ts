@@ -1850,6 +1850,7 @@ describe('unmatched abilities', () => {
       'effect.return-card-with-equal-or-lesser-mana-value',
       'effect.cast-artifact-instant-or-sorcery-from-linked',
       'effect.extra-beginning-phase',
+      'effect.extra-upkeep-steps',
       'effect.amass',
       'effect.bolster',
       'effect.assimilate-per-opponent',

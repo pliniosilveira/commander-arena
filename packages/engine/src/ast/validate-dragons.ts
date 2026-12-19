@@ -930,13 +930,24 @@ export function checkDragonsEffect(
       return true;
     case 'extraBeginningPhase':
       // CR 500.8 (D-356): "after this phase": the postcombat main phase the trigger is about; the phase added is a beginning phase, which ends in the draw step.
-      if (scope.postcombatMainTrigger !== true) {
+      // Obeka (CR 500.10): an added upkeep step follows the combat phase a combat damage trigger resolves in.
+      if (
+        e.upkeepOnly === true
+          ? scope.combatDamageTrigger !== true
+          : scope.postcombatMainTrigger !== true
+      ) {
         issue(
           out,
           path,
-          'an additional beginning phase is added by a triggered ability of the beginning of the postcombat main phase',
+          e.upkeepOnly === true
+            ? 'an additional upkeep step is added by a triggered ability of combat damage'
+            : 'an additional beginning phase is added by a triggered ability of the beginning of the postcombat main phase',
         );
       }
+      if (e.upkeepOnly !== undefined && e.upkeepOnly !== true) {
+        issue(out, `${path}.upkeepOnly`, 'upkeepOnly must be true when present');
+      }
+      if (e.count !== undefined) checkAmount(e.count, `${path}.count`, scope, out);
       return true;
     case 'extraCombat':
       // CR 500.8 (D-151): "after this phase": the combat phase the attack is part of.

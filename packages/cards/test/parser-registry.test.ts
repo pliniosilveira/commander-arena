@@ -1001,7 +1001,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.life-lost-this-way': spell((e) => `Each opponent loses 1 life. You gain life ${e}.`),
   // Blood Tyrant: the counters put for each 1 life the loss before it made players lose.
   'amount.for-each-life-lost-this-way': permanent(
-    (e) => `At the beginning of your upkeep, each player loses 1 life. Put a +1/+1 counter on ~ ${e}.`,
+    (e) =>
+      `At the beginning of your upkeep, each player loses 1 life. Put a +1/+1 counter on ~ ${e}.`,
   ),
   // Stage P19: the header line of a modal spell, followed by two bullets.
   // Stage P29 (D-133): the subjects of triggers and statics, "that player", "that much", the costs that tap permanents, the
@@ -2807,6 +2808,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Group 7 (D-356): the additional beginning phase is said in the body of a trigger of the postcombat main phase.
   'effect.extra-beginning-phase': permanent(
     (e) => `At the beginning of each of your postcombat main phases, ${e}.`,
+  ),
+  // Obeka (issue 1130): the additional upkeep steps are said in the body of a combat damage trigger.
+  'effect.extra-upkeep-steps': permanent(
+    (e) => `Whenever ~ deals combat damage to a player, ${e}.`,
   ),
   // Group 2b-b (D-328): the rider that copies the spell the mana is spent on follows the "Add" sentence of its mana ability.
   'effect.mana-rider-copy': permanent((e) => `{T}: Add {R}. ${cap(e)}.`),

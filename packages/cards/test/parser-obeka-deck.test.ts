@@ -47,3 +47,42 @@ describe('Blood Tyrant: "for each 1 life lost this way" (CR 119.3, 608.2c)', () 
     expect(parsed.unparsed).toHaveLength(1);
   });
 });
+
+const OBEKA =
+  'Whenever Obeka deals combat damage to a player, you get that many additional upkeep steps after this phase.';
+
+describe('Obeka, Splitter of Seconds: "you get that many additional upkeep steps after this phase" (CR 500.10, 500.11)', () => {
+  test('the real line: added upkeep steps, as many as the combat damage', () => {
+    const parsed = read(OBEKA.replace('Obeka', '~'), 'creature');
+    expect(parsed.unparsed).toEqual([]);
+    expect(parsed.abilities).toEqual([
+      {
+        kind: 'triggered',
+        trigger: { kind: 'dealsCombatDamage', what: { kind: 'this' }, to: 'player' },
+        effect: {
+          kind: 'extraBeginningPhase',
+          upkeepOnly: true,
+          count: { kind: 'triggerDamage' },
+        },
+      },
+    ]);
+  });
+
+  test('without the engine feature the line is flagged, not half run', () => {
+    const first = withoutFeature('effect:extraBeginningPhase', OBEKA.replace('Obeka', '~'));
+    expect(first.reason).toBe('notRunnable');
+  });
+
+  test.each([
+    [
+      'an attack trigger',
+      'Whenever ~ attacks, you get that many additional upkeep steps after this phase.',
+    ],
+    ['a draw step', OBEKA.replace('Obeka', '~').replace('upkeep steps', 'draw steps')],
+    ['after this turn', OBEKA.replace('Obeka', '~').replace('this phase', 'this turn')],
+  ])('not read: %s', (_name, text) => {
+    const parsed = read(text, 'creature');
+    expect(parsed.abilities).toEqual([]);
+    expect(parsed.unparsed).toHaveLength(1);
+  });
+});

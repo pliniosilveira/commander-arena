@@ -639,6 +639,8 @@ export interface GameView {
   readonly addedPhase?: true;
   /** The kind of the next phase an effect added to the turn that has not begun yet, when one waits (CR 500.8, D-356): what a pass at the end of this phase leads to. */
   readonly nextAddedPhase?: 'beginning' | 'combat' | 'main';
+  /** Present (true) while the added phase going on is an added upkeep step (CR 500.10, 500.11): its draw step is skipped, so the phase ends with its upkeep step. */
+  readonly upkeepOnly?: true;
   readonly prioritySeat: SeatId | null;
   readonly seats: readonly SeatView[];
   /** The monarch (CR 725.1, D-127): public. Null while nobody has the designation. */
@@ -1318,6 +1320,7 @@ export function getView(state: GameState, viewer: SeatId): GameView {
     ...(state.turn.addedPhases?.[0] === undefined
       ? {}
       : { nextAddedPhase: state.turn.addedPhases[0].phase }),
+    ...(state.turn.upkeepOnly === true ? { upkeepOnly: true as const } : {}),
     prioritySeat: state.turn.prioritySeat,
     seats,
     monarch: state.monarch,
