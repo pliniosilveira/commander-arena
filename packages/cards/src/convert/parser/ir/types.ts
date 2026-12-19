@@ -1709,7 +1709,13 @@ export interface IrCondition extends IrNode {
       }
     // Stage P49 (D-206): "at least four mana was spent to cast it" (CR 601.2h), "a card left your graveyard this turn" (CR 400.7), "~ was cast from a graveyard" (CR 601.2a)
     // `ofTriggerSpell` (issue 25): said as "that spell" ("five or more mana was spent to cast that spell"); lowered in a trigger about a spell that was cast only.
-    | { readonly kind: 'manaSpentAtLeast'; readonly count: number; readonly ofTriggerSpell?: true }
+    // Issue 1125 (Inga and Esika): `fromType`, "mana from creatures": only the mana of sources of that card type.
+    | {
+        readonly kind: 'manaSpentAtLeast';
+        readonly count: number;
+        readonly ofTriggerSpell?: true;
+        readonly fromType?: 'creature' | 'artifact';
+      }
     // Ancient Cellarspawn (CR 601.2h, 202.3): "the amount of mana spent to cast it was less than its mana value": the spell that caused a cast trigger; lowered in such a trigger only.
     | { readonly kind: 'manaSpentLessThanManaValue' }
     // Prismari deck, group 2 (D-646, CR 202.3, 608.2h): "that spell's mana value is 5 or greater": the mana value of the spell that caused a cast trigger; lowered in such a trigger only.

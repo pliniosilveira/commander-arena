@@ -1554,7 +1554,11 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:manaSpentAtLeast']);
       return blocked.length > 0
         ? failure(c, blocked)
-        : ok({ kind: 'manaSpentAtLeast', count: test.count });
+        : ok({
+            kind: 'manaSpentAtLeast',
+            count: test.count,
+            ...(test.fromType === undefined ? {} : { fromType: test.fromType }),
+          });
     }
     case 'manaSpentLessThanManaValue': {
       // CR 601.2h, 202.3 (Ancient Cellarspawn): "it" is the spell that caused a cast trigger; in any other text no spell is named, so it is not lowered. "Equal to the difference" after it is the gap.

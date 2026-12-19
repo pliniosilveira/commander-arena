@@ -6751,6 +6751,10 @@ export function checkCondition(
       if (!isCount(c.count) || c.count < 1) {
         issue(out, `${path}.count`, 'the mana spent is a whole number of 1 or more');
       }
+      // Issue 1125 (Inga and Esika): "mana from creatures": a card type of the sources.
+      if (c.fromType !== undefined && !(CARD_TYPES as readonly string[]).includes(c.fromType)) {
+        issue(out, `${path}.fromType`, `unknown card type ${JSON.stringify(c.fromType)}`);
+      }
       break;
     case 'colorlessManaSpentAtLeast':
       // CR 601.2h (Desecrate Reality): the colorless mana spent on the source spell.

@@ -26,6 +26,7 @@ describe('the cards of issue 1125 this deck supports (real corpus text)', () => 
     'Dreamdew Entrancer',
     'Long River Lurker',
     'Helga, Skittish Seer',
+    'Inga and Esika',
   ])('%s is fully supported', (name) => {
     expect(imported(name).support.status).toBe('supported');
   });
@@ -148,6 +149,18 @@ describe('Helga, Skittish Seer: creature spells with a quality', () => {
     expect(mana?.kind === 'mana' ? mana.spendOnly : undefined).toEqual({
       types: ['creature'],
       qualities: [{ kind: 'manaValueAtLeast', value: 4 }, { kind: 'hasX' }],
+    });
+  });
+});
+
+describe('Inga and Esika: mana from creatures spent to cast it', () => {
+  test('the intervening "if" counts only the mana of creature sources', () => {
+    const card = imported('Inga and Esika');
+    const trigger = card.definition?.faces[0]?.abilities.find((a) => a.kind === 'triggered');
+    expect(trigger?.kind === 'triggered' ? trigger.interveningIf : undefined).toEqual({
+      kind: 'manaSpentAtLeast',
+      count: 3,
+      fromType: 'creature',
     });
   });
 });

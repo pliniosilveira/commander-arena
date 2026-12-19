@@ -918,6 +918,7 @@ describe('unmatched abilities', () => {
       'condition.that-player-mills-this-way',
       'condition.it-targets',
       'condition.mana-spent-at-least',
+      'condition.mana-from-type-spent',
       'condition.card-left-graveyard',
       'condition.descended-this-turn',
       'condition.cast-from-graveyard',

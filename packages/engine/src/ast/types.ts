@@ -13000,7 +13000,15 @@ export type Condition =
    * least `count` mana spent on its cost in all (the mana of Convoke, Improvise and Delve and life paid for Phyrexian mana are not counted, as
    * for `manaSpent`). Only in the intervening "if" of a `castSpell` trigger.
    */
-  | { readonly kind: 'manaSpentAtLeast'; readonly count: number }
+  | {
+      readonly kind: 'manaSpentAtLeast';
+      readonly count: number;
+      /**
+       * "If three or more mana from creatures was spent to cast it" (Inga and Esika, issue 1125; CR 601.2h, 106.3): only the mana that a source with this card type made counts
+       * (`StackData.manaSpent.fromTypes`, the types the source had as it made the mana).
+       */
+      readonly fromType?: CardType;
+    }
   /**
    * "If the amount of mana spent to cast it was less than its mana value" (Ancient Cellarspawn, CR 601.2h, 202.3, 603.4): the spell that caused a cast trigger (its `triggerSubject`) was cast
    * with less mana spent on its cost (`StackData.manaSpent.total`: what Convoke, Improvise and Delve paid and life paid for Phyrexian mana are not counted) than its mana value, which counts

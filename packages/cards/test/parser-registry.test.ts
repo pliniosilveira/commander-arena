@@ -2115,6 +2115,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.mana-spent-at-least': permanent(
     (e) => `Whenever you cast a noncreature spell, if ${e}, you gain 1 life.`,
   ),
+  // Issue 1125 (Inga and Esika): "mana from creatures" spent on the spell that caused the cast trigger.
+  'condition.mana-from-type-spent': permanent(
+    (e) => `Whenever you cast a creature spell, if ${e}, draw a card.`,
+  ),
   // Issue 25 (the Niv-Mizzet deck): the condition leads the "instead" sentence of a trigger about a spell that was cast.
   'condition.spells-cast-this-turn': permanent((e) => `{T}: Add {G}. Activate only if ${e}.`),
   'condition.opponent-cast-spell-this-turn': permanent(

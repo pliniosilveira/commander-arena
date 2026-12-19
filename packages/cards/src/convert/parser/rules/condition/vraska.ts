@@ -402,9 +402,60 @@ export const CONDITION_IT_TARGETS = defineRule<IrCondition>({
   },
 });
 
+/**
+ * `condition.mana-from-type-spent`: "three or more mana from creatures was spent to cast it" (Inga and Esika, issue 1125; CR 601.2h, 106.3): of the mana paid for the cost of the
+ * spell that caused a cast trigger, at least N came from sources of one card type (the types the source had as it made the mana). The engine's `manaSpentAtLeast` with `fromType`.
+ * Not read: another card type than creatures or artifacts, a subtype ("from Treasures"), "fewer", "at most", the plural verb, "this spell", zero.
+ */
+export const CONDITION_MANA_FROM_TYPE_SPENT = defineRule<IrCondition>({
+  id: 'condition.mana-from-type-spent',
+  family: 'condition',
+  leading: [],
+  cites: [
+    'CR 601.2h (Casting Spells)',
+    'CR 106.3 (Mana)',
+    'CR 603.4 (Handling Triggered Abilities)',
+  ],
+  examples: [
+    'three or more mana from creatures was spent to cast it',
+    'two or more mana from artifacts was spent to cast it',
+  ],
+  rejects: [
+    'three or fewer mana from creatures was spent to cast it',
+    'three or more mana from creatures were spent to cast it',
+    'three or more mana from Treasures was spent to cast it',
+    'three or more mana from lands was spent to cast it',
+    'three or more mana from creatures was spent to cast this spell',
+    'zero or more mana from creatures was spent to cast it',
+    'three or more mana from creatures was spent',
+  ],
+  parse: (ctx, pos) => {
+    const n = quantity(ctx, pos);
+    if (!n.ok) return n;
+    if (n.value < 1) return fail(ctx, pos);
+    const tail = spanned(
+      pattern(/ or more mana from (creatures|artifacts) was spent to cast it(?![\p{L}\p{N}])/iu),
+    )(ctx, n.pos);
+    if (!tail.ok) return tail;
+    const word = tail.value.value[1]?.toLowerCase();
+    const fromType = word === 'creatures' ? 'creature' : 'artifact';
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'manaSpentAtLeast', count: n.value, fromType },
+        span: { start: pos, end: tail.pos },
+        rule: 'condition.mana-from-type-spent',
+      },
+      pos: tail.pos,
+    };
+  },
+});
+
 export const VRASKA_CONDITION_RULES = [
   CONDITION_IT_TARGETS,
   CONDITION_MANA_SPENT_AT_LEAST,
+  CONDITION_MANA_FROM_TYPE_SPENT,
   CONDITION_CARD_LEFT_GRAVEYARD,
   CONDITION_DESCENDED_THIS_TURN,
   CONDITION_CAST_FROM_GRAVEYARD,
