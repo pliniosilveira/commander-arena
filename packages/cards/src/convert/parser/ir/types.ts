@@ -620,6 +620,8 @@ export interface IrFilter {
   readonly castFromLibrary?: true;
   /** "from your graveyard" (Emet-Selch of the Third Seat, CR 601.2a, 404.1): a spell its caster cast from their own graveyard (the engine's `castFromOwnGraveyard`). */
   readonly castFromOwnGraveyard?: true;
+  /** "Spells you cast" read from a spell on the stack (Thryx, the Sudden Storm, CR 601.2a, 707.10): the spell was cast, not a copy (the engine's `wasCast`). */
+  readonly wasCast?: true;
   /** "from your graveyard or from exile" (Doc Aurlock, Grizzled Genius, CR 601.2a, 404.1, 406.1): a spell cast from exile or from its caster's own graveyard (the engine's `castFromOwnGraveyardOrExile`). */
   readonly castFromOwnGraveyardOrExile?: true;
   /** "of an opponent's choice" (issue 102, Tasigur, CR 608.2d): an opponent chooses the card; the engine's `ChooseSelector.chosenBy`. */
@@ -1708,7 +1710,13 @@ export interface IrCondition extends IrNode {
       }
     // Stage P49 (D-206): "at least four mana was spent to cast it" (CR 601.2h), "a card left your graveyard this turn" (CR 400.7), "~ was cast from a graveyard" (CR 601.2a)
     // `ofTriggerSpell` (issue 25): said as "that spell" ("five or more mana was spent to cast that spell"); lowered in a trigger about a spell that was cast only.
-    | { readonly kind: 'manaSpentAtLeast'; readonly count: number; readonly ofTriggerSpell?: true }
+    // Issue 1125 (Inga and Esika): `fromType`, "mana from creatures": only the mana of sources of that card type.
+    | {
+        readonly kind: 'manaSpentAtLeast';
+        readonly count: number;
+        readonly ofTriggerSpell?: true;
+        readonly fromType?: 'creature' | 'artifact';
+      }
     // Ancient Cellarspawn (CR 601.2h, 202.3): "the amount of mana spent to cast it was less than its mana value": the spell that caused a cast trigger; lowered in such a trigger only.
     | { readonly kind: 'manaSpentLessThanManaValue' }
     // Prismari deck, group 2 (D-646, CR 202.3, 608.2h): "that spell's mana value is 5 or greater": the mana value of the spell that caused a cast trigger; lowered in such a trigger only.

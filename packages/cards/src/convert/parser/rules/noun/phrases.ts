@@ -453,6 +453,8 @@ export type Comparable = 'power' | 'toughness' | 'manaValue' | 'powerOrToughness
 /** One comparison of a filter: which value, and how it is compared with the number. */
 export interface Comparison extends IrComparison {
   readonly of: Comparable;
+  /** Kozilek's Unsealing (CR 202.3): "with mana value 4, 5, or 6": the value is any one of these (`cmp` is `equal` and `value` the first). */
+  readonly oneOf?: readonly number[];
 }
 
 const COMPARED_WORDS: Readonly<Record<string, Comparable>> = {
@@ -470,6 +472,21 @@ const COMPARED_WORDS: Readonly<Record<string, Comparable>> = {
  */
 export function comparisonSuffix(only: readonly Comparable[]): Parser<Comparison> {
   return (ctx, pos) => {
+    // Kozilek's Unsealing (CR 202.3): "with mana value 4, 5, or 6": a list of three or more values, any one of which the mana value is.
+    if (only.includes('manaValue')) {
+      const list = pattern(
+        new RegExp(` with mana value (\\d+(?:, \\d+)+), or (\\d+)${BOUNDARY}(?! or )`, 'u'),
+      )(ctx, pos);
+      if (list.ok) {
+        const values = [...(list.value[1] ?? '').split(', '), list.value[2] ?? ''].map(Number);
+        const [first = 0] = values;
+        return {
+          ok: true,
+          value: { of: 'manaValue', cmp: 'equal', value: first, oneOf: values },
+          pos: list.pos,
+        };
+      }
+    }
     const r = pattern(
       new RegExp(
         ` with (power or toughness|power|toughness|mana value) (\\d+)(?: or (greater|less))?${BOUNDARY}`,
@@ -488,7 +505,17 @@ export function comparisonSuffix(only: readonly Comparable[]): Parser<Comparison
 /** The filter with the comparison added, as the field the comparison names. */
 export function withComparison(filter: IrFilter, comparison: Comparison | undefined): IrFilter {
   if (comparison === undefined) return filter;
-  const { of, ...compared } = comparison;
+  const { of, oneOf, ...compared } = comparison;
+  if (oneOf !== undefined) {
+    // "with mana value 4, 5, or 6" (Kozilek's Unsealing): one of the values, a disjunction distributed over the members the filter already has, as below.
+    const withEach = (member: IrFilter): readonly IrFilter[] =>
+      oneOf.map((value) => ({ ...member, [of]: { cmp: 'equal' as const, value } }));
+    const { anyOf, ...rest } = filter;
+    return {
+      ...rest,
+      anyOf: anyOf === undefined ? withEach({ raw: filter.raw }) : anyOf.flatMap(withEach),
+    };
+  }
   if (of === 'powerOrToughness') {
     // "with power or toughness 1 or less" (Tetsuko Umezawa, Fugitive, CR 208.1): the power or the toughness meets the comparison, a disjunction that is
     // distributed over the members the filter already has (A or B) and (P or T) = (A and P) or (A and T) or (B and P) or (B and T).
@@ -1521,16 +1548,32 @@ export function spellPhrase(plural = false): Parser<IrFilter> {
   };
   // "creature spell of the chosen type" (stage P15, D-100); "spell with mana value 3 or less" (stage P18:
   // a spell on the stack has the mana value of its card, with the announced X, CR 202.3e).
+  // Monstrous Vortex (CR 208.1, 208.3): "a creature spell with power 5 or greater": a creature spell has the power printed on its card, so power is read only after "creature".
   const base = choice(choose, single, subtype, mixed);
-  return map(
-    sequence(
+  return (ctx, pos) => {
+    const r = sequence(
       base,
       optional(quiet(CHOSEN_SUFFIX), undefined),
-      optional(quiet(comparisonSuffix(['manaValue'])), undefined),
-    ),
-    ([filter, chosen, compared]) =>
-      withComparison(chosen === undefined ? filter : { ...filter, chosen }, compared),
-  );
+      optional(quiet(comparisonSuffix(['manaValue', 'power'])), undefined),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [filter, chosen, compared] = r.value;
+    if (
+      compared?.of === 'power' &&
+      !(
+        (filter.types ?? []).length === 1 &&
+        filter.types?.[0] === 'creature' &&
+        filter.anyOf === undefined
+      )
+    ) {
+      return fail(ctx, pos);
+    }
+    return {
+      ok: true,
+      value: withComparison(chosen === undefined ? filter : { ...filter, chosen }, compared),
+      pos: r.pos,
+    };
+  };
 }
 
 /**

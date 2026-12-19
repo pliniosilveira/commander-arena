@@ -1349,6 +1349,44 @@ function lowerCostReduction(
 }
 
 /**
+ * "Spells you cast with mana value 5 or greater cost {1} less to cast and can't be countered." (Thryx, the Sudden Storm, CR 601.2f, 101.2, 701.6a): the engine's `costReduction` and
+ * `spellsCantBeCountered` of the same spells. "Spells you cast" on the stack is a spell its controller cast (`wasCast`, CR 601.2a, 707.10): a copy was not cast. Only a group of spells
+ * of the permanent's controller, with no condition and no other subject.
+ */
+function lowerReductionUncounterable(
+  ability: Static,
+  reduction: Extract<IrStaticEffect, { kind: 'costReduction' }>,
+  ctx: LowerContext,
+): LowerResult<readonly Ability[]> {
+  const { subject, condition, also } = ability.statement;
+  if (
+    subject.det !== 'each' ||
+    subject.filter.controller !== 'you' ||
+    condition !== undefined ||
+    also !== undefined ||
+    reduction.colors !== undefined ||
+    reduction.inCommandZone !== undefined ||
+    reduction.thisWay !== undefined
+  ) {
+    return failure(ability);
+  }
+  const blocked = missingFeatures(['static:spellsCantBeCountered']);
+  if (blocked.length > 0) return failure(ability, blocked);
+  const reduced = lowerCostReduction(ability, reduction.amount, ctx);
+  if (!reduced.ok) return reduced;
+  const spells = lowerFilter({ ...subject, filter: { ...subject.filter, wasCast: true } });
+  if (!spells.ok) return spells;
+  return {
+    ok: true,
+    value: [
+      ...reduced.value,
+      { kind: 'static', static: { kind: 'spellsCantBeCountered', spells: spells.value } },
+    ],
+    rule: ability.rule,
+  };
+}
+
+/**
  * "Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay." (Morophon, the Boundless, issue 115,
  * CR 601.2f, 118.7, 604.2): the engine's `colorCostReduction` of the spells described, a static ability of the permanent it is on. Only a group of spells, with no condition.
  */
@@ -2560,6 +2598,10 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   // "During your turn, spells your opponents cast cost {1} more to cast and abilities your opponents activate cost {1} more to activate unless they're mana abilities." (Tithe Taker).
   if (first.kind === 'duringYourTurnTax') return lowerDuringYourTurnTax(ability, first.amount);
   if (first.kind === 'costReduction') {
+    // Thryx, the Sudden Storm: "... cost {1} less to cast and can't be countered." (CR 101.2, 701.6a).
+    if (more.length === 1 && more[0]?.kind === 'spellsCantBeCountered') {
+      return lowerReductionUncounterable(ability, first, ctx);
+    }
     if (more.length > 0) return failure(ability);
     if (first.colors !== undefined) return lowerColorCostReduction(ability, first.colors);
     return lowerCostReduction(ability, first.amount, ctx, first.inCommandZone, first.thisWay);

@@ -561,26 +561,20 @@ export function lowerCondition(
       if (blocked.length > 0) return failure(c, blocked);
       const aboutTrigger =
         test.who.det === 'triggerSubject' || (test.who.ref === 'self' && itIsSelf);
-      // Dreamdew Entrancer (CR 608.2h, 109.4): "tap up to one target creature ... If you control that creature, draw two cards": the target permanent, under the control it has
-      // as the instruction is worked out (the engine's `objectMatches` of the target with `controller: 'you'`). With no target chosen there is no such creature, and the test is false.
+      // Dreamdew Entrancer (CR 608.2c, 608.2h): "tap up to one target creature and put three stun counters on it. If you control that creature, draw two cards.": the target an
+      // earlier instruction named, under the control it has now (or had as it left): the engine's `objectMatches` of the target with the controller "you".
       const targetId = test.who.ref ?? '';
-      const targetSlot = /^t\d+$/.test(targetId)
-        ? ctx?.targets.find((t) => t.id === targetId)
-        : undefined;
       if (
         !aboutTrigger &&
-        targetSlot !== undefined &&
-        targetSlot.what.kind === 'object' &&
-        targetSlot.what.filter.zone === 'battlefield'
+        /^t\d+$/u.test(targetId) &&
+        (ctx?.targets ?? []).some((t) => t.id === targetId)
       ) {
-        const targetBlocked = missingFeatures(['condition:objectMatches']);
-        if (targetBlocked.length > 0) return failure(c, targetBlocked);
-        const yours: Condition = {
+        const held: Condition = {
           kind: 'objectMatches',
           of: { kind: 'target', id: targetId },
           filter: { controller: 'you' },
         };
-        return ok(test.negated === true ? { kind: 'not', term: yours } : yours);
+        return ok(test.negated === true ? { kind: 'not', term: held } : held);
       }
       if (!aboutTrigger) return failure(c, []);
       const held: Condition = { kind: 'subjectControlledByYou' };
@@ -1564,7 +1558,11 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:manaSpentAtLeast']);
       return blocked.length > 0
         ? failure(c, blocked)
-        : ok({ kind: 'manaSpentAtLeast', count: test.count });
+        : ok({
+            kind: 'manaSpentAtLeast',
+            count: test.count,
+            ...(test.fromType === undefined ? {} : { fromType: test.fromType }),
+          });
     }
     case 'manaSpentLessThanManaValue': {
       // CR 601.2h, 202.3 (Ancient Cellarspawn): "it" is the spell that caused a cast trigger; in any other text no spell is named, so it is not lowered. "Equal to the difference" after it is the gap.
