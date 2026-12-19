@@ -20,6 +20,7 @@ describe('the cards of issue 1125 this deck supports (real corpus text)', () => 
     'Thryx, the Sudden Storm',
     'Imoti, Celebrant of Bounty',
     'Hivespine Wolverine',
+    'Lilysplash Mentor',
   ])('%s is fully supported', (name) => {
     expect(imported(name).support.status).toBe('supported');
   });
