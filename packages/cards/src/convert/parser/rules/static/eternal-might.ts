@@ -2,7 +2,7 @@
  * Static rules of the Eternal Might deck (issue 104): "Creatures you control are every creature type. The same is true for creature spells you control and creature
  * cards you own that aren't on the battlefield." (Maskwood Nexus, CR 205.3m, 613.1d, 604.3).
  */
-import { fail, literal, pattern, quiet, sequence } from '../../combinators';
+import { fail, literal, type Parser, pattern, quiet, sequence } from '../../combinators';
 import type { IrCost, IrNoun, IrStatic } from '../../ir/types';
 import { CARD_TYPES, typeWords } from '../noun/phrases';
 import { defineRule, family } from '../registry';
@@ -117,14 +117,19 @@ export const STATIC_HAND_CARDS_HAVE_CYCLING = defineRule<IrStatic>({
     'Each card in your hand has cycling {1}{U}.',
     'All creature cards in your hand have cycling {1}{U}.',
   ],
-  parse: (ctx, pos) => {
+  parse: handCardsHave('cycling', 'static.hand-cards-have-cycling'),
+});
+
+/** The parse of "Each [type] card in your hand has [keyword] [mana cost]." for `keyword`, written as the statement of rule `rule`. */
+function handCardsHave(keyword: 'cycling' | 'ninjutsu', rule: string): Parser<IrStatic> {
+  return (ctx, pos) => {
     // The words up to the keyword decide whether this is the statement at all ("Each opponent can't draw ..." never was): their failure is no trace in the diagnostics.
     const lead = sequence(
       quiet(
         sequence(
           literal('each '),
           typeWords(CARD_TYPES, false),
-          literal(' card in your hand has cycling '),
+          literal(` card in your hand has ${keyword} `),
         ),
       ),
       family<IrCost>('cost', { only: ['cost.mana'] }),
@@ -137,7 +142,6 @@ export const STATIC_HAND_CARDS_HAVE_CYCLING = defineRule<IrStatic>({
       return fail(ctx, pos);
     }
     const span = { start: pos, end: lead.pos };
-    const rule = 'static.hand-cards-have-cycling';
     return {
       ok: true,
       value: {
@@ -152,16 +156,56 @@ export const STATIC_HAND_CARDS_HAVE_CYCLING = defineRule<IrStatic>({
           span: { start: pos, end: pos + 4 },
           rule,
         },
-        effects: [{ kind: 'handCycling', cardTypes: types, cost }],
+        effects: [
+          {
+            kind: 'handCycling',
+            cardTypes: types,
+            cost,
+            ...(keyword === 'ninjutsu' ? { keyword: 'ninjutsu' as const } : {}),
+          },
+        ],
         span,
         rule,
       },
       pos: lead.pos,
     };
-  },
+  };
+}
+
+/**
+ * `static.hand-cards-have-ninjutsu`: "Each creature card in your hand has ninjutsu {2}{U}{B}." (Satoru Umezawa, CR 702.49a, 613.1f, 611.3a): as `static.hand-cards-have-cycling`, with
+ * the Ninjutsu keyword (an activated ability that works from the hand). Only a mana cost of numbers and colored symbols. Not read: another hand or zone, "commander ninjutsu", a cost
+ * with X or hybrid mana, other words after the cost, "all".
+ */
+export const STATIC_HAND_CARDS_HAVE_NINJUTSU = defineRule<IrStatic>({
+  id: 'static.hand-cards-have-ninjutsu',
+  family: 'static',
+  leading: ['each'],
+  cites: [
+    'CR 702.49a (Ninjutsu)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 611.3a (Continuous Effects)',
+  ],
+  examples: [
+    'Each creature card in your hand has ninjutsu {2}{U}{B}.',
+    'Each artifact creature card in your hand has ninjutsu {1}{U}.',
+  ],
+  rejects: [
+    'Each creature card in your hand has ninjutsu {2}{U}{B}',
+    "Each creature card in your opponents' hands has ninjutsu {2}{U}{B}.",
+    'Each creature card in your graveyard has ninjutsu {2}{U}{B}.',
+    'Each creature card in your hand has ninjutsu {X}.',
+    'Each creature card in your hand has ninjutsu {U/B}.',
+    'Each creature card in your hand has ninjutsu.',
+    'Each creature card in your hand has commander ninjutsu {U}{B}.',
+    'Each creature card in your hand has ninjutsu {2}{U}{B} and flying.',
+    'All creature cards in your hand have ninjutsu {2}{U}{B}.',
+  ],
+  parse: handCardsHave('ninjutsu', 'static.hand-cards-have-ninjutsu'),
 });
 
 export const ETERNAL_MIGHT_STATIC_RULES = [
   STATIC_EVERY_CREATURE_TYPE,
   STATIC_HAND_CARDS_HAVE_CYCLING,
+  STATIC_HAND_CARDS_HAVE_NINJUTSU,
 ];

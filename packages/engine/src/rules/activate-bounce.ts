@@ -35,8 +35,11 @@ function inProgress(
   return casting && activation ? { casting, activation } : null;
 }
 
-/** Writes what the attacker `id` is attacking on the ability `ability` that is being paid for (`StackData.returnedAttack`), when it is attacking. */
-function rememberAttack(state: GameState, ability: ObjectId, id: ObjectId): GameState {
+/**
+ * Writes what the attacker `id` is attacking on the ability or spell `ability` that is being paid for (`StackData.returnedAttack`), when it is attacking: Ninjutsu's ability, and a permanent
+ * spell cast for its sneak cost (CR 702.190b, `rules/cast-additional.ts`).
+ */
+export function rememberAttack(state: GameState, ability: ObjectId, id: ObjectId): GameState {
   const entry = state.combat?.attackers.find((a) => a.object === id);
   const stack = state.objects[ability]?.stack;
   if (entry === undefined || stack == null) return state;

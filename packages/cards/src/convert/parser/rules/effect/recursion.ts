@@ -448,8 +448,8 @@ const WITH_COUNTERS = map(
 /**
  * `effect.return-self-attached`: "return this card from your graveyard to the battlefield attached to target creature you control with power 1 or less" (stage P50,
  * D-207, CR 303.4f, 303.4g, 113.6b): an Aura card of the card itself that works from the graveyard enters the battlefield attached to a target of the ability
- * (the ability is not a spell: the target is chosen as it is activated, CR 602.2b). The target is a permanent phrase. Not read: another destination
- * word, counters, a card other than `this card`, "attached to it".
+ * (the ability is not a spell: the target is chosen as it is activated, CR 602.2b). The target is a permanent phrase; or "that creature", the permanent a trigger is
+ * about (Smoke Shroud). Not read: another destination word, counters, a card other than `this card`, "attached to it".
  */
 export const EFFECT_RETURN_SELF_ATTACHED = defineRule<Clauses>({
   id: 'effect.return-self-attached',
@@ -465,6 +465,8 @@ export const EFFECT_RETURN_SELF_ATTACHED = defineRule<Clauses>({
     'return this card from your graveyard to the battlefield attached to target creature you control with power 1 or less',
     'return ~ from your graveyard to the battlefield attached to target creature you control',
     'return this card from your graveyard to the battlefield attached to target creature',
+    // Smoke Shroud (CR 303.4f, 603.2): the permanent the trigger is about.
+    'return this card from your graveyard to the battlefield attached to that creature',
   ],
   rejects: [
     'return this card from your graveyard to the battlefield attached to it',
@@ -480,11 +482,14 @@ export const EFFECT_RETURN_SELF_ATTACHED = defineRule<Clauses>({
       literal('return '),
       spanned(choice(literal('this card'), literal('~'))),
       literal(' from your graveyard to the battlefield attached to '),
-      family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+      family<IrNoun>('noun', { only: ['noun.target-permanent', 'noun.that-object'] }),
     )(ctx, pos);
     if (!r.ok) return r;
     const [, self, , host] = r.value;
-    if (host.plural || host.upTo || host.det !== 'target') return fail(ctx, pos);
+    // Smoke Shroud (CR 303.4f, 603.2): "attached to that creature": the permanent the trigger is about, which the lowering binds.
+    if (host.plural || host.upTo || (host.det !== 'target' && host.rule !== 'noun.that-object')) {
+      return fail(ctx, pos);
+    }
     const span = { start: pos, end: r.pos };
     const objects: IrNoun = {
       kind: 'noun',

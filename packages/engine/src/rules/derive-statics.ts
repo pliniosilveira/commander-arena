@@ -198,6 +198,8 @@ export interface AbilityReductionSource {
   readonly boast?: true;
   /** "Cycling abilities you activate cost {1} less to activate" (Fluctuator, CR 702.29a): see `abilityCostReduction`. */
   readonly cycling?: true;
+  /** "Ninjutsu abilities you activate cost {1} less to activate" (Silver-Fur Master, CR 702.49a): see `abilityCostReduction`. */
+  readonly ninjutsu?: true;
   readonly amount: Amount;
 }
 
@@ -359,7 +361,7 @@ export interface ExiledCounterPlaySource {
 interface HandGrantSource {
   readonly object: GameObject;
   readonly what: ObjectFilter;
-  readonly keyword: Extract<Keyword, { readonly kind: 'cycling' }>;
+  readonly keyword: Extract<Keyword, { readonly kind: 'cycling' | 'ninjutsu' }>;
   readonly condition?: Condition;
   readonly conditionKey?: string;
 }
@@ -696,7 +698,9 @@ function abilityReductionsOf(
               ? { object, boast: true, amount: a.static.amount }
               : a.static.abilities === 'cycling'
                 ? { object, cycling: true, amount: a.static.amount }
-                : { object, targeting: a.static.targeting, amount: a.static.amount },
+                : a.static.abilities === 'ninjutsu'
+                  ? { object, ninjutsu: true, amount: a.static.amount }
+                  : { object, targeting: a.static.targeting, amount: a.static.amount },
       );
     }
   }

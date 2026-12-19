@@ -208,6 +208,18 @@ const createdTokens: Parser<{
       };
     }
   }
+  // CR 508.4 (Thousand-Faced Shadow): "create a token that's a copy of another target attacking creature. The token enters tapped and attacking.": the second sentence names no player, so
+  // the token's controller chooses what it attacks (the card's ruling of 2022-02-18); it is the token's `tappedAndAttacking`, which only a trigger of an attacking source lowers.
+  if (token.copyOf !== undefined && token.tapped !== true && token.tappedAndAttacking !== true) {
+    const enters = pattern(/\. the token enters tapped and attacking(?=\.|$)/iu)(ctx, head.pos);
+    if (enters.ok) {
+      return {
+        ok: true,
+        value: { token: { ...token, tappedAndAttacking: true }, alternative: null },
+        pos: enters.pos,
+      };
+    }
+  }
   // CR 508.4, 508.6 (Soaring Lightbringer): "a 1/1 white Glimmer enchantment creature token that's tapped and attacking that player": the words name whom the token attacks, the
   // player the trigger is about ("Whenever you attack a player"); "that player or a planeswalker they control" offers a choice and is not read here.
   if (
@@ -300,10 +312,12 @@ export const EFFECT_CREATE_TOKEN = defineRule<Clauses>({
     'create two 1/1 white Soldier creature tokens that are tapped and attacking that player',
     // CR 508.4, 508.6 (Echoing Assault): the copy enters tapped and attacking that player, said in the sentence after.
     "create a token that's a copy of that creature, except it's 1/1. The token enters tapped and attacking that player",
+    // CR 508.4 (Thousand-Faced Shadow): the copy enters tapped and attacking what its controller chooses.
+    "create a token that's a copy of another target attacking creature. The token enters tapped and attacking",
+    "create a token that's a copy of that creature, except it's 1/1. The token enters tapped and attacking",
   ],
   rejects: [
     "create a token that's a copy of that creature, except it's 1/1. The token enters tapped and attacking that player or a planeswalker they control",
-    "create a token that's a copy of that creature, except it's 1/1. The token enters tapped and attacking",
     "create a token that's a copy of that creature, except it's 1/1. The token enters tapped and attacking that opponent",
     "create a token that's a copy of that creature, except it's 1/1. The token enters attacking that player",
     'create a 1/1 white Glimmer enchantment creature token. The token enters tapped and attacking that player',

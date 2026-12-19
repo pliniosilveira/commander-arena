@@ -406,6 +406,8 @@ export interface LowerContext {
   attackedPlayersTrigger: boolean;
   /** True in the body of "Whenever this creature attacks" (issue 144, CR 508.4): the source is the attacker, so a token "tapped and attacking" attacks whom it attacks (`enterAttacking`). */
   selfAttackTrigger: boolean;
+  /** True in the body of "When ~ enters, if it's attacking" (Thousand-Faced Shadow, CR 603.4, 508.4): the source attacks as the ability resolves, so a token "tapped and attacking" joins the combat and its controller chooses whom it attacks (`enterAttacking`). */
+  attackingSourceEntersTrigger: boolean;
   /** True in the body of "Whenever equipped creature attacks" and any other trigger that is only of `attacks` (Inquisitorial Rosette, CR 508.4): a token "that's attacking" joins the combat and its controller chooses whom it attacks. */
   attacksTrigger: boolean;
   /** True while lowering "Whenever a creature attacks this turn, ..." of a spell (Indulge, CR 603.7, 508.4): a token "tapped and attacking" enters attacking as the attacker does (`enterAttacking`). */
@@ -959,6 +961,7 @@ export function newContext(
     attackBatchThose: false,
     attackedPlayersTrigger: false,
     selfAttackTrigger: false,
+    attackingSourceEntersTrigger: false,
     attacksTrigger: false,
     delayedAttackTrigger: false,
     blocksCreatureTrigger: false,

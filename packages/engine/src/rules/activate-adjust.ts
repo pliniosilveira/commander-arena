@@ -91,6 +91,7 @@ export function abilityManaCost(
   let free =
     boastReductionFor(state, seat, ability) +
     cyclingReductionFor(state, seat, ability) +
+    ninjutsuReductionFor(state, seat, ability) +
     adjustedBy(() => targetReductions(state, seat, ability), targets);
   const { costReducedIf, costReducedBy, costReducedIfTargets, costReducedByTargetPower } = ability;
   if (costReducedIf !== undefined && evaluateCondition(state, costReducedIf.condition, ctx)) {
@@ -233,6 +234,21 @@ function cyclingReductionFor(state: GameState, seat: SeatId, ability: ActivatedA
   let total = 0;
   for (const s of abilityReductionSources(state)) {
     if (s.cycling !== true || controllerOf(state, s.object) !== seat) continue;
+    const ctx = { controller: seat, source: s.object.id };
+    total += Math.max(0, amountOf(state, s.amount, ctx, []));
+  }
+  return total;
+}
+
+/**
+ * "Ninjutsu abilities you activate cost {1} less to activate" (Silver-Fur Master, CR 702.49a, 601.2f, 602.2b): how much the generic mana of this ability goes down for `seat`
+ * activating it, from the permanents of `seat` with an `abilityCostReduction` of `ninjutsu` when the ability is a ninjutsu ability. The reductions of several permanents add up.
+ */
+function ninjutsuReductionFor(state: GameState, seat: SeatId, ability: ActivatedAbility): number {
+  if (ability.ninjutsu !== true) return 0;
+  let total = 0;
+  for (const s of abilityReductionSources(state)) {
+    if (s.ninjutsu !== true || controllerOf(state, s.object) !== seat) continue;
     const ctx = { controller: seat, source: s.object.id };
     total += Math.max(0, amountOf(state, s.amount, ctx, []));
   }
