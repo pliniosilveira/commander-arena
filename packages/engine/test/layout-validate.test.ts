@@ -53,6 +53,8 @@ describe('the supported layouts', () => {
       'prepare',
       // D-277: a meld card (CR 701.42, 712.4).
       'meld',
+      // CR 710: a flip card; validated in scenario-xx-flip.test.ts.
+      'flip',
       // CR 711: a leveler card; validated in scenario-xx-leveler.test.ts.
       'leveler',
     ]);
@@ -196,8 +198,8 @@ describe('what is refused, naming the layout', () => {
     ]);
   });
 
-  test('the layouts the engine does not model: flip, fuse, aftermath', () => {
-    for (const layout of ['flip', 'fuse', 'aftermath']) {
+  test('the layouts the engine does not model: fuse, aftermath', () => {
+    for (const layout of ['fuse', 'aftermath']) {
       const def = asLayout(SPLIT, layout);
       expect(
         validateCard(def).some((i) => i.message.includes(`"${layout}"`)),

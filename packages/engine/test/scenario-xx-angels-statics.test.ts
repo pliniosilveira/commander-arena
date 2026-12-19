@@ -7,7 +7,7 @@
 // CR 500.1 (turns of the game), CR 602.5b (a restriction on activating). Cards are SYNTHETIC
 // (src/cards/fixtures/synthetic-angels-statics.ts) or real fixtures.
 import { describe, expect, test } from 'vitest';
-import { syntheticCard, validateCard } from '../src/index';
+import { getView, syntheticCard, validateCard } from '../src/index';
 import { scenario } from '../src/testing/index';
 
 const WARDED = 'SYNTHETIC Warded Angel';
@@ -288,6 +288,24 @@ describe('"Prevent all combat damage that would be dealt to this creature"', () 
       .build();
     g.playCombat({ attack: [SHIELDED], until: 'endOfCombat' });
     g.expect.life(1, 37);
+  });
+
+  test('the view tells every player that combat damage to it is prevented', () => {
+    const g = scenario()
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(BEARS)
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield(SHIELDED, STONE)
+      .build();
+    for (const seat of [0, 1] as const) {
+      const shown = (name: string) =>
+        getView(g.state, seat).battlefield.find((o) => o.name === name)?.combatDamagePrevented;
+      expect(shown(SHIELDED)).toBe(true);
+      expect(shown(STONE)).toBe(true);
+      expect(shown(BEARS)).toBeUndefined();
+    }
   });
 });
 

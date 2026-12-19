@@ -278,4 +278,21 @@ export const SYNTHETIC_DAMAGE_BONUS_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // CR 614.12a, 607.2d, 614.1a (Bitter Feud): two players chosen as it enters; damage a source of one of them deals to the other or their permanents is doubled.
+  singleFace({
+    name: 'SYNTHETIC Feud Sigil',
+    manaCost: ['4', 'R'],
+    types: ['enchantment'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    oracleText:
+      'As this enchantment enters, choose two players.\nIf a source controlled by one of the chosen players would deal damage to the other chosen player or a permanent that player controls, that source deals double that damage to that player or permanent instead.',
+    abilities: [
+      { kind: 'replacement', replacement: { kind: 'asEntersChoose', what: 'twoPlayers' } },
+      {
+        kind: 'replacement',
+        replacement: { kind: 'damageDouble', sources: {}, recipients: 'betweenChosenPlayers' },
+      },
+    ],
+  }),
 ];

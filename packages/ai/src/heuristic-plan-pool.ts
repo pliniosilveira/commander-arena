@@ -13,6 +13,18 @@
  * The play-outs asked ahead that the budget then stops are never settled: the workers' work on them is lost,
  * and nothing else. A play-out the pool fails to answer is played on this thread with the same runner, so a
  * pool that crashes slows the planning down and never changes it.
+ *
+ * TIME. A play-out on a worker reads no clock, and the planner reads it only when it settles a trace, so a
+ * planner waiting for one answer would wait past every cut of the clock: a reported game had decisions of
+ * one to two seconds on one thread passed to the host's watchdog (7.5 s) by the play-outs of a pool. So:
+ * - the pool is asked only `AHEAD` play-outs per worker beyond the one the planner needs, not all it could use:
+ *   the planning is usually stopped by its work budget after a few, and a worker busy with play-outs that are
+ *   never settled keeps the one it waits for in the queue;
+ * - the planner tells the pool which play-out it waits for (`PlayOutJob.first`), and the next free worker takes it;
+ * - the planner stops waiting at the decision's `Budget.deadline` (`PlayOutJob.until`): the play-out it waited
+ *   for is dropped by the clock, as one thread drops a play-out running at that time, and the planning keeps the
+ *   lines it scored. The planner reads the clock then and only then, so a planning that is not cut is the one
+ *   the single thread makes.
  */
 import type { GameView } from '@commander-arena/engine';
 import type { Think } from './heuristic-budget';
@@ -29,6 +41,9 @@ import type {
   Window,
 } from './heuristic-plan-types';
 import { PlanCounter } from './heuristic-plan-work';
+
+/** How many play-outs per worker the pool is asked beyond the one the planner waits for. */
+export const AHEAD = 2;
 
 /** The windows of a turn in the order they come. */
 const WINDOWS: readonly Window[] = ['main1', 'attack', 'afterBlocks', 'main2', 'theirEnd'];
@@ -60,6 +75,8 @@ export async function choosePlanOn(
   let roots: TraceNode[] = [];
   let width = 1;
   const asked = new Map<number, Promise<PlayOutTrace>>();
+  // Once the planning is over, an answer that failed late is not played here: nothing waits for it.
+  let over = false;
   // The groups of play-outs that share a worker's memo: a scenario, and the lines that start with one action.
   const families = new Map<string, number>();
   const groupOf = (line: number, scenario: number): number => {
@@ -83,7 +100,10 @@ export async function choosePlanOn(
     if (kept !== undefined) return kept;
     // Only a play-out of the first turn writes down the steps of a plan, and only on the base scenario.
     const record = scenario === 0 && horizon === 1;
-    const own = (): PlayOutTrace => ownRunner().run(line, scenario, record, horizon);
+    const own = (): PlayOutTrace => {
+      if (over) throw new Error('the planning is over');
+      return ownRunner().run(line, scenario, record, horizon);
+    };
     let answer: Promise<PlayOutTrace>;
     try {
       answer =
@@ -119,16 +139,31 @@ export async function choosePlanOn(
         step = gen.next();
         continue;
       }
-      // The pool is asked for every play-out the planning can use at once, in the planner's order: a worker
-      // works through its group while the planner settles the first answers.
-      const total = Math.min(lines.length * width, MAX_PLAY_OUTS);
-      for (let a = 0; a < total; a += 1) ask(Math.floor(a / width), a % width, 1);
-      const trace = await ask(request.line, request.scenario, request.horizon);
+      // The pool is asked for the play-outs the planning will use next, in the planner's order: the workers
+      // play them while the planner settles the first answers.
+      if (request.horizon === 1) {
+        const total = Math.min(lines.length * width, MAX_PLAY_OUTS);
+        const from = request.line * width + request.scenario;
+        const to = Math.min(total, from + 1 + AHEAD * pool.size);
+        for (let a = from; a < to; a += 1) ask(Math.floor(a / width), a % width, 1);
+      }
+      const answer = ask(request.line, request.scenario, request.horizon);
       const on = request.horizon > 1 ? think.budget.deep() : think.budget;
+      job?.first?.(request.line, request.scenario, request.horizon);
+      const late = job?.until?.(on.deadline());
+      const trace =
+        late === undefined ? await answer : await Promise.race([answer, late.then(() => null)]);
+      if (trace === null) {
+        // The deadline came first: the play-out is dropped by the clock (see TIME above).
+        work.stop(on.over() ?? 'clock');
+        step = gen.next(null);
+        continue;
+      }
       step = gen.next(settle(work, on, me, roots[request.scenario] as TraceNode, trace));
     }
     return step.value;
   } finally {
+    over = true;
     job?.close();
   }
 }

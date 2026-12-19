@@ -6,6 +6,7 @@
  * Only objects the viewer can see get a note, so nothing hidden is named.
  */
 import type { GameState, GameView, ObjectId, ObjectView } from '@commander-arena/engine';
+import { printedFaceOf } from '@commander-arena/engine';
 import type { DefinedPtNote } from './protocol';
 import { definedByTitle } from './pt-text';
 
@@ -22,9 +23,10 @@ function noteOf(state: GameState, id: ObjectId): DefinedPtNote | null {
   // CR 708.2 (D-312): a face-down permanent has no printed power and toughness to word; its card is nobody's to read.
   if (obj?.faceDown !== undefined) return null;
   const card = obj?.card === null || obj === undefined ? undefined : state.cards[obj.card];
-  const face =
-    card === undefined ? undefined : state.definitions[card.definition]?.faces?.[obj?.face ?? 0];
-  if (face === undefined) return null;
+  const def = card === undefined ? undefined : state.definitions[card.definition];
+  // CR 710.1b: the half of a flipped permanent that is up, not the top half.
+  const face = def === undefined || obj === undefined ? undefined : printedFaceOf(def, obj);
+  if (face === undefined || face === null) return null;
   const power = face.power === '*';
   const toughness = face.toughness === '*';
   if (!power && !toughness) return null;

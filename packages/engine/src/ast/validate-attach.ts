@@ -367,6 +367,12 @@ export function checkAttachmentFace(
   // CR 702.103a: a card with bestow is an Aura while it is attached, so its abilities may speak of "enchanted creature".
   const bestows = face.alternativeCosts?.some((a) => a?.kind === 'bestow') === true;
   const isEquipment = face.subtypes.includes('Equipment');
+  // CR 303.4, 205.1b (Cloudform): an enchantment whose ability makes it an Aura ("it becomes an Aura with enchant creature", `becomeAura`) may speak of "enchanted creature": it is
+  // attached once it is one, and its static abilities about the creature it enchants apply from then on.
+  const becomesAura =
+    !isAura &&
+    face.types.includes('enchantment') &&
+    JSON.stringify(abilities).includes('"kind":"becomeAura"');
   const enchants = abilities.filter((a) => a.kind === 'keyword' && a.keyword.kind === 'enchant');
   if (isAura && !face.types.includes('enchantment')) {
     issue(out, `${path}.subtypes`, 'an Aura is an enchantment (CR 303.4)');
@@ -406,7 +412,7 @@ export function checkAttachmentFace(
       );
     }
     const subject = a.kind === 'static' && 'subject' in a.static ? a.static.subject : null;
-    if (subject?.kind === 'attached' && !isAura && !isEquipment && !bestows) {
+    if (subject?.kind === 'attached' && !isAura && !isEquipment && !bestows && !becomesAura) {
       issue(
         out,
         `${path}.abilities[${i}].static.subject`,

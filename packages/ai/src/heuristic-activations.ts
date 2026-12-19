@@ -114,8 +114,7 @@ export function unranked(view: GameView, d: PriorityDecision): RankedActivation[
 /** How the play-outs of the ranking fight their combats, to the start of the agent's next turn (see the module comment). */
 export function rankingCombat(weights: AgentWeights): SimCombat {
   const attack = (v: GameView, d: Parameters<typeof chooseHeuristicAttack>[1]): Action =>
-    chooseHeuristicAttack(v, d, { sample: undefined, budget: NO_BUDGET, weights, passiveWeight: 0 })
-      .action;
+    chooseHeuristicAttack(v, d, { sample: undefined, budget: NO_BUDGET, weights }).action;
   return {
     attacks: attack,
     theirAttacks: attack,

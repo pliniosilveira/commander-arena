@@ -24,6 +24,7 @@ import type {
 } from '../state/types';
 import { effectsOn } from './derive-layers';
 import { faceDownValuesOf, isFaceDown } from './face-down';
+import { applyFlip, isFlipped } from './flip';
 import {
   combinedValues,
   doorsOfDefinition,
@@ -66,13 +67,18 @@ const faceValues = new WeakMap<object, CopiableValues>();
 
 /**
  * The values a card face prints, made once per face: card definitions are never changed (the cache holds nothing the face does not determine). A half of a Room has the values
- * of that half and, as part of its copiable values, both halves (CR 709.5b: also on the stack).
+ * of that half and, as part of its copiable values, both halves (CR 709.5b: also on the stack). The top half of a flip card has, as part of its copiable values, the alternative half
+ * (CR 710.1b, 707.2): the values of the card, whatever its status, which `applyFlip` picks from.
  */
 function valuesOfFace(def: CardDefinition, face: CardFace): CopiableValues {
   let values = faceValues.get(face);
   if (values === undefined) {
     values = valuesOfPrintedFace(face);
     if (isRoomDefinition(def)) values = { ...values, doors: doorsOfDefinition(def) };
+    const alternative = def.layout === 'flip' && face === def.faces[0] ? def.faces[1] : undefined;
+    if (alternative !== undefined) {
+      values = { ...values, flip: valuesOfPrintedFace(alternative) };
+    }
     faceValues.set(face, values);
   }
   return values;
@@ -98,6 +104,7 @@ function valuesOfToken(token: NonNullable<GameObject['token']>, back = false): C
       characteristics: token.characteristics,
       abilities: token.abilities,
       ...(token.doors === undefined ? {} : { doors: token.doors }),
+      ...(token.flip === undefined ? {} : { flip: token.flip }),
     };
     tokenValues.set(token, values);
   }
@@ -151,12 +158,16 @@ function withCopyExcept(values: CopiableValues, except: CopySpellExcept): Copiab
  * copy of a double-faced permanent uses the values of the face that is up (CR 707.8).
  */
 export function copiableValues(state: GameState, obj: GameObject): CopiableValues {
-  const doored = valuesBeforeCounters(state, obj);
+  const flipped = isFlipped(obj);
+  const doored = valuesBeforeCounters(state, obj, flipped);
   if (doored === null) return faceDownValuesOf(obj);
   const inPlay = obj.zone === 'battlefield' || obj.zone === 'phased';
+  // CR 710.1b, 710.2, 707.3: a flipped permanent has the alternative half of the values it has, and what copies it does not: the status is the permanent's own (CR 110.5a, 707.2), so
+  // it is read here and not in `valuesBeforeCounters`, which is what `valuesToCopy` gives (both halves, the top one up).
+  const shown = flipped ? applyFlip(doored) : doored;
   return atSolved(
     atLevelBand(
-      atStation(atLevel(doored, obj.level ?? 1), obj.counters.charge ?? 0),
+      atStation(atLevel(shown, obj.level ?? 1), obj.counters.charge ?? 0),
       inPlay ? (obj.counters.level ?? 0) : 0,
     ),
     inPlay && obj.solved === true,
@@ -172,11 +183,18 @@ export function valuesToCopy(state: GameState, obj: GameObject): CopiableValues 
   return valuesBeforeCounters(state, obj) ?? faceDownValuesOf(obj);
 }
 
-/** The printed values with the copy effects and the doors of a Room, before what a level, counters or a designation gate; null for a face-down permanent. */
-function valuesBeforeCounters(state: GameState, obj: GameObject): CopiableValues | null {
+/**
+ * The printed values with the copy effects and the doors of a Room, before what a level, counters or a designation gate; null for a face-down permanent. `flipped` is for the
+ * merged permanent that is flipped (CR 730.2h): its components use their alternative characteristics, which `mergedValues` does as it joins them.
+ */
+function valuesBeforeCounters(
+  state: GameState,
+  obj: GameObject,
+  flipped = false,
+): CopiableValues | null {
   const values =
     obj.merged !== undefined && obj.merged.length > 1
-      ? mergedValues(state, obj, obj.merged)
+      ? mergedValues(state, obj, obj.merged, flipped)
       : copiedValues(state, obj, printedValues(state, obj));
   return inPlayValues(obj, values);
 }
@@ -194,15 +212,18 @@ function copiedValues(state: GameState, obj: GameObject, printed: CopiableValues
  * CR 730.2a, 702.140e, 613.7 (Mutate): the copiable values of a merged permanent. They start from what the component that was the permanent before any merge prints; then each copy
  * effect and each merge, in timestamp order, applies as a copiable effect (CR 730.2a: "a copiable effect whose timestamp is the time the objects merged"). A merge over replaces the
  * characteristics with those of the new component (CR 730.2a: only the topmost component's) and keeps the abilities of every component (CR 702.140e); a merge under keeps what the permanent
- * had and adds the abilities of the new component; a copy effect replaces everything it copies (CR 707.2), the abilities of the components too, as the copy effect is later. Never stored.
+ * had and adds the abilities of the new component; a copy effect replaces everything it copies (CR 707.2), the abilities of the components too, as the copy effect is later. When the merged
+ * permanent is `flipped`, each flip card among its components (and each flip card a copy effect copies) uses its alternative characteristics (CR 730.2h). Never stored.
  */
 function mergedValues(
   state: GameState,
   obj: GameObject,
   parts: readonly MergedComponent[],
+  flipped: boolean,
 ): CopiableValues {
   const base = parts.find((part) => part.mergedAt === undefined) ?? parts[parts.length - 1];
-  let values = base === undefined ? NOTHING : valuesOfComponent(state, obj, base);
+  let values =
+    base === undefined ? NOTHING : flippedComponent(valuesOfComponent(state, obj, base), flipped);
   type Step =
     | { readonly at: number; readonly copy: CopiableValues }
     | { readonly at: number; readonly part: MergedComponent };
@@ -218,16 +239,26 @@ function mergedValues(
   steps.sort((a, b) => a.at - b.at);
   for (const step of steps) {
     if ('copy' in step) {
-      values = step.copy;
+      values = flippedComponent(step.copy, flipped);
       continue;
     }
-    const added = valuesOfComponent(state, obj, step.part);
+    const added = flippedComponent(valuesOfComponent(state, obj, step.part), flipped);
     values =
       step.part.over === true
         ? { ...added, abilities: [...added.abilities, ...values.abilities] }
         : { ...values, abilities: [...values.abilities, ...added.abilities] };
   }
   return values;
+}
+
+/**
+ * CR 730.2h: the values of a component of a flipped merged permanent, with its alternative characteristics when it is a flip card. The alternative half is left out of what it gives: the
+ * components are joined (CR 702.140e) and the half is applied already, so `copiableValues` must not apply it again to the joined abilities.
+ */
+function flippedComponent(values: CopiableValues, flipped: boolean): CopiableValues {
+  if (!flipped || values.flip === undefined) return values;
+  const { flip: _alternative, ...shown } = applyFlip(values);
+  return shown;
 }
 
 /** The values a component of a merged permanent prints: its token's definition, or its card's face. */

@@ -146,6 +146,7 @@ export interface IrNoun extends IrNode {
     | 'defendingPlayer' // "defending player" (CR 508.5) body
     | 'playerToRight' // "the player to your right" (Hithlain Rope)
     | 'enteredChosenPlayer' // "the chosen player" of "As ~ enters, choose a player" (Stuffy Doll)
+    | 'otherEnteredChosenPlayer' // "the other chosen player" of "As ~ enters, choose two players" (Sower of Discord): the one the trigger is not about
     | 'enchantedPlayer' // "enchanted player" of an Aura that enchants a player (Fraying Sanity)
     | 'sacrificed' // "the sacrificed creature": what the cost of the ability sacrificed (stage P29, D-133)
     | 'discardedCost' // "the discarded card": what the cost of the ability discarded (Mercurial Chemister, CR 602.2b)
@@ -178,6 +179,7 @@ export interface IrNoun extends IrNode {
     | 'resolutionExiled' // "the exiled card" in a quoted ability an effect gives (Timothar, Baron of Bats, CR 400.7, 608.2c): the card the resolution that gave the ability exiled
     | 'granter' // the card's name inside a quoted ability that says "this creature" (Grothama, All-Devouring, CR 113.6): the permanent that grants the ability
     | 'exiledAsCost' // "the exiled card" of an ability whose cost exiled a card from a graveyard (Osgir, CR 400.7): the card the cost exiled, as it is in exile (the engine's `moved`)
+    | 'amassedArmy' // "the amassed Army", "the Army you amassed" (CR 701.47a, 701.47b): the Army the amass just before it chose (the engine's `moved`)
     | 'thisCard'; // "this card" (stage P33, D-150, CR 400.7): the card of the ability's source, wherever it is (an Aura in the graveyard)
   readonly filter: IrFilter;
   /** "up to two", "X", "one or more"; for `target`, how many targets the phrase takes. */
@@ -884,6 +886,8 @@ export type IrAmount =
   | { readonly kind: 'greatestCardsDrawnByAnOpponent'; readonly span: Span }
   // "for each card you've discarded this turn" (Living Laser, CR 701.9a): the cards the controller has discarded so far this turn
   | { readonly kind: 'cardsDiscardedThisTurn'; readonly span: Span }
+  // "the greatest amount of damage dealt by a source to a permanent or player this turn" (Impact Resonance, CR 120.3): the most one source has dealt one permanent or player this turn
+  | { readonly kind: 'greatestDamageThisTurn'; readonly span: Span }
   // "for each creature that attacked this turn" (Rowdy Research, CR 508.1): the different creatures declared as attackers this turn
   | { readonly kind: 'creaturesAttackedThisTurn'; readonly span: Span }
   // "for each creature you controlled that dealt combat damage to a player this turn" (Excess, CR 510.2): the different creatures the controller controlled as they dealt it
@@ -1084,6 +1088,8 @@ export type IrAmount =
 
       readonly stat: 'life' | 'cardsInHand' | 'creatures' | 'lands';
       readonly fewer?: true;
+      // "at least two more lands than you" (Isolated Watchtower, CR 602.5b): the least margin, from 2.
+      readonly by?: number;
       readonly span: Span;
     }
   // "for each creature sacrificed this way", "for each opponent who drew a card this way": what an earlier
@@ -1265,6 +1271,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'returnedOwnNontokenThisWay'; readonly atLeast: number }
     // "If you search your library this way" (Lorehold group 1, CR 608.2c, 701.23): what a search before it in the same text did
     | { readonly kind: 'searchedThisWay' }
+    // "If excess damage was dealt this way" (Bolg of the North, CR 120.10, 608.2c): the damage of a `dealDamage` before it in the same text was more than lethal damage to a permanent
+    | { readonly kind: 'excessDamageThisWay' }
     // "If you didn't draw cards this way" (Mr. Foxglove, CR 608.2c, 121.1): no card was drawn by a draw of the controller before it in the same text
     | { readonly kind: 'notDrewThisWay' }
     // "If no counters were removed this way" (Bounty of the Luxa, CR 608.2c, 122.1): no counter came off a permanent by a removal before it in the same text
@@ -1547,7 +1555,13 @@ export interface IrCondition extends IrNode {
     // "a Dinosaur is dealt damage this way" (Marauding Raptor, CR 608.2c, 120.3): the object the instruction before it dealt damage to, against a filter that says what it is
     | { readonly kind: 'dealtDamageThisWay'; readonly filter: IrFilter }
     // "at least one Zombie card is milled this way" (issue 159, CR 608.2c, 701.17a): any card the mill before it put into the graveyard is described by the filter.
-    | { readonly kind: 'milledThisWay'; readonly filter: IrFilter; readonly byTriggerPlayer?: true }
+    // "a card with the chosen name was milled this way" (Predict, CR 201.4): `chosenName`, the name chosen earlier in the same resolution.
+    | {
+        readonly kind: 'milledThisWay';
+        readonly filter: IrFilter;
+        readonly byTriggerPlayer?: true;
+        readonly chosenName?: true;
+      }
     // "If you don't, put a +1/+1 counter on ~" (Danitha deck group 2, D-411, CR 608.2c): the player did not put a card from among the cards the sentence before it milled into their hand
     | { readonly kind: 'youDont' }
     // "If you can't, sacrifice ~" (Eldrazi Monument, CR 608.2c, 701.21a): the sacrifice the sentence before it asks for sacrificed nothing
@@ -2318,7 +2332,9 @@ export interface IrChoiceArg extends IrNode {
     | 'secretOpponent'
     | 'opponentControl'
     // CR 614.12a, 101.4 (Pramikon, Sky Rampart): "As ~ enters, choose left or right."
-    | 'direction';
+    | 'direction'
+    // CR 614.12a, 607.2d (Bitter Feud): "As ~ enters, choose two players."
+    | 'twoPlayers';
   /** `option` (stage P34, D-152, CR 614.12, 607.2d): "As ~ enters, choose Khans or Dragons", the names the card gives, as it writes them. */
   readonly options?: readonly string[];
   /** `color` (issue 184, Thriving Isle): "choose a color other than blue", the color that cannot be chosen, as its letter. */
@@ -2642,7 +2658,9 @@ export interface IrTrigger extends IrNode {
     | 'playerOrBattle' // Furnace Reins: "to a player or battle"
     | 'you'
     // 'dealsDamage' (Hellish Rebuke, CR 603.2): "deals damage to the player who cast ¤", the player who cast the spell that gave the ability.
-    | 'spellCaster';
+    | 'spellCaster'
+    // 'playerDealtDamage' (Sower of Discord, CR 607.2d): "damage is dealt to one of the chosen players" of "As ~ enters, choose two players".
+    | 'enteredChosenPlayers';
   /** 'endStep' "At the beginning of the monarch's end step" (CR 725.2, 603.2b): the turn of the player who is the monarch; `actor` is `eachPlayer`. */
   readonly monarchTurn?: true;
   /** 'endStep' "At the beginning of enchanted opponent's end step" (Tenuous Truce, CR 303.4m, 603.2b): the turn of the player the Aura is attached to; `actor` is `eachPlayer`. */
@@ -2847,6 +2865,11 @@ export interface IrRestriction extends IrNode {
    * an amount that reads the game as the ability is activated (a count, or a multiple of one for "{2} less for each").
    */
   readonly costReducedBy?: IrAmount;
+  /**
+   * "This ability costs {1} more to activate for each card in your hand." (Loreseeker's Stone, CR 601.2f, 602.2b): generic mana more by an
+   * amount that reads the game as the ability is activated.
+   */
+  readonly costIncreasedBy?: IrAmount;
 }
 
 /** What a static ability or a `restrict` clause says its subject can't or must do (D-094). */
@@ -4114,6 +4137,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'cardsDrawnThisTurn',
   'greatestCardsDrawnByAnOpponent',
   'cardsDiscardedThisTurn',
+  'greatestDamageThisTurn',
   'creaturesAttackedThisTurn',
   'creaturesDealtCombatDamageThisTurn',
   'opponentsAttackedThisTurn',

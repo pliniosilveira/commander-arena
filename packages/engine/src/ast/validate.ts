@@ -596,6 +596,9 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       if (r.onlyIfKicked !== undefined && r.onlyIfKicked !== true) {
         issue(out, `${path}.onlyIfKicked`, 'onlyIfKicked is true or absent');
       }
+      if (r.unlessCastFromHand !== undefined && r.unlessCastFromHand !== true) {
+        issue(out, `${path}.unlessCastFromHand`, 'unlessCastFromHand is true or absent');
+      }
       if (r.ifEscaped !== undefined && r.ifEscaped !== true) {
         issue(out, `${path}.ifEscaped`, 'ifEscaped is true or absent');
       }
@@ -695,6 +698,7 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
           'secretOpponent',
           'opponentControl',
           'direction',
+          'twoPlayers',
         ])
       ) {
         issue(out, `${path}.what`, `unknown choice ${JSON.stringify(r.what)}`);
@@ -2895,7 +2899,15 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       break;
     case 'damageToPlayerPrevented':
     case 'dealtDamageToPlayer':
-      if (!isOneOf(t.who, ['you', 'opponent', 'player'])) {
+      // Sower of Discord: "one of the chosen players" is the damage trigger's only further group (`validate-chosen.ts` checks the choice is asked).
+      if (
+        !isOneOf(
+          t.who,
+          t.kind === 'dealtDamageToPlayer'
+            ? ['you', 'opponent', 'player', 'enteredChosenPlayers']
+            : ['you', 'opponent', 'player'],
+        )
+      ) {
         issue(out, `${path}.who`, `unknown player ${String(t.who)}`);
       }
       break;
@@ -3687,7 +3699,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         false,
         a.trigger?.kind === 'scries' ||
           a.trigger?.kind === 'cycled' ||
-          a.trigger?.kind === 'milled',
+          a.trigger?.kind === 'milled' ||
+          // CR 119.9, 603.3d (Heroic Feast): a life gain event carries the life gained.
+          a.trigger?.kind === 'lifeGained',
         true,
         false,
         // CR 107.3m: the enters trigger of the permanent itself may take up to as many targets as the X of the spell it came from.
@@ -4376,6 +4390,18 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         );
         if (!Array.isArray(a.cost) || !a.cost.some((c) => c?.kind === 'mana')) {
           issue(out, `${path}.costReducedBy`, 'only a mana cost can be reduced');
+        }
+      }
+      // Loreseeker's Stone (CR 601.2f): "This ability costs {1} more to activate for each ...": an amount that reads the game as it is activated.
+      if (a.costIncreasedBy !== undefined) {
+        checkStateAmount(
+          a.costIncreasedBy.amount,
+          `${path}.costIncreasedBy.amount`,
+          out,
+          'a cost increase',
+        );
+        if (!Array.isArray(a.cost) || !a.cost.some((c) => c?.kind === 'mana')) {
+          issue(out, `${path}.costIncreasedBy`, 'only a mana cost is increased');
         }
       }
       // Belt of Giant Strength (CR 601.2c, 602.2b): a reduction by the power of the first target, an object.
@@ -5286,6 +5312,8 @@ const LAYOUT_FACES: Readonly<Record<string, number>> = {
   leveler: 1,
   // D-277: the front face and the combined back face of the meld pair.
   meld: 2,
+  // CR 710: the top half and the alternative half.
+  flip: 2,
 };
 
 /** Structural validity only: is the AST well-formed, regardless of what the engine can execute. */

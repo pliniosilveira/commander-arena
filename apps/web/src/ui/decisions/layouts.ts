@@ -215,6 +215,9 @@ export function faceRole(layout: Layout, index: number, face?: FaceView): string
     case 'prepare':
       // CR 722.2a (D-214): the inset frame is the prepare spell.
       return index === 0 ? 'Card' : 'Prepare spell';
+    case 'flip':
+      // CR 710.1a, 710.1b: the top half is the card; the bottom half is on the battlefield only once flipped.
+      return index === 0 ? 'Top half' : 'Flipped half';
     default:
       return index === 0 ? 'Front face' : 'Back face';
   }
@@ -235,6 +238,8 @@ export function faceFacts(card: ObjectView): string[] {
     facts.push(`Two cards, one permanent (melded from ${meldedFrom(card)})`);
     facts.push(`Mana value ${card.meld.manaValue}, the front faces together`);
   }
+  // CR 710.3: whether a flip card's permanent is flipped is always clear.
+  if (card.flipped === true) facts.push('Flipped');
   if (card.face === undefined || card.faces === undefined) return facts;
   if (isBackFaceUp(card)) facts.push('Back face up');
   else if (spellFaceKind(card, card.face) !== null && card.zone === 'stack') {

@@ -137,27 +137,9 @@ describe('the library clock', () => {
     return g;
   }
 
-  /** An agent that has seen the opponent block every time it could (so it assumes a sensible opponent). */
+  /** The agent, which expects the opponent's best block (issue 1084). */
   function wary(): HeuristicAgent {
-    const agent = new HeuristicAgent({ seed: 1 });
-    const seen = scenario()
-      .seat(0)
-      .battlefield('Grizzly Bears')
-      .library('Island', { count: 4 })
-      .seat(1)
-      .battlefield('Giant Spider')
-      .library('Island', { count: 4 })
-      .at('precombatMain', { active: 0 })
-      .build();
-    seen.playCombat({
-      attack: ['Grizzly Bears'],
-      block: [{ blocker: 'Giant Spider', attacker: 'Grizzly Bears' }],
-      until: 'declareBlockers',
-    });
-    for (let turn = 1; turn <= 8; turn += 1) {
-      agent.opponent.observe({ ...seen.view(0), turn });
-    }
-    return agent;
+    return new HeuristicAgent({ seed: 1 });
   }
 
   test('with plenty of library the agent sits behind a bigger board against a sensible opponent', async () => {
@@ -186,35 +168,6 @@ describe('the library clock', () => {
       kind: 'declareAttackers',
       attacks: [],
     });
-  });
-
-  test('against an opponent that has never blocked, a bigger board is attacked at once', async () => {
-    const agent = new HeuristicAgent({ seed: 1 });
-    const seen = scenario()
-      .seat(0)
-      .battlefield('Grizzly Bears')
-      .library('Island', { count: 4 })
-      .seat(1)
-      .battlefield('Giant Spider')
-      .library('Island', { count: 4 })
-      .at('precombatMain', { active: 0 })
-      .build();
-    seen.playCombat({ attack: ['Grizzly Bears'], block: [], until: 'declareBlockers' });
-    for (let turn = 1; turn <= 8; turn += 1) agent.opponent.observe({ ...seen.view(0), turn });
-    expect(agent.opponent.passiveWeight).toBeGreaterThan(0.85);
-    // Three 3/3s into three 5/5s that never block: the damage is free, and the crack-back is small.
-    const g = scenario()
-      .seat(0)
-      .battlefield(V3, V3, V3)
-      .library('Island', { count: 30 })
-      .seat(1)
-      .battlefield(V1, V1, V1)
-      .library('Island', { count: 30 })
-      .at('precombatMain', { active: 0 })
-      .build();
-    g.advanceTo('declareAttackers', { attack: false });
-    const action = await askHeuristic(g, agent);
-    expect(action.kind === 'declareAttackers' && action.attacks.length).toBeGreaterThan(0);
   });
 });
 

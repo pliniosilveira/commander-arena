@@ -102,6 +102,23 @@ const KEYWORD_RULE = {
   fortify: 'keyword.fortify',
 } as const;
 
+/** "Commander ninjutsu {U}{B}" (CR 702.49d): the costed `ninjutsu` keyword with `commander`, gated by its own feature. */
+function lowerCommanderNinjutsu(ability: IrKeyword): LowerResult<readonly Ability[]> {
+  const blocked = gate(ability, ['ability:commanderNinjutsu']);
+  if (blocked !== null) return blocked;
+  const plain = lowerCostedKeyword({ ...ability, name: 'ninjutsu' }, 'ninjutsu');
+  if (!plain.ok) return plain;
+  const [only, ...more] = plain.value;
+  if (only?.kind !== 'keyword' || only.keyword.kind !== 'ninjutsu' || more.length > 0) {
+    return failure(ability);
+  }
+  return {
+    ok: true,
+    value: [{ kind: 'keyword', keyword: { ...only.keyword, commander: true } }],
+    rule: 'keyword.commander-ninjutsu',
+  };
+}
+
 type CostedKeyword =
   | 'cycling'
   | 'equip'
@@ -957,6 +974,8 @@ export function lowerKeyword(
   ) {
     return lowerCostedKeyword(ability, ability.name);
   }
+  // CR 702.49d: "Commander ninjutsu {U}{B}" is Ninjutsu that also works from the command zone.
+  if (ability.name === 'commanderNinjutsu') return lowerCommanderNinjutsu(ability);
   // CR 702.33b: "Kicker {G} and/or {1}{U}", two kicker costs.
   if (ability.name === 'kicker and/or') return lowerKickerAndOr(ability);
   if (ability.name === 'suspend') return lowerSuspend(ability);
@@ -1211,6 +1230,10 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     // Sawhorn Nemesis (CR 607.2d, 614.1a): "the chosen player or a permanent they control", read from the choice the permanent made as it entered (`asEntersChoose` of a player).
     if (event.args.toChosenPlayer?.kind === 'flag' && event.args.toChosenPlayer.value) {
       return built({ kind: 'damageDouble', sources: filter, recipients: 'chosenPlayer' });
+    }
+    // Bitter Feud (CR 607.2d, 614.1a): a source of one of the two chosen players, to the other one or a permanent they control (`asEntersChoose` of two players).
+    if (event.args.betweenChosenPlayers?.kind === 'flag' && event.args.betweenChosenPlayers.value) {
+      return built({ kind: 'damageDouble', sources: filter, recipients: 'betweenChosenPlayers' });
     }
     // Fiendish Duo, Gisela (CR 102.2, 614.1a): "to an opponent" / "to an opponent or a permanent an opponent controls": the source is any source, whoever controls it.
     if (event.args.toOpponents?.kind === 'flag' && event.args.toOpponents.value) {
@@ -2297,6 +2320,18 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     const count = event.args.count;
     const counter = event.args.counter;
     if (counter?.kind !== 'counterSpec') return failure(ability);
+    // "~ enters with three +1/+1 counters on it if you didn't cast it from your hand" (Epochrasite, CR 601.2a, 614.1c): a fixed number, unless its spell was cast from a hand.
+    if (event.args.notCastFromHand?.kind === 'flag') {
+      if (count?.kind !== 'number' || kickedOnly) return failure(ability);
+      const blocked = gate(ability, ['ability:replacement', 'replacement:entersWithCounters']);
+      if (blocked !== null) return blocked;
+      return entry({
+        kind: 'entersWithCounters',
+        counter: counter.name,
+        count: count.value,
+        unlessCastFromHand: true,
+      });
+    }
     // "~ escapes with two +1/+1 counters on it" (D-482, CR 702.138c): the counters of a permanent that escaped, a fixed number of them.
     if (event.args.escapes?.kind === 'flag') {
       if (count?.kind !== 'number') return failure(ability);
@@ -2596,6 +2631,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:squad',
   'keyword:plot',
   'keyword:ninjutsu',
+  'ability:commanderNinjutsu',
   'keyword:transmute',
   'keyword:outlast',
   'keyword:fortify',

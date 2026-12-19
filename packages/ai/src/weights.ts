@@ -127,8 +127,6 @@ export interface MainWeights {
   readonly deltaFloor: number;
   /** The commander at a high tax is not cast when the board score is below this. */
   readonly losing: number;
-  /** A commander is valued as a creature plus this much. */
-  readonly commanderBonus: number;
   /** The commander tax (CR 903.8) from which the commander is held back unless mana is spare. */
   readonly highTax: number;
   /** The commander at a high tax is cast only when the best set without it uses less than this share of the mana. */
@@ -174,8 +172,6 @@ export interface PlanWeights {
 }
 
 export interface RemovalWeights {
-  /** The opposing commander is taken first when its value is at least this share of the best target's. */
-  readonly nearEqual: number;
   /** A planeswalker target's flat value. */
   readonly walkerBase: number;
   /** ... and its value per loyalty counter. */
@@ -188,8 +184,6 @@ export interface RemovalWeights {
 }
 
 export interface ThreatWeights {
-  /** A trade with an opposing commander is worth this much more than its body: it comes back (CR 903.9a). */
-  readonly commander: number;
   /** An opposing commander whose next hit brings the agent to 21 commander damage (CR 903.10a) is worth this much more. */
   readonly lethal: number;
   /** The threat score of an opponent (`threat-score.ts`, three seats or more): this much per point of their evaluator strength. */
@@ -221,8 +215,6 @@ export interface ThreatWeights {
 export interface ProtectionWeights {
   /** A protection play must beat passing by this much. */
   readonly margin: number;
-  /** A commander is worth this much more than a creature of its value. */
-  readonly commanderBonus: number;
   /** What a permanent that is not a creature is worth next to a creature. */
   readonly permanentValue: number;
   /** A creature is worth holding protection mana for from this value. */
@@ -330,7 +322,6 @@ export const DEFAULT_WEIGHTS: AgentWeights = deepFreeze({
     trickMargin: 0.5,
     deltaFloor: 0.5,
     losing: -8,
-    commanderBonus: 4,
     highTax: 4,
     spareShare: 0.5,
     removalShare: 0.8,
@@ -347,9 +338,8 @@ export const DEFAULT_WEIGHTS: AgentWeights = deepFreeze({
     deepMargin: 1.5,
     deepBlend: 0.5,
   },
-  removal: { nearEqual: 0.8, walkerBase: 6, walkerLoyalty: 0.6, lookMargin: 4 },
+  removal: { walkerBase: 6, walkerLoyalty: 0.6, lookMargin: 4 },
   threat: {
-    commander: 2,
     lethal: 20,
     board: 1,
     lethalOnMe: 40,
@@ -364,7 +354,7 @@ export const DEFAULT_WEIGHTS: AgentWeights = deepFreeze({
     boardShare: 0.5,
     removalShare: 0.5,
   },
-  protection: { margin: 0.5, commanderBonus: 4, permanentValue: 3, saveValue: 6 },
+  protection: { margin: 0.5, permanentValue: 3, saveValue: 6 },
   mulligan: { minLands: 2, maxLands: 5, minSources: 3 },
 });
 

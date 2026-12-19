@@ -60,7 +60,6 @@ import {
 } from './heuristic-budget';
 import type { LookRecord } from './heuristic-combat-look';
 import { choosePriorityHeuristic, type PriorityChoice, spareAbility } from './heuristic-main';
-import { OpponentModel } from './heuristic-model';
 import { chooseHeuristicMulligan } from './heuristic-mulligan';
 import {
   choosePlan,
@@ -85,7 +84,7 @@ import {
 import { reachAim, reachPlay } from './heuristic-reach';
 import { chooseReplacementByOutcome } from './heuristic-replacement';
 import { pickRemovalTargets } from './heuristic-response-look';
-import { sacrificeDoomedFirst } from './heuristic-sacrifice';
+import { chooseSacrificeByOutcome } from './heuristic-sacrifice-choice';
 import { creatureToHelp } from './heuristic-targets';
 import { chooseVoteByOutcome } from './heuristic-vote';
 import { firstSafeAction } from './legal';
@@ -158,8 +157,6 @@ export class HeuristicAgent implements ExplainingAgent {
   private readonly activations = new Set<string>();
   /** The mana the payment of the cast just chosen keeps open for a protection spell (`heuristic-protect.ts`). */
   private reserve: readonly string[] | null = null;
-  /** How the opponent has blocked (heuristic-model.ts). */
-  readonly opponent: OpponentModel;
   /** The plan of the turn (`heuristic-plan.ts`); its end-step steps last into the opponents' turns. */
   private plan: TurnPlan | null = null;
   private readonly planList: PlanRecord[] = [];
@@ -181,7 +178,6 @@ export class HeuristicAgent implements ExplainingAgent {
     this.rng = createRng(options.seed);
     this.overrides = options.handlerOverrides ?? {};
     this.weights = options.weights ?? DEFAULT_WEIGHTS;
-    this.opponent = new OpponentModel(this.weights);
     this.simAgents = simAgentsOf(this.weights);
   }
 
@@ -309,7 +305,6 @@ export class HeuristicAgent implements ExplainingAgent {
     note: (reason: Reason) => void,
     planning: boolean,
   ): Generator<PlanQuery, Action, Planning> {
-    this.opponent.observe(view);
     this.reserve = null;
     const open = withoutTried(view, d, this.activations);
     const choice = yield* this.priorityChoice(view, open, think, answer, planning);
@@ -350,6 +345,17 @@ export class HeuristicAgent implements ExplainingAgent {
     const [value, next] = nextInt(this.rng, maxExclusive);
     this.rng = next;
     return value;
+  }
+
+  /**
+   * `choose`, with the agent's random numbers left where they were: a check that ends in the answer the agent gives
+   * without it must not change the samples, and so the decisions, of the rest of the game.
+   */
+  private keepingDraws<T>(choose: () => T): T {
+    const before = this.rng;
+    const chosen = choose();
+    this.rng = before;
+    return chosen;
   }
 
   /** What a decision may think with, for a context (the sample is built at most once). */
@@ -462,11 +468,6 @@ export class HeuristicAgent implements ExplainingAgent {
         const choice = chooseHeuristicAttack(view, d, {
           ...combatOf(think, inner, this.simAgents),
           weights: this.weights,
-          // Inside a play-out the defender blocks as the play-out does, sensibly (`defaultPlan`): the opponent's
-          // search counts on that, not on what an agent has seen of a real opponent's blocks.
-          passiveWeight: inner === undefined ? this.opponent.passiveWeight : 0,
-          passiveWeightFor: (seat) =>
-            inner === undefined ? this.opponent.passiveWeightFor(seat) : 0,
         });
         this.look = choice.look ?? null;
         note(choice.reason);
@@ -484,11 +485,12 @@ export class HeuristicAgent implements ExplainingAgent {
         return choice.action;
       },
       // CR 701.54a (D-196): the Ring-bearer, the creature the designation helps most; the other permanents are chosen as the casual agent does.
-      // A sacrifice takes the creatures about to die first (`heuristic-sacrifice.ts`).
+      // A sacrifice takes the creatures about to die first, or one whose death pays back more (`heuristic-sacrifice-choice.ts`).
       choosePermanent: (d) =>
         d.purpose === 'ringBearer'
           ? chooseRingBearerWithEvasion(view, d)
-          : (sacrificeDoomedFirst(view, d) ?? casual.choosePermanent(d)),
+          : (this.keepingDraws(() => chooseSacrificeByOutcome(view, d, think, this.answerWith)) ??
+            casual.choosePermanent(d)),
       // CR 616.1 (D-191): the order of prevention effects on a damage event, chosen by what each leads to; the other options are the casual ones.
       // CR 701.38a (D-194): a vote, by playing each option out on a sample.
       chooseOption: (d) =>

@@ -54,6 +54,8 @@ export function optionPrompt(
   // CR 614.12a, 607.2d: "As ~ enters, choose a player" / "choose a nonland card name".
   if (d.purpose === 'player') return `As ${d.sourceName} enters, choose a player.`;
   if (d.purpose === 'cardName') return `As ${d.sourceName} enters, choose a nonland card name.`;
+  // CR 201.4 (Predict, Conundrum Sphinx): "choose a card name" as the effect resolves; any card name.
+  if (d.purpose === 'resolvingCardName') return `Choose a card name (${d.sourceName}).`;
   // D-151: a choice among names the card gives, or the chapter a Saga with read ahead starts with.
   if (
     (d.purpose === 'option' ||

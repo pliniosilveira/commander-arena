@@ -298,6 +298,24 @@ function arrange(
 }
 
 /**
+ * The sample with `threat`'s card in its opponent's first hand slot and nothing else relevant in any opponent's
+ * hand: the scenario of that threat alone, for a search that asks about one category (`heuristic-trick.ts`).
+ */
+export function withThreat(sample: GameState, known: Opponents, threat: Threat): GameState {
+  return arrange(sample, kindsOf(known), { seat: threat.seat, card: threat.card });
+}
+
+/** The category of each card of each opponent's pool. */
+function kindsOf(known: Opponents): Map<SeatId, Map<CardId, ThreatKind | null>> {
+  const kinds = new Map<SeatId, Map<CardId, ThreatKind | null>>();
+  for (const [seat, pool] of known.pools) {
+    const hasteOnBoard = known.profiles.get(seat)?.hasteOnBoard ?? false;
+    kinds.set(seat, new Map(pool.map((c) => [c.card, kindOf(c.view, c.traits, { hasteOnBoard })])));
+  }
+  return kinds;
+}
+
+/**
  * The scenarios a line is scored on: the base ("nothing relevant") and one for each of the top threats,
  * weighted so they sum to 1: the base gets the chance that no opponent holds any of the chosen kinds, the
  * threats share the rest in proportion to their chances.
@@ -309,11 +327,7 @@ export function scenariosOf(
   see: ViewOf = getView,
 ): Scenario[] {
   const known = opponentsOf(view, sample, see);
-  const kinds = new Map<SeatId, Map<CardId, ThreatKind | null>>();
-  for (const [seat, pool] of known.pools) {
-    const hasteOnBoard = known.profiles.get(seat)?.hasteOnBoard ?? false;
-    kinds.set(seat, new Map(pool.map((c) => [c.card, kindOf(c.view, c.traits, { hasteOnBoard })])));
-  }
+  const kinds = kindsOf(known);
   const top = threatsOf(view, sample, weights, known).slice(0, MAX_THREATS);
   let none = 1;
   for (const seat of view.seats) {

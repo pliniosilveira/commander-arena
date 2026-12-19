@@ -140,9 +140,11 @@ export function fitMats(
     const style = getComputedStyle(field);
     const padX = px(style.paddingLeft) + px(style.paddingRight);
     const column = columnSize(mat);
+    // A mat that takes both columns of its row (`.u-wide`) has the whole width for its cell.
+    const width = mat.classList.contains('u-wide') ? view.width - 10 : cellWidth;
     const measure = (line: number): MatSize => {
       mat.style.setProperty(LINE, `${line}px`);
-      return measureMat(mat, cellWidth, column);
+      return measureMat(mat, width, column);
     };
     // Every row on one line: the widest the lines need to be. A zone's line is 24px narrower than
     // the mat's line (`.board-zone > .board-row > .board-row-scroll`) and the zone's own padding and
@@ -151,9 +153,9 @@ export function fitMats(
     const single = measure(100000).width - padX - column.width + 24;
     const line = fitWidth(
       {
-        min: Math.max(160, cellWidth - column.width - padX - 4),
+        min: Math.max(160, width - column.width - padX - 4),
         max: single,
-        aspect: cellHeight / cellWidth,
+        aspect: cellHeight / width,
       },
       measure,
     );

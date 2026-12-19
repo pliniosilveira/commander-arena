@@ -3,7 +3,8 @@
  * above the other for two. A mat is at least its cell of the screen (half the view, or the whole
  * width with one column); when its cards no longer fit at their own size it grows instead of
  * shrinking them, keeping to the shape of its cell (`universe-fit.ts`), and the ground grows past
- * the screen. The player moves over it with the camera of `universe-camera.ts`. Each player's cards
+ * the screen. At a table of three your mat takes the whole row below, as no one sits beside you.
+ * The player moves over it with the camera of `universe-camera.ts`. Each player's cards
  * lean toward the middle of the table: a mat on the left holds them at its right edge, a mat above
  * has its creatures at the bottom.
  */
@@ -30,6 +31,8 @@ export interface UniverseMat {
   readonly col: 1 | 2;
   /** 1 is the row above, 2 the row below. */
   readonly row: 1 | 2;
+  /** The mat takes both columns of its row: yours at a table of three, where no one sits beside you. */
+  readonly wide?: boolean;
   /** The strip and the field, already in the order the row asks for (strip on the outer edge). */
   readonly content: ReactNode;
 }
@@ -104,8 +107,8 @@ export function Universe({
             // biome-ignore lint/a11y/noStaticElementInteractions: as above, the mat is a larger target for the pointer only
             <div
               key={m.seat}
-              className={`tbl-mat u-mat u-col-${cols === 1 ? 'single' : m.col} u-row-${m.row}${m.active ? ' is-active-mat' : ''}${m.attacked === true ? ' is-attacked' : ''}${pickable ? ' is-pickable' : ''}${picked ? ' is-picked' : ''}`}
-              style={{ gridColumn: m.col, gridRow: m.row }}
+              className={`tbl-mat u-mat u-col-${cols === 1 || m.wide === true ? 'single' : m.col}${m.wide === true ? ' u-wide' : ''} u-row-${m.row}${m.active ? ' is-active-mat' : ''}${m.attacked === true ? ' is-attacked' : ''}${pickable ? ' is-pickable' : ''}${picked ? ' is-picked' : ''}`}
+              style={{ gridColumn: m.wide === true ? '1 / span 2' : m.col, gridRow: m.row }}
               data-mat-seat={m.seat}
               data-mat-tone={m.tone}
               onClick={(e) => {

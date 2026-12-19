@@ -5,6 +5,10 @@
  * The best plan wins. Ties go to the plan with fewer blockers, then to the lower tier, so a block must
  * be worth something to be made.
  *
+ * When the attacker likely holds a combat trick it can pay for, each plan is also played out with the attacker
+ * casting it (`heuristic-trick.ts`) and its cost is counted at that chance; a commander that leaves the battlefield
+ * costs its owner its tax on top of the board score (`taxLost`).
+ *
  * With two players the best of them (and no block) are then played on to the start of the agent's next turn
  * (`heuristic-combat-look.ts`, issue 653 step 5) and chosen again by that position; the score of the combat alone
  * is the answer when the work budget cannot pay for it.
@@ -17,6 +21,7 @@ import type {
   Action,
   DeclareBlockersDecision,
   GameState,
+  GameView,
   ObjectId,
   SeatId,
 } from '@commander-arena/engine';
@@ -26,6 +31,8 @@ import type { Budget } from './heuristic-budget';
 import { Look, type LookRecord, lookSet, twoPlayers } from './heuristic-combat-look';
 import type { SimAgents } from './heuristic-plan-sim';
 import { applyOrNull, playOut, type SimPolicy, within } from './heuristic-sim';
+import { opponentsOf } from './heuristic-threats';
+import { blockTrickPolicy, taxLost, trickOf, trickTerm, turnOver } from './heuristic-trick';
 import { withinBlockBudget } from './legal';
 import type { Reason } from './reasons';
 import type { AgentWeights } from './weights';
@@ -68,9 +75,10 @@ export function simulateBlocks(
   seat: SeatId,
   blocks: readonly { blocker: ObjectId; attacker: ObjectId }[],
   policy: SimPolicy = {},
+  stop?: (s: GameState) => boolean,
 ): GameState | null {
   const declared = applyOrNull(sample, seat, { kind: 'declareBlockers', blocks }, policy.engine);
-  return declared === null ? null : playOut(declared, seat, policy);
+  return declared === null ? null : playOut(declared, seat, policy, stop);
 }
 
 export function chooseHeuristicBlocks(
@@ -100,16 +108,35 @@ export function chooseHeuristicBlocks(
     ...(dflt === undefined || dflt.kind === 'no-block' ? [] : [dflt]),
     ...trimmed.filter((p) => p.kind !== 'no-block' && p !== dflt),
   ];
-  const scored: { plan: BlockPlan; score: number; end: GameState }[] = [];
+  const scored: { plan: BlockPlan; score: number; end: GameState; extra: number }[] = [];
   const search = ctx.budget.search();
   const engine = ctx.budget.engine;
+  const w = ctx.weights;
+  // The trick the attacker likely holds, when it can pay for one now (issue 1152, `heuristic-trick.ts`).
+  const trick = trickOf(view, sample, opponentsOf(view, sample, engine.view), view.activeSeat, w);
+  /** The score of a play-out's end: the board, and what a lost commander costs past its body (`taxLost`). */
+  const scoreAt = (end: GameState): { score: number; tax: number; v: GameView } => {
+    const v = engine.view(end, seat);
+    const tax = taxLost(view, v, w);
+    return { score: evaluate(v, seat, w).score + tax, tax, v };
+  };
   for (const plan of ordered) {
     // Always look at the first two (no block and the default); the rest only while the budget lasts.
     if (scored.length >= 2 && search.expired(scored.length) !== null) break;
     const end = simulateBlocks(sample, seat, plan.blocks, within(ctx.budget));
-    if (end !== null) {
-      scored.push({ plan, score: evaluate(engine.view(end, seat), seat, ctx.weights).score, end });
+    if (end === null) continue;
+    const plain = scoreAt(end);
+    let term = 0;
+    if (trick !== null) {
+      // Played to the end of the turn: a pump lasts until end of turn (CR 514.2).
+      const policy = blockTrickPolicy(trick, within(ctx.budget), w);
+      const tricked = simulateBlocks(trick.state, seat, plan.blocks, policy, turnOver(sample));
+      if (tricked !== null) {
+        const t = scoreAt(tricked);
+        term = trickTerm(trick, plain.score, t.score, view, t.v, w);
+      }
     }
+    scored.push({ plan, score: plain.score + term, end, extra: plain.tax + term });
   }
   // No candidate, or fewer than the two that are always compared because a play-out was dropped:
   // the rules-based plan answers (it handles danger and lethal on its own).
@@ -150,7 +177,8 @@ export function chooseHeuristicBlocks(
     for (const e of [...new Set([first, baseline, ...set])]) {
       if (lookSearch.expired(look.playOuts) !== null) break;
       const next = look.next(e.end);
-      if (next !== null) looked.push({ ...e, score: look.score(next) });
+      // The look scores the board of the next turn: the combat's tax and trick terms are added to it.
+      if (next !== null) looked.push({ ...e, score: look.score(next) + e.extra });
     }
     const second = looked.some((e) => e.plan === baseline.plan) ? choose(looked) : undefined;
     if (second !== undefined && looked.length >= 2) {

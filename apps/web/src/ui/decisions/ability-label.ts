@@ -34,6 +34,7 @@ import {
 import { exileUntilText, PROLIFERATE_TEXT } from '../../game/angels-text';
 import {
   chosenCardMoveText,
+  costIncreasedByNote,
   costReducedByNote,
   discardUnlessTail,
   duringStepPhrase,
@@ -610,6 +611,8 @@ function recipientText(
       return 'the player to your right';
     case 'enteredChosenPlayer':
       return 'the chosen player';
+    case 'otherEnteredChosenPlayer':
+      return 'the other chosen player';
     case 'enchantedPlayer':
       return 'the enchanted player';
     case 'chosenPlayer':
@@ -894,6 +897,8 @@ function payerWords(player: PlayerSelector): { readonly who: string; readonly th
       return { who: 'the player to your right', third: true };
     case 'enteredChosenPlayer':
       return { who: 'the chosen player', third: true };
+    case 'otherEnteredChosenPlayer':
+      return { who: 'the other chosen player', third: true };
     case 'enchantedPlayer':
       return { who: 'the enchanted player', third: true };
     case 'chosenPlayer':
@@ -1373,6 +1378,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'transform':
       // CR 701.27a (D-395 provisional): "Transform this creature".
       return `Transform ${object(effect.objects)}`;
+    case 'flip':
+      // CR 710, 110.5: "Flip this creature" (the status of a flip card, not a coin).
+      return `Flip ${object(effect.objects)}`;
     case 'exileRandomFromHand':
       // CR 701.13 (D-393 provisional): "That player exiles a card from their hand at random"; the player is the one the selector names.
       return `${playerVerb(effect.player, ability, 'exile')} a card from ${
@@ -2403,7 +2411,7 @@ export function activationLabel(
   // D-139: "This ability costs {1} less to activate for each other artifact you control. Activate only once each turn."
   // D-149 (CR 602.5b): "Activate only if you control three or more lands with the same name."
   const only = activateOnlyIfNote(ability);
-  const notes = `${costReducedByNote(ability)}${oncePerTurnNote(ability)}${only}`;
+  const notes = `${costReducedByNote(ability)}${costIncreasedByNote(ability)}${oncePerTurnNote(ability)}${only}`;
   return `${base}${sorcery}${costReductionNote(ability)}${notes === '' ? '' : `.${notes}`}`;
 }
 

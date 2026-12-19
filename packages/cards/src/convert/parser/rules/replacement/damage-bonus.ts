@@ -515,8 +515,12 @@ export const REPLACEMENT_DAMAGE_DOUBLE_OPPONENTS = defineRule<IrAbility>({
     'If a source would deal damage to an opponent, it deals double that damage to that player instead.',
     'If a source would deal damage to an opponent or a permanent an opponent controls, that source deals double that damage to that player or permanent instead.',
     'If a source would deal damage to the chosen player or a permanent they control, it deals double that damage instead.',
+    // Bitter Feud (CR 607.2d, 614.1a): a source of one of the two chosen players, to the other one or their permanents.
+    'If a source controlled by one of the chosen players would deal damage to the other chosen player or a permanent that player controls, that source deals double that damage to that player or permanent instead.',
   ],
   rejects: [
+    'If a source controlled by one of the chosen players would deal damage to the other chosen player, that source deals double that damage to that player instead.',
+    'If a source controlled by one of the chosen players would deal damage to the other chosen player or a permanent that player controls, that source deals triple that damage to that player or permanent instead.',
     'If a source would deal damage to an opponent, it deals double that damage to that player instead',
     'If a source you control would deal damage to an opponent, it deals double that damage to that player instead.',
     'If a red source would deal damage to an opponent, it deals double that damage to that player instead.',
@@ -537,6 +541,25 @@ export const REPLACEMENT_DAMAGE_DOUBLE_OPPONENTS = defineRule<IrAbility>({
     const chosen = literal(
       'if a source would deal damage to the chosen player or a permanent they control, it deals double that damage instead.',
     )(ctx, pos);
+    // Bitter Feud (CR 607.2d, 614.1a): the two players the permanent chose as it entered.
+    const feud = literal(
+      'if a source controlled by one of the chosen players would deal damage to the other chosen player or a permanent that player controls, that source deals double that damage to that player or permanent instead.',
+    )(ctx, pos);
+    if (feud.ok) {
+      const span = { start: pos, end: feud.pos };
+      const event: IrClause = {
+        kind: 'clause',
+        verb: 'damageDouble',
+        args: {
+          sources: damageSources({ raw: 'source' }, span, id),
+          betweenChosenPlayers: { kind: 'flag', value: true, span, rule: id },
+        },
+        optional: false,
+        span,
+        rule: id,
+      };
+      return { ok: true, value: replacement(id, span, event), pos: feud.pos };
+    }
     const both = players.ok
       ? players
       : chosen.ok
