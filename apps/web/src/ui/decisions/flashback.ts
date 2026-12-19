@@ -51,8 +51,11 @@ export function flashbackDashCost(card: ObjectView | undefined): string | null {
   return found?.[1]?.trim() ?? null;
 }
 
-/** "Flashback {2}{B}" or "Flashback—Sacrifice three creatures", or "Flashback" when the cost cannot be read. */
+/** "Flashback {2}{B}" or "Flashback—Sacrifice three creatures", "Beam me up {1}{G}", or "Flashback" when the cost cannot be read. */
 export function flashbackLabel(card: ObjectView | undefined): string {
+  // CR 702.196 (Beam me up): the flashback casting under its own name, "Beam me up {1}{G}".
+  const beam = card?.oracleText.match(/\bBeam me up\s+((?:\{[^}\s]+\})+)/i);
+  if (beam?.[1] !== undefined) return `Beam me up ${beam[1]}`;
   const cost = flashbackCost(card);
   if (cost !== null) return `Flashback ${cost}`;
   const dashed = flashbackDashCost(card);
