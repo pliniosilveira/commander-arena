@@ -9,6 +9,7 @@ import type {
   Amount,
   CardType,
   Color,
+  CompanionCondition,
   Condition,
   Cost,
   Keyword,
@@ -1115,19 +1116,27 @@ export function lowerKeyword(
   }
   // CR 702.139a: "Companion — [condition]": a deck-construction line, no effect in a game; the condition is one of the closed set.
   if (ability.name === 'companion') {
-    const [named] = ability.params;
-    if (ability.params.length !== 1 || named?.kind !== 'name') return failure(ability);
-    if (named.name !== 'noRepeatedManaSymbol') return failure(ability);
+    const [named, min] = ability.params;
+    if (named?.kind !== 'name') return failure(ability);
+    let condition: CompanionCondition;
+    if (named.name === 'noRepeatedManaSymbol' && ability.params.length === 1) {
+      condition = { kind: 'noRepeatedManaSymbol' };
+    } else if (
+      named.name === 'minManaValueOrLand' &&
+      ability.params.length === 2 &&
+      min?.kind === 'number' &&
+      Number.isSafeInteger(min.value) &&
+      min.value >= 1
+    ) {
+      condition = { kind: 'minManaValueOrLand', min: min.value };
+    } else {
+      return failure(ability);
+    }
     const blocked = gate(ability, ['ability:keyword', 'keyword:companion']);
     if (blocked !== null) return blocked;
     return {
       ok: true,
-      value: [
-        {
-          kind: 'keyword',
-          keyword: { kind: 'companion', condition: { kind: 'noRepeatedManaSymbol' } },
-        },
-      ],
+      value: [{ kind: 'keyword', keyword: { kind: 'companion', condition } }],
       rule: 'keyword.companion',
     };
   }

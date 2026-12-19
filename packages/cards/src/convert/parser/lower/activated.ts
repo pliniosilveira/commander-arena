@@ -174,7 +174,11 @@ function spendOnlyOf(clause: IrClause): ManaAbility['spendOnly'] | null {
     if (!plainClause(clause) || clause.args.spells !== undefined) return null;
     if (atLeast !== undefined && (atLeast.kind !== 'number' || atLeast.value < 1)) return null;
     if (hasX !== undefined && !(hasX.kind === 'flag' && hasX.value)) return null;
+    // Issue 1125 (Helga, Skittish Seer): "creature spells with ... or creature spells with ...": creature spells with one of the qualities.
+    const creature = clause.args.creature;
+    if (creature !== undefined && !(creature.kind === 'flag' && creature.value)) return null;
     return {
+      ...(creature === undefined ? {} : { types: ['creature' as const] }),
       qualities: [
         ...(atLeast?.kind === 'number'
           ? [{ kind: 'manaValueAtLeast' as const, value: atLeast.value }]

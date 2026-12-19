@@ -180,7 +180,7 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
       return true;
     case 'companion':
       // CR 702.139a: the condition is one of the closed set of companion conditions.
-      if (k.condition?.kind !== 'noRepeatedManaSymbol') {
+      if (!isCompanionCondition(k.condition)) {
         issue(out, `${path}.condition`, 'companion needs a known companion condition');
       }
       return true;
@@ -575,4 +575,12 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
     default:
       return false;
   }
+}
+
+/** CR 702.139a: one of the closed set of companion conditions (`CompanionCondition`). */
+function isCompanionCondition(condition: unknown): boolean {
+  if (typeof condition !== 'object' || condition === null) return false;
+  const c = condition as { kind?: unknown; min?: unknown };
+  if (c.kind === 'noRepeatedManaSymbol') return true;
+  return c.kind === 'minManaValueOrLand' && isCount(c.min) && c.min >= 1;
 }

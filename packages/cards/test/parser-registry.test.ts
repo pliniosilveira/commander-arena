@@ -288,6 +288,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.delayed-combat-prepare': permanent(
     (e) => `Whenever you attack, target creature gains deathtouch until end of turn. ${cap(e)}.`,
   ),
+  'effect.delayed-combat-flicker': permanent(
+    (e) => `When ~ enters, target creature you control can't be blocked this turn. ${cap(e)}.`,
+  ),
   'trigger.dies-own-graveyard': whenever,
   // D-654: "an enchanted creature dies".
   'trigger.enchanted-creature-dies': whenever,
@@ -2115,6 +2118,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.cycled-this-or-another': whenever,
   'condition.mana-spent-at-least': permanent(
     (e) => `Whenever you cast a noncreature spell, if ${e}, you gain 1 life.`,
+  ),
+  // Issue 1125 (Inga and Esika): "mana from creatures" spent on the spell that caused the cast trigger.
+  'condition.mana-from-type-spent': permanent(
+    (e) => `Whenever you cast a creature spell, if ${e}, draw a card.`,
   ),
   // Issue 25 (the Niv-Mizzet deck): the condition leads the "instead" sentence of a trigger about a spell that was cast.
   'condition.spells-cast-this-turn': permanent((e) => `{T}: Add {G}. Activate only if ${e}.`),

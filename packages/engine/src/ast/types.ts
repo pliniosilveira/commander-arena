@@ -1505,6 +1505,11 @@ export interface ObjectFilter {
    */
   readonly castFromOwnGraveyard?: true;
   /**
+   * "Spells you cast ... can't be countered" (Thryx, the Sudden Storm, CR 601.2a, 707.10): the spell on the stack was cast, not put there as a copy (a copy remembers no zone it was
+   * cast from). Read from the spell itself, so only a spell is matched.
+   */
+  readonly wasCast?: true;
+  /**
    * "Spells you cast from your graveyard or from exile" (Doc Aurlock, Grizzled Genius, CR 601.2a, 404.1, 406.1, 108.3): the spell on the stack was cast from exile, or from a graveyard
    * the card's owner is the caster of (as `castFromOwnGraveyard`). Read from the spell itself as it is cast (the zone it came from, `castFrom`), so only a spell is matched; in a cost
    * reduction (`costReduction.spells`) it is read as the cost is determined. Not with `notCastFromHand`, `castFromHand`, `castFromGraveyard`, `castFromExile` or `castFromOwnGraveyard`.
@@ -11281,8 +11286,11 @@ export type Restriction =
  * The condition of a Companion ability (CR 702.139a), a closed set: a card is read as a companion only when its condition is one of these. Each member is the condition of a real
  * card's wording; the other companions are added with their own Oracle text, never from memory.
  * - `noRepeatedManaSymbol`: "No card in your starting deck has more than one of the same mana symbol in its mana cost." The symbols are compared exactly as printed, so {X}{X} and {R/G}{R/G} count as repeats.
+ * - `minManaValueOrLand`: "Your starting deck contains only cards with mana value N or greater and land cards." (Keruga, the Macrosage: N is 3). {X} in a mana cost counts as 0 (CR 202.3e).
  */
-export type CompanionCondition = { readonly kind: 'noRepeatedManaSymbol' };
+export type CompanionCondition =
+  | { readonly kind: 'noRepeatedManaSymbol' }
+  | { readonly kind: 'minManaValueOrLand'; readonly min: number };
 
 export type Keyword =
   | { readonly kind: 'flying' }
@@ -12998,7 +13006,15 @@ export type Condition =
    * least `count` mana spent on its cost in all (the mana of Convoke, Improvise and Delve and life paid for Phyrexian mana are not counted, as
    * for `manaSpent`). Only in the intervening "if" of a `castSpell` trigger.
    */
-  | { readonly kind: 'manaSpentAtLeast'; readonly count: number }
+  | {
+      readonly kind: 'manaSpentAtLeast';
+      readonly count: number;
+      /**
+       * "If three or more mana from creatures was spent to cast it" (Inga and Esika, issue 1125; CR 601.2h, 106.3): only the mana that a source with this card type made counts
+       * (`StackData.manaSpent.fromTypes`, the types the source had as it made the mana).
+       */
+      readonly fromType?: CardType;
+    }
   /**
    * "If the amount of mana spent to cast it was less than its mana value" (Ancient Cellarspawn, CR 601.2h, 202.3, 603.4): the spell that caused a cast trigger (its `triggerSubject`) was cast
    * with less mana spent on its cost (`StackData.manaSpent.total`: what Convoke, Improvise and Delve paid and life paid for Phyrexian mana are not counted) than its mana value, which counts

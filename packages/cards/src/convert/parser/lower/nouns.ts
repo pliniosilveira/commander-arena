@@ -535,6 +535,11 @@ function lowerFilterAt(
     if (inner) return bad([]);
     parts.push('selector:castFromOwnGraveyard');
   }
+  // Thryx, the Sudden Storm: "spells you cast ... can't be countered" (CR 601.2a, 707.10), a spell on the stack that was cast.
+  if (filter.wasCast === true) {
+    if (inner) return bad([]);
+    parts.push('selector:wasCast');
+  }
   // Doc Aurlock, Grizzled Genius: "spells you cast from your graveyard or from exile" (CR 601.2a, 404.1, 406.1), a spell on the stack.
   if (filter.castFromOwnGraveyardOrExile === true) {
     if (inner) return bad([]);
@@ -1031,6 +1036,7 @@ function lowerFilterAt(
     ...(filter.castFromExile === true ? { castFromExile: true as const } : {}),
     ...(filter.castFromLibrary === true ? { castFromLibrary: true as const } : {}),
     ...(filter.castFromOwnGraveyard === true ? { castFromOwnGraveyard: true as const } : {}),
+    ...(filter.wasCast === true ? { wasCast: true as const } : {}),
     ...(filter.castFromOwnGraveyardOrExile === true
       ? { castFromOwnGraveyardOrExile: true as const }
       : {}),

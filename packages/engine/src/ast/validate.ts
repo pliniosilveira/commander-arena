@@ -76,6 +76,7 @@ import { checkManaAbility } from './validate-mana-ability';
 import { checkModalAbilityShell, checkModes } from './validate-modes';
 import {
   type AstIssue,
+  battlefieldTargetIds,
   checkCondition,
   checkCopyColorsAndSize,
   checkCosts,
@@ -3768,6 +3769,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         owner: 'ability',
         targets: declared,
         stackTargets: stackTargetIds(a.targets),
+        battlefieldTargets: battlefieldTargetIds(a.targets),
         // CR 601.2b: "When you cast this spell, ... half X": the spell is still on the stack with the X announced for it (the face checks its cost has an {X}).
         xAllowed: selfCast,
         ...(subject === undefined ? {} : { triggerSubject: subject }),
@@ -4511,6 +4513,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         targets: declared,
         activatedAbility: true,
         stackTargets: stackTargetIds(a.targets),
+        battlefieldTargets: battlefieldTargetIds(a.targets),
         xAllowed: Array.isArray(a.cost) && hasXCost(a.cost),
         ...(a.functionsIn === 'graveyard' ? { fromGraveyard: true } : {}),
         // D-133: "the sacrificed creature" is readable where the cost sacrificed something.
@@ -4681,6 +4684,7 @@ function checkSpellText(
         owner: 'spell',
         targets,
         stackTargets: stackTargetIds(s.targets),
+        battlefieldTargets: battlefieldTargetIds(s.targets),
         xAllowed,
         ...combat,
         ...HOOKS,

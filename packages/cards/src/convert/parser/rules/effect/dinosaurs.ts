@@ -257,8 +257,8 @@ const ONE_CREATURE = [
   // Warbriar Blessing: the creature the Aura enchants.
   'noun.attached-permanent',
 ] as const;
-/** The creature fought: a target, or (Grothama, All-Devouring) the permanent that grants the ability the fight is in. */
-const AGAINST = ['noun.target-permanent', 'noun.granter'] as const;
+/** The creature fought: a target, or (Grothama, All-Devouring) the permanent that grants the ability the fight is in. Hivespine Wolverine (CR 111.1): a target creature token. */
+const AGAINST = ['noun.target-permanent', 'noun.granter', 'noun.target-creature-token'] as const;
 const isOne = (noun: IrNoun): boolean => !noun.plural && !noun.upTo && noun.count === undefined;
 /** "Up to one target creature" (Primal Might): the creature fought is optional, and nothing is fought when no target was chosen (CR 701.14b, 115.1). */
 const isOneOrUpToOne = (noun: IrNoun): boolean =>
@@ -295,6 +295,8 @@ export const EFFECT_FIGHT = defineRule<Clauses>({
     'enchanted creature fights target creature an opponent controls',
     // Savage Stomp: "that creature" is the one an earlier sentence named (CR 608.2c).
     "that creature fights target creature you don't control",
+    // Hivespine Wolverine (CR 111.1): the creature fought is a token.
+    '~ fights target creature token',
   ],
   rejects: [
     'enchanted creature fights',
