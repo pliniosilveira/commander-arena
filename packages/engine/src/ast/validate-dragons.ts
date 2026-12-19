@@ -1357,6 +1357,32 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
         );
       }
       return true;
+    case 'boastActivationLimit':
+      // CR 702.142a, 602.5b (Birgi): the creatures are battlefield permanents, read for the controller of the permanent with the permanent as the source.
+      checkFilter(s.creatures, `${path}.creatures`, out);
+      if (
+        filterSome(
+          s.creatures,
+          (f) => f.zone !== undefined || f.stackKind !== undefined || readsCombatOrSource(f),
+        )
+      ) {
+        issue(
+          out,
+          `${path}.creatures`,
+          'the creatures are battlefield permanents: no zone, stackKind, or anything read from the game',
+        );
+      }
+      if (!Number.isInteger(s.timesEachTurn) || s.timesEachTurn < 2) {
+        issue(
+          out,
+          `${path}.timesEachTurn`,
+          'timesEachTurn is an integer of 2 or more (CR 702.142a allows one)',
+        );
+      }
+      if (s.yourTurnsOnly !== undefined && s.yourTurnsOnly !== true) {
+        issue(out, `${path}.yourTurnsOnly`, 'yourTurnsOnly must be true when present');
+      }
+      return true;
     case 'playLandsFromGraveyard':
     case 'playLandsFromTopOfLibrary':
       // CR 305.1: the land cards that may be played from the graveyard or the top of the library, as the card there is.

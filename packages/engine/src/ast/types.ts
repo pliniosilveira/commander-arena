@@ -16043,6 +16043,19 @@ export type StaticEffect =
       readonly timesEachTurn: number;
     }
   /**
+   * "Creatures you control can boast twice during each of your turns rather than once." (Birgi, God of Storytelling; CR 702.142a, 702.142b, 602.5b): while the permanent has the ability, the
+   * Boast abilities (`boast: true`, which the keyword makes "only once each turn") of each creature `creatures` describes (battlefield permanents, read for the controller of the permanent
+   * with the permanent as the source) may be activated `timesEachTurn` times in a turn instead of once; each Boast ability of a creature keeps its own count, as "once each turn" does.
+   * With `yourTurnsOnly`, only during the turns of the controller of the permanent with the ability. The greatest `timesEachTurn` among the permanents that apply is the limit (not a sum).
+   * The other condition of Boast, that the creature attacked this turn, still applies.
+   */
+  | {
+      readonly kind: 'boastActivationLimit';
+      readonly creatures: ObjectFilter;
+      readonly timesEachTurn: number;
+      readonly yourTurnsOnly?: true;
+    }
+  /**
    * "You may cast artifact spells as though they had flash" (D-139, CR 601.3b, 702.8a): its controller may cast the spells `spells` names at
    * the timing of an instant. `spells` describes the spell as it is cast (its card types, colors, mana value, ...; `controller` relative
    * to the controller of the permanent: "you" is usual, and a spell of another player never gets it, as the permission is the

@@ -3265,6 +3265,8 @@ export type IrStaticEffect =
   | { readonly kind: 'activateAsThoughHaste' }
   /** "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once." (CR 606.3). The subject is `you`. */
   | { readonly kind: 'loyaltyActivationLimit'; readonly timesEachTurn: number }
+  /** "Creatures you control can boast twice during each of your turns rather than once." (Birgi, God of Storytelling; CR 702.142a, 602.5b). The subject is the creatures of `you`. */
+  | { readonly kind: 'boastActivationLimit'; readonly timesEachTurn: number }
   /**
    * "Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking
    * you." and "Creatures can't attack you or planeswalkers you control unless their controller pays {W/P} for each of

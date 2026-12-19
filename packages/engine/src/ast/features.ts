@@ -3014,6 +3014,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'colorCostReduction',
     // CR 606.3: "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once."
     'loyaltyActivationLimit',
+    // CR 702.142a, 602.5b (Birgi, God of Storytelling): "Creatures you control can boast twice during each of your turns rather than once."
+    'boastActivationLimit',
     // D-179: "Your opponents can't cast spells during your turn."
     'opponentsCantCastOnYourTurn',
     // D-282: "Your opponents can't cast spells with mana value 3 or less."
@@ -5304,6 +5306,8 @@ export const STATIC_KINDS = [
   'colorCostReduction',
   /** "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once" (CR 606.3): the engine's `loyaltyActivationLimit`. */
   'loyaltyActivationLimit',
+  /** "Creatures you control can boast twice during each of your turns rather than once" (CR 702.142a, 602.5b, Birgi, God of Storytelling): the engine's `boastActivationLimit`. */
+  'boastActivationLimit',
   /** "Damage isn't removed from this creature during cleanup steps" (CR 514.2, D-192): the engine's `keepsDamage`. */
   'keepsDamage',
   /** "Cards in graveyards can't be the targets of spells or abilities" (CR 115.1, Dennick, Pious Apprentice): the engine's `graveyardCardsCantBeTargeted`. */

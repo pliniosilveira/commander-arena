@@ -1105,6 +1105,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'graveyardPlayEachType':
     case 'activateAsThoughHaste':
     case 'loyaltyActivationLimit':
+    case 'boastActivationLimit':
     case 'attackTax':
     case 'optionalUntap':
     case 'revealFirstDraw':

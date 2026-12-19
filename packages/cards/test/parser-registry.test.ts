@@ -212,6 +212,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.look-and-play-lands-from-top': asIs,
   'static.activate-as-though-haste': asIs,
   'static.loyalty-activation-limit': asIs,
+  'static.boast-activation-limit': asIs,
   'static.attack-tax': asIs,
   'static.attack-tax-counters': asIs,
   'static.attack-tax-x': asIs,
