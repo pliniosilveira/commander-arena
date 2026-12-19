@@ -1,17 +1,8 @@
 {
   "name": "Long River Lurker",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 2,
-      "text": "When ~ enters, target creature you control can't be blocked this turn. Whenever that creature deals combat damage this turn, you may exile it. If you do, return it to the battlefield under its owner's control.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "effect.delayed-combat-prepare"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "4f0ca165"
+  "ast": "69a2705a"
 }

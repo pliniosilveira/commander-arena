@@ -1,17 +1,8 @@
 {
   "name": "Hivespine Wolverine",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "When ~ enters, choose one —\n• Put a +1/+1 counter on target creature you control.\n• ~ fights target creature token.\n• Destroy target artifact or enchantment.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "noun.target-permanent"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "9bedb3ee"
+  "ast": "b1cf0e12"
 }

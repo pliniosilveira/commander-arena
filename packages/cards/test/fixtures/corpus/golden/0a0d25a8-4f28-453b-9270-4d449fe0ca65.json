@@ -1,17 +1,8 @@
 {
   "name": "Helga, Skittish Seer",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "{T}: Add X mana of any one color, where X is ~'s power. Spend this mana only to cast creature spells with mana value 4 or greater or creature spells with {X} in their mana costs.",
-      "reason": "unrecognised",
-      "slot": "effect",
-      "closestRule": "effect.spend-only"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "c4a1c79d"
+  "ast": "b3809c85"
 }

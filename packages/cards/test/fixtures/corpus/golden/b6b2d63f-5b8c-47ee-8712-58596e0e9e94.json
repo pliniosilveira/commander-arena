@@ -1,16 +1,8 @@
 {
   "name": "Dreamdew Entrancer",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "When ~ enters, tap up to one target creature and put three stun counters on it. If you control that creature, draw two cards.",
-      "reason": "notRunnable",
-      "closestRule": "condition.control-that-creature"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "be70d7c5"
+  "ast": "61e62716"
 }

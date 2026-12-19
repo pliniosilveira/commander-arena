@@ -1,17 +1,8 @@
 {
   "name": "Inga and Esika",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "Whenever you cast a creature spell, if three or more mana from creatures was spent to cast it, draw a card.",
-      "reason": "unrecognised",
-      "slot": "condition",
-      "closestRule": "condition.amount-count-are"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "1bd1af61"
+  "ast": "6220990e"
 }

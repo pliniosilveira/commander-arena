@@ -1,17 +1,8 @@
 {
   "name": "Keruga, the Macrosage",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Companion — Your starting deck contains only cards with mana value 3 or greater and land cards.",
-      "reason": "unrecognised",
-      "slot": "keyword",
-      "closestRule": "keyword.companion"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "4202b8de"
+  "ast": "3b92d2da"
 }

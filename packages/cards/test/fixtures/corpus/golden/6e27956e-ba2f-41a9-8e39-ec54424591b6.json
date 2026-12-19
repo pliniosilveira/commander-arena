@@ -1,17 +1,8 @@
 {
   "name": "Monstrous Vortex",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Whenever you cast a creature spell with power 5 or greater, discover X, where X is that spell's mana value.",
-      "reason": "unrecognised",
-      "slot": "trigger",
-      "closestRule": "trigger.cast-with-keyword"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "b7461136"
+  "ast": "4e96147e"
 }

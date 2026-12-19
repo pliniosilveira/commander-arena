@@ -1,16 +1,8 @@
 {
   "name": "Imoti, Celebrant of Bounty",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "Spells you cast with mana value 6 or greater have cascade.",
-      "reason": "unrecognised",
-      "closestRule": "none"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "c5fdbc51"
+  "ast": "283a5b25"
 }
