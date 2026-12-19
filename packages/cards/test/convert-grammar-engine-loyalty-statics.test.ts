@@ -150,3 +150,81 @@ describe('"if you removed two or more loyalty counters to activate it" (CR 606.4
     plus.expect.handSize(0, 0);
   });
 });
+
+// ---- Carth the Lion: "Planeswalkers' loyalty abilities you activate cost an additional [+1] to activate." (CR 606.4, 606.5, 601.2f).
+
+const CARTH = parsed(
+  'SYNTHETIC Lion Carth',
+  'Legendary Creature — Human Warrior',
+  "Planeswalkers' loyalty abilities you activate cost an additional [+1] to activate.",
+  { manaCost: '{2}{B}{G}', power: '3', toughness: '5' },
+);
+
+describe('"cost an additional [+1] to activate" (CR 606.4, 606.5)', () => {
+  test('reads as the engine static with its amount', () => {
+    expect(CARTH.faces[0]?.abilities[0]).toEqual({
+      kind: 'static',
+      static: { kind: 'loyaltyCostIncrease', amount: 1 },
+    });
+  });
+
+  test('a [+1] puts two loyalty counters on, a [-2] removes one', () => {
+    const build = () =>
+      scenario()
+        .seat(0)
+        .library(...FILLER)
+        .define(CARTH)
+        .battlefield(CARTH.name, WALKER)
+        .seat(1)
+        .library(...FILLER)
+        .battlefield(BEARS)
+        .at('precombatMain', { active: 0 })
+        .build();
+    const plus = build();
+    plus.act(0).activate(WALKER, { ability: 0 });
+    plus.expect.counters(WALKER, { loyalty: 6 });
+    const minus = build();
+    minus.act(0).activate(WALKER, { ability: 2, targets: [BEARS] });
+    minus.expect.counters(WALKER, { loyalty: 3 });
+  });
+});
+
+// ---- Sanctum Lurker: "Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty." (CR 704.5i).
+
+const LURKER = parsed(
+  'SYNTHETIC Sanctum Horror',
+  'Creature — Horror',
+  "Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty.",
+  { manaCost: '{4}{U}', power: '3', toughness: '6' },
+);
+
+describe('"aren\'t put into their owners\' graveyards for having 0 loyalty" (CR 704.5i)', () => {
+  test('reads as the engine static for the planeswalkers you control', () => {
+    expect(LURKER.faces[0]?.abilities[0]).toEqual({
+      kind: 'static',
+      static: {
+        kind: 'zeroLoyaltyKept',
+        planeswalkers: { types: ['planeswalker'], controller: 'you' },
+      },
+    });
+  });
+
+  test('a walker taken to 0 loyalty by its own [-2] stays', () => {
+    const g = scenario()
+      .seat(0)
+      .library(...FILLER)
+      .define(LURKER)
+      .battlefield(LURKER.name)
+      .battlefield(WALKER, { counters: { loyalty: 2 } })
+      .seat(1)
+      .library(...FILLER)
+      .battlefield(BEARS)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).activate(WALKER, { ability: 2, targets: [BEARS] });
+    g.passAll();
+    g.expect.counters(WALKER, { loyalty: 0 });
+    g.expect.zone(WALKER, 'battlefield', { seat: 0 });
+    g.expect.invariants();
+  });
+});

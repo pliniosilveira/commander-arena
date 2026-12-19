@@ -1289,6 +1289,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Phyrexian Revoker: the line stands alone.
   'static.activated-abilities-of-chosen-name': asIs,
   'static.players-cant-activate-loyalty-abilities': asIs,
+  'static.loyalty-cost-increase': asIs,
+  'static.zero-loyalty-kept': asIs,
   // Sludge Monster: the line stands alone.
   'static.group-loses-abilities-base-pt': asIs,
   // Toxicrene: the line stands alone.

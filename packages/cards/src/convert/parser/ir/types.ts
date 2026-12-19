@@ -3654,6 +3654,10 @@ export type IrStaticEffect =
   /** "Activated abilities of sources with the chosen name can't be activated." (Phyrexian Revoker, CR 602.5, 607.2d): the permanent changes a rule of the game, for the name it chose as it entered. */
   | { readonly kind: 'cantActivateChosenName' }
   | { readonly kind: 'cantActivateLoyaltyAbilities' }
+  /** "Planeswalkers' loyalty abilities you activate cost an additional [+1] to activate." (Carth the Lion, CR 606.4, 606.5): the additional [+N]. */
+  | { readonly kind: 'loyaltyCostIncrease'; readonly amount: number }
+  /** "Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty." (Sanctum Lurker, CR 704.5i): the planeswalkers of the controller of the permanent. */
+  | { readonly kind: 'zeroLoyaltyKept' }
   /** "If an opponent would search a library, that player searches the top four cards of that library instead." (Aven Mindcensor, CR 701.23): the number of cards. */
   | { readonly kind: 'opponentSearchTopOnly'; readonly count: number }
   /**

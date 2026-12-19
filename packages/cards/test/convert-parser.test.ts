@@ -3052,6 +3052,8 @@ describe('unmatched abilities', () => {
       'static.all-damage-as-though-wither',
       'static.activated-abilities-of-chosen-name',
       'static.players-cant-activate-loyalty-abilities',
+      'static.loyalty-cost-increase',
+      'static.zero-loyalty-kept',
       'static.room-abilities-trigger-again',
       'static.group-loses-abilities-base-pt',
       'static.group-base-pt-loses-creature-types',
