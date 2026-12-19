@@ -997,6 +997,7 @@ describe('unmatched abilities', () => {
       'condition.it-shares-name',
       'condition.there-are-kind-counters-on-it',
       'condition.that-object-counters',
+      'condition.there-are-counters-among',
       'condition.it-has-greater-power',
       'condition.put-counters-this-way',
       'condition.returned-own-nontoken-this-way',

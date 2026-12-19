@@ -166,6 +166,10 @@ export function subtypeOf(word: string): SubtypeWord | undefined {
     word.endsWith('es') ? word.slice(0, -2) : '',
   ].filter((s) => s !== '' && OTHER_SUBTYPES.has(s));
   const [stem] = [...new Set(stems)];
+  if (stem === undefined && word.endsWith('s') && PLANESWALKER_TYPES.has(word.slice(0, -1))) {
+    // "Jaces you control" (Jace, Reality Sculptor, CR 205.3j): the plural of a planeswalker type, with an `s`.
+    return { subtype: word.slice(0, -1), plural: true };
+  }
   return stem === undefined || new Set(stems).size !== 1
     ? undefined
     : { subtype: stem, plural: true };

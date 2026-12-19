@@ -1360,7 +1360,14 @@ function prepare(
     if (!ctx.faceTypes.includes('planeswalker') || loyaltyCosts > 1 || costs.value.length > 1) {
       return failure(ability);
     }
-    if (ability.restrictions.length > 0) return failure(ability);
+    // CR 602.5b, 606.3 (Jace, Reality Sculptor): "Activate only if <condition>" restricts a loyalty ability besides CR 606.3's own limit; no other restriction is read on one.
+    if (
+      ability.restrictions.some(
+        (r) => r.rule !== 'restriction.if' || r.timing !== undefined || r.condition === undefined,
+      )
+    ) {
+      return failure(ability);
+    }
   }
   const blocked = gate(ability, [
     'ability:activated',

@@ -1057,6 +1057,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.there-are-kind-counters-on-it': permanent(
     (e) => `Whenever you gain life, put that many +1/+1 counters on ~. Then if ${e}, draw a card.`,
   ),
+  // Jace, Reality Sculptor: the counters of one kind among a group of permanents, as an activation restriction.
+  'condition.there-are-counters-among': permanent((e) => `{T}: Add {G}. Activate only if ${e}.`),
   'condition.this-is-token': permanent((e) => `When ~ enters, if ${e}, draw a card.`),
   'static.each': asIs,
   'static.conditional-prefix': asIs,
