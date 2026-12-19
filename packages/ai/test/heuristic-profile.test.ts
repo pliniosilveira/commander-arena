@@ -351,9 +351,12 @@ describe('the questions the profile makes worth asking', () => {
   const kinds = (t: ReturnType<typeof table>) =>
     threatsOf(t.view, t.sample, DEFAULT_WEIGHTS).map((x) => x.kind);
 
-  test('a big creature is a threat only when it can attack before the agent next turn', () => {
+  test('a big creature is a threat when it can attack before the agent next turn, a late threat otherwise', () => {
     const plain = { hand: [SEVEN.name, 'Forest'], library: [[SEVEN.name, 3] as [string, number]] };
-    expect(kinds(table({ ...plain, library: [...plain.library, ['Forest', 20]] }))).toEqual([]);
+    // Issue 1152, step 4: one it casts on its own turn, which blocks and attacks from then on.
+    expect(kinds(table({ ...plain, library: [...plain.library, ['Forest', 20]] }))).toEqual([
+      'late',
+    ]);
     const hasty = table({
       hand: [HASTY_SEVEN.name, 'Forest'],
       library: [
