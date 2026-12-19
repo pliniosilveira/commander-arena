@@ -233,6 +233,10 @@ export function restrictionPhrase(subject: RestrictionSubject): Parser<IrStaticE
     ...(subject === 'attached' || subject === 'plural'
       ? [phrase("can['’]t attack", 'cantAttack')]
       : []),
+    // CR 502.3 (Intruder Alarm, Meekstone, Back to Basics): "Creatures don't untap during their controllers' untap steps.", said of a group of permanents whoever controls them.
+    ...(subject === 'plural'
+      ? [phrase("don['’]t untap during their controllers['’] untap steps", 'doesntUntap')]
+      : []),
     // Issue 201 (Shiny Impetus, CR 701.15): "is goaded", said of the permanent an Aura is attached to.
     ...(subject === 'attached' ? [phrase('is goaded', 'goaded')] : []),
     // CR 509.1c (Predatory Impetus): "must be blocked if able", said of the permanent an Aura is attached to; a requirement on each defending player, as for `~`.
