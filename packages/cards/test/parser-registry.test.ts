@@ -3397,6 +3397,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.if-x-cost-enters-with-counters-amount': spell(
     (e) => `You may put a creature card from your hand onto the battlefield. ${cap(e)}.`,
   ),
+  // Chandra, Chill of Compliance: the restriction of the mana the loyalty ability's sentence before it adds.
+  'effect.spend-only-noncreature': permanent((e) => `+1: Add {U}. ${cap(e)}.`),
   'effect.if-type-enters-with-additional-counters': spell(
     (e) => `Return target creature card from your graveyard to the battlefield. ${cap(e)}.`,
   ),

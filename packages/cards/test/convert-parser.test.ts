@@ -1808,6 +1808,7 @@ describe('unmatched abilities', () => {
       'effect.spend-only-commander',
       'effect.spend-only-legendary',
       'effect.spend-only-foretell',
+      'effect.spend-only-noncreature',
       'effect.spend-only-colorless-kind',
       'effect.spend-only-devoid',
       'effect.spend-only-multicolored',

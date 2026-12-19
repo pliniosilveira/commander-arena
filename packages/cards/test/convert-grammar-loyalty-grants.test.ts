@@ -34,9 +34,25 @@ const PYROMANCY = valid(
     },
   ),
 );
+const CHANDRA = valid(
+  parsed(
+    'SYNTHETIC Chill Walker',
+    'Legendary Planeswalker — Chandra',
+    '+1: Add {U}. Spend this mana only to cast a noncreature spell.',
+    { manaCost: '{3}{U}', loyalty: '4' },
+  ),
+);
+const ONE_DROP = valid(
+  parsed('SYNTHETIC Clockwork Mite', 'Artifact Creature — Construct', '', {
+    manaCost: '{1}',
+    power: '1',
+    toughness: '1',
+  }),
+);
 const BOLT = 'Lightning Bolt';
+const SOL_RING = 'Sol Ring';
 
-const DEFS = [WALKER, OTHER_WALKER, PYROMANCY];
+const DEFS = [WALKER, OTHER_WALKER, PYROMANCY, CHANDRA, ONE_DROP];
 
 /** A scenario that knows the SYNTHETIC cards of this file. */
 const table = (seats = 2) => {
@@ -121,5 +137,39 @@ describe('Way of the Pyromancer: Planeswalkers you control have "[+1]: Add {R}."
     expect(
       getLegalActions(g.state, 1).some((a) => a.kind === 'activate' && a.abilityIndex === 1),
     ).toBe(false);
+  });
+});
+
+describe('Chandra, Chill of Compliance: +1: Add {U}. Spend this mana only to cast a noncreature spell.', () => {
+  test('the mana of the loyalty ability carries the restriction (CR 106.6, 605.1a)', () => {
+    const [ability] = CHANDRA.faces[0]?.abilities ?? [];
+    expect(ability).toEqual({
+      kind: 'activated',
+      cost: [{ kind: 'loyalty', change: 1 }],
+      effect: {
+        kind: 'addMana',
+        mana: { kind: 'fixed', mana: ['U'], spendOnly: { notTypes: ['creature'] } },
+      },
+    });
+  });
+
+  test('the mana arrives as the ability resolves and pays for a noncreature spell', () => {
+    const g = table().seat(0).battlefield(CHANDRA.name).hand(SOL_RING).build();
+    g.act(0).activate(CHANDRA.name, { ability: 0 });
+    g.expect.pool(0, '');
+    g.passAll();
+    g.expect.pool(0, 'U');
+    g.act(0).cast(SOL_RING, { pay: true });
+    g.passAll();
+    g.expect.zone(SOL_RING, 'battlefield', { seat: 0 });
+    g.expect.pool(0, '');
+  });
+
+  test('it does not pay for a creature spell', () => {
+    const g = table().seat(0).battlefield(CHANDRA.name).hand(ONE_DROP.name).build();
+    g.act(0).activate(CHANDRA.name, { ability: 0 });
+    g.passAll();
+    g.expect.pool(0, 'U');
+    g.expect.illegal(0, { cast: ONE_DROP.name });
   });
 });
