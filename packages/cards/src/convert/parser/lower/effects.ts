@@ -161,6 +161,7 @@ import { DO_THE_SAME_FOR } from './do-the-same-for';
 import { DRAGON_LOWERINGS } from './dragons';
 import { DRAW_GAP_TO_MOST_LOWERINGS } from './draw-gap-to-most';
 import { DURNAN_LOWERINGS } from './durnan';
+import { EACH_OPPONENT_CHOOSES_GAIN_CONTROL } from './each-opponent-chooses-gain-control';
 import { EACH_PLAYER_CHOOSES_EXILE_LOWERINGS } from './each-player-chooses-exile';
 import { EACH_RETURNS_LOWERINGS } from './each-returns';
 import { EACH_SIDE_TARGET_LOWERINGS } from './each-side-targets';
@@ -342,6 +343,7 @@ import { REMOVE_ALL_OF_THEM_LOWERINGS } from './remove-all-of-them';
 import { RETURN_AS_AURA_LOWERINGS } from './return-as-aura';
 import { lowerReturnAsCreature } from './return-as-creature';
 import { RETURN_CONTROL_LOWERINGS } from './return-control';
+import { RETURN_ONE_OF_THEM_LOWERINGS } from './return-one-of-them';
 import { MAY_HAVE_PLAYER_RETURN_THEN_CHOSEN_PUT } from './return-then-chosen-put';
 import { RETURN_TOTAL_MANA_VALUE_LOWERINGS } from './return-total-mana-value';
 import { RETURN_TARGETS_WITH_COUNTER_ARTIFACTS } from './return-total-mana-value-artifacts';
@@ -1188,13 +1190,20 @@ function lowerReturnSelf(
   ctx.usedGraveyardSource = true;
   // "... to the battlefield attached to target creature you control with power 1 or less" (stage P50, D-207, CR 303.4g): the host is a target of the ability.
   const host = operand(clause, 'attachTo');
-  let attachTo: { kind: 'target'; id: string } | undefined;
+  let attachTo: { kind: 'target'; id: string } | { kind: 'triggerSubject' } | undefined;
   if (host !== undefined) {
     if (to.zone !== 'battlefield') return failure(clause);
-    const ref = host.kind === 'noun' ? objectRefOf(host, ctx) : null;
+    const ref =
+      host.kind === 'noun'
+        ? objectRefOf(host, ctx, { triggerSubject: host.rule === 'noun.that-object' })
+        : null;
     if (ref === null || !ref.ok) return ref ?? failure(clause);
-    if (ref.value.kind !== 'target') return failure(clause);
-    attachTo = { kind: 'target', id: ref.value.id };
+    // Smoke Shroud (CR 303.4f, 603.2): "attached to that creature": the permanent that caused the trigger.
+    if (ref.value.kind === 'triggerSubject') {
+      attachTo = { kind: 'triggerSubject' };
+    } else if (ref.value.kind === 'target') {
+      attachTo = { kind: 'target', id: ref.value.id };
+    } else return failure(clause);
   }
   // "... to the battlefield tapped and attacking" (CR 508.4): joins the combat of the attack the trigger is about, never declared (the engine's `enterAttacking` of what moved).
   if (to.attacking === true && (to.zone !== 'battlefield' || !ctx.youAttackBatchTrigger)) {
@@ -2745,6 +2754,20 @@ function playerVerb(
           rule: clause.rule,
         };
       }
+      // Dokuchi Silencer (CR 701.9): "discard a creature card": the cards of that kind only, as many as the count, all of them when the hand holds fewer.
+      const kind = arg(clause, 'cards');
+      if (verb === 'discard' && kind !== undefined) {
+        if (kind.kind !== 'noun' || typeof amount.value !== 'number') return failure(clause);
+        const cards = lowerFilter(kind);
+        if (!cards.ok) return cards;
+        return {
+          ok: true,
+          value: [
+            { kind: 'discard', player: player.value, count: amount.value, cards: cards.value },
+          ],
+          rule: clause.rule,
+        };
+      }
       // "Discard up to two cards" (CR 701.9, 107.1c): the player chooses none to N; what was discarded is what "that many" counts afterwards.
       if (verb === 'discard' && arg(clause, 'upTo') !== undefined) {
         const blocked = missingFeatures(['selector:discardUpTo']);
@@ -4163,7 +4186,10 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
   // Issue 144 (CR 508.4, 110.5b): "create a 1/1 red Goblin creature token that's tapped and attacking": the token enters tapped, then the engine's `enterAttacking` puts it in the combat
   // against whom the source attacks, never declared as an attacker. Only where the source is the attacker ("Whenever this creature attacks"): anywhere else the controller chooses whom
   // it attacks (CR 508.4), which the engine does not ask.
-  if (token.tappedAndAttacking === true && (ctx.selfAttackTrigger || ctx.delayedAttackTrigger)) {
+  if (
+    token.tappedAndAttacking === true &&
+    (ctx.selfAttackTrigger || ctx.delayedAttackTrigger || ctx.attackingSourceEntersTrigger)
+  ) {
     const blockedAttack = missingFeatures(['effect:enterAttacking', 'token:tapped']);
     if (blockedAttack.length > 0) {
       return { ok: false, needs: blockedAttack, at: token.span, rule: token.rule };
@@ -5174,10 +5200,12 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...CHOOSE_A_PLAYER_LOWERINGS,
   DO_ALL_ABOVE,
   ...EACH_PLAYER_CHOOSES_EXILE_LOWERINGS,
+  EACH_OPPONENT_CHOOSES_GAIN_CONTROL,
   ...BLIGHT_LOWERINGS,
   ...COPY_ONE_OF_THEM_LOWERINGS,
   // Sliver Swarm deck, group D (issue 133): Harsh Mercy.
   ...SLIVER_D_LOWERINGS,
+  ...RETURN_ONE_OF_THEM_LOWERINGS,
   // Issue 209: "choose a card name", "each player chooses a card name. Then each player reveals ...", "each player reveals ..., loses life equal to that card's mana value, ...".
   ...CARD_NAMES_LOWERINGS,
   // Mirkwood Trapper: "that player chooses an attacking creature".
@@ -5233,6 +5261,23 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
   // not lowered rather than half-run.
   if (clause.condition?.test.kind === 'objectMatches' && lowering.takesObjectTest === true) {
     // "Put a +1/+1 counter on it if it's a creature" (group 4 of the Vraska deck, CR 608.2c): the test is read when the instruction comes up.
+    const blocked = missingFeatures(['effect:conditional']);
+    if (blocked.length > 0) return failure(clause, blocked);
+    const test = lowerCondition(clause.condition, false, ctx);
+    if (!test.ok) return test;
+    const { condition: _test, ...plain } = clause;
+    const inner = lowering.lower(plain, ctx);
+    if (!inner.ok) return inner;
+    return {
+      ok: true,
+      value: inner.value.map(
+        (effect): Effect => ({ kind: 'conditional', condition: test.value, effect }),
+      ),
+      rule: clause.rule,
+    };
+  }
+  // Moon-Circuit Hacker (CR 400.7, 608.2c): "discard a card unless ~ entered this turn": the one instruction runs when the permanent did not enter this turn, checked as it comes up.
+  if (clause.condition?.rule === 'condition.unless-this-entered-this-turn') {
     const blocked = missingFeatures(['effect:conditional']);
     if (blocked.length > 0) return failure(clause, blocked);
     const test = lowerCondition(clause.condition, false, ctx);

@@ -58,9 +58,9 @@ describe('the keyword', () => {
 
   test('the keyword on a card whose other line is not read stays unsupported as a whole', () => {
     for (const second of [
-      'As long as ~ is paired with another creature, both creatures have flying.',
-      'As long as ~ is paired with another creature, each of those creatures has flying.',
-      'As long as ~ is paired with another creature, each of those creatures gets +1/+1.',
+      // Wingcrafter's "both creatures have flying" and a "+N/+N" of the pair are read (scenario-yuriko-wingcrafter.test.ts); these near misses are not.
+      'As long as ~ is paired with another creature, both creatures you control have flying.',
+      'As long as ~ is paired with another creature, each of those creatures has base power and toughness 3/3.',
       'As long as ~ is paired with a Human, each of those creatures has "When this creature dies, you draw a card."',
       "As long as ~ isn't paired with another creature, ~ has flying.",
       'As long as ~ is unpaired, ~ has flying.',
@@ -150,10 +150,6 @@ describe('the line of the Seraph', () => {
   test.each([
     // the pair
     [
-      'both creatures',
-      'As long as ~ is paired with another creature, both creatures have "When this creature dies, you may return it to the battlefield under its owner\'s control at the beginning of your next upkeep."',
-    ],
-    [
       'a kind of partner',
       'As long as ~ is paired with another Human, each of those creatures has "When this creature dies, you may return it to the battlefield under its owner\'s control at the beginning of your next upkeep."',
     ],
@@ -174,14 +170,6 @@ describe('the line of the Seraph', () => {
       'As long as ~ is paired with another creature, each of those creatures has "When ~ dies, you may return it to the battlefield under its owner\'s control at the beginning of your next upkeep."',
     ],
     // what is given
-    [
-      'a keyword',
-      'As long as ~ is paired with another creature, each of those creatures has flying.',
-    ],
-    [
-      'power and toughness',
-      'As long as ~ is paired with another creature, each of those creatures gets +1/+1.',
-    ],
     [
       'a restriction',
       "As long as ~ is paired with another creature, each of those creatures can't be blocked.",

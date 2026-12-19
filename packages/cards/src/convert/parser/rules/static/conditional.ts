@@ -135,6 +135,8 @@ const GROUP_UNIT = unit(GROUP, 'plural');
 const EACH_UNIT = unit(['noun.each-permanent'], 'each');
 // D-286 (CR 702.95b): "each of those creatures has ..." of a soulbond card; the verb is singular, as the one of "each".
 const PAIR_UNIT = unit(['noun.paired-creatures'], 'each');
+// Wingcrafter (CR 702.95b): "both creatures have ...", the same pair with a plural verb.
+const PAIR_PLURAL_UNIT = unit(['noun.both-paired-creatures'], 'plural');
 
 // D-427 (Danitha group 3, CR 303.4b, 301.5a): "enchanted creature has hexproof", what an Aura gives while a condition holds.
 const ATTACHED_UNIT = unit(['noun.attached-permanent'], 'attached');
@@ -274,6 +276,7 @@ const ANY_UNIT: Parser<StaticUnit> = choice(
   GROUP_UNIT,
   EACH_UNIT,
   PAIR_UNIT,
+  PAIR_PLURAL_UNIT,
   // Stage P37 (D-180): "your opponents can't cast spells during your turn".
   OPPONENTS_CANT_CAST_UNIT,
   // Archon of Coronation (CR 120.3a): "damage doesn't cause you to lose life".

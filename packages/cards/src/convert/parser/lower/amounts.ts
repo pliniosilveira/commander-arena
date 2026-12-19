@@ -546,6 +546,7 @@ export function lowerAmount(
     case 'lifeGainedOrLostThisTurn':
     case 'controllerLifeLostThisTurn':
     case 'opponentsLifeLostThisTurn':
+    case 'lifeBelowStarting':
     case 'lifeGainedThisTurn': {
       const blocked = needs(amount.kind);
       return blocked ?? { ok: true, value: { kind: amount.kind }, rule };
@@ -2157,6 +2158,7 @@ export const AMOUNT_NEEDS = [
   'amount:lifeGainedThisTurn',
   'amount:controllerLifeLostThisTurn',
   'amount:opponentsLifeLostThisTurn',
+  'amount:lifeBelowStarting',
   'amount:lifeGainedOrLostThisTurn',
   'amount:enteredThisTurn',
   'amount:diedThisTurn',

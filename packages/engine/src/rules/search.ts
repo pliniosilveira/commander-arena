@@ -497,11 +497,16 @@ export function runDiscard(
         : null
       : instruction.leave !== undefined && count === 0
         ? []
-        : hand.length <= count && !choice
-          ? hand
-          : null);
+        : instruction.cards !== undefined
+          ? // Dokuchi Silencer (CR 701.9): "discard a creature card": only cards of the kind; with no more of them than asked, those go and nothing is chosen.
+            offered.length <= count
+            ? offered
+            : null
+          : hand.length <= count && !choice
+            ? hand
+            : null);
   if (chosen === null) {
-    const max = Math.min(count, hand.length);
+    const max = Math.min(count, instruction.cards === undefined ? hand.length : offered.length);
     const decision: Omit<ChooseCardsDecision, 'id'> = {
       kind: 'chooseCards',
       seat,

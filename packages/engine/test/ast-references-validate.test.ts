@@ -93,6 +93,8 @@ describe('amounts that read an object', () => {
       // CR 119.3 (Betor): the controller's own life lost this turn.
       'controllerLifeLostThisTurn',
       'opponentsLifeLostThisTurn',
+      // CR 119.1, 903.7 (Shadow of Mortality): how far the controller's life is below the starting life total.
+      'lifeBelowStarting',
       'lifeGainedOrLostThisTurn',
       // Limit Break deck: an amount worked out as the spell is cast (Lifestream's Blessing).
       'asCast',

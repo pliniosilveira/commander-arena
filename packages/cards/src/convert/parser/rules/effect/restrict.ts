@@ -10,7 +10,17 @@
  * exception ("except by creatures with flying") and a quality of the target the noun rules do not read ("with
  * flying") are other lines and stay unread; "with power 3 or less" is read since stage P18 (D-111).
  */
-import { chain, fail, literal, map, pattern, refuseAt, satisfy, sequence } from '../../combinators';
+import {
+  chain,
+  choice,
+  fail,
+  literal,
+  map,
+  pattern,
+  refuseAt,
+  satisfy,
+  sequence,
+} from '../../combinators';
 import type { IrArg, IrClause, IrDuration, IrNoun, IrRestrictionKind, Span } from '../../ir/types';
 import { defineRule, family, spanned } from '../registry';
 import { EXCEPT_BY_KIND } from '../static/restriction-words';
@@ -273,13 +283,13 @@ export const EFFECT_RESTRICT_EXCEPT = defineRule<Clauses>({
 /**
  * `effect.restrict-except-haste`: "target creature with haste can't be blocked this turn except by creatures with haste" (Speed, Young Avenger, CR 509.1b, 702.10, 611.2a): the
  * engine's `restrict` of `cantBeBlocked` with `blockers`, the creatures that can't block it (every creature without haste, read as the blockers are declared). The creatures that are
- * targets are those of `effect.restrict`. Not read: another keyword ("except by creatures with flying" has its own static rule), "except by creature", a missing "this turn", a
- * source that is not a target, a rider after the exception.
+ * targets are those of `effect.restrict`, or the source of the ability or "it" (Gingerbrute: "{1}: ~ can't be blocked this turn except by creatures with haste"). Not read: another
+ * keyword ("except by creatures with flying" has its own static rule), "except by creature", a missing "this turn", a rider after the exception.
  */
 export const EFFECT_RESTRICT_EXCEPT_HASTE = defineRule<Clauses>({
   id: `${RULE}-except-haste`,
   family: 'effect',
-  leading: ['target', 'up', 'one', 'another'],
+  leading: ['target', 'up', 'one', 'another', '~', 'it'],
   cites: [
     'CR 509.1b (Declare Blockers Step)',
     'CR 702.10 (Haste)',
@@ -291,6 +301,9 @@ export const EFFECT_RESTRICT_EXCEPT_HASTE = defineRule<Clauses>({
     "target creature with haste can't be blocked this turn except by creatures with haste",
     'target creature can’t be blocked this turn except by creatures with haste',
     "another target creature you control can't be blocked this turn except by creatures with haste",
+    // Gingerbrute (CR 509.1b, 702.10): the source of the ability, or "it", as `effect.restrict-self` reads them.
+    "~ can't be blocked this turn except by creatures with haste",
+    "it can't be blocked this turn except by creatures with haste",
   ],
   rejects: [
     "target creature can't be blocked this turn except by creatures with flying",
@@ -300,19 +313,23 @@ export const EFFECT_RESTRICT_EXCEPT_HASTE = defineRule<Clauses>({
     "target creature can't block this turn except by creatures with haste",
     "target creature can't be blocked this turn except by creatures with haste and draw a card",
     "target creature can't be blocked this turn except by creatures with first strike",
-    "~ can't be blocked this turn except by creatures with haste",
+    "~ can't be blocked except by creatures with haste",
+    "~ can't be blocked this turn except by creatures with flying",
+    "its can't be blocked this turn except by creatures with haste",
   ],
   parse: single(
     `${RULE}-except-haste`,
-    chain(targetCreatures, (objects) =>
-      map(
-        spanned(
-          pattern(
-            /(?: can['’]t be blocked this turn except by creatures with haste)(?![\p{L}\p{N}])/iu,
+    chain(
+      choice(targetCreatures, family<IrNoun>('noun', { only: ['noun.self', 'noun.it'] })),
+      (objects) =>
+        map(
+          spanned(
+            pattern(
+              /(?: can['’]t be blocked this turn except by creatures with haste)(?![\p{L}\p{N}])/iu,
+            ),
           ),
+          (tailed) => [objects, tailed] as const,
         ),
-        (tailed) => [objects, tailed] as const,
-      ),
     ),
     ([objects, { span }]) => {
       const kind: IrArg = {
@@ -781,7 +798,7 @@ export const EFFECT_RESTRICT_WHILE_CONTROLLING = defineRule<Clauses>({
 
 /**
  * `effect.restrict-attack-block`: "target creature can't attack or block this turn" (Endbringer, issue 115; CR 508.1a, 509.1a, 611.2a, 514.2): two restrictions of the same
- * creatures for the turn, the engine's `restrict` of `cantAttack` and of `cantBlock`. Both clauses share the one noun, so a chosen target is one target (CR 115.1). The creatures
+ * creatures for the turn (or "until your next turn", Kaito, Dancing Shadow, CR 500.1), the engine's `restrict` of `cantAttack` and of `cantBlock`. Both clauses share the one noun, so a chosen target is one target (CR 115.1). The creatures
  * are those of `effect.restrict`. A restriction declared on a creature already attacking or blocking changes nothing of that combat (the ruling: CR 508.1a and 509.1a are read
  * only as attackers and blockers are declared).
  */
@@ -801,10 +818,13 @@ export const EFFECT_RESTRICT_ATTACK_BLOCK = defineRule<Clauses>({
     "target creature an opponent controls can't attack or block this turn",
     "up to one target creature can't attack or block this turn",
     "up to two target creatures can't attack or block this turn",
+    // Kaito, Dancing Shadow (CR 611.2a, 500.1): until the next turn of the controller of the effect begins.
+    "up to one target creature can't attack or block until your next turn",
   ],
   rejects: [
     "target creature can't attack or block",
     "target creature can't attack or block until end of turn",
+    "target creature can't attack or block until your next end step",
     "target creature can't block or attack this turn",
     "target creature can't attack or block this turn and draw a card",
     "target creatures can't attack or block this turn",
@@ -817,13 +837,20 @@ export const EFFECT_RESTRICT_ATTACK_BLOCK = defineRule<Clauses>({
     const rule = `${RULE}-attack-block`;
     const r = chain(targetCreatures, (objects) =>
       map(
-        spanned(pattern(/ can['’]t attack or block this turn(?![\p{L}\p{N}])/iu)),
+        spanned(
+          pattern(/ can['’]t attack or block (this turn|until your next turn)(?![\p{L}\p{N}])/iu),
+        ),
         (tailed) => [objects, tailed] as const,
       ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [objects, { span }] = r.value;
-    const duration: IrDuration = { kind: 'duration', scope: 'thisTurn', span, rule };
+    const [objects, { span, value: m }] = r.value;
+    const duration: IrDuration = {
+      kind: 'duration',
+      scope: /^this turn$/iu.test(m[1] ?? '') ? 'thisTurn' : 'untilYourNextTurn',
+      span,
+      rule,
+    };
     const clause = (restriction: IrRestrictionKind): IrClause => ({
       ...makeClause(
         rule,

@@ -2809,7 +2809,9 @@ function lowerMay(
         c.verb !== 'putFromAmong' &&
         c.verb !== 'exileFromAmongMilled' &&
         c.verb !== 'putFromZone' &&
-        c.verb !== 'castFree',
+        c.verb !== 'castFree' &&
+        // Kaito, Dancing Shadow (CR 606.3): "If you do, you may activate loyalty abilities of ~ twice this turn ...": a permission, no question.
+        c.verb !== 'loyaltyTwiceThisTurn',
     )
   ) {
     return refuse(next);

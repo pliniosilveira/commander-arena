@@ -202,34 +202,40 @@ export const CONDITION_THIS_TAPPED = defineRule<IrCondition>({
 });
 
 /**
- * `condition.this-attacking`: "~ is attacking" (CR 506.4: a creature is attacking from the declare attackers step until it leaves combat). The permanent is the one the ability is on:
- * the engine's `thisMatches` with the attacking status. Read as the "while" of a trigger (Fire Lord Azula: "Whenever you cast a spell while ~ is attacking").
- * Not read: "it", another creature, a negative, "attacking a player".
+ * `condition.this-attacking`: "~ is attacking", "it's attacking" (CR 506.4: a creature is attacking from the declare attackers step until it leaves combat). The permanent is the one the
+ * ability is on (`~`, or "it" in an ability about itself, which the lowering checks): the engine's `thisMatches` with the attacking status. Read as the "while" of a trigger (Fire Lord
+ * Azula: "Whenever you cast a spell while ~ is attacking") and as an intervening "if" (Thousand-Faced Shadow: "When ~ enters from your hand, if it's attacking", CR 603.4).
+ * Not read: another creature, a negative, "attacking a player".
  */
 export const CONDITION_THIS_ATTACKING = defineRule<IrCondition>({
   id: 'condition.this-attacking',
   family: 'condition',
-  leading: ['~'],
+  leading: ['~', 'it', 'it’s', "it's"],
   cites: ['CR 506.4 (Combat Phase)', 'CR 603.2 (Handling Triggered Abilities)'],
-  examples: ['~ is attacking'],
+  examples: ['~ is attacking', "it's attacking", 'it’s attacking', 'it is attacking'],
   rejects: [
     '~ is attacking.',
     '~ is not attacking',
     '~ is attacking you',
     '~ is attacking and',
-    'it is attacking',
+    "it's not attacking",
+    "it's attacking or blocking",
     'another creature is attacking',
     '~ attacking',
   ],
   parse: (ctx, pos) => {
-    const r = spanned(pattern(/~ is attacking(?![\p{L}\p{N}])(?!\s+\p{L})/iu))(ctx, pos);
+    const r = spanned(pattern(/(~ is|it is|it['’]s) attacking(?![\p{L}\p{N}])(?!\s+\p{L})/iu))(
+      ctx,
+      pos,
+    );
     if (!r.ok) return r;
+    const who = (r.value.value[1] ?? '').startsWith('~') ? 'self' : 'it';
     return {
       ok: true,
       value: condition('condition.this-attacking', pos, r.pos, {
         kind: 'thisMatches',
         filter: { attacking: true, raw: r.value.value[0] },
-        who: 'self',
+        who,
       }),
       pos: r.pos,
     };

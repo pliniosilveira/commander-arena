@@ -166,7 +166,7 @@ export const RESTRICT: Lowering<IrClause, Effects> = {
     const controllersCombat = scope === 'untilItsControllersNextCombat';
     // "for as long as ~ remains tapped" (Immovable Rod, CR 611.2b): "can't attack or block" while the permanent with the ability stays tapped.
     const whileTapped = scope === 'whileSelfTapped';
-    // "Until your next turn, target creature can't be blocked" (Sly Instigator, CR 611.2a, 500.1): the engine's `untilYourNextTurn`, with `cantBeBlocked` only.
+    // "Until your next turn, target creature can't be blocked" (Sly Instigator, CR 611.2a, 500.1): the engine's `untilYourNextTurn`, with `cantBeBlocked`, `cantAttack` or `cantBlock`.
     const nextTurn = scope === 'untilYourNextTurn';
     if (
       scope !== 'thisTurn' &&
@@ -195,7 +195,14 @@ export const RESTRICT: Lowering<IrClause, Effects> = {
         return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
     }
     if (nextTurn) {
-      if (given.restriction !== 'cantBeBlocked') return failure(clause);
+      // Kaito, Dancing Shadow (CR 611.2a, 500.1): "can't attack or block until your next turn" too, the engine's `untilYourNextTurn` of `cantAttack` and `cantBlock`.
+      if (
+        given.restriction !== 'cantBeBlocked' &&
+        given.restriction !== 'cantAttack' &&
+        given.restriction !== 'cantBlock'
+      ) {
+        return failure(clause);
+      }
       const blocked = missingFeatures(['duration:untilYourNextTurn']);
       if (blocked.length > 0)
         return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
@@ -218,7 +225,11 @@ export const RESTRICT: Lowering<IrClause, Effects> = {
       restriction !== 'cantBlock' &&
       // "can't attack or block this turn" (Endbringer, issue 115, CR 508.1a): `cantAttack` for the turn too.
       (restriction !== 'cantAttack' ||
-        (!whileRemains && !whileTapped && scope !== 'thisTurn' && scope !== 'untilEndOfTurn')) &&
+        (!whileRemains &&
+          !whileTapped &&
+          !nextTurn &&
+          scope !== 'thisTurn' &&
+          scope !== 'untilEndOfTurn')) &&
       restriction !== 'cantBeBlocked' &&
       restriction !== 'attacksEachCombat' &&
       restriction !== 'mustBeBlocked' &&
