@@ -43,6 +43,7 @@ import {
   CARD_TYPES_AMONG_VALUE,
   COUNTER_KINDS_AMONG_VALUE,
   DIFFERENT_POWERS_VALUE,
+  PLANESWALKER_TYPES_AMONG_VALUE,
 } from './card-types';
 import { countAmount, counted } from './count';
 import { DAMAGE_DEALT_TO_OPPONENTS_THIS_TURN } from './damage-to-opponents';
@@ -925,6 +926,8 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     COUNTER_KINDS_AMONG_VALUE,
     // CR 205.3i (Domain): "the number of basic land types among lands you control", before the count of objects.
     BASIC_LAND_TYPES_AMONG_VALUE,
+    // CR 205.3j (Tam, the Possibility): "the number of planeswalker types among planeswalkers you control", before the count of objects.
+    PLANESWALKER_TYPES_AMONG_VALUE,
     // CR 700.8: "the number of creatures in your party", before the count of objects, which reads no "in your party".
     PARTY_SIZE_VALUE,
     // CR 702.33c (Marshal's Anthem): "the number of times ~ was kicked".
@@ -1410,6 +1413,8 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the number of creatures on the battlefield',
     'where X is the number of creatures they control of the chosen type',
     'where X is the number of creatures in your party',
+    // Tam, the Possibility (CR 205.3j): each planeswalker type once.
+    'where X is the number of planeswalker types among planeswalkers you control',
     // Cruel Calculations (CR 404.1, 701.17): a target player's cards milled, or put there from their library, this turn.
     "where X is the number of cards that were put into target player's graveyard from their library this turn",
     // CR 201.2 (Deep Space Scan): each name of the lands once.
