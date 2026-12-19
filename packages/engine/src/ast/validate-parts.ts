@@ -9133,7 +9133,8 @@ export const MAY_EFFECT_KINDS = [
   // Merciful Mandate (CR 724.2, 608.2d): "you may end the combat phase": a phase that was ended is something done (`performed`).
   'endCombatPhase',
   // Capricopian (CR 508.7, 608.2d): "then you may reselect which player ~ is attacking": the question is the instruction; no "if you do" is read after it (choosing the player already attacked changes nothing).
-  'reselectAttack',
+  'reselectAttack', // Scuzzback Scrounger (CR 701.68a, 608.2c): "you may blight 1. If you do, create a Treasure token.": counters really put on a creature are something done (`performed`).
+  'blight',
 ];
 
 /**
