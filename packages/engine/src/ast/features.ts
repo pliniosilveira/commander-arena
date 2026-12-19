@@ -2024,6 +2024,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'castSpellFromLibrary',
     // Scions of Spellcraft deck (Emet-Selch of the Third Seat): "spells you cast from your graveyard" (`ObjectFilter.castFromOwnGraveyard`).
     'castFromOwnGraveyard',
+    // Thryx, the Sudden Storm: "spells you cast ... can't be countered" (`ObjectFilter.wasCast`).
+    'wasCast',
     // Grand Larceny deck (Doc Aurlock, Grizzled Genius): "spells you cast from your graveyard or from exile" (`ObjectFilter.castFromOwnGraveyardOrExile`).
     'castFromOwnGraveyardOrExile',
     // Quandrix Unlimited group E: "a spell with {X} in its mana cost" / "your first such spell each turn" (`ObjectFilter.xInManaCost`, `firstXSpellThisTurn`).
@@ -4370,6 +4372,8 @@ export const SELECTOR_KINDS = [
   'castSpellFromLibrary',
   /** "Spells you cast from your graveyard" (CR 601.2a, 404.1, Emet-Selch of the Third Seat): the engine's `ObjectFilter.castFromOwnGraveyard`. */
   'castFromOwnGraveyard',
+  /** "Spells you cast" read from a spell on the stack (CR 601.2a, 707.10, Thryx, the Sudden Storm): the engine's `ObjectFilter.wasCast`. */
+  'wasCast',
   /** "Spells you cast from your graveyard or from exile" (CR 601.2a, 404.1, 406.1, Doc Aurlock, Grizzled Genius): the engine's `ObjectFilter.castFromOwnGraveyardOrExile`. */
   'castFromOwnGraveyardOrExile',
   /** "A spell with {X} in its mana cost" (CR 107.3, 601.2i): the engine's `ObjectFilter.xInManaCost`. */

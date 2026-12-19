@@ -141,6 +141,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 - A card name chosen while an effect resolves (`chosenName`: Predict, Conundrum Sphinx) is compared with the object's one name: a split card's half or a double-faced card's back face (CR 709.4a, 712.19) is not matched.
 - **A changed target of `chosenByOpponentControlling`** (Magus of the Arena): an effect that changes the target can pick any opponent's creature, not only one the chosen opponent controls (CR 115.7, ruling 2007-02-01).
 - **"Can't attack unless defending player ..."**: "is poisoned" and "enchanted permanent" are unread.
+- **Beam me up** (CR 702.196, text unchecked) is built as flashback with a return cost: a spell cast that way says "Cast with flashback" in its preview.
 - **A free "next spell" cast** (World War Hulk): "can be cast without paying its mana cost" is offered for a spell cast from the hand or the command zone only, not from a graveyard or exile.
 - **Counters removed as a spell is cast** (Dawnhand Dissident, Frenzied Metabolism): they come off as the spell is announced, before its targets and mana, not at CR 601.2h; nothing can act in between.
 - **"Sacrifice two creatures" in an additional-cost choice** ("... or pay {2}"): a count is read only as a spell's one fixed sacrifice cost; in a choice the line is unread.

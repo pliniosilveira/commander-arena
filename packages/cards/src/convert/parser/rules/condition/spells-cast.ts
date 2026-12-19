@@ -362,20 +362,26 @@ export const CONDITION_OPPONENT_CAST_SPELL_THIS_TURN = defineRule<IrCondition>({
 });
 
 /**
- * `condition.no-spell-cast-this-turn`: "you haven't cast a spell this turn" (Conduit of Worlds; CR 601.2i: a spell is cast once it is on the stack with its costs paid;
+ * `condition.no-spell-cast-this-turn`: "you haven't cast a spell this turn" (Conduit of Worlds), "you didn't cast a spell this turn" (Edgar, Moonlit Sovereign; CR 601.2i: a spell is cast once it is on the stack with its costs paid;
  * CR 707.10: a copy is not cast). The engine's `spellsCastThisTurn` of one or more, negated: the controller has cast no spell this turn, from any zone, as the effect
  * resolves. Not read: "you have not cast", a kind of spell ("an instant"), a number, "an opponent hasn't cast", "this game", "since", a trailing word.
  */
 export const CONDITION_NO_SPELL_CAST_THIS_TURN = defineRule<IrCondition>({
   id: 'condition.no-spell-cast-this-turn',
   family: 'condition',
-  leading: ["you haven't", 'you haven’t', 'you'],
+  leading: ["you haven't", 'you haven’t', "you didn't", 'you didn’t', 'you'],
   cites: [
     'CR 601.2i (Casting Spells)',
     'CR 707.10 (Copying Objects)',
     'CR 608.2c (Resolving Spells and Abilities)',
   ],
-  examples: ["you haven't cast a spell this turn", 'you haven’t cast a spell this turn'],
+  examples: [
+    "you haven't cast a spell this turn",
+    'you haven’t cast a spell this turn',
+    // Edgar, Moonlit Sovereign: the same test in the past tense.
+    "you didn't cast a spell this turn",
+    'you didn’t cast a spell this turn',
+  ],
   rejects: [
     "you haven't cast a spell",
     "you haven't cast a spell this turn.",
@@ -388,12 +394,14 @@ export const CONDITION_NO_SPELL_CAST_THIS_TURN = defineRule<IrCondition>({
     "you haven't cast a spell this turn or",
     'you have cast a spell this turn',
     "you've cast a spell this turn",
+    "you didn't cast a spell this game",
+    "you didn't cast a creature spell this turn",
+    "an opponent didn't cast a spell this turn",
   ],
   parse: (ctx, pos) => {
-    const r = pattern(new RegExp(`you haven['’]t cast a spell this turn${BOUNDARY}`, 'iu'))(
-      ctx,
-      pos,
-    );
+    const r = pattern(
+      new RegExp(`you (?:haven|didn)['’]t cast a spell this turn${BOUNDARY}`, 'iu'),
+    )(ctx, pos);
     if (!r.ok) return r;
     const span = { start: pos, end: r.pos };
     return {

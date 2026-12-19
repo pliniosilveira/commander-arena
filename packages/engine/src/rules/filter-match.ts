@@ -579,6 +579,9 @@ export function matchesFilterWith(
     // D-207: "triggered ability" is an ability on the stack that a trigger put there (CR 603.3); the other two kinds are the stack object's own.
     if (filter.stackKind === 'triggeredAbility') {
       if (obj.stack?.kind !== 'ability' || obj.stack.ability?.kind !== 'triggered') return false;
+    } else if (filter.stackKind === 'activatedAbility') {
+      // CR 113.3b, 602.1 (Voidmage Husher): an ability on the stack that a player activated.
+      if (obj.stack?.kind !== 'ability' || obj.stack.ability?.kind !== 'activated') return false;
     } else if (!obj.stack || obj.stack.kind !== filter.stackKind) return false;
   }
   // CR 115.9a (D-181): "with a single target": the spell or ability was put on the stack with exactly one target (one chosen twice counts twice).
@@ -847,6 +850,15 @@ export function matchesFilterWith(
     if (from !== 'library' || obj.owner !== controllerOf(state, obj)) return false;
   }
   // CR 601.2a, 404.1 (Emet-Selch of the Third Seat): "spells you cast from your graveyard": cast from a graveyard, the card owned by the caster (a graveyard is its owner's, CR 404.1).
+  // CR 601.2a, 707.10 (Thryx, the Sudden Storm): "spells you cast": a spell on the stack that was cast, not a copy.
+  if (
+    filter.wasCast === true &&
+    (ctx.castFrom ??
+      (obj.zone === 'stack' && obj.stack?.kind === 'spell' ? obj.stack.castFrom : undefined)) ===
+      undefined
+  ) {
+    return false;
+  }
   if (filter.castFromOwnGraveyard === true) {
     const from =
       ctx.castFrom ??

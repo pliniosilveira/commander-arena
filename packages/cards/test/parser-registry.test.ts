@@ -231,6 +231,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.kicker-x': asIs,
   'keyword.multikicker': asIs,
   'keyword.flashback': asIs,
+  'keyword.beam-me-up': asIs,
   // Stage P22: the named alternative costs are lines of their own.
   'keyword.overload': asIs,
   'keyword.evoke': asIs,
@@ -286,6 +287,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.gravestorm': asIs,
   'effect.delayed-combat-prepare': permanent(
     (e) => `Whenever you attack, target creature gains deathtouch until end of turn. ${cap(e)}.`,
+  ),
+  'effect.delayed-combat-flicker': permanent(
+    (e) => `When ~ enters, target creature you control can't be blocked this turn. ${cap(e)}.`,
   ),
   'trigger.dies-own-graveyard': whenever,
   // D-654: "an enchanted creature dies".
@@ -2005,10 +2009,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.outlast': asIs,
   'keyword.fortify': asIs,
   'token.equipment-named': permanent((e) => `When ~ enters, create ${e}.`),
+  'token.land-named': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-types': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-subtype': permanent((e) => `When ~ enters, create ${e}.`),
   'noun.target-activated-or-triggered-ability': spell((e) => `Counter ${e}.`),
+  'noun.target-activated-ability': spell((e) => `Counter ${e}.`),
   'noun.target-ability-from-source': spell((e) => `Counter ${e}.`),
   'noun.all-abilities': spell((e) => `Counter ${e}.`),
   'noun.all-other-spells': spell((e) => `Exile ${e}.`),
@@ -2023,6 +2029,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.crew-saddle-bonus': asIs,
   'static.crew-bonus': asIs,
   'static.spells-you-cast-have-keyword': asIs,
+  'static.spells-you-control-have-split-second': asIs,
   'static.first-spell-from-exile-has-cascade': asIs,
   'static.first-spell-with-treasure-mana-has-cascade': asIs,
   'static.first-spell-has-cascade': asIs,
@@ -2111,6 +2118,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.cycled-this-or-another': whenever,
   'condition.mana-spent-at-least': permanent(
     (e) => `Whenever you cast a noncreature spell, if ${e}, you gain 1 life.`,
+  ),
+  // Issue 1125 (Inga and Esika): "mana from creatures" spent on the spell that caused the cast trigger.
+  'condition.mana-from-type-spent': permanent(
+    (e) => `Whenever you cast a creature spell, if ${e}, draw a card.`,
   ),
   // Issue 25 (the Niv-Mizzet deck): the condition leads the "instead" sentence of a trigger about a spell that was cast.
   'condition.spells-cast-this-turn': permanent((e) => `{T}: Add {G}. Activate only if ${e}.`),

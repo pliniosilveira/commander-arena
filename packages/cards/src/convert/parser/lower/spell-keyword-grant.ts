@@ -196,6 +196,7 @@ export function lowerSpellKeywordStatic(ability: Static): LowerResult<readonly A
         effect.keyword === 'casualty'
           ? { kind: 'casualty', count: effect.count ?? 0 }
           : { kind: effect.keyword },
+      ...(effect.controlled === true ? { controlled: true as const } : {}),
     },
   };
   return {

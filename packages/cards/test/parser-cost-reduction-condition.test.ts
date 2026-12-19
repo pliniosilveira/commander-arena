@@ -63,3 +63,34 @@ describe('Beast, Erudite Aerialist: "As long as you\'ve put one or more +1/+1 co
     ]);
   });
 });
+
+describe('Geyser Drake, Naiad of Hidden Coves: "During turns other than yours, spells you cast cost {1} less to cast."', () => {
+  test('the real line: a reduction that holds when it is not the turn of the controller', () => {
+    const [a] = creature('During turns other than yours, spells you cast cost {1} less to cast.');
+    expect(a).toMatchObject({
+      kind: 'static',
+      static: { kind: 'costReduction', amount: 1, spells: { controller: 'you' } },
+      condition: { kind: 'not', term: { kind: 'yourTurn' } },
+    });
+  });
+
+  test('a filtered subject and another amount (SYNTHETIC)', () => {
+    const [a] = creature(
+      'During turns other than yours, instant spells you cast cost {2} less to cast.',
+    );
+    expect(a).toMatchObject({
+      static: { kind: 'costReduction', amount: 2, spells: { types: ['instant'] } },
+      condition: { kind: 'not', term: { kind: 'yourTurn' } },
+    });
+  });
+
+  test('a second condition is not read', () => {
+    expect(
+      dropped(
+        'During turns other than yours, spells you cast cost {1} less to cast as long as you control an artifact.',
+        'creature',
+        ['Drake'],
+      ).text,
+    ).toContain('During turns other than yours');
+  });
+});

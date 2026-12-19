@@ -9,6 +9,7 @@ import type {
   Amount,
   CardType,
   Color,
+  CompanionCondition,
   Condition,
   Cost,
   Keyword,
@@ -266,6 +267,40 @@ function lowerFlashbackSacrifice(
     ok: true,
     value: [{ kind: 'keyword', keyword: { kind: 'flashback', cost: costs } }],
     rule: KEYWORD_RULE.flashback,
+  };
+}
+
+/**
+ * "Beam me up {1}{G}" (Final Frontier; CR 702.196, UNVERIFIED number, read from the reminder text and the rulings of 2026-10-07): the engine's `flashback` with `beamMeUp`, whose cost is
+ * the mana cost written and the return of a creature the caster controls to its owner's hand.
+ */
+function lowerBeamMeUp(ability: IrKeyword): LowerResult<readonly Ability[]> {
+  const [only, ...more] = ability.cost ?? [];
+  if (only?.kind !== 'mana' || more.length > 0 || ability.params.length > 0) {
+    return failure(ability);
+  }
+  const mana = lowerCost(only, { flashback: true });
+  if (!mana.ok) return mana;
+  const blocked = gate(ability, [
+    'ability:keyword',
+    'keyword:flashback',
+    'cost:mana',
+    'cost:returnToHand',
+  ]);
+  if (blocked !== null) return blocked;
+  return {
+    ok: true,
+    value: [
+      {
+        kind: 'keyword',
+        keyword: {
+          kind: 'flashback',
+          beamMeUp: true,
+          cost: [mana.value, { kind: 'returnToHand', what: { types: ['creature'] } }],
+        },
+      },
+    ],
+    rule: 'keyword.beam-me-up',
   };
 }
 
@@ -990,6 +1025,7 @@ export function lowerKeyword(
     return lowerLivingWeapon(ability, ctx);
   }
   if (ability.name === 'mayhem') return lowerMayhem(ability);
+  if (ability.name === 'beamMeUp') return lowerBeamMeUp(ability);
   if (ability.name === 'canBeCommander') return lowerCanBeCommander(ability);
   if (ability.name === 'startYourEngines') return lowerStartYourEngines(ability);
   if (ability.name === 'crew') return lowerCrew(ability, ctx);
@@ -1081,19 +1117,27 @@ export function lowerKeyword(
   }
   // CR 702.139a: "Companion — [condition]": a deck-construction line, no effect in a game; the condition is one of the closed set.
   if (ability.name === 'companion') {
-    const [named] = ability.params;
-    if (ability.params.length !== 1 || named?.kind !== 'name') return failure(ability);
-    if (named.name !== 'noRepeatedManaSymbol') return failure(ability);
+    const [named, min] = ability.params;
+    if (named?.kind !== 'name') return failure(ability);
+    let condition: CompanionCondition;
+    if (named.name === 'noRepeatedManaSymbol' && ability.params.length === 1) {
+      condition = { kind: 'noRepeatedManaSymbol' };
+    } else if (
+      named.name === 'minManaValueOrLand' &&
+      ability.params.length === 2 &&
+      min?.kind === 'number' &&
+      Number.isSafeInteger(min.value) &&
+      min.value >= 1
+    ) {
+      condition = { kind: 'minManaValueOrLand', min: min.value };
+    } else {
+      return failure(ability);
+    }
     const blocked = gate(ability, ['ability:keyword', 'keyword:companion']);
     if (blocked !== null) return blocked;
     return {
       ok: true,
-      value: [
-        {
-          kind: 'keyword',
-          keyword: { kind: 'companion', condition: { kind: 'noRepeatedManaSymbol' } },
-        },
-      ],
+      value: [{ kind: 'keyword', keyword: { kind: 'companion', condition } }],
       rule: 'keyword.companion',
     };
   }
