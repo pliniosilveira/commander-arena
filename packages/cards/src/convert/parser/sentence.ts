@@ -934,21 +934,6 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
         whose: 'you' as const,
       }),
     ),
-    // Long River Lurker (CR 603.7, 603.7c, 510.2, 514.2): the creature a target before it named, each time it deals combat damage to anything, this turn; it is the subject of what the sentence does.
-    map(spanned(literal('whenever that creature deals combat damage this turn, ')), ({ span }) => ({
-      step: 'thatCreatureCombatDamageTurn' as const,
-      whose: 'you' as const,
-      spell: {
-        kind: 'noun' as const,
-        det: 'triggerSubject' as const,
-        filter: { raw: 'that creature', types: ['creature' as const] },
-        upTo: false,
-        plural: false,
-        other: false,
-        span,
-        rule: 'sentence.delayed-that-creature-combat-damage',
-      },
-    })),
     // Okoye, Mighty and Adored (CR 603.7, 603.7c, 508.1b, 514.2): the creature a target before it named, each time it attacks the monarch, this turn; it is the subject of what the sentence does.
     map(spanned(literal('whenever that creature attacks the monarch this turn, ')), ({ span }) => ({
       step: 'thatCreatureAttacksMonarchTurn' as const,

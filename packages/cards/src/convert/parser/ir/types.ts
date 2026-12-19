@@ -2460,8 +2460,6 @@ export interface IrSentence extends IrNode {
       | 'combatDamageThoseAttackers'
       // Okoye, Mighty and Adored (CR 603.7, 603.7c, 508.1b, 514.2): "Whenever that creature attacks the monarch this turn, ": the creature a target before it named, for the turn.
       | 'thatCreatureAttacksMonarchTurn'
-      // Long River Lurker (CR 603.7, 603.7c, 510.2, 514.2): "Whenever that creature deals combat damage this turn, ": the creature a target before it named, each combat damage event, for the turn.
-      | 'thatCreatureCombatDamageTurn'
       // Fight for the Throne (CR 603.7, 603.7c, 603.4, 514.2): "When the creature an opponent controls dies this turn, if you control your commander, ": the creature the opponent's target slot
       // before it named, once, with the test of the lead (`interveningIf`) read as it dies.
       | 'thatCreatureDiesTurn'

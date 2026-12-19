@@ -248,7 +248,6 @@ export const EFFECT_FLICKER_IF_YOU_DO = quietly(
       "exile target creature you control. If you do, return it to the battlefield under its owner's control",
       "exile ~. If you do, return it to the battlefield tapped under its owner's control",
       'exile target creature you control. If you do, return that card to the battlefield under your control',
-      "exile it. If you do, return it to the battlefield under its owner's control",
     ],
     rejects: [
       "exile ~. If you do, return it to the battlefield under his owner's control",
@@ -266,8 +265,7 @@ export const EFFECT_FLICKER_IF_YOU_DO = quietly(
       const r = sequence(
         literal('exile '),
         satisfy(
-          // Long River Lurker (CR 603.7c, 400.7): "you may exile it. If you do, return it ...": "it" is the creature a delayed ability is about, which the binding pass names.
-          family<IrNoun>('noun', { only: ['noun.target-permanent', 'noun.self', 'noun.it'] }),
+          family<IrNoun>('noun', { only: ['noun.target-permanent', 'noun.self'] }),
           (n) => !n.plural,
         ),
         pattern(

@@ -41,7 +41,6 @@ import {
 } from './monarch-delayed';
 import { lowerFilter, playerSelectorOf } from './nouns';
 import { lowerThoseRestriction } from './riders-b';
-import { lowerThatCreatureCombatDamageTurn } from './that-creature-combat-damage';
 import type { LowerContext, LowerFailure, LowerResult } from './types';
 
 /**
@@ -6195,16 +6194,6 @@ function lowerStep(
     }
     if (step === 'combatDamageThatCreatureTurn') {
       return lowerCombatDamageThatCreatureTurn(sentence, i, steps, ctx);
-    }
-    if (step === 'thatCreatureCombatDamageTurn') {
-      const delayed = lowerThatCreatureCombatDamageTurn(sentence, ctx, {
-        lowerClauses,
-        refuse,
-        oneEffect,
-      });
-      if ('failed' in delayed) return stop(delayed.failed);
-      steps.push({ effects: [delayed.effect], replaceable: false });
-      return { last: i };
     }
     if (
       step === 'thatCreatureAttacksMonarchTurn' ||

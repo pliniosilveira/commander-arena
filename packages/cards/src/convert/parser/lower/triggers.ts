@@ -3025,17 +3025,9 @@ function lowerTriggeredAbility(
   // Lorehold group 1 (CR 608.2c): "you may search ... Then if an opponent controls more lands than you, repeat this process once": each search is its own offer (the engine's `search`
   // with `optional`), asked again when the process is repeated, so the "you may" is no question of the ability as a whole.
   const repeats = sentences.some((s) => s.clauses.some((c) => c.verb === 'repeatProcess'));
-  // Long River Lurker (CR 603.7, 603.5): "Whenever that creature deals combat damage this turn, you may exile it. ...": the "you may" is the delayed ability's own question, asked each time it
-  // resolves (`lowerThatCreatureCombatDamageTurn`), never this ability's.
-  const delayedOffers = new Set(
-    sentences
-      .filter((s) => s.delayed?.step === 'thatCreatureCombatDamageTurn')
-      .flatMap((s) => s.clauses),
-  );
   const asksItself = (c: Sentence['clauses'][number]) =>
     c.optional &&
-    (delayedOffers.has(c) ||
-      (repeats && c.verb === 'search') ||
+    ((repeats && c.verb === 'search') ||
       // Lorehold group 1: "you may exile one of them from your graveyard": the engine's choice of none or one card is the question.
       c.verb === 'exileOneOfThem' ||
       // Superior Foes of Spider-Man: "you may exile the top card of your library. If you do, you may play that card until ...": the engine's `may` of the exile asks the question, and the play reads what it did.
