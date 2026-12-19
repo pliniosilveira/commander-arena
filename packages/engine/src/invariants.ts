@@ -19,6 +19,7 @@ import {
   replicateCostOf,
 } from './rules/alt-costs';
 import { derive } from './rules/derive';
+import { effectsOn } from './rules/derive-layers';
 import {
   choosesColorWhenAttached,
   entersChoice,
@@ -495,8 +496,13 @@ export function checkInvariants(state: GameState): string[] {
     if (obj.chosen !== undefined) {
       const { creatureType, color, cardType, planeswalkerType, lifePaid, player, cardName } =
         obj.chosen;
-      const abilityLists =
-        obj.token === null ? faces.map((f) => f.abilities) : [obj.token.abilities];
+      // CR 614.12a, 707.9: a permanent that entered as a copy asked the question of what it copied, which a copy effect on it carries.
+      const abilityLists = [
+        ...(obj.token === null ? faces.map((f) => f.abilities) : [obj.token.abilities]),
+        ...effectsOn(state, obj.id).flatMap((e) =>
+          e.change.kind === 'copy' ? [e.change.values.abilities] : [],
+        ),
+      ];
       const kinds = new Set(abilityLists.map(entersChoice));
       // CR 607.2d (Triarch Stalker): "choose an opponent" in a triggered ability, kept by the permanent, is a chosen player too.
       if (abilityLists.some(remembersChosenPlayer)) kinds.add('player');
@@ -556,9 +562,7 @@ export function checkInvariants(state: GameState): string[] {
       // D-151: a named option is one of those its card offers.
       const { option } = obj.chosen;
       if (option !== undefined) {
-        const offered = (
-          obj.token === null ? faces.map((f) => f.abilities) : [obj.token.abilities]
-        ).flatMap((abilities) => entersOptions(abilities));
+        const offered = abilityLists.flatMap((abilities) => entersOptions(abilities));
         if (!kinds.has('option') || !offered.includes(option)) {
           problems.push(`${id} chose option ${option}, which it cannot have`);
         }

@@ -313,6 +313,17 @@ function insideSpellTypeList(text: string, at: number): boolean {
 }
 
 /**
+ * Whether the comma at `at` separates two numbers of a list of mana values in the trigger ("Whenever you cast a creature spell with mana value 4, 5, or 6, ..."; Kozilek's Unsealing,
+ * CR 202.3): a number follows "with mana value" (and the numbers so far), and the list goes on with numbers and ends with "or <number>". The comma after the last number ends the trigger.
+ */
+function insideManaValueList(text: string, at: number): boolean {
+  return (
+    /with mana value \d+(?:, \d+)*$/u.test(text.slice(Math.max(0, at - 40), at)) &&
+    /^, (?:\d+, )*or \d+(?![\p{L}\p{N}])/u.test(text.slice(at, at + 30))
+  );
+}
+
+/**
  * Whether the comma at `at` separates two excluded card types of the card a discard names ("Whenever you discard a noncreature, nonland card, draw a card."; Bone Miser, CR 701.9a,
  * 205.2): the words before it are the discard and the first "non" word, and a second "non" word and "card" or "cards" follow it. The comma after "card" ends the trigger condition.
  */
@@ -398,6 +409,8 @@ function topLevelCommas(text: string, start: number, end: number): number[] {
       !insideGraveyardEventList(text, i) &&
       // D-644: "Whenever you cast an Aura, Equipment, or Vehicle spell, ...": a comma between the types of a list of spells is not the end of the trigger condition.
       !insideSpellTypeList(text, i) &&
+      // Kozilek's Unsealing (CR 202.3): "with mana value 4, 5, or 6, ...": a comma between the numbers of the list.
+      !insideManaValueList(text, i) &&
       // CR 205.3m: "Whenever a Hamster, Mouse, Rat, or Squirrel you control enters, ...": a comma between the creature types of the subject.
       !insideSubjectTypeList(text, i) &&
       // Bone Miser (CR 701.9a): "Whenever you discard a noncreature, nonland card, ...": a comma between the excluded types of the card.
@@ -480,6 +493,9 @@ const EXILE_ON_RESOLVE =
 const RETURN_BACK_SENTENCE =
   /^if you do, return (?:it|that card) to the battlefield(?: tapped)? under (?:its owner['’]s|your) control\.$/i;
 const EXILE_ONE_END = /(?:^|, )(?:you may )?exile (?:~|target [^.,]*)\.$/i;
+/** Long River Lurker (CR 603.7c, 400.7j): "Whenever that creature deals combat damage this turn, you may exile it. If you do, return it ...": one delayed flicker (`effect.delayed-combat-flicker`). */
+const DELAYED_EXILE_IT_END =
+  /(?:^|\. )whenever that creature deals combat damage this turn, you may exile it\.$/i;
 /**
  * "For each opponent, tap up to one untapped creature you control. When you do, gain control of target creature that player controls with power less than or equal to the tapped
  * creature's power for as long as you control ~." (Nihiloor, CR 603.12): "that player" and "the tapped creature" of the reflexive ability are those of each choice of the sentence
@@ -588,7 +604,9 @@ function newTargetsOf(text: string, before: Span | undefined, span: Span): boole
   if (EXILE_INSTEAD_SENTENCE.test(said)) return MAY_CAST_ANY_TYPE_END.test(beforeText);
   if (COPY_EACH_SENTENCE.test(said)) return COPY_FOR_EACH_OTHER.test(beforeText);
   if (RETURN_EXILED_SENTENCE.test(said)) return EXILE_ON_RESOLVE.test(beforeText);
-  if (RETURN_BACK_SENTENCE.test(said)) return EXILE_ONE_END.test(beforeText);
+  if (RETURN_BACK_SENTENCE.test(said)) {
+    return EXILE_ONE_END.test(beforeText) || DELAYED_EXILE_IT_END.test(beforeText);
+  }
   if (STEAL_WHEN_YOU_DO_SENTENCE.test(said)) return TAP_FOR_EACH_OPPONENT.test(beforeText);
   if (SHUFFLE_PILE_SENTENCE.test(said)) return EXILE_PILE_END.test(beforeText);
   if (CHOSEN_PUT_SENTENCE.test(said)) return PLAYER_RETURN_END.test(beforeText);

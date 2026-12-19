@@ -133,7 +133,7 @@ function payReturn(state: GameState, events: GameEvent[], finish: Finish): Resul
   const filter = casting.extra?.returnToHand ?? null;
   if (filter === null) return payBehold(state, events, finish);
   const legal = controlledCandidates(state, casting.seat, casting.object, filter);
-  if (legal.length === 0) return fail('You control no unblocked attacker to return');
+  if (legal.length === 0) return fail('You control no permanent the cost can return');
   if (legal.length === 1) return returnChosen(state, events, legal, true, finish);
   return pause({ ...state, casting: { ...casting, stage: 'bounce' } }, events, {
     kind: 'choosePermanent',

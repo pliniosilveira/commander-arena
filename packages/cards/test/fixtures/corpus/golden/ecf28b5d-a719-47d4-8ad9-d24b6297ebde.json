@@ -1,0 +1,16 @@
+{
+  "name": "The Holodeck",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Once during each of your turns, you may play a permanent card you own from outside the game or from your graveyard.",
+      "reason": "unrecognised",
+      "closestRule": "none"
+    }
+  ],
+  "reasons": [],
+  "ast": "0869a955"
+}

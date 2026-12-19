@@ -243,6 +243,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   // Radiant Performer (CR 115.9c): "target spell or ability that targets only a single permanent or player".
   'selector:targetsOnlyPermanentOrPlayer',
   'selector:powerAboveBase',
+  'selector:toughnessAbovePower',
   'selector:powerDiffersFromBase',
   'selector:basePowerIs',
   'selector:baseToughnessIs',
@@ -446,6 +447,8 @@ function lowerFilterAt(
   if (filter.blockingAttached === true) parts.push('selector:blockingAttached');
   if (filter.unblocked === true) parts.push('selector:unblocked');
   if (filter.powerLessThanSource === true) parts.push('selector:powerLessThanSource');
+  // "with lesser mana value" is read only by the target of a trigger (`declareTarget`), which takes the flag off; anywhere else the comparison would be dropped.
+  if (filter.lesserThanTriggerSubject === true) return bad([]);
   if (filter.manaValueBelowSourcePower === true) parts.push('selector:manaValueBelow');
   if (filter.manaValueBelowRevealedCard === true)
     parts.push('selector:manaValueBelow', 'amount:revealedCard');
@@ -534,6 +537,11 @@ function lowerFilterAt(
   if (filter.castFromOwnGraveyard === true) {
     if (inner) return bad([]);
     parts.push('selector:castFromOwnGraveyard');
+  }
+  // Thryx, the Sudden Storm: "spells you cast ... can't be countered" (CR 601.2a, 707.10), a spell on the stack that was cast.
+  if (filter.wasCast === true) {
+    if (inner) return bad([]);
+    parts.push('selector:wasCast');
   }
   // Doc Aurlock, Grizzled Genius: "spells you cast from your graveyard or from exile" (CR 601.2a, 404.1, 406.1), a spell on the stack.
   if (filter.castFromOwnGraveyardOrExile === true) {
@@ -676,6 +684,8 @@ function lowerFilterAt(
   }
   // D-431: "with power greater than its base power" (CR 208.4b), read from the object where the filter is matched against the game.
   if (filter.powerAboveBase === true) parts.push('selector:powerAboveBase');
+  // Ghalta the Immovable (CR 208.1): "with toughness greater than its power", both as the object has them now.
+  if (filter.toughnessAbovePower === true) parts.push('selector:toughnessAbovePower');
   if (filter.powerDiffersFromBase === true) parts.push('selector:powerDiffersFromBase');
   if (filter.basePowerIs !== undefined) parts.push('selector:basePowerIs');
   if (filter.baseToughnessIs !== undefined) parts.push('selector:baseToughnessIs');
@@ -1031,6 +1041,7 @@ function lowerFilterAt(
     ...(filter.castFromExile === true ? { castFromExile: true as const } : {}),
     ...(filter.castFromLibrary === true ? { castFromLibrary: true as const } : {}),
     ...(filter.castFromOwnGraveyard === true ? { castFromOwnGraveyard: true as const } : {}),
+    ...(filter.wasCast === true ? { wasCast: true as const } : {}),
     ...(filter.castFromOwnGraveyardOrExile === true
       ? { castFromOwnGraveyardOrExile: true as const }
       : {}),
@@ -1080,6 +1091,7 @@ function lowerFilterAt(
     ...(filter.facing === undefined ? {} : { facing: filter.facing }),
     ...(filter.sameNameAsSource === true ? { sameNameAsSource: true as const } : {}),
     ...(filter.powerAboveBase === true ? { powerAboveBase: true as const } : {}),
+    ...(filter.toughnessAbovePower === true ? { toughnessAbovePower: true as const } : {}),
     ...(filter.powerDiffersFromBase === true ? { powerDiffersFromBase: true as const } : {}),
     ...(filter.basePowerIs === undefined ? {} : { basePowerIs: filter.basePowerIs }),
     ...(filter.baseToughnessIs === undefined ? {} : { baseToughnessIs: filter.baseToughnessIs }),
@@ -1723,7 +1735,12 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
           'amount:manaValueOf',
         ]);
         if (blockedLesser.length > 0) return failure(noun, blockedLesser);
-        if (!ctx.diesTrigger || noun.filter.zone !== 'graveyard' || atMost !== undefined) {
+        // Clement, the Worrywort (CR 202.3, 603.2, 608.2h): "return up to one target creature you control with lesser mana value" in the trigger of a permanent entering: less than the
+        // mana value of the permanent that entered, as it is (or as it last was, once it has left).
+        const ofDeath = ctx.diesTrigger && noun.filter.zone === 'graveyard';
+        const ofEntering =
+          ctx.entersTrigger && (noun.filter.zone ?? 'battlefield') === 'battlefield';
+        if ((!ofDeath && !ofEntering) || atMost !== undefined) {
           return failure(noun, []);
         }
         const { lesserThanTriggerSubject: _lesser, ...rest } = subject.filter;
@@ -1816,7 +1833,12 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
       if (noun.upToTriggerAmount === true) {
         const blocked = missingFeatures(['selector:upToTriggerAmount']);
         if (blocked.length > 0) return failure(noun, blocked);
-        if (!ctx.scryTrigger || noun.det !== 'target') return failure(noun, []);
+        // Froghemoth (CR 510.2, 603.3d): "up to that many target cards" in the body of "Whenever ~ deals combat damage to a player" is the damage that event carries.
+        const carriesNumber =
+          ctx.scryTrigger ||
+          (ctx.combatDamageToPlayerTrigger &&
+            noun.rule === 'noun.up-to-that-many-target-graveyard-cards');
+        if (!carriesNumber || noun.det !== 'target') return failure(noun, []);
       }
       if (upToCycleX) {
         const blocked = missingFeatures(['selector:upToTriggerAmount']);
@@ -2714,6 +2736,23 @@ function selectorOf(
   // CR 509.3d (Extraction Integrant): "that creature" of "Whenever a creature blocks ~" is the creature that blocked, the engine's `triggerSources` (its `triggerSubject` is `~`).
   if (ctx.blockerTrigger && noun.det === 'triggerSubject') {
     if (options.triggerSubject !== true) return failure(noun, []);
+    return (
+      gate(noun, ['selector:triggerSources']) ?? {
+        ok: true,
+        value: { kind: 'triggerSources' },
+        rule: noun.rule,
+      }
+    );
+  }
+  // CR 509.3b (Wall of Frost): "that creature" of "Whenever ~ blocks a creature, ..." is the creature blocked, the engine's `triggerSources`, where the caller reads the object of the
+  // trigger (`objectRefOf` refuses it anywhere else, since the binding pass names `~`).
+  if (
+    ctx.blocksCreatureTrigger &&
+    options.triggerSubject === true &&
+    noun.rule === 'noun.that-object' &&
+    noun.ref === 'self' &&
+    /^that creature$/iu.test(noun.filter.raw.trim())
+  ) {
     return (
       gate(noun, ['selector:triggerSources']) ?? {
         ok: true,

@@ -453,6 +453,8 @@ export type Comparable = 'power' | 'toughness' | 'manaValue' | 'powerOrToughness
 /** One comparison of a filter: which value, and how it is compared with the number. */
 export interface Comparison extends IrComparison {
   readonly of: Comparable;
+  /** Kozilek's Unsealing (CR 202.3): "with mana value 4, 5, or 6": the value is any one of these (`cmp` is `equal` and `value` the first). */
+  readonly oneOf?: readonly number[];
 }
 
 const COMPARED_WORDS: Readonly<Record<string, Comparable>> = {
@@ -470,6 +472,21 @@ const COMPARED_WORDS: Readonly<Record<string, Comparable>> = {
  */
 export function comparisonSuffix(only: readonly Comparable[]): Parser<Comparison> {
   return (ctx, pos) => {
+    // Kozilek's Unsealing (CR 202.3): "with mana value 4, 5, or 6": a list of three or more values, any one of which the mana value is.
+    if (only.includes('manaValue')) {
+      const list = pattern(
+        new RegExp(` with mana value (\\d+(?:, \\d+)+), or (\\d+)${BOUNDARY}(?! or )`, 'u'),
+      )(ctx, pos);
+      if (list.ok) {
+        const values = [...(list.value[1] ?? '').split(', '), list.value[2] ?? ''].map(Number);
+        const [first = 0] = values;
+        return {
+          ok: true,
+          value: { of: 'manaValue', cmp: 'equal', value: first, oneOf: values },
+          pos: list.pos,
+        };
+      }
+    }
     const r = pattern(
       new RegExp(
         ` with (power or toughness|power|toughness|mana value) (\\d+)(?: or (greater|less))?${BOUNDARY}`,
@@ -488,7 +505,17 @@ export function comparisonSuffix(only: readonly Comparable[]): Parser<Comparison
 /** The filter with the comparison added, as the field the comparison names. */
 export function withComparison(filter: IrFilter, comparison: Comparison | undefined): IrFilter {
   if (comparison === undefined) return filter;
-  const { of, ...compared } = comparison;
+  const { of, oneOf, ...compared } = comparison;
+  if (oneOf !== undefined) {
+    // "with mana value 4, 5, or 6" (Kozilek's Unsealing): one of the values, a disjunction distributed over the members the filter already has, as below.
+    const withEach = (member: IrFilter): readonly IrFilter[] =>
+      oneOf.map((value) => ({ ...member, [of]: { cmp: 'equal' as const, value } }));
+    const { anyOf, ...rest } = filter;
+    return {
+      ...rest,
+      anyOf: anyOf === undefined ? withEach({ raw: filter.raw }) : anyOf.flatMap(withEach),
+    };
+  }
   if (of === 'powerOrToughness') {
     // "with power or toughness 1 or less" (Tetsuko Umezawa, Fugitive, CR 208.1): the power or the toughness meets the comparison, a disjunction that is
     // distributed over the members the filter already has (A or B) and (P or T) = (A and P) or (A and T) or (B and P) or (B and T).
@@ -566,15 +593,21 @@ const DAMAGED_BY_SOURCE: Parser<boolean> = map(
 
 /**
  * " with power greater than its base power" (D-431, CR 208.4b): the object's power as it is now is more than its base power, the power before
- * counters and the effects that only modify it (the engine's `powerAboveBase`). Said of a creature only; "greater than" any other number or value is
- * not read (`comparisonSuffix` reads "with power 4 or greater").
+ * counters and the effects that only modify it (the engine's `powerAboveBase`), and " with toughness greater than its power" (Ghalta the Immovable,
+ * CR 208.1): the object's toughness as it is now is more than its power as it is now (the engine's `toughnessAbovePower`). Said of a creature only;
+ * "greater than" any other number or value is not read (`comparisonSuffix` reads "with power 4 or greater").
  */
-function powerAboveBase(plural: boolean): Parser<boolean> {
+function powerAboveBase(plural: boolean): Parser<'base' | 'toughness'> {
   // "creatures you control each with power greater than its base power": the plural says "each" (Kutzil).
   const each = plural ? '(?: each)?' : '';
   return map(
-    pattern(new RegExp(`${each} with power greater than its base power${BOUNDARY}`, 'iu')),
-    () => true,
+    pattern(
+      new RegExp(
+        `${each} with (?:power greater than its base power|(toughness) greater than its power)${BOUNDARY}`,
+        'iu',
+      ),
+    ),
+    (m): 'base' | 'toughness' => (m[1] === undefined ? 'base' : 'toughness'),
   );
 }
 
@@ -840,9 +873,10 @@ export function permanentPhrase(
     damaged: boolean;
     counter: true | string | undefined;
     noCounter: true | string | undefined;
-    aboveBase: boolean;
+    aboveBase: 'base' | 'toughness' | false;
     basePower: BasePt | undefined;
     lessThanSelf: boolean;
+    lesser: boolean;
   }> = (ctx, pos) => {
     const control = optional(EVENT_CONTROL_SUFFIX, undefined)(ctx, pos);
     if (!control.ok) return control;
@@ -890,8 +924,11 @@ export function permanentPhrase(
     // "creatures without a +1/+1 counter on it" (Wave Goodbye, CR 122.1).
     const noCounter = optional(quiet(noCounterSuffix(plural)), undefined)(ctx, counter.pos);
     if (!noCounter.ok) return noCounter;
-    // "creatures you control with power greater than its base power" (D-431).
-    const aboveBase = optional(quiet(powerAboveBase(plural)), false)(ctx, noCounter.pos);
+    // "creatures you control with power greater than its base power" (D-431), "with toughness greater than its power" (Ghalta the Immovable).
+    const aboveBase = optional<'base' | 'toughness', false>(quiet(powerAboveBase(plural)), false)(
+      ctx,
+      noCounter.pos,
+    );
     if (!aboveBase.ok) return aboveBase;
     let controller = control.value;
     // "creatures you control with base power 0" (Quandrix Unlimited deck, group G).
@@ -900,7 +937,11 @@ export function permanentPhrase(
     // "creature defending player controls with power less than ~'s power" (Auron, Venerated Guardian).
     const lessThanSelf = optional(quiet(powerLessThanSelf), false)(ctx, basePower.pos);
     if (!lessThanSelf.ok) return lessThanSelf;
-    let end = lessThanSelf.pos;
+    // Clement, the Worrywort (CR 202.3, 603.2): "target creature you control with lesser mana value": less than the mana value of the permanent the trigger is about, which the
+    // lowering reads (only in the trigger of a permanent entering).
+    const lesser = optional(quiet(LESSER_MANA_VALUE), false)(ctx, lessThanSelf.pos);
+    if (!lesser.ok) return lesser;
+    let end = lesser.pos;
     // "creature of the chosen type you control", "creature with power 4 or greater you control".
     if (
       controller === undefined &&
@@ -911,7 +952,7 @@ export function permanentPhrase(
         noManaAbilities.value ||
         counter.value !== undefined ||
         noCounter.value !== undefined ||
-        aboveBase.value ||
+        aboveBase.value !== false ||
         basePower.value !== undefined ||
         lessThanSelf.value)
     ) {
@@ -937,6 +978,7 @@ export function permanentPhrase(
         aboveBase: aboveBase.value,
         basePower: basePower.value,
         lessThanSelf: lessThanSelf.value,
+        lesser: lesser.value,
       },
       pos: end,
     };
@@ -1006,6 +1048,7 @@ export function permanentPhrase(
         aboveBase,
         basePower,
         lessThanSelf,
+        lesser,
       },
     ] = r.value;
     const parts = modifiers.reduce<FilterParts>((acc, m) => m(acc), {
@@ -1038,9 +1081,11 @@ export function permanentPhrase(
           ...(damaged ? { controllerDamagedBySource: true as const } : {}),
           ...(counter === undefined ? {} : { hasCounter: counter }),
           ...(noCounter === undefined ? {} : { noCounter }),
-          ...(aboveBase ? { powerAboveBase: true as const } : {}),
+          ...(aboveBase === 'base' ? { powerAboveBase: true as const } : {}),
+          ...(aboveBase === 'toughness' ? { toughnessAbovePower: true as const } : {}),
           ...(basePower === undefined ? {} : basePower),
           ...(lessThanSelf ? { powerLessThanSource: true as const } : {}),
+          ...(lesser ? { lesserThanTriggerSubject: true as const } : {}),
         },
         compared,
       ),
@@ -1513,16 +1558,32 @@ export function spellPhrase(plural = false): Parser<IrFilter> {
   };
   // "creature spell of the chosen type" (stage P15, D-100); "spell with mana value 3 or less" (stage P18:
   // a spell on the stack has the mana value of its card, with the announced X, CR 202.3e).
+  // Monstrous Vortex (CR 208.1, 208.3): "a creature spell with power 5 or greater": a creature spell has the power printed on its card, so power is read only after "creature".
   const base = choice(choose, single, subtype, mixed);
-  return map(
-    sequence(
+  return (ctx, pos) => {
+    const r = sequence(
       base,
       optional(quiet(CHOSEN_SUFFIX), undefined),
-      optional(quiet(comparisonSuffix(['manaValue'])), undefined),
-    ),
-    ([filter, chosen, compared]) =>
-      withComparison(chosen === undefined ? filter : { ...filter, chosen }, compared),
-  );
+      optional(quiet(comparisonSuffix(['manaValue', 'power'])), undefined),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [filter, chosen, compared] = r.value;
+    if (
+      compared?.of === 'power' &&
+      !(
+        (filter.types ?? []).length === 1 &&
+        filter.types?.[0] === 'creature' &&
+        filter.anyOf === undefined
+      )
+    ) {
+      return fail(ctx, pos);
+    }
+    return {
+      ok: true,
+      value: withComparison(chosen === undefined ? filter : { ...filter, chosen }, compared),
+      pos: r.pos,
+    };
+  };
 }
 
 /**

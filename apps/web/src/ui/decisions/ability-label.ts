@@ -520,6 +520,7 @@ const FALLBACK_SAYS: ReadonlySet<string> = new Set([
   'powerGreaterThanSource',
   // D-431: "creatures with power greater than its base power".
   'powerAboveBase',
+  'toughnessAbovePower',
   'controllerDealtDamageBySource',
 ]);
 

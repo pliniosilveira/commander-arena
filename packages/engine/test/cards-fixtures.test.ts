@@ -159,10 +159,10 @@ const FACTS: Record<string, Facts> = {
     text: '',
   },
   'Yargle, Glutton of Urborg': {
-    cost: ['3', 'B'],
+    cost: ['4', 'B'],
     supertypes: ['legendary'],
     types: ['creature'],
-    subtypes: ['Frog', 'Beast'],
+    subtypes: ['Frog', 'Spirit'],
     pt: [9, 3],
     colors: ['B'],
     identity: ['B'],

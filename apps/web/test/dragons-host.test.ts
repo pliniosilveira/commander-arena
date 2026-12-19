@@ -168,8 +168,8 @@ test('the top card of the library, when a permanent lets you cast it, is castabl
 }, 300_000);
 
 test('paying any amount asks a number from 0, with the symbol, and the payment follows', async () => {
-  const found = await reachDragonsStore(asksPayAny, /Ember Tyrant/, { seed: 5, manual: true });
-  if (found === null) throw new Error('seed 5 missed paying any amount');
+  const found = await reachDragonsStore(asksPayAny, /Ember Tyrant/, { seed: 2, manual: true });
+  if (found === null) throw new Error('seed 2 missed paying any amount');
   const { store } = found;
   const view = viewOf(found);
   const d = view.pending as ChooseXDecision;

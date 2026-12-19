@@ -1510,6 +1510,11 @@ export interface ObjectFilter {
    */
   readonly castFromOwnGraveyard?: true;
   /**
+   * "Spells you cast ... can't be countered" (Thryx, the Sudden Storm, CR 601.2a, 707.10): the spell on the stack was cast, not put there as a copy (a copy remembers no zone it was
+   * cast from). Read from the spell itself, so only a spell is matched.
+   */
+  readonly wasCast?: true;
+  /**
    * "Spells you cast from your graveyard or from exile" (Doc Aurlock, Grizzled Genius, CR 601.2a, 404.1, 406.1, 108.3): the spell on the stack was cast from exile, or from a graveyard
    * the card's owner is the caster of (as `castFromOwnGraveyard`). Read from the spell itself as it is cast (the zone it came from, `castFrom`), so only a spell is matched; in a cost
    * reduction (`costReduction.spells`) it is read as the cost is determined. Not with `notCastFromHand`, `castFromHand`, `castFromGraveyard`, `castFromExile` or `castFromOwnGraveyard`.
@@ -1994,6 +1999,12 @@ export interface ObjectFilter {
    */
   readonly powerAboveBase?: true;
   /**
+   * "Each creature you control with toughness greater than its power" (Ghalta the Immovable, CR 208.1): the object's toughness as it is now is more than its power as it is now. An
+   * object with no power or toughness matches nothing. In the subject of a static ability it is read after the effects that change power and toughness, as a comparison of
+   * `power` or `toughness` is (D-111, CR 613.8a).
+   */
+  readonly toughnessAbovePower?: true;
+  /**
    * "Whenever a Zombie or Mutant you control dies, if its power was different from its base power" (Jason Bright, Glowing Prophet, CR 208.4b, 603.4): the object's power as it is now
    * (or as it last was, CR 113.7a) is not its base power, the power layer 7b leaves before counters and "+N/+N" effects: more or less. An object with no power matches nothing. Refused
    * wherever `derive` matches filters, as `powerAboveBase` is.
@@ -2147,9 +2158,10 @@ export interface ObjectFilter {
   /**
    * For stack objects: spells only, abilities only, or (D-207, CR 113.3c, 603.1) triggered abilities only ("target triggered ability"). A member of an
    * `anyOf` may set it when the outer filter does not ("target triggered ability or colorless spell": the outer filter has `zone: 'stack'`, one member
-   * `stackKind: 'triggeredAbility'` and one `stackKind: 'spell'` with `colorless`).
+   * `stackKind: 'triggeredAbility'` and one `stackKind: 'spell'` with `colorless`). `activatedAbility` (Voidmage Husher, CR 113.3b, 602.1): an ability on the stack that was
+   * activated (a mana ability never uses the stack, CR 605.3b).
    */
-  readonly stackKind?: 'spell' | 'ability' | 'triggeredAbility';
+  readonly stackKind?: 'spell' | 'ability' | 'triggeredAbility' | 'activatedAbility';
   /**
    * "Target spell or ability with a single target" (CR 115.9a, D-181): a spell or ability on the stack that was put there with exactly one target
    * (the number of times an object or player was chosen as a target, not how many of them are legal now; one object chosen twice is two).
@@ -3007,7 +3019,7 @@ export interface TargetSpec {
   /**
    * "Tap up to X target nonland permanents, where X is the number of cards looked at while scrying this way" (CR 603.3d, 701.22, D-513): the slot takes up to as many targets as
    * the number the trigger event carries (`triggerDamage`: the cards looked at by the scry, or the X announced for the cycling cost of "When you cycle this card", CR 702.29a), none to that many; the number is fixed as the ability is put on the stack, and the
-   * engine writes it into `max` (and a `min` of 0) of the ability that goes on the stack. Only a slot of a triggered ability whose trigger is `scries`, `cycled` or `milled` (the cards milled the trigger names), with `min` and `max` left out.
+   * engine writes it into `max` (and a `min` of 0) of the ability that goes on the stack. Only a slot of a triggered ability whose trigger is `scries`, `cycled` or `milled` (the cards milled the trigger names), or `dealsCombatDamage` to a `player` (Froghemoth, CR 510.2: the damage dealt), with `min` and `max` left out.
    */
   readonly upToTriggerAmount?: true;
   /**
@@ -10456,6 +10468,11 @@ export type Trigger =
        * trigger fires when the permanent went to any of them. A list has at least two zones.
        */
       readonly to?: Zone | readonly Zone[];
+      /**
+       * "leaves the battlefield without dying" (CR 700.4: "dies" means "is put into a graveyard from the battlefield"): any zone but a graveyard, or the game with its owner (CR 603.6c).
+       * Never with `to`.
+       */
+      readonly withoutDying?: true;
     }
   /**
    * "Whenever you sacrifice a permanent" (CR 701.21): `by` is who sacrificed it, `filter` limits
@@ -10741,7 +10758,13 @@ export type Trigger =
    * each as it was on the battlefield (the controller of this ability is "you" in the filter; a token leaves too). It looks back in time. `triggerSubject` is the first of them.
    * `duringTurn` (CR 603.2): only while the active player is the controller of this ability.
    */
-  | { readonly kind: 'leavesBatch'; readonly what: ObjectFilter; readonly duringTurn?: 'you' }
+  | {
+      readonly kind: 'leavesBatch';
+      readonly what: ObjectFilter;
+      readonly duringTurn?: 'you';
+      /** "one or more other creatures you control leave the battlefield without dying" (CR 700.4, Dour Port-Mage): only those that went to a zone other than a graveyard (or left the game, CR 603.6c). */
+      readonly withoutDying?: true;
+    }
   /**
    * "Whenever one or more cards leave your graveyard" (CR 400.7, 603.2c, D-229): a batch trigger. The cards that leave the graveyard of the controller of
    * this ability for any other zone in one run of events (a spell that returns two of them, a cost that exiles them) are one occurrence: the ability
@@ -11309,8 +11332,11 @@ export type Restriction =
  * The condition of a Companion ability (CR 702.139a), a closed set: a card is read as a companion only when its condition is one of these. Each member is the condition of a real
  * card's wording; the other companions are added with their own Oracle text, never from memory.
  * - `noRepeatedManaSymbol`: "No card in your starting deck has more than one of the same mana symbol in its mana cost." The symbols are compared exactly as printed, so {X}{X} and {R/G}{R/G} count as repeats.
+ * - `minManaValueOrLand`: "Your starting deck contains only cards with mana value N or greater and land cards." (Keruga, the Macrosage: N is 3). {X} in a mana cost counts as 0 (CR 202.3e).
  */
-export type CompanionCondition = { readonly kind: 'noRepeatedManaSymbol' };
+export type CompanionCondition =
+  | { readonly kind: 'noRepeatedManaSymbol' }
+  | { readonly kind: 'minManaValueOrLand'; readonly min: number };
 
 export type Keyword =
   | { readonly kind: 'flying' }
@@ -11476,8 +11502,13 @@ export type Keyword =
    * paying `cost` rather than its mana cost (an alternative cost, CR 118.9), and a spell cast that
    * way is exiled instead of going anywhere else when it leaves the stack. `mana` and `payLife` costs, and one `sacrifice` of `count` permanents that match a filter
    * ("Flashback—Sacrifice three creatures", CR 118.9, 601.2h, 701.21a): chosen after the targets, like the sacrifice of an additional cost.
+   *
+   * `beamMeUp` (Final Frontier; CR 702.196, whose text is not in the repository: read from the reminder text and the rulings of 2026-10-07): "Beam me up [cost]" means "You may cast
+   * this card from your graveyard by paying [cost] and returning a creature you control to its owner's hand rather than paying its mana cost" and "If the beam me up cost was paid,
+   * exile this card instead of putting it anywhere else any time it would leave the stack": the flashback casting, with the keyword's own name and a `returnToHand` of one creature
+   * the caster controls in `cost`, chosen once the mana is paid (`rules/cast-additional.ts`).
    */
-  | { readonly kind: 'flashback'; readonly cost: readonly Cost[] }
+  | { readonly kind: 'flashback'; readonly cost: readonly Cost[]; readonly beamMeUp?: true }
   | { readonly kind: 'ward'; readonly cost: readonly Cost[] }
   /**
    * CR 702.122a (Crew): "Crew N" means "Tap any number of other untapped creatures you control with
@@ -12689,6 +12720,7 @@ export type Condition =
    * `inZone` (D-412, "If you put a Town card into your hand this way", CR 608.2c, 400.7j): the object must also be in that zone as it is now (or was, once it has
    * left): the card an earlier instruction put into the hand or exiled, not one that went anywhere else. Only in a `conditional` effect (a static ability does not read it).
    * `battlefield` (Liliana, Heretical Healer, CR 608.2c, 400.7j, 712.14a; rules text unchecked): "Exile ~, then return her to the battlefield transformed. If you do, ...": the permanent the return made, which is on the battlefield.
+   * Dreamdew Entrancer (CR 608.2h, 109.4): "If you control that creature": with a `target` reference the filter may say `controller: 'you'`, the controller the target permanent has now.
    */
   | {
       readonly kind: 'objectMatches';
@@ -13021,7 +13053,15 @@ export type Condition =
    * least `count` mana spent on its cost in all (the mana of Convoke, Improvise and Delve and life paid for Phyrexian mana are not counted, as
    * for `manaSpent`). Only in the intervening "if" of a `castSpell` trigger.
    */
-  | { readonly kind: 'manaSpentAtLeast'; readonly count: number }
+  | {
+      readonly kind: 'manaSpentAtLeast';
+      readonly count: number;
+      /**
+       * "If three or more mana from creatures was spent to cast it" (Inga and Esika, issue 1125; CR 601.2h, 106.3): only the mana that a source with this card type made counts
+       * (`StackData.manaSpent.fromTypes`, the types the source had as it made the mana).
+       */
+      readonly fromType?: CardType;
+    }
   /**
    * "If the amount of mana spent to cast it was less than its mana value" (Ancient Cellarspawn, CR 601.2h, 202.3, 603.4): the spell that caused a cast trigger (its `triggerSubject`) was cast
    * with less mana spent on its cost (`StackData.manaSpent.total`: what Convoke, Improvise and Delve paid and life paid for Phyrexian mana are not counted) than its mana value, which counts
@@ -13093,6 +13133,11 @@ export type Condition =
       readonly notTypes?: readonly CardType[];
       /** "If a Food entered the battlefield under your control this turn": subtypes (all of them) it had as it entered. */
       readonly subtypes?: readonly string[];
+      /**
+       * "If a Bird, Frog, Otter, or Rat entered the battlefield under your control this turn" (Lilypad Village, CR 205.3m, 400.7): at least one of these subtypes it had as it entered
+       * (the ruling: what it is afterwards, or whether it is still there, does not matter). Never empty.
+       */
+      readonly subtypesAnyOf?: readonly string[];
       readonly token?: boolean;
       /**
        * "If another Human entered the battlefield under your control this turn" (Éowyn, Shieldmaiden; CR 400.7): the permanent with the ability does not count, whatever it is. Only where
@@ -13631,6 +13676,17 @@ export type Replacement =
        * instant, or sorcery") the card types the controller may choose among, at least two different ones: the question offers only those. Absent for the other kinds.
        */
       readonly options?: readonly string[];
+      /**
+       * "As this creature enters, it becomes your choice of a 3/3 creature with flying, a 2/5 creature with vigilance, or a 0/12 creature with defender" (Corrupted Shapeshifter,
+       * CR 614.12a, 613.2a, 707.2, 208.2b): with `what: 'option'`, what each option of `options` (same order, same length) makes the permanent. The chosen one is a copiable effect of
+       * layer 1a made as the permanent enters, after any copy effect it enters with (`rules/enters-become.ts`): it sets the base power and toughness and adds the keywords, so a copy of
+       * the permanent has them (CR 707.2). The printed '*' power and toughness of such a card are 0 in every other zone (CR 208.2b). Absent for every other choice.
+       */
+      readonly becomes?: readonly {
+        readonly power: number;
+        readonly toughness: number;
+        readonly keywords: readonly Keyword[];
+      }[];
       /**
        * For `what: 'color'` (issue 184, Thriving Isle: "choose a color other than blue"): a color that cannot be chosen. It is left out of the options the question
        * offers, and an answer that names it is refused. Absent for the other kinds and when any color may be chosen.
@@ -14464,6 +14520,10 @@ export type StaticEffect =
    * `conspire` ("Each red or green instant or sorcery spell you cast has conspire.", Wort, the Raidmother, CR 702.78a, 702.78b, 613.1f): the spell has a Conspire ability as it is cast, asked
    * once the mana is paid (`rules/cast-conspire.ts`); each grant is one more instance, paid separately, and the one trigger the keyword expands to copies the spell once for each payment.
    * A spell that has lost the grant by the time it is cast (the permanent was sacrificed for the spell's cost) has no trigger. `what` may use `anyOf` for "red or green instant or sorcery".
+   *
+   * `controlled` with `splitSecond` ("Instant and sorcery spells you control have split second.", Samut, Tyrant of Naktamun, CR 702.61a, 613.1f): the spells on the stack that the
+   * permanent's controller controls, a copy of a spell too (CR 707.10: a copy is a spell, only not cast), have Split second for as long as they are there. Split second is given only
+   * this way, and `controlled` only with it.
    */
   | {
       readonly kind: 'grantKeywordToSpells';
@@ -14480,10 +14540,13 @@ export type StaticEffect =
                 | 'offspring'
                 | 'replicate'
                 | 'casualty'
-                | 'conspire';
+                | 'conspire'
+                | 'splitSecond';
             }
           >
         | { readonly kind: 'replicateAtManaCost' };
+      /** "Spells you control" rather than "spells you cast": copies of spells are given the keyword too. Only with `splitSecond`. */
+      readonly controlled?: true;
     }
   /**
    * "Each instant and sorcery card in your graveyard has flashback. The flashback cost is equal to that card's mana cost." (CR 702.34a, 613.1f, 604.3, 611.3a): a static ability of a permanent
@@ -15943,6 +16006,13 @@ export type StaticEffect =
       /** The kind of counter the exiled card has on it ("fetch"). */
       readonly counter: string;
       readonly anyManaColor?: true;
+      /**
+       * "... from among cards you own in exile with croak counters on them" (Grolnok, the Omnivore; CR 108.3, 122.1): the cards in exile the controller owns (`GameObject.owner`), whoever
+       * exiled them, in place of the cards they exiled. A card exiled by an earlier object of the permanent's card counts as well (the Scryfall ruling of 2021-11-19).
+       */
+      readonly owned?: true;
+      /** "You may play lands and cast spells" (Grolnok, the Omnivore; CR 601.2a): a creature spell may be cast as well; without it only a noncreature spell may. */
+      readonly anySpell?: true;
     }
   /**
    * "You may activate abilities of creatures you control as though those creatures had haste." (CR 702.10b, 302.6, issue 345): while the permanent has the ability, a creature `creatures`

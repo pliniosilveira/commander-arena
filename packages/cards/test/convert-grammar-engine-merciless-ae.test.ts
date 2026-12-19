@@ -209,7 +209,7 @@ describe('Skyfire Phoenix: "When you cast your commander, return this card from 
       .library(...FILLER)
       .seat(1)
       .commander(YARGLE, { label: 'theirs' })
-      .battlefield('Swamp', { count: 4 })
+      .battlefield('Swamp', { count: 5 })
       .library(...FILLER)
       .seat(2)
       .library(...FILLER)

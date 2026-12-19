@@ -627,6 +627,8 @@ describe('supported feature gate', () => {
       'entersBattlefieldNotFromYourHand',
       'entersBattlefieldFromYourHand',
       'leftGraveyardDuringYourTurn',
+      // Dour Port-Mage, Three Tree Scribe: "leave the battlefield without dying".
+      'leavesWithoutDying',
       // Szarel, Genesis Shepherd: "Whenever you sacrifice another nontoken permanent during your turn".
       'sacrificedDuringYourTurn',
       // Ordeal of Nylea: "When you sacrifice this Aura" (the sacrificed permanent is the source).

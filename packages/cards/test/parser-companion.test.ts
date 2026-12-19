@@ -47,3 +47,25 @@ describe('Jegantha, the Wellspring (real corpus text)', () => {
     });
   });
 });
+
+describe('keyword.companion: Keruga, the Macrosage', () => {
+  const KERUGA =
+    'Companion — Your starting deck contains only cards with mana value 3 or greater and land cards.';
+
+  test('lowers to the companion keyword with a minimum mana value of 3', () => {
+    expect(readAll(KERUGA, 'creature').abilities).toEqual([
+      {
+        kind: 'keyword',
+        keyword: { kind: 'companion', condition: { kind: 'minManaValueOrLand', min: 3 } },
+      },
+    ]);
+  });
+
+  test.each([
+    // SYNTHETIC near misses: another number, or no land clause.
+    'Companion — Your starting deck contains only cards with mana value 4 or greater and land cards.',
+    'Companion — Your starting deck contains only cards with mana value 3 or greater.',
+  ])('is not read: %s', (text) => {
+    expect(read(text, 'creature').unparsed).not.toEqual([]);
+  });
+});

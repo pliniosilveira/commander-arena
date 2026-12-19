@@ -395,6 +395,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyEntersSetsTypes',
     // Elsha of the Infinite (CR 601.3b): "If you cast a spell this way, you may cast it as though it had flash." (`castFromTopOfLibrary.asThoughFlash`).
     'castFromTopAsThoughFlash',
+    // Grolnok, the Omnivore (CR 108.3, 601.2a): "You may play lands and cast spells from among cards you own in exile with croak counters on them." (`playFromExiledByYou.owned`, `anySpell`).
+    'playFromExiledOwned',
     // Divine Reckoning (CR 101.4, 701.8): "Each player chooses a creature they control. Destroy the rest." (`sparePermanents.own.destroy`).
     'spareDestroysRest',
     // Wall of Stolen Identity (CR 603.12, 707.9): "You may have ~ enter as a copy of ... When you do, tap the copied creature ..." (`entersAsCopy.whenYouDo`).
@@ -1337,6 +1339,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'entersBattlefieldFromYourHand',
     // Issue 102 (Kishla Skimmer): "Whenever a card leaves your graveyard during your turn" (`leftGraveyard` with `duringTurn`).
     'leftGraveyardDuringYourTurn',
+    // CR 700.4 (Dour Port-Mage, Three Tree Scribe): "leave the battlefield without dying" (`leavesBattlefield` or `leavesBatch` with `withoutDying`).
+    'leavesWithoutDying',
     // CR 603.2 (Szarel, Genesis Shepherd): "Whenever you sacrifice another nontoken permanent during your turn" (`permanentSacrificed` with `duringTurn`).
     'sacrificedDuringYourTurn',
     // CR 701.21a, 603.10a (Ordeal of Nylea): "When you sacrifice this Aura" (`permanentSacrificed` with `self`).
@@ -2030,6 +2034,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'castSpellFromLibrary',
     // Scions of Spellcraft deck (Emet-Selch of the Third Seat): "spells you cast from your graveyard" (`ObjectFilter.castFromOwnGraveyard`).
     'castFromOwnGraveyard',
+    // Thryx, the Sudden Storm: "spells you cast ... can't be countered" (`ObjectFilter.wasCast`).
+    'wasCast',
     // Grand Larceny deck (Doc Aurlock, Grizzled Genius): "spells you cast from your graveyard or from exile" (`ObjectFilter.castFromOwnGraveyardOrExile`).
     'castFromOwnGraveyardOrExile',
     // Quandrix Unlimited group E: "a spell with {X} in its mana cost" / "your first such spell each turn" (`ObjectFilter.xInManaCost`, `firstXSpellThisTurn`).
@@ -2300,6 +2306,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'restrictBlockers',
     // D-431: "with power greater than its base power" (`ObjectFilter.powerAboveBase`).
     'powerAboveBase',
+    // Ghalta the Immovable (CR 208.1): "with toughness greater than its power" (`ObjectFilter.toughnessAbovePower`).
+    'toughnessAbovePower',
     // Jason Bright (CR 208.4b): "its power was different from its base power" (`ObjectFilter.powerDiffersFromBase`).
     'powerDiffersFromBase',
     // "Creatures you control with base power 0" (`ObjectFilter.basePowerIs`).
@@ -3859,6 +3867,8 @@ export const ABILITY_FEATURES = [
   'copyEntersSetsTypes',
   /** "If you cast a spell this way, you may cast it as though it had flash." (CR 601.3b): the engine's `castFromTopOfLibrary.asThoughFlash`. */
   'castFromTopAsThoughFlash',
+  /** "You may play lands and cast spells from among cards you own in exile with croak counters on them." (CR 108.3, 601.2a): the engine's `playFromExiledByYou.owned` and `anySpell`. */
+  'playFromExiledOwned',
   /** "Each player chooses a creature they control. Destroy the rest." (CR 101.4, 701.8): the engine's `sparePermanents.own.destroy`. */
   'spareDestroysRest',
   /** "You may have ~ enter as a copy of ... When you do, ..." (CR 603.12, 707.9): the engine's `entersAsCopy.whenYouDo`, a reflexive ability made as the copy is made. */
@@ -4041,6 +4051,8 @@ export const TRIGGER_FEATURES = [
   'castDuringYourTurn',
   /** "Whenever a card leaves your graveyard during your turn" (issue 102, CR 603.2): `leftGraveyard` with `duringTurn`. */
   'leftGraveyardDuringYourTurn',
+  /** "Whenever one or more other creatures you control leave the battlefield without dying" (CR 700.4): `leavesBattlefield` or `leavesBatch` with `withoutDying`. */
+  'leavesWithoutDying',
   /** "Whenever you sacrifice another nontoken permanent during your turn" (CR 603.2, Szarel): `permanentSacrificed` with `duringTurn`. */
   'sacrificedDuringYourTurn',
   /** "When you sacrifice this Aura" (CR 701.21a, 603.10a, Ordeal of Nylea): `permanentSacrificed` with `self`. */
@@ -4379,6 +4391,8 @@ export const SELECTOR_KINDS = [
   'castSpellFromLibrary',
   /** "Spells you cast from your graveyard" (CR 601.2a, 404.1, Emet-Selch of the Third Seat): the engine's `ObjectFilter.castFromOwnGraveyard`. */
   'castFromOwnGraveyard',
+  /** "Spells you cast" read from a spell on the stack (CR 601.2a, 707.10, Thryx, the Sudden Storm): the engine's `ObjectFilter.wasCast`. */
+  'wasCast',
   /** "Spells you cast from your graveyard or from exile" (CR 601.2a, 404.1, 406.1, Doc Aurlock, Grizzled Genius): the engine's `ObjectFilter.castFromOwnGraveyardOrExile`. */
   'castFromOwnGraveyardOrExile',
   /** "A spell with {X} in its mana cost" (CR 107.3, 601.2i): the engine's `ObjectFilter.xInManaCost`. */
@@ -4513,6 +4527,8 @@ export const SELECTOR_KINDS = [
   'restrictBlockers',
   /** "With power greater than its base power" (CR 208.4b, D-431): the engine's `ObjectFilter.powerAboveBase`. */
   'powerAboveBase',
+  /** "With toughness greater than its power" (CR 208.1, Ghalta the Immovable): the engine's `ObjectFilter.toughnessAbovePower`. */
+  'toughnessAbovePower',
   /** "If its power was different from its base power" (CR 208.4b, Jason Bright): the engine's `ObjectFilter.powerDiffersFromBase`. */
   'powerDiffersFromBase',
   /** "With base power 0" (CR 208.4b): the engine's `ObjectFilter.basePowerIs`. */
@@ -4928,7 +4944,10 @@ export const CONDITION_KINDS = [
   'ownTurnNumber',
   /** "You control three or more lands with the same name" (D-149): the engine's `sameNameAtLeast`. */
   'sameNameAtLeast',
-  /** "Two or more nonland permanents entered the battlefield under your control this turn" (D-151): the engine's `enteredThisTurn`. */
+  /**
+   * "Two or more nonland permanents entered the battlefield under your control this turn" (D-151): the engine's `enteredThisTurn`. Also "a Bird, Frog, Otter, or Rat entered ..."
+   * (Lilypad Village, CR 205.3m): `subtypesAnyOf`, one of the subtypes listed.
+   */
   'enteredThisTurn',
   /** "As long as this Aura entered this turn" (CR 400.7, D-423): the engine's `thisEnteredThisTurn`. */
   'thisEnteredThisTurn',
@@ -5866,6 +5885,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   copyEntersAddsActivated: true,
   copyEntersSetsTypes: true,
   castFromTopAsThoughFlash: true,
+  playFromExiledOwned: true,
   spareDestroysRest: true,
   copyEntersWhenYouDo: true,
   copyAsTurnedFaceUp: true,
@@ -6392,6 +6412,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   castDuringOpponentTurn: true,
   castDuringYourTurn: true,
   leftGraveyardDuringYourTurn: true,
+  leavesWithoutDying: true,
   sacrificedDuringYourTurn: true,
   putIntoGraveyardFromHand: true,
   entersBattlefieldFromGraveyard: true,

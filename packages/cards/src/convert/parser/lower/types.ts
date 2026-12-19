@@ -200,6 +200,11 @@ export interface LowerContext {
    */
   movedOnto: string | null;
   /**
+   * True when the last instruction of this text was the return of a target the instruction before it exiled ("Exile target creature you control, then return it to the battlefield",
+   * Splash Portal, CR 400.7, 400.7j): `movedOnto` names that target, and a later test of it is of the permanent the return made, which must be on the battlefield (a token does not come back).
+   */
+  flickered: boolean;
+  /**
    * Whether the last `exile` or `moveToZone` instruction of this text moved the card of the ability itself (Cosima: "you may exile ~. If you do, it gains ..."): after it "it" is the new object
    * the card became (CR 400.7), which the engine names `moved`.
    */
@@ -902,6 +907,7 @@ export function newContext(
     readAsCast: false,
     createdPer: null,
     movedOnto: null,
+    flickered: false,
     selfMoved: false,
     exiledThisCard: false,
     graveyardSource: false,

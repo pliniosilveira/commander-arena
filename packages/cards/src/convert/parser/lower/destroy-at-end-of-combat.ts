@@ -2,7 +2,8 @@
  * Lowering of "Whenever ~ blocks or becomes blocked by a nonblack creature, destroy that creature at end of combat." (Gorgon Recluse, CR 603.7, 603.7c, 701.8, 511.1): the destroy the clause
  * reads, as the engine's `delayedTrigger` at the end of combat step. Only the creature the trigger names (`triggerSources`: the other creature of the combat, or `triggerSubject`: the
  * permanent the event is about), or the creature a trigger's combat damage was dealt to (`triggerDamagedObject`, Ohran Viper: "Whenever ~ deals combat damage to a creature"), which
- * the engine binds as the ability is created; any other object is refused, never guessed.
+ * the engine binds as the ability is created; any other object is refused, never guessed. "When ~ blocks, return it to its owner's hand at end of combat." (Wall of Junk) is the same
+ * for a return to the hand of the permanent the trigger is about (CR 400.7: the engine binds the permanent, so one that left the battlefield and came back is a new object and is not returned).
  */
 import type { IrSentence } from '../ir/types';
 import type { Effects } from './clauses';
@@ -35,22 +36,28 @@ export function lowerDestroyAtEndOfCombat(
   ) {
     return refuse(sentence);
   }
-  const blocked = missingFeatures([
-    'effect:delayedTrigger',
-    'effect:destroy',
-    'ability:delayedDestroy',
-  ]);
+  const returns = clause.verb === 'returnAtEndOfCombat';
+  const blocked = missingFeatures(
+    returns
+      ? ['effect:delayedTrigger', 'effect:moveToZone']
+      : ['effect:delayedTrigger', 'effect:destroy', 'ability:delayedDestroy'],
+  );
   if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
-  const lowered = lowerClause({ ...clause, verb: 'destroy' }, ctx);
+  const lowered = lowerClause({ ...clause, verb: returns ? 'return' : 'destroy' }, ctx);
   if (!lowered.ok) return lowered;
   const [only, ...rest] = lowered.value;
-  if (
-    only?.kind !== 'destroy' ||
-    rest.length > 0 ||
-    (only.objects.kind !== 'triggerSources' &&
-      only.objects.kind !== 'triggerSubject' &&
-      only.objects.kind !== 'triggerDamagedObject')
-  ) {
+  if (only === undefined || rest.length > 0) return refuse(sentence);
+  const named =
+    (returns && only.kind === 'moveToZone' && only.to === 'hand') ||
+    (!returns && only.kind === 'destroy')
+      ? only.objects.kind
+      : undefined;
+  // Wall of Junk: "it" of "When ~ blocks" is the permanent with the ability (`this`), which the engine binds as the delayed ability is made (Sakashima the Impostor's return); a
+  // delayed return of any other object is not read.
+  const bound = returns
+    ? named === 'this'
+    : named === 'triggerSources' || named === 'triggerSubject' || named === 'triggerDamagedObject';
+  if (!bound) {
     return refuse(sentence);
   }
   return {

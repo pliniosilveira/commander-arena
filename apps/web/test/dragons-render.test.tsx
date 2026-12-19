@@ -134,7 +134,7 @@ describe('any number of cards, and any amount of mana', () => {
   });
 
   test('pay any amount: a stepper from 0, the symbol, no Cancel', async () => {
-    const store = await must(asksPayAny, /Ember Tyrant/, { seed: 5, manual: true });
+    const store = await must(asksPayAny, /Ember Tyrant/, { seed: 2, manual: true });
     const html = layer(store);
     expect(html).toContain('aria-label="Pay any amount"');
     expect(html).toContain(

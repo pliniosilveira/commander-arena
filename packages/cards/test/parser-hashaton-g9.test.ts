@@ -238,8 +238,6 @@ describe('Rona, Tolarian Obliterator: "Whenever a source deals damage to ~, that
     `${LEAD} Cast it without paying its mana cost.`,
     `${LEAD} You may cast it by paying {2} rather than its mana cost.`,
     `${LEAD} You may cast it without paying its mana cost this turn.`,
-    // the other branch is an instruction that is not a question of its own
-    `${LEAD} If it's a land card, you may put it onto the battlefield. Otherwise, you may draw a card.`,
     // "it" with no exiled card before it
     "Whenever a source deals damage to ~, if it's a land card, you may put it onto the battlefield.",
     'Whenever ~ attacks, you may cast it without paying its mana cost.',
@@ -248,6 +246,17 @@ describe('Rona, Tolarian Obliterator: "Whenever a source deals damage to ~, that
     const parsed = read(text, 'creature');
     expect(parsed.abilities).toEqual([]);
     expect(parsed.unparsed).toHaveLength(1);
+  });
+
+  test('"Otherwise, you may draw a card." is the engine\'s `may` of the draw, as the else of the test (CR 608.2c, 608.2d)', () => {
+    const parsed = read(
+      `${LEAD} If it's a land card, you may put it onto the battlefield. Otherwise, you may draw a card.`,
+      'creature',
+    );
+    expect(parsed.unparsed).toEqual([]);
+    expect(JSON.stringify(parsed.abilities)).toContain(
+      '"else":{"kind":"may","effect":{"kind":"draw"',
+    );
   });
 
   test('"it" after another instruction is not the exiled card: a pronoun for something else stays unbound', () => {

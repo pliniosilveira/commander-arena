@@ -173,6 +173,8 @@ interface ReductionTail {
   readonly colors?: readonly ('W' | 'U' | 'B' | 'R' | 'G')[];
   /** Gran-Gran: " as long as there are three or more Lesson cards in your graveyard" (CR 601.2f, 604.2). */
   readonly condition?: IrCondition;
+  /** Thryx, the Sudden Storm: "... cost {1} less to cast and can't be countered." (CR 101.2, 701.6a): the same spells can't be countered either. */
+  readonly uncounterable?: true;
 }
 
 /** The conditions of "... cost {1} less to cast as long as ..." of a permanent: read as the total cost is determined, with the condition of a static ability. */
@@ -244,10 +246,19 @@ const REDUCTION_CONDITIONS = [
   'condition.creature-attacking-you',
   // Grim Reaper's Sprint (Morbid): "~ costs {3} less to cast if a creature died this turn" (CR 700.4: read from the turn's history as the total cost is determined).
   'condition.creature-died-this-turn',
+  // Drag to the Roots (Delirium, CR 207.2c, 205.2a): "~ costs {2} less to cast as long as there are four or more card types among cards in your graveyard".
+  'condition.card-types-among',
 ] as const;
 
+/**
+ * " if ..." or " as long as ..." (Drag to the Roots): the spell's own reduction applies while the condition holds, and that is read once, as the total cost
+ * is determined (CR 601.2f), so the two words say the same thing for a spell.
+ */
 const REDUCTION_IF: Parser<IrCondition> = map(
-  sequence(literal(' if '), family<IrCondition>('condition', { only: REDUCTION_CONDITIONS })),
+  sequence(
+    choice(literal(' if '), literal(' as long as ')),
+    family<IrCondition>('condition', { only: REDUCTION_CONDITIONS }),
+  ),
   ([, condition]) => condition,
 );
 
@@ -319,6 +330,9 @@ export const STATIC_SELF_COST_REDUCTION = defineRule<IrStatic>({
     '~ costs {1} less to cast for each creature that died this turn.',
     // Grim Reaper's Sprint (CR 700.4, 601.2f): a condition on the turn's deaths.
     '~ costs {3} less to cast if a creature died this turn.',
+    // Drag to the Roots (Delirium, CR 601.2f): "as long as", read as the cost is determined.
+    '~ costs {2} less to cast as long as there are four or more card types among cards in your graveyard.',
+    '~ costs {2} less to cast if there are four or more card types among cards in your graveyard.',
   ],
   rejects: [
     "~ costs {1} less to cast for each creature type among creatures you control. This effect can't reduce the amount of mana this spell costs by more than {W}.",
@@ -337,6 +351,8 @@ export const STATIC_SELF_COST_REDUCTION = defineRule<IrStatic>({
     '~ costs {2} less to cast if a player attacked you during their last turn',
     '~ costs {2} less to cast if an opponent attacked you during their last turn.',
     '~ costs {3} less to cast if.',
+    '~ costs {2} less to cast as long as there are four or more card types among cards in your graveyard',
+    '~ costs {2} less to cast as long as.',
     '~ costs {3} less to cast if you control a creature with power 4 or greater if you control a Dragon.',
     '~ costs {1} more to cast.',
     '~ costs {1} less to activate.',
@@ -734,6 +750,8 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
     'Spells you cast from your graveyard cost {2} less to cast.',
     'Instant and sorcery spells you cast from your graveyard cost {1} less to cast.',
     'Spells you cast with mana value 5 or greater cost {1} less to cast.',
+    // Thryx, the Sudden Storm (CR 101.2, 701.6a): the same spells can't be countered.
+    "Spells you cast with mana value 5 or greater cost {1} less to cast and can't be countered.",
     'Creature spells you cast with toughness 3 or less cost {1} less to cast.',
     // D-426 (Danitha group 3): the spells that target the permanent the Aura is attached to.
     'Aura spells you cast that target enchanted creature cost {3} less to cast.',
@@ -752,8 +770,14 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
     // Gran-Gran (CR 601.2f, 604.2): a reduction of the permanent that holds only while a condition does.
     'Noncreature spells you cast cost {1} less to cast as long as there are three or more Lesson cards in your graveyard.',
     'Creature spells you cast cost {2} less to cast as long as you control an artifact.',
+    // Geyser Drake, Naiad of Hidden Coves (CR 601.2f, 604.2, 611.3a): a reduction that holds only during the turns of other players.
+    'During turns other than yours, spells you cast cost {1} less to cast.',
+    'During turns other than yours, instant spells you cast cost {2} less to cast.',
   ],
   rejects: [
+    "Spells you cast with mana value 5 or greater cost {1} less to cast and can't be countered",
+    "Spells you cast with mana value 5 or greater cost {1} less to cast and can't be copied.",
+    "Spells you cast cost {1} less to cast as long as you control an artifact and can't be countered.",
     'Colorless blue spells you cast cost {2} less to cast.',
     'Colorless spells you cast cost {2} more to cast.',
     'Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast.',
@@ -813,14 +837,26 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
     'Noncreature spells you cast cost {1} less to cast as long as',
     'Noncreature spells you cast cost {1} less to cast if there are three or more Lesson cards in your graveyard.',
     "Noncreature spells you cast cost {1} less to cast as long as there are three or more Lesson cards in an opponent's graveyard.",
+    'During turns other than yours spells you cast cost {1} less to cast.',
+    'During turns other than yours, spells you cast cost {1} less to cast as long as you control an artifact.',
+    'During your turn, spells you cast cost {1} less to cast.',
+    'During turns other than yours, spells your opponents cast cost {1} less to cast.',
   ],
   parse: (ctx, pos) => {
     // The subject and "you cast cost" are read as one: a line that merely starts like a subject
     // ("Creature spells you control can't be countered.") was never this statement.
+    // Geyser Drake (CR 611.3a): "During turns other than yours, " holds the reduction to the turns of the other players.
+    const during = pattern(/during turns other than yours, /iu)(ctx, pos);
+    const start = during.ok ? during.pos : pos;
     const r = sequence(
       // Bard Class (CR 205.4a): "Legendary spells you cast": a supertype is a quality of the spell the filter reads.
       quiet(sequence(spellSubject(undefined, { supertypes: true }), CAST_HEAD)),
       choice<ReductionTail>(
+        // Thryx, the Sudden Storm: "cost {1} less to cast and can't be countered." (no condition with it).
+        map(
+          sequence(reduction(), pattern(/ and can['’]t be countered/u), PERIOD),
+          ([amount]): ReductionTail => ({ amount, uncounterable: true }),
+        ),
         map(
           sequence(reduction(), optional(AS_LONG_AS, undefined), PERIOD),
           ([amount, condition]) => ({
@@ -831,7 +867,7 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
         // Morophon, the Boundless (issue 115, CR 118.7): "cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay.": colored mana only.
         COLORED_REDUCTION,
       ),
-    )(ctx, pos);
+    )(ctx, start);
     if (!r.ok) return r;
     const [
       [
@@ -849,9 +885,27 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
           aimed,
         },
       ],
-      { amount, colors, condition },
+      { amount, colors, condition: asLongAs, uncounterable },
     ] = r.value;
-    const subjectEnd = pos + filter.raw.length;
+    // One condition only: "During turns other than yours" with an "as long as" too is not read.
+    if (during.ok && asLongAs !== undefined) return fail(ctx, pos);
+    const condition: IrCondition | undefined = during.ok
+      ? {
+          kind: 'condition',
+          test: {
+            kind: 'not',
+            term: {
+              kind: 'condition',
+              test: { kind: 'yourTurn' },
+              span: { start: pos, end: start },
+              rule: 'static.spells-cost-reduction',
+            },
+          },
+          span: { start: pos, end: start },
+          rule: 'static.spells-cost-reduction',
+        }
+      : asLongAs;
+    const subjectEnd = start + filter.raw.length;
     const subject: IrNoun = {
       kind: 'noun',
       det: 'each',
@@ -874,7 +928,7 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
       upTo: false,
       plural: true,
       other: false,
-      span: { start: pos, end: subjectEnd },
+      span: { start, end: subjectEnd },
       rule: 'static.spells-cost-reduction',
     };
     const effect = {
@@ -883,6 +937,16 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
       ...(colors === undefined ? {} : { colors }),
     };
     const read = statement('static.spells-cost-reduction', subject, effect, pos, r.pos);
+    // A condition beside "can't be countered" is not read.
+    if (uncounterable === true && condition !== undefined) return fail(ctx, pos);
+    if (uncounterable === true) {
+      // CR 601.2a, 707.10: "spells you cast": a copy on the stack was not cast, so it is not among the spells that can't be countered.
+      return {
+        ok: true,
+        value: { ...read, effects: [effect, { kind: 'spellsCantBeCountered' }] },
+        pos: r.pos,
+      };
+    }
     return {
       ok: true,
       value: condition === undefined ? read : { ...read, condition },

@@ -51,7 +51,7 @@ describe('Imposing Grandeur: each player may discard their hand and draw cards e
       .seat(0)
       .hand(GRANDEUR.name, 'Plains', 'Plains')
       .battlefield('Mountain', { count: 5 })
-      .command('Yargle, Glutton of Urborg', { commander: true }) // mana value 4
+      .command('Yargle, Glutton of Urborg', { commander: true }) // mana value 5
       .library(...FILLER)
       .seat(1)
       .hand('Plains', 'Plains', 'Plains')
@@ -73,8 +73,8 @@ describe('Imposing Grandeur: each player may discard their hand and draw cards e
     g.act(1).accept();
     g.expect.pending('confirmOptional', 2);
     g.act(2).accept();
-    // Seat 0: a commander in the command zone (4); seat 1: one on the battlefield (1); seat 2: none (0).
-    expect(g.state.seats[0]?.hand).toHaveLength(4);
+    // Seat 0: a commander in the command zone (5); seat 1: one on the battlefield (1); seat 2: none (0).
+    expect(g.state.seats[0]?.hand).toHaveLength(5);
     expect(g.state.seats[1]?.hand).toHaveLength(1);
     expect(g.state.seats[1]?.graveyard).toHaveLength(3);
     expect(g.state.seats[2]?.hand).toHaveLength(0);

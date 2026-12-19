@@ -26,6 +26,7 @@ import {
   entersTapped,
   lifeOf,
 } from './enters';
+import { becomeChosenAsItEnters } from './enters-become';
 import { becomeCopyAsItEnters, copyCandidates } from './enters-copy';
 import {
   devourCandidates,
@@ -437,6 +438,8 @@ export function runEnterToken(
     copied = became.state;
     copyEvents.push(...became.events, ...became.counterEvents);
   }
+  // CR 614.12a, 613.2a, 707.2 (Corrupted Shapeshifter): the token becomes what was chosen as it entered, after the copy effect it may enter with.
+  if (token !== undefined) copied = becomeChosenAsItEnters(copied, token);
   // CR 303.4f (D-668): the Aura token enters attached to the permanent chosen.
   let hostEvents: GameEvent[] = [];
   if (host !== null && token !== undefined) {

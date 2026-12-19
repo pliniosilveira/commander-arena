@@ -9,6 +9,7 @@ import type {
   Amount,
   CardType,
   Color,
+  CompanionCondition,
   Condition,
   Cost,
   Keyword,
@@ -24,6 +25,7 @@ import {
   keywordKind,
   landwalkOf,
   plainKeyword,
+  SIMPLE_KEYWORDS,
   typecyclingFilter,
 } from '../rules/keyword/vocabulary';
 import { CREATURE_TYPES } from '../rules/noun/creature-types';
@@ -265,6 +267,40 @@ function lowerFlashbackSacrifice(
     ok: true,
     value: [{ kind: 'keyword', keyword: { kind: 'flashback', cost: costs } }],
     rule: KEYWORD_RULE.flashback,
+  };
+}
+
+/**
+ * "Beam me up {1}{G}" (Final Frontier; CR 702.196, UNVERIFIED number, read from the reminder text and the rulings of 2026-10-07): the engine's `flashback` with `beamMeUp`, whose cost is
+ * the mana cost written and the return of a creature the caster controls to its owner's hand.
+ */
+function lowerBeamMeUp(ability: IrKeyword): LowerResult<readonly Ability[]> {
+  const [only, ...more] = ability.cost ?? [];
+  if (only?.kind !== 'mana' || more.length > 0 || ability.params.length > 0) {
+    return failure(ability);
+  }
+  const mana = lowerCost(only, { flashback: true });
+  if (!mana.ok) return mana;
+  const blocked = gate(ability, [
+    'ability:keyword',
+    'keyword:flashback',
+    'cost:mana',
+    'cost:returnToHand',
+  ]);
+  if (blocked !== null) return blocked;
+  return {
+    ok: true,
+    value: [
+      {
+        kind: 'keyword',
+        keyword: {
+          kind: 'flashback',
+          beamMeUp: true,
+          cost: [mana.value, { kind: 'returnToHand', what: { types: ['creature'] } }],
+        },
+      },
+    ],
+    rule: 'keyword.beam-me-up',
   };
 }
 
@@ -989,6 +1025,7 @@ export function lowerKeyword(
     return lowerLivingWeapon(ability, ctx);
   }
   if (ability.name === 'mayhem') return lowerMayhem(ability);
+  if (ability.name === 'beamMeUp') return lowerBeamMeUp(ability);
   if (ability.name === 'canBeCommander') return lowerCanBeCommander(ability);
   if (ability.name === 'startYourEngines') return lowerStartYourEngines(ability);
   if (ability.name === 'crew') return lowerCrew(ability, ctx);
@@ -1080,19 +1117,27 @@ export function lowerKeyword(
   }
   // CR 702.139a: "Companion — [condition]": a deck-construction line, no effect in a game; the condition is one of the closed set.
   if (ability.name === 'companion') {
-    const [named] = ability.params;
-    if (ability.params.length !== 1 || named?.kind !== 'name') return failure(ability);
-    if (named.name !== 'noRepeatedManaSymbol') return failure(ability);
+    const [named, min] = ability.params;
+    if (named?.kind !== 'name') return failure(ability);
+    let condition: CompanionCondition;
+    if (named.name === 'noRepeatedManaSymbol' && ability.params.length === 1) {
+      condition = { kind: 'noRepeatedManaSymbol' };
+    } else if (
+      named.name === 'minManaValueOrLand' &&
+      ability.params.length === 2 &&
+      min?.kind === 'number' &&
+      Number.isSafeInteger(min.value) &&
+      min.value >= 1
+    ) {
+      condition = { kind: 'minManaValueOrLand', min: min.value };
+    } else {
+      return failure(ability);
+    }
     const blocked = gate(ability, ['ability:keyword', 'keyword:companion']);
     if (blocked !== null) return blocked;
     return {
       ok: true,
-      value: [
-        {
-          kind: 'keyword',
-          keyword: { kind: 'companion', condition: { kind: 'noRepeatedManaSymbol' } },
-        },
-      ],
+      value: [{ kind: 'keyword', keyword: { kind: 'companion', condition } }],
       rule: 'keyword.companion',
     };
   }
@@ -1648,9 +1693,30 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     // "As ~ enters, choose Khans or Dragons" (stage P34, D-152, CR 614.12, 607.2d): the names are the card's own.
     if (what.what === 'option') {
-      return what.options === undefined || what.options.length < 2
-        ? failure(ability)
-        : built({ kind: 'asEntersChoose', what: 'option', options: [...what.options] });
+      if (what.options === undefined || what.options.length < 2) return failure(ability);
+      // Corrupted Shapeshifter (CR 614.12a, 613.2a): "it becomes your choice of a 3/3 creature with flying, ...": what each option makes the permanent.
+      const becomes = what.becomes?.map((form) => ({
+        power: form.power,
+        toughness: form.toughness,
+        keywords: form.keywords.map((word) => {
+          const kind = SIMPLE_KEYWORDS.find(([w]) => w === word)?.[1];
+          return kind === undefined ? null : plainKeyword(kind);
+        }),
+      }));
+      if (becomes?.some((form) => form.keywords.includes(null)) === true) return failure(ability);
+      return built({
+        kind: 'asEntersChoose',
+        what: 'option',
+        options: [...what.options],
+        ...(becomes === undefined
+          ? {}
+          : {
+              becomes: becomes.map((form) => ({
+                ...form,
+                keywords: form.keywords.flatMap((k) => (k === null ? [] : [k])),
+              })),
+            }),
+      });
     }
     // CR 205.2a (Cloud Key): "choose artifact, creature, enchantment, instant, or sorcery": the card types the question offers.
     if (what.what === 'cardType' && what.options !== undefined) {

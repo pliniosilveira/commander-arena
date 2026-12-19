@@ -8,6 +8,7 @@ import type { IrAbility, IrChoiceArg, IrClause } from '../../ir/types';
 import { defineRule } from '../registry';
 import { ADAMANTOISE_REPLACEMENT_RULES } from './adamantoise';
 import { ANGEL_REPLACEMENT_RULES } from './angels';
+import { AS_ENTERS_BECOMES_CHOICE_REPLACEMENT_RULES } from './as-enters-become';
 import { ATTACHED_CHOOSE_REPLACEMENT_RULES } from './attached-choose';
 import { CATS_DOGS_G3_REPLACEMENT_RULES } from './cats-dogs-g3';
 import { COPY_EXCEPT_REPLACEMENT_RULES } from './copy-except';
@@ -641,6 +642,7 @@ export const REPLACEMENT_RULES = [
   ...ENTERS_TURN_FACE_DOWN_REPLACEMENT_RULES,
   // Ruthless Regiment deck (Sanctuary Blade): "As ~ becomes attached to a creature, choose a color."
   ...ATTACHED_CHOOSE_REPLACEMENT_RULES,
+  ...AS_ENTERS_BECOMES_CHOICE_REPLACEMENT_RULES,
   // Mox Diamond: "If ~ would enter, you may discard a land card instead. ..."
   ...ENTERS_DISCARD_REPLACEMENT_RULES,
 ];

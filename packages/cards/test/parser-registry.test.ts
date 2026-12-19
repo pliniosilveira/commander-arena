@@ -206,6 +206,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cast-from-hand-free': asIs,
   'static.play-lands-from-graveyard': asIs,
   'static.play-exiled-by-you-with-counters': asIs,
+  'static.play-owned-exiled-with-counters': asIs,
   'static.graveyard-play-each-type': asIs,
   // Issue 345: the play-from-the-top lines are lines of their own.
   'static.look-and-play-lands-from-top': asIs,
@@ -231,6 +232,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.kicker-x': asIs,
   'keyword.multikicker': asIs,
   'keyword.flashback': asIs,
+  'keyword.beam-me-up': asIs,
   // Stage P22: the named alternative costs are lines of their own.
   'keyword.overload': asIs,
   'keyword.evoke': asIs,
@@ -286,6 +288,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.gravestorm': asIs,
   'effect.delayed-combat-prepare': permanent(
     (e) => `Whenever you attack, target creature gains deathtouch until end of turn. ${cap(e)}.`,
+  ),
+  'effect.delayed-combat-flicker': permanent(
+    (e) => `When ~ enters, target creature you control can't be blocked this turn. ${cap(e)}.`,
   ),
   'trigger.dies-own-graveyard': whenever,
   // D-654: "an enchanted creature dies".
@@ -788,6 +793,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.target-graveyard-card': spell((e) => `Exile ${e}.`),
   // Power Pack: the one card a trigger picks at random.
   'noun.target-graveyard-card-at-random': permanent((e) => `Whenever ~ attacks, exile ${e}.`),
+  // Froghemoth: the targets of a combat damage trigger, as many as the damage dealt.
+  'noun.up-to-that-many-target-graveyard-cards': permanent(
+    (e) => `Whenever ~ deals combat damage to a player, exile ${e}.`,
+  ),
   // Maestros Massacre deck, group 3 (issue 173).
   'noun.target-card-named-self': permanent(
     (e) => `At the beginning of your upkeep, return ${e} to the battlefield.`,
@@ -2015,10 +2024,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.outlast': asIs,
   'keyword.fortify': asIs,
   'token.equipment-named': permanent((e) => `When ~ enters, create ${e}.`),
+  'token.land-named': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-types': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-subtype': permanent((e) => `When ~ enters, create ${e}.`),
   'noun.target-activated-or-triggered-ability': spell((e) => `Counter ${e}.`),
+  'noun.target-activated-ability': spell((e) => `Counter ${e}.`),
   'noun.target-ability-from-source': spell((e) => `Counter ${e}.`),
   'noun.all-abilities': spell((e) => `Counter ${e}.`),
   'noun.all-other-spells': spell((e) => `Exile ${e}.`),
@@ -2033,6 +2044,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.crew-saddle-bonus': asIs,
   'static.crew-bonus': asIs,
   'static.spells-you-cast-have-keyword': asIs,
+  'static.spells-you-control-have-split-second': asIs,
   'static.first-spell-from-exile-has-cascade': asIs,
   'static.first-spell-with-treasure-mana-has-cascade': asIs,
   'static.first-spell-has-cascade': asIs,
@@ -2122,6 +2134,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.cycled-this-or-another': whenever,
   'condition.mana-spent-at-least': permanent(
     (e) => `Whenever you cast a noncreature spell, if ${e}, you gain 1 life.`,
+  ),
+  // Issue 1125 (Inga and Esika): "mana from creatures" spent on the spell that caused the cast trigger.
+  'condition.mana-from-type-spent': permanent(
+    (e) => `Whenever you cast a creature spell, if ${e}, draw a card.`,
   ),
   // Issue 25 (the Niv-Mizzet deck): the condition leads the "instead" sentence of a trigger about a spell that was cast.
   'condition.spells-cast-this-turn': permanent((e) => `{T}: Add {G}. Activate only if ${e}.`),
@@ -2458,6 +2474,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.as-enters-exile-from-graveyard': asIs,
   'replacement.as-enters-turn-face-down': asIs,
   'replacement.as-becomes-attached-choose': asIs,
+  'replacement.as-enters-becomes-choice': asIs,
   'replacement.would-enter-may-discard': asIs,
   'condition.devotion': permanent((e) => `As long as ${e}, ~ has flying.`),
   'condition.control-different-powers': permanent(

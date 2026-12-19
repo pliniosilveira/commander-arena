@@ -76,6 +76,7 @@ import { checkManaAbility } from './validate-mana-ability';
 import { checkModalAbilityShell, checkModes } from './validate-modes';
 import {
   type AstIssue,
+  battlefieldTargetIds,
   checkCondition,
   checkCopyColorsAndSize,
   checkCosts,
@@ -295,6 +296,13 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
     case 'flashback':
       // CR 702.34a: an alternative cost, paid instead of the mana cost from the graveyard.
       checkFlashbackCost(k.cost, `${path}.cost`, out);
+      // CR 702.196 (Beam me up): the flashback casting under its own name, whose cost returns a creature.
+      if (
+        k.beamMeUp !== undefined &&
+        (k.beamMeUp !== true || !k.cost.some((c) => c?.kind === 'returnToHand'))
+      ) {
+        issue(out, `${path}.beamMeUp`, 'beam me up is true and its cost returns a creature');
+      }
       break;
     case 'protection':
       // D-259 (CR 903.4f): "each color that's not in your commander's color identity" names no color: the engine works them out.
@@ -869,13 +877,21 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         s.keyword?.kind !== 'replicate' &&
         s.keyword?.kind !== 'casualty' &&
         s.keyword?.kind !== 'conspire' &&
-        s.keyword?.kind !== 'replicateAtManaCost'
+        s.keyword?.kind !== 'replicateAtManaCost' &&
+        !(s.keyword?.kind === 'splitSecond' && s.controlled === true)
       ) {
         issue(
           out,
           `${path}.keyword`,
-          'only demonstrate and convoke (and improvise, cascade, offspring, replicate, casualty, conspire, replicateAtManaCost) can be given to spells',
+          'only demonstrate and convoke (and improvise, cascade, offspring, replicate, casualty, conspire, replicateAtManaCost, and split second to the spells you control) can be given to spells',
         );
+      }
+      // Samut, Tyrant of Naktamun (CR 702.61a, 707.10): "spells you control" is read only for split second, the keyword a spell has while it is on the stack.
+      if (
+        s.controlled !== undefined &&
+        (s.controlled !== true || s.keyword?.kind !== 'splitSecond')
+      ) {
+        issue(out, `${path}.controlled`, 'controlled is true and only with split second');
       }
       // CR 702.153a: the power a casualty given to spells asks for is a positive whole number.
       if (s.keyword?.kind === 'casualty' && (!isCount(s.keyword.count) || s.keyword.count < 1)) {
@@ -1432,13 +1448,17 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'restriction':
       // "Goaded creatures your opponents control can't block" (CR 701.15b): the subject may name a goaded creature.
       // CR 508.1a, 509.1b, 613.8: a restriction on attacking or blocking changes no characteristic and is read as the attackers or blockers are declared, so its subject may
-      // name a keyword the objects have or lack (Stormtide Leviathan); any other restriction keeps the refusal.
+      // name a keyword the objects have or lack (Stormtide Leviathan); any other restriction keeps the refusal. The same holds for the two rules of combat that change no
+      // characteristic either (Arcades, the Strategist, CR 508.1a, 510.1a, 609.4): "can attack as though it didn't have defender" and "assigns combat damage equal to its toughness".
       // Noble Quarry (CR 702.103b, 303.4b): "~ or enchanted creature" (`andThis`) is read by `subjectAffects` like any other subject; a soulbond pair is still refused.
       checkStaticSubject(
         s.subject,
         `${path}.subject`,
         out,
-        s.restriction === 'cantAttack' || s.restriction === 'cantBlock',
+        s.restriction === 'cantAttack' ||
+          s.restriction === 'cantBlock' ||
+          s.restriction === 'canAttackAsThoughNoDefender' ||
+          s.restriction === 'assignsDamageByToughness',
         s.subject?.kind !== 'pair',
         true,
         false,
@@ -3712,6 +3732,8 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         a.trigger?.kind === 'scries' ||
           a.trigger?.kind === 'cycled' ||
           a.trigger?.kind === 'milled' ||
+          // Froghemoth (CR 510.2, 603.3d): "Whenever ~ deals combat damage to a player, exile up to that many target cards": the damage the event carries.
+          (a.trigger?.kind === 'dealsCombatDamage' && a.trigger.to === 'player') ||
           // CR 119.9, 603.3d (Heroic Feast): a life gain event carries the life gained.
           a.trigger?.kind === 'lifeGained',
         true,
@@ -3769,6 +3791,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         owner: 'ability',
         targets: declared,
         stackTargets: stackTargetIds(a.targets),
+        battlefieldTargets: battlefieldTargetIds(a.targets),
         // CR 601.2b: "When you cast this spell, ... half X": the spell is still on the stack with the X announced for it (the face checks its cost has an {X}).
         xAllowed: selfCast,
         ...(subject === undefined ? {} : { triggerSubject: subject }),
@@ -4534,6 +4557,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         targets: declared,
         activatedAbility: true,
         stackTargets: stackTargetIds(a.targets),
+        battlefieldTargets: battlefieldTargetIds(a.targets),
         xAllowed: Array.isArray(a.cost) && hasXCost(a.cost),
         ...(a.functionsIn === 'graveyard' ? { fromGraveyard: true } : {}),
         // D-133: "the sacrificed creature" is readable where the cost sacrificed something.
@@ -4704,6 +4728,7 @@ function checkSpellText(
         owner: 'spell',
         targets,
         stackTargets: stackTargetIds(s.targets),
+        battlefieldTargets: battlefieldTargetIds(s.targets),
         xAllowed,
         ...combat,
         ...HOOKS,

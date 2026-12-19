@@ -69,6 +69,8 @@ export interface Scope {
   readonly targets: ReadonlyMap<string, TargetKind>;
   /** The ids of the target slots of this ability or spell that name a spell or ability on the stack: an `objectMatches` of one reads what it targets (`stackTargetIds`). */
   readonly stackTargets?: ReadonlySet<string>;
+  /** The ids of the target slots that name a permanent on the battlefield: an `objectMatches` of one may ask who controls it (`battlefieldTargetIds`, Dreamdew Entrancer). */
+  readonly battlefieldTargets?: ReadonlySet<string>;
   /** Resolving choices already made earlier in a sequence. */
   readonly chosenObjects?: ReadonlySet<string>;
   /** The `otherwise` branch of a playersMay can refer to the player whose choice was declined. */
@@ -551,7 +553,7 @@ export function checkFilter(
     issue(out, `${path}.controller`, `unknown controller filter ${JSON.stringify(f.controller)}`);
   }
   if (f.stackKind !== undefined) {
-    if (!isOneOf(f.stackKind, ['spell', 'ability', 'triggeredAbility'])) {
+    if (!isOneOf(f.stackKind, ['spell', 'ability', 'triggeredAbility', 'activatedAbility'])) {
       issue(out, `${path}.stackKind`, `unknown stack kind ${JSON.stringify(f.stackKind)}`);
     } else if (f.zone !== undefined && f.zone !== 'stack') {
       issue(out, `${path}.stackKind`, 'stackKind only applies to the stack zone');
@@ -629,6 +631,7 @@ export function checkFilter(
     'powerGreaterThanSource',
     'sharesColorWithTriggerMana',
     'powerAboveBase',
+    'toughnessAbovePower',
     'powerDiffersFromBase',
     'putFromBattlefieldThisTurn',
     'putIntoGraveyardThisTurn',
@@ -642,6 +645,7 @@ export function checkFilter(
     'castFromExile',
     'castFromLibrary',
     'castFromOwnGraveyard',
+    'wasCast',
     'castFromOwnGraveyardOrExile',
     'xInManaCost',
     'firstXSpellThisTurn',
@@ -1653,6 +1657,17 @@ export function stackTargetIds(specs: readonly TargetSpec[] | undefined): Readon
   return ids;
 }
 
+/** The ids of the target slots that name a permanent on the battlefield (CR 108.4: only a permanent has a controller; a card in a graveyard has none). */
+export function battlefieldTargetIds(
+  specs: readonly TargetSpec[] | undefined,
+): ReadonlySet<string> {
+  const ids = new Set<string>();
+  for (const spec of specs ?? []) {
+    if (spec?.what?.kind === 'object' && spec.what.filter?.zone === 'battlefield') ids.add(spec.id);
+  }
+  return ids;
+}
+
 /** Validates a list of target specs and returns the ids they declare. */
 export function declareTargets(
   specs: readonly TargetSpec[] | undefined,
@@ -1991,7 +2006,7 @@ export function declareTargets(
         issue(
           out,
           `${p}.upToTriggerAmount`,
-          'only a slot of a triggered ability whose event carries a number (whenever you scry, when you cycle this card) takes up to as many targets as that number',
+          'only a slot of a triggered ability whose event carries a number (whenever you scry, when you cycle this card, whenever this deals combat damage to a player) takes up to as many targets as that number',
         );
       } else if (
         spec.min !== undefined ||
@@ -6754,6 +6769,10 @@ export function checkCondition(
       if (!isCount(c.count) || c.count < 1) {
         issue(out, `${path}.count`, 'the mana spent is a whole number of 1 or more');
       }
+      // Issue 1125 (Inga and Esika): "mana from creatures": a card type of the sources.
+      if (c.fromType !== undefined && !(CARD_TYPES as readonly string[]).includes(c.fromType)) {
+        issue(out, `${path}.fromType`, `unknown card type ${JSON.stringify(c.fromType)}`);
+      }
       break;
     case 'colorlessManaSpentAtLeast':
       // CR 601.2h (Desecrate Reality): the colorless mana spent on the source spell.
@@ -6999,6 +7018,19 @@ export function checkCondition(
           c.subtypes.some((s) => typeof s !== 'string' || s === ''))
       ) {
         issue(out, `${path}.subtypes`, 'subtypes must be a non-empty list of names when present');
+      }
+      // Lilypad Village (CR 205.3m): one of two or more subtypes.
+      if (
+        c.subtypesAnyOf !== undefined &&
+        (!Array.isArray(c.subtypesAnyOf) ||
+          c.subtypesAnyOf.length < 2 ||
+          c.subtypesAnyOf.some((s) => typeof s !== 'string' || s === ''))
+      ) {
+        issue(
+          out,
+          `${path}.subtypesAnyOf`,
+          'subtypesAnyOf must be a list of two or more names when present',
+        );
       }
       if (c.token !== undefined && typeof c.token !== 'boolean') {
         issue(out, `${path}.token`, 'token must be a boolean when present');
@@ -8255,6 +8287,19 @@ function checkChooseMove(
  * prints), and each of the two is defined once. `print` is the face's or the token's printed power and
  * toughness.
  */
+/**
+ * CR 208.2b (Corrupted Shapeshifter): a printed '*' that an "as ... enters" replacement sets (`asEntersChoose` with `becomes`) needs no characteristic-defining ability: it is 0 in
+ * every zone but the battlefield, where the choice gives it a value.
+ */
+export function becomesAsEnters(abilities: readonly Ability[]): boolean {
+  return abilities.some(
+    (a) =>
+      a?.kind === 'replacement' &&
+      a.replacement?.kind === 'asEntersChoose' &&
+      a.replacement.becomes !== undefined,
+  );
+}
+
 export function checkStarPairing(
   print: { readonly power: unknown; readonly toughness: unknown },
   abilities: readonly Ability[],
@@ -8268,7 +8313,7 @@ export function checkStarPairing(
         a.static?.kind === 'characteristicPt' &&
         a.static[key] !== undefined,
     ).length;
-    if (print[key] === '*' && defining === 0) {
+    if (print[key] === '*' && defining === 0 && !becomesAsEnters(abilities)) {
       issue(
         out,
         `${path}.${key}`,
@@ -9192,21 +9237,28 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
           ? { onStack: true }
           : {},
       );
-      // Stalking Leonin ("if it's controlled by the chosen player"): the one controller an `objectMatches` may name is the player the permanent chose secretly.
+      // Stalking Leonin ("if it's controlled by the chosen player"): the one controller an `objectMatches` may name is the player the permanent chose secretly. Dreamdew Entrancer
+      // (CR 608.2c, 608.2h, "if you control that creature"): or "you", of a target, read from the permanent as it is now or as it last was.
       if (
         filterSome(
           c.filter,
           (f) =>
             f.zone !== undefined ||
             f.stackKind !== undefined ||
-            (f.controller !== undefined && f.controller !== 'chosenPlayer') ||
+            (f.controller !== undefined &&
+              f.controller !== 'chosenPlayer' &&
+              !(
+                f.controller === 'you' &&
+                c.of.kind === 'target' &&
+                scope.battlefieldTargets?.has(c.of.id) === true
+              )) ||
             f.owner !== undefined,
         )
       ) {
         issue(
           out,
           `${path}.filter`,
-          "objectMatches describes the object (type, subtype, color, ...): no zone, owner or stackKind, and no controller but 'chosenPlayer'",
+          "objectMatches describes the object (type, subtype, color, ...): no zone, owner or stackKind, and no controller but 'chosenPlayer' (or 'you' of a target on the battlefield)",
         );
       }
       // D-412: "If you put a Town card into your hand this way": the card is where the earlier instruction put it.

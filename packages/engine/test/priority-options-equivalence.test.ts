@@ -82,8 +82,10 @@ describe('legal actions of whole games are unchanged by the priority-options spe
 
 // Seeds 2 and 4 of the random policy and seed 12 of the combat decks were recorded again when the mulligans became rounds of declarations (CR 103.5): the
 // random answers take mulligans, so those games deal different hands.
+// The random games and combat seeds 11 and 12 were recorded again when the Yargle, Glutton of Urborg fixture took its printed cost {4}{B} (issue 1124):
+// the decks play it, so the games go differently.
 const EXPECTED = {
   first: ['3148:ad962fc6', '3148:fb531b68'],
-  random: ['2985:2fd4b553', '3000:87a95cc2', '2457:ab88488f', '3000:4cba5484'],
-  combat: ['1646:e64cea32', '2074:a6e98b25', '561:7c577463'],
+  random: ['3000:108093f2', '1659:5c27aa09', '3000:7a86776f', '3000:220156d9'],
+  combat: ['1638:f2702e8e', '926:183ae499', '561:7c577463'],
 };

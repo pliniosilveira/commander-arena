@@ -214,6 +214,17 @@ describe('a condition on an object a reference names', () => {
     }
   });
 
+  test('"if you control that creature" of a target permanent on the battlefield is read (CR 608.2h)', () => {
+    const permanent: TargetSpec = {
+      id: 't1',
+      what: { kind: 'object', filter: { zone: 'battlefield', types: ['creature'] } },
+    };
+    expect(spell(matches(T1, { controller: 'you' }), [permanent])).toEqual([]);
+    expect(spell(matches(T1, { controller: 'opponent' }), [permanent])).toEqual([
+      expect.stringContaining('objectMatches describes the object'),
+    ]);
+  });
+
   test('it is refused in an intervening "if"', () => {
     const card = creature([
       {

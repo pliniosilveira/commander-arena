@@ -340,7 +340,8 @@ function libraryPhraseOne(plural: boolean): Parser<IrFilter> {
 
 /**
  * "a snow permanent card, a legendary card, or a Saga card" (D-260, CR 701.23a): one card that is any of the kinds, each said as a card of its own ("a creature
- * card or a land card"). Two or more; "A or B" has one " or a", "A, B, or C" commas with ", or " before the last (anything else is not English). The filter is
+ * card or a land card"). Two or more; "A or B" has one " or a", "A, B, or C" commas with ", or " before the last (anything else is not English). A pair
+ * may share its article ("a basic land card or Planet card", Final Frontier). The filter is
  * the choice of the kinds, each a filter with its own words; the library is where to look (CR 401.1).
  */
 function libraryUnion(ctx: Parameters<Parser<IrFilter>>[0], pos: number) {
@@ -348,16 +349,24 @@ function libraryUnion(ctx: Parameters<Parser<IrFilter>>[0], pos: number) {
   const first = item(ctx, pos);
   if (!first.ok) return first;
   const more = many(
-    map(sequence(pattern(/(, or | or |, )an? /i), libraryPhrase(false)), ([sep, filter]) => ({
-      sep: sep[1] ?? '',
-      filter,
-    })),
+    map(
+      sequence(pattern(/(, or | or |, )(an? )| (or) (?!an? )/i), libraryPhrase(false)),
+      ([sep, filter]) => ({
+        sep: sep[1] ?? (sep[3] === undefined ? '' : ` ${sep[3].toLowerCase()} `),
+        article: sep[2] !== undefined,
+        filter,
+      }),
+    ),
   )(ctx, first.pos);
   if (!more.ok) return more;
   const items = more.value;
   const last = items[items.length - 1];
   if (last === undefined) return fail(ctx, pos);
+  // Every item says its own article, except a pair "a basic land card or Planet card" (Final
+  // Frontier), where the second kind shares the first one's "a".
+  const articles = items.every((i) => i.article) || (items.length === 1 && !last.article);
   const shaped =
+    articles &&
     items.slice(0, -1).every((i) => i.sep === ', ') &&
     (items.length > 1 ? last.sep === ', or ' : last.sep === ' or ');
   if (!shaped) return fail(ctx, pos);
@@ -418,6 +427,8 @@ export const NOUN_LIBRARY_CARD = defineRule<IrNoun>({
     'up to two permanent cards',
     'a snow permanent card, a legendary card, or a Saga card',
     'a creature card or a land card',
+    // Final Frontier: two kinds, each a card, sharing one article.
+    'a basic land card or Planet card',
     'an artifact card or a Saga card',
     'a legendary card, an Aura card, or an instant card',
     'a creature card that shares a creature type with it',
@@ -458,6 +469,8 @@ export const NOUN_LIBRARY_CARD = defineRule<IrNoun>({
     'a red or red instant card',
     'a red or instant card',
     'a red or white green instant card',
+    'a creature card, land card, or a Saga card',
+    'a creature card, a land card, or Saga card',
     'an artifact or dragon card',
     'an artifact or Dragon card and a land card',
     'an artifact, or Dragon card',
@@ -477,7 +490,6 @@ export const NOUN_LIBRARY_CARD = defineRule<IrNoun>({
     'a snow permanent card, a legendary card or a Saga card',
     'a snow permanent card and a Saga card',
     'a snow permanent card, or a legendary card',
-    'a snow permanent card or legendary card',
     'a snow permanent card or a legendary card from your graveyard',
     'a land card that shares a creature type with it',
     'a card that shares a color with a legendary creature',

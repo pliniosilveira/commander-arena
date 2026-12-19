@@ -408,7 +408,7 @@ export interface IrFilter {
   readonly chosen?: 'type' | 'color';
   /** "aren't of the chosen type" after a resolving creature-type choice (D-566). */
   readonly notChosenType?: true;
-  readonly stackKind?: 'spell' | 'ability' | 'triggeredAbility';
+  readonly stackKind?: 'spell' | 'ability' | 'triggeredAbility' | 'activatedAbility';
   /** A cast trigger that counts any chosen targets (D-574). */
   readonly targetCountAtLeast?: number;
   /** "with a single target" (stage P38, D-182, CR 115.9a): a spell or ability that was put on the stack with exactly one target. */
@@ -467,7 +467,8 @@ export interface IrFilter {
   readonly lesserSharingTypeWithTriggerSpell?: true;
   /**
    * "target artifact card in your graveyard with lesser mana value" (Scrap Trawler, CR 202.3, 603.10a): the permanent the trigger is about is the object compared with: the card's mana
-   * value is less than the one that permanent had on the battlefield (its last-known information, once it has left). Read in the target of the effect of a dies trigger only.
+   * value is less than the one that permanent had on the battlefield (its last-known information, once it has left). Read in the target of the effect of a dies trigger only, and (Clement,
+   * the Worrywort, CR 603.2) in the target permanent of the effect of a trigger about a permanent entering.
    */
   readonly lesserThanTriggerSubject?: true;
   /**
@@ -619,6 +620,8 @@ export interface IrFilter {
   readonly castFromLibrary?: true;
   /** "from your graveyard" (Emet-Selch of the Third Seat, CR 601.2a, 404.1): a spell its caster cast from their own graveyard (the engine's `castFromOwnGraveyard`). */
   readonly castFromOwnGraveyard?: true;
+  /** "Spells you cast" read from a spell on the stack (Thryx, the Sudden Storm, CR 601.2a, 707.10): the spell was cast, not a copy (the engine's `wasCast`). */
+  readonly wasCast?: true;
   /** "from your graveyard or from exile" (Doc Aurlock, Grizzled Genius, CR 601.2a, 404.1, 406.1): a spell cast from exile or from its caster's own graveyard (the engine's `castFromOwnGraveyardOrExile`). */
   readonly castFromOwnGraveyardOrExile?: true;
   /** "of an opponent's choice" (issue 102, Tasigur, CR 608.2d): an opponent chooses the card; the engine's `ChooseSelector.chosenBy`. */
@@ -711,6 +714,8 @@ export interface IrFilter {
   readonly castTargetsSelf?: true;
   /** "with power greater than its base power" (D-431, CR 208.4b): the engine's `powerAboveBase`. */
   readonly powerAboveBase?: true;
+  /** "with toughness greater than its power" (Ghalta the Immovable, CR 208.1): the engine's `toughnessAbovePower`. */
+  readonly toughnessAbovePower?: true;
   /** "if its power was different from its base power" (Jason Bright, CR 208.4b): the engine's `powerDiffersFromBase`. */
   readonly powerDiffersFromBase?: true;
   /** "with base power 0" (CR 208.4b): the engine's `basePowerIs`. */
@@ -1709,7 +1714,13 @@ export interface IrCondition extends IrNode {
       }
     // Stage P49 (D-206): "at least four mana was spent to cast it" (CR 601.2h), "a card left your graveyard this turn" (CR 400.7), "~ was cast from a graveyard" (CR 601.2a)
     // `ofTriggerSpell` (issue 25): said as "that spell" ("five or more mana was spent to cast that spell"); lowered in a trigger about a spell that was cast only.
-    | { readonly kind: 'manaSpentAtLeast'; readonly count: number; readonly ofTriggerSpell?: true }
+    // Issue 1125 (Inga and Esika): `fromType`, "mana from creatures": only the mana of sources of that card type.
+    | {
+        readonly kind: 'manaSpentAtLeast';
+        readonly count: number;
+        readonly ofTriggerSpell?: true;
+        readonly fromType?: 'creature' | 'artifact';
+      }
     // Ancient Cellarspawn (CR 601.2h, 202.3): "the amount of mana spent to cast it was less than its mana value": the spell that caused a cast trigger; lowered in such a trigger only.
     | { readonly kind: 'manaSpentLessThanManaValue' }
     // Prismari deck, group 2 (D-646, CR 202.3, 608.2h): "that spell's mana value is 5 or greater": the mana value of the spell that caused a cast trigger; lowered in such a trigger only.
@@ -1756,6 +1767,8 @@ export interface IrCondition extends IrNode {
         readonly types?: readonly string[];
         readonly notTypes?: readonly string[];
         readonly subtypes?: readonly string[];
+        /** "a Bird, Frog, Otter, or Rat entered the battlefield under your control this turn" (Lilypad Village, CR 205.3m): at least one of these creature types. */
+        readonly subtypesAnyOf?: readonly string[];
         readonly token?: boolean;
         /** "another Elf entered the battlefield under your control this turn" (issue 17, CR 400.7): the permanent with the condition does not count. */
         readonly other?: true;
@@ -2339,6 +2352,15 @@ export interface IrChoiceArg extends IrNode {
   readonly options?: readonly string[];
   /** `color` (issue 184, Thriving Isle): "choose a color other than blue", the color that cannot be chosen, as its letter. */
   readonly except?: 'W' | 'U' | 'B' | 'R' | 'G';
+  /**
+   * `option` (Corrupted Shapeshifter, CR 614.12a, 613.2a): "it becomes your choice of a 3/3 creature with flying, ...", what each option of `options` makes the permanent, in the
+   * same order: the power, the toughness and the keyword words (`SIMPLE_KEYWORDS`).
+   */
+  readonly becomes?: readonly {
+    readonly power: number;
+    readonly toughness: number;
+    readonly keywords: readonly string[];
+  }[];
 }
 
 /**
@@ -2701,6 +2723,8 @@ export interface IrTrigger extends IrNode {
    * (Reyhan, CR 903.9: a commander leaves the battlefield for the command zone by the owner's choice).
    */
   readonly to?: readonly ('graveyard' | 'exile' | 'command')[];
+  /** 'leavesBattlefield', 'leavesBatch': "leave(s) the battlefield without dying" (CR 700.4): to any zone but a graveyard. */
+  readonly withoutDying?: true;
   /** 'chapter': the chapter numbers of the symbol, as written ("I, II" is [1, 2]; CR 714.2a, 714.2c). */
   readonly chapters?: readonly number[];
   /** 'state': "there are four or more page counters on ~" (stage P31, CR 603.8), the game state that triggers it. */
@@ -3210,6 +3234,11 @@ export type IrStaticEffect =
       /** "You may play lands and cast spells from the top of your library." (One with the Multiverse, CR 305.1, 601.3): also the permission to cast every spell from there. */
       readonly alsoCast?: true;
       /**
+       * "You may play lands and cast spells with mana value 4 or greater from the top of your library." (Glarb, Calamity's Augur, CR 202.3, 601.3): with `alsoCast`, the spells that may
+       * be cast from there (a comparison of their mana value); the lands are any land. Absent for every spell.
+       */
+      readonly castSpells?: IrFilter;
+      /**
        * "You may play lands and cast spells from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost." (Bolas's
        * Citadel, CR 305.1, 601.3, 118.9, 119.4): also the permission to cast every spell from there, for that alternative cost only.
        */
@@ -3221,7 +3250,15 @@ export type IrStaticEffect =
    * "You may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them, and you may spend mana as though it were mana of any color to cast those spells."
    * (Haldan, Avid Arcanist; CR 601.2a, 305.1, 609.4b, 122.1): `counter` is the kind named ("fetch"). The subject is `you`.
    */
-  | { readonly kind: 'playFromExiledByYou'; readonly counter: string }
+  | {
+      readonly kind: 'playFromExiledByYou';
+      readonly counter: string;
+      /**
+       * "You may play lands and cast spells from among cards you own in exile with croak counters on them." (Grolnok, the Omnivore; CR 601.2a, 305.1, 108.3, 122.1): the cards in
+       * exile the controller owns, whoever exiled them, and every spell among them (a creature spell too), with no mana rider.
+       */
+      readonly owned?: true;
+    }
   /** "During each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard." (CR 601.2a, 305.1): the subject is `you`. */
   | { readonly kind: 'graveyardPlayEachType' }
   /** "You may activate abilities of creatures you control as though those creatures had haste." (issue 345, CR 702.10b, 302.6): the subject is `you`. */
@@ -3449,7 +3486,10 @@ export type IrStaticEffect =
         | 'cascade'
         | 'replicateAtManaCost'
         | 'casualty'
-        | 'conspire';
+        | 'conspire'
+        | 'splitSecond';
+      /** "Instant and sorcery spells you control have split second." (Samut, Tyrant of Naktamun, CR 702.61a, 707.10): the spells the controller controls, copies too; only with `splitSecond`. */
+      readonly controlled?: true;
       /** "The first instant or sorcery spell you cast each turn has casualty 2." (Anhelo, CR 702.153a): the number after the keyword, a positive whole number; only with `casualty`. */
       readonly count?: number;
       /** "Cascade, cascade." (Zhulodok, CR 702.85a): the keyword is given this many times (2), each an instance that triggers by itself; left out, once. */

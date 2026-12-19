@@ -87,6 +87,16 @@ describe('the card reads', () => {
     ).toMatchObject([
       { trigger: { kind: 'becomesBlockedBy', what: { kind: 'this' } }, effect: DESTROY_LATER },
     ]);
+    // Issue 1126 (CR 509.3b): "that creature" of "~ blocks a creature" is the creature blocked (`triggerSources`), never `~` that the binding pass finds first
+    expect(
+      one('Whenever ~ blocks a creature, destroy that creature at end of combat.'),
+    ).toMatchObject([{ trigger: { kind: 'blocks', blocksCreature: true }, effect: DESTROY_LATER }]);
+    expect(one('Whenever ~ blocks a creature, destroy that creature.')).toMatchObject([
+      {
+        trigger: { kind: 'blocks', blocksCreature: true },
+        effect: { kind: 'destroy', objects: { kind: 'triggerSources' } },
+      },
+    ]);
     // the object the event is about
     expect(
       one('Whenever a creature an opponent controls attacks, destroy it at end of combat.'),
@@ -102,9 +112,6 @@ describe('the card reads', () => {
   });
 
   test.each([
-    // the creature blocked is not what the binding pass finds first: never run on the wrong permanent
-    'Whenever ~ blocks a creature, destroy that creature at end of combat.',
-    'Whenever ~ blocks a creature, destroy that creature.',
     // not an object the trigger names
     'Whenever ~ becomes blocked by a creature, destroy target creature at end of combat.',
     'Whenever ~ attacks, destroy ~ at end of combat.',

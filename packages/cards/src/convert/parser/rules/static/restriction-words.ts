@@ -233,6 +233,10 @@ export function restrictionPhrase(subject: RestrictionSubject): Parser<IrStaticE
     ...(subject === 'attached' || subject === 'plural'
       ? [phrase("can['’]t attack", 'cantAttack')]
       : []),
+    // CR 502.3 (Intruder Alarm, Meekstone, Back to Basics): "Creatures don't untap during their controllers' untap steps.", said of a group of permanents whoever controls them.
+    ...(subject === 'plural'
+      ? [phrase("don['’]t untap during their controllers['’] untap steps", 'doesntUntap')]
+      : []),
     // Issue 201 (Shiny Impetus, CR 701.15): "is goaded", said of the permanent an Aura is attached to.
     ...(subject === 'attached' ? [phrase('is goaded', 'goaded')] : []),
     // CR 509.1c (Predatory Impetus): "must be blocked if able", said of the permanent an Aura is attached to; a requirement on each defending player, as for `~`.
@@ -362,4 +366,4 @@ export const AND_THEY_RESTRICTION = /,\sand they (?=can['’]t )/i;
 
 /** What can follow " and " to start another restriction: a lookahead, so a failure stays at " and". */
 export const AND_RESTRICTION =
-  /\sand (?=can['’]t |attacks? |doesn['’]t |is goaded|must be blocked if able|its activated abilities )|,\sand (?=can['’]t |its activated abilities )|,\s(?=can['’]t |must be blocked if able)/i;
+  /\sand (?=can['’]t |can attack as though |attacks? |doesn['’]t |is goaded|must be blocked if able|its activated abilities )|,\sand (?=can['’]t |its activated abilities )|,\s(?=can['’]t |must be blocked if able)/i;

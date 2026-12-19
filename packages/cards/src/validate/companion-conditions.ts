@@ -15,10 +15,18 @@ export interface KnownCompanionCondition {
 export const NO_REPEATED_MANA_SYMBOL_SENTENCE =
   'No card in your starting deck has more than one of the same mana symbol in its mana cost';
 
+/** Keruga, the Macrosage. */
+export const MIN_MANA_VALUE_3_OR_LAND_SENTENCE =
+  'Your starting deck contains only cards with mana value 3 or greater and land cards';
+
 export const KNOWN_COMPANION_CONDITIONS: readonly KnownCompanionCondition[] = [
   {
     condition: { kind: 'noRepeatedManaSymbol' },
     sentence: NO_REPEATED_MANA_SYMBOL_SENTENCE,
+  },
+  {
+    condition: { kind: 'minManaValueOrLand', min: 3 },
+    sentence: MIN_MANA_VALUE_3_OR_LAND_SENTENCE,
   },
 ];
 

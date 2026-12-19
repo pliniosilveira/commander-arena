@@ -1501,10 +1501,26 @@ class Binder {
                     },
                   },
                 }
-              : // "Then if she has nine or more time counters on her, ..." (Kes, CR 122.1): the pronoun of the count is the permanent the sentences before it named.
-                s.condition !== undefined && countsCountersOnPronoun(s.condition)
-                ? this.countersPronoun(s.condition)
-                : s.condition;
+              : // Coiling Rebirth: "Then if the gift was promised and that creature isn't legendary, ...": the object of a test joined by "and" is bound as a test of its own.
+                s.condition !== undefined &&
+                  !trailingTest &&
+                  test?.kind === 'and' &&
+                  test.terms.some((t) => t.test.kind === 'objectMatches')
+                ? {
+                    ...s.condition,
+                    test: {
+                      ...test,
+                      terms: test.terms.map((t) =>
+                        t.test.kind === 'objectMatches'
+                          ? { ...t, test: { ...t.test, who: this.noun(t.test.who) } }
+                          : t,
+                      ),
+                    },
+                  }
+                : // "Then if she has nine or more time counters on her, ..." (Kes, CR 122.1): the pronoun of the count is the permanent the sentences before it named.
+                  s.condition !== undefined && countsCountersOnPronoun(s.condition)
+                  ? this.countersPronoun(s.condition)
+                  : s.condition;
         // "Target opponent may have you draw three cards" (stage P52, D-210): the player asked is named before the clauses, and later sentences may say "that player".
         // Willie Lumpkin (CR 608.2d): "you draw a card and that player may draw a card": the player asked is the player of the trigger, never the "you" of the sentence before it.
         const wasAsked = this.playerAsked;

@@ -561,6 +561,21 @@ export function lowerCondition(
       if (blocked.length > 0) return failure(c, blocked);
       const aboutTrigger =
         test.who.det === 'triggerSubject' || (test.who.ref === 'self' && itIsSelf);
+      // Dreamdew Entrancer (CR 608.2c, 608.2h): "tap up to one target creature and put three stun counters on it. If you control that creature, draw two cards.": the target an
+      // earlier instruction named, under the control it has now (or had as it left): the engine's `objectMatches` of the target with the controller "you".
+      const targetId = test.who.ref ?? '';
+      if (
+        !aboutTrigger &&
+        /^t\d+$/u.test(targetId) &&
+        (ctx?.targets ?? []).some((t) => t.id === targetId)
+      ) {
+        const held: Condition = {
+          kind: 'objectMatches',
+          of: { kind: 'target', id: targetId },
+          filter: { controller: 'you' },
+        };
+        return ok(test.negated === true ? { kind: 'not', term: held } : held);
+      }
       if (!aboutTrigger) return failure(c, []);
       const held: Condition = { kind: 'subjectControlledByYou' };
       return ok(test.negated === true ? { kind: 'not', term: held } : held);
@@ -1181,6 +1196,10 @@ export function lowerCondition(
         at.movedOnto === id ? ({ kind: 'moved' } as const) : ({ kind: 'target', id } as const);
       // Conformer Shuriken (CR 208.1, 608.2c): "If that creature has greater power than ~, ... equal to the difference": the instruction after it counts the gap between the two powers.
       if (filter.value.powerGreaterThanSource === true) at.comparedPowerOf = of;
+      // Splash Portal (CR 400.7, 400.7j, rulings 2024-07-26): after a flicker the test is of the permanent that returned, as it is on the battlefield; a token exiled does not return.
+      if (of.kind === 'moved' && at.flickered) {
+        return ok({ kind: 'objectMatches', of, filter: filter.value, inZone: 'battlefield' });
+      }
       return ok({ kind: 'objectMatches', of, filter: filter.value });
     }
     case 'discardedAsCostMatches': {
@@ -1539,7 +1558,11 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:manaSpentAtLeast']);
       return blocked.length > 0
         ? failure(c, blocked)
-        : ok({ kind: 'manaSpentAtLeast', count: test.count });
+        : ok({
+            kind: 'manaSpentAtLeast',
+            count: test.count,
+            ...(test.fromType === undefined ? {} : { fromType: test.fromType }),
+          });
     }
     case 'manaSpentLessThanManaValue': {
       // CR 601.2h, 202.3 (Ancient Cellarspawn): "it" is the spell that caused a cast trigger; in any other text no spell is named, so it is not lowered. "Equal to the difference" after it is the gap.
@@ -1806,6 +1829,7 @@ export function lowerCondition(
         ...(test.types === undefined ? {} : { types: [...test.types] as CardType[] }),
         ...(test.notTypes === undefined ? {} : { notTypes: [...test.notTypes] as CardType[] }),
         ...(test.subtypes === undefined ? {} : { subtypes: [...test.subtypes] }),
+        ...(test.subtypesAnyOf === undefined ? {} : { subtypesAnyOf: [...test.subtypesAnyOf] }),
         ...(test.token === undefined ? {} : { token: test.token }),
         ...(test.other === true ? { other: true as const } : {}),
         ...(test.opponent === true ? { opponent: true as const } : {}),

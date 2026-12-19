@@ -27,7 +27,7 @@ const RULE = 'effect.flicker';
  */
 const RETURN_BACK = spanned(
   pattern(
-    /, then return (it|that card|him|her|those cards) to the battlefield( tapped)?( transformed)? under (its owner['’]s|his owner['’]s|her owner['’]s|their owner['’]s|their owners['’]|your) control(?! at the beginning of the next end step)/i,
+    /, then return (it|that card|him|her|those cards) to the battlefield( tapped)?( transformed)? under (its owner['’]s|his owner['’]s|her owner['’]s|their owner['’]s|their owners['’]|your) control(?! at the beginning of the next end step)( with a \+1\/\+1 counter on it)?/i,
   ),
 );
 
@@ -87,8 +87,12 @@ export const EFFECT_FLICKER = defineRule<Clauses>({
     "exile ~, then return it to the battlefield transformed under its owner's control",
     "exile her, then return her to the battlefield transformed under her owner's control",
     "exile him, then return him to the battlefield transformed under his owner's control",
+    // Lilysplash Mentor (CR 122.6): the object returns with a +1/+1 counter.
+    "exile another target creature you control, then return it to the battlefield under its owner's control with a +1/+1 counter on it",
   ],
   rejects: [
+    "exile two target creatures, then return those cards to the battlefield under their owners' control with a +1/+1 counter on it",
+    "exile ~, then return it to the battlefield transformed under its owner's control with a +1/+1 counter on it",
     "exile her, then return her to the battlefield under her owner's control",
     "exile her, then return him to the battlefield transformed under his owner's control",
     'exile him, then return him to the battlefield transformed under your control',
@@ -130,8 +134,9 @@ export const EFFECT_FLICKER = defineRule<Clauses>({
     const own = sequence(pattern(/exile (him|her)(?=,)/i), RETURN_BACK)(ctx, pos);
     if (own.ok) {
       const [exiled, back] = own.value;
-      const [, pronoun = '', tappedWord, transformedWord, whose = ''] = back.value;
+      const [, pronoun = '', tappedWord, transformedWord, whose = '', counterWords] = back.value;
       if (
+        counterWords !== undefined ||
         exiled[1]?.toLowerCase() !== pronoun.toLowerCase() ||
         tappedWord !== undefined ||
         transformedWord === undefined ||
@@ -181,23 +186,29 @@ export const EFFECT_FLICKER = defineRule<Clauses>({
             'noun.self',
             // Eerie Interlude, Brago, King Eternal (CR 115.1, 601.2c): "any number of target nonland permanents you control".
             'noun.any-number-targets',
+            // Gossip's Talent (CR 603.2, 400.7): "exile it" of a trigger, the permanent the event is about, which the binding pass names.
+            'noun.it',
           ],
         }),
         (n) =>
           (n.rule === 'noun.target-permanent' ||
             n.rule === 'noun.target-permanent-you-own' ||
             n.rule === 'noun.self' ||
-            n.rule === 'noun.any-number-targets') &&
+            n.rule === 'noun.any-number-targets' ||
+            n.rule === 'noun.it') &&
           !(n.rule === 'noun.self' && n.plural),
       ),
       RETURN_BACK,
     )(ctx, pos);
     if (!r.ok) return r;
     const [, objects, back] = r.value;
-    const [, pronoun = '', tappedWord, transformedWord, whose = ''] = back.value;
+    const [, pronoun = '', tappedWord, transformedWord, whose = '', counterWords] = back.value;
     const tapped = tappedWord !== undefined;
     const transformed = transformedWord !== undefined;
     if (!returnBackReads(pronoun, tapped, transformed, whose)) return fail(ctx, pos);
+    // Lilysplash Mentor (CR 122.6, 614.1c): "with a +1/+1 counter on it": the object it returns enters with the counter; one object, not transformed.
+    const counter = counterWords !== undefined;
+    if (counter && (transformed || pronoun.toLowerCase() === 'those cards')) return fail(ctx, pos);
     // "it" and "that card" are one object, "those cards" the group of a plural slot of targets (CR 400.7j): the pronoun agrees with the noun in number.
     if ((pronoun.toLowerCase() === 'those cards') !== objects.plural) return fail(ctx, pos);
     const to: IrZoneSpec = {
@@ -206,6 +217,7 @@ export const EFFECT_FLICKER = defineRule<Clauses>({
       whose: /^your/i.test(whose.trim()) ? 'you' : 'owner',
       ...(tapped ? { tapped: true } : {}),
       ...(transformed ? { transformed: true } : {}),
+      ...(counter ? { counters: { counter: '+1/+1', count: 1 } } : {}),
       span: back.span,
       rule: RULE,
     };
