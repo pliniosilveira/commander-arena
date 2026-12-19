@@ -17,9 +17,11 @@ import type { GameEvent } from '../state/events';
 import { getObject, patchObject } from '../state/ops';
 import type { GameState } from '../state/types';
 import { alternativeOfStack, canPayRequest, castAs, castOrigin } from './cast-cost';
+import { counterPickLabels } from './counter-pick';
 import { faceOf } from './legality';
 import { removalCounters } from './remove-counters-candidates';
 import { removableCounters, removeCountersReductionOf } from './remove-counters-reduction';
+import { type RemoveCountersSpec, removalPicks } from './remove-counters-spec';
 import { fail, ok, type Result } from './result';
 import { setPending } from './set-pending';
 import { sourceInfo } from './source-info';
@@ -51,6 +53,17 @@ export function toRemoveCounters(
   const spell = getObject(state, casting.object);
   const stack = spell.stack;
   if (!stack) return fail('The spell is not on the stack');
+  // Dawnhand Dissident (CR 601.2b, 118.8): the counters the linked-exile permission asks for come off first, one picked at a time.
+  if (stack.linkedExileRemoveCounters !== undefined && stack.linkedExileCountersPaid !== true) {
+    return removeLinkedNext(
+      {
+        ...state,
+        casting: { ...casting, linkedCountersOwed: stack.linkedExileRemoveCounters.count },
+      },
+      events,
+      after,
+    );
+  }
   const cost = removeCountersReductionOf(faceOf(state, spell));
   if (cost === null) return after(state, events);
   const max = removableCounters(state, casting.seat, casting.object, cost);
@@ -235,6 +248,128 @@ export function answerRemoveCountersPermanent(
   const paid = take({ ...state, pending: null }, events, id, cost.counter);
   return removeNext(
     { ...paid, casting: { ...casting, countersOwed: casting.countersOwed - 1 } },
+    events,
+    after,
+  );
+}
+
+/** The spec of the linked-exile permission's counters (Dawnhand Dissident), or null when the spell has none. */
+function linkedSpec(state: GameState): RemoveCountersSpec | null {
+  const casting = state.casting;
+  const cost = casting
+    ? state.objects[casting.object]?.stack?.linkedExileRemoveCounters
+    : undefined;
+  if (cost === undefined) return null;
+  return { counter: undefined, count: cost.count, filter: cost.among, fromOne: false };
+}
+
+/**
+ * Dawnhand Dissident (CR 601.2b, 118.3, 122.1): takes the counters of the linked-exile permission's additional cost still owed. The engine removes them when there is no choice (every
+ * counter there is has to come off, or one kind on one permanent is all there is); else the caster picks the next counter (a `chooseOption` of purpose `counterPick` and `forCost`).
+ * Once all are off the spell remembers it (`StackData.linkedExileCountersPaid`) and the cast goes on to the cost that lowers it.
+ */
+function removeLinkedNext(
+  state: GameState,
+  events: GameEvent[],
+  after: AfterRemoveCountersReduction,
+): Result {
+  const casting = state.casting;
+  if (!casting) return fail('No cast in progress');
+  const spec = linkedSpec(state);
+  if (spec === null) return fail('The spell has no such cost');
+  const owed = casting.linkedCountersOwed ?? 0;
+  if (owed <= 0) {
+    const { linkedCountersOwed: _done, ...rest } = casting;
+    const stack = getObject(state, casting.object).stack;
+    if (!stack) return fail('The spell is not on the stack');
+    const paid = patchObject({ ...state, casting: rest }, casting.object, {
+      stack: { ...stack, linkedExileCountersPaid: true },
+    });
+    return toRemoveCounters(paid, events, after);
+  }
+  const { picks, total } = removalPicks(state, casting.seat, casting.object, spec, owed, undefined);
+  if (total < owed) return fail('You control too few counters to remove');
+  if (picks.length === 1 || total === owed) {
+    events.push({
+      kind: 'permanentsChosen',
+      seat: casting.seat,
+      source: casting.object,
+      objects: [...new Set(picks.map((p) => p.object))],
+      purpose: 'removeCountersCost',
+      automatic: true,
+    });
+    let paid = state;
+    let rest = owed;
+    for (const pick of picks) {
+      while (rest > 0 && (paid.objects[pick.object]?.counters[pick.counter] ?? 0) > 0) {
+        paid = take(paid, events, pick.object, pick.counter);
+        rest -= 1;
+      }
+    }
+    return removeLinkedNext(
+      { ...paid, casting: { ...casting, linkedCountersOwed: 0 } },
+      events,
+      after,
+    );
+  }
+  const info = sourceInfo(state, casting.object);
+  return ok(
+    setPending(collectTriggers({ ...state, casting: { ...casting, stage: 'kicker' } }, events), {
+      kind: 'chooseOption',
+      seat: casting.seat,
+      purpose: 'counterPick',
+      options: counterPickLabels(state, casting.seat, picks),
+      counterPicks: picks,
+      source: casting.object,
+      sourceName: info?.name ?? '',
+      sourceOracleText: info?.oracleText ?? '',
+      forCost: true,
+    }),
+    events,
+  );
+}
+
+/** The answer to the counter picked for the linked-exile permission's cost (Dawnhand Dissident, CR 122.1): one counter comes off, then the next is asked. */
+export function answerLinkedRemoveCountersPick(
+  state: GameState,
+  option: string,
+  after: AfterRemoveCountersReduction,
+): Result {
+  const casting = state.casting;
+  const d = state.pending;
+  const spec = linkedSpec(state);
+  if (
+    casting?.stage !== 'kicker' ||
+    casting.linkedCountersOwed === undefined ||
+    spec === null ||
+    d?.kind !== 'chooseOption' ||
+    d.purpose !== 'counterPick'
+  ) {
+    return fail('No counter is being chosen to remove for a cost');
+  }
+  const { picks } = removalPicks(
+    state,
+    casting.seat,
+    casting.object,
+    spec,
+    casting.linkedCountersOwed,
+    undefined,
+  );
+  const pick = picks[counterPickLabels(state, casting.seat, picks).indexOf(option)];
+  if (pick === undefined) return fail('That is not one of the options');
+  const events: GameEvent[] = [
+    {
+      kind: 'permanentsChosen',
+      seat: casting.seat,
+      source: casting.object,
+      objects: [pick.object],
+      purpose: 'removeCountersCost',
+      automatic: false,
+    },
+  ];
+  const paid = take({ ...state, pending: null }, events, pick.object, pick.counter);
+  return removeLinkedNext(
+    { ...paid, casting: { ...casting, linkedCountersOwed: casting.linkedCountersOwed - 1 } },
     events,
     after,
   );

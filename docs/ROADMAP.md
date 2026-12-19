@@ -143,6 +143,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 - **"Can't attack unless defending player ..."**: "is poisoned" and "enchanted permanent" are unread.
 - **Beam me up** (CR 702.196, text unchecked) is built as flashback with a return cost: a spell cast that way says "Cast with flashback" in its preview.
 - **A free "next spell" cast** (World War Hulk): "can be cast without paying its mana cost" is offered for a spell cast from the hand or the command zone only, not from a graveyard or exile.
+- **Counters removed as a spell is cast** (Dawnhand Dissident, Frenzied Metabolism): they come off as the spell is announced, before its targets and mana, not at CR 601.2h; nothing can act in between.
 - **"Sacrifice two creatures" in an additional-cost choice** ("... or pay {2}"): a count is read only as a spell's one fixed sacrifice cost; in a choice the line is unread.
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
