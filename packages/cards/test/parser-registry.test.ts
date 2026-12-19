@@ -3283,6 +3283,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.cast-free-at-random': permanent(
     (e) => `At the beginning of your upkeep, if there are four or more cards exiled with ~, ${e}.`,
   ),
+  // The Key to the Vault (issue 1148): "that many" is the damage of a combat damage trigger.
+  'effect.look-that-many-exile-nonland-cast-free': permanent(
+    (e) => `Whenever equipped creature deals combat damage to a player, ${e}.`,
+  ),
   'noun.target-permanent-you-own': spell((e) => `Destroy ${e}.`),
   'noun.target-permanent-that-isnt-subtype': permanent(
     (e) => `Whenever you attack, ${e} becomes a Demon in addition to its other types.`,

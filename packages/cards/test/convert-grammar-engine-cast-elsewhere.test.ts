@@ -3,7 +3,8 @@
 // from exile, it counts itself. River Song's Diary: a spell cast from a hand is exiled with the artifact as it resolves (CR 607.2a, 614.1a), and at four or more cards exiled with it
 // (CR 603.4, intervening "if") one of them is picked at random and may be cast without paying its mana cost as the ability resolves (CR 608.2d, 608.2g). Kellan, the Kid: after a spell
 // cast from elsewhere than the hand, a permanent spell (CR 110.4b) of the hand with mana value at most that spell's (CR 202.3) may be cast free; if none is, a land card of the hand may
-// be put onto the battlefield, which is not playing a land (CR 305.4, the card's ruling).
+// be put onto the battlefield, which is not playing a land (CR 305.4, the card's ruling). The Key to the Vault: on combat damage to a player, look at that many cards, exile up to one
+// nonland card, the rest to the bottom in a random order (CR 401.4), and cast the exiled card as the ability resolves without paying its mana cost (CR 608.2g, the card's ruling).
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { real } from './agatha-helpers';
@@ -13,6 +14,7 @@ const SURGE = real('Surge of Brilliance');
 const DIARY = real("River Song's Diary");
 const PEEK = parsed('SYNTHETIC Peek', 'Instant', 'Draw a card.', { manaCost: '{U}' });
 const KELLAN = real('Kellan, the Kid');
+const KEY = real('The Key to the Vault');
 const RECALL = parsed('SYNTHETIC Recall', 'Sorcery', 'Draw a card.\nFlashback {1}{U}', {
   manaCost: '{1}{U}',
 });
@@ -250,5 +252,75 @@ describe('Kellan, the Kid', () => {
     const g = board();
     g.act(0).cast({ name: RECALL.name, zone: 'hand', seat: 0 }, { pay: true });
     expect(g.state.stack).toHaveLength(1);
+  });
+});
+
+describe('The Key to the Vault', () => {
+  test('lowers to a look at that many cards, an offer of a nonland card exiled, the rest on the bottom at random and a free cast of it', () => {
+    expect(KEY.faces[0]?.abilities[0]).toMatchObject({
+      kind: 'triggered',
+      trigger: { kind: 'dealsCombatDamage', to: 'player' },
+      effect: {
+        kind: 'sequence',
+        effects: [
+          {
+            kind: 'lookAtTop',
+            count: { kind: 'triggerDamage' },
+            take: { filter: { notTypes: ['land'] }, max: 1, to: 'exile' },
+            rest: 'bottomRandom',
+          },
+          { kind: 'castFree', objects: { kind: 'moved' } },
+        ],
+      },
+    });
+  });
+
+  /** Seat 0 controls Grizzly Bears (2 power) equipped with the Key; the top of its library is a Forest, then Recall (a sorcery), then Islands. */
+  function board(): ScenarioGame {
+    const b = scenario().define(KEY).define(RECALL);
+    b.seat(0)
+      .library('Forest', RECALL.name, ...LIB)
+      .battlefield('Grizzly Bears', { label: 'bears' })
+      .battlefield(KEY.name, { attachedTo: 'bears' });
+    b.seat(1)
+      .life(20)
+      .library(...LIB);
+    return b.at('precombatMain', { active: 0, turn: 3 }).build();
+  }
+
+  function hit(g: ScenarioGame) {
+    g.playCombat({ attack: [{ attacker: 'bears', target: { player: 1 } }], until: 'combatDamage' });
+    g.passAll();
+  }
+
+  test('two damage: of the top two cards only the nonland one is offered; it is exiled and cast for free as the ability resolves, in combat though a sorcery', () => {
+    const g = board();
+    hit(g);
+    g.expect.life(1, 18);
+    const look = g.state.pending;
+    expect(look?.kind).toBe('chooseCards');
+    if (look?.kind !== 'chooseCards') return;
+    expect(look.legal).toEqual(g.find({ name: RECALL.name, zone: 'library' }).map((o) => o.id));
+    g.act(0).chooseCards(RECALL.name);
+    g.expect.zone(RECALL.name, 'exile');
+    // The Forest went to the bottom of the library.
+    expect(g.state.seats[0]?.library.at(-1)).toBe(g.find({ name: 'Forest' })[0]?.id);
+    const cast = g.state.pending;
+    expect(cast?.kind).toBe('chooseCards');
+    g.act(0).chooseCards(RECALL.name);
+    g.passAll();
+    g.expect.zone(RECALL.name, 'graveyard');
+    g.expect.handSize(0, 1);
+    g.expect.invariants();
+  });
+
+  test('declining the exile casts nothing; both cards go to the bottom', () => {
+    const g = board();
+    hit(g);
+    g.act(0).chooseCards();
+    g.passAll();
+    g.expect.zone(RECALL.name, 'library');
+    g.expect.handSize(0, 0);
+    expect(g.state.pending?.kind).not.toBe('chooseCards');
   });
 });

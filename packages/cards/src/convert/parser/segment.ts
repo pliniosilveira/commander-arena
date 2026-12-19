@@ -23,7 +23,7 @@ import {
   CHOOSE_TARGET_REDIRECT_DIES_SPELL,
   CHOOSE_TARGET_REDIRECT_DIES_TRIPLE_JOINS,
 } from './segment-avengers-statics';
-import { CAST_ELSEWHERE_PAIR_JOINS } from './segment-cast-elsewhere';
+import { CAST_ELSEWHERE_PAIR_JOINS, CAST_ELSEWHERE_QUAD_JOINS } from './segment-cast-elsewhere';
 import { COUNTER_BLITZ_C_JOINS } from './segment-counter-blitz-c';
 import {
   COUNTER_BLITZ_E_SEARCH_JOIN,
@@ -2452,6 +2452,19 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
+      continue;
+    }
+    // The Key to the Vault (issue 1148): the look at "that many" cards, the offer of a nonland card, the rest and the free cast of the card exiled.
+    if (
+      a !== undefined &&
+      d !== undefined &&
+      CAST_ELSEWHERE_QUAD_JOINS.some(
+        ([first, second, third, fourth]) =>
+          said(a, first) && said(b, second) && said(c, third) && said(d, fourth),
+      )
+    ) {
+      out.push({ start: a.start, end: d.end });
+      i += 3;
       continue;
     }
     // Durnan of the Yawning Portal: the look, the offer of a creature card, the rest, the permission and undaunted.
