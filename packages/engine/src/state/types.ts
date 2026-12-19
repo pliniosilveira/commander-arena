@@ -3744,6 +3744,8 @@ export interface ThisWayCounts {
   readonly searchedBy?: readonly SeatId[];
   /** The players who accepted the offer of a `playersMay` effect (Tempt with Bunnies: "for each opponent who does", CR 101.4); left out until one does. */
   readonly playersAccepted?: number;
+  /** The players who accepted the offer of a `playersMay` effect (Step Between Worlds: "Each player who does draws seven cards.", CR 101.4), in the order they answered; left out until one does. */
+  readonly acceptedBy?: readonly SeatId[];
   /** The `search` instructions the player went through with (Lorehold group 1: "If you search your library this way, shuffle"). */
   readonly searched?: number;
   /** The total power of the creatures each player controlled that `exile` effects exiled, by seat (Oversimplify: "the total power of creatures they controlled that were exiled this way"). */

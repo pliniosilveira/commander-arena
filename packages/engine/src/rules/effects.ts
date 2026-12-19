@@ -868,8 +868,10 @@ export function runInstruction(
       };
     }
     const chosen = instruction.answer ? instruction.effect : instruction.otherwise;
-    // CR 101.4, 608.2d (Tempt with Bunnies): "for each opponent who does" counts the players who accepted the offer.
-    const accepted = instruction.answer ? { thisWay: { playersAccepted: 1 } } : {};
+    // CR 101.4, 608.2d (Tempt with Bunnies): "for each opponent who does" counts the players who accepted the offer; Step Between Worlds: "each player who does" names them.
+    const accepted = instruction.answer
+      ? { thisWay: { playersAccepted: 1, acceptedBy: [instruction.seat] } }
+      : {};
     if (chosen === undefined) return { ...done(state), ...accepted };
     const as = instruction.answer ? instruction.as : undefined;
     return {

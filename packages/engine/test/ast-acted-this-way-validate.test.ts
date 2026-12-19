@@ -81,7 +81,7 @@ describe('actedThisWay', () => {
         kind: 'sequence',
         effects: [DRAW, gain({ kind: 'actedThisWay', act: 'cast' } as unknown as PlayerSelector)],
       }).join(),
-    ).toContain("reads 'drew', 'searched' or 'put'");
+    ).toContain("reads 'drew', 'searched', 'put' or 'accepted'");
     expect(
       messages({
         kind: 'sequence',

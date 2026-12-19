@@ -3343,6 +3343,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Explorers of the Deep deck, group D (Bygone Marvels, Memory).
   'effect.copy-this-spell-twice': spell((e) => `When you cast this spell, ${e}.`),
   'effect.each-player-shuffles-hand-graveyard-draws': spell((e) => `${cap(e)}.`),
+  'effect.each-player-may-shuffle-hand-graveyard-draws': spell((e) => `${cap(e)}.`),
   'noun.target-graveyard-card-shared-zone': spell(
     (e) => `Return ${e} and target land card from your graveyard to the battlefield.`,
   ),

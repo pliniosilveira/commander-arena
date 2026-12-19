@@ -1,7 +1,8 @@
 // Kellan, the Kid deck (issue 1148), the cards read by grammar over existing primitives: the REAL Oracle text of the golden corpus goes through the grammar with no override, is
 // defined in an engine scenario and is played through applyAction.
 // Pins: CR 608.2c (a trailing "if" is checked as the instruction comes up: Plan the Heist surveils only with an empty hand, and draws either way); CR 608.2h and 113.7a (Kellan,
-// Inquisitive Prodigy: "that permanent" is the target, read under the control it has or had as it left the battlefield; ruling: an artifact that survives still draws if you control it).
+// Inquisitive Prodigy: "that permanent" is the target, read under the control it has or had as it left the battlefield; ruling: an artifact that survives still draws if you control it);
+// CR 608.2d (Kellan, Daring Traveler: the "may" of the graveyard; ruling: a card kept stays on top); CR 101.4 (Step Between Worlds: every player answers in turn order before anything is done).
 import { readFileSync } from 'node:fs';
 import type { CardDefinition } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
@@ -193,5 +194,53 @@ describe('Kellan, Daring Traveler: reveal the top card; a creature card with man
     g.act(0).decline();
     g.expect.zone('Serra Angel', 'library', { seat: 0 });
     expect(g.state.seats[0]?.library[0]).toBe(g.id({ name: 'Serra Angel', zone: 'library' }));
+  });
+});
+
+describe('Step Between Worlds: each player may shuffle hand and graveyard in; each who does draws seven; exile it', () => {
+  const STEP = real('Step Between Worlds');
+  const table = (seats = 2) => {
+    let b = scenario({ seats })
+      .define(STEP)
+      .seat(0)
+      .library(...LIBRARY, ...LIBRARY)
+      .battlefield('Island', 'Island', 'Island', 'Island', 'Island')
+      .hand(STEP.name, 'Forest')
+      .graveyard('Forest');
+    for (let s = 1; s < seats; s++) {
+      b = b
+        .seat(s)
+        .library(...LIBRARY, ...LIBRARY)
+        .hand('Forest', 'Forest')
+        .graveyard('Forest');
+    }
+    const g = b.build();
+    g.advanceTo('precombatMain');
+    g.act(0).cast(STEP.name).pay();
+    for (let s = 0; s < seats; s++) g.pass();
+    return g;
+  };
+
+  test('the players answer in turn order; those who accept draw seven; the spell is exiled (three players)', () => {
+    const g = table(3);
+    g.expect.pending('confirmOptional', 0);
+    g.act(0).accept();
+    g.expect.pending('confirmOptional', 1);
+    g.act(1).decline();
+    g.expect.pending('confirmOptional', 2);
+    g.act(2).accept();
+    expect([0, 1, 2].map((s) => inZone(g, 'hand', s).length)).toEqual([7, 2, 7]);
+    expect([0, 1, 2].map((s) => inZone(g, 'graveyard', s).length)).toEqual([0, 1, 0]);
+    expect(g.find({ name: STEP.name, zone: 'exile' })).toHaveLength(1);
+    g.expect.invariants();
+  });
+
+  test('nobody accepts: nothing moves, and the spell is still exiled', () => {
+    const g = table();
+    g.act(0).decline();
+    g.act(1).decline();
+    expect(inZone(g, 'hand', 0)).toHaveLength(1);
+    expect(inZone(g, 'hand', 1)).toHaveLength(2);
+    expect(g.find({ name: STEP.name, zone: 'exile' })).toHaveLength(1);
   });
 });

@@ -2419,6 +2419,7 @@ describe('unmatched abilities', () => {
       'effect.each-exiled-controller-reveals-until-puts',
       'effect.copy-this-spell-twice',
       'effect.each-player-shuffles-hand-graveyard-draws',
+      'effect.each-player-may-shuffle-hand-graveyard-draws',
       'effect.each-player-shuffles-graveyard-into-library',
       'effect.only-creatures-can-be-enchanted-this-way',
       'effect.have-become-copy-except-size-and-ability',
