@@ -1540,16 +1540,32 @@ export function spellPhrase(plural = false): Parser<IrFilter> {
   };
   // "creature spell of the chosen type" (stage P15, D-100); "spell with mana value 3 or less" (stage P18:
   // a spell on the stack has the mana value of its card, with the announced X, CR 202.3e).
+  // Monstrous Vortex (CR 208.1, 208.3): "a creature spell with power 5 or greater": a creature spell has the power printed on its card, so power is read only after "creature".
   const base = choice(choose, single, subtype, mixed);
-  return map(
-    sequence(
+  return (ctx, pos) => {
+    const r = sequence(
       base,
       optional(quiet(CHOSEN_SUFFIX), undefined),
-      optional(quiet(comparisonSuffix(['manaValue'])), undefined),
-    ),
-    ([filter, chosen, compared]) =>
-      withComparison(chosen === undefined ? filter : { ...filter, chosen }, compared),
-  );
+      optional(quiet(comparisonSuffix(['manaValue', 'power'])), undefined),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [filter, chosen, compared] = r.value;
+    if (
+      compared?.of === 'power' &&
+      !(
+        (filter.types ?? []).length === 1 &&
+        filter.types?.[0] === 'creature' &&
+        filter.anyOf === undefined
+      )
+    ) {
+      return fail(ctx, pos);
+    }
+    return {
+      ok: true,
+      value: withComparison(chosen === undefined ? filter : { ...filter, chosen }, compared),
+      pos: r.pos,
+    };
+  };
 }
 
 /**

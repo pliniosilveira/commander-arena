@@ -22,6 +22,7 @@ describe('the cards of issue 1125 this deck supports (real corpus text)', () => 
     'Hivespine Wolverine',
     'Lilysplash Mentor',
     "Kozilek's Unsealing",
+    'Monstrous Vortex',
   ])('%s is fully supported', (name) => {
     expect(imported(name).support.status).toBe('supported');
   });
@@ -109,6 +110,29 @@ describe("Kozilek's Unsealing: a creature spell with mana value 4, 5, or 6", () 
     // SYNTHETIC near misses: no "or" before the last number, or two numbers only.
     'Whenever you cast a creature spell with mana value 4, 5, 6, draw a card.',
     'Whenever you cast a creature spell with mana value 4, or 5, draw a card.',
+  ])('is not read: %s', (text) => {
+    expect(read(text, 'enchantment').unparsed).not.toEqual([]);
+  });
+});
+
+describe('Monstrous Vortex: a creature spell with power 5 or greater', () => {
+  test('the cast trigger reads the power of the creature spell', () => {
+    const [ability] = readAll(
+      'Whenever you cast a creature spell with power 5 or greater, draw a card.',
+      'enchantment',
+    ).abilities;
+    expect(ability).toMatchObject({
+      trigger: {
+        kind: 'castSpell',
+        filter: { types: ['creature'], power: { cmp: 'atLeast', value: 5 } },
+      },
+    });
+  });
+
+  test.each([
+    // SYNTHETIC: only a creature spell has a power to read.
+    'Whenever you cast a spell with power 5 or greater, draw a card.',
+    'Whenever you cast a noncreature spell with power 5 or greater, draw a card.',
   ])('is not read: %s', (text) => {
     expect(read(text, 'enchantment').unparsed).not.toEqual([]);
   });
