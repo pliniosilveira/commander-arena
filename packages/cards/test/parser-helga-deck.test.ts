@@ -24,6 +24,7 @@ describe('the cards of issue 1125 this deck supports (real corpus text)', () => 
     "Kozilek's Unsealing",
     'Monstrous Vortex',
     'Dreamdew Entrancer',
+    'Long River Lurker',
   ])('%s is fully supported', (name) => {
     expect(imported(name).support.status).toBe('supported');
   });

@@ -287,6 +287,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.delayed-combat-prepare': permanent(
     (e) => `Whenever you attack, target creature gains deathtouch until end of turn. ${cap(e)}.`,
   ),
+  'effect.delayed-combat-flicker': permanent(
+    (e) => `When ~ enters, target creature you control can't be blocked this turn. ${cap(e)}.`,
+  ),
   'trigger.dies-own-graveyard': whenever,
   // D-654: "an enchanted creature dies".
   'trigger.enchanted-creature-dies': whenever,

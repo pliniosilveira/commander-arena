@@ -493,6 +493,9 @@ const EXILE_ON_RESOLVE =
 const RETURN_BACK_SENTENCE =
   /^if you do, return (?:it|that card) to the battlefield(?: tapped)? under (?:its owner['’]s|your) control\.$/i;
 const EXILE_ONE_END = /(?:^|, )(?:you may )?exile (?:~|target [^.,]*)\.$/i;
+/** Long River Lurker (CR 603.7c, 400.7j): "Whenever that creature deals combat damage this turn, you may exile it. If you do, return it ...": one delayed flicker (`effect.delayed-combat-flicker`). */
+const DELAYED_EXILE_IT_END =
+  /(?:^|\. )whenever that creature deals combat damage this turn, you may exile it\.$/i;
 /**
  * "For each opponent, tap up to one untapped creature you control. When you do, gain control of target creature that player controls with power less than or equal to the tapped
  * creature's power for as long as you control ~." (Nihiloor, CR 603.12): "that player" and "the tapped creature" of the reflexive ability are those of each choice of the sentence
@@ -601,7 +604,9 @@ function newTargetsOf(text: string, before: Span | undefined, span: Span): boole
   if (EXILE_INSTEAD_SENTENCE.test(said)) return MAY_CAST_ANY_TYPE_END.test(beforeText);
   if (COPY_EACH_SENTENCE.test(said)) return COPY_FOR_EACH_OTHER.test(beforeText);
   if (RETURN_EXILED_SENTENCE.test(said)) return EXILE_ON_RESOLVE.test(beforeText);
-  if (RETURN_BACK_SENTENCE.test(said)) return EXILE_ONE_END.test(beforeText);
+  if (RETURN_BACK_SENTENCE.test(said)) {
+    return EXILE_ONE_END.test(beforeText) || DELAYED_EXILE_IT_END.test(beforeText);
+  }
   if (STEAL_WHEN_YOU_DO_SENTENCE.test(said)) return TAP_FOR_EACH_OPPONENT.test(beforeText);
   if (SHUFFLE_PILE_SENTENCE.test(said)) return EXILE_PILE_END.test(beforeText);
   if (CHOSEN_PUT_SENTENCE.test(said)) return PLAYER_RETURN_END.test(beforeText);
