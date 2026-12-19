@@ -2960,6 +2960,8 @@ function finishCast(state: GameState, events: GameEvent[]): Result {
               : {}),
             // Wild-Magic Sorcerer: "the first spell you cast from exile each turn".
             ...(obj.stack.castFrom === 'exile' ? { fromExile: true as const } : {}),
+            // CR 601.2a (Surge of Brilliance): "from anywhere other than your hand" counts the spells without it.
+            ...(obj.stack.castFrom === 'hand' ? { fromHand: true as const } : {}),
             // CR 105.2, 601.2i (First Family): the colors the spell has as it is cast.
             ...(derive(next, getObject(next, casting.object)).colors.length > 0
               ? { colors: [...derive(next, getObject(next, casting.object)).colors] }

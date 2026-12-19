@@ -4810,6 +4810,8 @@ export interface TurnLog {
     readonly fromOwnGraveyard?: true;
     /** The spell was cast from exile (Wild-Magic Sorcerer, CR 601.2a: "the first spell you cast from exile each turn"). */
     readonly fromExile?: true;
+    /** The spell was cast from its caster's hand (CR 601.2a): "each spell you've cast this turn from anywhere other than your hand" counts those without it. */
+    readonly fromHand?: true;
     /** The spell was an outlaw as it was cast (CR 700.12): "your first outlaw spell each turn" tells it from the others. */
     readonly outlaw?: true;
     /** The subtypes the spell had as it was cast (CR 205.3, 601.2i): "your first instant, sorcery, or Villain spell each turn" tells it from the others. Absent for a spell with none. */

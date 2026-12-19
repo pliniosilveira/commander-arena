@@ -20,6 +20,7 @@ import type {
   IrAmount,
   IrClause,
   IrDuration,
+  IrFilter,
   IrFlag,
   IrNoun,
   IrToken,
@@ -658,6 +659,8 @@ export const EFFECT_CAST_FREE = defineRule<Clauses>({
     'you may cast a spell from your hand without paying its mana cost',
     'you may cast a spell with mana value X or less from your hand without paying its mana cost',
     'you may cast a spell with lesser mana value that shares a card type with it from your hand without paying its mana cost',
+    // Kellan, the Kid (issue 1148): at most the mana value of the spell the cast trigger is about.
+    'you may cast a permanent spell with equal or lesser mana value from your hand without paying its mana cost',
     // Arcane Endeavor (CR 202.3): at most a result of a die rolled earlier in the text.
     'you may cast an instant or sorcery spell with mana value less than or equal to the other result from your hand without paying its mana cost',
     'you may play the exiled card without paying its mana cost',
@@ -676,6 +679,9 @@ export const EFFECT_CAST_FREE = defineRule<Clauses>({
     'you may cast a spell with mana value X or less from your graveyard without paying its mana cost',
     'you may cast a spell with mana value X or less from your hand',
     'you may cast a spell with lesser mana value from your hand without paying its mana cost',
+    'you may cast a permanent spell with equal or lesser mana value from your graveyard without paying its mana cost',
+    'you may cast a permanent spell with equal or greater mana value from your hand without paying its mana cost',
+    'you may cast a spell with equal or lesser mana value from your hand without paying its mana cost',
     'you may cast a spell that shares a card type with it from your hand without paying its mana cost',
     'you may cast a spell with lesser mana value that shares a card type with it from your graveyard without paying its mana cost',
     'you may cast a spell with mana value 5 or less from your graveyard without paying its mana cost',
@@ -706,7 +712,18 @@ export const EFFECT_CAST_FREE = defineRule<Clauses>({
         // "you may cast ..."; inside a triggered ability the "you may" is the ability's (the clause is optional), so "cast ..." is read too, and the lowering asks for one of the two.
         const head = pattern(/(you may )?cast an? /iu)(ctx, pos);
         if (!head.ok) return head;
-        const phrase = spanned(spellPhrase(false))(ctx, head.pos);
+        // Kellan, the Kid (issue 1148): "a permanent spell" (CR 110.4b: an artifact, battle, creature, enchantment or planeswalker spell; a land is never cast, CR 305.1).
+        const permanentSpell = (c: typeof ctx, p: number) => {
+          const m = pattern(/permanent spell(?![\p{L}\p{N}])/iu)(c, p);
+          if (!m.ok) return m;
+          const value: IrFilter = {
+            stackKind: 'spell',
+            notTypes: ['instant', 'sorcery', 'land'],
+            raw: 'permanent spell',
+          };
+          return { ok: true as const, value, pos: m.pos };
+        };
+        const phrase = spanned(choice(permanentSpell, spellPhrase(false)))(ctx, head.pos);
         if (!phrase.ok) return phrase;
         // "a spell with mana value X or less" (CR 107.3a, 202.3): at most the X announced for the spell this is the text of.
         const atMostX = optional(
@@ -722,6 +739,23 @@ export const EFFECT_CAST_FREE = defineRule<Clauses>({
           null,
         )(ctx, atMostX.pos);
         if (!lesser.ok) return lesser;
+        // Kellan, the Kid (issue 1148, CR 202.3): "a permanent spell with equal or lesser mana value": at most the mana value of the spell a cast trigger is about.
+        const equalOrLesser = optional(
+          quiet(pattern(/ with equal or lesser mana value(?![\p{L}\p{N}])/u)),
+          null,
+        )(ctx, lesser.pos);
+        if (!equalOrLesser.ok) return equalOrLesser;
+        if (equalOrLesser.value !== null && lesser.value !== null) return fail(ctx, pos);
+        // A plain "a spell with equal or lesser mana value" is `effect.cast-hand-spell-free-equal-or-lesser`'s (Reinterpret: the spell an earlier sentence names).
+        const { types: kindTypes, anyOf: kindAnyOf, notTypes: kindNot } = phrase.value.value;
+        if (
+          equalOrLesser.value !== null &&
+          kindTypes === undefined &&
+          kindAnyOf === undefined &&
+          kindNot === undefined
+        ) {
+          return fail(ctx, pos);
+        }
         // Arcane Endeavor (CR 202.3, 608.2h): "an instant or sorcery spell with mana value less than or equal to the other result": at most an amount read as the effect runs.
         const atMostAmount = optional(
           quiet(
@@ -734,19 +768,21 @@ export const EFFECT_CAST_FREE = defineRule<Clauses>({
             ),
           ),
           null,
-        )(ctx, lesser.pos);
+        )(ctx, equalOrLesser.pos);
         if (!atMostAmount.ok) return atMostAmount;
         const from = literal(' from your hand without paying its mana cost')(ctx, atMostAmount.pos);
         if (!from.ok) return from;
         const { stackKind: _kind, zone: _zone, ...rest } = phrase.value.value;
         void _kind;
         void _zone;
-        const plainSpell = rest.types === undefined && rest.anyOf === undefined;
+        const plainSpell =
+          rest.types === undefined && rest.anyOf === undefined && rest.notTypes === undefined;
         const filter = {
           ...rest,
           zone: 'hand' as const,
           ...(atMostX.value === null ? {} : { manaValueAtMostX: true as const }),
           ...(lesser.value === null ? {} : { lesserSharingTypeWithTriggerSpell: true as const }),
+          ...(equalOrLesser.value === null ? {} : { atMostTriggerSpellManaValue: true as const }),
           ...(atMostAmount.value === null ? {} : { manaValueAtMostAmount: atMostAmount.value }),
           // "a spell" is a card that is not a land: a land is played, never cast (CR 305.1, 601.1).
           ...(plainSpell ? { notTypes: ['land'] } : {}),

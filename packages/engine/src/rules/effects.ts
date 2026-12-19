@@ -7026,6 +7026,29 @@ function runEffect(
               },
             }
           : effect.objects;
+      // CR 608.2d, 608.2g (River Song's Diary): "choose one of them at random. You may cast it without paying its mana cost": the seeded generator picks one of the cards named that are
+      // in exile, whether or not it could be cast, and the question is about that card alone (rules/cast-free.ts offers it only when it can be cast).
+      if (effect.atRandom === true) {
+        const exiled = resolveObjects(state, effect.objects as ObjectRef, ctx, targets).filter(
+          (id) => state.objects[id]?.zone === 'exile',
+        );
+        if (exiled.length === 0) return done(state);
+        const [one, rng] = pickRandom(exiled, state.rng);
+        return done(
+          { ...state, rng },
+          [],
+          [
+            {
+              kind: 'castFree',
+              objects: effect.objects,
+              play: false,
+              cards: [one],
+              cardsZone: 'exile',
+              chosen: null,
+            },
+          ],
+        );
+      }
       // CR 608.2g (D-145): "You may cast a spell ... without paying its mana cost" (rules/cast-free.ts).
       // Issue 97 (Kefka): "any number of spells from among cards exiled this way", remembering each spell: the cards offered are fixed as the effect begins, because `moved` then grows with the spells cast.
       const fixed =

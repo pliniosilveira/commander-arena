@@ -466,6 +466,11 @@ export interface IrFilter {
    */
   readonly lesserSharingTypeWithTriggerSpell?: true;
   /**
+   * "a permanent spell with equal or lesser mana value" (Kellan, the Kid, issue 1148, CR 202.3, 603.3d): the card's mana value is at most the mana value of the spell a cast trigger is about.
+   * Read in the filter of a `castFree` from the hand in the effect of such a trigger only.
+   */
+  readonly atMostTriggerSpellManaValue?: true;
+  /**
    * "target artifact card in your graveyard with lesser mana value" (Scrap Trawler, CR 202.3, 603.10a): the permanent the trigger is about is the object compared with: the card's mana
    * value is less than the one that permanent had on the battlefield (its last-known information, once it has left). Read in the target of the effect of a dies trigger only, and (Clement,
    * the Worrywort, CR 603.2) in the target permanent of the effect of a trigger about a permanent entering.
@@ -917,6 +922,8 @@ export type IrAmount =
       readonly ofTypes?: readonly string[];
       // "for each other instant and sorcery spell you've cast this turn" (Lock and Load, issue 121): the spell that is resolving is not counted.
       readonly otherThanThis?: true;
+      // "for each spell you've cast this turn from anywhere other than your hand" (Surge of Brilliance, CR 601.2a): only the spells cast from another zone.
+      readonly notFromHand?: true;
       readonly span: Span;
     }
   // "the greatest mana value among instant and sorcery spells you've cast this turn" (Prismari deck group 2, D-646, CR 202.3, 601.2i): the largest mana value of the spells the controller

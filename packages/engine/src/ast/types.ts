@@ -850,6 +850,11 @@ export type Amount =
        * copy of a spell, which is not cast, CR 707.10, has none to leave out). Only on an instant or sorcery spell's own text; the other spells are counted by their object.
        */
       readonly otherThanThis?: true;
+      /**
+       * "For each spell you've cast this turn from anywhere other than your hand" (Surge of Brilliance, paradox; CR 601.2a): only the spells cast from a zone other than the
+       * caster's hand (a graveyard, exile, the command zone, a library, outside the game). The spell that is resolving counts itself when it was cast that way.
+       */
+      readonly notFromHand?: true;
     }
   /**
    * "The greatest mana value among instant and sorcery spells you've cast this turn" (Prismari deck, group 2, D-646, CR 202.3, 202.3e, 601.2i, 707.10): the largest mana value
@@ -9139,6 +9144,13 @@ export type Effect =
        * caster can pay that life (CR 119.4: a life total of at least the amount; paying 0 life is always possible). Same restrictions as `energyForMana`, and not with it.
        */
       readonly lifeForMana?: true;
+      /**
+       * "Choose one of them at random. You may cast it without paying its mana cost." (River Song's Diary, CR 608.2d, 608.2g): of the cards `objects` names that are in exile, the
+       * game's seeded generator picks one (nobody chooses; every one of them can be picked, whether or not it could be cast), and the question is about that card alone: offered when it
+       * can be cast, otherwise nothing happens. Only with `objects` `linkedExile` or `moved`, and with no `play`, `max`, `perOwner`, `player`, `remember`, `paying`, `fromHand`,
+       * `filter`, `payInstead`, `energyForMana` or `lifeForMana`.
+       */
+      readonly atRandom?: true;
     }
   /**
    * "You may cast target instant or sorcery card from a graveyard, and mana of any type can be spent to cast that spell. If that spell would be put into a graveyard, exile it

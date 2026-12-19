@@ -4574,13 +4574,22 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       // D-646 (CR 202.3): and the greatest mana value among them, read the same way.
       checkEnumList(out, `${path}.ofTypes`, a.ofTypes, CARD_TYPES, 'card type');
       for (const key of Object.keys(a)) {
-        if (key !== 'kind' && key !== 'ofTypes' && key !== 'otherThanThis') {
+        if (
+          key !== 'kind' &&
+          key !== 'ofTypes' &&
+          key !== 'otherThanThis' &&
+          !(key === 'notFromHand' && a.kind === 'spellsCastThisTurn')
+        ) {
           issue(
             out,
             `${path}.${key}`,
-            'spells cast this turn reads only the controller, the card types and whether to leave out this spell',
+            'spells cast this turn reads only the controller, the card types, whether to leave out this spell and (a count) whether to leave out the spells cast from the hand',
           );
         }
+      }
+      // CR 601.2a (Surge of Brilliance): "from anywhere other than your hand" is a flag.
+      if ('notFromHand' in a && a.notFromHand !== true) {
+        issue(out, `${path}.notFromHand`, 'notFromHand is true or absent');
       }
       break;
     case 'lifeGainedThisTurn':
@@ -14676,6 +14685,30 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             out,
             `${path}.fromHand`,
             "fromHand is true, on the cards an effect before moved ('moved'), with no play, max, perOwner, player, remember, paying or creatureGains",
+          );
+        }
+      }
+      // River Song's Diary (CR 608.2d, 608.2g): "choose one of them at random. You may cast it": one card picked from the exiled cards, cast for free if it can be.
+      if (e.atRandom !== undefined) {
+        if (
+          e.atRandom !== true ||
+          (kindOf(objects) !== 'linkedExile' && kindOf(objects) !== 'moved') ||
+          e.play !== undefined ||
+          e.max !== undefined ||
+          e.perOwner !== undefined ||
+          e.player !== undefined ||
+          e.remember !== undefined ||
+          e.paying !== undefined ||
+          e.fromHand !== undefined ||
+          e.filter !== undefined ||
+          e.payInstead !== undefined ||
+          e.energyForMana !== undefined ||
+          e.lifeForMana !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.atRandom`,
+            "atRandom is true, on the cards exiled with this permanent ('linkedExile') or the cards an effect before moved ('moved'), with no play, max, perOwner, player, remember, paying, fromHand, filter, payInstead, energyForMana or lifeForMana",
           );
         }
       }
