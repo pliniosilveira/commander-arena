@@ -1289,6 +1289,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Phyrexian Revoker: the line stands alone.
   'static.activated-abilities-of-chosen-name': asIs,
   'static.players-cant-activate-loyalty-abilities': asIs,
+  'static.loyalty-cost-increase': asIs,
+  'static.zero-loyalty-kept': asIs,
   // Sludge Monster: the line stands alone.
   'static.group-loses-abilities-base-pt': asIs,
   // Toxicrene: the line stands alone.
@@ -2091,6 +2093,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.didnt-activate-loyalty': permanent(
     (e) => `At the beginning of your end step, if ${e}, you lose 2 life.`,
   ),
+  // Kiora of Salt and Sand: the intervening "if" of "Whenever you attack".
+  'condition.activated-loyalty-this-turn': permanent(
+    (e) => `Whenever you attack, if ${e}, untap target attacking creature.`,
+  ),
   // Twilight Diviner: the intervening "if" of a trigger about one or more creatures entering.
   'condition.entered-from-graveyard': permanent(
     (e) => `Whenever one or more creatures you control enter, if ${e}, you gain 1 life.`,
@@ -2691,6 +2697,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.life-paid-to-activate': permanent(
     (e) =>
       `Whenever you activate an ability that isn't a mana ability, if ${e}, you may pay that much life again. If you do, copy that ability. You may choose new targets for the copy.`,
+  ),
+  // Way of the Mind Sculptor: the intervening "if" of "Whenever you activate a loyalty ability".
+  'condition.loyalty-removed-to-activate': permanent(
+    (e) => `Whenever you activate a loyalty ability, if ${e}, draw a card.`,
   ),
   // Issue 100 (Baral and Kari Zev): "you cast your first instant or sorcery spell each turn".
   'trigger.cast-first-of-kind': whenever,

@@ -1788,6 +1788,7 @@ export function lowerCondition(
     case 'costContainsX':
     case 'sacrificedToActivate':
     case 'lifePaidToActivate':
+    case 'loyaltyRemovedToActivate':
     case 'notDeclaredAttacker':
     case 'firstTimeBecameTapped':
     case 'sourceDealtDamageToIt':

@@ -296,6 +296,103 @@ export const STATIC_PLAYERS_CANT_ACTIVATE_LOYALTY = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.loyalty-cost-increase`: "Planeswalkers' loyalty abilities you activate cost an additional [+1] to activate." (Carth the Lion; CR 606.4, 606.5, 606.6, 601.2f, 602.2b): each loyalty
+ * ability of a planeswalker the controller of the permanent activates costs an additional [+N], combined with its loyalty symbol into one cost. The engine's `loyaltyCostIncrease`. Not read: a
+ * [−N] increase, another subject ("your opponents activate", "of planeswalkers you control"), "{1} more", a condition, and more words after it.
+ */
+export const STATIC_LOYALTY_COST_INCREASE = defineRule<IrStatic>({
+  id: 'static.loyalty-cost-increase',
+  family: 'static',
+  leading: ['planeswalkers’', "planeswalkers'"],
+  cites: [
+    'CR 606.4 (Loyalty Abilities)',
+    'CR 606.5 (Loyalty Abilities)',
+    'CR 606.6 (Loyalty Abilities)',
+    'CR 601.2f (Casting Spells)',
+    'CR 602.2b (Activating Activated Abilities)',
+  ],
+  examples: [
+    "Planeswalkers' loyalty abilities you activate cost an additional [+1] to activate.",
+    'Planeswalkers’ loyalty abilities you activate cost an additional [+2] to activate.',
+  ],
+  rejects: [
+    "Planeswalkers' loyalty abilities you activate cost an additional [+1] to activate",
+    "Planeswalkers' loyalty abilities you activate cost an additional [−1] to activate.",
+    "Planeswalkers' loyalty abilities your opponents activate cost an additional [+1] to activate.",
+    "Planeswalkers' loyalty abilities you activate cost {1} more to activate.",
+    "Planeswalkers' loyalty abilities you activate cost an additional [+1] to activate during your turn.",
+    "Planeswalkers' abilities you activate cost an additional [+1] to activate.",
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      spanned(pattern(/planeswalkers['’]/iu)),
+      pattern(
+        / loyalty abilities you activate cost an additional \[\+(\d+)\] to activate\.(?!\s*\S)/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [who, words] = r.value;
+    const amount = Number(words[1]);
+    if (!Number.isSafeInteger(amount) || amount < 1) return { ok: false };
+    const id = 'static.loyalty-cost-increase';
+    return {
+      ok: true,
+      value: staticOf(
+        id,
+        subjectNoun('you', 'planeswalkers', who.span, id),
+        [{ kind: 'loyaltyCostIncrease', amount }],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `static.zero-loyalty-kept`: "Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty." (Sanctum Lurker; CR 704.5i, 101.2): the state-based action of CR 704.5i
+ * skips the planeswalkers the controller of the permanent controls. The engine's `zeroLoyaltyKept`. Not read: another subject ("Planeswalkers", "Creatures you control"), "0 toughness", a
+ * condition, and more words after it.
+ */
+export const STATIC_ZERO_LOYALTY_KEPT = defineRule<IrStatic>({
+  id: 'static.zero-loyalty-kept',
+  family: 'static',
+  leading: ['planeswalkers'],
+  cites: ['CR 704.5i (State-Based Actions)', 'CR 101.2 (Golden Rules)'],
+  examples: [
+    "Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty.",
+    'Planeswalkers you control aren’t put into their owners’ graveyards for having 0 loyalty.',
+  ],
+  rejects: [
+    "Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty",
+    "Planeswalkers aren't put into their owners' graveyards for having 0 loyalty.",
+    "Creatures you control aren't put into their owners' graveyards for having 0 toughness.",
+    "Planeswalkers your opponents control aren't put into their owners' graveyards for having 0 loyalty.",
+    "Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty during your turn.",
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      spanned(literal('planeswalkers you control')),
+      pattern(/ aren['’]t put into their owners['’] graveyards for having 0 loyalty\.(?!\s*\S)/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [who] = r.value;
+    const id = 'static.zero-loyalty-kept';
+    return {
+      ok: true,
+      value: staticOf(
+        id,
+        subjectNoun('you', 'planeswalkers you control', who.span, id),
+        [{ kind: 'zeroLoyaltyKept' }],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
 export const WORLD_RULES_STATIC_RULES = [
   STATIC_OPPONENT_SEARCH_TOP_ONLY,
   STATIC_PLAYERS_CANT_GAIN_LIFE,
@@ -303,4 +400,6 @@ export const WORLD_RULES_STATIC_RULES = [
   STATIC_ALL_DAMAGE_AS_THOUGH_WITHER,
   STATIC_ACTIVATED_ABILITIES_OF_CHOSEN_NAME,
   STATIC_PLAYERS_CANT_ACTIVATE_LOYALTY,
+  STATIC_LOYALTY_COST_INCREASE,
+  STATIC_ZERO_LOYALTY_KEPT,
 ].map(quietly);

@@ -3453,7 +3453,16 @@ export type Cost =
    * (CR 606.6). The cost of an ability of a planeswalker (a face or a token) on the battlefield, at most one in an ability, never with
    * `oncePerTurn` or `functionsIn`.
    */
-  | { readonly kind: 'loyalty'; readonly change: number | 'x' }
+  | {
+      readonly kind: 'loyalty';
+      readonly change: number | 'x';
+      /**
+       * The additional [+N] that static abilities add to the cost as the ability is activated ("Planeswalkers' loyalty abilities you activate cost an additional [+1] to activate", Carth the Lion;
+       * `loyaltyCostIncrease`, CR 606.4, 606.5, 601.2f, 602.2b): worked out once as the activation begins (`workedOutAbility`) and combined with `change` into one cost to put on or remove
+       * loyalty counters (CR 606.5; a [-X] removes X minus this many, and puts the difference on when X is less). Never in card data: `validateCard` refuses it.
+       */
+      readonly increase?: number;
+    }
   /**
    * "Put a page counter on this artifact" as a cost (D-139, CR 118.3, 122.1): `count` counters of the named kind are put on the permanent
    * the ability belongs to as the ability is activated (a counter is named as the engine writes it: "page", "+1/+1", ...). Paid with the
@@ -10221,6 +10230,12 @@ export type Trigger =
        * the event itself, so it is read as the ability is activated. The life paid is the event's amount, which "that much" (`triggerDamage`) names.
        */
       readonly lifePaidAsCost?: true;
+      /**
+       * "Whenever you activate a loyalty ability, if you removed two or more loyalty counters to activate it" (Way of the Mind Sculptor, CR 606.4, 606.5, 107.3a, 603.4): only an ability whose
+       * loyalty cost removed at least this many loyalty counters from the permanent (`StackData.loyaltyRemovedAsCost`: the counters the total cost removed, with X announced and any change to the
+       * cost applied, CR 601.2f). A whole number from 1. The condition is about the event itself, so it is read as the ability is activated.
+       */
+      readonly loyaltyRemovedAsCost?: number;
     }
   | { readonly kind: 'upkeep'; readonly whose: 'you' | 'each' }
   | { readonly kind: 'endStep'; readonly whose: 'you' | 'each' }
@@ -15296,6 +15311,20 @@ export type StaticEffect =
    * planeswalkers, and the abilities of permanents that are not planeswalkers, are not stopped. Read where abilities are activated (`rules/loyalty-lock.ts`); a permanent that lost its abilities locks nothing.
    */
   | { readonly kind: 'cantActivateLoyaltyAbilities' }
+  /**
+   * "Planeswalkers' loyalty abilities you activate cost an additional [+1] to activate." (Carth the Lion; CR 606.4, 606.5, 606.6, 601.2f, 602.2b): while the permanent has the ability, each loyalty
+   * ability of a planeswalker (as the layers leave it) that the controller of the permanent activates costs an additional [+`amount`]: the total loyalty cost is worked out before any counter is put
+   * on or removed and paid as one cost (a [+1] puts two counters on, a [0] one, a [-3] removes two, CR 606.5), and the 606.6 test reads that total. Every instance adds (two such permanents add
+   * [+2]). It does not change how many loyalty abilities may be activated (CR 606.3). A permanent that lost all its abilities has none (CR 613.1f).
+   */
+  | { readonly kind: 'loyaltyCostIncrease'; readonly amount: number }
+  /**
+   * "Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty." (Sanctum Lurker; CR 704.5i, 101.2): while the permanent has the ability, a planeswalker `planeswalkers`
+   * describes (battlefield permanents, read for the controller of the permanent with the permanent as the source) is not put into its owner's graveyard by the state-based action of CR 704.5i. It
+   * still leaves for any other reason (destroyed, sacrificed, a creature planeswalker with 0 toughness, CR 704.5f), and a negative cost still needs the counters it removes (CR 606.6). A permanent
+   * that lost all its abilities has none (CR 613.1f).
+   */
+  | { readonly kind: 'zeroLoyaltyKept'; readonly planeswalkers: ObjectFilter }
   /**
    * "As long as there are fewer than eight cards in your graveyard, ~ isn't a creature" (D-229, CR 613.1d, 205.1a): in layer 4 the subject loses these card types
    * (with the permanent's timestamp). The subtypes correlated with a type that is removed go with it unless the object still has another type they belong to

@@ -991,6 +991,11 @@ export interface StackData {
    */
   readonly lifePaidAsCost?: number;
   /**
+   * For a loyalty ability whose total cost removed loyalty counters (CR 606.4, 606.5, 107.3a): how many, which the `activatesAbility` trigger's `loyaltyRemovedAsCost` reads. Absent when the cost
+   * removed none ([+N], [0], [-X] with X = 0).
+   */
+  readonly loyaltyRemovedAsCost?: number;
+  /**
    * For an activated ability whose cost discarded cards from the hand (CR 602.2b, 701.9a): the ids the cards have after the discard (in the graveyard, or in exile for madness), which
    * the condition `discardedAsCostMatches` reads (from last-known information once they have moved on, CR 113.7a). Absent for every other object.
    */
