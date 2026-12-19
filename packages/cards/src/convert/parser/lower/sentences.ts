@@ -1009,7 +1009,13 @@ function lossReadsAreOrdered(effects: readonly Effect[]): boolean {
   let lost = false;
   for (const effect of effects) {
     if (effect.kind === 'loseLife') lost = true;
-    const amount = effect.kind === 'gainLife' ? effect.amount : null;
+    // Blood Tyrant (CR 608.2c): "put a +1/+1 counter on ~ for each 1 life lost this way" reads it as a count of counters.
+    const amount =
+      effect.kind === 'gainLife'
+        ? effect.amount
+        : effect.kind === 'addCounters'
+          ? effect.count
+          : null;
     if (typeof amount === 'object' && amount !== null && amount.kind === 'lifeLostThisWay') {
       if (!lost) return false;
     }

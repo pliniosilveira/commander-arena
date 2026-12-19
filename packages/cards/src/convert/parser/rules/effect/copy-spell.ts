@@ -23,10 +23,10 @@ import {
   satisfy,
   sequence,
 } from '../../combinators';
-import type { IrAmount, IrFilter, IrNoun } from '../../ir/types';
+import type { IrAmount, IrCondition, IrFilter, IrNoun } from '../../ir/types';
 import { KEYWORD_WORDS } from '../keyword/list';
 import { BOUNDARY, NO_PARTS, spellPhrase, toFilter } from '../noun/phrases';
-import { defineRule, node, spanned } from '../registry';
+import { defineRule, family, node, spanned } from '../registry';
 import { readQuotedAbility } from '../static/quoted';
 import { type Clauses, makeClause } from './operands';
 
@@ -244,6 +244,27 @@ const TWICE_IF_FROM_GRAVEYARD = quiet(
   ),
 );
 
+/**
+ * The conditions of the state of the game that ". If <condition>, copy that spell twice instead" may be said under (Tomb of Horrors Adventurer, CR 608.2c, 707.10): tested as the
+ * effect resolves, they choose two copies or one.
+ */
+const TWICE_IF_CONDITIONS = [
+  'condition.completed-dungeon',
+  'condition.designation',
+  'condition.control-a',
+  'condition.control-at-least',
+];
+
+/** ". If you've completed a dungeon, copy that spell twice instead": the next sentence with a condition of the state of the game (Tomb of Horrors Adventurer). Not followed by more of the sentence. */
+const TWICE_IF_CONDITION = map(
+  sequence(
+    quiet(pattern(/\. if /iu)),
+    family<IrCondition>('condition', { only: TWICE_IF_CONDITIONS }),
+    quiet(pattern(/, copy (?:that spell|it) twice instead(?![\p{L}\p{N}])(?!,| and\b| then\b)/iu)),
+  ),
+  ([, condition]) => condition,
+);
+
 /** " and you may choose new targets for the copy": the same permission as the next sentence, joined to the clause (CR 707.10c). */
 const AND_NEW_TARGETS = quiet(
   pattern(/,? and you may choose new targets for the copy(?![\p{L}\p{N}])(?!,| and\b| then\b)/iu),
@@ -353,6 +374,10 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
     // Increasing Vengeance (CR 601.2a, 707.10, 707.10c): two copies when the spell with this text was cast from a graveyard.
     'copy target instant or sorcery spell you control. if ~ was cast from a graveyard, copy that spell twice instead. you may choose new targets for the copies',
     'copy target instant or sorcery spell you control. if ~ was cast from a graveyard, copy that spell twice instead',
+    // Tomb of Horrors Adventurer (CR 608.2c, 707.10, 707.10c): two copies of the spell of the cast trigger under a condition of the game.
+    "copy it. if you've completed a dungeon, copy that spell twice instead. you may choose new targets for the copies",
+    "copy it. if you've completed a dungeon, copy that spell twice instead",
+    "copy target instant or sorcery spell. if you've completed a dungeon, copy that spell twice instead",
     // Display of Power (CR 115.1, 707.10, 707.10c): a copy of each of any number of target spells.
     'copy any number of target instant and/or sorcery spells',
     'copy any number of target instant and/or sorcery spells. you may choose new targets for the copies',
@@ -360,6 +385,10 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
   rejects: [
     'copy target instant or sorcery spell you control. if ~ was cast from a graveyard, copy that spell twice instead. you may choose new targets for the copy',
     'copy that spell. if ~ was cast from a graveyard, copy that spell twice instead',
+    "copy it. if you've completed a dungeon, copy that spell twice instead. you may choose new targets for the copy",
+    "copy it. if you've completed a dungeon, copy that spell three times instead",
+    "copy it. if you've completed a dungeon, copy that spell twice instead and draw a card",
+    "copy target triggered ability you control. if you've completed a dungeon, copy that spell twice instead",
     'copy target instant or sorcery spell you control. if ~ was cast from a graveyard, copy that spell three times instead',
     'copy target instant or sorcery spell you control. if ~ was kicked, copy that spell twice instead',
     'copy target triggered ability you control. if ~ was cast from a graveyard, copy that spell twice instead',
@@ -462,7 +491,10 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
             optional(AND_NEW_TARGETS, null),
             optional(EXCEPT_SPIRIT, null),
             CLAUSE_END,
-            optional(TWICE_IF_FROM_GRAVEYARD, null),
+            optional(
+              choice<IrCondition | RegExpExecArray>(TWICE_IF_FROM_GRAVEYARD, TWICE_IF_CONDITION),
+              null,
+            ),
             optional(BOTH_GAIN, null),
             optional(NEW_TARGETS, null),
             optional(NEW_TARGET_ONE, null),
@@ -490,9 +522,12 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
             gains,
           ] = value;
           // Increasing Vengeance (CR 707.10): "copy that spell twice instead" is said of one target spell with nothing else asked of the copies, and the new targets are those of "the copies".
+          // Tomb of Horrors Adventurer: under a condition of the game, also of the spell of the cast trigger ("copy it").
           if (
             twiceIf !== null &&
-            (spell.det !== 'target' ||
+            ((Array.isArray(twiceIf)
+              ? spell.det !== 'target'
+              : spell.det !== 'target' && spell.det !== 'anaphor') ||
               spell.anyNumber === true ||
               spell.filter.stackKind === 'ability' ||
               spell.filter.stackKind === 'triggeredAbility' ||
@@ -667,14 +702,24 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
                 : { exceptSpirit: { kind: 'flag', value: true, span, rule: 'effect.copy-spell' } }),
               ...(twiceIf === null
                 ? {}
-                : {
-                    twiceIfFromGraveyard: {
-                      kind: 'flag',
-                      value: true,
-                      span,
-                      rule: 'effect.copy-spell',
-                    },
-                  }),
+                : Array.isArray(twiceIf)
+                  ? {
+                      twiceIfFromGraveyard: {
+                        kind: 'flag',
+                        value: true,
+                        span,
+                        rule: 'effect.copy-spell',
+                      },
+                    }
+                  : {
+                      twiceIf: {
+                        kind: 'flag',
+                        value: true,
+                        condition: twiceIf,
+                        span,
+                        rule: 'effect.copy-spell',
+                      },
+                    }),
             },
             span,
           ),

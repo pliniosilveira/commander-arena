@@ -62,6 +62,7 @@ import {
 } from './segment-prevent-reflect';
 import { REVEAL_UNTIL_PAIR_JOINS, REVEAL_UNTIL_TRIPLE_JOINS } from './segment-reveal-until';
 import { SEARCH_INSTEAD_TRIPLE_JOINS } from './segment-search-instead';
+import { SEARCH_OPPONENT_PAIR_JOINS } from './segment-search-opponent';
 import { SEARCH_COUNTED_SPLIT_TRIPLE_JOINS, SEARCH_SPLIT_REST_JOIN } from './segment-search-rest';
 import { SECRET_NUMBERS_PAIR_JOINS } from './segment-secret-numbers';
 import { SUSPEND_GRANT_PAIR_JOINS, SUSPEND_GRANT_TRIPLE_JOINS } from './segment-suspend-grant';
@@ -465,8 +466,13 @@ const COPY_ALL_ON_STACK =
 const COPY_TWICE_IF_GRAVEYARD_SENTENCE =
   /^if ~ was cast from a graveyard, copy that spell twice instead\.$/i;
 const COPY_TARGET_SPELL_YOU_CONTROL_END = /(?:^|, )copy target [^.]* spell you control\.$/i;
-const COPY_TWICE_INSTEAD_END =
-  /\. if ~ was cast from a graveyard, copy that spell twice instead\.$/i;
+/**
+ * Tomb of Horrors Adventurer (CR 608.2c, 707.10): "If you've completed a dungeon, copy that spell twice instead." after "copy it." or a copy of a target spell, the same with a condition of the
+ * game; `effect.copy-spell` decides which conditions it reads.
+ */
+const COPY_TWICE_IF_CONDITION_SENTENCE = /^if [^,.]+, copy that spell twice instead\.$/i;
+const COPY_ONE_SPELL_END = /(?:^|, )copy (?:it|that spell|target [^.]* spell)\.$/i;
+const COPY_TWICE_INSTEAD_END = /\. if [^,.]+, copy that spell twice instead\.$/i;
 /** Display of Power (CR 707.10c): "Copy any number of target instant and/or sorcery spells." takes the sentence about the new targets of the copies. */
 const COPY_ANY_NUMBER_SPELLS =
   /(?:^|, )copy any number of target instant and\/or sorcery spells\.$/i;
@@ -625,6 +631,7 @@ function newTargetsOf(text: string, before: Span | undefined, span: Span): boole
   if (COPY_TWICE_IF_GRAVEYARD_SENTENCE.test(said)) {
     return COPY_TARGET_SPELL_YOU_CONTROL_END.test(beforeText);
   }
+  if (COPY_TWICE_IF_CONDITION_SENTENCE.test(said)) return COPY_ONE_SPELL_END.test(beforeText);
   if (NEW_TARGETS_SENTENCE.test(said)) return true;
   if (NEW_TARGET_ONE_SENTENCE.test(said)) return COPY_SELF_END.test(beforeText);
   return (
@@ -2238,6 +2245,18 @@ const IF_THEY_DO_EXILE_THAT_CARD = /^if they do, exile that card\.$/i;
 const OTHERWISE_PUT_IT_INTO_YOUR_HAND = /^otherwise, put it into your hand\.$/i;
 
 /**
+ * "..., reveal the top card of your library. Any opponent may have you put that card into your graveyard. If a player does, ~ deals damage to that player equal to that card's mana
+ * value. Otherwise, put that card into your hand." (Sin Prodder, CR 701.20a, 101.4, 608.2d): four sentences, one instruction (`effect.reveal-top-any-opponent-may`); the first follows the
+ * comma of a trigger.
+ */
+const REVEAL_YOUR_TOP_CARD_LEAD = /(?:^|, )reveal the top card of your library\.$/i;
+const ANY_OPPONENT_MAY_HAVE_YOU_BIN_IT =
+  /^any opponent may have you put that card into your graveyard\.$/i;
+const IF_A_PLAYER_DOES_DAMAGE_MV =
+  /^if a player does, ~ deals damage to that player equal to that card['’]s mana value\.$/i;
+const OTHERWISE_PUT_THAT_CARD_INTO_YOUR_HAND = /^otherwise, put that card into your hand\.$/i;
+
+/**
  * "When ~ enters, look at the top X cards of your library, where X is your devotion to blue. Put up to one of them on top of your library and the rest on the bottom of your library in a
  * random order. If X is greater than or equal to the number of cards in your library, you win the game." (Thassa's Oracle, CR 401.2, 104.2b): the three sentences are one instruction
  * (`effect.look-top-x-up-to-one-on-top-win-if-library-small`); the first may follow the comma of a trigger.
@@ -2270,6 +2289,19 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: e.end });
       i += 4;
+      continue;
+    }
+    // Sin Prodder: the reveal, the opponents' choice, the damage and the hand.
+    if (
+      a !== undefined &&
+      d !== undefined &&
+      said(a, REVEAL_YOUR_TOP_CARD_LEAD) &&
+      said(b, ANY_OPPONENT_MAY_HAVE_YOU_BIN_IT) &&
+      said(c, IF_A_PLAYER_DOES_DAMAGE_MV) &&
+      said(d, OTHERWISE_PUT_THAT_CARD_INTO_YOUR_HAND)
+    ) {
+      out.push({ start: a.start, end: d.end });
+      i += 3;
       continue;
     }
     // Thassa's Oracle: the look at the top X cards, the card kept on top and the win when X reaches the library.
@@ -3234,6 +3266,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...PREVENT_REFLECT_PAIR_JOINS,
           ...EXILE_INSTEAD_RETURN_PAIR_JOINS,
           ...SUSPEND_GRANT_PAIR_JOINS,
+          ...SEARCH_OPPONENT_PAIR_JOINS,
           ...EXILE_UNTIL_COUNT_PAIR_JOINS,
           ...FACELESS_MENACE_PAIR_JOINS,
           ...SECRET_NUMBERS_PAIR_JOINS,

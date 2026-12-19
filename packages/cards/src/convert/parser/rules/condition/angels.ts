@@ -271,6 +271,44 @@ export const CONDITION_ATTACKED_HAS_MORE_LIFE = defineRule<IrCondition>({
 });
 
 /**
+ * `condition.no-opponent-more-life-than-attacked`: "no opponent has more life than that player" (Sword Coast Sailor; CR 603.4, 508.1b, 119.1): no opponent of the controller has a greater
+ * life total than the player the attack that triggered the ability was declared at; the controller's own life is not compared. The intervening "if" of an attack trigger at a player,
+ * which `validateCard` checks (the engine's `noOpponentHasMoreLifeThanAttacked`). Not read: "less life", "more cards", "than you", "no player".
+ */
+export const CONDITION_NO_OPPONENT_MORE_LIFE_THAN_ATTACKED = defineRule<IrCondition>({
+  id: 'condition.no-opponent-more-life-than-attacked',
+  family: 'condition',
+  leading: ['no'],
+  cites: [
+    'CR 603.4 (Handling Triggered Abilities)',
+    'CR 508.1b (Declare Attackers Step)',
+    'CR 119.1 (Life)',
+  ],
+  examples: ['no opponent has more life than that player'],
+  rejects: [
+    'no opponent has more life than you',
+    'no opponent has less life than that player',
+    'no player has more life than that player',
+    'no opponent has more cards in hand than that player',
+    'no opponent has more life than that player and',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/no opponent has more life than that player(?![\p{L}\p{N}])(?! and\b)/iu)(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: conditionOf('condition.no-opponent-more-life-than-attacked', pos, r.pos, {
+        kind: 'noOpponentHasMoreLifeThanAttacked',
+      }),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `condition.attacked-players-poisoned`: "one or more players being attacked are poisoned" (Norn's Decree, CR 508.1b, 603.4; a player is poisoned while they have one or more poison
  * counters): some player the declaration that triggered the ability attacked (as a player, not through a planeswalker or a battle) has a poison counter. The intervening "if" of a
  * `trigger.player-attacks-bare` ability, which the lowering checks (the engine's `attackedPlayerPoisoned`). Not read: "a player being attacked", "you", another count.
@@ -349,6 +387,7 @@ export const ANGEL_CONDITION_RULES = [
   CONDITION_THOSE_ATTACKED_YOU,
   CONDITION_THOSE_ATTACKING_YOU,
   CONDITION_ATTACKED_HAS_MORE_LIFE,
+  CONDITION_NO_OPPONENT_MORE_LIFE_THAN_ATTACKED,
   CONDITION_ATTACKED_PLAYERS_POISONED,
   CONDITION_OTHER_OPPONENT_CONTROLS_TARGETABLE,
 ].map(quietly);

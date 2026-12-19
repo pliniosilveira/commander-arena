@@ -481,8 +481,26 @@ function answerClash(d: ConfirmOptionalDecision, view: GameView): Action {
   return bottom ? { kind: 'acceptOptional' } : { kind: 'declineOptional' };
 }
 
+/**
+ * Sin Prodder (CR 608.2d): "Any opponent may have you put that card into your graveyard. If a player does, this creature deals damage to that player equal to that card's mana value." The
+ * agent, the opponent asked, denies the card when it costs little: always a card of mana value 0 (a land), and one of mana value 3 or less while it would keep 10 life or more. Anything
+ * bigger, or an unseen card, goes to the other player's hand.
+ */
+function answerAnyOpponentMay(d: ConfirmOptionalDecision, view: GameView): Action {
+  // The revealed card is in another player's library: the view shows it in `pendingCards`.
+  const card =
+    view.pendingCards?.find((c) => c.id === d.subject) ??
+    (d.subject === undefined ? undefined : findObject(view, d.subject));
+  const me = view.seats.find((s) => s.id === view.viewer);
+  if (card === undefined || me === undefined) return { kind: 'declineOptional' };
+  const damage = manaValueOf(card);
+  const deny = damage === 0 || (damage <= 3 && me.life - damage >= 10);
+  return deny ? { kind: 'acceptOptional' } : { kind: 'declineOptional' };
+}
+
 export function confirmOptional(d: ConfirmOptionalDecision, view: GameView): Action {
   if (d.purpose === 'exert') return answerExert(d, view);
+  if (d.purpose === 'anyOpponentMay') return answerAnyOpponentMay(d, view);
   if (d.purpose === 'clash') return answerClash(d, view);
   // "You may have ~ enter tapped. If you do, you get two rad counters" (CR 614.1d, 122.1i): rad counters mill the player and cost life, and the land would be tapped, so the
   // agent keeps it untapped and takes no counters.

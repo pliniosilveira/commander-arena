@@ -18,7 +18,10 @@ import { matchesFilter } from './select';
 import { done, type StepOutcome } from './step-outcome';
 import { moveObject } from './zones';
 
-/** The cards of the graveyard of `seat` that the cost of an activation of `source` may exile. */
+/** The zone the cards an exile cost takes come from: the graveyard (D-232), or the hand (Jhoira of the Ghitu, `exileHandCards`). */
+export type ExileCostZone = 'graveyard' | 'hand';
+
+/** The cards of the graveyard (or the hand) of `seat` that the cost of an activation of `source` may exile. */
 export function exileCostCandidates(
   state: GameState,
   seat: SeatId,
@@ -29,20 +32,16 @@ export function exileCostCandidates(
    * filter then matches a card of any mana value, which asks "is there a card that some X could name?".
    */
   x?: number,
+  zone: ExileCostZone = 'graveyard',
 ): ObjectId[] {
   const { controller: _you, ...described } = filter;
   const reading = x === undefined ? { xUnannounced: true as const } : { x };
-  return zoneList(state, 'graveyard', seat).filter((id) => {
+  return zoneList(state, zone, seat).filter((id) => {
     const card = state.objects[id];
     return (
       card !== undefined &&
       id !== source &&
-      matchesFilter(
-        state,
-        card,
-        { ...described, zone: 'graveyard' },
-        { controller: seat, source, ...reading },
-      )
+      matchesFilter(state, card, { ...described, zone }, { controller: seat, source, ...reading })
     );
   });
 }
@@ -165,18 +164,20 @@ export function activationExileDecision(
   source: ObjectId,
   legal: readonly ObjectId[],
   count: number,
+  zone: ExileCostZone = 'graveyard',
 ): NewDecision {
   return {
     kind: 'chooseCards',
     seat,
     source,
     purpose: 'exile',
-    zone: 'graveyard',
+    zone,
     legal,
     min: count,
     max: count,
-    reveal: true,
-    prompt: `Exile ${count === 1 ? 'a card' : `${count} cards`} from your graveyard.`,
+    // A graveyard is public; the cards of a hand are offered to their owner alone (they are seen once in exile, face up).
+    reveal: zone === 'graveyard',
+    prompt: `Exile ${count === 1 ? 'a card' : `${count} cards`} from your ${zone}.`,
     forCost: true,
   };
 }
@@ -185,12 +186,13 @@ export function activationExileDecision(
 export function exileChosen(
   state: GameState,
   chosen: readonly ObjectId[],
+  zone: ExileCostZone = 'graveyard',
 ): { state: GameState; events: GameEvent[]; exiled: ObjectId[] } | null {
   let next = state;
   const events: GameEvent[] = [];
   const exiled: ObjectId[] = [];
   for (const id of chosen) {
-    if (next.objects[id]?.zone !== 'graveyard') return null;
+    if (next.objects[id]?.zone !== zone) return null;
     const moved = moveObject(next, { object: id, to: 'exile' });
     if (moved.kind !== 'done' || moved.newObject === null) return null;
     next = moved.state;

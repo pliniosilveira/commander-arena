@@ -590,6 +590,7 @@ function answerConfirm(
     head === 'confirmOptional' ||
     head === 'mayEffect' ||
     head === 'playerMay' ||
+    head === 'anyOpponentMay' ||
     head === 'graveyardPair' ||
     head === 'exileAnyNumber'
   ) {

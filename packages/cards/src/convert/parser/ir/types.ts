@@ -1509,6 +1509,13 @@ export interface IrCondition extends IrNode {
         readonly who: 'self' | 'it';
         readonly filter: IrFilter;
       }
+    // "enchanted creature is attacking alone" (Security Bypass, CR 506.5): the creature the text names (`who`: `~`, "it", or the permanent an Aura or an Equipment is attached to, whose
+    // word is `via`) is attacking and no other creature is
+    | {
+        readonly kind: 'attackingAlone';
+        readonly who: 'self' | 'it' | 'host';
+        readonly via?: 'enchanted' | 'equipped';
+      }
     // "~ is attached to a creature" (stage P37, D-180, CR 301.5, 303.4): the permanent this one is attached to, against a filter (`creature`); D-427 (Danitha group 3):
     // "enchanted creature is green" says the same of the permanent an Aura enchants (`via`: the word, "enchanted" for an Aura, "equipped" for an Equipment)
     | {
@@ -1671,6 +1678,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'attackedHasMoreLife' }
     /** "attacks a player who has more life than you" (Namor, CR 603.2): the player the attack was declared at has more life than the controller; read once, as the attack happens. */
     | { readonly kind: 'attackedHasMoreLifeThanYou' }
+    // "no opponent has more life than that player" (Sword Coast Sailor, CR 603.4): the player an attack at a player was declared at has the most life among the controller's opponents
+    | { readonly kind: 'noOpponentHasMoreLifeThanAttacked' }
     /** "that player is the monarch" (M'Baku, CR 725.1, 603.4) and "attacks the monarch" (The Spear of Bashenga, CR 603.2): the player the attack was declared at is the monarch. */
     | { readonly kind: 'attackedIsMonarch' }
     | { readonly kind: 'attackedPlayerPoisoned' } // "one or more players being attacked are poisoned" (Norn's Decree, CR 508.1b)
@@ -2021,6 +2030,8 @@ export interface IrNameArg extends IrNode {
 export interface IrFlag extends IrNode {
   readonly kind: 'flag';
   readonly value: boolean;
+  /** Tomb of Horrors Adventurer (CR 608.2c, 707.10): "If you've completed a dungeon, copy that spell twice instead", the condition the flag's words are said under. */
+  readonly condition?: IrCondition;
 }
 
 /** Where something goes: "to its owner's hand", "to the battlefield tapped". */
@@ -3595,6 +3606,11 @@ export type IrStaticEffect =
       readonly subtypes?: readonly string[];
       /** Darksteel Monolith (CR 118.9, 601.2b): "... for a colorless spell you cast from your hand": the spells are colorless ones of any kind, not only permanent spells. */
       readonly colorless?: true;
+      /**
+       * As Foretold (CR 118.9, 202.3, 122.1): "... for a spell you cast with mana value X or less, where X is the number of time counters on ~": a spell of any kind whose mana value is at
+       * most the counters of this kind on the permanent. Only with `oncePerTurn` and a count of 0.
+       */
+      readonly manaValueAtMostCounters?: string;
     }
   /**
    * "Once during each of your turns, you may cast an enchantment spell by paying life equal to its mana value rather than paying its mana cost." (issue 109, CR 118.9, 601.2b): one
@@ -3673,6 +3689,8 @@ export type IrStaticEffect =
   | { readonly kind: 'cantHaveCounters'; readonly counter: string }
   /** "This artifact can't be sacrificed." (CR 701.21a, 101.2; Hithlain Rope). The subject is `~`. */
   | { readonly kind: 'cantBeSacrificed' }
+  /** "~ can't attack its owner." (Alexios, Deimos of Kosmos; CR 508.1a): the player who owns it, not the planeswalkers that player controls. The subject is `~`. */
+  | { readonly kind: 'cantAttackItsOwner' }
   /** "~ is all colors." (Transguild Courier; CR 105.1, 604.3, 613.1e): a characteristic-defining ability of the permanent itself, the engine's `allColors`. The subject is `~`. */
   | { readonly kind: 'allColors' }
   /** "Note the mana value of each card as it's put into exile." (Bell Borca, Spectral Sergeant; CR 202.3, 604.1). The subject is `~`. */
