@@ -1313,6 +1313,9 @@ export function lowerCondition(
       // D-412 (CR 608.2c): "into your hand this way" follows a move to the hand and "onto the battlefield this way" does not: the words must say what the move before did.
       if (test.kind === 'exiledThisWay') {
         if (ctx?.exiledRef === null || ctx?.exiledRef === undefined) return failure(c, []);
+      } else if (test.zone === 'graveyard') {
+        // Chandra, Chill of Compliance (CR 701.25a, 608.2c): the card a surveil just before it put into the graveyard; `moved` names only those (`runArrange`), so no zone is asked.
+        if (ctx?.surveiled !== true) return failure(c, []);
       } else if ((test.zone === 'hand') !== (ctx?.movedToHand === true)) {
         return failure(c, []);
       }
