@@ -367,6 +367,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Whenever you discard a creature card, create ${e}.`,
   ),
   'replacement.enters-with-counters-kicked': asIs,
+  // Dust Animus (issue 1148).
+  'replacement.enters-with-counters-if': asIs,
   'replacement.enters-with-counters-unless-cast-from-hand': asIs,
   'replacement.as-enters-choose': asIs,
   'replacement.enters-under-opponent-control': asIs,

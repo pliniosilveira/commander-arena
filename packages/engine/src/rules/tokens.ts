@@ -11,6 +11,7 @@ import type { GameEvent } from '../state/events';
 import { addToZone, allocateObjectId, allocateTimestamp, setObject } from '../state/ops';
 import type { ChosenValues, GameObject, GameState } from '../state/types';
 import { amountOf, historyCount } from './amounts';
+import { evaluateCondition } from './conditions';
 import { entryCounters } from './counter-bonus';
 import { quietFlow } from './damage-order';
 import { commandersCastCount } from './derive-count';
@@ -191,6 +192,9 @@ export function makeTokens(
         0,
         null,
         commandersCastCount(before, seat),
+        false,
+        // CR 614.12: an "if" of its counters looks at the battlefield without the tokens created with it.
+        (condition) => evaluateCondition(before, condition, { controller: seat, source: id }),
       ),
       abilities,
       chosen ?? null,
