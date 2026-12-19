@@ -80,6 +80,7 @@ import { graveyardPermissionAnyColor } from './graveyard-spell-grants';
 import { harmonizeReduction } from './harmonize';
 import { asFace, printedFaceOf } from './layouts';
 import { libraryCastSacrificeOf } from './library-cast-cost';
+import { linkedExileCounterCost } from './linked-exile-play';
 import { grantedMiracleCost } from './mana-cost-keyword-grant';
 import { applyPaymentPlan, planFor } from './mana-engine';
 import type { PlanOptions } from './mana-sources';
@@ -92,6 +93,7 @@ import { playPermissionAnyColor, playPermissionAnyType } from './play-permission
 import { playPermissionLess } from './play-permission-cost';
 import { lifeTotalIsLocked } from './player-lock';
 import { removableCounters, removeCountersReductionOf } from './remove-counters-reduction';
+import { removalPicks } from './remove-counters-spec';
 import { sacrificeCandidates, tapCandidates } from './sacrifice';
 import { matchesFilter, type SelectContext } from './select';
 import { playerSpellDiscount } from './spell-discount';
@@ -150,6 +152,11 @@ export interface SpellCost {
   readonly exileFromHand: ObjectFilter | null;
   /** CR 702.74a, 118.9 ("Evoke—Exile a red card from your hand"): the exile of `exileFromHand` is part of the alternative cost, so one such card must be exiled and one must be in the hand. */
   readonly exileFromHandRequired?: true;
+  /**
+   * Dawnhand Dissident (CR 601.2b, 118.8, 122.1): the counters of any kind removed from among the permanents `among` matches that the caster controls, an additional cost of a spell cast with
+   * the linked-exile permission that asks for it; absent when there is none or it has been paid (`StackData.linkedExileCountersPaid`).
+   */
+  readonly removeCounters?: { readonly count: number; readonly among: ObjectFilter };
   /** "You may blight 1" (CR 118.8, 701.68a): the -1/-1 counters of the optional blight additional cost, asked once the mana is paid; absent for none. The spell is castable without paying it. */
   readonly blight?: number;
   /** "You may collect evidence 8" (CR 701.59a, 118.8): the total mana value of the optional collect evidence additional cost, asked once the mana is paid; absent for none. The spell is castable without it. */
@@ -775,6 +782,19 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
             ? null
             : (graveyardPlayPermission(state, seat, card, false)?.sacrifice ?? null);
         })());
+  // Dawnhand Dissident (CR 601.2b, 118.8): the counters the linked-exile permission the card is cast with asks for. Once cast, the spell remembers them, and that they are paid; before that the
+  // card is read as it is in exile.
+  const linkedCounters =
+    zone !== 'exile' || alternative !== undefined
+      ? null
+      : spell.stack !== null && spell.stack !== undefined
+        ? spell.stack.linkedExileCountersPaid === true
+          ? null
+          : (spell.stack.linkedExileRemoveCounters ?? null)
+        : (() => {
+            const card = state.objects[spell.id];
+            return card?.zone === 'exile' ? linkedExileCounterCost(state, seat, card) : null;
+          })();
   const additional: readonly Cost[] = [
     ...(face?.additionalCosts ?? []),
     ...(option === undefined ? [] : (face?.additionalCostChoice?.[option] ?? [])),
@@ -1057,6 +1077,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     ...(exileAnyGraveyard === undefined ? {} : { exileAnyGraveyard }),
     exileFromHand,
     ...(evokeExile === undefined ? {} : { exileFromHandRequired: true as const }),
+    ...(linkedCounters === null ? {} : { removeCounters: linkedCounters }),
     ...(blight === 0 ? {} : { blight }),
     ...(collectEvidence === 0 ? {} : { collectEvidence }),
     ...(waterbend === null ? {} : { waterbend }),
@@ -1320,6 +1341,25 @@ export function canPaySpellCost(
   if (
     cost.tap !== null &&
     tapCandidates(state, seat, spell.id, cost.tap.filter).length < cost.tap.count
+  ) {
+    return false;
+  }
+  // CR 118.3 (Dawnhand Dissident): fewer counters among the permanents than the cost removes can't pay it.
+  if (
+    cost.removeCounters !== undefined &&
+    removalPicks(
+      state,
+      seat,
+      spell.id,
+      {
+        counter: undefined,
+        count: cost.removeCounters.count,
+        filter: cost.removeCounters.among,
+        fromOne: false,
+      },
+      cost.removeCounters.count,
+      undefined,
+    ).total < cost.removeCounters.count
   ) {
     return false;
   }

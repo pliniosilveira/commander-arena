@@ -2451,6 +2451,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.play-linked-exile': asIs,
   'static.play-linked-exile-lands-and-spells': asIs,
   'static.play-linked-exile-each-turn': asIs,
+  'static.cast-linked-exile-creatures-removing-counters': asIs,
   'static.play-linked-exile-any-color': asIs,
   'static.each-player-play-exiled-by-them': asIs,
   'replacement.as-enters-get-emblem': asIs,

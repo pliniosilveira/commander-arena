@@ -3877,6 +3877,13 @@ export type IrStaticEffect =
        * exiled, whoever controls the permanent; the engine's `byExiler`. The statement has no condition.
        */
       readonly byExiler?: true;
+      /**
+       * "During your turn, you may cast creature spells from among cards you own exiled with ~ by removing three counters from among creatures you control in addition to paying their
+       * other costs." (Dawnhand Dissident, CR 607.2a, 108.3, 601.2b, 118.8): the creature spells only (`what` is `spells`), of the cards the controller owns, each cast removing
+       * `removeCounters` counters of any kind from among the creatures the controller controls; the statement's condition is "during your turn". The engine's `cast`, `ownedByYou` and
+       * `removeCounters`.
+       */
+      readonly creatureSpellsRemovingCounters?: number;
     }
   /**
    * "During each player's turn, that player may play a land or cast a spell from among cards exiled with ~, and they may spend mana as though it were mana of any color to cast that spell.

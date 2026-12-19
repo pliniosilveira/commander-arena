@@ -142,6 +142,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 - **A changed target of `chosenByOpponentControlling`** (Magus of the Arena): an effect that changes the target can pick any opponent's creature, not only one the chosen opponent controls (CR 115.7, ruling 2007-02-01).
 - **"Can't attack unless defending player ..."**: "is poisoned" and "enchanted permanent" are unread.
 - **A free "next spell" cast** (World War Hulk): "can be cast without paying its mana cost" is offered for a spell cast from the hand or the command zone only, not from a graveyard or exile.
+- **Counters removed as a spell is cast** (Dawnhand Dissident, Frenzied Metabolism): they come off as the spell is announced, before its targets and mana, not at CR 601.2h; nothing can act in between.
 - **"Sacrifice two creatures" in an additional-cost choice** ("... or pay {2}"): a count is read only as a spell's one fixed sacrifice cost; in a choice the line is unread.
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 

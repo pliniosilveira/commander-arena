@@ -1906,6 +1906,42 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
         rule: ability.rule,
       };
     }
+    // Dawnhand Dissident (CR 607.2a, 108.3, 601.2b, 118.8): "During your turn, you may cast creature spells from among cards you own exiled with ~ by removing three counters from among
+    // creatures you control in addition to paying their other costs.": the creature cards the controller owns, each cast removing that many counters, during their turn.
+    if (first.creatureSpellsRemovingCounters !== undefined) {
+      if (
+        more.length > 0 ||
+        statement.condition?.test.kind !== 'yourTurn' ||
+        statement.also !== undefined ||
+        first.what !== 'spells'
+      ) {
+        return failure(ability);
+      }
+      const lowered = lowerCondition(statement.condition, false, ctx);
+      if (!lowered.ok) return lowered;
+      const missing = missingFeatures(['ability:static', 'static:playFromLinkedExile']);
+      if (missing.length > 0) return failure(ability, missing);
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'static',
+            static: {
+              kind: 'playFromLinkedExile',
+              what: 'spells',
+              cast: { types: ['creature'] },
+              ownedByYou: true,
+              removeCounters: {
+                count: first.creatureSpellsRemovingCounters,
+                among: { types: ['creature'], controller: 'you' },
+              },
+            },
+            condition: lowered.value,
+          },
+        ],
+        rule: ability.rule,
+      };
+    }
     // Hedonist's Trove (CR 305.1, 601.2a): "You may play lands from among cards exiled with ~." and "You may cast spells from among cards exiled with ~. You can't cast more than one spell
     // this way each turn.": the permission for the lands or for the spells, with no condition.
     if (first.what !== undefined) {

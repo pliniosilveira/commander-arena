@@ -1434,6 +1434,69 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
           'byExiler is not read with turnPlayer, what or onceEachTurn',
         );
       }
+      // Dawnhand Dissident (CR 607.2a, 108.3, 601.2b, 118.8): only the creature cards the holder owns, cast by removing counters as an additional cost.
+      if (s.cast !== undefined) {
+        if (s.what !== 'spells') issue(out, `${path}.cast`, 'cast is only with what: spells');
+        checkFilter(s.cast, `${path}.cast`, out);
+        if (
+          filterSome(
+            s.cast,
+            (f) =>
+              f.zone !== undefined ||
+              f.owner !== undefined ||
+              f.controller !== undefined ||
+              f.stackKind !== undefined ||
+              readsCombatOrSource(f),
+          )
+        ) {
+          issue(
+            out,
+            `${path}.cast`,
+            'the spell is a card in exile: no zone, owner, controller, stackKind, or anything read from the game',
+          );
+        }
+      }
+      if (s.ownedByYou !== undefined) {
+        if (s.ownedByYou !== true)
+          issue(out, `${path}.ownedByYou`, 'ownedByYou must be true when present');
+        if (s.turnPlayer !== undefined || s.byExiler !== undefined) {
+          issue(out, `${path}.ownedByYou`, 'ownedByYou is not read with turnPlayer or byExiler');
+        }
+      }
+      if (s.removeCounters !== undefined) {
+        const rc = s.removeCounters as { count?: unknown; among?: ObjectFilter };
+        if (s.what !== 'spells') {
+          issue(out, `${path}.removeCounters`, 'removeCounters is only with what: spells');
+        }
+        if (typeof rc.count !== 'number' || !Number.isSafeInteger(rc.count) || rc.count < 1) {
+          issue(out, `${path}.removeCounters.count`, 'count is a whole number from 1');
+        }
+        if (rc.among === undefined) {
+          issue(
+            out,
+            `${path}.removeCounters.among`,
+            'among names the permanents the counters come off',
+          );
+        } else {
+          checkFilter(rc.among, `${path}.removeCounters.among`, out);
+          if (
+            filterSome(
+              rc.among,
+              (f) =>
+                (f.zone !== undefined && f.zone !== 'battlefield') ||
+                f.owner !== undefined ||
+                (f.controller !== undefined && f.controller !== 'you') ||
+                f.stackKind !== undefined,
+            )
+          ) {
+            issue(
+              out,
+              `${path}.removeCounters.among`,
+              'the counters come off permanents the caster controls: no other zone, owner, controller or stackKind',
+            );
+          }
+        }
+      }
       return true;
     case 'playFromExiledByYou':
       // CR 601.2a, 305.1, 609.4b (Haldan, Avid Arcanist): the kind of counter the exiled cards have, and the mana rider.
