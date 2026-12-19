@@ -25,6 +25,7 @@ describe('the cards of issue 1125 this deck supports (real corpus text)', () => 
     'Monstrous Vortex',
     'Dreamdew Entrancer',
     'Long River Lurker',
+    'Helga, Skittish Seer',
   ])('%s is fully supported', (name) => {
     expect(imported(name).support.status).toBe('supported');
   });
@@ -137,5 +138,16 @@ describe('Monstrous Vortex: a creature spell with power 5 or greater', () => {
     'Whenever you cast a noncreature spell with power 5 or greater, draw a card.',
   ])('is not read: %s', (text) => {
     expect(read(text, 'enchantment').unparsed).not.toEqual([]);
+  });
+});
+
+describe('Helga, Skittish Seer: creature spells with a quality', () => {
+  test('the mana ability lowers to creature spells with mana value 4 or greater or an {X}', () => {
+    const card = imported('Helga, Skittish Seer');
+    const mana = card.definition?.faces[0]?.abilities.find((a) => a.kind === 'mana');
+    expect(mana?.kind === 'mana' ? mana.spendOnly : undefined).toEqual({
+      types: ['creature'],
+      qualities: [{ kind: 'manaValueAtLeast', value: 4 }, { kind: 'hasX' }],
+    });
   });
 });

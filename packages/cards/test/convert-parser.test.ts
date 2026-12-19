@@ -1151,6 +1151,7 @@ describe('unmatched abilities', () => {
       'effect.for-each-attachment-attach-to-creature',
       'effect.become-prepared',
       'effect.delayed-combat-prepare',
+      'effect.delayed-combat-flicker',
       'effect.create-per-opponent',
       'effect.you-return',
       'effect.return-two-chosen-cards',
