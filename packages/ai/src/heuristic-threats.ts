@@ -162,9 +162,10 @@ function castable(
   kind: ThreatKind,
   now: readonly Unit[],
   later: readonly Unit[],
+  onlyNow: boolean,
 ): boolean {
   if (isInstantSpeed(o) && canPayAll([costOf(o)], now)) return true;
-  return kind !== 'counter' && kind !== 'trick' && canPayAll([costOf(o)], later);
+  return !onlyNow && kind !== 'counter' && kind !== 'trick' && canPayAll([costOf(o)], later);
 }
 
 export interface Threat {
@@ -206,7 +207,7 @@ function floorOf(kind: ThreatKind, profile: OpponentProfile | undefined, w: Agen
 /**
  * The threats of every opponent of the agent (`view.viewer`), most important first, before the cut. `known`
  * holds the opponents' pools and profiles when the caller has read them already (`scenariosOf`), so none is
- * read twice.
+ * read twice. `onlyNow`: only cards it can cast at instant speed with the mana it has open now (a combat's answers).
  */
 export function threatsOf(
   view: GameView,
@@ -214,6 +215,7 @@ export function threatsOf(
   weights: AgentWeights,
   known: Opponents = opponentsOf(view, sample),
   exposure: Exposure = FULL_EXPOSURE,
+  onlyNow = false,
 ): Threat[] {
   const me = view.viewer;
   const out: Threat[] = [];
@@ -227,7 +229,7 @@ export function threatsOf(
     const byKind = new Map<ThreatKind, PoolCard[]>();
     for (const c of pool) {
       const kind = kindOf(c.view, c.traits, { hasteOnBoard });
-      if (kind === null || !castable(c.view, kind, now, later)) continue;
+      if (kind === null || !castable(c.view, kind, now, later, onlyNow)) continue;
       byKind.set(kind, [...(byKind.get(kind) ?? []), c]);
     }
     for (const [kind, cards] of byKind) {
