@@ -1005,6 +1005,7 @@ describe('unmatched abilities', () => {
       'condition.first-combat-phase',
       'condition.combat-damaged-by',
       'condition.didnt-activate-loyalty',
+      'condition.activated-loyalty-this-turn',
       'condition.not-declared-attacker',
       'condition.youre-defending-player',
       'condition.first-time-became-tapped',

@@ -53,3 +53,59 @@ describe('"you gain 1 life. You may play an additional land this turn." in a tri
     g.expect.invariants();
   });
 });
+
+// ---- Kiora of Salt and Sand: "Whenever you attack, if you've activated a loyalty ability this turn, untap target attacking creature. It can't be blocked this turn." (CR 606.3, 603.4).
+
+const KIORA_LINE =
+  "Whenever you attack, if you've activated a loyalty ability this turn, untap target attacking creature. It can't be blocked this turn.";
+const KIORA = parsed('SYNTHETIC Salt Kiora', 'Legendary Enchantment', KIORA_LINE, {
+  manaCost: '{2}{U}',
+});
+const BEARS = 'Grizzly Bears';
+
+function attackWith(activateFirst: boolean) {
+  const g = scenario()
+    .seat(0)
+    .library(...FILLER)
+    .define(KIORA)
+    .battlefield(KIORA.name, WALKER, BEARS)
+    .seat(1)
+    .library(...FILLER)
+    .battlefield(BEARS)
+    .at('precombatMain', { active: 0 })
+    .build();
+  if (activateFirst) {
+    g.act(0).activate(WALKER, { ability: 0 });
+    g.passAll();
+  }
+  g.advanceTo('declareAttackers');
+  g.act(0).attack(`${BEARS}[0]`);
+  return g;
+}
+
+describe('"if you\'ve activated a loyalty ability this turn" (CR 606.3, 603.4)', () => {
+  test('reads as the intervening if of the attack trigger', () => {
+    expect(KIORA.faces[0]?.abilities[0]).toMatchObject({
+      kind: 'triggered',
+      interveningIf: { kind: 'loyaltyAbilityActivatedThisTurn' },
+    });
+  });
+
+  test('after a loyalty activation, the attacker is untapped and cannot be blocked', () => {
+    const g = attackWith(true);
+    g.passAll();
+    g.expect.tapped(`${BEARS}[0]`, false);
+    g.advanceTo('declareBlockers', { block: false });
+    const blocked = g.act(1).try.declareBlockers([{ blocker: BEARS, attacker: BEARS }]);
+    expect(blocked.ok).toBe(false);
+    g.expect.invariants();
+  });
+
+  test('with no loyalty activation this turn it does not trigger', () => {
+    const g = attackWith(false);
+    g.expect.stack([]);
+    g.expect.tapped(`${BEARS}[0]`, true);
+    g.advanceTo('declareBlockers', { block: false });
+    expect(g.act(1).try.declareBlockers([{ blocker: BEARS, attacker: BEARS }]).ok).toBe(true);
+  });
+});

@@ -2091,6 +2091,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.didnt-activate-loyalty': permanent(
     (e) => `At the beginning of your end step, if ${e}, you lose 2 life.`,
   ),
+  // Kiora of Salt and Sand: the intervening "if" of "Whenever you attack".
+  'condition.activated-loyalty-this-turn': permanent(
+    (e) => `Whenever you attack, if ${e}, untap target attacking creature.`,
+  ),
   // Twilight Diviner: the intervening "if" of a trigger about one or more creatures entering.
   'condition.entered-from-graveyard': permanent(
     (e) => `Whenever one or more creatures you control enter, if ${e}, you gain 1 life.`,
