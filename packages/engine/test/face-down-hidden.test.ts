@@ -285,6 +285,7 @@ const OBJECT_VIEW_FIELDS: Readonly<Record<keyof ObjectView, FieldClass>> = {
   suspected: 'public',
   secretChoice: 'controllerOnly',
   isCommander: 'masked',
+  commanderTax: 'masked', // absent, as `isCommander` is false, for the viewers who may not look
   summoningSick: 'public',
   controlEnds: 'public',
   ringBearer: 'public',
@@ -357,6 +358,7 @@ const OBJECT_VIEW_FIELDS: Readonly<Record<keyof ObjectView, FieldClass>> = {
   preparedSpell: 'public',
   finalChapter: 'public',
   chapter: 'public',
+  combatDamagePrevented: 'public',
 };
 
 /** The fields of an event that hold a card (its id or its name). Typed by the kinds: a new kind does not compile until it is classified here. */

@@ -38,6 +38,7 @@ import { manaValueOfCost } from './rules/mana-value';
 import { cardsOf, commanderCardOf } from './rules/melded';
 import { modalOfObject } from './rules/modes';
 import { isPaired, partnerOf } from './rules/pairing';
+import { allCombatDamagePrevented } from './rules/prevention';
 import { regenerationShieldsOn } from './rules/regenerate';
 import { ringBearerSeat } from './rules/ring-bearer';
 import { finalChapterOf, isSaga } from './rules/saga';
@@ -93,6 +94,12 @@ export interface ObjectView {
   /** The suspected designation of a permanent on the battlefield (CR 701.60a, 701.60b): it has menace and can't block while it has it (the keywords of the view say so). Public. Absent otherwise. */
   readonly suspected?: true;
   readonly isCommander: boolean;
+  /**
+   * For a commander (`isCommander`) its owner has cast from the command zone before: the commander tax of its next cast from
+   * there, {2} for each earlier cast (CR 903.8). Public, as the casts are. Absent for a commander never cast, for one whose tax
+   * is paid in life (`commanderTaxLife`), and for every other object.
+   */
+  readonly commanderTax?: number;
   readonly summoningSick: boolean;
   /**
    * For a permanent controlled by a player other than the one it entered under, because of a control-changing effect (D-189, CR 613.1b): when that
@@ -258,6 +265,12 @@ export interface ObjectView {
    * one destruction this turn. Public, like any continuous effect. Absent when it has none.
    */
   readonly regenerationShields?: number;
+  /**
+   * True for a creature on the battlefield that all combat damage would be prevented to now, by a static ability whatever the source (CR 615.1, 615.6:
+   * its own "prevent all combat damage that would be dealt to this creature", an Aura's or Equipment's, or another permanent's), unless damage can't be
+   * prevented (CR 615.12). Not for a prevention of part of the damage or of some sources, nor a shield of a resolved spell. Public. Absent otherwise.
+   */
+  readonly combatDamagePrevented?: true;
   /**
    * True for a spell on the stack that was kicked (CR 702.33d), and for a permanent that entered
    * from a kicked spell (it remembers, "if it was kicked"). Absent otherwise.
@@ -880,6 +893,19 @@ function specialActionFields(
 }
 
 /** `viewer` is the seat looking; a card face down in exile is shown in full only to its owner (D-128). */
+/** `ObjectView.commanderTax` of `obj`, as a field to spread (`shown`: the viewer may know it is a commander). */
+function commanderTaxOf(
+  state: GameState,
+  obj: GameObject,
+  shown: boolean,
+): { commanderTax?: number } {
+  const card = shown ? commanderCardOf(state, obj) : null;
+  if (card === null) return {};
+  if (definitionOf(state, card).faces[0]?.commanderTaxLife !== undefined) return {};
+  const casts = state.commanderCasts[card] ?? 0;
+  return casts > 0 ? { commanderTax: 2 * casts } : {};
+}
+
 function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView {
   const obj = getObject(state, id);
   if (isFaceDownTo(state, obj, viewer)) return faceDownView(state, obj);
@@ -967,6 +993,7 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
       ? { suspected: true as const }
       : {}),
     isCommander: (down === null || controls) && commanderCardOf(state, obj) !== null,
+    ...commanderTaxOf(state, obj, down === null || controls),
     summoningSick: obj.zone === 'battlefield' && isSummoningSick(state, obj),
     ...controlEndsOf(state, obj),
     ...(bearerSeat === null ? {} : { ringBearer: bearerSeat }),
@@ -1053,6 +1080,11 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
     ...(d.attachments.length === 0 ? {} : { attachments: d.attachments }),
     ...(obj.zone === 'battlefield' && regenerationShieldsOn(state, id) > 0
       ? { regenerationShields: regenerationShieldsOn(state, id) }
+      : {}),
+    ...(obj.zone === 'battlefield' &&
+    d.types.includes('creature') &&
+    allCombatDamagePrevented(state, id)
+      ? { combatDamagePrevented: true as const }
       : {}),
     ...(obj.stack?.kicked === true || obj.kicked === true ? { kicked: true as const } : {}),
     ...((obj.stack?.kicks ?? obj.kicks) === undefined

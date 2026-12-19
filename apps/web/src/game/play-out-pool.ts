@@ -12,8 +12,13 @@
  *   closed. Requests go out one at a time to each idle worker, oldest first, and a request carries a GROUP
  *   (`PlayOutJob.run`): a worker takes the waiting requests of its groups before those of others, because
  *   play-outs of one group share what the worker's memo kept (see `pump`).
- * - Closing a job drops the requests not started and ignores the answers of those running (they are never
- *   resolved: nothing waits for them). A worker finishes the play-out it is on first.
+ * - The planner says which request it waits for (`PlayOutJob.first`): the next idle worker takes that one
+ *   before any other, whatever group it owns. The planner settles the answers in its order, so a worker busy
+ *   with a group's later play-outs would otherwise keep it waiting for one still in the queue.
+ * - The planner sets no timer (the agent has no clock of its own): `PlayOutJob.until` is the timer it stops
+ *   waiting at, on the decision's clock (`now`, the clock the host gives the agent).
+ * - Closing a job drops the requests not started, its timers, and ignores the answers of those running (they
+ *   are never resolved: nothing waits for them). A worker finishes the play-out it is on first.
  * - A worker that fails (it cannot start, throws out of its script, or does not answer within `timeoutMs`) is
  *   given up for good and its running request is rejected; the planner plays a rejected request itself. With
  *   no worker left `open` throws and the planner plays on its own thread. So a pool that breaks makes the
@@ -95,6 +100,8 @@ export interface PoolOptions {
   /** Starts one worker. */
   readonly spawn: () => PoolWorker;
   readonly timeoutMs?: number;
+  /** The decision's clock, the one the host gives the agent (`DecideContext.now`): `until` is read on it. */
+  readonly now: () => number;
 }
 
 interface Pending {
@@ -105,6 +112,8 @@ interface Pending {
   readonly record: boolean;
   readonly group: number;
   readonly horizon: number;
+  /** The planner waits for it (`PlayOutJob.first`). */
+  urgent: boolean;
   readonly resolve: (trace: PlayOutTrace) => void;
   readonly reject: (error: Error) => void;
 }
@@ -123,12 +132,15 @@ interface Job extends PlayOutJob {
   closed: boolean;
   /** The worker each group of play-outs belongs to (see `pump`). */
   readonly owners: Map<number, Slot>;
+  /** The timers of `until` not yet run. */
+  readonly timers: Set<ReturnType<typeof setTimeout>>;
 }
 
 export class WorkerPlayOutPool implements PlayOutPool {
   readonly size: number;
   private readonly spawn: () => PoolWorker;
   private readonly timeoutMs: number;
+  private readonly now: () => number;
   private slots: Slot[] | null = null;
   private readonly queue: Pending[] = [];
   private readonly specs = new Map<number, PlanJobSpec>();
@@ -140,6 +152,7 @@ export class WorkerPlayOutPool implements PlayOutPool {
     this.size = options.size;
     this.spawn = options.spawn;
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    this.now = options.now;
   }
 
   /** Starts the workers on first use, so a game that never plans (a casual opponent) costs none. */
@@ -185,6 +198,7 @@ export class WorkerPlayOutPool implements PlayOutPool {
       id,
       closed: false,
       owners: new Map(),
+      timers: new Set(),
       run: (line, scenario, record, group, horizon) =>
         new Promise<PlayOutTrace>((resolve, reject) => {
           if (job.closed) return;
@@ -201,10 +215,32 @@ export class WorkerPlayOutPool implements PlayOutPool {
             record,
             group,
             horizon,
+            urgent: false,
             resolve,
             reject,
           });
           this.soon();
+        }),
+      first: (line, scenario, horizon) => {
+        const waited = this.queue.find(
+          (p) =>
+            p.job === job && p.line === line && p.scenario === scenario && p.horizon === horizon,
+        );
+        if (waited === undefined) return;
+        waited.urgent = true;
+        this.soon();
+      },
+      until: (at) =>
+        new Promise<void>((resolve) => {
+          if (job.closed) return;
+          const timer = setTimeout(
+            () => {
+              job.timers.delete(timer);
+              resolve();
+            },
+            Math.max(0, at - this.now()),
+          );
+          job.timers.add(timer);
         }),
       close: () => this.close(job),
     };
@@ -214,6 +250,8 @@ export class WorkerPlayOutPool implements PlayOutPool {
   private close(job: Job): void {
     if (job.closed) return;
     job.closed = true;
+    for (const timer of job.timers) clearTimeout(timer);
+    job.timers.clear();
     this.specs.delete(job.id);
     for (let i = this.queue.length - 1; i >= 0; i -= 1) {
       if (this.queue[i]?.job === job) this.queue.splice(i, 1);
@@ -247,9 +285,11 @@ export class WorkerPlayOutPool implements PlayOutPool {
         const owner = p.job.owners.get(p.group);
         return owner?.alive === true ? owner : undefined;
       };
-      let at = this.queue.findIndex((p) => ownedBy(p) === slot);
+      // The request the planner waits for goes first; it claims its group only when nobody owns it.
+      const urgent = this.queue.findIndex((p) => p.urgent);
+      let at = urgent >= 0 ? urgent : this.queue.findIndex((p) => ownedBy(p) === slot);
       if (at < 0) at = this.queue.findIndex((p) => ownedBy(p) === undefined);
-      const claim = at >= 0;
+      const claim = at >= 0 && (urgent < 0 || ownedBy(this.queue[urgent] as Pending) === undefined);
       const [next] = this.queue.splice(at < 0 ? 0 : at, 1);
       if (next === undefined) return;
       if (claim) next.job.owners.set(next.group, slot);

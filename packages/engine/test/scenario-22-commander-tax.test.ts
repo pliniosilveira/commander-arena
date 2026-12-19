@@ -257,3 +257,42 @@ describe('CR 903.8 (Commander): the tax is tracked per commander card', () => {
     expect(card && g.state.commanderCasts[card]).toBe(1);
   });
 });
+
+describe('CR 903.8: the view of a commander shows the tax its owner pays to cast it next', () => {
+  test('a commander on the battlefield cast twice shows {4} to every viewer; another creature shows none', () => {
+    const g = scenario()
+      .seat(0)
+      .battlefield(ISAMARU, { commander: true, casts: 2 })
+      .battlefield('Grizzly Bears')
+      .seat(1)
+      .build();
+    for (const viewer of [0, 1] as const) {
+      const view = g.view(viewer);
+      expect(view.battlefield.find((o) => o.name === ISAMARU)?.commanderTax).toBe(4);
+      expect(
+        view.battlefield.find((o) => o.name === 'Grizzly Bears')?.commanderTax,
+      ).toBeUndefined();
+    }
+  });
+
+  test('a commander never cast shows no tax, in the command zone or on the battlefield', () => {
+    const g = scenario()
+      .seat(0)
+      .commander(ISAMARU)
+      .seat(1)
+      .battlefield(YARGLE, { commander: true })
+      .build();
+    expect(g.view(0).seats[0]?.command[0]?.commanderTax).toBeUndefined();
+    expect(g.view(0).battlefield.find((o) => o.name === YARGLE)?.commanderTax).toBeUndefined();
+  });
+
+  test('a commander whose tax is paid in life shows no mana tax', () => {
+    const g = scenario()
+      .define(LIESA_LIKE_CARD)
+      .seat(0)
+      .battlefield(LIESA_LIKE, { commander: true, casts: 2 })
+      .seat(1)
+      .build();
+    expect(g.view(0).battlefield.find((o) => o.name === LIESA_LIKE)?.commanderTax).toBeUndefined();
+  });
+});

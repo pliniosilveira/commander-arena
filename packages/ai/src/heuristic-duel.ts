@@ -8,7 +8,9 @@
  * Rules read (CR 510.1 damage, 702.2 deathtouch, 702.4 double strike, 702.7 first strike, 702.12
  * indestructible): damage already marked counts against toughness; damage from a deathtouch source is
  * lethal; an indestructible creature is not destroyed by damage; a creature with first strike or double
- * strike deals damage in the first step, and a creature without it that is killed there deals none.
+ * strike deals damage in the first step, and a creature without it that is killed there deals none. A creature that all
+ * combat damage to is prevented (CR 615.1, 615.6: "prevent all combat damage that would be dealt to this creature", the view's
+ * `combatDamagePrevented`) is never dealt combat damage, so no combat kills it, deathtouch included (issue 1084).
  */
 import type { ObjectView } from '@commander-arena/engine';
 import { hasKeyword, powerOf, toughnessOf } from './casual-view';
@@ -28,6 +30,10 @@ export function lethalTo(source: ObjectView, dmg: number, target: ObjectView): b
   return hasKeyword(source, 'deathtouch') || dmg >= remainingToughness(target);
 }
 
+/** Whether `dmg` combat damage from `source` destroys `target`: `lethalTo`, unless combat damage to `target` is prevented. */
+export const combatLethalTo = (source: ObjectView, dmg: number, target: ObjectView): boolean =>
+  target.combatDamagePrevented !== true && lethalTo(source, dmg, target);
+
 export interface Duel {
   readonly attackerDies: boolean;
   readonly blockerDies: boolean;
@@ -39,15 +45,15 @@ export function duel(attacker: ObjectView, blocker: ObjectView): Duel {
   const bFirst = strikesFirst(blocker);
   // The creature that strikes first kills the other before it deals damage (a double striker
   // also deals damage in the regular step, which only matters when the other survived).
-  if (aFirst && !bFirst && lethalTo(attacker, powerOf(attacker), blocker)) {
+  if (aFirst && !bFirst && combatLethalTo(attacker, powerOf(attacker), blocker)) {
     return { attackerDies: false, blockerDies: true };
   }
-  if (bFirst && !aFirst && lethalTo(blocker, powerOf(blocker), attacker)) {
+  if (bFirst && !aFirst && combatLethalTo(blocker, powerOf(blocker), attacker)) {
     return { attackerDies: true, blockerDies: false };
   }
   return {
-    attackerDies: lethalTo(blocker, dealtOver(blocker), attacker),
-    blockerDies: lethalTo(attacker, dealtOver(attacker), blocker),
+    attackerDies: combatLethalTo(blocker, dealtOver(blocker), attacker),
+    blockerDies: combatLethalTo(attacker, dealtOver(attacker), blocker),
   };
 }
 
@@ -57,15 +63,16 @@ export function duel(attacker: ObjectView, blocker: ObjectView): Duel {
  * is the dearer of the two).
  */
 export function gangWins(attacker: ObjectView, a: ObjectView, b: ObjectView): boolean {
-  if (hasKeyword(attacker, 'indestructible')) return false;
+  if (hasKeyword(attacker, 'indestructible') || attacker.combatDamagePrevented === true)
+    return false;
   const killsIt =
     (hasKeyword(a, 'deathtouch') && powerOf(a) > 0) ||
     (hasKeyword(b, 'deathtouch') && powerOf(b) > 0) ||
     dealtOver(a) + dealtOver(b) >= remainingToughness(attacker);
   if (!killsIt) return false;
   const [x, y] = [
-    lethalTo(attacker, powerOf(attacker), a),
-    lethalTo(attacker, powerOf(attacker), b),
+    combatLethalTo(attacker, powerOf(attacker), a),
+    combatLethalTo(attacker, powerOf(attacker), b),
   ];
   if (!x || !y) return true;
   // It can kill either alone: it kills both only when its damage can be split that way.

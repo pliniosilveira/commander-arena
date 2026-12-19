@@ -133,6 +133,17 @@ export interface PlayOutJob {
     group: number,
     horizon: number,
   ): Promise<PlayOutTrace>;
+  /**
+   * The planner waits for this play-out now: the next worker that is free takes it before any other. Optional:
+   * a pool without it serves the play-outs in its own order.
+   */
+  first?(line: number, scenario: number, horizon: number): void;
+  /**
+   * Resolves when the decision's clock (`DecideContext.now`) reaches `at`. The agent sets no timer of its own, so
+   * a planner waiting for a play-out stops waiting there, as one thread stops a play-out at that time
+   * (`Budget.deadline`). Optional: without it the planner waits for every answer it needs. `close` drops it.
+   */
+  until?(at: number): Promise<void>;
   /** The planning is over: play-outs not started are dropped and the workers' copies of the states freed. */
   close(): void;
 }
