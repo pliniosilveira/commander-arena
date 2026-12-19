@@ -431,8 +431,11 @@ function withDefendingThatPlayer(line: string): string {
   );
 }
 
-/** The words before a planeswalker type that say it is a kind of permanent: "each Garruk you control", "another Jace". */
-const PLANESWALKER_TYPE_LEAD = /\b(?:each|another|other|an?|target|all|those) $/iu;
+/**
+ * The words before a planeswalker type that say it is a kind of permanent: "each Garruk you control", "another Jace"; or that it names the type of a keyword action's
+ * token, "empower Jace X" (Jace, Reality Sculptor; CR 701.71a: the Jace planeswalker token, never the card itself).
+ */
+const PLANESWALKER_TYPE_LEAD = /\b(?:each|another|other|an?|target|all|those|empower) $/iu;
 
 /**
  * A name that ends in "!" or "?" ("Exile Blood for the Blood God!") closes its own sentence when it ends a line or is followed by a new sentence: the replacement `~` takes the mark with

@@ -3762,6 +3762,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'differentNamesAmong':
     case 'differentPowersAmong':
     case 'creatureTypesAmong':
+    case 'planeswalkerTypesAmong':
     case 'basicLandTypesAmong':
     case 'greatestSharedCreatureType':
     case 'colorsAmong':
@@ -4195,6 +4196,33 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
             out,
             `${path}.filter`,
             'creatureTypesAmong cannot read the combat, the source power, power or toughness',
+          );
+        }
+      }
+      break;
+    case 'planeswalkerTypesAmong':
+      // CR 205.3j (Tam, the Possibility): the distinct planeswalker types among the battlefield permanents a filter matches; no combat, source power, power or toughness is read.
+      if (a.filter === undefined || a.filter === null) {
+        issue(out, `${path}.filter`, 'planeswalkerTypesAmong needs a filter');
+      } else {
+        checkFilter(a.filter, `${path}.filter`, out);
+        if (filterSome(a.filter, (f) => f.zone !== undefined && f.zone !== 'battlefield')) {
+          issue(
+            out,
+            `${path}.filter.zone`,
+            'planeswalkerTypesAmong counts the planeswalker types of permanents on the battlefield',
+          );
+        }
+        if (
+          filterSome(
+            a.filter,
+            (f) => readsCombatOrSource(f) || f.power !== undefined || f.toughness !== undefined,
+          )
+        ) {
+          issue(
+            out,
+            `${path}.filter`,
+            'planeswalkerTypesAmong cannot read the combat, the source power, power or toughness',
           );
         }
       }
@@ -12893,8 +12921,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (typeof e.text !== 'string') issue(out, `${path}.text`, 'the emblem needs its text');
       break;
     case 'empowerJace':
-      // CR 701.71a (D-201): N loyalty counters, a positive whole number.
-      if (!isCount(e.amount) || e.amount < 1) {
+      // CR 701.71a (D-201): N loyalty counters, a positive whole number, or an amount read as the effect resolves (CR 107.3c, 608.2h).
+      if (typeof e.amount !== 'number') {
+        checkAmount(e.amount, `${path}.amount`, scope, out);
+      } else if (!isCount(e.amount) || e.amount < 1) {
         issue(
           out,
           `${path}.amount`,
