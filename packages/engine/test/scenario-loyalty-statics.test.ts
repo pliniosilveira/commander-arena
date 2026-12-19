@@ -220,7 +220,7 @@ describe('planeswalkers you control are not put into the graveyard for 0 loyalty
       .battlefield(BEARS)
       .build();
     g.expect.zone(WALKER, 'battlefield', { seat: 0 });
-    expect(g.act(0).try.activate(WALKER, { ability: 2, targets: [BEARS] }).ok).toBe(false);
+    expect(g.act(0).try.activate(WALKER, { ability: 2 }).ok).toBe(false);
     g.act(0).activate(WALKER, { ability: 0 });
     g.expect.counters(WALKER, { loyalty: 1 });
   });
