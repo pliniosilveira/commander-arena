@@ -4343,9 +4343,13 @@ function runEffect(
 
     case 'delayedAttackerPump': {
       // CR 603.7, 500.1 (Jace, Architect of Thought): each creature an opponent of the controller declares as an attacker until the controller's next turn gets the change until end of turn.
+      // CR 508.1b (Jace, Reality Sculptor): with `at`, each creature declared as attacking the controller or a planeswalker the controller controls, whoever controls it.
       const ability: TriggeredAbility = {
         kind: 'triggered',
-        trigger: { kind: 'attacks', what: { controller: 'opponent', types: ['creature'] } },
+        trigger:
+          effect.at === undefined
+            ? { kind: 'attacks', what: { controller: 'opponent', types: ['creature'] } }
+            : { kind: 'attacks', what: { types: ['creature'] }, at: effect.at },
         effect: {
           kind: 'modifyPt',
           objects: { kind: 'triggerSubject' },

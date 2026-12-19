@@ -1,9 +1,11 @@
 /**
  * The condition of the counters of one kind on "it" (Treasure Map, the From Cute to Brute deck, group D).
  */
-import { fail, literal, pattern, sequence } from '../../combinators';
+import { fail, literal, type Parser, pattern, sequence } from '../../combinators';
 import type { IrCondition, IrFilter, IrNoun } from '../../ir/types';
+import { counted } from '../amount/count';
 import { quantity } from '../amount/index';
+import { NUMBER_WORDS } from '../amount/number-words';
 import { defineRule, spanned } from '../registry';
 
 /**
@@ -147,7 +149,83 @@ export const CONDITION_THAT_OBJECT_COUNTERS = defineRule<IrCondition>({
   },
 });
 
+const AMONG_ID = 'condition.there-are-counters-among';
+
+/** The tens a number word of two words names ("twenty-five"); the units are `NUMBER_WORDS` one to nine. */
+const TENS = ['twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+
+/** "twenty-five" (CR 107.1): a number of two words joined by a hyphen, 21 to 99 but the round tens; or a `quantity`. */
+const NUMBER: Parser<number> = (ctx, pos) => {
+  const m = pattern(/([a-z]+)-([a-z]+)(?![\p{L}\p{N}])/iu)(ctx, pos);
+  if (m.ok) {
+    const tens = TENS.indexOf((m.value[1] ?? '').toLowerCase());
+    const unit = (NUMBER_WORDS as readonly string[]).indexOf((m.value[2] ?? '').toLowerCase()) + 1;
+    if (tens >= 0 && unit >= 1 && unit <= 9)
+      return { ok: true, value: 20 + 10 * tens + unit, pos: m.pos };
+    return fail(ctx, pos);
+  }
+  return quantity(ctx, pos);
+};
+
+/**
+ * `condition.there-are-counters-among`: "there are twenty-five or more loyalty counters among Jaces you control" (Jace, Reality Sculptor; CR 122.1: the counters of one kind on the
+ * permanents of a group, added together; CR 602.5b: as a restriction it is read as the ability is activated). The group is a plural phrase of permanents, as in a count. The engine's
+ * `amountIs` of the `aggregate` total of the counters of that kind. Not read: "fewer", a number below two, a bare number, counters of no kind, "on" for "among", a group of no permanents.
+ */
+export const CONDITION_THERE_ARE_COUNTERS_AMONG = defineRule<IrCondition>({
+  id: AMONG_ID,
+  family: 'condition',
+  leading: ['there'],
+  cites: ['CR 122.1 (Counters)', 'CR 602.5b (Activating Activated Abilities)'],
+  examples: [
+    'there are twenty-five or more loyalty counters among Jaces you control',
+    'there are five or more +1/+1 counters among creatures you control',
+  ],
+  rejects: [
+    'there are twenty-five or more loyalty counters among Jaces you control.',
+    'there are twenty or more counters among Jaces you control',
+    'there are twenty-five loyalty counters among Jaces you control',
+    'there are fewer than twenty-five loyalty counters among Jaces you control',
+    'there are twenty-five or more loyalty counters on Jaces you control',
+    'there are one or more loyalty counters among Jaces you control',
+    'there are twenty-ten or more loyalty counters among Jaces you control',
+    'there are twenty-five or more loyalty counters among',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      sequence(
+        literal('there are '),
+        NUMBER,
+        literal(' or more '),
+        pattern(/[+-]\d+\/[+-]\d+|[a-z]+/i),
+        literal(' counters among '),
+        counted(AMONG_ID, true),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, value, , kind, , of] = r.value.value;
+    const counter = kind[0].toLowerCase();
+    if (value < 2 || counter === 'no') return fail(ctx, pos);
+    const span = r.value.span;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: {
+          kind: 'amountIs',
+          amount: { kind: 'countersOnGroup', of, counter, span },
+          compare: { cmp: 'atLeast', value },
+        },
+        span,
+        rule: AMONG_ID,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const KIND_COUNTERS_ON_IT_CONDITION_RULES = [
   CONDITION_THERE_ARE_KIND_COUNTERS_ON_IT,
   CONDITION_THAT_OBJECT_COUNTERS,
+  CONDITION_THERE_ARE_COUNTERS_AMONG,
 ];
