@@ -15890,6 +15890,20 @@ export type StaticEffect =
        * is played as a land play and a spell is cast at the timing of its type paying its ordinary cost; the permission is not used up. Not with `turnPlayer`, `what` or `onceEachTurn`.
        */
       readonly byExiler?: true;
+      /**
+       * "During your turn, you may cast creature spells from among cards you own exiled with this creature by removing three counters from among creatures you control in addition to
+       * paying their other costs." (Dawnhand Dissident, CR 607.2a, 601.2a, 601.2b, 118.8): only the cards `cast` matches (as the card it is in exile: card types, subtypes, colors, mana
+       * value; no zone, controller or owner) may be cast with this permission. Only with `what: 'spells'`.
+       */
+      readonly cast?: ObjectFilter;
+      /** "from among cards you own exiled with this creature" (Dawnhand Dissident, CR 108.3): only the cards the holder of the permission owns. Not with `turnPlayer` or `byExiler`. */
+      readonly ownedByYou?: true;
+      /**
+       * "by removing three counters from among creatures you control in addition to paying their other costs" (Dawnhand Dissident, CR 601.2b, 118.8, 122.1): a spell cast with this
+       * permission has, as an additional cost, `count` counters of any kind removed from among the permanents `among` matches that the caster controls, picked one at a time (a
+       * `chooseOption` decision of purpose `counterPick` and `forCost`); with fewer such counters the spell can't be cast this way (CR 118.3). Only with `what: 'spells'`.
+       */
+      readonly removeCounters?: { readonly count: number; readonly among: ObjectFilter };
     }
   /**
    * "You may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them, and you may spend mana as though it were mana of any color to cast those
