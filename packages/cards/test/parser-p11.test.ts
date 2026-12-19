@@ -143,13 +143,22 @@ describe('the mana value of a target (CR 202.3, 608.2h): "You lose life equal to
       'equal to its mana cost.',
       'effect.player.life',
     ],
-    [
-      'Exile target creature. You gain life equal to its loyalty.',
-      'equal to its loyalty.',
-      'effect.player.life',
-    ],
   ])('%s stops at "%s"', (text, stoppedAt, closestRule) => {
     expect(dropped(text)).toMatchObject({ reason: 'unrecognised', stoppedAt, closestRule });
+  });
+
+  test('"equal to its loyalty" is the loyalty counters on the target, read as it last existed (CR 306.5c, 113.7a; issue 1144)', () => {
+    expect(spellEffect('Exile target creature. You gain life equal to its loyalty.')).toEqual({
+      kind: 'sequence',
+      effects: [
+        { kind: 'exile', objects: T1 },
+        {
+          kind: 'gainLife',
+          player: { kind: 'you' },
+          amount: { kind: 'countersOn', of: T1, counter: 'loyalty' },
+        },
+      ],
+    });
   });
 
   test('the mana value of ~ itself is read by no rule: a trigger about ~ stays unread', () => {

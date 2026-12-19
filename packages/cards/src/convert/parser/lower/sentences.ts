@@ -482,6 +482,8 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
       only.take.all === undefined &&
       only.take.kinds === undefined &&
       only.take.alsoHand === undefined;
+    ctx.surveiled =
+      only?.kind === 'surveil' && (only.player === undefined || only.player.kind === 'you');
     ctx.movedToHand =
       takesOne ||
       (lowered.value.length === 1 &&

@@ -461,6 +461,9 @@ export function payCosts(entering: GameState, events: GameEvent[]): Result {
   if (removedCount !== null) paid.state = rememberCountersRemoved(paid.state, removedCount);
   if (paid.rolled !== undefined) paid.state = rememberDieRolled(paid.state, paid.rolled);
   if (costs.life > 0) paid.state = rememberLifePaid(paid.state, costs.life);
+  if (costs.loyalty !== null && costs.loyalty < 0) {
+    paid.state = rememberLoyaltyRemoved(paid.state, -costs.loyalty);
+  }
   // CR 701.67a, 601.2h: the permanents tapped for a waterbend cost are chosen before the mana, so the mana comes from the sources still untapped.
   return payWaterbend(paid.state, events, payAfterImmediate);
 }
@@ -643,6 +646,14 @@ function rememberLifePaid(state: GameState, life: number): GameState {
   const stack = object === undefined ? undefined : state.objects[object]?.stack;
   if (object === undefined || stack == null) return state;
   return patchObject(state, object, { stack: { ...stack, lifePaidAsCost: life } });
+}
+
+/** Remembers the loyalty counters the ability's total cost removed, for the trigger `activatesAbility` with `loyaltyRemovedAsCost` (CR 606.4, 606.5). */
+function rememberLoyaltyRemoved(state: GameState, count: number): GameState {
+  const object = state.casting?.object;
+  const stack = object === undefined ? undefined : state.objects[object]?.stack;
+  if (object === undefined || stack == null) return state;
+  return patchObject(state, object, { stack: { ...stack, loyaltyRemovedAsCost: count } });
 }
 
 /** Remembers the permanents sacrificed to pay the ability's cost, for `sacrificedCost` (D-133). */

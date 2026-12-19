@@ -140,6 +140,11 @@ function spendOnlyOf(clause: IrClause): ManaAbility['spendOnly'] | null {
   // "Spend this mana only to cast a spell with devoid." (issue 115, Corrupted Crossroads, CR 106.6, 702.114a).
   const devoid = clause.args.devoid;
   if (devoid?.kind === 'flag' && devoid.value) return plainClause(clause) ? { devoid: true } : null;
+  // "Spend this mana only to cast a noncreature spell." (Chandra, Chill of Compliance, CR 106.6, 205.2a): a spell with no creature card type.
+  const noncreature = clause.args.noncreature;
+  if (noncreature?.kind === 'flag' && noncreature.value) {
+    return plainClause(clause) ? { notTypes: ['creature'] } : null;
+  }
   // "Spend this mana only to cast a legendary spell." (Plaza of Heroes, CR 106.6, 205.4a).
   const legendary = clause.args.legendary;
   if (legendary?.kind === 'flag' && legendary.value) {
@@ -1360,7 +1365,14 @@ function prepare(
     if (!ctx.faceTypes.includes('planeswalker') || loyaltyCosts > 1 || costs.value.length > 1) {
       return failure(ability);
     }
-    if (ability.restrictions.length > 0) return failure(ability);
+    // CR 602.5b, 606.3 (Jace, Reality Sculptor): "Activate only if <condition>" restricts a loyalty ability besides CR 606.3's own limit; no other restriction is read on one.
+    if (
+      ability.restrictions.some(
+        (r) => r.rule !== 'restriction.if' || r.timing !== undefined || r.condition === undefined,
+      )
+    ) {
+      return failure(ability);
+    }
   }
   const blocked = gate(ability, [
     'ability:activated',
@@ -1728,7 +1740,10 @@ export function lowerSentencesWithSpendOnly(
       ? { types: only.types }
       : only?.foretell === true && keys.length === 1
         ? { foretell: true as const }
-        : null;
+        : // Chandra, Chill of Compliance (CR 106.6, 205.2a): "Add {U}. Spend this mana only to cast a noncreature spell."
+          only?.notTypes !== undefined && keys.length === 1
+          ? { notTypes: only.notTypes }
+          : null;
   if (restriction === null) return lowerSentences(sentences, ctx);
   const rest = sentences.filter((_, i) => i !== at);
   const lowered = lowerSentences(rest, ctx);

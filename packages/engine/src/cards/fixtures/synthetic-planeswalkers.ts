@@ -291,6 +291,42 @@ export const SYNTHETIC_PLANESWALKER_LIST: readonly CardDefinition[] = [
     },
   }),
   singleFace({
+    name: 'SYNTHETIC Counted Empower Rite',
+    manaCost: ['U'],
+    types: ['sorcery'],
+    colors: ['U'],
+    colorIdentity: ['U'],
+    oracleText: 'Empower Jace X, where X is the number of creatures you control.',
+    spell: {
+      effect: {
+        kind: 'empowerJace',
+        amount: { kind: 'countOf', filter: { types: ['creature'], controller: 'you' } },
+      },
+    },
+  }),
+  singleFace({
+    name: 'SYNTHETIC Walker Type Proliferator',
+    manaCost: ['2'],
+    types: ['artifact'],
+    colors: [],
+    colorIdentity: [],
+    oracleText:
+      '{T}: Proliferate X times, where X is the number of planeswalker types among planeswalkers you control.',
+    abilities: [
+      {
+        kind: 'activated',
+        cost: [{ kind: 'tap' }],
+        effect: {
+          kind: 'proliferate',
+          times: {
+            kind: 'planeswalkerTypesAmong',
+            filter: { types: ['planeswalker'], controller: 'you' },
+          },
+        },
+      },
+    ],
+  }),
+  singleFace({
     name: 'SYNTHETIC Anthem Emblem Rite',
     manaCost: ['2', 'W'],
     types: ['sorcery'],

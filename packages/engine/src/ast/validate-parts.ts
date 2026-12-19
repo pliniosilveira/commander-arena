@@ -3764,6 +3764,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'differentNamesAmong':
     case 'differentPowersAmong':
     case 'creatureTypesAmong':
+    case 'planeswalkerTypesAmong':
     case 'basicLandTypesAmong':
     case 'greatestSharedCreatureType':
     case 'colorsAmong':
@@ -4198,6 +4199,33 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
             out,
             `${path}.filter`,
             'creatureTypesAmong cannot read the combat, the source power, power or toughness',
+          );
+        }
+      }
+      break;
+    case 'planeswalkerTypesAmong':
+      // CR 205.3j (Tam, the Possibility): the distinct planeswalker types among the battlefield permanents a filter matches; no combat, source power, power or toughness is read.
+      if (a.filter === undefined || a.filter === null) {
+        issue(out, `${path}.filter`, 'planeswalkerTypesAmong needs a filter');
+      } else {
+        checkFilter(a.filter, `${path}.filter`, out);
+        if (filterSome(a.filter, (f) => f.zone !== undefined && f.zone !== 'battlefield')) {
+          issue(
+            out,
+            `${path}.filter.zone`,
+            'planeswalkerTypesAmong counts the planeswalker types of permanents on the battlefield',
+          );
+        }
+        if (
+          filterSome(
+            a.filter,
+            (f) => readsCombatOrSource(f) || f.power !== undefined || f.toughness !== undefined,
+          )
+        ) {
+          issue(
+            out,
+            `${path}.filter`,
+            'planeswalkerTypesAmong cannot read the combat, the source power, power or toughness',
           );
         }
       }
@@ -6250,6 +6278,14 @@ export function checkCost(
       // CR 606.4, 606.5 (D-200): [+N], [-N], [0] or [-X].
       if (cost.change !== 'x' && !Number.isSafeInteger(cost.change)) {
         issue(out, `${path}.change`, "a loyalty cost is a whole number or 'x' (for [-X])");
+      }
+      // CR 606.4, 601.2f: an additional [+N] is worked out by the engine as the ability is activated (`loyaltyCostIncrease`), never written in card data.
+      if (cost.increase !== undefined) {
+        issue(
+          out,
+          `${path}.increase`,
+          'increase is worked out as the ability is activated, never in card data',
+        );
       }
       break;
     case 'removeAllCounters':
@@ -11172,6 +11208,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.spells !== undefined) checkFilter(e.spells, `${path}.spells`, out);
       break;
     }
+    case 'grantInstantSpeedLoyalty': {
+      // CR 606.3: players named by a selector, a group of permanents read for each of them, until end of turn.
+      checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      checkFilter(e.planeswalkers, `${path}.planeswalkers`, out);
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(
+          out,
+          `${path}.duration`,
+          'the permission to activate loyalty abilities at instant speed lasts until end of turn',
+        );
+      }
+      break;
+    }
     case 'grantEntersWithCounters': {
       // CR 614.1c, 614.12: a group of permanents, one kind of counter, a whole number of them from 1, for a duration.
       checkFilter(e.what, `${path}.what`, out);
@@ -12901,8 +12950,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (typeof e.text !== 'string') issue(out, `${path}.text`, 'the emblem needs its text');
       break;
     case 'empowerJace':
-      // CR 701.71a (D-201): N loyalty counters, a positive whole number.
-      if (!isCount(e.amount) || e.amount < 1) {
+      // CR 701.71a (D-201): N loyalty counters, a positive whole number, or an amount read as the effect resolves (CR 107.3c, 608.2h).
+      if (typeof e.amount !== 'number') {
+        checkAmount(e.amount, `${path}.amount`, scope, out);
+      } else if (!isCount(e.amount) || e.amount < 1) {
         issue(
           out,
           `${path}.amount`,

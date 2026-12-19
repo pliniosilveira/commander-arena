@@ -43,6 +43,7 @@ import {
   CARD_TYPES_AMONG_VALUE,
   COUNTER_KINDS_AMONG_VALUE,
   DIFFERENT_POWERS_VALUE,
+  PLANESWALKER_TYPES_AMONG_VALUE,
 } from './card-types';
 import { countAmount, counted } from './count';
 import { DAMAGE_DEALT_TO_OPPONENTS_THIS_TURN } from './damage-to-opponents';
@@ -739,6 +740,35 @@ const STAT_OF =
     return { ok: true, value: { kind, of, span }, pos: m.pos };
   };
 
+/**
+ * "its loyalty", "~'s loyalty" (Compel Brutality): the loyalty of a planeswalker on the battlefield, which is the number of loyalty counters on it (CR 306.5c), the engine's count of the
+ * counters of that kind on the object. The object is a pronoun or `~`, left to the binding pass.
+ */
+const LOYALTY_OF =
+  (rule: string): Parser<IrAmount> =>
+  (ctx, pos) => {
+    const m = pattern(/(its|~['’]s) loyalty(?![\p{L}\p{N}])/iu)(ctx, pos);
+    if (!m.ok) return m;
+    const head = m.value[1] ?? '';
+    const of: IrNoun = head.startsWith('~')
+      ? {
+          kind: 'noun',
+          det: 'self',
+          filter: { raw: '~' },
+          upTo: false,
+          plural: false,
+          other: false,
+          span: { start: pos, end: pos + 1 },
+          rule,
+        }
+      : possessedNoun(rule, head, pos);
+    return {
+      ok: true,
+      value: { kind: 'countersOn', of, counter: 'loyalty', span: { start: pos, end: m.pos } },
+      pos: m.pos,
+    };
+  };
+
 const MANA_VALUE_OF_HEAD =
   /(its|that (?:creature|permanent|card|spell|enchantment|saga|artifact|land|planeswalker)['’]s|the sacrificed (?:creature|permanent|artifact|enchantment)['’]s|the discarded card['’]s) mana value(?![\p{L}\p{N}])/iu;
 
@@ -925,6 +955,8 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     COUNTER_KINDS_AMONG_VALUE,
     // CR 205.3i (Domain): "the number of basic land types among lands you control", before the count of objects.
     BASIC_LAND_TYPES_AMONG_VALUE,
+    // CR 205.3j (Tam, the Possibility): "the number of planeswalker types among planeswalkers you control", before the count of objects.
+    PLANESWALKER_TYPES_AMONG_VALUE,
     // CR 700.8: "the number of creatures in your party", before the count of objects, which reads no "in your party".
     PARTY_SIZE_VALUE,
     // CR 702.33c (Marshal's Anthem): "the number of times ~ was kicked".
@@ -971,6 +1003,7 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     LINKED_EXILED_STAT,
     DIED_CREATURE_STAT,
     STAT_OF(rule),
+    LOYALTY_OF(rule),
     MANA_VALUE_OF(rule),
     LIFE_TOTAL(rule),
     // Stage P39 (D-184): "the amount of mana spent to cast it".
@@ -1280,6 +1313,9 @@ export const AMOUNT_EQUAL_TO = defineRule<IrAmount>({
     'equal to the greatest mana value among artifacts you control',
     "equal to that creature's toughness",
     'equal to its toughness',
+    // Compel Brutality (CR 306.5c): the loyalty counters on the planeswalker the text named.
+    'equal to its loyalty',
+    "equal to ~'s loyalty",
     // Issue 1052 (Study the Classics, CR 122.1): the counters of one kind on the creature the text named, "that creature".
     'equal to the number of +1/+1 counters on that creature',
     // CR 608.2c: the positive gap between two numbers.
@@ -1353,6 +1389,8 @@ export const AMOUNT_EQUAL_TO = defineRule<IrAmount>({
     'equal to the number of cards in your hand plus the number of lands you control minus 0',
     'equal to one times the number of creatures you control',
     'equal to its',
+    'equal to its loyalty counters',
+    'equal to the loyalty',
     'the greatest power among creatures you control',
     'equal to the number of votes',
     'equal to the number of profit vote',
@@ -1410,6 +1448,8 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the number of creatures on the battlefield',
     'where X is the number of creatures they control of the chosen type',
     'where X is the number of creatures in your party',
+    // Tam, the Possibility (CR 205.3j): each planeswalker type once.
+    'where X is the number of planeswalker types among planeswalkers you control',
     // Cruel Calculations (CR 404.1, 701.17): a target player's cards milled, or put there from their library, this turn.
     "where X is the number of cards that were put into target player's graveyard from their library this turn",
     // CR 201.2 (Deep Space Scan): each name of the lands once.

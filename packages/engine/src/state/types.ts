@@ -991,6 +991,11 @@ export interface StackData {
    */
   readonly lifePaidAsCost?: number;
   /**
+   * For a loyalty ability whose total cost removed loyalty counters (CR 606.4, 606.5, 107.3a): how many, which the `activatesAbility` trigger's `loyaltyRemovedAsCost` reads. Absent when the cost
+   * removed none ([+N], [0], [-X] with X = 0).
+   */
+  readonly loyaltyRemovedAsCost?: number;
+  /**
    * For an activated ability whose cost discarded cards from the hand (CR 602.2b, 701.9a): the ids the cards have after the discard (in the graveyard, or in exile for madness), which
    * the condition `discardedAsCostMatches` reads (from last-known information once they have moved on, CR 113.7a). Absent for every other object.
    */
@@ -4052,6 +4057,12 @@ export type ContinuousChange =
   | { readonly kind: 'playerHexproof' }
   /** "You may cast spells this turn as though they had flash" (`grantCastAsThoughFlash`, CR 601.3b): the effect's `players` may cast any spell at instant timing while it lasts. No layer: read in `castTiming`. */
   | { readonly kind: 'playerCastAsThoughFlash'; readonly spells?: ObjectFilter }
+  /**
+   * "Until end of turn, you may activate loyalty abilities of Jace planeswalkers you control on any player's turn any time you could cast an instant" (`grantInstantSpeedLoyalty`,
+   * CR 606.3): the effect's `players` may activate the loyalty abilities of the permanents `planeswalkers` matches (read for that player as "you") whenever they have priority while it
+   * lasts. No layer: read where an activation is checked (`rules/instant-loyalty.ts`).
+   */
+  | { readonly kind: 'playerInstantSpeedLoyalty'; readonly planeswalkers: ObjectFilter }
   /**
    * "Until your next turn, each creature you control enters with an additional +1/+1 counter on it" (`grantEntersWithCounters`, CR 614.1c, 614.12): while it lasts, each permanent that
    * `what` matches (`controller: 'you'` is the one effect `players` names) enters with `count` more counters of the kind. No layer: read as a permanent enters (`rules/enters-group.ts`).

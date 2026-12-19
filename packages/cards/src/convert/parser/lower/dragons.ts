@@ -71,7 +71,8 @@ export const EXILE_TOP: Lowering<IrClause, Effects> = {
       }
       if (blockedBottom.length > 0) return failure(clause, blockedBottom);
     }
-    // Nicol Bolas, the Arisen (CR 701.13, 401.1): "exile all but the bottom card of target player's library": the cards above the bottom one, of a target player's library.
+    // Nicol Bolas, the Arisen (CR 701.13, 401.1): "exile all but the bottom card of target player's library": the cards above the bottom one, of a target player's library; Jace,
+    // Reality Sculptor (CR 101.4): of each opponent's library.
     const exceptBottom = arg(clause, 'exceptBottom');
     if (exceptBottom !== undefined) {
       const blockedExcept = missingFeatures(['ability:exileTopExceptBottom']);
@@ -82,7 +83,7 @@ export const EXILE_TOP: Lowering<IrClause, Effects> = {
         linked !== undefined ||
         lookAt !== undefined ||
         random !== undefined ||
-        from?.kind !== 'target'
+        (from?.kind !== 'target' && from?.kind !== 'eachOpponent')
       ) {
         return failure(clause);
       }

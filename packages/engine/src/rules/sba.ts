@@ -43,6 +43,7 @@ import { initiativeAfterLoss } from './initiative';
 import { leaveGame } from './leave-game';
 import { exemptFromLegendRule, type LegendCandidate, legendRuleDecision } from './legend-rule';
 import { replaceLoss } from './lose-replacement';
+import { keepsZeroLoyalty } from './loyalty-statics';
 import { monarchAfterLoss } from './monarch';
 import { endBrokenPairs } from './pairing-sba';
 import { cannotLoseGame } from './player-protection';
@@ -221,7 +222,14 @@ export function checkStateBasedActions(input: GameState): SbaResult {
     if (sagaIsDone(state, obj, d)) finishedSagas.push(obj);
     if ((obj.counters['+1/+1'] ?? 0) > 0 && (obj.counters['-1/-1'] ?? 0) > 0) annihilate.push(obj);
     // CR 704.5i: a planeswalker with loyalty 0 is put into its owner's graveyard.
-    if (d.types.includes('planeswalker') && (obj.counters.loyalty ?? 0) === 0) toGraveyardOnce(obj);
+    // CR 101.2 (Sanctum Lurker): unless a `zeroLoyaltyKept` ability says it isn't.
+    if (
+      d.types.includes('planeswalker') &&
+      (obj.counters.loyalty ?? 0) === 0 &&
+      !keepsZeroLoyalty(state, obj)
+    ) {
+      toGraveyardOnce(obj);
+    }
     // CR 704.5w: a non-Siege battle with defense 0 is put into its owner's graveyard.
     if (
       d.types.includes('battle') &&
