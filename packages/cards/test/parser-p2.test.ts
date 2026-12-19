@@ -130,12 +130,12 @@ describe('activated abilities equal the engine fixtures', () => {
   });
 
   test('costs the grammar cannot read, and costs the engine cannot pay, are reported apart', () => {
-    const result = compileLine('{T}, Exile a card from your hand: Draw a card.', {
+    const result = compileLine('{T}, Exile a blue card from your hand: Draw a card.', {
       rules: SET,
       face: 'permanent',
     });
     // The cost is not read at all, which is a grammar gap, not an engine one (a discard is read
-    // since stage P13).
+    // since stage P13; `cost.exile-hand-card` reads a card type, not a colour word).
     expect(result).toMatchObject({ ok: false, failure: { reason: 'unrecognised', slot: 'cost' } });
     // Two permanents sacrificed is a cost of an ordinary activated ability since D-133 (stage P29); not of a mana ability.
     const sacrificeTwo = compileLine('{T}, Sacrifice two creatures: Add {C}{C}.', {
