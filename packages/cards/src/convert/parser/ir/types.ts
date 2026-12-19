@@ -2339,6 +2339,15 @@ export interface IrChoiceArg extends IrNode {
   readonly options?: readonly string[];
   /** `color` (issue 184, Thriving Isle): "choose a color other than blue", the color that cannot be chosen, as its letter. */
   readonly except?: 'W' | 'U' | 'B' | 'R' | 'G';
+  /**
+   * `option` (Corrupted Shapeshifter, CR 614.12a, 613.2a): "it becomes your choice of a 3/3 creature with flying, ...", what each option of `options` makes the permanent, in the
+   * same order: the power, the toughness and the keyword words (`SIMPLE_KEYWORDS`).
+   */
+  readonly becomes?: readonly {
+    readonly power: number;
+    readonly toughness: number;
+    readonly keywords: readonly string[];
+  }[];
 }
 
 /**

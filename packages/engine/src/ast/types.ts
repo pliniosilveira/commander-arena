@@ -13609,6 +13609,17 @@ export type Replacement =
        */
       readonly options?: readonly string[];
       /**
+       * "As this creature enters, it becomes your choice of a 3/3 creature with flying, a 2/5 creature with vigilance, or a 0/12 creature with defender" (Corrupted Shapeshifter,
+       * CR 614.12a, 613.2a, 707.2, 208.2b): with `what: 'option'`, what each option of `options` (same order, same length) makes the permanent. The chosen one is a copiable effect of
+       * layer 1a made as the permanent enters, after any copy effect it enters with (`rules/enters-become.ts`): it sets the base power and toughness and adds the keywords, so a copy of
+       * the permanent has them (CR 707.2). The printed '*' power and toughness of such a card are 0 in every other zone (CR 208.2b). Absent for every other choice.
+       */
+      readonly becomes?: readonly {
+        readonly power: number;
+        readonly toughness: number;
+        readonly keywords: readonly Keyword[];
+      }[];
+      /**
        * For `what: 'color'` (issue 184, Thriving Isle: "choose a color other than blue"): a color that cannot be chosen. It is left out of the options the question
        * offers, and an answer that names it is refused. Absent for the other kinds and when any color may be chosen.
        */
