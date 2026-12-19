@@ -18,9 +18,12 @@ export const QUOTED_GROUP_STATIC: Parser<readonly IrStaticEffect[]> = (ctx, pos)
     ability.statement.subject.det === 'self' &&
     ability.statement.effects.length === 1 &&
     ability.statement.effects[0]?.kind === 'ptAmount';
+  // Rune of Mortality (CR 301.5, 613.1f): `"Equipped creature has deathtouch."`, the creature the Equipment given the ability is attached to; the lowering takes it only where the permanent
+  // given it is sure to be an Equipment.
+  const equipped = ability.kind === 'static' && ability.statement.subject.det === 'equipped';
   if (
     ability.kind !== 'static' ||
-    (ability.statement.subject.det !== 'each' && !own) ||
+    (ability.statement.subject.det !== 'each' && !own && !equipped) ||
     ability.statement.condition !== undefined ||
     ability.statement.also !== undefined ||
     ability.statement.functionsIn !== undefined ||

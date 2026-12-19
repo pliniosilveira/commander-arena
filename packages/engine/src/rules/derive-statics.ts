@@ -1827,6 +1827,15 @@ export function staticEffectsOn(
           from: 'color',
           colors: [chosen],
           ...(keyword.exceptSource === true ? { exceptSource: source.object.id } : {}),
+          // Benevolent Blessing (CR 613.7e): "already attached" is attached since no later than the timestamp of the permanent that gives the keyword.
+          ...(keyword.keepsAttachedYouControl === true
+            ? {
+                keepsAttached: {
+                  controller: controllerOf(state, source.object),
+                  before: source.object.timestamp,
+                },
+              }
+            : {}),
         };
       } else if (keyword.kind === 'protection' && keyword.from === 'chosenCreatureType') {
         // CR 702.16a, 205.3m, 607.2d (Riders of Gavony): "the chosen type" is the choice of the permanent that gives the keyword; it chose none: nothing to give.

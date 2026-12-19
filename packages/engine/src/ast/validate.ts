@@ -338,6 +338,13 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
         if (k.exceptSource !== undefined && k.exceptSource !== true) {
           issue(out, `${path}.exceptSource`, 'exceptSource must be true when present');
         }
+        if (k.keepsAttachedYouControl !== undefined && k.keepsAttachedYouControl !== true) {
+          issue(
+            out,
+            `${path}.keepsAttachedYouControl`,
+            'keepsAttachedYouControl must be true when present',
+          );
+        }
         break;
       }
       if (k.from === 'cardType') {
@@ -362,6 +369,13 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
           out,
           `${path}.exceptSource`,
           'exceptSource is what chosenColor becomes, never written',
+        );
+      }
+      if (k.keepsAttached !== undefined) {
+        issue(
+          out,
+          `${path}.keepsAttached`,
+          'keepsAttached is what chosenColor becomes, never written',
         );
       }
       if (!Array.isArray(k.colors) || k.colors.length === 0) {
