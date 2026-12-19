@@ -5,6 +5,7 @@
  * Pure.
  */
 import type { Effect, ObjectFilter, TokenSpec } from '@commander-arena/engine';
+import { isPermanentCard } from './artifacts-text';
 import { COLOR_NAMES } from './words';
 
 type CopyToken = Extract<TokenSpec, { kind: 'copyOf' }>;
@@ -64,6 +65,8 @@ export function copyExceptionsText(token: CopyToken): string {
 /** "a creature card", "a nonland card", "a card": what a discard trigger names, or null for a filter the words do not cover. */
 export function discardedCardWords(filter: ObjectFilter | undefined): string | null {
   if (filter === undefined) return 'a card';
+  // Grolnok, the Omnivore (CR 110.4a): "a permanent card", the six permanent types.
+  if (isPermanentCard(filter)) return 'a permanent card';
   const { types, notTypes, ...rest } = filter;
   if (Object.keys(rest).length > 0) return null;
   if (types !== undefined && notTypes === undefined && types.length === 1) {

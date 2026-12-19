@@ -6,7 +6,8 @@ import { describe, expect, test, vi } from 'vitest';
 import { checkInvariants, createGame, stateHash } from '../src/index';
 import { combatDecks, playCombatGame } from './random-games';
 
-const PR_SEEDS = [1, 25] as const;
+// Seed 25 was replaced by 10 when Yargle, Glutton of Urborg took its printed cost {4}{B} (issue 1124): its game no longer assigned combat damage.
+const PR_SEEDS = [1, 10] as const;
 const EXHAUSTIVE_GAMES = 200;
 const MAX_ACTIONS = 30_000;
 const t = process.env.TEST_TIER === 'pr' ? test.skip : test;
