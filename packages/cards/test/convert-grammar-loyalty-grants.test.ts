@@ -3,7 +3,12 @@
 // wordings are those of the real cards. Played through applyAction.
 // Pins: CR 605.1a (a loyalty ability is never a mana ability), 606.3 (loyalty timing and one activation a turn for each permanent), 613.1f (an ability given by a
 // static ability), 106.6 (a restriction on what mana can be spent on).
-import { type CardDefinition, getLegalActions, validateCard } from '@commander-arena/engine';
+import {
+  type CardDefinition,
+  getLegalActions,
+  getView,
+  validateCard,
+} from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { parsed } from './convert-grammar-helpers';
@@ -49,10 +54,26 @@ const ONE_DROP = valid(
     toughness: '1',
   }),
 );
+const LURKER = valid(
+  parsed(
+    'SYNTHETIC Sanctum Prowler',
+    'Creature — Horror',
+    'Planeswalkers you control have "[+2]: This planeswalker deals 1 damage to each opponent and you gain 1 life."',
+    { manaCost: '{3}{U}', power: '2', toughness: '2' },
+  ),
+);
+const KIORA = valid(
+  parsed(
+    'SYNTHETIC Tide Noble',
+    'Legendary Creature — Merfolk Noble',
+    'Planeswalkers you control have "[−8]: Create an 8/8 blue Leviathan creature token with hexproof."',
+    { manaCost: '{2}{U}', power: '2', toughness: '2' },
+  ),
+);
 const BOLT = 'Lightning Bolt';
 const SOL_RING = 'Sol Ring';
 
-const DEFS = [WALKER, OTHER_WALKER, PYROMANCY, CHANDRA, ONE_DROP];
+const DEFS = [WALKER, OTHER_WALKER, PYROMANCY, CHANDRA, ONE_DROP, LURKER, KIORA];
 
 /** A scenario that knows the SYNTHETIC cards of this file. */
 const table = (seats = 2) => {
@@ -171,5 +192,54 @@ describe('Chandra, Chill of Compliance: +1: Add {U}. Spend this mana only to cas
     g.passAll();
     g.expect.pool(0, 'U');
     g.expect.illegal(0, { cast: ONE_DROP.name });
+  });
+});
+
+describe('Sanctum Lurker: Planeswalkers you control have "[+2]: This planeswalker deals 1 damage to each opponent and you gain 1 life."', () => {
+  test('"this planeswalker" is the permanent that has the ability: it deals the damage to each opponent', () => {
+    const g = table(3).seat(0).battlefield(LURKER.name, WALKER.name).build();
+    g.act(0).activate(WALKER.name, { ability: 1 });
+    g.expect.counters(WALKER.name, { loyalty: 5 });
+    g.passAll();
+    g.expect.life(1, 39);
+    g.expect.life(2, 39);
+    g.expect.life(0, 41);
+    const walker = g.id(WALKER.name);
+    g.expect.eventLog([
+      { kind: 'damageDealt', source: walker, amount: 1, to: { kind: 'player', seat: 1 } },
+    ]);
+    g.expect.eventLog([
+      { kind: 'damageDealt', source: walker, amount: 1, to: { kind: 'player', seat: 2 } },
+    ]);
+  });
+
+  test('with Kiora as well, the walker has both granted abilities, and still one activation a turn (CR 606.3)', () => {
+    const g = table().seat(0).battlefield(LURKER.name, KIORA.name, WALKER.name).build();
+    g.act(0).activate(WALKER.name, { ability: 1 });
+    g.passAll();
+    for (const ability of [0, 1, 2]) {
+      expect(g.act(0).try.activate(WALKER.name, { ability }).ok).toBe(false);
+    }
+  });
+});
+
+describe('Kiora of Salt and Sand: Planeswalkers you control have "[−8]: Create an 8/8 blue Leviathan creature token with hexproof."', () => {
+  test('a walker with eight loyalty pays it all and makes the Leviathan', () => {
+    const g = table()
+      .seat(0)
+      .battlefield(KIORA.name)
+      .battlefield(WALKER.name, { counters: { loyalty: 8 } })
+      .build();
+    g.act(0).activate(WALKER.name, { ability: 1 });
+    g.passAll();
+    g.expect.zone(WALKER.name, 'graveyard', { seat: 0 });
+    const leviathan = getView(g.state, 0).battlefield.find((o) => o.name === 'Leviathan');
+    expect(leviathan?.isToken).toBe(true);
+    expect([leviathan?.power, leviathan?.toughness]).toEqual([8, 8]);
+  });
+
+  test('a walker with less than eight loyalty cannot activate it (CR 606.6)', () => {
+    const g = table().seat(0).battlefield(KIORA.name, WALKER.name).build();
+    expect(g.act(0).try.activate(WALKER.name, { ability: 1 }).ok).toBe(false);
   });
 });
