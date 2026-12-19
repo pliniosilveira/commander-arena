@@ -114,6 +114,7 @@ import { answerKickerAndOr, askKicker, castHasKickerAndOr } from './cast-kicker-
 import { answerOffspring as answerOffspringWith, toOffspring } from './cast-offspring';
 import { isUnlimitedOnceCast } from './cast-once';
 import {
+  answerLinkedRemoveCountersPick,
   answerRemoveCountersPermanent,
   answerRemoveCountersReduction,
   toRemoveCounters,
@@ -158,7 +159,11 @@ import {
   targetSpecsOf,
   targetsPossible,
 } from './legality';
-import { linkedExileTurnUse, markLinkedExileTurnUse } from './linked-exile-play';
+import {
+  linkedExileCounterCost,
+  linkedExileTurnUse,
+  markLinkedExileTurnUse,
+} from './linked-exile-play';
 import { applyPaymentPlan, payableSources } from './mana-engine';
 import { manaValueOfCost } from './mana-value';
 import { mayCastHandFree } from './may-effects';
@@ -487,6 +492,14 @@ export function beginCast(
         : {}),
       // Share the Spoils (CR 607.2a): the permanent whose linked-exile permission the spell is cast with, for "when they do" (`playsCard` with `fromLinkedExile`).
       ...(linkedUse === null ? {} : { viaLinkedExile: linkedUse.object.id }),
+      // Dawnhand Dissident (CR 601.2b, 118.8): "by removing three counters from among creatures you control in addition to paying their other costs" of the permission the card is cast with.
+      ...(() => {
+        const counters =
+          zone === 'exile' && !resolving && alternative === undefined
+            ? linkedExileCounterCost(state, seat, obj)
+            : null;
+        return counters === null ? {} : { linkedExileRemoveCounters: counters };
+      })(),
       // Lorehold group 2 (CR 614.1a): "If that spell would be put into a graveyard, put it on the bottom of its owner's library instead" of the permission the card is cast with.
       ...(zone === 'exile' &&
       !resolving &&
@@ -1058,6 +1071,11 @@ function afterRemoveCounters(state: GameState, events: GameEvent[]): Result {
 /** The answer to "how many counters to remove?" (CR 118.8, 601.2b, 601.2f); `rules/cast-remove-counters.ts`. */
 export function answerRemoveCountersChoice(state: GameState, count: number): Result {
   return answerRemoveCountersReduction(state, count, afterRemoveCounters);
+}
+
+/** The answer to the counter picked for the cost of a linked-exile permission (Dawnhand Dissident, CR 122.1); `rules/cast-remove-counters.ts`. */
+export function answerLinkedCounterPick(state: GameState, option: string): Result {
+  return answerLinkedRemoveCountersPick(state, option, afterRemoveCounters);
 }
 
 /** The answer to the permanent a counter comes off for that cost (CR 122.1); `rules/cast-remove-counters.ts`. */

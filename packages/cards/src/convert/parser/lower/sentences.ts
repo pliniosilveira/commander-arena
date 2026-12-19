@@ -1962,6 +1962,8 @@ const MAY_KINDS: ReadonlySet<string> = new Set([
   'gainControl',
   // S.S. Botany Bay (CR 701.13, 608.2d): "You may exile a card from your graveyard."
   'exileOwnGraveyardCard',
+  // Scuzzback Scrounger (CR 701.68a, 608.2c): "you may blight 1. If you do, create a Treasure token.": done when the counters were put.
+  'blight',
 ]);
 
 /**

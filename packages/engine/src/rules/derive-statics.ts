@@ -328,6 +328,12 @@ export interface LinkedExilePlaySource {
   readonly onceEachTurn?: true;
   /** `byExiler` of the ability (Shared Fate): each player plays the cards they exiled that the permanent remembers, whoever controls the permanent. */
   readonly byExiler?: true;
+  /** `cast` of the ability (Dawnhand Dissident): only the cards it matches may be cast with this permission. */
+  readonly cast?: ObjectFilter;
+  /** `ownedByYou` of the ability (Dawnhand Dissident): only the cards the holder owns. */
+  readonly ownedByYou?: true;
+  /** `removeCounters` of the ability (Dawnhand Dissident): the counters a spell cast with this permission removes as an additional cost. */
+  readonly removeCounters?: { readonly count: number; readonly among: ObjectFilter };
 }
 
 /**
@@ -1102,6 +1108,11 @@ function buildIndex(state: GameState): BoardIndex {
           ...(a.static.what === undefined ? {} : { what: a.static.what }),
           ...(a.static.onceEachTurn === true ? { onceEachTurn: true as const } : {}),
           ...(a.static.byExiler === true ? { byExiler: true as const } : {}),
+          ...(a.static.cast === undefined ? {} : { cast: a.static.cast }),
+          ...(a.static.ownedByYou === true ? { ownedByYou: true as const } : {}),
+          ...(a.static.removeCounters === undefined
+            ? {}
+            : { removeCounters: a.static.removeCounters }),
         });
       }
     }

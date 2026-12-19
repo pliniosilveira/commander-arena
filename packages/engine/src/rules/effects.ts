@@ -62,6 +62,7 @@ import { pickRandom, runAttackRandomOpponent } from './attack-random-opponent';
 import { entryAttachment, runAuraEntry, withAsAuraEntries, withAuraEntries } from './aura-entry';
 import { runBecomeAura } from './become-aura';
 import { runBehold } from './behold';
+import { blightCandidates } from './blight-candidates';
 import { runBlight } from './blight-effect';
 import { runBolster } from './bolster';
 import { runBottomRevealed } from './bottom-revealed';
@@ -951,6 +952,10 @@ export function runInstruction(
       cardCandidates(state, res.controller, res.source, offered.objects.filter).length <
         offered.objects.count
     ) {
+      return done(state);
+    }
+    // CR 701.68b (Scuzzback Scrounger): "you may blight 1" with no creature that can take the counters: the player can't choose to blight, so nothing is asked and it was not done.
+    if (offered.kind === 'blight' && blightCandidates(state, res.controller).length === 0) {
       return done(state);
     }
     const info = sourceInfo(state, res.source);
