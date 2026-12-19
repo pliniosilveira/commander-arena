@@ -724,13 +724,19 @@ export const NOUN_TARGET_GRAVEYARD_CARD = defineRule<IrNoun>({
     'target permanent card with mana value less than or equal to the number of +1/+1 counters on that creature from your graveyard',
     'target permanent card with mana value less than or equal to the number of counters on target creature from your graveyard',
   ],
-  parse: targetOf(ID.targetGraveyard, (plural) =>
-    choice(
+  parse: choice(
+    targetOf(ID.targetGraveyard, (plural) =>
       // Puca's Covenant: "with mana value less than or equal to the number of counters on that creature" (CR 202.3, 122.1).
       graveyardPhrase(plural, 'from', graveyardLimit, false, false, false, true),
-      // Skullsnatcher (CR 404.1, 603.2): the graveyard of "that player", the anaphor the binding pass resolves.
-      fromThatPlayersGraveyard(plural, ID.targetGraveyard),
     ),
+    // Skullsnatcher (CR 404.1, 603.2): the graveyard of "that player", the anaphor the binding pass resolves. "Up to that many target cards from that player's graveyard" is
+    // `noun.up-to-that-many-target-graveyard-cards`, whose count is the damage of the trigger's event.
+    (ctx, pos) =>
+      /^up to that many /iu.test(ctx.text.slice(pos))
+        ? fail(ctx, pos)
+        : targetOf(ID.targetGraveyard, (plural) =>
+            fromThatPlayersGraveyard(plural, ID.targetGraveyard),
+          )(ctx, pos),
   ),
 });
 
