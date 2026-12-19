@@ -14305,7 +14305,18 @@ export type Replacement =
   | {
       readonly kind: 'damageDouble';
       readonly sources: ObjectFilter;
+      /**
+       * With `opponents` or `opponentPlayers`, `sources` may name `controller: 'you'` ("If a source you control would deal damage to an opponent or a permanent an opponent controls",
+       * Twinflame Tyrant, Solphim, Mayhem Dominus): only the sources of the controller, as for `damageBonus`. With the two chosen-player forms it names no controller.
+       */
       readonly recipients?: 'opponents' | 'opponentPlayers' | 'chosenPlayer' | 'betweenChosenPlayers';
+      /** "would deal noncombat damage" (Solphim, Mayhem Dominus; CR 120.2b): combat damage is not changed. */
+      readonly noncombatOnly?: true;
+      /**
+       * "it deals triple that damage" (Fiery Emancipation, City on Fire; CR 614.1a): the source deals three times the damage instead of twice. Absent: double (CR 701.10g).
+       * Two such effects apply one after the other (CR 614.5, 616.1): triple then double is six times.
+       */
+      readonly factor?: 3;
     }
   /**
    * "If a Zombie you control would deal combat damage to a player, instead that player mills that many cards." (Undead Alchemist, CR 614.1a, 120.3, 510.2, 701.17a, 616.1): a replacement

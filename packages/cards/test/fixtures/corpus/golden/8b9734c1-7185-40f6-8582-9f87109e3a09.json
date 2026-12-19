@@ -1,0 +1,16 @@
+{
+  "name": "Far Fortune, End Boss",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 2,
+      "text": "Max speed — If a source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 1 instead.",
+      "reason": "notRunnable",
+      "closestRule": "replacement.damage-your-sources"
+    }
+  ],
+  "reasons": [],
+  "ast": "fb6f2582"
+}

@@ -1280,7 +1280,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (event.args.betweenChosenPlayers?.kind === 'flag' && event.args.betweenChosenPlayers.value) {
       return built({ kind: 'damageDouble', sources: filter, recipients: 'betweenChosenPlayers' });
     }
-    // Fiendish Duo, Gisela (CR 102.2, 614.1a): "to an opponent" / "to an opponent or a permanent an opponent controls": the source is any source, whoever controls it.
+    // Solphim, Mayhem Dominus (CR 120.2b): only noncombat damage. Fiery Emancipation (CR 614.1a): "triple that damage".
+    const noncombat = event.args.noncombatOnly?.kind === 'flag' && event.args.noncombatOnly.value;
+    const triple = event.args.triple?.kind === 'flag' && event.args.triple.value;
+    const extra = {
+      ...(noncombat ? { noncombatOnly: true as const } : {}),
+      ...(triple ? { factor: 3 as const } : {}),
+    };
+    // Fiendish Duo, Gisela (CR 102.2, 614.1a): "to an opponent" / "to an opponent or a permanent an opponent controls": the source is any source, whoever controls it; Twinflame Tyrant: "a source you control".
     if (event.args.toOpponents?.kind === 'flag' && event.args.toOpponents.value) {
       const playersOnly =
         event.args.opponentPlayersOnly?.kind === 'flag' && event.args.opponentPlayersOnly.value;
@@ -1288,11 +1295,13 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         kind: 'damageDouble',
         sources: filter,
         recipients: playersOnly ? 'opponentPlayers' : 'opponents',
+        ...extra,
       });
     }
     return built({
       kind: 'damageDouble',
       sources: permanents ? { ...filter, zone: 'battlefield' as const } : filter,
+      ...extra,
     });
   }
   if (event.verb === 'damageMill') {

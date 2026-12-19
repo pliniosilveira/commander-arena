@@ -36,6 +36,15 @@ function checkDamageBonus(
       }
     }
   }
+  // CR 120.2b (Solphim, Mayhem Dominus): only noncombat damage; CR 614.1a (Fiery Emancipation): triple instead of double.
+  if (r.kind === 'damageDouble') {
+    if (r.noncombatOnly !== undefined && r.noncombatOnly !== true) {
+      issue(out, `${path}.noncombatOnly`, 'noncombatOnly must be true when present');
+    }
+    if (r.factor !== undefined && r.factor !== 3) {
+      issue(out, `${path}.factor`, 'factor is 3 (triple) when present; double is the default');
+    }
+  }
   // CR 614.1a, 120.3 (Undead Alchemist): the damage a source of the controller would deal to a player is replaced by milling.
   if (r.kind === 'damageMill' && r.combatOnly !== undefined && r.combatOnly !== true) {
     issue(out, `${path}.combatOnly`, 'combatOnly must be true when present');
@@ -52,11 +61,15 @@ function checkDamageBonus(
     ) {
       issue(out, `${path}.recipients`, `unknown recipients ${JSON.stringify(r.recipients)}`);
     }
-    if (r.sources.controller !== undefined) {
+    // Twinflame Tyrant, Solphim (CR 614.1a, 102.2): "a source you control ... to an opponent or a permanent an opponent controls": the controller's own sources, or any source.
+    const opponentSide = r.recipients === 'opponents' || r.recipients === 'opponentPlayers';
+    if (r.sources.controller !== undefined && !(opponentSide && r.sources.controller === 'you')) {
       issue(
         out,
         `${path}.sources.controller`,
-        'with recipients the source is any source: no controller',
+        opponentSide
+          ? 'with recipients of the opponents the source is any source or one the controller controls ("you")'
+          : 'with recipients of chosen players the source is any source: no controller',
       );
     }
   } else if (r.kind === 'damageDouble' && r.sources.controller === undefined) {
