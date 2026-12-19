@@ -332,6 +332,8 @@ export interface SpecialOptions {
   readonly pay?: boolean;
   /** Turning a face-down permanent face up for a morph cost with an {X} (CR 702.37e): the X announced, answered when the engine asks for it. */
   readonly x?: number;
+  /** Plot with the plot whose cost is the card's mana cost (CR 702.170a, `topCardHasPlotOfManaCost`), not the one it prints. */
+  readonly byManaCost?: boolean;
 }
 
 export interface TryVerbs {
@@ -497,7 +499,7 @@ export interface Actor {
   foretell(card: CardRef, options?: SpecialOptions): CastHandle;
   /** Bring the player's companion into their hand (CR 116.2g, 702.139a): the special action; {3} is paid at once, and no decision follows. */
   bringCompanion(): Actor;
-  /** Plot a card in the player's hand (CR 702.170a-b): the special action, paid as `suspend`. */
+  /** Plot a card in the player's hand, or on top of their library (CR 702.170a-b, 702.170f): the special action, paid as `suspend`. */
   plot(card: CardRef, options?: SpecialOptions): CastHandle;
   /** Turn a face-down permanent face up (CR 116.2b, 701.40b, D-310): the special action, paid as `suspend`. */
   turnFaceUp(card: CardRef, options?: SpecialOptions): CastHandle;

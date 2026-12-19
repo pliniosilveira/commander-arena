@@ -1288,6 +1288,9 @@ function walkAbility(
       if (a.replacement.kind === 'entersTapped' && a.replacement.unless !== undefined) {
         conditionIssues(a.replacement.unless, `${path}.replacement.unless`, out);
       }
+      if (a.replacement.kind === 'entersWithCounters' && a.replacement.onlyIf !== undefined) {
+        conditionIssues(a.replacement.onlyIf, `${path}.replacement.onlyIf`, out);
+      }
       if (a.replacement.kind === 'entersTappedUnlessReveals' && a.replacement.orIf !== undefined) {
         conditionIssues(a.replacement.orIf, `${path}.replacement.orIf`, out);
       }

@@ -41,7 +41,7 @@ import { settle } from './settle';
 import {
   canBringCompanion,
   foretellableObjects,
-  plottableObjects,
+  plotOptions,
   suspendableObjects,
 } from './special-legality';
 import { unlockableDoors } from './unlock-legality';
@@ -132,7 +132,7 @@ export function priorityOptions(state: GameState, seat: SeatId): PriorityOption[
   // CR 116.2g, 702.139a: the companion, a special action in the owner's main phase with the stack empty.
   if (canBringCompanion(state, seat)) options.push({ kind: 'bringCompanion' });
   // CR 702.170a-b: Plot, a special action in the owner's main phase with the stack empty.
-  for (const object of plottableObjects(state, seat)) options.push({ kind: 'plot', object });
+  for (const o of plotOptions(state, seat)) options.push({ kind: 'plot', ...o });
   // CR 116.2b, 701.40b (D-310): turning a face-down permanent face up is a special action too, with priority and no other timing.
   for (const object of turnableObjects(state, seat)) options.push({ kind: 'turnFaceUp', object });
   // CR 709.5e, 116: unlocking a locked half of a Room you control is a special action in a main phase of your turn with an empty stack.

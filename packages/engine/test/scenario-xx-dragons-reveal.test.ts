@@ -490,7 +490,7 @@ describe('"reveal the top card of your library. If it\'s a land card, put it ont
     g.expect.librarySize(0, 0);
   });
 
-  test('the shapes that are refused: a second place needs a first one, and only the hand', () => {
+  test('the shapes that are refused: a second place needs a first one, and only the hand, the bottom or the graveyard', () => {
     const card = syntheticCard(PROBE);
     const face = card.faces[0];
     if (face === undefined || face.spell === null) throw new Error('no spell');
@@ -504,7 +504,9 @@ describe('"reveal the top card of your library. If it\'s a land card, put it ont
       ...extra,
     });
     expect(validateCard(spellWith(reveal({ otherwiseTo: 'hand' })))).toEqual([]);
-    expect(validateCard(spellWith(reveal({ otherwiseTo: 'graveyard' }))).length).toBeGreaterThan(0);
+    // Kellan, Daring Traveler taught the engine the graveyard; exile is still not a second place.
+    expect(validateCard(spellWith(reveal({ otherwiseTo: 'graveyard' })))).toEqual([]);
+    expect(validateCard(spellWith(reveal({ otherwiseTo: 'exile' }))).length).toBeGreaterThan(0);
     // no `to`: the card stays on top when it matches, so there is no "otherwise" to say
     const noTo = { ...reveal({ otherwiseTo: 'hand' }), to: undefined };
     expect(validateCard(spellWith(noTo)).length).toBeGreaterThan(0);

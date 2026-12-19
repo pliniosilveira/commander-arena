@@ -24,6 +24,11 @@ export const PEACE_OFFERING_PAIR_JOINS: readonly (readonly [RegExp, RegExp])[] =
     /^(?:then )?each opponent may draw [^.]*\.$/i,
     /^for each opponent who does, you draw [^.]*\.$/i,
   ],
+  // Step Between Worlds (`effect.each-player-may-shuffle-hand-graveyard-draws`, CR 101.4): the second sentence draws for the players who accepted the offer of the first.
+  [
+    /^each player may shuffle their hand and graveyard into their library\.$/i,
+    /^each player who does draws [^.]*\.$/i,
+  ],
   [
     /^up to one target opponent may also copy that spell\.$/i,
     /^they may choose new targets for that copy\.?$/i,

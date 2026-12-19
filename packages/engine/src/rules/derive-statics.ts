@@ -262,6 +262,13 @@ export interface CyclingReplacementSource {
   readonly condition?: Condition;
 }
 
+/** A static ability of a permanent that takes generic mana off the foretell action of its controller and lets them take it on any player's turn (`foretellActionBoost`, CR 702.143a). */
+export interface ForetellBoostSource {
+  readonly object: GameObject;
+  readonly amount: number;
+  readonly anyTurn: true;
+}
+
 /** A static ability of a permanent that takes generic mana off the plot cost of the cards its controller plots (`plotCostReduction`, CR 702.170a). */
 export interface PlotReductionSource {
   readonly object: GameObject;
@@ -501,6 +508,8 @@ interface BoardIndex {
   readonly cyclingReplacements: readonly CyclingReplacementSource[];
   /** Permanents with a `firstForetellFree` static ability, in battlefield order (CR 702.143a). */
   readonly foretellFree: readonly GameObject[];
+  /** Permanents with a `foretellActionBoost` static ability, in battlefield order (CR 702.143a, 118.7a). */
+  readonly foretellBoosts: readonly ForetellBoostSource[];
   /** Permanents with a `loyaltyActivationLimit` static ability, in battlefield order (CR 606.3). */
   readonly loyaltyLimits: readonly LoyaltyLimitSource[];
   /** Permanents with a `playFromGraveyardOnceEachTurn` static ability, in battlefield order (D-232). */
@@ -1009,6 +1018,7 @@ function buildIndex(state: GameState): BoardIndex {
   const plotReductions: PlotReductionSource[] = [];
   const cyclingReplacements: CyclingReplacementSource[] = [];
   const foretellFree: GameObject[] = [];
+  const foretellBoosts: ForetellBoostSource[] = [];
   const loyaltyLimits: LoyaltyLimitSource[] = [];
   const graveyardPlays: GraveyardPlaySource[] = [];
   const linkedExilePlays: LinkedExilePlaySource[] = [];
@@ -1087,6 +1097,9 @@ function buildIndex(state: GameState): BoardIndex {
         });
       }
       if (a.kind === 'static' && a.static.kind === 'firstForetellFree') foretellFree.push(object);
+      if (a.kind === 'static' && a.static.kind === 'foretellActionBoost') {
+        foretellBoosts.push({ object, amount: a.static.amount, anyTurn: a.static.anyTurn });
+      }
       if (a.kind === 'static' && a.static.kind === 'loyaltyActivationLimit') {
         loyaltyLimits.push({
           object,
@@ -1250,6 +1263,7 @@ function buildIndex(state: GameState): BoardIndex {
     plotReductions,
     cyclingReplacements,
     foretellFree,
+    foretellBoosts,
     loyaltyLimits,
     graveyardPlays,
     linkedExilePlays,
@@ -1346,6 +1360,11 @@ export function plotReductionSources(state: GameState): readonly PlotReductionSo
 /** The permanents whose static ability makes the first card their controller foretells each turn cost nothing to foretell (CR 702.143a, Ranar the Ever-Watchful). */
 export function foretellFreeSources(state: GameState): readonly GameObject[] {
   return indexOf(state).foretellFree;
+}
+
+/** The permanents whose static ability makes foretelling cheaper and possible on any turn for their controller (CR 702.143a, 118.7a, Cosmos Charger). */
+export function foretellBoostSources(state: GameState): readonly ForetellBoostSource[] {
+  return indexOf(state).foretellBoosts;
 }
 
 /** The permanents whose static ability lets their controller activate abilities of some creatures as though they had haste (issue 345). */

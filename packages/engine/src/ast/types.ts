@@ -855,6 +855,11 @@ export type Amount =
        * copy of a spell, which is not cast, CR 707.10, has none to leave out). Only on an instant or sorcery spell's own text; the other spells are counted by their object.
        */
       readonly otherThanThis?: true;
+      /**
+       * "For each spell you've cast this turn from anywhere other than your hand" (Surge of Brilliance, paradox; CR 601.2a): only the spells cast from a zone other than the
+       * caster's hand (a graveyard, exile, the command zone, a library, outside the game). The spell that is resolving counts itself when it was cast that way.
+       */
+      readonly notFromHand?: true;
     }
   /**
    * "The greatest mana value among instant and sorcery spells you've cast this turn" (Prismari deck, group 2, D-646, CR 202.3, 202.3e, 601.2i, 707.10): the largest mana value
@@ -2708,10 +2713,11 @@ export type PlayerSelector =
    * "Each player who drew a card this way" (Kwain, Itinerant Meddler; CR 121.1, 101.4) and "each player who searched a library this way" (Tempt with Discovery; CR 701.23, 101.4): the
    * players who drew at least one card to a `draw` effect (`drew`), or who searched a library to a `search` effect (`searched`, a search that found nothing included, CR 701.23c), of this
    * same resolution so far, still in the game, in the order CR 101.4 gives. `of` (`eachPlayer` or `eachOpponent`) narrows them to that group. Valid after such an effect in the same sequence.
+   * `accepted` (Step Between Worlds: "Each player who does draws seven cards."; CR 101.4, 608.2d): the players who accepted the offer of a `playersMay` effect of this resolution.
    */
   | {
       readonly kind: 'actedThisWay';
-      readonly act: 'drew' | 'searched' | 'put';
+      readonly act: 'drew' | 'searched' | 'put' | 'accepted';
       readonly of?: PlayerSelector;
       /**
        * "Each opponent who didn't" (Kynaios and Tiro of Meletis; CR 101.4, 608.2d): instead the players of `of` (required) who did not do `act`, still in the game, in the order CR 101.4
@@ -5683,9 +5689,10 @@ export type Effect =
       readonly onMatch?: Effect;
       /**
        * "Reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put that card into your hand." (CR 701.20, 608.2c, issue 310):
-       * where the card goes when it does not match `ifMatches`, instead of staying on top. Only with `to`, and only into the hand.
+       * where the card goes when it does not match `ifMatches`, instead of staying on top. Only with `to`: the hand, the bottom of the library (Lurking Predators) or, with
+       * `otherwiseOptional`, the graveyard ("Otherwise, you may put it into your graveyard.", Kellan, Daring Traveler; CR 608.2d).
        */
-      readonly otherwiseTo?: 'hand' | 'bottom';
+      readonly otherwiseTo?: 'hand' | 'bottom' | 'graveyard';
       /**
        * "Otherwise, you may put that card on the bottom of your library" (Lurking Predators, CR 701.20a, 608.2d, 401.4): the card that does not match is moved to `otherwiseTo` only if the player who
        * revealed it says so; otherwise it stays on top, revealed. Only with `to` and `otherwiseTo`, and not with `optional`.
@@ -9163,6 +9170,13 @@ export type Effect =
        * caster can pay that life (CR 119.4: a life total of at least the amount; paying 0 life is always possible). Same restrictions as `energyForMana`, and not with it.
        */
       readonly lifeForMana?: true;
+      /**
+       * "Choose one of them at random. You may cast it without paying its mana cost." (River Song's Diary, CR 608.2d, 608.2g): of the cards `objects` names that are in exile, the
+       * game's seeded generator picks one (nobody chooses; every one of them can be picked, whether or not it could be cast), and the question is about that card alone: offered when it
+       * can be cast, otherwise nothing happens. Only with `objects` `linkedExile` or `moved`, and with no `play`, `max`, `perOwner`, `player`, `remember`, `paying`, `fromHand`,
+       * `filter`, `payInstead`, `energyForMana` or `lifeForMana`.
+       */
+      readonly atRandom?: true;
     }
   /**
    * "You may cast target instant or sorcery card from a graveyard, and mana of any type can be spent to cast that spell. If that spell would be put into a graveyard, exile it
@@ -13625,6 +13639,11 @@ export type Replacement =
        * battlefield by an effect): the counters are put on it unless it came from a spell cast from its caster's hand. A token is never cast, so it gets them.
        */
       readonly unlessCastFromHand?: true;
+      /**
+       * "If you control five or more untapped lands, this creature enters with two +1/+1 counters ... on it." (Dust Animus, CR 614.1c, 614.12): the counters are put on it only if the
+       * condition holds as it enters, read for its controller without the permanent on the battlefield (the condition of `entersTapped.unless`).
+       */
+      readonly onlyIf?: Condition;
     }
   /**
    * "As this enters, choose a creature type" / "choose a color" (CR 614.1c, 614.12, 614.12a; D-100). The
@@ -15168,11 +15187,29 @@ export type StaticEffect =
    */
   | { readonly kind: 'plotCostReduction'; readonly amount: number }
   /**
+   * "The top card of your library has plot. The plot cost is equal to its mana cost." (Fblthp, Lost on the Range, CR 702.170a, 202.1b, 118.6): while the permanent is on the battlefield,
+   * the top card of its controller's library has plot with its mana cost as the plot cost (an {X} in it is 0, CR 107.3d); a card with no mana cost has an unpayable plot cost. A card
+   * with plot of its own may be plotted for either cost. The ability works in the library only with `plotFromTopOfLibrary` (CR 702.170f); it gives nothing to a card in the hand.
+   */
+  | { readonly kind: 'topCardHasPlotOfManaCost' }
+  /**
+   * "You may plot nonland cards from the top of your library." (Fblthp, Lost on the Range, CR 702.170a, 702.170f): while the permanent is on the battlefield, its controller may take the
+   * plot special action for the top card of their library when it is not a land and has plot (of its own or from `topCardHasPlotOfManaCost`); the card is exiled from the library.
+   * "Plotting cards from your hand costs less" does not apply to it.
+   */
+  | { readonly kind: 'plotFromTopOfLibrary' }
+  /**
    * "The first card you foretell each turn costs {0} to foretell." (Ranar the Ever-Watchful, CR 702.143a, 116.2h, 118.7): a static ability of a permanent on the battlefield that makes the
    * special action of foretelling the first card its controller foretells in a turn cost no mana instead of {2} (a cost that is replaced, not reduced: no effect that raises it applies). A
    * card an effect made foretold (CR 702.143d) was not foretold with the action (CR 702.143c) and does not count. Several instances need no more than one card to be free.
    */
   | { readonly kind: 'firstForetellFree' }
+  /**
+   * "Foretelling cards from your hand costs {1} less and can be done on any player's turn." (Cosmos Charger, CR 702.143a, 116.2h, 118.7a): a static ability of a permanent on the battlefield
+   * that takes `amount` generic mana off the {2} of the special action of foretelling for its controller (every instance applies, never below zero) and, with `anyTurn`, lets them take it any
+   * time they have priority, on any player's turn. It is about the action only: the foretell cost a foretold card is cast for is unchanged.
+   */
+  | { readonly kind: 'foretellActionBoost'; readonly amount: number; readonly anyTurn: true }
   /**
    * "Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay." (Morophon, the Boundless, issue 115;
    * CR 601.2f, 118.7, 118.7e, 118.7f, 604.2): a static ability of a permanent on the battlefield that takes up to one mana of each color of `colors` off the total cost of each spell

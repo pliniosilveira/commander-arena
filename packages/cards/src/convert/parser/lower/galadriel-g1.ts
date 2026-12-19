@@ -25,6 +25,7 @@ const REVEAL_TOP_THEN: Lowering<IrClause, Effects> = {
     const tapped = arg(clause, 'tapped');
     const otherwise = arg(clause, 'otherwise');
     const otherwiseBottom = arg(clause, 'otherwiseBottom');
+    const otherwiseGraveyard = arg(clause, 'otherwiseGraveyard');
     if (what?.kind !== 'noun' || draw?.kind !== 'flag') return failure(clause);
     const filter = lowerFilter(what);
     if (!filter.ok) return filter;
@@ -49,6 +50,10 @@ const REVEAL_TOP_THEN: Lowering<IrClause, Effects> = {
           // "Otherwise, you may put that card on the bottom of your library" (Lurking Predators, CR 608.2d, 401.4).
           ...(otherwiseBottom?.kind === 'flag' && otherwiseBottom.value
             ? { otherwiseTo: 'bottom' as const, otherwiseOptional: true as const }
+            : {}),
+          // "Otherwise, you may put it into your graveyard" (Kellan, Daring Traveler, CR 608.2d).
+          ...(otherwiseGraveyard?.kind === 'flag' && otherwiseGraveyard.value
+            ? { otherwiseTo: 'graveyard' as const, otherwiseOptional: true as const }
             : {}),
         };
     return {

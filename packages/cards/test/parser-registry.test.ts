@@ -367,6 +367,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Whenever you discard a creature card, create ${e}.`,
   ),
   'replacement.enters-with-counters-kicked': asIs,
+  // Dust Animus (issue 1148).
+  'replacement.enters-with-counters-if': asIs,
   'replacement.enters-with-counters-unless-cast-from-hand': asIs,
   'replacement.as-enters-choose': asIs,
   'replacement.enters-under-opponent-control': asIs,
@@ -1812,6 +1814,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.for-each-foretold': spell((e) => `You gain 2 life ${e}.`),
   // Ranar the Ever-Watchful (CR 702.143a, 116.2h).
   'static.first-foretell-free': asIs,
+  // Cosmos Charger (CR 702.143a, 118.7a).
+  'static.foretell-action-boost': asIs,
+  // The Foretold Soldier (CR 702.143d): "it" is the permanent with the ability.
+  'effect.exile-it-foretold': permanent((e) => `Whenever ~ deals damage, ${e}.`),
   'amount.for-each-card-type': spell((e) => `Target creature gets +1/+1 until end of turn ${e}.`),
   // Eris (issue 121): the count of distinct mana values among the cards of a zone.
   'amount.for-each-different-mana-value': spell(
@@ -1960,6 +1966,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'static.first-targeting-ability-cost-reduction': asIs,
   'static.plot-cost-reduction': asIs,
+  // Fblthp, Lost on the Range (CR 702.170a, 702.170f).
+  'static.top-card-has-plot-mana-cost': asIs,
+  'static.plot-from-top-of-library': asIs,
   // Hylda deck, group 1 (D-510, D-513): "you tap an untapped creature an opponent controls", "you scry", "it isn't being declared as an attacker".
   'trigger.tap-untapped': whenever,
   'trigger.scry': whenever,
@@ -3292,6 +3301,14 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.n-cards-exiled-with-self': permanent(
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
   ),
+  // River Song's Diary (issue 1148): after the intervening "if" that counts the cards exiled with ~.
+  'effect.cast-free-at-random': permanent(
+    (e) => `At the beginning of your upkeep, if there are four or more cards exiled with ~, ${e}.`,
+  ),
+  // The Key to the Vault (issue 1148): "that many" is the damage of a combat damage trigger.
+  'effect.look-that-many-exile-nonland-cast-free': permanent(
+    (e) => `Whenever equipped creature deals combat damage to a player, ${e}.`,
+  ),
   'noun.target-permanent-you-own': spell((e) => `Destroy ${e}.`),
   'noun.target-permanent-that-isnt-subtype': permanent(
     (e) => `Whenever you attack, ${e} becomes a Demon in addition to its other types.`,
@@ -3356,6 +3373,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Explorers of the Deep deck, group D (Bygone Marvels, Memory).
   'effect.copy-this-spell-twice': spell((e) => `When you cast this spell, ${e}.`),
   'effect.each-player-shuffles-hand-graveyard-draws': spell((e) => `${cap(e)}.`),
+  'effect.each-player-may-shuffle-hand-graveyard-draws': spell((e) => `${cap(e)}.`),
   'noun.target-graveyard-card-shared-zone': spell(
     (e) => `Return ${e} and target land card from your graveyard to the battlefield.`,
   ),

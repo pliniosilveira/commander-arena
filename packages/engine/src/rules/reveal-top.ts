@@ -2,7 +2,7 @@
  * "The owner of target permanent shuffles it into their library, then reveals the top card of their library. If it's a permanent card, they put it onto
  * the battlefield." (D-151, CR 701.20 Reveal): the `revealTop` effect. Each player the selector names reveals the top card of their own library (a
  * `cardsRevealed` event, public); when the filter matches it, it goes onto the battlefield under that player's control or into their hand, and
- * otherwise it stays on top, or (`otherwiseTo`) goes into their hand.
+ * otherwise it stays on top, or (`otherwiseTo`) goes into their hand, to the bottom of their library or (when they say so) into their graveyard.
  */
 import type { Effect } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
@@ -16,12 +16,12 @@ import { done, type StepOutcome } from './step-outcome';
 
 type RevealTop = Extract<Effect, { kind: 'revealTop' }>;
 
-/** Where a card that does not match goes: the hand, or the bottom of its owner's library (CR 401.4). */
-function otherwiseMove(top: ObjectId, to: 'hand' | 'bottom'): Effect {
+/** Where a card that does not match goes: the hand, the bottom of its owner's library (CR 401.4), or its owner's graveyard (CR 404.1). */
+function otherwiseMove(top: ObjectId, to: 'hand' | 'bottom' | 'graveyard'): Effect {
   const objects = { kind: 'boundObjects', ids: [top], zone: 'library' } as const;
   return to === 'bottom'
     ? { kind: 'moveToZone', objects, to: 'library', position: 'bottom' }
-    : { kind: 'moveToZone', objects, to: 'hand' };
+    : { kind: 'moveToZone', objects, to };
 }
 
 export function runRevealTop(
@@ -101,7 +101,8 @@ export function runRevealTop(
     } else if (effect.otherwiseTo !== undefined) {
       // "Otherwise, put that card into your hand" (issue 310): the card revealed is not of the kind, so it leaves the top of the library for the hand of the player who revealed it.
       if (effect.otherwiseOptional === true) {
-        // "Otherwise, you may put that card on the bottom of your library" (Lurking Predators, CR 608.2d): the player who revealed it is asked; a card they keep stays on top.
+        // "Otherwise, you may put that card on the bottom of your library" (Lurking Predators, CR 608.2d), "Otherwise, you may put it into your graveyard" (Kellan, Daring Traveler): the
+        // player who revealed it is asked; a card they keep stays on top.
         moves.push({
           kind: 'effect',
           as: seat,

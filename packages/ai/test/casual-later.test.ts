@@ -111,6 +111,55 @@ describe('suspend and foretell in the main phase', () => {
   });
 });
 
+describe('plot from the top of the library (CR 702.170f)', () => {
+  const top = (islands: number) =>
+    scenario()
+      .seat(0)
+      .life(20)
+      .library('SYNTHETIC Plot Draw', ...FILLER)
+      .battlefield('SYNTHETIC Plot Top')
+      .battlefield('Island', { count: islands })
+      .seat(1)
+      .life(20)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+
+  test('with nothing else to do it plots the top card, with the cheaper of its two plot costs', async () => {
+    const g = top(3);
+    const action = await answer(g);
+    expect(action).toEqual({ kind: 'plot', object: g.state.seats[0]?.library[0] });
+    expectLegal(g, action);
+  });
+
+  test('with one Island neither plot cost is payable: nothing is plotted', async () => {
+    const g = top(1);
+    const action = await answer(g);
+    expect(action.kind).not.toBe('plot');
+  });
+
+  test('a card with no plot of its own is plotted for its mana cost', async () => {
+    const g = scenario()
+      .seat(0)
+      .life(20)
+      .library('Grizzly Bears', ...FILLER)
+      .battlefield('SYNTHETIC Plot Top')
+      .battlefield('Forest', { count: 2 })
+      .seat(1)
+      .life(20)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    const action = await answer(g);
+    expect(action).toEqual({
+      kind: 'plot',
+      object: g.state.seats[0]?.library[0],
+      byManaCost: true,
+    });
+    expectLegal(g, action);
+  });
+});
+
 describe('the questions of Suspend and Madness', () => {
   test('it casts a suspended creature free, and a card with madness it can pay for', async () => {
     const g = main((b) =>
