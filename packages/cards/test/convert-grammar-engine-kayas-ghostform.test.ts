@@ -37,7 +37,7 @@ test('the lowering: the host leaving for a graveyard or exile, and the card it b
   });
 });
 
-describe("Kaya's Ghostform: \"When enchanted permanent dies or is put into exile, return that card to the battlefield under your control.\"", () => {
+describe('Kaya\'s Ghostform: "When enchanted permanent dies or is put into exile, return that card to the battlefield under your control."', () => {
   // Three seats: the Aura's controller, the player who removes the creature, and a third who only watches (the ability names no opponent).
   const board = (options: { readonly stolen?: boolean } = {}) =>
     scenario({ seats: 3 })

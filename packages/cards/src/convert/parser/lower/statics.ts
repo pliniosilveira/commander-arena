@@ -424,6 +424,9 @@ function effectOf(
             kind: 'protection',
             from: 'chosenColor',
             ...(effect.exceptSource === true ? { exceptSource: true as const } : {}),
+            ...(effect.keepsAttachedYouControl === true
+              ? { keepsAttachedYouControl: true as const }
+              : {}),
           },
         });
       }

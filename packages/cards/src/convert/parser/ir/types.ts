@@ -3020,6 +3020,8 @@ export type IrStaticEffect =
       /** "protection from the chosen color" (Flickering Ward, D-652, CR 702.16a): the color the source chose as it entered; `exceptSource`: "This effect doesn't remove ~." */
       readonly chosenColor?: true;
       readonly exceptSource?: true;
+      /** "This effect doesn't remove Auras and Equipment you control that are already attached to it." (Benevolent Blessing, issue 1129, CR 702.16c, 702.16d). */
+      readonly keepsAttachedYouControl?: true;
       /** "protection from everything" (Vexilus Praetor, CR 702.16j): protection from each object. */
       readonly everything?: true;
     }

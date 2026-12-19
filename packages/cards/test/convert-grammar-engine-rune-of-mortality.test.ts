@@ -27,8 +27,16 @@ test('the lowering: deathtouch for a creature host, and the quoted ability for a
   expect(statics).toMatchObject([
     {
       kind: 'static',
-      static: { kind: 'grantKeyword', subject: { kind: 'attached' }, keyword: { kind: 'deathtouch' } },
-      condition: { kind: 'objectMatches', of: { kind: 'attached' }, filter: { types: ['creature'] } },
+      static: {
+        kind: 'grantKeyword',
+        subject: { kind: 'attached' },
+        keyword: { kind: 'deathtouch' },
+      },
+      condition: {
+        kind: 'objectMatches',
+        of: { kind: 'attached' },
+        filter: { types: ['creature'] },
+      },
     },
     {
       kind: 'static',
@@ -65,10 +73,7 @@ describe('Rune of Mortality', () => {
       .battlefield('Swamp')
       .battlefield('Swamp')
       .battlefield(BEARS);
-    b.battlefield(
-      BLADE.name,
-      options.bladeOn === undefined ? {} : { attachedTo: options.bladeOn },
-    );
+    b.battlefield(BLADE.name, options.bladeOn === undefined ? {} : { attachedTo: options.bladeOn });
     return b
       .seat(1)
       .library(...LIBRARY)
