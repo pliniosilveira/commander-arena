@@ -42,11 +42,16 @@ export const TRIGGER_CAST_WHILE = defineRule<IrTrigger>({
       family<IrCondition>('condition', { only: ['condition.this-attacking'] }),
     )(ctx, cast.pos);
     if (!test.ok) return fail(ctx, cast.pos);
+    // "while it is attacking": "it" names nothing in a trigger about a cast spell; only "~" is read.
+    const [, condition] = test.value;
+    if (condition.test.kind === 'thisMatches' && condition.test.who !== 'self') {
+      return fail(ctx, cast.pos);
+    }
     return {
       ok: true,
       value: {
         ...cast.value,
-        whileCondition: test.value[1],
+        whileCondition: condition,
         span: { start: pos, end: test.pos },
         rule: 'trigger.cast-while',
       },

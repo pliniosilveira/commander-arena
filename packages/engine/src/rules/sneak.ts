@@ -3,7 +3,8 @@
  * [cost] if you also return an unblocked attacker you control to its owner's hand during the declare blockers step." The face's `sneak` alternative cost. The rulings: "Spells can only be
  * cast for their sneak costs any time you could play an instant during the declare blockers step on your turn (after your opponent has decided whether to block)", whatever the spell's types
  * (an instant is no more castable that way than it is anyway, a sorcery is castable in that window only for its sneak cost). The returned creature is a cost (CR 118.3, 601.2h) chosen from
- * the unblocked attackers the caster controls (CR 509.1h); `rules/cast-additional.ts` pays it.
+ * the unblocked attackers the caster controls (CR 509.1h); `rules/cast-additional.ts` pays it. The rule is CR 702.190 (Sneak): a creature spell cast for its sneak cost enters tapped and
+ * attacking what the returned creature attacked (CR 702.190b, `enterAttackingLikeReturned` in `rules/enter-attacking.ts`).
  */
 import type { ObjectFilter } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';

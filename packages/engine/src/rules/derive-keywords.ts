@@ -699,6 +699,7 @@ function ninjutsuAbility(cost: readonly Cost[], commander: boolean): Ability {
     functionsIn: 'hand',
     // CR 702.49d (Commander ninjutsu): the ability also functions while the card is in the command zone, and puts it onto the battlefield from there.
     ...(commander ? { alsoFunctionsInCommandZone: true as const } : {}),
+    ninjutsu: true,
   };
 }
 

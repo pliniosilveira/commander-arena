@@ -862,6 +862,8 @@ export type IrAmount =
   // "the amount of life you lost this turn" (Betor, CR 119.3): the controller's own, valid anywhere an amount is
   | { readonly kind: 'controllerLifeLostThisTurn'; readonly span: Span }
   | { readonly kind: 'opponentsLifeLostThisTurn'; readonly span: Span }
+  // "where X is the difference" between the starting life total and yours (Shadow of Mortality, CR 119.1, 903.7): never below 0
+  | { readonly kind: 'lifeBelowStarting'; readonly span: Span }
   | { readonly kind: 'lifeGainedOrLostThisTurn'; readonly span: Span }
   | {
       readonly kind: 'enteredThisTurn';
@@ -2759,6 +2761,8 @@ export interface IrTrigger extends IrNode {
   readonly fromExile?: true;
   /** 'enters' (The Lost and the Damned, CR 603.6a): "enters from anywhere other than your hand", the permanent did not come from the hand of the controller of the ability. */
   readonly notFromYourHand?: true;
+  /** 'enters' (Thousand-Faced Shadow, CR 603.6a): "enters from your hand", the permanent came from the hand of the controller of the ability. */
+  readonly fromYourHand?: true;
   /** 'playsCard' (Shanid, Sleepers' Scourge, CR 205.4a): "you play a legendary land or cast a legendary spell", only a card that is legendary as it is played or cast. */
   readonly legendary?: true;
   /**
@@ -3119,6 +3123,8 @@ export type IrStaticEffect =
   | { readonly kind: 'boastAbilityCostReduction'; readonly amount: IrAmount }
   /** "Cycling abilities you activate cost {1} less to activate." (Fluctuator, CR 702.29a, 601.2f, 602.2b): the generic mana taken off a cycling cost; the engine's `abilityCostReduction` of `cycling`. */
   | { readonly kind: 'cyclingAbilityCostReduction'; readonly amount: number }
+  /** "Ninjutsu abilities you activate cost {1} less to activate." (Silver-Fur Master, CR 702.49a, 601.2f, 602.2b): the engine's `abilityCostReduction` of `ninjutsu`. */
+  | { readonly kind: 'ninjutsuAbilityCostReduction'; readonly amount: number }
   /** "You may pay {1} rather than pay the cycling cost of the first card you cycle each turn." (Gavi, Nest Warden), "you may pay {0} rather than pay cycling costs" (New Perspectives; CR 702.29a, 118.9): the engine's `cyclingCostReplacement`. */
   | {
       readonly kind: 'cyclingCostReplacement';
@@ -3534,7 +3540,13 @@ export type IrStaticEffect =
    * "Each creature card in your hand has cycling {1}{U}." (issue 104, CR 702.29a, 613.1f): the cards of the card types in the hand of the controller have a cycling ability with
    * `cost` (a mana cost). The subject of the statement is `you`.
    */
-  | { readonly kind: 'handCycling'; readonly cardTypes: readonly string[]; readonly cost: IrCost }
+  | {
+      readonly kind: 'handCycling';
+      readonly cardTypes: readonly string[];
+      readonly cost: IrCost;
+      /** "Each creature card in your hand has ninjutsu {2}{U}{B}." (Satoru Umezawa, CR 702.49a): the keyword given is Ninjutsu, not Cycling. */
+      readonly keyword?: 'ninjutsu';
+    }
   /**
    * "is a 4/4 Elemental creature in addition to its other types and has indestructible, haste, and "Whenever ~ deals combat damage to a player, draw a card."" (Bello, Bard of
    * the Brambles; CR 613.1d, 613.1f, 613.4b, 613.6): the group of the statement has the card types and creature types as well as its own, the base power and toughness, and
@@ -4190,6 +4202,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'lifeGainedThisTurn',
   'controllerLifeLostThisTurn',
   'opponentsLifeLostThisTurn',
+  'lifeBelowStarting',
   'lifeGainedOrLostThisTurn',
   'enteredThisTurn',
   'diedThisTurn',

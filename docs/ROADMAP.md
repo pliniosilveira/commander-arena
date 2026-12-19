@@ -153,7 +153,6 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - **Hexproof variants.** Hexproof from [quality] is no keyword here: it gives Kathril no counter (the ruling of 2020-06-23 for each variant is not built) and Selective Adaptation's hexproof choice never takes it.
 - **Exiler record.** `exiledBy` is set by an effect's exile only (not by a cost, a rule, an Adventure or foretell), so `playFromExiledByYou` (Haldan) does not cover cards exiled those ways.
 - **Lose-control trigger.** "When you lose control of ~" fires on a control change on the battlefield only (unverified: no CR text). The AI picks the first opponent for the hand-over.
-- **Sneak on a creature.** Sneak is built for instants and sorceries only; `validateCard` refuses it on a creature spell (the attack target of a sneaked creature is not built).
 - Waterbend (CR 701.67): a spell's affordability check counts every untapped artifact and creature, so a spell can be offered that the cap of N taps cannot pay; "whenever you waterbend" (CR 701.67c) is not run.
 - "Before attackers are declared" (Loyal Retainers) is read from the step: a main phase after combat counts as after it, and a skipped combat leaves main 2 as after.
 - "Whenever that creature attacks the monarch this turn", "When that creature dies this turn", "When the creature an opponent controls dies this turn, if ..." are read only after one creature slot; `attackedPlayerHasDesignation` serves only an attack at a player.
@@ -362,7 +361,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Soulbond (CR 702.95e): whether a paired creature is still a creature is asked with the state-based actions; within one resolution, a creature that lost its types still gives and gets what the pair gives.
 - Soulbond and phasing (unverified reading): the pair survives one creature phasing out and gives nothing while one is phased out; CR 702.95e names no phasing, no ruling was checked, and CR 702.26f and 702.95a argue against.
 - A Ring-bearer that phases out is reported as inconsistent by the invariants.
-- Soulbond, not read: a keyword, +N/+N or activated ability granted to the pair, "both creatures have/get", "isn't paired", ward granted to the pair, and a pair with one creature of a kind ("paired with a Human").
+- Soulbond, not read: an activated ability granted to the pair, "isn't paired", and a pair with one creature of a kind ("paired with a Human").
 - "As long as it's paired" with a subject other than `~` ("Each creature you control has flying as long as it's paired") is unsupported.
 - A dies trigger that returns the card "at the beginning of the next end step" is not read.
 - A commander's dies-and-return ability finds the card only if its owner did not move it to the command zone (CR 903.9a).
@@ -696,7 +695,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - "Whenever one or more players lose life" (any player, batched) and "one or more opponents lose life for the first time each turn" are not read; only the opponents batch is (`lifeLost` with `batch`).
 - Effects that last until a point in the next turn of a player who left the game (`turnEnd`, `endStep`) never end; only `turnStart` ones end as that turn would have begun (CR 800.4m, issue 507).
 - A `chooseObjects` with `exactly` asks the controller even when one object qualifies (Zack Fair's "an Equipment that was attached to ~"), where nothing is left to choose; the answer is forced.
-- Ninjutsu reads only a mana cost; Commander ninjutsu is unread. Its rule number (702.49) and the CR 509.1h wording of "unblocked" are unverified, as the CR text was not available.
+- Ninjutsu and Commander ninjutsu read only a mana cost.
 - A "with base power or toughness 1" count (CR 208.4b) reads printed values, characteristic-defining abilities and resolved effects that set them; a static ability of another permanent that sets base power and toughness is not seen by it.
 - "..., then you may X" reads as two sentences only in a triggered or loyalty body; "If you do, repeat this process" runs only after tokens, life or draws then "you may exile N cards from your graveyard".
 - "Whenever you remove a time counter from this card while it's exiled" counts only Suspend's upkeep removal; other removals do not say who removed the counter. Surveil rulings (Dream Eater, Eye of Duskmantle) are unverified.

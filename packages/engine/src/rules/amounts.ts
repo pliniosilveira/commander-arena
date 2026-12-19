@@ -538,6 +538,10 @@ export function amountOf(
       ? 0
       : (state.turnLog.damageToObjects?.[ctx.source]?.[ctx.controller] ?? 0);
   }
+  // CR 119.1, 903.7 (Shadow of Mortality): how far the controller's life total is below the starting life total, never below 0.
+  if (amount.kind === 'lifeBelowStarting') {
+    return Math.max(0, state.settings.startingLife - getSeat(state, ctx.controller).life);
+  }
   if (amount.kind === 'opponentsLifeLostThisTurn') {
     // CR 119.3, 102.2: the life lost this turn by every opponent still in the game, added up.
     return opponentsOf(state, ctx.controller).reduce(
