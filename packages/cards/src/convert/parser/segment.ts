@@ -23,6 +23,7 @@ import {
   CHOOSE_TARGET_REDIRECT_DIES_SPELL,
   CHOOSE_TARGET_REDIRECT_DIES_TRIPLE_JOINS,
 } from './segment-avengers-statics';
+import { CAST_ELSEWHERE_PAIR_JOINS } from './segment-cast-elsewhere';
 import { COUNTER_BLITZ_C_JOINS } from './segment-counter-blitz-c';
 import {
   COUNTER_BLITZ_E_SEARCH_JOIN,
@@ -3228,6 +3229,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...KEYWORD_GAIN_PAIR_JOINS,
           ...UNTAP_ANIMATE_PAIR_JOINS,
           ...UNDEAD_UNLEASHED_F_JOINS,
+          ...CAST_ELSEWHERE_PAIR_JOINS,
         ].some(([first, second]) => said(a, first) && said(b, second)) ||
         (said(a, EXILE_TOP_CARD_SENTENCE) && said(b, PLAY_UNTIL_EXILE_ANOTHER)) ||
         (said(a, MAY_EXILE_TOP_CARD_SENTENCE) && said(b, IF_YOU_DO_PLAY_UNTIL_EXILE_ANOTHER)) ||

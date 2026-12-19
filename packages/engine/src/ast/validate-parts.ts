@@ -14688,6 +14688,30 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // River Song's Diary (CR 608.2d, 608.2g): "choose one of them at random. You may cast it": one card picked from the exiled cards, cast for free if it can be.
+      if (e.atRandom !== undefined) {
+        if (
+          e.atRandom !== true ||
+          (kindOf(objects) !== 'linkedExile' && kindOf(objects) !== 'moved') ||
+          e.play !== undefined ||
+          e.max !== undefined ||
+          e.perOwner !== undefined ||
+          e.player !== undefined ||
+          e.remember !== undefined ||
+          e.paying !== undefined ||
+          e.fromHand !== undefined ||
+          e.filter !== undefined ||
+          e.payInstead !== undefined ||
+          e.energyForMana !== undefined ||
+          e.lifeForMana !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.atRandom`,
+            "atRandom is true, on the cards exiled with this permanent ('linkedExile') or the cards an effect before moved ('moved'), with no play, max, perOwner, player, remember, paying, fromHand, filter, payInstead, energyForMana or lifeForMana",
+          );
+        }
+      }
       // The Infamous Cruelclaw (CR 118.9, 701.9a): "by discarding a card rather than paying its mana cost": one discard of one card, for the card an effect before moved.
       if (e.payInstead !== undefined) {
         const only = e.payInstead;

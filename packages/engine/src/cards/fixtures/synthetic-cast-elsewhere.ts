@@ -24,4 +24,35 @@ export const SYNTHETIC_CAST_ELSEWHERE_LIST: readonly CardDefinition[] = [
       },
     },
   }),
+  // "Whenever a player casts an instant or sorcery spell from their hand, exile it instead of putting it into a graveyard as it resolves. {T}: Choose one of the cards exiled with ~ at
+  // random. You may cast it without paying its mana cost." ({1} artifact; River Song's Diary without its upkeep timing and its count.)
+  singleFace({
+    name: 'SYNTHETIC Random Archive',
+    manaCost: ['1'],
+    types: ['artifact'],
+    colors: [],
+    colorIdentity: [],
+    oracleText:
+      'Whenever a player casts an instant or sorcery spell from their hand, exile it instead of putting it into a graveyard as it resolves. {T}: Choose one of the cards exiled with ~ at random. You may cast it without paying its mana cost.',
+    abilities: [
+      {
+        kind: 'triggered',
+        trigger: {
+          kind: 'castSpell',
+          filter: {
+            stackKind: 'spell',
+            castFromHand: true,
+            anyOf: [{ types: ['instant'] }, { types: ['sorcery'] }],
+          },
+          by: 'any',
+        },
+        effect: { kind: 'exileOnResolve', spell: { kind: 'triggerSubject' }, linked: true },
+      },
+      {
+        kind: 'activated',
+        cost: [{ kind: 'tap' }],
+        effect: { kind: 'castFree', objects: { kind: 'linkedExile' }, atRandom: true },
+      },
+    ],
+  }),
 ];

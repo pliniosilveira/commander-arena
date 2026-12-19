@@ -351,9 +351,19 @@ export const CAST_FREE: Lowering<IrClause, Effects> = {
       const ref = objectRefOf(objects, ctx);
       if (!ref.ok) return ref;
       if (ref.value.kind !== 'linkedExile') return failure(clause);
+      // River Song's Diary (CR 608.2d): "choose one of them at random. You may cast it": the game picks one of the cards the intervening "if" counted.
+      const atRandom = arg(clause, 'atRandom')?.kind === 'flag';
+      if (atRandom && (!oneOfThem || play.value)) return failure(clause);
       return {
         ok: true,
-        value: [{ kind: 'castFree', objects: ref.value, ...playing }],
+        value: [
+          {
+            kind: 'castFree',
+            objects: ref.value,
+            ...playing,
+            ...(atRandom ? { atRandom: true as const } : {}),
+          },
+        ],
         rule: clause.rule,
       };
     }

@@ -3279,6 +3279,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.n-cards-exiled-with-self': permanent(
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
   ),
+  // River Song's Diary (issue 1148): after the intervening "if" that counts the cards exiled with ~.
+  'effect.cast-free-at-random': permanent(
+    (e) => `At the beginning of your upkeep, if there are four or more cards exiled with ~, ${e}.`,
+  ),
   'noun.target-permanent-you-own': spell((e) => `Destroy ${e}.`),
   'noun.target-permanent-that-isnt-subtype': permanent(
     (e) => `Whenever you attack, ${e} becomes a Demon in addition to its other types.`,

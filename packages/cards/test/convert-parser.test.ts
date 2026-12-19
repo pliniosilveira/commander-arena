@@ -1360,6 +1360,7 @@ describe('unmatched abilities', () => {
       'effect.damage-multiplier-this-turn',
       'effect.spells-you-cast-this-turn-cant-be-countered',
       'effect.destroy-countered-ability-source',
+      'effect.cast-free-at-random',
       'effect.choose-one-of-them',
       'effect.choose-nonland-card-exiled-this-way',
       'effect.put-from-among-those-cards-onto-battlefield',
