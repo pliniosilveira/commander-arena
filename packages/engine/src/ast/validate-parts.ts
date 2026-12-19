@@ -2979,6 +2979,22 @@ function checkSinglePlayer(sel: PlayerSelector | undefined, path: string, what: 
   }
 }
 
+type Act = Extract<PlayerSelector, { kind: 'actedThisWay' }>['act'];
+/** The tally of this resolution an `actedThisWay` reads, which an effect before it in the same sequence must keep. */
+const ACTED_TALLY: Readonly<Record<Act, ThisWayKind>> = {
+  drew: 'playersDrew',
+  searched: 'searched',
+  put: 'playersPut',
+  accepted: 'playersAccepted',
+};
+/** The effect that keeps each tally, for the message. */
+const ACTED_EFFECT: Readonly<Record<Act, string>> = {
+  drew: 'draw',
+  searched: 'search',
+  put: 'eachPlayerMayPutFromHand',
+  accepted: 'playersMay',
+};
+
 export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Scope, out: Out) {
   switch (sel?.kind) {
     case 'you':
@@ -3263,17 +3279,14 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
       break;
     case 'actedThisWay':
       // Kwain, Itinerant Meddler; Tempt with Discovery (CR 121.1, 701.23): a draw (`drew`) or a search (`searched`) before it in the same sequence.
-      if (sel.act !== 'drew' && sel.act !== 'searched' && sel.act !== 'put') {
-        issue(out, `${path}.act`, "'actedThisWay' reads 'drew', 'searched' or 'put'");
-      } else if (
-        !(scope.thisWay ?? []).includes(
-          sel.act === 'drew' ? 'playersDrew' : sel.act === 'put' ? 'playersPut' : 'searched',
-        )
-      ) {
+      // Step Between Worlds (CR 101.4, 608.2d): `accepted` reads the players who accepted a `playersMay` before it.
+      if (!isOneOf(sel.act, ['drew', 'searched', 'put', 'accepted'])) {
+        issue(out, `${path}.act`, "'actedThisWay' reads 'drew', 'searched', 'put' or 'accepted'");
+      } else if (!(scope.thisWay ?? []).includes(ACTED_TALLY[sel.act])) {
         issue(
           out,
           path,
-          `'actedThisWay' needs a ${sel.act === 'drew' ? 'draw' : sel.act === 'put' ? 'eachPlayerMayPutFromHand' : 'search'} effect before it in the same sequence`,
+          `'actedThisWay' needs a ${ACTED_EFFECT[sel.act]} effect before it in the same sequence`,
         );
       }
       // Kynaios and Tiro of Meletis (CR 608.2d): "each opponent who didn't" names the group it is told from.

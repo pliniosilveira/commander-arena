@@ -106,8 +106,60 @@ const EACH_PLAYER_SHUFFLES_GRAVEYARD: Lowering<IrClause, Effects> = {
   }),
 };
 
+/**
+ * "Each player may shuffle their hand and graveyard into their library. Each player who does draws seven cards." (Step Between Worlds, CR 101.4, 608.2d, 701.24, 121.1): every player
+ * answers in turn order before anything is done (`playersMay`); each who accepted puts their hand and graveyard into their library and shuffles it (a commander may go to the command zone,
+ * CR 903.9a); only then do the players who accepted draw (`actedThisWay` `accepted`), as the second sentence comes after every shuffle.
+ */
+const EACH_PLAYER_MAY_SHUFFLE_HAND_GRAVEYARD_DRAWS: Lowering<IrClause, Effects> = {
+  head: 'eachPlayerMayShuffleHandGraveyardDraws',
+  id: 'lower.each-player-may-shuffle-hand-graveyard-draws',
+  needs: [
+    'effect:playersMay',
+    'effect:moveToZone',
+    'effect:shuffle',
+    'effect:draw',
+    'selector:each',
+    'selector:actedThisWay',
+  ],
+  lower: (clause, ctx) => {
+    const count = amountArg(clause, 'count', ctx);
+    if (!count.ok) return count;
+    const shuffleIn: Effect = {
+      kind: 'sequence',
+      effects: [
+        {
+          kind: 'moveToZone',
+          objects: { kind: 'each', filter: { zone: 'hand', controller: 'you' } },
+          to: 'library',
+        },
+        {
+          kind: 'moveToZone',
+          objects: { kind: 'each', filter: { zone: 'graveyard', controller: 'you' } },
+          to: 'library',
+        },
+        { kind: 'shuffle', player: { kind: 'you' } },
+      ],
+    };
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'playersMay',
+          players: { kind: 'eachPlayer' },
+          runsAs: 'chooser',
+          effect: shuffleIn,
+        },
+        { kind: 'draw', player: { kind: 'actedThisWay', act: 'accepted' }, count: count.value },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const STACK_SPELLS_D_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   COPY_THIS_SPELL_TWICE,
   EACH_PLAYER_SHUFFLES_HAND_GRAVEYARD_DRAWS,
+  EACH_PLAYER_MAY_SHUFFLE_HAND_GRAVEYARD_DRAWS,
   EACH_PLAYER_SHUFFLES_GRAVEYARD,
 ];

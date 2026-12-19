@@ -1782,8 +1782,9 @@ const MAY_PUT_CREATURE_OR_SPACECRAFT =
   /(?:^|: )you may put a creature or spacecraft card from your hand onto the battlefield\.$/i;
 const ENTERS_WITH_COUNTERS_BY_KIND =
   /^it enters with X additional [^.]* counters on it if it['’]s an? [^.]*, where X is [^.]*\.$/i;
+// Kellan, Daring Traveler (CR 202.3): "If it's a creature card with mana value 3 or less, ...".
 const IF_REVEALED_CARD =
-  /^if (?:it['’]s an? [^.,]* card|an? [^.,]* card is revealed this way), [^.]*\.$/i;
+  /^if (?:it['’]s an? [^.,]* card(?: with mana value \d+ or less)?|an? [^.,]* card is revealed this way), [^.]*\.$/i;
 /**
  * "Reveal the top card of your library. If it's a creature card, create a 1/1 green Saproling creature token. If it's a land card, put that card onto the battlefield under your control.
  * If it's a noncreature, nonland card, you gain 2 life." (Witherbloom Witchcraft, issue 190, CR 701.20a, 608.2c): one reveal and several "if" sentences about the card it shows, kept
@@ -1860,9 +1861,12 @@ const MAY_CAST_INSTANT_SORCERY_MV_X_FROM_AMONG =
 const THEN_PUT_EXILED_INSTANTS_SORCERIES_HAND_REST_BOTTOM =
   /^then put the exiled instant and sorcery cards that weren['’]t cast this way into your hand and the rest on the bottom of your library in a random order\.$/i;
 const FOR_EACH_REVEALED_THIS_WAY = /^for each [^.]*? card revealed this way, [^.]*\.$/i;
-/** "Otherwise, put that card into your hand." (Coiling Oracle, issue 310, CR 608.2c): the third sentence of the instruction of `REVEAL_TOP_CARD`, the card that is not of the kind goes into the hand. */
+/**
+ * "Otherwise, put that card into your hand." (Coiling Oracle, issue 310, CR 608.2c): the third sentence of the instruction of `REVEAL_TOP_CARD`, the card that is not of the kind goes into the
+ * hand, or may go to the bottom of the library (Lurking Predators) or into the graveyard (Kellan, Daring Traveler).
+ */
 const OTHERWISE_PUT_INTO_HAND =
-  /^otherwise, (?:put (?:that card|it) into your hand|you may put (?:that card|it) on the bottom of your library)\.$/i;
+  /^otherwise, (?:put (?:that card|it) into your hand|you may put (?:that card|it) (?:on the bottom of your library|into your graveyard))\.$/i;
 /**
  * "Reveal the top card of your library. You may cast it without paying its mana cost if it's a spell with lesser mana value. If you don't cast it, put it into your hand."
  * (CR 701.20a, 608.2g): three sentences that are one instruction (what is revealed, what may be cast and what happens to the card when it is not), kept together so

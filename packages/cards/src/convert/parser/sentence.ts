@@ -536,6 +536,8 @@ const TRAILING_CONDITIONS = [
   'condition.or',
   'condition.there-are-counters-on-it',
   'condition.you-have-many-cards-in-hand',
+  // Plan the Heist (CR 402.1, 608.2c): "Surveil 3 if you have no cards in hand. Then draw three cards."
+  'condition.you-have-no-cards-in-hand',
   // Vexing Radgull (CR 122.1i, 728.1, 608.2c): "that player gets two rad counters if they don't have any rad counters. Otherwise, proliferate."
   'condition.they-have-no-rad-counters',
 ] as const;

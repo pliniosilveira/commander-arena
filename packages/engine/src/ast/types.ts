@@ -2702,10 +2702,11 @@ export type PlayerSelector =
    * "Each player who drew a card this way" (Kwain, Itinerant Meddler; CR 121.1, 101.4) and "each player who searched a library this way" (Tempt with Discovery; CR 701.23, 101.4): the
    * players who drew at least one card to a `draw` effect (`drew`), or who searched a library to a `search` effect (`searched`, a search that found nothing included, CR 701.23c), of this
    * same resolution so far, still in the game, in the order CR 101.4 gives. `of` (`eachPlayer` or `eachOpponent`) narrows them to that group. Valid after such an effect in the same sequence.
+   * `accepted` (Step Between Worlds: "Each player who does draws seven cards."; CR 101.4, 608.2d): the players who accepted the offer of a `playersMay` effect of this resolution.
    */
   | {
       readonly kind: 'actedThisWay';
-      readonly act: 'drew' | 'searched' | 'put';
+      readonly act: 'drew' | 'searched' | 'put' | 'accepted';
       readonly of?: PlayerSelector;
       /**
        * "Each opponent who didn't" (Kynaios and Tiro of Meletis; CR 101.4, 608.2d): instead the players of `of` (required) who did not do `act`, still in the game, in the order CR 101.4
@@ -5675,9 +5676,10 @@ export type Effect =
       readonly onMatch?: Effect;
       /**
        * "Reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put that card into your hand." (CR 701.20, 608.2c, issue 310):
-       * where the card goes when it does not match `ifMatches`, instead of staying on top. Only with `to`, and only into the hand.
+       * where the card goes when it does not match `ifMatches`, instead of staying on top. Only with `to`: the hand, the bottom of the library (Lurking Predators) or, with
+       * `otherwiseOptional`, the graveyard ("Otherwise, you may put it into your graveyard.", Kellan, Daring Traveler; CR 608.2d).
        */
-      readonly otherwiseTo?: 'hand' | 'bottom';
+      readonly otherwiseTo?: 'hand' | 'bottom' | 'graveyard';
       /**
        * "Otherwise, you may put that card on the bottom of your library" (Lurking Predators, CR 701.20a, 608.2d, 401.4): the card that does not match is moved to `otherwiseTo` only if the player who
        * revealed it says so; otherwise it stays on top, revealed. Only with `to` and `otherwiseTo`, and not with `optional`.
