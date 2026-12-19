@@ -1797,6 +1797,7 @@ describe('unmatched abilities', () => {
       'effect.win-game',
       'effect.reverse-turn-order',
       'effect.cast-as-though-flash',
+      'effect.activate-loyalty-at-instant-speed',
       'effect.lead-flash-spells-and-enter-counters',
       'effect.player-mana-ability',
       'effect.spend-only-qualities',

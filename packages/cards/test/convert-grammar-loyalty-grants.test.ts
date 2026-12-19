@@ -70,10 +70,29 @@ const KIORA = valid(
     { manaCost: '{2}{U}', power: '2', toughness: '2' },
   ),
 );
+const MACHINATIONS = valid(
+  parsed(
+    'SYNTHETIC Jace Scheme',
+    'Instant',
+    "Until end of turn, you may activate loyalty abilities of Jace planeswalkers you control on any player's turn any time you could cast an instant.",
+    { manaCost: '{U}' },
+  ),
+);
+const JACE = walker('SYNTHETIC Mind Walker', 'Jace');
 const BOLT = 'Lightning Bolt';
 const SOL_RING = 'Sol Ring';
 
-const DEFS = [WALKER, OTHER_WALKER, PYROMANCY, CHANDRA, ONE_DROP, LURKER, KIORA];
+const DEFS = [
+  WALKER,
+  OTHER_WALKER,
+  PYROMANCY,
+  CHANDRA,
+  ONE_DROP,
+  LURKER,
+  KIORA,
+  MACHINATIONS,
+  JACE,
+];
 
 /** A scenario that knows the SYNTHETIC cards of this file. */
 const table = (seats = 2) => {
@@ -241,5 +260,40 @@ describe('Kiora of Salt and Sand: Planeswalkers you control have "[−8]: Create
   test('a walker with less than eight loyalty cannot activate it (CR 606.6)', () => {
     const g = table().seat(0).battlefield(KIORA.name, WALKER.name).build();
     expect(g.act(0).try.activate(WALKER.name, { ability: 1 }).ok).toBe(false);
+  });
+});
+
+describe("Jace's Machinations: loyalty abilities of Jace planeswalkers at instant speed until end of turn", () => {
+  test('the line is the engine\'s grantInstantSpeedLoyalty for "you" and its Jace planeswalkers (CR 606.3)', () => {
+    expect(MACHINATIONS.faces[0]?.spell?.effect).toEqual({
+      kind: 'grantInstantSpeedLoyalty',
+      player: { kind: 'you' },
+      planeswalkers: { types: ['planeswalker'], subtypes: ['Jace'], controller: 'you' },
+      duration: 'untilEndOfTurn',
+    });
+  });
+
+  test("on an opponent's turn, with a spell on the stack, a Jace walker's ability is activated; another walker's is not", () => {
+    const g = table()
+      .seat(0)
+      .battlefield(JACE.name, WALKER.name, 'Island')
+      .hand(MACHINATIONS.name)
+      .seat(1)
+      .battlefield('Mountain')
+      .hand(BOLT)
+      .at('precombatMain', { active: 1 })
+      .build();
+    g.act(1).cast(BOLT, { targets: [{ player: 0 }], pay: true });
+    g.act(1).pass();
+    g.act(0).cast(MACHINATIONS.name, { pay: true });
+    // Both pass: the instant resolves, the Bolt waits; the active player passes again.
+    g.act(0).pass();
+    g.act(1).pass();
+    g.expect.stack([BOLT]);
+    g.act(1).pass();
+    expect(g.act(0).try.activate(WALKER.name, { ability: 0 }).ok).toBe(false);
+    g.act(0).activate(JACE.name, { ability: 0 });
+    g.expect.counters(JACE.name, { loyalty: 4 });
+    g.expect.stack([`${JACE.name} (ability)`, BOLT]);
   });
 });

@@ -1,7 +1,10 @@
 /**
- * Effect rule of the Quandrix Unlimited deck, group F: "You may cast spells this turn as though they had flash." (Alchemist's Refuge).
+ * Effect rule of the Quandrix Unlimited deck, group F: "You may cast spells this turn as though they had flash." (Alchemist's Refuge), and the same kind of timing permission
+ * for loyalty abilities (Jace's Machinations).
  */
-import { pattern } from '../../combinators';
+import { PLANESWALKER_TYPES } from '@commander-arena/engine';
+import { fail, pattern } from '../../combinators';
+import type { IrDuration } from '../../ir/types';
 import { defineRule } from '../registry';
 import { type Clauses, makeClause } from './operands';
 
@@ -62,4 +65,68 @@ export const EFFECT_CAST_AS_THOUGH_FLASH = defineRule<Clauses>({
   },
 });
 
-export const FLASH_PERMISSION_EFFECT_RULES = [EFFECT_CAST_AS_THOUGH_FLASH];
+const INSTANT_LOYALTY_ID = 'effect.activate-loyalty-at-instant-speed';
+
+/**
+ * `effect.activate-loyalty-at-instant-speed`: "Until end of turn, you may activate loyalty abilities of Jace planeswalkers you control on any player's turn any time you could
+ * cast an instant" (Jace's Machinations; CR 606.3, 611.2a): until end of turn the controller may activate the loyalty abilities of their planeswalkers (of the one planeswalker
+ * type it names, when it names one) whenever they have priority, still once a turn for each permanent. The engine's `grantInstantSpeedLoyalty` of "you"; the duration said
+ * first is read here (the duration family reads a trailing one). Not read: no duration or another one, a word that is not a planeswalker type, another controller, a trailing
+ * word.
+ */
+export const EFFECT_ACTIVATE_LOYALTY_AT_INSTANT_SPEED = defineRule<Clauses>({
+  id: INSTANT_LOYALTY_ID,
+  family: 'effect',
+  leading: ['until'],
+  cites: ['CR 606.3 (Loyalty Abilities)', 'CR 611.2a (Continuous Effects)'],
+  examples: [
+    "until end of turn, you may activate loyalty abilities of Jace planeswalkers you control on any player's turn any time you could cast an instant",
+    "Until end of turn, you may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant",
+  ],
+  rejects: [
+    "you may activate loyalty abilities of Jace planeswalkers you control on any player's turn any time you could cast an instant",
+    "until your next turn, you may activate loyalty abilities of Jace planeswalkers you control on any player's turn any time you could cast an instant",
+    "you may activate loyalty abilities of Grizzly planeswalkers you control on any player's turn any time you could cast an instant",
+    "you may activate loyalty abilities of Jace planeswalkers on any player's turn any time you could cast an instant",
+    "you may activate loyalty abilities of Jace planeswalkers your opponents control on any player's turn any time you could cast an instant",
+    'you may activate loyalty abilities of Jace planeswalkers you control any time you could cast an instant',
+    "you may activate loyalty abilities of Jace planeswalkers you control on any player's turn any time you could cast an instant and draw a card",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /until end of turn, you may activate loyalty abilities of (?:(\p{Lu}[\p{L}'-]*) )?planeswalkers you control on any player['’]s turn any time you could cast an instant(?=\.|$)/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const subtype = r.value[1];
+    if (subtype !== undefined && !PLANESWALKER_TYPES.includes(subtype)) return fail(ctx, pos);
+    const span = { start: pos, end: r.pos };
+    const duration: IrDuration = {
+      kind: 'duration',
+      scope: 'untilEndOfTurn',
+      span: { start: pos, end: pos + 'until end of turn'.length },
+      rule: INSTANT_LOYALTY_ID,
+    };
+    return {
+      ok: true,
+      value: [
+        {
+          ...makeClause(
+            INSTANT_LOYALTY_ID,
+            'activateLoyaltyAtInstantSpeed',
+            subtype === undefined
+              ? {}
+              : { subtype: { kind: 'keywordName', name: subtype, span, rule: INSTANT_LOYALTY_ID } },
+            span,
+          ),
+          duration,
+        },
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+export const FLASH_PERMISSION_EFFECT_RULES = [
+  EFFECT_CAST_AS_THOUGH_FLASH,
+  EFFECT_ACTIVATE_LOYALTY_AT_INSTANT_SPEED,
+];

@@ -11164,6 +11164,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.spells !== undefined) checkFilter(e.spells, `${path}.spells`, out);
       break;
     }
+    case 'grantInstantSpeedLoyalty': {
+      // CR 606.3: players named by a selector, a group of permanents read for each of them, until end of turn.
+      checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      checkFilter(e.planeswalkers, `${path}.planeswalkers`, out);
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(
+          out,
+          `${path}.duration`,
+          'the permission to activate loyalty abilities at instant speed lasts until end of turn',
+        );
+      }
+      break;
+    }
     case 'grantEntersWithCounters': {
       // CR 614.1c, 614.12: a group of permanents, one kind of counter, a whole number of them from 1, for a duration.
       checkFilter(e.what, `${path}.what`, out);
