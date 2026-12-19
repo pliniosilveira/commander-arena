@@ -629,6 +629,7 @@ export function checkFilter(
     'powerGreaterThanSource',
     'sharesColorWithTriggerMana',
     'powerAboveBase',
+    'toughnessAbovePower',
     'powerDiffersFromBase',
     'putFromBattlefieldThisTurn',
     'putIntoGraveyardThisTurn',
@@ -8282,6 +8283,19 @@ function checkChooseMove(
  * prints), and each of the two is defined once. `print` is the face's or the token's printed power and
  * toughness.
  */
+/**
+ * CR 208.2b (Corrupted Shapeshifter): a printed '*' that an "as ... enters" replacement sets (`asEntersChoose` with `becomes`) needs no characteristic-defining ability: it is 0 in
+ * every zone but the battlefield, where the choice gives it a value.
+ */
+export function becomesAsEnters(abilities: readonly Ability[]): boolean {
+  return abilities.some(
+    (a) =>
+      a?.kind === 'replacement' &&
+      a.replacement?.kind === 'asEntersChoose' &&
+      a.replacement.becomes !== undefined,
+  );
+}
+
 export function checkStarPairing(
   print: { readonly power: unknown; readonly toughness: unknown },
   abilities: readonly Ability[],
@@ -8295,7 +8309,7 @@ export function checkStarPairing(
         a.static?.kind === 'characteristicPt' &&
         a.static[key] !== undefined,
     ).length;
-    if (print[key] === '*' && defining === 0) {
+    if (print[key] === '*' && defining === 0 && !becomesAsEnters(abilities)) {
       issue(
         out,
         `${path}.${key}`,

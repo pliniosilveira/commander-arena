@@ -1078,6 +1078,18 @@ export function matchesFilterWith(
     }
     if (!(d.power > base)) return false;
   }
+  // CR 208.1 (Ghalta the Immovable): "with toughness greater than its power": both as the object has them now.
+  if (filter.toughnessAbovePower === true) {
+    if (
+      d.power === null ||
+      d.power === undefined ||
+      d.toughness === null ||
+      d.toughness === undefined
+    ) {
+      return false;
+    }
+    if (!(d.toughness > d.power)) return false;
+  }
   // CR 208.4b (Jason Bright): "its power was different from its base power": the power the object has now is not its base power.
   if (filter.powerDiffersFromBase === true) {
     const base = d.basePower;

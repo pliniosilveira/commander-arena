@@ -1005,6 +1005,9 @@ export const STATIC_EACH = defineRule<IrStatic>({
     // CR 510.1a, 609.4 (Felothar the Steadfast, Assault Formation): what each creature assigns.
     'Each creature you control assigns combat damage equal to its toughness rather than its power.',
     "Each creature you control can attack as though it didn't have defender.",
+    // Issue 1126 (Arcades, the Strategist; Ghalta the Immovable; CR 510.1a, 609.4, 208.1): the two rule changes together, and the creatures whose toughness is more than their power.
+    "Each creature you control with defender assigns combat damage equal to its toughness rather than its power and can attack as though it didn't have defender.",
+    'Each creature you control with toughness greater than its power assigns combat damage equal to its toughness rather than its power.',
     // CR 509.1a (Brave the Sands): what each creature may block; each additional creature is one more block.
     'Each creature you control can block an additional creature each combat.',
     'Each creature you control can block two additional creatures each combat.',
@@ -1031,6 +1034,9 @@ export const STATIC_EACH = defineRule<IrStatic>({
     'Each creature you control assign combat damage equal to its toughness rather than its power.',
     'Each creature you control assigns combat damage equal to its toughness rather than its power',
     'Each creature you control assigns combat damage equal to its power rather than its toughness.',
+    "Each creature you control with defender assigns combat damage equal to its toughness rather than its power and can attack as though they didn't have defender.",
+    'Each creature you control with toughness greater than its toughness assigns combat damage equal to its toughness rather than its power.',
+    'Each creature you control with toughness greater than power assigns combat damage equal to its toughness rather than its power.',
     "Each creature you control with power 4 or greater can't be blocked by more than one creature",
     "Each creature you control can't be blocked by more than two creatures.",
     'Each creature you control can block an additional creature.',

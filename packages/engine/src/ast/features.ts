@@ -2300,6 +2300,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'restrictBlockers',
     // D-431: "with power greater than its base power" (`ObjectFilter.powerAboveBase`).
     'powerAboveBase',
+    // Ghalta the Immovable (CR 208.1): "with toughness greater than its power" (`ObjectFilter.toughnessAbovePower`).
+    'toughnessAbovePower',
     // Jason Bright (CR 208.4b): "its power was different from its base power" (`ObjectFilter.powerDiffersFromBase`).
     'powerDiffersFromBase',
     // "Creatures you control with base power 0" (`ObjectFilter.basePowerIs`).
@@ -4514,6 +4516,8 @@ export const SELECTOR_KINDS = [
   'restrictBlockers',
   /** "With power greater than its base power" (CR 208.4b, D-431): the engine's `ObjectFilter.powerAboveBase`. */
   'powerAboveBase',
+  /** "With toughness greater than its power" (CR 208.1, Ghalta the Immovable): the engine's `ObjectFilter.toughnessAbovePower`. */
+  'toughnessAbovePower',
   /** "If its power was different from its base power" (CR 208.4b, Jason Bright): the engine's `ObjectFilter.powerDiffersFromBase`. */
   'powerDiffersFromBase',
   /** "With base power 0" (CR 208.4b): the engine's `ObjectFilter.basePowerIs`. */

@@ -714,6 +714,8 @@ export interface IrFilter {
   readonly castTargetsSelf?: true;
   /** "with power greater than its base power" (D-431, CR 208.4b): the engine's `powerAboveBase`. */
   readonly powerAboveBase?: true;
+  /** "with toughness greater than its power" (Ghalta the Immovable, CR 208.1): the engine's `toughnessAbovePower`. */
+  readonly toughnessAbovePower?: true;
   /** "if its power was different from its base power" (Jason Bright, CR 208.4b): the engine's `powerDiffersFromBase`. */
   readonly powerDiffersFromBase?: true;
   /** "with base power 0" (CR 208.4b): the engine's `basePowerIs`. */
@@ -2348,6 +2350,15 @@ export interface IrChoiceArg extends IrNode {
   readonly options?: readonly string[];
   /** `color` (issue 184, Thriving Isle): "choose a color other than blue", the color that cannot be chosen, as its letter. */
   readonly except?: 'W' | 'U' | 'B' | 'R' | 'G';
+  /**
+   * `option` (Corrupted Shapeshifter, CR 614.12a, 613.2a): "it becomes your choice of a 3/3 creature with flying, ...", what each option of `options` makes the permanent, in the
+   * same order: the power, the toughness and the keyword words (`SIMPLE_KEYWORDS`).
+   */
+  readonly becomes?: readonly {
+    readonly power: number;
+    readonly toughness: number;
+    readonly keywords: readonly string[];
+  }[];
 }
 
 /**

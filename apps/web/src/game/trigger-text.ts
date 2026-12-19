@@ -84,6 +84,8 @@ const SAYABLE: ReadonlySet<string> = new Set([
   'powerGreaterThanSource',
   // D-431: "with power greater than its base power".
   'powerAboveBase',
+  // Ghalta the Immovable: "with toughness greater than its power".
+  'toughnessAbovePower',
   // CR 120.3 (Vampiric Dragon): "dealt damage by this creature this turn", said by `withText`.
   'dealtDamageBySourceThisTurn',
   // D-638 (CR 601.2a): "from your hand", said by `withText`.
@@ -216,6 +218,8 @@ export function withText(filter: ObjectFilter): string {
     filter.powerGreaterThanSource === true ? "power greater than this creature's power" : '',
     // CR 208.4b (D-431): the power it has now is more than the base power it has before counters and effects that only modify it.
     filter.powerAboveBase === true ? 'power greater than its base power' : '',
+    // CR 208.1 (Ghalta the Immovable): its toughness now is more than its power now.
+    filter.toughnessAbovePower === true ? 'toughness greater than its power' : '',
     (filter.keywords ?? []).map(keywordWords).join(' and '),
   ].filter((p) => p !== '');
   const without = [
