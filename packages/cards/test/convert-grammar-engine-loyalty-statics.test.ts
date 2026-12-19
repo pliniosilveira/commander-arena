@@ -109,3 +109,44 @@ describe('"if you\'ve activated a loyalty ability this turn" (CR 606.3, 603.4)',
     expect(g.act(1).try.declareBlockers([{ blocker: BEARS, attacker: BEARS }]).ok).toBe(true);
   });
 });
+
+// ---- Way of the Mind Sculptor: "Whenever you activate a loyalty ability, if you removed two or more loyalty counters to activate it, draw a card." (CR 606.4, 603.4).
+
+const SCULPTOR = parsed(
+  'SYNTHETIC Sculptor Way',
+  'Legendary Enchantment',
+  'Whenever you activate a loyalty ability, if you removed two or more loyalty counters to activate it, draw a card.',
+  { manaCost: '{1}{U}' },
+);
+
+describe('"if you removed two or more loyalty counters to activate it" (CR 606.4, 603.4)', () => {
+  test('reads as a part of the loyalty activation event', () => {
+    expect(SCULPTOR.faces[0]?.abilities[0]).toMatchObject({
+      kind: 'triggered',
+      trigger: { kind: 'activatesAbility', who: 'you', loyalty: true, loyaltyRemovedAsCost: 2 },
+      effect: { kind: 'draw', count: 1 },
+    });
+  });
+
+  test('a [-2] draws a card, a [+1] does not', () => {
+    const build = () =>
+      scenario()
+        .seat(0)
+        .library(...FILLER)
+        .define(SCULPTOR)
+        .battlefield(SCULPTOR.name, WALKER)
+        .seat(1)
+        .library(...FILLER)
+        .battlefield(BEARS)
+        .at('precombatMain', { active: 0 })
+        .build();
+    const minus = build();
+    minus.act(0).activate(WALKER, { ability: 2, targets: [BEARS] });
+    minus.passAll();
+    minus.expect.handSize(0, 1);
+    const plus = build();
+    plus.act(0).activate(WALKER, { ability: 0 });
+    plus.passAll();
+    plus.expect.handSize(0, 0);
+  });
+});

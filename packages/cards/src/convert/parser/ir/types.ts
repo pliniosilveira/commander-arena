@@ -1362,6 +1362,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'sacrificedToActivate' }
     // "if life was paid to activate it" (Verrak, Warped Sengir, CR 602.2b, 119.4, 603.4): part of the event of the activation trigger, read by its lowering
     | { readonly kind: 'lifePaidToActivate' }
+    // "if you removed two or more loyalty counters to activate it" (Way of the Mind Sculptor, CR 606.4, 603.4): part of the event of the loyalty activation trigger, read by its lowering
+    | { readonly kind: 'loyaltyRemovedToActivate'; readonly atLeast: number }
     // "you control a commander" (CR 903.3d), stage P13; stage P29: "you control your commander" (`yours`, CR 903.3)
     | { readonly kind: 'controlCommander'; readonly yours?: true }
     // Stage P29 (D-133): "you have 30 or more life", "you have at least 7 life more than your starting life total"

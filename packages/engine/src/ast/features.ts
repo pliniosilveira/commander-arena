@@ -1363,6 +1363,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activatesAbilitySacrificed',
     // Verrak, Warped Sengir: "if life was paid to activate it" (`activatesAbility` with `lifePaidAsCost`).
     'activatesAbilityLifePaid',
+    // Way of the Mind Sculptor: "if you removed two or more loyalty counters to activate it" (`activatesAbility` with `loyaltyRemovedAsCost`).
+    'activatesAbilityLoyaltyRemoved',
     // Flourishing Defenses: "Whenever a -1/-1 counter is put on a creature" (`countersAdded` with `each`).
     'countersAddedEach',
     // Bold Plagiarist: "Whenever an opponent puts one or more counters on a creature they control" (`countersAdded` with `by` "opponent" and `byControls`),
@@ -2938,6 +2940,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'damageNoLifeLoss',
     // CR 606.1, 101.2 (The Immortal Sun): "Players can't activate planeswalkers' loyalty abilities."
     'cantActivateLoyaltyAbilities',
+    // CR 606.4, 606.5 (Carth the Lion): "Planeswalkers' loyalty abilities you activate cost an additional [+1] to activate."
+    'loyaltyCostIncrease',
+    // CR 704.5i (Sanctum Lurker): "Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty."
+    'zeroLoyaltyKept',
     // CR 614.10, 500.7 (Trouble in Pairs): "If an opponent would begin an extra turn, that player skips that turn instead."
     'opponentsSkipExtraTurns',
     // CR 614.10, 500.7 (Gerrard's Hourglass Pendant): "If a player would begin an extra turn, that player skips that turn instead."
@@ -4082,6 +4088,8 @@ export const TRIGGER_FEATURES = [
   'activatesAbilitySacrificed',
   /** "Whenever you activate an ability, if life was paid to activate it" (CR 602.2b, 119.4, 603.4): the engine's `activatesAbility` with `lifePaidAsCost`. */
   'activatesAbilityLifePaid',
+  /** "Whenever you activate a loyalty ability, if you removed two or more loyalty counters to activate it" (CR 606.4, 603.4): the engine's `activatesAbility` with `loyaltyRemovedAsCost`. */
+  'activatesAbilityLoyaltyRemoved',
   /** "Whenever a -1/-1 counter is put on a creature" (CR 122.6, 603.2): the engine's `countersAdded` with `each`, once for each counter. */
   'countersAddedEach',
   /** "Whenever an opponent puts one or more counters on a creature they control" (CR 122.6, 109.4): the engine's `countersAdded` with `by` "opponent" and `byControls`. */
@@ -5212,6 +5220,10 @@ export const STATIC_KINDS = [
   'damageNoLifeLoss',
   /** "Players can't activate planeswalkers' loyalty abilities" (CR 606.1, 101.2): the engine's `cantActivateLoyaltyAbilities`. */
   'cantActivateLoyaltyAbilities',
+  /** "Planeswalkers' loyalty abilities you activate cost an additional [+1] to activate" (CR 606.4, 606.5, 601.2f): the engine's `loyaltyCostIncrease`. */
+  'loyaltyCostIncrease',
+  /** "Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty" (CR 704.5i): the engine's `zeroLoyaltyKept`. */
+  'zeroLoyaltyKept',
   /** "If an opponent would begin an extra turn, that player skips that turn instead" (CR 614.10, 500.7): the engine's `opponentsSkipExtraTurns`. */
   'opponentsSkipExtraTurns',
   /** "If a player would begin an extra turn, that player skips that turn instead" (CR 614.10, 500.7): the engine's `playersSkipExtraTurns`. */
@@ -6416,6 +6428,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   activatesAbilityLoyalty: true,
   activatesAbilitySacrificed: true,
   activatesAbilityLifePaid: true,
+  activatesAbilityLoyaltyRemoved: true,
   countersAddedEach: true,
   countersAddedByOpponent: true,
   lifeLostBatch: true,

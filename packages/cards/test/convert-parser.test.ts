@@ -1018,6 +1018,7 @@ describe('unmatched abilities', () => {
       'condition.cost-contains-x',
       'condition.sacrificed-to-activate',
       'condition.life-paid-to-activate',
+      'condition.loyalty-removed-to-activate',
       'condition.sacrificed-permanent-matches',
       'condition.card-types-among',
       'condition.host-is-tapped',

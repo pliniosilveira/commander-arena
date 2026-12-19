@@ -19,6 +19,7 @@ import {
   abilityReductionSources,
   cyclingReplacementSources,
 } from './derive-statics';
+import { loyaltyCostIncreaseFor } from './loyalty-statics';
 import { matchesFilter, powerOfObject } from './select';
 import { staticConditionHolds } from './static-conditions';
 import type { CostChange, TargetAdjuster } from './target-classes';
@@ -31,6 +32,27 @@ const NUMERIC = /^\d+$/u;
  * usual case): the same object comes back. Its mana and its own reductions are left as they are, for `abilityManaCost`.
  */
 export function workedOutAbility(
+  state: GameState,
+  seat: SeatId,
+  source: GameObject,
+  ability: ActivatedAbility,
+): ActivatedAbility {
+  const withLife = lifeWorkedOut(state, seat, source, ability);
+  // CR 606.4, 606.5, 601.2f, 602.2b (Carth the Lion): the additional [+N] of `loyaltyCostIncrease` abilities, worked out once as the activation begins and paid with the loyalty symbol as one cost.
+  const loyalty = withLife.cost.find((c) => c.kind === 'loyalty');
+  if (loyalty === undefined) return withLife;
+  const increase = loyaltyCostIncreaseFor(state, seat, source);
+  if (increase === 0) return withLife;
+  return {
+    ...withLife,
+    cost: withLife.cost.map((c) =>
+      c.kind === 'loyalty' ? { ...c, increase: (c.increase ?? 0) + increase } : c,
+    ),
+  };
+}
+
+/** The ability with the amounts of its `payLife` costs worked out (D-135); the ability itself when it has none to work out. */
+function lifeWorkedOut(
   state: GameState,
   seat: SeatId,
   source: GameObject,

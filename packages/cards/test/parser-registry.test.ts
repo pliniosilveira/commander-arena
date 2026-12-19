@@ -2696,6 +2696,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Whenever you activate an ability that isn't a mana ability, if ${e}, you may pay that much life again. If you do, copy that ability. You may choose new targets for the copy.`,
   ),
+  // Way of the Mind Sculptor: the intervening "if" of "Whenever you activate a loyalty ability".
+  'condition.loyalty-removed-to-activate': permanent(
+    (e) => `Whenever you activate a loyalty ability, if ${e}, draw a card.`,
+  ),
   // Issue 100 (Baral and Kari Zev): "you cast your first instant or sorcery spell each turn".
   'trigger.cast-first-of-kind': whenever,
   'trigger.enters-one-or-more-creatures': whenever,

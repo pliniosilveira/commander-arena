@@ -6247,6 +6247,14 @@ export function checkCost(
       if (cost.change !== 'x' && !Number.isSafeInteger(cost.change)) {
         issue(out, `${path}.change`, "a loyalty cost is a whole number or 'x' (for [-X])");
       }
+      // CR 606.4, 601.2f: an additional [+N] is worked out by the engine as the ability is activated (`loyaltyCostIncrease`), never written in card data.
+      if (cost.increase !== undefined) {
+        issue(
+          out,
+          `${path}.increase`,
+          'increase is worked out as the ability is activated, never in card data',
+        );
+      }
       break;
     case 'removeAllCounters':
       if (typeof cost.counter !== 'string' || cost.counter === '') {

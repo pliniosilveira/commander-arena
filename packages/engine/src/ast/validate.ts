@@ -2311,6 +2311,17 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
             issue(out, `${path}.${flag}`, 'must be true when present');
           }
         }
+        // Way of the Mind Sculptor (CR 606.4, 603.4): the least number of loyalty counters the cost removed, of a loyalty ability only.
+        if (
+          t.loyaltyRemovedAsCost !== undefined &&
+          (!isCount(t.loyaltyRemovedAsCost) || t.loyaltyRemovedAsCost < 1 || t.loyalty !== true)
+        ) {
+          issue(
+            out,
+            `${path}.loyaltyRemovedAsCost`,
+            'loyaltyRemovedAsCost is a whole number from 1, of a loyalty ability (loyalty true)',
+          );
+        }
         // Avalanche of Sector 7: the permanent whose ability was activated (`ofSource`), read against the player who activated it.
         if (t.ofSource !== undefined) checkFilter(t.ofSource, `${path}.ofSource`, out);
         // Battlemage's Bracers: the permanent this one is attached to, so not together with a filter of the source.
