@@ -43,7 +43,7 @@ import {
 } from './segment-exile-instead-return';
 import { EXILE_UNTIL_COUNT_PAIR_JOINS } from './segment-exile-until-count';
 import { FACELESS_MENACE_PAIR_JOINS } from './segment-faceless-menace';
-import { FORETELL_TRIPLE_JOINS } from './segment-foretell';
+import { FORETELL_PAIR_JOINS, FORETELL_TRIPLE_JOINS } from './segment-foretell';
 import { KEYWORD_CARDS_PAIR_JOINS } from './segment-keyword-cards';
 import { REVEAL_CHOOSE_KEYWORD_TRIPLE_JOINS } from './segment-keyword-choose';
 import { KEYWORD_COUNTERS_TRIPLE_JOINS } from './segment-keyword-counters';
@@ -3227,6 +3227,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...KEYWORD_CARDS_PAIR_JOINS,
           ...KEYWORD_GAIN_PAIR_JOINS,
           ...UNTAP_ANIMATE_PAIR_JOINS,
+          ...FORETELL_PAIR_JOINS,
           ...UNDEAD_UNLEASHED_F_JOINS,
         ].some(([first, second]) => said(a, first) && said(b, second)) ||
         (said(a, EXILE_TOP_CARD_SENTENCE) && said(b, PLAY_UNTIL_EXILE_ANOTHER)) ||

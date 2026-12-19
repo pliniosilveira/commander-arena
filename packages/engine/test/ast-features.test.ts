@@ -471,6 +471,8 @@ describe('the dimensions', () => {
       'plotCostReduction',
       // CR 702.143a, 116.2h (Ranar the Ever-Watchful): "The first card you foretell each turn costs {0} to foretell."
       'firstForetellFree',
+      // CR 702.143a, 118.7a (Cosmos Charger): "Foretelling cards from your hand costs {1} less and can be done on any player's turn."
+      'foretellActionBoost',
       'colorCostReduction',
       // CR 606.3: "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once."
       'loyaltyActivationLimit',

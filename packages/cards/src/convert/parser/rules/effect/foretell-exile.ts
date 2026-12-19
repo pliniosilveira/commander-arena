@@ -3,10 +3,11 @@
  * controller exiles a card they choose from their hand face down and it becomes foretold, with a foretell cost that is its mana cost less some generic mana. The engine's
  * `moveToZone` of a chosen card of the hand into exile followed by `becomeForetold` of the card that moved.
  */
-import { pattern } from '../../combinators';
+import { literal, map, pattern, sequence } from '../../combinators';
+import type { IrNoun } from '../../ir/types';
 import { BOUNDARY } from '../noun/phrases';
-import { defineRule, quietly } from '../registry';
-import { type Clauses, makeClause } from './operands';
+import { defineRule, family, quietly } from '../registry';
+import { type Clauses, makeClause, single } from './operands';
 
 /**
  * `effect.exile-from-hand-foretold`: the three sentences are one instruction, so one rule reads them together. Not read: another zone, "target", a number of cards other than one, a card
@@ -63,4 +64,45 @@ export const EFFECT_EXILE_FROM_HAND_FORETOLD = defineRule<Clauses>({
   },
 });
 
-export const FORETELL_EXILE_EFFECT_RULES = [EFFECT_EXILE_FROM_HAND_FORETOLD].map(quietly);
+/**
+ * `effect.exile-it-foretold`: "exile it face down. It becomes foretold." (The Foretold Soldier; CR 702.143d, 406.3, 400.7): the permanent with the ability is exiled and, still in exile,
+ * becomes a foretold card with no foretell cost given (it is cast for a foretell cost of its own). Two sentences that `splitSentences` keeps together (`segment-foretell.ts`). "It" is the
+ * permanent with the ability (the lowering refuses any other object). Not read: "face up" or no face, a target, "its foretell cost is ...", more words after the second sentence.
+ */
+export const EFFECT_EXILE_IT_FORETOLD = defineRule<Clauses>({
+  id: 'effect.exile-it-foretold',
+  family: 'effect',
+  leading: ['exile'],
+  cites: ['CR 702.143d (Foretell)', 'CR 406.3 (Exile)', 'CR 400.7 (Zones)'],
+  examples: ['exile it face down. it becomes foretold', 'exile ~ face down. it becomes foretold'],
+  rejects: [
+    'exile it. it becomes foretold',
+    'exile it face up. it becomes foretold',
+    'exile target creature face down. it becomes foretold',
+    'exile it face down. it becomes foretold. its foretell cost is its mana cost',
+    'exile it face down. it becomes foretold and draw a card',
+    'exile it face down',
+  ],
+  parse: single(
+    'effect.exile-it-foretold',
+    map(
+      sequence(
+        literal('exile '),
+        family<IrNoun>('noun', { only: ['noun.it', 'noun.self'] }),
+        pattern(
+          new RegExp(
+            ` face down\\. it becomes foretold${BOUNDARY}(?!,| and\\b| then\\b|\\. )`,
+            'iu',
+          ),
+        ),
+      ),
+      ([, host]) => host,
+    ),
+    (host) => ({ verb: 'exileItForetold', args: { host } }),
+  ),
+});
+
+export const FORETELL_EXILE_EFFECT_RULES = [
+  EFFECT_EXILE_FROM_HAND_FORETOLD,
+  EFFECT_EXILE_IT_FORETOLD,
+].map(quietly);
