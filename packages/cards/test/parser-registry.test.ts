@@ -999,6 +999,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Stage P21: the life lost by the instruction before it.
   'amount.life-lost-this-way': spell((e) => `Each opponent loses 1 life. You gain life ${e}.`),
+  // Blood Tyrant: the counters put for each 1 life the loss before it made players lose.
+  'amount.for-each-life-lost-this-way': permanent(
+    (e) => `At the beginning of your upkeep, each player loses 1 life. Put a +1/+1 counter on ~ ${e}.`,
+  ),
   // Stage P19: the header line of a modal spell, followed by two bullets.
   // Stage P29 (D-133): the subjects of triggers and statics, "that player", "that much", the costs that tap permanents, the
   // conditions of a static ability, the death replacement and the permission to cast from the graveyard.

@@ -2754,6 +2754,7 @@ describe('unmatched abilities', () => {
       'amount.for-each-own-nontoken-destroyed',
       'amount.for-each-nontoken-destroyed',
       'amount.for-each-dealt-damage-this-way',
+      'amount.for-each-life-lost-this-way',
       'amount.for-each-card-put-into-your-graveyard',
       'amount.for-each-card-type-discarded',
       'amount.where-x-exiled-creatures',
