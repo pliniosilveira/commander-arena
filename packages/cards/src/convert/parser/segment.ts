@@ -313,6 +313,17 @@ function insideSpellTypeList(text: string, at: number): boolean {
 }
 
 /**
+ * Whether the comma at `at` separates two numbers of a list of mana values in the trigger ("Whenever you cast a creature spell with mana value 4, 5, or 6, ..."; Kozilek's Unsealing,
+ * CR 202.3): a number follows "with mana value" (and the numbers so far), and the list goes on with numbers and ends with "or <number>". The comma after the last number ends the trigger.
+ */
+function insideManaValueList(text: string, at: number): boolean {
+  return (
+    /with mana value \d+(?:, \d+)*$/u.test(text.slice(Math.max(0, at - 40), at)) &&
+    /^, (?:\d+, )*or \d+(?![\p{L}\p{N}])/u.test(text.slice(at, at + 30))
+  );
+}
+
+/**
  * Whether the comma at `at` separates two excluded card types of the card a discard names ("Whenever you discard a noncreature, nonland card, draw a card."; Bone Miser, CR 701.9a,
  * 205.2): the words before it are the discard and the first "non" word, and a second "non" word and "card" or "cards" follow it. The comma after "card" ends the trigger condition.
  */
@@ -398,6 +409,8 @@ function topLevelCommas(text: string, start: number, end: number): number[] {
       !insideGraveyardEventList(text, i) &&
       // D-644: "Whenever you cast an Aura, Equipment, or Vehicle spell, ...": a comma between the types of a list of spells is not the end of the trigger condition.
       !insideSpellTypeList(text, i) &&
+      // Kozilek's Unsealing (CR 202.3): "with mana value 4, 5, or 6, ...": a comma between the numbers of the list.
+      !insideManaValueList(text, i) &&
       // CR 205.3m: "Whenever a Hamster, Mouse, Rat, or Squirrel you control enters, ...": a comma between the creature types of the subject.
       !insideSubjectTypeList(text, i) &&
       // Bone Miser (CR 701.9a): "Whenever you discard a noncreature, nonland card, ...": a comma between the excluded types of the card.

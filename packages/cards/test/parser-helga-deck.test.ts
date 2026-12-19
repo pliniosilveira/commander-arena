@@ -21,6 +21,7 @@ describe('the cards of issue 1125 this deck supports (real corpus text)', () => 
     'Imoti, Celebrant of Bounty',
     'Hivespine Wolverine',
     'Lilysplash Mentor',
+    "Kozilek's Unsealing",
   ])('%s is fully supported', (name) => {
     expect(imported(name).support.status).toBe('supported');
   });
@@ -78,5 +79,37 @@ describe('Hivespine Wolverine: ~ fights target creature token', () => {
     const modes = JSON.stringify(imported('Hivespine Wolverine').definition.faces[0]?.abilities);
     expect(modes).toContain('"kind":"fight"');
     expect(modes).toContain('"types":["creature"],"token":true');
+  });
+});
+
+describe("Kozilek's Unsealing: a creature spell with mana value 4, 5, or 6", () => {
+  test('the cast trigger reads the list as one of the mana values', () => {
+    const [ability] = readAll(
+      'Whenever you cast a creature spell with mana value 4, 5, or 6, draw a card.',
+      'enchantment',
+    ).abilities;
+    expect(ability).toMatchObject({
+      kind: 'triggered',
+      trigger: {
+        kind: 'castSpell',
+        by: 'you',
+        filter: {
+          types: ['creature'],
+          anyOf: [
+            { manaValue: { cmp: 'equal', value: 4 } },
+            { manaValue: { cmp: 'equal', value: 5 } },
+            { manaValue: { cmp: 'equal', value: 6 } },
+          ],
+        },
+      },
+    });
+  });
+
+  test.each([
+    // SYNTHETIC near misses: no "or" before the last number, or two numbers only.
+    'Whenever you cast a creature spell with mana value 4, 5, 6, draw a card.',
+    'Whenever you cast a creature spell with mana value 4, or 5, draw a card.',
+  ])('is not read: %s', (text) => {
+    expect(read(text, 'enchantment').unparsed).not.toEqual([]);
   });
 });
