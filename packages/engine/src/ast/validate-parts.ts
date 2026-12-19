@@ -9188,21 +9188,24 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
           ? { onStack: true }
           : {},
       );
-      // Stalking Leonin ("if it's controlled by the chosen player"): the one controller an `objectMatches` may name is the player the permanent chose secretly.
+      // Stalking Leonin ("if it's controlled by the chosen player"): the one controller an `objectMatches` may name is the player the permanent chose secretly. Dreamdew Entrancer
+      // (CR 608.2c, 608.2h, "if you control that creature"): or "you", of a target, read from the permanent as it is now or as it last was.
       if (
         filterSome(
           c.filter,
           (f) =>
             f.zone !== undefined ||
             f.stackKind !== undefined ||
-            (f.controller !== undefined && f.controller !== 'chosenPlayer') ||
+            (f.controller !== undefined &&
+              f.controller !== 'chosenPlayer' &&
+              !(f.controller === 'you' && c.of.kind === 'target')) ||
             f.owner !== undefined,
         )
       ) {
         issue(
           out,
           `${path}.filter`,
-          "objectMatches describes the object (type, subtype, color, ...): no zone, owner or stackKind, and no controller but 'chosenPlayer'",
+          "objectMatches describes the object (type, subtype, color, ...): no zone, owner or stackKind, and no controller but 'chosenPlayer' (or 'you' of a target)",
         );
       }
       // D-412: "If you put a Town card into your hand this way": the card is where the earlier instruction put it.

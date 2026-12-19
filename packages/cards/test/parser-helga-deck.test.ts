@@ -23,6 +23,7 @@ describe('the cards of issue 1125 this deck supports (real corpus text)', () => 
     'Lilysplash Mentor',
     "Kozilek's Unsealing",
     'Monstrous Vortex',
+    'Dreamdew Entrancer',
   ])('%s is fully supported', (name) => {
     expect(imported(name).support.status).toBe('supported');
   });

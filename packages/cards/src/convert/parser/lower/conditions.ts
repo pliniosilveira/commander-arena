@@ -561,6 +561,21 @@ export function lowerCondition(
       if (blocked.length > 0) return failure(c, blocked);
       const aboutTrigger =
         test.who.det === 'triggerSubject' || (test.who.ref === 'self' && itIsSelf);
+      // Dreamdew Entrancer (CR 608.2c, 608.2h): "tap up to one target creature and put three stun counters on it. If you control that creature, draw two cards.": the target an
+      // earlier instruction named, under the control it has now (or had as it left): the engine's `objectMatches` of the target with the controller "you".
+      const targetId = test.who.ref ?? '';
+      if (
+        !aboutTrigger &&
+        /^t\d+$/u.test(targetId) &&
+        (ctx?.targets ?? []).some((t) => t.id === targetId)
+      ) {
+        const held: Condition = {
+          kind: 'objectMatches',
+          of: { kind: 'target', id: targetId },
+          filter: { controller: 'you' },
+        };
+        return ok(test.negated === true ? { kind: 'not', term: held } : held);
+      }
       if (!aboutTrigger) return failure(c, []);
       const held: Condition = { kind: 'subjectControlledByYou' };
       return ok(test.negated === true ? { kind: 'not', term: held } : held);
