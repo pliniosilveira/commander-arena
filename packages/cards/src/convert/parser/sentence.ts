@@ -1356,7 +1356,12 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
                               : /(?=you may (?:add|search ))/iu,
                           )(c, p)
                         : undefined;
-                    return ahead !== undefined && !ahead.ok ? ahead : literal('you may ')(c, p);
+                    if (ahead !== undefined && !ahead.ok) return ahead;
+                    // CR 305.2 (Way of the Paradox): "You may play an additional land this turn" is a permission the effect gives, not an offer made at resolution: the clause reads
+                    // the whole of it (`effect.additional-land-this-turn`).
+                    return pattern(
+                      /you may (?!play (?:an|x) additional lands? this turn(?![\p{L}\p{N}]))/iu,
+                    )(c, p);
                   },
                   () => 'you' as const,
                 ),
