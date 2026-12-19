@@ -187,6 +187,7 @@ import { runHeldByCounter } from './held-by-counter';
 import { hideawayFields } from './hideaway-look';
 import { bakeStillExiled, runExileTop, runMayPlay } from './impulse';
 import { takeInitiative } from './initiative';
+import { runGrantInstantSpeedLoyalty } from './instant-loyalty';
 import { runGainJumpStart } from './jump-start-grant';
 import { layoutParts } from './layouts';
 import {
@@ -7867,6 +7868,10 @@ function runEffect(
     case 'grantCastAsThoughFlash':
       // CR 601.3b (Alchemist's Refuge): the players may cast spells as though they had flash until end of turn (`rules/player-flash.ts`).
       return runGrantCastAsThoughFlash(state, effect, ctx, targets);
+
+    case 'grantInstantSpeedLoyalty':
+      // CR 606.3 (Jace's Machinations): the players may activate loyalty abilities of the planeswalkers at instant speed until end of turn (`rules/instant-loyalty.ts`).
+      return runGrantInstantSpeedLoyalty(state, effect, ctx, targets);
 
     case 'grantEntersWithCounters':
       // CR 614.1c, 614.12 (rules/enters-group.ts): the creatures the controller's permanents enter with extra counters until the duration ends.

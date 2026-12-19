@@ -7958,6 +7958,18 @@ export type Effect =
       readonly duration: 'untilEndOfTurn' | 'untilYourNextTurn';
     }
   /**
+   * "Until end of turn, you may activate loyalty abilities of Jace planeswalkers you control on any player's turn any time you could cast an instant." (Jace's Machinations; CR 606.3,
+   * 611.2a, 611.2c): until end of turn each player the selector names may activate a loyalty ability of a permanent `planeswalkers` matches (read for that player: `controller: 'you'`
+   * is that player) any time they have priority, not only at the timing of a sorcery. Only the timing changes: one loyalty ability of each permanent a turn still holds (CR 606.3), and
+   * an effect that forbids the activation still wins (CR 101.2). The players are fixed as the effect begins; the planeswalkers are read as each activation is checked.
+   */
+  | {
+      readonly kind: 'grantInstantSpeedLoyalty';
+      readonly player: PlayerSelector;
+      readonly planeswalkers: ObjectFilter;
+      readonly duration: 'untilEndOfTurn';
+    }
+  /**
    * "Until your next turn, each creature you control enters with an additional +1/+1 counter on it." (CR 614.1c, 614.12, 122.6, 611.2a): until the duration ends, a replacement effect
    * of the game (not of a permanent) for the permanents that enter and that `what` matches (`controller: 'you'` is the controller of the effect, read against the permanent as it
    * would be on the battlefield): each enters with `count` more counters of the kind, as `othersEnterWithCounters` does for a permanent. Cards, tokens and copies that become tokens

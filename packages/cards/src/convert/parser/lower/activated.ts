@@ -140,6 +140,11 @@ function spendOnlyOf(clause: IrClause): ManaAbility['spendOnly'] | null {
   // "Spend this mana only to cast a spell with devoid." (issue 115, Corrupted Crossroads, CR 106.6, 702.114a).
   const devoid = clause.args.devoid;
   if (devoid?.kind === 'flag' && devoid.value) return plainClause(clause) ? { devoid: true } : null;
+  // "Spend this mana only to cast a noncreature spell." (Chandra, Chill of Compliance, CR 106.6, 205.2a): a spell with no creature card type.
+  const noncreature = clause.args.noncreature;
+  if (noncreature?.kind === 'flag' && noncreature.value) {
+    return plainClause(clause) ? { notTypes: ['creature'] } : null;
+  }
   // "Spend this mana only to cast a legendary spell." (Plaza of Heroes, CR 106.6, 205.4a).
   const legendary = clause.args.legendary;
   if (legendary?.kind === 'flag' && legendary.value) {
@@ -1728,7 +1733,10 @@ export function lowerSentencesWithSpendOnly(
       ? { types: only.types }
       : only?.foretell === true && keys.length === 1
         ? { foretell: true as const }
-        : null;
+        : // Chandra, Chill of Compliance (CR 106.6, 205.2a): "Add {U}. Spend this mana only to cast a noncreature spell."
+          only?.notTypes !== undefined && keys.length === 1
+          ? { notTypes: only.notTypes }
+          : null;
   if (restriction === null) return lowerSentences(sentences, ctx);
   const rest = sentences.filter((_, i) => i !== at);
   const lowered = lowerSentences(rest, ctx);
