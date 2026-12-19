@@ -1507,6 +1507,13 @@ export interface IrCondition extends IrNode {
         readonly who: 'self' | 'it';
         readonly filter: IrFilter;
       }
+    // "enchanted creature is attacking alone" (Security Bypass, CR 506.5): the creature the text names (`who`: `~`, "it", or the permanent an Aura or an Equipment is attached to, whose
+    // word is `via`) is attacking and no other creature is
+    | {
+        readonly kind: 'attackingAlone';
+        readonly who: 'self' | 'it' | 'host';
+        readonly via?: 'enchanted' | 'equipped';
+      }
     // "~ is attached to a creature" (stage P37, D-180, CR 301.5, 303.4): the permanent this one is attached to, against a filter (`creature`); D-427 (Danitha group 3):
     // "enchanted creature is green" says the same of the permanent an Aura enchants (`via`: the word, "enchanted" for an Aura, "equipped" for an Equipment)
     | {
@@ -1669,6 +1676,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'attackedHasMoreLife' }
     /** "attacks a player who has more life than you" (Namor, CR 603.2): the player the attack was declared at has more life than the controller; read once, as the attack happens. */
     | { readonly kind: 'attackedHasMoreLifeThanYou' }
+    // "no opponent has more life than that player" (Sword Coast Sailor, CR 603.4): the player an attack at a player was declared at has the most life among the controller's opponents
+    | { readonly kind: 'noOpponentHasMoreLifeThanAttacked' }
     /** "that player is the monarch" (M'Baku, CR 725.1, 603.4) and "attacks the monarch" (The Spear of Bashenga, CR 603.2): the player the attack was declared at is the monarch. */
     | { readonly kind: 'attackedIsMonarch' }
     | { readonly kind: 'attackedPlayerPoisoned' } // "one or more players being attacked are poisoned" (Norn's Decree, CR 508.1b)
@@ -2019,6 +2028,8 @@ export interface IrNameArg extends IrNode {
 export interface IrFlag extends IrNode {
   readonly kind: 'flag';
   readonly value: boolean;
+  /** Tomb of Horrors Adventurer (CR 608.2c, 707.10): "If you've completed a dungeon, copy that spell twice instead", the condition the flag's words are said under. */
+  readonly condition?: IrCondition;
 }
 
 /** Where something goes: "to its owner's hand", "to the battlefield tapped". */

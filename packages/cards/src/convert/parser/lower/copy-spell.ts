@@ -9,6 +9,7 @@
 import type {
   Ability,
   Amount,
+  Condition,
   Effect,
   Keyword,
   ObjectFilter,
@@ -17,6 +18,7 @@ import type {
 import type { IrClause } from '../ir/types';
 import { grantedKeyword } from '../rules/keyword/vocabulary';
 import { amountArg, arg, type Effects, failure } from './clauses';
+import { lowerCondition } from './conditions';
 import { missingFeatures } from './features';
 import { lowerFilter, objectRefOf } from './nouns';
 import { lowerTokenAbility } from './tokens';
@@ -171,10 +173,13 @@ export const COPY_SPELL: Lowering<IrClause, Effects> = {
       bothGain = keywords;
     }
     // "If this spell was cast from a graveyard, copy that spell twice instead." (Increasing Vengeance, CR 601.2a, 608.2c, 707.10): two copies of the target when the spell with this text
-    // was cast from a graveyard (a copy of it was not cast, so it makes one), one otherwise; each may have new targets.
-    if (arg(clause, 'twiceIfFromGraveyard') !== undefined) {
+    // was cast from a graveyard (a copy of it was not cast, so it makes one), one otherwise; each may have new targets. "If you've completed a dungeon, copy that spell twice instead."
+    // (Tomb of Horrors Adventurer, CR 608.2c, 707.10): the same with a condition of the game, tested as the effect resolves, of a target or of the spell of the cast trigger.
+    const fromGraveyard = arg(clause, 'twiceIfFromGraveyard');
+    const twiceIf = arg(clause, 'twiceIf');
+    if (fromGraveyard !== undefined || twiceIf !== undefined) {
       if (
-        spell.kind !== 'target' ||
+        (fromGraveyard !== undefined && spell.kind !== 'target') ||
         count !== undefined ||
         forEach !== undefined ||
         newTarget !== undefined ||
@@ -186,15 +191,26 @@ export const COPY_SPELL: Lowering<IrClause, Effects> = {
       ) {
         return failure(clause);
       }
-      const missing = missingFeatures(['effect:conditional', 'condition:castFromZone']);
-      if (missing.length > 0) return failure(clause, missing);
+      let condition: Condition;
+      if (twiceIf !== undefined) {
+        if (twiceIf.kind !== 'flag' || twiceIf.condition === undefined) return failure(clause);
+        const missing = missingFeatures(['effect:conditional']);
+        if (missing.length > 0) return failure(clause, missing);
+        const lowered = lowerCondition(twiceIf.condition, false, ctx);
+        if (!lowered.ok) return lowered;
+        condition = lowered.value;
+      } else {
+        const missing = missingFeatures(['effect:conditional', 'condition:castFromZone']);
+        if (missing.length > 0) return failure(clause, missing);
+        condition = { kind: 'castFromZone', zone: 'graveyard' };
+      }
       const newTargets = flag.value ? 'may' : 'no';
       return {
         ok: true,
         value: [
           {
             kind: 'conditional',
-            condition: { kind: 'castFromZone', zone: 'graveyard' },
+            condition,
             effect: { kind: 'copySpell', spell, newTargets, count: 2 },
             else: { kind: 'copySpell', spell, newTargets },
           },

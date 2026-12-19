@@ -6670,6 +6670,7 @@ export function checkCondition(
     case 'attackedPlayerPoisoned':
     case 'attackedHasMoreLifeThanYou':
     case 'attackedHasMoreLifeThanOtherOpponent':
+    case 'noOpponentHasMoreLifeThanAttacked':
       // D-648: no parameters; where it may stand (the intervening "if" of a playerAttacksOpponent trigger) is checked with the trigger (validate.ts).
       break;
     case 'attackedPlayerHasDesignation':
@@ -7266,6 +7267,16 @@ export function checkCondition(
         );
       }
       checkFilter(c.filter, `${path}.filter`, out);
+      break;
+    case 'attackingAlone':
+      // CR 506.5 (Security Bypass): the creature `of` names against the other attackers of the combat.
+      if (kindOf(c.of) !== 'this' && kindOf(c.of) !== 'attached') {
+        issue(
+          out,
+          `${path}.of`,
+          'attackingAlone reads this permanent or the one it is attached to',
+        );
+      }
       break;
     case 'thisDiscardedThisTurn':
       // CR 702.187b (Mayhem): no parameters; the card the ability belongs to.
