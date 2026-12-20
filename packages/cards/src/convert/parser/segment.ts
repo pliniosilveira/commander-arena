@@ -61,6 +61,7 @@ import {
   PREVENT_REFLECT_PAIR_JOINS,
   PREVENT_REFLECT_TRIPLE_JOINS,
 } from './segment-prevent-reflect';
+import { REPEAT_UNLESS_PAIR_JOINS } from './segment-repeat-unless';
 import { REVEAL_UNTIL_PAIR_JOINS, REVEAL_UNTIL_TRIPLE_JOINS } from './segment-reveal-until';
 import { SEARCH_INSTEAD_TRIPLE_JOINS } from './segment-search-instead';
 import { SEARCH_COUNTED_SPLIT_TRIPLE_JOINS, SEARCH_SPLIT_REST_JOIN } from './segment-search-rest';
@@ -3259,6 +3260,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...SECRET_NUMBERS_PAIR_JOINS,
           ...REVEAL_UNTIL_PAIR_JOINS,
           ...AURA_TOKENS_EACH_PAIR_JOINS,
+          ...REPEAT_UNLESS_PAIR_JOINS,
           ...KEYWORD_CARDS_PAIR_JOINS,
           ...KEYWORD_GAIN_PAIR_JOINS,
           ...UNTAP_ANIMATE_PAIR_JOINS,

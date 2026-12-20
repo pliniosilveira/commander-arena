@@ -455,6 +455,7 @@ import { RECRUIT_EFFECT_RULES } from './recruit';
 import { RECURSION_EFFECT_RULES } from './recursion';
 import { REGENERATE_RULES } from './regenerate';
 import { REMOVE_ALL_OF_THEM_EFFECT_RULES } from './remove-all-of-them';
+import { REPEAT_UNLESS_EFFECT_RULES } from './repeat-unless';
 import { RESTRICT_RULES } from './restrict';
 import { RETARGET_SPELL_OR_ABILITY_EFFECT_RULES } from './retarget-spell-or-ability';
 import { RETURN_AS_AURA_EARLY_EFFECT_RULES } from './return-as-aura';
@@ -2552,6 +2553,7 @@ export const EFFECT_RULES = [
   ...KICK_TARGETS_DAMAGE_EFFECT_RULES,
   ...COUNTER_BLITZ_C_EFFECT_RULES,
   ...COUNTER_BLITZ_E_EFFECT_RULES,
+  ...REPEAT_UNLESS_EFFECT_RULES,
   ...SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES,
   ...REVEAL_CHOSEN_TYPE_EFFECT_RULES,
   ...PAY_OR_CANT_ATTACK_EFFECT_RULES,
