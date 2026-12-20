@@ -77,6 +77,7 @@ import {
 } from '../../game/dragons-text';
 import { pluralSubtype, thingsPhrase } from '../../game/filter-text';
 import { delayedSacrificeText } from '../../game/gisa-g5-text';
+import { handText } from '../../game/hand-size-text';
 import { copiesOfTokensText } from '../../game/hashaton-g5-text';
 import {
   entersTappedText,
@@ -647,6 +648,9 @@ function recipientText(
       return 'the chosen player';
     case 'discardedThisWay': {
       const group = to.of?.kind === 'eachOpponent' ? 'opponent' : 'player';
+      if (to.sharesTypeWithYours === true) {
+        return `each ${group} who discarded a card that shares a card type with the card you discarded`;
+      }
       return to.hand === true
         ? `each ${group} who discarded their hand this way`
         : `each ${group} who discarded a card this way`;
@@ -655,6 +659,8 @@ function recipientText(
       return 'each player dealt damage this way';
     case 'couldntSacrificeThisWay':
       return "each player who can't";
+    case 'couldntDiscardThisWay':
+      return to.of?.kind === 'eachOpponent' ? "each opponent who can't" : "each player who can't";
     case 'sacrificedThisWay':
       return 'each player who sacrificed a creature this way';
     case 'actedThisWay': {
@@ -691,6 +697,8 @@ function recipientText(
         : `each player who had ${to.atLeast} or more lands enter the battlefield under their control this turn`;
     case 'playersWithPoison':
       return `each player who has ${to.atLeast} or more poison counters`;
+    case 'playersWithCardsInHand':
+      return `each player who has ${handText(to.compare)}`;
     case 'combatDamagedThisTurn':
       return `each player who was dealt combat damage this turn`;
     case 'all':
@@ -922,6 +930,7 @@ function payerWords(player: PlayerSelector): { readonly who: string; readonly th
     case 'damagedThisWay':
     case 'discardedThisWay':
     case 'couldntSacrificeThisWay':
+    case 'couldntDiscardThisWay':
     case 'sacrificedThisWay':
     case 'actedThisWay':
     case 'putCountersThisWay':
@@ -932,6 +941,7 @@ function payerWords(player: PlayerSelector): { readonly who: string; readonly th
     case 'lostLifeThisTurn':
     case 'playersWithTurnCount':
     case 'playersWithPoison':
+    case 'playersWithCardsInHand':
     case 'lifeBelowHalfStarting':
     case 'combatDamagedThisTurn':
     case 'combatDamagedByNamed':

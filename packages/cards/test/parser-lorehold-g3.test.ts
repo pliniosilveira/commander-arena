@@ -78,7 +78,8 @@ describe('"At the beginning of your upkeep, if a player has one or fewer cards i
   });
 
   test.each([
-    'At the beginning of your upkeep, if an opponent has one or fewer cards in hand, ~ becomes prepared.',
+    // "An opponent has one or fewer cards in hand" is read since Guul Draz Specter (`condition.opponent-has-cards-in-hand`); "in their hand" is not.
+    'At the beginning of your upkeep, if an opponent has one or fewer cards in their hand, ~ becomes prepared.',
     'At the beginning of your upkeep, if each player has one or fewer cards in hand, ~ becomes prepared.',
     'At the beginning of your upkeep, if a player has one or more cards in hand, ~ becomes prepared.',
     'At the beginning of your upkeep, if a player has no cards in hand, ~ becomes prepared.',

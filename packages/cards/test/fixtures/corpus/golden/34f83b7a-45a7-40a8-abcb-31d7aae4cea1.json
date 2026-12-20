@@ -1,17 +1,8 @@
 {
   "name": "Roiling Vortex",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "At the beginning of each player's upkeep, ~ deals 1 damage to them.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "effect.damage-opponents-and-their-creatures"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "078d7a69"
+  "ast": "4af5c3be"
 }

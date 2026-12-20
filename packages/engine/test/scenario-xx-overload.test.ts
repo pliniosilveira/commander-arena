@@ -516,16 +516,52 @@ describe('the engine refuses what it cannot run', () => {
     expect(issues.map((i) => i.message).join('|')).toMatch(/instant or a sorcery/);
   });
 
-  test('a player target or an any-target slot cannot be overloaded', () => {
-    for (const what of [{ kind: 'player', filter: 'opponent' }, { kind: 'anyTarget' }]) {
-      const card = face({
-        spell: {
-          targets: [{ id: 't1', what }],
-          effect: { kind: 'dealDamage', amount: 2, to: { kind: 'target', id: 't1' } },
+  test('an any-target slot cannot be overloaded', () => {
+    const card = face({
+      spell: {
+        targets: [{ id: 't1', what: { kind: 'anyTarget' } }],
+        effect: { kind: 'dealDamage', amount: 2, to: { kind: 'target', id: 't1' } },
+      },
+    });
+    expect(
+      validateCard(card)
+        .map((i) => i.message)
+        .join('|'),
+    ).toMatch(/cannot change this text/);
+  });
+
+  test('a player slot read anywhere but as the player of an instruction cannot be overloaded', () => {
+    const PLAYER = { id: 't1', what: { kind: 'player', filter: 'any' } };
+    const T1 = { kind: 'target', id: 't1' };
+    for (const spell of [
+      // "Destroy each creature target player controls": the player names a filter.
+      {
+        targets: [PLAYER],
+        effect: {
+          kind: 'destroy',
+          objects: {
+            kind: 'each',
+            filter: { zone: 'battlefield', types: ['creature'], controller: T1 },
+          },
         },
-      });
+      },
+      // "You draw a card for each poison counter target player is short of ten" (SYNTHETIC): the player is read for an amount.
+      {
+        targets: [PLAYER],
+        effect: {
+          kind: 'draw',
+          player: { kind: 'you' },
+          count: { kind: 'poisonShortfall', limit: 10, player: T1 },
+        },
+      },
+      // "Target player whose turn it is ..." : a player filter with no "each" reading.
+      {
+        targets: [{ id: 't1', what: { kind: 'player', filter: 'opponentWhoseTurn' } }],
+        effect: { kind: 'draw', player: T1, count: 1 },
+      },
+    ]) {
       expect(
-        validateCard(card)
+        validateCard(face({ spell }))
           .map((i) => i.message)
           .join('|'),
       ).toMatch(/cannot change this text/);
@@ -695,11 +731,82 @@ describe('the text change itself (CR 702.96a, 612)', () => {
     expect(JSON.stringify(out)).toContain('"land"');
   });
 
+  test('target player becomes each player and target opponent each opponent, in every instruction of a sequence', () => {
+    const text: SpellText = {
+      targets: [
+        { id: 't1', what: { kind: 'player', filter: 'any' } },
+        { id: 't2', what: { kind: 'player', filter: 'opponent' } },
+      ],
+      effect: {
+        kind: 'sequence',
+        effects: [
+          { kind: 'discard', player: t1, count: 2 },
+          { kind: 'dealDamage', amount: 1, to: { kind: 'target', id: 't2' } },
+        ],
+      },
+    };
+    expect(overloadedText(text)).toEqual({
+      effect: {
+        kind: 'sequence',
+        effects: [
+          { kind: 'discard', player: { kind: 'eachPlayer' }, count: 2 },
+          { kind: 'dealDamage', amount: 1, to: { kind: 'eachOpponent' } },
+        ],
+      },
+    });
+  });
+
   test('the input is not changed', () => {
     const text: SpellText = { targets: [spec], effect: { kind: 'dealDamage', amount: 3, to: t1 } };
     const copy = JSON.stringify(text);
     overloadedText(text);
     expect(JSON.stringify(text)).toBe(copy);
+  });
+});
+
+describe('a player slot (CR 702.96a, 101.4; Mind Rake ruling 2019-06-14: overloaded, it affects every player, its caster too)', () => {
+  const RAKE = 'SYNTHETIC Overload Rake'; // {B}: target player discards two cards; overload {1}{B}
+  const LEECH = 'SYNTHETIC Overload Leech'; // {B}: target opponent loses 2 life; overload {2}{B}
+  const build = (hand: string[]) =>
+    scenario({ seats: 3 })
+      .seat(0)
+      .hand(...hand)
+      .battlefield('Swamp', { count: 3 })
+      .seat(1)
+      .hand('Mountain', 'Forest')
+      .seat(2)
+      .hand('Plains', 'Island')
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('the player fixtures validate', () => {
+    expect(validateCard(syntheticCard(RAKE))).toEqual([]);
+    expect(validateCard(syntheticCard(LEECH))).toEqual([]);
+  });
+
+  test('overloaded, each player discards two cards, the caster included, with no target chosen', () => {
+    const g = build([RAKE, 'Mountain', 'Forest']);
+    g.act(0).cast(RAKE, { alternative: 'overload', pay: true });
+    g.passAll();
+    for (const seat of [0, 1, 2]) g.expect.handSize(seat, 0);
+  });
+
+  test('cast for its mana cost, only the target player discards', () => {
+    const g = build([RAKE, 'Mountain', 'Forest']);
+    g.act(0).cast(RAKE, { targets: [{ player: 2 }], pay: true });
+    g.passAll();
+    g.expect.handSize(0, 2);
+    g.expect.handSize(1, 2);
+    g.expect.handSize(2, 0);
+  });
+
+  test('overloaded, target opponent becomes each opponent: every opponent loses the life, the caster none', () => {
+    const g = build([LEECH]);
+    g.act(0).cast(LEECH, { alternative: 'overload', pay: true });
+    g.passAll();
+    g.expect.life(0, 40);
+    g.expect.life(1, 38);
+    g.expect.life(2, 38);
   });
 });
 

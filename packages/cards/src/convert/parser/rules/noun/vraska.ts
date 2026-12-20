@@ -253,6 +253,53 @@ export const NOUN_EACH_PLAYER_DEALT_DAMAGE = defineRule<IrNoun>({
   ),
 });
 
+/**
+ * `noun.each-player-discarded-shared-type`: "each opponent who discarded a card that shares a card type with the card you discarded" (Creeping Dread; CR 701.9, 205.2a, 101.4,
+ * 608.2c): of the group, the players whose card discarded by the instruction before it has a card type the card the controller discarded has, in turn order. The engine's
+ * `PlayerSelector` `discardedThisWay` with `sharesTypeWithYours` and `of`. Not read: a supertype or subtype shared, "the card they discarded", a single player.
+ */
+export const NOUN_EACH_PLAYER_DISCARDED_SHARED_TYPE = defineRule<IrNoun>({
+  id: 'noun.each-player-discarded-shared-type',
+  family: 'noun',
+  leading: ['each'],
+  cites: [
+    'CR 701.9 (Discard)',
+    'CR 205.2a (Card Types)',
+    'CR 101.4 (Handling Simultaneous Decisions)',
+  ],
+  examples: [
+    'each opponent who discarded a card that shares a card type with the card you discarded',
+    'Each opponent who discarded a card that shares a card type with the card you discarded',
+    'each player who discarded a card that shares a card type with the card you discarded',
+  ],
+  rejects: [
+    'each opponent who discarded a card that shares a creature type with the card you discarded',
+    'each opponent who discarded a card that shares a card type with the card they discarded',
+    'each opponent who discarded a card that shares a card type with a card you discarded',
+    'target opponent who discarded a card that shares a card type with the card you discarded',
+    'each opponents who discarded a card that shares a card type with the card you discarded',
+  ],
+  parse: node<string[], IrNoun>(
+    'noun.each-player-discarded-shared-type',
+    map(
+      pattern(
+        /each (opponent|player) who discarded a card that shares a card type with the card you discarded(?![\p{L}\p{N}'’])/iu,
+      ),
+      (m) => [...m].map((part) => part ?? ''),
+    ),
+    (m) => ({
+      kind: 'noun',
+      det: 'discardedThisWay',
+      filter: { raw: m[0] ?? '' },
+      upTo: false,
+      plural: true,
+      other: false,
+      discardedSharesType: true,
+      whoGroup: (m[1] ?? '').toLowerCase() === 'opponent' ? 'eachOpponent' : 'eachPlayer',
+    }),
+  ),
+});
+
 export const VRASKA_NOUN_RULES = [NOUN_TARGET_TRIGGERED_ABILITY_OR_SPELL];
 
 /** Before `noun.player`, which would read "each player" and stop there. */
@@ -260,6 +307,7 @@ export const VRASKA_EARLY_NOUN_RULES = [
   NOUN_EACH_PLAYER_DEALT_DAMAGE,
   NOUN_EACH_PLAYER_DISCARDED,
   NOUN_EACH_PLAYER_DISCARDED_HAND,
+  NOUN_EACH_PLAYER_DISCARDED_SHARED_TYPE,
   NOUN_EACH_PLAYER_CANT_SACRIFICE,
   NOUN_EACH_PLAYER_SACRIFICED,
 ];

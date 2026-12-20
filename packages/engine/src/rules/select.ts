@@ -43,6 +43,7 @@ import { derive } from './derive';
 import { keywordKindsOf, landwalkTypesOf } from './derive-keywords';
 import { isFaceDown } from './face-down';
 import { type FilterSubject, matchesFilterWith } from './filter-match';
+import { handSizeMeets } from './hand-size';
 import { abilitiesHaveKeyword } from './keywords';
 import { manaValueOfCost } from './mana-value';
 import { commanderCardOf, successorsOf } from './melded';
@@ -1930,6 +1931,10 @@ export function resolvePlayers(
         selector.of === undefined ? undefined : resolvePlayers(state, selector.of, ctx, targets);
       // CR 202.3, 608.2c (Scythe Specter): with `greatest`, only the players who discarded a card of the greatest mana value among the cards discarded this way.
       const greatest = ctx.thisWay?.discardedGreatest;
+      // CR 205.2a, 608.2c (Creeping Dread): with `sharesTypeWithYours`, only the players who discarded a card with a card type a card the controller discarded has.
+      const yours = ctx.thisWay?.discardedTypesBy?.[ctx.controller] ?? [];
+      const sharesType = (seat: SeatId): boolean =>
+        (ctx.thisWay?.discardedTypesBy?.[seat] ?? []).some((t) => yours.includes(t));
       return apnapOrder(
         state,
         (selector.hand === true
@@ -1940,7 +1945,8 @@ export function resolvePlayers(
             !getSeat(state, seat).hasLost &&
             (named === undefined || named.includes(seat)) &&
             (selector.greatest !== true ||
-              (greatest !== undefined && ctx.thisWay?.discardedGreatestBy?.[seat] === greatest)),
+              (greatest !== undefined && ctx.thisWay?.discardedGreatestBy?.[seat] === greatest)) &&
+            (selector.sharesTypeWithYours !== true || sharesType(seat)),
         ),
       );
     }
@@ -2039,6 +2045,18 @@ export function resolvePlayers(
         ),
       );
     }
+    case 'couldntDiscardThisWay': {
+      // CR 701.9, 609.3, 101.4 (Entropic Battlecruiser): "each opponent who can't": the players the `discard` effects of this resolution asked for a card and who discarded none, in
+      // the order of CR 101.4; `of` keeps those of the group.
+      const group =
+        selector.of === undefined ? undefined : resolvePlayers(state, selector.of, ctx, targets);
+      return apnapOrder(
+        state,
+        (ctx.thisWay?.couldntDiscard ?? []).filter(
+          (seat) => !getSeat(state, seat).hasLost && (group === undefined || group.includes(seat)),
+        ),
+      );
+    }
     case 'attackedPlayers': {
       // CR 508.6 (D-269): the players the source was declared as an attacker attacking this turn, read under the id the source has (an ability
       // that outlives its source reads the log of the id it had, CR 608.2h), without the players who have left the game.
@@ -2100,6 +2118,14 @@ export function resolvePlayers(
         resolvePlayers(state, selector.of, ctx, targets).filter(
           (seat) =>
             !getSeat(state, seat).hasLost && getSeat(state, seat).poison >= selector.atLeast,
+        ),
+      );
+    case 'playersWithCardsInHand':
+      // CR 402.1, 101.4: the players of the group whose hand meets the comparison, still in the game, in the order of CR 101.4.
+      return apnapOrder(
+        state,
+        resolvePlayers(state, selector.of, ctx, targets).filter(
+          (seat) => !getSeat(state, seat).hasLost && handSizeMeets(state, seat, selector.compare),
         ),
       );
     case 'combatDamagedThisTurn': {
@@ -2174,6 +2200,7 @@ export function isPlayerSelector(sel: ObjectSelector | PlayerSelector): sel is P
     sel.kind === 'discardedThisWay' ||
     sel.kind === 'damagedThisWay' ||
     sel.kind === 'couldntSacrificeThisWay' ||
+    sel.kind === 'couldntDiscardThisWay' ||
     sel.kind === 'sacrificedThisWay' ||
     sel.kind === 'actedThisWay' ||
     sel.kind === 'putCountersThisWay' ||
@@ -2182,6 +2209,7 @@ export function isPlayerSelector(sel: ObjectSelector | PlayerSelector): sel is P
     sel.kind === 'lostLifeThisTurn' ||
     sel.kind === 'playersWithTurnCount' ||
     sel.kind === 'playersWithPoison' ||
+    sel.kind === 'playersWithCardsInHand' ||
     sel.kind === 'lifeBelowHalfStarting' ||
     sel.kind === 'combatDamagedThisTurn' ||
     sel.kind === 'giftRecipient' ||

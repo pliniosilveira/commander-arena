@@ -143,6 +143,13 @@ const oneCardOfAKind = (lead: Parser<unknown>): Parser<IrNoun> =>
       sequence(
         lead,
         pattern(/an? /i),
+        // "unless they discard a nonland card" (Bandit's Talent, CR 205.2a, 701.9): a card type the card must not have.
+        optional(
+          map(pattern(/non(land|creature|artifact|enchantment|planeswalker) /i), (m) =>
+            (m[1] ?? '').toLowerCase(),
+          ),
+          null,
+        ),
         many(
           map(
             sequence(
@@ -159,14 +166,15 @@ const oneCardOfAKind = (lead: Parser<unknown>): Parser<IrNoun> =>
         pattern(/card(?![\p{L}\p{N}])/iu),
       ),
     ),
-    ({ value: [, , subtypes, types], span }): IrNoun => ({
+    ({ value: [, , not, subtypes, types], span }): IrNoun => ({
       kind: 'noun',
       det: 'a',
       filter: {
         ...(types.length > 0 ? { types } : {}),
+        ...(not === null ? {} : { notTypes: [not] }),
         ...(subtypes.length > 0 ? { subtypes } : {}),
         card: true,
-        raw: [...subtypes, ...types, 'card'].join(' '),
+        raw: [...(not === null ? [] : [`non${not}`]), ...subtypes, ...types, 'card'].join(' '),
       },
       upTo: false,
       plural: false,
@@ -256,17 +264,22 @@ const discardAction: Action = (subject, you, rule) =>
     map(
       spanned(
         sequence(
-          verbWord('discard', you),
-          family<IrArg>('amount'),
-          CARDS,
+          // "discards a card for each time it was kicked" (Bloodhusk Ritualist, CR 702.33c, 701.9): the quantity times the count of "for each".
+          choice<[unknown, IrArg]>(
+            map(quantityForEach(verbWord('discard', you), CARDS), (amount) => [null, amount]),
+            map(
+              sequence(verbWord('discard', you), family<IrArg>('amount'), CARDS),
+              ([, amount]): [unknown, IrArg] => [null, amount],
+            ),
+          ),
           you
             ? optional(RANDOM_OR_UNLESS, null)
             : optional(choice<string | IrNoun>(AT_RANDOM, UNLESS_THEY_DISCARD), null),
         ),
       ),
       ({ value, span }) => {
-        const tail = value[3];
-        const args: Record<string, IrArg> = { player: subject, amount: value[1] };
+        const tail = value[1];
+        const args: Record<string, IrArg> = { player: subject, amount: value[0][1] };
         if (typeof tail === 'string') args.random = { kind: 'flag', value: true, span, rule };
         else if (tail !== null && tail !== undefined) args.unless = tail as IrNoun;
         return actionClause(rule, 'discard', args, span);
@@ -937,6 +950,8 @@ export const PLAYER_SUBJECTS = [
   'noun.enchanted-opponent',
   // Stage P52 (D-210): "each player who discarded a card this way draws a card".
   'noun.each-player-discarded',
+  // Creeping Dread (CR 205.2a): "each opponent who discarded a card that shares a card type with the card you discarded loses 3 life".
+  'noun.each-player-discarded-shared-type',
   // CR 701.21a: "each player who can't discards a card" after a sacrifice.
   'noun.each-player-cant-sacrifice',
   // Sower of Discord: "the other chosen player also loses that much life".
@@ -958,6 +973,8 @@ export const PLAYER_SUBJECTS = [
   'noun.each-player-who-dealt-combat-damage',
   // Feed the Infection (corrupted): "each opponent who has three or more poison counters loses 3 life".
   'noun.each-player-with-poison',
+  // Tinybones, Trinket Thief: "each opponent with no cards in hand loses 10 life".
+  'noun.each-player-with-cards-in-hand',
   'noun.you-and-player',
   // Zurzoth, Chaos Rider: "you and those players each draw a card, then discard a card at random".
   'noun.you-and-those-players',
@@ -1079,6 +1096,10 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'target player discards two cards',
     // Compulsive Research (CR 701.9): the player who discards may discard one card of a kind instead.
     'target player discards two cards unless they discard a land card',
+    // Bandit's Talent (CR 205.2a): a card type the one card must not have.
+    'each opponent discards two cards unless they discard a nonland card',
+    // Bloodhusk Ritualist (CR 702.33c): "for each" after the quantity.
+    'target opponent discards a card for each time it was kicked',
     // Lorehold group 3 (CR 701.9a): the whole hand of each player the subject names.
     'each player discards their hand',
     'each player discards their hand, then draws seven cards',

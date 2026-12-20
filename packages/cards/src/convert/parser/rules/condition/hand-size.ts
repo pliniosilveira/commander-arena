@@ -2,10 +2,11 @@
  * Condition rules of the Peace Offering deck: "if you have exactly thirteen cards in your hand" (Triskaidekaphile), "if that player has no cards in hand" (Ghirapur Orrery) and "if there
  * are twenty or more counters on it or you have twenty or more cards in hand" (Twenty-Toed Toad).
  */
-import { fail, literal, type Parser, pattern, quiet, sequence } from '../../combinators';
-import type { IrAmount, IrComparison, IrCondition, IrNoun } from '../../ir/types';
+import { fail, literal, pattern, quiet, sequence } from '../../combinators';
+import type { IrAmount, IrCondition, IrNoun } from '../../ir/types';
 import { quantity } from '../amount/index';
 import { BOUNDARY } from '../noun/phrases';
+import { HAND_COMPARE } from '../noun/players-with-cards-in-hand';
 import { defineRule, family, spanned } from '../registry';
 
 /**
@@ -123,20 +124,6 @@ export const CONDITION_YOU_HAVE_NO_CARDS_IN_HAND = defineRule<IrCondition>({
   },
 });
 
-/** "no cards in hand", "three or more cards in hand", "one or fewer cards in hand": the size of a hand compared with a number (CR 402.1). */
-const HAND_COMPARE: Parser<IrComparison> = (ctx, pos) => {
-  const none = pattern(new RegExp(`no cards in hand${BOUNDARY}`, 'iu'))(ctx, pos);
-  if (none.ok) return { ok: true, value: { cmp: 'atMost', value: 0 }, pos: none.pos };
-  const n = quantity(ctx, pos);
-  if (!n.ok) return n;
-  const tail = pattern(new RegExp(` or (more|fewer) cards in hand${BOUNDARY}`, 'iu'))(ctx, n.pos);
-  if (!tail.ok) return tail;
-  const more = (tail.value[1] ?? '').toLowerCase() === 'more';
-  // "One or more cards" is "a card": no rule says it that way, and "zero or fewer" is "no cards".
-  if (n.value < (more ? 2 : 1)) return fail(ctx, pos);
-  return { ok: true, value: { cmp: more ? 'atLeast' : 'atMost', value: n.value }, pos: tail.pos };
-};
-
 /**
  * `condition.that-player-has-cards-in-hand`: "that player has no cards in hand", "that player has three or more cards in hand" (Ghirapur Orrery; CR 402.1, 603.4: the intervening "if"
  * of "at the beginning of each player's upkeep" is read of that player as the ability triggers and again as it resolves). "That player" is the player the trigger is about, which
@@ -173,6 +160,46 @@ export const CONDITION_THAT_PLAYER_HAS_CARDS_IN_HAND = defineRule<IrCondition>({
         test: { kind: 'thePlayerIs', cardsInHand: r.value[1] },
         span: { start: pos, end: r.pos },
         rule: 'condition.that-player-has-cards-in-hand',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `condition.opponent-has-cards-in-hand`: "an opponent has no cards in hand", "an opponent has one or fewer cards in hand" (Guul Draz Specter; CR 402.1, 102.2): some opponent still in the
+ * game has a hand of that size, each opponent's hand counted on its own, now (a static ability reads it continuously, CR 611.3a; an intervening "if" as the ability triggers and as it
+ * resolves, CR 603.4). The engine's `opponentCardsInHand`. Not read: "each opponent", "a player", "in their hand", "one or more cards", a word after "hand".
+ */
+export const CONDITION_OPPONENT_HAS_CARDS_IN_HAND = defineRule<IrCondition>({
+  id: 'condition.opponent-has-cards-in-hand',
+  family: 'condition',
+  leading: ['an'],
+  cites: ['CR 402.1 (Hand)', 'CR 102.2 (Players)', 'CR 611.3a (Static Abilities)'],
+  examples: [
+    'an opponent has no cards in hand',
+    'an opponent has one or fewer cards in hand',
+    'an opponent has seven or more cards in hand',
+  ],
+  rejects: [
+    'an opponent has no cards in their hand',
+    'an opponent has no cards',
+    'an opponent has one or more cards in hand',
+    'an opponent has two cards in hand',
+    'each opponent has no cards in hand',
+    'a player has no cards in hand',
+    'an opponent has no cards in hand.',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(pattern(/an opponent has /iu), HAND_COMPARE)(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'opponentCardsInHand', compare: r.value[1] },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.opponent-has-cards-in-hand',
       },
       pos: r.pos,
     };
@@ -306,5 +333,6 @@ export const HAND_SIZE_CONDITION_RULES = [
   CONDITION_YOU_HAVE_EXACTLY_CARDS_IN_HAND,
   CONDITION_YOU_HAVE_NO_CARDS_IN_HAND,
   CONDITION_THAT_PLAYER_HAS_CARDS_IN_HAND,
+  CONDITION_OPPONENT_HAS_CARDS_IN_HAND,
   CONDITION_THERE_ARE_COUNTERS_ON_IT,
 ];

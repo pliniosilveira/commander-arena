@@ -2704,6 +2704,12 @@ export type PlayerSelector =
        * those who discarded one whose mana value equals the greatest mana value among all the cards the `discard` effects of this resolution discarded. Never with `hand`.
        */
       readonly greatest?: true;
+      /**
+       * "Each opponent who discarded a card that shares a card type with the card you discarded" (Creeping Dread; CR 205.2a, 701.9, 608.2c): of the players who discarded a card, only
+       * those who discarded one that has a card type (supertypes and subtypes are not card types) that a card the controller of the effect discarded to the `discard` effects of this
+       * resolution has, each read in the hand. A controller who discarded nothing leaves nobody. Never with `hand` or `greatest`.
+       */
+      readonly sharesTypeWithYours?: true;
       /** Only the players this selector (`eachPlayer` or `eachOpponent`) names, as the effect resolves; every player when left out. */
       readonly of?: PlayerSelector;
     }
@@ -2720,6 +2726,13 @@ export type PlayerSelector =
    * (Skull Storm).
    */
   | { readonly kind: 'couldntSacrificeThisWay'; readonly of?: PlayerSelector }
+  /**
+   * "Each opponent who can't" after "each opponent discards a card" (Entropic Battlecruiser; CR 701.9, 609.3, 101.4): the players for whom a `discard` effect of this same resolution
+   * that asked for at least one card discarded none (an empty hand, or no card of the kind it names), in the order CR 101.4 gives, those still in the game. A player who discarded fewer
+   * cards than asked did as much as possible (CR 609.3) and is not one of them; nor is one of a discard of "any number", "up to" or "their hand". Valid after a `discard` effect in the
+   * same sequence. `of` (`eachPlayer` or `eachOpponent`) narrows them to that group.
+   */
+  | { readonly kind: 'couldntDiscardThisWay'; readonly of?: PlayerSelector }
   /**
    * "Each player who sacrificed a creature this way" (Infernal Offering; CR 701.21a, 101.4): the players who really sacrificed a permanent to a `sacrifice` effect of this same resolution
    * so far, still in the game, in the order of CR 101.4. A player with nothing to sacrifice is not one. Valid after such an effect in the same sequence.
@@ -2784,6 +2797,15 @@ export type PlayerSelector =
    * `eachOpponent`) who have at least `atLeast` poison counters (a whole number from 1; `SeatState.poison`), still in the game, in the order of CR 101.4. Read as the effect applies.
    */
   | { readonly kind: 'playersWithPoison'; readonly of: PlayerSelector; readonly atLeast: number }
+  /**
+   * "Each opponent with no cards in hand", "for each opponent who has one or fewer cards in hand" (Tinybones, Trinket Thief; Bandit's Talent; CR 402.1, 102.2, 101.4): the players `of` names
+   * (`eachPlayer` or `eachOpponent`) whose hand holds a number of cards that meets `compare` (`atMost` 0 is "no cards"), still in the game, in the order of CR 101.4. Read as the effect applies.
+   */
+  | {
+      readonly kind: 'playersWithCardsInHand';
+      readonly of: PlayerSelector;
+      readonly compare: NumberComparison;
+    }
   /**
    * "Each of your opponents who was dealt combat damage by this creature or a Dragon this turn" (CR 120.2a, 510.2): the players `of` names (`eachPlayer` or `eachOpponent`) who were
    * dealt combat damage this turn by `byThis` (the permanent of the ability, read under the id it has, CR 608.2h) or by a source that matches `by` as it was when it dealt the damage
@@ -6944,6 +6966,11 @@ export type Effect =
        * Not with `linked`, `until`, `atRandom` or `alsoMoved`.
        */
       readonly faceDown?: true;
+      /**
+       * "Whenever an opponent discards a card, exile it from their graveyard with a stash counter on it." (Tinybones, Bauble Burglar; CR 400.7, 701.9a): only the objects `objects` names that
+       * are in that zone as the effect resolves are exiled, as they are; a card that has left the graveyard (to exile by madness, or back to a graveyard as a new object) is not followed.
+       */
+      readonly fromZone?: 'graveyard';
     }
   /**
    * CR 701.21: the controller of the effect sacrifices (`player` left out), or, with `player`, the
@@ -12454,6 +12481,12 @@ export type Condition =
   /** "An opponent has three or more poison counters" (D-601): true when any opponent meets the threshold. */
   | { readonly kind: 'opponentPoisonAtLeast'; readonly count: number }
   /**
+   * "As long as an opponent has no cards in hand" (Guul Draz Specter; CR 402.1, 102.2): some opponent of the controller still in the game (CR 800.4a) has a hand whose number of cards meets
+   * `compare`, each opponent's hand counted on its own. It reads no characteristic, so a static ability may have it (CR 613.8); as an intervening "if" it is read as the ability triggers and
+   * again as it resolves (CR 603.4).
+   */
+  | { readonly kind: 'opponentCardsInHand'; readonly compare: NumberComparison }
+  /**
    * CR 702.33d (Kicker): the object was kicked. Read from the spell that is resolving, or, for an
    * ability of a permanent ("When this enters, if it was kicked"), from the permanent, which keeps
    * the fact from the spell it came from (and from its last-known information once it has left).
@@ -13352,6 +13385,15 @@ export type Condition =
        * "If an opponent lost 3 or more life this turn" (CR 119.3, 102.2; Sygg, River Cutthroat): only the other players count, and a player who has since left the game still counts
        * (the 2008 ruling: it checks a player who was an opponent when they left), since their per-turn counter stays on the seat.
        */
+      readonly opponent?: true;
+    }
+  /**
+   * "If a player discarded a card this turn" (The Raven Man; CR 701.9, 603.4): some player discarded at least one card this turn (`TurnLog.discards`). Reads the turn log only, so it
+   * is read as the event happens and again as the ability resolves. Not for a static ability.
+   */
+  | {
+      readonly kind: 'aPlayerDiscardedThisTurn';
+      /** "If an opponent discarded a card this turn" (Tinybones, Trinket Thief; CR 102.2): only the players other than the controller of the condition count. */
       readonly opponent?: true;
     }
   /**
@@ -16228,6 +16270,14 @@ export type StaticEffect =
       readonly owned?: true;
       /** "You may play lands and cast spells" (Grolnok, the Omnivore; CR 601.2a): a creature spell may be cast as well; without it only a noncreature spell may. */
       readonly anySpell?: true;
+      /**
+       * "During your turn, you may play cards you don't own with stash counters on them from exile" (Tinybones, Bauble Burglar; CR 108.3, 122.1): the cards in exile the controller does not
+       * own, whoever exiled them, in place of the cards they exiled. A card exiled by another object, or before the permanent entered, counts as well (the Scryfall ruling of 2024-11-08).
+       * Not with `owned`. The ability's `condition` ("During your turn", `yourTurn`) is read where the card is played, as `evaluateCondition` reads it for the controller.
+       */
+      readonly notOwned?: true;
+      /** "... and mana of any type can be spent to cast those spells" (Tinybones, Bauble Burglar; CR 609.4b): any mana pays any symbol of the spell's cost, colored or colorless. Not with `anyManaColor`. */
+      readonly anyManaType?: true;
     }
   /**
    * "You may activate abilities of creatures you control as though those creatures had haste." (CR 702.10b, 302.6, issue 345): while the permanent has the ability, a creature `creatures`

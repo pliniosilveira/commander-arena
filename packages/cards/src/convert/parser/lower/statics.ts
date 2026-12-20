@@ -2643,7 +2643,10 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
       if (only !== undefined && isPlayRule(only)) {
         if (
           part.effects.length > 1 ||
-          (only.kind !== 'attackTax' && only.kind !== 'playLandsFromTopOfLibrary')
+          (only.kind !== 'attackTax' &&
+            only.kind !== 'playLandsFromTopOfLibrary' &&
+            // Tinybones, Bauble Burglar (CR 611.3a): "During your turn, you may play cards you don't own with stash counters on them from exile, ...", read where the card is played.
+            !(only.kind === 'playFromExiledByYou' && only.notOwned === true))
         )
           return failure(ability);
         const lowered = lowerPlayRule(ability, only, ctx);
