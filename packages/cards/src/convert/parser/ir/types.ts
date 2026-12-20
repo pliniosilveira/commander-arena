@@ -3104,7 +3104,8 @@ export type IrStaticEffect =
       readonly thisWay?: 'flashback';
     }
   /** D-149 (CR 601.2f): "Spells your opponents cast that target ~ cost {2} more to cast.": the engine's `costIncrease`, generic mana only. */
-  | { readonly kind: 'costIncrease'; readonly amount: number }
+  // Terror of the Peaks: "cost an additional 3 life to cast" (`life`: the amount is life, not generic mana).
+  | { readonly kind: 'costIncrease'; readonly amount: number; readonly life?: true }
   /** Kopala, Warden of Waves (CR 601.2f, 602.2b): "Abilities your opponents activate that target a Merfolk you control cost {2} more to activate.": the engine's `abilityCostIncrease`; `targeting` is the permanent the activation targets (the filter of its kind, with `controller: 'you'`). */
   | { readonly kind: 'abilityCostIncrease'; readonly amount: number; readonly targeting: IrFilter }
   /** Tithe Taker (CR 601.2f, 602.2b): "During your turn, spells your opponents cast cost {1} more to cast and abilities your opponents activate cost {1} more to activate unless they're mana abilities.": the engine's `costIncrease` and `abilityCostIncrease` of every activated ability, both only during the turn of the controller. */

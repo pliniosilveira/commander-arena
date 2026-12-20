@@ -298,7 +298,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Bestow: a copy of a bestowed permanent copies the card, not its Aura form; the rules text of CR 702.103 was not available when it was built, so its subrule letters are unchecked.
 - A land that may reveal a Dragon card "or you control a Dragon" is not asked to reveal when it controls one (`orIf`); only the opponent's knowledge differs.
 - A "+N/+N" that names a keyword is applied after layer 6, so a grant or a power-comparing subject does not see it; a keyword count skips layer 7c (a grant named by power may miscount).
-- A static `costIncrease` taxes spells by what they target, generic mana only; a keyword-named group may be given one, but no other quoted static ability, and an ability that targets the creature is not taxed.
+- A static `costIncrease` taxes spells by what they target, generic mana or life, nothing else; a keyword-named group may be given one, but no other quoted static ability, and an ability that targets the creature is not taxed.
 - Grammar-only import does not read Fandaniel's full may-sacrifice clause, Lord of the Nazgûl's Ring-bearer protection and group base-power clause, Maskwood Nexus's all-creature-types scopes or Sauron's Ransom's hidden-pile clause; these cards use hand-written fixtures.
 - A copy given a keyword it already copies lists it twice (harmless). An "enters as a copy" exception of a color or a card type is not read.
 - Protection from a color applies its prevention before the other prevention effects of a damage event; CR 616.1 lets the affected player choose the order.

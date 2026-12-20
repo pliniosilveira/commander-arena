@@ -15071,6 +15071,11 @@ export type StaticEffect =
       readonly spells: ObjectFilter;
       readonly amount: number;
       /**
+       * "Spells your opponents cast that target this creature cost an additional 3 life to cast." (Terror of the Peaks, CR 601.2f, 118.3, 119.4): `amount` is life the caster pays
+       * with the other costs, not generic mana. A caster with less life than the total cannot cast the spell with that target.
+       */
+      readonly life?: true;
+      /**
        * "During your turn, spells your opponents cast cost {1} more to cast" (Tithe Taker, CR 601.2f, 604.2): the tax applies only while it is the turn of the controller of the
        * permanent that has it.
        */
