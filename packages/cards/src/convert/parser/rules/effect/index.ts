@@ -2087,6 +2087,8 @@ export const EFFECT_COUNTER = defineRule<Clauses>({
     'counter target activated or triggered ability',
     // Voidmage Husher (CR 602.1, 605.3b): an activated ability, never a mana ability.
     'counter target activated ability',
+    // Verdant Command (CR 606.2): a loyalty ability of a planeswalker.
+    'counter target loyalty ability of a planeswalker',
     // Ahoy Mateys deck, group 10 (Siren Stormtamer): a spell or an ability that targets you or a creature you control.
     'counter target spell or ability that targets you or a creature you control',
     'counter target spell, activated ability, or triggered ability',
@@ -2114,6 +2116,8 @@ export const EFFECT_COUNTER = defineRule<Clauses>({
           'noun.target-activated-or-triggered-ability',
           // Voidmage Husher: an activated ability alone.
           'noun.target-activated-ability',
+          // Verdant Command (CR 606.2): a loyalty ability of a planeswalker.
+          'noun.target-loyalty-ability',
           // Summary Dismissal (CR 701.6a): "counter all abilities".
           'noun.all-abilities',
           // Issue 105 (Disallow).

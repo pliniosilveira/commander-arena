@@ -2037,6 +2037,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'token.copy-not-legendary-adds-subtype': permanent((e) => `When ~ enters, create ${e}.`),
   'noun.target-activated-or-triggered-ability': spell((e) => `Counter ${e}.`),
   'noun.target-activated-ability': spell((e) => `Counter ${e}.`),
+  'noun.target-loyalty-ability': spell((e) => `Counter ${e}.`),
   'noun.target-ability-from-source': spell((e) => `Counter ${e}.`),
   'noun.all-abilities': spell((e) => `Counter ${e}.`),
   'noun.all-other-spells': spell((e) => `Exile ${e}.`),
