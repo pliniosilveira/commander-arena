@@ -71,7 +71,8 @@ async function bodyOf(answer: Response): Promise<unknown> {
   }
 }
 
-async function checked(answer: Response): Promise<unknown> {
+/** The answer's JSON body, or an `AccountApiError` with the server's message when it refused. */
+export async function checked(answer: Response): Promise<unknown> {
   const body = await bodyOf(answer);
   if (!answer.ok) {
     const message = (body as { error?: unknown } | null)?.error;

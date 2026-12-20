@@ -136,6 +136,8 @@ jobs:
       - run: pnpm e2e
       # Two browsers at one table of the real Worker under `wrangler dev` (issue 753).
       - run: pnpm e2e:multiplayer
+      # The story campaign on the real Worker with a local D1, a scripted Claude and the real Scryfall (issue 1175).
+      - run: pnpm e2e:campaign
 
   check:
     name: check
