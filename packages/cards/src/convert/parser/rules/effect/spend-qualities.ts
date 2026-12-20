@@ -115,19 +115,22 @@ export const EFFECT_SPEND_ONLY_FROM_GRAVEYARD = defineRule<Clauses>({
   family: 'effect',
   leading: ['spend'],
   cites: ['CR 106.6 (Mana)', 'CR 601.2a (Casting Spells)', 'CR 605.1a (Mana Abilities)'],
-  examples: ['spend this mana only to cast a spell from your graveyard'],
+  examples: [
+    'spend this mana only to cast a spell from your graveyard',
+    'spend this mana only to cast spells from your graveyard',
+  ],
   rejects: [
     'spend this mana only to cast a creature spell from your graveyard',
     'spend this mana only to cast a spell from your hand',
     "spend this mana only to cast a spell from an opponent's graveyard",
-    'spend this mana only to cast spells from your graveyard',
+    'spend this mana only to cast spells from your hand',
+    'spend this mana only to cast spells from your graveyard and draw a card',
     'spend this mana only to cast a spell from your graveyard and draw a card',
   ],
   parse: (ctx, pos) => {
-    const r = pattern(/spend this mana only to cast a spell from your graveyard(?![\p{L}\p{N}])/iu)(
-      ctx,
-      pos,
-    );
+    const r = pattern(
+      /spend this mana only to cast (?:a spell|spells) from your graveyard(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
     if (!r.ok) return r;
     const id = 'effect.spend-only-from-graveyard';
     const span = { start: pos, end: r.pos };
@@ -291,17 +294,20 @@ export const EFFECT_SPEND_ONLY_COMMANDER = defineRule<Clauses>({
 /**
  * `effect.spend-only-legendary`: "Spend this mana only to cast a legendary spell." (Plaza of Heroes; CR 106.6, 205.4a): the mana can pay for a spell that is legendary as it is cast, of
  * any card type. It says something about the mana ability before it; the lowering gives the engine its `spendOnly.legendary`. Not read: a card type or quality besides "legendary"
- * ("a legendary creature spell"), "spells" in the plural, an ability, a trailing word.
+ * ("a legendary creature spell"), an ability, a trailing word.
  */
 export const EFFECT_SPEND_ONLY_LEGENDARY = defineRule<Clauses>({
   id: 'effect.spend-only-legendary',
   family: 'effect',
   leading: ['spend'],
   cites: ['CR 106.6 (Mana)', 'CR 205.4a (Supertypes)', 'CR 605.1a (Mana Abilities)'],
-  examples: ['spend this mana only to cast a legendary spell'],
+  examples: [
+    'spend this mana only to cast a legendary spell',
+    'spend this mana only to cast legendary spells',
+  ],
   rejects: [
     'spend this mana only to cast a legendary creature spell',
-    'spend this mana only to cast legendary spells',
+    'spend this mana only to cast legendary creature spells',
     'spend this mana only to cast a legendary spell or activate an ability',
     'spend this mana only to cast a legendary spell and draw a card',
     'spend this mana only to cast a nonlegendary spell',
@@ -309,7 +315,9 @@ export const EFFECT_SPEND_ONLY_LEGENDARY = defineRule<Clauses>({
     'spend this mana only to cast a spell',
   ],
   parse: (ctx, pos) => {
-    const r = pattern(/spend this mana only to cast a legendary spell(?![\p{L}\p{N}])/iu)(ctx, pos);
+    const r = pattern(
+      /spend this mana only to cast (?:a legendary spell|legendary spells)(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
     if (!r.ok) return r;
     const id = 'effect.spend-only-legendary';
     const span = { start: pos, end: r.pos };
