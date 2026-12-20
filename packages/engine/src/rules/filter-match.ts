@@ -20,11 +20,12 @@ import { CREATURE_TYPES } from '../data/creature-types';
 import { isOutlaw } from '../data/outlaw';
 import type { ObjectId, SeatId } from '../ids';
 import type { VoteCast } from '../state/decisions';
-import { definitionOf } from '../state/ops';
+import { definitionOf, printedCard } from '../state/ops';
 import type { ChosenValues, GameObject, GameState } from '../state/types';
 import { sameCreatureType } from './chosen';
 import { controllerOf } from './control';
 import { isFaceDown } from './face-down';
+import { printedFaceOf } from './layouts';
 import { manaColorMask } from './mana-color-mask';
 import { isCommanderObject, successorsOf } from './melded';
 import { xSymbolCount } from './x-value';
@@ -879,6 +880,8 @@ export function matchesFilterWith(
     (d.manaCost === undefined || xSymbolCount(d.manaCost ?? []) === 0)
   )
     return false;
+  // CR 700.2 (Riku of Many Paths): "a modal spell": a spell on the stack whose face has bulleted modes (spree and escalate spells too, CR 700.2h). A face-down spell has no text (CR 708.2).
+  if (filter.modal === true && !isModalSpell(state, obj)) return false;
   // CR 601.2i (Quandrix Unlimited group E): "your first spell with {X} in its mana cost each turn": no earlier one cast this turn by the caster.
   if (
     filter.firstXSpellThisTurn === true &&
@@ -1188,4 +1191,12 @@ export function matchesFilterWith(
 function chosenCreatureTypes(chosen: ChosenValues | undefined): readonly string[] | undefined {
   if (chosen?.creatureTypes !== undefined) return chosen.creatureTypes;
   return chosen?.creatureType === undefined ? undefined : [chosen.creatureType];
+}
+
+/** CR 700.2: whether `obj` is a modal spell, a spell on the stack whose face (the one it was cast as, or the face a copy copies) has modes. */
+function isModalSpell(state: GameState, obj: GameObject): boolean {
+  if (obj.zone !== 'stack' || obj.stack?.kind !== 'spell' || isFaceDown(obj)) return false;
+  const card = printedCard(obj);
+  if (card === null) return false;
+  return printedFaceOf(definitionOf(state, card), obj)?.spell?.modes !== undefined;
 }

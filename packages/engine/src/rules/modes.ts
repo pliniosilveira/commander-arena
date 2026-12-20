@@ -73,6 +73,13 @@ export function modalOfAbility(ability: StackAbility | null | undefined): ModalT
  */
 export function modeLimit(state: GameState, modal: ModalText, ctx: SelectContext): number {
   const { max, maxIf } = modal.choose;
+  // CR 700.2 (Riku of Many Paths): "choose up to X, where X is the number of times you chose a mode for that spell": every mode chosen for the spell that triggered the ability,
+  // a mode chosen twice counted twice (`chosenModes` is a multiset for a repeatable choice). The triggered ability goes on the stack the next time a player would receive priority after
+  // the spell became cast (CR 603.3), so the spell is still on the stack; with no spell to read the limit is 0.
+  if (modal.choose.maxTriggerSpellModes === true) {
+    const spell = ctx.triggerSubject === undefined ? undefined : state.objects[ctx.triggerSubject];
+    return Math.min(max, spell?.stack?.chosenModes.length ?? 0);
+  }
   // D-344: a repeatable choice has no widening, and its `max` may be more than the number of modes.
   if (modal.choose.repeatable === true) return max;
   if (maxIf !== undefined && maxIf.max > max && evaluateCondition(state, maxIf.condition, ctx)) {

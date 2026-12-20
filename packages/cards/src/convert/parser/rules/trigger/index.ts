@@ -1414,6 +1414,21 @@ const COMMANDER_SPELL: Parser<{ value: [RegExpExecArray, IrFilter]; span: Span }
 );
 
 /**
+ * "a modal spell" (Riku of Many Paths, CR 700.2): a spell whose face has two or more bulleted modes and an instruction to choose a number of them (spree spells too, CR 700.2h). A
+ * whole phrase, as the commander spells are: the same tuple as the article and the phrase of a spell.
+ */
+const MODAL_SPELL: Parser<{ value: [RegExpExecArray, IrFilter]; span: Span }> = map(
+  spanned(pattern(/a modal spell(?![\p{L}\p{N}])/iu)),
+  ({ value, span }) => ({
+    value: [value, { stackKind: 'spell', modal: true, raw: 'modal spell' }] as [
+      RegExpExecArray,
+      IrFilter,
+    ],
+    span,
+  }),
+);
+
+/**
  * `trigger.cast`: "you cast a creature spell", "you cast a noncreature spell", "a player casts a
  * spell", "you cast an Aura, Equipment, or Vehicle spell" (CR 601.2i: abilities that trigger when
  * a spell is cast trigger as it becomes cast). The spell is the subject of the trigger, described
@@ -1488,6 +1503,8 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
     'you cast your commander',
     'you cast a commander spell',
     'an opponent casts a commander spell',
+    // Riku of Many Paths (CR 700.2): a spell with modes.
+    'you cast a modal spell',
   ],
   rejects: [
     'the chosen player cast a spell',
@@ -1518,6 +1535,9 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
     'you cast your commander that targets a creature',
     'you cast a commander spell that targets a creature',
     'you cast a commander spell you don’t own',
+    'you cast a modal spell that targets a creature',
+    'you cast a modal spells',
+    'you cast modal spell',
     'you cast ~',
     'you cast spells',
     'you cast a spell or',
@@ -1604,7 +1624,11 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
           ),
         ),
       ),
-      choice(spanned(sequence(pattern(/an? /i), map(spellPhrase(), withoutZone))), COMMANDER_SPELL),
+      choice(
+        spanned(sequence(pattern(/an? /i), map(spellPhrase(), withoutZone))),
+        COMMANDER_SPELL,
+        MODAL_SPELL,
+      ),
       // Pollywog Prodigy (CR 202.3, 208.1): "a noncreature spell with mana value less than ~'s power", the mana value below the power of this permanent.
       optional(
         pattern(/ with mana value less than (?:this creature|~)['’]s power(?![\p{L}\p{N}'’])/iu),
@@ -1628,7 +1652,7 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
     if (!r.ok) return r;
     const [actor, spell, below, unowned, colored, shares, aimed, alternative] = r.value;
     // "your commander" and "a commander spell" are whole phrases (Skyfire Phoenix): no words after them, and only the controller casts "your commander".
-    if (spell.value[1].commander !== undefined) {
+    if (spell.value[1].commander !== undefined || spell.value[1].modal === true) {
       if (
         below !== null ||
         unowned !== null ||

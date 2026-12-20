@@ -142,6 +142,7 @@ function checkChoice(
     'differentTargets',
     'random',
     'randomUnlessDiscarded',
+    'maxTriggerSpellModes',
   ] as const) {
     if (choose[flag] !== undefined && choose[flag] !== true) {
       issue(out, `${p}.${flag}`, `${flag} is true when present`);
@@ -178,6 +179,23 @@ function checkChoice(
         out,
         `${p}.random`,
         'random is for a triggered ability that chooses exactly one mode (min 1, max 1), without repeatable, maxIf, allOrNone or differentTargets',
+      );
+    }
+  }
+  if (choose.maxTriggerSpellModes === true) {
+    // CR 700.2b (Riku of Many Paths): "choose up to X", X the modes chosen for the spell that triggered it: up to, so none may be chosen, which only a triggered ability may do.
+    if (
+      !triggered ||
+      repeatable ||
+      choose.maxIf !== undefined ||
+      choose.allOrNone === true ||
+      choose.random === true ||
+      choose.min !== 0
+    ) {
+      issue(
+        out,
+        `${p}.maxTriggerSpellModes`,
+        'maxTriggerSpellModes is for a triggered ability with min 0, without repeatable, maxIf, allOrNone or random',
       );
     }
   }
