@@ -318,6 +318,9 @@ function walkEffect(
         }
       });
       walkEffect(effect.effect, `${path}.effect`, out, targets, moved, subject);
+      if (effect.otherwise !== undefined) {
+        walkEffect(effect.otherwise, `${path}.otherwise`, out, targets, moved, subject);
+      }
       return;
     case 'regenerate':
       // CR 701.19a, 514.2: the shield ends with the turn.

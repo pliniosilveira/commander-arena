@@ -433,6 +433,14 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
       if (r.counter !== undefined && (typeof r.counter !== 'string' || r.counter === '')) {
         issue(out, `${path}.counter`, 'counter name must be non-empty');
       }
+      if (r.byYou !== undefined && r.byYou !== true) issue(out, `${path}.byYou`, 'must be true');
+      if (r.players !== undefined && r.players !== true) {
+        issue(out, `${path}.players`, 'must be true');
+      }
+      // Innkeeper's Talent: the counters put on players are doubled only for the player who puts them.
+      if (r.players === true && r.byYou !== true) {
+        issue(out, `${path}.players`, 'counters put on players are doubled only with byYou');
+      }
       return true;
     case 'countersPlus':
       // CR 614.1a, 122.6: the permanents that get more counters of one kind, and how many more.

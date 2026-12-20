@@ -390,6 +390,7 @@ import { EFFECT_PAY } from './pay';
 import { PAY_COUNT_OR_CANT_ATTACK_EFFECT_RULES } from './pay-count-or-cant-attack';
 import { EFFECT_PAY_ENERGY_ANY } from './pay-energy-any';
 import { PAY_HAND_OR_CANT_ATTACK_EFFECT_RULES } from './pay-hand-or-cant-attack';
+import { PAY_IF_ATTACHED_EFFECT_RULES } from './pay-if-attached';
 import { PAY_OR_CANT_ATTACK_EFFECT_RULES } from './pay-or-cant-attack';
 import { PAY_OR_TOP_EFFECT_RULES } from './pay-or-top';
 import { PAY_X_PLUS_EFFECT_RULES } from './pay-x-plus';
@@ -2554,6 +2555,7 @@ export const EFFECT_RULES = [
   ...COUNTER_BLITZ_C_EFFECT_RULES,
   ...COUNTER_BLITZ_E_EFFECT_RULES,
   ...REPEAT_UNLESS_EFFECT_RULES,
+  ...PAY_IF_ATTACHED_EFFECT_RULES,
   ...SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES,
   ...REVEAL_CHOSEN_TYPE_EFFECT_RULES,
   ...PAY_OR_CANT_ATTACK_EFFECT_RULES,

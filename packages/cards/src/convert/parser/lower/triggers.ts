@@ -3007,7 +3007,14 @@ function lowerTriggeredAbility(
   // "You may pay {4}. If you do, untap ~." (stage P21): the offer and what it buys are the engine's
   // `mayPay`, which asks its own question, so neither sentence is the ability's "you may".
   const offerSentence = (s: Sentence) =>
-    s.clauses.some((c) => c.verb === 'pay' || c.verb === 'payXAtMost' || c.verb === 'payXPlus');
+    s.clauses.some(
+      (c) =>
+        c.verb === 'pay' ||
+        c.verb === 'payXAtMost' ||
+        c.verb === 'payXPlus' ||
+        // Springheart Nantuko: the offer, what it buys and what happens without it, read as one instruction.
+        c.verb === 'mayPayIfAttachedCopyElseToken',
+    );
   // Death Toll deck, group D: "you may destroy another target creature. If a creature is destroyed this way, ..." is the same offer, and its sentence reads what the destroy did.
   const boughtSentence = (s: Sentence) =>
     s.condition?.test.kind === 'didPrevious' ||

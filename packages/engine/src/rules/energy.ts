@@ -14,16 +14,19 @@ import type { ObjectId, SeatId } from '../ids';
 import type { ChooseOptionDecision, ReplacementQuestion } from '../state/decisions';
 import type { GameEvent } from '../state/events';
 import { getSeat, patchSeat } from '../state/ops';
-import type { GameState } from '../state/types';
+import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
+import { playerDoublings } from './counter-bonus';
 import type { OrderFlow } from './damage-order';
 import { derive } from './derive';
 import { sourceInfo } from './source-info';
 
 // `playerCountersPlus` (Winding Constrictor, "you get that many plus one of each of those kinds of counters instead") adds to the energy a player gets as `energyGainBonus` does.
+// A `countersDouble` with `players` (Innkeeper's Talent, "If you would put one or more counters on a permanent or player, put twice that many ...") doubles the energy its controller
+// puts on a player as `energyGainDouble` does.
 type EnergyReplacement = Extract<
   Replacement,
-  { kind: 'energyGainBonus' | 'energyGainDouble' | 'playerCountersPlus' }
+  { kind: 'energyGainBonus' | 'energyGainDouble' | 'playerCountersPlus' | 'countersDouble' }
 >;
 
 interface Candidate {
@@ -41,8 +44,8 @@ export type EnergyGainResult =
       };
     };
 
-/** The energy replacement effects of the permanents `seat` controls, oldest permanent first. */
-function replacementsFor(state: GameState, seat: SeatId): Candidate[] {
+/** The energy replacement effects of the permanents `seat` controls, oldest permanent first, then the doublings of the counters `by` puts (Innkeeper's Talent). */
+function replacementsFor(state: GameState, seat: SeatId, by: SeatId): Candidate[] {
   const candidates: Candidate[] = [];
   for (const id of state.battlefield) {
     const obj = state.objects[id];
@@ -53,6 +56,18 @@ function replacementsFor(state: GameState, seat: SeatId): Candidate[] {
         (ability.replacement.kind === 'energyGainBonus' ||
           ability.replacement.kind === 'energyGainDouble' ||
           ability.replacement.kind === 'playerCountersPlus')
+      ) {
+        candidates.push({ key: `energy:${id}:${index}`, object: id, effect: ability.replacement });
+      }
+    });
+  }
+  for (const id of playerDoublings(state, 'energy', by)) {
+    derive(state, state.objects[id] as GameObject).abilities.forEach((ability, index) => {
+      if (
+        ability.kind === 'replacement' &&
+        ability.replacement.kind === 'countersDouble' &&
+        ability.replacement.players === true &&
+        !candidates.some((c) => c.key === `energy:${id}:${index}`)
       ) {
         candidates.push({ key: `energy:${id}:${index}`, object: id, effect: ability.replacement });
       }
@@ -69,13 +84,14 @@ function applyReplacement(amount: number, effect: EnergyReplacement): number {
 function effectText(effect: EnergyReplacement): string {
   if (effect.kind === 'playerCountersPlus')
     return `Get ${effect.extra} more of each kind of counter`;
+  if (effect.kind === 'countersDouble') return 'Put twice that many counters';
   return effect.kind === 'energyGainBonus'
     ? `Get ${effect.amount} more energy`
     : 'Get twice that much energy';
 }
 
 /**
- * `seat` gets `amount` energy counters (CR 122.1), as the replacement effects of the battlefield change the number (CR 614.1a, 616.1). When the order matters and `flow`
+ * `seat` gets `amount` energy counters put by `by` (CR 122.1), as the replacement effects of the battlefield change the number (CR 614.1a, 616.1). When the order matters and `flow`
  * asks, the question comes back with nothing changed and the caller runs again with the answer (`flow.answers`); a quiet flow takes the oldest permanent's effect first.
  */
 export function gainEnergy(
@@ -84,15 +100,18 @@ export function gainEnergy(
   amount: number,
   flow: OrderFlow,
   source: ObjectId,
+  by: SeatId,
 ): EnergyGainResult {
   if (amount <= 0) return { kind: 'gained', state, events: [] };
   let gained = amount;
-  let remaining = replacementsFor(state, seat);
+  let remaining = replacementsFor(state, seat, by);
   while (remaining.length > 0) {
     // Only a doubling and an addition give different results in different orders (two kinds of addition do not).
     const orderMatters =
       new Set(
-        remaining.map(({ effect }) => (effect.kind === 'energyGainDouble' ? 'double' : 'add')),
+        remaining.map(({ effect }) =>
+          effect.kind === 'energyGainDouble' || effect.kind === 'countersDouble' ? 'double' : 'add',
+        ),
       ).size > 1;
     let selected = remaining[0] as Candidate;
     if (orderMatters && flow.ask) {

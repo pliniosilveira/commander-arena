@@ -86,7 +86,7 @@ export function runProliferate(
       if (n <= 0) continue;
       // D-380 (CR 122.6, 101.2): a permanent that can't have counters of a kind is not given one of it.
       if (blocks(next, blockers, obj, counter)) continue;
-      const put = bonusCounters(next, bonuses, obj, counter, 1);
+      const put = bonusCounters(next, bonuses, obj, counter, 1, res.controller);
       counters[counter] = n + put;
       events.push({ kind: 'counterAdded', object: id, counter, count: put, by: res.controller });
       if (put > 0 && !counted.includes(id)) counted.push(id);
@@ -101,25 +101,25 @@ export function runProliferate(
     // CR 701.34a: one more counter of each kind the player already has.
     if (s.poison > 0) {
       // CR 614.1a (Winding Constrictor): the player gets a poison counter, which an effect of theirs makes more.
-      const gave = givePoisonCounters(next, seat, 1);
+      const gave = givePoisonCounters(next, seat, 1, res.controller);
       next = gave.state;
       events.push(...gave.events);
     }
     if ((s.energy ?? 0) > 0) {
       // CR 122.1, 614.1a: the player gets an energy counter, which the energy replacement effects change (`rules/energy.ts`); a question comes back with nothing changed.
-      const got = gainEnergy(next, seat, 1, flow, res.object);
+      const got = gainEnergy(next, seat, 1, flow, res.object, res.controller);
       if (got.kind === 'asked') return { state, events: [], front: [], needs: got.decision };
       next = got.state;
       events.push(...got.events);
     }
     if ((s.experience ?? 0) > 0) {
-      const gave = giveExperienceCounters(next, seat, 1);
+      const gave = giveExperienceCounters(next, seat, 1, res.controller);
       next = gave.state;
       events.push(...gave.events);
     }
     if ((s.rad ?? 0) > 0) {
       // CR 122.1i, 701.34a: one more rad counter.
-      const gave = gainRadCounters(next, seat, 1);
+      const gave = gainRadCounters(next, seat, 1, res.controller);
       next = gave.state;
       events.push(...gave.events);
     }
