@@ -2776,6 +2776,15 @@ export type PlayerSelector =
    */
   | { readonly kind: 'playersWithPoison'; readonly of: PlayerSelector; readonly atLeast: number }
   /**
+   * "Each opponent with no cards in hand", "for each opponent who has one or fewer cards in hand" (Tinybones, Trinket Thief; Bandit's Talent; CR 402.1, 102.2, 101.4): the players `of` names
+   * (`eachPlayer` or `eachOpponent`) whose hand holds a number of cards that meets `compare` (`atMost` 0 is "no cards"), still in the game, in the order of CR 101.4. Read as the effect applies.
+   */
+  | {
+      readonly kind: 'playersWithCardsInHand';
+      readonly of: PlayerSelector;
+      readonly compare: NumberComparison;
+    }
+  /**
    * "Each of your opponents who was dealt combat damage by this creature or a Dragon this turn" (CR 120.2a, 510.2): the players `of` names (`eachPlayer` or `eachOpponent`) who were
    * dealt combat damage this turn by `byThis` (the permanent of the ability, read under the id it has, CR 608.2h) or by a source that matches `by` as it was when it dealt the damage
    * (its card types, subtypes and, with `controller`, who controlled it relative to the controller of the ability: `you` or `opponent`), still in the game, in the order of CR 101.4.
@@ -12365,6 +12374,12 @@ export type Condition =
   | { readonly kind: 'playersLostAtLeast'; readonly count: number }
   /** "An opponent has three or more poison counters" (D-601): true when any opponent meets the threshold. */
   | { readonly kind: 'opponentPoisonAtLeast'; readonly count: number }
+  /**
+   * "As long as an opponent has no cards in hand" (Guul Draz Specter; CR 402.1, 102.2): some opponent of the controller still in the game (CR 800.4a) has a hand whose number of cards meets
+   * `compare`, each opponent's hand counted on its own. It reads no characteristic, so a static ability may have it (CR 613.8); as an intervening "if" it is read as the ability triggers and
+   * again as it resolves (CR 603.4).
+   */
+  | { readonly kind: 'opponentCardsInHand'; readonly compare: NumberComparison }
   /**
    * CR 702.33d (Kicker): the object was kicked. Read from the spell that is resolving, or, for an
    * ability of a permanent ("When this enters, if it was kicked"), from the permanent, which keeps

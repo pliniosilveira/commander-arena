@@ -31,6 +31,7 @@ import { defendingPlayerOfAbility } from './defending';
 import { derive } from './derive';
 import { designationHolders, hasMaxSpeed } from './designations';
 import { destroyedThisTurnHolds } from './destroy-log';
+import { opponentHandSizeHolds } from './hand-size';
 import { kickedWith } from './kicks';
 import { manaSpentOf } from './mana-spent';
 import { manaValueOfCost } from './mana-value';
@@ -193,6 +194,9 @@ export function evaluateCondition(
       return state.seats.some(
         (seat) => seat.id !== ctx.controller && !seat.hasLost && seat.poison >= condition.count,
       );
+    case 'opponentCardsInHand':
+      // CR 402.1, 102.2: some opponent's hand, each counted on its own.
+      return opponentHandSizeHolds(state, ctx.controller, condition.compare);
     case 'kicked': {
       // CR 702.33d: a spell that is resolving carries the fact on the stack; a permanent that
       // entered from a kicked spell keeps it (`GameObject.kicked`). Once either has left, its

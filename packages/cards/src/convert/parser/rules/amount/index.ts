@@ -49,6 +49,7 @@ import { MUTATED_AMOUNT_RULES } from './mutated';
 import { NUMBER_LEADING, NUMBER_WORDS } from './number-words';
 import { OPPONENTS_BELOW_HALF_LIFE_AMOUNT_RULES } from './opponents-below-half-life';
 import { OPPONENTS_WHO_CONTROL_AMOUNT_RULES } from './opponents-who-control';
+import { OPPONENTS_WITH_CARDS_IN_HAND_AMOUNT_RULES } from './opponents-with-cards-in-hand';
 import { OPPONENTS_WITH_POISON_AMOUNT_RULES } from './opponents-with-poison';
 import { OWNED_IN_ZONES_AMOUNT_RULES } from './owned-in-zones';
 import { PARTY_AMOUNT_RULES } from './party';
@@ -647,6 +648,7 @@ export const AMOUNT_RULES = [
   ...OPPONENTS_WHO_CONTROL_AMOUNT_RULES,
   // Corrupted (Wurmquake, Glissa's Retriever): "for each opponent with three or more poison counters".
   ...OPPONENTS_WITH_POISON_AMOUNT_RULES,
+  ...OPPONENTS_WITH_CARDS_IN_HAND_AMOUNT_RULES,
   ...CHOSEN_PLAYER_LEAD_AMOUNT_RULES,
   // Lock and Load (issue 121): "for each other instant and sorcery spell you've cast this turn".
   AMOUNT_FOR_EACH_OTHER_SPELL_CAST,

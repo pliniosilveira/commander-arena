@@ -77,6 +77,7 @@ import {
 } from '../../game/dragons-text';
 import { pluralSubtype, thingsPhrase } from '../../game/filter-text';
 import { delayedSacrificeText } from '../../game/gisa-g5-text';
+import { handText } from '../../game/hand-size-text';
 import { copiesOfTokensText } from '../../game/hashaton-g5-text';
 import {
   entersTappedText,
@@ -696,6 +697,8 @@ function recipientText(
         : `each player who had ${to.atLeast} or more lands enter the battlefield under their control this turn`;
     case 'playersWithPoison':
       return `each player who has ${to.atLeast} or more poison counters`;
+    case 'playersWithCardsInHand':
+      return `each player who has ${handText(to.compare)}`;
     case 'combatDamagedThisTurn':
       return `each player who was dealt combat damage this turn`;
     case 'all':
@@ -938,6 +941,7 @@ function payerWords(player: PlayerSelector): { readonly who: string; readonly th
     case 'lostLifeThisTurn':
     case 'playersWithTurnCount':
     case 'playersWithPoison':
+    case 'playersWithCardsInHand':
     case 'lifeBelowHalfStarting':
     case 'combatDamagedThisTurn':
     case 'combatDamagedByNamed':

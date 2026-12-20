@@ -89,6 +89,7 @@ export const SELECTOR_NEEDS: Readonly<Partial<Record<IrNoun['det'], FeatureRef>>
   playersWithTurnCount: 'selector:playersWithTurnCount',
   // CR 122.1: "each opponent who has three or more poison counters" (corrupted).
   playersWithPoison: 'selector:playersWithPoison',
+  playersWithCardsInHand: 'selector:playersWithCardsInHand',
   // CR 119.1: "each opponent whose life total is less than half their starting life total".
   lifeBelowHalfStarting: 'selector:lifeBelowHalfStarting',
   combatDamagedThisTurn: 'selector:combatDamagedThisTurn',
@@ -3046,6 +3047,19 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
         ok({ kind: 'playersWithPoison', of: { kind: noun.whoGroup }, atLeast: noun.poisonAtLeast })
       );
     }
+    case 'playersWithCardsInHand': {
+      // CR 402.1, 102.2: the players of the group (every player or every opponent) whose hand meets a comparison.
+      if (noun.whoGroup === undefined || noun.handSize === undefined) return failure(noun, []);
+      const blocked = gate(noun, need === undefined ? [] : [need]);
+      return (
+        blocked ??
+        ok({
+          kind: 'playersWithCardsInHand',
+          of: { kind: noun.whoGroup },
+          compare: { cmp: noun.handSize.cmp, value: noun.handSize.value },
+        })
+      );
+    }
     case 'combatDamagedThisTurn': {
       // CR 120.2a, 510.2: the players of the group dealt combat damage this turn by the permanent of the ability (an ability of a permanent: a spell is no source of combat damage it
       // could name) or by a source of a kind, which the turn log keeps as card types, subtypes and controller.
@@ -3214,6 +3228,8 @@ export function recipientOf(
     // Fraying Sanity (CR 303.4m): "enchanted player mills X cards".
     noun.det === 'enchantedPlayer' ||
     (noun.det === 'anaphor' && /^that (?:player|opponent)$/iu.test(noun.filter.raw)) ||
+    // Davriel, Rogue Shadowmage (CR 102.1): "them", the player the text has just named.
+    (noun.det === 'anaphor' && noun.rule === 'effect.damage-them') ||
     (noun.det === 'target' && noun.filter.player !== undefined);
   if (asPlayer) return playerSelectorOf(noun, ctx);
   return objectSelectorOf(noun, ctx, options);

@@ -287,6 +287,16 @@ export interface Scope {
 // ---- Filters
 
 /** The exceptions of a copy that give colors and a size (CR 707.9b, Ludevic, Necrogenius): `addColors` and `setPt` of a `becomeCopy` or an `asTransforms`. */
+/** CR 402.1: a hand's number of cards against a whole number of 0 or more (`atMost` 0 is "no cards"). */
+function checkHandComparison(compare: unknown, path: string, out: Out): void {
+  const c = compare as { readonly cmp?: unknown; readonly value?: unknown } | undefined;
+  if (!isOneOf(c?.cmp, ['atLeast', 'atMost', 'equal'])) {
+    issue(out, `${path}.cmp`, `unknown comparison ${JSON.stringify(c?.cmp)}`);
+  }
+  if (!isCount(c?.value))
+    issue(out, `${path}.value`, 'a card count is compared with a whole number');
+}
+
 export function checkCopyColorsAndSize(
   e: {
     readonly addColors?: readonly unknown[];
@@ -2961,6 +2971,7 @@ export function selectsSeveralPlayers(sel: PlayerSelector | undefined): boolean 
     case 'lostLifeThisTurn':
     case 'playersWithTurnCount':
     case 'playersWithPoison':
+    case 'playersWithCardsInHand':
     case 'lifeBelowHalfStarting':
     case 'combatDamagedThisTurn':
     case 'discardedThisWay':
@@ -3157,6 +3168,17 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
       if (!Number.isInteger(sel.atLeast) || sel.atLeast < 1) {
         issue(out, `${path}.atLeast`, 'atLeast is a whole number of 1 or more');
       }
+      break;
+    case 'playersWithCardsInHand':
+      // CR 402.1: the players of a group (every player or every opponent) whose hand meets a comparison with a whole number.
+      if (kindOf(sel.of) !== 'eachPlayer' && kindOf(sel.of) !== 'eachOpponent') {
+        issue(
+          out,
+          `${path}.of`,
+          "'playersWithCardsInHand' reads the group 'eachPlayer' or 'eachOpponent'",
+        );
+      }
+      checkHandComparison(sel.compare, `${path}.compare`, out);
       break;
     case 'playersWithPoison':
       // CR 122.1: the players of a group (every player or every opponent) with at least a whole number of poison counters.
@@ -3459,6 +3481,7 @@ export const PLAYER_ONLY = [
   'lostLifeThisTurn',
   'playersWithTurnCount',
   'playersWithPoison',
+  'playersWithCardsInHand',
   'lifeBelowHalfStarting',
   'combatDamagedThisTurn',
   'discardedThisWay',
@@ -6583,6 +6606,10 @@ export function checkCondition(
       break;
     case 'opponentPoisonAtLeast':
       if (!positive(c.count)) issue(out, `${path}.count`, 'count must be a positive integer');
+      break;
+    case 'opponentCardsInHand':
+      // CR 402.1: the number of cards in an opponent's hand against a whole number.
+      checkHandComparison(c.compare, `${path}.compare`, out);
       break;
     case 'opponentControlsNone':
       // CR 109.4 (Hagra Mauling): the same filter rules as `opponentControlsAtLeast`.
