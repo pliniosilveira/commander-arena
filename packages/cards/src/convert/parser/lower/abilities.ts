@@ -1248,6 +1248,8 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     const noncombat = event.args.noncombatOnly?.kind === 'flag' && event.args.noncombatOnly.value;
     const playersOnly =
       event.args.opponentPlayersOnly?.kind === 'flag' && event.args.opponentPlayersOnly.value;
+    // Tor Wauki the Younger (CR 614.1a): "to a permanent or player", any recipient.
+    const anyRecipient = event.args.anyRecipient?.kind === 'flag' && event.args.anyRecipient.value;
     return built({
       kind: 'damageBonus',
       sources: filter,
@@ -1258,6 +1260,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
           : 0,
       ...(noncombat ? { noncombatOnly: true as const } : {}),
       ...(playersOnly ? { opponentPlayersOnly: true as const } : {}),
+      ...(anyRecipient ? { anyRecipient: true as const } : {}),
     });
   }
   if (event.verb === 'damageDouble') {
