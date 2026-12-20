@@ -36,11 +36,10 @@ describe('Bandit\'s Talent: "each opponent discards two cards unless they discar
     { manaCost: '{1}{B}' },
   );
 
-  test('the real card reads this line: only its draw-step line is left', () => {
+  test('the real card reads every line, this one included', () => {
     const imported = real("Bandit's Talent");
-    expect(imported.support.unparsed.map((u) => u.text)).toEqual([
-      'At the beginning of your draw step, draw an additional card for each opponent who has one or fewer cards in hand.',
-    ]);
+    expect(imported.support.unparsed).toEqual([]);
+    expect(imported.support.status).toBe('supported');
     expect(TALENT.faces[0]?.abilities?.[0]).toMatchObject({
       effect: {
         kind: 'discard',
