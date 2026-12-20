@@ -1430,6 +1430,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'vigilance',
     'flash',
     'hexproof',
+    // CR 702.11d (Veil of Summer): hexproof from colors, given by an effect for the turn.
+    'hexproofFrom',
     'shroud',
     // D-229: protection from a color (CR 702.16).
     'protection',
@@ -6469,6 +6471,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   defender: true,
   haste: true,
   hexproof: true,
+  hexproofFrom: true,
   shroud: true,
   indestructible: true,
   lifelink: true,

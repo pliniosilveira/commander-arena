@@ -308,7 +308,7 @@ export const CONDITION_ATTACKED_WITH_CREATURES = defineRule<IrCondition>({
 /**
  * `condition.opponent-cast-spell-this-turn`: "an opponent has cast a spell this turn", "an opponent has cast two or more spells this turn" (Captain Mar-Vell; CR 601.2i,
  * 102.2, 707.10: one opponent of the controller, at any number of seats, has cast at least that many spells this turn, a copy never counted). The engine's `spellsCastThisTurn`
- * with `opponent`, read from the turn log, so a static ability may have it as an "as long as". "an opponent cast" (Mindbreak Trap) says the same. Not read: "you've cast" (`condition.spells-cast-this-turn`), a
+ * with `opponent`, read from the turn log, so a static ability may have it as an "as long as". "an opponent cast" (Mindbreak Trap) says the same. A spell of one or two colors ("a blue or black spell", Veil of Summer) is the engine's `ofColors`. Not read: "you've cast" (`condition.spells-cast-this-turn`), a
  * kind of spell ("an opponent has cast an instant"), "or fewer", zero, a variable count, "this game", "each opponent", a trailing word.
  */
 export const CONDITION_OPPONENT_CAST_SPELL_THIS_TURN = defineRule<IrCondition>({
@@ -323,6 +323,9 @@ export const CONDITION_OPPONENT_CAST_SPELL_THIS_TURN = defineRule<IrCondition>({
     // Mindbreak Trap.
     'an opponent cast three or more spells this turn',
     'an opponent cast a spell this turn',
+    // Veil of Summer: a spell of one of the colors named.
+    'an opponent has cast a blue or black spell this turn',
+    'an opponent has cast a red spell this turn',
   ],
   rejects: [
     'an opponent has cast a spell',
@@ -330,6 +333,9 @@ export const CONDITION_OPPONENT_CAST_SPELL_THIS_TURN = defineRule<IrCondition>({
     'an opponent casts a spell this turn',
     'an opponent has cast a spell this game',
     'an opponent has cast an instant spell this turn',
+    'an opponent has cast a blue or blue spell this turn',
+    'an opponent has cast a blue and black spell this turn',
+    'an opponent has cast a blue, black, or red spell this turn',
     'an opponent has cast three or fewer spells this turn',
     'an opponent has cast 0 or more spells this turn',
     'an opponent has cast X or more spells this turn',
@@ -344,6 +350,29 @@ export const CONDITION_OPPONENT_CAST_SPELL_THIS_TURN = defineRule<IrCondition>({
       /an opponent (?:has cast |cast (?=(?:a spell|[\w-]+ or more spells) this turn(?![\p{L}\p{N}])))/u,
     )(ctx, pos);
     if (!head.ok) return head;
+    // Veil of Summer (CR 105.2): "a blue or black spell this turn": one spell of one of the colors named.
+    const colored = pattern(
+      new RegExp(
+        `a (white|blue|black|red|green)(?: or (white|blue|black|red|green))? spell this turn${BOUNDARY}`,
+        'iu',
+      ),
+    )(ctx, head.pos);
+    if (colored.ok) {
+      const ofColors = [colored.value[1], colored.value[2]]
+        .filter((c): c is string => c !== undefined)
+        .map((c) => c.toLowerCase());
+      if (new Set(ofColors).size !== ofColors.length) return fail(ctx, pos);
+      return {
+        ok: true,
+        value: {
+          kind: 'condition',
+          test: { kind: 'spellsCastThisTurn', atLeast: 1, opponent: true, ofColors },
+          span: { start: pos, end: colored.pos },
+          rule: 'condition.opponent-cast-spell-this-turn',
+        },
+        pos: colored.pos,
+      };
+    }
     const one = pattern(new RegExp(`a spell this turn${BOUNDARY}`, 'iu'))(ctx, head.pos);
     const many = one.ok
       ? null

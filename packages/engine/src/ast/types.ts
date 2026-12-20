@@ -7937,6 +7937,11 @@ export type Effect =
       readonly kind: 'grantPlayerHexproof';
       readonly player: PlayerSelector;
       readonly duration: 'untilEndOfTurn';
+      /**
+       * "You ... gain hexproof from blue and from black" (Veil of Summer; CR 702.11d, 702.11f): only spells of these colors the player's opponents control, and abilities those
+       * opponents control from sources of these colors, can't target the player. Absent: hexproof from everything an opponent controls.
+       */
+      readonly from?: readonly Color[];
     }
   /**
    * "You may cast spells this turn as though they had flash." (CR 601.3b, 702.8a, 611.2, 514.2; Alchemist's Refuge): each player the selector names may cast any spell at
@@ -11346,6 +11351,12 @@ export type Keyword =
   | { readonly kind: 'defender' }
   | { readonly kind: 'haste' }
   | { readonly kind: 'hexproof' }
+  /**
+   * "Hexproof from blue and from black" (Veil of Summer; CR 702.11d, 702.11f): the permanent can't be the target of spells of one of these colors its controller's opponents
+   * control, nor of abilities those opponents control from a source of one of these colors (`canBeTargetedBy`). It is a hexproof ability (CR 702.11e): what makes a permanent lose
+   * hexproof takes it away too. Only given by an effect for the turn (`grantKeyword`); "from a quality" other than colors is not built.
+   */
+  | { readonly kind: 'hexproofFrom'; readonly colors: readonly Color[] }
   | { readonly kind: 'shroud' }
   | { readonly kind: 'indestructible' }
   | { readonly kind: 'lifelink' }
@@ -13241,6 +13252,11 @@ export type Condition =
        * spells this turn (each opponent counted on its own, at any number of seats), not the controller. Read from the turn log, so a static ability may have it as an "as long as".
        */
       readonly opponent?: true;
+      /**
+       * "If an opponent has cast a blue or black spell this turn" (Veil of Summer, CR 601.2i, 105.2): only the spells that had at least one of these colors as they were cast count
+       * (`TurnLog.castSpells`). With `ofTypes` or `notOfTypes` a spell must meet both.
+       */
+      readonly ofColors?: readonly Color[];
     }
   /**
    * "If you cycled two or more cards this turn" (Spellpyre Phoenix, CR 702.29a, 702.29c, 603.4): the controller of the condition has cycled at least `atLeast` cards this turn (typecycling

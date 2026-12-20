@@ -1403,6 +1403,8 @@ export interface IrCondition extends IrNode {
         readonly notOfTypes?: readonly string[];
         // Captain Mar-Vell (CR 102.2): "an opponent has cast a spell this turn": one opponent of the controller, not the controller
         readonly opponent?: true;
+        // Veil of Summer (CR 105.2): "a blue or black spell": only the spells of one of these colors count
+        readonly ofColors?: readonly string[];
       }
     // Spellpyre Phoenix (CR 702.29a): "you cycled two or more cards this turn"
     | { readonly kind: 'cardsCycledThisTurn'; readonly atLeast: number }
@@ -2090,6 +2092,11 @@ export interface IrKeywordArg extends IrNode {
     | { readonly choice: 'color' | 'cardType' }
     /** "gains protection from creatures until end of turn" (Seasoned Dungeoneer, CR 702.16a, 205.2a): the card types named, as the engine's card type words. */
     | { readonly cardTypes: readonly string[] };
+  /**
+   * "hexproof from blue and from black" (Veil of Summer, CR 702.11d, 702.11f): the color words, lowercase. `name` is then `hexproof from`, which no lowering that reads a keyword
+   * by its name knows, so only the one that reads this field gives it.
+   */
+  readonly hexproofFrom?: readonly string[];
 }
 
 /** Keywords as the words spell them ("haste", "first strike"), the grant of "except it has haste" (stage P34, D-152, CR 707.9b). */
