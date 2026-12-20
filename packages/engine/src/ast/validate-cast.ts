@@ -122,11 +122,26 @@ export function checkFlashbackCost(cost: readonly Cost[], path: string, out: Ast
       ) {
         issue(out, `${path}[${i}]`, 'a flashback return is one permanent named by a filter');
       }
+    } else if (c?.kind === 'discard') {
+      // CR 702.34a, 118.9, 701.9 (Twinned Vision, "Flashback—{1}{U/R}{U/R}, Discard a card."): a number of cards of the caster's hand, of any kind, once.
+      if (
+        !Number.isSafeInteger(c.count) ||
+        c.count < 1 ||
+        c.filter !== undefined ||
+        c.named !== undefined ||
+        c.sameNameAsControlled !== undefined ||
+        c.manaValueOfTarget !== undefined ||
+        c.hand !== undefined ||
+        c.countX !== undefined ||
+        cost.filter((o) => o?.kind === 'discard').length > 1
+      ) {
+        issue(out, `${path}[${i}]`, 'a flashback discard is one count of cards of any kind');
+      }
     } else if (c?.kind !== 'mana') {
       issue(
         out,
         `${path}[${i}]`,
-        'a flashback cost may be mana, life, a sacrifice, a tap, a return or an exile of X graveyard cards only',
+        'a flashback cost may be mana, life, a sacrifice, a tap, a return, a discard or an exile of X graveyard cards only',
       );
     } else if (
       c.symbols?.includes('X') &&

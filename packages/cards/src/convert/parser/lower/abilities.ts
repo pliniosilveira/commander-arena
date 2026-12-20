@@ -232,7 +232,7 @@ function lowerSquadCosts(
   };
 }
 
-/** The flashback cost that sacrifices permanents or exiles X cards of the graveyard: each of mana, life, one sacrifice, one tap and one exile at most once, as the engine's `checkFlashbackCost` takes them. */
+/** The flashback cost that sacrifices permanents, discards cards or exiles X cards of the graveyard: each of mana, life, one sacrifice, one discard, one tap and one exile at most once, as the engine's `checkFlashbackCost` takes them. */
 function lowerFlashbackSacrifice(
   ability: IrKeyword,
   written: readonly IrCost[],
@@ -245,6 +245,7 @@ function lowerFlashbackSacrifice(
         k !== 'payLife' &&
         k !== 'sacrifice' &&
         k !== 'exile' &&
+        k !== 'discard' &&
         k !== 'tapPermanents',
     ) ||
     new Set(kinds).size !== kinds.length
@@ -253,7 +254,8 @@ function lowerFlashbackSacrifice(
   }
   const costs: Cost[] = [];
   for (const item of written) {
-    const lowered = lowerCost(item, { flashback: true });
+    // CR 107.4e, 601.2h: a hybrid symbol of the flashback mana cost is paid as one of a spell's mana cost is (Twinned Vision, "{1}{U/R}{U/R}").
+    const lowered = lowerCost(item, { flashback: true, hybrid: true });
     if (!lowered.ok) return lowered;
     costs.push(lowered.value);
   }
@@ -411,10 +413,15 @@ function lowerCostedKeyword(
   }
   // "Flashback—Sacrifice three creatures." (Dread Return, CR 702.34a, 118.9, 701.21a): one sacrifice of the caster's permanents, alone or with a mana cost or a payment of life.
   // "Flashback—Tap three untapped white creatures you control." (Battle Screech, CR 118.3): one tap of the caster's permanents, the same way.
+  // "Flashback—{1}{U/R}{U/R}, Discard a card." (Twinned Vision, CR 701.9): one discard of cards of the caster's hand, the same way.
   if (
     name === 'flashback' &&
     (ability.cost ?? []).some(
-      (c) => c.kind === 'sacrifice' || c.kind === 'exile' || c.kind === 'tapPermanents',
+      (c) =>
+        c.kind === 'sacrifice' ||
+        c.kind === 'exile' ||
+        c.kind === 'discard' ||
+        c.kind === 'tapPermanents',
     ) &&
     ability.params.length === 0
   ) {

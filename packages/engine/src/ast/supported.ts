@@ -1221,6 +1221,8 @@ function walkAbility(
             'tapPermanents',
             // CR 702.196 (Beam me up): "returning a creature you control to its owner's hand" (rules/cast-cost.ts `flashbackReturn`).
             'returnToHand',
+            // CR 701.9, 118.9 (Twinned Vision, "Flashback—{1}{U/R}{U/R}, Discard a card."): cards of the hand, discarded as the cast's discard (rules/cast-cost.ts).
+            'discard',
           ],
           // CR 107.3a (Devil's Play, "Flashback {X}{R}{R}{R}"): the {X} of the flashback cost is announced as the spell is cast (rules/x-value.ts).
           true,

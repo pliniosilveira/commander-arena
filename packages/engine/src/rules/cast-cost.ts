@@ -142,6 +142,8 @@ export interface SpellCost {
   readonly behold: ObjectFilter | null;
   /** The Behold cost reveals a card of the hand only and the spell remembers it (`Cost` `behold` with `handOnly`). */
   readonly beholdHandOnly?: true;
+  /** The Behold cost is optional (`Cost` `behold` with `optional`, CR 118.8): no requirement for casting the spell. */
+  readonly beholdOptional?: true;
   /** How many other cards of the caster's graveyard are exiled (Escape, CR 702.138a, D-124). */
   readonly exile: number;
   /** CR 118.8, 601.2b ("As an additional cost to cast this spell, exile three creature cards from your graveyard"): the cards of the caster's graveyard the cost exiles, of the kind the filter names; absent for none. */
@@ -818,6 +820,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   let additionalDiscardFilter: ObjectFilter | undefined;
   let behold: ObjectFilter | null = null;
   let beholdHandOnly = false;
+  let beholdOptional = false;
   let exileFromHand: ObjectFilter | null = null;
   let blight = 0;
   let collectEvidence = 0;
@@ -839,6 +842,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     } else if (c.kind === 'behold') {
       behold = c.filter;
       beholdHandOnly = c.handOnly === true;
+      beholdOptional = c.optional === true;
     } else if (c.kind === 'exileFromHand') exileFromHand = c.filter;
     else if (c.kind === 'exileAnyFromGraveyard') {
       exileAnyGraveyard = {
@@ -896,6 +900,10 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   // CR 601.2b, 118.8 (Helbrute): "... by exiling another creature card from your graveyard in addition to paying its other costs": one creature card besides the spell itself.
   if (zone === 'graveyard' && alternative === undefined && graveyardExilesCreatureOf(face)) {
     exileGraveyard = { filter: { types: ['creature'] }, count: 1 };
+  }
+  // CR 702.34a, 118.9 (Twinned Vision, "Flashback—{1}{U/R}{U/R}, Discard a card."): the cards of the hand a flashback cost discards are part of the alternative cost.
+  if (alternative === 'flashback') {
+    for (const c of flashbackCostOf(face) ?? []) if (c.kind === 'discard') discard += c.count;
   }
   // CR 702.152a, 118.9 ("Blitz—{2}{R}{R}, Discard a card."): the cards of the hand a blitz cost discards are part of the alternative cost.
   if (alternative === 'blitz') discard += alternativeOf(face, 'blitz')?.discard ?? 0;
@@ -1085,6 +1093,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
         : { discardFilter: additionalDiscardFilter }),
     behold,
     ...(beholdHandOnly ? { beholdHandOnly: true as const } : {}),
+    ...(beholdOptional ? { beholdOptional: true as const } : {}),
     exile,
     ...(exileGraveyard === undefined ? {} : { exileGraveyard }),
     ...(exileAnyGraveyard === undefined ? {} : { exileAnyGraveyard }),
@@ -1340,8 +1349,10 @@ export function canPaySpellCost(
   ) {
     return false;
   }
+  // CR 118.8: an optional behold is paid by beholding nothing, so it never keeps the spell from being cast.
   if (
     cost.behold !== null &&
+    cost.beholdOptional !== true &&
     beholdCandidates(state, seat, spell.id, cost.behold, cost.beholdHandOnly === true).length === 0
   ) {
     return false;

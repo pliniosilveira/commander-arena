@@ -223,7 +223,10 @@ function payBehold(state: GameState, events: GameEvent[], finish: Finish): Resul
   const filter = casting.extra?.behold ?? null;
   if (filter === null) return paySacrifice(state, events, finish);
   const handOnly = casting.extra?.beholdHandOnly === true;
+  // CR 118.8, 701.4 (Dispelling Exhale): "you may behold a Dragon": the caster may choose nothing, and with nothing that matches nothing is asked.
+  const optional = casting.extra?.beholdOptional === true;
   const legal = beholdCandidates(state, casting.seat, casting.object, filter, handOnly);
+  if (legal.length === 0 && optional) return paySacrifice(state, events, finish);
   if (legal.length === 0) {
     return fail(
       handOnly
@@ -238,7 +241,7 @@ function payBehold(state: GameState, events: GameEvent[], finish: Finish): Resul
     purpose: 'behold',
     zone: 'hand',
     legal,
-    min: 1,
+    min: optional ? 0 : 1,
     max: 1,
     reveal: true,
     prompt: handOnly
@@ -257,6 +260,10 @@ function beholdChosen(
   const casting = state.casting;
   if (!casting) return fail('No cast in progress');
   const [id] = chosen;
+  // CR 118.8: an optional behold declined: nothing is beheld and the spell remembers nothing.
+  if (id === undefined && casting.extra?.beholdOptional === true) {
+    return paySacrifice(state, events, finish);
+  }
   const object = id === undefined ? undefined : state.objects[id];
   if (object === undefined) return fail('That card or permanent cannot be beheld');
   if (object.zone === 'hand' && object.card !== null) {
@@ -282,6 +289,14 @@ function beholdChosen(
     };
     return paySacrifice(
       patchObject(state, casting.object, { stack: { ...spell.stack, revealedCard: revealed } }),
+      events,
+      finish,
+    );
+  }
+  // CR 701.4 (Dispelling Exhale): "if a Dragon was beheld" reads that the optional behold was paid, whatever happens to the card or permanent afterwards.
+  if (casting.extra?.beholdOptional === true && spell?.stack != null) {
+    return paySacrifice(
+      patchObject(state, casting.object, { stack: { ...spell.stack, beheld: true } }),
       events,
       finish,
     );

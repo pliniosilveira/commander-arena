@@ -370,9 +370,23 @@ describe('flashback', () => {
     expect(structure(spell([flashback({ kind: 'payLife', amount: 0 })], draw))).toEqual([
       'life paid must be at least 1',
     ]);
-    expect(structure(spell([flashback({ kind: 'discard', count: 1 })], draw))).toEqual([
-      'a flashback cost may be mana, life, a sacrifice, a tap, a return or an exile of X graveyard cards only',
+    expect(structure(spell([flashback({ kind: 'tap' })], draw))).toEqual([
+      'a flashback cost may be mana, life, a sacrifice, a tap, a return, a discard or an exile of X graveyard cards only',
     ]);
+    // Twinned Vision (CR 701.9, 118.9): "Flashback—{1}{U/R}{U/R}, Discard a card.": one count of cards of any kind.
+    expect(
+      structure(spell([flashback(mana('1', 'U/R', 'U/R'), { kind: 'discard', count: 1 })], draw)),
+    ).toEqual([]);
+    expect(
+      structure(
+        spell([flashback({ kind: 'discard', count: 1, filter: { types: ['land'] } })], draw),
+      ),
+    ).toEqual(['a flashback discard is one count of cards of any kind']);
+    expect(
+      structure(
+        spell([flashback({ kind: 'discard', count: 1 }, { kind: 'discard', count: 2 })], draw),
+      ),
+    ).toContain('a flashback discard is one count of cards of any kind');
     expect(structure(spell([flashback(mana('X', 'R', 'R', 'R'))], draw))).toEqual([]);
     expect(
       structure(

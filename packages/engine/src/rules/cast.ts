@@ -1648,6 +1648,7 @@ function toPayment(state: GameState, events: GameEvent[]): Result {
         ...(cost.discardFilter === undefined ? {} : { discardFilter: cost.discardFilter }),
         behold: cost.behold,
         ...(cost.beholdHandOnly === true ? { beholdHandOnly: true as const } : {}),
+        ...(cost.beholdOptional === true ? { beholdOptional: true as const } : {}),
         exile: cost.exile,
         ...(cost.exileGraveyard === undefined ? {} : { exileGraveyard: cost.exileGraveyard }),
         ...(cost.exileFromHand === null ? {} : { exileFromHand: [...(stack?.exiledAsCost ?? [])] }),

@@ -16,6 +16,7 @@ import type {
   ObjectFilter,
   ObjectRef,
   PlayerSelector,
+  TargetSpec,
   TokenDefinition,
 } from '@commander-arena/engine';
 import type { IrClause, IrManaSpec, IrNoun, IrToken, IrZoneSpec } from '../ir/types';
@@ -864,6 +865,14 @@ const REGENERATE: Lowering<IrClause, Effects> = {
     })),
 };
 
+/** The id of the one target slot of `targets`, when there is exactly one and it is a spell on the stack; null otherwise. */
+function onlyTargetSpell(targets: readonly TargetSpec[]): string | null {
+  const [only, ...more] = targets;
+  if (only === undefined || more.length > 0 || only.what.kind !== 'object') return null;
+  const filter = only.what.filter;
+  return filter.zone === 'stack' && filter.stackKind === 'spell' ? only.id : null;
+}
+
 /**
  * "Counter target spell unless its controller pays {3}" (CR 701.6, 118.12a): the engine's
  * `counterUnlessPays` on a target spell, asked of the spell's controller (CR 608.2d). The cost is
@@ -880,7 +889,20 @@ const COUNTER_UNLESS: Lowering<IrClause, Effects> = {
     // Issue 133 (Diffusion Sliver, CR 702.21a): "counter that spell or ability unless its controller pays {2}" in a trigger about becoming a target: the spell or ability that
     // targeted, as the engine's Ward counters it. "That spell" is only said of a trigger about spells.
     let spell: ReturnType<typeof objectRefOf>;
-    if (objects.det === 'triggerSubject') {
+    // Dispelling Exhale (CR 608.2c): "Counter target spell unless its controller pays {2}. If a Dragon was beheld, counter that spell unless its controller pays {4} instead.": in the text
+    // of a spell, "that spell" is the one target spell the text declared before; with no such target, or more than one, it is not read.
+    const thatTargetSpell =
+      objects.det === 'triggerSubject' &&
+      objects.rule === 'effect.counter-that-unless' &&
+      /^that spell$/iu.test(objects.filter.raw.trim()) &&
+      ctx.owner === 'spell' &&
+      ctx.becomesTargetOf === null
+        ? onlyTargetSpell(ctx.targets)
+        : undefined;
+    if (thatTargetSpell !== undefined) {
+      if (thatTargetSpell === null) return failure(clause);
+      spell = { ok: true, value: { kind: 'target', id: thatTargetSpell }, rule: clause.rule };
+    } else if (objects.det === 'triggerSubject') {
       const wanted = /^that spell or ability$/iu.test(objects.filter.raw.trim()) ? 'both' : 'spell';
       if (
         (objects.rule !== 'effect.counter-that-unless' &&

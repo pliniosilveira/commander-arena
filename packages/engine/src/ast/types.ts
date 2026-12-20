@@ -3365,6 +3365,13 @@ export type Cost =
        * hand is revealed, never a permanent, and the spell remembers its mana value and power as it was revealed (`StackData.revealedCard`), which the amount `revealedCard` reads.
        */
       readonly handOnly?: true;
+      /**
+       * "As an additional cost to cast this spell, you may behold a Dragon" (Dispelling Exhale; CR 701.4, 118.8, 601.2b): once the mana is paid the caster chooses a matching card of their
+       * hand or permanent they control, or none (an empty answer to the `chooseCards` of purpose `behold`; with nothing that matches nothing is asked and nothing is beheld). When one is
+       * beheld the spell remembers it (`StackData.beheld`), which the condition `additionalCostPaid` reads ("if a Dragon was beheld"). Only in `CardFace.additionalCosts`, not with
+       * `handOnly` and not as one way of `additionalCostChoice`.
+       */
+      readonly optional?: true;
     }
   /**
    * "Discard this card" (CR 702.29a, Cycling): the source itself goes from the hand to the
