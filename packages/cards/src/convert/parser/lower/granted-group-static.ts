@@ -26,6 +26,7 @@ export function lowerGrantedGroupStatics(
   at: At,
   ctx: LowerContext,
   lowerStatic: (ability: Static, ctx: LowerContext) => LowerResult<readonly Ability[]>,
+  receiverIsEquipment = false,
 ): LowerResult<readonly GroupStaticAbility[]> {
   const inner = quoted.ability;
   if (inner.kind !== 'static' || ctx.namedInQuotes) return failure(at);
@@ -33,7 +34,9 @@ export function lowerGrantedGroupStatics(
   if (missing.length > 0) return failure(at, missing);
   const bound = bind(inner, {});
   if (!bound.ok || bound.ability.kind !== 'static') return failure(at);
-  const own = newContext('ability', [], [], ctx.cardName);
+  // Rune of Mortality (CR 301.5, 613.1f): "As long as enchanted permanent is an Equipment, it has "Equipped creature has deathtouch."": the permanent given the ability is an Equipment
+  // whenever it has it, so "equipped creature" in the quotes is the creature that Equipment is attached to (the engine's `attached`, read against the permanent that has the ability).
+  const own = newContext('ability', [], receiverIsEquipment ? ['Equipment'] : [], ctx.cardName);
   const lowered = lowerStatic(bound.ability, own);
   if (!lowered.ok) return failure(at, lowered.needs);
   if (own.usesX || lowered.value.length === 0) return failure(at);
@@ -42,7 +45,12 @@ export function lowerGrantedGroupStatics(
     if (
       a.kind !== 'static' ||
       (a.static.kind !== 'modifyPt' && a.static.kind !== 'grantKeyword') ||
-      a.static.subject.kind !== 'filter' ||
+      !(
+        a.static.subject.kind === 'filter' ||
+        (receiverIsEquipment &&
+          a.static.subject.kind === 'attached' &&
+          !('andThis' in a.static.subject && a.static.subject.andThis === true))
+      ) ||
       a.condition !== undefined ||
       a.functionsIn !== undefined
     ) {
