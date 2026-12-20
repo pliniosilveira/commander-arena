@@ -94,6 +94,8 @@ const ALL_RECIPIENTS = [
 
 /** Recipients of "the next N damage": one player, one target, or each of a group of creatures. */
 const NEXT_RECIPIENTS = [
+  // CR 615.7: "Prevent the next 1 damage that would be dealt to ~ this turn", the permanent that has the ability.
+  'noun.self',
   'noun.player',
   'noun.any-target',
   'noun.target-permanent',
@@ -373,9 +375,12 @@ export const EFFECT_PREVENT_NEXT = defineRule<Clauses>({
     'prevent the next 2 combat damage that would be dealt to you this turn',
     'prevent the next 4 noncombat damage that would be dealt to you this turn',
     'prevent the next 1 damage that would be dealt to each creature you control this turn',
+    'prevent the next 1 damage that would be dealt to ~ this turn',
   ],
   rejects: [
     'prevent the next 3 damage that would be dealt this turn',
+    'prevent the next 1 damage that would be dealt to ~ and you this turn',
+    'prevent the next 1 damage that would be dealt to ~ until end of turn',
     'prevent the next X damage that would be dealt to you this turn',
     'prevent the next 0 damage that would be dealt to you this turn',
     'prevent the next damage that would be dealt to you this turn',
