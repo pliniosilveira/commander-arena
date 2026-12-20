@@ -4364,6 +4364,15 @@ export type ContinuousChange =
         readonly to: 'sourceController' | 'creatureOrController';
         readonly origin: ObjectId;
       };
+      /**
+       * "When damage is prevented this way, ..." (CR 603.12, 615.5, `preventDamage.whenPrevented`): the triggered ability each prevention makes, controlled by `controller`, with `origin` (the
+       * spell or ability that made the shield) as its source.
+       */
+      readonly whenPrevented?: {
+        readonly effect: Effect;
+        readonly origin: ObjectId;
+        readonly controller: SeatId;
+      };
     }
   /**
    * "The next time that creature would deal combat damage this turn, it deals double that damage instead" (Impulsive Maneuvers, CR 614.1a, 615.8, `doubleNextCombatDamage`): a one-shot

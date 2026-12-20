@@ -76,6 +76,67 @@ const PREVENT_DAMAGE_SOURCE_CHOICE: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "The next time a source of your choice would deal damage to you this turn, prevent that damage. When damage is prevented this way, ~ deals that much damage to that source's controller and
+ * you draw that many cards." (New Way Forward, CR 609.7a, 615.8, 603.12, 603.7): the same choice and shield as Deflecting Palm, whose additional effect is a triggered ability. It reads the
+ * damage prevented ("that much", "that many") and the controller of the source of that damage ("that source's controller").
+ */
+const PREVENT_DAMAGE_SOURCE_CHOICE_TRIGGER: Lowering<IrClause, Effects> = {
+  head: 'preventDamageSourceChoiceTrigger',
+  id: 'lower.prevent-damage-source-choice-trigger',
+  needs: [
+    'effect:chooseObjects',
+    'effect:preventDamage',
+    'effect:dealDamage',
+    'effect:draw',
+    'duration:untilEndOfTurn',
+    'amount:triggerDamage',
+    'selector:triggerPlayer',
+    'selector:damagePreventedTrigger',
+    'selector:damageSourceChoice',
+  ],
+  takesDuration: true,
+  lower(clause) {
+    if (clause.duration?.scope !== 'thisTurn') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'chooseObjects',
+          id: 'source',
+          filter: {},
+          count: 1,
+          exactly: true,
+          damageSource: true,
+        },
+        {
+          kind: 'preventDamage',
+          scope: 'all',
+          amount: 'all',
+          to: { kind: 'you' },
+          by: { kind: 'chosen', id: 'source' },
+          once: true,
+          whenPrevented: {
+            effect: {
+              kind: 'sequence',
+              effects: [
+                {
+                  kind: 'dealDamage',
+                  amount: { kind: 'triggerDamage' },
+                  to: { kind: 'triggerPlayer' },
+                },
+                { kind: 'draw', player: { kind: 'you' }, count: { kind: 'triggerDamage' } },
+              ],
+            },
+          },
+          duration: 'untilEndOfTurn',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Choose a creature or planeswalker you control. All damage that would be dealt this turn to you and permanents you control is dealt to the chosen permanent instead." (Gideon's Sacrifice,
  * CR 608.2d, 614.9): the choice, made as the spell resolves, and the redirection effect until end of turn.
  */
@@ -114,5 +175,6 @@ const CHOOSE_REDIRECT_DAMAGE: Lowering<IrClause, Effects> = {
 export const PREVENT_REFLECT_LOWERINGS = [
   PREVENT_DAMAGE_REFLECT_CREATURE,
   PREVENT_DAMAGE_SOURCE_CHOICE,
+  PREVENT_DAMAGE_SOURCE_CHOICE_TRIGGER,
   CHOOSE_REDIRECT_DAMAGE,
 ];

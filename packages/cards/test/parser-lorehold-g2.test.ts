@@ -176,6 +176,23 @@ describe('"exile target noncreature, nonland card from your graveyard" (CR 404.1
     });
   });
 
+  test('"up to one target" is read as well: none or one target (CR 115.2, SYNTHETIC)', () => {
+    expect(
+      readAll('Exile up to one target noncreature, nonland card from your graveyard.').spell,
+    ).toMatchObject({
+      targets: [
+        {
+          what: {
+            filter: { zone: 'graveyard', notTypes: ['creature', 'land'], controller: 'you' },
+          },
+          min: 0,
+          max: 1,
+        },
+      ],
+      effect: { kind: 'exile', objects: { kind: 'target', id: 't1' } },
+    });
+  });
+
   test.each([
     'Exile target nonland card from a graveyard.',
     "Exile target noncreature, nonland card from an opponent's graveyard.",
@@ -183,7 +200,7 @@ describe('"exile target noncreature, nonland card from your graveyard" (CR 404.1
     'Exile target nonland creature card from your graveyard.',
     'Exile target nonland nonland card from your graveyard.',
     'Exile two target noncreature, nonland cards from your graveyard.',
-    'Exile up to one target noncreature, nonland card from your graveyard.',
+    'Exile up to two target noncreature, nonland cards from your graveyard.',
   ])('near miss: %s', (text) => {
     NOT_READ(text);
   });

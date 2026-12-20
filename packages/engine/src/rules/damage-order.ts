@@ -26,7 +26,7 @@
  *   that is at least as good as every other (it prevents all and keeps the numeric shield) is not asked about either.
  */
 
-import type { TokenDefinition } from '../ast/types';
+import type { Effect, TokenDefinition } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { DamageRecipient } from '../state/combat-types';
 import type { ChooseOptionDecision, DamageReplacementChoice } from '../state/decisions';
@@ -189,6 +189,18 @@ export interface ReflectRider {
 }
 
 /**
+ * "When damage is prevented this way, ~ deals that much damage to that source's controller and you draw that many cards" (CR 603.12, 615.5, New Way Forward): the triggered ability
+ * `controller` gets for the `count` damage prevented from `source`, with `origin` (the spell that made the shield) as its source.
+ */
+export interface TriggerRider {
+  readonly whenPrevented: Effect;
+  readonly origin: ObjectId;
+  readonly controller: SeatId;
+  readonly source: ObjectId;
+  readonly count: number;
+}
+
+/**
  * "Prevent that damage, remove that many +1/+1 counters from it, then give each player a rad counter for each one removed this way" (CR 615.5, 122.1, 122.1i, Bloatfly Swarm): up to `count`
  * counters of `counter` come off `object` right after the prevention (none when something stops them from being removed), and with `radEach` each player still in the game gets a rad counter
  * for each one that did, `controller` being the controller of the permanent.
@@ -238,6 +250,7 @@ export type Rider =
   | TokenRider
   | CounterRider
   | ReflectRider
+  | TriggerRider
   | RemoveCountersRider
   | GiveControlRider
   | MillRider;
@@ -558,6 +571,19 @@ function withRider(
   if (reflect !== undefined) {
     return [...riders, { reflect: reflect.to, origin: reflect.origin, source, count: prevented }];
   }
+  const trigger = shield.change.whenPrevented;
+  if (trigger !== undefined) {
+    return [
+      ...riders,
+      {
+        whenPrevented: trigger.effect,
+        origin: trigger.origin,
+        controller: trigger.controller,
+        source,
+        count: prevented,
+      },
+    ];
+  }
   const made = shield.change.perPrevented;
   if (made !== undefined) return [...riders, { ...made, count: prevented }];
   const gain = shield.change.gainPrevented;
@@ -588,6 +614,7 @@ const groupOf = (e: Shield): string =>
     e.change.gainPrevented ?? null,
     e.change.once ?? null,
     e.change.reflect ?? null,
+    e.change.whenPrevented ?? null,
     e.objects,
     e.players ?? null,
     e.until,

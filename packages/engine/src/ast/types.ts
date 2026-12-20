@@ -4735,6 +4735,14 @@ export type Effect =
        * left, CR 113.7a). `creatureOrController` (Comeuppance): to that source when it is a creature, if it is still on the battlefield, otherwise to its controller. Only with `amount: 'all'`.
        */
       readonly reflect?: 'sourceController' | 'creatureOrController';
+      /**
+       * "When damage is prevented this way, ~ deals that much damage to that source's controller and you draw that many cards" (New Way Forward, CR 603.12, 603.7, 615.5): the additional
+       * effect of the prevention is a triggered ability, which triggers each time the shield prevents damage and goes on the stack the next time a player would receive priority, controlled
+       * by the controller of the spell or ability that made the shield, whose source it has. `effect` is that ability's effect: its `triggerDamage` is the damage prevented and its
+       * `triggerPlayer` the controller of the source of that damage as it was then (as it last was when it has left, CR 113.7a). Only with `amount: 'all'`, not with another additional
+       * effect, and only for a shield a resolving spell or ability makes (`untilEndOfTurn`).
+       */
+      readonly whenPrevented?: { readonly effect: Effect };
       /** `forAsLongAsThisRemains` (D-207, CR 611.2b, 615): the shield ends when the permanent with the ability leaves the battlefield; only in an ability of a permanent. */
       readonly duration: 'untilEndOfTurn' | 'forAsLongAsThisRemains';
     }

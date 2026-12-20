@@ -1144,6 +1144,8 @@ const PUT_THOSE_TAPPED_SHUFFLE = /^put those cards onto the battlefield tapped, 
 const DEALS_DAMAGE_TO_TARGET = /^~ deals [^.]*?damage[^.]* to (?:(?:any )?target|each)\b[^.]*\.$/i;
 /** "Target creature gets -5/-5 until end of turn. If that creature would die this turn, exile it instead." (Ob Nixilis's Cruelty): the change and the replacement, one instruction (`effect.pump-exile-if-dies`). */
 const TARGET_GETS_UNTIL_EOT = /^target creature gets [^.]* until end of turn\.$/i;
+/** "~ deals 5 damage to target creature. Add {U}{R}{W}. If that creature would die this turn, exile it instead." (Narset's Rebuke): a fixed mana sentence between the two, kept with them. */
+const ADD_FIXED_MANA = /^add (?:\{[WUBRGC]\})+\.$/i;
 const EXILE_IF_WOULD_DIE_THIS_TURN =
   /^if (?:a (?:permanent|creature) dealt damage this way|that (?:creature or planeswalker|creature|permanent)) would die this turn, exile it instead\.$/i;
 /**
@@ -3568,6 +3570,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, DEALS_DAMAGE_TO_TARGET) &&
+      said(b, ADD_FIXED_MANA) &&
+      said(c, EXILE_IF_WOULD_DIE_THIS_TURN)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
     } else if (
       a !== undefined &&
       b !== undefined &&
