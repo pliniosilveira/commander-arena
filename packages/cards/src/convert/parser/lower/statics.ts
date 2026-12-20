@@ -424,6 +424,9 @@ function effectOf(
             kind: 'protection',
             from: 'chosenColor',
             ...(effect.exceptSource === true ? { exceptSource: true as const } : {}),
+            ...(effect.keepsAttachedYouControl === true
+              ? { keepsAttachedYouControl: true as const }
+              : {}),
           },
         });
       }
@@ -491,8 +494,11 @@ function effectOf(
       // quoted text was read as an ability and is lowered like the abilities of the card itself.
       const quoted = effect.ability;
       const inner = quoted.ability;
+      // A loyalty ability is never a mana ability (CR 605.1a, 606.2): "Planeswalkers you control have \"[+1]: Add {R}.\"" (Way of the Pyromancer) gives an ability that uses the
+      // stack, read as an ordinary granted activation (`lowerGrantedAbility`).
       const makesMana =
         inner.kind === 'activated' &&
+        !inner.costs.some((c) => c.kind === 'loyalty') &&
         inner.body.sentences.some((s) => s.clauses.some((c) => c.verb === 'addMana'));
       if (makesMana) {
         // A granted mana ability that sacrifices its permanent names it `~` (stage P36, D-178): not for a group of a card that names itself in quotes.
@@ -579,6 +585,9 @@ function effectOf(
         });
       }
       return subject.kind === 'this' ? ok({ kind: 'cantBeSacrificed' }) : failure(at);
+    case 'cantAttackItsOwner':
+      // CR 508.1a (Alexios, Deimos of Kosmos): said of the permanent itself; the owner is the player who owns the card, whoever controls it.
+      return subject.kind === 'this' ? ok({ kind: 'cantAttackItsOwner' }) : failure(at);
     case 'allColors':
       // CR 604.3: a characteristic-defining ability, said of the permanent itself.
       return subject.kind === 'this' ? ok({ kind: 'allColors' }) : failure(at);
@@ -1111,6 +1120,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'graveyardPlayEachType':
     case 'activateAsThoughHaste':
     case 'loyaltyActivationLimit':
+    case 'boastActivationLimit':
     case 'attackTax':
     case 'optionalUntap':
     case 'revealFirstDraw':
@@ -1162,12 +1172,18 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:cantActivateChosenName'];
     case 'cantActivateLoyaltyAbilities':
       return ['static:cantActivateLoyaltyAbilities'];
+    case 'loyaltyCostIncrease':
+      return ['static:loyaltyCostIncrease'];
+    case 'zeroLoyaltyKept':
+      return ['static:zeroLoyaltyKept'];
     case 'opponentSearchTopOnly':
       return ['static:opponentSearchTopOnly'];
     case 'cantHaveCounters':
       return ['static:cantHaveCounters'];
     case 'cantBeSacrificed':
       return ['static:cantBeSacrificed', 'static:grantAbility'];
+    case 'cantAttackItsOwner':
+      return ['static:cantAttackItsOwner'];
     case 'allColors':
       return ['static:allColors'];
     case 'notesExiledManaValue':
@@ -1585,6 +1601,22 @@ function lowerConditionalFlash(
   };
 }
 
+/**
+ * Whether the permanent a static ability gives an ability to is an Equipment whenever it has it (Rune of Mortality, CR 301.5): the Aura's host, while the condition says the host is
+ * one ("As long as enchanted permanent is an Equipment, it has ...").
+ */
+function receiverIsEquipment(subject: StaticSubject, condition: Condition | undefined): boolean {
+  return (
+    subject.kind === 'attached' &&
+    !('andThis' in subject && subject.andThis === true) &&
+    condition?.kind === 'objectMatches' &&
+    condition.of.kind === 'attached' &&
+    Object.keys(condition.filter).length === 1 &&
+    condition.filter.subtypes?.length === 1 &&
+    condition.filter.subtypes[0] === 'Equipment'
+  );
+}
+
 /** One subject with what it gets or has: one engine `static` ability for each effect, with the condition when there is one. */
 function lowerPart(
   part: IrStaticPart,
@@ -1716,7 +1748,13 @@ function lowerPart(
       effect.ability.ability.statement.effects[0]?.kind !== 'noMaxHandSize' &&
       (subject.value.kind === 'attached' || subject.value.kind === 'this')
     ) {
-      const each = lowerGrantedGroupStatics(effect.ability, ability, ctx, lowerStatic);
+      const each = lowerGrantedGroupStatics(
+        effect.ability,
+        ability,
+        ctx,
+        lowerStatic,
+        receiverIsEquipment(subject.value, condition),
+      );
       if (!each.ok) return each;
       for (const granted of each.value) {
         abilities.push({
@@ -2136,9 +2174,21 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
               ...(first.types === undefined ? {} : { types: [...first.types] as never }),
               ...(first.subtypes === undefined ? {} : { subtypes: [...first.subtypes] as never }),
               ...(first.colorless === true ? { colorless: true as const } : {}),
+              // As Foretold (CR 202.3, 122.1): the mana value of the spell is at most the counters of that kind on the permanent with the ability.
+              ...(first.manaValueAtMostCounters === undefined
+                ? {}
+                : {
+                    manaValueAtMost: {
+                      kind: 'countersOn' as const,
+                      of: { kind: 'this' as const },
+                      counter: first.manaValueAtMostCounters,
+                    },
+                  }),
             },
             energy: first.count,
-            ...(first.colorless === true ? { anySpell: true as const } : {}),
+            ...(first.colorless === true || first.manaValueAtMostCounters !== undefined
+              ? { anySpell: true as const }
+              : {}),
             // "from your hand" is only read for the colorless rule (Darksteel Monolith); a grant that names no zone is for any zone the spell is cast from.
             ...(first.fromExile === true ? { from: 'exile' as const } : {}),
             ...(first.colorless === true ? { from: 'hand' as const } : {}),
@@ -3271,6 +3321,7 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:playerProtection',
   'static:cantHaveCounters',
   'static:cantBeSacrificed',
+  'static:cantAttackItsOwner',
   'static:allColors',
   'static:notesExiledManaValue',
   'ability:functionsInGraveyard',

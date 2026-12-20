@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTableRole } from '../multiplayer-context';
 import { useActions, useApp } from '../store-context';
+import { useBattleExit } from './battle-exit';
 import { eliminationNote, lossReason, OUTCOME_TITLE, outcomeFor } from './game-over-model';
 import { SupportLine } from './SupportBox';
 import './screens.css';
@@ -13,6 +14,8 @@ export function GameOver() {
   const seatCount = useApp((s) => s.snapshot?.view.seats.length ?? 2);
   const viewer = useApp((s) => s.snapshot?.view.viewer ?? 0);
   const log = useApp((s) => s.log);
+  // A campaign battle goes back to the story with its result (issue 1175).
+  const exitBattle = useBattleExit();
   const { backToMenu } = useActions();
   const [dismissed, setDismissed] = useState(false);
   const primary = useRef<HTMLButtonElement>(null);
@@ -57,9 +60,13 @@ export function GameOver() {
             type="button"
             className="scr-btn scr-btn-primary"
             ref={primary}
-            onClick={backToMenu}
+            onClick={() => (exitBattle === null ? backToMenu() : exitBattle(false))}
           >
-            {atTable ? 'Back to the lobby' : 'Back to menu'}
+            {exitBattle !== null
+              ? 'Back to the story'
+              : atTable
+                ? 'Back to the lobby'
+                : 'Back to menu'}
           </button>
           <button type="button" className="scr-btn" onClick={() => setDismissed(true)}>
             Keep looking at the board

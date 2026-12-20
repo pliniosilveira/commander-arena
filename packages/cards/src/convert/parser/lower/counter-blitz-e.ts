@@ -1,7 +1,10 @@
 /**
  * Lowerings of group E of the Counter Blitz deck (Scholar of New Horizons). Same contract as effects.ts: each declares the engine features it needs and is checked before it runs.
  */
-import type { Effect } from '@commander-arena/engine';
+import { CARD_TYPES, type CardType, type Effect } from '@commander-arena/engine';
+
+const isCardType = (t: string): t is CardType => (CARD_TYPES as readonly string[]).includes(t);
+
 import type { IrClause } from '../ir/types';
 import { withoutZone } from '../rules/noun/phrases';
 import { lowerAmount } from './amounts';
@@ -24,10 +27,20 @@ const SEARCH_MAY_PUT: Lowering<IrClause, Effects> = {
     const cards = arg(clause, 'cards');
     const more = arg(clause, 'opponentsMore');
     const tapped = arg(clause, 'tapped');
-    if (cards?.kind !== 'noun' || tapped?.kind !== 'flag' || more === undefined) {
+    // Archdruid's Charm (CR 608.2c): "if it's a land card": a card type of the card found, in place of the condition about the opponents.
+    const foundType = arg(clause, 'foundIs');
+    if (cards?.kind !== 'noun' || tapped?.kind !== 'flag') return failure(clause);
+    if (more === undefined ? foundType?.kind !== 'typeList' : more.kind !== 'opponentsWithMore') {
       return failure(clause);
     }
-    if (more.kind !== 'opponentsWithMore') return failure(clause);
+    const opponentsMore = more?.kind === 'opponentsWithMore' ? more : undefined;
+    const foundTypes = foundType?.kind === 'typeList' ? (foundType.cardTypes ?? []) : [];
+    if (
+      foundType !== undefined &&
+      (foundTypes.length !== 1 || !foundTypes.every((t) => isCardType(t)))
+    ) {
+      return failure(clause);
+    }
     const { sharedLandType, anyNumberTotalManaValue, anyNumber, manaValueAtMostX, ...single } =
       cards.filter;
     if (
@@ -41,13 +54,15 @@ const SEARCH_MAY_PUT: Lowering<IrClause, Effects> = {
     }
     const filter = lowerFilter({ ...cards, filter: withoutZone(single) });
     if (!filter.ok) return filter;
-    const amount = lowerAmount(more, ctx, clause.rule);
-    if (!amount.ok) return amount;
+    const amount =
+      opponentsMore === undefined ? undefined : lowerAmount(opponentsMore, ctx, clause.rule);
+    if (amount !== undefined && !amount.ok) return amount;
     const mandatory = arg(clause, 'mandatory');
     const isMandatory = mandatory?.kind === 'flag' && mandatory.value;
     const missing = missingFeatures([
       'selector:searchMayPut',
       ...(isMandatory ? (['selector:searchMandatoryPut'] as const) : []),
+      ...(foundType === undefined ? [] : (['selector:searchFoundIsPut'] as const)),
     ]);
     if (missing.length > 0)
       return { ok: false, needs: missing, at: clause.span, rule: clause.rule };
@@ -61,11 +76,16 @@ const SEARCH_MAY_PUT: Lowering<IrClause, Effects> = {
       max: 1,
       destinations: [{ zone: 'hand', count: 1 }],
       mayPut: {
-        condition: {
-          kind: 'amountIs',
-          amount: amount.value,
-          compare: { cmp: 'atLeast', value: 1 },
-        },
+        ...(amount === undefined
+          ? {}
+          : {
+              condition: {
+                kind: 'amountIs',
+                amount: amount.value,
+                compare: { cmp: 'atLeast', value: 1 },
+              },
+            }),
+        ...(foundTypes.length === 0 ? {} : { foundIs: { types: foundTypes as CardType[] } }),
         ...(tapped.value ? { tapped: true as const } : {}),
         ...(isMandatory ? { mandatory: true as const } : {}),
       },

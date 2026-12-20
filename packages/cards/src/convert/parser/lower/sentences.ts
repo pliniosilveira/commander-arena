@@ -482,6 +482,8 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
       only.take.all === undefined &&
       only.take.kinds === undefined &&
       only.take.alsoHand === undefined;
+    ctx.surveiled =
+      only?.kind === 'surveil' && (only.player === undefined || only.player.kind === 'you');
     ctx.movedToHand =
       takesOne ||
       (lowered.value.length === 1 &&
@@ -1009,7 +1011,13 @@ function lossReadsAreOrdered(effects: readonly Effect[]): boolean {
   let lost = false;
   for (const effect of effects) {
     if (effect.kind === 'loseLife') lost = true;
-    const amount = effect.kind === 'gainLife' ? effect.amount : null;
+    // Blood Tyrant (CR 608.2c): "put a +1/+1 counter on ~ for each 1 life lost this way" reads it as a count of counters.
+    const amount =
+      effect.kind === 'gainLife'
+        ? effect.amount
+        : effect.kind === 'addCounters'
+          ? effect.count
+          : null;
     if (typeof amount === 'object' && amount !== null && amount.kind === 'lifeLostThisWay') {
       if (!lost) return false;
     }
@@ -2639,6 +2647,19 @@ function lowerLoneMay(
       value: [{ kind: 'conditional', condition: guard, effect: oneEffect(cast.value) }],
       rule: cast.rule,
     };
+  }
+  // Springheart Nantuko (CR 118.3, 608.2c): "you may pay {1}{G} if ~ is attached to a creature you control. If you do, ... If you didn't create a token this way, ...": the payment is the
+  // offer itself (the engine's `mayPay`, which asks its own question), so it is not wrapped in a `may`; the lowering requires the "you may" (`offered`).
+  if (clause?.verb === 'mayPayIfAttachedCopyElseToken' && clause.optional && more.length === 0) {
+    if (
+      sentence.condition !== undefined ||
+      sentence.instead === true ||
+      sentence.where !== undefined
+    ) {
+      return refuse(sentence);
+    }
+    const offered = { kind: 'flag' as const, value: true, span: clause.span, rule: clause.rule };
+    return lowerClauses([{ ...clause, optional: false, args: { ...clause.args, offered } }], ctx);
   }
   // Limit Break deck (Yuffie, Materia Hunter; CR 608.2d, 701.3): "Then you may attach an Equipment you control to ~.": the choice of none or one Equipment is the offer itself (the engine's
   // `chooseObjects` of up to one, and an `attach` of nothing does nothing), so it is not wrapped in a `may`.
@@ -6691,7 +6712,19 @@ function lowerStep(
       const nouns = Object.values(c.args).filter((a) => a?.kind === 'noun');
       return nouns.length > 0 && nouns.every((n) => n.kind === 'noun' && n.det === 'self');
     });
+  // Tribute to the World Tree (CR 608.2c): "draw a card if its power is 3 or greater": instructions that name no object (a player is not one), so "its" can only be the permanent the
+  // trigger is about; the condition lowering reads it so only in a trigger about a permanent entering.
+  const namesNoObject =
+    sentence.condition.test.kind === 'subjectStat' &&
+    sentence.clauses.every((c) =>
+      Object.values(c.args).every(
+        (a) =>
+          a?.kind !== 'noun' || (a.kind === 'noun' && (a.det === 'you' || a.det === 'players')),
+      ),
+    );
+  ctx.sentenceNamesNoObject = namesNoObject;
   let condition = lowerCondition(sentence.condition, namesOnlySelf, ctx);
+  ctx.sentenceNamesNoObject = false;
   // Deathbringer Liege (CR 608.2c): "destroy target creature if it's tapped": "it" is the target the clause itself names, which exists only once the clause is lowered.
   const lateTest =
     !condition.ok && sentence.condition.test.kind === 'objectMatches' && sentence.instead !== true;

@@ -1289,7 +1289,55 @@ export const STATIC_LOYALTY_ACTIVATION_LIMIT = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.boast-activation-limit`: "Creatures you control can boast twice during each of your turns rather than once." (Birgi, God of Storytelling; CR 702.142a: Boast is "activate only if
+ * this creature attacked this turn and only once each turn"; CR 702.142b: to boast is to activate a Boast ability). The creatures of the controller, two activations, during the
+ * controller's turns. Not read: another number, another set of creatures, "each turn", a line with more text.
+ */
+export const STATIC_BOAST_ACTIVATION_LIMIT = defineRule<IrStatic>({
+  id: 'static.boast-activation-limit',
+  family: 'static',
+  leading: ['creatures'],
+  cites: [
+    'CR 702.142a (Boast)',
+    'CR 702.142b (Boast)',
+    'CR 602.5b (Activating Activated Abilities)',
+  ],
+  examples: ['Creatures you control can boast twice during each of your turns rather than once.'],
+  rejects: [
+    'Creatures you control can boast twice during each of your turns rather than once',
+    'Creatures you control can boast three times during each of your turns rather than once.',
+    'Creatures can boast twice during each of your turns rather than once.',
+    'Creatures your opponents control can boast twice during each of your turns rather than once.',
+    'Creatures you control can boast twice each turn rather than once.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.boast-activation-limit';
+    const r = pattern(
+      /creatures you control can boast twice during each of your turns rather than once\./i,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const who = subject(
+      'you',
+      'you',
+      { start: pos, end: pos + 'creatures you control'.length },
+      id,
+    );
+    return {
+      ok: true,
+      value: statement(
+        id,
+        who,
+        { kind: 'boastActivationLimit', timesEachTurn: 2 },
+        { start: pos, end: r.pos },
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
 export const PLAY_RULE_STATIC_RULES = [
+  STATIC_BOAST_ACTIVATION_LIMIT,
   STATIC_ADDITIONAL_LAND,
   STATIC_LOOK_AT_TOP,
   STATIC_REVEAL_TOP,

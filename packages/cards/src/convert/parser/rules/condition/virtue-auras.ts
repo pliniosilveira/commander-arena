@@ -10,15 +10,20 @@ import { defineRule, spanned } from '../registry';
 
 /**
  * `condition.host-is-creature`: "enchanted permanent is a creature" (CR 303.4b, 205.2: the permanent an Aura is attached to is a creature now, through layers 1 and 4 (an animated
- * land counts)). The engine's `objectMatches` of the permanent the source is attached to, with the type. Only "enchanted" and only "creature". Not read: "equipped permanent is a
- * creature", "enchanted permanent is an artifact", "enchanted permanent isn't a creature", "enchanted creature is a creature", "enchanted permanent is a creature or".
+ * land counts)). The engine's `objectMatches` of the permanent the source is attached to, with the type. Issue 1129 (Rune of Mortality, CR 301.5, 205.3g): or "is an Equipment", the
+ * artifact subtype. Only "enchanted". Not read: "equipped permanent is a creature", "enchanted permanent is an artifact", "enchanted permanent isn't a creature", "enchanted creature
+ * is a creature", "enchanted permanent is a creature or".
  */
 export const CONDITION_HOST_IS_CREATURE = defineRule<IrCondition>({
   id: 'condition.host-is-creature',
   family: 'condition',
   leading: ['enchanted'],
   cites: ['CR 303.4b (Auras)', 'CR 205.2 (Card Types)', 'CR 611.3a (Continuous Effects)'],
-  examples: ['enchanted permanent is a creature', 'Enchanted permanent is a creature'],
+  examples: [
+    'enchanted permanent is a creature',
+    'Enchanted permanent is a creature',
+    'enchanted permanent is an Equipment',
+  ],
   rejects: [
     'enchanted permanent is a creature.',
     'equipped permanent is a creature',
@@ -28,21 +33,30 @@ export const CONDITION_HOST_IS_CREATURE = defineRule<IrCondition>({
     'enchanted permanent is a creature or',
     'enchanted permanent is a creature and',
     'enchanted permanent is',
+    'enchanted permanent is an Equipment or a creature',
+    'equipped permanent is an Equipment',
+    'enchanted permanent is a Equipment',
   ],
   parse: (ctx, pos) => {
     const r = spanned(
       pattern(
-        new RegExp(`enchanted permanent is a creature${BOUNDARY}(?! (?:or|and)${BOUNDARY})`, 'iu'),
+        new RegExp(
+          `enchanted permanent is (a creature|an Equipment)${BOUNDARY}(?! (?:or|and)${BOUNDARY})`,
+          'iu',
+        ),
       ),
     )(ctx, pos);
     if (!r.ok) return r;
+    const equipment = /equipment$/iu.test(ctx.text.slice(pos, r.pos));
     return {
       ok: true,
       value: {
         kind: 'condition',
         test: {
           kind: 'attachedTo',
-          filter: { types: ['creature'], raw: 'enchanted permanent is a creature' },
+          filter: equipment
+            ? { subtypes: ['Equipment'], raw: 'enchanted permanent is an Equipment' }
+            : { types: ['creature'], raw: 'enchanted permanent is a creature' },
           via: 'enchanted',
         },
         span: { start: pos, end: r.pos },

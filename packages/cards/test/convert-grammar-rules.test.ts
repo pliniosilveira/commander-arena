@@ -522,10 +522,11 @@ describe('diagnostics point at the clause that did not parse', () => {
       'effect.return',
     ],
     ['Draw a card, then discard your hands.', 'your hands.', 'effect.discard'],
+    // "equal to its loyalty" reads since issue 1144 (Compel Brutality); a word after the amount is still unread.
     [
-      'Destroy target creature. Its controller loses life equal to its loyalty.',
-      'equal to its loyalty.',
-      'effect.player.life',
+      'Destroy target creature. Its controller loses life equal to its loyalty squared.',
+      'squared.',
+      'amount.equal-to',
     ],
     [
       'Destroy all creatures. They can’t be regenerated this turn.',

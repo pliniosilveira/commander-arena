@@ -203,3 +203,46 @@ export async function startChallengeOptions(
     },
   };
 }
+
+export interface BattleRequest {
+  readonly seed: number;
+  /** The player's deck: the campaign's own copy of the list, and the name it is shown under. */
+  readonly human: { readonly name: string; readonly text: string };
+  /** The enemy deck the builder made for the battle. */
+  readonly enemy: { readonly name: string; readonly text: string };
+  /** The built-in AI, or Claude for a boss. */
+  readonly ai: AiKind;
+  readonly freeMulligan?: boolean;
+}
+
+/**
+ * Starting a campaign battle (issue 1175): both decks are lists, prepared and refused like a saved deck, and the opponent's deck
+ * name is what the versus screen shows.
+ */
+export async function startBattleOptions(
+  precons: Precons,
+  request: BattleRequest,
+): Promise<StartOptions> {
+  const human = await precons.prepareText(request.human.name, request.human.text);
+  if (!human.ok) return { ok: false, reason: human.reason };
+  const enemy = await precons.prepareText(request.enemy.name, request.enemy.text);
+  if (!enemy.ok) return { ok: false, reason: `The enemy deck: ${enemy.reason}` };
+  setGamePrintings([listOf(human), listOf(enemy)]);
+  setGameImages([human.images, enemy.images]);
+  setGamePrintingArt([human.printingArt, enemy.printingArt]);
+  return {
+    ok: true,
+    options: {
+      seed: request.seed,
+      humanDeck: request.human.name,
+      aiDeck: request.enemy.name,
+      humanCards: human.deck,
+      aiCards: enemy.deck,
+      aiPreconName: request.enemy.name,
+      humanPreconName: request.human.name,
+      replayDecks: [human.replay, enemy.replay],
+      ai: request.ai,
+      ...(request.freeMulligan === undefined ? {} : { freeMulligan: request.freeMulligan }),
+    },
+  };
+}

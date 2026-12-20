@@ -30,6 +30,8 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   defender: ['Def', 'Defender'],
   haste: ['Hst', 'Haste'],
   hexproof: ['Hex', 'Hexproof'],
+  // Veil of Summer (CR 702.11d): hexproof from colors.
+  hexproofFrom: ['HexF', 'Hexproof from colors'],
   shroud: ['Shr', 'Shroud'],
   indestructible: ['Ind', 'Indestructible'],
   lifelink: ['LL', 'Lifelink'],

@@ -151,6 +151,7 @@ import { DEATH_TOLL_C_LOWERINGS } from './death-toll-c';
 import { DEATH_TOLL_WINTER_LOWERINGS } from './death-toll-winter';
 import { DECOY_GAMBIT_LOWERINGS } from './decoy-gambit';
 import { DEFENDING_EXILES_LOWERINGS } from './defending-exiles';
+import { DELAYED_INTO_HAND_LOWERINGS } from './delayed-into-hand';
 import { DESTINY_LOWERINGS } from './destiny';
 import { DESTROY_COUNTERED_SOURCE_LOWERINGS } from './destroy-countered-source';
 import { DIFFERENT_POWERS_LOWERINGS } from './different-powers';
@@ -307,6 +308,7 @@ import {
 import { PARTY_LOWERINGS } from './party';
 import { PARTY_TIME_LIBRARY_LOWERINGS } from './party-time-library';
 import { PAY_COUNT_LOWERINGS } from './pay-count-or-cant-attack';
+import { payIfAttachedLowering } from './pay-if-attached';
 import { PAY_OR_TOP_LOWERINGS } from './pay-or-top';
 import { peaceOfferingLowerings } from './peace-offering';
 import { lookTopMayRevealCreateLowering } from './peace-offering-fisher';
@@ -341,6 +343,7 @@ import { RANDOM_OPPONENT_LOWERINGS } from './random-opponent';
 import { RANDOM_TAKEOVER_LOWERINGS } from './random-takeover';
 import { RECRUIT_LOWERINGS } from './recruit';
 import { REMOVE_ALL_OF_THEM_LOWERINGS } from './remove-all-of-them';
+import { REPEAT_UNLESS_LOWERINGS } from './repeat-unless';
 import { RETURN_AS_AURA_LOWERINGS } from './return-as-aura';
 import { lowerReturnAsCreature } from './return-as-creature';
 import { RETURN_CONTROL_LOWERINGS } from './return-control';
@@ -368,6 +371,7 @@ import { RIDERS_B_LOWERINGS } from './riders-b';
 import { ROLL_DICE_COUNT_LOWERINGS } from './roll-dice-count';
 import { SAME_COUNTERS_LOWERINGS } from './same-counters';
 import { SEARCH_INSTEAD_EVIDENCE_LOWERINGS } from './search-instead-evidence';
+import { SEARCH_OPPONENT_LIBRARY_LOWERINGS } from './search-opponent-library';
 import { SEARCH_PAIR_LOWERINGS } from './search-pair';
 import { SECRET_CHOICES_LOWERINGS } from './secret-choices';
 import { SECRET_PLAYER_LOWERINGS } from './secret-player';
@@ -1500,8 +1504,9 @@ const RETURN: Lowering<IrClause, Effects> = {
     }
     // "When enchanted creature dies, return that card to the battlefield under its owner's control" (issue 89, Gift of Immortality, CR 400.7, 603.10a): "that card" is the card the
     // enchanted creature became in the graveyard, not the creature the Aura was attached to (the binding pass names that one). "Return it" (Journey to Eternity) is the same card.
+    // Kaya's Ghostform (CR 603.6c, 603.10a): "dies or is put into exile" looks for the card in each zone the events name.
     if (
-      ctx.auraDies &&
+      (ctx.auraDies || ctx.attachedLeaves) &&
       zone === 'battlefield' &&
       chosen?.kind === 'noun' &&
       chosen.det === 'enchanted' &&
@@ -1510,13 +1515,16 @@ const RETURN: Lowering<IrClause, Effects> = {
     ) {
       const blocked = missingFeatures(['selector:triggerCard', 'selector:triggerSubject']);
       if (blocked.length > 0) return failure(clause, blocked);
-      ctx.returnedDyingCard = true;
+      if (ctx.auraDies) ctx.returnedDyingCard = true;
       return {
         ok: true,
         value: [
           {
             kind: 'moveToZone',
-            objects: { kind: 'triggerCard' },
+            objects:
+              ctx.triggerCardZones === undefined
+                ? { kind: 'triggerCard' }
+                : { kind: 'triggerCard', zones: [...ctx.triggerCardZones] },
             to: 'battlefield',
             controller: to.whose ?? 'you',
             ...(to.tapped === true ? { tapped: true } : {}),
@@ -1849,17 +1857,21 @@ const PUT_FROM_ZONE: Lowering<IrClause, Effects> = {
     'amount:votesFor',
     'effect:forEachPlayer',
     'selector:chosenPlayer',
+    'selector:triggerPlayer',
     'ability:moveWithCountersAmount',
   ],
   lower(clause, ctx) {
     // Infernal Offering (CR 608.2d, 110.2a): "that player returns a creature card from their graveyard to the battlefield": the player chosen before does it as themselves ("you" in it).
     if (arg(clause, 'thatPlayer') !== undefined) {
       // Pendant of Prosperity: with no player chosen before, "that player" is the one the sentence before it was said of ("its owner draws a card. That player may ...").
+      // Braids, Conjurer Adept (CR 603.2b, 102.1): with neither, it is the player the trigger is about ("At the beginning of each player's upkeep, that player may ..."), the active player.
       const who: PlayerSelector | null = ctx.choseAPlayer
         ? { kind: 'chosenPlayer' }
         : ctx.lastPlayer?.kind === 'ownerOf' || ctx.lastPlayer?.kind === 'controllerOf'
           ? ctx.lastPlayer
-          : null;
+          : ctx.thatPlayer?.selector.kind === 'triggerPlayer'
+            ? ctx.thatPlayer.selector
+            : null;
       if (who === null) return failure(clause);
       const { thatPlayer: _that, ...args } = clause.args;
       void _that;
@@ -4961,6 +4973,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...VELOCI_B_LOWERINGS,
   // Ahoy Mateys deck, group 3: "Exile that token at end of combat.", "Look at defending player's hand. You may put a creature card from it onto the battlefield ... tapped and attacking ...", "Return that creature to its owner's hand at the beginning of the next end step.".
   ...AHOY_G3_LOWERINGS,
+  ...DELAYED_INTO_HAND_LOWERINGS,
   // Grime Gorger: "Exile up to one card of each card type from defending player's graveyard."
   ...EXILE_ONE_PER_CARD_TYPE_LOWERINGS,
   ...EACH_SIDE_TARGET_LOWERINGS,
@@ -4977,6 +4990,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...CATS_DOGS_G5_LOWERINGS,
   ...UPGRADES_SORCERIES_LOWERINGS,
   revealEachTokenLowering(lowerCreateToken),
+  payIfAttachedLowering(lowerCreateToken),
   revealCopyCreaturesLowering(lowerCreateToken),
   // Raining Cats and Dogs deck, group 5 (Phabine): the parley with a Citizen for each land and a pump for each nonland.
   revealLandTokenNonlandPumpLowering(lowerCreateToken),
@@ -5063,6 +5077,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...REVEAL_TOP_DUEL_LOWERINGS,
   ...REVEAL_PAY_LIFE_LOWERINGS,
   ...PLAYER_PUTS_GRAVEYARD_CARD_LOWERINGS,
+  ...SEARCH_OPPONENT_LIBRARY_LOWERINGS,
   ...ELVEN_COUNCIL_REVEAL_LOWERINGS,
   ...REVEAL_TOP_CARD_LOWERINGS,
   ...REVEAL_LIBRARY_TOP_LOWERINGS,
@@ -5123,6 +5138,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...EXILE_GROUP_SEARCH_THAT_MANY_LOWERINGS,
   ...COUNTER_BLITZ_C_LOWERINGS,
   ...COUNTER_BLITZ_E_LOWERINGS,
+  ...REPEAT_UNLESS_LOWERINGS,
   ...SEARCH_INSTEAD_EVIDENCE_LOWERINGS,
   ...REVEAL_CHOSEN_TYPE_LOWERINGS,
   ...RETURNED_LAND_LOWERINGS,
@@ -5375,6 +5391,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'costContainsX' ||
         kind === 'sacrificedToActivate' ||
         kind === 'lifePaidToActivate' ||
+        kind === 'loyaltyRemovedToActivate' ||
         kind === 'unlessReturn' ||
         kind === 'unlessDealsDamage' ||
         kind === 'diesThisWay' ||
@@ -5388,7 +5405,9 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'controlsNamed' ||
         kind === 'castThisWay'
         ? []
-        : missingFeatures([`condition:${kind}`]),
+        : kind === 'ownEarlyTurn'
+          ? missingFeatures(['condition:ownTurnNumber'])
+          : missingFeatures([`condition:${kind}`]),
     );
   }
   // Only the verbs that read `duration` take one ("until end of turn" on a tap or a destroy is

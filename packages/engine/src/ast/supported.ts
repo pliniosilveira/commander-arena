@@ -318,6 +318,9 @@ function walkEffect(
         }
       });
       walkEffect(effect.effect, `${path}.effect`, out, targets, moved, subject);
+      if (effect.otherwise !== undefined) {
+        walkEffect(effect.otherwise, `${path}.otherwise`, out, targets, moved, subject);
+      }
       return;
     case 'regenerate':
       // CR 701.19a, 514.2: the shield ends with the turn.
@@ -1016,6 +1019,9 @@ function walkAbility(
         // CR 509.1b, 613.11 (Sidar Kondo of Jamuraa: "can't block creatures with power 2 or less"): a limit on who may block, read where blockers are declared; the subject is
         // matched after the layers that change power, as a restriction's is (`derive-statics.ts`).
         a.static.kind !== 'cantBeBlockedBy' &&
+        // CR 603.2d (Delney, Streetwise Lookout: "a creature you control with power 2 or less"): the doubling is read as the ability triggers, from the source as it is then (or as it
+        // last was, CR 603.10a), after every layer (`trigger-doubling.ts`); it changes no characteristic, so CR 613.8 has nothing to settle.
+        a.static.kind !== 'doubleTriggers' &&
         'subject' in a.static &&
         a.static.subject.kind === 'filter' &&
         filterComparesPt(a.static.subject.filter)
@@ -1394,6 +1400,7 @@ function additionalCostIssues(face: CardFace, base: string, out: AstIssue[]): vo
         c.kind === 'putLinkedExileInGraveyard' ||
         c.kind === 'putOpponentExileInGraveyard' ||
         c.kind === 'exileFromHand' ||
+        c.kind === 'exileHandCards' ||
         c.kind === 'exileAnyFromGraveyard'
       ) {
         out.push({

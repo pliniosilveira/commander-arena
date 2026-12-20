@@ -7,6 +7,7 @@ import { fail, pattern, sequence } from '../../combinators';
 import type { IrCondition } from '../../ir/types';
 import { quantity } from '../amount/index';
 import { defineRule, spanned } from '../registry';
+import { TURN_ORDINALS } from '../static/angels';
 
 /**
  * `condition.mana-spent-or-more`: "five or more mana was spent to cast that spell" (CR 601.2h: the mana paid for the spell's cost, which the engine counts
@@ -113,7 +114,95 @@ export const CONDITION_MANA_SPENT_LESS_THAN_MANA_VALUE = defineRule<IrCondition>
   },
 });
 
+/**
+ * `condition.no-mana-spent`: "no mana was spent to cast it" (Boromir, Warden of the Tower; Vexing Bauble; CR 601.2h, 603.4): the spell that caused a cast trigger was cast with no mana
+ * spent on its total cost, the additional costs (kicker, a tax) included: the engine's `manaSpentAtLeast` of one, negated. A spell cast without paying its mana cost but with mana paid for
+ * an additional cost has had mana spent (the rulings of Boromir), and so has a spell cast for an alternative cost that includes mana (flashback). "It" and "that spell" both name the spell
+ * of the trigger, so the lowering reads it in such a trigger only (`ofTriggerSpell`). Not read: "no colored mana" (Void Mirror), "this spell", "them", "wasn't cast or".
+ */
+export const CONDITION_NO_MANA_SPENT = defineRule<IrCondition>({
+  id: 'condition.no-mana-spent',
+  family: 'condition',
+  leading: ['no'],
+  cites: ['CR 601.2h (Casting Spells)', 'CR 603.4 (Handling Triggered Abilities)'],
+  examples: ['no mana was spent to cast it', 'no mana was spent to cast that spell'],
+  rejects: [
+    'no mana was spent to cast it.',
+    'no colored mana was spent to cast it',
+    'no mana was spent to cast this spell',
+    'no mana was spent to cast them',
+    'no mana was spent to cast its',
+    'no mana were spent to cast it',
+    'no mana was spent',
+  ],
+  parse: (ctx, pos) => {
+    const m = spanned(pattern(/no mana was spent to cast (?:it|that spell)(?![\p{L}\p{N}'’])/iu))(
+      ctx,
+      pos,
+    );
+    if (!m.ok) return m;
+    const span = { start: pos, end: m.pos };
+    const rule = 'condition.no-mana-spent';
+    const spent: IrCondition = {
+      kind: 'condition',
+      test: { kind: 'manaSpentAtLeast', count: 1, ofTriggerSpell: true },
+      span,
+      rule,
+    };
+    return {
+      ok: true,
+      value: { kind: 'condition', test: { kind: 'not', term: spent }, span, rule },
+      pos: m.pos,
+    };
+  },
+});
+
+/**
+ * `condition.own-early-turn`: "it's your first, second, or third turn of the game" (Starting Town; CR 500.1: a player's turns are counted, the turn in progress included). It is the
+ * controller's own turn and one of their first N turns; on an opponent's turn it is false. Not read: "turn" with two or more turns, "turns" with one, a list that skips a turn,
+ * "each player's", "the game's".
+ */
+export const CONDITION_OWN_EARLY_TURN = defineRule<IrCondition>({
+  id: 'condition.own-early-turn',
+  family: 'condition',
+  leading: ["it's", 'it’s'],
+  cites: ['CR 500.1 (Beginning of the Turn)', 'CR 603.4 (Handling Triggered Abilities)'],
+  examples: [
+    "it's your first, second, or third turn of the game",
+    'it’s your first, second, or third turn of the game',
+    "it's your first turn of the game",
+  ],
+  rejects: [
+    "it's your second turn of the game",
+    "it's your first, third, or fourth turn of the game",
+    "it's your first, second, or third turns of the game",
+    "it's your first turn",
+    "it's each player's first turn of the game",
+  ],
+  parse: (ctx, pos) => {
+    const id = 'condition.own-early-turn';
+    const r = sequence(
+      pattern(/it['’]s your /iu),
+      TURN_ORDINALS,
+      pattern(/ turn of the game(?![\p{L}\p{N}])/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'ownEarlyTurn', turns: r.value[1] },
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const NIV_CONDITION_RULES = [
   CONDITION_MANA_SPENT_OR_MORE,
   CONDITION_MANA_SPENT_LESS_THAN_MANA_VALUE,
+  CONDITION_NO_MANA_SPENT,
+  CONDITION_OWN_EARLY_TURN,
 ];

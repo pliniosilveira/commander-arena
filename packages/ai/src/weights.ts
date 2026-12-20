@@ -156,8 +156,8 @@ export interface PlanWeights {
    * creature gets a scenario only from this many times `minThreatChance`: its open mana is respected less.
    */
   readonly aggroOpenMana: number;
-  /** How much of the gap between a line's weighted mean and its worst scenario is taken off its value. */
-  readonly riskAversion: number;
+  /** How many times a threat scenario's loss against the base counts, next to a gain (`lineValue`, issue 1152). */
+  readonly lossWeight: number;
   /**
    * Selective deepening (two players only, `heuristic-plan-deep.ts`): the lines whose value is within this many
    * points of the best line's (today's line always) are played one turn further, to the start of the agent's
@@ -334,7 +334,7 @@ export const DEFAULT_WEIGHTS: AgentWeights = deepFreeze({
     margin: 0.5,
     minThreatChance: 0.1,
     aggroOpenMana: 2,
-    riskAversion: 0.25,
+    lossWeight: 1.5,
     deepMargin: 1.5,
     deepBlend: 0.5,
   },

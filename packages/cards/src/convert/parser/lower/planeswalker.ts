@@ -13,7 +13,10 @@ import { lateLowerers } from './late';
 import { lowerFilter, objectSelectorOf, playerSelectorOf } from './nouns';
 import { type LowerContext, type Lowering, type LowerResult, newContext } from './types';
 
-/** "Empower Jace 6." (CR 701.71a): the engine's `empowerJace`, a positive number of loyalty counters (an X is not read). */
+/**
+ * "Empower Jace 6." (CR 701.71a): the engine's `empowerJace`, a positive number of loyalty counters, or the amount X stands for ("Empower Jace X, where X is the number of
+ * Islands you control", CR 107.3c), read as the effect resolves.
+ */
 export const EMPOWER_JACE: Lowering<IrClause, Effects> = {
   head: 'empowerJace',
   id: 'lower.empower-jace',
@@ -21,7 +24,7 @@ export const EMPOWER_JACE: Lowering<IrClause, Effects> = {
   lower(clause, ctx) {
     const count = amountArg(clause, 'count', ctx);
     if (!count.ok) return count;
-    if (typeof count.value !== 'number' || count.value < 1) return failure(clause);
+    if (typeof count.value === 'number' && count.value < 1) return failure(clause);
     return { ok: true, value: [{ kind: 'empowerJace', amount: count.value }], rule: clause.rule };
   },
 };

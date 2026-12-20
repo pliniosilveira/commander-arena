@@ -344,10 +344,57 @@ export const REPLACEMENT_COUNTERS_DOUBLE_EACH_KIND = defineRule<IrAbility>({
   },
 });
 
+/**
+ * `replacement.counters-double-you-put`: "If you would put one or more counters on a permanent or player, put twice that many of each of those kinds of counters on that permanent or
+ * player instead." (Innkeeper's Talent, Vorinclex, Monstrous Raider; CR 614.1a, 122.6a, 614.5, 616.1): every putting of counters of any kind by the controller, on any permanent or any
+ * player, each kind doubled on its own. The engine's `countersDouble` with `byYou` and `players`. Not read: another player who puts them, only permanents or only players, "half" or
+ * "three times", a missing "instead", a missing period, or more after the sentence.
+ */
+export const REPLACEMENT_COUNTERS_DOUBLE_YOU_PUT = defineRule<IrAbility>({
+  id: 'replacement.counters-double-you-put',
+  family: 'replacement',
+  leading: ['if'],
+  cites: [
+    'CR 614.1a (Replacement Effects)',
+    'CR 122.6a (Counters)',
+    'CR 614.5 (Replacement Effects)',
+  ],
+  examples: [
+    'If you would put one or more counters on a permanent or player, put twice that many of each of those kinds of counters on that permanent or player instead.',
+  ],
+  rejects: [
+    'If an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent or player instead, rounded down.',
+    'If you would put one or more counters on a permanent, put twice that many of each of those kinds of counters on that permanent instead.',
+    'If you would put one or more counters on a permanent or player, put three times that many of each of those kinds of counters on that permanent or player instead.',
+    'If you would put one or more counters on a permanent or player, put twice that many of each of those kinds of counters on that permanent or player.',
+    'If you would put one or more counters on a permanent or player, put twice that many of each of those kinds of counters on that permanent or player instead',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'replacement.counters-double-you-put';
+    const r = sequence(
+      literal('if you would put one or more counters on a permanent or player, '),
+      literal('put twice that many of each of those kinds of counters on that permanent or player'),
+      pattern(/ instead\./iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'countersDoubleYouPut',
+      args: {},
+      optional: false,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: r.pos };
+  },
+});
+
 export const COUNTERS_PLUS_REPLACEMENT_RULES = [
   REPLACEMENT_COUNTERS_PLUS,
   REPLACEMENT_COUNTERS_PLUS_EACH_KIND,
   REPLACEMENT_PLAYER_COUNTERS_PLUS,
   REPLACEMENT_COUNTERS_DOUBLE,
   REPLACEMENT_COUNTERS_DOUBLE_EACH_KIND,
+  REPLACEMENT_COUNTERS_DOUBLE_YOU_PUT,
 ].map(quietly);

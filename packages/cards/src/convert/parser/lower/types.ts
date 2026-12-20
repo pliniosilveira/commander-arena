@@ -74,6 +74,11 @@ export interface LowerContext {
    */
   itIsSelf: boolean;
   /**
+   * Set only while the trailing condition of a sentence whose instructions name no object (players aside) is lowered (Tribute to the World Tree: "draw a card if its power is 3 or
+   * greater"): "its" there can only be the permanent the trigger is about.
+   */
+  sentenceNamesNoObject: boolean;
+  /**
    * True in the body of "When you cast this spell" (stage P39, D-184): the ability of the spell itself, whose source is the spell on the stack. The
    * amount "the amount of mana spent to cast it" is read there only.
    */
@@ -427,6 +432,11 @@ export interface LowerContext {
    */
   auraDies: boolean;
   /**
+   * True when every event of the triggered ability is the attached permanent dying or leaving the battlefield for the zones it names (Kaya's Ghostform: "When enchanted permanent dies
+   * or is put into exile", CR 603.6c, 603.10a): "that card" is the card the host became in one of those zones (`triggerCard` with `zones`).
+   */
+  attachedLeaves: boolean;
+  /**
    * True after the instruction "return that card to the battlefield" of the dies trigger of an Aura's enchanted creature has been lowered (issue 89, Gift of Immortality, CR 400.7, 603.10a):
    * the creature that returned is what "that creature" of the next instruction is (the engine's `moved`), not the one that died.
    */
@@ -620,6 +630,11 @@ export interface LowerContext {
    */
   movedToHand: boolean;
   /**
+   * True right after a clause that was one surveil by the controller (Chandra, Chill of Compliance, CR 701.25a, 608.2c): "If you put a noncreature, nonland card into your graveyard this
+   * way" asks about the card that surveil put into the graveyard (the engine's `moved` holds only those).
+   */
+  surveiled: boolean;
+  /**
    * True right after a clause that was the exile of "any number of cards from your graveyard with four or more card types among them" (Death Toll deck, Winter, Cynical Opportunist,
    * CR 608.2c): "them" of "put a permanent card from among them onto the battlefield" are the cards that exile moved. Any other clause lowered after it makes it false again.
    */
@@ -794,6 +809,7 @@ export function newContext(
     staticSubjectIsSelf: false,
     staticSubjectIsAttached: false,
     itIsSelf: false,
+    sentenceNamesNoObject: false,
     selfCast: false,
     castTrigger: false,
     castTriggerX: false,
@@ -876,6 +892,7 @@ export function newContext(
     returnedAllFromGraveyard: null,
     drewCards: null,
     movedToHand: false,
+    surveiled: false,
     exiledAnyCardTypes: false,
     exiledOwnGraveyards: false,
     exiledRef: null,
@@ -947,6 +964,7 @@ export function newContext(
     theirPlayer: null,
     selfGraveyardEntry: false,
     auraDies: false,
+    attachedLeaves: false,
     returnedDyingCard: false,
     itDied: false,
     diesTrigger: false,

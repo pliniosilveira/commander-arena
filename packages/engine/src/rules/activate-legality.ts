@@ -10,11 +10,13 @@ import { abilityKey } from './ability-key';
 import { workedOutAbility } from './activate-adjust';
 import { activationCostRefusal } from './activate-targets';
 import { activationLockedByOpponentsPermanent } from './activation-lock';
+import { boastActivationLimitOf } from './boast';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { derive } from './derive';
 import { encoreGrantSources } from './derive-statics';
 import { discardsByTargetManaValue, holdsCardOfManaValueOf } from './discard-cost';
+import { instantSpeedLoyaltyPermitted } from './instant-loyalty';
 import { hasSorceryTiming } from './legality';
 import { linkedExileX } from './linked-exile-x';
 import { isLoyaltyAbility, loyaltyLimitReached } from './loyalty';
@@ -184,7 +186,12 @@ export function activationRefusal(
   }
   // CR 606.1, 606.3 (Sarkhan the Masterless, Sparkshaper Visionary): a planeswalker that is no longer a planeswalker (it is a creature for the turn) keeps its loyalty abilities, and
   // they may still be activated, once each turn, as the rulings say: the ability is the permanent's, not the type's.
-  if ((ability.timing === 'sorcery' || loyalty) && !hasSorceryTiming(state, seat)) {
+  // CR 606.3 (Jace's Machinations): an effect may let the player activate a loyalty ability of some planeswalkers any time they could cast an instant; it changes only the
+  // timing of the loyalty ability, never a `timing: 'sorcery'` restriction of its own.
+  if (
+    !hasSorceryTiming(state, seat) &&
+    (ability.timing === 'sorcery' || (loyalty && !instantSpeedLoyaltyPermitted(state, seat, obj)))
+  ) {
     return 'That ability can be activated only at sorcery speed';
   }
   // ... and only if no player has activated a loyalty ability of that permanent this turn, or fewer times than a static ability allows (D-200).
@@ -193,12 +200,17 @@ export function activationRefusal(
   }
   // CR 602.5b: the limits below stay with the ability of this object, wherever it now stands in the object's list of abilities (`limitKeyOf`).
   const key = limitKeyOf(ability);
-  // CR 602.5b (D-139): "Activate only once each turn": this object's ability was not activated yet this turn.
-  if (
-    ability.oncePerTurn === true &&
-    state.turnLog.activated.some((a) => a.object === obj.id && a.ability === key)
-  ) {
-    return 'That ability can be activated only once each turn';
+  // CR 602.5b (D-139): "Activate only once each turn": this object's ability was not activated yet this turn. CR 702.142a (Birgi): a Boast ability may be allowed more times.
+  if (ability.oncePerTurn === true) {
+    const used = state.turnLog.activated.filter(
+      (a) => a.object === obj.id && a.ability === key,
+    ).length;
+    const allowed = ability.boast === true ? boastActivationLimitOf(state, obj) : 1;
+    if (used >= allowed) {
+      return allowed === 1
+        ? 'That ability can be activated only once each turn'
+        : `That ability can be activated no more than ${allowed} times this turn`;
+    }
   }
   // CR 602.5b: "Activate no more than twice each turn": this object's ability was activated fewer times than allowed this turn.
   if (

@@ -540,6 +540,8 @@ const TRAILING_CONDITIONS = [
   'condition.you-have-no-cards-in-hand',
   // Vexing Radgull (CR 122.1i, 728.1, 608.2c): "that player gets two rad counters if they don't have any rad counters. Otherwise, proliferate."
   'condition.they-have-no-rad-counters',
+  // Veil of Summer (CR 601.2i, 608.2c): "Draw a card if an opponent has cast a blue or black spell this turn."
+  'condition.opponent-cast-spell-this-turn',
 ] as const;
 
 /**
@@ -1360,7 +1362,12 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
                               : /(?=you may (?:add|search ))/iu,
                           )(c, p)
                         : undefined;
-                    return ahead !== undefined && !ahead.ok ? ahead : literal('you may ')(c, p);
+                    if (ahead !== undefined && !ahead.ok) return ahead;
+                    // CR 305.2 (Way of the Paradox): "You may play an additional land this turn" is a permission the effect gives, not an offer made at resolution: the clause reads
+                    // the whole of it (`effect.additional-land-this-turn`).
+                    return pattern(
+                      /you may (?!play (?:an|x) additional lands? this turn(?![\p{L}\p{N}]))/iu,
+                    )(c, p);
                   },
                   () => 'you' as const,
                 ),

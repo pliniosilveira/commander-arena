@@ -66,4 +66,51 @@ export const EFFECT_GAIN_KEYWORD_ALL_NEXT_TURN = defineRule<Clauses>({
       : fail(ctx, pos),
 });
 
-export const GAIN_NEXT_TURN_EFFECT_RULES = [EFFECT_GAIN_KEYWORD_ALL_NEXT_TURN];
+const THOSE_ID = 'effect.gain-keyword-those-next-turn';
+
+/**
+ * `effect.gain-keyword-those-next-turn`: "Those creatures gain flying until your next turn." (Elspeth, Storm Slayer; CR 611.2a, 611.2c, 613.1f, 500.1): the group an instruction before it
+ * named ("Put a +1/+1 counter on each creature you control."), as `effect.gain-keyword-those` reads it, gaining keywords until the next turn of the controller of the effect. Not read:
+ * a verb that does not agree, "those cards", no duration.
+ */
+export const EFFECT_GAIN_KEYWORD_THOSE_NEXT_TURN = defineRule<Clauses>({
+  id: THOSE_ID,
+  family: 'effect',
+  leading: ['those'],
+  cites: [
+    'CR 611.2a (Continuous Effects)',
+    'CR 611.2c (Continuous Effects)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 500.1 (Beginning of Turn)',
+  ],
+  examples: [
+    'those creatures gain flying until your next turn',
+    'Those creatures gain flying and vigilance until your next turn',
+  ],
+  rejects: [
+    'those creatures gains flying until your next turn',
+    'those creatures gain flying',
+    'those cards gain flying until your next turn',
+    'those creatures gain flying until end of turn',
+  ],
+  parse: gainParser(
+    THOSE_ID,
+    ['noun.those-creatures'],
+    true,
+    undefined,
+    map(
+      spanned(pattern(/until your next turn(?![\p{L}\p{N}])/iu)),
+      ({ span }): IrDuration => ({
+        kind: 'duration',
+        scope: 'untilYourNextTurn',
+        span,
+        rule: THOSE_ID,
+      }),
+    ),
+  ),
+});
+
+export const GAIN_NEXT_TURN_EFFECT_RULES = [
+  EFFECT_GAIN_KEYWORD_ALL_NEXT_TURN,
+  EFFECT_GAIN_KEYWORD_THOSE_NEXT_TURN,
+];

@@ -123,6 +123,11 @@ export interface Precons {
    */
   prepare(id: string): Promise<PreconDeck>;
   /**
+   * The playable deck of a decklist that lives nowhere in the deck library (a campaign's copy of the player's deck, an enemy
+   * deck the builder made), checked like a saved deck; its cards are read from Scryfall.
+   */
+  prepareText(name: string, text: string): Promise<PreconDeck>;
+  /**
    * The import service that edits a precon: its own cards answer from the snapshot, anything else
    * from Scryfall (D-215). Without a deck library it reads the snapshot only.
    */
@@ -234,6 +239,19 @@ export function createPrecons(
         prepared.set(id, result);
       }
       return result;
+    },
+    async prepareText(name, text) {
+      if (library === undefined) {
+        return { ok: false, info: null, reason: 'Decks cannot be read from a list here.' };
+      }
+      const info: PreconInfo = {
+        id: name,
+        name,
+        blurb: '',
+        commander: commanderNameOf(text),
+        decklist: text,
+      };
+      return buildFromText(info, text, serviceFor(library.client), {});
     },
     editorService(id) {
       const snapshot = snapshots.find((candidate) => candidate.id === id);

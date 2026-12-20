@@ -7,7 +7,7 @@
  *
  * Which lines: today's line and those within `plan.deepMargin` of the best value, at most `MAX_DEEP_LINES`.
  * They are played on the scenarios of the planning in order, base first, as a sequential halving: after each
- * scenario but the last the worse half of the lines (by their mean so far) is dropped, today's line never, so
+ * scenario but the last the worse half of the lines (by their value so far) is dropped, today's line never, so
  * the likeliest scenario is paid for by every candidate and the rarer ones only by the survivors. The deeper
  * value of a survivor is its scenarios' value the same way as at horizon 1 (`lineValue`); a line's value is
  * `(1 - plan.deepBlend) * v1 + plan.deepBlend * v2`.
@@ -48,29 +48,25 @@ export interface Scored {
   readonly steps: readonly PlanStep[];
 }
 
-/** A line's value: the scenarios' weighted mean less `riskAversion` times its gap to the worst scenario. */
+/**
+ * A line's value (issue 1152, step 1): what could go wrong, not an average. The base scenario's result (`scores[0]`,
+ * the opponents hold nothing relevant), plus, for each threat scenario that was scored, the change it makes at the
+ * chance its opponent holds that answer; a change for the worse counts `lossWeight` times (a player fears losing
+ * more than it hopes for a gift). With only some scenarios scored (the halving of the deepening) it is the value
+ * so far.
+ */
 export function lineValue(
   scores: readonly number[],
   scenarios: readonly Scenario[],
-  riskAversion: number,
+  lossWeight: number,
 ): number {
-  const total = scenarios.reduce((sum, s) => sum + s.weight, 0);
-  const mean =
-    total === 0
-      ? scores.reduce((a, b) => a + b, 0) / scores.length
-      : scenarios.reduce((sum, s, j) => sum + s.weight * (scores[j] ?? 0), 0) / total;
-  return mean - riskAversion * (mean - Math.min(...scores));
-}
-
-/** The weighted mean of the first `scores.length` scenarios (the ranking of the halving). */
-function meanSoFar(scores: readonly number[], scenarios: readonly Scenario[]): number {
-  let weight = 0;
-  let sum = 0;
-  for (const [j, score] of scores.entries()) {
-    weight += scenarios[j]?.weight ?? 0;
-    sum += (scenarios[j]?.weight ?? 0) * score;
+  const base = scores[0] ?? 0;
+  let value = base;
+  for (let j = 1; j < scores.length; j += 1) {
+    const change = (scores[j] ?? base) - base;
+    value += (scenarios[j]?.chance ?? 0) * change * (change < 0 ? lossWeight : 1);
   }
-  return weight === 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : sum / weight;
+  return value;
 }
 
 export interface Deepening {
@@ -136,7 +132,7 @@ export function* deepen(
         }
         open.get(index)?.push(played.score);
       }
-      if (j < scenarios.length - 1) alive = halve(alive, open, scenarios);
+      if (j < scenarios.length - 1) alive = halve(alive, open, scenarios, weights.plan.lossWeight);
     }
   } finally {
     work.deepUnits += d.budget.used() - startUnits;
@@ -145,20 +141,21 @@ export function* deepen(
   for (const c of cands) {
     const scores = open.get(c.index);
     if (scores === undefined || scores.length < scenarios.length) continue;
-    const deeper = lineValue(scores, scenarios, weights.plan.riskAversion);
+    const deeper = lineValue(scores, scenarios, weights.plan.lossWeight);
     out.set(c.index, (1 - weights.plan.deepBlend) * c.value + weights.plan.deepBlend * deeper);
   }
   return out.has(0) ? out : null;
 }
 
-/** The better half of `alive` by mean so far (at least two lines stay), today's line (0) always. */
+/** The better half of `alive` by value so far (`lineValue`, at least two lines stay), today's line (0) always. */
 function halve(
   alive: readonly number[],
   open: ReadonlyMap<number, number[]>,
   scenarios: readonly Scenario[],
+  lossWeight: number,
 ): number[] {
   if (alive.length <= 2) return [...alive];
-  const rank = (i: number): number => meanSoFar(open.get(i) ?? [0], scenarios);
+  const rank = (i: number): number => lineValue(open.get(i) ?? [0], scenarios, lossWeight);
   const keep = Math.max(2, Math.ceil(alive.length / 2));
   const kept = [...alive].sort((a, b) => rank(b) - rank(a) || a - b).slice(0, keep);
   if (!kept.includes(0)) kept[keep - 1] = 0;

@@ -22,7 +22,7 @@ export function putCountersOn(
   const obj = state.objects[id];
   if (!obj || blocks(read, blockers, obj, counter)) return { state, events: [] };
   // CR 614.1a, 122.6: "that many plus one counters are put on it instead" (`countersPlus`).
-  const put = bonusCounters(read, bonuses, obj, counter, count);
+  const put = bonusCounters(read, bonuses, obj, counter, count, by);
   return {
     state: patchObject(state, id, {
       counters: { ...obj.counters, [counter]: (obj.counters[counter] ?? 0) + put },

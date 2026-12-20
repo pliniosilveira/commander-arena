@@ -1280,7 +1280,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (event.args.betweenChosenPlayers?.kind === 'flag' && event.args.betweenChosenPlayers.value) {
       return built({ kind: 'damageDouble', sources: filter, recipients: 'betweenChosenPlayers' });
     }
-    // Fiendish Duo, Gisela (CR 102.2, 614.1a): "to an opponent" / "to an opponent or a permanent an opponent controls": the source is any source, whoever controls it.
+    // Solphim, Mayhem Dominus (CR 120.2b): only noncombat damage. Fiery Emancipation (CR 614.1a): "triple that damage".
+    const noncombat = event.args.noncombatOnly?.kind === 'flag' && event.args.noncombatOnly.value;
+    const triple = event.args.triple?.kind === 'flag' && event.args.triple.value;
+    const extra = {
+      ...(noncombat ? { noncombatOnly: true as const } : {}),
+      ...(triple ? { factor: 3 as const } : {}),
+    };
+    // Fiendish Duo, Gisela (CR 102.2, 614.1a): "to an opponent" / "to an opponent or a permanent an opponent controls": the source is any source, whoever controls it; Twinflame Tyrant: "a source you control".
     if (event.args.toOpponents?.kind === 'flag' && event.args.toOpponents.value) {
       const playersOnly =
         event.args.opponentPlayersOnly?.kind === 'flag' && event.args.opponentPlayersOnly.value;
@@ -1288,11 +1295,13 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         kind: 'damageDouble',
         sources: filter,
         recipients: playersOnly ? 'opponentPlayers' : 'opponents',
+        ...extra,
       });
     }
     return built({
       kind: 'damageDouble',
       sources: permanents ? { ...filter, zone: 'battlefield' as const } : filter,
+      ...extra,
     });
   }
   if (event.verb === 'damageMill') {
@@ -1380,6 +1389,19 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       kind: 'countersDouble',
       what: objects.other ? { ...filter, other: true } : filter,
     });
+  }
+  if (event.verb === 'countersDoubleYouPut') {
+    // "If you would put one or more counters on a permanent or player, put twice that many ..." (Innkeeper's Talent, CR 614.1a, 122.6a): the engine's `countersDouble` of every
+    // permanent and player, for the counters the controller puts.
+    if (event.condition !== undefined || Object.keys(event.args).length > 0)
+      return failure(ability);
+    const blocked = gate(ability, [
+      'ability:replacement',
+      'replacement:countersDouble',
+      'selector:countersDoubleYouPut',
+    ]);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'countersDouble', what: {}, byYou: true, players: true });
   }
   if (event.verb === 'proliferateDouble') {
     // CR 701.34a, 614.1a, 614.5 (Tekuthal, Inquiry Dominus): the controller proliferates twice each time they would.

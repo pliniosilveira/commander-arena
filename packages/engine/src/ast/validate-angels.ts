@@ -433,6 +433,14 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
       if (r.counter !== undefined && (typeof r.counter !== 'string' || r.counter === '')) {
         issue(out, `${path}.counter`, 'counter name must be non-empty');
       }
+      if (r.byYou !== undefined && r.byYou !== true) issue(out, `${path}.byYou`, 'must be true');
+      if (r.players !== undefined && r.players !== true) {
+        issue(out, `${path}.players`, 'must be true');
+      }
+      // Innkeeper's Talent: the counters put on players are doubled only for the player who puts them.
+      if (r.players === true && r.byYou !== true) {
+        issue(out, `${path}.players`, 'counters put on players are doubled only with byYou');
+      }
       return true;
     case 'countersPlus':
       // CR 614.1a, 122.6: the permanents that get more counters of one kind, and how many more.
@@ -918,6 +926,23 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
         );
       }
       return true;
+    case 'loyaltyCostIncrease':
+      // CR 606.4, 606.5 (Carth the Lion): an additional [+N], N a whole number from 1.
+      if (!isCount(s.amount) || s.amount < 1) {
+        issue(out, `${path}.amount`, 'amount is a whole number from 1');
+      }
+      return true;
+    case 'zeroLoyaltyKept':
+      // CR 704.5i (Sanctum Lurker): the planeswalkers are battlefield permanents, read for the controller of the permanent with the permanent as the source.
+      checkFilter(s.planeswalkers, `${path}.planeswalkers`, out);
+      if (filterSome(s.planeswalkers, (f) => f.zone !== undefined || f.stackKind !== undefined)) {
+        issue(
+          out,
+          `${path}.planeswalkers`,
+          'the planeswalkers are battlefield permanents: no zone or stackKind',
+        );
+      }
+      return true;
     case 'cantActivateLoyaltyAbilities':
     case 'damageCantBePrevented':
     case 'damageAsThoughWither':
@@ -937,6 +962,9 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       return true;
     case 'cantBeSacrificed':
       // CR 701.21a: said of the permanent itself, with nothing to check.
+      return true;
+    case 'cantAttackItsOwner':
+      // CR 508.1a (Alexios, Deimos of Kosmos): printed on the permanent itself, with nothing to check.
       return true;
     case 'roomAbilitiesTriggerAgain':
       // CR 603.2d, 309.4c: about the dungeon of the controller, with nothing to check.

@@ -338,6 +338,13 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
         if (k.exceptSource !== undefined && k.exceptSource !== true) {
           issue(out, `${path}.exceptSource`, 'exceptSource must be true when present');
         }
+        if (k.keepsAttachedYouControl !== undefined && k.keepsAttachedYouControl !== true) {
+          issue(
+            out,
+            `${path}.keepsAttachedYouControl`,
+            'keepsAttachedYouControl must be true when present',
+          );
+        }
         break;
       }
       if (k.from === 'cardType') {
@@ -362,6 +369,13 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
           out,
           `${path}.exceptSource`,
           'exceptSource is what chosenColor becomes, never written',
+        );
+      }
+      if (k.keepsAttached !== undefined) {
+        issue(
+          out,
+          `${path}.keepsAttached`,
+          'keepsAttached is what chosenColor becomes, never written',
         );
       }
       if (!Array.isArray(k.colors) || k.colors.length === 0) {
@@ -401,6 +415,16 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
     case 'vigilance':
     case 'flash':
     case 'prowess':
+      break;
+    case 'hexproofFrom':
+      // CR 702.11d, 702.11f: hexproof from one or more colors.
+      if (!Array.isArray(k.colors) || k.colors.length === 0) {
+        issue(out, `${path}.colors`, 'hexproof from needs at least one color');
+      } else {
+        k.colors.forEach((c, i) => {
+          if (!isOneOf(c, COLORS)) issue(out, `${path}.colors[${i}]`, `unknown color ${String(c)}`);
+        });
+      }
       break;
     default:
       // D-110: Changeling, Devoid, Partner, Exalted, Annihilator, Persist, Undying, Infect, Wither,
@@ -2339,6 +2363,17 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
             issue(out, `${path}.${flag}`, 'must be true when present');
           }
         }
+        // Way of the Mind Sculptor (CR 606.4, 603.4): the least number of loyalty counters the cost removed, of a loyalty ability only.
+        if (
+          t.loyaltyRemovedAsCost !== undefined &&
+          (!isCount(t.loyaltyRemovedAsCost) || t.loyaltyRemovedAsCost < 1 || t.loyalty !== true)
+        ) {
+          issue(
+            out,
+            `${path}.loyaltyRemovedAsCost`,
+            'loyaltyRemovedAsCost is a whole number from 1, of a loyalty ability (loyalty true)',
+          );
+        }
         // Avalanche of Sector 7: the permanent whose ability was activated (`ofSource`), read against the player who activated it.
         if (t.ofSource !== undefined) checkFilter(t.ofSource, `${path}.ofSource`, out);
         // Battlemage's Bracers: the permanent this one is attached to, so not together with a filter of the source.
@@ -4097,6 +4132,22 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
             'attackedHasMoreLifeThanYou reads the player an attacks trigger with at "opponent" or "player" is about: it is only valid in the triggerCondition of one',
           );
         }
+        // CR 603.4, 508.1b (Sword Coast Sailor): "if no opponent has more life than that player" reads the player an attack at a player was declared at.
+        for (const slot of ['interveningIf', 'triggerCondition'] as const) {
+          if (
+            conditionHas(a[slot], 'noOpponentHasMoreLifeThanAttacked') &&
+            !(
+              a.trigger?.kind === 'attacks' &&
+              (a.trigger.at === 'opponent' || a.trigger.at === 'player')
+            )
+          ) {
+            issue(
+              out,
+              `${path}.${slot}`,
+              `noOpponentHasMoreLifeThanAttacked reads the player an attacks trigger with at "opponent" or "player" is about: it is only valid in the ${slot} of one`,
+            );
+          }
+        }
         // CR 725.1, 508.1b (The Spear of Bashenga, M'Baku): "attacks the monarch" / "if that player is the monarch" read the player an attack at a player was declared at.
         for (const slot of ['interveningIf', 'triggerCondition'] as const) {
           if (
@@ -4572,6 +4623,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         battlefieldTargets: battlefieldTargetIds(a.targets),
         xAllowed: Array.isArray(a.cost) && hasXCost(a.cost),
         ...(a.functionsIn === 'graveyard' ? { fromGraveyard: true } : {}),
+        // CR 602.5d, 500.2 (Aggravated Assault): "Activate only as a sorcery": activated in its controller's main phase with an empty stack, so it resolves in that main phase,
+        // and "after this main phase, there is an additional combat phase" follows it as it does a sorcery's.
+        ...(a.timing === 'sorcery' ? { mainPhaseSpell: true } : {}),
         // D-133: "the sacrificed creature" is readable where the cost sacrificed something.
         ...(Array.isArray(a.cost) && a.cost.some((c) => c?.kind === 'sacrifice')
           ? { sacrificedCost: true }
@@ -4593,12 +4647,18 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           ? { dieSides: costRoll.sides }
           : {}),
         // D-232: "the exiled cards" are readable where the cost exiled cards from the graveyard.
-        ...(Array.isArray(a.cost) && a.cost.some((c) => c?.kind === 'exileFromGraveyard')
+        ...(Array.isArray(a.cost) &&
+        a.cost.some((c) => c?.kind === 'exileFromGraveyard' || c?.kind === 'exileHandCards')
           ? { exiledCost: true }
           : {}),
         // Primordial Mist: "that card" is the card the cost exiled from the battlefield, which `moved` names; Osgir: so is the card it exiled from the graveyard.
         ...(Array.isArray(a.cost) &&
-        a.cost.some((c) => c?.kind === 'exilePermanent' || c?.kind === 'exileFromGraveyard')
+        a.cost.some(
+          (c) =>
+            c?.kind === 'exilePermanent' ||
+            c?.kind === 'exileFromGraveyard' ||
+            c?.kind === 'exileHandCards',
+        )
           ? { movedAvailable: true }
           : {}),
         ...HOOKS,

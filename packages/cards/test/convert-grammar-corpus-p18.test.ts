@@ -172,8 +172,8 @@ const DAMAGE: readonly Line[] = [
   {
     kind: 'equipment',
     text: 'Whenever equipped creature deals combat damage to a player, that player discards a card and you untap all lands you control.\nEquip {3}',
-    expect: no('untap all lands you control.', 'effect.player'),
-    note: 'replay: 1 card; "that player" is read since stage P29, "untap all lands you control" after "you" is not',
+    expect: OK,
+    note: 'replay: 1 card; "that player" is read since stage P29, "you untap all lands you control" since Sword of Feast and Famine',
   },
   {
     kind: 'creature',

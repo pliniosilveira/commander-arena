@@ -212,6 +212,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.look-and-play-lands-from-top': asIs,
   'static.activate-as-though-haste': asIs,
   'static.loyalty-activation-limit': asIs,
+  'static.boast-activation-limit': asIs,
   'static.attack-tax': asIs,
   'static.attack-tax-counters': asIs,
   'static.attack-tax-x': asIs,
@@ -431,6 +432,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.pay-energy-alt-cost-permanents': asIs,
   'static.pay-zero-alt-cost-creatures-from-exile': asIs,
   'static.pay-zero-alt-cost-colorless-from-hand': asIs,
+  'static.pay-zero-alt-cost-mana-value-counters': asIs,
   'static.pay-zero-alt-cost-typed-creature-spells': asIs,
   'effect.each-player-may-choose': permanent(
     (e) => `When ~ enters, ${e}. Destroy each permanent chosen this way.`,
@@ -655,6 +657,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Search your library for ${e} and put it onto the battlefield.`,
   ),
   'noun.library-card-mana-value-bound': spell(
+    (e) => `Search your library for ${e}, reveal it, put it into your hand, then shuffle.`,
+  ),
+  'noun.library-card-pt-bound': spell(
     (e) => `Search your library for ${e}, reveal it, put it into your hand, then shuffle.`,
   ),
   // Urza's Saga: the cost itself, not the mana value.
@@ -1008,6 +1013,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Stage P21: the life lost by the instruction before it.
   'amount.life-lost-this-way': spell((e) => `Each opponent loses 1 life. You gain life ${e}.`),
+  // Blood Tyrant: the counters put for each 1 life the loss before it made players lose.
+  'amount.for-each-life-lost-this-way': permanent(
+    (e) =>
+      `At the beginning of your upkeep, each player loses 1 life. Put a +1/+1 counter on ~ ${e}.`,
+  ),
   // Stage P19: the header line of a modal spell, followed by two bullets.
   // Stage P29 (D-133): the subjects of triggers and statics, "that player", "that much", the costs that tap permanents, the
   // conditions of a static ability, the death replacement and the permission to cast from the graveyard.
@@ -1064,6 +1074,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.there-are-kind-counters-on-it': permanent(
     (e) => `Whenever you gain life, put that many +1/+1 counters on ~. Then if ${e}, draw a card.`,
   ),
+  // Jace, Reality Sculptor: the counters of one kind among a group of permanents, as an activation restriction.
+  'condition.there-are-counters-among': permanent((e) => `{T}: Add {G}. Activate only if ${e}.`),
   'condition.this-is-token': permanent((e) => `When ~ enters, if ${e}, draw a card.`),
   'static.each': asIs,
   'static.conditional-prefix': asIs,
@@ -1228,6 +1240,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.target-commander': spell((e) => `Destroy ${e}.`),
   'noun.any-number-targets-you-own': spell((e) => `Return ${e} to your hand.`),
   'noun.any-number-targets': spell((e) => `~ deals X damage divided as you choose among ${e}.`),
+  'noun.any-number-target-spells': spell((e) => `Exile ${e}.`),
   'noun.each-of-any-number-targets': spell((e) => `Put a +1/+1 counter on ${e}.`),
   // Prismari deck, group 2 (D-656, D-657): "creatures named ~" is the group of a restriction, "any number of targets" the targets of a divided damage.
   // Rite of the Raging Storm: a static ability of a group named by name (a card name cannot be the tilde here).
@@ -1247,6 +1260,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.player-counters-plus': asIs,
   'replacement.counters-double': asIs,
   'replacement.counters-double-each-kind': asIs,
+  'replacement.counters-double-you-put': asIs,
+  // Springheart Nantuko: the offer is a landfall trigger's "you may".
+  'effect.may-pay-if-attached-copy-else-token': permanent(
+    (e) => `Whenever a land you control enters, you may ${e}.`,
+  ),
   'replacement.life-gain-bonus': asIs,
   'static.player-hexproof': asIs,
   'static.cant-lose-win': asIs,
@@ -1296,6 +1314,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Phyrexian Revoker: the line stands alone.
   'static.activated-abilities-of-chosen-name': asIs,
   'static.players-cant-activate-loyalty-abilities': asIs,
+  'static.loyalty-cost-increase': asIs,
+  'static.zero-loyalty-kept': asIs,
   // Sludge Monster: the line stands alone.
   'static.group-loses-abilities-base-pt': asIs,
   // Toxicrene: the line stands alone.
@@ -1435,6 +1455,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.attacked-has-more-life': permanent(
     (e) => `Whenever a player attacks one of your opponents, if ${e}, draw a card.`,
   ),
+  // Sword Coast Sailor (CR 603.4): the intervening "if" of an attack trigger at a player.
+  'condition.no-opponent-more-life-than-attacked': permanent(
+    (e) => `Whenever ~ attacks a player, if ${e}, ~ can't be blocked this turn.`,
+  ),
   // Norn's Decree (CR 508.1b): the intervening "if" of "a player attacks".
   'condition.attacked-players-poisoned': permanent(
     (e) => `Whenever a player attacks, if ${e}, draw a card.`,
@@ -1499,6 +1523,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.damage-double': asIs,
   'replacement.damage-double-any': asIs,
   'replacement.damage-double-opponents': asIs,
+  'replacement.damage-your-sources': asIs,
   'static.unspent-mana': asIs,
   'static.attack-only-nearest-chosen': asIs,
   // Revenant Recon deck, surveil group: Enhanced Surveillance and Eye of Duskmantle say the whole ability, and the two triggers are those of Unshakable Tail and Watcher of Hours.
@@ -1904,6 +1929,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Sauron deck (March from the Black Gate): one ability that two events cause.
   'trigger.enters-and-attacks': permanent((e) => `When ${e}, you gain 1 life.`),
   'trigger.enters-and-first-main': permanent((e) => `When ${e}, you gain 1 life.`),
+  // Carth the Lion: ~ entering or another permanent of a kind dying, in one ability.
+  'trigger.enters-or-dies': whenever,
   // Issue 115 (Titans' Vanguard): a cast trigger and an attack trigger in one ability.
   'trigger.cast-self-and-attacks': permanent((e) => `When ${e}, you gain 1 life.`),
   // Desert Warfare: a sacrifice and a card put into a graveyard in one ability.
@@ -2111,6 +2138,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.didnt-activate-loyalty': permanent(
     (e) => `At the beginning of your end step, if ${e}, you lose 2 life.`,
   ),
+  // Kiora of Salt and Sand: the intervening "if" of "Whenever you attack".
+  'condition.activated-loyalty-this-turn': permanent(
+    (e) => `Whenever you attack, if ${e}, untap target attacking creature.`,
+  ),
   // Twilight Diviner: the intervening "if" of a trigger about one or more creatures entering.
   'condition.entered-from-graveyard': permanent(
     (e) => `Whenever one or more creatures you control enter, if ${e}, you gain 1 life.`,
@@ -2177,6 +2208,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.mana-spent-less-than-mana-value': permanent(
     (e) => `Whenever you cast a spell, if ${e}, you gain 1 life.`,
   ),
+  // Boromir, Warden of the Tower: the intervening "if" of a trigger about a spell an opponent cast.
+  'condition.no-mana-spent': permanent(
+    (e) => `Whenever an opponent casts a spell, if ${e}, counter that spell.`,
+  ),
+  // Starting Town: the condition of an "enters tapped unless" replacement.
+  'condition.own-early-turn': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.mana-spent-or-more': permanent(
     (e) =>
       `Whenever you cast an instant or sorcery spell, you gain 1 life. If ${e}, you gain 3 life instead.`,
@@ -2519,6 +2556,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.blocking-or-blocked-by': permanent(
     (e) => `Equipped creature has first strike as long as ${e}.`,
   ),
+  // Security Bypass (CR 506.5): the creature an Aura enchants, while it is attacking alone.
+  'condition.attacking-alone': permanent((e) => `As long as ${e}, it can't be blocked.`),
   'condition.host-is-color': permanent((e) => `As long as ${e}, it gets +1/+1.`),
   'condition.other-attached-to-host': permanent((e) => `As long as ${e}, it has first strike.`),
   'condition.host-is-creature': permanent((e) => `As long as ${e}, it gets +1/+1.`),
@@ -2713,6 +2752,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Whenever you activate an ability that isn't a mana ability, if ${e}, you may pay that much life again. If you do, copy that ability. You may choose new targets for the copy.`,
   ),
+  // Way of the Mind Sculptor: the intervening "if" of "Whenever you activate a loyalty ability".
+  'condition.loyalty-removed-to-activate': permanent(
+    (e) => `Whenever you activate a loyalty ability, if ${e}, draw a card.`,
+  ),
   // Issue 100 (Baral and Kari Zev): "you cast your first instant or sorcery spell each turn".
   'trigger.cast-first-of-kind': whenever,
   'trigger.enters-one-or-more-creatures': whenever,
@@ -2748,6 +2791,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.exile-any-hand': spell(
     (e) => `As an additional cost to cast ~, you may ${e}. Draw a card.`,
   ),
+  // Jhoira of the Ghitu (issue 1130): a card of the hand exiled as the cost of an activated ability, and what the effect does to it.
+  'cost.exile-hand-card': permanent((e) => `{2}, ${e}: Draw a card.`),
+  'effect.put-time-counters-exiled-card-suspend': permanent(
+    (e) => `{2}, Exile a nonland card from your hand: ${cap(e)}.`,
+  ),
+  'effect.search-target-player-library-put-battlefield': spell((e) => `${cap(e)}.`),
   'cost.exile-any-graveyard': spell(
     (e) => `As an additional cost to cast ~, you may ${e}. Draw a card.`,
   ),
@@ -2824,6 +2873,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Group 7 (D-356): the additional beginning phase is said in the body of a trigger of the postcombat main phase.
   'effect.extra-beginning-phase': permanent(
     (e) => `At the beginning of each of your postcombat main phases, ${e}.`,
+  ),
+  // Sin Prodder (issue 1130): the four sentences follow the comma of an upkeep trigger.
+  'effect.reveal-top-any-opponent-may': permanent((e) => `At the beginning of your upkeep, ${e}.`),
+  // Obeka (issue 1130): the additional upkeep steps are said in the body of a combat damage trigger.
+  'effect.extra-upkeep-steps': permanent(
+    (e) => `Whenever ~ deals combat damage to a player, ${e}.`,
   ),
   // Group 2b-b (D-328): the rider that copies the spell the mana is spent on follows the "Add" sentence of its mana ability.
   'effect.mana-rider-copy': permanent((e) => `{T}: Add {R}. ${cap(e)}.`),
@@ -3427,6 +3482,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.if-x-cost-enters-with-counters-amount': spell(
     (e) => `You may put a creature card from your hand onto the battlefield. ${cap(e)}.`,
   ),
+  // Jace's Machinations: the permission of a spell, its duration said first.
+  'effect.activate-loyalty-at-instant-speed': spell((e) => `${cap(e)}.`),
+  // Chandra, Chill of Compliance: the restriction of the mana the loyalty ability's sentence before it adds.
+  'effect.spend-only-noncreature': permanent((e) => `+1: Add {U}. ${cap(e)}.`),
   'effect.if-type-enters-with-additional-counters': spell(
     (e) => `Return target creature card from your graveyard to the battlefield. ${cap(e)}.`,
   ),

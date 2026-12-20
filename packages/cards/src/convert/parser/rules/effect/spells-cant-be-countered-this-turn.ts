@@ -32,7 +32,10 @@ const ALLOWED: ReadonlySet<string> = new Set([
 const spellsNoun: Parser<IrNoun> = (ctx, pos) => {
   const r = sequence(
     quiet(spellSubject()),
-    pattern(/ you cast this turn can['’]t be countered(?![\p{L}\p{N}])(?! and\b| then\b|,)/iu),
+    // Veil of Summer (CR 101.2, 611.2a): "Spells you control can't be countered this turn": the same spells, those the controller of the effect controls on the stack as the turn goes on.
+    pattern(
+      / you (?:cast this turn can['’]t be countered|control can['’]t be countered this turn)(?![\p{L}\p{N}])(?! and\b| then\b|,)/iu,
+    ),
   )(ctx, pos);
   if (!r.ok) return r;
   const [filter] = r.value;
@@ -65,6 +68,8 @@ export const EFFECT_SPELLS_YOU_CAST_THIS_TURN_CANT_BE_COUNTERED = defineRule<Cla
     "Spells you cast this turn can't be countered",
     "Noncreature spells you cast this turn can't be countered",
     "Instant and sorcery spells you cast this turn can't be countered",
+    // Veil of Summer.
+    "Spells you control can't be countered this turn",
   ],
   rejects: [
     "Creature spells you cast can't be countered",
@@ -74,6 +79,8 @@ export const EFFECT_SPELLS_YOU_CAST_THIS_TURN_CANT_BE_COUNTERED = defineRule<Cla
     "Creature spells you cast this turn can't be copied",
     "Creature spells you cast with flying this turn can't be countered",
     "Creature spells you cast from your hand this turn can't be countered",
+    "Spells you control can't be countered",
+    "Spells your opponents control can't be countered this turn",
   ],
   parse: single(ID, spellsNoun, (spells) => ({
     verb: 'spellsCantBeCounteredThisTurn',

@@ -228,14 +228,14 @@ const UNREAD: readonly Line[] = [
   {
     kind: 'land',
     text: '{T}: Untap target attacking creature. Prevent all combat damage that would be dealt to and dealt by that creature this turn.',
-    expect: no('that creature this turn.', 'effect.prevent-all'),
-    note: 'backlog: 2 cards (1 blocked by it alone); "attacking" is read since stage P31, "that creature" is not',
+    expect: OK,
+    note: 'Maze of Ith: "that creature" is the target of the sentence before',
   },
   {
     kind: 'instant',
     text: 'Prevent all combat damage that would be dealt to and dealt by that creature this turn.',
-    expect: no('that creature this turn.', 'effect.prevent-all'),
-    note: 'SYNTHETIC; the second sentence of the line above on its own: "that creature" is not read',
+    expect: no('that creature this turn.', 'noun.that-object', { reason: 'unboundReference' }),
+    note: 'SYNTHETIC; the second sentence of the line above on its own: "that creature" names nothing',
   },
   {
     kind: 'instant',

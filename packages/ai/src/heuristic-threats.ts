@@ -43,12 +43,14 @@ import {
 import { isLand, manaValueOf, powerOf } from './casual-view';
 import { type CardTraits, traitsOf } from './heuristic-card-traits';
 import { hitDamage } from './heuristic-danger';
+import { type Exposure, FULL_EXPOSURE } from './heuristic-exposure';
 import { canPayAll, landCount, type Unit, unitsOf } from './heuristic-mana';
+import type { Answer } from './heuristic-plan-types';
 import { attacksAtOnce, definitionOf, type OpponentProfile, profileOf } from './heuristic-profile';
 import { isInstantSpeed } from './heuristic-sets';
 import type { AgentWeights } from './weights';
 
-export type ThreatKind = 'counter' | 'wipe' | 'removal' | 'trick' | 'flash' | 'threat';
+export type ThreatKind = Answer['kind'];
 
 /** How much a category can change a turn, to rank categories of equal chance (a bound, not a weight). */
 const IMPACT: Readonly<Record<ThreatKind, number>> = {
@@ -57,6 +59,7 @@ const IMPACT: Readonly<Record<ThreatKind, number>> = {
   removal: 3,
   threat: 3,
   flash: 2,
+  late: 2,
   trick: 1.5,
 };
 
@@ -85,6 +88,8 @@ export function kindOf(
   if (t.trick) return 'trick';
   if (t.creature && t.flash) return 'flash';
   if (attacksAtOnce(t, p) && powerOf(o) >= THREAT_POWER) return 'threat';
+  // Issue 1152, step 4: a big creature it casts on its own turn, which blocks and attacks from then on.
+  if (t.creature && powerOf(o) >= THREAT_POWER) return 'late';
   return null;
 }
 
@@ -157,9 +162,10 @@ function castable(
   kind: ThreatKind,
   now: readonly Unit[],
   later: readonly Unit[],
+  onlyNow: boolean,
 ): boolean {
   if (isInstantSpeed(o) && canPayAll([costOf(o)], now)) return true;
-  return kind !== 'counter' && kind !== 'trick' && canPayAll([costOf(o)], later);
+  return !onlyNow && kind !== 'counter' && kind !== 'trick' && canPayAll([costOf(o)], later);
 }
 
 export interface Threat {
@@ -201,13 +207,15 @@ function floorOf(kind: ThreatKind, profile: OpponentProfile | undefined, w: Agen
 /**
  * The threats of every opponent of the agent (`view.viewer`), most important first, before the cut. `known`
  * holds the opponents' pools and profiles when the caller has read them already (`scenariosOf`), so none is
- * read twice.
+ * read twice. `onlyNow`: only cards it can cast at instant speed with the mana it has open now (a combat's answers).
  */
 export function threatsOf(
   view: GameView,
   sample: GameState,
   weights: AgentWeights,
   known: Opponents = opponentsOf(view, sample),
+  exposure: Exposure = FULL_EXPOSURE,
+  onlyNow = false,
 ): Threat[] {
   const me = view.viewer;
   const out: Threat[] = [];
@@ -221,7 +229,7 @@ export function threatsOf(
     const byKind = new Map<ThreatKind, PoolCard[]>();
     for (const c of pool) {
       const kind = kindOf(c.view, c.traits, { hasteOnBoard });
-      if (kind === null || !castable(c.view, kind, now, later)) continue;
+      if (kind === null || !castable(c.view, kind, now, later, onlyNow)) continue;
       byKind.set(kind, [...(byKind.get(kind) ?? []), c]);
     }
     for (const [kind, cards] of byKind) {
@@ -232,23 +240,28 @@ export function threatsOf(
           powerOf(b.view) - powerOf(a.view) ||
           (a.card < b.card ? -1 : a.card > b.card ? 1 : 0),
       )[0];
-      if (best === undefined || chance < floorOf(kind, profile, weights)) continue;
+      if (best === undefined || chance < floorOf(kind, profile, weights) || exposure[kind] <= 0)
+        continue;
       out.push({ seat: seat.id, kind, chance, card: best.card, count: cards.length });
     }
   }
-  return out.sort(
-    (a, b) =>
-      b.chance * IMPACT[b.kind] - a.chance * IMPACT[a.kind] ||
-      a.seat - b.seat ||
-      (a.kind < b.kind ? -1 : 1),
-  );
+  const rank = (t: Threat): number => t.chance * IMPACT[t.kind] * exposure[t.kind];
+  return out.sort((a, b) => rank(b) - rank(a) || a.seat - b.seat || (a.kind < b.kind ? -1 : 1));
 }
 
 export interface Scenario {
   readonly label: string;
-  readonly weight: number;
+  /** The base scenario's weight is 1; a threat's is the chance its opponent holds a card of its category. */
+  readonly chance: number;
   readonly state: GameState;
+  /**
+   * The card the scenario put in its opponent's hand (null for the base): the answer whose best use that opponent
+   * makes in the play-out (`heuristic-best-answer.ts`), its object on `state`.
+   */
+  readonly answer: Answer | null;
 }
+
+export type { Answer } from './heuristic-plan-types';
 
 /**
  * The sample with the hand of each opponent holding no card of any category, and with `insert` (one card
@@ -316,44 +329,40 @@ function kindsOf(known: Opponents): Map<SeatId, Map<CardId, ThreatKind | null>> 
 }
 
 /**
- * The scenarios a line is scored on: the base ("nothing relevant") and one for each of the top threats,
- * weighted so they sum to 1: the base gets the chance that no opponent holds any of the chosen kinds, the
- * threats share the rest in proportion to their chances.
+ * The scenarios a line is scored on: the base ("nothing relevant") and one for each of the top threats by chance,
+ * impact and what the agent's turn exposes to them (`exposure`, issue 1152 step 2). Each threat scenario carries the
+ * chance its opponent holds a card of its kind, and the card it put in that opponent's hand (`answer`): the line's
+ * value is the base's result plus each threat's change at that chance (`lineValue`, step 1).
  */
 export function scenariosOf(
   view: GameView,
   sample: GameState,
   weights: AgentWeights,
   see: ViewOf = getView,
+  exposure: Exposure = FULL_EXPOSURE,
 ): Scenario[] {
   const known = opponentsOf(view, sample, see);
   const kinds = kindsOf(known);
-  const top = threatsOf(view, sample, weights, known).slice(0, MAX_THREATS);
-  let none = 1;
-  for (const seat of view.seats) {
-    const chosen = top.filter((t) => t.seat === seat.id);
-    if (chosen.length === 0) continue;
-    none *=
-      1 -
-      atLeastOne(
-        known.pools.get(seat.id)?.length ?? 0,
-        sum(chosen.map((t) => t.count)),
-        seat.handCount,
-      );
-  }
-  const total = sum(top.map((t) => t.chance));
+  const top = threatsOf(view, sample, weights, known, exposure).slice(0, MAX_THREATS);
   const base: Scenario = {
     label: 'base',
-    weight: top.length === 0 ? 1 : none,
+    chance: 1,
     state: arrange(sample, kinds, null),
+    answer: null,
   };
   return [
     base,
-    ...top.map((t) => ({
-      label: `${t.kind}@${t.seat}`,
-      weight: total === 0 ? 0 : ((1 - none) * t.chance) / total,
-      state: arrange(sample, kinds, { seat: t.seat, card: t.card }),
-    })),
+    ...top.map((t): Scenario => {
+      const state = arrange(sample, kinds, { seat: t.seat, card: t.card });
+      const object = state.seats.find((x) => x.id === t.seat)?.hand[0];
+      const holds = object !== undefined && state.objects[object]?.card === t.card;
+      return {
+        label: `${t.kind}@${t.seat}`,
+        chance: t.chance,
+        state,
+        answer: holds ? { seat: t.seat, object, kind: t.kind } : null,
+      };
+    }),
   ];
 }
 
@@ -409,5 +418,3 @@ export function hiddenAttackersOf(
   }
   return out;
 }
-
-const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0);

@@ -461,6 +461,9 @@ export function payCosts(entering: GameState, events: GameEvent[]): Result {
   if (removedCount !== null) paid.state = rememberCountersRemoved(paid.state, removedCount);
   if (paid.rolled !== undefined) paid.state = rememberDieRolled(paid.state, paid.rolled);
   if (costs.life > 0) paid.state = rememberLifePaid(paid.state, costs.life);
+  if (costs.loyalty !== null && costs.loyalty < 0) {
+    paid.state = rememberLoyaltyRemoved(paid.state, -costs.loyalty);
+  }
   // CR 701.67a, 601.2h: the permanents tapped for a waterbend cost are chosen before the mana, so the mana comes from the sources still untapped.
   return payWaterbend(paid.state, events, payAfterImmediate);
 }
@@ -643,6 +646,14 @@ function rememberLifePaid(state: GameState, life: number): GameState {
   const stack = object === undefined ? undefined : state.objects[object]?.stack;
   if (object === undefined || stack == null) return state;
   return patchObject(state, object, { stack: { ...stack, lifePaidAsCost: life } });
+}
+
+/** Remembers the loyalty counters the ability's total cost removed, for the trigger `activatesAbility` with `loyaltyRemovedAsCost` (CR 606.4, 606.5). */
+function rememberLoyaltyRemoved(state: GameState, count: number): GameState {
+  const object = state.casting?.object;
+  const stack = object === undefined ? undefined : state.objects[object]?.stack;
+  if (object === undefined || stack == null) return state;
+  return patchObject(state, object, { stack: { ...stack, loyaltyRemovedAsCost: count } });
 }
 
 /** Remembers the permanents sacrificed to pay the ability's cost, for `sacrificedCost` (D-133). */
@@ -936,15 +947,22 @@ function payExileCards(state: GameState, events: GameEvent[]): Result {
     costs.exileCards.filter,
     // CR 107.3a, 202.3: "with mana value X" is the X announced for the ability.
     casting.activation?.x ?? 0,
+    costs.exileCards.zone,
   );
   if (legal.length < costs.exileCards.count) {
-    return fail('You do not have enough cards in your graveyard to exile');
+    return fail(`You do not have enough cards in your ${costs.exileCards.zone} to exile`);
   }
   if (legal.length === costs.exileCards.count) return exileCardsChosen(state, events, legal);
   return pause(
     { ...state, casting: { ...casting, stage: 'exile' } },
     events,
-    activationExileDecision(casting.seat, casting.object, legal, costs.exileCards.count),
+    activationExileDecision(
+      casting.seat,
+      casting.object,
+      legal,
+      costs.exileCards.count,
+      costs.exileCards.zone,
+    ),
   );
 }
 
@@ -955,7 +973,7 @@ function exileCardsChosen(
 ): Result {
   const casting = state.casting;
   if (!casting) return fail('No activation is in progress');
-  const moved = exileChosen(state, chosen);
+  const moved = exileChosen(state, chosen, inProgress(state)?.costs.exileCards?.zone);
   if (moved === null) return fail('Those cards cannot be exiled');
   const stack = moved.state.objects[casting.object]?.stack;
   let next =

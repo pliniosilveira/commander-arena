@@ -2,6 +2,7 @@
  * Effect rule of Slithermuse: "choose an opponent." (CR 608.2d, 102.2). The opponent is what "that player" means in the sentences after it.
  */
 import { pattern } from '../../combinators';
+import type { IrNoun } from '../../ir/types';
 import { defineRule, spanned } from '../registry';
 import { type Clauses, makeClause } from './operands';
 
@@ -61,4 +62,72 @@ export const EFFECT_CHOOSE_AN_OPPONENT = defineRule<Clauses>({
   },
 });
 
-export const CHOOSE_OPPONENT_EFFECT_RULES = [EFFECT_CHOOSE_AN_OPPONENT];
+const GIVE_ID = 'effect.an-opponent-gains-control-of-self';
+
+/**
+ * `effect.an-opponent-gains-control-of-self`: "An opponent gains control of ~." (Wishclaw Talisman; CR 608.2d: the controller of the effect chooses one of their opponents as it resolves, not
+ * a target; CR 613.1b, 611.2a: a control-changing effect with no duration). Read as "choose an opponent. That player gains control of ~.": the engine's `choosePlayer` among the opponents,
+ * then `gainControl` of `this` for the chosen player. Not read: another object, a duration, "each opponent", more words after it.
+ */
+export const EFFECT_AN_OPPONENT_GAINS_CONTROL_OF_SELF = defineRule<Clauses>({
+  id: GIVE_ID,
+  family: 'effect',
+  leading: ['an'],
+  cites: [
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 102.2 (Players)',
+    'CR 613.1b (Interaction of Continuous Effects)',
+    'CR 611.2a (Continuous Effects)',
+  ],
+  examples: ['an opponent gains control of ~', 'An opponent gains control of ~'],
+  rejects: [
+    'an opponent gains control of target creature',
+    'an opponent gains control of ~ until end of turn',
+    'each opponent gains control of ~',
+    'an opponent gain control of ~',
+    'an opponent gains control of ~ and draws a card',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(pattern(/an opponent gains control of ~(?![\p{L}\p{N}]| until| and)/iu))(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const { span } = r.value;
+    const who = { start: span.start, end: span.start + 'an opponent'.length };
+    const selfAt = span.end - 1;
+    const player: IrNoun = {
+      kind: 'noun',
+      det: 'anaphor',
+      filter: { raw: 'that player' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: who,
+      rule: GIVE_ID,
+    };
+    const objects: IrNoun = {
+      kind: 'noun',
+      det: 'self',
+      filter: { raw: '~' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: selfAt, end: span.end },
+      rule: GIVE_ID,
+    };
+    return {
+      ok: true,
+      value: [
+        makeClause(GIVE_ID, 'chooseOpponent', {}, who),
+        makeClause(GIVE_ID, 'gainControl', { player, objects }, span),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+export const CHOOSE_OPPONENT_EFFECT_RULES = [
+  EFFECT_CHOOSE_AN_OPPONENT,
+  EFFECT_AN_OPPONENT_GAINS_CONTROL_OF_SELF,
+];

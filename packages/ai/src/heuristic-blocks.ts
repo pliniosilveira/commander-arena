@@ -6,8 +6,9 @@
  * be worth something to be made.
  *
  * When the attacker likely holds a combat trick it can pay for, each plan is also played out with the attacker
- * casting it (`heuristic-trick.ts`) and its cost is counted at that chance; a commander that leaves the battlefield
- * costs its owner its tax on top of the board score (`taxLost`).
+ * casting it (`heuristic-trick.ts`) and its cost is counted at that chance; so is the instant removal it likely
+ * holds, cast on the agent's most valuable blocker (`heuristic-combat-removal.ts`). A commander that leaves the
+ * battlefield costs its owner its tax on top of the board score (`taxLost`).
  *
  * With two players the best of them (and no block) are then played on to the start of the agent's next turn
  * (`heuristic-combat-look.ts`, issue 653 step 5) and chosen again by that position; the score of the combat alone
@@ -29,6 +30,7 @@ import { evaluate } from './evaluate';
 import { type BlockPlan, blockPlans, defaultPlan } from './heuristic-blockplan';
 import type { Budget } from './heuristic-budget';
 import { Look, type LookRecord, lookSet, twoPlayers } from './heuristic-combat-look';
+import { removalBlockPolicy, removalTerm } from './heuristic-combat-removal';
 import type { SimAgents } from './heuristic-plan-sim';
 import { applyOrNull, playOut, type SimPolicy, within } from './heuristic-sim';
 import { opponentsOf } from './heuristic-threats';
@@ -113,7 +115,9 @@ export function chooseHeuristicBlocks(
   const engine = ctx.budget.engine;
   const w = ctx.weights;
   // The trick the attacker likely holds, when it can pay for one now (issue 1152, `heuristic-trick.ts`).
-  const trick = trickOf(view, sample, opponentsOf(view, sample, engine.view), view.activeSeat, w);
+  const known = opponentsOf(view, sample, engine.view);
+  const trick = trickOf(view, sample, known, view.activeSeat, w);
+  const removal = trickOf(view, sample, known, view.activeSeat, w, 'removal');
   /** The score of a play-out's end: the board, and what a lost commander costs past its body (`taxLost`). */
   const scoreAt = (end: GameState): { score: number; tax: number; v: GameView } => {
     const v = engine.view(end, seat);
@@ -134,6 +138,20 @@ export function chooseHeuristicBlocks(
       if (tricked !== null) {
         const t = scoreAt(tricked);
         term = trickTerm(trick, plain.score, t.score, view, t.v, w);
+      }
+    }
+    if (removal !== null && plan.blocks.length > 0) {
+      const line = removalBlockPolicy(removal, within(ctx.budget), w);
+      const removed = simulateBlocks(
+        removal.state,
+        seat,
+        plan.blocks,
+        line.policy,
+        turnOver(sample),
+      );
+      if (removed !== null) {
+        const r = scoreAt(removed);
+        term += removalTerm(removal, plain.score, r.score, view, r.v, line.target(), w);
       }
     }
     scored.push({ plan, score: plain.score + term, end, extra: plain.tax + term });

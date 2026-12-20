@@ -60,13 +60,17 @@ export function counterBonuses(state: GameState): readonly CounterBonus[] {
   return found;
 }
 
-/** The number of counters of the kind `counter` that `count` become on `target` (CR 614.1a): `count` and the extra counters of each effect that names `target`. */
+/**
+ * The number of counters of the kind `counter` that `count` become on `target` (CR 614.1a): `count` and the extra counters of each effect that names `target`. `by` is the player who
+ * puts them (CR 122.6a), which an effect that doubles only the counters its controller puts reads (`byYou`, Innkeeper's Talent).
+ */
 export function bonusCounters(
   state: GameState,
   bonuses: readonly CounterBonus[],
   target: GameObject,
   counter: string,
   count: number,
+  by: SeatId,
 ): number {
   if (count <= 0) return count;
   let total = count;
@@ -74,6 +78,7 @@ export function bonusCounters(
   for (const b of bonuses) {
     // `counter` left out: the effect names every kind (Winding Constrictor, "that many plus one of each of those kinds").
     if (b.effect.counter !== undefined && b.effect.counter !== counter) continue;
+    if (b.effect.kind === 'countersDouble' && b.effect.byYou === true && b.holder !== by) continue;
     const ctx = { controller: b.holder, source: b.source };
     if (matchesFilter(state, target, { ...b.effect.what, zone: 'battlefield' }, ctx)) {
       if (b.effect.kind === 'countersDouble') doublings += 1;
@@ -90,9 +95,10 @@ export function counterCountOn(
   target: GameObject,
   counter: string,
   count: number,
+  by: SeatId,
 ): number {
   if (count <= 0) return count;
-  return bonusCounters(state, counterBonuses(state), target, counter, count);
+  return bonusCounters(state, counterBonuses(state), target, counter, count, by);
 }
 
 /**
@@ -100,18 +106,20 @@ export function counterCountOn(
  * the kinds that can't be put on it dropped whole (CR 122.6, D-380) and the others with the extra counters of every `countersPlus` effect that names it. The counters it enters
  * with are put on it together, so each effect applies once to them. The effects are those of the permanents already on the battlefield: a replacement effect of the entering
  * permanent that names a general group, itself included, does not apply to it (CR 614.12: an effect from the permanent itself applies only when it affects just that permanent;
- * the Winding Constrictor ruling of 2017-02-09: its effect can't apply to itself or to a permanent entering with it). A copy of the map.
+ * the Winding Constrictor ruling of 2017-02-09: its effect can't apply to itself or to a permanent entering with it). `by` puts them: the permanent's controller (CR 122.6a). A copy of
+ * the map.
  */
 export function entryCounters(
   state: GameState,
   target: GameObject,
   counters: Readonly<Record<string, number>>,
+  by: SeatId,
 ): Record<string, number> {
   const kept = withoutBlockedCounters(state, target, counters);
   const bonuses = counterBonuses(state);
   if (bonuses.length === 0) return kept;
   for (const [counter, n] of Object.entries(kept)) {
-    kept[counter] = bonusCounters(state, bonuses, target, counter, n);
+    kept[counter] = bonusCounters(state, bonuses, target, counter, n, by);
   }
   return kept;
 }
@@ -136,11 +144,34 @@ const isPlayerCountersPlus = (a: Ability): boolean =>
   a.kind === 'replacement' && a.replacement.kind === 'playerCountersPlus';
 
 /**
- * The extra counters of one kind that `seat` gets when they would get `count` of them (CR 614.1a, 122.1; Winding Constrictor: "you get that many plus one of each of those
- * kinds of counters instead"): the `extra` of every `playerCountersPlus` of a permanent they control, each applying once (CR 614.5). 0 for `count` of 0 or less, and in nearly every
- * game, where no permanent has the effect.
+ * The number of counters of the kind `counter` that `seat` gets when `by` would put `count` of them on them (CR 614.1a, 122.1): `count`, plus the `extra` of every
+ * `playerCountersPlus` of a permanent `seat` controls (Winding Constrictor: "you get that many plus one of each of those kinds of counters instead"), then doubled once for each
+ * `countersDouble` with `players` of a permanent `by` controls (Innkeeper's Talent: "If you would put one or more counters on a permanent or player, put twice that many ...").
+ * Each applies once (CR 614.5); adding before doubling gives the most counters, as for permanents (docs/ROADMAP.md: the player is not asked). `count` itself for 0 or less.
  */
-export function playerCountersExtra(state: GameState, seat: SeatId, count: number): number {
-  if (count <= 0) return 0;
-  return playerBonuses(state, seat).reduce((sum, extra) => sum + extra, 0);
+export function playerCountersPut(
+  state: GameState,
+  seat: SeatId,
+  counter: string,
+  count: number,
+  by: SeatId,
+): number {
+  if (count <= 0) return count;
+  const total = count + playerBonuses(state, seat).reduce((sum, extra) => sum + extra, 0);
+  return total * 2 ** playerDoublings(state, counter, by).length;
+}
+
+/** The permanents `by` controls whose `countersDouble` doubles the counters of the kind `counter` they put on a player (Innkeeper's Talent), one entry per such ability. */
+export function playerDoublings(
+  state: GameState,
+  counter: string,
+  by: SeatId,
+): readonly ObjectId[] {
+  const found: ObjectId[] = [];
+  for (const b of counterBonuses(state)) {
+    const e = b.effect;
+    if (e.kind !== 'countersDouble' || e.players !== true || b.holder !== by) continue;
+    if (e.counter === undefined || e.counter === counter) found.push(b.source);
+  }
+  return found;
 }

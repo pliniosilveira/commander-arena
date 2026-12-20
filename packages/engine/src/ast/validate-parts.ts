@@ -259,7 +259,10 @@ export interface Scope {
    * `extraCombat` follows the combat phase that is going on.
    */
   readonly combatStepSpell?: boolean;
-  /** True in the text of a sorcery (cast in a main phase): an `extraCombat` with `thenMain` follows the main phase it resolves in (Seize the Day, CR 505.1a). */
+  /**
+   * True in the text of a sorcery (cast in a main phase) or of an ability activated only as a sorcery (Aggravated Assault, CR 602.5d): an `extraCombat` with `thenMain` follows the
+   * main phase it resolves in (Seize the Day, CR 505.1a).
+   */
   readonly mainPhaseSpell?: boolean;
   /** True after a `removeFromCombat` in the same sequence: the `removedFromCombat` reference has something to mean (CR 608.2c). */
   readonly removedAvailable?: boolean;
@@ -3777,6 +3780,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'differentNamesAmong':
     case 'differentPowersAmong':
     case 'creatureTypesAmong':
+    case 'planeswalkerTypesAmong':
     case 'basicLandTypesAmong':
     case 'greatestSharedCreatureType':
     case 'colorsAmong':
@@ -4211,6 +4215,33 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
             out,
             `${path}.filter`,
             'creatureTypesAmong cannot read the combat, the source power, power or toughness',
+          );
+        }
+      }
+      break;
+    case 'planeswalkerTypesAmong':
+      // CR 205.3j (Tam, the Possibility): the distinct planeswalker types among the battlefield permanents a filter matches; no combat, source power, power or toughness is read.
+      if (a.filter === undefined || a.filter === null) {
+        issue(out, `${path}.filter`, 'planeswalkerTypesAmong needs a filter');
+      } else {
+        checkFilter(a.filter, `${path}.filter`, out);
+        if (filterSome(a.filter, (f) => f.zone !== undefined && f.zone !== 'battlefield')) {
+          issue(
+            out,
+            `${path}.filter.zone`,
+            'planeswalkerTypesAmong counts the planeswalker types of permanents on the battlefield',
+          );
+        }
+        if (
+          filterSome(
+            a.filter,
+            (f) => readsCombatOrSource(f) || f.power !== undefined || f.toughness !== undefined,
+          )
+        ) {
+          issue(
+            out,
+            `${path}.filter`,
+            'planeswalkerTypesAmong cannot read the combat, the source power, power or toughness',
           );
         }
       }
@@ -6236,6 +6267,25 @@ export function checkCost(
       }
       break;
     }
+    case 'exileHandCards':
+      // CR 118.3, 602.2b (Jhoira of the Ghitu): cards of the player's own hand, described by what they are.
+      checkFilter(cost.filter, `${path}.filter`, out);
+      if (
+        filterSome(
+          cost.filter,
+          (f) => f.controller !== undefined || f.owner !== undefined || readsCombatOrSource(f),
+        )
+      ) {
+        issue(
+          out,
+          `${path}.filter`,
+          'the cards of the hand are named by what they are: no controller, owner or combat',
+        );
+      }
+      if (!isCount(cost.count) || cost.count < 1) {
+        issue(out, `${path}.count`, 'count must be a positive integer');
+      }
+      break;
     case 'putLinkedExileInGraveyard':
       // CR 607.2a (Shelob, Dread Weaver): a card the permanent exiled with its linked ability, so the filter describes a card in exile.
       checkFilter(cost.filter, `${path}.filter`, out);
@@ -6272,6 +6322,14 @@ export function checkCost(
       // CR 606.4, 606.5 (D-200): [+N], [-N], [0] or [-X].
       if (cost.change !== 'x' && !Number.isSafeInteger(cost.change)) {
         issue(out, `${path}.change`, "a loyalty cost is a whole number or 'x' (for [-X])");
+      }
+      // CR 606.4, 601.2f: an additional [+N] is worked out by the engine as the ability is activated (`loyaltyCostIncrease`), never written in card data.
+      if (cost.increase !== undefined) {
+        issue(
+          out,
+          `${path}.increase`,
+          'increase is worked out as the ability is activated, never in card data',
+        );
       }
       break;
     case 'removeAllCounters':
@@ -6696,6 +6754,7 @@ export function checkCondition(
     case 'attackedPlayerPoisoned':
     case 'attackedHasMoreLifeThanYou':
     case 'attackedHasMoreLifeThanOtherOpponent':
+    case 'noOpponentHasMoreLifeThanAttacked':
       // D-648: no parameters; where it may stand (the intervening "if" of a playerAttacksOpponent trigger) is checked with the trigger (validate.ts).
       break;
     case 'attackedPlayerHasDesignation':
@@ -7203,6 +7262,14 @@ export function checkCondition(
           issue(out, `${path}.notOfTypes`, 'ofTypes and notOfTypes are not read together');
         }
       }
+      // CR 105.2 (Veil of Summer): "a blue or black spell": at least one color.
+      if (c.ofColors !== undefined) {
+        if (!Array.isArray(c.ofColors) || c.ofColors.length === 0) {
+          issue(out, `${path}.ofColors`, 'ofColors names at least one color');
+        } else {
+          checkEnumList(out, `${path}.ofColors`, c.ofColors, COLORS, 'color');
+        }
+      }
       // CR 102.2 (Captain Mar-Vell): "an opponent has cast a spell this turn".
       if (c.opponent !== undefined && c.opponent !== true) {
         issue(out, `${path}.opponent`, 'opponent must be true when present');
@@ -7292,6 +7359,16 @@ export function checkCondition(
         );
       }
       checkFilter(c.filter, `${path}.filter`, out);
+      break;
+    case 'attackingAlone':
+      // CR 506.5 (Security Bypass): the creature `of` names against the other attackers of the combat.
+      if (kindOf(c.of) !== 'this' && kindOf(c.of) !== 'attached') {
+        issue(
+          out,
+          `${path}.of`,
+          'attackingAlone reads this permanent or the one it is attached to',
+        );
+      }
       break;
     case 'thisDiscardedThisTurn':
       // CR 702.187b (Mayhem): no parameters; the card the ability belongs to.
@@ -8930,11 +9007,36 @@ function checkSearch(
   }
   // CR 608.2c, 608.2d: "If <condition>, you may put that card onto the battlefield. If you don't, put it into your hand": one card found by you, which goes into the hand unless it is put.
   if (e.mayPut !== undefined) {
-    const put = e.mayPut as { condition?: Condition; tapped?: unknown; mandatory?: unknown };
-    if (put.condition === undefined || typeof put.condition !== 'object') {
-      issue(out, `${path}.mayPut.condition`, 'mayPut needs a condition');
-    } else {
-      checkCondition(put.condition, `${path}.mayPut.condition`, out);
+    const put = e.mayPut as {
+      condition?: Condition;
+      foundIs?: ObjectFilter;
+      tapped?: unknown;
+      mandatory?: unknown;
+    };
+    if (put.condition === undefined && put.foundIs === undefined) {
+      issue(out, `${path}.mayPut.condition`, 'mayPut needs a condition or a quality of the card');
+    } else if (put.condition !== undefined) {
+      if (typeof put.condition !== 'object') {
+        issue(out, `${path}.mayPut.condition`, 'mayPut.condition must be a condition');
+      } else {
+        checkCondition(put.condition, `${path}.mayPut.condition`, out);
+      }
+    }
+    // CR 608.2c (Archdruid's Charm): "if it's a land card": qualities of the card found, never where it is or whose.
+    if (put.foundIs !== undefined) {
+      checkFilter(put.foundIs, `${path}.mayPut.foundIs`, out);
+      if (
+        filterSome(
+          put.foundIs,
+          (f) => f.zone !== undefined || f.controller !== undefined || f.owner !== undefined,
+        )
+      ) {
+        issue(
+          out,
+          `${path}.mayPut.foundIs`,
+          'the qualities of the card found: no zone, controller or owner',
+        );
+      }
     }
     if (put.tapped !== undefined && put.tapped !== true) {
       issue(out, `${path}.mayPut.tapped`, 'tapped must be true when present');
@@ -8994,21 +9096,24 @@ function checkSearch(
     issue(out, `${path}.destinations`, 'a search needs at least one destination');
     return;
   }
-  // CR 701.23a (Jace, Architect of Thought): the controller searches the library of each player named and exiles the cards found.
+  // CR 701.23a (Jace, Architect of Thought): the controller searches the library of each player named and exiles the cards found. CR 110.2a (Inevitable Betrayal): or puts the card
+  // found onto the battlefield under their own control.
   if (e.byController !== undefined) {
+    const zone = e.destinations[0]?.zone;
     if (
       e.byController !== true ||
       e.optional !== undefined ||
       e.zones !== undefined ||
       e.mayPut !== undefined ||
       e.reveal === true ||
-      e.destinations.some((d) => d?.zone !== 'exile') ||
+      (zone !== 'exile' && zone !== 'battlefield') ||
+      e.destinations.some((d) => d?.zone !== zone || d.tapped !== undefined) ||
       e.max !== 1
     ) {
       issue(
         out,
         `${path}.byController`,
-        'byController is true, for one card exiled, with no optional, zones, mayPut or reveal',
+        'byController is true, for one card exiled or put onto the battlefield untapped, with no optional, zones, mayPut or reveal',
       );
     }
   }
@@ -9271,8 +9376,9 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
               f.controller !== 'chosenPlayer' &&
               !(
                 f.controller === 'you' &&
-                c.of.kind === 'target' &&
-                scope.battlefieldTargets?.has(c.of.id) === true
+                ((c.of.kind === 'target' && scope.battlefieldTargets?.has(c.of.id) === true) ||
+                  // Springheart Nantuko (CR 303.4b, 608.2h): "if ~ is attached to a creature you control": the permanent it is attached to, as it is or as it last was.
+                  c.of.kind === 'attached')
               )) ||
             f.owner !== undefined,
         )
@@ -9280,7 +9386,7 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
         issue(
           out,
           `${path}.filter`,
-          "objectMatches describes the object (type, subtype, color, ...): no zone, owner or stackKind, and no controller but 'chosenPlayer' (or 'you' of a target on the battlefield)",
+          "objectMatches describes the object (type, subtype, color, ...): no zone, owner or stackKind, and no controller but 'chosenPlayer' (or 'you' of a target on the battlefield or of the attached permanent)",
         );
       }
       // D-412: "If you put a Town card into your hand this way": the card is where the earlier instruction put it.
@@ -11179,6 +11285,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.duration !== 'untilEndOfTurn') {
         issue(out, `${path}.duration`, 'a player has hexproof until end of turn only');
       }
+      // CR 702.11d (Veil of Summer): hexproof from colors, at least one.
+      if (e.from !== undefined) {
+        if (!Array.isArray(e.from) || e.from.length === 0) {
+          issue(out, `${path}.from`, 'hexproof from needs at least one color');
+        } else {
+          checkEnumList(out, `${path}.from`, e.from, COLORS, 'color');
+        }
+      }
       break;
     }
     case 'grantCastAsThoughFlash': {
@@ -11192,6 +11306,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         );
       }
       if (e.spells !== undefined) checkFilter(e.spells, `${path}.spells`, out);
+      break;
+    }
+    case 'grantInstantSpeedLoyalty': {
+      // CR 606.3: players named by a selector, a group of permanents read for each of them, until end of turn.
+      checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      checkFilter(e.planeswalkers, `${path}.planeswalkers`, out);
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(
+          out,
+          `${path}.duration`,
+          'the permission to activate loyalty abilities at instant speed lasts until end of turn',
+        );
+      }
       break;
     }
     case 'grantEntersWithCounters': {
@@ -11728,6 +11855,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         },
         out,
       );
+      // Springheart Nantuko (CR 118.3, 608.2c): what runs when nothing is paid; the payer is the controller and nothing is exiled.
+      if (e.otherwise !== undefined) {
+        if (e.by !== undefined || e.exiling !== undefined) {
+          issue(out, `${path}.otherwise`, 'an otherwise of a payment has no by and no exiling');
+        }
+        checkEffect(e.otherwise, `${path}.otherwise`, scope, out);
+      }
       break;
     }
     case 'cumulativeUpkeep':
@@ -12923,8 +13057,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (typeof e.text !== 'string') issue(out, `${path}.text`, 'the emblem needs its text');
       break;
     case 'empowerJace':
-      // CR 701.71a (D-201): N loyalty counters, a positive whole number.
-      if (!isCount(e.amount) || e.amount < 1) {
+      // CR 701.71a (D-201): N loyalty counters, a positive whole number, or an amount read as the effect resolves (CR 107.3c, 608.2h).
+      if (typeof e.amount !== 'number') {
+        checkAmount(e.amount, `${path}.amount`, scope, out);
+      } else if (!isCount(e.amount) || e.amount < 1) {
         issue(
           out,
           `${path}.amount`,

@@ -103,7 +103,15 @@ const DELAYED_ATTACKER_PUMP: Lowering<IrClause, Effects> = {
     }
     return {
       ok: true,
-      value: [{ kind: 'delayedAttackerPump', power: -power.value, toughness: -toughness.value }],
+      value: [
+        {
+          kind: 'delayedAttackerPump',
+          power: -power.value,
+          toughness: -toughness.value,
+          // Jace, Reality Sculptor (CR 508.1b): "whenever a creature attacks you or a planeswalker you control".
+          ...(clause.args.atYou !== undefined ? { at: 'youOrPlaneswalkers' as const } : {}),
+        },
+      ],
       rule: clause.rule,
     };
   },

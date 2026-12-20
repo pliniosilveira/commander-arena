@@ -255,6 +255,7 @@ export function makeTokens(
         addCounterMaps(addCounterMaps(intrinsic, entry?.counters ?? {}), extraEntryCounters ?? {}),
         groupEntryCounters(before, token),
       ),
+      seat,
     );
     // CR 614.1c, 614.12 (D-519): "Until your next turn, creatures your opponents control enter tapped", read as the token enters.
     const tappedByEffect = !token.tapped && enteredTappedByEffect(before, token);

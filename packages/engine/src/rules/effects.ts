@@ -41,6 +41,7 @@ import {
   turnOrderRank,
 } from '../state/ops';
 import type {
+  AddedPhase,
   ChosenTarget,
   GameState,
   Instruction,
@@ -52,6 +53,7 @@ import type {
 import { runSplitExiled, startSplit } from './activation-exile';
 import { runAmass } from './amass';
 import { playerStatOf } from './amounts';
+import { runAnyOpponentMay, runRevealTopAnyOpponentMay } from './any-opponent-may';
 import { runArrange, runArrangeMoved, runPutOnTop } from './arrange';
 import { runAssignControl } from './assign-control';
 import { runAssimilate } from './assimilate';
@@ -187,6 +189,7 @@ import { runHeldByCounter } from './held-by-counter';
 import { hideawayFields } from './hideaway-look';
 import { bakeStillExiled, runExileTop, runMayPlay } from './impulse';
 import { takeInitiative } from './initiative';
+import { runGrantInstantSpeedLoyalty } from './instant-loyalty';
 import { runGainJumpStart } from './jump-start-grant';
 import { layoutParts } from './layouts';
 import {
@@ -353,6 +356,7 @@ export function runInstruction(
   if (instruction.kind === 'venture') return runVenture(state, res, instruction);
   // CR 701.20a, 119.4 (Protection Racket): one turn of "repeat the following process for each opponent" (rules/reveal-pay-life.ts).
   if (instruction.kind === 'revealPayLife') return runRevealPayLife(state, res, instruction);
+  if (instruction.kind === 'anyOpponentMay') return runAnyOpponentMay(state, res, instruction);
   if (instruction.kind === 'effect') {
     const asked = askBeforeEffect(state, res, instruction);
     if (asked !== null) return asked;
@@ -4356,9 +4360,13 @@ function runEffect(
 
     case 'delayedAttackerPump': {
       // CR 603.7, 500.1 (Jace, Architect of Thought): each creature an opponent of the controller declares as an attacker until the controller's next turn gets the change until end of turn.
+      // CR 508.1b (Jace, Reality Sculptor): with `at`, each creature declared as attacking the controller or a planeswalker the controller controls, whoever controls it.
       const ability: TriggeredAbility = {
         kind: 'triggered',
-        trigger: { kind: 'attacks', what: { controller: 'opponent', types: ['creature'] } },
+        trigger:
+          effect.at === undefined
+            ? { kind: 'attacks', what: { controller: 'opponent', types: ['creature'] } }
+            : { kind: 'attacks', what: { types: ['creature'] }, at: effect.at },
         effect: {
           kind: 'modifyPt',
           objects: { kind: 'triggerSubject' },
@@ -4513,8 +4521,18 @@ function runEffect(
     }
 
     case 'empowerJace':
-      // CR 701.71a (D-201): the token, the choice and the counters come up as the instruction runs (rules/empower.ts).
-      return done(state, [], [{ kind: 'empowerJace', amount: effect.amount, chosen: null }]);
+      // CR 701.71a (D-201): N is read now (CR 107.3c, 608.2h); the token, the choice and the counters come up as the instruction runs (rules/empower.ts).
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'empowerJace',
+            amount: Math.max(0, amountOf(state, effect.amount, ctx, targets)),
+            chosen: null,
+          },
+        ],
+      );
 
     case 'damageCantBePreventedThisTurn':
       // CR 615.12, 611.2a: for the rest of this turn no damage is prevented (read by `damageCantBePrevented`, `rules/global-statics.ts`).
@@ -5035,19 +5053,31 @@ function runEffect(
         },
       });
     }
-    case 'extraBeginningPhase':
+    case 'extraBeginningPhase': {
       // CR 500.8 (D-356): a whole beginning phase directly after the phase that is going on; the most recently created one occurs first, so a second
       // one added in the same step goes before the first (both happen before the end step they were added in front of).
+      // CR 500.10a (Obeka): "you get" an additional upkeep step adds nothing in a turn that is not the controller's.
+      if (effect.upkeepOnly === true && state.turn.activeSeat !== res.controller)
+        return done(state);
+      const count = effect.count === undefined ? 1 : amountOf(state, effect.count, ctx, targets);
+      if (count <= 0) return done(state);
+      const after = state.turn.addedAfter ?? state.turn.phase;
+      // CR 500.10, 500.11: an added upkeep step is a beginning phase whose untap and draw steps are skipped (`rules/flow.ts`).
+      const phase: AddedPhase =
+        effect.upkeepOnly === true
+          ? { phase: 'beginning', after, upkeepOnly: true }
+          : { phase: 'beginning', after };
       return done({
         ...state,
         turn: {
           ...state.turn,
           addedPhases: [
-            { phase: 'beginning', after: state.turn.addedAfter ?? state.turn.phase },
+            ...Array.from({ length: count }, () => phase),
             ...(state.turn.addedPhases ?? []),
           ],
         },
       });
+    }
     case 'enterAttacking':
       // CR 508.4 (D-151): creatures put onto the battlefield attacking (rules/enter-attacking.ts).
       return runEnterAttacking(state, res, effect, ctx, targets);
@@ -5148,14 +5178,19 @@ function runEffect(
     case 'mayPay': {
       // CR 702.101a (D-120): the controller may pay; the effect runs only if they do (rules/pay-unless.ts).
       // D-364 (CR 119.4, 608.2c): a payment of life by an amount ("pay that much life") is worked out now; one of 0 life is no offer.
+      // Springheart Nantuko (CR 118.3, 608.2c): "If you didn't create a token this way, ...": what runs when nothing is paid, including when no offer can be made.
+      const otherwise =
+        effect.otherwise === undefined
+          ? []
+          : [{ kind: 'effect' as const, effect: effect.otherwise }];
       const cost = resolveMayPayCost(state, effect.cost, ctx, targets);
-      if (cost === null) return done(state);
+      if (cost === null) return done(state, [], otherwise);
       // Issue 101 (Gix): "its controller may pay 1 life": the player named is asked and pays, nobody when the selector names none.
       const payer =
         effect.by === undefined
           ? res.controller
           : resolvePlayers(state, effect.by, ctx, targets)[0];
-      if (payer === undefined) return done(state);
+      if (payer === undefined) return done(state, [], otherwise);
       // CR 118.3, 608.2c, 400.7 (Timothar, Baron of Bats): "you may pay {1} and exile it. If you do, ...": a card that cannot be exiled (it left its zone, so it is a new object) makes
       // the payment impossible: nothing is asked and nothing is paid. Paying exiles the card first; the effect then runs with it as the card `exiledThisResolution` names.
       const exiling =
@@ -5190,6 +5225,7 @@ function runEffect(
                 }),
             optional: false,
             ifPaid: true as const,
+            ...(otherwise.length === 0 ? {} : { otherwise }),
           },
         ],
       );
@@ -6251,7 +6287,7 @@ function runEffect(
       const amount = amountOf(state, effect.amount, ctx, targets);
       if (amount <= 0) return done(state);
       for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
-        const got = gainEnergy(next, seat, amount, flow, res.source);
+        const got = gainEnergy(next, seat, amount, flow, res.source, res.controller);
         if (got.kind === 'asked') return { state, events: [], front: [], needs: got.decision };
         next = got.state;
         events.push(...got.events);
@@ -6265,7 +6301,7 @@ function runEffect(
       const amount = amountOf(state, effect.amount, ctx, targets);
       if (amount <= 0) return done(state);
       for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
-        const gave = givePoisonCounters(next, seat, amount);
+        const gave = givePoisonCounters(next, seat, amount, res.controller);
         next = gave.state;
         events.push(...gave.events);
       }
@@ -6277,7 +6313,7 @@ function runEffect(
       const amount = amountOf(state, effect.amount, ctx, targets);
       if (amount <= 0) return done(state);
       for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
-        const gave = giveExperienceCounters(next, seat, amount);
+        const gave = giveExperienceCounters(next, seat, amount, res.controller);
         next = gave.state;
         events.push(...gave.events);
       }
@@ -6289,7 +6325,7 @@ function runEffect(
       const amount = amountOf(state, effect.amount, ctx, targets);
       if (amount <= 0) return done(state);
       for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
-        const got = gainRadCounters(next, seat, amount);
+        const got = gainRadCounters(next, seat, amount, res.controller);
         next = got.state;
         events.push(...got.events);
       }
@@ -6329,12 +6365,17 @@ function runEffect(
         const poison = have.poison;
         const experience = have.experience ?? 0;
         const rad = have.rad ?? 0;
-        const got = gainEnergy(next, seat, have.energy ?? 0, flow, res.source);
+        const got = gainEnergy(next, seat, have.energy ?? 0, flow, res.source, res.controller);
         if (got.kind === 'asked') return { state, events: [], front: [], needs: got.decision };
         // CR 614.1a (Winding Constrictor): each kind of counter the player gets is more by the extra counters of their effects, so the poison, experience and rad go through the same helpers.
-        const poisoned = givePoisonCounters(got.state, seat, poison);
-        const experienced = giveExperienceCounters(poisoned.state, seat, experience);
-        const radded = gainRadCounters(experienced.state, seat, rad);
+        const poisoned = givePoisonCounters(got.state, seat, poison, res.controller);
+        const experienced = giveExperienceCounters(
+          poisoned.state,
+          seat,
+          experience,
+          res.controller,
+        );
+        const radded = gainRadCounters(experienced.state, seat, rad, res.controller);
         next = radded.state;
         events.push(...poisoned.events, ...got.events, ...experienced.events, ...radded.events);
       }
@@ -6459,7 +6500,7 @@ function runEffect(
       let afterCounters = state;
       const monstrousEvents: GameEvent[] = [];
       if (count > 0 && !blocks(state, counterBlockers(state), source, '+1/+1')) {
-        const put = counterCountOn(state, source, '+1/+1', count);
+        const put = counterCountOn(state, source, '+1/+1', count, ctx.controller);
         afterCounters = patchObject(afterCounters, source.id, {
           counters: { ...source.counters, '+1/+1': (source.counters['+1/+1'] ?? 0) + put },
         });
@@ -6490,7 +6531,7 @@ function runEffect(
       let afterCounters = state;
       const renownEvents: GameEvent[] = [];
       if (count > 0 && !blocks(state, counterBlockers(state), source, '+1/+1')) {
-        const put = counterCountOn(state, source, '+1/+1', count);
+        const put = counterCountOn(state, source, '+1/+1', count, ctx.controller);
         afterCounters = patchObject(afterCounters, source.id, {
           counters: { ...source.counters, '+1/+1': (source.counters['+1/+1'] ?? 0) + put },
         });
@@ -7793,6 +7834,10 @@ function runEffect(
       // CR 701.20a, 119.4: for each player, reveal, that player may pay life equal to the mana value (exile) or the card goes to the hand (rules/reveal-pay-life.ts).
       return runRevealTopPayLife(state, effect, ctx, targets);
 
+    case 'revealTopAnyOpponentMay':
+      // CR 701.20a, 101.4, 608.2d (Sin Prodder): reveal, the opponents in turn order may have the card put into the graveyard for damage, else it goes to the hand (rules/any-opponent-may.ts).
+      return runRevealTopAnyOpponentMay(state, res);
+
     case 'exileUntilCast':
       // CR 701.57 (D-151): Discover and "exile until you exile a nonland card; you may cast it, else put it into your hand".
       return done(
@@ -7914,6 +7959,10 @@ function runEffect(
     case 'grantCastAsThoughFlash':
       // CR 601.3b (Alchemist's Refuge): the players may cast spells as though they had flash until end of turn (`rules/player-flash.ts`).
       return runGrantCastAsThoughFlash(state, effect, ctx, targets);
+
+    case 'grantInstantSpeedLoyalty':
+      // CR 606.3 (Jace's Machinations): the players may activate loyalty abilities of the planeswalkers at instant speed until end of turn (`rules/instant-loyalty.ts`).
+      return runGrantInstantSpeedLoyalty(state, effect, ctx, targets);
 
     case 'grantEntersWithCounters':
       // CR 614.1c, 614.12 (rules/enters-group.ts): the creatures the controller's permanents enter with extra counters until the duration ends.

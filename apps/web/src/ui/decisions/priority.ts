@@ -234,11 +234,15 @@ function combatHasFirstStrike(view: Pick<GameView, 'combat' | 'battlefield'>): b
 export function nextStepLabel(
   view: Pick<GameView, 'viewer' | 'activeSeat' | 'step' | 'battlefield' | 'combat'> &
     Pick<GameView, 'addedPhase' | 'nextAddedPhase'> &
+    Partial<Pick<GameView, 'upkeepOnly'>> &
     Partial<Pick<GameView, 'turnOrderReversed'>> & { seats?: GameView['seats'] },
 ): string {
   const mine = view.activeSeat === view.viewer;
   // CR 500.8 (D-356): the last step of a phase leads to the phase an effect added after it, when one waits.
+  // CR 500.10, 500.11 (Obeka): an added upkeep step's beginning phase ends with its upkeep step.
+  const upkeepEnds = view.step === 'upkeep' && view.upkeepOnly === true;
   const ends =
+    upkeepEnds ||
     view.step === 'draw' ||
     view.step === 'precombatMain' ||
     view.step === 'endOfCombat' ||
@@ -248,6 +252,8 @@ export function nextStepLabel(
   if (ends && view.nextAddedPhase === 'main') return 'To Extra Main';
   // The draw step of an additional beginning phase is followed by what follows the phase it was added after, the end step.
   if (view.step === 'draw' && view.addedPhase === true) return 'To End Step';
+  // The added upkeep steps follow the combat phase of a combat damage trigger, so the turn goes on with the second main phase.
+  if (upkeepEnds) return 'To Second Main';
   switch (view.step) {
     case 'untap':
       return 'To Upkeep';

@@ -50,6 +50,7 @@ export type SimpleKeyword = Extract<
   | 'delve'
   | 'undaunted'
   | 'cascade'
+  | 'conspire'
   | 'compleated'
   | 'demonstrate'
   | 'retrace'
@@ -149,6 +150,8 @@ export const SIMPLE_KEYWORDS: readonly (readonly [string, SimpleKeyword])[] = [
   // CR 702.125a (Undaunted): a printed ability of a spell with no parameter, never granted.
   ['undaunted', 'undaunted'],
   ['cascade', 'cascade'],
+  // CR 702.78a (Conspire): a printed ability of an instant or sorcery with no parameter; the engine asks for the optional tap as the spell is cast and expands the copy trigger.
+  ['conspire', 'conspire'],
   // CR 702.150a (Compleated): a printed ability on a planeswalker, never granted; the engine reads the life paid for its Phyrexian mana as it enters.
   ['compleated', 'compleated'],
   // Prismari deck, group 3 (issue 87, D-665, D-666; CR 702.144a, 702.81a): printed abilities with no parameter, never granted (the engine's GRANTABLE_KEYWORDS has neither).
