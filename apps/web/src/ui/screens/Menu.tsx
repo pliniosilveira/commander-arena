@@ -167,6 +167,22 @@ export function Menu() {
         </section>
 
         <InviteCard />
+        <section className="scr-card" aria-labelledby="scr-campaign-h">
+          <h2 id="scr-campaign-h">Story campaign</h2>
+          <p className="scr-help">
+            A story told by Claude as your Dungeon Master, with real games for its battles. Needs an
+            account and your Anthropic API key.
+          </p>
+          <div className="scr-modal-group">
+            <button
+              type="button"
+              className="scr-btn scr-btn-primary"
+              onClick={() => actions.openCampaigns()}
+            >
+              Campaigns
+            </button>
+          </div>
+        </section>
         <section className="scr-card" aria-labelledby="scr-decks-h">
           <h2 id="scr-decks-h">Decks</h2>
           <p className="scr-help">Manage your saved decks and import a new decklist.</p>

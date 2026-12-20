@@ -13,6 +13,11 @@ const ImportScreen = lazy(() =>
   import('./ui/import/ImportScreen').then((m) => ({ default: m.ImportScreen })),
 );
 
+// The campaigns pull in zod and the Anthropic SDK: load them on demand too.
+const CampaignScreen = lazy(() =>
+  import('./ui/campaign/CampaignScreen').then((m) => ({ default: m.CampaignScreen })),
+);
+
 const FAN_NOTICE =
   'Commander Arena is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. © Wizards of the Coast LLC. Card images from Scryfall.';
 
@@ -53,6 +58,10 @@ export function App() {
         </Suspense>
       ) : screen === 'claude' ? (
         <ClaudeScreen />
+      ) : screen === 'campaign' ? (
+        <Suspense fallback={<p className="loading">Loading…</p>}>
+          <CampaignScreen />
+        </Suspense>
       ) : screen === 'settings' ? (
         <SettingsScreen />
       ) : screen === 'lobby' ? (

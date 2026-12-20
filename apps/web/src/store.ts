@@ -35,11 +35,15 @@ import {
   shouldStop,
 } from './policy/should-stop';
 
-/** `lobby`: the host's invite page of a multiplayer table; `join`: a guest's page from an invite link (SPEC 4.5, issue 753). */
+/**
+ * `lobby`: the host's invite page of a multiplayer table; `join`: a guest's page from an invite link (SPEC 4.5, issue 753).
+ * `campaign`: the story campaigns with Claude as Dungeon Master (issue 1175).
+ */
 export type Screen =
   | 'menu'
   | 'import'
   | 'claude'
+  | 'campaign'
   | 'settings'
   | 'loading'
   | 'table'
@@ -185,6 +189,8 @@ export interface AppActions {
   openClaude(): void;
   /** Opens the Settings screen: mulligan, opponent, account, theme and seed. */
   openSettings(): void;
+  /** Opens the story campaigns (issue 1175). */
+  openCampaigns(): void;
   setSettings(patch: Partial<StopSettings>): void;
   toggleStop(side: 'mine' | 'opponent', step: StepId): void;
   toggleThisTurn(step: StepId): void;
@@ -706,6 +712,12 @@ export function createAppStore(options: StoreOptions): AppStore {
         generation += 1;
         gate?.release();
         set({ screen: 'settings', snapshot: null, log: [], passing: false, error: null });
+      },
+
+      openCampaigns() {
+        generation += 1;
+        gate?.release();
+        set({ screen: 'campaign', snapshot: null, log: [], passing: false, error: null });
       },
 
       openImport(tab = 'import') {
