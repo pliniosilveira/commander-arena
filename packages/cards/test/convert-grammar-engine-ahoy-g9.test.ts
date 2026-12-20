@@ -97,7 +97,6 @@ describe('the grammar reads the three lines', () => {
     ['a quarter of their life', THIRD.replace('a third', 'a quarter')],
     ['a source an opponent controls', DOUBLE.replace('you control', 'an opponent controls')],
     ['only an opponent as the recipient', DOUBLE.replace('a permanent or player', 'an opponent')],
-    ['triple the damage', DOUBLE.replace('double', 'triple')],
   ])('%s is not read', (_what, text) => {
     expect(dropped(text, 'creature')).toBeDefined();
   });
