@@ -4864,6 +4864,11 @@ export type Effect =
        * (the first it names), not the controller of the ability; the effect names the player who benefits itself. Not with a reflexive effect.
        */
       readonly by?: PlayerSelector;
+      /**
+       * "If you didn't create a token this way, create a 1/1 green Insect creature token." (Springheart Nantuko; CR 118.3, 608.2c): what runs when the player does not pay, declines or
+       * cannot (no offer is made). Not with `by` or `exiling`.
+       */
+      readonly otherwise?: Effect;
     }
   /**
    * "You may [do something]" inside an effect (D-135, CR 608.2d): the controller is asked, as this instruction comes up,

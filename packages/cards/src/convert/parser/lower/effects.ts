@@ -307,6 +307,7 @@ import {
 import { PARTY_LOWERINGS } from './party';
 import { PARTY_TIME_LIBRARY_LOWERINGS } from './party-time-library';
 import { PAY_COUNT_LOWERINGS } from './pay-count-or-cant-attack';
+import { payIfAttachedLowering } from './pay-if-attached';
 import { PAY_OR_TOP_LOWERINGS } from './pay-or-top';
 import { peaceOfferingLowerings } from './peace-offering';
 import { lookTopMayRevealCreateLowering } from './peace-offering-fisher';
@@ -4977,6 +4978,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...CATS_DOGS_G5_LOWERINGS,
   ...UPGRADES_SORCERIES_LOWERINGS,
   revealEachTokenLowering(lowerCreateToken),
+  payIfAttachedLowering(lowerCreateToken),
   revealCopyCreaturesLowering(lowerCreateToken),
   // Raining Cats and Dogs deck, group 5 (Phabine): the parley with a Citizen for each land and a pump for each nonland.
   revealLandTokenNonlandPumpLowering(lowerCreateToken),

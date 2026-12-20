@@ -2159,6 +2159,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'searchFoundIsPut',
     // "If you would put one or more counters on a permanent or player, put twice that many ..." (CR 614.1a, 122.6a; `countersDouble.byYou` and `players`, Innkeeper's Talent).
     'countersDoubleYouPut',
+    // "If you didn't create a token this way, ..." after a payment (CR 118.3, 608.2c; `mayPay.otherwise`, Springheart Nantuko).
+    'mayPayOtherwise',
     // "Search your library for a Forest card, put it onto the battlefield tapped under target player's control" (CR 110.2a, 701.23; `search.controlledBy`).
     'searchControlledBy',
     // D-181: "target spell or ability with a single target" (`ObjectFilter.singleTarget`).
@@ -4339,6 +4341,8 @@ export const SELECTOR_KINDS = [
   'searchFoundIsPut',
   /** "If you would put one or more counters on a permanent or player, put twice that many ..." (CR 614.1a, 122.6a): the engine's `countersDouble.byYou` and `players`. */
   'countersDoubleYouPut',
+  /** "If you didn't create a token this way, ..." after a payment (CR 118.3, 608.2c): the engine's `mayPay.otherwise`. */
+  'mayPayOtherwise',
   /** "Put it onto the battlefield tapped under target player's control" after a search (CR 110.2a, Yavimaya Dryad): the engine's `search.controlledBy`. */
   'searchControlledBy',
   /** "That targets a creature" (CR 115.1, 601.2c, D-206): the engine's `ObjectFilter.targetsObject`. */

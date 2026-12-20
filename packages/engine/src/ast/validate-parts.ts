@@ -9285,8 +9285,9 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
               f.controller !== 'chosenPlayer' &&
               !(
                 f.controller === 'you' &&
-                c.of.kind === 'target' &&
-                scope.battlefieldTargets?.has(c.of.id) === true
+                ((c.of.kind === 'target' && scope.battlefieldTargets?.has(c.of.id) === true) ||
+                  // Springheart Nantuko (CR 303.4b, 608.2h): "if ~ is attached to a creature you control": the permanent it is attached to, as it is or as it last was.
+                  c.of.kind === 'attached')
               )) ||
             f.owner !== undefined,
         )
@@ -9294,7 +9295,7 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
         issue(
           out,
           `${path}.filter`,
-          "objectMatches describes the object (type, subtype, color, ...): no zone, owner or stackKind, and no controller but 'chosenPlayer' (or 'you' of a target on the battlefield)",
+          "objectMatches describes the object (type, subtype, color, ...): no zone, owner or stackKind, and no controller but 'chosenPlayer' (or 'you' of a target on the battlefield or of the attached permanent)",
         );
       }
       // D-412: "If you put a Town card into your hand this way": the card is where the earlier instruction put it.
@@ -11750,6 +11751,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         },
         out,
       );
+      // Springheart Nantuko (CR 118.3, 608.2c): what runs when nothing is paid; the payer is the controller and nothing is exiled.
+      if (e.otherwise !== undefined) {
+        if (e.by !== undefined || e.exiling !== undefined) {
+          issue(out, `${path}.otherwise`, 'an otherwise of a payment has no by and no exiling');
+        }
+        checkEffect(e.otherwise, `${path}.otherwise`, scope, out);
+      }
       break;
     }
     case 'cumulativeUpkeep':

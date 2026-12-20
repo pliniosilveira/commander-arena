@@ -5146,14 +5146,19 @@ function runEffect(
     case 'mayPay': {
       // CR 702.101a (D-120): the controller may pay; the effect runs only if they do (rules/pay-unless.ts).
       // D-364 (CR 119.4, 608.2c): a payment of life by an amount ("pay that much life") is worked out now; one of 0 life is no offer.
+      // Springheart Nantuko (CR 118.3, 608.2c): "If you didn't create a token this way, ...": what runs when nothing is paid, including when no offer can be made.
+      const otherwise =
+        effect.otherwise === undefined
+          ? []
+          : [{ kind: 'effect' as const, effect: effect.otherwise }];
       const cost = resolveMayPayCost(state, effect.cost, ctx, targets);
-      if (cost === null) return done(state);
+      if (cost === null) return done(state, [], otherwise);
       // Issue 101 (Gix): "its controller may pay 1 life": the player named is asked and pays, nobody when the selector names none.
       const payer =
         effect.by === undefined
           ? res.controller
           : resolvePlayers(state, effect.by, ctx, targets)[0];
-      if (payer === undefined) return done(state);
+      if (payer === undefined) return done(state, [], otherwise);
       // CR 118.3, 608.2c, 400.7 (Timothar, Baron of Bats): "you may pay {1} and exile it. If you do, ...": a card that cannot be exiled (it left its zone, so it is a new object) makes
       // the payment impossible: nothing is asked and nothing is paid. Paying exiles the card first; the effect then runs with it as the card `exiledThisResolution` names.
       const exiling =
@@ -5188,6 +5193,7 @@ function runEffect(
                 }),
             optional: false,
             ifPaid: true as const,
+            ...(otherwise.length === 0 ? {} : { otherwise }),
           },
         ],
       );

@@ -2640,6 +2640,19 @@ function lowerLoneMay(
       rule: cast.rule,
     };
   }
+  // Springheart Nantuko (CR 118.3, 608.2c): "you may pay {1}{G} if ~ is attached to a creature you control. If you do, ... If you didn't create a token this way, ...": the payment is the
+  // offer itself (the engine's `mayPay`, which asks its own question), so it is not wrapped in a `may`; the lowering requires the "you may" (`offered`).
+  if (clause?.verb === 'mayPayIfAttachedCopyElseToken' && clause.optional && more.length === 0) {
+    if (
+      sentence.condition !== undefined ||
+      sentence.instead === true ||
+      sentence.where !== undefined
+    ) {
+      return refuse(sentence);
+    }
+    const offered = { kind: 'flag' as const, value: true, span: clause.span, rule: clause.rule };
+    return lowerClauses([{ ...clause, optional: false, args: { ...clause.args, offered } }], ctx);
+  }
   // Limit Break deck (Yuffie, Materia Hunter; CR 608.2d, 701.3): "Then you may attach an Equipment you control to ~.": the choice of none or one Equipment is the offer itself (the engine's
   // `chooseObjects` of up to one, and an `attach` of nothing does nothing), so it is not wrapped in a `may`.
   if (clause?.verb === 'attachOwnToSelf' && clause.optional && more.length === 0) {
