@@ -542,6 +542,10 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
     case 'ninjutsu':
       // CR 702.49a (unverified: the CR text is not in the repository): the cost is paid like any activation cost, and the return of an unblocked attacker is the engine's own.
       checkCosts(k.cost, `${path}.cost`, out);
+      // CR 702.49d: "Commander ninjutsu" is the variant that also works from the command zone.
+      if (k.commander !== undefined && k.commander !== true) {
+        issue(out, `${path}.commander`, 'commander must be true when present');
+      }
       if (Array.isArray(k.cost) && k.cost.some((c) => c?.kind === 'returnToHand')) {
         issue(
           out,

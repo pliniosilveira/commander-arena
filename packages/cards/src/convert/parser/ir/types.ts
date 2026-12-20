@@ -860,6 +860,8 @@ export type IrAmount =
   // "the amount of life you lost this turn" (Betor, CR 119.3): the controller's own, valid anywhere an amount is
   | { readonly kind: 'controllerLifeLostThisTurn'; readonly span: Span }
   | { readonly kind: 'opponentsLifeLostThisTurn'; readonly span: Span }
+  // "where X is the difference" between the starting life total and yours (Shadow of Mortality, CR 119.1, 903.7): never below 0
+  | { readonly kind: 'lifeBelowStarting'; readonly span: Span }
   | { readonly kind: 'lifeGainedOrLostThisTurn'; readonly span: Span }
   | {
       readonly kind: 'enteredThisTurn';
@@ -1346,6 +1348,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'sourceDealtDamageToIt' }
     /** "you activated a loyalty ability of a planeswalker this turn" (The Chain Veil; CR 606.3): "you didn't" is `not` of this. */
     | { readonly kind: 'loyaltyActivatedThisTurn' }
+    /** "it's your first, second, or third turn of the game" (Starting Town; CR 500.1): it is the controller's turn, one of their first `turns` turns. */
+    | { readonly kind: 'ownEarlyTurn'; readonly turns: number }
     // "if any of that damage was dealt by a Warrior" (issue 101, Mindblade Render, CR 510.2, 603.4): a part of the filter of the sources of a combat damage batch trigger
     | { readonly kind: 'damageDealtByType'; readonly subtype: string }
     // "they entered or were cast from a graveyard" (Twilight Diviner, CR 603.4, 603.6a): part of the event of "one or more creatures enter", read by the trigger's lowering
@@ -1399,6 +1403,8 @@ export interface IrCondition extends IrNode {
         readonly notOfTypes?: readonly string[];
         // Captain Mar-Vell (CR 102.2): "an opponent has cast a spell this turn": one opponent of the controller, not the controller
         readonly opponent?: true;
+        // Veil of Summer (CR 105.2): "a blue or black spell": only the spells of one of these colors count
+        readonly ofColors?: readonly string[];
       }
     // Spellpyre Phoenix (CR 702.29a): "you cycled two or more cards this turn"
     | { readonly kind: 'cardsCycledThisTurn'; readonly atLeast: number }
@@ -2086,6 +2092,11 @@ export interface IrKeywordArg extends IrNode {
     | { readonly choice: 'color' | 'cardType' }
     /** "gains protection from creatures until end of turn" (Seasoned Dungeoneer, CR 702.16a, 205.2a): the card types named, as the engine's card type words. */
     | { readonly cardTypes: readonly string[] };
+  /**
+   * "hexproof from blue and from black" (Veil of Summer, CR 702.11d, 702.11f): the color words, lowercase. `name` is then `hexproof from`, which no lowering that reads a keyword
+   * by its name knows, so only the one that reads this field gives it.
+   */
+  readonly hexproofFrom?: readonly string[];
 }
 
 /** Keywords as the words spell them ("haste", "first strike"), the grant of "except it has haste" (stage P34, D-152, CR 707.9b). */
@@ -2750,6 +2761,8 @@ export interface IrTrigger extends IrNode {
   readonly fromExile?: true;
   /** 'enters' (The Lost and the Damned, CR 603.6a): "enters from anywhere other than your hand", the permanent did not come from the hand of the controller of the ability. */
   readonly notFromYourHand?: true;
+  /** 'enters' (Thousand-Faced Shadow, CR 603.6a): "enters from your hand", the permanent came from the hand of the controller of the ability. */
+  readonly fromYourHand?: true;
   /** 'playsCard' (Shanid, Sleepers' Scourge, CR 205.4a): "you play a legendary land or cast a legendary spell", only a card that is legendary as it is played or cast. */
   readonly legendary?: true;
   /**
@@ -3100,7 +3113,8 @@ export type IrStaticEffect =
       readonly thisWay?: 'flashback';
     }
   /** D-149 (CR 601.2f): "Spells your opponents cast that target ~ cost {2} more to cast.": the engine's `costIncrease`, generic mana only. */
-  | { readonly kind: 'costIncrease'; readonly amount: number }
+  // Terror of the Peaks: "cost an additional 3 life to cast" (`life`: the amount is life, not generic mana).
+  | { readonly kind: 'costIncrease'; readonly amount: number; readonly life?: true }
   /** Kopala, Warden of Waves (CR 601.2f, 602.2b): "Abilities your opponents activate that target a Merfolk you control cost {2} more to activate.": the engine's `abilityCostIncrease`; `targeting` is the permanent the activation targets (the filter of its kind, with `controller: 'you'`). */
   | { readonly kind: 'abilityCostIncrease'; readonly amount: number; readonly targeting: IrFilter }
   /** Tithe Taker (CR 601.2f, 602.2b): "During your turn, spells your opponents cast cost {1} more to cast and abilities your opponents activate cost {1} more to activate unless they're mana abilities.": the engine's `costIncrease` and `abilityCostIncrease` of every activated ability, both only during the turn of the controller. */
@@ -3112,6 +3126,8 @@ export type IrStaticEffect =
   | { readonly kind: 'boastAbilityCostReduction'; readonly amount: IrAmount }
   /** "Cycling abilities you activate cost {1} less to activate." (Fluctuator, CR 702.29a, 601.2f, 602.2b): the generic mana taken off a cycling cost; the engine's `abilityCostReduction` of `cycling`. */
   | { readonly kind: 'cyclingAbilityCostReduction'; readonly amount: number }
+  /** "Ninjutsu abilities you activate cost {1} less to activate." (Silver-Fur Master, CR 702.49a, 601.2f, 602.2b): the engine's `abilityCostReduction` of `ninjutsu`. */
+  | { readonly kind: 'ninjutsuAbilityCostReduction'; readonly amount: number }
   /** "You may pay {1} rather than pay the cycling cost of the first card you cycle each turn." (Gavi, Nest Warden), "you may pay {0} rather than pay cycling costs" (New Perspectives; CR 702.29a, 118.9): the engine's `cyclingCostReplacement`. */
   | {
       readonly kind: 'cyclingCostReplacement';
@@ -3261,6 +3277,8 @@ export type IrStaticEffect =
   | { readonly kind: 'activateAsThoughHaste' }
   /** "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once." (CR 606.3). The subject is `you`. */
   | { readonly kind: 'loyaltyActivationLimit'; readonly timesEachTurn: number }
+  /** "Creatures you control can boast twice during each of your turns rather than once." (Birgi, God of Storytelling; CR 702.142a, 602.5b). The subject is the creatures of `you`. */
+  | { readonly kind: 'boastActivationLimit'; readonly timesEachTurn: number }
   /**
    * "Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking
    * you." and "Creatures can't attack you or planeswalkers you control unless their controller pays {W/P} for each of
@@ -3527,7 +3545,13 @@ export type IrStaticEffect =
    * "Each creature card in your hand has cycling {1}{U}." (issue 104, CR 702.29a, 613.1f): the cards of the card types in the hand of the controller have a cycling ability with
    * `cost` (a mana cost). The subject of the statement is `you`.
    */
-  | { readonly kind: 'handCycling'; readonly cardTypes: readonly string[]; readonly cost: IrCost }
+  | {
+      readonly kind: 'handCycling';
+      readonly cardTypes: readonly string[];
+      readonly cost: IrCost;
+      /** "Each creature card in your hand has ninjutsu {2}{U}{B}." (Satoru Umezawa, CR 702.49a): the keyword given is Ninjutsu, not Cycling. */
+      readonly keyword?: 'ninjutsu';
+    }
   /**
    * "is a 4/4 Elemental creature in addition to its other types and has indestructible, haste, and "Whenever ~ deals combat damage to a player, draw a card."" (Bello, Bard of
    * the Brambles; CR 613.1d, 613.1f, 613.4b, 613.6): the group of the statement has the card types and creature types as well as its own, the base power and toughness, and
@@ -4178,6 +4202,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'lifeGainedThisTurn',
   'controllerLifeLostThisTurn',
   'opponentsLifeLostThisTurn',
+  'lifeBelowStarting',
   'lifeGainedOrLostThisTurn',
   'enteredThisTurn',
   'diedThisTurn',

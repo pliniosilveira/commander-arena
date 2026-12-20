@@ -70,6 +70,23 @@ export const GRANT_KEYWORD: Lowering<IrClause, Effects> = {
       if (blocked.length > 0)
         return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
     }
+    // CR 702.11d (Veil of Summer): "gain hexproof from blue and from black" until end of turn: the engine's `hexproofFrom` keyword with the colors named.
+    if (word.hexproofFrom !== undefined) {
+      if (!endsWithTurn(clause)) return failure(clause);
+      const blocked = missingFeatures(['keyword:hexproofFrom']);
+      if (blocked.length > 0)
+        return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
+      const colors = word.hexproofFrom.map(colorLetter);
+      if (colors.length === 0 || colors.some((c) => c === undefined)) return failure(clause);
+      const keyword: Keyword = { kind: 'hexproofFrom', colors: colors as Color[] };
+      return eachObject(
+        clause,
+        ctx,
+        (objects) => ({ kind: 'grantKeyword', objects, keyword, duration: END }),
+        'objects',
+        { ...TRIGGER_SUBJECT, token: true, eachMention: true, moved: true },
+      );
+    }
     // D-451, D-452 (CR 702.16): "gains protection from red", "gains protection from the color of your choice" until end of turn: the engine's `grantKeyword` of a
     // protection, whose color is asked as the effect resolves when the text leaves it to the controller. Only for the turn (the engine asks nothing for a longer duration).
     if (word.protection !== undefined) {
@@ -166,7 +183,7 @@ export const RESTRICT: Lowering<IrClause, Effects> = {
     const controllersCombat = scope === 'untilItsControllersNextCombat';
     // "for as long as ~ remains tapped" (Immovable Rod, CR 611.2b): "can't attack or block" while the permanent with the ability stays tapped.
     const whileTapped = scope === 'whileSelfTapped';
-    // "Until your next turn, target creature can't be blocked" (Sly Instigator, CR 611.2a, 500.1): the engine's `untilYourNextTurn`, with `cantBeBlocked` only.
+    // "Until your next turn, target creature can't be blocked" (Sly Instigator, CR 611.2a, 500.1): the engine's `untilYourNextTurn`, with `cantBeBlocked`, `cantAttack` or `cantBlock`.
     const nextTurn = scope === 'untilYourNextTurn';
     if (
       scope !== 'thisTurn' &&
@@ -195,7 +212,14 @@ export const RESTRICT: Lowering<IrClause, Effects> = {
         return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
     }
     if (nextTurn) {
-      if (given.restriction !== 'cantBeBlocked') return failure(clause);
+      // Kaito, Dancing Shadow (CR 611.2a, 500.1): "can't attack or block until your next turn" too, the engine's `untilYourNextTurn` of `cantAttack` and `cantBlock`.
+      if (
+        given.restriction !== 'cantBeBlocked' &&
+        given.restriction !== 'cantAttack' &&
+        given.restriction !== 'cantBlock'
+      ) {
+        return failure(clause);
+      }
       const blocked = missingFeatures(['duration:untilYourNextTurn']);
       if (blocked.length > 0)
         return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
@@ -218,7 +242,11 @@ export const RESTRICT: Lowering<IrClause, Effects> = {
       restriction !== 'cantBlock' &&
       // "can't attack or block this turn" (Endbringer, issue 115, CR 508.1a): `cantAttack` for the turn too.
       (restriction !== 'cantAttack' ||
-        (!whileRemains && !whileTapped && scope !== 'thisTurn' && scope !== 'untilEndOfTurn')) &&
+        (!whileRemains &&
+          !whileTapped &&
+          !nextTurn &&
+          scope !== 'thisTurn' &&
+          scope !== 'untilEndOfTurn')) &&
       restriction !== 'cantBeBlocked' &&
       restriction !== 'attacksEachCombat' &&
       restriction !== 'mustBeBlocked' &&

@@ -80,6 +80,34 @@ describe('the keyword', () => {
       'commander must be true when present',
     );
   });
+
+  test('a card cannot write the engine-only alsoFunctionsInCommandZone or ninjutsu flags', () => {
+    const card = singleFace({
+      name: 'SYNTHETIC Forged Commander Ninjutsu',
+      manaCost: ['U'],
+      types: ['creature'],
+      colors: ['U'],
+      colorIdentity: ['U'],
+      power: 1,
+      toughness: 1,
+      oracleText: 'test',
+      abilities: [
+        {
+          kind: 'activated',
+          cost: [{ kind: 'mana', symbols: ['U'] }],
+          effect: { kind: 'draw', player: { kind: 'you' }, count: 1 },
+          functionsIn: 'hand',
+          alsoFunctionsInCommandZone: true,
+          ninjutsu: true,
+        },
+      ],
+    });
+    const messages = validateCard(card).map((i) => i.message);
+    expect(messages).toContain(
+      'alsoFunctionsInCommandZone is written by the engine for commander ninjutsu',
+    );
+    expect(messages).toContain('ninjutsu is written by the engine for the Ninjutsu keyword');
+  });
 });
 
 describe('from the command zone (CR 702.49d)', () => {

@@ -1,6 +1,6 @@
 /**
- * "If one or more tokens would be created under your control, those tokens plus a Mutagen token are created instead." (Donatello, the Brains; CR 614.1a, 111.2, 614.5,
- * 616.1): the engine's `tokensInstead` in `plusOne` mode, for a predefined token.
+ * "If one or more tokens would be created under your control, those tokens plus a Mutagen token are created instead." (Donatello, the Brains) and "... those tokens plus an additional Food
+ * token are created instead." (Peregrin Took; CR 614.1a, 111.2, 111.10, 614.5, 616.1): the engine's `tokensInstead` in `plusOne` mode, for a predefined token.
  */
 import { fail, literal, map, pattern, sequence } from '../../combinators';
 import type { IrAbility, IrAmount, IrClause, IrNoun, IrToken } from '../../ir/types';
@@ -8,15 +8,18 @@ import { defineRule, quietly, spanned } from '../registry';
 import { everyToken } from './hashaton-group-3';
 import { replacement } from './shared';
 
+/** "a" or "an additional" (Peregrin Took): one token. */
 const A = map(
-  spanned(pattern(/a(?![\p{L}\p{N}])/iu)),
+  spanned(pattern(/an additional(?![\p{L}\p{N}])|a(?![\p{L}\p{N}])/iu)),
   ({ span }): IrAmount => ({ kind: 'number', value: 1, span }),
 );
 
 /**
  * `replacement.tokens-plus-predefined`: "If one or more tokens would be created under your control, those tokens plus a Mutagen token are created instead." (CR 614.1a,
- * 111.2, 614.5: the tokens stay and one predefined token is made too, whatever the creation made; a creation is replaced once by one effect). Not read: a kind of token
- * ("creature tokens"), another player, "an additional" or another count, a token that is not the Mutagen, a missing period or "instead".
+ * 111.2, 614.5: the tokens stay and one predefined token is made too, whatever the creation made; a creation is replaced once by one effect). "an additional" says the same (Peregrin Took:
+ * what the creating effect said about the tokens, such as tapped, applies to the Food too, and the abilities it gave them do not: the card's rulings, as `plusOne` has it). The token is
+ * the Mutagen or one of the predefined tokens the engine has a preset for (CR 111.10). Not read: a kind of token ("creature tokens"), another player, another count, a token that is not
+ * predefined (Quina, Qu Gourmet's Frog), a missing period or "instead".
  */
 export const REPLACEMENT_TOKENS_PLUS_PREDEFINED = defineRule<IrAbility>({
   id: 'replacement.tokens-plus-predefined',
@@ -30,9 +33,14 @@ export const REPLACEMENT_TOKENS_PLUS_PREDEFINED = defineRule<IrAbility>({
   ],
   examples: [
     'If one or more tokens would be created under your control, those tokens plus a Mutagen token are created instead.',
+    'If one or more tokens would be created under your control, those tokens plus an additional Food token are created instead.',
+    'If one or more tokens would be created under your control, those tokens plus a Clue token are created instead.',
   ],
   rejects: [
     'If one or more tokens would be created under your control, those tokens plus a Mutagen token are created instead',
+    'If one or more tokens would be created under your control, those tokens plus an additional Goblin token are created instead.',
+    'If one or more tokens would be created under your control, those tokens plus an Food token are created instead.',
+    'If one or more tokens would be created under your control, those tokens plus a 1/1 green Frog creature token are created instead.',
     'If one or more tokens would be created under your control, those tokens plus a Mutagen token are created.',
     'If one or more tokens would be created under your control, those tokens plus two Mutagen tokens are created instead.',
     'If one or more tokens would be created under your control, those tokens plus a Wicked token are created instead.',
@@ -45,13 +53,16 @@ export const REPLACEMENT_TOKENS_PLUS_PREDEFINED = defineRule<IrAbility>({
     const r = sequence(
       literal('if one or more tokens would be created under your control, those tokens plus '),
       A,
-      literal(' Mutagen token are created instead.'),
+      pattern(/ (\p{Lu}\p{L}*) token are created instead\./u),
     )(ctx, pos);
     if (!r.ok) return r;
+    const name = r.value[2][1] ?? '';
+    const predefined = name === 'Mutagen' ? 'Mutagen' : ADDITIONAL_PREDEFINED[name];
+    if (predefined === undefined) return fail(ctx, pos);
     const span = { start: pos, end: r.pos };
     const token: IrToken = {
       kind: 'token',
-      predefined: 'Mutagen',
+      predefined,
       count: r.value[1],
       span,
       rule: id,

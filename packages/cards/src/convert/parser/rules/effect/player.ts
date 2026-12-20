@@ -130,10 +130,17 @@ const drawAction: Action = (subject, you, rule) =>
  * number the instruction names. The kind is card types (or a choice of them) and creature types, as a card in a hand is described.
  */
 const unlessDiscard = (who: 'you' | 'they'): Parser<IrNoun> =>
+  oneCardOfAKind(literal(` unless ${who} discard `));
+
+/**
+ * "a creature card", "an artifact card", after the words `lead` reads: one card of a kind, as a card in a hand is described (card types or a choice of them, creature
+ * types). The noun's span holds the lead words too.
+ */
+const oneCardOfAKind = (lead: Parser<unknown>): Parser<IrNoun> =>
   map(
     spanned(
       sequence(
-        literal(` unless ${who} discard `),
+        lead,
         pattern(/an? /i),
         many(
           map(
@@ -513,33 +520,41 @@ const radLoseAllAction: Action = (subject, you, rule) =>
 
 /**
  * "gets two poison counters", "get a poison counter" (CR 122.1, 704.5c: the player puts that many poison counters on themselves; Bloodroot Apothecary): the engine's `givePoison`. A
- * player with ten or more is out of the game as a state-based action. Not read: an amount that is not a number ("that many"), another kind of counter.
+ * player with ten or more is out of the game as a state-based action. "they get that many poison counters" (Etali, Primal Sickness) is the amount of the event that caused the trigger
+ * (the combat damage dealt). Not read: another amount, another kind of counter.
  */
-const poisonAction: Action = (subject, you, rule) =>
-  map(
-    spanned(
-      sequence(
-        verbWord('get', you),
-        choice(
-          map(pattern(/a poison counter(?![\p{L}\p{N}])/iu), () => 1),
-          map(
-            sequence(
-              satisfy(quantity, (n) => n >= 2),
-              pattern(/ poison counters(?![\p{L}\p{N}])/iu),
+const poisonAction: Action = (subject, you, rule) => {
+  const amount: Parser<IrAmount> = choice(
+    map(
+      spanned(
+        sequence(
+          verbWord('get', you),
+          choice(
+            map(pattern(/a poison counter(?![\p{L}\p{N}])/iu), () => 1),
+            map(
+              sequence(
+                satisfy(quantity, (n) => n >= 2),
+                pattern(/ poison counters(?![\p{L}\p{N}])/iu),
+              ),
+              ([n]) => n,
             ),
-            ([n]) => n,
           ),
         ),
       ),
+      ({ value, span }): IrAmount => ({ kind: 'number', value: value[1], span }),
     ),
-    ({ value, span }) =>
-      actionClause(
-        rule,
-        'givePoison',
-        { player: subject, amount: { kind: 'number', value: value[1], span } },
-        span,
+    // Etali, Primal Sickness (CR 122.1, 120.3): "they get that many poison counters", the damage of the event that caused the trigger, as "that many rad counters" (Glowing One).
+    map(
+      spanned(
+        sequence(verbWord('get', you), pattern(/that many poison counters(?![\p{L}\p{N}])/iu)),
       ),
+      ({ span }): IrAmount => ({ kind: 'triggerDamage', span }),
+    ),
   );
+  return map(spanned(amount), ({ value, span }) =>
+    actionClause(rule, 'givePoison', { player: subject, amount: value }, span),
+  );
+};
 
 /** "shuffle your library" and "shuffles their library" (CR 701.24). */
 const shuffleAction: Action = (subject, you, rule) =>
@@ -681,6 +696,8 @@ const sacrificeAction: Action = (subject, you, rule) =>
                   'noun.a-fraction-of-permanents-they-control',
                   // Witch-king of Angmar (CR 510.2): "a creature of their choice that dealt combat damage to you this turn", before the plain noun, of which it is a longer reading.
                   'noun.a-creature-that-dealt-damage-to-you',
+                  // Sheoldred's Edict (CR 111.1): "a creature token of their choice", before the plain noun, which would stop after "a creature".
+                  'noun.a-token',
                   'noun.a-permanent',
                   // Gluttonous Hellkite (CR 107.3a, 701.21a): "each player sacrifices X creatures", the X of the spell.
                   'noun.x-permanents',
@@ -820,6 +837,21 @@ const gainControlOfSelfAction: Action = (subject, you, rule) =>
  * subject names, with nothing after it ("at the end of the turn", "unless ..." and "wins the game" are other words and stay unread). The engine's
  * `loseGame`; a player who can't lose the game does not (CR 101.2), which the engine reads.
  */
+/**
+ * "you untap all lands you control" (Sword of Feast and Famine; CR 701.26a): the plain untap instruction said with "you" as its subject, after another player's action ("that player
+ * discards a card and you untap ..."). Only "you": the controller is the one who untaps. The objects are what `effect.untap` reads.
+ */
+const untapAction: Action = (subject, _you, rule) =>
+  subject.det !== 'you'
+    ? (ctx, pos) => fail(ctx, pos)
+    : (ctx, pos) => {
+        const r = family<Clauses>('effect', { only: ['effect.untap'] })(ctx, pos);
+        if (!r.ok) return r;
+        const [clause] = r.value;
+        if (clause === undefined || r.value.length !== 1) return fail(ctx, pos);
+        return { ok: true, value: { ...clause, rule }, pos: r.pos };
+      };
+
 const loseGameAction: Action = (subject, you, rule) =>
   map(
     spanned(pattern(new RegExp(`lose${you ? '' : 's'} the game(?![\\p{L}\\p{N}])`, 'iu'))),
@@ -1126,6 +1158,10 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'that player gets two poison counters',
     'target opponent gets a poison counter',
     'each opponent gets a poison counter',
+    // Sword of Feast and Famine (CR 701.26a): the plain untap, said with "you".
+    'you untap all lands you control',
+    // Etali, Primal Sickness (CR 122.1): the damage of the event that caused the trigger.
+    'they get that many poison counters',
     'you draw a card, then discard a card at random',
     'target opponent discards a card at random',
     // D-269, CR 104.3e: an effect says that a player loses the game.
@@ -1191,6 +1227,9 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'that player gets two poison counter',
     'that player get two poison counters',
     'that player gets 1 poison counters',
+    'they get that many poison counter',
+    'they get twice that many poison counters',
+    'that player untaps all lands they control',
     'you gets an experience counter',
     'you get an energy counter',
     'you get {E}{R}',
@@ -1365,6 +1404,8 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
         // CR 614.10: "you skip your next two turns".
         alone('effect.player.skip-turns', skipTurnsAction),
         alone('effect.player.lose-game', loseGameAction),
+        // Sword of Feast and Famine (CR 701.26a): "you untap all lands you control".
+        alone('effect.player.untap', untapAction),
         alone('effect.player.gain-control-of-self', gainControlOfSelfAction),
         // Riders of Rohan deck, group B (Field of Ruin): the players the subject names search their own libraries.
         alone('effect.player.search', playerSearchAction),
@@ -1443,6 +1484,9 @@ export const EFFECT_DRAW = defineRule<Clauses>({
     )(ctx, pos),
 });
 
+/** What `effect.discard` reads: the number, " at random" or the "unless" alternative, and (Dokuchi Silencer) the kind of card. */
+type DiscardRead = { amount: IrArg; rest: string | IrNoun | null; cards?: IrNoun };
+
 /** `effect.discard`: "Discard a card." with no subject: you discard (CR 701.9). */
 export const EFFECT_DISCARD = defineRule<Clauses>({
   id: 'effect.discard',
@@ -1461,6 +1505,9 @@ export const EFFECT_DISCARD = defineRule<Clauses>({
     'discard cards equal to the number of creatures you control',
     'discard a card for each card drawn this way',
     'discard a card for each creature you control',
+    // Dokuchi Silencer (CR 701.9): one card of a kind.
+    'discard a creature card',
+    'discard an artifact card',
   ],
   rejects: [
     'discard a card for each',
@@ -1470,14 +1517,15 @@ export const EFFECT_DISCARD = defineRule<Clauses>({
     'discard a card at random unless you discard an artifact card',
     'discard at random',
     'discard cards',
-    'discard a creature card',
+    'discard a creature card at random',
+    'discard two creature cards',
     'discard two cards unless you discard two artifact cards',
     'discard two cards unless you discard an artifact',
   ],
   parse: (ctx, pos) =>
     map(
       spanned(
-        choice(
+        choice<DiscardRead>(
           // "discard a card for each card drawn this way" (CR 701.9, 608.2c): the count of "for each".
           map(quantityForEach(verbWord('discard', true), CARDS), (amount) => ({
             amount,
@@ -1501,6 +1549,15 @@ export const EFFECT_DISCARD = defineRule<Clauses>({
             ),
             ([, , amount]) => ({ amount, rest: null }),
           ),
+          // Dokuchi Silencer (CR 701.9): "discard a creature card": one card, of that kind only.
+          map(
+            sequence(oneCardOfAKind(verbWord('discard', true)), pattern(/(?![\p{L}\p{N} ])/u)),
+            ([kind]): DiscardRead => ({
+              amount: { kind: 'number', value: 1, span: kind.span },
+              rest: null,
+              cards: kind,
+            }),
+          ),
         ),
       ),
       ({ value, span }): Clauses => [
@@ -1510,6 +1567,7 @@ export const EFFECT_DISCARD = defineRule<Clauses>({
           {
             player: impliedYou('effect.discard', pos),
             amount: value.amount,
+            ...(value.cards === undefined ? {} : { cards: value.cards }),
             ...(value.rest === null
               ? {}
               : typeof value.rest === 'string'

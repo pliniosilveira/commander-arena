@@ -5,10 +5,17 @@
  * own.
  */
 import {
+  type CardSearch,
+  cachedSupport,
+  createCardSearch,
+  createRequestQueue,
   createScryfallClient,
   DEFAULT_OVERRIDES,
+  PARSER_VERSION,
   type ScryfallClient,
   type ScryfallFetch,
+  type StoredCard,
+  type SupportReport,
 } from '@commander-arena/cards';
 import {
   DeletionLog,
@@ -44,6 +51,10 @@ export interface BrowserImportEnvironment extends ImportEnvironment {
    * client that answers from their snapshot (D-137).
    */
   serviceFor(client: ScryfallClient): ImportService;
+  /** The deck builder's card search (issue 1174), on the same request queue as `client`, so Scryfall's spacing holds for both. */
+  readonly search: CardSearch;
+  /** A card's support status, from the same cache as the import. */
+  support(card: StoredCard): Promise<SupportReport>;
 }
 
 export function createImportEnvironment(
@@ -57,16 +68,15 @@ export function createImportEnvironment(
     options.fetch ?? ((url, init) => globalThis.fetch.bind(globalThis)(url, init));
   const database = new AppDatabase(options.idb === undefined ? defaultFactory() : options.idb);
 
-  const client = createScryfallClient({
-    fetch: fetchFn,
-    now,
-    sleep,
-    cache: new IdbCardCache(database, now),
-  });
+  const queue = createRequestQueue({ fetch: fetchFn, now, sleep });
+  const cardCache = new IdbCardCache(database, now);
+  const client = createScryfallClient({ fetch: fetchFn, now, sleep, cache: cardCache, queue });
+  const search = createCardSearch({ fetch: fetchFn, now, sleep, cache: cardCache, queue });
+  const supportCache = new IdbSupportCache(database);
   const serviceFor = (source: ScryfallClient): ImportService =>
     createImportService({
       client: source,
-      supportCache: new IdbSupportCache(database),
+      supportCache,
       overrides: DEFAULT_OVERRIDES,
     });
   const service = serviceFor(client);
@@ -81,5 +91,7 @@ export function createImportEnvironment(
     client,
     serviceFor,
     decks,
+    search,
+    support: (card) => cachedSupport(supportCache, card, PARSER_VERSION, DEFAULT_OVERRIDES),
   };
 }

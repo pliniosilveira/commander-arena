@@ -2,7 +2,7 @@
  * Static statements of the Jubilant Skybonder group (First Flight deck, D-149): "Spells your opponents cast that target ~ cost {2} more to cast." (CR 601.2f, 601.2c, 113.6, 604.2) and
  * the quoted static ability a group has ("Creatures you control with flying have \"...\"", CR 613.1f, 604.1).
  */
-import { fail, literal, type Parser, pattern, sequence } from '../../combinators';
+import { fail, literal, type Parser, pattern } from '../../combinators';
 import type { IrNoun, IrStatic, IrStaticEffect } from '../../ir/types';
 import { defineRule } from '../registry';
 import { readQuotedAbility } from './quoted';
@@ -11,7 +11,8 @@ const ID = 'static.spells-cost-increase-targeting-self';
 
 /**
  * `static.spells-cost-increase-targeting-self`: "Spells your opponents cast that target ~ cost {2} more to cast." A static ability of a permanent: each spell an opponent of its controller
- * casts that targets it costs generic mana more (the engine's `costIncrease`, with `~` the permanent that has the ability, also when the ability is a quoted one a group has). Not read:
+ * casts that targets it costs generic mana more, or life ("cost an additional 3 life to cast", Terror of the Peaks) (the engine's `costIncrease`, with `~` the permanent that has the ability,
+ * also when the ability is a quoted one a group has). Not read:
  * "you cast" or no caster, another kind of spell, "that target a creature", a cost that is not generic mana ({X}, colored), "less", "to activate" and a missing period.
  */
 export const STATIC_SPELLS_COST_INCREASE_TARGETING_SELF = defineRule<IrStatic>({
@@ -28,6 +29,8 @@ export const STATIC_SPELLS_COST_INCREASE_TARGETING_SELF = defineRule<IrStatic>({
     'Spells your opponents cast that target ~ cost {2} more to cast.',
     'Spells your opponents cast that target ~ cost {1} more to cast.',
     'Spells your opponents cast that target ~ cost {3} more to cast.',
+    // Terror of the Peaks: life, not mana.
+    'Spells your opponents cast that target ~ cost an additional 3 life to cast.',
   ],
   rejects: [
     'Spells your opponents cast that target ~ cost {2} more to cast',
@@ -44,13 +47,17 @@ export const STATIC_SPELLS_COST_INCREASE_TARGETING_SELF = defineRule<IrStatic>({
     'Spells your opponents cast cost {2} more to cast.',
     'Creature spells your opponents cast that target ~ cost {2} more to cast.',
     'Abilities your opponents activate that target ~ cost {2} more to activate.',
+    'Spells your opponents cast that target ~ cost an additional 0 life to cast.',
+    'Spells your opponents cast that target ~ cost an additional X life to cast.',
+    'Spells your opponents cast that target ~ cost an additional 3 life to cast',
+    'Spells your opponents cast that target ~ cost an additional 3 life and {1} to cast.',
   ],
   parse: (ctx, pos) => {
-    const r = sequence(
-      literal('Spells your opponents cast that target ~ cost '),
-      pattern(/\{([1-9]\d*)\}/u),
-      literal(' more to cast.'),
-    )(ctx, pos);
+    const head = literal('Spells your opponents cast that target ~ cost ')(ctx, pos);
+    if (!head.ok) return head;
+    // Terror of the Peaks (CR 119.4): "cost an additional 3 life to cast": life paid with the other costs.
+    const life = pattern(/an additional ([1-9]\d*) life to cast\./u)(ctx, head.pos);
+    const r = life.ok ? life : pattern(/\{([1-9]\d*)\} more to cast\./u)(ctx, head.pos);
     if (!r.ok) return r;
     const subjectEnd = pos + 'Spells'.length;
     const subject: IrNoun = {
@@ -63,7 +70,11 @@ export const STATIC_SPELLS_COST_INCREASE_TARGETING_SELF = defineRule<IrStatic>({
       span: { start: pos, end: subjectEnd },
       rule: ID,
     };
-    const effect: IrStaticEffect = { kind: 'costIncrease', amount: Number(r.value[1][1]) };
+    const effect: IrStaticEffect = {
+      kind: 'costIncrease',
+      amount: Number(r.value[1]),
+      ...(life.ok ? { life: true as const } : {}),
+    };
     return {
       ok: true,
       value: {

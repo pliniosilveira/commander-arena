@@ -1673,6 +1673,7 @@ function runEffect(
       }
       // CR 101.4, 608.2d (Benthic Anomaly): "for each opponent, choose a creature that player controls": one choice for each opponent still in the game, in turn order from the controller,
       // by the controller, among the permanents the filter matches that opponent controls, all remembered under the one id.
+      // Riches (CR 101.4, 608.2d): "each opponent chooses a creature they control": with `byChoosingPlayer` each opponent makes their own choice, the filter read for them as "you".
       if (effect.perOpponent === true) {
         const opponents = seatsInOrder(state, ctx.controller).filter(
           (seat) => seat !== ctx.controller && !getSeat(state, seat).hasLost,
@@ -1686,6 +1687,7 @@ function runEffect(
             filter: effect.filter,
             count: effect.count,
             ...(effect.exactly === true ? { exactly: true as const } : {}),
+            ...(effect.byChoosingPlayer === true ? { seat, asChooser: true as const } : {}),
             ofPlayer: { seat, first: i === 0 },
             chosen: null,
           })),
@@ -1844,10 +1846,16 @@ function runEffect(
       );
     case 'sequence':
       // CR 608.2c: one instruction after the other; each is a `step`, so the triggers of the ones before are checked before it runs (`continueResolution`).
+      // CR 508.4: "put onto the battlefield tapped and attacking" is one instruction: the permanent enters attacking, so the `enterAttacking` half is no step of its own and an
+      // enters trigger sees the permanent attacking ("When this creature enters from your hand, if it's attacking", Thousand-Faced Shadow; CR 603.4).
       return done(
         state,
         [],
-        effect.effects.map((e) => ({ kind: 'effect' as const, effect: e, step: true as const })),
+        effect.effects.map((e) =>
+          e.kind === 'enterAttacking'
+            ? { kind: 'effect' as const, effect: e }
+            : { kind: 'effect' as const, effect: e, step: true as const },
+        ),
       );
 
     case 'dealDamage':
@@ -2507,6 +2515,10 @@ function runEffect(
                   })()),
               // D-411: "from among them": only the cards the effect before it moved can be chosen (CR 608.2c).
               ...(sel.fromMoved === true ? { among: ctx.moved ?? [] } : {}),
+              // CR 603.2c, 400.7 (Kaito, Dancing Shadow): "return one of them": only the creatures that dealt the combat damage of the batch, still the same permanents.
+              ...(sel.fromTriggerSources === true
+                ? { amongPermanents: res.triggerCards ?? [] }
+                : {}),
               // CR 701.21a, 608.2c (Danse Macabre): "a creature card put into a graveyard this way": the cards the permanents sacrificed earlier in this resolution became.
               ...(sel.fromSacrificed === true
                 ? {
@@ -4540,6 +4552,26 @@ function runEffect(
       // CR 701.68a (Blight): the controller chooses a creature they control and puts the counters on it as the instruction runs (rules/blight-effect.ts).
       return done(state, [], [{ kind: 'blight', count: effect.count, chosen: null }]);
 
+    case 'loyaltyTimesThisTurn': {
+      // CR 606.3, 611.2a (Kaito, Dancing Shadow): the permanent with the ability may have its loyalty abilities activated this many times this turn (`rules/loyalty.ts` reads it).
+      const sourceId = ctx.source;
+      if (sourceId === null || state.objects[sourceId]?.zone !== 'battlefield') return done(state);
+      const [timestamp, stamped] = allocateTimestamp(state);
+      return done({
+        ...stamped,
+        continuousEffects: [
+          ...stamped.continuousEffects,
+          {
+            id: `ce${timestamp}`,
+            timestamp,
+            objects: [sourceId],
+            until: 'endOfTurn',
+            change: { kind: 'loyaltyTimes', times: effect.times },
+          },
+        ],
+      });
+    }
+
     case 'forgetLoyaltyActivations': {
       // CR 606.3 (The Chain Veil): the loyalty activations of these permanents this turn no longer count toward the limit of one.
       const ids = new Set(resolveObjects(state, effect.objects, ctx, targets));
@@ -5114,14 +5146,19 @@ function runEffect(
     case 'mayPay': {
       // CR 702.101a (D-120): the controller may pay; the effect runs only if they do (rules/pay-unless.ts).
       // D-364 (CR 119.4, 608.2c): a payment of life by an amount ("pay that much life") is worked out now; one of 0 life is no offer.
+      // Springheart Nantuko (CR 118.3, 608.2c): "If you didn't create a token this way, ...": what runs when nothing is paid, including when no offer can be made.
+      const otherwise =
+        effect.otherwise === undefined
+          ? []
+          : [{ kind: 'effect' as const, effect: effect.otherwise }];
       const cost = resolveMayPayCost(state, effect.cost, ctx, targets);
-      if (cost === null) return done(state);
+      if (cost === null) return done(state, [], otherwise);
       // Issue 101 (Gix): "its controller may pay 1 life": the player named is asked and pays, nobody when the selector names none.
       const payer =
         effect.by === undefined
           ? res.controller
           : resolvePlayers(state, effect.by, ctx, targets)[0];
-      if (payer === undefined) return done(state);
+      if (payer === undefined) return done(state, [], otherwise);
       // CR 118.3, 608.2c, 400.7 (Timothar, Baron of Bats): "you may pay {1} and exile it. If you do, ...": a card that cannot be exiled (it left its zone, so it is a new object) makes
       // the payment impossible: nothing is asked and nothing is paid. Paying exiles the card first; the effect then runs with it as the card `exiledThisResolution` names.
       const exiling =
@@ -5156,6 +5193,7 @@ function runEffect(
                 }),
             optional: false,
             ifPaid: true as const,
+            ...(otherwise.length === 0 ? {} : { otherwise }),
           },
         ],
       );
@@ -6217,7 +6255,7 @@ function runEffect(
       const amount = amountOf(state, effect.amount, ctx, targets);
       if (amount <= 0) return done(state);
       for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
-        const got = gainEnergy(next, seat, amount, flow, res.source);
+        const got = gainEnergy(next, seat, amount, flow, res.source, res.controller);
         if (got.kind === 'asked') return { state, events: [], front: [], needs: got.decision };
         next = got.state;
         events.push(...got.events);
@@ -6231,7 +6269,7 @@ function runEffect(
       const amount = amountOf(state, effect.amount, ctx, targets);
       if (amount <= 0) return done(state);
       for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
-        const gave = givePoisonCounters(next, seat, amount);
+        const gave = givePoisonCounters(next, seat, amount, res.controller);
         next = gave.state;
         events.push(...gave.events);
       }
@@ -6243,7 +6281,7 @@ function runEffect(
       const amount = amountOf(state, effect.amount, ctx, targets);
       if (amount <= 0) return done(state);
       for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
-        const gave = giveExperienceCounters(next, seat, amount);
+        const gave = giveExperienceCounters(next, seat, amount, res.controller);
         next = gave.state;
         events.push(...gave.events);
       }
@@ -6255,7 +6293,7 @@ function runEffect(
       const amount = amountOf(state, effect.amount, ctx, targets);
       if (amount <= 0) return done(state);
       for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
-        const got = gainRadCounters(next, seat, amount);
+        const got = gainRadCounters(next, seat, amount, res.controller);
         next = got.state;
         events.push(...got.events);
       }
@@ -6295,12 +6333,17 @@ function runEffect(
         const poison = have.poison;
         const experience = have.experience ?? 0;
         const rad = have.rad ?? 0;
-        const got = gainEnergy(next, seat, have.energy ?? 0, flow, res.source);
+        const got = gainEnergy(next, seat, have.energy ?? 0, flow, res.source, res.controller);
         if (got.kind === 'asked') return { state, events: [], front: [], needs: got.decision };
         // CR 614.1a (Winding Constrictor): each kind of counter the player gets is more by the extra counters of their effects, so the poison, experience and rad go through the same helpers.
-        const poisoned = givePoisonCounters(got.state, seat, poison);
-        const experienced = giveExperienceCounters(poisoned.state, seat, experience);
-        const radded = gainRadCounters(experienced.state, seat, rad);
+        const poisoned = givePoisonCounters(got.state, seat, poison, res.controller);
+        const experienced = giveExperienceCounters(
+          poisoned.state,
+          seat,
+          experience,
+          res.controller,
+        );
+        const radded = gainRadCounters(experienced.state, seat, rad, res.controller);
         next = radded.state;
         events.push(...poisoned.events, ...got.events, ...experienced.events, ...radded.events);
       }
@@ -6425,7 +6468,7 @@ function runEffect(
       let afterCounters = state;
       const monstrousEvents: GameEvent[] = [];
       if (count > 0 && !blocks(state, counterBlockers(state), source, '+1/+1')) {
-        const put = counterCountOn(state, source, '+1/+1', count);
+        const put = counterCountOn(state, source, '+1/+1', count, ctx.controller);
         afterCounters = patchObject(afterCounters, source.id, {
           counters: { ...source.counters, '+1/+1': (source.counters['+1/+1'] ?? 0) + put },
         });
@@ -6456,7 +6499,7 @@ function runEffect(
       let afterCounters = state;
       const renownEvents: GameEvent[] = [];
       if (count > 0 && !blocks(state, counterBlockers(state), source, '+1/+1')) {
-        const put = counterCountOn(state, source, '+1/+1', count);
+        const put = counterCountOn(state, source, '+1/+1', count, ctx.controller);
         afterCounters = patchObject(afterCounters, source.id, {
           counters: { ...source.counters, '+1/+1': (source.counters['+1/+1'] ?? 0) + put },
         });

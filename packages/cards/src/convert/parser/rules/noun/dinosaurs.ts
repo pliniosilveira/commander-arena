@@ -5,7 +5,7 @@
 import { fail, map, optional, pattern, sequence } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
 import { defineRule, node } from '../registry';
-import { BOUNDARY, permanentPhrase } from './phrases';
+import { BOUNDARY, permanentPhrase, spellPhrase } from './phrases';
 
 type Bare = Omit<IrNoun, 'span' | 'rule'>;
 
@@ -225,9 +225,55 @@ export const NOUN_EACH_OF_ANY_NUMBER_TARGETS = defineRule<IrNoun>({
   },
 });
 
+/**
+ * `noun.any-number-target-spells`: "any number of target spells" (Mindbreak Trap; CR 115.1, 405.1, 601.2c): from none to every spell on the stack the words describe, chosen as the spell is
+ * cast; the engine's `anyNumber` slot of a stack filter. The words after "any number of target" are a plural spell phrase ("instant and sorcery spells"). Not read: "other", a controller
+ * said after the spells, the singular.
+ */
+export const NOUN_ANY_NUMBER_TARGET_SPELLS = defineRule<IrNoun>({
+  id: 'noun.any-number-target-spells',
+  family: 'noun',
+  leading: ['any'],
+  cites: ['CR 115.1 (Targets)', 'CR 405.1 (Stack)', 'CR 601.2c (Casting Spells)'],
+  examples: [
+    'any number of target spells',
+    'Any number of target spells',
+    'any number of target creature spells',
+    'any number of target instant or sorcery spells',
+  ],
+  rejects: [
+    'any number of target spell',
+    'any number of other target spells',
+    'any number of spells',
+    'any number of target spells you control',
+    'any number of target spells and abilities',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      pattern(/any number of target /iu),
+      spellPhrase(true),
+      pattern(new RegExp(`${BOUNDARY}(?! you| an opponent| and| or)`, 'u')),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'target',
+      filter: r.value[1],
+      upTo: false,
+      plural: true,
+      other: false,
+      anyNumber: true,
+      span: { start: pos, end: r.pos },
+      rule: 'noun.any-number-target-spells',
+    };
+    return { ok: true, value: noun, pos: r.pos };
+  },
+});
+
 export const DINOSAUR_NOUN_RULES = [
   NOUN_TARGET_COMMANDER,
   NOUN_ANY_NUMBER_TARGETS_YOU_OWN,
   NOUN_ANY_NUMBER_TARGETS,
+  NOUN_ANY_NUMBER_TARGET_SPELLS,
   NOUN_EACH_OF_ANY_NUMBER_TARGETS,
 ];

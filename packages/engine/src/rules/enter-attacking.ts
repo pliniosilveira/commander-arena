@@ -5,6 +5,7 @@
  * instruction (rules/reselect-attack.ts) asks for each one, unless it has no other target to attack.
  */
 import type { Effect } from '../ast/types';
+import type { ObjectId } from '../ids';
 import type { AttackTarget } from '../state/combat-types';
 import { opponentsOf } from '../state/ops';
 import type { AttackerState, ChosenTarget, GameState, ResolutionContext } from '../state/types';
@@ -189,4 +190,36 @@ function enterAmongAttacked(
     },
   };
   return done(entered, [], reselectAttackInstructions(entered, entering, candidates));
+}
+
+/**
+ * Sneak (CR 702.190b, 508.4, 508.4a, 508.4d): the permanent `object` a spell cast for its sneak cost became starts attacking what the creature returned for the cost was attacking
+ * (`StackData.returnedAttack`), unblocked. It was never declared as an attacker (CR 508.4). It is not attacking at all when it is not a creature controlled by the attacking player, when no
+ * combat is on, or when what it would attack is gone: a player who left the game, or a planeswalker or battle no longer on the battlefield, no longer of that type, or no longer controlled
+ * by (protected by) the defending player (CR 508.4a).
+ */
+export function enterAttackingLikeReturned(
+  state: GameState,
+  object: ObjectId,
+  recorded: Pick<AttackerState, 'target' | 'defender' | 'targetGone'> | undefined,
+): GameState {
+  const combat = state.combat;
+  const obj = state.objects[object];
+  if (combat === null || recorded === undefined || recorded.targetGone === true) return state;
+  if (obj?.zone !== 'battlefield' || !derive(state, obj).types.includes('creature')) return state;
+  if (controllerOf(state, obj) !== state.turn.activeSeat) return state;
+  if (combat.attackers.some((a) => a.object === object)) return state;
+  const entry: AttackerState = {
+    object,
+    target: recorded.target,
+    blocked: false,
+    ...(recorded.defender === undefined ? {} : { defender: recorded.defender }),
+  };
+  const target = attackedTarget(state, entry);
+  if (target === null) return state;
+  if (target.kind === 'player' && state.seats[target.seat]?.hasLost === true) return state;
+  if (target.kind === 'permanent' && recorded.defender !== undefined) {
+    if (defenderRecord(state, target).defender !== recorded.defender) return state;
+  }
+  return { ...state, combat: { ...combat, attackers: [...combat.attackers, entry] } };
 }

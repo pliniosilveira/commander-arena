@@ -42,7 +42,10 @@ import { type Opponents, threatsOf, withThreat } from './heuristic-threats';
 import { withinBlockBudget } from './legal';
 import type { AgentWeights } from './weights';
 
-/** The defender's likely trick: the chance it holds one, the sample with it in hand, and its object there. */
+/**
+ * The other side's likely combat answer (a trick, or removal: `heuristic-combat-removal.ts`): the chance it holds one,
+ * the sample with it in hand, and its object there.
+ */
 export interface Trick {
   readonly seat: SeatId;
   readonly chance: number;
@@ -50,16 +53,20 @@ export interface Trick {
   readonly object: ObjectId;
 }
 
-/** The trick `defender` likely holds against the agent's attack (see the module comment), or null. */
+/**
+ * The trick (or, with `kind` 'removal', the removal spell) `defender` likely holds and can cast now at instant speed
+ * against the agent's combat (see the module comment), or null.
+ */
 export function trickOf(
   view: GameView,
   sample: GameState,
   known: Opponents,
   defender: SeatId,
   weights: AgentWeights,
+  kind: 'trick' | 'removal' = 'trick',
 ): Trick | null {
-  const threat = threatsOf(view, sample, weights, known).find(
-    (t) => t.kind === 'trick' && t.seat === defender,
+  const threat = threatsOf(view, sample, weights, known, undefined, true).find(
+    (t) => t.kind === kind && t.seat === defender,
   );
   if (threat === undefined) return null;
   const state = withThreat(sample, known, threat);
@@ -115,7 +122,7 @@ function trickBlocks(
  * What the trick's holder does at its other decisions in a play-out: once blockers are declared and the stack is
  * empty, it casts the trick on the creature `on` names (null: it does not cast), and aims it there.
  */
-function castTrick(
+export function castTrick(
   trick: Trick,
   on: (v: GameView) => ObjectId | null,
 ): NonNullable<SimPolicy['theirChoices']> {
@@ -177,9 +184,10 @@ export function blockTrickPolicy(trick: Trick, base: SimPolicy, weights: AgentWe
         .map((a) => ({ id: a.object, at: Math.max(...a.blockedBy.map((b) => worth(v, b))) }))
         .sort((x, y) => y.at - x.at || (x.id < y.id ? -1 : 1));
       if (blocked[0] !== undefined) return blocked[0].id;
-      // Nothing blocked: the trick can still pump an attacker for more damage, the biggest one at the agent.
+      // Nothing blocked: the trick can still pump an attacker for more damage, the biggest one at the agent (the
+      // view is the trick's holder's, the attacker's: the agent is a player its creatures attack).
       const at = (v.combat?.attackers ?? [])
-        .filter((a) => a.target.kind === 'player' && a.target.seat === v.viewer)
+        .filter((a) => a.target.kind === 'player' && a.target.seat !== v.viewer)
         .map((a) => ({ id: a.object, power: powerOfId(v, a.object) }))
         .sort((x, y) => y.power - x.power || (x.id < y.id ? -1 : 1));
       return at[0]?.id ?? null;

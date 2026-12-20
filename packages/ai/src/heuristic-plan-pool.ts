@@ -123,7 +123,13 @@ export async function choosePlanOn(
     while (!step.done) {
       const request = step.value;
       if (request.kind === 'open') {
-        spec = { me, weights: think.weights, lines, scenarios: request.states };
+        spec = {
+          me,
+          weights: think.weights,
+          lines,
+          scenarios: request.states,
+          answers: request.answers,
+        };
         try {
           job = pool.open(spec);
         } catch {

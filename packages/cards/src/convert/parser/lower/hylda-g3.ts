@@ -1,10 +1,10 @@
 /**
  * Lowerings of the Hylda deck, group 3 (issue 42): shuffling permanents into their owners' libraries.
  */
-import type { Effect, PlayerSelector } from '@commander-arena/engine';
+import type { Color, Effect, PlayerSelector } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { arg, type Effects, failure, operand } from './clauses';
-import { itemsOf, objectSelectorOf, playerSelectorOf } from './nouns';
+import { colorLetter, itemsOf, objectSelectorOf, playerSelectorOf } from './nouns';
 import type { Lowering } from './types';
 
 /**
@@ -117,9 +117,23 @@ const GRANT_PLAYER_HEXPROOF: Lowering<IrClause, Effects> = {
     if (who === undefined || clause.duration?.scope !== 'untilEndOfTurn') return failure(clause);
     const player = playerSelectorOf(who, ctx);
     if (!player.ok) return player;
+    // CR 702.11d (Veil of Summer): "hexproof from blue and from black": the colors named.
+    const fromArg = arg(clause, 'from');
+    if (fromArg !== undefined && fromArg.kind !== 'colorSpec') return failure(clause);
+    const from = fromArg?.colors.map(colorLetter);
+    if (from !== undefined && (from.length === 0 || from.some((c) => c === undefined))) {
+      return failure(clause);
+    }
     return {
       ok: true,
-      value: [{ kind: 'grantPlayerHexproof', player: player.value, duration: 'untilEndOfTurn' }],
+      value: [
+        {
+          kind: 'grantPlayerHexproof',
+          player: player.value,
+          duration: 'untilEndOfTurn',
+          ...(from === undefined ? {} : { from: from as Color[] }),
+        },
+      ],
       rule: clause.rule,
     };
   },

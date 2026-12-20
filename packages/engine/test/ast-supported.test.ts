@@ -25,6 +25,7 @@ const EXECUTABLE_KEYWORDS = [
   'cycling', // scenario-xx-cycling
   'haste', // scenario-xx-combat-attack-restrictions
   'hexproof', // scenario-xx-hexproof-shroud
+  'hexproofFrom', // convert-grammar-veil-of-summer (CR 702.11d, hexproof from blue and from black)
   'hideaway', // scenario-xx-hideaway
   'vanishing', // convert-grammar-engine-squirreled-away-g3 (CR 702.63a, Vanishing 3 on the real card)
   'indestructible', // scenario-xx-combat-deathtouch
@@ -188,6 +189,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   defender: { kind: 'defender' },
   haste: { kind: 'haste' },
   hexproof: { kind: 'hexproof' },
+  hexproofFrom: { kind: 'hexproofFrom', colors: ['U', 'B'] },
   shroud: { kind: 'shroud' },
   indestructible: { kind: 'indestructible' },
   lifelink: { kind: 'lifelink' },
@@ -625,6 +627,7 @@ describe('supported feature gate', () => {
       'entersBattlefieldFromExile',
       // The Lost and the Damned: "a land you control enters from anywhere other than your hand".
       'entersBattlefieldNotFromYourHand',
+      'entersBattlefieldFromYourHand',
       'leftGraveyardDuringYourTurn',
       // Dour Port-Mage, Three Tree Scribe: "leave the battlefield without dying".
       'leavesWithoutDying',
@@ -646,6 +649,7 @@ describe('supported feature gate', () => {
       // Avalanche of Sector 7: "an opponent activates an ability of an artifact they control".
       'activatesAbilityOfSource',
       'activatesAbilityLoyalty',
+      'activatesAbilityNinjutsu',
       'activatesAbilitySacrificed',
       // Verrak, Warped Sengir: "if life was paid to activate it" (CR 602.2).
       'activatesAbilityLifePaid',

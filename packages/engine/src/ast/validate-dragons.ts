@@ -974,7 +974,11 @@ export function checkDragonsEffect(
         issue(out, `${path}.afterMain`, 'afterMain must be true when present');
       }
       if (e.afterMain === true && scope.mainPhaseSpell !== true) {
-        issue(out, `${path}.afterMain`, '"after this main phase" is said by the text of a sorcery');
+        issue(
+          out,
+          `${path}.afterMain`,
+          '"after this main phase" is said by the text of a sorcery or of an ability activated only as a sorcery',
+        );
       }
       // Bumi, Unleashed (CR 508.1c): "Only land creatures can attack during that combat phase": card types a creature can also have.
       if (e.onlyAttackers !== undefined) {
@@ -998,7 +1002,7 @@ export function checkDragonsEffect(
         issue(
           out,
           `${path}.thenMain`,
-          'an additional main phase is added by the text of a sorcery',
+          'an additional main phase is added by the text of a sorcery or of an ability activated only as a sorcery',
         );
       }
       // Illusionist's Gambit (CR 508.1c, 508.1d): what binds "those creatures" in that combat: a set of permanents, and at least one of the requirement and the restriction.
@@ -1069,7 +1073,11 @@ export function checkDragonsEffect(
       if (e.asReturned !== undefined) {
         // Ninjutsu (CR 702.49a, unverified): the engine writes it into the keyword's expansion, which is never read from a card.
         issue(out, `${path}.asReturned`, 'asReturned is written by the engine for Ninjutsu');
-      } else if (scope.attackTrigger !== true && scope.attackBatchTrigger !== true) {
+      } else if (
+        scope.attackTrigger !== true &&
+        scope.attackBatchTrigger !== true &&
+        scope.attackingSourceTrigger !== true
+      ) {
         issue(out, path, 'a creature enters attacking in a triggered ability of an attack');
       }
       return true;
@@ -1351,6 +1359,32 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
           `${path}.timesEachTurn`,
           'timesEachTurn is an integer of 2 or more (CR 606.3 allows one)',
         );
+      }
+      return true;
+    case 'boastActivationLimit':
+      // CR 702.142a, 602.5b (Birgi): the creatures are battlefield permanents, read for the controller of the permanent with the permanent as the source.
+      checkFilter(s.creatures, `${path}.creatures`, out);
+      if (
+        filterSome(
+          s.creatures,
+          (f) => f.zone !== undefined || f.stackKind !== undefined || readsCombatOrSource(f),
+        )
+      ) {
+        issue(
+          out,
+          `${path}.creatures`,
+          'the creatures are battlefield permanents: no zone, stackKind, or anything read from the game',
+        );
+      }
+      if (!Number.isInteger(s.timesEachTurn) || s.timesEachTurn < 2) {
+        issue(
+          out,
+          `${path}.timesEachTurn`,
+          'timesEachTurn is an integer of 2 or more (CR 702.142a allows one)',
+        );
+      }
+      if (s.yourTurnsOnly !== undefined && s.yourTurnsOnly !== true) {
+        issue(out, `${path}.yourTurnsOnly`, 'yourTurnsOnly must be true when present');
       }
       return true;
     case 'playLandsFromGraveyard':

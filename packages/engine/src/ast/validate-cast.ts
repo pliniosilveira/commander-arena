@@ -308,12 +308,12 @@ export function checkCastFace(
   ) {
     issue(out, `${path}.alternativeCosts`, 'awaken is on an instant or a sorcery (CR 702.113a)');
   }
-  // Sneak (UNVERIFIED rule number): the creature spell that enters tapped and attacking is not built, so it is on an instant or a sorcery only.
+  // CR 702.190a, 702.190b (Sneak): on an instant, a sorcery or a creature (which enters tapped and attacking); a noncreature permanent spell that would enter "attacking" is not built.
   if (
     alternatives.some((a) => a?.kind === 'sneak') &&
-    !face.types.some((t) => t === 'instant' || t === 'sorcery')
+    !face.types.some((t) => t === 'instant' || t === 'sorcery' || t === 'creature')
   ) {
-    issue(out, `${path}.alternativeCosts`, 'sneak is on an instant or a sorcery');
+    issue(out, `${path}.alternativeCosts`, 'sneak is on an instant, a sorcery or a creature');
   }
   // CR 702.152a: blitz gives haste and sacrifices a creature, so it is on a creature card.
   if (alternatives.some((a) => a?.kind === 'blitz') && !face.types.includes('creature')) {

@@ -21,6 +21,7 @@ import { getSeat, patchObject } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import { withAuraEntries } from './aura-entry';
 import { evaluateCondition } from './conditions';
+import { controllerOf } from './control';
 import { counterCountOn } from './counter-bonus';
 import { counterBlocked } from './counter-prevention';
 import { derive } from './derive';
@@ -354,10 +355,15 @@ export function runSearch(
   // CR 608.2d, 701.23 (`handOrGraveyard`): "put it into your hand or graveyard": the player is always asked, and accepting is the graveyard.
   const handOrGraveyard = search.handOrGraveyard === true;
   if (mayPut !== undefined && found.length > 0 && instruction.put === undefined) {
-    const asks = evaluateCondition(state, mayPut.condition, {
-      controller: res.controller,
-      source: res.source,
-    });
+    const ctx = { controller: res.controller, source: res.source };
+    // CR 608.2c (Archdruid's Charm): "if it's a land card": a quality of the card found, as it is revealed.
+    const first = found[0];
+    const card = first === undefined ? undefined : state.objects[first];
+    const asks =
+      (mayPut.condition === undefined || evaluateCondition(state, mayPut.condition, ctx)) &&
+      (mayPut.foundIs === undefined ||
+        (card !== undefined &&
+          matchesFilter(state, card, { ...mayPut.foundIs, zone: card.zone }, ctx)));
     // CR 608.2c: a mandatory put ("put it onto the battlefield tapped. Otherwise, put it into your hand") asks nobody: the card goes where the condition says.
     if (asks)
       return done(state, events, [
@@ -496,11 +502,16 @@ export function runDiscard(
         : null
       : instruction.leave !== undefined && count === 0
         ? []
-        : hand.length <= count && !choice
-          ? hand
-          : null);
+        : instruction.cards !== undefined
+          ? // Dokuchi Silencer (CR 701.9): "discard a creature card": only cards of the kind; with no more of them than asked, those go and nothing is chosen.
+            offered.length <= count
+            ? offered
+            : null
+          : hand.length <= count && !choice
+            ? hand
+            : null);
   if (chosen === null) {
-    const max = Math.min(count, hand.length);
+    const max = Math.min(count, instruction.cards === undefined ? hand.length : offered.length);
     const decision: Omit<ChooseCardsDecision, 'id'> = {
       kind: 'chooseCards',
       seat,
@@ -635,7 +646,13 @@ export function runDiscard(
     const conniver = next.objects[instruction.conniver];
     // D-380 (CR 122.6, 101.2): a creature that can't have +1/+1 counters gets none.
     if (conniver?.zone === 'battlefield' && !counterBlocked(next, conniver, '+1/+1')) {
-      const put = counterCountOn(next, conniver, '+1/+1', discardedNonlands);
+      const put = counterCountOn(
+        next,
+        conniver,
+        '+1/+1',
+        discardedNonlands,
+        controllerOf(next, conniver),
+      );
       next = patchObject(next, conniver.id, {
         counters: { ...conniver.counters, '+1/+1': (conniver.counters['+1/+1'] ?? 0) + put },
       });

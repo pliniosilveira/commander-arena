@@ -1323,7 +1323,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     if (mayTap && tapRad !== null && request.entersPaid === true) {
       // CR 614.1d, 122.1i: "If you do, you get two rad counters": the controller chose to have it enter tapped.
       tapped = true;
-      const got = gainRadCounters(next, enterController, tapRad);
+      const got = gainRadCounters(next, enterController, tapRad, enterController);
       next = got.state;
       events.push(...got.events);
     }
@@ -1753,9 +1753,10 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       beforeEntry,
       { ...entering, counters: addCounterMaps(entering.counters, added) },
       addCounterMaps(entering.counters, added),
+      enterController,
     );
     next = setObject(next, { ...entering, counters: finalCounters });
-    counters = entryCounters(beforeEntry, entering, counters);
+    counters = entryCounters(beforeEntry, entering, counters, enterController);
     // CR 614.1c, 205.1b (Master Biomancer): "... and as a Mutant in addition to its other types".
     next = addEntrySubtypes(
       next,

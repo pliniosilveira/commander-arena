@@ -3,6 +3,7 @@
  * (`src/ui/import/`). Plain data only. M4: SPEC 6, 7.1.
  */
 import type {
+  CardSearch,
   DeckValidation,
   ImportedCard,
   ParsedDecklist,
@@ -163,6 +164,10 @@ export interface ImportEnvironment {
   readonly decks: DeckStoreApi;
   /** Reads cards (with the page's cache): the deck lists use it for the commander art of saved decks. */
   readonly client?: ScryfallClient;
+  /** The deck builder's card search (issue 1174); without it the import screen has no "Build with Claude" tab. */
+  readonly search?: CardSearch;
+  /** A card's support status, for the deck builder. */
+  readonly support?: (card: StoredCard) => Promise<SupportReport>;
 }
 
 export type { SupportReport };

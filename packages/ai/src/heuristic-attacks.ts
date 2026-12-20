@@ -21,6 +21,7 @@
  *    When the defender likely holds a combat trick it can pay for, each candidate is also played out with the
  *    defender blocking and casting it, and its cost to the agent is counted at that chance (`heuristic-trick.ts`:
  *    a card for a card, so only what a lost commander costs past its body and the damage not dealt remain).
+ *    So is the instant removal it likely holds (`heuristic-combat-removal.ts`, `removalTerm`).
  *    A commander that leaves the battlefield in a play-out costs its owner its tax on top of the board score (`taxLost`).
  * 4. With two players, "no attack" and the best two other attacks are played on to the start of the agent's next
  *    turn and chosen again by that position (`heuristic-attack-look.ts`, issue 653 step 5); the crack-back above
@@ -59,6 +60,7 @@ import { lookAtAttacks, type Played, type Scored } from './heuristic-attack-look
 import { defaultPlan } from './heuristic-blockplan';
 import type { BlockContext } from './heuristic-blocks';
 import { Look, type LookRecord, twoPlayers, untappedFor } from './heuristic-combat-look';
+import { removalAttackPolicy, removalTerm } from './heuristic-combat-removal';
 import { crackBackPenalty, guardHome } from './heuristic-crack-back';
 import { attackIsLethal } from './heuristic-danger';
 import { applyOrNull, playOut, type SimPolicy, within } from './heuristic-sim';
@@ -252,6 +254,7 @@ export function chooseHeuristicAttack(
   const hidden = hiddenAttackersOf(view, sample, known);
   // The trick the defender likely holds, when it can pay for one now (issue 1152).
   const trick = trickOf(view, sample, known, opp, w);
+  const removal = trickOf(view, sample, known, opp, w, 'removal');
 
   // 3. Play each candidate out on the sample and score it. The opponent is assumed to make its best block
   // (`defaultPlan`, issue 1084): an attack that is good only if an obvious block is missed is not made.
@@ -293,8 +296,18 @@ export function chooseHeuristicAttack(
     };
   };
   /** The trick term of a candidate (see `heuristic-trick.ts`), 0 when no trick is likely or nothing attacks. */
+  /** The removal term of a candidate (`heuristic-combat-removal.ts`), 0 when no removal is likely or nothing attacks. */
+  const removalOn = (o: Option, plain: number): number => {
+    if (removal === null || o.cs.length === 0) return 0;
+    const line = removalAttackPolicy(removal, sensible, w);
+    const removed = playCandidate(o, line.policy, removal.state, turnOver(sample));
+    return removed === null
+      ? 0
+      : removalTerm(removal, plain, removed.raw, view, removed.view, line.target(), w);
+  };
   const trickOn = (o: Option, plain: number): number => {
-    if (trick === null || o.cs.length === 0) return 0;
+    if (o.cs.length === 0) return 0;
+    if (trick === null) return removalOn(o, plain);
     // Played to the end of the turn: a pump lasts "until end of turn" (CR 514.2), and the board left is scored without it.
     const tricked = playCandidate(
       o,
@@ -302,7 +315,8 @@ export function chooseHeuristicAttack(
       trick.state,
       turnOver(sample),
     );
-    return tricked === null ? 0 : trickTerm(trick, plain, tricked.raw, view, tricked.view, w);
+    const term = tricked === null ? 0 : trickTerm(trick, plain, tricked.raw, view, tricked.view, w);
+    return term + removalOn(o, plain);
   };
   // The stay-home candidate and the safe one are always scored; the others while the budget lasts.
   const order = [...options].sort((x, y) => x.cs.length - y.cs.length);

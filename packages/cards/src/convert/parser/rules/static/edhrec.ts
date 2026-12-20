@@ -18,7 +18,8 @@ const TAIL = ', that ability triggers an additional time.';
  * `static.triggers-additional-time`: "If a triggered ability of a Shaman or another Wizard you control triggers, that ability triggers an additional time."
  * and "If a triggered ability of equipped creature triggers, that ability triggers an additional time." (CR 603.2d: each time such a triggered ability
  * triggers, it triggers once more, a copy of the trigger). The permanents are one or two creature types of the controller ("a Shaman or another Wizard you control":
- * the second type excludes the permanent itself) or the permanent the source is attached to. Not read: "a creature you control", another number of times,
+ * the second type excludes the permanent itself), the legendary creatures or the creatures with power N or less of the controller (Delney, Streetwise Lookout), or the permanent the source
+ * is attached to. Not read: "a creature you control" with no quality, "power N or greater", another number of times,
  * a condition, "or an emblem", a type that is not one, "another" on the first type, "that ability" for another ability.
  */
 export const STATIC_TRIGGERS_ADDITIONAL_TIME = defineRule<IrStatic>({
@@ -36,10 +37,14 @@ export const STATIC_TRIGGERS_ADDITIONAL_TIME = defineRule<IrStatic>({
     'If a triggered ability of a Wizard you control triggers, that ability triggers an additional time.',
     // Annie Joins Up (CR 205.4, 603.2d): the legendary creatures of the controller.
     'If a triggered ability of a legendary creature you control triggers, that ability triggers an additional time.',
+    // Delney, Streetwise Lookout (CR 603.2d, 208.1): the creatures of the controller with power 2 or less.
+    'If a triggered ability of a creature you control with power 2 or less triggers, that ability triggers an additional time.',
   ],
   rejects: [
     'If a triggered ability of a Shaman or another Wizard you control triggers, that ability triggers an additional time',
     'If a triggered ability of a creature you control triggers, that ability triggers an additional time.',
+    'If a triggered ability of a creature you control with power 2 or greater triggers, that ability triggers an additional time.',
+    'If a triggered ability of a creature you control with power X or less triggers, that ability triggers an additional time.',
     'If a triggered ability of a legendary creature triggers, that ability triggers an additional time.',
     'If a triggered ability of a legendary permanent you control triggers, that ability triggers an additional time.',
     'If a triggered ability of a nonlegendary creature you control triggers, that ability triggers an additional time.',
@@ -64,6 +69,37 @@ export const STATIC_TRIGGERS_ADDITIONAL_TIME = defineRule<IrStatic>({
         ok: true,
         value: staticOf(id, attached.value, [{ kind: 'doubleTriggers' }], pos, tail.pos),
         pos: tail.pos,
+      };
+    }
+    // "a creature you control with power 2 or less" (Delney, Streetwise Lookout, CR 603.2d, 208.1): the creatures of the controller whose power, as the ability triggers, is at most the
+    // number (the card's rulings: a creature whose power changes after its ability triggered keeps what it had).
+    const small = pattern(/a creature you control with power (\d+) or less(?![\p{L}\p{N}])/iu)(
+      ctx,
+      lead.pos,
+    );
+    if (small.ok) {
+      const end = sequence(literal(' triggers'), literal(TAIL))(ctx, small.pos);
+      if (!end.ok) return end;
+      const value = Number(small.value[1]);
+      const subject: IrNoun = {
+        kind: 'noun',
+        det: 'each',
+        filter: {
+          controller: 'you',
+          types: ['creature'],
+          power: { cmp: 'atMost', value },
+          raw: `creature with power ${value} or less`,
+        },
+        upTo: false,
+        plural: false,
+        other: false,
+        span: { start: lead.pos, end: small.pos },
+        rule: id,
+      };
+      return {
+        ok: true,
+        value: staticOf(id, subject, [{ kind: 'doubleTriggers' }], pos, end.pos),
+        pos: end.pos,
       };
     }
     // "a legendary creature you control" (Annie Joins Up, CR 205.4, 603.2d): the permanents are the legendary creatures of the controller.

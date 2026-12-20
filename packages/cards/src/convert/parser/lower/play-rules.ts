@@ -31,6 +31,7 @@ export type PlayRuleEffect = Extract<
       | 'graveyardPlayEachType'
       | 'activateAsThoughHaste'
       | 'loyaltyActivationLimit'
+      | 'boastActivationLimit'
       | 'attackTax'
       | 'optionalUntap'
       | 'revealFirstDraw'
@@ -51,6 +52,7 @@ export function isPlayRule(effect: IrStaticEffect): effect is PlayRuleEffect {
     effect.kind === 'graveyardPlayEachType' ||
     effect.kind === 'activateAsThoughHaste' ||
     effect.kind === 'loyaltyActivationLimit' ||
+    effect.kind === 'boastActivationLimit' ||
     effect.kind === 'attackTax' ||
     effect.kind === 'blockTax' ||
     effect.kind === 'optionalUntap' ||
@@ -93,6 +95,8 @@ export function playRuleNeeds(effect: PlayRuleEffect): FeatureRef[] {
       return ['static:activateAsThoughHaste'];
     case 'loyaltyActivationLimit':
       return ['static:loyaltyActivationLimit'];
+    case 'boastActivationLimit':
+      return ['static:boastActivationLimit'];
     case 'attackTax':
       return ['static:attackTax', 'cost:mana'];
     // Stage P33 (D-150): "Creatures can't block unless their controller pays {1} for each of those creatures."
@@ -239,6 +243,17 @@ export function lowerPlayRule(
           timesEachTurn: effect.timesEachTurn,
         },
       });
+    // "Creatures you control can boast twice during each of your turns rather than once." (Birgi, CR 702.142a, 602.5b): the creatures of the controller, during the controller's turns.
+    case 'boastActivationLimit':
+      return ok({
+        kind: 'static',
+        static: {
+          kind: 'boastActivationLimit',
+          creatures: { types: ['creature'], controller: 'you' },
+          timesEachTurn: effect.timesEachTurn,
+          yourTurnsOnly: true,
+        },
+      });
     case 'optionalUntap':
       return ok({ kind: 'static', static: { kind: 'optionalUntap' } });
     // "You may reveal the first card you draw each turn as you draw it." (Inquisitor Eisenhorn, CR 701.20a): the permanent's controller.
@@ -323,6 +338,7 @@ export const PLAY_RULE_NEEDS: readonly FeatureRef[] = [
   'static:playFromGraveyardEachType',
   'static:activateAsThoughHaste',
   'static:loyaltyActivationLimit',
+  'static:boastActivationLimit',
   'static:attackTax',
   'static:blockTax',
   'static:optionalUntap',

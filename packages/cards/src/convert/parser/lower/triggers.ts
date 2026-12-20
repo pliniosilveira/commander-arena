@@ -254,6 +254,11 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         const blocked = missingFeatures(['trigger:entersBattlefieldFromExile']);
         if (blocked.length > 0) return failure(t, blocked);
       }
+      // Thousand-Faced Shadow (CR 603.6a, 400.3): "enters from your hand".
+      if (t.fromYourHand === true) {
+        const blocked = missingFeatures(['trigger:entersBattlefieldFromYourHand']);
+        if (blocked.length > 0) return failure(t, blocked);
+      }
       // The Lost and the Damned (CR 603.6a, 400.3): "enters from anywhere other than your hand".
       if (t.notFromYourHand === true) {
         const blocked = missingFeatures(['trigger:entersBattlefieldNotFromYourHand']);
@@ -264,6 +269,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         kind: 'entersBattlefield',
         what: what.value,
         ...(t.notFromYourHand === true ? { notFromYourHand: true as const } : {}),
+        ...(t.fromYourHand === true ? { fromYourHand: true as const } : {}),
         ...(t.entersTapped === undefined ? {} : { tapped: t.entersTapped }),
         ...(t.fromGraveyard === true ? { fromGraveyard: true as const } : {}),
         ...(t.fromExile === true ? { fromExile: true as const } : {}),
@@ -915,6 +921,8 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const anySource = t.event === 'activatesAbility' && flagged('anySource');
       // Ajani Unrelenting (CR 606.2): "activate a loyalty ability", an ability with a loyalty symbol in its cost (the engine's `loyalty`).
       const loyalty = t.event === 'activatesAbility' && flagged('loyalty');
+      // Satoru Umezawa (CR 702.49a): "activate a ninjutsu ability", one a Ninjutsu keyword stands for (the engine's `ninjutsu`).
+      const ninjutsu = t.event === 'activatesAbility' && flagged('ninjutsu');
       // Avalanche of Sector 7 (CR 602.2): "an ability of an artifact they control": the permanent whose ability it is, as a filter.
       const sourceNoun = t.event === 'activatesAbility' ? t.args.ofSource : undefined;
       if (sourceNoun !== undefined && sourceNoun.kind !== 'noun') return failure(t);
@@ -933,6 +941,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...(firstTime ? (['trigger:tokenCreatedFirstTime'] as const) : []),
         ...(xCost || anySource ? (['trigger:activatesAbilityX'] as const) : []),
         ...(loyalty ? (['trigger:activatesAbilityLoyalty'] as const) : []),
+        ...(ninjutsu ? (['trigger:activatesAbilityNinjutsu'] as const) : []),
         ...(sourceNoun === undefined && !ofAttached
           ? []
           : (['trigger:activatesAbilityOfSource'] as const)),
@@ -947,6 +956,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...(xCost ? { xCost: true as const } : {}),
         ...(anySource ? { anySource: true as const } : {}),
         ...(loyalty ? { loyalty: true as const } : {}),
+        ...(ninjutsu ? { ninjutsu: true as const } : {}),
         ...(ofAttached ? { ofAttached: true as const } : {}),
         ...(ofSource === undefined ? {} : { ofSource: ofSource.value }),
       });
@@ -2899,6 +2909,14 @@ function lowerTriggeredAbility(
   ctx.selfAttackTrigger =
     triggers.length > 0 &&
     triggers.every((t) => t.kind === 'attacks' && 'kind' in t.what && t.what.kind === 'this');
+  // Thousand-Faced Shadow (CR 603.4, 508.4): "When ~ enters, if it's attacking": the source is an attacker as the ability resolves.
+  ctx.attackingSourceEntersTrigger =
+    triggers.length > 0 &&
+    triggers.every(
+      (t) => t.kind === 'entersBattlefield' && 'kind' in t.what && t.what.kind === 'this',
+    ) &&
+    interveningIf?.kind === 'thisMatches' &&
+    interveningIf.filter.attacking === true;
   ctx.blocksCreatureTrigger =
     triggers.length > 0 &&
     triggers.every(
@@ -3000,7 +3018,14 @@ function lowerTriggeredAbility(
   // "You may pay {4}. If you do, untap ~." (stage P21): the offer and what it buys are the engine's
   // `mayPay`, which asks its own question, so neither sentence is the ability's "you may".
   const offerSentence = (s: Sentence) =>
-    s.clauses.some((c) => c.verb === 'pay' || c.verb === 'payXAtMost' || c.verb === 'payXPlus');
+    s.clauses.some(
+      (c) =>
+        c.verb === 'pay' ||
+        c.verb === 'payXAtMost' ||
+        c.verb === 'payXPlus' ||
+        // Springheart Nantuko: the offer, what it buys and what happens without it, read as one instruction.
+        c.verb === 'mayPayIfAttachedCopyElseToken',
+    );
   // Death Toll deck, group D: "you may destroy another target creature. If a creature is destroyed this way, ..." is the same offer, and its sentence reads what the destroy did.
   const boughtSentence = (s: Sentence) =>
     s.condition?.test.kind === 'didPrevious' ||
@@ -3061,6 +3086,8 @@ function lowerTriggeredAbility(
       c.verb === 'mayCastSpellFromThatPlayersGraveyard' ||
       // Yusri, Fortune's Flame (CR 118.9): "you may cast spells from your hand this turn without paying their mana costs" is a permission, no question of the ability's.
       c.verb === 'mayCastHandFree' ||
+      // Kaito, Dancing Shadow (CR 606.3): "you may activate loyalty abilities of ~ twice this turn ..." is a permission, no question of the ability's.
+      c.verb === 'loyaltyTwiceThisTurn' ||
       // Issue 102 (Diviner of Mist): the engine's `castFree` of a card of the graveyard asks, and may be declined.
       c.verb === 'castChosenGraveyardSpell' ||
       // Summon: Esper Valigarmanda (issue 97): the engine's `castFree` with `paying` asks (and may be declined).

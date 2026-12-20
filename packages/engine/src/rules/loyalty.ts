@@ -35,13 +35,19 @@ export function loyaltyActivationsThisTurn(state: GameState, object: ObjectId): 
 }
 
 /**
- * CR 606.3: how many times a turn a loyalty ability of this planeswalker may be activated: once, or the greatest `timesEachTurn` of the
+ * CR 606.3: how many times a turn a loyalty ability of this planeswalker may be activated: once, or the greatest of a `loyaltyTimesThisTurn` effect on it and of `timesEachTurn` of the
  * `loyaltyActivationLimit` static abilities ("You may activate the loyalty abilities of planeswalkers you control twice each turn rather
  * than only once") of permanents its controller has that describe it. The limit is for the planeswalker as a whole, not for each ability.
  */
 export function loyaltyActivationLimitOf(state: GameState, obj: GameObject): number {
   const controller = controllerOf(state, obj);
   let limit = 1;
+  // Kaito, Dancing Shadow (CR 606.3, `loyaltyTimesThisTurn`): "twice this turn rather than only once" for this permanent; several such effects are not added up (the rulings of 2023-02-04).
+  for (const e of state.continuousEffects) {
+    if (e.change.kind === 'loyaltyTimes' && e.objects.includes(obj.id) && e.change.times > limit) {
+      limit = e.change.times;
+    }
+  }
   for (const source of loyaltyLimitSources(state)) {
     if (source.timesEachTurn <= limit || controllerOf(state, source.object) !== controller)
       continue;

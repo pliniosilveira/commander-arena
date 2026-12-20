@@ -4,12 +4,12 @@
  * combines conditions with `and`, `or` and `not`; anything else the IR can say is reported with
  * the `condition:` feature it would need.
  */
-import { CARD_TYPES, type CardType, type Condition } from '@commander-arena/engine';
+import { CARD_TYPES, type CardType, type Color, type Condition } from '@commander-arena/engine';
 import type { IrCondition, IrNoun } from '../ir/types';
 import { lowerAmount } from './amounts';
 import { withoutZone } from './attachments';
 import { type FeatureRef, missingFeatures } from './features';
-import { lowerFilter, playerSelectorOf } from './nouns';
+import { colorLetter, lowerFilter, playerSelectorOf } from './nouns';
 import { type LowerContext, type LowerFailure, type LowerResult, newContext } from './types';
 
 function failure(c: IrCondition, needs: readonly FeatureRef[]): LowerFailure {
@@ -260,6 +260,9 @@ export function lowerCondition(
     case 'spellsCastThisTurn': {
       // CR 602.5b, 601.2i (D-318): the spells the controller has cast this turn, read as the ability is activated.
       const blocked = missingFeatures(['condition:spellsCastThisTurn']);
+      // Veil of Summer (CR 105.2): the colors named, as the engine writes them.
+      const letters = (test.ofColors ?? []).map((w) => colorLetter(w));
+      if (letters.some((l) => l === undefined)) return failure(c, []);
       return blocked.length > 0
         ? failure(c, blocked)
         : ok({
@@ -268,6 +271,9 @@ export function lowerCondition(
             ...(test.ofTypes === undefined ? {} : { ofTypes: test.ofTypes as CardType[] }),
             ...(test.notOfTypes === undefined ? {} : { notOfTypes: test.notOfTypes as CardType[] }),
             ...(test.opponent === true ? { opponent: true as const } : {}),
+            ...(test.ofColors === undefined
+              ? {}
+              : { ofColors: letters.filter((l): l is Color => l !== undefined) }),
           });
     }
     case 'cardsCycledThisTurn': {
@@ -588,6 +594,16 @@ export function lowerCondition(
       if (ctx?.interveningCondition !== true) {
         // "Double the number of +1/+1 counters on ~ if its power is 16 or less" (Lily Bowen, CR 608.2c, 208.1): a test at the end of a sentence whose instructions name nothing but `~`
         // (`itIsSelf`, set by the sentence lowering): "its" is the permanent itself, and its stat is read as the instruction comes up (the engine's `thisMatches`).
+        // Tribute to the World Tree (CR 603.10a, 608.2c, 208.1): "draw a card if its power is 3 or greater" in a trigger whose every event is a permanent entering, the instructions of the
+        // sentence naming no object (`sentenceNamesNoObject`): "its" can only be the permanent that entered, whose stat is read as the instruction comes up (as it is, or as it last was once it has left). The engine's `subjectStat` in a conditional
+        // effect of a trigger about a permanent.
+        if (!itIsSelf && ctx?.entersTrigger === true && ctx.sentenceNamesNoObject) {
+          return ok({
+            kind: 'subjectStat',
+            stat: test.stat,
+            compare: { cmp: test.compare.cmp, value: test.compare.value },
+          });
+        }
         if (!itIsSelf) return failure(c, []);
         const thisBlocked = missingFeatures(['condition:thisMatches']);
         if (thisBlocked.length > 0) return failure(c, thisBlocked);
@@ -1497,6 +1513,13 @@ export function lowerCondition(
             filter: { notTypes: ['land'], controller: 'opponent' },
             exceptTargetController: true,
           });
+    }
+    case 'ownEarlyTurn': {
+      // CR 500.1 (Starting Town): the controller's own turn, one of their first N.
+      const blocked = missingFeatures(['condition:ownTurnNumber']);
+      return blocked.length > 0
+        ? failure(c, blocked)
+        : ok({ kind: 'ownTurnNumber', compare: { cmp: 'atMost', value: test.turns } });
     }
     case 'loyaltyActivatedThisTurn': {
       // CR 606.3 (The Chain Veil): a loyalty ability the controller activated this turn, read from the turn log.

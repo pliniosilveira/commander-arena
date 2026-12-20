@@ -115,6 +115,9 @@ const SOURCE: Parser<IrNoun> = strict(
   (noun) => !noun.plural,
 );
 
+/** "that creature": the one object an earlier instruction named (`noun.that-object`). */
+const THAT_OBJECT: Parser<IrNoun> = family<IrNoun>('noun', { only: ['noun.that-object'] });
+
 /** One or more recipients of "all damage": "you", "you and creatures you control" (each is a shield). */
 export const ALL_TO: Parser<IrNoun | IrNounList> = map(
   spanned(
@@ -189,7 +192,8 @@ const TAIL: Parser<Tail> = (ctx, pos) => {
   const himself = SELF_PRONOUN(ctx, pos);
   if (himself.ok) return { ok: true, value: { to: himself.value }, pos: himself.pos };
   // "to and dealt by X" first: it starts like "to X".
-  const both = sequence(literal(' to and dealt by '), SOURCE)(ctx, pos);
+  // Maze of Ith (CR 608.2c): "to and dealt by that creature", the target an earlier instruction named, which the binding pass resolves.
+  const both = sequence(literal(' to and dealt by '), choice(SOURCE, THAT_OBJECT))(ctx, pos);
   if (both.ok) return { ok: true, value: { to: both.value[1], by: both.value[1] }, pos: both.pos };
   const to = sequence(literal(' to '), ALL_TO)(ctx, pos);
   if (to.ok) return { ok: true, value: { to: to.value[1] }, pos: to.pos };
@@ -271,6 +275,8 @@ export const EFFECT_PREVENT_ALL = defineRule<Clauses>({
     'prevent all combat damage that would be dealt to it this turn',
     'prevent all combat damage that would be dealt to and dealt by target creature this turn',
     'prevent all combat damage that would be dealt by target creature this turn',
+    // Maze of Ith: the target of the instruction before.
+    'prevent all combat damage that would be dealt to and dealt by that creature this turn',
     // Pack Leader: the duration before the recipients.
     'prevent all combat damage that would be dealt this turn to Dogs you control',
     'prevent all damage that would be dealt this turn to you',
@@ -299,7 +305,6 @@ export const EFFECT_PREVENT_ALL = defineRule<Clauses>({
     'prevent all combat damage that would be dealt to two target creatures this turn',
     'prevent all combat damage that would be dealt by two target creatures this turn',
     'prevent all damage that would be dealt to target creature or player this turn',
-    'prevent all combat damage that would be dealt to and dealt by that creature this turn',
     'prevent all combat damage that would be dealt to target creature and dealt by it this turn',
     'prevent all combat damage dealt this turn',
     'prevent all combat damage that would be dealt to it',

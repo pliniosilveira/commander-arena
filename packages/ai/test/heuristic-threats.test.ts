@@ -1,7 +1,7 @@
 // Threat scenarios of the turn planner (issue 624, phase 3): the chance that the opponent holds a card
 // of a category is hypergeometric over its pool, a category the opponent cannot cast gets no scenario,
 // and each scenario deals the opponent a hand that holds the threat or holds nothing relevant.
-import { createRng, determinize } from '@commander-arena/engine';
+import { createRng, determinize, getView } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { atLeastOne, opponentsOf, poolOf, scenariosOf, threatsOf } from '../src/heuristic-threats';
@@ -53,7 +53,13 @@ describe('threats by category', () => {
     expect(counter?.chance).toBeCloseTo(atLeastOne(43, 8, 5), 12);
     const scenarios = scenariosOf(view, sample, DEFAULT_WEIGHTS);
     expect(scenarios.map((s) => s.label)).toEqual(['base', 'counter@1']);
-    expect(scenarios.reduce((sum, s) => sum + s.weight, 0)).toBeCloseTo(1, 12);
+    // Issue 1152, step 1: the base counts whole; the threat carries its own chance, and the Counterspell it dealt.
+    expect(scenarios.map((s) => s.chance)).toEqual([1, counter?.chance]);
+    const answer = scenarios[1]?.answer;
+    expect(answer).toMatchObject({ seat: 1, kind: 'counter' });
+    const held = scenarios[1] === undefined ? undefined : getView(scenarios[1].state, 1);
+    const card = held?.seats.find((x) => x.id === 1)?.hand?.find((o) => o.id === answer?.object);
+    expect(card?.name).toBe('Counterspell');
     // The counter scenario's hand holds a Counterspell; the base scenario's holds none.
     const handNames = (i: number) =>
       poolOf(scenarios[i]?.state ?? sample, 1)

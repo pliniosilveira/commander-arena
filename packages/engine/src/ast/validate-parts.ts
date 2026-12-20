@@ -241,6 +241,8 @@ export interface Scope {
   readonly activatedAbility?: boolean;
   /** True in the effect of a triggered ability of an attack (`attacks`): an `extraCombat` has a combat phase to follow (D-151). */
   readonly attackTrigger?: boolean;
+  /** True in the effect of "When this creature enters, if it's attacking" (Thousand-Faced Shadow, CR 603.4, 508.4): the source is an attacker as it resolves, so a creature may enter attacking. */
+  readonly attackingSourceTrigger?: boolean;
   /** True in the effect of a triggered ability of exerting a creature as it attacks (`exerted`): that happens as attackers are declared, in a combat phase an `extraCombat` can follow. */
   readonly exertTrigger?: boolean;
   /** True in the effect of a triggered ability of combat damage (`dealsCombatDamage`): combat damage is dealt in the combat phase, so an `extraCombat` has one to follow (CR 500.8, Port Razer). */
@@ -257,7 +259,10 @@ export interface Scope {
    * `extraCombat` follows the combat phase that is going on.
    */
   readonly combatStepSpell?: boolean;
-  /** True in the text of a sorcery (cast in a main phase): an `extraCombat` with `thenMain` follows the main phase it resolves in (Seize the Day, CR 505.1a). */
+  /**
+   * True in the text of a sorcery (cast in a main phase) or of an ability activated only as a sorcery (Aggravated Assault, CR 602.5d): an `extraCombat` with `thenMain` follows the
+   * main phase it resolves in (Seize the Day, CR 505.1a).
+   */
   readonly mainPhaseSpell?: boolean;
   /** True after a `removeFromCombat` in the same sequence: the `removedFromCombat` reference has something to mean (CR 608.2c). */
   readonly removedAvailable?: boolean;
@@ -3778,6 +3783,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'lifeGainedThisTurn':
     case 'controllerLifeLostThisTurn':
     case 'opponentsLifeLostThisTurn':
+    case 'lifeBelowStarting':
     case 'lifeGainedOrLostThisTurn':
     case 'enteredThisTurn':
     case 'diedThisTurn':
@@ -4587,6 +4593,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
     case 'lifeGainedThisTurn':
     case 'controllerLifeLostThisTurn':
     case 'opponentsLifeLostThisTurn':
+    case 'lifeBelowStarting':
     case 'lifeGainedOrLostThisTurn':
       if (Object.keys(a).some((key) => key !== 'kind')) {
         issue(out, path, 'life gained this turn reads only the controller; no extra fields');
@@ -7177,6 +7184,14 @@ export function checkCondition(
           issue(out, `${path}.notOfTypes`, 'ofTypes and notOfTypes are not read together');
         }
       }
+      // CR 105.2 (Veil of Summer): "a blue or black spell": at least one color.
+      if (c.ofColors !== undefined) {
+        if (!Array.isArray(c.ofColors) || c.ofColors.length === 0) {
+          issue(out, `${path}.ofColors`, 'ofColors names at least one color');
+        } else {
+          checkEnumList(out, `${path}.ofColors`, c.ofColors, COLORS, 'color');
+        }
+      }
       // CR 102.2 (Captain Mar-Vell): "an opponent has cast a spell this turn".
       if (c.opponent !== undefined && c.opponent !== true) {
         issue(out, `${path}.opponent`, 'opponent must be true when present');
@@ -8904,11 +8919,36 @@ function checkSearch(
   }
   // CR 608.2c, 608.2d: "If <condition>, you may put that card onto the battlefield. If you don't, put it into your hand": one card found by you, which goes into the hand unless it is put.
   if (e.mayPut !== undefined) {
-    const put = e.mayPut as { condition?: Condition; tapped?: unknown; mandatory?: unknown };
-    if (put.condition === undefined || typeof put.condition !== 'object') {
-      issue(out, `${path}.mayPut.condition`, 'mayPut needs a condition');
-    } else {
-      checkCondition(put.condition, `${path}.mayPut.condition`, out);
+    const put = e.mayPut as {
+      condition?: Condition;
+      foundIs?: ObjectFilter;
+      tapped?: unknown;
+      mandatory?: unknown;
+    };
+    if (put.condition === undefined && put.foundIs === undefined) {
+      issue(out, `${path}.mayPut.condition`, 'mayPut needs a condition or a quality of the card');
+    } else if (put.condition !== undefined) {
+      if (typeof put.condition !== 'object') {
+        issue(out, `${path}.mayPut.condition`, 'mayPut.condition must be a condition');
+      } else {
+        checkCondition(put.condition, `${path}.mayPut.condition`, out);
+      }
+    }
+    // CR 608.2c (Archdruid's Charm): "if it's a land card": qualities of the card found, never where it is or whose.
+    if (put.foundIs !== undefined) {
+      checkFilter(put.foundIs, `${path}.mayPut.foundIs`, out);
+      if (
+        filterSome(
+          put.foundIs,
+          (f) => f.zone !== undefined || f.controller !== undefined || f.owner !== undefined,
+        )
+      ) {
+        issue(
+          out,
+          `${path}.mayPut.foundIs`,
+          'the qualities of the card found: no zone, controller or owner',
+        );
+      }
     }
     if (put.tapped !== undefined && put.tapped !== true) {
       issue(out, `${path}.mayPut.tapped`, 'tapped must be true when present');
@@ -9245,8 +9285,9 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
               f.controller !== 'chosenPlayer' &&
               !(
                 f.controller === 'you' &&
-                c.of.kind === 'target' &&
-                scope.battlefieldTargets?.has(c.of.id) === true
+                ((c.of.kind === 'target' && scope.battlefieldTargets?.has(c.of.id) === true) ||
+                  // Springheart Nantuko (CR 303.4b, 608.2h): "if ~ is attached to a creature you control": the permanent it is attached to, as it is or as it last was.
+                  c.of.kind === 'attached')
               )) ||
             f.owner !== undefined,
         )
@@ -9254,7 +9295,7 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
         issue(
           out,
           `${path}.filter`,
-          "objectMatches describes the object (type, subtype, color, ...): no zone, owner or stackKind, and no controller but 'chosenPlayer' (or 'you' of a target on the battlefield)",
+          "objectMatches describes the object (type, subtype, color, ...): no zone, owner or stackKind, and no controller but 'chosenPlayer' (or 'you' of a target on the battlefield or of the attached permanent)",
         );
       }
       // D-412: "If you put a Town card into your hand this way": the card is where the earlier instruction put it.
@@ -10086,9 +10127,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 101.4, 608.2d (Seize the Spotlight): "for each player who chose fame, gain control of a creature that player controls": the controller chooses among the permanents of each player who chose.
       if (
         e.byChoosingPlayer !== undefined &&
-        (e.byChoosingPlayer !== true || e.perChoice === undefined)
+        (e.byChoosingPlayer !== true || (e.perChoice === undefined && e.perOpponent !== true))
       ) {
-        issue(out, `${path}.byChoosingPlayer`, 'byChoosingPlayer is true, and goes with perChoice');
+        issue(
+          out,
+          `${path}.byChoosingPlayer`,
+          'byChoosingPlayer is true, and goes with perChoice or perOpponent',
+        );
       }
       if (e.perChoice !== undefined) {
         if (e.chooser !== undefined || e.perVote !== undefined) {
@@ -11149,6 +11194,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.duration !== 'untilEndOfTurn') {
         issue(out, `${path}.duration`, 'a player has hexproof until end of turn only');
       }
+      // CR 702.11d (Veil of Summer): hexproof from colors, at least one.
+      if (e.from !== undefined) {
+        if (!Array.isArray(e.from) || e.from.length === 0) {
+          issue(out, `${path}.from`, 'hexproof from needs at least one color');
+        } else {
+          checkEnumList(out, `${path}.from`, e.from, COLORS, 'color');
+        }
+      }
       break;
     }
     case 'grantCastAsThoughFlash': {
@@ -11698,6 +11751,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         },
         out,
       );
+      // Springheart Nantuko (CR 118.3, 608.2c): what runs when nothing is paid; the payer is the controller and nothing is exiled.
+      if (e.otherwise !== undefined) {
+        if (e.by !== undefined || e.exiling !== undefined) {
+          issue(out, `${path}.otherwise`, 'an otherwise of a payment has no by and no exiling');
+        }
+        checkEffect(e.otherwise, `${path}.otherwise`, scope, out);
+      }
       break;
     }
     case 'cumulativeUpkeep':
@@ -12930,6 +12990,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.count`, 'blight puts a positive whole number of -1/-1 counters');
       }
       break;
+    case 'loyaltyTimesThisTurn':
+      // CR 606.3 (Kaito, Dancing Shadow): a number of activations of 2 or more, for the permanent with the ability.
+      if (!isCount(e.times) || e.times < 2) {
+        issue(out, `${path}.times`, 'times is a whole number of 2 or more');
+      }
+      if (scope.owner !== 'ability') {
+        issue(out, path, 'loyaltyTimesThisTurn is the effect of an ability of a permanent');
+      }
+      break;
     case 'forgetLoyaltyActivations':
       if (kindOf(e.objects) !== 'each') {
         issue(out, `${path}.objects`, 'forgetLoyaltyActivations names a group (each)');
@@ -13911,6 +13980,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         } else if (e.attachTo?.kind === 'this') {
           // Bruna, Light of Alabaster (CR 303.4f): "attached to it": the permanent with the ability, which only an ability of a permanent has.
           checkRef(e.attachTo as ObjectRef, 'object', `${path}.attachTo`, scope, out);
+        } else if (e.attachTo?.kind === 'triggerSubject') {
+          // Smoke Shroud (CR 303.4f, 603.2): "attached to that creature": the permanent that caused the trigger.
+          checkSubjectRef(e.attachTo as ObjectRef, 'permanent', `${path}.attachTo`, scope, out);
         } else if (e.attachTo?.kind === 'moved') {
           // Issue 89 (CR 400.7j): "attached to that token", "attached to that creature": the object an effect before it made or moved, or the one a reflexive ability carries.
           checkRef(e.attachTo as ObjectRef, 'object', `${path}.attachTo`, scope, out);
@@ -15456,11 +15528,23 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
-      // CR 701.9 (Nantuko Cultivator): "Discard any number of land cards": a filter of the cards in the hand, only for a discard of any number.
+      // CR 701.9 (Nantuko Cultivator): "Discard any number of land cards": a filter of the cards in the hand, for a discard of any number; or (Dokuchi Silencer) "discard a creature
+      // card", a whole number of cards of the kind.
       if (e.kind === 'discard' && e.cards !== undefined) {
         checkFilter(e.cards, `${path}.cards`, out);
-        if (e.anyNumber !== true) {
-          issue(out, `${path}.cards`, 'the kind of card goes with anyNumber only');
+        const counted =
+          typeof e.count === 'number' &&
+          e.count >= 1 &&
+          e.hand === undefined &&
+          e.random === undefined &&
+          e.unless === undefined &&
+          e.upTo === undefined;
+        if (e.anyNumber !== true && !counted) {
+          issue(
+            out,
+            `${path}.cards`,
+            'the kind of card goes with anyNumber, or with a whole count of at least 1 and none of hand, random, unless or upTo',
+          );
         }
         if (
           filterSome(
@@ -16417,6 +16501,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           : {}),
         // D-177: the reflexive ability reads the permanent the resolution that created it sacrificed.
         ...(scope.sacrificedEarlier === true ? { sacrificedEarlier: true } : {}),
+        // CR 603.12, 608.2h (Biting-Palm Ninja): "that player" of the creating ability is the player of its event, which the reflexive ability reads too (`rules/may-effects.ts`).
+        ...(scope.triggerPlayer === true ? { triggerPlayer: true } : {}),
         // D-231: and the count the `ifThisWay` names.
         // Summon: Kujata: a reflexive ability of the cards discarded also reads their total mana value ("that card's mana value", `discardedValue`), counted with them.
         ...(e.ifThisWay === undefined

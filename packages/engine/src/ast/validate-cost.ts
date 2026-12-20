@@ -746,6 +746,9 @@ export function checkCostIncrease(
   if (!isCount(s.amount) || s.amount < 1) {
     issue(out, `${path}.amount`, 'a cost increase must be a positive integer');
   }
+  if (s.life !== undefined && s.life !== true) {
+    issue(out, `${path}.life`, 'life is true or absent');
+  }
 }
 
 /**
@@ -819,7 +822,8 @@ export function checkAbilityCostReduction(
   if (
     s.abilities === 'firstTargetingYourCreature' ||
     s.abilities === 'boast' ||
-    s.abilities === 'cycling'
+    s.abilities === 'cycling' ||
+    s.abilities === 'ninjutsu'
   ) {
     // CR 602.2b (Professor Hojo, Dragonkin Berserker's Boast): the amount alone, read as a cost reduction's is.
     if (typeof s.amount === 'number') {

@@ -251,6 +251,11 @@ export type Amount =
    */
   | { readonly kind: 'opponentsLifeLostThisTurn' }
   /**
+   * "If your life total is less than your starting life total, ... where X is the difference" (Shadow of Mortality, CR 119.1, 903.7): the starting life total of the game
+   * (`GameSettings.startingLife`) less the controller's life total now, and 0 when the life total is not below it. Read as the amount is counted. Valid anywhere an amount is.
+   */
+  | { readonly kind: 'lifeBelowStarting' }
+  /**
    * "The amount of life you gained this turn or the amount of life you lost this turn, whichever is greater" (CR 119.3, 608.2h): the larger of the life the controller has
    * gained this turn (`TurnLog.lifeGainedTotal`) and the life the controller has lost this turn (`SeatState.lifeLostThisTurn`), read as the instruction runs.
    */
@@ -4141,7 +4146,8 @@ export interface ChooseSelector {
   readonly exceptSacrificed?: true;
   /**
    * "You may sacrifice one of them" (Descendants' Fury, CR 603.2c, 701.21a, 400.7): the candidates are only the creatures that dealt the combat damage of a `combatDamageBatch` trigger
-   * (`triggerSources`) that are still the same permanent on the battlefield under the chooser's control. Only for `sacrifice`, in the effect of such a trigger.
+   * (`triggerSources`) that are still the same permanent on the battlefield under the chooser's control. For `sacrifice`, and for `moveToZone` to the hand ("you may return one of them to its
+   * owner's hand", Kaito, Dancing Shadow), in the effect of such a trigger.
    */
   readonly fromTriggerSources?: true;
   /**
@@ -4310,7 +4316,8 @@ export type Effect =
       /**
        * "Each friend creates a token that's a copy of a creature they control" (Zndrsplt's Judgment; CR 101.4, 608.2d): with `perChoice`, each player who chose the option makes their own choice
        * (a `choosePermanent` decision of theirs) among the permanents the filter matches that they control, in the order of the choices, each seeing the choices before; the controller of the
-       * ability chooses nothing. Only with `perChoice`.
+       * ability chooses nothing. With `perOpponent` instead (Riches: "Each opponent chooses a creature they control"), each opponent makes their own choice among their own permanents, in
+       * turn order from the controller. Only with `perChoice` or `perOpponent`.
        */
       readonly byChoosingPlayer?: true;
       /**
@@ -4857,6 +4864,11 @@ export type Effect =
        * (the first it names), not the controller of the ability; the effect names the player who benefits itself. Not with a reflexive effect.
        */
       readonly by?: PlayerSelector;
+      /**
+       * "If you didn't create a token this way, create a 1/1 green Insect creature token." (Springheart Nantuko; CR 118.3, 608.2c): what runs when the player does not pay, declines or
+       * cannot (no offer is made). Not with `by` or `exiling`.
+       */
+      readonly otherwise?: Effect;
     }
   /**
    * "You may [do something]" inside an effect (D-135, CR 608.2d): the controller is asked, as this instruction comes up,
@@ -7064,6 +7076,9 @@ export type Effect =
         | { readonly kind: 'this' }
         // Mantle of the Ancients (CR 303.4f, 303.4b): "... to the battlefield attached to enchanted creature": the permanent the source is attached to (`ObjectRef` `attached`), as it is or as it was.
         | { readonly kind: 'attached' }
+        // Smoke Shroud (CR 303.4f, 303.4g, 603.2): "When a Ninja you control enters, you may return this card from your graveyard to the battlefield attached to that creature": the permanent
+        // that caused the trigger, when it is still on the battlefield.
+        | Extract<ObjectRef, { readonly kind: 'triggerSubject' }>
         | Extract<ObjectRef, { readonly kind: 'boundObjects' }>;
       /**
        * "Return enchanted creature card to the battlefield under your control" for an Aura that then enchants it (CR 400.7, 303.4; Animate Dead): the permanent the card becomes remembers it
@@ -7239,7 +7254,8 @@ export type Effect =
       readonly anyNumber?: true;
       /**
        * "Discard any number of land cards" (CR 701.9, Nantuko Cultivator): the cards that may be chosen are those of the hand the filter matches (types, supertypes, subtypes;
-       * no zone, no controller); the others stay. Only with `anyNumber`. What was discarded is what a later `thisWay` `discarded` amount counts.
+       * no zone, no controller); the others stay. With `anyNumber`, or (Dokuchi Silencer: "discard a creature card", CR 701.9) with a whole `count`: that many cards of the kind,
+       * all of them when the hand holds no more, none when it holds none. What was discarded is what a later `thisWay` `discarded` amount counts.
        */
       readonly cards?: ObjectFilter;
       /**
@@ -7926,6 +7942,11 @@ export type Effect =
       readonly kind: 'grantPlayerHexproof';
       readonly player: PlayerSelector;
       readonly duration: 'untilEndOfTurn';
+      /**
+       * "You ... gain hexproof from blue and from black" (Veil of Summer; CR 702.11d, 702.11f): only spells of these colors the player's opponents control, and abilities those
+       * opponents control from sources of these colors, can't target the player. Absent: hexproof from everything an opponent controls.
+       */
+      readonly from?: readonly Color[];
     }
   /**
    * "You may cast spells this turn as though they had flash." (CR 601.3b, 702.8a, 611.2, 514.2; Alchemist's Refuge): each player the selector names may cast any spell at
@@ -8135,6 +8156,13 @@ export type Effect =
    * or not. `objects` is `each`.
    */
   | { readonly kind: 'forgetLoyaltyActivations'; readonly objects: ObjectSelector }
+  /**
+   * "You may activate loyalty abilities of ~ twice this turn rather than only once." (Kaito, Dancing Shadow; CR 606.3, 611.2a): for the rest of the turn the loyalty abilities of the permanent
+   * with the ability may be activated `times` times in all instead of once (the limit is the permanent's, over all its loyalty abilities, and each activation pays its cost, CR 606.4). Not
+   * additive: two such effects on one permanent allow the greatest number, not the sum (the rulings of 2023-02-04), and a `loyaltyActivationLimit` static ability that allows more decides.
+   * Nothing happens when the permanent is no longer on the battlefield. Only in an ability of a permanent.
+   */
+  | { readonly kind: 'loyaltyTimesThisTurn'; readonly times: number }
   /**
    * "Move a loyalty counter from this artifact onto that planeswalker." (CR 122.1, 122.6; Gatewatch Beacon): up to `count` counters of the kind `counter` are taken off the permanent with the
    * ability and put on each permanent `to` names (the one the trigger is about, `triggerSubject`), as the effect runs. With none on the source, or the source gone, nothing moves; a
@@ -9478,7 +9506,13 @@ export type Effect =
        * `zones`, `maxAmount`, `totalManaValue` or `anyNumber`, `reveal` and `shuffle` as the text says).
        */
       readonly mayPut?: {
-        readonly condition: Condition;
+        /** The condition of the game. Absent only with `foundIs`. */
+        readonly condition?: Condition;
+        /**
+         * "Put it onto the battlefield tapped if it's a land card. Otherwise, put it into your hand." (Archdruid's Charm; CR 701.23, 608.2c): the card found must have these qualities,
+         * read as it is revealed in the library, for it to go onto the battlefield; with `condition` both must hold. Qualities of the card only (no zone, controller or owner).
+         */
+        readonly foundIs?: ObjectFilter;
         readonly tapped?: true;
         /**
          * "If an opponent controls more lands than you, put it onto the battlefield tapped. Otherwise, put it into your hand" (CR 701.23, 608.2c; Stoic Farmer): the card is not a choice;
@@ -9922,6 +9956,12 @@ export type Trigger =
        * other zone, or a token, counts. Not with `fromGraveyard` or `fromExile`.
        */
       readonly notFromYourHand?: true;
+      /**
+       * "When this creature enters from your hand" (Thousand-Faced Shadow, CR 603.6a, 400.7, 400.3): only a permanent that came onto the battlefield from the hand of the controller of this
+       * ability (the zone it moved from, read as the event happens, and the hand is its owner's). A token, or a permanent from any other zone, does not count. Not with `fromGraveyard`,
+       * `fromExile` or `notFromYourHand`.
+       */
+      readonly fromYourHand?: true;
     }
   | { readonly kind: 'dies'; readonly what: TriggerSubject; readonly graveyardOwner?: 'you' }
   /**
@@ -10214,6 +10254,11 @@ export type Trigger =
        * the event itself, so it is read as the ability is activated. The life paid is the event's amount, which "that much" (`triggerDamage`) names.
        */
       readonly lifePaidAsCost?: true;
+      /**
+       * "Whenever you activate a ninjutsu ability" (Satoru Umezawa, CR 702.49a, 702.49d, 602.2, 603.2): only a ninjutsu ability (`ActivatedAbility.ninjutsu`: one a Ninjutsu or Commander
+       * ninjutsu keyword expanded to, printed or granted), wherever its card is (the hand or the command zone), so no `anySource` is needed with it.
+       */
+      readonly ninjutsu?: true;
     }
   | { readonly kind: 'upkeep'; readonly whose: 'you' | 'each' }
   | { readonly kind: 'endStep'; readonly whose: 'you' | 'each' }
@@ -11317,6 +11362,12 @@ export type Keyword =
   | { readonly kind: 'defender' }
   | { readonly kind: 'haste' }
   | { readonly kind: 'hexproof' }
+  /**
+   * "Hexproof from blue and from black" (Veil of Summer; CR 702.11d, 702.11f): the permanent can't be the target of spells of one of these colors its controller's opponents
+   * control, nor of abilities those opponents control from a source of one of these colors (`canBeTargetedBy`). It is a hexproof ability (CR 702.11e): what makes a permanent lose
+   * hexproof takes it away too. Only given by an effect for the turn (`grantKeyword`); "from a quality" other than colors is not built.
+   */
+  | { readonly kind: 'hexproofFrom'; readonly colors: readonly Color[] }
   | { readonly kind: 'shroud' }
   | { readonly kind: 'indestructible' }
   | { readonly kind: 'lifelink' }
@@ -13227,6 +13278,11 @@ export type Condition =
        * spells this turn (each opponent counted on its own, at any number of seats), not the controller. Read from the turn log, so a static ability may have it as an "as long as".
        */
       readonly opponent?: true;
+      /**
+       * "If an opponent has cast a blue or black spell this turn" (Veil of Summer, CR 601.2i, 105.2): only the spells that had at least one of these colors as they were cast count
+       * (`TurnLog.castSpells`). With `ofTypes` or `notOfTypes` a spell must meet both.
+       */
+      readonly ofColors?: readonly Color[];
     }
   /**
    * "If you cycled two or more cards this turn" (Spellpyre Phoenix, CR 702.29a, 702.29c, 603.4): the controller of the condition has cycled at least `atLeast` cards this turn (typecycling
@@ -14157,6 +14213,14 @@ export type Replacement =
       readonly what: ObjectFilter;
       /** Left out ("If an effect would put one or more counters on a permanent you control, it puts twice that many of those counters on that permanent instead", Doubling Season): every kind of counter, each doubled on its own. */
       readonly counter?: string;
+      /**
+       * "If you would put one or more counters on a permanent or player, ..." (Innkeeper's Talent; CR 614.1a, 122.6a, 120.3b): only the counters the controller of the permanent with the
+       * ability puts are doubled. Who puts counters: the controller of the spell or ability that puts them; for a permanent that enters with counters, its controller (CR 122.6a); for
+       * infect and toxic damage, the controller of the source (CR 120.3b); for proliferate, connive, amass and bolster, the player who does it.
+       */
+      readonly byYou?: true;
+      /** "... on a permanent or player, ..." (Innkeeper's Talent): the counters that player puts on a player (energy, experience, poison and rad) are doubled too. Only with `byYou`. */
+      readonly players?: true;
     }
   /**
    * "Each other Angel you control enters with an additional +1/+1 counter on it for each Angel you already control", "Each other creature
@@ -14291,7 +14355,18 @@ export type Replacement =
   | {
       readonly kind: 'damageDouble';
       readonly sources: ObjectFilter;
+      /**
+       * With `opponents` or `opponentPlayers`, `sources` may name `controller: 'you'` ("If a source you control would deal damage to an opponent or a permanent an opponent controls",
+       * Twinflame Tyrant, Solphim, Mayhem Dominus): only the sources of the controller, as for `damageBonus`. With the two chosen-player forms it names no controller.
+       */
       readonly recipients?: 'opponents' | 'opponentPlayers' | 'chosenPlayer' | 'betweenChosenPlayers';
+      /** "would deal noncombat damage" (Solphim, Mayhem Dominus; CR 120.2b): combat damage is not changed. */
+      readonly noncombatOnly?: true;
+      /**
+       * "it deals triple that damage" (Fiery Emancipation, City on Fire; CR 614.1a): the source deals three times the damage instead of twice. Absent: double (CR 701.10g).
+       * Two such effects apply one after the other (CR 614.5, 616.1): triple then double is six times.
+       */
+      readonly factor?: 3;
     }
   /**
    * "If a Zombie you control would deal combat damage to a player, instead that player mills that many cards." (Undead Alchemist, CR 614.1a, 120.3, 510.2, 701.17a, 616.1): a replacement
@@ -14474,13 +14549,14 @@ export type StaticEffect =
    * "Each creature card in your hand has cycling {1}{U}." (issue 104, CR 702.29a, 613.1f, 604.3, 611.3a): a static ability of a permanent on the battlefield that gives the cards in
    * its controller's hand that `what` matches the keyword `keyword`, in layer 6 with the permanent's timestamp. The cards are the controller's own ("your hand"), read as the cards
    * are looked at (a card that enters the hand has it at once, a card that leaves does not). Only Cycling (a cycling ability, `{cost}, Discard this card: Draw a card`, which works only
-   * from the hand and is expanded as printed Cycling is); a card that already has the keyword with the same cost has it once. `what` is a filter of the card as it is in hand (its types
+   * from the hand and is expanded as printed Cycling is) and Ninjutsu ("Each creature card in your hand has ninjutsu {2}{U}{B}.", Satoru Umezawa, CR 702.49a: an ability of the hand,
+   * expanded as printed Ninjutsu is); a card that already has the keyword with the same cost has it once. `what` is a filter of the card as it is in hand (its types
    * and the like after layers 4 and 5), with no zone, controller, owner, stack kind or combat. A permanent that lost all its abilities gives nothing (CR 613.1f).
    */
   | {
       readonly kind: 'grantKeywordToHandCards';
       readonly what: ObjectFilter;
-      readonly keyword: Extract<Keyword, { readonly kind: 'cycling' }>;
+      readonly keyword: Extract<Keyword, { readonly kind: 'cycling' | 'ninjutsu' }>;
     }
   /**
    * "Creature spells you cast have demonstrate." (CR 702.144a, 702.51a, 613.1f, 604.2, 611.3a): a static ability of a permanent on the battlefield that gives the keyword `keyword` to the
@@ -15045,6 +15121,11 @@ export type StaticEffect =
       readonly spells: ObjectFilter;
       readonly amount: number;
       /**
+       * "Spells your opponents cast that target this creature cost an additional 3 life to cast." (Terror of the Peaks, CR 601.2f, 118.3, 119.4): `amount` is life the caster pays
+       * with the other costs, not generic mana. A caster with less life than the total cannot cast the spell with that target.
+       */
+      readonly life?: true;
+      /**
        * "During your turn, spells your opponents cast cost {1} more to cast" (Tithe Taker, CR 601.2f, 604.2): the tax applies only while it is the turn of the controller of the
        * permanent that has it.
        */
@@ -15121,6 +15202,17 @@ export type StaticEffect =
   | {
       readonly kind: 'abilityCostReduction';
       readonly abilities: 'cycling';
+      readonly amount: Amount;
+    }
+  /**
+   * "Ninjutsu abilities you activate cost {1} less to activate." (Silver-Fur Master, CR 702.49a, 601.2f, 602.2b, 118.7): a static ability of a permanent on the battlefield that takes
+   * `amount` generic mana off the generic part of the mana cost of every ninjutsu ability (`ActivatedAbility.ninjutsu`: Ninjutsu or Commander ninjutsu, printed or granted) its controller
+   * activates, whatever card it is of. Worked out as the ability is activated, with the other reductions; never below zero, only the generic part, and the reductions of several
+   * permanents add up.
+   */
+  | {
+      readonly kind: 'abilityCostReduction';
+      readonly abilities: 'ninjutsu';
       readonly amount: Amount;
     }
   /**
@@ -16006,6 +16098,19 @@ export type StaticEffect =
       readonly timesEachTurn: number;
     }
   /**
+   * "Creatures you control can boast twice during each of your turns rather than once." (Birgi, God of Storytelling; CR 702.142a, 702.142b, 602.5b): while the permanent has the ability, the
+   * Boast abilities (`boast: true`, which the keyword makes "only once each turn") of each creature `creatures` describes (battlefield permanents, read for the controller of the permanent
+   * with the permanent as the source) may be activated `timesEachTurn` times in a turn instead of once; each Boast ability of a creature keeps its own count, as "once each turn" does.
+   * With `yourTurnsOnly`, only during the turns of the controller of the permanent with the ability. The greatest `timesEachTurn` among the permanents that apply is the limit (not a sum).
+   * The other condition of Boast, that the creature attacked this turn, still applies.
+   */
+  | {
+      readonly kind: 'boastActivationLimit';
+      readonly creatures: ObjectFilter;
+      readonly timesEachTurn: number;
+      readonly yourTurnsOnly?: true;
+    }
+  /**
    * "You may cast artifact spells as though they had flash" (D-139, CR 601.3b, 702.8a): its controller may cast the spells `spells` names at
    * the timing of an instant. `spells` describes the spell as it is cast (its card types, colors, mana value, ...; `controller` relative
    * to the controller of the permanent: "you" is usual, and a spell of another player never gets it, as the permission is the
@@ -16348,6 +16453,11 @@ export type Ability =
        * for the `ninjutsu` keyword with `commander`; a card does not write it.
        */
       readonly alsoFunctionsInCommandZone?: true;
+      /**
+       * The ability is a ninjutsu ability, the one a Ninjutsu or Commander ninjutsu keyword expands to (CR 702.49a, 702.49d): what `abilityCostReduction` of `ninjutsu` and the trigger
+       * `activatesAbility` with `ninjutsu` name. The engine writes it when it expands the keyword; a card never does (`validateCard` refuses it).
+       */
+      readonly ninjutsu?: true;
       /**
        * "This ability costs {4} less to activate if an opponent controls four or more nonbasic lands" (D-135, CR 601.2f, 602.2b):
        * when the condition holds as the ability is activated, `generic` is taken off the generic part of its mana cost (never

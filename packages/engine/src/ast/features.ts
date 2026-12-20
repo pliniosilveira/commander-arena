@@ -1020,6 +1020,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // Gatewatch Beacon: "move a loyalty counter from this artifact onto that planeswalker" (CR 122.1).
     'moveCounterFromThis',
     'forgetLoyaltyActivations',
+    // Kaito, Dancing Shadow: "you may activate loyalty abilities of ~ twice this turn rather than only once" (CR 606.3).
+    'loyaltyTimesThisTurn',
     // D-201: "You get an emblem with ..." (CR 114).
     'createEmblem',
     'delayedSacrifice',
@@ -1333,6 +1335,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'entersBattlefieldFromExile',
     // The Lost and the Damned (CR 603.6a): "a land you control enters from anywhere other than your hand" (`entersBattlefield` with `notFromYourHand`).
     'entersBattlefieldNotFromYourHand',
+    // Thousand-Faced Shadow (CR 603.6a): "When this creature enters from your hand" (`entersBattlefield` with `fromYourHand`).
+    'entersBattlefieldFromYourHand',
     // Issue 102 (Kishla Skimmer): "Whenever a card leaves your graveyard during your turn" (`leftGraveyard` with `duringTurn`).
     'leftGraveyardDuringYourTurn',
     // CR 700.4 (Dour Port-Mage, Three Tree Scribe): "leave the battlefield without dying" (`leavesBattlefield` or `leavesBatch` with `withoutDying`).
@@ -1359,6 +1363,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activatesAbilityOfSource',
     // Ajani Unrelenting: "whenever you activate a loyalty ability" (`activatesAbility` with `loyalty`, CR 606.2).
     'activatesAbilityLoyalty',
+    // Satoru Umezawa: "whenever you activate a ninjutsu ability" (`activatesAbility` with `ninjutsu`, CR 702.49a).
+    'activatesAbilityNinjutsu',
     // Ashnod the Uncaring: "if one or more permanents were sacrificed to activate it" (`activatesAbility` with `sacrificedAsCost`).
     'activatesAbilitySacrificed',
     // Verrak, Warped Sengir: "if life was paid to activate it" (`activatesAbility` with `lifePaidAsCost`).
@@ -1424,6 +1430,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'vigilance',
     'flash',
     'hexproof',
+    // CR 702.11d (Veil of Summer): hexproof from colors, given by an effect for the turn.
+    'hexproofFrom',
     'shroud',
     // D-229: protection from a color (CR 702.16).
     'protection',
@@ -2147,6 +2155,12 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'searchHandOrGraveyard',
     // "If an opponent controls more lands than you, put it onto the battlefield tapped. Otherwise, put it into your hand" after a search (CR 608.2c; `search.mayPut.mandatory`).
     'searchMandatoryPut',
+    // "Put it onto the battlefield tapped if it's a land card. Otherwise, put it into your hand" after a search (CR 608.2c; `search.mayPut.foundIs`, Archdruid's Charm).
+    'searchFoundIsPut',
+    // "If you would put one or more counters on a permanent or player, put twice that many ..." (CR 614.1a, 122.6a; `countersDouble.byYou` and `players`, Innkeeper's Talent).
+    'countersDoubleYouPut',
+    // "If you didn't create a token this way, ..." after a payment (CR 118.3, 608.2c; `mayPay.otherwise`, Springheart Nantuko).
+    'mayPayOtherwise',
     // "Search your library for a Forest card, put it onto the battlefield tapped under target player's control" (CR 110.2a, 701.23; `search.controlledBy`).
     'searchControlledBy',
     // D-181: "target spell or ability with a single target" (`ObjectFilter.singleTarget`).
@@ -3008,6 +3022,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'colorCostReduction',
     // CR 606.3: "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once."
     'loyaltyActivationLimit',
+    // CR 702.142a, 602.5b (Birgi, God of Storytelling): "Creatures you control can boast twice during each of your turns rather than once."
+    'boastActivationLimit',
     // D-179: "Your opponents can't cast spells during your turn."
     'opponentsCantCastOnYourTurn',
     // D-282: "Your opponents can't cast spells with mana value 3 or less."
@@ -3110,6 +3126,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'lifeGainedThisTurn',
     'controllerLifeLostThisTurn',
     'opponentsLifeLostThisTurn',
+    'lifeBelowStarting',
     'lifeGainedOrLostThisTurn',
     // CR 601.2i (Lifestream's Blessing): "... as you cast this spell", worked out when the spell is cast.
     'asCast',
@@ -4060,6 +4077,8 @@ export const TRIGGER_FEATURES = [
   'entersBattlefieldFromExile',
   /** "Whenever a land you control enters from anywhere other than your hand" (CR 603.6a, 400.3): `entersBattlefield` with `notFromYourHand`. */
   'entersBattlefieldNotFromYourHand',
+  /** "When this creature enters from your hand" (CR 603.6a, 400.3): `entersBattlefield` with `fromYourHand`. */
+  'entersBattlefieldFromYourHand',
   /** "Whenever you tap an untapped creature an opponent controls" (CR 701.26a, D-510): the engine's `becomesTapped` with `by`. */
   'tappedBy',
   /** "Whenever a creature becomes tapped, if it isn't being declared as an attacker" (CR 508.1f, D-510): the engine's `becomesTapped` with `notAsAttacker`. */
@@ -4078,6 +4097,8 @@ export const TRIGGER_FEATURES = [
   'activatesAbilityOfSource',
   /** "Whenever you activate a loyalty ability" (CR 606.2, 602.2): the engine's `activatesAbility` with `loyalty`. */
   'activatesAbilityLoyalty',
+  /** "Whenever you activate a ninjutsu ability" (CR 702.49a, 602.2): the engine's `activatesAbility` with `ninjutsu`. */
+  'activatesAbilityNinjutsu',
   /** "Whenever you activate an ability, if one or more permanents were sacrificed to activate it" (CR 602.2b, 603.4): the engine's `activatesAbility` with `sacrificedAsCost`. */
   'activatesAbilitySacrificed',
   /** "Whenever you activate an ability, if life was paid to activate it" (CR 602.2b, 119.4, 603.4): the engine's `activatesAbility` with `lifePaidAsCost`. */
@@ -4316,6 +4337,12 @@ export const SELECTOR_KINDS = [
   'searchHandOrGraveyard',
   /** "If an opponent controls more lands than you, put it onto the battlefield tapped. Otherwise, put it into your hand" (CR 608.2c): the engine's `search.mayPut.mandatory`. */
   'searchMandatoryPut',
+  /** "Put it onto the battlefield tapped if it's a land card. Otherwise, put it into your hand" (CR 608.2c): the engine's `search.mayPut.foundIs`. */
+  'searchFoundIsPut',
+  /** "If you would put one or more counters on a permanent or player, put twice that many ..." (CR 614.1a, 122.6a): the engine's `countersDouble.byYou` and `players`. */
+  'countersDoubleYouPut',
+  /** "If you didn't create a token this way, ..." after a payment (CR 118.3, 608.2c): the engine's `mayPay.otherwise`. */
+  'mayPayOtherwise',
   /** "Put it onto the battlefield tapped under target player's control" after a search (CR 110.2a, Yavimaya Dryad): the engine's `search.controlledBy`. */
   'searchControlledBy',
   /** "That targets a creature" (CR 115.1, 601.2c, D-206): the engine's `ObjectFilter.targetsObject`. */
@@ -5293,6 +5320,8 @@ export const STATIC_KINDS = [
   'colorCostReduction',
   /** "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once" (CR 606.3): the engine's `loyaltyActivationLimit`. */
   'loyaltyActivationLimit',
+  /** "Creatures you control can boast twice during each of your turns rather than once" (CR 702.142a, 602.5b, Birgi, God of Storytelling): the engine's `boastActivationLimit`. */
+  'boastActivationLimit',
   /** "Damage isn't removed from this creature during cleanup steps" (CR 514.2, D-192): the engine's `keepsDamage`. */
   'keepsDamage',
   /** "Cards in graveyards can't be the targets of spells or abilities" (CR 115.1, Dennick, Pious Apprentice): the engine's `graveyardCardsCantBeTargeted`. */
@@ -5402,6 +5431,8 @@ export const AMOUNT_KINDS = [
   'controllerLifeLostThisTurn',
   /** "Each 1 life your opponents have lost this turn" (Bloodsoaked Insight, CR 119.3): the engine's `opponentsLifeLostThisTurn`, the total the controller's opponents lost. */
   'opponentsLifeLostThisTurn',
+  /** "Where X is the difference" between the starting life total and yours (Shadow of Mortality, CR 119.1, 903.7): the engine's `lifeBelowStarting`. */
+  'lifeBelowStarting',
   /** "The amount of life you gained this turn or the amount of life you lost this turn, whichever is greater" (CR 119.3): the engine's `lifeGainedOrLostThisTurn`. */
   'lifeGainedOrLostThisTurn',
   /** "The greatest power among creatures you controlled as you cast this spell" (CR 601.2i): the engine's `asCast`, worked out when the spell is cast. */
@@ -6243,6 +6274,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   moveCountersOnto: true,
   moveCounterFromThis: true,
   forgetLoyaltyActivations: true,
+  loyaltyTimesThisTurn: true,
   createEmblem: true,
   delayedSacrifice: true,
   myriad: true,
@@ -6405,6 +6437,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   entersBattlefieldFromYourGraveyard: true,
   entersBattlefieldFromExile: true,
   entersBattlefieldNotFromYourHand: true,
+  entersBattlefieldFromYourHand: true,
   tappedBy: true,
   notAsAttacker: true,
   becomesTappedDuringYourTurn: true,
@@ -6414,6 +6447,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   activatesAbilityX: true,
   activatesAbilityOfSource: true,
   activatesAbilityLoyalty: true,
+  activatesAbilityNinjutsu: true,
   activatesAbilitySacrificed: true,
   activatesAbilityLifePaid: true,
   countersAddedEach: true,
@@ -6449,6 +6483,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   defender: true,
   haste: true,
   hexproof: true,
+  hexproofFrom: true,
   shroud: true,
   indestructible: true,
   lifelink: true,

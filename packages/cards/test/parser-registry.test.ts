@@ -212,6 +212,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.look-and-play-lands-from-top': asIs,
   'static.activate-as-though-haste': asIs,
   'static.loyalty-activation-limit': asIs,
+  'static.boast-activation-limit': asIs,
   'static.attack-tax': asIs,
   'static.attack-tax-counters': asIs,
   'static.attack-tax-x': asIs,
@@ -390,6 +391,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P13: what a spell costs. The statements are lines of their own.
   'static.self-cost-reduction': asIs,
   'static.self-cost-reduction-this-way': asIs,
+  'static.self-cost-reduction-life-below-starting': asIs,
   'static.spells-cost-reduction': asIs,
   'static.first-x-spell-cost-reduction': asIs,
   'static.nth-spell-cost-reduction': asIs,
@@ -654,6 +656,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.library-card-mana-value-bound': spell(
     (e) => `Search your library for ${e}, reveal it, put it into your hand, then shuffle.`,
   ),
+  'noun.library-card-pt-bound': spell(
+    (e) => `Search your library for ${e}, reveal it, put it into your hand, then shuffle.`,
+  ),
   // Urza's Saga: the cost itself, not the mana value.
   'noun.library-card-mana-cost': spell(
     (e) => `Search your library for ${e} and put it onto the battlefield.`,
@@ -703,6 +708,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.attached-or-another': whenever,
   'trigger.self-dies-or-another': whenever,
   'trigger.enters-from-graveyard': whenever,
+  'trigger.enters-from-your-hand': whenever,
   'trigger.cast': whenever,
   'trigger.becomes-target': whenever,
   'trigger.upkeep': atStep,
@@ -722,6 +728,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.unless-controller-has-source-deal-damage': permanent(
     (e) =>
       `Whenever you attack with two or more creatures, put two quest counters on ~. When you do, ~ deals 2 damage to up to one target creature ${e}.`,
+  ),
+  // Moon-Circuit Hacker: the discard of a combat damage trigger, skipped when the permanent entered this turn.
+  'condition.unless-this-entered-this-turn': permanent(
+    (e) =>
+      `Whenever ~ deals combat damage to a player, you may draw a card. If you do, discard a card ${e}.`,
   ),
   // Esper Sentinel: the payment is the power of the permanent with the ability.
   'condition.unless-pays-x-power': permanent(
@@ -1027,10 +1038,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.life-below-half-starting': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.this-tapped': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.your-permanent-is-attacking': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
-  // Azula deck (issue 597): "~ is attacking", the "while" of a cast trigger.
-  'condition.this-attacking': permanent(
-    (e) => `Whenever you cast a spell while ${e}, you gain 1 life.`,
-  ),
+  // Azula deck (issue 597): "~ is attacking", the "while" of a cast trigger; Thousand-Faced Shadow: "it's attacking", the intervening "if" of the creature's own enters trigger.
+  'condition.this-attacking': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   // Tromokratis (CR 506.4): "it's attacking or blocking", the condition of a static ability.
   'condition.this-attacking-or-blocking': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   // CR 602.5b: "Activate only if ~ has a +1/+1 counter on it." is read after "if", like every condition.
@@ -1221,6 +1230,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.target-commander': spell((e) => `Destroy ${e}.`),
   'noun.any-number-targets-you-own': spell((e) => `Return ${e} to your hand.`),
   'noun.any-number-targets': spell((e) => `~ deals X damage divided as you choose among ${e}.`),
+  'noun.any-number-target-spells': spell((e) => `Exile ${e}.`),
   'noun.each-of-any-number-targets': spell((e) => `Put a +1/+1 counter on ${e}.`),
   // Prismari deck, group 2 (D-656, D-657): "creatures named ~" is the group of a restriction, "any number of targets" the targets of a divided damage.
   // Rite of the Raging Storm: a static ability of a group named by name (a card name cannot be the tilde here).
@@ -1240,6 +1250,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.player-counters-plus': asIs,
   'replacement.counters-double': asIs,
   'replacement.counters-double-each-kind': asIs,
+  'replacement.counters-double-you-put': asIs,
+  // Springheart Nantuko: the offer is a landfall trigger's "you may".
+  'effect.may-pay-if-attached-copy-else-token': permanent(
+    (e) => `Whenever a land you control enters, you may ${e}.`,
+  ),
   'replacement.life-gain-bonus': asIs,
   'static.player-hexproof': asIs,
   'static.cant-lose-win': asIs,
@@ -1492,6 +1507,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.damage-double': asIs,
   'replacement.damage-double-any': asIs,
   'replacement.damage-double-opponents': asIs,
+  'replacement.damage-your-sources': asIs,
   'static.unspent-mana': asIs,
   'static.attack-only-nearest-chosen': asIs,
   // Revenant Recon deck, surveil group: Enhanced Surveillance and Eye of Duskmantle say the whole ability, and the two triggers are those of Unshakable Tail and Watcher of Hours.
@@ -1761,6 +1777,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.paired-creatures': permanent(
     (e) => `As long as ~ is paired with another creature, ${e} has flying.`,
   ),
+  // Wingcrafter (CR 702.95b): the same pair with a plural verb.
+  'noun.both-paired-creatures': permanent(
+    (e) => `As long as ~ is paired with another creature, ${e} have flying.`,
+  ),
   // Anowon, the Ruin Thief (CR 120.3, 603.2c, 701.17a): the mill of the combat damage trigger, and what it milled.
   'amount.for-each-damage-dealt-to-them': permanent(
     (e) =>
@@ -1939,6 +1959,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.activate-ability-of-kinds': whenever,
   'trigger.activate-any-ability': whenever,
   'trigger.activate-loyalty-ability': whenever,
+  'trigger.activate-ninjutsu-ability': whenever,
   // Battlemage's Bracers (CR 602.2, 301.5a): an Equipment or an Aura (the examples say "equipped" and "enchanted").
   'trigger.activate-ability-of-attached': whenever,
   'trigger.targets-activated-batch': whenever,
@@ -2054,6 +2075,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.graveyard-cards-have-unearth': asIs,
   'static.every-creature-type': asIs,
   'static.hand-cards-have-cycling': asIs,
+  'static.hand-cards-have-ninjutsu': asIs,
   'static.group-is-equipment': asIs,
   'static.graveyard-cards-have-flashback': asIs,
   'static.cards-have-keyword-from-mana-cost': asIs,
@@ -2157,6 +2179,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.mana-spent-less-than-mana-value': permanent(
     (e) => `Whenever you cast a spell, if ${e}, you gain 1 life.`,
   ),
+  // Boromir, Warden of the Tower: the intervening "if" of a trigger about a spell an opponent cast.
+  'condition.no-mana-spent': permanent(
+    (e) => `Whenever an opponent casts a spell, if ${e}, counter that spell.`,
+  ),
+  // Starting Town: the condition of an "enters tapped unless" replacement.
+  'condition.own-early-turn': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.mana-spent-or-more': permanent(
     (e) =>
       `Whenever you cast an instant or sorcery spell, you gain 1 life. If ${e}, you gain 3 life instead.`,
@@ -2520,6 +2548,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.equip-cost-reduction': asIs,
   'static.boast-ability-cost-reduction': asIs,
   'static.cycling-ability-cost-reduction': asIs,
+  'static.ninjutsu-ability-cost-reduction': asIs,
   'static.cycling-cost-replacement': asIs,
   // Stage P52 (D-210): the players an effect asks, and what the instructions before them did.
   // Issue 26 (the Danitha deck, D-403): the condition of the second sentence of an offer to put a card onto the battlefield.

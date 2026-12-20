@@ -198,6 +198,8 @@ export interface AbilityReductionSource {
   readonly boast?: true;
   /** "Cycling abilities you activate cost {1} less to activate" (Fluctuator, CR 702.29a): see `abilityCostReduction`. */
   readonly cycling?: true;
+  /** "Ninjutsu abilities you activate cost {1} less to activate" (Silver-Fur Master, CR 702.49a): see `abilityCostReduction`. */
+  readonly ninjutsu?: true;
   readonly amount: Amount;
 }
 
@@ -264,6 +266,14 @@ export interface CyclingReplacementSource {
 export interface PlotReductionSource {
   readonly object: GameObject;
   readonly amount: number;
+}
+
+/** A static ability of a permanent that raises the number of times a turn the Boast abilities of some creatures may be activated (`boastActivationLimit`, CR 702.142a, 602.5b). */
+export interface BoastLimitSource {
+  readonly object: GameObject;
+  readonly creatures: ObjectFilter;
+  readonly timesEachTurn: number;
+  readonly yourTurnsOnly: boolean;
 }
 
 /** A static ability of a permanent that raises the number of times a turn the loyalty abilities of some planeswalkers may be activated (`loyaltyActivationLimit`, CR 606.3). */
@@ -359,7 +369,7 @@ export interface ExiledCounterPlaySource {
 interface HandGrantSource {
   readonly object: GameObject;
   readonly what: ObjectFilter;
-  readonly keyword: Extract<Keyword, { readonly kind: 'cycling' }>;
+  readonly keyword: Extract<Keyword, { readonly kind: 'cycling' | 'ninjutsu' }>;
   readonly condition?: Condition;
   readonly conditionKey?: string;
 }
@@ -501,6 +511,8 @@ interface BoardIndex {
   readonly foretellFree: readonly GameObject[];
   /** Permanents with a `loyaltyActivationLimit` static ability, in battlefield order (CR 606.3). */
   readonly loyaltyLimits: readonly LoyaltyLimitSource[];
+  /** Permanents with a `boastActivationLimit` static ability, in battlefield order (CR 702.142a). */
+  readonly boastLimits: readonly BoastLimitSource[];
   /** Permanents with a `playFromGraveyardOnceEachTurn` static ability, in battlefield order (D-232). */
   readonly graveyardPlays: readonly GraveyardPlaySource[];
   /** Permanents with a `playFromLinkedExile` static ability, in battlefield order. */
@@ -696,7 +708,9 @@ function abilityReductionsOf(
               ? { object, boast: true, amount: a.static.amount }
               : a.static.abilities === 'cycling'
                 ? { object, cycling: true, amount: a.static.amount }
-                : { object, targeting: a.static.targeting, amount: a.static.amount },
+                : a.static.abilities === 'ninjutsu'
+                  ? { object, ninjutsu: true, amount: a.static.amount }
+                  : { object, targeting: a.static.targeting, amount: a.static.amount },
       );
     }
   }
@@ -1006,6 +1020,7 @@ function buildIndex(state: GameState): BoardIndex {
   const cyclingReplacements: CyclingReplacementSource[] = [];
   const foretellFree: GameObject[] = [];
   const loyaltyLimits: LoyaltyLimitSource[] = [];
+  const boastLimits: BoastLimitSource[] = [];
   const graveyardPlays: GraveyardPlaySource[] = [];
   const linkedExilePlays: LinkedExilePlaySource[] = [];
   const exiledCounterPlays: ExiledCounterPlaySource[] = [];
@@ -1088,6 +1103,14 @@ function buildIndex(state: GameState): BoardIndex {
           object,
           planeswalkers: a.static.planeswalkers,
           timesEachTurn: a.static.timesEachTurn,
+        });
+      }
+      if (a.kind === 'static' && a.static.kind === 'boastActivationLimit') {
+        boastLimits.push({
+          object,
+          creatures: a.static.creatures,
+          timesEachTurn: a.static.timesEachTurn,
+          yourTurnsOnly: a.static.yourTurnsOnly === true,
         });
       }
     }
@@ -1247,6 +1270,7 @@ function buildIndex(state: GameState): BoardIndex {
     cyclingReplacements,
     foretellFree,
     loyaltyLimits,
+    boastLimits,
     graveyardPlays,
     linkedExilePlays,
     exiledCounterPlays,
@@ -1327,6 +1351,11 @@ export function abilityIncreaseSources(state: GameState): readonly AbilityIncrea
 /** The permanents whose static ability raises the loyalty activation limit of some planeswalkers (CR 606.3). */
 export function loyaltyLimitSources(state: GameState): readonly LoyaltyLimitSource[] {
   return indexOf(state).loyaltyLimits;
+}
+
+/** The permanents whose static ability raises the Boast activation limit of some creatures (CR 702.142a, 602.5b). */
+export function boastLimitSources(state: GameState): readonly BoastLimitSource[] {
+  return indexOf(state).boastLimits;
 }
 
 /** The permanents whose static ability lets their controller pay another cost in place of a cycling cost (CR 702.29a, 118.9). */

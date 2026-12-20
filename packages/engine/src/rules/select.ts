@@ -52,9 +52,10 @@ import { hasNoAbilities, hasNoManaAbilities } from './no-abilities';
 import { playerCanBeTargetedBy } from './player-protection';
 import { playerStatOf } from './player-stat';
 import { mayHaveStatic } from './printed-statics';
-import { hasProtectionFrom } from './protection';
+import { hasProtectionFrom, sourceColors } from './protection';
 import { ringBearerOf } from './ring-bearer';
 import { objectOrLki } from './source-info';
+import { unblockedAttackers } from './unblocked';
 import { objectOfOption, seatOfOption } from './vote-options';
 
 export interface SelectContext {
@@ -902,18 +903,6 @@ export function manaValueLimitOf(
   return 0;
 }
 
-/**
- * The attackers no creature blocked (CR 509.1h, unverified number): still on the battlefield and in combat, `blocked` false, and only once the blockers were declared. Priority is
- * given in the declare blockers step only after every defending player declared, so the step and the later combat steps are the ones in which an attacker is unblocked.
- */
-function unblockedAttackers(state: GameState): readonly ObjectId[] {
-  const step = state.turn.step;
-  if (step !== 'declareBlockers' && step !== 'firstStrikeDamage' && step !== 'combatDamage') {
-    return [];
-  }
-  return (state.combat?.attackers ?? []).filter((a) => !a.blocked).map((a) => a.object);
-}
-
 /** The creatures blocking the permanent `source` (an Equipment or an Aura) is attached to (CR 509.1g, 301.5): none with the source attached to nothing or out of combat. */
 function blockersOfAttached(state: GameState, source: ObjectId | null): readonly ObjectId[] {
   const attachedTo = source === null ? null : (objectOrLki(state, source)?.attachedTo ?? null);
@@ -1046,7 +1035,13 @@ export function canBeTargetedBy(
   if (attachmentForbidsTargeting(state, obj, controller)) return false;
   const abilities = derive(state, obj).abilities;
   if (abilitiesHaveKeyword(abilities, 'shroud')) return false;
-  return controllerOf(state, obj) === controller || !abilitiesHaveKeyword(abilities, 'hexproof');
+  if (controllerOf(state, obj) === controller) return true;
+  if (abilitiesHaveKeyword(abilities, 'hexproof')) return false;
+  // CR 702.11d (Veil of Summer): hexproof from a color stops a spell of that color, or an ability of a source of that color, an opponent controls.
+  const from = abilities.flatMap((a) =>
+    a.kind === 'keyword' && a.keyword.kind === 'hexproofFrom' ? a.keyword.colors : [],
+  );
+  return from.length === 0 || !sourceColors(state, source).some((c) => from.includes(c));
 }
 
 /** Whether a permanent attached to `obj` has `attachedCantBeTargetedByOpponents` and `controller` is not its controller (CR 115.1, 303.4b; "your opponents" is read from the Aura, CR 109.5). */

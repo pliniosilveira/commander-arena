@@ -756,7 +756,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     ...{ castFrom: zone },
     ...(request.aimedAt === undefined ? {} : { spellTargetsAssumed: request.aimedAt }),
   });
-  for (let i = 0; i < taxed; i += 1) symbols.push('1');
+  for (let i = 0; i < taxed.mana; i += 1) symbols.push('1');
   // CR 601.2f, 118.8 (Rout): "You may cast this spell as though it had flash if you pay {2} more to cast it": the mana of the spell's own flash permission, an increase of the total cost
   // that is there exactly when the permission is what lets the spell be cast now (recorded on the spell once it is cast).
   const flashMana =
@@ -862,6 +862,8 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   // CR 702.34a, 118.9: the life of a flashback cost ("Flashback—{1}{U}, Pay 3 life.") is part of the alternative cost.
   const life =
     taxLife +
+    // CR 601.2f, 119.4 (Terror of the Peaks): "cost an additional 3 life to cast", the life a permanent's tax adds for the targets chosen.
+    taxed.life +
     lifeOf(additional) +
     (kicker === null ? 0 : lifeOf(kicker) * kicks) +
     (flashback === null ? 0 : lifeOf(flashback)) +

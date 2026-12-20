@@ -10,8 +10,8 @@
  */
 
 import type { Action, ApplyResult, GameState, GameView, SeatId } from '@commander-arena/engine';
-import { evaluate } from './evaluate';
 import { type Cut, callCost, DIRECT, type Engine, NO_BUDGET } from './heuristic-budget';
+import { planScore } from './heuristic-plan-score';
 import { playLine, type SimAgents } from './heuristic-plan-sim';
 import type { PlanJobSpec, PlayOutTrace, SideCall, TraceMove } from './heuristic-plan-types';
 import { keyOf, PlanCounter } from './heuristic-plan-work';
@@ -133,7 +133,7 @@ export class PlanRunner {
    * turn, 2: the one after, for the deepening phase) and answers the trace.
    */
   run(line: number, scenario: number, record: boolean, horizon = 1): PlayOutTrace {
-    const { me, weights, lines, scenarios } = this.spec;
+    const { me, weights, lines, scenarios, answers } = this.spec;
     const rec = this.recorder;
     rec.moves = [];
     rec.stopped = null;
@@ -146,7 +146,13 @@ export class PlanRunner {
       start,
       me,
       played,
-      { agents: this.agents, budget: NO_BUDGET, weights, work: rec },
+      {
+        agents: this.agents,
+        budget: NO_BUDGET,
+        weights,
+        work: rec,
+        answer: answers?.[scenario] ?? null,
+      },
       record,
       horizon,
     );
@@ -156,7 +162,7 @@ export class PlanRunner {
       return { outcome, moves };
     }
     rec.recording = false;
-    const score = evaluate(rec.view(result.end, me), me, weights).score;
+    const score = planScore(rec.view(result.end, me), me, weights);
     return {
       outcome: 'end',
       moves,
