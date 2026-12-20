@@ -808,6 +808,7 @@ describe('unmatched abilities', () => {
       'condition.unless-return',
       'condition.cast-from-graveyard-this-turn',
       'condition.a-player-lost-life-this-turn',
+      'condition.a-player-discarded-this-turn',
       'condition.own-and-control-named',
       'condition.control-named',
       'condition.die-result',

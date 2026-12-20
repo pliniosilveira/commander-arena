@@ -7136,6 +7136,15 @@ export function checkCondition(
         issue(out, `${path}.opponent`, 'opponent, when given, must be true');
       }
       break;
+    case 'aPlayerDiscardedThisTurn':
+      // CR 701.9: some player, or some opponent, discarded a card this turn.
+      if (Object.keys(c).some((key) => key !== 'kind' && key !== 'opponent')) {
+        issue(out, path, 'the discarded-this-turn condition has only an opponent field');
+      }
+      if (c.opponent !== undefined && c.opponent !== true) {
+        issue(out, `${path}.opponent`, 'opponent, when given, must be true');
+      }
+      break;
     case 'lifeBelowHalfStarting':
       // CR 119.1, 903.7: "an opponent's life total is less than half their starting life total".
       if (c.player !== undefined && c.player !== 'opponent' && c.player !== 'any') {

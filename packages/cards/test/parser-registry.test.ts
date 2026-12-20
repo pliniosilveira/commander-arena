@@ -3253,6 +3253,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.a-player-lost-life-this-turn': permanent(
     (e) => `At the beginning of each end step, if ${e}, you gain 1 life.`,
   ),
+  // Tinybones deck (issue 1139): The Raven Man, Tinybones, Trinket Thief.
+  'condition.a-player-discarded-this-turn': permanent(
+    (e) => `At the beginning of each end step, if ${e}, you gain 1 life.`,
+  ),
   'noun.each-player-who-lost-life': permanent(
     (e) => `At the beginning of your end step, ${e} loses 1 life.`,
   ),
