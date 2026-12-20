@@ -115,11 +115,15 @@ const PUT_LIBRARY: Parser<Put> = choice(
       to: { ...zone('bottom', 'you', where.span), anyOrder: true },
     }),
   ),
-  // A card from your own graveyard, to your library.
+  // A card from your own graveyard, to your library. Monastery Messenger (CR 205.2a): "up to one target noncreature, nonland card from your graveyard".
   map(
     sequence(
       literal('put '),
-      operands(GRAVEYARD_OPERANDS, RULE, OWN_GRAVEYARD_ONLY),
+      operands(
+        [...GRAVEYARD_OPERANDS, 'noun.target-nonmatching-graveyard-card'],
+        RULE,
+        OWN_GRAVEYARD_ONLY,
+      ),
       spanned(sequence(POSITION, literal('your library'))),
     ),
     ([, objects, where]): Put => ({
@@ -181,6 +185,7 @@ export const EFFECT_PUT_LIBRARY = defineRule<Clauses>({
     'put all artifacts on the bottom of their owners’ libraries',
     // Bow of Nylea (CR 401.4): the owner arranges the cards at the bottom.
     'put up to four target cards from your graveyard on the bottom of your library in any order',
+    'put up to one target noncreature, nonland card from your graveyard on top of your library',
     // Reality Scramble (CR 108.3): a permanent you own goes to your library, as its owner's.
     'put target permanent you own on the bottom of your library',
     'put target creature you own on the bottom of your library',

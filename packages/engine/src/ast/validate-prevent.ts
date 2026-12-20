@@ -9,6 +9,7 @@ import { isOneOf, kindOf } from './validate-base';
 import {
   type AstIssue,
   checkDamageRecipient,
+  checkEffect,
   checkFilter,
   checkRef,
   checkReplacementToken,
@@ -111,6 +112,52 @@ export function checkPreventDamage(
         out,
         `${path}.reflect`,
         'the damage dealt back is the effect of a spell or ability that resolves',
+      );
+    }
+  }
+  // CR 603.12, 615.5 (New Way Forward): "When damage is prevented this way, ...": a triggered ability of the spell or ability that made the shield; its effect reads the damage prevented
+  // (`triggerDamage`) and the controller of the source of that damage (`triggerPlayer`), and has no targets of its own.
+  if (e.whenPrevented !== undefined) {
+    const made = e.whenPrevented as { effect?: unknown } | null;
+    if (made === null || typeof made !== 'object' || made.effect === undefined) {
+      issue(out, `${path}.whenPrevented`, 'whenPrevented is the effect of a triggered ability');
+    } else {
+      checkEffect(
+        e.whenPrevented.effect,
+        `${path}.whenPrevented.effect`,
+        {
+          owner: scope.owner,
+          targets: new Map(),
+          xAllowed: false,
+          triggerPlayer: true,
+          triggerDamage: true,
+          checkAbility: scope.checkAbility,
+          checkContinuous: scope.checkContinuous,
+          checkEffectExt: scope.checkEffectExt,
+        },
+        out,
+      );
+    }
+    if (e.amount !== 'all') {
+      issue(
+        out,
+        `${path}.whenPrevented`,
+        'the triggered ability goes with a shield that prevents all',
+      );
+    }
+    if (
+      e.reflect !== undefined ||
+      e.perPrevented !== undefined ||
+      e.countersPrevented !== undefined ||
+      e.gainPrevented !== undefined
+    ) {
+      issue(out, `${path}.whenPrevented`, 'name one additional effect for the prevented damage');
+    }
+    if (e.duration !== 'untilEndOfTurn') {
+      issue(
+        out,
+        `${path}.whenPrevented`,
+        'the triggered ability is made by a spell or ability that resolves',
       );
     }
   }

@@ -2229,6 +2229,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'lifePerPrevented',
     // CR 615.5, 615.8: "prevent that damage. If damage is prevented this way, ~ deals that much damage to that source's controller" (`preventDamage.reflect`, `once`).
     'damageReflected',
+    // CR 603.12, 615.5: "When damage is prevented this way, ..." (`preventDamage.whenPrevented`).
+    'damagePreventedTrigger',
     // CR 609.7a: "a source of your choice" (`chooseObjects.damageSource`).
     'damageSourceChoice',
     'moved',
@@ -4446,6 +4448,8 @@ export const SELECTOR_KINDS = [
   'lifePerPrevented',
   /** "If damage is prevented this way, ~ deals that much damage to that source's controller" (CR 615.5) and "the next time a source would deal damage" (CR 615.8): the engine's `preventDamage.reflect` and `once`. */
   'damageReflected',
+  /** "When damage is prevented this way, ~ deals that much damage to that source's controller and you draw that many cards" (CR 603.12, 615.5, New Way Forward): the engine's `preventDamage.whenPrevented`. */
+  'damagePreventedTrigger',
   /** "A source of your choice" (CR 609.7a): the engine's `chooseObjects.damageSource`, a permanent or a spell on the stack. */
   'damageSourceChoice',
   /** "Target spell or ability with a single target" (CR 115.9a, D-181): the engine's `ObjectFilter.singleTarget`. */

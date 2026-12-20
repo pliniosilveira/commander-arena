@@ -97,6 +97,16 @@ export function runPreventDamage(
     ...(node.reflect === undefined || ctx.source === null
       ? {}
       : { reflect: { to: node.reflect, origin: ctx.source } }),
+    // CR 603.12, 615.5 (New Way Forward): "When damage is prevented this way, ...": a triggered ability of the spell or ability, controlled by the controller of the effect.
+    ...(node.whenPrevented === undefined || ctx.source === null
+      ? {}
+      : {
+          whenPrevented: {
+            effect: node.whenPrevented.effect,
+            origin: ctx.source,
+            controller: ctx.controller,
+          },
+        }),
     // CR 615.5 (Gatta and Luzzu): "prevent that damage and put that many +1/+1 counters on it": the controller of the effect puts them.
     ...(node.countersPrevented === undefined
       ? {}
