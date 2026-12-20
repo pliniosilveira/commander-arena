@@ -259,7 +259,10 @@ export interface Scope {
    * `extraCombat` follows the combat phase that is going on.
    */
   readonly combatStepSpell?: boolean;
-  /** True in the text of a sorcery (cast in a main phase): an `extraCombat` with `thenMain` follows the main phase it resolves in (Seize the Day, CR 505.1a). */
+  /**
+   * True in the text of a sorcery (cast in a main phase) or of an ability activated only as a sorcery (Aggravated Assault, CR 602.5d): an `extraCombat` with `thenMain` follows the
+   * main phase it resolves in (Seize the Day, CR 505.1a).
+   */
   readonly mainPhaseSpell?: boolean;
   /** True after a `removeFromCombat` in the same sequence: the `removedFromCombat` reference has something to mean (CR 608.2c). */
   readonly removedAvailable?: boolean;

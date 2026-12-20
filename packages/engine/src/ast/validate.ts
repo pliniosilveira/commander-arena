@@ -4570,6 +4570,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         battlefieldTargets: battlefieldTargetIds(a.targets),
         xAllowed: Array.isArray(a.cost) && hasXCost(a.cost),
         ...(a.functionsIn === 'graveyard' ? { fromGraveyard: true } : {}),
+        // CR 602.5d, 500.2 (Aggravated Assault): "Activate only as a sorcery": activated in its controller's main phase with an empty stack, so it resolves in that main phase,
+        // and "after this main phase, there is an additional combat phase" follows it as it does a sorcery's.
+        ...(a.timing === 'sorcery' ? { mainPhaseSpell: true } : {}),
         // D-133: "the sacrificed creature" is readable where the cost sacrificed something.
         ...(Array.isArray(a.cost) && a.cost.some((c) => c?.kind === 'sacrifice')
           ? { sacrificedCost: true }
