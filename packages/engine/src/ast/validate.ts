@@ -338,6 +338,13 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
         if (k.exceptSource !== undefined && k.exceptSource !== true) {
           issue(out, `${path}.exceptSource`, 'exceptSource must be true when present');
         }
+        if (k.keepsAttachedYouControl !== undefined && k.keepsAttachedYouControl !== true) {
+          issue(
+            out,
+            `${path}.keepsAttachedYouControl`,
+            'keepsAttachedYouControl must be true when present',
+          );
+        }
         break;
       }
       if (k.from === 'cardType') {
@@ -362,6 +369,13 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
           out,
           `${path}.exceptSource`,
           'exceptSource is what chosenColor becomes, never written',
+        );
+      }
+      if (k.keepsAttached !== undefined) {
+        issue(
+          out,
+          `${path}.keepsAttached`,
+          'keepsAttached is what chosenColor becomes, never written',
         );
       }
       if (!Array.isArray(k.colors) || k.colors.length === 0) {
@@ -401,6 +415,16 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
     case 'vigilance':
     case 'flash':
     case 'prowess':
+      break;
+    case 'hexproofFrom':
+      // CR 702.11d, 702.11f: hexproof from one or more colors.
+      if (!Array.isArray(k.colors) || k.colors.length === 0) {
+        issue(out, `${path}.colors`, 'hexproof from needs at least one color');
+      } else {
+        k.colors.forEach((c, i) => {
+          if (!isOneOf(c, COLORS)) issue(out, `${path}.colors[${i}]`, `unknown color ${String(c)}`);
+        });
+      }
       break;
     default:
       // D-110: Changeling, Devoid, Partner, Exalted, Annihilator, Persist, Undying, Infect, Wither,
@@ -4576,6 +4600,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         battlefieldTargets: battlefieldTargetIds(a.targets),
         xAllowed: Array.isArray(a.cost) && hasXCost(a.cost),
         ...(a.functionsIn === 'graveyard' ? { fromGraveyard: true } : {}),
+        // CR 602.5d, 500.2 (Aggravated Assault): "Activate only as a sorcery": activated in its controller's main phase with an empty stack, so it resolves in that main phase,
+        // and "after this main phase, there is an additional combat phase" follows it as it does a sorcery's.
+        ...(a.timing === 'sorcery' ? { mainPhaseSpell: true } : {}),
         // D-133: "the sacrificed creature" is readable where the cost sacrificed something.
         ...(Array.isArray(a.cost) && a.cost.some((c) => c?.kind === 'sacrifice')
           ? { sacrificedCost: true }

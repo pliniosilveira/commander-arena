@@ -48,7 +48,12 @@ function increaseOf(ability: Static): LowerResult<IncreaseAbility> {
     ok: true,
     value: {
       kind: 'static',
-      static: { kind: 'costIncrease', spells: filter.value, amount: effect.amount },
+      static: {
+        kind: 'costIncrease',
+        spells: filter.value,
+        amount: effect.amount,
+        ...(effect.life === true ? { life: true as const } : {}),
+      },
     },
     rule: ability.rule,
   };

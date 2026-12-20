@@ -160,7 +160,10 @@ export const SEARCH: Lowering<IrClause, Effects> = {
       }
     }
     // `may` is said only with a player ("its controller may search ..."); a player with no "may" (Field of Ruin: "each player searches ...") searches as an instruction.
-    if (who === undefined && may !== undefined) return failure(clause);
+    // "You may search ..." says no player: the controller searches, and the search is optional.
+    if (who === undefined && may !== undefined && (may.kind !== 'flag' || !may.value)) {
+      return failure(clause);
+    }
     let player: PlayerSelector = { kind: 'you' };
     if (who !== undefined) {
       if (who.kind !== 'noun' || (may !== undefined && (may.kind !== 'flag' || !may.value))) {

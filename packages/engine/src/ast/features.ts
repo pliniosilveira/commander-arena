@@ -1432,6 +1432,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'vigilance',
     'flash',
     'hexproof',
+    // CR 702.11d (Veil of Summer): hexproof from colors, given by an effect for the turn.
+    'hexproofFrom',
     'shroud',
     // D-229: protection from a color (CR 702.16).
     'protection',
@@ -2157,6 +2159,12 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'searchHandOrGraveyard',
     // "If an opponent controls more lands than you, put it onto the battlefield tapped. Otherwise, put it into your hand" after a search (CR 608.2c; `search.mayPut.mandatory`).
     'searchMandatoryPut',
+    // "Put it onto the battlefield tapped if it's a land card. Otherwise, put it into your hand" after a search (CR 608.2c; `search.mayPut.foundIs`, Archdruid's Charm).
+    'searchFoundIsPut',
+    // "If you would put one or more counters on a permanent or player, put twice that many ..." (CR 614.1a, 122.6a; `countersDouble.byYou` and `players`, Innkeeper's Talent).
+    'countersDoubleYouPut',
+    // "If you didn't create a token this way, ..." after a payment (CR 118.3, 608.2c; `mayPay.otherwise`, Springheart Nantuko).
+    'mayPayOtherwise',
     // "Search your library for a Forest card, put it onto the battlefield tapped under target player's control" (CR 110.2a, 701.23; `search.controlledBy`).
     'searchControlledBy',
     // D-181: "target spell or ability with a single target" (`ObjectFilter.singleTarget`).
@@ -3022,6 +3030,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'colorCostReduction',
     // CR 606.3: "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once."
     'loyaltyActivationLimit',
+    // CR 702.142a, 602.5b (Birgi, God of Storytelling): "Creatures you control can boast twice during each of your turns rather than once."
+    'boastActivationLimit',
     // D-179: "Your opponents can't cast spells during your turn."
     'opponentsCantCastOnYourTurn',
     // D-282: "Your opponents can't cast spells with mana value 3 or less."
@@ -4335,6 +4345,12 @@ export const SELECTOR_KINDS = [
   'searchHandOrGraveyard',
   /** "If an opponent controls more lands than you, put it onto the battlefield tapped. Otherwise, put it into your hand" (CR 608.2c): the engine's `search.mayPut.mandatory`. */
   'searchMandatoryPut',
+  /** "Put it onto the battlefield tapped if it's a land card. Otherwise, put it into your hand" (CR 608.2c): the engine's `search.mayPut.foundIs`. */
+  'searchFoundIsPut',
+  /** "If you would put one or more counters on a permanent or player, put twice that many ..." (CR 614.1a, 122.6a): the engine's `countersDouble.byYou` and `players`. */
+  'countersDoubleYouPut',
+  /** "If you didn't create a token this way, ..." after a payment (CR 118.3, 608.2c): the engine's `mayPay.otherwise`. */
+  'mayPayOtherwise',
   /** "Put it onto the battlefield tapped under target player's control" after a search (CR 110.2a, Yavimaya Dryad): the engine's `search.controlledBy`. */
   'searchControlledBy',
   /** "That targets a creature" (CR 115.1, 601.2c, D-206): the engine's `ObjectFilter.targetsObject`. */
@@ -5316,6 +5332,8 @@ export const STATIC_KINDS = [
   'colorCostReduction',
   /** "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once" (CR 606.3): the engine's `loyaltyActivationLimit`. */
   'loyaltyActivationLimit',
+  /** "Creatures you control can boast twice during each of your turns rather than once" (CR 702.142a, 602.5b, Birgi, God of Storytelling): the engine's `boastActivationLimit`. */
+  'boastActivationLimit',
   /** "Damage isn't removed from this creature during cleanup steps" (CR 514.2, D-192): the engine's `keepsDamage`. */
   'keepsDamage',
   /** "Cards in graveyards can't be the targets of spells or abilities" (CR 115.1, Dennick, Pious Apprentice): the engine's `graveyardCardsCantBeTargeted`. */
@@ -6478,6 +6496,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   defender: true,
   haste: true,
   hexproof: true,
+  hexproofFrom: true,
   shroud: true,
   indestructible: true,
   lifelink: true,

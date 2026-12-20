@@ -737,7 +737,7 @@ const ORDINALS = [
 ] as const;
 
 /** "first", "first or second", "first, second, or third": the first N turns, in order, from the first. */
-const TURN_ORDINALS: Parser<number> = (ctx, pos) => {
+export const TURN_ORDINALS: Parser<number> = (ctx, pos) => {
   const word = `(${ORDINALS.join('|')})`;
   const r = pattern(new RegExp(`${word}(?:(?:, ${word})*,? or ${word})?`, 'iu'))(ctx, pos);
   if (!r.ok) return r;

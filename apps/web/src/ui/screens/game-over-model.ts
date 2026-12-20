@@ -1,5 +1,6 @@
 /** Pure text for the game-over screen. */
-import type { GameResult, LossReason, SeatId } from '@commander-arena/engine';
+import type { GameResult, GameView, LossReason, SeatId } from '@commander-arena/engine';
+import type { BattleResult } from '../../campaign/schema';
 import type { LogEntry } from '../../game/protocol';
 import { seatNameOf } from '../../game/seat-name';
 
@@ -76,4 +77,32 @@ export function lossReason(
 export function eliminationNote(outcome: Outcome, seatCount: number): string | null {
   if (outcome !== 'lose' || seatCount <= 2) return null;
   return 'You are eliminated, so the game ends for you; the other players do not play on.';
+}
+
+/** What the story is told when the player left a battle before its end. */
+export const LEFT_BATTLE = 'The player left the battle before it ended.';
+
+/**
+ * A campaign battle's result as the story is told it (issue 1175): who won, on which turn, the life totals at the end and how it
+ * ended. A battle is a game of two seats: the player and the enemy. While the game is still on: null, or a loss when the player
+ * is `leaving` it.
+ */
+export function battleResultOf(
+  view: GameView,
+  log: readonly LogEntry[],
+  claude: boolean,
+  leaving = false,
+): BattleResult | null {
+  const result = view.result;
+  if (result === null && !leaving) return null;
+  const viewer = view.viewer;
+  const enemy = view.seats.find((_, index) => index !== viewer);
+  return {
+    outcome: result === null ? 'lose' : outcomeFor(result, viewer),
+    reason: result === null ? LEFT_BATTLE : lossReason(log, result, viewer, view.seats.length),
+    turn: view.turn,
+    playerLife: view.seats[viewer]?.life ?? 0,
+    enemyLife: enemy?.life ?? 0,
+    claude,
+  };
 }

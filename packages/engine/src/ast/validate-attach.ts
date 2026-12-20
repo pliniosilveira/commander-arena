@@ -276,6 +276,24 @@ export function checkGrantedKeyword(k: Keyword, path: string, out: AstIssue[]): 
           if (!isOneOf(c, COLORS)) issue(out, `${path}.colors[${i}]`, `unknown color ${String(c)}`);
         });
       }
+      // Benevolent Blessing (issue 1129): what `keepsAttachedYouControl` becomes once applied, never written.
+      if (k.keepsAttached !== undefined) {
+        issue(
+          out,
+          `${path}.keepsAttached`,
+          'keepsAttached is what chosenColor becomes, never written',
+        );
+      }
+    } else if (
+      k.from === 'chosenColor' &&
+      k.keepsAttachedYouControl !== undefined &&
+      k.keepsAttachedYouControl !== true
+    ) {
+      issue(
+        out,
+        `${path}.keepsAttachedYouControl`,
+        'keepsAttachedYouControl must be true when present',
+      );
     } else if (
       k.from === 'colorOfChoice' ||
       k.from === 'cardTypeOfChoice' ||

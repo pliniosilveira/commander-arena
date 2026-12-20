@@ -268,6 +268,14 @@ export interface PlotReductionSource {
   readonly amount: number;
 }
 
+/** A static ability of a permanent that raises the number of times a turn the Boast abilities of some creatures may be activated (`boastActivationLimit`, CR 702.142a, 602.5b). */
+export interface BoastLimitSource {
+  readonly object: GameObject;
+  readonly creatures: ObjectFilter;
+  readonly timesEachTurn: number;
+  readonly yourTurnsOnly: boolean;
+}
+
 /** A static ability of a permanent that raises the number of times a turn the loyalty abilities of some planeswalkers may be activated (`loyaltyActivationLimit`, CR 606.3). */
 export interface LoyaltyLimitSource {
   readonly object: GameObject;
@@ -503,6 +511,8 @@ interface BoardIndex {
   readonly foretellFree: readonly GameObject[];
   /** Permanents with a `loyaltyActivationLimit` static ability, in battlefield order (CR 606.3). */
   readonly loyaltyLimits: readonly LoyaltyLimitSource[];
+  /** Permanents with a `boastActivationLimit` static ability, in battlefield order (CR 702.142a). */
+  readonly boastLimits: readonly BoastLimitSource[];
   /** Permanents with a `playFromGraveyardOnceEachTurn` static ability, in battlefield order (D-232). */
   readonly graveyardPlays: readonly GraveyardPlaySource[];
   /** Permanents with a `playFromLinkedExile` static ability, in battlefield order. */
@@ -1010,6 +1020,7 @@ function buildIndex(state: GameState): BoardIndex {
   const cyclingReplacements: CyclingReplacementSource[] = [];
   const foretellFree: GameObject[] = [];
   const loyaltyLimits: LoyaltyLimitSource[] = [];
+  const boastLimits: BoastLimitSource[] = [];
   const graveyardPlays: GraveyardPlaySource[] = [];
   const linkedExilePlays: LinkedExilePlaySource[] = [];
   const exiledCounterPlays: ExiledCounterPlaySource[] = [];
@@ -1092,6 +1103,14 @@ function buildIndex(state: GameState): BoardIndex {
           object,
           planeswalkers: a.static.planeswalkers,
           timesEachTurn: a.static.timesEachTurn,
+        });
+      }
+      if (a.kind === 'static' && a.static.kind === 'boastActivationLimit') {
+        boastLimits.push({
+          object,
+          creatures: a.static.creatures,
+          timesEachTurn: a.static.timesEachTurn,
+          yourTurnsOnly: a.static.yourTurnsOnly === true,
         });
       }
     }
@@ -1251,6 +1270,7 @@ function buildIndex(state: GameState): BoardIndex {
     cyclingReplacements,
     foretellFree,
     loyaltyLimits,
+    boastLimits,
     graveyardPlays,
     linkedExilePlays,
     exiledCounterPlays,
@@ -1331,6 +1351,11 @@ export function abilityIncreaseSources(state: GameState): readonly AbilityIncrea
 /** The permanents whose static ability raises the loyalty activation limit of some planeswalkers (CR 606.3). */
 export function loyaltyLimitSources(state: GameState): readonly LoyaltyLimitSource[] {
   return indexOf(state).loyaltyLimits;
+}
+
+/** The permanents whose static ability raises the Boast activation limit of some creatures (CR 702.142a, 602.5b). */
+export function boastLimitSources(state: GameState): readonly BoastLimitSource[] {
+  return indexOf(state).boastLimits;
 }
 
 /** The permanents whose static ability lets their controller pay another cost in place of a cycling cost (CR 702.29a, 118.9). */
@@ -1831,6 +1856,15 @@ export function staticEffectsOn(
           from: 'color',
           colors: [chosen],
           ...(keyword.exceptSource === true ? { exceptSource: source.object.id } : {}),
+          // Benevolent Blessing (CR 613.7e): "already attached" is attached since no later than the timestamp of the permanent that gives the keyword.
+          ...(keyword.keepsAttachedYouControl === true
+            ? {
+                keepsAttached: {
+                  controller: controllerOf(state, source.object),
+                  before: source.object.timestamp,
+                },
+              }
+            : {}),
         };
       } else if (keyword.kind === 'protection' && keyword.from === 'chosenCreatureType') {
         // CR 702.16a, 205.3m, 607.2d (Riders of Gavony): "the chosen type" is the choice of the permanent that gives the keyword; it chose none: nothing to give.

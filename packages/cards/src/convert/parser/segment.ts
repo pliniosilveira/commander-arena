@@ -26,6 +26,7 @@ import {
 import { COUNTER_BLITZ_C_JOINS } from './segment-counter-blitz-c';
 import {
   COUNTER_BLITZ_E_SEARCH_JOIN,
+  SEARCH_PUT_IF_TYPE_OTHERWISE_HAND_JOIN,
   SEARCH_PUT_OTHERWISE_HAND_JOIN,
 } from './segment-counter-blitz-e';
 import {
@@ -50,6 +51,7 @@ import { KEYWORD_COUNTERS_TRIPLE_JOINS } from './segment-keyword-counters';
 import { KEYWORD_GAIN_PAIR_JOINS } from './segment-keyword-gain';
 import { LOOK_PAY_LIFE_TRIPLE_JOINS } from './segment-look-pay-life';
 import { REVEAL_OPPONENTS_CHOOSE_TRIPLE_JOINS } from './segment-opponents-choose';
+import { PAY_IF_ATTACHED_TRIPLE_JOINS } from './segment-pay-if-attached';
 import {
   PEACE_OFFERING_PAIR_JOINS,
   PEACE_OFFERING_QUAD_JOINS,
@@ -60,6 +62,7 @@ import {
   PREVENT_REFLECT_PAIR_JOINS,
   PREVENT_REFLECT_TRIPLE_JOINS,
 } from './segment-prevent-reflect';
+import { REPEAT_UNLESS_PAIR_JOINS } from './segment-repeat-unless';
 import { REVEAL_UNTIL_PAIR_JOINS, REVEAL_UNTIL_TRIPLE_JOINS } from './segment-reveal-until';
 import { SEARCH_INSTEAD_TRIPLE_JOINS } from './segment-search-instead';
 import { SEARCH_OPPONENT_PAIR_JOINS } from './segment-search-opponent';
@@ -1754,6 +1757,10 @@ const IF_REVEALED_BECOME_COPY =
 const TWO_TARGET_PLAYERS_EXCHANGE_LIFE = /(?:^|, )two target players exchange life totals\.$/i;
 const CREATE_HORROR_BY_LIFE_DIFFERENCE =
   /^you create an X\/X colorless Horror artifact creature token, where X is the difference between those players['’] life totals\.$/i;
+/** Necropotence: the face-down exile of the top card and its delayed move into the hand, kept together for `effect.exile-top-then-into-hand-at-end-step`. */
+const EXILE_TOP_CARD_FACE_DOWN = /(?:^|: )exile the top card of your library face down\.$/i;
+const PUT_THAT_CARD_INTO_HAND_AT_END_STEP =
+  /^put that card into your hand at the beginning of (?:your|the) next end step\.$/i;
 /** Planeswalker's Mischief: the random reveal, the exile of an instant or sorcery card, the free cast while exiled and the return, kept together for `effect.reveal-random-exile-cast-or-return`. */
 const REVEALS_AT_RANDOM_FROM_HAND =
   /(?:^|: )target opponent reveals a card at random from their hand\.$/i;
@@ -2401,6 +2408,17 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       i += 3;
       continue;
     }
+    // Necropotence: the face-down exile of the top card and its delayed move into the hand.
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, EXILE_TOP_CARD_FACE_DOWN) &&
+      said(b, PUT_THAT_CARD_INTO_HAND_AT_END_STEP)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+      continue;
+    }
     // Profane Transfusion: the exchange of life totals and the token sized by the difference.
     if (
       a !== undefined &&
@@ -2777,7 +2795,11 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     if (
       a !== undefined &&
       d !== undefined &&
-      [COUNTER_BLITZ_E_SEARCH_JOIN, SEARCH_PUT_OTHERWISE_HAND_JOIN].some(
+      [
+        COUNTER_BLITZ_E_SEARCH_JOIN,
+        SEARCH_PUT_OTHERWISE_HAND_JOIN,
+        SEARCH_PUT_IF_TYPE_OTHERWISE_HAND_JOIN,
+      ].some(
         ([first, second, third, fourth]) =>
           said(a, first) && said(b, second) && said(c, third) && said(d, fourth),
       )
@@ -2809,6 +2831,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         ...SEARCH_INSTEAD_TRIPLE_JOINS,
         ...SEARCH_COUNTED_SPLIT_TRIPLE_JOINS,
         ...REVEAL_UNTIL_TRIPLE_JOINS,
+        ...PAY_IF_ATTACHED_TRIPLE_JOINS,
         ...LOOK_PAY_LIFE_TRIPLE_JOINS,
         ...SUSPEND_GRANT_TRIPLE_JOINS,
         ...FORETELL_TRIPLE_JOINS,
@@ -3272,6 +3295,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...SECRET_NUMBERS_PAIR_JOINS,
           ...REVEAL_UNTIL_PAIR_JOINS,
           ...AURA_TOKENS_EACH_PAIR_JOINS,
+          ...REPEAT_UNLESS_PAIR_JOINS,
           ...KEYWORD_CARDS_PAIR_JOINS,
           ...KEYWORD_GAIN_PAIR_JOINS,
           ...UNTAP_ANIMATE_PAIR_JOINS,

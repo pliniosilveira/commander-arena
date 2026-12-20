@@ -88,7 +88,12 @@ export interface PlayOutTrace {
  * is about to ask (a pool may start them; the answer is nothing).
  */
 export type PlanRequest =
-  | { readonly kind: 'open'; readonly states: readonly GameState[] }
+  | {
+      readonly kind: 'open';
+      readonly states: readonly GameState[];
+      /** The answer each scenario put in an opponent's hand (`Scenario.answer`), null for none. */
+      readonly answers: readonly (Answer | null)[];
+    }
   | {
       readonly kind: 'play';
       readonly line: number;
@@ -118,6 +123,15 @@ export interface PlanJobSpec {
   readonly lines: readonly Line[];
   /** The start state of each threat scenario, in the planner's order. */
   readonly scenarios: readonly GameState[];
+  /** The answer of each scenario (`Scenario.answer`), in the same order; absent: none. */
+  readonly answers?: readonly (Answer | null)[];
+}
+
+/** The answer a threat scenario put in an opponent's hand: who holds it, its object, its category. */
+export interface Answer {
+  readonly seat: SeatId;
+  readonly object: ObjectId;
+  readonly kind: 'counter' | 'wipe' | 'removal' | 'trick' | 'flash' | 'threat' | 'late';
 }
 
 /** One planning's play-outs on a pool: `run` plays one line on one scenario and answers its trace. */

@@ -38,12 +38,14 @@ import {
   type SeatId,
 } from '@commander-arena/engine';
 import { withFace } from './casual-priority';
+import { BestAnswer } from './heuristic-best-answer';
 import { BOARD_BOUND, type Budget, type Engine } from './heuristic-budget';
 import { planLand } from './heuristic-lands';
 import { boardPrint } from './heuristic-plan-print';
-import type { Line, PlanStep, Window } from './heuristic-plan-types';
+import type { Answer, Line, PlanStep, Window } from './heuristic-plan-types';
 import type { PlanCounter } from './heuristic-plan-work';
 import { payHolding } from './heuristic-protect';
+import { type TheirChoice, theirCasts } from './heuristic-their-casts';
 import type { AgentWeights } from './weights';
 
 export const MAIN_WINDOWS: readonly Window[] = ['main1', 'main2'];
@@ -79,6 +81,8 @@ export interface PlayContext {
    * limit (`Budget.over`) is dropped.
    */
   readonly work: PlanCounter;
+  /** The answer the play-out's scenario put in an opponent's hand, used at its best (`heuristic-best-answer.ts`). */
+  readonly answer?: Answer | null;
 }
 
 /** Enough actions for a turn of the agent and one turn of each opponent on a big board. */
@@ -194,6 +198,11 @@ export function playLine(
   let fromLine = false;
   let current = state;
   const handlersOf = ctx.agents.start();
+  const best =
+    ctx.answer === undefined || ctx.answer === null
+      ? null
+      : new BestAnswer(ctx.answer, me, ctx.weights);
+  const their = theirCasts(ctx.weights);
   for (let i = 0; i < MAX_STEPS * horizon; i += 1) {
     if (current.result !== null) return { end: current, steps };
     if (current.turn.activeSeat === me && current.turn.number > lastTurn) {
@@ -218,6 +227,17 @@ export function playLine(
       current = passed.state;
       continue;
     }
+    // Issue 1152, step 3: the scenario's answer, used by its holder at the moment and on the target that hurt most.
+    if (seat !== me && best !== null) {
+      const over = (): boolean => ctx.budget.over() !== null;
+      const answered = best.decide(current, d, ctx.work.inner(current), over);
+      if (answered !== null) {
+        const applied = ctx.work.apply(current, seat, answered);
+        if (!applied.ok) return refused(applied.error, ctx);
+        current = applied.state;
+        continue;
+      }
+    }
     const view = ctx.work.view(current, seat);
     // An opponent's combat searches play on this state, their calls counted with the play-out's.
     const handlers =
@@ -227,7 +247,7 @@ export function playLine(
     let action: Action;
     try {
       if (seat !== me) {
-        action = handleDecision(d, handlers);
+        action = opponentAction(current, d, view, handlers, me, their);
       } else if (d.kind === 'payMana' && fromLine) {
         action = (line.reserve === null ? null : payHolding(view, d, line.reserve)) ?? {
           kind: 'payAuto',
@@ -268,6 +288,40 @@ export function playLine(
   }
   ctx.work.stop('work');
   return null;
+}
+
+/**
+ * An opponent's action in a play-out (issue 1152, step 5: only the moments that touch the agent's plan). At a
+ * priority decision it plays by the opponents' quick casting rule (`theirCasts`: in its own main phase a land, then
+ * a wipe when behind, removal, a creature), and passes otherwise: its answers to the agent come from the scenario
+ * (`BestAnswer`), and the base scenario holds none. It attacks as the agent's attack search says, but only at the
+ * agent (and the agent's planeswalkers): fights between other players are not played. Every other decision: the
+ * inner agent's rules (its blocks, its targets, its choices).
+ */
+function opponentAction(
+  state: GameState,
+  d: PendingDecision,
+  view: GameView,
+  handlers: DecisionHandlers<Action>,
+  me: SeatId,
+  their: TheirChoice,
+): Action {
+  if (d.kind === 'priority') return their(state, d, () => view) ?? { kind: 'pass' };
+  if (d.kind === 'targets') {
+    const aimed = their(state, d, () => view);
+    if (aimed !== null) return aimed;
+  }
+  const action = handleDecision(d, handlers);
+  if (d.kind !== 'declareAttackers' || action.kind !== 'declareAttackers') return action;
+  const atMe = action.attacks.filter((a) => {
+    const t = a.target;
+    return t.kind === 'player'
+      ? t.seat === me
+      : view.battlefield.find((o) => o.id === t.object)?.controller === me;
+  });
+  if (atMe.length === action.attacks.length) return action;
+  const kept = { kind: 'declareAttackers' as const, attacks: atMe };
+  return isListed(kept, d) ? kept : action;
 }
 
 /**

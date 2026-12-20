@@ -27,7 +27,7 @@ export function putOwnCounters(
     return { state, events: [] };
   }
   if (counterBlocked(state, obj, put.counter)) return { state, events: [] };
-  const count = bonusCounters(state, counterBonuses(state), obj, put.counter, put.count);
+  const count = bonusCounters(state, counterBonuses(state), obj, put.counter, put.count, by);
   return {
     state: patchObject(state, id, {
       counters: { ...obj.counters, [put.counter]: (obj.counters[put.counter] ?? 0) + count },

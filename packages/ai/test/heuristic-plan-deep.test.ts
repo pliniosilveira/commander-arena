@@ -37,7 +37,7 @@ import {
 import { mainLines } from '../src/heuristic-plan-lines';
 import { type Line, playLine, type SimAgents } from '../src/heuristic-plan-sim';
 import { PlanCounter } from '../src/heuristic-plan-work';
-import { scenariosOf } from '../src/heuristic-threats';
+import { type Scenario, scenariosOf } from '../src/heuristic-threats';
 import { HeuristicAgent } from '../src/index';
 import { type AgentWeights, DEFAULT_WEIGHTS, withWeights } from '../src/weights';
 
@@ -152,14 +152,23 @@ describe('which lines are played deeper', () => {
 });
 
 describe('the value of a line', () => {
-  test('is the weighted mean less the risk aversion times its gap to the worst scenario', () => {
-    const scenarios = [
-      { label: 'base', weight: 0.75, state: position().state },
-      { label: 'removal', weight: 0.25, state: position().state },
+  test('is the base result plus each threat change at its chance, a loss counting the loss weight times', () => {
+    const state = position().state;
+    const scenarios: Scenario[] = [
+      { label: 'base', chance: 1, state, answer: null },
+      { label: 'removal', chance: 0.5, state, answer: null },
+      { label: 'trick', chance: 0.4, state, answer: null },
     ];
-    // Mean 0.75 * 10 + 0.25 * 2 = 8; the worst is 2; the gap is 6.
-    expect(lineValue([10, 2], scenarios, 0.25)).toBeCloseTo(8 - 0.25 * 6, 10);
-    expect(lineValue([10, 2], scenarios, 0)).toBeCloseTo(8, 10);
+    const pair = (chance: number): Scenario[] => [
+      { label: 'base', chance: 1, state, answer: null },
+      { label: 'removal', chance, state, answer: null },
+    ];
+    // Issue 1152, step 1: base 10; the removal takes it to 4 (a loss of 6) half the time; the trick to 12 (a gain of 2).
+    expect(lineValue([10, 4, 12], scenarios, 1.5)).toBeCloseTo(10 - 0.5 * 1.5 * 6 + 0.4 * 2, 10);
+    // With a loss weight of 1 it is a plain expectation of the changes.
+    expect(lineValue([10, 4, 12], scenarios, 1)).toBeCloseTo(10 - 3 + 0.8, 10);
+    // An unlikely answer that hurts a lot weighs less than a likely one that hurts a little more often.
+    expect(lineValue([10, 0], pair(0.05), 1.5)).toBeGreaterThan(lineValue([10, 6], pair(0.6), 1.5));
   });
 });
 

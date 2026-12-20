@@ -212,6 +212,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.look-and-play-lands-from-top': asIs,
   'static.activate-as-though-haste': asIs,
   'static.loyalty-activation-limit': asIs,
+  'static.boast-activation-limit': asIs,
   'static.attack-tax': asIs,
   'static.attack-tax-counters': asIs,
   'static.attack-tax-x': asIs,
@@ -654,6 +655,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Search your library for ${e} and put it onto the battlefield.`,
   ),
   'noun.library-card-mana-value-bound': spell(
+    (e) => `Search your library for ${e}, reveal it, put it into your hand, then shuffle.`,
+  ),
+  'noun.library-card-pt-bound': spell(
     (e) => `Search your library for ${e}, reveal it, put it into your hand, then shuffle.`,
   ),
   // Urza's Saga: the cost itself, not the mana value.
@@ -1232,6 +1236,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.target-commander': spell((e) => `Destroy ${e}.`),
   'noun.any-number-targets-you-own': spell((e) => `Return ${e} to your hand.`),
   'noun.any-number-targets': spell((e) => `~ deals X damage divided as you choose among ${e}.`),
+  'noun.any-number-target-spells': spell((e) => `Exile ${e}.`),
   'noun.each-of-any-number-targets': spell((e) => `Put a +1/+1 counter on ${e}.`),
   // Prismari deck, group 2 (D-656, D-657): "creatures named ~" is the group of a restriction, "any number of targets" the targets of a divided damage.
   // Rite of the Raging Storm: a static ability of a group named by name (a card name cannot be the tilde here).
@@ -1251,6 +1256,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.player-counters-plus': asIs,
   'replacement.counters-double': asIs,
   'replacement.counters-double-each-kind': asIs,
+  'replacement.counters-double-you-put': asIs,
+  // Springheart Nantuko: the offer is a landfall trigger's "you may".
+  'effect.may-pay-if-attached-copy-else-token': permanent(
+    (e) => `Whenever a land you control enters, you may ${e}.`,
+  ),
   'replacement.life-gain-bonus': asIs,
   'static.player-hexproof': asIs,
   'static.cant-lose-win': asIs,
@@ -1507,6 +1517,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.damage-double': asIs,
   'replacement.damage-double-any': asIs,
   'replacement.damage-double-opponents': asIs,
+  'replacement.damage-your-sources': asIs,
   'static.unspent-mana': asIs,
   'static.attack-only-nearest-chosen': asIs,
   // Revenant Recon deck, surveil group: Enhanced Surveillance and Eye of Duskmantle say the whole ability, and the two triggers are those of Unshakable Tail and Watcher of Hours.
@@ -2178,6 +2189,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.mana-spent-less-than-mana-value': permanent(
     (e) => `Whenever you cast a spell, if ${e}, you gain 1 life.`,
   ),
+  // Boromir, Warden of the Tower: the intervening "if" of a trigger about a spell an opponent cast.
+  'condition.no-mana-spent': permanent(
+    (e) => `Whenever an opponent casts a spell, if ${e}, counter that spell.`,
+  ),
+  // Starting Town: the condition of an "enters tapped unless" replacement.
+  'condition.own-early-turn': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.mana-spent-or-more': permanent(
     (e) =>
       `Whenever you cast an instant or sorcery spell, you gain 1 life. If ${e}, you gain 3 life instead.`,

@@ -4068,7 +4068,8 @@ export type ContinuousChange =
    * "You gain hexproof until end of turn" (`grantPlayerHexproof`, CR 702.11b, Hylda group 3): the effect's `players` have hexproof while it lasts. No layer: read where a
    * player is targeted (`rules/player-protection.ts`).
    */
-  | { readonly kind: 'playerHexproof' }
+  /** `from` (Veil of Summer, CR 702.11d): hexproof from these colors only. */
+  | { readonly kind: 'playerHexproof'; readonly from?: readonly Color[] }
   /** "You may cast spells this turn as though they had flash" (`grantCastAsThoughFlash`, CR 601.3b): the effect's `players` may cast any spell at instant timing while it lasts. No layer: read in `castTiming`. */
   | { readonly kind: 'playerCastAsThoughFlash'; readonly spells?: ObjectFilter }
   /**

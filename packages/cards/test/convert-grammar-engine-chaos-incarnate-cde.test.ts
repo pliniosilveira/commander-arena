@@ -239,7 +239,8 @@ describe('the "or pays N life" of an unless is read only as it says', () => {
     for (const text of [
       'draw a card unless target opponent sacrifices a creature or pay 3 life.',
       'draw a card unless target opponent sacrifices a creature or pays 0 life.',
-      'draw a card unless target opponent sacrifices a creature or discards a card.',
+      // Torment of Hailfire reads "or discards a card"; a card of a kind is still not read.
+      'draw a card unless target opponent sacrifices a creature or discards a creature card.',
       'draw a card unless target opponent sacrifices a creature or pays 3 life or pays {2}.',
     ]) {
       expect(probe(text).support.status, text).toBe('unsupported');

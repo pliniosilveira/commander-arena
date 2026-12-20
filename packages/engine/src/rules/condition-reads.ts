@@ -65,8 +65,8 @@ function spellsCastBy(
   seat: SeatId,
   condition: Extract<Condition, { kind: 'spellsCastThisTurn' }>,
 ): boolean {
-  const { ofTypes, notOfTypes } = condition;
-  if (ofTypes === undefined && notOfTypes === undefined) {
+  const { ofTypes, notOfTypes, ofColors } = condition;
+  if (ofTypes === undefined && notOfTypes === undefined && ofColors === undefined) {
     return getSeat(state, seat).spellsCastThisTurn >= condition.atLeast;
   }
   return (
@@ -74,7 +74,9 @@ function spellsCastBy(
       (s) =>
         s.seat === seat &&
         (ofTypes === undefined || s.types.some((t) => ofTypes.includes(t))) &&
-        (notOfTypes === undefined || !s.types.some((t) => notOfTypes.includes(t))),
+        (notOfTypes === undefined || !s.types.some((t) => notOfTypes.includes(t))) &&
+        // CR 105.2 (Veil of Summer): the colors the spell had as it was cast.
+        (ofColors === undefined || (s.colors ?? []).some((c) => ofColors.includes(c))),
     ).length >= condition.atLeast
   );
 }

@@ -160,6 +160,7 @@ import { DEATH_TOLL_WINTER_EFFECT_RULES } from './death-toll-winter';
 import { DEFENDER_RAD_ON_CAST_EFFECT_RULES } from './defender-rad-on-cast';
 import { DEFENDING_EXILES_EFFECT_RULES } from './defending-exiles';
 import { DELAYED_RULES } from './delayed';
+import { DELAYED_INTO_HAND_EFFECT_RULES } from './delayed-into-hand';
 import { DESTROY_AT_END_OF_COMBAT_EFFECT_RULES } from './destroy-at-end-of-combat';
 import { DESTROY_COUNTERED_SOURCE_EFFECT_RULES } from './destroy-countered-source';
 import { DICE_TABLE_EFFECT_RULES } from './dice-table';
@@ -389,6 +390,7 @@ import { EFFECT_PAY } from './pay';
 import { PAY_COUNT_OR_CANT_ATTACK_EFFECT_RULES } from './pay-count-or-cant-attack';
 import { EFFECT_PAY_ENERGY_ANY } from './pay-energy-any';
 import { PAY_HAND_OR_CANT_ATTACK_EFFECT_RULES } from './pay-hand-or-cant-attack';
+import { PAY_IF_ATTACHED_EFFECT_RULES } from './pay-if-attached';
 import { PAY_OR_CANT_ATTACK_EFFECT_RULES } from './pay-or-cant-attack';
 import { PAY_OR_TOP_EFFECT_RULES } from './pay-or-top';
 import { PAY_X_PLUS_EFFECT_RULES } from './pay-x-plus';
@@ -454,6 +456,7 @@ import { RECRUIT_EFFECT_RULES } from './recruit';
 import { RECURSION_EFFECT_RULES } from './recursion';
 import { REGENERATE_RULES } from './regenerate';
 import { REMOVE_ALL_OF_THEM_EFFECT_RULES } from './remove-all-of-them';
+import { REPEAT_UNLESS_EFFECT_RULES } from './repeat-unless';
 import { RESTRICT_RULES } from './restrict';
 import { RETARGET_SPELL_OR_ABILITY_EFFECT_RULES } from './retarget-spell-or-ability';
 import { RETURN_AS_AURA_EARLY_EFFECT_RULES } from './return-as-aura';
@@ -509,6 +512,7 @@ import { SELF_GAINS_KEYWORDS_EFFECT_RULES } from './self-gains-keywords-if-contr
 import { SHARE_KEYWORDS_EFFECT_RULES } from './share-keywords';
 import { SHELL_GAME_EFFECT_RULES } from './shell-game';
 import { SHREDDER_EFFECT_RULES } from './shredder';
+import { SHUFFLE_THEN_EXILE_TOP_EFFECT_RULES } from './shuffle-then-exile-top';
 import { SLIVER_D_EFFECT_RULES } from './sliver-d';
 import { SONG_FREYALISE_EFFECT_RULES } from './song-freyalise';
 import { SPELL_GAINS_EFFECT_RULES } from './spell-gains';
@@ -2239,6 +2243,10 @@ export const EFFECT_TAP = tapRule('tap');
 export const EFFECT_UNTAP = tapRule('untap');
 
 export const EFFECT_RULES = [
+  // Necropotence: "exile the top card of your library face down. Put that card into your hand ..." starts like the plain face-down exile, and is tried first.
+  ...DELAYED_INTO_HAND_EFFECT_RULES,
+  // Urza, Lord High Artificer: "shuffle your library, then exile the top card" starts like the plain shuffle, and is tried first.
+  ...SHUFFLE_THEN_EXILE_TOP_EFFECT_RULES,
   // Eldrazi Incursion deck, group G (Ugin, the Ineffable): "exile the top card of your library face down and look at it" starts like the plain exile of the top card, and is tried first.
   ...ELDRAZI_INCURSION_G_EFFECT_RULES,
   // Judith deck (Flameshape): "look at the top two cards of your library and exile them face down" and "for as long as they remain exiled, you may play them if you control a Wizard" start like the plain look and may-play rules, and are tried first.
@@ -2547,6 +2555,8 @@ export const EFFECT_RULES = [
   ...KICK_TARGETS_DAMAGE_EFFECT_RULES,
   ...COUNTER_BLITZ_C_EFFECT_RULES,
   ...COUNTER_BLITZ_E_EFFECT_RULES,
+  ...REPEAT_UNLESS_EFFECT_RULES,
+  ...PAY_IF_ATTACHED_EFFECT_RULES,
   ...SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES,
   ...REVEAL_CHOSEN_TYPE_EFFECT_RULES,
   ...PAY_OR_CANT_ATTACK_EFFECT_RULES,

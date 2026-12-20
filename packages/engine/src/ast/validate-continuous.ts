@@ -589,7 +589,17 @@ export function checkContinuousEffect(
           'only a keyword without parameters is given on your turn',
         );
       }
-      if (e.keyword?.kind === 'protection') {
+      if (e.keyword?.kind === 'hexproofFrom') {
+        // CR 702.11d (Veil of Summer): hexproof from named colors, for the turn.
+        if (!Array.isArray(e.keyword.colors) || e.keyword.colors.length === 0) {
+          issue(out, `${path}.keyword.colors`, 'hexproof from needs at least one color');
+        } else {
+          checkEnumList(out, `${path}.keyword.colors`, e.keyword.colors, COLORS, 'color');
+        }
+        if (e.duration !== 'untilEndOfTurn') {
+          issue(out, `${path}.duration`, "hexproof from colors is given 'untilEndOfTurn' only");
+        }
+      } else if (e.keyword?.kind === 'protection') {
         // D-451 (CR 702.16): an effect gives protection from named colors or card types, or from the color of the controller's choice (asked as it resolves).
         // The qualities that read a permanent's choice or a commander (`chosenCardType`, `colorsNotInCommanderIdentity`) need a static ability.
         if (e.keyword.from === 'cardType') {

@@ -1,8 +1,9 @@
 /**
  * The Cloudflare Worker of the site (`wrangler.jsonc`). The static build is served by Cloudflare's assets before this code runs; a path
  * that is not a file comes here, and so do the pages (`run_worker_first`), so that an old address can send them on (`moved.ts`).
- * It adds three things: the Archidekt route (`archidekt-proxy.ts`), the optional accounts (`accounts/routes.ts`, SPEC 4.4) and the
- * multiplayer tables (`tables/routes.ts`, SPEC 4.5), whose Durable Object class is in the tables Worker (`tables/worker.ts`).
+ * It adds four things: the Archidekt route (`archidekt-proxy.ts`), the optional accounts (`accounts/routes.ts`, SPEC 4.4), the
+ * campaigns saved on an account (`campaigns/routes.ts`, issue 1175) and the multiplayer tables (`tables/routes.ts`, SPEC 4.5), whose
+ * Durable Object class is in the tables Worker (`tables/worker.ts`).
  * Every other path is answered by the assets, exactly as before.
  */
 import {
@@ -12,6 +13,8 @@ import {
   isAccountsPath,
 } from './accounts/routes';
 import { ARCHIDEKT_PREFIX, handleArchidekt } from './archidekt-proxy';
+import { handleCampaigns, isCampaignsPath } from './campaigns/routes';
+import { D1CampaignDb } from './campaigns/store';
 import { type MovedEnv, movedRedirect } from './moved';
 import { handleTables, isTablesPath, type TableNamespace } from './tables/routes';
 import { turnKeyOf } from './tables/turn';
@@ -42,6 +45,15 @@ export default {
         () => Date.now(),
       );
     if (isAccountsPath(url.pathname)) return handleAccounts(request, accounts());
+    if (isCampaignsPath(url.pathname)) {
+      const config = accounts();
+      return handleCampaigns(
+        request,
+        config === null || env.DB === undefined
+          ? null
+          : { accounts: config, campaigns: new D1CampaignDb(env.DB) },
+      );
+    }
     if (isTablesPath(url.pathname)) {
       const config = accounts();
       return handleTables(

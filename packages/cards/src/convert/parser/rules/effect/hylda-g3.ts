@@ -3,7 +3,7 @@
  * hexproof.
  */
 import { fail, literal, pattern, sequence } from '../../combinators';
-import type { IrDuration, IrKeywordArg, IrNoun } from '../../ir/types';
+import type { IrColorSpec, IrDuration, IrKeywordArg, IrNoun } from '../../ir/types';
 import { permanentPhrase } from '../noun/phrases';
 import { defineRule, family, spanned } from '../registry';
 import { type Clauses, makeClause, operands, SELF_OR_PERMANENT_OPERANDS } from './operands';
@@ -152,10 +152,17 @@ export const EFFECT_YOU_AND_PERMANENTS_GAIN_HEXPROOF = defineRule<Clauses>({
     'You and permanents you control gain hexproof until end of turn',
     'you and creatures you control gain hexproof until end of turn',
     'you and nonland permanents you control gain hexproof until end of turn',
+    // Veil of Summer (CR 702.11d, 702.11f): hexproof from colors.
+    'you and permanents you control gain hexproof from blue and from black until end of turn',
+    'you and creatures you control gain hexproof from red until end of turn',
   ],
   rejects: [
     'you and permanents you control gain hexproof',
     'you and permanents you control gain shroud until end of turn',
+    'you and permanents you control gain hexproof from blue and from blue until end of turn',
+    'you and permanents you control gain hexproof from artifacts until end of turn',
+    'you and permanents you control gain hexproof from blue, from black, and from red until end of turn',
+    'you and permanents you control gain hexproof from monocolored until end of turn',
     'you and permanents you control gain hexproof and indestructible until end of turn',
     'you and permanents your opponents control gain hexproof until end of turn',
     'you and permanents gain hexproof until end of turn',
@@ -172,7 +179,11 @@ export const EFFECT_YOU_AND_PERMANENTS_GAIN_HEXPROOF = defineRule<Clauses>({
       pattern(/(?=you and [^.,]*? gain hexproof(?![\p{L}\p{N}]))/iu),
       literal('you and '),
       spanned(permanentPhrase(true, 'all')),
-      spanned(pattern(/ gain hexproof(?![\p{L}\p{N}])/iu)),
+      spanned(
+        pattern(
+          / gain hexproof(?: from (white|blue|black|red|green)(?: and from (white|blue|black|red|green))?)?(?![\p{L}\p{N}])(?!,)/iu,
+        ),
+      ),
       literal(' '),
       family<IrDuration>('duration'),
     )(ctx, pos);
@@ -201,9 +212,29 @@ export const EFFECT_YOU_AND_PERMANENTS_GAIN_HEXPROOF = defineRule<Clauses>({
       span: group.span,
       rule,
     };
-    const keyword: IrKeywordArg = { kind: 'keywordName', name: 'hexproof', span: gains.span, rule };
+    // Veil of Summer (CR 702.11d, 702.11f): "hexproof from blue and from black": the colors, each once.
+    const from = [gains.value[1], gains.value[2]]
+      .filter((c): c is string => c !== undefined)
+      .map((c) => c.toLowerCase());
+    if (new Set(from).size !== from.length) return fail(ctx, pos);
+    const keyword: IrKeywordArg =
+      from.length === 0
+        ? { kind: 'keywordName', name: 'hexproof', span: gains.span, rule }
+        : {
+            kind: 'keywordName',
+            name: 'hexproof from',
+            hexproofFrom: from,
+            span: gains.span,
+            rule,
+          };
     const span = { start: pos, end: r.pos };
-    const player = makeClause(rule, 'grantPlayerHexproof', { player: you }, span);
+    const colors: IrColorSpec = { kind: 'colorSpec', colors: from, span: gains.span, rule };
+    const player = makeClause(
+      rule,
+      'grantPlayerHexproof',
+      from.length === 0 ? { player: you } : { player: you, from: colors },
+      span,
+    );
     const grant = makeClause(rule, 'grantKeyword', { objects: permanents, keyword }, span);
     return {
       ok: true,

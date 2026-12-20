@@ -259,7 +259,10 @@ export interface Scope {
    * `extraCombat` follows the combat phase that is going on.
    */
   readonly combatStepSpell?: boolean;
-  /** True in the text of a sorcery (cast in a main phase): an `extraCombat` with `thenMain` follows the main phase it resolves in (Seize the Day, CR 505.1a). */
+  /**
+   * True in the text of a sorcery (cast in a main phase) or of an ability activated only as a sorcery (Aggravated Assault, CR 602.5d): an `extraCombat` with `thenMain` follows the
+   * main phase it resolves in (Seize the Day, CR 505.1a).
+   */
   readonly mainPhaseSpell?: boolean;
   /** True after a `removeFromCombat` in the same sequence: the `removedFromCombat` reference has something to mean (CR 608.2c). */
   readonly removedAvailable?: boolean;
@@ -7201,6 +7204,14 @@ export function checkCondition(
           issue(out, `${path}.notOfTypes`, 'ofTypes and notOfTypes are not read together');
         }
       }
+      // CR 105.2 (Veil of Summer): "a blue or black spell": at least one color.
+      if (c.ofColors !== undefined) {
+        if (!Array.isArray(c.ofColors) || c.ofColors.length === 0) {
+          issue(out, `${path}.ofColors`, 'ofColors names at least one color');
+        } else {
+          checkEnumList(out, `${path}.ofColors`, c.ofColors, COLORS, 'color');
+        }
+      }
       // CR 102.2 (Captain Mar-Vell): "an opponent has cast a spell this turn".
       if (c.opponent !== undefined && c.opponent !== true) {
         issue(out, `${path}.opponent`, 'opponent must be true when present');
@@ -8938,11 +8949,36 @@ function checkSearch(
   }
   // CR 608.2c, 608.2d: "If <condition>, you may put that card onto the battlefield. If you don't, put it into your hand": one card found by you, which goes into the hand unless it is put.
   if (e.mayPut !== undefined) {
-    const put = e.mayPut as { condition?: Condition; tapped?: unknown; mandatory?: unknown };
-    if (put.condition === undefined || typeof put.condition !== 'object') {
-      issue(out, `${path}.mayPut.condition`, 'mayPut needs a condition');
-    } else {
-      checkCondition(put.condition, `${path}.mayPut.condition`, out);
+    const put = e.mayPut as {
+      condition?: Condition;
+      foundIs?: ObjectFilter;
+      tapped?: unknown;
+      mandatory?: unknown;
+    };
+    if (put.condition === undefined && put.foundIs === undefined) {
+      issue(out, `${path}.mayPut.condition`, 'mayPut needs a condition or a quality of the card');
+    } else if (put.condition !== undefined) {
+      if (typeof put.condition !== 'object') {
+        issue(out, `${path}.mayPut.condition`, 'mayPut.condition must be a condition');
+      } else {
+        checkCondition(put.condition, `${path}.mayPut.condition`, out);
+      }
+    }
+    // CR 608.2c (Archdruid's Charm): "if it's a land card": qualities of the card found, never where it is or whose.
+    if (put.foundIs !== undefined) {
+      checkFilter(put.foundIs, `${path}.mayPut.foundIs`, out);
+      if (
+        filterSome(
+          put.foundIs,
+          (f) => f.zone !== undefined || f.controller !== undefined || f.owner !== undefined,
+        )
+      ) {
+        issue(
+          out,
+          `${path}.mayPut.foundIs`,
+          'the qualities of the card found: no zone, controller or owner',
+        );
+      }
     }
     if (put.tapped !== undefined && put.tapped !== true) {
       issue(out, `${path}.mayPut.tapped`, 'tapped must be true when present');
@@ -9282,8 +9318,9 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
               f.controller !== 'chosenPlayer' &&
               !(
                 f.controller === 'you' &&
-                c.of.kind === 'target' &&
-                scope.battlefieldTargets?.has(c.of.id) === true
+                ((c.of.kind === 'target' && scope.battlefieldTargets?.has(c.of.id) === true) ||
+                  // Springheart Nantuko (CR 303.4b, 608.2h): "if ~ is attached to a creature you control": the permanent it is attached to, as it is or as it last was.
+                  c.of.kind === 'attached')
               )) ||
             f.owner !== undefined,
         )
@@ -9291,7 +9328,7 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
         issue(
           out,
           `${path}.filter`,
-          "objectMatches describes the object (type, subtype, color, ...): no zone, owner or stackKind, and no controller but 'chosenPlayer' (or 'you' of a target on the battlefield)",
+          "objectMatches describes the object (type, subtype, color, ...): no zone, owner or stackKind, and no controller but 'chosenPlayer' (or 'you' of a target on the battlefield or of the attached permanent)",
         );
       }
       // D-412: "If you put a Town card into your hand this way": the card is where the earlier instruction put it.
@@ -11190,6 +11227,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.duration !== 'untilEndOfTurn') {
         issue(out, `${path}.duration`, 'a player has hexproof until end of turn only');
       }
+      // CR 702.11d (Veil of Summer): hexproof from colors, at least one.
+      if (e.from !== undefined) {
+        if (!Array.isArray(e.from) || e.from.length === 0) {
+          issue(out, `${path}.from`, 'hexproof from needs at least one color');
+        } else {
+          checkEnumList(out, `${path}.from`, e.from, COLORS, 'color');
+        }
+      }
       break;
     }
     case 'grantCastAsThoughFlash': {
@@ -11739,6 +11784,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         },
         out,
       );
+      // Springheart Nantuko (CR 118.3, 608.2c): what runs when nothing is paid; the payer is the controller and nothing is exiled.
+      if (e.otherwise !== undefined) {
+        if (e.by !== undefined || e.exiling !== undefined) {
+          issue(out, `${path}.otherwise`, 'an otherwise of a payment has no by and no exiling');
+        }
+        checkEffect(e.otherwise, `${path}.otherwise`, scope, out);
+      }
       break;
     }
     case 'cumulativeUpkeep':
