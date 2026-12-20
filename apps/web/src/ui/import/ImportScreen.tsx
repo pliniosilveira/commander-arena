@@ -298,9 +298,18 @@ export function ImportScreen() {
             }}
           />
           {saveMessage !== null && (
-            <p role="status" className="scr-help">
-              {saveMessage}
-            </p>
+            // The end of a build: a banner, not a help line, so the player sees the deck is ready.
+            <div
+              role="status"
+              className={saveMessage.startsWith('Could not') ? 'imp-alert' : 'imp-build-saved'}
+            >
+              <span>{saveMessage}</span>
+              {!saveMessage.startsWith('Could not') && (
+                <button type="button" className="scr-btn" onClick={() => setTab('decks')}>
+                  Open My decks
+                </button>
+              )}
+            </div>
           )}
           {report !== null && !flow.running && <ImportedDeckGrid report={report} />}
           {results}
