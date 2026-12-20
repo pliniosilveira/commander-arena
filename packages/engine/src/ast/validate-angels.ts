@@ -946,6 +946,9 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
     case 'cantBeSacrificed':
       // CR 701.21a: said of the permanent itself, with nothing to check.
       return true;
+    case 'cantAttackItsOwner':
+      // CR 508.1a (Alexios, Deimos of Kosmos): printed on the permanent itself, with nothing to check.
+      return true;
     case 'roomAbilitiesTriggerAgain':
       // CR 603.2d, 309.4c: about the dungeon of the controller, with nothing to check.
       return true;

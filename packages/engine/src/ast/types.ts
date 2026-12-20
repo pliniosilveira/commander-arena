@@ -3385,6 +3385,13 @@ export type Cost =
       readonly optional?: true;
     }
   /**
+   * "Exile a nonland card from your hand" (Jhoira of the Ghitu; CR 118.3, 602.2b, 406.1, 400.7): as the cost of an ordinary activated ability, the player exiles `count` cards of their own
+   * hand that `filter` matches (a filter of cards: card types, colors, mana value; no zone, controller or owner), chosen as the cost is paid (`chooseCards`, purpose `exile`, `forCost`; the
+   * engine takes them when there are only that many). With fewer such cards the ability cannot be activated. The cards as they are in exile are what `moved` ("the exiled card") names in
+   * the effect. Only the cost of an ordinary activated ability.
+   */
+  | { readonly kind: 'exileHandCards'; readonly filter: ObjectFilter; readonly count: number }
+  /**
    * "Put a creature card exiled with ~ into its owner's graveyard" (Shelob, Dread Weaver; CR 607.2a, 118.3, 602.2b, 400.7): as the cost of an activated ability of a permanent, the
    * player chooses one of the cards the permanent exiled with its linked ability (`exile.linked`) that are still in exile and that `filter` matches (a filter of cards in exile: card
    * types, subtypes, colors, mana value; no zone, controller or owner), and puts it into its owner's graveyard. The player chooses with a `chooseCards` decision of purpose `exile` and
@@ -5623,7 +5630,17 @@ export type Effect =
    * goes on as it would have. Several of them add up (CR 500.8), the phase is added to the turn state (`TurnState.addedPhases`). Only in a triggered
    * ability of "the beginning of your postcombat main phase" (`main2`), the place the phase that is going on is known and a beginning phase can not recur on its own.
    */
-  | { readonly kind: 'extraBeginningPhase' }
+  | {
+      readonly kind: 'extraBeginningPhase';
+      /**
+       * "You get that many additional upkeep steps after this phase." (Obeka, Splitter of Seconds; CR 500.10, 500.10a, 500.11): an upkeep step outside a beginning phase is a beginning
+       * phase added after this phase in which only the upkeep step happens (its untap and draw steps are skipped). Nothing is added when the turn is not the controller's (CR 500.10a: "you
+       * get"). Also in a triggered ability of combat damage (`dealsCombatDamage`), which resolves in the combat phase.
+       */
+      readonly upkeepOnly?: true;
+      /** "That many": how many phases are added, worked out as the effect resolves (each one directly after this phase, CR 500.8). One when absent; nothing for 0 or less. */
+      readonly count?: Amount;
+    }
   /**
    * "You may pay any amount of {R}. When you do, it deals that much damage to any target" (D-151, CR 603.12 reflexive triggers, 118.1): the controller
    * chooses how many times to pay one `symbol` of mana, from 0 to as many as they could pay now (a `chooseX` decision of purpose 'payAnyAmount',
@@ -5756,6 +5773,14 @@ export type Effect =
    * no life but is still asked), and the card is exiled when they pay and put into the controller's hand when they do not. Each player's turn of the process starts after the one before it is done.
    */
   | { readonly kind: 'revealTopPayLife'; readonly players: PlayerSelector }
+  /**
+   * "Reveal the top card of your library. Any opponent may have you put that card into your graveyard. If a player does, this creature deals damage to that player equal to that card's
+   * mana value. Otherwise, put that card into your hand." (Sin Prodder; CR 701.20a Reveal, 202.3 Mana Value, 120.3, 101.4, 608.2d; ruling 2016-04-08): the controller reveals the top card
+   * of their library (nothing happens with an empty library); each opponent still in the game, in turn order starting with the one after the controller, is asked in turn (a
+   * `confirmOptional` of purpose `anyOpponentMay`, answered by that opponent). The first who accepts has the card put into the controller's graveyard and is dealt damage equal to its mana
+   * value as it was revealed by the source of the ability, and nobody after them is asked; when none accepts, the card goes into the controller's hand. The wording is fixed.
+   */
+  | { readonly kind: 'revealTopAnyOpponentMay' }
   /**
    * "Scry 3, then reveal the top card of your library. Draw cards equal to that card's mana value." (CR 701.20a Reveal, 400.7j, 202.3, 608.2c): each player `player` names reveals
    * the top card of their own library (a `cardsRevealed` event; nothing for an empty library) and the card stays on top. The card revealed is what `moved` names for the effects after
@@ -9537,6 +9562,8 @@ export type Effect =
        * effect, not the owner of the library, looks through each library `player` names and chooses the cards (every question goes to the controller, in turn order of the libraries);
        * the owner's library is shuffled after it, when `shuffle` says so. A card found goes to its owner's zone `destinations` names, and is what `moved` names after the effect when a
        * destination is `exile`. Only with a `player` that is not `you`, an `exile` destination and no `optional`, `zones`, `mayPut`, `reveal`.
+       * "Search target opponent's library for a creature card and put that card onto the battlefield under your control. Then that player shuffles." (Inevitable Betrayal; CR 110.2a): the
+       * destination may be the battlefield instead (untapped), and the card enters under the control of the controller of the effect.
        */
       readonly byController?: true;
       /**
@@ -12846,6 +12873,12 @@ export type Condition =
    */
   | { readonly kind: 'attackedHasMoreLifeThanYou' }
   /**
+   * "Whenever this creature attacks a player, if no opponent has more life than that player" (Sword Coast Sailor; CR 603.4, 508.1b, 119.1): no opponent of the controller who is still in the
+   * game has a greater life total than the player the attack was declared at (the controller's own life is not compared; a tie holds). Read as the attack is declared and again as the
+   * ability resolves, from the declaration. Only the `interveningIf` or `triggerCondition` of an `attacks` trigger with `at: 'opponent'` or `'player'` (`validateCard`).
+   */
+  | { readonly kind: 'noOpponentHasMoreLifeThanAttacked' }
+  /**
    * "Whenever equipped creature attacks the monarch" (The Spear of Bashenga) and "Whenever a creature attacks one of your opponents, if that player is the monarch" (M'Baku, Jabari
    * Chieftain; CR 725.1, 508.1b, 603.2, 603.4): the player the creature was declared as attacking (as a player, not through a planeswalker or a battle) has the designation `designation`
    * as the condition is read: as the attack is declared, and for the intervening "if" again as the ability resolves (the player stays with the ability, `StackData.triggerAttacked`). Only the
@@ -13331,6 +13364,15 @@ export type Condition =
       readonly kind: 'blockingOrBlockedBy';
       readonly of: { readonly kind: 'this' } | { readonly kind: 'attached' };
       readonly filter: ObjectFilter;
+    }
+  /**
+   * "As long as enchanted creature is attacking alone, it can't be blocked." (Security Bypass; CR 506.5, 506.4, 611.3a): the creature `of` names (the permanent the ability belongs to, or
+   * the one it is attached to) is attacking in the combat in progress and no other creature is (`CombatState.attackers`, which no layer changes; a creature removed from combat or gone
+   * from the battlefield no longer counts, CR 506.4). Never holds outside combat.
+   */
+  | {
+      readonly kind: 'attackingAlone';
+      readonly of: { readonly kind: 'this' } | { readonly kind: 'attached' };
     }
   /**
    * "As long as you discarded this card this turn" (Mayhem, CR 702.187b): the card the condition belongs to, as the object it is now, was discarded this turn by the player the condition
@@ -15586,7 +15628,8 @@ export type StaticEffect =
   | { readonly kind: 'cantLoseGame' }
   /**
    * "This creature can't attack its owner." (CR 508.1a, 113.1, 113.6; Elrond of the White Council gives it to the creatures it takes): the creature can't be declared as attacking its owner (the
-   * player, not planeswalkers or battles they control or protect). Read from the abilities the creature has after the layers, where attackers are declared; given for good by `grantAbility`.
+   * player, not planeswalkers or battles they control or protect). Read from the abilities the creature has after the layers, where attackers are declared; given for good by `grantAbility`,
+   * or printed on the card (Alexios, Deimos of Kosmos).
    */
   | { readonly kind: 'cantAttackItsOwner' }
   /**

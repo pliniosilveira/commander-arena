@@ -42,6 +42,7 @@ import { HOFRI_AMOUNT_RULES } from './hofri';
 import { HOSTS_MISC_AMOUNT_RULES } from './hosts-misc';
 import { AMOUNT_TIMES_KICKED } from './kicked';
 import { KORVOLD_AMOUNT_RULES } from './korvold';
+import { LIFE_LOST_EACH_AMOUNT_RULES } from './life-lost-each';
 import { LOREHOLD_G2_AMOUNT_RULES } from './lorehold-g2';
 import { AMOUNT_FOR_EACH_COLOR_SPENT, AMOUNT_FOR_EACH_MANA_SPENT } from './mana-spent';
 import { MANA_VALUE_OF_TARGET_AMOUNT_RULES } from './mana-value-of-target';
@@ -608,6 +609,7 @@ export const AMOUNT_RULES = [
   // Stage P68 (D-229): "for each time you've cast your commander from the command zone this game".
   ...HOFRI_AMOUNT_RULES,
   ...DEALT_DAMAGE_AMOUNT_RULES,
+  ...LIFE_LOST_EACH_AMOUNT_RULES,
   // Issue 144 (Glimpse the Impossible): "for each card put into your graveyard this way".
   ...F144_AMOUNT_RULES,
   ...DISCARDED_TYPES_AMOUNT_RULES,

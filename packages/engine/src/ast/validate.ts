@@ -4109,6 +4109,22 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
             'attackedHasMoreLifeThanYou reads the player an attacks trigger with at "opponent" or "player" is about: it is only valid in the triggerCondition of one',
           );
         }
+        // CR 603.4, 508.1b (Sword Coast Sailor): "if no opponent has more life than that player" reads the player an attack at a player was declared at.
+        for (const slot of ['interveningIf', 'triggerCondition'] as const) {
+          if (
+            conditionHas(a[slot], 'noOpponentHasMoreLifeThanAttacked') &&
+            !(
+              a.trigger?.kind === 'attacks' &&
+              (a.trigger.at === 'opponent' || a.trigger.at === 'player')
+            )
+          ) {
+            issue(
+              out,
+              `${path}.${slot}`,
+              `noOpponentHasMoreLifeThanAttacked reads the player an attacks trigger with at "opponent" or "player" is about: it is only valid in the ${slot} of one`,
+            );
+          }
+        }
         // CR 725.1, 508.1b (The Spear of Bashenga, M'Baku): "attacks the monarch" / "if that player is the monarch" read the player an attack at a player was declared at.
         for (const slot of ['interveningIf', 'triggerCondition'] as const) {
           if (
@@ -4608,12 +4624,18 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           ? { dieSides: costRoll.sides }
           : {}),
         // D-232: "the exiled cards" are readable where the cost exiled cards from the graveyard.
-        ...(Array.isArray(a.cost) && a.cost.some((c) => c?.kind === 'exileFromGraveyard')
+        ...(Array.isArray(a.cost) &&
+        a.cost.some((c) => c?.kind === 'exileFromGraveyard' || c?.kind === 'exileHandCards')
           ? { exiledCost: true }
           : {}),
         // Primordial Mist: "that card" is the card the cost exiled from the battlefield, which `moved` names; Osgir: so is the card it exiled from the graveyard.
         ...(Array.isArray(a.cost) &&
-        a.cost.some((c) => c?.kind === 'exilePermanent' || c?.kind === 'exileFromGraveyard')
+        a.cost.some(
+          (c) =>
+            c?.kind === 'exilePermanent' ||
+            c?.kind === 'exileFromGraveyard' ||
+            c?.kind === 'exileHandCards',
+        )
           ? { movedAvailable: true }
           : {}),
         ...HOOKS,

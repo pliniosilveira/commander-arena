@@ -32,4 +32,9 @@ export const SUSPEND_GRANT_PAIR_JOINS: readonly (readonly [RegExp, RegExp])[] = 
     /(?:^|, )exile target [^.,]+ card from your graveyard with (?:a|an|one|two|three|four|five|\d+) time counters? on it\.$/i,
     IF_NO_SUSPEND_GAINS,
   ],
+  // Jhoira of the Ghitu (CR 122.1, 702.62a, 400.7): "...: Put four time counters on the exiled card. If it doesn't have suspend, it gains suspend." (`effect.put-time-counters-exiled-card-suspend`)
+  [
+    /(?:^|: )put (?:a|an|one|two|three|four|five|\d+) time counters? on the exiled card\.$/i,
+    IF_NO_SUSPEND_GAINS,
+  ],
 ];

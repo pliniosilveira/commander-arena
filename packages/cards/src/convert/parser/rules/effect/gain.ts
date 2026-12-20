@@ -181,7 +181,8 @@ export function gainParser(
     spanned(map(sequence(pattern(verb), keywordList), ([, words]): readonly string[] => words));
   const pumped = map<[unknown, IrPtChange, GainTail['gains']], GainTail>(
     sequence(
-      pattern(plural ? / get / : / gets /),
+      // Rilsa Rael, Kingpin: "that creature also gets +5/+0 and gains first strike and menace until end of turn" ("also" as in `plain` below).
+      pattern(plural ? / (?:also )?get / : / (?:also )?gets /),
       ptChange(rule),
       keywords(plural ? / and gain / : / and gains /),
     ),
@@ -268,6 +269,8 @@ export const EFFECT_GAIN_KEYWORD = defineRule<Clauses>({
     'equipped creature gains flying until end of turn',
     'that creature gains trample until end of turn',
     'that creature also gains trample until end of turn',
+    // Rilsa Rael, Kingpin: "also" before a pump and a gain.
+    'that creature also gets +5/+0 and gains first strike and menace until end of turn',
     // Aradesh, the Founder: the creature the attack trigger is about.
     'the creature that attacked gains double strike until end of turn',
     'target creature also gains trample until end of turn',

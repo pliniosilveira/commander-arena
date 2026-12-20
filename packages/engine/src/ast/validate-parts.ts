@@ -6217,6 +6217,25 @@ export function checkCost(
       }
       break;
     }
+    case 'exileHandCards':
+      // CR 118.3, 602.2b (Jhoira of the Ghitu): cards of the player's own hand, described by what they are.
+      checkFilter(cost.filter, `${path}.filter`, out);
+      if (
+        filterSome(
+          cost.filter,
+          (f) => f.controller !== undefined || f.owner !== undefined || readsCombatOrSource(f),
+        )
+      ) {
+        issue(
+          out,
+          `${path}.filter`,
+          'the cards of the hand are named by what they are: no controller, owner or combat',
+        );
+      }
+      if (!isCount(cost.count) || cost.count < 1) {
+        issue(out, `${path}.count`, 'count must be a positive integer');
+      }
+      break;
     case 'putLinkedExileInGraveyard':
       // CR 607.2a (Shelob, Dread Weaver): a card the permanent exiled with its linked ability, so the filter describes a card in exile.
       checkFilter(cost.filter, `${path}.filter`, out);
@@ -6677,6 +6696,7 @@ export function checkCondition(
     case 'attackedPlayerPoisoned':
     case 'attackedHasMoreLifeThanYou':
     case 'attackedHasMoreLifeThanOtherOpponent':
+    case 'noOpponentHasMoreLifeThanAttacked':
       // D-648: no parameters; where it may stand (the intervening "if" of a playerAttacksOpponent trigger) is checked with the trigger (validate.ts).
       break;
     case 'attackedPlayerHasDesignation':
@@ -7281,6 +7301,16 @@ export function checkCondition(
         );
       }
       checkFilter(c.filter, `${path}.filter`, out);
+      break;
+    case 'attackingAlone':
+      // CR 506.5 (Security Bypass): the creature `of` names against the other attackers of the combat.
+      if (kindOf(c.of) !== 'this' && kindOf(c.of) !== 'attached') {
+        issue(
+          out,
+          `${path}.of`,
+          'attackingAlone reads this permanent or the one it is attached to',
+        );
+      }
       break;
     case 'thisDiscardedThisTurn':
       // CR 702.187b (Mayhem): no parameters; the card the ability belongs to.
@@ -9008,21 +9038,24 @@ function checkSearch(
     issue(out, `${path}.destinations`, 'a search needs at least one destination');
     return;
   }
-  // CR 701.23a (Jace, Architect of Thought): the controller searches the library of each player named and exiles the cards found.
+  // CR 701.23a (Jace, Architect of Thought): the controller searches the library of each player named and exiles the cards found. CR 110.2a (Inevitable Betrayal): or puts the card
+  // found onto the battlefield under their own control.
   if (e.byController !== undefined) {
+    const zone = e.destinations[0]?.zone;
     if (
       e.byController !== true ||
       e.optional !== undefined ||
       e.zones !== undefined ||
       e.mayPut !== undefined ||
       e.reveal === true ||
-      e.destinations.some((d) => d?.zone !== 'exile') ||
+      (zone !== 'exile' && zone !== 'battlefield') ||
+      e.destinations.some((d) => d?.zone !== zone || d.tapped !== undefined) ||
       e.max !== 1
     ) {
       issue(
         out,
         `${path}.byController`,
-        'byController is true, for one card exiled, with no optional, zones, mayPut or reveal',
+        'byController is true, for one card exiled or put onto the battlefield untapped, with no optional, zones, mayPut or reveal',
       );
     }
   }

@@ -175,3 +175,36 @@ describe('discard', () => {
     expect(issues({ kind: 'discard', player: { kind: 'you' }, count: -1 }).length).toBe(1);
   });
 });
+
+describe('a search of another library by the controller (byController, CR 701.23a, 110.2a)', () => {
+  const stolen = (patch: Partial<Search> = {}): Effect =>
+    withSearch({
+      player: { kind: 'eachOpponent' },
+      filter: { types: ['creature'] },
+      max: 1,
+      byController: true,
+      destinations: [{ zone: 'battlefield', count: 1 }],
+      reveal: false,
+      ...patch,
+    });
+
+  test('the card found may be put onto the battlefield (under the controller of the effect)', () => {
+    expect(validateCard(sorceryWith(stolen()))).toEqual([]);
+  });
+
+  test('tapped, or split between the battlefield and exile, is refused', () => {
+    const tapped = issues(
+      stolen({ destinations: [{ zone: 'battlefield', tapped: true, count: 1 }] }),
+    );
+    expect(tapped.some((i) => i.includes('byController'))).toBe(true);
+    const split = issues(
+      stolen({
+        destinations: [
+          { zone: 'battlefield', count: 1 },
+          { zone: 'exile', count: 'rest' },
+        ],
+      }),
+    );
+    expect(split.some((i) => i.includes('byController'))).toBe(true);
+  });
+});

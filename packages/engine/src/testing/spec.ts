@@ -41,6 +41,8 @@ export interface SeatSpec {
   enduringStory: boolean;
   /** The seat's speed at the start (CR 702.179b); null: it has none. */
   speed: number | null;
+  /** How many dungeons the seat has completed at the start (CR 309.7). */
+  dungeonsCompleted: number;
   /** The dungeon and the room the seat's venture marker is on at the start (CR 309.4); null: the seat is in no dungeon. */
   dungeon: { readonly dungeon: DungeonId; readonly room: DungeonRoom } | null;
   /** Combat damage this seat has taken from a commander, by card name (CR 903.10a). */
@@ -73,6 +75,7 @@ export function emptySeatSpec(): SeatSpec {
     citysBlessing: false,
     enduringStory: false,
     speed: null,
+    dungeonsCompleted: 0,
     dungeon: null,
     commanderDamage: [],
   };

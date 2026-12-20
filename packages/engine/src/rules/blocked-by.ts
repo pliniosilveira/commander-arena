@@ -10,6 +10,22 @@ import { controllerOf } from './control';
 import { typeViewOf } from './derive-view';
 import { matchesFilterWith } from './filter-match';
 
+/**
+ * "As long as enchanted creature is attacking alone" (Security Bypass; CR 506.5, 506.4): the creature the condition names is attacking in the combat in progress and no other creature is.
+ * Read from `CombatState.attackers` (a creature that left the battlefield or was removed from combat is taken out of it, CR 506.4).
+ */
+export function attackingAloneHolds(
+  state: GameState,
+  condition: Extract<Condition, { kind: 'attackingAlone' }>,
+  source: GameObject,
+): boolean {
+  const attackers = state.combat?.attackers ?? [];
+  const subjectId = condition.of.kind === 'this' ? source.id : source.attachedTo;
+  if (subjectId === null || state.objects[subjectId]?.zone !== 'battlefield') return false;
+  const inCombat = attackers.filter((a) => state.objects[a.object]?.zone === 'battlefield');
+  return inCombat.length === 1 && inCombat[0]?.object === subjectId;
+}
+
 export function blockingOrBlockedByHolds(
   state: GameState,
   condition: Extract<Condition, { kind: 'blockingOrBlockedBy' }>,

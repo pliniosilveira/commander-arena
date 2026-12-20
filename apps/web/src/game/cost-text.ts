@@ -271,6 +271,11 @@ export function activationCostPart(cost: Cost, self = 'permanent'): string {
       return cost.countX === true
         ? 'Exile X cards from your graveyard'
         : `Exile ${countText(cost.count, 'card', 'cards')} from your graveyard`;
+    case 'exileHandCards':
+      // CR 118.3 (Jhoira of the Ghitu): cards of the hand of a kind.
+      return cost.count === 1
+        ? `Exile a ${cost.filter.notTypes?.includes('land') === true ? 'nonland ' : ''}card from your hand`
+        : `Exile ${countText(cost.count, 'card', 'cards')} from your hand`;
     case 'putLinkedExileInGraveyard':
       // CR 607.2a (Shelob, Dread Weaver): a card the permanent exiled with its linked ability.
       return 'Put a card exiled with this permanent into its owner’s graveyard';

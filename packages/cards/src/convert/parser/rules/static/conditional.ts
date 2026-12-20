@@ -69,6 +69,8 @@ const STATIC_CONDITIONS = [
   'condition.paired',
   // Sting, the Glinting Dagger (CR 506.4, 509.1g): "it's blocking or blocked by a Goblin or Orc".
   'condition.blocking-or-blocked-by',
+  // Security Bypass (CR 506.5): "enchanted creature is attacking alone".
+  'condition.attacking-alone',
   // D-427 (Danitha group 3): "enchanted creature is green", "another Aura is attached to enchanted creature", "~ entered this turn".
   'condition.host-is-color',
   'condition.other-attached-to-host',
@@ -371,7 +373,11 @@ const SELF_PRONOUN_IS_TYPE_UNIT: Parser<StaticUnit> = (ctx, pos) => {
 /** The word a condition about the permanent an attachment is on says ("enchanted", "equipped"), or undefined for any other condition. */
 function hostWordOf(condition: IrCondition | undefined): 'enchanted' | 'equipped' | undefined {
   const test = condition?.test;
-  return test?.kind === 'attachedTo' || test?.kind === 'otherAttachedToHost' ? test.via : undefined;
+  return test?.kind === 'attachedTo' ||
+    test?.kind === 'otherAttachedToHost' ||
+    test?.kind === 'attackingAlone'
+    ? test.via
+    : undefined;
 }
 
 /** "You may cast this card from your graveyard": the permission of the card itself (CR 113.6b), a unit with no period. */
@@ -527,6 +533,8 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
     'As long as enchanted creature is green, it gets +1/+1 and has indestructible.',
     'As long as enchanted creature is white, it gets +1/+1 and has flying.',
     'As long as another Aura is attached to enchanted creature, it has first strike and lifelink.',
+    // Security Bypass (CR 506.5, 509.1b): the creature an Aura enchants can't be blocked while it is attacking alone.
+    "As long as enchanted creature is attacking alone, it can't be blocked.",
     'As long as ~ entered this turn, enchanted creature has hexproof.',
     'As long as ~ has five or more quest counters on it, creatures you control get +2/+0.',
     // Issue 1052 (Comforting Counsel): the counters of one kind on ~, said with "there are".

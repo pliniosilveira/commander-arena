@@ -210,7 +210,8 @@ export function beginStep(input: GameState, step: StepId): Outcome {
   const active = input.turn.activeSeat;
   // CR 614.10, 614.10a, 504.1 (Wild Wasteland): a skipped draw step does not begin; nothing is scheduled for it, and the turn goes on as if it had ended (an added phase that follows the
   // beginning phase begins, CR 500.8).
-  if (step === 'draw' && drawStepIsSkipped(input, active)) {
+  // CR 500.10, 500.11 (Obeka): the draw step of an added upkeep step's beginning phase is skipped, the same way.
+  if (step === 'draw' && (input.turn.upkeepOnly === true || drawStepIsSkipped(input, active))) {
     return endStep({ ...input, turn: { ...input.turn, step, phase: PHASE_OF[step] } });
   }
   // CR 614.10, 500.2 (Fatespinner): a main phase, or a combat phase with all its steps, that an effect made this turn skip does not begin; the turn goes on as if it had ended.
@@ -703,13 +704,14 @@ export function endStep(input: GameState): Outcome {
     const next = dueAt < 0 ? undefined : added[dueAt];
     const rest = added.filter((_, i) => i !== dueAt);
     if (next !== undefined) {
-      const { addedPhases: _taken, ...turn } = state.turn;
+      const { addedPhases: _taken, upkeepOnly: _upkeep, ...turn } = state.turn;
       state = {
         ...state,
         turn: {
           ...turn,
           ...(rest.length === 0 ? {} : { addedPhases: rest }),
           addedAfter: next.after,
+          ...(next.upkeepOnly === true ? { upkeepOnly: true as const } : {}),
         },
         // CR 603.7 (D-187): "at the beginning of that combat": triggers as the beginning of combat step of this phase begins.
         delayedTriggers:
@@ -731,12 +733,15 @@ export function endStep(input: GameState): Outcome {
       // Illusionist's Gambit (CR 508.1c, 508.1d): what binds "those creatures" for that combat is put in place as it begins.
       state = bindThoseCreatures(state, next);
       // CR 500.8, 500.10 (D-356): an added beginning phase has all of its steps, from the untap step; an added combat phase begins with its first step.
+      // CR 500.10, 500.11 (Obeka): the untap step of an added upkeep step's beginning phase is skipped, so it begins with the upkeep step.
       return join(
         { state, events },
         beginStep(
           state,
           next.phase === 'beginning'
-            ? 'untap'
+            ? next.upkeepOnly === true
+              ? 'upkeep'
+              : 'untap'
             : next.phase === 'main'
               ? 'postcombatMain' // CR 505.1a: an additional main phase is a postcombat main phase
               : 'beginningOfCombat',
@@ -745,7 +750,7 @@ export function endStep(input: GameState): Outcome {
     }
     const resumeAfter = state.turn.addedAfter;
     if (resumeAfter !== undefined) {
-      const { addedAfter: _done, ...turn } = state.turn;
+      const { addedAfter: _done, upkeepOnly: _upkeep, ...turn } = state.turn;
       state = { ...state, turn };
       return join({ state, events }, beginStep(state, FIRST_STEP_AFTER[resumeAfter]));
     }
@@ -946,7 +951,13 @@ function endCombatPhaseNow(input: GameState, prior: readonly GameEvent[]): Outco
  * (CR 724.1f, `runCleanup`). Ended during the cleanup step, a new cleanup step begins.
  */
 function endTurnNow(input: GameState, prior: readonly GameEvent[]): Outcome {
-  const { endingTurn: _done, addedPhases: _added, addedAfter: _after, ...turn } = input.turn;
+  const {
+    endingTurn: _done,
+    addedPhases: _added,
+    addedAfter: _after,
+    upkeepOnly: _upkeep,
+    ...turn
+  } = input.turn;
   const sba = performStateBasedActionsOnly({ ...input, turn, pending: null });
   if (sba.state.result) return { state: sba.state, events: [...prior, ...sba.events] };
   let state: GameState = {

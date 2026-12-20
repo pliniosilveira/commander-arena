@@ -1397,6 +1397,7 @@ function additionalCostIssues(face: CardFace, base: string, out: AstIssue[]): vo
         c.kind === 'putLinkedExileInGraveyard' ||
         c.kind === 'putOpponentExileInGraveyard' ||
         c.kind === 'exileFromHand' ||
+        c.kind === 'exileHandCards' ||
         c.kind === 'exileAnyFromGraveyard'
       ) {
         out.push({

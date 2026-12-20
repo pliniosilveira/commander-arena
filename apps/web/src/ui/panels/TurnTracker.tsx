@@ -106,7 +106,7 @@ export function TurnTracker() {
             title="An effect added this phase to the turn (CR 500.8). The turn goes on after it."
             data-added-phase={view.phase}
           >
-            {addedPhaseLabel(view.phase)}
+            {view.upkeepOnly === true ? 'Extra upkeep step' : addedPhaseLabel(view.phase)}
           </span>
         )}
         {view.turnOrderReversed === true && (
