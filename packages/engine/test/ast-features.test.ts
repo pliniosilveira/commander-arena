@@ -124,6 +124,8 @@ describe('the dimensions', () => {
       'playersLostAtLeast',
       // D-599: corrupted checks an opponent's poison counters.
       'opponentPoisonAtLeast',
+      // Guul Draz Specter (CR 402.1): an opponent's hand.
+      'opponentCardsInHand',
       'kicked',
       // Issue 244: "If you cast this spell during your main phase".
       'castInOwnMainPhase',

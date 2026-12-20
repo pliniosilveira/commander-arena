@@ -92,6 +92,9 @@ export const JOINABLE = [
   // Coiling Rebirth (CR 702.174k, 205.4): "if the gift was promised and that creature isn't legendary".
   'condition.gift-promised',
   'condition.it-matches',
+  // Quest for the Nihil Stone (CR 603.4): "if that player has no cards in hand and ~ has two or more quest counters on it".
+  'condition.that-player-has-cards-in-hand',
+  'condition.this-counter-count',
 ] as const;
 
 /**
@@ -111,6 +114,7 @@ export const CONDITION_AND = defineRule<IrCondition>({
     'you control three or more lands and you control a prime number of creatures',
     "~ was cast from your hand and you've cast another spell named ~ this game",
     "the gift was promised and that creature isn't legendary",
+    'that player has no cards in hand and ~ has two or more quest counters on it',
   ],
   rejects: [
     'a land entered the battlefield under your control this turn and',

@@ -918,6 +918,8 @@ export const PLAYER_SUBJECTS = [
   'noun.each-player-who-dealt-combat-damage',
   // Feed the Infection (corrupted): "each opponent who has three or more poison counters loses 3 life".
   'noun.each-player-with-poison',
+  // Tinybones, Trinket Thief: "each opponent with no cards in hand loses 10 life".
+  'noun.each-player-with-cards-in-hand',
   'noun.you-and-player',
   // Zurzoth, Chaos Rider: "you and those players each draw a card, then discard a card at random".
   'noun.you-and-those-players',

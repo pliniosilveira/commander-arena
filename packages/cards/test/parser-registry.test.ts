@@ -3260,6 +3260,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.each-player-with-poison': permanent(
     (e) => `At the beginning of your end step, ${e} loses 1 life.`,
   ),
+  // Tinybones, Trinket Thief (CR 402.1): the players with no cards in hand.
+  'noun.each-player-with-cards-in-hand': permanent(
+    (e) => `At the beginning of your end step, ${e} loses 1 life.`,
+  ),
   'noun.each-player-who-dealt-combat-damage': permanent(
     (e) => `At the beginning of your end step, ${e} loses 1 life.`,
   ),
@@ -3281,6 +3285,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Corrupted: the opponents with three or more poison counters.
   'amount.for-each-opponent-with-poison': permanent(
+    (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
+  ),
+  // Bandit's Talent (CR 402.1): the opponents with one or fewer cards in hand.
+  'amount.for-each-opponent-with-cards-in-hand': permanent(
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
   ),
   // Blame Game deck, counting group.
@@ -3347,6 +3355,13 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'condition.that-player-has-cards-in-hand': permanent(
     (e) => `At the beginning of each player's upkeep, if ${e}, that player draws three cards.`,
+  ),
+  // Guul Draz Specter (CR 402.1, 611.3a): some opponent's hand, in a static ability.
+  'condition.opponent-has-cards-in-hand': permanent((e) => `~ gets +3/+3 as long as ${e}.`),
+  // Davriel, Rogue Shadowmage (CR 102.1): "them" is the player of the trigger.
+  'effect.damage-them': permanent(
+    (e) =>
+      `At the beginning of each opponent's upkeep, if that player has one or fewer cards in hand, ${e}.`,
   ),
   'condition.there-are-counters-on-it': permanent(
     (e) => `Whenever ~ attacks, you win the game if ${e}.`,

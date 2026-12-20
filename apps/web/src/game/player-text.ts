@@ -3,6 +3,7 @@
  * target opponent each", "its controller". Read from the `PlayerSelector`, never from a card name. Pure.
  */
 import type { PlayerSelector } from '@commander-arena/engine';
+import { handText } from './hand-size-text';
 
 /** A subject as a sentence says it: lower case, and whether the verb after it stays in the plural form. */
 export interface Subject {
@@ -194,6 +195,12 @@ export function playerSubject(
       // CR 122.1: "each opponent who has three or more poison counters".
       return {
         text: `${playerSubject(player.of, target).text} who has ${player.atLeast} or more poison counters`,
+        base: false,
+      };
+    case 'playersWithCardsInHand':
+      // CR 402.1: "each opponent with no cards in hand".
+      return {
+        text: `${playerSubject(player.of, target).text} who has ${handText(player.compare)}`,
         base: false,
       };
     case 'combatDamagedThisTurn':

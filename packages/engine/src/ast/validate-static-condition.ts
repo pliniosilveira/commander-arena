@@ -56,6 +56,7 @@ const PLAIN_CONDITIONS: readonly Condition['kind'][] = [
   'lifeTotal',
   'lifeBelowHalfStarting',
   'opponentPoisonAtLeast',
+  'opponentCardsInHand', // CR 402.1: the number of cards in a hand, which no layer changes
   'ownTurnNumber',
   'enteredThisTurn',
   'thisEnteredThisTurn', // D-423: the turn log
@@ -367,6 +368,7 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
     case 'lifeTotal':
     case 'lifeBelowHalfStarting': // CR 119.1: the seats' life totals, which no layer changes
     case 'opponentPoisonAtLeast':
+    case 'opponentCardsInHand': // CR 402.1: the number of cards in a hand, which no layer changes
     case 'ownTurnNumber': // D-149: the turns the controller has had, which no layer changes
     case 'playerDealtDamage':
     case 'lifeGainedThisTurn': // D-252: the turn log, which no layer changes

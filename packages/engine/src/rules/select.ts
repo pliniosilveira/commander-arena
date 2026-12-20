@@ -43,6 +43,7 @@ import { derive } from './derive';
 import { keywordKindsOf, landwalkTypesOf } from './derive-keywords';
 import { isFaceDown } from './face-down';
 import { type FilterSubject, matchesFilterWith } from './filter-match';
+import { handSizeMeets } from './hand-size';
 import { abilitiesHaveKeyword } from './keywords';
 import { manaValueOfCost } from './mana-value';
 import { commanderCardOf, successorsOf } from './melded';
@@ -2100,6 +2101,14 @@ export function resolvePlayers(
             !getSeat(state, seat).hasLost && getSeat(state, seat).poison >= selector.atLeast,
         ),
       );
+    case 'playersWithCardsInHand':
+      // CR 402.1, 101.4: the players of the group whose hand meets the comparison, still in the game, in the order of CR 101.4.
+      return apnapOrder(
+        state,
+        resolvePlayers(state, selector.of, ctx, targets).filter(
+          (seat) => !getSeat(state, seat).hasLost && handSizeMeets(state, seat, selector.compare),
+        ),
+      );
     case 'combatDamagedThisTurn': {
       // CR 120.2a, 510.2: the players of the group dealt combat damage this turn by the permanent of the ability or by a source of the kind, as it was when it dealt it.
       const by = selector.by;
@@ -2180,6 +2189,7 @@ export function isPlayerSelector(sel: ObjectSelector | PlayerSelector): sel is P
     sel.kind === 'lostLifeThisTurn' ||
     sel.kind === 'playersWithTurnCount' ||
     sel.kind === 'playersWithPoison' ||
+    sel.kind === 'playersWithCardsInHand' ||
     sel.kind === 'lifeBelowHalfStarting' ||
     sel.kind === 'combatDamagedThisTurn' ||
     sel.kind === 'giftRecipient' ||

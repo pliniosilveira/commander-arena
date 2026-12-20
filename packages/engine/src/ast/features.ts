@@ -1998,6 +1998,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'playersWithTurnCount',
     // Corrupted (CR 122.1): "each opponent who has three or more poison counters" (`playersWithPoison`).
     'playersWithPoison',
+    // Tinybones, Trinket Thief (CR 402.1): "each opponent with no cards in hand" (`playersWithCardsInHand`).
+    'playersWithCardsInHand',
     'lifeBelowHalfStarting',
     'combatDamagedThisTurn',
     // D-648: "that opponent" of a `playerAttacksOpponent` trigger.
@@ -2516,6 +2518,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'playersLostAtLeast',
     // D-601 (CR 122.1): "an opponent has three or more poison counters".
     'opponentPoisonAtLeast',
+    // Guul Draz Specter (CR 402.1): "an opponent has no cards in hand".
+    'opponentCardsInHand',
     'kicked',
     // Issue 244: "If you cast this spell during your main phase" (CR 601.2, 505.1).
     'castInOwnMainPhase',
@@ -4194,6 +4198,8 @@ export const SELECTOR_KINDS = [
   'playersWithTurnCount',
   /** "Each opponent who has three or more poison counters" (CR 122.1): the players of a group with at least that many poison counters. */
   'playersWithPoison',
+  /** "Each opponent with no cards in hand", "who has one or fewer cards in hand" (CR 402.1): the players of a group whose hand meets a comparison. */
+  'playersWithCardsInHand',
   /** "Each opponent whose life total is less than half their starting life total" (CR 119.1, 903.7): the players of a group below half the starting life total. */
   'lifeBelowHalfStarting',
   /** "Each of your opponents who was dealt combat damage by ~ or a Dragon this turn" (CR 120.2a, 510.2): the players of a group the turn log says that source hurt. */
@@ -4760,6 +4766,8 @@ export const CONDITION_KINDS = [
   'playersLostAtLeast',
   /** "An opponent has three or more poison counters" (D-601). */
   'opponentPoisonAtLeast',
+  /** "An opponent has no cards in hand" (CR 402.1, Guul Draz Specter): the engine's `opponentCardsInHand`. */
+  'opponentCardsInHand',
   /** "If this spell was kicked", "if it was kicked" (CR 702.33d): the engine's `kicked`. */
   'kicked',
   /** "If you cast this spell during your main phase" (issue 244): the engine's `castInOwnMainPhase`. */

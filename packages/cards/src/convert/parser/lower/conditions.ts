@@ -83,6 +83,15 @@ export function lowerCondition(
       if (test.atLeast.kind !== 'number' || test.atLeast.value < 1) return failure(c, []);
       return ok({ kind: 'opponentPoisonAtLeast', count: test.atLeast.value });
     }
+    case 'opponentCardsInHand': {
+      // CR 402.1, 102.2 (Guul Draz Specter): some opponent's hand, each counted on its own.
+      const blocked = missingFeatures(['condition:opponentCardsInHand']);
+      if (blocked.length > 0) return failure(c, blocked);
+      return ok({
+        kind: 'opponentCardsInHand',
+        compare: { cmp: test.compare.cmp, value: test.compare.value },
+      });
+    }
     case 'and':
     case 'or': {
       const blocked = missingFeatures([`condition:${test.kind}`]);
@@ -2015,6 +2024,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:thisPowerParity',
   'condition:opponentsAtLeast',
   'condition:opponentPoisonAtLeast',
+  'condition:opponentCardsInHand',
   'condition:playersLostAtLeast',
   'condition:kicked',
   'condition:castInOwnMainPhase',
