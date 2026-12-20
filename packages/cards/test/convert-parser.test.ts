@@ -1391,6 +1391,7 @@ describe('unmatched abilities', () => {
       'effect.cast-among-exiled-any-color',
       'effect.lead-gain-next-turn',
       'effect.choose-an-opponent',
+      'effect.an-opponent-gains-control-of-self',
       'effect.delayed-pay-or-lose',
       'effect.delayed-mana-value',
       'effect.an-opponent-draws',
