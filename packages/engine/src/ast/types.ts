@@ -13429,6 +13429,12 @@ export type Condition =
        * (`TurnLog.castSpells`). With `ofTypes` or `notOfTypes` a spell must meet both.
        */
       readonly ofColors?: readonly Color[];
+      /**
+       * "If you've cast another spell this turn" (Focus the Mind, Sage of the Skies; CR 601.2f, 601.2i, 603.4): the spell that is the source of the condition is not counted,
+       * by its object (`TurnLog.castSpells`). While its total cost is determined it is not cast yet and is not in the log (CR 601.2f comes before 601.2i); once cast (a "when you
+       * cast" trigger's intervening "if") it is, and is left out. A card cast again is a new object (CR 400.7) and the earlier cast counts.
+       */
+      readonly otherThanThis?: true;
     }
   /**
    * "If you cycled two or more cards this turn" (Spellpyre Phoenix, CR 702.29a, 702.29c, 603.4): the controller of the condition has cycled at least `atLeast` cards this turn (typecycling

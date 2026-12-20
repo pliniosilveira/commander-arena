@@ -7358,6 +7358,14 @@ export function checkCondition(
       if (c.opponent !== undefined && c.opponent !== true) {
         issue(out, `${path}.opponent`, 'opponent must be true when present');
       }
+      // CR 601.2i (Focus the Mind): "another spell": the source spell is not counted; the controller's own spells only.
+      if (c.otherThanThis !== undefined) {
+        if (c.otherThanThis !== true) {
+          issue(out, `${path}.otherThanThis`, 'otherThanThis must be true when present');
+        } else if (c.opponent === true) {
+          issue(out, `${path}.otherThanThis`, 'otherThanThis is not read with opponent');
+        }
+      }
       break;
     case 'cardsCycledThisTurn':
       // CR 702.29a (Spellpyre Phoenix): the cards the controller cycled this turn.

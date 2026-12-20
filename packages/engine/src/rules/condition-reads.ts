@@ -51,12 +51,13 @@ export function spellsCastThisTurnHolds(
   state: GameState,
   seat: SeatId,
   condition: Extract<Condition, { kind: 'spellsCastThisTurn' }>,
+  source: ObjectId | null = null,
 ): boolean {
   // CR 102.2, 800.4a (Captain Mar-Vell): "an opponent has cast a spell" is one opponent still in the game, each counted on its own.
   if (condition.opponent === true) {
-    return opponentsOf(state, seat).some((other) => spellsCastBy(state, other, condition));
+    return opponentsOf(state, seat).some((other) => spellsCastBy(state, other, condition, null));
   }
-  return spellsCastBy(state, seat, condition);
+  return spellsCastBy(state, seat, condition, condition.otherThanThis === true ? source : null);
 }
 
 /** The spells `seat` has cast this turn number at least `atLeast`, of the types the condition names (`spellsCastThisTurnHolds`). */
@@ -64,15 +65,23 @@ function spellsCastBy(
   state: GameState,
   seat: SeatId,
   condition: Extract<Condition, { kind: 'spellsCastThisTurn' }>,
+  excluded: ObjectId | null,
 ): boolean {
   const { ofTypes, notOfTypes, ofColors } = condition;
-  if (ofTypes === undefined && notOfTypes === undefined && ofColors === undefined) {
+  if (
+    ofTypes === undefined &&
+    notOfTypes === undefined &&
+    ofColors === undefined &&
+    condition.otherThanThis !== true
+  ) {
     return getSeat(state, seat).spellsCastThisTurn >= condition.atLeast;
   }
   return (
     state.turnLog.castSpells.filter(
       (s) =>
         s.seat === seat &&
+        // CR 601.2i, 400.7 (Sage of the Skies): "another spell": not the source spell itself, by its object.
+        s.object !== excluded &&
         (ofTypes === undefined || s.types.some((t) => ofTypes.includes(t))) &&
         (notOfTypes === undefined || !s.types.some((t) => notOfTypes.includes(t))) &&
         // CR 105.2 (Veil of Summer): the colors the spell had as it was cast.
