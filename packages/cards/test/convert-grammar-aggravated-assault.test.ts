@@ -57,9 +57,11 @@ describe('Aggravated Assault', () => {
     expect(validateCard(ASSAULT)).toEqual([]);
     const face = ASSAULT.faces[0];
     if (face === undefined) throw new Error('no face');
-    const anyTime = face.abilities.map((a) =>
-      a.kind === 'activated' ? ({ ...a, timing: undefined } as Ability) : a,
-    );
+    const anyTime = face.abilities.map((a): Ability => {
+      if (a.kind !== 'activated') return a;
+      const { timing: _timing, ...rest } = a;
+      return rest;
+    });
     expect(validateCard({ ...ASSAULT, faces: [{ ...face, abilities: anyTime }] })).not.toEqual([]);
   });
 
