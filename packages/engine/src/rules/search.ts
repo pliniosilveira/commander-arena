@@ -688,7 +688,24 @@ export function runDiscard(
       ...(discardedCards > 0
         ? { discardedGreatest, discardedGreatestBy: { [seat]: discardedGreatest } }
         : {}),
-      ...(discardedCards > 0 ? { discardedTypes, discardedTypeCount: discardedTypes.length } : {}),
+      ...(discardedCards > 0
+        ? {
+            discardedTypes,
+            discardedTypeCount: discardedTypes.length,
+            // Creeping Dread (CR 205.2a): this player's own card types, compared with those of the controller's discard.
+            discardedTypesBy: { [seat]: discardedTypes },
+          }
+        : {}),
+      // CR 609.3 (Entropic Battlecruiser): asked for a card and discarded none (an empty hand, or no card of the kind), so this player "can't"; one who discarded fewer than asked
+      // did as much as possible. A discard of "any number", "up to" or the whole hand asks for no number.
+      ...(discardedCards === 0 &&
+      count > 0 &&
+      instruction.anyNumber !== true &&
+      instruction.upTo !== true &&
+      instruction.hand !== true &&
+      instruction.leave === undefined
+        ? { couldntDiscard: [seat] }
+        : {}),
       // Issue 279: this player's own number; the resolution keeps the greatest of them (`stack.ts`).
       discardedMost: discardedCards,
       ...(discardedCards > 0 ? { discardedBy: [seat] } : {}),

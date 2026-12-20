@@ -1930,6 +1930,10 @@ export function resolvePlayers(
         selector.of === undefined ? undefined : resolvePlayers(state, selector.of, ctx, targets);
       // CR 202.3, 608.2c (Scythe Specter): with `greatest`, only the players who discarded a card of the greatest mana value among the cards discarded this way.
       const greatest = ctx.thisWay?.discardedGreatest;
+      // CR 205.2a, 608.2c (Creeping Dread): with `sharesTypeWithYours`, only the players who discarded a card with a card type a card the controller discarded has.
+      const yours = ctx.thisWay?.discardedTypesBy?.[ctx.controller] ?? [];
+      const sharesType = (seat: SeatId): boolean =>
+        (ctx.thisWay?.discardedTypesBy?.[seat] ?? []).some((t) => yours.includes(t));
       return apnapOrder(
         state,
         (selector.hand === true
@@ -1940,7 +1944,8 @@ export function resolvePlayers(
             !getSeat(state, seat).hasLost &&
             (named === undefined || named.includes(seat)) &&
             (selector.greatest !== true ||
-              (greatest !== undefined && ctx.thisWay?.discardedGreatestBy?.[seat] === greatest)),
+              (greatest !== undefined && ctx.thisWay?.discardedGreatestBy?.[seat] === greatest)) &&
+            (selector.sharesTypeWithYours !== true || sharesType(seat)),
         ),
       );
     }
@@ -2033,6 +2038,18 @@ export function resolvePlayers(
       return apnapOrder(
         state,
         (ctx.thisWay?.couldntSacrifice ?? []).filter(
+          (seat) => !getSeat(state, seat).hasLost && (group === undefined || group.includes(seat)),
+        ),
+      );
+    }
+    case 'couldntDiscardThisWay': {
+      // CR 701.9, 609.3, 101.4 (Entropic Battlecruiser): "each opponent who can't": the players the `discard` effects of this resolution asked for a card and who discarded none, in
+      // the order of CR 101.4; `of` keeps those of the group.
+      const group =
+        selector.of === undefined ? undefined : resolvePlayers(state, selector.of, ctx, targets);
+      return apnapOrder(
+        state,
+        (ctx.thisWay?.couldntDiscard ?? []).filter(
           (seat) => !getSeat(state, seat).hasLost && (group === undefined || group.includes(seat)),
         ),
       );
@@ -2172,6 +2189,7 @@ export function isPlayerSelector(sel: ObjectSelector | PlayerSelector): sel is P
     sel.kind === 'discardedThisWay' ||
     sel.kind === 'damagedThisWay' ||
     sel.kind === 'couldntSacrificeThisWay' ||
+    sel.kind === 'couldntDiscardThisWay' ||
     sel.kind === 'sacrificedThisWay' ||
     sel.kind === 'actedThisWay' ||
     sel.kind === 'putCountersThisWay' ||

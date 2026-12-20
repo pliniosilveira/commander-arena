@@ -59,6 +59,7 @@ export const PLAYER_ONLY_KINDS: readonly string[] = [
   'discardedThisWay',
   'damagedThisWay',
   'couldntSacrificeThisWay',
+  'couldntDiscardThisWay',
   'sacrificedThisWay',
   'actedThisWay',
   'putCountersThisWay',

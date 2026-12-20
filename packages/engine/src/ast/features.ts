@@ -2451,6 +2451,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'discardedThisWayGreatest',
     // CR 701.21a (Plaguecrafter): "each player who can't" (`PlayerSelector` `couldntSacrificeThisWay`) and `discard.together`.
     'couldntSacrificeThisWay',
+    // CR 701.9, 609.3 (Entropic Battlecruiser): "each opponent who can't" after a discard (`PlayerSelector` `couldntDiscardThisWay`).
+    'couldntDiscardThisWay',
+    // Creeping Dread (CR 205.2a): "each opponent who discarded a card that shares a card type with the card you discarded" (`PlayerSelector` `discardedThisWay` with `sharesTypeWithYours`).
+    'discardedThisWaySharesType',
     // CR 701.21a (Infernal Offering): "each player who sacrificed a creature this way" (`PlayerSelector` `sacrificedThisWay`).
     'sacrificedThisWay',
     // Kwain, Itinerant Meddler; Tempt with Discovery (CR 121.1, 701.23): "each player who drew a card this way", "who searched a library this way" (`PlayerSelector` `actedThisWay`).
@@ -4688,6 +4692,10 @@ export const SELECTOR_KINDS = [
   'discardedThisWayGreatest',
   /** "Each player who can't" after a sacrifice (CR 701.21a, Plaguecrafter): the engine's `PlayerSelector` `couldntSacrificeThisWay`. */
   'couldntSacrificeThisWay',
+  /** "Each opponent who can't" after a discard (CR 701.9, 609.3, Entropic Battlecruiser): the engine's `PlayerSelector` `couldntDiscardThisWay`. */
+  'couldntDiscardThisWay',
+  /** "Each opponent who discarded a card that shares a card type with the card you discarded" (CR 205.2a, Creeping Dread): the engine's `PlayerSelector` `discardedThisWay` with `sharesTypeWithYours`. */
+  'discardedThisWaySharesType',
   /** "Each player who sacrificed a creature this way" (CR 701.21a, Infernal Offering): the engine's `PlayerSelector` `sacrificedThisWay`. */
   'sacrificedThisWay',
   /** "Each player who drew a card this way", "each player who searched a library this way" (CR 121.1, 701.23): the engine's `PlayerSelector` `actedThisWay`. */
