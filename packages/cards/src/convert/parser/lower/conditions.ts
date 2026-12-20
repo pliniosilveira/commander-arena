@@ -588,6 +588,16 @@ export function lowerCondition(
       if (ctx?.interveningCondition !== true) {
         // "Double the number of +1/+1 counters on ~ if its power is 16 or less" (Lily Bowen, CR 608.2c, 208.1): a test at the end of a sentence whose instructions name nothing but `~`
         // (`itIsSelf`, set by the sentence lowering): "its" is the permanent itself, and its stat is read as the instruction comes up (the engine's `thisMatches`).
+        // Tribute to the World Tree (CR 603.10a, 608.2c, 208.1): "draw a card if its power is 3 or greater" in a trigger whose every event is a permanent entering, the instructions of the
+        // sentence naming no object (`sentenceNamesNoObject`): "its" can only be the permanent that entered, whose stat is read as the instruction comes up (as it is, or as it last was once it has left). The engine's `subjectStat` in a conditional
+        // effect of a trigger about a permanent.
+        if (!itIsSelf && ctx?.entersTrigger === true && ctx.sentenceNamesNoObject) {
+          return ok({
+            kind: 'subjectStat',
+            stat: test.stat,
+            compare: { cmp: test.compare.cmp, value: test.compare.value },
+          });
+        }
         if (!itIsSelf) return failure(c, []);
         const thisBlocked = missingFeatures(['condition:thisMatches']);
         if (thisBlocked.length > 0) return failure(c, thisBlocked);

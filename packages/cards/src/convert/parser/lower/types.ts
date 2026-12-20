@@ -74,6 +74,11 @@ export interface LowerContext {
    */
   itIsSelf: boolean;
   /**
+   * Set only while the trailing condition of a sentence whose instructions name no object (players aside) is lowered (Tribute to the World Tree: "draw a card if its power is 3 or
+   * greater"): "its" there can only be the permanent the trigger is about.
+   */
+  sentenceNamesNoObject: boolean;
+  /**
    * True in the body of "When you cast this spell" (stage P39, D-184): the ability of the spell itself, whose source is the spell on the stack. The
    * amount "the amount of mana spent to cast it" is read there only.
    */
@@ -794,6 +799,7 @@ export function newContext(
     staticSubjectIsSelf: false,
     staticSubjectIsAttached: false,
     itIsSelf: false,
+    sentenceNamesNoObject: false,
     selfCast: false,
     castTrigger: false,
     castTriggerX: false,
