@@ -2726,6 +2726,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'lifeGainedAndLostThisTurn',
     // CR 119.3: "if a player lost 4 or more life this turn".
     'aPlayerLostLifeThisTurn',
+    // CR 701.9: "if a player discarded a card this turn".
+    'aPlayerDiscardedThisTurn',
     // Issue 159: "if you've cast a spell from a graveyard or activated an ability of a card in a graveyard this turn".
     'castFromGraveyardThisTurn',
     // D-318: "Activate only if you've cast three or more spells this turn".
@@ -4981,6 +4983,8 @@ export const CONDITION_KINDS = [
   'lifeGainedAndLostThisTurn',
   /** "If a player lost 4 or more life this turn" (CR 119.3, 603.4): the engine's `aPlayerLostLifeThisTurn`. */
   'aPlayerLostLifeThisTurn',
+  /** "If a player discarded a card this turn" (CR 701.9, 603.4): the engine's `aPlayerDiscardedThisTurn`. */
+  'aPlayerDiscardedThisTurn',
   /** "If you've cast a spell from a graveyard or activated an ability of a card in a graveyard this turn" (issue 159, CR 601.2a, 602.2): the engine's `castFromGraveyardThisTurn`. */
   'castFromGraveyardThisTurn',
   /** "Activate only if you've cast three or more spells this turn" (CR 602.5b, D-318): the engine's `spellsCastThisTurn`. */

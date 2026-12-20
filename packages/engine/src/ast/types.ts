@@ -13243,6 +13243,15 @@ export type Condition =
       readonly opponent?: true;
     }
   /**
+   * "If a player discarded a card this turn" (The Raven Man; CR 701.9, 603.4): some player discarded at least one card this turn (`TurnLog.discards`). Reads the turn log only, so it
+   * is read as the event happens and again as the ability resolves. Not for a static ability.
+   */
+  | {
+      readonly kind: 'aPlayerDiscardedThisTurn';
+      /** "If an opponent discarded a card this turn" (Tinybones, Trinket Thief; CR 102.2): only the players other than the controller of the condition count. */
+      readonly opponent?: true;
+    }
+  /**
    * "Activate only if you've cast three or more spells this turn" (CR 602.5b, 601.2i, D-318): the controller of the condition has cast at least
    * `atLeast` spells this turn (`SeatState.spellsCastThisTurn`: a spell counts once it is on the stack with its costs paid, whether or not it
    * resolved or was countered; a copy is not cast, CR 707.10, and an opponent's spell is not the controller's). Reads a count, so it is read as

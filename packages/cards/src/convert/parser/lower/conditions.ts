@@ -257,6 +257,16 @@ export function lowerCondition(
             ...(test.opponent === true ? { opponent: true as const } : {}),
           });
     }
+    case 'aPlayerDiscardedThisTurn': {
+      // CR 701.9, 603.4: a card discarded this turn by any player, or by an opponent, from the turn log.
+      const blocked = missingFeatures(['condition:aPlayerDiscardedThisTurn']);
+      return blocked.length > 0
+        ? failure(c, blocked)
+        : ok({
+            kind: 'aPlayerDiscardedThisTurn',
+            ...(test.opponent === true ? { opponent: true as const } : {}),
+          });
+    }
     case 'spellsCastThisTurn': {
       // CR 602.5b, 601.2i (D-318): the spells the controller has cast this turn, read as the ability is activated.
       const blocked = missingFeatures(['condition:spellsCastThisTurn']);
@@ -2081,6 +2091,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:lifeBelowHalfStarting',
   'condition:lifeGainedAndLostThisTurn',
   'condition:aPlayerLostLifeThisTurn',
+  'condition:aPlayerDiscardedThisTurn',
   'condition:spellsCastThisTurn',
   'condition:cardsCycledThisTurn',
   'condition:sacrificedThisTurn',

@@ -1018,6 +1018,12 @@ export function evaluateCondition(
             (s) => s.id !== ctx.controller && s.lifeLostThisTurn >= condition.atLeast,
           )
         : state.seats.some((s) => !s.hasLost && s.lifeLostThisTurn >= condition.atLeast);
+    case 'aPlayerDiscardedThisTurn':
+      // CR 701.9, 603.4 (The Raven Man): any card discarded this turn, by any player (`TurnLog.discards`, gone with the turn); `opponent` (Tinybones, Trinket Thief; CR 102.2):
+      // by a player other than the controller of the ability, however many opponents there are. One card is enough, and the condition holds once however many were discarded.
+      return (state.turnLog.discards ?? []).some(
+        (d) => condition.opponent !== true || d.seat !== ctx.controller,
+      );
     case 'spellsCastThisTurn':
       // D-318, CR 601.2i: the spells the controller has cast this turn (copies are not cast, CR 707.10); D-444: only those with one of the card types they were cast with.
       return spellsCastThisTurnHolds(state, ctx.controller, condition);

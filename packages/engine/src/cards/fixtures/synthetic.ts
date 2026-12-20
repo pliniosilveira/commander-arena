@@ -85,6 +85,7 @@ import { SYNTHETIC_DEVOTION_BONUS_LIST } from './synthetic-devotion-bonus';
 import { SYNTHETIC_DEVOTION_MANA_LIST } from './synthetic-devotion-mana';
 import { SYNTHETIC_DICE_LIST } from './synthetic-dice';
 import { SYNTHETIC_DIES_RETURN_LIST } from './synthetic-dies-return';
+import { SYNTHETIC_DISCARDED_THIS_TURN_LIST } from './synthetic-discarded-this-turn';
 import { SYNTHETIC_DISGUISE_LIST } from './synthetic-disguise';
 import { SYNTHETIC_DIVIDE_LIST } from './synthetic-divide';
 import { SYNTHETIC_DIVIDE_ABILITIES_LIST } from './synthetic-divide-abilities';
@@ -572,6 +573,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_ANGELS_STATICS_LIST,
   ...SYNTHETIC_LIFE_GAIN_LIST,
   ...SYNTHETIC_LIFE_LOST_GROUP_LIST,
+  ...SYNTHETIC_DISCARDED_THIS_TURN_LIST,
   ...SYNTHETIC_UNLESS_EACH_LIST,
   ...SYNTHETIC_TURN_COUNT_PLAYERS_LIST,
   ...SYNTHETIC_LOREHOLD_G1_LIST,

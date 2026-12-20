@@ -1393,6 +1393,8 @@ export interface IrCondition extends IrNode {
         readonly atLeast: number;
         readonly opponent?: true;
       }
+    // "a player discarded a card this turn", "an opponent discarded a card this turn" (CR 701.9, 603.4)
+    | { readonly kind: 'aPlayerDiscardedThisTurn'; readonly opponent?: true }
     // D-318 (the Niv-Mizzet deck): "you've cast three or more spells this turn" (CR 601.2i)
     // D-444 (Feather): "you've cast an instant or sorcery spell this turn": only the spells of these card types count.
     | {
