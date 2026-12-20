@@ -59,6 +59,8 @@ export interface ScenarioBuilder {
   citysBlessing(): ScenarioBuilder;
   /** The seat has this speed at the start (CR 702.179b): 1 to 4; without it the seat has no speed. */
   speed(speed: number): ScenarioBuilder;
+  /** The seat has completed this many dungeons at the start (CR 309.7): what "if you've completed a dungeon" reads. */
+  dungeonsCompleted(count: number): ScenarioBuilder;
   /** The seat has the dungeon (Undercity when left out) in the command zone with its venture marker on this room at the start (CR 309.4, 701.49). */
   dungeon<D extends DungeonId = 'undercity'>(room: DungeonRooms[D], dungeon?: D): ScenarioBuilder;
   hand(name: string, options?: PlaceOptions): ScenarioBuilder;
@@ -197,6 +199,10 @@ export function scenario(options: ScenarioOptions = {}): ScenarioBuilder {
     },
     citysBlessing() {
       seatSpec('citysBlessing').citysBlessing = true;
+      return builder;
+    },
+    dungeonsCompleted(count) {
+      seatSpec('dungeonsCompleted').dungeonsCompleted = count;
       return builder;
     },
     speed(speed) {

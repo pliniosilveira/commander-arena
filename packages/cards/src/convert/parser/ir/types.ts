@@ -471,6 +471,11 @@ export interface IrFilter {
    */
   readonly lesserSharingTypeWithTriggerSpell?: true;
   /**
+   * "a permanent spell with equal or lesser mana value" (Kellan, the Kid, issue 1148, CR 202.3, 603.3d): the card's mana value is at most the mana value of the spell a cast trigger is about.
+   * Read in the filter of a `castFree` from the hand in the effect of such a trigger only.
+   */
+  readonly atMostTriggerSpellManaValue?: true;
+  /**
    * "target artifact card in your graveyard with lesser mana value" (Scrap Trawler, CR 202.3, 603.10a): the permanent the trigger is about is the object compared with: the card's mana
    * value is less than the one that permanent had on the battlefield (its last-known information, once it has left). Read in the target of the effect of a dies trigger only, and (Clement,
    * the Worrywort, CR 603.2) in the target permanent of the effect of a trigger about a permanent entering.
@@ -842,6 +847,8 @@ export type IrAmount =
   // "for each creature type among creatures you control" (Valiant Changeling, CR 205.3m): the creature types the permanents of the group have between them, each once
   | { readonly kind: 'creatureTypesAmong'; readonly of: IrNoun; readonly span: Span }
   | { readonly kind: 'basicLandTypesAmong'; readonly of: IrNoun; readonly span: Span }
+  // "the number of planeswalker types among planeswalkers you control" (Tam, the Possibility, CR 205.3j): the planeswalker types the permanents of the group have between them, each once
+  | { readonly kind: 'planeswalkerTypesAmong'; readonly of: IrNoun; readonly span: Span }
   // "the number of different kinds of counters among permanents you control" (Perrie, the Pulverizer, CR 122.1): the kinds of counter the permanents of the group have between them, each once
   | { readonly kind: 'counterKindsAmong'; readonly of: IrNoun; readonly span: Span }
   | { readonly kind: 'greatestSharedCreatureType'; readonly of: IrNoun; readonly span: Span }
@@ -928,6 +935,8 @@ export type IrAmount =
       readonly ofTypes?: readonly string[];
       // "for each other instant and sorcery spell you've cast this turn" (Lock and Load, issue 121): the spell that is resolving is not counted.
       readonly otherThanThis?: true;
+      // "for each spell you've cast this turn from anywhere other than your hand" (Surge of Brilliance, CR 601.2a): only the spells cast from another zone.
+      readonly notFromHand?: true;
       readonly span: Span;
     }
   // "the greatest mana value among instant and sorcery spells you've cast this turn" (Prismari deck group 2, D-646, CR 202.3, 601.2i): the largest mana value of the spells the controller
@@ -1373,6 +1382,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'sacrificedToActivate' }
     // "if life was paid to activate it" (Verrak, Warped Sengir, CR 602.2b, 119.4, 603.4): part of the event of the activation trigger, read by its lowering
     | { readonly kind: 'lifePaidToActivate' }
+    // "if you removed two or more loyalty counters to activate it" (Way of the Mind Sculptor, CR 606.4, 603.4): part of the event of the loyalty activation trigger, read by its lowering
+    | { readonly kind: 'loyaltyRemovedToActivate'; readonly atLeast: number }
     // "you control a commander" (CR 903.3d), stage P13; stage P29: "you control your commander" (`yours`, CR 903.3)
     | { readonly kind: 'controlCommander'; readonly yours?: true }
     // Stage P29 (D-133): "you have 30 or more life", "you have at least 7 life more than your starting life total"
@@ -1520,6 +1531,13 @@ export interface IrCondition extends IrNode {
         readonly who: 'self' | 'it';
         readonly filter: IrFilter;
       }
+    // "enchanted creature is attacking alone" (Security Bypass, CR 506.5): the creature the text names (`who`: `~`, "it", or the permanent an Aura or an Equipment is attached to, whose
+    // word is `via`) is attacking and no other creature is
+    | {
+        readonly kind: 'attackingAlone';
+        readonly who: 'self' | 'it' | 'host';
+        readonly via?: 'enchanted' | 'equipped';
+      }
     // "~ is attached to a creature" (stage P37, D-180, CR 301.5, 303.4): the permanent this one is attached to, against a filter (`creature`); D-427 (Danitha group 3):
     // "enchanted creature is green" says the same of the permanent an Aura enchants (`via`: the word, "enchanted" for an Aura, "equipped" for an Equipment)
     | {
@@ -1565,8 +1583,13 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'manaValueAtLeastAmount'; readonly who: IrNoun; readonly amount: IrAmount }
     // "you put a Cave onto the battlefield this way" (stage P37, D-180, CR 608.2c): what the instruction before it put onto the battlefield is, against
     // a filter that says what it is (no zone, controller or owner)
-    // `zone` 'hand' (Danitha deck group 2, D-412): "you put a Town card into your hand this way" says where the card went; absent for the battlefield.
-    | { readonly kind: 'putThisWay'; readonly filter: IrFilter; readonly zone?: 'hand' }
+    // `zone` 'hand' (Danitha deck group 2, D-412): "you put a Town card into your hand this way" says where the card went; absent for the battlefield. 'graveyard' (Chandra, Chill of
+    // Compliance): "you put a noncreature, nonland card into your graveyard this way" after a surveil.
+    | {
+        readonly kind: 'putThisWay';
+        readonly filter: IrFilter;
+        readonly zone?: 'hand' | 'graveyard';
+      }
     | { readonly kind: 'exiledThisWay'; readonly filter: IrFilter }
     // "a Dinosaur is dealt damage this way" (Marauding Raptor, CR 608.2c, 120.3): the object the instruction before it dealt damage to, against a filter that says what it is
     | { readonly kind: 'dealtDamageThisWay'; readonly filter: IrFilter }
@@ -1682,6 +1705,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'attackedHasMoreLife' }
     /** "attacks a player who has more life than you" (Namor, CR 603.2): the player the attack was declared at has more life than the controller; read once, as the attack happens. */
     | { readonly kind: 'attackedHasMoreLifeThanYou' }
+    // "no opponent has more life than that player" (Sword Coast Sailor, CR 603.4): the player an attack at a player was declared at has the most life among the controller's opponents
+    | { readonly kind: 'noOpponentHasMoreLifeThanAttacked' }
     /** "that player is the monarch" (M'Baku, CR 725.1, 603.4) and "attacks the monarch" (The Spear of Bashenga, CR 603.2): the player the attack was declared at is the monarch. */
     | { readonly kind: 'attackedIsMonarch' }
     | { readonly kind: 'attackedPlayerPoisoned' } // "one or more players being attacked are poisoned" (Norn's Decree, CR 508.1b)
@@ -2032,6 +2057,8 @@ export interface IrNameArg extends IrNode {
 export interface IrFlag extends IrNode {
   readonly kind: 'flag';
   readonly value: boolean;
+  /** Tomb of Horrors Adventurer (CR 608.2c, 707.10): "If you've completed a dungeon, copy that spell twice instead", the condition the flag's words are said under. */
+  readonly condition?: IrCondition;
 }
 
 /** Where something goes: "to its owner's hand", "to the battlefield tapped". */
@@ -2811,7 +2838,8 @@ export interface IrTrigger extends IrNode {
   /**
    * 'lifeGained' and 'lifeLost': "for the first time each turn" (stage P33, D-150, CR 119.9): only the first gain of the player in the turn. Stage P34 (D-152,
    * CR 508.1, 500.8): 'attacks' "for the first time each turn", only the first time the creature was declared as an attacker this turn. 'dealtDamage' "is dealt damage for the first time
-   * each turn" (Hercules, Olympian Hero; CR 120.3, 603.2): only the first damage the permanent is dealt in the turn.
+   * each turn" (Hercules, Olympian Hero; CR 120.3, 603.2): only the first damage the permanent is dealt in the turn. 'becomesTarget' "for the first time each turn" (CR 603.2, 115.1): the
+   * first time the permanent is targeted in the turn by the spells and abilities the trigger names, which the engine's `oncePerTurn` of the ability says.
    */
   readonly firstEachTurn?: true;
   /** 'lifeLost' "for the first time during each of their turns" (Valgavoth; CR 119.3, 603.2): only a loss in a turn of the player who lost the life; with `firstEachTurn`. */
@@ -3051,6 +3079,8 @@ export type IrStaticEffect =
       /** "protection from the chosen color" (Flickering Ward, D-652, CR 702.16a): the color the source chose as it entered; `exceptSource`: "This effect doesn't remove ~." */
       readonly chosenColor?: true;
       readonly exceptSource?: true;
+      /** "This effect doesn't remove Auras and Equipment you control that are already attached to it." (Benevolent Blessing, issue 1129, CR 702.16c, 702.16d). */
+      readonly keepsAttachedYouControl?: true;
       /** "protection from everything" (Vexilus Praetor, CR 702.16j): protection from each object. */
       readonly everything?: true;
     }
@@ -3143,8 +3173,13 @@ export type IrStaticEffect =
   | { readonly kind: 'firstTargetingAbilityCostReduction'; readonly amount: number }
   /** "Plotting cards from your hand costs {2} less." (Doc Aurlock, Grizzled Genius, CR 702.170a): the engine's `plotCostReduction`, generic mana only. */
   | { readonly kind: 'plotCostReduction'; readonly amount: number }
+  /** "The top card of your library has plot. The plot cost is equal to its mana cost." and "You may plot nonland cards from the top of your library." (Fblthp, Lost on the Range, CR 702.170a, 702.170f). */
+  | { readonly kind: 'topCardHasPlotOfManaCost' }
+  | { readonly kind: 'plotFromTopOfLibrary' }
   /** "The first card you foretell each turn costs {0} to foretell." (Ranar the Ever-Watchful, CR 702.143a, 116.2h): the engine's `firstForetellFree`. */
   | { readonly kind: 'firstForetellFree' }
+  /** "Foretelling cards from your hand costs {1} less and can be done on any player's turn." (Cosmos Charger, CR 702.143a, 118.7a): the engine's `foretellActionBoost`. */
+  | { readonly kind: 'foretellActionBoost'; readonly amount: number }
   // "Strive — ~ costs {2}{R} more to cast for each target beyond the first." (Prismari deck, group 1, D-641, CR 601.2f): the mana symbols added once for each target beyond the first.
   | { readonly kind: 'costPerExtraTarget'; readonly cost: readonly string[] }
   // "Activated abilities of creature cards in your graveyard cost {1} less to activate." (Gisa deck, group 4, D-461, CR 601.2f, 118.7, 113.6b): the generic mana taken off
@@ -3614,6 +3649,11 @@ export type IrStaticEffect =
       readonly subtypes?: readonly string[];
       /** Darksteel Monolith (CR 118.9, 601.2b): "... for a colorless spell you cast from your hand": the spells are colorless ones of any kind, not only permanent spells. */
       readonly colorless?: true;
+      /**
+       * As Foretold (CR 118.9, 202.3, 122.1): "... for a spell you cast with mana value X or less, where X is the number of time counters on ~": a spell of any kind whose mana value is at
+       * most the counters of this kind on the permanent. Only with `oncePerTurn` and a count of 0.
+       */
+      readonly manaValueAtMostCounters?: string;
     }
   /**
    * "Once during each of your turns, you may cast an enchantment spell by paying life equal to its mana value rather than paying its mana cost." (issue 109, CR 118.9, 601.2b): one
@@ -3683,6 +3723,10 @@ export type IrStaticEffect =
   /** "Activated abilities of sources with the chosen name can't be activated." (Phyrexian Revoker, CR 602.5, 607.2d): the permanent changes a rule of the game, for the name it chose as it entered. */
   | { readonly kind: 'cantActivateChosenName' }
   | { readonly kind: 'cantActivateLoyaltyAbilities' }
+  /** "Planeswalkers' loyalty abilities you activate cost an additional [+1] to activate." (Carth the Lion, CR 606.4, 606.5): the additional [+N]. */
+  | { readonly kind: 'loyaltyCostIncrease'; readonly amount: number }
+  /** "Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty." (Sanctum Lurker, CR 704.5i): the planeswalkers of the controller of the permanent. */
+  | { readonly kind: 'zeroLoyaltyKept' }
   /** "If an opponent would search a library, that player searches the top four cards of that library instead." (Aven Mindcensor, CR 701.23): the number of cards. */
   | { readonly kind: 'opponentSearchTopOnly'; readonly count: number }
   /**
@@ -3692,6 +3736,8 @@ export type IrStaticEffect =
   | { readonly kind: 'cantHaveCounters'; readonly counter: string }
   /** "This artifact can't be sacrificed." (CR 701.21a, 101.2; Hithlain Rope). The subject is `~`. */
   | { readonly kind: 'cantBeSacrificed' }
+  /** "~ can't attack its owner." (Alexios, Deimos of Kosmos; CR 508.1a): the player who owns it, not the planeswalkers that player controls. The subject is `~`. */
+  | { readonly kind: 'cantAttackItsOwner' }
   /** "~ is all colors." (Transguild Courier; CR 105.1, 604.3, 613.1e): a characteristic-defining ability of the permanent itself, the engine's `allColors`. The subject is `~`. */
   | { readonly kind: 'allColors' }
   /** "Note the mana value of each card as it's put into exile." (Bell Borca, Spectral Sergeant; CR 202.3, 604.1). The subject is `~`. */
@@ -4196,6 +4242,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'cardTypesAmong',
   'creatureTypesAmong',
   'basicLandTypesAmong',
+  'planeswalkerTypesAmong',
   'counterKindsAmong',
   'greatestSharedCreatureType',
   'differentNamesAmong',
@@ -4304,6 +4351,7 @@ export function nounsOfAmount(amount: IrAmount): IrNoun[] {
     case 'colorsAmong':
     case 'creatureTypesAmong':
     case 'basicLandTypesAmong':
+    case 'planeswalkerTypesAmong':
     case 'counterKindsAmong':
     case 'greatestSharedCreatureType':
     case 'differentPowersAmong':

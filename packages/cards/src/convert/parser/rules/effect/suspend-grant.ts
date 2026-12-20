@@ -246,7 +246,62 @@ export const EFFECT_EXILE_IT_TIME_COUNTERS_GAINS_SUSPEND = defineRule<Clauses>({
   },
 });
 
+const E_ID = 'effect.put-time-counters-exiled-card-suspend';
+
+/**
+ * `effect.put-time-counters-exiled-card-suspend`: "Put four time counters on the exiled card. If it doesn't have suspend, it gains suspend." (Jhoira of the Ghitu; CR 122.1, 702.62a, 702.62b,
+ * 400.7): in an activated ability whose cost exiled a card, that card in exile gets the counters and suspend, so it is suspended. The sentences are kept together by the segmenter
+ * (`segment-suspend-grant.ts`). Not read: another kind of counter, "you may", "that card", the suspend clause missing, anything after it.
+ */
+export const EFFECT_PUT_TIME_COUNTERS_EXILED_CARD_SUSPEND = defineRule<Clauses>({
+  id: E_ID,
+  family: 'effect',
+  leading: ['put'],
+  cites: [
+    'CR 122.1 (Counters)',
+    'CR 702.62a (Suspend)',
+    'CR 702.62b (Suspend)',
+    'CR 400.7 (General)',
+  ],
+  examples: [
+    "put four time counters on the exiled card. if it doesn't have suspend, it gains suspend",
+    'put a time counter on the exiled card. if it doesn’t have suspend, it gains suspend',
+  ],
+  rejects: [
+    'put four time counters on the exiled card',
+    "put four charge counters on the exiled card. if it doesn't have suspend, it gains suspend",
+    "put four time counters on that card. if it doesn't have suspend, it gains suspend",
+    "put four time counters on the exiled card. if it doesn't have suspend, it gains suspend. draw a card",
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('put '),
+      spanned(positiveCount),
+      pattern(
+        new RegExp(` time counters? on the exiled card\\. ${NO_SUSPEND_GAINS}${BOUNDARY}`, 'iu'),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, count] = r.value;
+    const amount: IrAmount = { kind: 'number', value: count.value, span: count.span };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          E_ID,
+          'timeCountersExiledSuspend',
+          { count: amount },
+          { start: pos, end: r.pos },
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const SUSPEND_GRANT_EFFECT_RULES = [
+  // Jhoira of the Ghitu (issue 1130).
+  EFFECT_PUT_TIME_COUNTERS_EXILED_CARD_SUSPEND,
   // Epochrasite (issue 211).
   EFFECT_EXILE_IT_TIME_COUNTERS_GAINS_SUSPEND,
   EFFECT_MAY_EXILE_IT_AND_TARGET_TIME_COUNTERS_SUSPEND,

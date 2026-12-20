@@ -1390,6 +1390,19 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       what: objects.other ? { ...filter, other: true } : filter,
     });
   }
+  if (event.verb === 'countersDoubleYouPut') {
+    // "If you would put one or more counters on a permanent or player, put twice that many ..." (Innkeeper's Talent, CR 614.1a, 122.6a): the engine's `countersDouble` of every
+    // permanent and player, for the counters the controller puts.
+    if (event.condition !== undefined || Object.keys(event.args).length > 0)
+      return failure(ability);
+    const blocked = gate(ability, [
+      'ability:replacement',
+      'replacement:countersDouble',
+      'selector:countersDoubleYouPut',
+    ]);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'countersDouble', what: {}, byYou: true, players: true });
+  }
   if (event.verb === 'proliferateDouble') {
     // CR 701.34a, 614.1a, 614.5 (Tekuthal, Inquiry Dominus): the controller proliferates twice each time they would.
     if (event.condition !== undefined || Object.keys(event.args).length > 0)
@@ -2382,6 +2395,44 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     };
   }
   if (event.verb === 'entersWithCounters') {
+    // "If you control five or more untapped lands, ~ enters with two +1/+1 counters and a lifelink counter on it." (Dust Animus, CR 614.1c, 614.12): the engine's `onlyIf`,
+    // checked as it enters, on each kind of counter; a fixed number of the first kind and one of the second.
+    if (event.condition !== undefined && event.condition.test.kind !== 'kicked') {
+      const count = event.args.count;
+      const counter = event.args.counter;
+      const also = event.args.alsoCounter;
+      if (
+        count?.kind !== 'number' ||
+        count.value < 1 ||
+        counter?.kind !== 'counterSpec' ||
+        (also !== undefined && also.kind !== 'counterSpec') ||
+        Object.keys(event.args).some((k) => k !== 'count' && k !== 'counter' && k !== 'alsoCounter')
+      ) {
+        return failure(ability);
+      }
+      const blocked = gate(ability, ['ability:replacement', 'replacement:entersWithCounters']);
+      if (blocked !== null) return blocked;
+      const onlyIf = lowerCondition(event.condition, true);
+      if (!onlyIf.ok) return onlyIf;
+      const kinds = [
+        { counter: counter.name, count: count.value },
+        ...(also?.kind === 'counterSpec' ? [{ counter: also.name, count: 1 }] : []),
+      ];
+      return {
+        ok: true,
+        value: kinds.map(({ counter: name, count: n }) => ({
+          kind: 'replacement' as const,
+          replacement: {
+            kind: 'entersWithCounters' as const,
+            counter: name,
+            count: n,
+            onlyIf: onlyIf.value,
+          },
+        })),
+        rule: ability.rule,
+      };
+    }
+    if (event.args.alsoCounter !== undefined) return failure(ability);
     // "If ~ was kicked, it enters with ..." (Myriad Construct, CR 702.33d, 614.1c): the engine's `onlyIfKicked`; any other condition is read, not run.
     const kickedOnly =
       event.condition?.test.kind === 'kicked' && event.condition.test.withKicker === undefined;

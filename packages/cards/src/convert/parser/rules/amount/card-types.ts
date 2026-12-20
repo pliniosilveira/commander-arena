@@ -259,6 +259,27 @@ function basicLandTypesAmong(rule: string, head: string): Parser<IrAmount> {
   };
 }
 
+/**
+ * "the number of planeswalker types among planeswalkers you control" (Tam, the Possibility; CR 205.3j), read after "where X is" and "equal to" (`amount/value.ts`): the planeswalker
+ * types the battlefield permanents of a group have between them, each once. The engine's `planeswalkerTypesAmong`.
+ */
+export const PLANESWALKER_TYPES_AMONG_VALUE: Parser<IrAmount> = (ctx, pos) => {
+  const r = spanned(
+    sequence(literal('the number of planeswalker types among '), counted('amount.where-x', true)),
+  )(ctx, pos);
+  if (!r.ok) return r;
+  const of = r.value.value[1];
+  // The permanents of the battlefield only: the engine's count reads the planeswalkers in play.
+  if (of.filter.card === true || (of.filter.zone ?? 'battlefield') !== 'battlefield') {
+    return fail(ctx, pos);
+  }
+  return {
+    ok: true,
+    value: { kind: 'planeswalkerTypesAmong', of, span: r.value.span },
+    pos: r.pos,
+  };
+};
+
 /** "the number of basic land types among lands you control", read after "where X is" and "equal to" (`amount/value.ts`). */
 export const BASIC_LAND_TYPES_AMONG_VALUE: Parser<IrAmount> = basicLandTypesAmong(
   'amount.where-x',

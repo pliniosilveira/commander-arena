@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { STOP_STEPS } from '../../policy/should-stop';
 import { STEP_LABELS } from '../format';
 import { useTableRole } from '../multiplayer-context';
+import { useBattleExit } from '../screens/battle-exit';
 import { useActions, useApp } from '../store-context';
 import {
   type AnimationSpeed,
@@ -20,6 +21,9 @@ import { setTurnSound, useTurnSound } from './turn-sound';
 import './panels.css';
 
 const LEAVE_PROMPT = 'Leave this game and return to the menu? The game in progress is lost.';
+/** In a campaign battle (issue 1175): leaving is a loss, and the story goes on from it. */
+const LEAVE_PROMPT_BATTLE =
+  'Leave this battle? It counts as a loss, and the story goes on from there.';
 /** At a multiplayer table (issue 753): leaving goes back to the table's lobby. */
 const LEAVE_PROMPT_HOST =
   'Leave this game and go back to the lobby? The game ends for everyone at the table.';
@@ -85,7 +89,12 @@ export function SettingsPanel({ startOpen = false }: { startOpen?: boolean }) {
     settings.thisTurn !== null && settings.thisTurn.turn === turn ? settings.thisTurn : null;
 
   const tableRole = useTableRole();
+  const exitBattle = useBattleExit();
   const leave = () => {
+    if (exitBattle !== null) {
+      if (window.confirm(LEAVE_PROMPT_BATTLE)) exitBattle(!over);
+      return;
+    }
     const prompt =
       tableRole === 'host'
         ? LEAVE_PROMPT_HOST

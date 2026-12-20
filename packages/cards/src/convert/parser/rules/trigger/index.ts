@@ -296,6 +296,7 @@ function trigger(
     actor?: IrNoun;
     recipient?: IrNoun;
     alternatives?: readonly IrTrigger[];
+    firstEachTurn?: true;
   } = {},
 ): IrTrigger {
   // Tectonic Giant: "becomes the target of a spell an opponent controls": the spell's controller is an opponent of the controller of the ability.
@@ -1461,6 +1462,8 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
     'you cast an Aura or Equipment spell',
     // D-644 (Sram, Senior Edificer): a list of three kinds of spell.
     'you cast an Aura, Equipment, or Vehicle spell',
+    // Lucky Clover (CR 715.3b): a spell cast as an Adventure has the subtype Adventure.
+    'you cast an Adventure instant or sorcery spell',
     'you cast a creature spell of the chosen type',
     'a player casts a spell',
     'a player casts a creature spell',
@@ -1759,6 +1762,9 @@ export const TRIGGER_BECOMES_TARGET = defineRule<IrTrigger>({
     '~ becomes the target of a spell or ability',
     '~ becomes the target of a spell or ability an opponent controls',
     '~ becomes the target of a spell or ability you control',
+    // CR 603.2: the first time each turn is the engine's once-per-turn limit of the ability.
+    '~ becomes the target of a spell or ability you control for the first time each turn',
+    '~ becomes the target of a spell or ability for the first time each turn',
     // Stage P36 (D-178): a spell only.
     '~ becomes the target of a spell',
     '~ becomes the target of a spell an opponent controls',
@@ -1771,6 +1777,8 @@ export const TRIGGER_BECOMES_TARGET = defineRule<IrTrigger>({
     '~ becomes the target of an ability',
     '~ becomes the target of a spell or',
     '~ becomes the target of a spell or ability an opponent controls or attacks',
+    '~ becomes the target of a spell or ability you control for the first time',
+    '~ becomes the target of a spell or ability you control for the first time each game',
     '~ becomes the target of a spell or ability your opponents control',
     '~ becomes the target',
     '~ become the target of a spell or ability',
@@ -1799,9 +1807,13 @@ export const TRIGGER_BECOMES_TARGET = defineRule<IrTrigger>({
         ),
         undefined,
       ),
+      optional(
+        map(pattern(/ for the first time each turn(?![\p{L}\p{N}])/iu), () => true as const),
+        false as const,
+      ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [subject, kind, actor] = r.value;
+    const [subject, kind, actor, firstTime] = r.value;
     return {
       ok: true,
       value: trigger(
@@ -1811,6 +1823,7 @@ export const TRIGGER_BECOMES_TARGET = defineRule<IrTrigger>({
         {
           subject,
           ...(actor === undefined ? {} : { actor }),
+          ...(firstTime ? { firstEachTurn: true as const } : {}),
         },
       ),
       pos: r.pos,

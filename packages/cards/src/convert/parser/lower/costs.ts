@@ -569,6 +569,16 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
         : filter;
     }
     case 'exileFromHand': {
+      // "Exile a nonland card from your hand" (Jhoira of the Ghitu; CR 118.3, 602.2b): one card of the hand, the cost of an ordinary activated ability, the engine's `exileHandCards`.
+      if (options.ordinary === true && cost.what.anyNumber !== true) {
+        const count = cost.what.count?.kind === 'number' ? cost.what.count.value : 1;
+        const filter = lowerFilter({ ...cost.what, filter: { ...cost.what.filter, card: true } });
+        if (!filter.ok) return filter;
+        const blocked = missingFeatures(['cost:exileHandCards']);
+        return blocked.length > 0
+          ? failure(cost, blocked)
+          : ok({ kind: 'exileHandCards', filter: filter.value, count });
+      }
       if (options.additional !== true || cost.what.anyNumber !== true) return failure(cost);
       const filter = lowerFilter({
         ...cost.what,
@@ -614,6 +624,7 @@ export const COST_NEEDS: readonly FeatureRef[] = [
   'cost:putLinkedExileInGraveyard',
   'cost:putOpponentExileInGraveyard',
   'cost:exileFromHand',
+  'cost:exileHandCards',
   'cost:exileAnyFromGraveyard',
   'cost:removeCounters',
   'cost:removeAllCounters',

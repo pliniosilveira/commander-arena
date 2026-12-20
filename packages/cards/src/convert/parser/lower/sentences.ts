@@ -482,6 +482,8 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
       only.take.all === undefined &&
       only.take.kinds === undefined &&
       only.take.alsoHand === undefined;
+    ctx.surveiled =
+      only?.kind === 'surveil' && (only.player === undefined || only.player.kind === 'you');
     ctx.movedToHand =
       takesOne ||
       (lowered.value.length === 1 &&
@@ -1009,7 +1011,13 @@ function lossReadsAreOrdered(effects: readonly Effect[]): boolean {
   let lost = false;
   for (const effect of effects) {
     if (effect.kind === 'loseLife') lost = true;
-    const amount = effect.kind === 'gainLife' ? effect.amount : null;
+    // Blood Tyrant (CR 608.2c): "put a +1/+1 counter on ~ for each 1 life lost this way" reads it as a count of counters.
+    const amount =
+      effect.kind === 'gainLife'
+        ? effect.amount
+        : effect.kind === 'addCounters'
+          ? effect.count
+          : null;
     if (typeof amount === 'object' && amount !== null && amount.kind === 'lifeLostThisWay') {
       if (!lost) return false;
     }
@@ -2640,6 +2648,19 @@ function lowerLoneMay(
       rule: cast.rule,
     };
   }
+  // Springheart Nantuko (CR 118.3, 608.2c): "you may pay {1}{G} if ~ is attached to a creature you control. If you do, ... If you didn't create a token this way, ...": the payment is the
+  // offer itself (the engine's `mayPay`, which asks its own question), so it is not wrapped in a `may`; the lowering requires the "you may" (`offered`).
+  if (clause?.verb === 'mayPayIfAttachedCopyElseToken' && clause.optional && more.length === 0) {
+    if (
+      sentence.condition !== undefined ||
+      sentence.instead === true ||
+      sentence.where !== undefined
+    ) {
+      return refuse(sentence);
+    }
+    const offered = { kind: 'flag' as const, value: true, span: clause.span, rule: clause.rule };
+    return lowerClauses([{ ...clause, optional: false, args: { ...clause.args, offered } }], ctx);
+  }
   // Limit Break deck (Yuffie, Materia Hunter; CR 608.2d, 701.3): "Then you may attach an Equipment you control to ~.": the choice of none or one Equipment is the offer itself (the engine's
   // `chooseObjects` of up to one, and an `attach` of nothing does nothing), so it is not wrapped in a `may`.
   if (clause?.verb === 'attachOwnToSelf' && clause.optional && more.length === 0) {
@@ -3442,14 +3463,26 @@ function lowerYouDont(
     sentence.reflexive === true ||
     sentence.delayed !== undefined ||
     sentence.mayBy !== undefined ||
-    sentence.clauses.some((c) => c.optional)
+    // Kellan, the Kid (CR 608.2c, 608.2d): "If you don't, you may put a land card from your hand onto the battlefield." after a free cast: the second offer is a choice of its own,
+    // the choice of a card that may be none (the "you may" of `effect.put-from-hand`).
+    sentence.clauses.some((c) => c.optional && !(afterFreeCast && c.verb === 'putFromZone'))
   ) {
     return refuse(sentence);
   }
   const blocked = missingFeatures(['condition:didPrevious', 'effect:conditional', 'condition:not']);
   if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  const clauses = sentence.clauses.map(
+    (c): IrClause =>
+      c.optional
+        ? {
+            ...c,
+            optional: false,
+            args: { ...c.args, may: { kind: 'flag', value: true, span: c.span, rule: c.rule } },
+          }
+        : c,
+  );
   // "..., where X is the number of voyage counters on it." (Cosima, CR 107.3c, 608.2c): the "where" of the sentence defines the X its instructions read (`lowerSentences` reads it for each sentence).
-  const after = lowerClauses(sentence.clauses, ctx);
+  const after = lowerClauses(clauses, ctx);
   if (!after.ok) return after;
   // "... create a token. It gains haste until end of turn.": the tokens made inside the conditional are what "it" of the next sentence names (the engine's `moved`, empty when none was made).
   if (after.value.some((e) => e.kind === 'createToken' || e.kind === 'createCopies')) {

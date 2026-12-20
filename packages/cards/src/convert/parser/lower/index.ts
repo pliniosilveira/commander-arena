@@ -63,6 +63,7 @@ import { REVEAL_PAY_LIFE_NEEDS } from './reveal-pay-life';
 import { REVEAL_TOP_CARD_NEEDS } from './reveal-top-card';
 import { REVEAL_TOP_DUEL_NEEDS } from './reveal-top-duel';
 import { REVERSE_TURN_ORDER_NEEDS } from './reverse-turn-order';
+import { SEARCH_OPPONENT_LIBRARY_NEEDS } from './search-opponent-library';
 import { SECRET_CHOICES_NEEDS } from './secret-choices';
 import { SECRET_PLAYER_NEEDS } from './secret-player';
 import { SECRET_VOTES_NEEDS } from './secret-votes';
@@ -259,6 +260,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     ...REVEAL_TOP_DUEL_NEEDS,
     ...REVEAL_PAY_LIFE_NEEDS,
     ...PLAYER_PUTS_GRAVEYARD_CARD_NEEDS,
+    ...SEARCH_OPPONENT_LIBRARY_NEEDS,
     ...ELVEN_COUNCIL_REVEAL_NEEDS,
     ...LEGENDS_LEGACY_NEEDS,
     ...REVEAL_TOP_CARD_NEEDS,

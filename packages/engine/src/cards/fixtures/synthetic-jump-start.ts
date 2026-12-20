@@ -84,4 +84,81 @@ export const SYNTHETIC_JUMP_START_LIST: readonly CardDefinition[] = [
       },
     },
   }),
+  // "You may look at the top card of your library any time. The top card of your library has plot. The plot cost is equal to its mana cost. You may plot nonland cards from the top
+  // of your library." ({1}{U}{U} 1/1 creature: the plot abilities of Fblthp, Lost on the Range, CR 702.170a, 702.170f.)
+  singleFace({
+    name: 'SYNTHETIC Plot Top',
+    manaCost: ['1', 'U', 'U'],
+    types: ['creature'],
+    colors: ['U'],
+    colorIdentity: ['U'],
+    power: 1,
+    toughness: 1,
+    oracleText:
+      'You may look at the top card of your library any time. The top card of your library has plot. The plot cost is equal to its mana cost. You may plot nonland cards from the top of your library.',
+    abilities: [
+      { kind: 'static', static: { kind: 'lookAtTopOfLibrary' } },
+      { kind: 'static', static: { kind: 'topCardHasPlotOfManaCost' } },
+      { kind: 'static', static: { kind: 'plotFromTopOfLibrary' } },
+    ],
+  }),
+  // "The top card of your library has plot. The plot cost is equal to its mana cost." alone ({1}{U} 1/1 creature): nothing lets that plot work in the library.
+  singleFace({
+    name: 'SYNTHETIC Plot Top Grant',
+    manaCost: ['1', 'U'],
+    types: ['creature'],
+    colors: ['U'],
+    colorIdentity: ['U'],
+    power: 1,
+    toughness: 1,
+    oracleText: 'The top card of your library has plot. The plot cost is equal to its mana cost.',
+    abilities: [{ kind: 'static', static: { kind: 'topCardHasPlotOfManaCost' } }],
+  }),
+  // "You may plot nonland cards from the top of your library." alone ({1}{U} 1/1 creature): only a card with plot of its own can be plotted from there.
+  singleFace({
+    name: 'SYNTHETIC Plot From Top',
+    manaCost: ['1', 'U'],
+    types: ['creature'],
+    colors: ['U'],
+    colorIdentity: ['U'],
+    power: 1,
+    toughness: 1,
+    oracleText: 'You may plot nonland cards from the top of your library.',
+    abilities: [{ kind: 'static', static: { kind: 'plotFromTopOfLibrary' } }],
+  }),
+  // "Draw a card." with no mana cost (a sorcery card with no mana symbols, CR 202.1b): a plot cost equal to its mana cost is unpayable (CR 118.6).
+  singleFace({
+    name: 'SYNTHETIC Plot No Cost',
+    manaCost: null,
+    types: ['sorcery'],
+    colors: [],
+    colorIdentity: [],
+    oracleText: 'Draw a card.',
+    spell: { effect: { kind: 'draw', player: { kind: 'you' }, count: 1 } },
+  }),
+  // "Look at the top three cards of your library. You may exile a nonland card from among them. If you do, it becomes plotted. Put the rest into your hand." ({3}{G}{U} sorcery:
+  // Make Your Own Luck's effect, CR 702.170c-d.)
+  singleFace({
+    name: 'SYNTHETIC Look Plot',
+    manaCost: ['3', 'G', 'U'],
+    types: ['sorcery'],
+    colors: ['U', 'G'],
+    colorIdentity: ['U', 'G'],
+    oracleText:
+      'Look at the top three cards of your library. You may exile a nonland card from among them. If you do, it becomes plotted. Put the rest into your hand.',
+    spell: {
+      effect: {
+        kind: 'sequence',
+        effects: [
+          {
+            kind: 'lookAtTop',
+            count: 3,
+            take: { filter: { notTypes: ['land'] }, max: 1, to: 'exile' },
+            rest: 'hand',
+          },
+          { kind: 'becomePlotted', objects: { kind: 'moved' } },
+        ],
+      },
+    },
+  }),
 ];

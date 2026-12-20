@@ -138,3 +138,57 @@ describe('proliferate X times (CR 701.34a)', () => {
     g.expect.counters('mine', { '+1/+1': 1 });
   });
 });
+
+// "Proliferate X times, where X is the number of planeswalker types among planeswalkers you control" (Tam, the Possibility; CR 205.3j, 701.34a, 107.3c):
+// SYNTHETIC Walker Type Proliferator. Two Dack planeswalkers are one type; a Jace token adds a second; an opponent's planeswalker is not counted.
+describe('proliferate X times, X the planeswalker types among planeswalkers you control (CR 205.3j)', () => {
+  const PROLIFERATOR = 'SYNTHETIC Walker Type Proliferator';
+  const KEEPER = 'SYNTHETIC Empower Keeper';
+  const board = (withKeeper: boolean) =>
+    scenario()
+      .seat(0)
+      .library(...LIB)
+      .hand(...(withKeeper ? [KEEPER] : []))
+      .battlefield('Island', 'Island', 'Island', PROLIFERATOR)
+      .battlefield('SYNTHETIC Loyalty Walker', { label: 'walker' })
+      .battlefield('SYNTHETIC Walker Commander')
+      .battlefield(BEARS, { label: 'mine', counters: { '+1/+1': 1 } })
+      .seat(1)
+      .library(...LIB)
+      .battlefield('SYNTHETIC X Walker')
+      .build();
+
+  const proliferations = (g: ReturnType<typeof board>): number => {
+    let n = 0;
+    while (
+      g.state.pending?.kind === 'choosePermanent' &&
+      g.state.pending.purpose === 'proliferate'
+    ) {
+      g.choose({ kind: 'choosePermanents', objects: [g.id('mine')], players: [] });
+      n += 1;
+    }
+    return n;
+  };
+
+  test('two planeswalkers of one type: X is 1', () => {
+    const g = board(false);
+    g.act(0).activate(PROLIFERATOR);
+    g.passAll();
+    expect(proliferations(g)).toBe(1);
+    g.expect.counters('mine', { '+1/+1': 2 });
+  });
+
+  test('a Jace token adds a second type: X is 2, read as the ability resolves', () => {
+    const g = board(true);
+    g.act(0).cast(KEEPER, { pay: true });
+    g.passAll();
+    g.act(0).activate(PROLIFERATOR);
+    g.passAll();
+    expect(proliferations(g)).toBe(2);
+    g.expect.counters('mine', { '+1/+1': 3 });
+  });
+
+  test('the card is valid', () => {
+    expect(validateCard(syntheticCard(PROLIFERATOR))).toEqual([]);
+  });
+});

@@ -699,6 +699,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'grantPlayerHexproof',
     // CR 601.3b (Alchemist's Refuge): "You may cast spells this turn as though they had flash."
     'grantCastAsThoughFlash',
+    // CR 606.3 (Jace's Machinations): "Until end of turn, you may activate loyalty abilities of Jace planeswalkers you control ... any time you could cast an instant."
+    'grantInstantSpeedLoyalty',
     // CR 614.1c, 614.12: "Until your next turn, each creature you control enters with an additional +1/+1 counter on it."
     'grantEntersWithCounters',
     // CR 605.1a, 118.3 (Channel): "Until end of turn, any time you could activate a mana ability, you may pay 1 life. If you do, add {C}."
@@ -1109,6 +1111,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'revealTopDuel',
     // CR 701.20a, 119.4: "repeat the following process for each opponent in turn order. Reveal the top card of your library. That player may pay life equal to that card's mana value. If they do, exile that card. Otherwise, put it into your hand."
     'revealTopPayLife',
+    // Sin Prodder: "Any opponent may have you put that card into your graveyard. If a player does, ..." (CR 101.4, 608.2d).
+    'revealTopAnyOpponentMay',
     // CR 701.20a, 400.7j: "reveal the top card of your library. Draw cards equal to that card's mana value" (the card revealed is `moved` for what follows).
     'revealTopCard',
     // Concerted Effort (CR 702.9, 611.2a): "creatures you control gain flying until end of turn if a creature you control has flying. The same is true for fear, ...".
@@ -1373,6 +1377,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activatesAbilitySacrificed',
     // Verrak, Warped Sengir: "if life was paid to activate it" (`activatesAbility` with `lifePaidAsCost`).
     'activatesAbilityLifePaid',
+    // Way of the Mind Sculptor: "if you removed two or more loyalty counters to activate it" (`activatesAbility` with `loyaltyRemovedAsCost`).
+    'activatesAbilityLoyaltyRemoved',
     // Flourishing Defenses: "Whenever a -1/-1 counter is put on a creature" (`countersAdded` with `each`).
     'countersAddedEach',
     // Bold Plagiarist: "Whenever an opponent puts one or more counters on a creature they control" (`countersAdded` with `by` "opponent" and `byControls`),
@@ -1949,6 +1955,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'mill',
     // D-232: "Exile two creature cards from your graveyard" as the cost of an activated ability (not an additional cost of a spell: `additionalCostIssues` refuses it).
     'exileFromGraveyard',
+    // CR 118.3, 602.2b (Jhoira of the Ghitu): "Exile a nonland card from your hand" as the cost of an activated ability.
+    'exileHandCards',
     // CR 607.2a, 118.3 (Shelob, Dread Weaver): "Put a creature card exiled with ~ into its owner's graveyard" as the cost of an activated ability.
     'putLinkedExileInGraveyard',
     // CR 108.3, 118.3 (Void Attendant): "Put a card an opponent owns from exile into that player's graveyard" as the cost of an activated ability.
@@ -2163,6 +2171,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'searchMandatoryPut',
     // "Put it onto the battlefield tapped if it's a land card. Otherwise, put it into your hand" after a search (CR 608.2c; `search.mayPut.foundIs`, Archdruid's Charm).
     'searchFoundIsPut',
+    // "If you would put one or more counters on a permanent or player, put twice that many ..." (CR 614.1a, 122.6a; `countersDouble.byYou` and `players`, Innkeeper's Talent).
+    'countersDoubleYouPut',
+    // "If you didn't create a token this way, ..." after a payment (CR 118.3, 608.2c; `mayPay.otherwise`, Springheart Nantuko).
+    'mayPayOtherwise',
     // "Search your library for a Forest card, put it onto the battlefield tapped under target player's control" (CR 110.2a, 701.23; `search.controlledBy`).
     'searchControlledBy',
     // D-181: "target spell or ability with a single target" (`ObjectFilter.singleTarget`).
@@ -2705,6 +2717,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackedPlayerPoisoned',
     // Namor: "attacks a player who has more life than you" (`attackedHasMoreLifeThanYou`).
     'attackedHasMoreLifeThanYou',
+    // Sword Coast Sailor: "if no opponent has more life than that player" in an attacks trigger at a player.
+    'noOpponentHasMoreLifeThanAttacked',
     // The Spear of Bashenga, M'Baku: "attacks the monarch", "if that player is the monarch" (`attackedPlayerHasDesignation`).
     'attackedPlayerHasDesignation',
     // Galadriel group 1: "if this is the second time this ability has resolved this turn", "if you chose a creature other than ~ as your Ring-bearer".
@@ -2746,6 +2760,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'thisInCombat',
     // CR 506.4, 509.1g (Sting, the Glinting Dagger): "as long as it's blocking or blocked by a Goblin or Orc".
     'blockingOrBlockedBy',
+    // CR 506.5 (Security Bypass): "as long as enchanted creature is attacking alone".
+    'attackingAlone',
     // CR 702.187b: "Mayhem" ("As long as you discarded this card this turn").
     'thisDiscardedThisTurn',
     // Chandra, Fire of Kaladesh: "If ~ has dealt 3 or more damage this turn".
@@ -2954,6 +2970,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'damageNoLifeLoss',
     // CR 606.1, 101.2 (The Immortal Sun): "Players can't activate planeswalkers' loyalty abilities."
     'cantActivateLoyaltyAbilities',
+    // CR 606.4, 606.5 (Carth the Lion): "Planeswalkers' loyalty abilities you activate cost an additional [+1] to activate."
+    'loyaltyCostIncrease',
+    // CR 704.5i (Sanctum Lurker): "Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty."
+    'zeroLoyaltyKept',
     // CR 614.10, 500.7 (Trouble in Pairs): "If an opponent would begin an extra turn, that player skips that turn instead."
     'opponentsSkipExtraTurns',
     // CR 614.10, 500.7 (Gerrard's Hourglass Pendant): "If a player would begin an extra turn, that player skips that turn instead."
@@ -3018,8 +3038,13 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activateAsThoughHaste',
     // CR 702.170a (Doc Aurlock, Grizzled Genius): "Plotting cards from your hand costs {2} less."
     'plotCostReduction',
+    // CR 702.170a, 702.170f (Fblthp, Lost on the Range): "The top card of your library has plot. The plot cost is equal to its mana cost." and "You may plot nonland cards from the top of your library."
+    'topCardHasPlotOfManaCost',
+    'plotFromTopOfLibrary',
     // CR 702.143a, 116.2h (Ranar the Ever-Watchful): "The first card you foretell each turn costs {0} to foretell."
     'firstForetellFree',
+    // CR 702.143a, 116.2h, 118.7a (Cosmos Charger): "Foretelling cards from your hand costs {1} less and can be done on any player's turn."
+    'foretellActionBoost',
     // Issue 115 (Morophon, the Boundless, CR 601.2f, 118.7): "cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay."
     'colorCostReduction',
     // CR 606.3: "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once."
@@ -3179,6 +3204,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'differentPowersAmong',
     // CR 205.3m: "for each creature type among creatures you control" (Valiant Changeling).
     'creatureTypesAmong',
+    // CR 205.3j: "the number of planeswalker types among planeswalkers you control" (Tam, the Possibility).
+    'planeswalkerTypesAmong',
     // CR 205.3i: "for each basic land type among lands you control" (Domain; `basicLandTypesAmong`).
     'basicLandTypesAmong',
     // CR 122.1: "the number of different kinds of counters among permanents you control" (Perrie, the Pulverizer; `counterKindsAmong`).
@@ -4109,6 +4136,8 @@ export const TRIGGER_FEATURES = [
   'activatesAbilitySacrificed',
   /** "Whenever you activate an ability, if life was paid to activate it" (CR 602.2b, 119.4, 603.4): the engine's `activatesAbility` with `lifePaidAsCost`. */
   'activatesAbilityLifePaid',
+  /** "Whenever you activate a loyalty ability, if you removed two or more loyalty counters to activate it" (CR 606.4, 603.4): the engine's `activatesAbility` with `loyaltyRemovedAsCost`. */
+  'activatesAbilityLoyaltyRemoved',
   /** "Whenever a -1/-1 counter is put on a creature" (CR 122.6, 603.2): the engine's `countersAdded` with `each`, once for each counter. */
   'countersAddedEach',
   /** "Whenever an opponent puts one or more counters on a creature they control" (CR 122.6, 109.4): the engine's `countersAdded` with `by` "opponent" and `byControls`. */
@@ -4345,6 +4374,10 @@ export const SELECTOR_KINDS = [
   'searchMandatoryPut',
   /** "Put it onto the battlefield tapped if it's a land card. Otherwise, put it into your hand" (CR 608.2c): the engine's `search.mayPut.foundIs`. */
   'searchFoundIsPut',
+  /** "If you would put one or more counters on a permanent or player, put twice that many ..." (CR 614.1a, 122.6a): the engine's `countersDouble.byYou` and `players`. */
+  'countersDoubleYouPut',
+  /** "If you didn't create a token this way, ..." after a payment (CR 118.3, 608.2c): the engine's `mayPay.otherwise`. */
+  'mayPayOtherwise',
   /** "Put it onto the battlefield tapped under target player's control" after a search (CR 110.2a, Yavimaya Dryad): the engine's `search.controlledBy`. */
   'searchControlledBy',
   /** "That targets a creature" (CR 115.1, 601.2c, D-206): the engine's `ObjectFilter.targetsObject`. */
@@ -4954,6 +4987,8 @@ export const CONDITION_KINDS = [
   'attackedPlayerPoisoned',
   /** "Whenever ~ attacks a player who has more life than you" (CR 603.2; Namor): the engine's `attackedHasMoreLifeThanYou`. */
   'attackedHasMoreLifeThanYou',
+  /** "If no opponent has more life than that player" (CR 603.4, Sword Coast Sailor): the engine's `noOpponentHasMoreLifeThanAttacked`. */
+  'noOpponentHasMoreLifeThanAttacked',
   /** "Whenever equipped creature attacks the monarch", "if that player is the monarch" (CR 725.1, 603.2, 603.4; The Spear of Bashenga, M'Baku): the engine's `attackedPlayerHasDesignation`. */
   'attackedPlayerHasDesignation',
   /** "If this is the second time this ability has resolved this turn" (CR 608.2c, Galadriel group 1): the engine's `abilityResolvedTimes`. */
@@ -5003,6 +5038,8 @@ export const CONDITION_KINDS = [
   'thisInCombat',
   /** "As long as it's blocking or blocked by a Goblin or Orc" (CR 506.4, 509.1g, Sting, the Glinting Dagger): the engine's `blockingOrBlockedBy`. */
   'blockingOrBlockedBy',
+  /** "As long as enchanted creature is attacking alone" (CR 506.5, Security Bypass): the engine's `attackingAlone`. */
+  'attackingAlone',
   /** "Mayhem {cost}" (CR 702.187b): "As long as you discarded this card this turn", the engine's `thisDiscardedThisTurn`. */
   'thisDiscardedThisTurn',
   /** "If ~ has dealt 3 or more damage this turn" (Chandra, Fire of Kaladesh, CR 120.3): the engine's `thisDealtDamageThisTurn`. */
@@ -5243,6 +5280,10 @@ export const STATIC_KINDS = [
   'damageNoLifeLoss',
   /** "Players can't activate planeswalkers' loyalty abilities" (CR 606.1, 101.2): the engine's `cantActivateLoyaltyAbilities`. */
   'cantActivateLoyaltyAbilities',
+  /** "Planeswalkers' loyalty abilities you activate cost an additional [+1] to activate" (CR 606.4, 606.5, 601.2f): the engine's `loyaltyCostIncrease`. */
+  'loyaltyCostIncrease',
+  /** "Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty" (CR 704.5i): the engine's `zeroLoyaltyKept`. */
+  'zeroLoyaltyKept',
   /** "If an opponent would begin an extra turn, that player skips that turn instead" (CR 614.10, 500.7): the engine's `opponentsSkipExtraTurns`. */
   'opponentsSkipExtraTurns',
   /** "If a player would begin an extra turn, that player skips that turn instead" (CR 614.10, 500.7): the engine's `playersSkipExtraTurns`. */
@@ -5318,8 +5359,14 @@ export const STATIC_KINDS = [
   'activateAsThoughHaste',
   /** "Plotting cards from your hand costs {2} less" (CR 702.170a, Doc Aurlock, Grizzled Genius): the engine's `plotCostReduction`. */
   'plotCostReduction',
+  /** "The top card of your library has plot. The plot cost is equal to its mana cost." (CR 702.170a, Fblthp, Lost on the Range): the engine's `topCardHasPlotOfManaCost`. */
+  'topCardHasPlotOfManaCost',
+  /** "You may plot nonland cards from the top of your library." (CR 702.170f, Fblthp, Lost on the Range): the engine's `plotFromTopOfLibrary`. */
+  'plotFromTopOfLibrary',
   /** "The first card you foretell each turn costs {0} to foretell" (CR 702.143a, Ranar the Ever-Watchful): the engine's `firstForetellFree`. */
   'firstForetellFree',
+  /** "Foretelling cards from your hand costs {1} less and can be done on any player's turn" (CR 702.143a, 118.7a, Cosmos Charger): the engine's `foretellActionBoost`. */
+  'foretellActionBoost',
   /** "Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay." (CR 601.2f, 118.7, issue 115): the engine's `colorCostReduction`. */
   'colorCostReduction',
   /** "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once" (CR 606.3): the engine's `loyaltyActivationLimit`. */
@@ -5498,6 +5545,8 @@ export const AMOUNT_KINDS = [
   'differentPowersAmong',
   /** "For each creature type among creatures you control" (CR 205.3m): the engine's `creatureTypesAmong`. */
   'creatureTypesAmong',
+  /** "The number of planeswalker types among planeswalkers you control" (CR 205.3j, Tam, the Possibility): the engine's `planeswalkerTypesAmong`. */
+  'planeswalkerTypesAmong',
   /** "For each basic land type among lands you control" (CR 205.3i, Domain): the engine's `basicLandTypesAmong`. */
   'basicLandTypesAmong',
   /** "The number of different kinds of counters among permanents you control" (CR 122.1, Perrie, the Pulverizer): the engine's `counterKindsAmong`. */
@@ -6000,6 +6049,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   chooseObjects: true,
   grantPlayerHexproof: true,
   grantCastAsThoughFlash: true,
+  grantInstantSpeedLoyalty: true,
   grantEntersWithCounters: true,
   grantPlayerManaAbility: true,
   grantPlayerProtectionEverything: true,
@@ -6311,6 +6361,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   revealTop: true,
   revealTopDuel: true,
   revealTopPayLife: true,
+  revealTopAnyOpponentMay: true,
   revealTopCard: true,
   shareKeywords: true,
   endCombatPhase: true,
@@ -6456,6 +6507,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   activatesAbilityNinjutsu: true,
   activatesAbilitySacrificed: true,
   activatesAbilityLifePaid: true,
+  activatesAbilityLoyaltyRemoved: true,
   countersAddedEach: true,
   countersAddedByOpponent: true,
   lifeLostBatch: true,
@@ -6715,6 +6767,7 @@ const COST_TABLE: KindTable<Cost['kind']> = {
   payXLife: true,
   discardX: true,
   exileFromHand: true,
+  exileHandCards: true,
   exileAnyFromGraveyard: true,
   sacrifice: true,
   discard: true,

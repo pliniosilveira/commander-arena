@@ -33,6 +33,7 @@ import {
 } from './player-exiled';
 import { returnCommandersAction, returnOwnGraveyardCardAction } from './player-returns';
 import { playerSearchAction } from './player-search';
+import { putsCounterOnItAction, untapsItAction } from './player-untaps-counter';
 import { tokenWithEach } from './token';
 
 const CARDS = pattern(/ cards?(?![\p{L}\p{N}])/iu);
@@ -735,6 +736,8 @@ const sacrificeAction: Action = (subject, you, rule) =>
                   'noun.a-fraction-of-permanents-they-control',
                   // Witch-king of Angmar (CR 510.2): "a creature of their choice that dealt combat damage to you this turn", before the plain noun, of which it is a longer reading.
                   'noun.a-creature-that-dealt-damage-to-you',
+                  // Sheoldred's Edict (CR 111.1): "a creature token of their choice", before the plain noun, which would stop after "a creature".
+                  'noun.a-token',
                   'noun.a-permanent',
                   // Gluttonous Hellkite (CR 107.3a, 701.21a): "each player sacrifices X creatures", the X of the spell.
                   'noun.x-permanents',
@@ -1124,6 +1127,8 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     // Riders of Rohan deck, group B (Humble Defector, CR 115.1, 613.1b): a chosen player takes the permanent with the ability.
     'target opponent gains control of ~',
     'target player gains control of ~',
+    // Alexios, Deimos of Kosmos (CR 613.1b, 701.26b, 122.6): the player of the upkeep takes it, untaps it and puts a counter on it.
+    'that player gains control of ~, untaps it, and puts a +1/+1 counter on it',
     'you and target opponent each draw two cards',
     'you and target player each discard a card',
     // Sylvan Offering (CR 111.2, 101.4): you and the chosen opponent each create the tokens, you first (the active player's turn order).
@@ -1387,6 +1392,9 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'each opponent gains control of ~',
     'target opponents gain control of ~',
     'that player gains control of target creature',
+    'that player gains control of ~, untaps target creature',
+    'that player gains control of ~, untaps it, and puts two +1/+1 counters on it',
+    'you untaps it',
     'that player gain control of ~',
     'you gain control of ~',
     'the player to your right gains control of target creature',
@@ -1452,6 +1460,9 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
         // Sword of Feast and Famine (CR 701.26a): "you untap all lands you control".
         alone('effect.player.untap', untapAction),
         alone('effect.player.gain-control-of-self', gainControlOfSelfAction),
+        // Alexios, Deimos of Kosmos (CR 701.26b, 122.6): "that player gains control of ~, untaps it, and puts a +1/+1 counter on it".
+        alone('effect.player.untaps-it', untapsItAction),
+        alone('effect.player.puts-counter-on-it', putsCounterOnItAction),
         // Riders of Rohan deck, group B (Field of Ruin): the players the subject names search their own libraries.
         alone('effect.player.search', playerSearchAction),
       );

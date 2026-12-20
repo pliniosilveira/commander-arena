@@ -128,7 +128,10 @@ export function playerSubject(
             ? `each ${group} who drew a card this way`
             : player.act === 'put'
               ? `each ${group} who put a card onto the battlefield this way`
-              : `each ${group} who searched a library this way`,
+              : player.act === 'accepted'
+                ? // Step Between Worlds (CR 608.2d): "each player who does".
+                  `each ${group} who does`
+                : `each ${group} who searched a library this way`,
         base: false,
       };
     }

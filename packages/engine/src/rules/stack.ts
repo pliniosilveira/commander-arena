@@ -672,6 +672,10 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                 ),
                 ...seatsOf('drewBy', mergeSeats(res.thisWay?.drewBy, out.thisWay.drewBy)),
                 ...seatsOf('putBy', mergeSeats(res.thisWay?.putBy, out.thisWay.putBy)),
+                ...seatsOf(
+                  'acceptedBy',
+                  mergeSeats(res.thisWay?.acceptedBy, out.thisWay.acceptedBy),
+                ),
                 ...(res.thisWay?.playersPut === undefined && out.thisWay.playersPut === undefined
                   ? {}
                   : {
@@ -859,9 +863,10 @@ function mergeSeats(
 }
 
 function seatsOf(
-  key: 'drewBy' | 'searchedBy' | 'sacrificedBy' | 'putBy',
+  key: 'drewBy' | 'searchedBy' | 'sacrificedBy' | 'putBy' | 'acceptedBy',
   seats: readonly SeatId[] | undefined,
 ): {
+  readonly acceptedBy?: readonly SeatId[];
   readonly drewBy?: readonly SeatId[];
   readonly searchedBy?: readonly SeatId[];
   readonly sacrificedBy?: readonly SeatId[];
@@ -1508,6 +1513,17 @@ export function answerResolutionOptional(state: GameState, accept: boolean): Res
   const res = state.resolution;
   const head = res?.queue[0];
   if (!res || head === undefined) return null;
+  if (head.kind === 'anyOpponentMay') {
+    // Sin Prodder (CR 608.2d, 101.4): the opponent asked has answered; the instruction acts on the answer next.
+    const seat = head.seats[0];
+    const answered: Instruction = { ...head, answer: accept };
+    return continueResolution(
+      { ...state, pending: null, resolution: { ...res, queue: [answered, ...res.queue.slice(1)] } },
+      seat === undefined
+        ? []
+        : [{ kind: 'optionalAnswered', seat, source: res.source, accepted: accept }],
+    );
+  }
   if (head.kind === 'playerMay' || head.kind === 'miracleReveal') {
     // D-210: the player asked has answered; the instruction runs the effect (or what is done otherwise) next. D-274: so does the
     // player who drew a card with miracle, who is not always the controller of the resolving spell (CR 702.94a); declining the reveal

@@ -9,10 +9,26 @@ import { CREATURE_TYPES } from '../noun/creature-types';
 import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
 import { defineRule } from '../registry';
 
-/** "a Merfolk you control", "a creature you control": one creature type or "creature", with the controller. The permanent is named by what it is, as a target is. */
+/**
+ * "a Merfolk you control", "a creature you control", "a creature or planeswalker you control" (Kasmina, Enigmatic Mentor): one creature type, "creature" or "creature or planeswalker",
+ * with the controller. The permanent is named by what it is, as a target is.
+ */
 const KIND_YOU_CONTROL: Parser<IrFilter> = (ctx, pos) => {
   const lead = pattern(/an? /iu)(ctx, pos);
   if (!lead.ok) return lead;
+  const either = pattern(/creature or planeswalker you control(?![\p{L}\p{N}'’])/iu)(ctx, lead.pos);
+  if (either.ok) {
+    const raw = 'creature or planeswalker';
+    return {
+      ok: true,
+      value: {
+        anyOf: ['creature', 'planeswalker'].map((t): IrFilter => ({ types: [t], raw: t })),
+        controller: 'you',
+        raw,
+      },
+      pos: either.pos,
+    };
+  }
   const kind = choice(
     map(literal('creature'), () => undefined),
     map(SUBTYPE_WORD_NUMBERED, (w) => w.subtype),
@@ -73,6 +89,7 @@ export const STATIC_SPELLS_COST_INCREASE_TARGETING_KIND = defineRule<IrStatic>({
     'Spells your opponents cast that target a Merfolk you control cost {2} more to cast.',
     'Spells your opponents cast that target an Elf you control cost {1} more to cast.',
     'Spells your opponents cast that target a creature you control cost {3} more to cast.',
+    'Spells your opponents cast that target a creature or planeswalker you control cost {2} more to cast.',
   ],
   rejects: [
     'Spells your opponents cast that target a Merfolk you control cost {2} more to cast',
@@ -85,6 +102,8 @@ export const STATIC_SPELLS_COST_INCREASE_TARGETING_KIND = defineRule<IrStatic>({
     'Spells your opponents cast that target a Banana you control cost {2} more to cast.',
     "Spells your opponents cast that target a Merfolk you don't control cost {2} more to cast.",
     'Spells your opponents cast that target ~ cost {2} more to cast.',
+    'Spells your opponents cast that target a creature or planeswalker cost {2} more to cast.',
+    'Spells your opponents cast that target a creature or artifact you control cost {2} more to cast.',
     'Abilities your opponents activate that target a Merfolk you control cost {2} more to cast.',
   ],
   parse: (ctx, pos) => {
@@ -136,6 +155,7 @@ export const STATIC_ABILITIES_COST_INCREASE_TARGETING_KIND = defineRule<IrStatic
     'Abilities your opponents activate that target a Merfolk you control cost {2} more to activate.',
     'Abilities your opponents activate that target an Elf you control cost {1} more to activate.',
     'Abilities your opponents activate that target a creature you control cost {3} more to activate.',
+    'Abilities your opponents activate that target a creature or planeswalker you control cost {2} more to activate.',
   ],
   rejects: [
     'Abilities your opponents activate that target a Merfolk you control cost {2} more to activate',

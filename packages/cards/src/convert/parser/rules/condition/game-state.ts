@@ -194,6 +194,8 @@ export const CONDITION_AMOUNT_COUNT = defineRule<IrCondition>({
     // Stage P36 (D-178): the same count said of the game ("Threshold").
     'there are seven or more cards in your graveyard',
     'there are four or more creature cards in your graveyard',
+    // Negative Zone Portal: a kind of card exiled with ~ (the plain "cards" is `condition.n-cards-exiled-with-self`'s).
+    'there are four or more creature cards exiled with ~',
   ],
   rejects: [
     'you have seven or more',
@@ -210,6 +212,7 @@ export const CONDITION_AMOUNT_COUNT = defineRule<IrCondition>({
     'there is one or more card in your graveyard',
     'there are seven or more creature cards',
     'there are seven or more cards in a graveyard',
+    'there are four or more cards exiled with ~',
   ],
   parse: (ctx, pos) => {
     const r = sequence(
@@ -222,6 +225,14 @@ export const CONDITION_AMOUNT_COUNT = defineRule<IrCondition>({
     const [, compare, , of] = r.value;
     // Only cards in a zone: "you have seven or more creatures" is not English; a controlled group is "you control".
     if (of.filter.card !== true) return fail(ctx, pos);
+    // "there are four or more cards exiled with ~" is `condition.n-cards-exiled-with-self`'s (River Song's Diary): the cards a linked ability exiled, which "them" names after it.
+    // A kind of card ("four or more creature cards exiled with ~", Negative Zone Portal) stays this rule's.
+    if (
+      of.filter.exiledWithSelf === true &&
+      /^there are [^ ]+ or more cards exiled with ~/iu.test(ctx.text.slice(pos))
+    ) {
+      return fail(ctx, pos);
+    }
     const amount: IrAmount = { kind: 'countOf', of, span: of.span };
     return {
       ok: true,

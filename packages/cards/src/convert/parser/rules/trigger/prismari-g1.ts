@@ -12,13 +12,14 @@ const NOT_IN_WORD = '(?![\\p{L}\\p{N}])';
 
 /**
  * `trigger.cast-from-hand`: "you cast an instant or sorcery spell with mana value 5 or greater from your hand" (CR 601.2a: the spell is cast from where the card was; CR 601.2i: the
- * ability triggers as the spell becomes cast). The spell `trigger.cast` reads, and "from your hand" (the engine's `castFromHand`). Not read: another zone, an opponent's hand,
- * another caster than you, "from your hand" with nothing before it.
+ * ability triggers as the spell becomes cast). The spell `trigger.cast` reads, and "from your hand" (the engine's `castFromHand`). Since River Song's Diary (issue 1148), "a player casts
+ * ... from their hand": the hand of the player who casts it. Not read: another zone, an opponent's hand, "your hand" after another caster than you, "their hand" after another caster
+ * than "a player", "from your hand" with nothing before it.
  */
 export const TRIGGER_CAST_FROM_HAND = defineRule<IrTrigger>({
   id: 'trigger.cast-from-hand',
   family: 'trigger',
-  leading: ['you'],
+  leading: ['you', 'a'],
   cites: [
     'CR 601.2a (Casting Spells)',
     'CR 601.2i (Casting Spells)',
@@ -28,8 +29,11 @@ export const TRIGGER_CAST_FROM_HAND = defineRule<IrTrigger>({
     'you cast an instant or sorcery spell with mana value 5 or greater from your hand',
     'you cast a creature spell from your hand',
     'you cast a spell from your hand',
+    'a player casts an instant or sorcery spell from their hand',
   ],
   rejects: [
+    'you cast a spell from their hand',
+    'a player casts a spell from a hand',
     'you cast a spell from your graveyard',
     'you cast a spell from anywhere other than your hand',
     'you cast a spell',
@@ -44,14 +48,17 @@ export const TRIGGER_CAST_FROM_HAND = defineRule<IrTrigger>({
     const r = sequence(
       satisfy(
         family<IrTrigger>('trigger', { only: ['trigger.cast'] }),
-        (t) => t.actor?.det === 'you',
+        (t) => t.actor?.det === 'you' || t.actor?.det === 'eachPlayer',
       ),
-      spanned(pattern(new RegExp(` from your hand${NOT_IN_WORD}`, 'iu'))),
+      spanned(pattern(new RegExp(` from (your|their) hand${NOT_IN_WORD}`, 'iu'))),
     )(ctx, pos);
     if (!r.ok) return r;
     const [cast, tail] = r.value;
     const subject = cast.subject;
     if (subject === undefined) return fail(ctx, pos);
+    // "you ... from your hand", "a player ... from their hand": the caster's own hand (CR 601.2a).
+    const whose = tail.value[1]?.toLowerCase();
+    if ((cast.actor?.det === 'you') !== (whose === 'your')) return fail(ctx, pos);
     const span = { start: pos, end: tail.span.end };
     return {
       ok: true,

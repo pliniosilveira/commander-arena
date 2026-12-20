@@ -53,13 +53,27 @@ export function protectedColors(
   obj: GameObject,
   /** The source whose own exception (`exceptSource`, D-652: "This effect doesn't remove this Aura") leaves a protection out. */
   source: ObjectId | null = null,
+  /** True when the question is whether `source`, an Aura or Equipment, may stay attached to `obj` (CR 704.5m, 704.5n): `keepsAttached` is read only then. */
+  attachment = false,
 ): readonly Color[] {
   if (obj.zone !== 'battlefield') return [];
   const colors: Color[] = [];
+  const attached = attachment && source !== null ? state.objects[source] : undefined;
   for (const a of derive(state, obj).abilities) {
     if (a.kind !== 'keyword' || a.keyword.kind !== 'protection') continue;
     if (a.keyword.from === 'color') {
       if (a.keyword.exceptSource !== undefined && a.keyword.exceptSource === source) continue;
+      // Benevolent Blessing (CR 702.16c, 702.16d, 613.7e): an Aura or Equipment of the controller of the effect, attached to `obj` since before the effect began, is not removed.
+      const keeps = a.keyword.keepsAttached;
+      if (
+        keeps !== undefined &&
+        attached !== undefined &&
+        attached.attachedTo === obj.id &&
+        attached.timestamp <= keeps.before &&
+        controllerOf(state, attached) === keeps.controller
+      ) {
+        continue;
+      }
       colors.push(...a.keyword.colors);
     }
     // CR 903.4f (D-259): printed on the permanent, "your" is its controller. A static grant is resolved to colors as it is applied (`derive-statics.ts`).
@@ -128,6 +142,8 @@ export function hasProtectionFrom(
   state: GameState,
   obj: GameObject,
   source: ObjectId | null,
+  /** True when `source` is an Aura or Equipment and the question is whether it may be (or stay) attached to `obj` (`canAttach`). */
+  attachment = false,
 ): boolean {
   // CR 702.16k: protection from a player (Guardian Archon) stops every object that player controls.
   if (
@@ -152,7 +168,7 @@ export function hasProtectionFrom(
   ) {
     return true;
   }
-  const colors = protectedColors(state, obj, source);
+  const colors = protectedColors(state, obj, source, attachment);
   const types = protectedTypes(state, obj);
   const subtypes = protectedSubtypes(state, obj);
   const fromRingBearer =

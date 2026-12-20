@@ -378,7 +378,7 @@ export function createDriver(initial: GameState, options: DriverOptions = {}): S
         return run({ kind: 'bringCompanion' });
       },
       plot(card, o: SpecialOptions = {}) {
-        apply(seat, specialAction(ctx, seat, 'plot', card));
+        apply(seat, specialAction(ctx, seat, 'plot', card, o.byManaCost === true));
         const h = handle();
         if (o.pay && state.pending?.kind === 'payMana') h.pay();
         return h;

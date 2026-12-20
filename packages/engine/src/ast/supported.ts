@@ -318,6 +318,9 @@ function walkEffect(
         }
       });
       walkEffect(effect.effect, `${path}.effect`, out, targets, moved, subject);
+      if (effect.otherwise !== undefined) {
+        walkEffect(effect.otherwise, `${path}.otherwise`, out, targets, moved, subject);
+      }
       return;
     case 'regenerate':
       // CR 701.19a, 514.2: the shield ends with the turn.
@@ -1291,6 +1294,9 @@ function walkAbility(
       if (a.replacement.kind === 'entersTapped' && a.replacement.unless !== undefined) {
         conditionIssues(a.replacement.unless, `${path}.replacement.unless`, out);
       }
+      if (a.replacement.kind === 'entersWithCounters' && a.replacement.onlyIf !== undefined) {
+        conditionIssues(a.replacement.onlyIf, `${path}.replacement.onlyIf`, out);
+      }
       if (a.replacement.kind === 'entersTappedUnlessReveals' && a.replacement.orIf !== undefined) {
         conditionIssues(a.replacement.orIf, `${path}.replacement.orIf`, out);
       }
@@ -1394,6 +1400,7 @@ function additionalCostIssues(face: CardFace, base: string, out: AstIssue[]): vo
         c.kind === 'putLinkedExileInGraveyard' ||
         c.kind === 'putOpponentExileInGraveyard' ||
         c.kind === 'exileFromHand' ||
+        c.kind === 'exileHandCards' ||
         c.kind === 'exileAnyFromGraveyard'
       ) {
         out.push({

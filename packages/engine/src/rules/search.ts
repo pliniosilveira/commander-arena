@@ -21,6 +21,7 @@ import { getSeat, patchObject } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import { withAuraEntries } from './aura-entry';
 import { evaluateCondition } from './conditions';
+import { controllerOf } from './control';
 import { counterCountOn } from './counter-bonus';
 import { counterBlocked } from './counter-prevention';
 import { derive } from './derive';
@@ -404,7 +405,8 @@ export function runSearch(
         ? { ...search, destinations: [{ zone: 'graveyard', count: 1 }] }
         : search,
     found,
-    instruction.controlSeat,
+    // CR 110.2a (Inevitable Betrayal, `byController`): a card the controller of the effect found in another player's library enters under that controller's control.
+    instruction.controlSeat ?? (search.byController === true ? res.controller : undefined),
   );
   const shuffled: Instruction[] = search.shuffle
     ? [
@@ -645,7 +647,13 @@ export function runDiscard(
     const conniver = next.objects[instruction.conniver];
     // D-380 (CR 122.6, 101.2): a creature that can't have +1/+1 counters gets none.
     if (conniver?.zone === 'battlefield' && !counterBlocked(next, conniver, '+1/+1')) {
-      const put = counterCountOn(next, conniver, '+1/+1', discardedNonlands);
+      const put = counterCountOn(
+        next,
+        conniver,
+        '+1/+1',
+        discardedNonlands,
+        controllerOf(next, conniver),
+      );
       next = patchObject(next, conniver.id, {
         counters: { ...conniver.counters, '+1/+1': (conniver.counters['+1/+1'] ?? 0) + put },
       });

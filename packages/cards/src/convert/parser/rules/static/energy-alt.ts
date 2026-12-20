@@ -59,6 +59,64 @@ export const STATIC_PAY_ZERO_ALT_COST_FROM_EXILE = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.pay-zero-alt-cost-mana-value-counters`: "Once each turn, you may pay {0} rather than pay the mana cost for a spell you cast with mana value X or less, where X is the number of
+ * time counters on ~." (As Foretold; CR 118.9, 601.2b, 202.3, 122.1, 613.1f): a spell of any kind, cast from anywhere, once each turn for each permanent with the ability, whose mana value
+ * is at most the counters of that kind on the permanent. Not read: another cost, "spells" (no once each turn), a spell of a kind, a zone, another player's spells, no "~".
+ */
+export const STATIC_PAY_ZERO_ALT_COST_MANA_VALUE_COUNTERS = defineRule<IrStatic>({
+  id: 'static.pay-zero-alt-cost-mana-value-counters',
+  family: 'static',
+  leading: ['once'],
+  cites: [
+    'CR 118.9 (Alternative Costs)',
+    'CR 601.2b (Casting Spells)',
+    'CR 202.3 (Mana Value)',
+    'CR 122.1 (Counters)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+  ],
+  examples: [
+    'Once each turn, you may pay {0} rather than pay the mana cost for a spell you cast with mana value X or less, where X is the number of time counters on ~.',
+    'Once each turn, you may pay {0} rather than pay the mana cost for a spell you cast with mana value X or less, where X is the number of charge counters on ~.',
+  ],
+  rejects: [
+    'Once each turn, you may pay {0} rather than pay the mana cost for a spell you cast with mana value X or less, where X is the number of time counters on ~',
+    'Once each turn, you may pay {1} rather than pay the mana cost for a spell you cast with mana value X or less, where X is the number of time counters on ~.',
+    'You may pay {0} rather than pay the mana cost for a spell you cast with mana value X or less, where X is the number of time counters on ~.',
+    'Once each turn, you may pay {0} rather than pay the mana cost for a creature spell you cast with mana value X or less, where X is the number of time counters on ~.',
+    'Once each turn, you may pay {0} rather than pay the mana cost for a spell you cast from exile with mana value X or less, where X is the number of time counters on ~.',
+    'Once each turn, you may pay {0} rather than pay the mana cost for a spell an opponent casts with mana value X or less, where X is the number of time counters on ~.',
+    'Once each turn, you may pay {0} rather than pay the mana cost for a spell you cast with mana value X or less, where X is the number of time counters on target permanent.',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /once each turn, you may pay \{0\} rather than pay the mana cost for a spell you cast with mana value x or less, where x is the number of ([a-z]+) counters on ~\.(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const counter = (r.value[1] ?? '').toLowerCase();
+    if (counter === '') return fail(ctx, pos);
+    const id = 'static.pay-zero-alt-cost-mana-value-counters';
+    return {
+      ok: true,
+      value: staticOf(
+        id,
+        subjectNoun('you', 'you', { start: pos, end: r.pos }, id),
+        [
+          {
+            kind: 'energyAlternative',
+            count: 0,
+            oncePerTurn: true,
+            manaValueAtMostCounters: counter,
+          },
+        ],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
 export const STATIC_PAY_ZERO_ALT_COST_COLORLESS_FROM_HAND = defineRule<IrStatic>({
   id: 'static.pay-zero-alt-cost-colorless-from-hand',
   family: 'static',

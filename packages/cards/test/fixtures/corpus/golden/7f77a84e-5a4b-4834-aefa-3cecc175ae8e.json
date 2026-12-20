@@ -8,8 +8,8 @@
       "ability": 0,
       "text": "+2: Look at the top card of target player's library. You may put that card on the bottom of that player's library.",
       "reason": "unrecognised",
-      "slot": "amount",
-      "closestRule": "effect.put-that-number-counters"
+      "slot": "effect",
+      "closestRule": "effect.put-time-counters-exiled-card-suspend"
     },
     {
       "face": 0,

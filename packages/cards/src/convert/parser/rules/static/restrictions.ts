@@ -44,6 +44,9 @@ export const STATIC_SELF = defineRule<IrStatic>({
     // Xantcha, Sleeper Agent (CR 508.1a, 506.3): the owner and the planeswalkers its owner controls may not be attacked.
     "~ can't attack its owner or planeswalkers its owner controls.",
     "~ attacks each combat if able and can't attack its owner or planeswalkers its owner controls.",
+    // Alexios, Deimos of Kosmos (CR 508.1d, 701.21a, 508.1a): three restrictions in a list; its owner alone may not be attacked (planeswalkers that player controls may).
+    "~ attacks each combat if able, can't be sacrificed, and can't attack its owner.",
+    "~ can't attack its owner.",
     "~ can't be countered and can't block.",
     // Hosts of Mordor deck (CR 509.1b): like menace, with three blockers.
     "~ can't be blocked except by three or more creatures.",
@@ -103,7 +106,6 @@ export const STATIC_SELF = defineRule<IrStatic>({
     "~ can't block creatures with flying.",
     "~ can't block and can't block.",
     "~ can't attack.",
-    "~ can't attack its owner.",
     "~ can't attack its owner or planeswalkers.",
     "~ can't attack its owner or planeswalkers its owner controls",
     "~ can't attack you or planeswalkers you control.",

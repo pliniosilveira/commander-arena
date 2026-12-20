@@ -130,12 +130,15 @@ function attachedWhat(noun: IrNoun, event: string, ctx: LowerContext): LowerResu
   const needed = noun.det === 'enchanted' ? 'Aura' : 'Equipment';
   const types = noun.filter.types ?? [];
   const onlyCreature = types.length === 1 && types[0] === 'creature';
+  // Kaya's Ghostform (CR 303.4b): "enchanted permanent" is whatever the Aura enchants, which is exactly the engine's `attached` subject.
+  const anyPermanent = noun.det === 'enchanted' && types.length === 0;
   if (
     !ATTACHED_EVENTS.has(event) ||
     !ctx.faceSubtypes.includes(needed) ||
-    !onlyCreature ||
+    !(onlyCreature || anyPermanent) ||
     (noun.filter.supertypes?.length ?? 0) > 0 ||
-    (noun.det === 'enchanted' && ANY_HOST_EVENTS.has(event))
+    (noun.filter.subtypes?.length ?? 0) > 0 ||
+    (onlyCreature && noun.det === 'enchanted' && ANY_HOST_EVENTS.has(event))
   ) {
     return failure(noun);
   }
@@ -1015,6 +1018,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
               : null;
       const what = whatOf(t, ctx);
       if (by === null || !what.ok) return what.ok ? failure(t) : what;
+      // CR 603.2: "for the first time each turn" is the ability's `oncePerTurn` (`lowerTriggeredAbility`), so only a lone trigger of the kind carries it there.
       if (t.spellOnly === true) {
         const blocked = missingFeatures(['trigger:becomesTargetSpell']);
         if (blocked.length > 0) return { ...failure(t), needs: blocked };
@@ -2400,7 +2404,14 @@ function lowerTriggeredAbility(
   // "This ability triggers only once each turn." (stage P33, D-150): the engine's `oncePerTurn`.
   const taken = takeOncePerTurn(lift.ability);
   if (taken === null) return failure(written);
-  const { once, doOnce } = taken;
+  const { doOnce } = taken;
+  // "... becomes the target of a spell or ability you control for the first time each turn" (CR 603.2, 115.1): the ability triggers only for the first spell or ability
+  // that targets the permanent in a turn, the engine's `oncePerTurn` (it counts the triggerings of this object, as the words do). Read only when every event says it.
+  const firstTargetEvents = [lift.ability.trigger, ...(lift.ability.trigger.alternatives ?? [])];
+  const firstTarget = firstTargetEvents.every(
+    (e) => e.event === 'becomesTarget' && e.firstEachTurn === true,
+  );
+  const once = taken.once || firstTarget;
   // "put that many +1/+1 counters" of a life gain trigger (D-256): the life gained.
   const ability = hadCountersThatNumber(
     hadCountersThatMany(conditionAmountThatMany(eventAmountThatMany(taken.ability))),
@@ -2613,6 +2624,16 @@ function lowerTriggeredAbility(
     if (blocked.length > 0) return failure(ifWritten, blocked);
     triggers[0] = { ...only, lifePaidAsCost: true };
     ctx.lifePaidTrigger = true;
+  } else if (ifWritten?.test.kind === 'loyaltyRemovedToActivate') {
+    // "Whenever you activate a loyalty ability, if you removed two or more loyalty counters to activate it, ..." (Way of the Mind Sculptor, CR 606.4, 606.5, 603.4): about the ability of the
+    // event itself, so a part of the one `activatesAbility` event of a loyalty ability, read as it happens (the engine's `loyaltyRemovedAsCost`).
+    const [only] = triggers;
+    if (events.length !== 1 || only?.kind !== 'activatesAbility' || only.loyalty !== true) {
+      return failure(ifWritten, []);
+    }
+    const blocked = missingFeatures(['trigger:activatesAbilityLoyaltyRemoved']);
+    if (blocked.length > 0) return failure(ifWritten, blocked);
+    triggers[0] = { ...only, loyaltyRemovedAsCost: ifWritten.test.atLeast };
   } else if (ifWritten?.test.kind === 'youAreDefendingPlayer') {
     // "Whenever a creature an opponent controls attacks, if you're the defending player, ..." (Kazuul, CR 508.5, 603.4): whom the creature was declared as attacking is a part of the
     // event of the one `attacks` trigger, read as the attack is declared (the engine's `at: 'defendingYou'`), not an intervening "if" of its own.
@@ -2824,6 +2845,14 @@ function lowerTriggeredAbility(
   ctx.auraDies = triggers.every(
     (t) => t.kind === 'dies' && 'kind' in t.what && t.what.kind === 'attached',
   );
+  ctx.attachedLeaves =
+    triggers.length > 0 &&
+    triggers.every(
+      (t) =>
+        (t.kind === 'dies' || t.kind === 'leavesBattlefield') &&
+        'kind' in t.what &&
+        t.what.kind === 'attached',
+    );
   // D-284: "it" is the card of a creature that died only when every event is `~` dying: a leave-the-battlefield trigger may find the card in any zone.
   ctx.itDied = triggers.every(
     (t) => t.kind === 'dies' && 'kind' in t.what && t.what.kind === 'this',
@@ -3014,7 +3043,14 @@ function lowerTriggeredAbility(
   // "You may pay {4}. If you do, untap ~." (stage P21): the offer and what it buys are the engine's
   // `mayPay`, which asks its own question, so neither sentence is the ability's "you may".
   const offerSentence = (s: Sentence) =>
-    s.clauses.some((c) => c.verb === 'pay' || c.verb === 'payXAtMost' || c.verb === 'payXPlus');
+    s.clauses.some(
+      (c) =>
+        c.verb === 'pay' ||
+        c.verb === 'payXAtMost' ||
+        c.verb === 'payXPlus' ||
+        // Springheart Nantuko: the offer, what it buys and what happens without it, read as one instruction.
+        c.verb === 'mayPayIfAttachedCopyElseToken',
+    );
   // Death Toll deck, group D: "you may destroy another target creature. If a creature is destroyed this way, ..." is the same offer, and its sentence reads what the destroy did.
   const boughtSentence = (s: Sentence) =>
     s.condition?.test.kind === 'didPrevious' ||

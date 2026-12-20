@@ -432,6 +432,11 @@ export interface LowerContext {
    */
   auraDies: boolean;
   /**
+   * True when every event of the triggered ability is the attached permanent dying or leaving the battlefield for the zones it names (Kaya's Ghostform: "When enchanted permanent dies
+   * or is put into exile", CR 603.6c, 603.10a): "that card" is the card the host became in one of those zones (`triggerCard` with `zones`).
+   */
+  attachedLeaves: boolean;
+  /**
    * True after the instruction "return that card to the battlefield" of the dies trigger of an Aura's enchanted creature has been lowered (issue 89, Gift of Immortality, CR 400.7, 603.10a):
    * the creature that returned is what "that creature" of the next instruction is (the engine's `moved`), not the one that died.
    */
@@ -624,6 +629,11 @@ export interface LowerContext {
    * and "onto the battlefield this way" about a card put there; the condition is read only after the move it says (a card put into the hand is not "put onto the battlefield").
    */
   movedToHand: boolean;
+  /**
+   * True right after a clause that was one surveil by the controller (Chandra, Chill of Compliance, CR 701.25a, 608.2c): "If you put a noncreature, nonland card into your graveyard this
+   * way" asks about the card that surveil put into the graveyard (the engine's `moved` holds only those).
+   */
+  surveiled: boolean;
   /**
    * True right after a clause that was the exile of "any number of cards from your graveyard with four or more card types among them" (Death Toll deck, Winter, Cynical Opportunist,
    * CR 608.2c): "them" of "put a permanent card from among them onto the battlefield" are the cards that exile moved. Any other clause lowered after it makes it false again.
@@ -882,6 +892,7 @@ export function newContext(
     returnedAllFromGraveyard: null,
     drewCards: null,
     movedToHand: false,
+    surveiled: false,
     exiledAnyCardTypes: false,
     exiledOwnGraveyards: false,
     exiledRef: null,
@@ -953,6 +964,7 @@ export function newContext(
     theirPlayer: null,
     selfGraveyardEntry: false,
     auraDies: false,
+    attachedLeaves: false,
     returnedDyingCard: false,
     itDied: false,
     diesTrigger: false,

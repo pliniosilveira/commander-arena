@@ -17,7 +17,11 @@ export const STATIC_DURING_YOUR_TURN = defineRule<IrStatic>({
   id: 'static.during-your-turn',
   family: 'static',
   leading: ['during'],
-  cites: ['CR 611.3a (Continuous Effects)', 'CR 613.8 (Interaction of Continuous Effects)'],
+  cites: [
+    'CR 611.3a (Continuous Effects)',
+    'CR 613.8 (Interaction of Continuous Effects)',
+    'CR 615.1 (Prevention Effects)',
+  ],
   examples: [
     'During your turn, equipped creature has flying.',
     'During your turn, equipped creature gets +1/+0 and has first strike.',
@@ -41,6 +45,8 @@ export const STATIC_DURING_YOUR_TURN = defineRule<IrStatic>({
     'During your turn, nonland permanent cards in your graveyard have retrace.',
     // Abaddon the Despoiler (CR 702.85a, 202.3, 119.3): cascade for the cheap spells cast from the hand.
     'During your turn, spells you cast from your hand with mana value X or less have cascade, where X is the total amount of life your opponents have lost this turn.',
+    'During your turn, prevent all damage that would be dealt to ~.',
+    'During your turn, prevent all combat damage that would be dealt to ~.',
     'During your turn, each non-Equipment artifact and non-Aura enchantment you control with mana value 4 or greater is a 4/4 Elemental creature in addition to its other types and has indestructible, haste, and "Whenever ~ deals combat damage to a player, draw a card."',
   ],
   rejects: [
@@ -55,6 +61,8 @@ export const STATIC_DURING_YOUR_TURN = defineRule<IrStatic>({
     'During your turn, draw a card.',
     'During your turn, equipped creature has banana.',
     'During your turn, each artifact you control is a 4/4 Elemental creature.',
+    'During your turn, prevent all damage that would be dealt to you.',
+    'During your turn, prevent the next 3 damage that would be dealt to ~.',
   ],
   parse: (ctx, pos) => {
     const lead = literal('during your turn, ')(ctx, pos);
@@ -80,6 +88,8 @@ export const STATIC_DURING_YOUR_TURN = defineRule<IrStatic>({
             'static.nonland-permanent-cards-have-retrace',
             // Abaddon the Despoiler (CR 702.85a, 202.3): the spells the controller casts from the hand have cascade while it is the controller's turn.
             'static.spells-from-hand-with-mana-value-x-have-cascade',
+            // Guardian Naga (CR 615.1, 611.3a): "During your turn, prevent all damage that would be dealt to ~.": the permanent's prevention while it is the controller's turn.
+            'static.prevent-damage-to-self',
           ],
         })(ctx, lead.pos);
     if (!inner.ok) return inner;

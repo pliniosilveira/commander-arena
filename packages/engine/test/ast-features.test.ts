@@ -91,6 +91,8 @@ describe('the dimensions', () => {
       'mill',
       // D-232: "Exile two creature cards from your graveyard" as the cost of an activated ability.
       'exileFromGraveyard',
+      // CR 118.3, 602.2b (Jhoira of the Ghitu): "Exile a nonland card from your hand".
+      'exileHandCards',
       'putLinkedExileInGraveyard',
       'putOpponentExileInGraveyard',
       // D-200: the loyalty symbol of a loyalty ability.
@@ -254,6 +256,7 @@ describe('the dimensions', () => {
       // CR 508.1b (Norn's Decree): "if one or more players being attacked are poisoned".
       'attackedPlayerPoisoned',
       'attackedHasMoreLifeThanYou',
+      'noOpponentHasMoreLifeThanAttacked',
       'attackedPlayerHasDesignation',
       // Galadriel group 1: "if this is the second time this ability has resolved this turn", "if you chose a creature other than ~ as your Ring-bearer".
       'abilityResolvedTimes',
@@ -287,6 +290,7 @@ describe('the dimensions', () => {
       'thisAttackedThisTurn',
       'thisInCombat',
       'blockingOrBlockedBy',
+      'attackingAlone',
       'thisDiscardedThisTurn',
       'thisDealtDamageThisTurn',
       'thisDealtCombatDamageToPlayerThisTurn',
@@ -425,6 +429,10 @@ describe('the dimensions', () => {
       'cantGainLife',
       'damageNoLifeLoss',
       'cantActivateLoyaltyAbilities',
+      // CR 606.4, 606.5 (Carth the Lion): an additional [+1] to loyalty abilities.
+      'loyaltyCostIncrease',
+      // CR 704.5i (Sanctum Lurker): planeswalkers kept at 0 loyalty.
+      'zeroLoyaltyKept',
       // CR 614.10: "If an opponent would begin an extra turn, that player skips that turn instead."
       'opponentsSkipExtraTurns',
       // CR 614.10 (Gerrard's Hourglass Pendant): "If a player would begin an extra turn, that player skips that turn instead."
@@ -469,8 +477,13 @@ describe('the dimensions', () => {
       // Issue 345 (CR 702.10b, 302.6): "You may activate abilities of creatures you control as though those creatures had haste."
       'activateAsThoughHaste',
       'plotCostReduction',
+      // CR 702.170a, 702.170f (Fblthp, Lost on the Range): the top card of the library has plot, and may be plotted from there.
+      'topCardHasPlotOfManaCost',
+      'plotFromTopOfLibrary',
       // CR 702.143a, 116.2h (Ranar the Ever-Watchful): "The first card you foretell each turn costs {0} to foretell."
       'firstForetellFree',
+      // CR 702.143a, 118.7a (Cosmos Charger): "Foretelling cards from your hand costs {1} less and can be done on any player's turn."
+      'foretellActionBoost',
       'colorCostReduction',
       // CR 606.3: "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once."
       'loyaltyActivationLimit',

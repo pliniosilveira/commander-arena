@@ -365,7 +365,7 @@ export function dealDamageAsking(
       if (rider.radEach !== true || rider.controller === undefined) continue;
       // CR 122.1i: "then give each player a rad counter for each +1/+1 counter removed this way": every player still in the game, each as the player who gets them.
       for (const seat of seatsInOrder(made.state, rider.controller)) {
-        const got = gainRadCounters(made.state, seat, removed);
+        const got = gainRadCounters(made.state, seat, removed, rider.controller);
         made = { state: got.state, events: [...made.events, ...got.events] };
       }
       continue;
@@ -495,8 +495,8 @@ export function dealDamageAsking(
     const seat = getSeat(state, to.seat);
     if (info?.infect === true) {
       // CR 120.3b, 702.90b: the damage gives poison counters instead of causing life loss.
-      // CR 614.1a (Winding Constrictor): the player gets the poison counters, which an effect of theirs makes more.
-      const poisoned = givePoisonCounters(state, to.seat, amount);
+      // CR 614.1a (Winding Constrictor): the player gets the poison counters, which an effect of theirs makes more; the source's controller gives them (CR 120.3b).
+      const poisoned = givePoisonCounters(state, to.seat, amount, info.controller);
       state = poisoned.state;
       events.push(...poisoned.events);
     } else if (!lifeTotalIsLocked(state, to.seat) && !damageCausesNoLifeLoss(state, to.seat)) {
@@ -506,7 +506,7 @@ export function dealDamageAsking(
     }
     if (combat && info !== null && info.toxic > 0) {
       // CR 120.3g, 702.164c: combat damage from a creature with toxic gives poison counters as well.
-      const poisoned = givePoisonCounters(state, to.seat, info.toxic);
+      const poisoned = givePoisonCounters(state, to.seat, info.toxic, info.controller);
       state = poisoned.state;
       events.push(...poisoned.events);
     }

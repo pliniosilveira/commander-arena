@@ -57,6 +57,7 @@ import { BOTTOM_GRAVEYARD_LOWERINGS } from './bottom-graveyard';
 import { CANT_GAIN_LIFE_LOWERINGS } from './cant-gain-life';
 import { CARD_NAMES_LOWERINGS } from './card-names';
 import { CASE_LOWERINGS } from './case-solved';
+import { CAST_ELSEWHERE_LOWERINGS } from './cast-elsewhere';
 import { CAST_FREE_BOUNDED_LOWERINGS } from './cast-free-bounded';
 import { CAST_HAND_OR_GRAVEYARD_FOR_LIFE } from './cast-hand-graveyard-life';
 import {
@@ -307,6 +308,7 @@ import {
 import { PARTY_LOWERINGS } from './party';
 import { PARTY_TIME_LIBRARY_LOWERINGS } from './party-time-library';
 import { PAY_COUNT_LOWERINGS } from './pay-count-or-cant-attack';
+import { payIfAttachedLowering } from './pay-if-attached';
 import { PAY_OR_TOP_LOWERINGS } from './pay-or-top';
 import { peaceOfferingLowerings } from './peace-offering';
 import { lookTopMayRevealCreateLowering } from './peace-offering-fisher';
@@ -369,6 +371,7 @@ import { RIDERS_B_LOWERINGS } from './riders-b';
 import { ROLL_DICE_COUNT_LOWERINGS } from './roll-dice-count';
 import { SAME_COUNTERS_LOWERINGS } from './same-counters';
 import { SEARCH_INSTEAD_EVIDENCE_LOWERINGS } from './search-instead-evidence';
+import { SEARCH_OPPONENT_LIBRARY_LOWERINGS } from './search-opponent-library';
 import { SEARCH_PAIR_LOWERINGS } from './search-pair';
 import { SECRET_CHOICES_LOWERINGS } from './secret-choices';
 import { SECRET_PLAYER_LOWERINGS } from './secret-player';
@@ -1501,8 +1504,9 @@ const RETURN: Lowering<IrClause, Effects> = {
     }
     // "When enchanted creature dies, return that card to the battlefield under its owner's control" (issue 89, Gift of Immortality, CR 400.7, 603.10a): "that card" is the card the
     // enchanted creature became in the graveyard, not the creature the Aura was attached to (the binding pass names that one). "Return it" (Journey to Eternity) is the same card.
+    // Kaya's Ghostform (CR 603.6c, 603.10a): "dies or is put into exile" looks for the card in each zone the events name.
     if (
-      ctx.auraDies &&
+      (ctx.auraDies || ctx.attachedLeaves) &&
       zone === 'battlefield' &&
       chosen?.kind === 'noun' &&
       chosen.det === 'enchanted' &&
@@ -1511,13 +1515,16 @@ const RETURN: Lowering<IrClause, Effects> = {
     ) {
       const blocked = missingFeatures(['selector:triggerCard', 'selector:triggerSubject']);
       if (blocked.length > 0) return failure(clause, blocked);
-      ctx.returnedDyingCard = true;
+      if (ctx.auraDies) ctx.returnedDyingCard = true;
       return {
         ok: true,
         value: [
           {
             kind: 'moveToZone',
-            objects: { kind: 'triggerCard' },
+            objects:
+              ctx.triggerCardZones === undefined
+                ? { kind: 'triggerCard' }
+                : { kind: 'triggerCard', zones: [...ctx.triggerCardZones] },
             to: 'battlefield',
             controller: to.whose ?? 'you',
             ...(to.tapped === true ? { tapped: true } : {}),
@@ -1850,17 +1857,21 @@ const PUT_FROM_ZONE: Lowering<IrClause, Effects> = {
     'amount:votesFor',
     'effect:forEachPlayer',
     'selector:chosenPlayer',
+    'selector:triggerPlayer',
     'ability:moveWithCountersAmount',
   ],
   lower(clause, ctx) {
     // Infernal Offering (CR 608.2d, 110.2a): "that player returns a creature card from their graveyard to the battlefield": the player chosen before does it as themselves ("you" in it).
     if (arg(clause, 'thatPlayer') !== undefined) {
       // Pendant of Prosperity: with no player chosen before, "that player" is the one the sentence before it was said of ("its owner draws a card. That player may ...").
+      // Braids, Conjurer Adept (CR 603.2b, 102.1): with neither, it is the player the trigger is about ("At the beginning of each player's upkeep, that player may ..."), the active player.
       const who: PlayerSelector | null = ctx.choseAPlayer
         ? { kind: 'chosenPlayer' }
         : ctx.lastPlayer?.kind === 'ownerOf' || ctx.lastPlayer?.kind === 'controllerOf'
           ? ctx.lastPlayer
-          : null;
+          : ctx.thatPlayer?.selector.kind === 'triggerPlayer'
+            ? ctx.thatPlayer.selector
+            : null;
       if (who === null) return failure(clause);
       const { thatPlayer: _that, ...args } = clause.args;
       void _that;
@@ -4946,6 +4957,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...GRAND_LARCENY_B_LOWERINGS,
   ...PAY_OR_TOP_LOWERINGS,
   ...DURNAN_LOWERINGS,
+  // The Key to the Vault (issue 1148).
+  ...CAST_ELSEWHERE_LOWERINGS,
   ...MANIFEST_DREAD_LOWERINGS,
   ...MANIFEST_COUNTERS_LOWERINGS,
   // Issue 104: "you may exile a creature card from your graveyard. If you do, create a token that's a copy of that card, ...".
@@ -4981,6 +4994,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...CATS_DOGS_G5_LOWERINGS,
   ...UPGRADES_SORCERIES_LOWERINGS,
   revealEachTokenLowering(lowerCreateToken),
+  payIfAttachedLowering(lowerCreateToken),
   revealCopyCreaturesLowering(lowerCreateToken),
   // Raining Cats and Dogs deck, group 5 (Phabine): the parley with a Citizen for each land and a pump for each nonland.
   revealLandTokenNonlandPumpLowering(lowerCreateToken),
@@ -5067,6 +5081,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...REVEAL_TOP_DUEL_LOWERINGS,
   ...REVEAL_PAY_LIFE_LOWERINGS,
   ...PLAYER_PUTS_GRAVEYARD_CARD_LOWERINGS,
+  ...SEARCH_OPPONENT_LIBRARY_LOWERINGS,
   ...ELVEN_COUNCIL_REVEAL_LOWERINGS,
   ...REVEAL_TOP_CARD_LOWERINGS,
   ...REVEAL_LIBRARY_TOP_LOWERINGS,
@@ -5380,6 +5395,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'costContainsX' ||
         kind === 'sacrificedToActivate' ||
         kind === 'lifePaidToActivate' ||
+        kind === 'loyaltyRemovedToActivate' ||
         kind === 'unlessReturn' ||
         kind === 'unlessDealsDamage' ||
         kind === 'diesThisWay' ||

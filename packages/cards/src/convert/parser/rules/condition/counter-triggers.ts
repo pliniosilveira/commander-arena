@@ -21,8 +21,9 @@ function condition(
 /**
  * `condition.control-that-creature`: "you control that creature", "you control it", "you don't control it", "you don't control that creature" (CR 603.10a, 608.2h, 109.4: the permanent
  * an earlier part of the text names, read under the control it has now or had as it left the battlefield). "It" and "that creature" are pronouns for the binding pass; the lowering
- * reads them of the permanent the trigger is about. The negative says `negated`, which the lowering writes as the engine's `not`. Not read: another noun ("that permanent", "that creature's controller"), "you
- * controlled", "an opponent controls that creature", "you control another creature" and the past tense.
+ * reads them of the permanent the trigger is about. The negative says `negated`, which the lowering writes as the engine's `not`. "You controlled that permanent" (Kellan, Inquisitive
+ * Prodigy) is the past tense of the same test: the engine reads the permanent under the control it has or had as it left (CR 608.2h). Not read: another noun in the present
+ * ("that permanent", "that creature's controller"), other past tenses, "an opponent controls that creature", "you control another creature".
  */
 export const CONDITION_CONTROL_THAT_CREATURE = defineRule<IrCondition>({
   id: 'condition.control-that-creature',
@@ -38,12 +39,16 @@ export const CONDITION_CONTROL_THAT_CREATURE = defineRule<IrCondition>({
     'you control it',
     "you don't control it",
     'you don’t control that creature',
+    // Kellan, Inquisitive Prodigy (CR 608.2h): "If you controlled that permanent, draw a card." after "destroy up to one target artifact".
+    'you controlled that permanent',
   ],
   rejects: [
     'you control',
     'you control that',
     'you controlled that creature',
     'you control that permanent',
+    "you didn't control that permanent",
+    'you controlled it',
     'you control that creatures',
     'you control them',
     'you control another creature',
@@ -54,13 +59,15 @@ export const CONDITION_CONTROL_THAT_CREATURE = defineRule<IrCondition>({
     'you control itself',
   ],
   parse: (ctx, pos) => {
-    const r = pattern(new RegExp(`you (don['’]t )?control (that creature|it)${END}`, 'iu'))(
-      ctx,
-      pos,
-    );
+    const r = pattern(
+      new RegExp(
+        `you (?:(don['’]t )?control (that creature|it)|controlled (that permanent))${END}`,
+        'iu',
+      ),
+    )(ctx, pos);
     if (!r.ok) return r;
     const negative = r.value[1] !== undefined;
-    const word = (r.value[2] ?? '').toLowerCase();
+    const word = (r.value[2] ?? r.value[3] ?? '').toLowerCase();
     const id = 'condition.control-that-creature';
     const span = { start: pos, end: r.pos };
     const who: IrNoun = {

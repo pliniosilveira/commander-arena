@@ -190,13 +190,29 @@ const PROTECTION: Parser<Effects> = choice(
   map(
     sequence(
       pattern(/protection from the (?:last )?chosen color(?![\p{L}\p{N}])/iu),
-      optional(pattern(/\. This effect doesn['\u2019]t remove ~(?![\p{L}\p{N}])/iu), null),
+      optional(
+        choice(
+          map(
+            pattern(/\. This effect doesn['\u2019]t remove ~(?![\p{L}\p{N}])/iu),
+            () => 'source' as const,
+          ),
+          // Benevolent Blessing (issue 1129, CR 702.16c, 702.16d, 613.7e): the Auras and Equipment of the controller attached when the effect began stay attached.
+          map(
+            pattern(
+              /\. This effect doesn['\u2019]t remove Auras and Equipment you control that are already attached to it(?![\p{L}\p{N}])/iu,
+            ),
+            () => 'yours' as const,
+          ),
+        ),
+        null,
+      ),
     ),
     ([, tail]): Effects => [
       {
         kind: 'grantProtection',
         chosenColor: true,
-        ...(tail === null ? {} : { exceptSource: true }),
+        ...(tail === 'source' ? { exceptSource: true } : {}),
+        ...(tail === 'yours' ? { keepsAttachedYouControl: true } : {}),
       },
     ],
   ),
@@ -287,8 +303,18 @@ const QUOTED_WARD: Parser<Effects> = (ctx, pos) => {
   return { ok: true, value: [{ kind: 'grantWard', cost: [r.value[1]] }], pos: r.pos };
 };
 
+/**
+ * "flying, first strike, vigilance, trample, haste, and protection from black and from red" (Akroma's Memorial, CR 702.16a, 613.1f): keywords, then a protection as the last item of the
+ * list, each a grant of its own.
+ */
+const KEYWORDS_AND_PROTECTION: Parser<Effects> = map(
+  sequence(KEYWORD_LIST, pattern(/,? and (?=protection )/iu), PROTECTION),
+  ([keywords, , protection]): Effects => [...keywords, ...protection],
+);
+
 /** What a subject has: keywords it can be granted, one ability in quotes, a protection (stage P70) or (stage P31) a base power and toughness. */
 export const HAS_WHAT: Parser<Effects> = choice(
+  KEYWORDS_AND_PROTECTION,
   QUOTED_WARD,
   QUOTED_MANA,
   QUOTED_ABILITY,
