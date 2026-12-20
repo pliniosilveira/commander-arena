@@ -5,7 +5,7 @@
  */
 import type { ObjectId, SeatId } from '../ids';
 import type { GameState } from '../state/types';
-import { exiledByYouAnyColor } from './exiled-by';
+import { exiledByYouAnyColor, exiledByYouAnyType } from './exiled-by';
 import { linkedExileAnyColor } from './linked-exile-play';
 
 export function playPermissionAnyColor(state: GameState, seat: SeatId, object: ObjectId): boolean {
@@ -30,12 +30,17 @@ export function playPermissionAnyColor(state: GameState, seat: SeatId, object: O
  * colored or colorless).
  */
 export function playPermissionAnyType(state: GameState, seat: SeatId, object: ObjectId): boolean {
-  return state.continuousEffects.some(
-    (e) =>
-      e.change.kind === 'playPermission' &&
-      e.change.seat === seat &&
-      e.change.anyManaType === true &&
-      e.objects.includes(object),
+  const card = state.objects[object];
+  return (
+    state.continuousEffects.some(
+      (e) =>
+        e.change.kind === 'playPermission' &&
+        e.change.seat === seat &&
+        e.change.anyManaType === true &&
+        e.objects.includes(object),
+    ) ||
+    // Tinybones, Bauble Burglar (CR 609.4b): "and mana of any type can be spent to cast those spells" of the permission to play the cards with counters the player does not own.
+    (card !== undefined && exiledByYouAnyType(state, seat, card))
   );
 }
 

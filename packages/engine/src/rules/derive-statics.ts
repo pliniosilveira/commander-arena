@@ -360,6 +360,12 @@ export interface ExiledCounterPlaySource {
   readonly owned?: true;
   /** Grolnok, the Omnivore (CR 601.2a): a creature spell may be cast with it as well. */
   readonly anySpell?: true;
+  /** Tinybones, Bauble Burglar (CR 108.3): the cards in exile its controller does not own, in place of those they exiled. */
+  readonly notOwned?: true;
+  /** The mana to cast a spell with this permission may be of any type (CR 609.4b). */
+  readonly anyManaType?: true;
+  /** The condition of the static ability ("During your turn"), read where the card is played. */
+  readonly condition?: Condition;
 }
 
 /**
@@ -1124,6 +1130,9 @@ function buildIndex(state: GameState): BoardIndex {
           ...(a.static.anyManaColor === true ? { anyManaColor: true as const } : {}),
           ...(a.static.owned === true ? { owned: true as const } : {}),
           ...(a.static.anySpell === true ? { anySpell: true as const } : {}),
+          ...(a.static.notOwned === true ? { notOwned: true as const } : {}),
+          ...(a.static.anyManaType === true ? { anyManaType: true as const } : {}),
+          ...(a.condition === undefined ? {} : { condition: a.condition }),
         });
       }
       if (a.kind === 'static' && a.static.kind === 'playFromLinkedExile') {

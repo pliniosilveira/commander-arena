@@ -281,6 +281,7 @@ import { SYNTHETIC_SOULBOND_LIST } from './synthetic-soulbond';
 import { SYNTHETIC_SOURCE_DAMAGE_LIST } from './synthetic-source-damage';
 import { SYNTHETIC_SPELL_GAINS_LIST } from './synthetic-spell-gains';
 import { SYNTHETIC_SQUIRREL_G1_LIST } from './synthetic-squirrel-g1';
+import { SYNTHETIC_STASH_LIST } from './synthetic-stash';
 import { SYNTHETIC_STATICS_ARTIFACTS_LIST } from './synthetic-statics-artifacts';
 import { SYNTHETIC_STATION_LIST } from './synthetic-station';
 import { SYNTHETIC_STUN_LIST } from './synthetic-stun';
@@ -795,6 +796,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_SACRIFICE_PLAYS_LIST,
   ...SYNTHETIC_SHARE_SPOILS_LIST,
   ...SYNTHETIC_HALDAN_LIST,
+  ...SYNTHETIC_STASH_LIST,
   ...SYNTHETIC_FROG_ZONES_LIST,
   ...SYNTHETIC_CHOSEN_REVEAL_LIST,
   ...SYNTHETIC_PILES_LIST,

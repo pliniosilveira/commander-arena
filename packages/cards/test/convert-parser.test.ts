@@ -2965,6 +2965,7 @@ describe('unmatched abilities', () => {
       'static.play-linked-exile-lands-and-spells',
       'static.play-linked-exile-each-turn',
       'static.cast-linked-exile-creatures-removing-counters',
+      'static.play-not-owned-exiled-with-counters',
       'static.cast-self-flash-by-tapping',
       'static.cast-self-flash-if-pay-more',
       'static.cast-as-though-flash',

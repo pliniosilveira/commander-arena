@@ -6884,6 +6884,11 @@ export type Effect =
        * Not with `linked`, `until`, `atRandom` or `alsoMoved`.
        */
       readonly faceDown?: true;
+      /**
+       * "Whenever an opponent discards a card, exile it from their graveyard with a stash counter on it." (Tinybones, Bauble Burglar; CR 400.7, 701.9a): only the objects `objects` names that
+       * are in that zone as the effect resolves are exiled, as they are; a card that has left the graveyard (to exile by madness, or back to a graveyard as a new object) is not followed.
+       */
+      readonly fromZone?: 'graveyard';
     }
   /**
    * CR 701.21: the controller of the effect sacrifices (`player` left out), or, with `player`, the
@@ -16064,6 +16069,14 @@ export type StaticEffect =
       readonly owned?: true;
       /** "You may play lands and cast spells" (Grolnok, the Omnivore; CR 601.2a): a creature spell may be cast as well; without it only a noncreature spell may. */
       readonly anySpell?: true;
+      /**
+       * "During your turn, you may play cards you don't own with stash counters on them from exile" (Tinybones, Bauble Burglar; CR 108.3, 122.1): the cards in exile the controller does not
+       * own, whoever exiled them, in place of the cards they exiled. A card exiled by another object, or before the permanent entered, counts as well (the Scryfall ruling of 2024-11-08).
+       * Not with `owned`. The ability's `condition` ("During your turn", `yourTurn`) is read where the card is played, as `evaluateCondition` reads it for the controller.
+       */
+      readonly notOwned?: true;
+      /** "... and mana of any type can be spent to cast those spells" (Tinybones, Bauble Burglar; CR 609.4b): any mana pays any symbol of the spell's cost, colored or colorless. Not with `anyManaColor`. */
+      readonly anyManaType?: true;
     }
   /**
    * "You may activate abilities of creatures you control as though those creatures had haste." (CR 702.10b, 302.6, issue 345): while the permanent has the ability, a creature `creatures`

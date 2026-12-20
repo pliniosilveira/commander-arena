@@ -13189,6 +13189,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // Tinybones, Bauble Burglar (CR 400.7): "exile it from their graveyard".
+      if (e.fromZone !== undefined && e.fromZone !== 'graveyard') {
+        issue(out, `${path}.fromZone`, "fromZone is 'graveyard' when present");
+      }
       // Issue 97 (Kefka): one pick for each owner of the objects.
       if (e.perOwner !== undefined && (e.perOwner !== true || e.atRandom !== true)) {
         issue(out, `${path}.perOwner`, 'perOwner is true, only with atRandom');
