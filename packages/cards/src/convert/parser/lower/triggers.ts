@@ -1015,6 +1015,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
               : null;
       const what = whatOf(t, ctx);
       if (by === null || !what.ok) return what.ok ? failure(t) : what;
+      // CR 603.2: "for the first time each turn" is the ability's `oncePerTurn` (`lowerTriggeredAbility`), so only a lone trigger of the kind carries it there.
       if (t.spellOnly === true) {
         const blocked = missingFeatures(['trigger:becomesTargetSpell']);
         if (blocked.length > 0) return { ...failure(t), needs: blocked };
@@ -2393,7 +2394,14 @@ function lowerTriggeredAbility(
   // "This ability triggers only once each turn." (stage P33, D-150): the engine's `oncePerTurn`.
   const taken = takeOncePerTurn(lift.ability);
   if (taken === null) return failure(written);
-  const { once, doOnce } = taken;
+  const { doOnce } = taken;
+  // "... becomes the target of a spell or ability you control for the first time each turn" (CR 603.2, 115.1): the ability triggers only for the first spell or ability
+  // that targets the permanent in a turn, the engine's `oncePerTurn` (it counts the triggerings of this object, as the words do). Read only when every event says it.
+  const firstTargetEvents = [lift.ability.trigger, ...(lift.ability.trigger.alternatives ?? [])];
+  const firstTarget = firstTargetEvents.every(
+    (e) => e.event === 'becomesTarget' && e.firstEachTurn === true,
+  );
+  const once = taken.once || firstTarget;
   // "put that many +1/+1 counters" of a life gain trigger (D-256): the life gained.
   const ability = hadCountersThatNumber(
     hadCountersThatMany(conditionAmountThatMany(eventAmountThatMany(taken.ability))),
