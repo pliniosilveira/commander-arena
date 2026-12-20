@@ -97,6 +97,9 @@ export const TRIGGER_LEAVES_TO = defineRule<IrTrigger>({
     // Athreos, Shroud-Veiled: a creature (never `~`) "dies or is put into exile" is the battlefield, as a creature is a permanent there.
     'a creature with a coin counter on it dies or is put into exile',
     'another creature you control dies or is put into exile',
+    // Kaya's Ghostform (CR 303.4, 603.6c, 603.10a): the permanent an Aura enchants is on the battlefield.
+    'enchanted permanent dies or is put into exile',
+    'enchanted creature dies or is put into exile',
     // Reyhan, Last of the Abzan (CR 903.9): the commander's trip to the command zone.
     'a creature you control dies or is put into the command zone',
     // Shard of the Void Dragon (CR 700.4): "is put into a graveyard from the battlefield" is "dies", said of any permanent.
@@ -114,6 +117,7 @@ export const TRIGGER_LEAVES_TO = defineRule<IrTrigger>({
     '~ dies or is put into exile',
     'a creature is put into exile',
     'equipped creature dies or is put into exile',
+    'enchanted permanent dies or is put into exile or attacks',
     '~ dies or is put into exile from the battlefield or attacks',
     '~ dies or is put into your graveyard from the battlefield',
     '~ die or is put into exile from the battlefield',
@@ -163,11 +167,12 @@ export const TRIGGER_LEAVES_TO = defineRule<IrTrigger>({
     )(ctx, pos);
     if (!r.ok) return r;
     const [subject, to] = r.value;
-    // The bare "dies or is put into exile" is for a creature in the open ("a creature", "another creature you control"), not `~` or the attached creature.
+    // The bare "dies or is put into exile" is for a creature in the open ("a creature", "another creature you control") or the permanent an Aura
+    // enchants (Kaya's Ghostform: an enchanted permanent is on the battlefield, CR 303.4, so its trip to exile is from there), not `~` or the equipped creature.
     if (
       r.value[1].length === 2 &&
       /dies or is put into exile$/iu.test(ctx.text.slice(pos, r.pos)) &&
-      (subject.det === 'self' || subject.det === 'enchanted' || subject.det === 'equipped')
+      (subject.det === 'self' || subject.det === 'equipped')
     ) {
       return fail(ctx, pos);
     }

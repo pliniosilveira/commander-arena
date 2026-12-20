@@ -1502,8 +1502,9 @@ const RETURN: Lowering<IrClause, Effects> = {
     }
     // "When enchanted creature dies, return that card to the battlefield under its owner's control" (issue 89, Gift of Immortality, CR 400.7, 603.10a): "that card" is the card the
     // enchanted creature became in the graveyard, not the creature the Aura was attached to (the binding pass names that one). "Return it" (Journey to Eternity) is the same card.
+    // Kaya's Ghostform (CR 603.6c, 603.10a): "dies or is put into exile" looks for the card in each zone the events name.
     if (
-      ctx.auraDies &&
+      (ctx.auraDies || ctx.attachedLeaves) &&
       zone === 'battlefield' &&
       chosen?.kind === 'noun' &&
       chosen.det === 'enchanted' &&
@@ -1512,13 +1513,16 @@ const RETURN: Lowering<IrClause, Effects> = {
     ) {
       const blocked = missingFeatures(['selector:triggerCard', 'selector:triggerSubject']);
       if (blocked.length > 0) return failure(clause, blocked);
-      ctx.returnedDyingCard = true;
+      if (ctx.auraDies) ctx.returnedDyingCard = true;
       return {
         ok: true,
         value: [
           {
             kind: 'moveToZone',
-            objects: { kind: 'triggerCard' },
+            objects:
+              ctx.triggerCardZones === undefined
+                ? { kind: 'triggerCard' }
+                : { kind: 'triggerCard', zones: [...ctx.triggerCardZones] },
             to: 'battlefield',
             controller: to.whose ?? 'you',
             ...(to.tapped === true ? { tapped: true } : {}),

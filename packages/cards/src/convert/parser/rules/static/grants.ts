@@ -190,13 +190,29 @@ const PROTECTION: Parser<Effects> = choice(
   map(
     sequence(
       pattern(/protection from the (?:last )?chosen color(?![\p{L}\p{N}])/iu),
-      optional(pattern(/\. This effect doesn['\u2019]t remove ~(?![\p{L}\p{N}])/iu), null),
+      optional(
+        choice(
+          map(
+            pattern(/\. This effect doesn['\u2019]t remove ~(?![\p{L}\p{N}])/iu),
+            () => 'source' as const,
+          ),
+          // Benevolent Blessing (issue 1129, CR 702.16c, 702.16d, 613.7e): the Auras and Equipment of the controller attached when the effect began stay attached.
+          map(
+            pattern(
+              /\. This effect doesn['\u2019]t remove Auras and Equipment you control that are already attached to it(?![\p{L}\p{N}])/iu,
+            ),
+            () => 'yours' as const,
+          ),
+        ),
+        null,
+      ),
     ),
     ([, tail]): Effects => [
       {
         kind: 'grantProtection',
         chosenColor: true,
-        ...(tail === null ? {} : { exceptSource: true }),
+        ...(tail === 'source' ? { exceptSource: true } : {}),
+        ...(tail === 'yours' ? { keepsAttachedYouControl: true } : {}),
       },
     ],
   ),

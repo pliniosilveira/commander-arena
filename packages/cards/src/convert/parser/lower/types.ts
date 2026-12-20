@@ -432,6 +432,11 @@ export interface LowerContext {
    */
   auraDies: boolean;
   /**
+   * True when every event of the triggered ability is the attached permanent dying or leaving the battlefield for the zones it names (Kaya's Ghostform: "When enchanted permanent dies
+   * or is put into exile", CR 603.6c, 603.10a): "that card" is the card the host became in one of those zones (`triggerCard` with `zones`).
+   */
+  attachedLeaves: boolean;
+  /**
    * True after the instruction "return that card to the battlefield" of the dies trigger of an Aura's enchanted creature has been lowered (issue 89, Gift of Immortality, CR 400.7, 603.10a):
    * the creature that returned is what "that creature" of the next instruction is (the engine's `moved`), not the one that died.
    */
@@ -953,6 +958,7 @@ export function newContext(
     theirPlayer: null,
     selfGraveyardEntry: false,
     auraDies: false,
+    attachedLeaves: false,
     returnedDyingCard: false,
     itDied: false,
     diesTrigger: false,

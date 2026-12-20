@@ -11553,6 +11553,11 @@ export type Keyword =
       readonly from: 'color';
       readonly colors: readonly Color[];
       readonly exceptSource?: ObjectId;
+      /**
+       * Issue 1129 (Benevolent Blessing): only what `keepsAttachedYouControl` becomes once applied, never written in a card: an Aura or Equipment that `controller` controls, attached to the
+       * permanent with this protection since a timestamp no later than `before` (the timestamp of the effect, CR 613.7e: an attachment is stamped anew as it becomes attached), stays attached.
+       */
+      readonly keepsAttached?: { readonly controller: SeatId; readonly before: number };
     }
   /**
    * "Protection from each color that's not in your commander's color identity" (CR 702.16h, 702.16i, 903.4, 903.4f; D-259): protection from each of
@@ -11616,7 +11621,17 @@ export type Keyword =
    * color the permanent that gives the keyword chose as it entered (needs `asEntersChoose` `color`); it chose none: nothing is given. `exceptSource`: the Aura that gives
    * it is not stopped by it (an Aura of the chosen color stays attached, CR 702.16d, 704.5m).
    */
-  | { readonly kind: 'protection'; readonly from: 'chosenColor'; readonly exceptSource?: true }
+  | {
+      readonly kind: 'protection';
+      readonly from: 'chosenColor';
+      readonly exceptSource?: true;
+      /**
+       * "This effect doesn't remove Auras and Equipment you control that are already attached to it." (Benevolent Blessing, issue 1129; CR 702.16c, 702.16d, 704.5m, 704.5n): the Auras and
+       * Equipment the controller of the permanent that gives the keyword controls, attached to the protected permanent when the effect began (the permanent's timestamp, CR 613.7e), are not
+       * removed by it. It does not let a new one be attached, and every other part of protection (targets, damage, blocks) still applies to them.
+       */
+      readonly keepsAttachedYouControl?: true;
+    }
 
   /** Protection from a creature that currently has the Ring-bearer designation (D-577). */
   | { readonly kind: 'protection'; readonly from: 'ringBearer' }

@@ -130,12 +130,15 @@ function attachedWhat(noun: IrNoun, event: string, ctx: LowerContext): LowerResu
   const needed = noun.det === 'enchanted' ? 'Aura' : 'Equipment';
   const types = noun.filter.types ?? [];
   const onlyCreature = types.length === 1 && types[0] === 'creature';
+  // Kaya's Ghostform (CR 303.4b): "enchanted permanent" is whatever the Aura enchants, which is exactly the engine's `attached` subject.
+  const anyPermanent = noun.det === 'enchanted' && types.length === 0;
   if (
     !ATTACHED_EVENTS.has(event) ||
     !ctx.faceSubtypes.includes(needed) ||
-    !onlyCreature ||
+    !(onlyCreature || anyPermanent) ||
     (noun.filter.supertypes?.length ?? 0) > 0 ||
-    (noun.det === 'enchanted' && ANY_HOST_EVENTS.has(event))
+    (noun.filter.subtypes?.length ?? 0) > 0 ||
+    (onlyCreature && noun.det === 'enchanted' && ANY_HOST_EVENTS.has(event))
   ) {
     return failure(noun);
   }
@@ -2817,6 +2820,14 @@ function lowerTriggeredAbility(
   ctx.auraDies = triggers.every(
     (t) => t.kind === 'dies' && 'kind' in t.what && t.what.kind === 'attached',
   );
+  ctx.attachedLeaves =
+    triggers.length > 0 &&
+    triggers.every(
+      (t) =>
+        (t.kind === 'dies' || t.kind === 'leavesBattlefield') &&
+        'kind' in t.what &&
+        t.what.kind === 'attached',
+    );
   // D-284: "it" is the card of a creature that died only when every event is `~` dying: a leave-the-battlefield trigger may find the card in any zone.
   ctx.itDied = triggers.every(
     (t) => t.kind === 'dies' && 'kind' in t.what && t.what.kind === 'this',
