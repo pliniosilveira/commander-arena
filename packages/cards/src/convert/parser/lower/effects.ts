@@ -341,6 +341,7 @@ import { RANDOM_OPPONENT_LOWERINGS } from './random-opponent';
 import { RANDOM_TAKEOVER_LOWERINGS } from './random-takeover';
 import { RECRUIT_LOWERINGS } from './recruit';
 import { REMOVE_ALL_OF_THEM_LOWERINGS } from './remove-all-of-them';
+import { REPEAT_UNLESS_LOWERINGS } from './repeat-unless';
 import { RETURN_AS_AURA_LOWERINGS } from './return-as-aura';
 import { lowerReturnAsCreature } from './return-as-creature';
 import { RETURN_CONTROL_LOWERINGS } from './return-control';
@@ -5122,6 +5123,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...EXILE_GROUP_SEARCH_THAT_MANY_LOWERINGS,
   ...COUNTER_BLITZ_C_LOWERINGS,
   ...COUNTER_BLITZ_E_LOWERINGS,
+  ...REPEAT_UNLESS_LOWERINGS,
   ...SEARCH_INSTEAD_EVIDENCE_LOWERINGS,
   ...REVEAL_CHOSEN_TYPE_LOWERINGS,
   ...RETURNED_LAND_LOWERINGS,

@@ -259,7 +259,10 @@ export interface Scope {
    * `extraCombat` follows the combat phase that is going on.
    */
   readonly combatStepSpell?: boolean;
-  /** True in the text of a sorcery (cast in a main phase): an `extraCombat` with `thenMain` follows the main phase it resolves in (Seize the Day, CR 505.1a). */
+  /**
+   * True in the text of a sorcery (cast in a main phase) or of an ability activated only as a sorcery (Aggravated Assault, CR 602.5d): an `extraCombat` with `thenMain` follows the
+   * main phase it resolves in (Seize the Day, CR 505.1a).
+   */
   readonly mainPhaseSpell?: boolean;
   /** True after a `removeFromCombat` in the same sequence: the `removedFromCombat` reference has something to mean (CR 608.2c). */
   readonly removedAvailable?: boolean;
@@ -8916,11 +8919,36 @@ function checkSearch(
   }
   // CR 608.2c, 608.2d: "If <condition>, you may put that card onto the battlefield. If you don't, put it into your hand": one card found by you, which goes into the hand unless it is put.
   if (e.mayPut !== undefined) {
-    const put = e.mayPut as { condition?: Condition; tapped?: unknown; mandatory?: unknown };
-    if (put.condition === undefined || typeof put.condition !== 'object') {
-      issue(out, `${path}.mayPut.condition`, 'mayPut needs a condition');
-    } else {
-      checkCondition(put.condition, `${path}.mayPut.condition`, out);
+    const put = e.mayPut as {
+      condition?: Condition;
+      foundIs?: ObjectFilter;
+      tapped?: unknown;
+      mandatory?: unknown;
+    };
+    if (put.condition === undefined && put.foundIs === undefined) {
+      issue(out, `${path}.mayPut.condition`, 'mayPut needs a condition or a quality of the card');
+    } else if (put.condition !== undefined) {
+      if (typeof put.condition !== 'object') {
+        issue(out, `${path}.mayPut.condition`, 'mayPut.condition must be a condition');
+      } else {
+        checkCondition(put.condition, `${path}.mayPut.condition`, out);
+      }
+    }
+    // CR 608.2c (Archdruid's Charm): "if it's a land card": qualities of the card found, never where it is or whose.
+    if (put.foundIs !== undefined) {
+      checkFilter(put.foundIs, `${path}.mayPut.foundIs`, out);
+      if (
+        filterSome(
+          put.foundIs,
+          (f) => f.zone !== undefined || f.controller !== undefined || f.owner !== undefined,
+        )
+      ) {
+        issue(
+          out,
+          `${path}.mayPut.foundIs`,
+          'the qualities of the card found: no zone, controller or owner',
+        );
+      }
     }
     if (put.tapped !== undefined && put.tapped !== true) {
       issue(out, `${path}.mayPut.tapped`, 'tapped must be true when present');

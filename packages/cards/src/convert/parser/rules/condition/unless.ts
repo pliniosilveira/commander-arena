@@ -90,6 +90,9 @@ export const CONDITION_UNLESS_PAYS = defineRule<IrCondition>({
     'unless target player sacrifices a creature',
     'unless they sacrifice a creature or pay 2 life',
     'unless that player sacrifices a land or pays 1 life',
+    // Torment of Hailfire (CR 118.12a, 701.9): or a card of the hand.
+    'unless that player sacrifices a nonland permanent of their choice or discards a card',
+    'unless they sacrifice a creature or discard a card',
     // Enchanter's Bane: the permanent the instruction named.
     'unless that player sacrifices it',
     // Painful Quandary (CR 701.9, 118.12a): the player the instruction was said of discards a card of their choice.
@@ -151,6 +154,8 @@ export const CONDITION_UNLESS_PAYS = defineRule<IrCondition>({
     'unless its controller pays {X}',
     'unless that player pays {R/W}',
     'unless that player pays {1} or discards a card',
+    'unless that player sacrifices a creature or discards 0 cards',
+    'unless that player sacrifices a creature or discard a card',
     'if that player pays {1}',
     'unless you pays {1}',
     'unless that player pay {1}',
@@ -166,10 +171,12 @@ export const CONDITION_UNLESS_PAYS = defineRule<IrCondition>({
       map(spanned(literal('unless they sacrifice ')), ({ span }) => ({
         who: anaphor(span, 'they'),
         orPays: ' or pay ',
+        orDiscards: ' or discard ',
       })),
       map(spanned(literal('unless that player sacrifices ')), ({ span }) => ({
         who: anaphor(span, 'that player'),
         orPays: ' or pays ',
+        orDiscards: ' or discards ',
       })),
       map(
         sequence(
@@ -180,7 +187,7 @@ export const CONDITION_UNLESS_PAYS = defineRule<IrCondition>({
           ),
           literal(' sacrifices '),
         ),
-        ([, who]) => ({ who, orPays: ' or pays ' }),
+        ([, who]) => ({ who, orPays: ' or pays ', orDiscards: ' or discards ' }),
       ),
     );
     const theirs = sequence(
@@ -193,7 +200,7 @@ export const CONDITION_UNLESS_PAYS = defineRule<IrCondition>({
       optional(literal(' of their choice'), null),
     )(ctx, pos);
     if (theirs.ok) {
-      const [{ who, orPays }, what] = theirs.value;
+      const [{ who, orPays, orDiscards }, what] = theirs.value;
       const cost: IrCost = {
         kind: 'sacrifice',
         what,
@@ -209,6 +216,15 @@ export const CONDITION_UNLESS_PAYS = defineRule<IrCondition>({
         ),
         literal(' life'),
       )(ctx, theirs.pos);
+      // Torment of Hailfire (CR 118.12a, 701.9): "... or discards a card": cards of the hand, the player's choice, as the other cost.
+      const discard = sequence(
+        literal(orDiscards),
+        satisfy(
+          spanned(family<IrAmount>('amount', { only: ['amount.number', 'amount.article'] })),
+          ({ value }) => value.kind === 'number' && value.value >= 1,
+        ),
+        pattern(/ cards?(?![\p{L}\p{N}])/iu),
+      )(ctx, theirs.pos);
       const orCost: IrCost[] = life.ok
         ? [
             {
@@ -218,8 +234,17 @@ export const CONDITION_UNLESS_PAYS = defineRule<IrCondition>({
               rule: 'condition.unless-pays',
             },
           ]
-        : [];
-      const end = life.ok ? life.pos : theirs.pos;
+        : discard.ok && !life.ok
+          ? [
+              {
+                kind: 'discard',
+                amount: discard.value[1].value,
+                span: discard.value[1].span,
+                rule: 'condition.unless-pays',
+              },
+            ]
+          : [];
+      const end = life.ok ? life.pos : discard.ok ? discard.pos : theirs.pos;
       return {
         ok: true,
         value: {

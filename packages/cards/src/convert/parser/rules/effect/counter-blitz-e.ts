@@ -5,7 +5,7 @@
  *   battlefield tapped. If you don't put the card onto the battlefield, put it into your hand. Then shuffle."
  */
 import { fail, literal, pattern, satisfy, sequence } from '../../combinators';
-import type { IrAmount, IrCondition, IrFlag, IrNoun } from '../../ir/types';
+import type { IrAmount, IrCondition, IrFlag, IrNoun, IrTypeList } from '../../ir/types';
 import { BOUNDARY } from '../noun/phrases';
 import { defineRule, family, spanned } from '../registry';
 import { type Clauses, single } from './operands';
@@ -162,7 +162,83 @@ export const EFFECT_SEARCH_REVEAL_PUT_ELSE_HAND = defineRule<Clauses>({
   ),
 });
 
+const TYPE_RULE = 'effect.search-reveal-put-if-type-else-hand';
+
+/**
+ * `effect.search-reveal-put-if-type-else-hand` (CR 701.23 Search, 701.20 Reveal, 608.2c, 701.24 Shuffle): "Search your library for a creature or land card and reveal it. Put it onto the
+ * battlefield tapped if it's a land card. Otherwise, put it into your hand. Then shuffle." (Archdruid's Charm). Four sentences that are one instruction (kept together by `splitSentences`),
+ * with no choice: the card found goes onto the battlefield when it has the card type named, otherwise into the hand. The engine's `search` with a `mayPut` that is `mandatory` and reads
+ * `foundIs`. Not read: a quality other than one card type, a plural or counted noun, another place for the card or for the "otherwise", no reveal, no shuffle, another player's library.
+ */
+export const EFFECT_SEARCH_REVEAL_PUT_IF_TYPE_ELSE_HAND = defineRule<Clauses>({
+  id: TYPE_RULE,
+  family: 'effect',
+  leading: ['search'],
+  cites: [
+    'CR 701.23a (Search)',
+    'CR 701.20a (Reveal)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 701.24a (Shuffle)',
+  ],
+  examples: [
+    "search your library for a creature or land card and reveal it. put it onto the battlefield tapped if it's a land card. otherwise, put it into your hand. then shuffle",
+    'Search your library for a creature or land card and reveal it. Put it onto the battlefield if it’s a creature card. Otherwise, put it into your hand. Then shuffle',
+  ],
+  rejects: [
+    "search your library for a creature or land card and reveal it. put it onto the battlefield tapped if it's a land card. otherwise, put it into your hand",
+    "search your library for a creature or land card. put it onto the battlefield tapped if it's a land card. otherwise, put it into your hand. then shuffle",
+    "search your library for a creature or land card and reveal it. put it onto the battlefield tapped if it's a land card. otherwise, put it into your graveyard. then shuffle",
+    "search your library for a creature or land card and reveal it. put it onto the battlefield tapped if it's a basic land card. otherwise, put it into your hand. then shuffle",
+    "search your library for two creature or land cards and reveal them. put them onto the battlefield tapped if they're land cards. otherwise, put them into your hand. then shuffle",
+    "search their library for a creature or land card and reveal it. put it onto the battlefield tapped if it's a land card. otherwise, put it into your hand. then shuffle",
+  ],
+  parse: single(
+    TYPE_RULE,
+    (ctx, pos) => {
+      const head = sequence(
+        literal('search your library for '),
+        satisfy(family<IrNoun>('noun', { only: ['noun.library-card'] }), (noun) => !noun.plural),
+        pattern(
+          / and reveal it\. put it onto the battlefield( tapped)? if it['’]s an? (artifact|creature|enchantment|land|planeswalker|battle) card\. /iu,
+        ),
+      )(ctx, pos);
+      if (!head.ok) return head;
+      const [, cards, put] = head.value;
+      const tail = spanned(
+        pattern(new RegExp(`otherwise, put it into your hand\\. then shuffle${BOUNDARY}`, 'iu')),
+      )(ctx, head.pos);
+      if (!tail.ok) return tail;
+      const span = { start: pos, end: head.pos };
+      const tapped: IrFlag = { kind: 'flag', value: (put[1] ?? '') !== '', span, rule: TYPE_RULE };
+      const mandatory: IrFlag = { kind: 'flag', value: true, span, rule: TYPE_RULE };
+      const foundIs: IrTypeList = {
+        kind: 'typeList',
+        subtypes: [],
+        cardTypes: [(put[2] ?? '').toLowerCase()],
+        span,
+        rule: TYPE_RULE,
+      };
+      return { ok: true, value: { cards, tapped, mandatory, foundIs }, pos: tail.pos };
+    },
+    ({
+      cards,
+      tapped,
+      mandatory,
+      foundIs,
+    }: {
+      cards: IrNoun;
+      tapped: IrFlag;
+      mandatory: IrFlag;
+      foundIs: IrTypeList;
+    }) => ({
+      verb: 'searchMayPut',
+      args: { cards, foundIs, tapped, mandatory },
+    }),
+  ),
+});
+
 export const COUNTER_BLITZ_E_EFFECT_RULES = [
   EFFECT_SEARCH_REVEAL_MAY_PUT_ELSE_HAND,
   EFFECT_SEARCH_REVEAL_PUT_ELSE_HAND,
+  EFFECT_SEARCH_REVEAL_PUT_IF_TYPE_ELSE_HAND,
 ];

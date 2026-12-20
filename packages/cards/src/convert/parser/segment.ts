@@ -26,6 +26,7 @@ import {
 import { COUNTER_BLITZ_C_JOINS } from './segment-counter-blitz-c';
 import {
   COUNTER_BLITZ_E_SEARCH_JOIN,
+  SEARCH_PUT_IF_TYPE_OTHERWISE_HAND_JOIN,
   SEARCH_PUT_OTHERWISE_HAND_JOIN,
 } from './segment-counter-blitz-e';
 import {
@@ -60,6 +61,7 @@ import {
   PREVENT_REFLECT_PAIR_JOINS,
   PREVENT_REFLECT_TRIPLE_JOINS,
 } from './segment-prevent-reflect';
+import { REPEAT_UNLESS_PAIR_JOINS } from './segment-repeat-unless';
 import { REVEAL_UNTIL_PAIR_JOINS, REVEAL_UNTIL_TRIPLE_JOINS } from './segment-reveal-until';
 import { SEARCH_INSTEAD_TRIPLE_JOINS } from './segment-search-instead';
 import { SEARCH_COUNTED_SPLIT_TRIPLE_JOINS, SEARCH_SPLIT_REST_JOIN } from './segment-search-rest';
@@ -2760,7 +2762,11 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     if (
       a !== undefined &&
       d !== undefined &&
-      [COUNTER_BLITZ_E_SEARCH_JOIN, SEARCH_PUT_OTHERWISE_HAND_JOIN].some(
+      [
+        COUNTER_BLITZ_E_SEARCH_JOIN,
+        SEARCH_PUT_OTHERWISE_HAND_JOIN,
+        SEARCH_PUT_IF_TYPE_OTHERWISE_HAND_JOIN,
+      ].some(
         ([first, second, third, fourth]) =>
           said(a, first) && said(b, second) && said(c, third) && said(d, fourth),
       )
@@ -3254,6 +3260,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...SECRET_NUMBERS_PAIR_JOINS,
           ...REVEAL_UNTIL_PAIR_JOINS,
           ...AURA_TOKENS_EACH_PAIR_JOINS,
+          ...REPEAT_UNLESS_PAIR_JOINS,
           ...KEYWORD_CARDS_PAIR_JOINS,
           ...KEYWORD_GAIN_PAIR_JOINS,
           ...UNTAP_ANIMATE_PAIR_JOINS,

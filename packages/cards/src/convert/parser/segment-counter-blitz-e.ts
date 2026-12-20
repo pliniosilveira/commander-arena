@@ -17,6 +17,17 @@ export const COUNTER_BLITZ_E_SEARCH_JOIN: readonly [RegExp, RegExp, RegExp, RegE
 ];
 
 /**
+ * Archdruid's Charm: the four sentences of a search that puts its card onto the battlefield when it is of a card type, or else into the hand (read by
+ * `effect.search-reveal-put-if-type-else-hand`).
+ */
+export const SEARCH_PUT_IF_TYPE_OTHERWISE_HAND_JOIN: readonly [RegExp, RegExp, RegExp, RegExp] = [
+  SEARCH_AND_REVEAL,
+  /^put it onto the battlefield(?: tapped)? if it['’]s an? [a-z]+ card\.$/i,
+  /^otherwise, put it into your hand\.$/i,
+  THEN_SHUFFLE,
+];
+
+/**
  * Stoic Farmer: the four sentences of a search that puts its card onto the battlefield or else into the hand with no choice (read by `effect.search-reveal-put-else-hand`).
  */
 export const SEARCH_PUT_OTHERWISE_HAND_JOIN: readonly [RegExp, RegExp, RegExp, RegExp] = [

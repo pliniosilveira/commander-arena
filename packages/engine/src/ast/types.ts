@@ -9501,7 +9501,13 @@ export type Effect =
        * `zones`, `maxAmount`, `totalManaValue` or `anyNumber`, `reveal` and `shuffle` as the text says).
        */
       readonly mayPut?: {
-        readonly condition: Condition;
+        /** The condition of the game. Absent only with `foundIs`. */
+        readonly condition?: Condition;
+        /**
+         * "Put it onto the battlefield tapped if it's a land card. Otherwise, put it into your hand." (Archdruid's Charm; CR 701.23, 608.2c): the card found must have these qualities,
+         * read as it is revealed in the library, for it to go onto the battlefield; with `condition` both must hold. Qualities of the card only (no zone, controller or owner).
+         */
+        readonly foundIs?: ObjectFilter;
         readonly tapped?: true;
         /**
          * "If an opponent controls more lands than you, put it onto the battlefield tapped. Otherwise, put it into your hand" (CR 701.23, 608.2c; Stoic Farmer): the card is not a choice;
