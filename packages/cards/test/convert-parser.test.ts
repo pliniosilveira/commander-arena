@@ -937,6 +937,7 @@ describe('unmatched abilities', () => {
       'condition.mana-spent-or-more',
       'condition.mana-spent-less-than-mana-value',
       'condition.no-mana-spent',
+      'condition.own-early-turn',
       'condition.treasure-mana-spent',
       'condition.discarded-card-has-madness',
       'condition.spell-mana-value-or-more',

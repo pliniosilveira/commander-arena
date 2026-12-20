@@ -5385,7 +5385,9 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'controlsNamed' ||
         kind === 'castThisWay'
         ? []
-        : missingFeatures([`condition:${kind}`]),
+        : kind === 'ownEarlyTurn'
+          ? missingFeatures(['condition:ownTurnNumber'])
+          : missingFeatures([`condition:${kind}`]),
     );
   }
   // Only the verbs that read `duration` take one ("until end of turn" on a tap or a destroy is

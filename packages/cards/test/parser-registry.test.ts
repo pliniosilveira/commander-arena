@@ -2174,6 +2174,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.no-mana-spent': permanent(
     (e) => `Whenever an opponent casts a spell, if ${e}, counter that spell.`,
   ),
+  // Starting Town: the condition of an "enters tapped unless" replacement.
+  'condition.own-early-turn': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.mana-spent-or-more': permanent(
     (e) =>
       `Whenever you cast an instant or sorcery spell, you gain 1 life. If ${e}, you gain 3 life instead.`,

@@ -7,6 +7,7 @@ import { fail, pattern, sequence } from '../../combinators';
 import type { IrCondition } from '../../ir/types';
 import { quantity } from '../amount/index';
 import { defineRule, spanned } from '../registry';
+import { TURN_ORDINALS } from '../static/angels';
 
 /**
  * `condition.mana-spent-or-more`: "five or more mana was spent to cast that spell" (CR 601.2h: the mana paid for the spell's cost, which the engine counts
@@ -156,8 +157,52 @@ export const CONDITION_NO_MANA_SPENT = defineRule<IrCondition>({
   },
 });
 
+/**
+ * `condition.own-early-turn`: "it's your first, second, or third turn of the game" (Starting Town; CR 500.1: a player's turns are counted, the turn in progress included). It is the
+ * controller's own turn and one of their first N turns; on an opponent's turn it is false. Not read: "turn" with two or more turns, "turns" with one, a list that skips a turn,
+ * "each player's", "the game's".
+ */
+export const CONDITION_OWN_EARLY_TURN = defineRule<IrCondition>({
+  id: 'condition.own-early-turn',
+  family: 'condition',
+  leading: ["it's", 'it’s'],
+  cites: ['CR 500.1 (Beginning of the Turn)', 'CR 603.4 (Handling Triggered Abilities)'],
+  examples: [
+    "it's your first, second, or third turn of the game",
+    'it’s your first, second, or third turn of the game',
+    "it's your first turn of the game",
+  ],
+  rejects: [
+    "it's your second turn of the game",
+    "it's your first, third, or fourth turn of the game",
+    "it's your first, second, or third turns of the game",
+    "it's your first turn",
+    "it's each player's first turn of the game",
+  ],
+  parse: (ctx, pos) => {
+    const id = 'condition.own-early-turn';
+    const r = sequence(
+      pattern(/it['’]s your /iu),
+      TURN_ORDINALS,
+      pattern(/ turn of the game(?![\p{L}\p{N}])/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'ownEarlyTurn', turns: r.value[1] },
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const NIV_CONDITION_RULES = [
   CONDITION_MANA_SPENT_OR_MORE,
   CONDITION_MANA_SPENT_LESS_THAN_MANA_VALUE,
   CONDITION_NO_MANA_SPENT,
+  CONDITION_OWN_EARLY_TURN,
 ];

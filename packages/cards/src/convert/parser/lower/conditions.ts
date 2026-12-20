@@ -1498,6 +1498,13 @@ export function lowerCondition(
             exceptTargetController: true,
           });
     }
+    case 'ownEarlyTurn': {
+      // CR 500.1 (Starting Town): the controller's own turn, one of their first N.
+      const blocked = missingFeatures(['condition:ownTurnNumber']);
+      return blocked.length > 0
+        ? failure(c, blocked)
+        : ok({ kind: 'ownTurnNumber', compare: { cmp: 'atMost', value: test.turns } });
+    }
     case 'loyaltyActivatedThisTurn': {
       // CR 606.3 (The Chain Veil): a loyalty ability the controller activated this turn, read from the turn log.
       const blocked = missingFeatures(['condition:loyaltyAbilityActivatedThisTurn']);
