@@ -2086,6 +2086,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.crew-bonus': asIs,
   'static.spells-you-cast-have-keyword': asIs,
   'static.spells-you-control-have-split-second': asIs,
+  'static.spells-you-control-have-deathtouch': asIs,
   'static.first-spell-from-exile-has-cascade': asIs,
   'static.first-spell-with-treasure-mana-has-cascade': asIs,
   'static.first-spell-has-cascade': asIs,
@@ -2261,6 +2262,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'condition.descended-this-turn': permanent(
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
+  ),
+  'condition.card-put-into-graveyard-this-turn': permanent(
+    (e) => `At the beginning of each end step, if ${e}, you gain 1 life.`,
   ),
   'condition.played-land-this-turn': permanent(
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,

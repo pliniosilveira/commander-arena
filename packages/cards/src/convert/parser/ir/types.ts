@@ -1775,8 +1775,9 @@ export interface IrCondition extends IrNode {
     // Sphinx's Tutelage (CR 105.1, 608.2c): "two nonland cards that share a color were milled this way"; lowered only after a mill.
     | { readonly kind: 'movedShareColorNonland' }
     | { readonly kind: 'cardLeftYourGraveyard'; readonly types?: readonly string[] }
-    // Ahoy Mateys deck, group 5: "you descended this turn".
-    | { readonly kind: 'descendedThisTurn' }
+    // Ahoy Mateys deck, group 5: "you descended this turn". Judith deck (issue 1137, Raphael, Fiendish Savior): "a creature card was put into your graveyard from anywhere this turn",
+    // with `types` the card types one of which the card has instead of a permanent type.
+    | { readonly kind: 'descendedThisTurn'; readonly types?: readonly string[] }
     // Mind Flayarrrs deck (River of Tears): "you played a land this turn" (CR 305.1).
     | { readonly kind: 'playedLandThisTurn' }
     // Stage P50 (D-207): "it targets a tapped creature" (CR 601.2c, 601.2f)
@@ -3541,8 +3542,12 @@ export type IrStaticEffect =
         | 'replicateAtManaCost'
         | 'casualty'
         | 'conspire'
-        | 'splitSecond';
-      /** "Instant and sorcery spells you control have split second." (Samut, Tyrant of Naktamun, CR 702.61a, 707.10): the spells the controller controls, copies too; only with `splitSecond`. */
+        | 'splitSecond'
+        | 'deathtouch';
+      /**
+       * "Instant and sorcery spells you control have split second." (Samut, Tyrant of Naktamun, CR 702.61a, 707.10): the spells the controller controls, copies too; only with `splitSecond`
+       * or `deathtouch` ("Instant and sorcery spells you control have deathtouch.", Pestilent Spirit, CR 702.2b).
+       */
       readonly controlled?: true;
       /** "The first instant or sorcery spell you cast each turn has casualty 2." (Anhelo, CR 702.153a): the number after the keyword, a positive whole number; only with `casualty`. */
       readonly count?: number;

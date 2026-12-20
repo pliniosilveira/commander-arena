@@ -137,6 +137,53 @@ export const CONDITION_DESCENDED_THIS_TURN = defineRule<IrCondition>({
 });
 
 /**
+ * `condition.card-put-into-graveyard-this-turn`: "a creature card was put into your graveyard from anywhere this turn" (Raphael, Fiendish Savior; CR 404.1, 400.7, 603.4): a card of
+ * that card type the controller owns went to their graveyard from any zone since the turn began (a token is not a card). The engine's `descendedThisTurn` with `types`, read from
+ * the turn log as the event happens and again as the ability resolves. Not read: "a card" with no type, two types, another player's graveyard, a count, another zone than "anywhere",
+ * another time.
+ */
+export const CONDITION_CARD_PUT_INTO_GRAVEYARD_THIS_TURN = defineRule<IrCondition>({
+  id: 'condition.card-put-into-graveyard-this-turn',
+  family: 'condition',
+  leading: ['a', 'an'],
+  cites: ['CR 404.1 (Graveyard)', 'CR 400.7 (General)', 'CR 603.4 (Handling Triggered Abilities)'],
+  examples: [
+    'a creature card was put into your graveyard from anywhere this turn',
+    'an artifact card was put into your graveyard from anywhere this turn',
+  ],
+  rejects: [
+    'a creature card was put into your graveyard from anywhere this turn.',
+    'a card was put into your graveyard from anywhere this turn',
+    'a creature or artifact card was put into your graveyard from anywhere this turn',
+    "a creature card was put into an opponent's graveyard from anywhere this turn",
+    'a creature card was put into your graveyard from your hand this turn',
+    'a creature card was put into your graveyard from anywhere',
+    'two creature cards were put into your graveyard from anywhere this turn',
+    'an creature card was put into your graveyard from anywhere this turn',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        /(?:a (artifact|creature|enchantment|instant|land|planeswalker|sorcery|battle)|an (artifact|enchantment|instant)) card was put into your graveyard from anywhere this turn(?![\p{L}\p{N}])/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const type = /^an? (\w+) card/iu.exec(ctx.text.slice(pos, r.pos))?.[1]?.toLowerCase();
+    if (type === undefined) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'descendedThisTurn', types: [type] },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.card-put-into-graveyard-this-turn',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `condition.cast-from-graveyard`: "~ was cast from a graveyard" (CR 601.2a, 603.4; the card's own name or "this spell" reads as `~`): the spell the
  * text belongs to was cast from a graveyard (with Flashback or any other permission). The engine's `castFromZone` of the graveyard. Not read: another
  * zone, "from your graveyard" (the zone is the owner's graveyard either way, but the words are not those of the card), another spell ("that spell").
@@ -458,6 +505,7 @@ export const VRASKA_CONDITION_RULES = [
   CONDITION_MANA_FROM_TYPE_SPENT,
   CONDITION_CARD_LEFT_GRAVEYARD,
   CONDITION_DESCENDED_THIS_TURN,
+  CONDITION_CARD_PUT_INTO_GRAVEYARD_THIS_TURN,
   CONDITION_CAST_FROM_GRAVEYARD,
   CONDITION_CAST_FROM_HAND,
   CONDITION_CAST_FROM_EXILE,

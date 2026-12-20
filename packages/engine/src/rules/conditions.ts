@@ -819,11 +819,16 @@ export function evaluateCondition(
         );
       }
       return state.turnLog.leftGraveyard.includes(ctx.controller);
-    case 'descendedThisTurn':
+    case 'descendedThisTurn': {
       // A permanent card put into a graveyard of the controller from anywhere this turn (`TurnLog.graveyardEntries`: cards only, by owner, with their card types in the graveyard).
+      // Raphael, Fiendish Savior (`types`): a card of one of those card types instead.
+      const types = condition.types;
       return state.turnLog.graveyardEntries.some(
-        (e) => e.seat === ctx.controller && e.types.some(isPermanentType),
+        (e) =>
+          e.seat === ctx.controller &&
+          e.types.some((t) => (types === undefined ? isPermanentType(t) : types.includes(t))),
       );
+    }
     case 'playedLandThisTurn':
       // CR 305.1, 305.2: the land plays of the controller this turn (a land put onto the battlefield by an effect is not played).
       return getSeat(state, ctx.controller).landsPlayedThisTurn > 0;

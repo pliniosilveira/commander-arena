@@ -2,7 +2,8 @@
  * Replacement rule of the damage of "a source you control" (CR 614.1a, 120.3, 616.1, 701.10g): "If a source you control would deal damage to an opponent or a permanent an opponent controls,
  * it deals double that damage instead." (Twinflame Tyrant), "... to a permanent or player, it deals triple that damage to that permanent or player instead." (Fiery Emancipation), "... would deal
  * noncombat damage to an opponent or a permanent an opponent controls, it deals double that damage to that player or permanent instead." (Solphim, Mayhem Dominus) and "... it deals that much
- * damage plus 1 instead." (Tomik, Izzet Sparkmage). The source stays the source (CR 120.3); "noncombat" leaves combat damage alone (CR 120.2b).
+ * damage plus 1 instead." (Tomik, Izzet Sparkmage), and "If another source you control would deal noncombat damage to a permanent or player, it deals that much damage plus 1 to that
+ * permanent or player instead." (Tor Wauki the Younger). The source stays the source (CR 120.3); "noncombat" leaves combat damage alone (CR 120.2b).
  */
 import { choice, fail, literal, map, satisfy, sequence } from '../../combinators';
 import type { IrAbility, IrClause, IrFlag, IrNoun, Span } from '../../ir/types';
@@ -22,7 +23,9 @@ type Change =
  *   whatever the recipient. The long form with "double" and all damage is `replacement.damage-double`'s.
  * - "an opponent or a permanent an opponent controls": "it deals double|triple that damage [to that player or permanent] instead." (`damageDouble` with the opponents as recipients) or "it deals
  *   that much damage plus N instead." (`damageBonus`).
- * Not read: a source of a color, type or another player (the older rules read those), "another source", "to an opponent" alone, "plus" to a permanent or player, "minus", "plus X", a
+ * - "a permanent or player" with "it deals that much damage plus N [to that permanent or player] instead.": `damageBonus` with `anyRecipient`, the controller's own side included.
+ * "another source you control" (the filter's `other`: not the permanent with the ability) is read with "plus N" to a permanent or player only.
+ * Not read: a source of a color, type or another player (the older rules read those), "another source" with double or triple, "to an opponent" alone, "minus", "plus X", a
  * mismatched recipient in the tail ("to that permanent or player" after "an opponent ..."), and a missing period.
  */
 export const REPLACEMENT_DAMAGE_YOUR_SOURCES = defineRule<IrAbility>({
@@ -45,6 +48,8 @@ export const REPLACEMENT_DAMAGE_YOUR_SOURCES = defineRule<IrAbility>({
     'If a source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 1 instead.',
     'If a source you control would deal damage to a permanent or player, it deals double that damage instead.',
     'If a source you control would deal noncombat damage to a permanent or player, it deals double that damage to that permanent or player instead.',
+    'If another source you control would deal noncombat damage to a permanent or player, it deals that much damage plus 1 to that permanent or player instead.',
+    'If a source you control would deal damage to a permanent or player, it deals that much damage plus 2 instead.',
   ],
   rejects: [
     'If a source you control would deal damage to a permanent or player, it deals double that damage to that permanent or player instead.',
@@ -54,7 +59,9 @@ export const REPLACEMENT_DAMAGE_YOUR_SOURCES = defineRule<IrAbility>({
     'If a source would deal damage to a permanent or player, it deals triple that damage instead.',
     'If a source you control would deal damage to an opponent, it deals double that damage to that player instead.',
     'If a source you control would deal combat damage to a permanent or player, it deals double that damage instead.',
-    'If a source you control would deal damage to a permanent or player, it deals that much damage plus 2 instead.',
+    'If another source you control would deal noncombat damage to a permanent or player, it deals that much damage plus 1 to that player or permanent instead.',
+    'If another source you control would deal noncombat damage to a permanent or player, it deals that much damage plus 1 to that permanent or player instead',
+    'If another source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 1 instead.',
     'If a source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage minus 1 instead.',
     'If a source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus X instead.',
     'If a source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 0 instead.',
@@ -66,7 +73,12 @@ export const REPLACEMENT_DAMAGE_YOUR_SOURCES = defineRule<IrAbility>({
   parse: (ctx, pos) => {
     const head = sequence(
       literal('if '),
-      spanned(literal('a source you control')),
+      spanned(
+        choice<boolean>(
+          map(literal('a source you control'), () => false),
+          map(literal('another source you control'), () => true),
+        ),
+      ),
       literal(' would deal '),
       choice<boolean>(
         map(literal('noncombat damage to '), () => true),
@@ -108,8 +120,10 @@ export const REPLACEMENT_DAMAGE_YOUR_SOURCES = defineRule<IrAbility>({
     const end = literal(' instead.')(ctx, at);
     if (!end.ok) return end;
     const c = change.value;
-    // "plus N" is read for the opponents' side only (the engine's `damageBonus`), without the long tail.
-    if (c.kind === 'plus' && (recipients !== 'opponents' || long.ok)) return fail(ctx, pos);
+    // "plus N" to the opponents' side is read without the long tail; to a permanent or player with or without it (`anyRecipient`).
+    if (c.kind === 'plus' && recipients === 'opponents' && long.ok) return fail(ctx, pos);
+    // "another source" is read with "plus N" to a permanent or player only (to the opponents' side it is `replacement.damage-bonus-another`'s).
+    if (source.value && (c.kind !== 'plus' || recipients !== 'any')) return fail(ctx, pos);
     // "double" of all damage to a permanent or player, with the long tail, is `replacement.damage-double`'s.
     if (c.kind === 'times' && c.factor === 2 && recipients === 'any' && !noncombat && long.ok) {
       return fail(ctx, pos);
@@ -122,7 +136,7 @@ export const REPLACEMENT_DAMAGE_YOUR_SOURCES = defineRule<IrAbility>({
       filter: { raw: 'source', controller: 'you' },
       upTo: false,
       plural: false,
-      other: false,
+      other: source.value,
       span: source.span,
       rule: ID,
     };
@@ -135,6 +149,7 @@ export const REPLACEMENT_DAMAGE_YOUR_SOURCES = defineRule<IrAbility>({
               sources,
               amount: { kind: 'number', value: c.amount, span: c.span },
               ...(noncombat ? { noncombatOnly: flag(true) } : {}),
+              ...(recipients === 'any' ? { anyRecipient: flag(true) } : {}),
             },
             optional: false,
             span,

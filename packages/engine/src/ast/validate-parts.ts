@@ -6677,9 +6677,15 @@ export function checkCondition(
         issue(out, `${path}.level`, 'a class level is a whole number from 1');
       }
       break;
+    case 'descendedThisTurn':
+      // Raphael, Fiendish Savior (CR 404.1): the card types of the card put into the graveyard, when given.
+      if (c.types !== undefined) {
+        checkEnumList(out, `${path}.types`, c.types, CARD_TYPES, 'card type');
+        if (c.types.length === 0) issue(out, `${path}.types`, 'types names at least one card type');
+      }
+      break;
     case 'playerAttackedYouLastTurn':
     case 'cardLeftYourGraveyard':
-    case 'descendedThisTurn':
     case 'playedLandThisTurn':
     case 'yourMainPhase':
     case 'beforeBlockers':
