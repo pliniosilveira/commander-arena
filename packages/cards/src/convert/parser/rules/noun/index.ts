@@ -95,6 +95,7 @@ import { NOUN_LIBRARY_CARD_SHARES_TYPE_WITH_THAT_PERMANENT } from './library-sha
 import { LIMIT_BREAK_G4_EARLY_NOUN_RULES } from './limit-break-g4';
 import { LOREHOLD_G1_NOUN_RULES } from './lorehold-g1';
 import { LOREHOLD_G2_NOUN_RULES } from './lorehold-g2';
+import { LOYALTY_ABILITY_NOUN_RULES } from './loyalty-ability';
 import { MAESTROS_G3_NOUN_RULES } from './maestros-g3';
 import { ONE_OR_TWO_NOUN_RULES } from './one-or-two';
 import { NOUN_OTHER_SUBTYPE_PAIR } from './other-subtype-pair';
@@ -1964,6 +1965,8 @@ export const NOUN_RULES = [
   ...GALADRIEL_G3_NOUN_RULES,
   // Issue 100 (Sublime Epiphany): "target activated or triggered ability".
   ...STACK_ABILITY_NOUN_RULES,
+  // Verdant Command (issue 1158): "target loyalty ability of a planeswalker".
+  ...LOYALTY_ABILITY_NOUN_RULES,
   // Hylda deck, group 3 (issue 42): "any number of target tapped creatures with different controllers", before `noun.any-number-targets`, which would stop at "creatures".
   ...HYLDA_G3_NOUN_RULES,
   // Rampaging Yao Guai: "any number of target artifacts and/or enchantments with total mana value X or less", also before `noun.any-number-targets`.

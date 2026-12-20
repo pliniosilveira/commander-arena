@@ -1537,6 +1537,11 @@ export interface ObjectFilter {
    */
   readonly xInManaCost?: true;
   /**
+   * "Whenever you cast a modal spell" (Riku of Many Paths, CR 700.2, 601.2i): the spell on the stack is modal, its face's spell text has bulleted modes and says how many are chosen
+   * (a spell with spree or escalate is one too, CR 700.2h). Only a spell matches: a face-down spell has no text, and a card anywhere else is no spell.
+   */
+  readonly modal?: true;
+  /**
    * "Your first spell with {X} in its mana cost each turn" (Quandrix Unlimited deck, group E, CR 601.2i, 603.2): no other spell with an {X} in its mana cost was cast this turn by the
    * caster of this one, before it (`TurnLog.castSpells`; a copy is not cast, CR 707.10). Meant with `xInManaCost`. Read from the turn log, so it is read as the spell is cast (a cast
    * trigger) or as its cost is determined (a cost reduction, where the spell is not yet logged); refused in a static ability that nothing refreshes (a layer effect).
@@ -2170,9 +2175,14 @@ export interface ObjectFilter {
    * For stack objects: spells only, abilities only, or (D-207, CR 113.3c, 603.1) triggered abilities only ("target triggered ability"). A member of an
    * `anyOf` may set it when the outer filter does not ("target triggered ability or colorless spell": the outer filter has `zone: 'stack'`, one member
    * `stackKind: 'triggeredAbility'` and one `stackKind: 'spell'` with `colorless`). `activatedAbility` (Voidmage Husher, CR 113.3b, 602.1): an ability on the stack that was
-   * activated (a mana ability never uses the stack, CR 605.3b).
+   * activated (a mana ability never uses the stack, CR 605.3b). `loyaltyAbility` (Verdant Command, CR 606.2): an activated ability on the stack with a loyalty symbol in its cost.
    */
-  readonly stackKind?: 'spell' | 'ability' | 'triggeredAbility' | 'activatedAbility';
+  readonly stackKind?:
+    | 'spell'
+    | 'ability'
+    | 'triggeredAbility'
+    | 'activatedAbility'
+    | 'loyaltyAbility';
   /**
    * "Target spell or ability with a single target" (CR 115.9a, D-181): a spell or ability on the stack that was put there with exactly one target
    * (the number of times an object or player was chosen as a target, not how many of them are legal now; one object chosen twice is two).
@@ -8611,11 +8621,14 @@ export type Effect =
    * Sudden Substitution ("Exchange control of target noncreature spell and target creature"): each side may instead be a spell on the stack (a `target` slot whose filter says
    * `stackKind: 'spell'`). The spell's controller is its stored one (CR 112.2), changed at once and recorded in `StackData.gainedControl` (`rules/spell-control.ts`, event
    * `spellControlChanged`); it lasts for as long as the spell does, and the permanent the spell becomes is controlled by that player too (CR 110.2b, 608.3a).
+   *
+   * Shifting Grift ("Exchange control of two target creatures"): `second` is left out and `first` is one `target` slot of exactly two (CR 115.3: two different objects for one word
+   * "target"); its two targets are the two sides. If one of them is no longer a legal target, the slot names one object and nothing happens (CR 701.12a).
    */
   | {
       readonly kind: 'exchangeControl';
       readonly first: ObjectSelector;
-      readonly second: ObjectSelector;
+      readonly second?: ObjectSelector;
     }
   /**
    * "You and that opponent each gain control of all creatures the other controls until end of turn." (CR 701.12a, 613.1b, 611.2a, 611.2c): `objects` is an `each` selector naming a
@@ -17013,6 +17026,13 @@ export interface ModeChoice {
    * for which each target slot cannot get a target of its own is not offered. Not with `repeatable`.
    */
   readonly differentTargets?: true;
+  /**
+   * "Whenever you cast a modal spell, choose up to X, where X is the number of times you chose a mode for that spell —" (Riku of Many Paths, CR 700.2, 700.2b, 700.2d): the most modes
+   * that may be chosen is the number of modes chosen for the spell that triggered the ability (`triggerSubject`), each time a mode was chosen counted (a mode chosen twice counts two),
+   * and never more than `max`. Read as the triggered ability is put on the stack. Only a triggered ability of a `castSpell` trigger, with `min` 0, without `repeatable`, `maxIf`,
+   * `allOrNone` or `random`.
+   */
+  readonly maxTriggerSpellModes?: true;
 }
 
 export interface SpellMode {

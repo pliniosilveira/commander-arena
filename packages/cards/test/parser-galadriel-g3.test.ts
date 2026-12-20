@@ -185,7 +185,7 @@ describe('"Exchange control of ~ and target nonland permanent." (CR 701.12)', ()
 
   test('the near misses are not read', () => {
     for (const line of [
-      '{5}{U}: Exchange control of two target creatures.',
+      '{5}{U}: Exchange control of three target creatures.',
       '{5}{U}: Exchange control of ~.',
       '{5}{U}: Exchange control of ~ and target creatures.',
       '{5}{U}: Exchange control of ~ and up to one target creature.',

@@ -2780,7 +2780,11 @@ function playerVerb(
       if (verb === 'discard' && arg(clause, 'upTo') !== undefined) {
         const blocked = missingFeatures(['selector:discardUpTo']);
         if (blocked.length > 0) return failure(clause, blocked);
-        if (typeof amount.value !== 'number') return failure(clause);
+        // Mishra's Command (CR 107.3a): "up to X cards", the X of the spell.
+        const xOrNumber =
+          typeof amount.value === 'number' ||
+          (typeof amount.value === 'object' && amount.value.kind === 'x');
+        if (!xOrNumber) return failure(clause);
         ctx.thisWay = 'discarded';
         return {
           ok: true,

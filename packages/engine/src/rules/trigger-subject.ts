@@ -10,6 +10,8 @@ import type { Ability } from '../ast/types';
 /** Whether the triggered ability's effect names the `triggerSubject` object reference. */
 export function readsTriggerSubject(ability: Ability): boolean {
   if (ability.kind !== 'triggered') return false;
+  // Riku of Many Paths (CR 700.2): the most modes is read from the spell that triggered the ability.
+  if (ability.chooseModes?.maxTriggerSpellModes === true) return true;
   // A modal ability keeps its effects in the modes (D-114).
   // CR 603.3d: so does a target filter that reads the triggering object ("with mana value less than or equal to that spell's mana value").
   const effects = JSON.stringify([ability.effect, ability.modes ?? [], ability.targets ?? []]);

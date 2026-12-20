@@ -106,6 +106,15 @@ export function lowerModes(
   } else if (choose.randomUnlessDiscarded === true) {
     return refuse(modal);
   }
+  // Riku of Many Paths (CR 700.2, 700.2b): "choose up to X, where X is the number of times you chose a mode for that spell": only a triggered ability may choose none, and its trigger
+  // must be the cast of a spell (the caller checks the trigger; the engine's `validateCard` too).
+  if (choose.maxTriggerSpellModes === true) {
+    if (!triggered || choose.min !== 0 || repeatable || choose.widen !== undefined) {
+      return refuse(modal);
+    }
+    const unrunnable = missingFeatures(['ability:modeMaxTriggerSpellModes']);
+    if (unrunnable.length > 0) return refuse(modal, unrunnable);
+  }
   // "You may choose two instead" (D-297): the widened maximum is more than the usual one and no more than the number of modes.
   const widened = choose.widenTo ?? count;
   if (choose.widenTo !== undefined && (widened <= max || widened > count)) return refuse(modal);
@@ -174,6 +183,7 @@ export function lowerModes(
     ...(choose.random === true ? { random: true as const } : {}),
     ...(choose.randomUnlessDiscarded === true ? { randomUnlessDiscarded: true as const } : {}),
     ...(choose.differentTargets === true ? { differentTargets: true as const } : {}),
+    ...(choose.maxTriggerSpellModes === true ? { maxTriggerSpellModes: true as const } : {}),
   };
   return { ok: true, value: { modes, chooseModes, usesX }, rule: modal.rule };
 }

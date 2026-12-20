@@ -1734,6 +1734,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'modal.choose-random-unless-discarded': permanent(
     (e) => `At the beginning of your end step, ${e}\n• Draw a card.\n• You gain 1 life.`,
   ),
+  // Riku of Many Paths (CR 700.2): the modes chosen for the spell that triggered the ability.
+  'modal.choose-up-to-modes-chosen': permanent(
+    (e) => `Whenever you cast a modal spell, ${e}\n• Draw a card.\n• You gain 1 life.`,
+  ),
   'trigger.you-attack-enchanted-player': whenever,
   'trigger.player-attacks-enchanted-player': whenever,
   'effect.gains-cant-be-sacrificed': permanent(
@@ -2066,6 +2070,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'token.copy-not-legendary-adds-subtype': permanent((e) => `When ~ enters, create ${e}.`),
   'noun.target-activated-or-triggered-ability': spell((e) => `Counter ${e}.`),
   'noun.target-activated-ability': spell((e) => `Counter ${e}.`),
+  'noun.target-loyalty-ability': spell((e) => `Counter ${e}.`),
   'noun.target-ability-from-source': spell((e) => `Counter ${e}.`),
   'noun.all-abilities': spell((e) => `Counter ${e}.`),
   'noun.all-other-spells': spell((e) => `Exile ${e}.`),

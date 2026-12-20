@@ -3944,6 +3944,14 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         // CR 603.3c, 700.2b (D-114): a modal triggered ability.
         checkModalAbilityShell(a.effect, a.targets, path, out);
         checkModes(a.modes, a.chooseModes, path, scopeOf, out, true);
+        // Riku of Many Paths (CR 700.2): "the number of times you chose a mode for that spell" reads the spell whose casting triggered the ability.
+        if (a.chooseModes?.maxTriggerSpellModes === true && a.trigger?.kind !== 'castSpell') {
+          issue(
+            out,
+            `${path}.chooseModes.maxTriggerSpellModes`,
+            'maxTriggerSpellModes reads the spell of a castSpell trigger',
+          );
+        }
       } else {
         checkEffect(a.effect, `${path}.effect`, scopeOf(targets), out);
       }
@@ -4705,7 +4713,17 @@ const HOOKS = {
     path: string,
     scopeOf: Parameters<typeof checkModes>[3],
     out: AstIssue[],
-  ) => checkModes(modes, choose, path, scopeOf, out, true),
+  ) => {
+    checkModes(modes, choose, path, scopeOf, out, true);
+    // A reflexive ability has no spell that triggered it (Riku of Many Paths' wording is a castSpell trigger's).
+    if (choose?.maxTriggerSpellModes === true) {
+      issue(
+        out,
+        `${path}.chooseModes.maxTriggerSpellModes`,
+        'maxTriggerSpellModes reads the spell of a castSpell trigger',
+      );
+    }
+  },
 };
 
 /** True if the effect, or a step of a top-level sequence, is a `may` or a `payAnyAmount` (a choice of the player inside the effect). */

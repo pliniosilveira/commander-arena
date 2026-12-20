@@ -2586,6 +2586,7 @@ describe('unmatched abilities', () => {
       'noun.target-ability-from-source',
       'noun.target-activated-or-triggered-ability',
       'noun.target-activated-ability',
+      'noun.target-loyalty-ability',
       'noun.any-number-targets-controllers',
       'noun.any-number-targets-total-mana-value',
       'noun.any-number-targets-equal-toughness',
@@ -3180,6 +3181,7 @@ describe('unmatched abilities', () => {
       'modal.tiered',
       'modal.spree',
       'modal.choose-may-different',
+      'modal.choose-up-to-modes-chosen',
     ]);
   });
 

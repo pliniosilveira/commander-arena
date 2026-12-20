@@ -1958,7 +1958,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       return `Each player gains control of ${object(effect.objects)} they own`;
     case 'exchangeControl':
       // Galadriel group 3 (CR 701.12): "Exchange control of this enchantment and target nonland permanent".
-      return `Exchange control of ${object(effect.first)} and ${object(effect.second)}`;
+      return effect.second === undefined
+        ? `Exchange control of ${object(effect.first)}`
+        : `Exchange control of ${object(effect.first)} and ${object(effect.second)}`;
     case 'blockSameSector':
       // Space Beleren (+1).
       return 'Creatures in each sector can be blocked this turn only by creatures in the same sector';

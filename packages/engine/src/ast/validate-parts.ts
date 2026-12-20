@@ -556,7 +556,15 @@ export function checkFilter(
     issue(out, `${path}.controller`, `unknown controller filter ${JSON.stringify(f.controller)}`);
   }
   if (f.stackKind !== undefined) {
-    if (!isOneOf(f.stackKind, ['spell', 'ability', 'triggeredAbility', 'activatedAbility'])) {
+    if (
+      !isOneOf(f.stackKind, [
+        'spell',
+        'ability',
+        'triggeredAbility',
+        'activatedAbility',
+        'loyaltyAbility',
+      ])
+    ) {
       issue(out, `${path}.stackKind`, `unknown stack kind ${JSON.stringify(f.stackKind)}`);
     } else if (f.zone !== undefined && f.zone !== 'stack') {
       issue(out, `${path}.stackKind`, 'stackKind only applies to the stack zone');
@@ -651,6 +659,7 @@ export function checkFilter(
     'wasCast',
     'castFromOwnGraveyardOrExile',
     'xInManaCost',
+    'modal',
     'firstXSpellThisTurn',
     'firstCastFromExileThisTurn',
     'firstManaSpentFromSubtypeThisTurn',
@@ -11537,6 +11546,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'exchangeControl': {
       // CR 701.12a (Galadriel group 3): two permanents, each the permanent with the ability or a target; never the same one twice.
+      if (e.second === undefined) {
+        // Shifting Grift (CR 115.3): one target slot whose two targets are the two sides.
+        if (kindOf(e.first) === 'target') checkObjectSelector(e.first, `${path}.first`, scope, out);
+        else
+          issue(out, `${path}.first`, 'exchangeControl without second names a target slot of two');
+        break;
+      }
       const sides = [
         ['first', e.first],
         ['second', e.second],
