@@ -31,6 +31,7 @@ import { defendingPlayerOfAbility } from './defending';
 import { derive } from './derive';
 import { designationHolders, hasMaxSpeed } from './designations';
 import { destroyedThisTurnHolds } from './destroy-log';
+import { opponentHandSizeHolds } from './hand-size';
 import { kickedWith } from './kicks';
 import { manaSpentOf } from './mana-spent';
 import { manaValueOfCost } from './mana-value';
@@ -193,6 +194,9 @@ export function evaluateCondition(
       return state.seats.some(
         (seat) => seat.id !== ctx.controller && !seat.hasLost && seat.poison >= condition.count,
       );
+    case 'opponentCardsInHand':
+      // CR 402.1, 102.2: some opponent's hand, each counted on its own.
+      return opponentHandSizeHolds(state, ctx.controller, condition.compare);
     case 'kicked': {
       // CR 702.33d: a spell that is resolving carries the fact on the stack; a permanent that
       // entered from a kicked spell keeps it (`GameObject.kicked`). Once either has left, its
@@ -1032,6 +1036,12 @@ export function evaluateCondition(
             (s) => s.id !== ctx.controller && s.lifeLostThisTurn >= condition.atLeast,
           )
         : state.seats.some((s) => !s.hasLost && s.lifeLostThisTurn >= condition.atLeast);
+    case 'aPlayerDiscardedThisTurn':
+      // CR 701.9, 603.4 (The Raven Man): any card discarded this turn, by any player (`TurnLog.discards`, gone with the turn); `opponent` (Tinybones, Trinket Thief; CR 102.2):
+      // by a player other than the controller of the ability, however many opponents there are. One card is enough, and the condition holds once however many were discarded.
+      return (state.turnLog.discards ?? []).some(
+        (d) => condition.opponent !== true || d.seat !== ctx.controller,
+      );
     case 'spellsCastThisTurn':
       // D-318, CR 601.2i: the spells the controller has cast this turn (copies are not cast, CR 707.10); D-444: only those with one of the card types they were cast with.
       return spellsCastThisTurnHolds(state, ctx.controller, condition);

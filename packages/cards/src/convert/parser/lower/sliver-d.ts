@@ -28,6 +28,7 @@ const SACRIFICE_ONE_OF_THEM: Lowering<IrClause, Effects> = {
   lower(clause, ctx) {
     if (!ctx.damageBatchTrigger) return failure(clause);
     ctx.thisWay = 'sacrificed';
+    ctx.couldntAfter = 'sacrifice';
     return {
       ok: true,
       value: [

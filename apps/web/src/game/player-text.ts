@@ -3,6 +3,7 @@
  * target opponent each", "its controller". Read from the `PlayerSelector`, never from a card name. Pure.
  */
 import type { PlayerSelector } from '@commander-arena/engine';
+import { handText } from './hand-size-text';
 
 /** A subject as a sentence says it: lower case, and whether the verb after it stays in the plural form. */
 export interface Subject {
@@ -102,9 +103,12 @@ export function playerSubject(
       const group = player.of?.kind === 'eachOpponent' ? 'opponent' : 'player';
       return {
         text:
-          player.hand === true
-            ? `each ${group} who discarded their hand this way`
-            : `each ${group} who discarded a card this way`,
+          player.sharesTypeWithYours === true
+            ? // Creeping Dread (CR 205.2a).
+              `each ${group} who discarded a card that shares a card type with the card you discarded`
+            : player.hand === true
+              ? `each ${group} who discarded their hand this way`
+              : `each ${group} who discarded a card this way`,
         base: false,
       };
     }
@@ -117,6 +121,13 @@ export function playerSubject(
     case 'couldntSacrificeThisWay':
       // CR 701.21a: "each player who can't discards a card" after a sacrifice.
       return { text: "each player who can't", base: false };
+    case 'couldntDiscardThisWay':
+      // CR 609.3 (Entropic Battlecruiser): "each opponent who can't loses 3 life" after a discard.
+      return {
+        text:
+          player.of?.kind === 'eachOpponent' ? "each opponent who can't" : "each player who can't",
+        base: false,
+      };
     case 'actedThisWay': {
       // Kwain, Itinerant Meddler; Tempt with Discovery (CR 121.1, 701.23).
       const group = player.of?.kind === 'eachOpponent' ? 'opponent' : 'player';
@@ -197,6 +208,12 @@ export function playerSubject(
       // CR 122.1: "each opponent who has three or more poison counters".
       return {
         text: `${playerSubject(player.of, target).text} who has ${player.atLeast} or more poison counters`,
+        base: false,
+      };
+    case 'playersWithCardsInHand':
+      // CR 402.1: "each opponent with no cards in hand".
+      return {
+        text: `${playerSubject(player.of, target).text} who has ${handText(player.compare)}`,
         base: false,
       };
     case 'combatDamagedThisTurn':

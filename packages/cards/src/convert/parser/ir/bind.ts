@@ -171,6 +171,7 @@ const PLAYER_DETS: ReadonlySet<IrNoun['det']> = new Set([
   'lostLifeThisTurn',
   'playersWithTurnCount',
   'playersWithPoison',
+  'playersWithCardsInHand',
   'lifeBelowHalfStarting',
   'combatDamagedThisTurn',
   // "each player who controls a creature with power 4 or greater": several players, as above.
@@ -495,7 +496,9 @@ class Binder {
     if (noun.rule === 'noun.their-zone') return noun;
     // Haunting Imitation (CR 701.20a, 608.2c): "a token that's a copy of that card" after "for each creature card revealed this way": the rule names the card of the branch itself (`moved`).
     if (noun.det === 'anaphor' && noun.ref === 'moved') return noun;
-    const pronoun = classify(noun.filter.raw);
+    // Davriel, Rogue Shadowmage (CR 102.1): "them" of a damage instruction is a player, read as "they" is.
+    const pronoun: Pronoun | null =
+      noun.rule === 'effect.damage-them' ? { kind: 'player' } : classify(noun.filter.raw);
     const recent = [...this.antecedents].reverse();
     let found: Antecedent | undefined;
     switch (pronoun?.kind) {
@@ -503,7 +506,7 @@ class Binder {
         // Oracle "they" may refer to the most recent plural object group instead of a player.
         // Benevolent Offering (CR 608.2d): in a counting phrase after "Choose an opponent", "for each creature they control" is the player chosen, never the creatures counted before it.
         if (
-          /^they$/iu.test(noun.filter.raw.trim()) &&
+          (/^they$/iu.test(noun.filter.raw.trim()) || noun.rule === 'effect.damage-them') &&
           !(this.inAmount && this.antecedents.some((x) => x.noun.ref === 'chosen'))
         ) {
           const pluralIndex = recent.findIndex(

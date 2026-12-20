@@ -2505,6 +2505,8 @@ function lowerTriggeredAbility(
   ctx.discardedCardTrigger =
     triggers.length > 0 &&
     triggers.every((t) => t.kind === 'discarded' && t.batch !== true && t.who === 'you');
+  ctx.anyDiscardedCardTrigger =
+    triggers.length > 0 && triggers.every((t) => t.kind === 'discarded' && t.batch !== true);
   ctx.scryTrigger = triggers.every((t) => t.kind === 'scries');
   // CR 701.17a: every trigger is "cards are milled" of one kind of card, the number of which the event carries.
   const milledKinds = new Set(

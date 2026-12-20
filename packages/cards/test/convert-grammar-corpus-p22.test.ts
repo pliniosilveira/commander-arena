@@ -42,6 +42,12 @@ const SUPPORTED: readonly Line[] = [
     note: 'SYNTHETIC: a destroy; the engine changes the target to each creature you do not control',
   },
   {
+    kind: 'sorcery',
+    text: 'Target player draws a card.\nOverload {3}{U}',
+    expect: OK,
+    note: 'SYNTHETIC: a player slot as the player of the instruction; overloaded, each player draws (CR 702.96a)',
+  },
+  {
     kind: 'creature',
     text: 'Flying\nWhen ~ enters, draw two cards.\nEvoke {2}{U}',
     expect: OK,
@@ -94,9 +100,9 @@ const REFUSED_BY_THE_ENGINE: readonly Line[] = [
   },
   {
     kind: 'sorcery',
-    text: 'Target player draws a card.\nOverload {3}{U}',
+    text: 'Until your next turn, creatures target player controls have base power and toughness 1/1.\nOverload {3}{U}',
     expect: { engine: 'overload needs spell text' },
-    note: 'SYNTHETIC: a player slot has no "each" the engine can read off the text',
+    note: 'SYNTHETIC: a player slot read in a filter, not as the player of the instruction, is not changed',
   },
   {
     kind: 'sorcery',

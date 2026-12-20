@@ -2523,6 +2523,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.play-linked-exile-lands-and-spells': asIs,
   'static.play-linked-exile-each-turn': asIs,
   'static.cast-linked-exile-creatures-removing-counters': asIs,
+  'static.play-not-owned-exiled-with-counters': asIs,
   'static.play-linked-exile-any-color': asIs,
   'static.each-player-play-exiled-by-them': asIs,
   'replacement.as-enters-get-emblem': asIs,
@@ -2667,6 +2668,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.each-player-discarded-their-hand': permanent(
     (e) =>
       `At the beginning of your end step, each player may discard their hand. ~ deals 1 damage to ${e}.`,
+  ),
+  // Creeping Dread (CR 205.2a): the opponents whose discarded card shares a card type with the controller's, as the subject of the next sentence.
+  'noun.each-player-discarded-shared-type': permanent(
+    (e) => `At the beginning of your upkeep, each player discards a card. ${cap(e)} loses 3 life.`,
   ),
   // CR 701.21a: the players a sacrifice found nothing to sacrifice for, as the subject of the next sentence.
   'noun.each-player-cant-sacrifice': permanent(
@@ -3309,11 +3314,19 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.a-player-lost-life-this-turn': permanent(
     (e) => `At the beginning of each end step, if ${e}, you gain 1 life.`,
   ),
+  // Tinybones deck (issue 1139): The Raven Man, Tinybones, Trinket Thief.
+  'condition.a-player-discarded-this-turn': permanent(
+    (e) => `At the beginning of each end step, if ${e}, you gain 1 life.`,
+  ),
   'noun.each-player-who-lost-life': permanent(
     (e) => `At the beginning of your end step, ${e} loses 1 life.`,
   ),
   // Corrupted: the players with three or more poison counters.
   'noun.each-player-with-poison': permanent(
+    (e) => `At the beginning of your end step, ${e} loses 1 life.`,
+  ),
+  // Tinybones, Trinket Thief (CR 402.1): the players with no cards in hand.
+  'noun.each-player-with-cards-in-hand': permanent(
     (e) => `At the beginning of your end step, ${e} loses 1 life.`,
   ),
   'noun.each-player-who-dealt-combat-damage': permanent(
@@ -3337,6 +3350,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Corrupted: the opponents with three or more poison counters.
   'amount.for-each-opponent-with-poison': permanent(
+    (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
+  ),
+  // Bandit's Talent (CR 402.1): the opponents with one or fewer cards in hand.
+  'amount.for-each-opponent-with-cards-in-hand': permanent(
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
   ),
   // Blame Game deck, counting group.
@@ -3411,6 +3428,13 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'condition.that-player-has-cards-in-hand': permanent(
     (e) => `At the beginning of each player's upkeep, if ${e}, that player draws three cards.`,
+  ),
+  // Guul Draz Specter (CR 402.1, 611.3a): some opponent's hand, in a static ability.
+  'condition.opponent-has-cards-in-hand': permanent((e) => `~ gets +3/+3 as long as ${e}.`),
+  // Davriel, Rogue Shadowmage (CR 102.1): "them" is the player of the trigger.
+  'effect.damage-them': permanent(
+    (e) =>
+      `At the beginning of each opponent's upkeep, if that player has one or fewer cards in hand, ${e}.`,
   ),
   'condition.there-are-counters-on-it': permanent(
     (e) => `Whenever ~ attacks, you win the game if ${e}.`,

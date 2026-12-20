@@ -86,6 +86,7 @@ import { SYNTHETIC_DEVOTION_BONUS_LIST } from './synthetic-devotion-bonus';
 import { SYNTHETIC_DEVOTION_MANA_LIST } from './synthetic-devotion-mana';
 import { SYNTHETIC_DICE_LIST } from './synthetic-dice';
 import { SYNTHETIC_DIES_RETURN_LIST } from './synthetic-dies-return';
+import { SYNTHETIC_DISCARDED_THIS_TURN_LIST } from './synthetic-discarded-this-turn';
 import { SYNTHETIC_DISGUISE_LIST } from './synthetic-disguise';
 import { SYNTHETIC_DIVIDE_LIST } from './synthetic-divide';
 import { SYNTHETIC_DIVIDE_ABILITIES_LIST } from './synthetic-divide-abilities';
@@ -282,6 +283,7 @@ import { SYNTHETIC_SOULBOND_LIST } from './synthetic-soulbond';
 import { SYNTHETIC_SOURCE_DAMAGE_LIST } from './synthetic-source-damage';
 import { SYNTHETIC_SPELL_GAINS_LIST } from './synthetic-spell-gains';
 import { SYNTHETIC_SQUIRREL_G1_LIST } from './synthetic-squirrel-g1';
+import { SYNTHETIC_STASH_LIST } from './synthetic-stash';
 import { SYNTHETIC_STATICS_ARTIFACTS_LIST } from './synthetic-statics-artifacts';
 import { SYNTHETIC_STATION_LIST } from './synthetic-station';
 import { SYNTHETIC_STUN_LIST } from './synthetic-stun';
@@ -573,6 +575,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_ANGELS_STATICS_LIST,
   ...SYNTHETIC_LIFE_GAIN_LIST,
   ...SYNTHETIC_LIFE_LOST_GROUP_LIST,
+  ...SYNTHETIC_DISCARDED_THIS_TURN_LIST,
   ...SYNTHETIC_UNLESS_EACH_LIST,
   ...SYNTHETIC_TURN_COUNT_PLAYERS_LIST,
   ...SYNTHETIC_LOREHOLD_G1_LIST,
@@ -796,6 +799,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_SACRIFICE_PLAYS_LIST,
   ...SYNTHETIC_SHARE_SPOILS_LIST,
   ...SYNTHETIC_HALDAN_LIST,
+  ...SYNTHETIC_STASH_LIST,
   ...SYNTHETIC_FROG_ZONES_LIST,
   ...SYNTHETIC_CHOSEN_REVEAL_LIST,
   ...SYNTHETIC_PILES_LIST,

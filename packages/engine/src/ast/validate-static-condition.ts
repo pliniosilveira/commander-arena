@@ -56,6 +56,7 @@ const PLAIN_CONDITIONS: readonly Condition['kind'][] = [
   'lifeTotal',
   'lifeBelowHalfStarting',
   'opponentPoisonAtLeast',
+  'opponentCardsInHand', // CR 402.1: the number of cards in a hand, which no layer changes
   'ownTurnNumber',
   'enteredThisTurn',
   'thisEnteredThisTurn', // D-423: the turn log
@@ -367,6 +368,7 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
     case 'lifeTotal':
     case 'lifeBelowHalfStarting': // CR 119.1: the seats' life totals, which no layer changes
     case 'opponentPoisonAtLeast':
+    case 'opponentCardsInHand': // CR 402.1: the number of cards in a hand, which no layer changes
     case 'ownTurnNumber': // D-149: the turns the controller has had, which no layer changes
     case 'playerDealtDamage':
     case 'lifeGainedThisTurn': // D-252: the turn log, which no layer changes
@@ -558,6 +560,12 @@ export function checkStaticCondition(
   // CR 607.2a, 601.2a (Evendo Brushrazer): "During your turn, as long as you've sacrificed a nontoken permanent this turn, you may play cards exiled with this creature": the permission is read as
   // the card is played (`rules/legality.ts`), with `evaluateCondition`, not by `derive`.
   if (s?.kind === 'playFromLinkedExile') {
+    checkReadAtUse(condition, `${path}.condition`, out);
+    return;
+  }
+  // CR 611.3a, 601.2a (Tinybones, Bauble Burglar): "During your turn, you may play cards you don't own with stash counters on them from exile": read as the card is played
+  // (`rules/exiled-by.ts`), with `evaluateCondition`, not by `derive`.
+  if (s?.kind === 'playFromExiledByYou') {
     checkReadAtUse(condition, `${path}.condition`, out);
     return;
   }
