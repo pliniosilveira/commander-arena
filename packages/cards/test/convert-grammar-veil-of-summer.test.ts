@@ -61,9 +61,7 @@ function legalTargets(g: Game, card: string): string[] {
   g.act(1).cast({ name: card, seat: 1 });
   const pending = g.state.pending;
   const legal = pending?.kind === 'targets' ? (pending.specs[0]?.legal ?? []) : [];
-  return legal.map((t) =>
-    t.kind === 'player' ? `player ${t.seat}` : t.kind === 'object' ? t.id : t.kind,
-  );
+  return legal.map((t) => (t.kind === 'player' ? `player ${t.seat}` : t.id));
 }
 
 describe('Veil of Summer', () => {
