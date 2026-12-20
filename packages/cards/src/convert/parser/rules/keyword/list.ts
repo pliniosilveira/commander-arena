@@ -95,7 +95,10 @@ export function keywordWordsOf(word: Parser<string>): Parser<string[]> {
     }
     // Oracle shape: "A and B", "A, B, and C": commas between all but the last two, ", and" before.
     // CR 613.1f (Nazgûl Battle-Mace): "has menace, deathtouch, and \"Whenever ...\"": when the ", and" belongs to a quoted ability that follows, every separator of the keywords is a comma.
-    const quoteFollows = /^, and ["“]/u.test(ctx.text.slice(end, end + 8));
+    // Akroma's Memorial (CR 702.16a): "flying, ..., haste, and protection from black and from red": the same for a protection that follows.
+    const quoteFollows = /^(?:, and ["“]|,? and protection from )/u.test(
+      ctx.text.slice(end, end + 22),
+    );
     const last = separators.length - 1;
     for (const [i, sep] of separators.entries()) {
       const expected = quoteFollows || i < last ? ', ' : last === 0 ? ' and ' : ', and ';

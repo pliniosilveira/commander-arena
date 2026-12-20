@@ -453,7 +453,7 @@ export const SPELL = pattern(new RegExp(`spell${BOUNDARY}`, 'iu'));
 const subjectModifiers = (supertypes: boolean, colorCount = false) =>
   satisfy(
     map(many(MODIFIER), (modifiers) => modifiers.reduce<FilterParts>((acc, m) => m(acc), NO_PARTS)),
-    // The filter below keeps only the colors and the "non<type>" words (and the supertypes, where the rule reads them): any other modifier is refused, never dropped (D-230: "historic" would read as every spell).
+    // The filter below keeps only the colors, the "non<type>" words, "historic" (and the supertypes, where the rule reads them): any other modifier is refused, never dropped.
     (parts) =>
       parts.tapped === undefined &&
       (supertypes || parts.supertypes.length === 0) &&
@@ -465,7 +465,6 @@ const subjectModifiers = (supertypes: boolean, colorCount = false) =>
       !parts.attacking &&
       !parts.attackingOrBlocking &&
       !parts.blocking &&
-      !parts.historic &&
       parts.outlaw === undefined &&
       // CR 105.2b (Fallaji Wayfarer: "Multicolored spells you cast have convoke."): the number of colors, only where a rule reads it (a cost reduction does not).
       (colorCount || parts.colorCount === undefined),
@@ -540,6 +539,8 @@ export function spellSubject(
       ...(parts.colorless ? { colorless: true as const } : {}),
       ...(parts.supertypes.length > 0 ? { supertypes: parts.supertypes } : {}),
       ...(parts.colorCount === undefined ? {} : { colorCount: parts.colorCount }),
+      // Jhoira's Familiar (CR 700.6): "Historic spells": an artifact, a legendary spell or a Saga (the lowering's `anyOf`).
+      ...(parts.historic ? { historic: true as const } : {}),
       raw: ctx.text.slice(pos, r.pos),
     };
     return { ok: true, value: filter, pos: r.pos };

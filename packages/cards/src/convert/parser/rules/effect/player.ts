@@ -696,6 +696,8 @@ const sacrificeAction: Action = (subject, you, rule) =>
                   'noun.a-fraction-of-permanents-they-control',
                   // Witch-king of Angmar (CR 510.2): "a creature of their choice that dealt combat damage to you this turn", before the plain noun, of which it is a longer reading.
                   'noun.a-creature-that-dealt-damage-to-you',
+                  // Sheoldred's Edict (CR 111.1): "a creature token of their choice", before the plain noun, which would stop after "a creature".
+                  'noun.a-token',
                   'noun.a-permanent',
                   // Gluttonous Hellkite (CR 107.3a, 701.21a): "each player sacrifices X creatures", the X of the spell.
                   'noun.x-permanents',

@@ -287,8 +287,18 @@ const QUOTED_WARD: Parser<Effects> = (ctx, pos) => {
   return { ok: true, value: [{ kind: 'grantWard', cost: [r.value[1]] }], pos: r.pos };
 };
 
+/**
+ * "flying, first strike, vigilance, trample, haste, and protection from black and from red" (Akroma's Memorial, CR 702.16a, 613.1f): keywords, then a protection as the last item of the
+ * list, each a grant of its own.
+ */
+const KEYWORDS_AND_PROTECTION: Parser<Effects> = map(
+  sequence(KEYWORD_LIST, pattern(/,? and (?=protection )/iu), PROTECTION),
+  ([keywords, , protection]): Effects => [...keywords, ...protection],
+);
+
 /** What a subject has: keywords it can be granted, one ability in quotes, a protection (stage P70) or (stage P31) a base power and toughness. */
 export const HAS_WHAT: Parser<Effects> = choice(
+  KEYWORDS_AND_PROTECTION,
   QUOTED_WARD,
   QUOTED_MANA,
   QUOTED_ABILITY,

@@ -305,6 +305,15 @@ describe('static.spells-cost-reduction: "Artifact spells you cast cost {1} less 
       { anyOf: [{ subtypes: ['Aura'] }, { subtypes: ['Equipment'] }], controller: 'you' },
       1,
     ],
+    // Jhoira's Familiar (CR 700.6): historic is artifact, legendary or Saga.
+    [
+      'Historic spells you cast cost {1} less to cast.',
+      {
+        anyOf: [{ types: ['artifact'] }, { supertypes: ['legendary'] }, { subtypes: ['Saga'] }],
+        controller: 'you',
+      },
+      1,
+    ],
     // SYNTHETIC: no real line has no type at all, or a count after the cost.
     ['Spells you cast cost {1} less to cast.', { controller: 'you' }, 1],
   ] as const)('%s', (text, spells, amount) => {
@@ -329,7 +338,6 @@ describe('static.spells-cost-reduction: "Artifact spells you cast cost {1} less 
     ['Creature spells you cast of the chosen player cost {1} less to cast.', 'none'],
     ['Creature spells you cast with flying cost {2} less to cast.', 'none'],
     ['Artifact spells your opponents cast cost {1} more to cast.', 'none'],
-    ['Historic spells you cast cost {1} less to cast.', 'none'],
     ['Artifact spells you cast cost {W} less to cast.', 'static.spells-cost-reduction'],
   ])('stays unread: %s', (text, closestRule) => {
     expect(dropped(text, 'enchantment')).toMatchObject({ reason: 'unrecognised', closestRule });
