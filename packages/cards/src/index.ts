@@ -4,6 +4,7 @@
  * grammar grow in M5 and M6.
  */
 
+export * from './build/index';
 export * from './convert/index';
 export {
   fromGoldenCard,

@@ -207,6 +207,8 @@ A deck can be played only when the game supports every card in it. The game neve
 
 Your imported decks are saved in your browser and appear on the **My decks** page. There you can also switch off a ready-made deck, so it is no longer offered or picked at random.
 
+No list? With an Anthropic API key (the one the Claude opponent uses, see below), press **Build a deck with Claude** under the paste box or on **My decks** and describe the deck you want. Claude picks the cards, the game fills the deck only with cards it can play, and the deck is saved and shown as card pictures. You can ask for changes in the same conversation; the running cost is shown.
+
 ## Controls
 
 - **Click or drag** a card to play it.
