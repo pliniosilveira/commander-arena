@@ -6,6 +6,8 @@ const NONE: Precons = {
   list: [],
   prepare: (id) =>
     Promise.resolve({ ok: false, info: null, reason: `There is no precon "${id}".` }),
+  prepareText: (name) =>
+    Promise.resolve({ ok: false, info: null, reason: `"${name}" cannot be read here.` }),
   editorService: () => ({
     run: () => Promise.reject(new Error('No precon is installed.')),
   }),

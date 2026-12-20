@@ -9,7 +9,9 @@
     "typecheck": "tsc -p tsconfig.json",
     "preview": "vite preview",
     "e2e": "playwright test",
-    "e2e:multiplayer": "playwright test --config playwright.multiplayer.config.ts"
+    "e2e:multiplayer": "playwright test --config playwright.multiplayer.config.ts",
+    "e2e:campaign": "playwright test --config playwright.campaign.config.ts",
+    "campaign:local": "pnpm build && node e2e/campaign/serve.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.13.0",
@@ -21,6 +23,7 @@
     "mana-font": "1.18.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "zod": "4.6.7",
     "zustand": "5.0.15"
   },
   "devDependencies": {

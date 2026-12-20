@@ -45,7 +45,7 @@ export interface AccountDb {
   listDecks(userId: string): Promise<SyncDeck[]>;
   /** Writes these records, replacing those with the same ids. */
   putDecks(userId: string, decks: readonly SyncDeck[]): Promise<void>;
-  /** Removes the user and everything of theirs: decks, sessions, identities. */
+  /** Removes the user and everything of theirs: campaigns and their scenes, decks, usage, sessions, identities. */
   deleteUser(userId: string): Promise<void>;
 }
 
@@ -192,6 +192,8 @@ export class D1AccountDb implements AccountDb {
   async deleteUser(userId: string): Promise<void> {
     // One batch is one transaction: the user is gone with all of theirs, or nothing changed. Not left to the foreign keys' cascade.
     await this.db.batch([
+      this.db.prepare('DELETE FROM campaign_scenes WHERE user_id = ?').bind(userId),
+      this.db.prepare('DELETE FROM campaigns WHERE user_id = ?').bind(userId),
       this.db.prepare('DELETE FROM decks WHERE user_id = ?').bind(userId),
       this.db.prepare('DELETE FROM usage WHERE user_id = ?').bind(userId),
       this.db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(userId),
