@@ -2167,11 +2167,18 @@ function runEffect(
       const named = resolveObjects(state, effect.objects, ctx, targets)
         // CR 400.7, 603.10a (D-230): "exile it" in a trigger about a permanent that died: the permanent is gone, the card it became is the one in the graveyard.
         .flatMap((id) =>
-          effect.objects.kind === 'triggerSubject' && state.objects[id] === undefined
+          effect.objects.kind === 'triggerSubject' &&
+          effect.fromZone === undefined &&
+          state.objects[id] === undefined
             ? graveyardSuccessors(state, id)
             : [id],
         )
-        .filter((id) => state.objects[id] !== undefined);
+        // CR 400.7 (Tinybones, Bauble Burglar): "exile it from their graveyard": only an object still in that zone, never a new object it became.
+        .filter(
+          (id) =>
+            state.objects[id] !== undefined &&
+            (effect.fromZone === undefined || state.objects[id]?.zone === effect.fromZone),
+        );
       // Issue 121 (Arcane Bombardment, CR 701.13, 701.9b analogue): "exile an instant or sorcery card at random from your graveyard": the one card is picked by the game's seeded generator.
       // Issue 97 (Kefka, CR 101.4): `perOwner`: one pick for each owner, the owners in APNAP order, each pick drawing from the generator in turn.
       let ids: readonly ObjectId[] = named;

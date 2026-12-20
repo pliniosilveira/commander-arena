@@ -88,7 +88,9 @@ export function playRuleNeeds(effect: PlayRuleEffect): FeatureRef[] {
     case 'playFromExiledByYou':
       return effect.owned === true
         ? ['static:playFromExiledByYou', 'ability:playFromExiledOwned']
-        : ['static:playFromExiledByYou'];
+        : effect.notOwned === true
+          ? ['static:playFromExiledByYou', 'ability:playFromExiledNotOwned', 'condition:yourTurn']
+          : ['static:playFromExiledByYou'];
     case 'graveyardPlayEachType':
       return ['static:playFromGraveyardEachType'];
     case 'activateAsThoughHaste':
@@ -167,7 +169,16 @@ export function lowerPlayRule(
           effect.owned === true
             ? // "You may play lands and cast spells from among cards you own in exile with croak counters on them." (Grolnok, the Omnivore, CR 601.2a, 305.1, 108.3): every spell, no mana rider.
               { kind: 'playFromExiledByYou', counter: effect.counter, owned: true, anySpell: true }
-            : { kind: 'playFromExiledByYou', counter: effect.counter, anyManaColor: true },
+            : effect.notOwned === true
+              ? // "... you may play cards you don't own with stash counters on them from exile, and mana of any type can be spent to cast those spells." (Tinybones, Bauble Burglar, CR 108.3, 609.4b): every spell; the "During your turn" condition is added by the caller.
+                {
+                  kind: 'playFromExiledByYou',
+                  counter: effect.counter,
+                  notOwned: true,
+                  anySpell: true,
+                  anyManaType: true,
+                }
+              : { kind: 'playFromExiledByYou', counter: effect.counter, anyManaColor: true },
       });
     // "During each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard." (Muldrotha, CR 601.2a, 305.1).
     case 'graveyardPlayEachType':

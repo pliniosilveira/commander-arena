@@ -9,12 +9,19 @@ import type { Lowering } from './types';
 
 /**
  * "Exile it with a hit counter on it." (CR 406.1, 122.1, 400.7j): the engine's `exile` of the permanent a trigger about a permanent is about (the card it became) or of the target an earlier
- * sentence chose, then `addCounters` on the card that exile made (`moved`, a new object in exile). Any other "it" is not read.
+ * sentence chose, then `addCounters` on the card that exile made (`moved`, a new object in exile). "Exile it from their graveyard with a stash counter on it." (Tinybones, Bauble Burglar):
+ * the card a discard trigger is about, with `fromZone` (only while it is still in that graveyard, CR 400.7). Any other "it" is not read.
  */
 const EXILE_WITH_COUNTER: Lowering<IrClause, Effects> = {
   head: 'exileWithCounter',
   id: 'lower.exile-with-counter',
-  needs: ['effect:exile', 'effect:addCounters', 'selector:triggerSubject', 'selector:moved'],
+  needs: [
+    'effect:exile',
+    'effect:addCounters',
+    'selector:triggerSubject',
+    'selector:moved',
+    'ability:exileFromZone',
+  ],
   lower(clause, ctx) {
     const counter = arg(clause, 'counter');
     const what = arg(clause, 'objects');
@@ -28,10 +35,20 @@ const EXILE_WITH_COUNTER: Lowering<IrClause, Effects> = {
     ) {
       return failure(clause);
     }
+    // Tinybones, Bauble Burglar (CR 400.7, 701.9a): "exile it from their graveyard": the card a discard trigger is about, only while it is still in the graveyard it went to.
+    const fromGraveyard = arg(clause, 'fromGraveyard') !== undefined;
+    if (
+      fromGraveyard &&
+      !(objects.value.kind === 'triggerSubject' && ctx.anyDiscardedCardTrigger)
+    ) {
+      return failure(clause);
+    }
     return {
       ok: true,
       value: [
-        { kind: 'exile', objects: objects.value },
+        fromGraveyard
+          ? { kind: 'exile', objects: objects.value, fromZone: 'graveyard' }
+          : { kind: 'exile', objects: objects.value },
         { kind: 'addCounters', objects: { kind: 'moved' }, counter: counter.name, count: 1 },
       ],
       rule: clause.rule,

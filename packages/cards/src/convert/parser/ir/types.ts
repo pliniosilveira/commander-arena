@@ -3270,6 +3270,11 @@ export type IrStaticEffect =
        * exile the controller owns, whoever exiled them, and every spell among them (a creature spell too), with no mana rider.
        */
       readonly owned?: true;
+      /**
+       * "During your turn, you may play cards you don't own with stash counters on them from exile, and mana of any type can be spent to cast those spells." (Tinybones, Bauble Burglar;
+       * CR 108.3, 609.4b): the cards in exile the controller does not own, whoever exiled them, every spell among them, mana of any type. The statement's condition is "During your turn".
+       */
+      readonly notOwned?: true;
     }
   /** "During each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard." (CR 601.2a, 305.1): the subject is `you`. */
   | { readonly kind: 'graveyardPlayEachType' }

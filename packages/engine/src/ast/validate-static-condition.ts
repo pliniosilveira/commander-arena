@@ -560,6 +560,12 @@ export function checkStaticCondition(
     checkReadAtUse(condition, `${path}.condition`, out);
     return;
   }
+  // CR 611.3a, 601.2a (Tinybones, Bauble Burglar): "During your turn, you may play cards you don't own with stash counters on them from exile": read as the card is played
+  // (`rules/exiled-by.ts`), with `evaluateCondition`, not by `derive`.
+  if (s?.kind === 'playFromExiledByYou') {
+    checkReadAtUse(condition, `${path}.condition`, out);
+    return;
+  }
   // CR 101.2, 601.2 (Rakdos, Lord of Riots): "You can't cast ~ unless an opponent lost life this turn", read as the spell is cast (`rules/cast-restrictions.ts`).
   if (s?.kind === 'cantCastThis') {
     checkReadAtUse(condition, `${path}.condition`, out);

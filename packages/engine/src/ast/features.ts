@@ -397,6 +397,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'castFromTopAsThoughFlash',
     // Grolnok, the Omnivore (CR 108.3, 601.2a): "You may play lands and cast spells from among cards you own in exile with croak counters on them." (`playFromExiledByYou.owned`, `anySpell`).
     'playFromExiledOwned',
+    // Tinybones, Bauble Burglar (CR 108.3, 609.4b, 611.3a): "During your turn, you may play cards you don't own with stash counters on them from exile, and mana of any type can be spent to cast those spells." (`playFromExiledByYou.notOwned`, `anyManaType`, the `yourTurn` condition).
+    'playFromExiledNotOwned',
+    // Tinybones, Bauble Burglar (CR 400.7, 701.9a): "exile it from their graveyard" (`exile.fromZone`): only the card still in the graveyard.
+    'exileFromZone',
     // Divine Reckoning (CR 101.4, 701.8): "Each player chooses a creature they control. Destroy the rest." (`sparePermanents.own.destroy`).
     'spareDestroysRest',
     // Wall of Stolen Identity (CR 603.12, 707.9): "You may have ~ enter as a copy of ... When you do, tap the copied creature ..." (`entersAsCopy.whenYouDo`).
@@ -3881,6 +3885,10 @@ export const ABILITY_FEATURES = [
   'castFromTopAsThoughFlash',
   /** "You may play lands and cast spells from among cards you own in exile with croak counters on them." (CR 108.3, 601.2a): the engine's `playFromExiledByYou.owned` and `anySpell`. */
   'playFromExiledOwned',
+  /** "During your turn, you may play cards you don't own with stash counters on them from exile, and mana of any type can be spent to cast those spells." (CR 108.3, 609.4b, 611.3a): the engine's `playFromExiledByYou.notOwned`, `anyManaType` and its `yourTurn` condition. */
+  'playFromExiledNotOwned',
+  /** "Exile it from their graveyard" (CR 400.7, 701.9a): the engine's `exile.fromZone`, only the object still in that zone. */
+  'exileFromZone',
   /** "Each player chooses a creature they control. Destroy the rest." (CR 101.4, 701.8): the engine's `sparePermanents.own.destroy`. */
   'spareDestroysRest',
   /** "You may have ~ enter as a copy of ... When you do, ..." (CR 603.12, 707.9): the engine's `entersAsCopy.whenYouDo`, a reflexive ability made as the copy is made. */
@@ -5908,6 +5916,8 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   copyEntersSetsTypes: true,
   castFromTopAsThoughFlash: true,
   playFromExiledOwned: true,
+  playFromExiledNotOwned: true,
+  exileFromZone: true,
   spareDestroysRest: true,
   copyEntersWhenYouDo: true,
   copyAsTurnedFaceUp: true,
