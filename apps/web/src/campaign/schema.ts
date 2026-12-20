@@ -61,6 +61,20 @@ export const battleSpecSchema = z.object({
 });
 export type BattleSpec = z.infer<typeof battleSpecSchema>;
 
+/** What a battle's game came to, as the page read it from the end of the game. */
+export const battleResultSchema = z.object({
+  outcome: z.enum(['win', 'lose', 'draw']),
+  /** How it ended, in the game-over screen's words ("Your life total reached 0."); null when it says nothing. */
+  reason: z.string().max(300).nullable(),
+  /** The turn it ended on. */
+  turn: z.number().int().min(0),
+  playerLife: z.number().int(),
+  enemyLife: z.number().int(),
+  /** Claude played the enemy (a boss battle), not the built-in AI. */
+  claude: z.boolean(),
+});
+export type BattleResult = z.infer<typeof battleResultSchema>;
+
 /** The DM's proposal of a campaign plan, or of a new chapter's plan. */
 export const planReplySchema = z.object({
   /** The DM's words to the player about this proposal: shown in the conversation. */
@@ -143,15 +157,22 @@ export const campaignStateSchema = z.object({
   factions: z.array(faction).max(16),
   flags: z.array(z.string().max(120)).max(40),
   enemyShift: z.union([z.literal(-1), z.literal(0), z.literal(1)]),
-  /** A battle the story has reached and not yet played. */
+  /** A battle the story has reached and whose aftermath is not yet told. */
   pending: z
     .object({
       spec: battleSpecSchema,
       /** The scene that started it. */
       scene: z.number().int().min(1),
+      /** The enemy's deck once it is built: kept, so a boss fought again meets the same deck and nothing is paid twice. */
+      deck: z.object({ name: line(120), text: z.string().min(1).max(32768) }).nullable(),
+      /** The last game's result: a boss defeat waits for the player's choice, any other result for its aftermath. */
+      result: battleResultSchema.nullable(),
+      /** How many times the player lost this boss battle. */
+      losses: z.number().int().min(0),
     })
     .nullable(),
 });
+export type PendingBattle = NonNullable<CampaignState['pending']>;
 export type CampaignState = z.infer<typeof campaignStateSchema>;
 
 /** One scene of the journal, packed into a `campaign_scenes` row. */

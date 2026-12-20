@@ -1,22 +1,34 @@
 /**
- * The story campaigns (issue 1175): the list, a new campaign, the plan, the story and its journal. Campaigns are saved on the
- * player's account, so the screen needs a signed-in player (on the site where accounts work) and the player's Anthropic key
- * (the Claude opponent's settings); without either it says what is missing and where to fix it.
+ * The story campaigns (issue 1175): the list, a new campaign, the plan, the story, its battles and its journal. Campaigns are saved
+ * on the player's account, so the screen needs a signed-in player (on the site where accounts work) and the player's Anthropic
+ * key (the Claude opponent's settings); without either it says what is missing and where to fix it.
+ *
+ * A battle leaves this screen for an ordinary game (`startBattle`); the game-over screen comes back here with the result
+ * (`finishBattle`), which is saved and told as the next scene.
  */
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { createBuilderApi } from '../../builder/claude';
 import { type CampaignApi, type CampaignSummary, createCampaignApi } from '../../campaign/api';
 import { createDmApi } from '../../campaign/claude';
 import type { DmApi } from '../../campaign/dm';
+import { createEnemyDecks } from '../../campaign/enemy';
 import { dollars, estimateScenesUsd } from '../../campaign/estimate';
+import type { BattleSpec } from '../../campaign/schema';
 import {
   CampaignSession,
+  type EnemyDeckResult,
   type NumberedScene,
   readScenes,
   type StepResult,
 } from '../../campaign/session';
+import { awaitsBossChoice } from '../../campaign/world';
 import { readKey, readMode } from '../../game/claude/settings';
+import { startBattleOptions } from '../../precons/start';
+import type { BattleOver } from '../../store';
 import { useAccount } from '../account-context';
+import { useOptionalImportEnv } from '../import/import-context';
 import { usePrecons } from '../precons-context';
+import { randomSeed } from '../screens/menu-model';
 import { useActions } from '../store-context';
 import { useDeckChoices } from '../use-deck-choices';
 import { CampaignList } from './CampaignList';
@@ -31,6 +43,8 @@ const NO_SUBSCRIBE = () => () => undefined;
 export interface CampaignDeps {
   readonly dm: DmApi;
   readonly campaigns: CampaignApi;
+  /** Builds a battle's enemy deck; absent where the card search is not available. */
+  readonly enemyDecks?: (spec: BattleSpec) => Promise<EnemyDeckResult>;
 }
 
 /** Signed in, and a key saved: the campaigns themselves. Otherwise what is missing. */
@@ -42,16 +56,31 @@ export function CampaignScreen({ deps }: { deps?: CampaignDeps }) {
     () => account?.view().status ?? null,
     () => account?.view().status ?? null,
   );
+  const env = useOptionalImportEnv();
   const [key] = useState(() => readKey());
   const ready = deps !== undefined || (status?.user != null && key !== null);
-  const live = useMemo<CampaignDeps>(
-    () =>
-      deps ?? {
-        dm: createDmApi({ apiKey: key ?? '', mode: readMode() }),
-        campaigns: createCampaignApi((url, init) => fetch(url, init)),
-      },
-    [deps, key],
-  );
+  const live = useMemo<CampaignDeps>(() => {
+    if (deps !== undefined) return deps;
+    const apiKey = key ?? '';
+    const { search, client, support } = env ?? {};
+    return {
+      dm: createDmApi({ apiKey, mode: readMode() }),
+      campaigns: createCampaignApi((url, init) => fetch(url, init)),
+      ...(search === undefined || client === undefined || support === undefined
+        ? {}
+        : {
+            enemyDecks: createEnemyDecks({
+              api: createBuilderApi({ apiKey, mode: readMode() }),
+              builder: {
+                search,
+                client,
+                support,
+                yieldNow: () => new Promise((resolve) => setTimeout(resolve, 0)),
+              },
+            }),
+          }),
+    };
+  }, [deps, key, env]);
   return (
     <main className="cmp-screen">
       <header className="cmp-head">
@@ -99,6 +128,7 @@ export function CampaignScreen({ deps }: { deps?: CampaignDeps }) {
 type View = 'list' | 'new' | 'story' | 'journal';
 
 function Campaigns({ deps }: { deps: CampaignDeps }) {
+  const actions = useActions();
   const precons = usePrecons();
   const { choices } = useDeckChoices();
   const mode = useMemo(() => readMode(), []);
@@ -160,6 +190,66 @@ function Campaigns({ deps }: { deps: CampaignDeps }) {
       setStreaming('');
       return s.play(input, (text) => setStreaming(text));
     });
+
+  const aftermath = (s: CampaignSession) =>
+    run(() => {
+      setStreaming('');
+      return s.tellAftermath((text) => setStreaming(text));
+    });
+
+  /** Back from a battle: its result is saved, then the story goes on from it, unless a boss beat the player. */
+  const returnFromBattle = async (over: BattleOver) => {
+    setBusy(true);
+    setProblem(null);
+    let s: CampaignSession;
+    try {
+      s = await CampaignSession.open(deps, over.campaignId);
+    } catch (error) {
+      setProblem(`The campaign of this battle could not be opened: ${messageOf(error)}`);
+      setBusy(false);
+      return;
+    }
+    setSession(s);
+    setView('story');
+    setBusy(false);
+    const saved = await run(() => s.recordResult(over.result, over.costUsd));
+    if (saved && !awaitsBossChoice(s.state.pending)) await aftermath(s);
+  };
+
+  // Once, on arrival: a battle that just ended (React's double effects in development find nothing the second time).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once on arrival, whatever changes later
+  useEffect(() => {
+    const over = actions.takeBattleOver();
+    if (over !== null) void returnFromBattle(over);
+  }, []);
+
+  /** Leaves for the battle's game: the campaign's copy of the player's deck against the enemy deck built for it. */
+  const fight = async (s: CampaignSession, claude: boolean) => {
+    const pending = s.state.pending;
+    if (pending === null || pending.deck === null) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      const result = await startBattleOptions(precons, {
+        seed: randomSeed(),
+        human: { name: s.commander, text: s.deck },
+        enemy: pending.deck,
+        ai: claude ? 'claude' : 'normal',
+      });
+      if (!result.ok) {
+        setProblem(`The battle cannot start. ${result.reason}`);
+        setBusy(false);
+        return;
+      }
+      await actions.startBattle(
+        { ...result.options, intro: true },
+        { campaignId: s.id, title: pending.spec.title, boss: pending.spec.boss },
+      );
+    } catch (error) {
+      setProblem(`The battle cannot start: ${messageOf(error)}`);
+      setBusy(false);
+    }
+  };
 
   const open = async (id: string) => {
     setBusy(true);
@@ -330,6 +420,13 @@ function Campaigns({ deps }: { deps: CampaignDeps }) {
               })
             }
             onJournal={() => void readJournal(session)}
+            battle={{
+              canPrepare: deps.enemyDecks !== undefined,
+              claudeBoss: true,
+              onPrepare: () => void run(() => session.prepareBattle()),
+              onFight: (claude) => void fight(session, claude),
+              onAftermath: () => void aftermath(session),
+            }}
           />
         )}
       </div>

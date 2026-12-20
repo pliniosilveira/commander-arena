@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import type { CampaignState } from '../../campaign/schema';
 import type { NumberedScene } from '../../campaign/session';
+import { type BattleActions, BattleCard } from './BattleCard';
 import { Paragraphs } from './Paragraphs';
 
 export interface StoryViewProps {
@@ -20,6 +21,7 @@ export interface StoryViewProps {
   readonly onRetry: () => void;
   readonly onNewChapter: (request: string) => void;
   readonly onJournal: () => void;
+  readonly battle: BattleActions;
 }
 
 export function SceneBlock({ scene }: { scene: NumberedScene }) {
@@ -28,22 +30,6 @@ export function SceneBlock({ scene }: { scene: NumberedScene }) {
       {scene.scene.input !== null && <p className="cmp-you">You: {scene.scene.input}</p>}
       <Paragraphs text={scene.scene.narration} className="cmp-narration" />
     </article>
-  );
-}
-
-function BattleCard({ state }: { state: CampaignState }) {
-  const pending = state.pending;
-  if (pending === null) return null;
-  return (
-    <section className="cmp-battle" aria-labelledby="cmp-battle-h">
-      <p className="cmp-battle-kind">{pending.spec.boss ? 'Boss battle' : 'Battle'}</p>
-      <h3 id="cmp-battle-h">{pending.spec.title}</h3>
-      <p>{pending.spec.enemy}</p>
-      {pending.spec.commander !== null && (
-        <p className="cmp-help">The enemy's commander: {pending.spec.commander}</p>
-      )}
-      <p className="cmp-help">Battles cannot be played yet in this version of the campaign.</p>
-    </section>
   );
 }
 
@@ -120,7 +106,9 @@ export function StoryView(props: StoryViewProps) {
         </div>
       )}
 
-      <BattleCard state={state} />
+      {state.pending !== null && streaming === null && (
+        <BattleCard pending={state.pending} busy={busy} actions={props.battle} />
+      )}
       {state.phase === 'finished' && <NewChapter onStart={onNewChapter} busy={busy} />}
 
       {state.phase === 'playing' && state.pending === null && last === undefined && !busy && (

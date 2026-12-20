@@ -7,7 +7,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 import type { CampaignSummary } from '../src/campaign/api';
 import { dollars, estimateScenesUsd } from '../src/campaign/estimate';
-import { type CampaignState, newCampaignState, type PlanReply } from '../src/campaign/schema';
+import {
+  type BattleResult,
+  type CampaignState,
+  newCampaignState,
+  type PendingBattle,
+  type PlanReply,
+} from '../src/campaign/schema';
 import type { NumberedScene } from '../src/campaign/session';
 import { acceptPlan, withProposal } from '../src/campaign/world';
 import { GameHost } from '../src/game/host';
@@ -61,7 +67,15 @@ const story = (patch: Partial<CampaignState> = {}): CampaignState => ({
 });
 
 const noop = () => {};
+const battleActions = {
+  canPrepare: true,
+  claudeBoss: true,
+  onPrepare: noop,
+  onFight: noop,
+  onAftermath: noop,
+};
 const storyProps = {
+  battle: battleActions,
   streaming: null,
   busy: false,
   problem: null,
@@ -213,19 +227,62 @@ describe('the story', () => {
     expect(out).toContain('Try again');
   });
 
-  test('a battle waits in its own card, with no choices', () => {
-    const state = story({
-      pending: {
-        spec: { title: 'The Ambush', boss: true, enemy: 'Sea raiders.', commander: null },
-        scene: 1,
-      },
-    });
-    const out = renderToStaticMarkup(
-      <StoryView {...storyProps} state={state} scenes={[scene(1, null, { choices: [] })]} />,
+  const ambush = (boss: boolean, patch: Partial<PendingBattle> = {}): PendingBattle => ({
+    spec: { title: 'The Ambush', boss, enemy: 'Sea raiders.', commander: null },
+    scene: 1,
+    deck: null,
+    result: null,
+    losses: 0,
+    ...patch,
+  });
+  const DECK = { name: 'Raiders of the Deep', text: '1 Synthetic Raider' };
+  const LOSS: BattleResult = {
+    outcome: 'lose',
+    reason: 'Your life total reached 0.',
+    turn: 8,
+    playerLife: 0,
+    enemyLife: 12,
+    claude: false,
+  };
+  const drawBattle = (pending: PendingBattle, extra: Partial<typeof storyProps> = {}) =>
+    renderToStaticMarkup(
+      <StoryView
+        {...storyProps}
+        {...extra}
+        state={story({ pending })}
+        scenes={[scene(1, null, { choices: [] })]}
+      />,
     );
+
+  test('a battle waits in its own card, with no choices, until its enemy deck is built', () => {
+    const out = drawBattle(ambush(true));
     expect(out).toContain('Boss battle');
     expect(out).toContain('The Ambush');
+    expect(out).toContain('Prepare the battle');
     expect(out).not.toContain('Or do something else');
+    expect(drawBattle(ambush(true), { busy: true })).toContain('building the enemy');
+  });
+
+  test('an ordinary battle is fought once, by the built-in AI', () => {
+    const out = drawBattle(ambush(false, { deck: DECK }));
+    expect(out).toContain('Enemy deck: Raiders of the Deep');
+    expect(out).toContain('fought once');
+    expect(out).toContain('>Fight<');
+    expect(out).not.toContain('Who plays the boss');
+  });
+
+  test('a boss can be played by Claude, and fought again after a defeat', () => {
+    expect(drawBattle(ambush(true, { deck: DECK }))).toContain('Who plays the boss');
+    const lost = drawBattle(ambush(true, { deck: DECK, result: LOSS, losses: 2 }));
+    expect(lost).toContain('You lost this battle 2 times');
+    expect(lost).toContain('Fight again');
+    expect(lost).toContain('Continue the story');
+  });
+
+  test('a played battle whose aftermath failed offers to tell it again', () => {
+    const out = drawBattle(ambush(false, { deck: DECK, result: LOSS, losses: 1 }));
+    expect(out).toContain('Tell what happened');
+    expect(out).not.toContain('Fight again');
   });
 
   test('a finished story offers a new chapter', () => {

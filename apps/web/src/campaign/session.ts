@@ -7,12 +7,19 @@
  *
  * The DM reads the summary and every scene after it in full. When 10 scenes are past the summary, the oldest beyond the last 5
  * are folded into it by the cheaper model, before the next scene: a fold every 5 scenes, not every scene.
+ *
+ * A scene that starts a battle stops the story until the battle is played: its enemy deck is built once and saved
+ * (`prepareBattle`), each game's result is saved (`recordResult`), and the DM tells the aftermath from that result
+ * (`tellAftermath`). A boss beaten the player can fight again before that; an ordinary battle cannot.
  */
 import { callCostUsd } from '../game/claude/prices';
 import type { CampaignApi, CampaignRecord, SceneRecord as StoredScene } from './api';
 import { pack, unpack } from './codec';
 import { type CallCost, type DmApi, foldSummary, playScene, proposePlan } from './dm';
+import { battleReport } from './prompt';
 import {
+  type BattleResult,
+  type BattleSpec,
   type CampaignLength,
   type CampaignState,
   campaignStateSchema,
@@ -24,9 +31,12 @@ import {
 import {
   acceptPlan,
   applyScene,
+  awaitsBossChoice,
   newChapter,
   sceneRecordOf,
   scenesLeft,
+  withBattleResult,
+  withEnemyDeck,
   withPlayerTalk,
   withProposal,
   withSummary,
@@ -56,10 +66,19 @@ export interface NewCampaign {
   readonly request: string;
 }
 
+/** An enemy deck built for a battle (`enemy.ts`), or why there is none; either way what building it cost. */
+export type EnemyDeckResult =
+  | { readonly ok: true; readonly name: string; readonly text: string; readonly costUsd: number }
+  | { readonly ok: false; readonly problem: string; readonly costUsd: number };
+
 export interface SessionDeps {
   readonly dm: DmApi;
   readonly campaigns: CampaignApi;
+  /** Builds a battle's enemy deck. Absent, battles cannot be prepared (the plan and the story still work). */
+  readonly enemyDecks?: (spec: BattleSpec) => Promise<EnemyDeckResult>;
 }
+
+const RESULT_WORDS = { win: 'Won', lose: 'Lost', draw: 'Drew' };
 
 async function readState(packed: string): Promise<CampaignState> {
   const checked = campaignStateSchema.safeParse(await unpack(packed));
@@ -276,6 +295,19 @@ export class CampaignSession {
     if (this.stateNow.pending !== null) {
       return { ok: false, problem: 'A battle is waiting: play it before the story goes on.' };
     }
+    return this.nextScene(input, input, undefined, onNarration);
+  }
+
+  /**
+   * One scene and its save. `input` is what the DM reads as the player's words; `journal` what the journal shows for it;
+   * `report` a battle's report, which also ends the waiting battle.
+   */
+  private async nextScene(
+    input: string | null,
+    journal: string | null,
+    report: string | undefined,
+    onNarration?: (text: string) => void,
+  ): Promise<StepResult> {
     if (this.row.sceneCount >= SCENE_CAP) {
       return {
         ok: false,
@@ -283,7 +315,7 @@ export class CampaignSession {
       };
     }
     await this.foldIfDue();
-    const state = this.stateNow;
+    const state = report === undefined ? this.stateNow : { ...this.stateNow, pending: null };
     // Every scene not yet in the summary, so none falls between the two: 5 to 9 between folds.
     const recent = this.scenes.filter((s) => s.seq > state.foldedThrough);
     const result = await playScene(
@@ -294,6 +326,7 @@ export class CampaignSession {
         scenesLeft: scenesLeft(state, this.row.sceneCount),
         input,
         commander: this.commander,
+        ...(report === undefined ? {} : { report }),
       },
       onNarration,
     );
@@ -303,7 +336,44 @@ export class CampaignSession {
     let next = applyScene(state, result.value, seq);
     // No scene can follow the last one the campaign holds.
     if (seq >= SCENE_CAP && next.pending === null) next = { ...next, phase: 'finished' };
-    return this.save(next, sceneRecordOf(result.value, input));
+    return this.save(next, sceneRecordOf(result.value, journal));
+  }
+
+  /** Builds and saves the waiting battle's enemy deck, once: a boss fought again meets the same deck. */
+  async prepareBattle(): Promise<StepResult> {
+    const pending = this.stateNow.pending;
+    if (pending === null) return { ok: false, problem: 'No battle is waiting.' };
+    if (pending.deck !== null) return { ok: true };
+    if (this.deps.enemyDecks === undefined) {
+      return { ok: false, problem: 'Enemy decks cannot be built on this page.' };
+    }
+    const built = await this.deps.enemyDecks(pending.spec);
+    this.costUsd += built.costUsd;
+    if (!built.ok) return { ok: false, problem: built.problem };
+    return this.save(withEnemyDeck(this.stateNow, built));
+  }
+
+  /** Saves a game of the waiting battle: its result and what Claude cost while playing the enemy. */
+  async recordResult(result: BattleResult, costUsd = 0): Promise<StepResult> {
+    const pending = this.stateNow.pending;
+    if (pending === null || pending.deck === null) {
+      return { ok: false, problem: 'No battle was being played.' };
+    }
+    // An ordinary battle is fought once: its first result stands.
+    if (pending.result !== null && !awaitsBossChoice(pending)) return { ok: true };
+    this.costUsd += costUsd;
+    return this.save(withBattleResult(this.stateNow, result));
+  }
+
+  /** The scene after the battle, told from its result; the story goes on from there. */
+  async tellAftermath(onNarration?: (text: string) => void): Promise<StepResult> {
+    const pending = this.stateNow.pending;
+    if (pending === null || pending.result === null) {
+      return { ok: false, problem: 'The battle has not been played yet.' };
+    }
+    const { outcome, turn } = pending.result;
+    const journal = `${RESULT_WORDS[outcome]} "${pending.spec.title}" on turn ${turn}`;
+    return this.nextScene(null, journal, battleReport(pending), onNarration);
   }
 
   /** A finished campaign opens again for a new chapter, planned from `request` and the story so far. */

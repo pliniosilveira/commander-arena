@@ -4,8 +4,10 @@
  * lists stay within the sizes the saved state allows.
  */
 import {
+  type BattleResult,
   type CampaignState,
   LENGTH_PRESETS,
+  type PendingBattle,
   type PlanReply,
   SCENE_CAP,
   type SceneRecord,
@@ -83,8 +85,36 @@ export function applyScene(state: CampaignState, reply: SceneReply, seq: number)
     factions: upsert(state.factions, reply.factions, MAX_FACTIONS),
     flags: flags.slice(Math.max(0, flags.length - MAX_FLAGS)),
     enemyShift: reply.enemyShift,
-    pending: reply.battle === null ? state.pending : { spec: reply.battle, scene: seq },
+    pending:
+      reply.battle === null
+        ? state.pending
+        : { spec: reply.battle, scene: seq, deck: null, result: null, losses: 0 },
   };
+}
+
+/** The waiting battle with the enemy deck built for it. */
+export function withEnemyDeck(
+  state: CampaignState,
+  deck: { readonly name: string; readonly text: string },
+): CampaignState {
+  if (state.pending === null) throw new Error('no battle is waiting');
+  return { ...state, pending: { ...state.pending, deck: { name: deck.name, text: deck.text } } };
+}
+
+/** The waiting battle after a game: its result, and one more loss when a boss beat the player. */
+export function withBattleResult(state: CampaignState, result: BattleResult): CampaignState {
+  const pending = state.pending;
+  if (pending === null) throw new Error('no battle is waiting');
+  const lost = result.outcome === 'lose' ? 1 : 0;
+  return { ...state, pending: { ...pending, result, losses: pending.losses + lost } };
+}
+
+/**
+ * A boss beat the player and the player has not chosen yet: fight again, or go on with the defeat. Every other result goes
+ * straight to its aftermath, since an ordinary battle is never fought twice.
+ */
+export function awaitsBossChoice(pending: PendingBattle | null): boolean {
+  return pending?.spec.boss === true && pending.result?.outcome === 'lose';
 }
 
 /** The journal's record of a scene. */

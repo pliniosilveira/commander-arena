@@ -9,7 +9,7 @@
  *
  * The first two end with a cache breakpoint, so a scene pays full price only for the third.
  */
-import { type CampaignState, LENGTH_PRESETS, type SceneRecord } from './schema';
+import { type CampaignState, LENGTH_PRESETS, type PendingBattle, type SceneRecord } from './schema';
 
 export const DM_SYSTEM = `You are the Dungeon Master of a story campaign in Commander Arena, a free game of Magic: The Gathering Commander. One player plays the hero; you tell the story scene by scene. When the story reaches a fight, a real game of Commander is played against an enemy deck built from your description, and the story goes on from what really happened.
 
@@ -121,13 +121,42 @@ export function sceneBlock(context: SceneContext): string {
       ? 'This is the last scene of the chapter: end the story here, with end true.'
       : `Scenes left in this chapter, this one included: ${scenesLeft}.`,
     '',
-    input === null
-      ? recent.length === 0
-        ? 'Write the opening scene.'
-        : 'Write the next scene.'
-      : `The player: ${input}`,
+    input !== null
+      ? `The player: ${input}`
+      : context.report !== undefined
+        ? 'Write the scene right after the battle, from its report.'
+        : recent.length === 0
+          ? 'Write the opening scene.'
+          : 'Write the next scene.',
   );
   return parts.join('\n');
+}
+
+const OUTCOME_WORDS = {
+  win: 'The player won',
+  lose: 'The player lost',
+  draw: 'The game was a draw',
+};
+
+/** What the DM is told of a battle the player has played: the facts of the game, nothing invented. */
+export function battleReport(pending: PendingBattle): string {
+  const { spec, result } = pending;
+  if (result === null) throw new Error('the battle has not been played');
+  const lines = [
+    `${spec.boss ? 'Boss battle' : 'Battle'}: ${spec.title}. The enemy: ${spec.enemy}`,
+    `${OUTCOME_WORDS[result.outcome]} on turn ${result.turn}. Life at the end: the player ${result.playerLife}, the enemy ${result.enemyLife}.`,
+  ];
+  if (result.reason !== null)
+    lines.push(`How it ended, as the game told the player: "${result.reason}"`);
+  if (result.claude) lines.push('Claude played the enemy.');
+  if (pending.losses > 0) {
+    lines.push(
+      result.outcome === 'lose'
+        ? `The player lost this battle ${pending.losses === 1 ? 'once' : `${pending.losses} times`} and chose to go on without winning it.`
+        : `The player won after losing ${pending.losses === 1 ? 'once' : `${pending.losses} times`}.`,
+    );
+  }
+  return lines.join('\n');
 }
 
 /** The message that asks for a plan, or for a change to the one on the table. */

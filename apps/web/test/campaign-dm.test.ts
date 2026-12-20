@@ -1,24 +1,11 @@
 // The Dungeon Master loop of the campaign mode (issue 1175): the reply checks, the world-state rules, the prompt's order, the API
 // request, and whole sessions against a fake DM that answers with recorded replies, saved through the real routes and migrations
 // over Node's built-in SQLite. SYNTHETIC: every reply, name, deck and story here is made up; no card name is a real card's.
-import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, test } from 'vitest';
-import { createCampaignApi } from '../src/campaign/api';
 import { dmBody } from '../src/campaign/claude';
-import {
-  type DmAnswer,
-  type DmApi,
-  type DmCall,
-  partialNarration,
-  readReply,
-} from '../src/campaign/dm';
+import { type DmAnswer, partialNarration, readReply } from '../src/campaign/dm';
 import { campaignBlock, DM_SYSTEM, sceneBlock } from '../src/campaign/prompt';
-import {
-  type CampaignState,
-  newCampaignState,
-  type PlanReply,
-  type SceneReply,
-} from '../src/campaign/schema';
+import { type CampaignState, newCampaignState } from '../src/campaign/schema';
 import { CampaignSession, commanderOf, FOLD_AT } from '../src/campaign/session';
 import {
   acceptPlan,
@@ -27,117 +14,7 @@ import {
   scenesLeft,
   withProposal,
 } from '../src/campaign/world';
-import { SESSION_COOKIE } from '../worker/accounts/cookies';
-import { sha256Hex } from '../worker/accounts/crypto';
-import { D1AccountDb } from '../worker/accounts/store';
-import { handleCampaigns } from '../worker/campaigns/routes';
-import { D1CampaignDb } from '../worker/campaigns/store';
-import { d1Over, ORIGIN, testConfig } from './account-fakes';
-
-const T0 = Date.UTC(2026, 11, 1);
-const DECK = 'Commander:\n1 Synthetic Wanderer (SYN) 1\n\nDeck:\n99 Forest';
-
-const PLAN: PlanReply = {
-  message: 'A short mystery in a drowned city. Want it darker or lighter?',
-  title: 'The Drowned Bell',
-  pitch: 'A bell rings under the sea, and the city above goes quiet.',
-  setting: 'A port city on a synthetic plane',
-  tone: 'Moody mystery',
-  difficulty: 'normal',
-  battles: 3,
-  scenes: 30,
-  secretNotes: 'The harbor master rings the bell.',
-};
-
-function scene(extra: Partial<SceneReply> = {}): SceneReply {
-  return {
-    narration: 'The tide pulls back from the docks.',
-    choices: ['Ask the fishers', 'Follow the sound'],
-    characters: [],
-    factions: [],
-    flagsAdded: [],
-    flagsRemoved: [],
-    enemyShift: 0,
-    secretNotes: null,
-    battle: null,
-    end: false,
-    ...extra,
-  };
-}
-
-const USAGE = { input: 1000, output: 500, cacheRead: 0, cacheWrite: 0 };
-
-/** A DM that answers each call with the next recorded reply and keeps every call. */
-class RecordedDm implements DmApi {
-  readonly calls: DmCall[] = [];
-  private readonly replies: (object | string | Error | DmAnswer)[];
-  constructor(...replies: (object | string | Error | DmAnswer)[]) {
-    this.replies = replies;
-  }
-  queue(...replies: (object | string | Error | DmAnswer)[]): void {
-    this.replies.push(...replies);
-  }
-  async create(call: DmCall): Promise<DmAnswer> {
-    this.calls.push(call);
-    const next = this.replies.shift();
-    if (next === undefined) throw new Error('no recorded reply left');
-    if (next instanceof Error) throw next;
-    if (typeof next === 'object' && 'stopReason' in next) return next as DmAnswer;
-    const text = typeof next === 'string' ? next : JSON.stringify(next);
-    // Streamed in two pieces, as the API would.
-    call.onText?.(text.slice(0, 40));
-    call.onText?.(text.slice(40));
-    return {
-      text,
-      stopReason: 'end_turn',
-      model: call.role === 'planner' ? 'claude-sonnet-5-5' : 'claude-haiku-5-5',
-      usage: USAGE,
-    };
-  }
-}
-
-async function backend() {
-  const d1 = d1Over(new DatabaseSync(':memory:'));
-  const accounts = new D1AccountDb(d1);
-  await accounts.createUser(
-    { id: 'user-1', displayName: 'Ada', createdAt: T0 },
-    { provider: 'github', providerUserId: '1' },
-  );
-  const token = 'synthetic-token';
-  await accounts.createSession(await sha256Hex(token), {
-    userId: 'user-1',
-    createdAt: T0,
-    expiresAt: T0 + 1_000_000,
-  });
-  const config = {
-    accounts: testConfig(
-      accounts,
-      async () => new Response(null),
-      () => T0,
-    ),
-    campaigns: new D1CampaignDb(d1),
-  };
-  const fetchFn = async (path: string, init: RequestInit = {}) => {
-    const headers = new Headers(init.headers);
-    if ((init.method ?? 'GET') !== 'GET') headers.set('origin', ORIGIN);
-    headers.set('cookie', `${SESSION_COOKIE}=${token}`);
-    return handleCampaigns(new Request(`${ORIGIN}${path}`, { ...init, headers }), config);
-  };
-  return { d1, campaigns: createCampaignApi(fetchFn) };
-}
-
-async function playing(dm: RecordedDm) {
-  const { campaigns, d1 } = await backend();
-  const session = await CampaignSession.create(
-    { dm, campaigns },
-    { deck: DECK, length: 'short', request: 'A sea mystery' },
-  );
-  if (session === null) throw new Error('no session');
-  dm.queue(PLAN);
-  expect(await session.proposePlan(null)).toEqual({ ok: true });
-  expect(await session.acceptPlan()).toEqual({ ok: true });
-  return { session, campaigns, d1 };
-}
+import { backend, DECK, PLAN, playing, RecordedDm, scene, USAGE } from './campaign-fakes';
 
 describe('the replies', () => {
   const answer = (text: string, stopReason = 'end_turn'): DmAnswer => ({
@@ -223,7 +100,13 @@ describe('the world', () => {
       enemy: 'Pirates, fast and reckless.',
       commander: null,
     };
-    expect(applyScene(base(), scene({ battle }), 4).pending).toEqual({ spec: battle, scene: 4 });
+    expect(applyScene(base(), scene({ battle }), 4).pending).toEqual({
+      spec: battle,
+      scene: 4,
+      deck: null,
+      result: null,
+      losses: 0,
+    });
     expect(applyScene(base(), scene({ end: true }), 4).phase).toBe('finished');
     expect(applyScene(base(), scene({ end: true, battle }), 4).phase).toBe('playing');
   });
@@ -376,7 +259,7 @@ describe('a campaign session', () => {
     const battle = { title: 'Ambush', boss: true, enemy: 'Sea raiders.', commander: null };
     dm.queue(scene({ battle }));
     await session.play(null);
-    expect(session.state.pending).toEqual({ spec: battle, scene: 1 });
+    expect(session.state.pending).toMatchObject({ spec: battle, scene: 1, deck: null });
     expect(session.recentScenes[0]?.scene).toMatchObject({ battle: 'Ambush', choices: [] });
     expect(await session.play('Run')).toEqual({
       ok: false,
