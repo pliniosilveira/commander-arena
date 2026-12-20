@@ -2,7 +2,7 @@
  * Static statements of group C of the Grand Larceny deck (issue 119): "Plotting cards from your hand costs {2} less." (Doc Aurlock, Grizzled Genius; CR 702.170a, 118.7a) and "You may pay
  * {1}{B} rather than pay this spell's mana cost." (Baleful Mastery; CR 118.9).
  */
-import { literal, map, optional, pattern, quiet, sequence } from '../../combinators';
+import { fail, literal, map, optional, pattern, quiet, sequence } from '../../combinators';
 import type { IrCondition, IrNoun, IrStatic } from '../../ir/types';
 import { defineRule, family } from '../registry';
 import { LIFE_ALT_CONDITIONS } from './cost';
@@ -75,14 +75,16 @@ const MANA_ALT_CONDITIONS = [
   ...LIFE_ALT_CONDITIONS,
   'condition.opponent-had-entered',
   'condition.destroyed-by-opponent',
+  // Blasphemous Edict (CR 601.2b): "if there are thirteen or more creatures on the battlefield", whoever controls them.
+  'condition.amount-count-battlefield',
 ] as const;
 
 /**
  * `static.pay-mana-alt-cost`: "You may pay {1}{B} rather than pay ~'s mana cost." (Baleful Mastery; CR 118.9: an alternative cost, chosen as the spell is cast, CR 601.2b, and
  * paid with the other costs, CR 601.2f), also behind a condition: "If an opponent had two or more creatures enter the battlefield under their control this turn, you may pay {U} rather than pay
  * ~'s mana cost." (Whiplash Trap; the condition is read as the spell is cast, and the alternative cost stays optional, CR 118.9a). The engine's alternative cost `payMana`. Plain mana only:
- * generic numbers and the five colors and {C}. Not read: {X}, hybrid or Phyrexian mana, a cost with life or another part ("pay {B} and 4 life"), "instead of paying", a condition after the
- * cost or one the engine does not read at that time, "its mana cost", a number the text does not give.
+ * generic numbers and the five colors and {C}. The condition may also come after the cost (Blasphemous Edict: "if there are thirteen or more creatures on the battlefield"). Not read: {X},
+ * hybrid or Phyrexian mana, a cost with life or another part ("pay {B} and 4 life"), "instead of paying", two conditions, one the engine does not read at that time, "its mana cost", a number the text does not give.
  */
 export const STATIC_PAY_MANA_ALT_COST = defineRule<IrStatic>({
   id: 'static.pay-mana-alt-cost',
@@ -101,6 +103,9 @@ export const STATIC_PAY_MANA_ALT_COST = defineRule<IrStatic>({
     "If an opponent had two or more creatures enter the battlefield under their control this turn, you may pay {U} rather than pay ~'s mana cost.",
     "If an opponent had three or more nonland permanents enter the battlefield under their control this turn, you may pay {1}{U} rather than pay ~'s mana cost.",
     "If you control a Swamp, you may pay {B} rather than pay ~'s mana cost.",
+    // Blasphemous Edict (CR 601.2b): the condition after the cost.
+    "You may pay {B} rather than pay ~'s mana cost if there are thirteen or more creatures on the battlefield.",
+    "You may pay {U} rather than pay ~'s mana cost if an opponent had two or more creatures enter the battlefield under their control this turn.",
     "If a noncreature permanent under your control was destroyed this turn by a spell or ability an opponent controlled, you may pay {G} rather than pay ~'s mana cost.",
   ],
   rejects: [
@@ -122,7 +127,9 @@ export const STATIC_PAY_MANA_ALT_COST = defineRule<IrStatic>({
     "If an opponent had two or more creatures enter the battlefield under their control this turn, you may pay {X} rather than pay ~'s mana cost.",
     "If an opponent had two or more creatures enter the battlefield under their control this turn, you may pay {U} and 2 life rather than pay ~'s mana cost.",
     "If an opponent had a creature enter the battlefield under their control this turn, you may pay {U} rather than pay ~'s mana cost.",
-    "You may pay {U} rather than pay ~'s mana cost if an opponent had two or more creatures enter the battlefield under their control this turn.",
+    "You may pay {U} rather than pay ~'s mana cost if an opponent had a creature enter the battlefield under their control this turn.",
+    "If you control a Swamp, you may pay {B} rather than pay ~'s mana cost if there are thirteen or more creatures on the battlefield.",
+    "You may pay {B} rather than pay ~'s mana cost if there are thirteen or more creatures on the battlefield",
     "If an opponent controls a Swamp, you may pay {B} rather than pay ~'s mana cost.",
     "If you control a Swamp, you may pay {B} rather than pay ~'s mana cost",
   ],
@@ -146,9 +153,25 @@ export const STATIC_PAY_MANA_ALT_COST = defineRule<IrStatic>({
       literal('you may pay '),
       pattern(/(?:\{(?:[1-9]\d*|[WUBRGC])\})+(?= rather than pay )/u),
       literal(" rather than pay ~'s mana cost"),
+      // Blasphemous Edict: the condition after the cost ("... rather than pay this spell's mana cost if there are thirteen or more creatures on the battlefield."), read as the one before it.
+      optional(
+        quiet(
+          map(
+            sequence(
+              literal(' if '),
+              family<IrCondition>('condition', { only: MANA_ALT_CONDITIONS }),
+            ),
+            ([, condition]) => condition,
+          ),
+        ),
+        null,
+      ),
       literal('.'),
     )(ctx, lead.pos);
     if (!r.ok) return r;
+    // One condition at most: before the cost or after it.
+    if (lead.value !== null && r.value[3] !== null) return fail(ctx, pos);
+    const condition = lead.value ?? r.value[3];
     const symbols = [...r.value[1][0].matchAll(/\{([^}]+)\}/gu)].map((m) => m[1] ?? '');
     const selfAt = ctx.text.indexOf('~', lead.pos);
     const subject: IrNoun = {
@@ -170,7 +193,7 @@ export const STATIC_PAY_MANA_ALT_COST = defineRule<IrStatic>({
           {
             kind: 'manaAlternative',
             cost: symbols,
-            ...(lead.value === null ? {} : { condition: lead.value }),
+            ...(condition === null ? {} : { condition }),
           },
         ],
         span: { start: pos, end: r.pos },

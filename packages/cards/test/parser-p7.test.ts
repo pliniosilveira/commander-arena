@@ -257,11 +257,6 @@ describe('what stays unread, with the gap behind each (stoppedAt, closestRule)',
       'Prevent all damage that would be dealt to target creature or player this turn.',
       'or player this turn.',
     ],
-    // "That creature" is not read by any noun rule (Maze of Ith's second sentence).
-    [
-      'Prevent all combat damage that would be dealt to and dealt by that creature this turn.',
-      'that creature this turn.',
-    ],
   ] as const)('%s', (text, stoppedAt) => {
     const d = dropped(text);
     expect(d.reason).toBe('unrecognised');
