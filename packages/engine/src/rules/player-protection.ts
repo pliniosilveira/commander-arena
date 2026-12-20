@@ -2,6 +2,7 @@
  * The static abilities that protect a player, read from the abilities of the permanents on the battlefield (CR 113.6, 604.1, 613.1f: a
  * permanent that lost its abilities protects nobody; D-149):
  * - `playerHexproof` ("You have hexproof", CR 702.11b): opponents' spells and abilities can't target the player;
+ * - `playerShroud` ("You have shroud", CR 702.18b): no spell or ability can target the player, their own included;
  * - `cantLoseGame` ("You can't lose the game", CR 104.3): the state-based actions that make a player lose do not (`rules/sba.ts`).
  * - `opponentsCantWin` ("Your opponents can't win the game", CR 104.2b): an effect that makes a player win does nothing (`cannotWinGame`); CR 104.2a, a player whose opponents have all left, overrides it.
  * - `playerProtection` ("You have protection from the chosen card type", CR 702.16, D-376): spells and abilities from a source of the type can't target
@@ -116,6 +117,8 @@ export function playerCanBeTargetedBy(
   source: ObjectId | null = null,
 ): boolean {
   if (playerHasProtectionFrom(state, seat, source)) return false;
+  // CR 702.18a, 702.18b (Solitary Confinement): "You have shroud": no spell or ability can target the player, whoever controls it.
+  if (hasStaticOf(state, seat, 'playerShroud')) return false;
   // CR 702.11b (Hylda group 3): "You gain hexproof until end of turn" gives the same protection for the rest of the turn.
   return (
     seat === by ||

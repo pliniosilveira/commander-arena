@@ -53,6 +53,8 @@ function returnBackReads(
   if (!transformed)
     return (p === 'it' || p === 'that card') && (w === "its owner's" || w === 'your');
   if (tapped || p === 'that card') return false;
+  // Michiko's Reign of Truth (CR 712.14a, 110.2): "Exile this Saga, then return it to the battlefield transformed under your control": "it" may come back under its controller's.
+  if (p === 'it' && w === 'your') return true;
   return w === (p === 'it' ? "its owner's" : p === 'him' ? "his owner's" : "her owner's");
 }
 
@@ -85,6 +87,8 @@ export const EFFECT_FLICKER = defineRule<Clauses>({
     "exile two target creatures, then return those cards to the battlefield under their owners' control",
     "exile any number of target creatures you control, then return those cards to the battlefield tapped under their owner's control",
     "exile ~, then return it to the battlefield transformed under its owner's control",
+    // Michiko's Reign of Truth (CR 712.14a, 110.2): back under the controller's control.
+    'exile ~, then return it to the battlefield transformed under your control',
     "exile her, then return her to the battlefield transformed under her owner's control",
     "exile him, then return him to the battlefield transformed under his owner's control",
     // Lilysplash Mentor (CR 122.6): the object returns with a +1/+1 counter.
@@ -123,7 +127,7 @@ export const EFFECT_FLICKER = defineRule<Clauses>({
     'exile ~, then return it to your hand',
     "exile ~, then return him to the battlefield under his owner's control",
     "exile ~, then return her to the battlefield transformed under his owner's control",
-    'exile ~, then return it to the battlefield transformed under your control',
+    'exile ~, then return that card to the battlefield transformed under your control',
     "exile ~, then return it to the battlefield tapped transformed under its owner's control",
     "exile ~, then return him to the battlefield transformed under his owner's control at the beginning of the next end step",
     "exile ~ and target creature, then return them to the battlefield under their owners' control",

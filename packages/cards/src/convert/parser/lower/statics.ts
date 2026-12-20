@@ -1140,6 +1140,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return [];
     case 'playerHexproof':
       return ['static:playerHexproof'];
+    case 'playerShroud':
+      return ['static:playerShroud'];
     case 'playerProtection':
       return ['static:playerProtection'];
     case 'doubleTriggers':

@@ -241,6 +241,8 @@ export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
     "it's a Bird, Frog, or Rat",
     // Glorious Gale: the spell an earlier instruction countered.
     'it was a legendary spell',
+    // Karametra's Blessing: a creature with an Aura attached to it, or an enchantment creature.
+    "it's an enchanted creature or enchantment creature",
   ],
   rejects: [
     "it's a card",
@@ -281,6 +283,8 @@ export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
     'equipped creature was a Vampire',
     'it was a legendary spells',
     'it was a spell',
+    "it's an enchanted creature or",
+    "it's an enchanted land or enchantment creature",
   ],
   parse: (ctx, pos) => {
     // "equipped creature is a Vampire" (CR 301.5a, 303.4b): the permanent the Equipment or Aura is attached to, which the lowering reads as the engine's `attached`.
@@ -364,6 +368,23 @@ export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
                 [],
                 m[0],
               ),
+          ),
+          // Karametra's Blessing (CR 303.4, 205.2a, 608.2c): "If it's an enchanted creature or enchantment creature": either a creature with an Aura attached to it (the engine's
+          // `enchanted`) or a creature that is also an enchantment, read as the spell resolves.
+          map(
+            sequence(pattern(/enchanted creature or /iu), WHAT_IT_IS),
+            ([m, other]): IrFilter => ({
+              raw: `${m[0]}${other.raw}`,
+              anyOf: [
+                whatItIs(
+                  [(p) => ({ ...p, enchanted: true })],
+                  [],
+                  ['creature'],
+                  'enchanted creature',
+                ),
+                other,
+              ],
+            }),
           ),
           WHAT_IT_IS,
         )(ctx, lead.pos)

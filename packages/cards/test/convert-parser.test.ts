@@ -855,6 +855,7 @@ describe('unmatched abilities', () => {
       'condition.opponent-poison-at-least',
       'condition.creature-died-this-turn',
       'condition.creatures-died-at-least',
+      'condition.put-into-your-graveyard-this-turn',
       'condition.no-creature-died-this-turn',
       'condition.modified-creature-died',
       'condition.opponents-at-least',

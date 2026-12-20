@@ -619,7 +619,7 @@ describe('"~" as the object of tap, untap, destroy, exile and return (CR 701.26,
   test('a flicker of ~ ("Exile ~, then return it") is still not read', () => {
     expect(
       dropped(
-        'III — Exile ~, then return it to the battlefield transformed under your control.',
+        'III — Exile ~, then return that card to the battlefield transformed under your control.',
         'enchantment',
       ).reason,
     ).toBe('unrecognised');

@@ -3712,6 +3712,8 @@ export type IrStaticEffect =
     }
   /** "You have hexproof." (stage P33, D-150, CR 702.11b): the controller can't be the target of spells or abilities their opponents control. */
   | { readonly kind: 'playerHexproof' }
+  /** "You have shroud." (Solitary Confinement, CR 702.18b): no spell or ability can target the controller. */
+  | { readonly kind: 'playerShroud' }
   /** "You can't lose the game" (stage P33, D-150, CR 104.3b). The subject is `you`. */
   | { readonly kind: 'cantLoseGame' }
   /** "your opponents can't win the game" (stage P33, D-150, CR 104.2). The subject is `you`. */

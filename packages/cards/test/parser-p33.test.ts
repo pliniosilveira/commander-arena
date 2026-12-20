@@ -1020,7 +1020,7 @@ describe("protections, prevented damage and a card that can't be cast early (CR 
   });
 
   test.each([
-    'You have shroud.',
+    'You have shroud until end of turn.',
     'You have hexproof until end of turn.',
     'You have hexproof as long as you control a Dragon.',
     'Each opponent has hexproof.',
@@ -1028,7 +1028,7 @@ describe("protections, prevented damage and a card that can't be cast early (CR 
     "Your opponents can't lose the game.",
     "You can't lose the game as long as you control a Dragon.",
     "Each player can't lose the game.",
-    'Prevent all combat damage that would be dealt to you.',
+    'Prevent all combat damage that would be dealt to you and creatures you control.',
     'Prevent all combat damage that would be dealt to ~ this turn.',
     'Prevent the next 3 damage that would be dealt to ~.',
     "You can't cast ~ during your second turn of the game.",
