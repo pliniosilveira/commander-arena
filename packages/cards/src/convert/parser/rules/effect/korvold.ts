@@ -13,7 +13,7 @@ import {
   satisfy,
   sequence,
 } from '../../combinators';
-import type { IrAmount, IrDuration, IrFlag, IrNoun, IrZoneSpec } from '../../ir/types';
+import type { IrAmount, IrDuration, IrFilter, IrFlag, IrNoun, IrZoneSpec } from '../../ir/types';
 import { quantity } from '../amount/index';
 import { VALUE } from '../amount/value';
 import { graveyardPhrase } from '../noun/phrases';
@@ -324,10 +324,28 @@ export const EFFECT_THAT_PLAYER_RETURNS_CHOSEN_CARD = defineRule<Clauses>({
   ),
 });
 
+const PERMANENT_TYPE = '(?:artifact|battle|creature|enchantment|land|planeswalker)';
+/** "a land card", "a creature or land card", "an artifact, creature, or land card" from their hand: one permanent type, two joined by "or", or a list with ", or" before the last. */
+const CARD_OF_TYPES = new RegExp(
+  `an? (${PERMANENT_TYPE}(?:(?:, ${PERMANENT_TYPE})+, or ${PERMANENT_TYPE}| or ${PERMANENT_TYPE})?) card from their hand`,
+  'iu',
+);
+
+/** The types of the list `CARD_OF_TYPES` read, each once; null when one repeats. */
+function typesOfList(match: RegExpExecArray | RegExpMatchArray): string[] | null {
+  const types = (match[1] ?? '')
+    .toLowerCase()
+    .split(/, or |, | or /u)
+    .filter((t) => t.length > 0);
+  return new Set(types).size === types.length ? types : null;
+}
+
 /**
  * `effect.that-player-may-put-land-from-hand`: "that player may put a land card from their hand onto the battlefield" (Pendant of Prosperity; CR 608.2d, 110.2a, 400.7): the player the
- * sentence before it was said of (the owner of the permanent, or a player chosen before) may pick a land card of their own hand and put it onto the battlefield under their control. The
- * engine's `forEachPlayer` of that player around the optional `moveToZone` of a chosen card. Not read: another type, a graveyard or a library, "your hand", no "may", "tapped", "target player".
+ * sentence before it was said of (the owner of the permanent, or a player chosen before), or the player the trigger is about (Braids, Conjurer Adept: "At the beginning of each player's
+ * upkeep, that player may put an artifact, creature, or land card ..."), may pick a card of their own hand and put it onto the battlefield under their control. The card is of one
+ * permanent type, or of any of a list of them ("an artifact, creature, or land card": a card of at least one of those types, CR 205.2a). The engine's `forEachPlayer` of that player
+ * around the optional `moveToZone` of a chosen card. Not read: a nonpermanent type, a graveyard or a library, "your hand", no "may", "tapped", "target player".
  */
 export const EFFECT_THAT_PLAYER_MAY_PUT_LAND_FROM_HAND = defineRule<Clauses>({
   id: 'effect.that-player-may-put-land-from-hand',
@@ -338,9 +356,18 @@ export const EFFECT_THAT_PLAYER_MAY_PUT_LAND_FROM_HAND = defineRule<Clauses>({
     'CR 110.2a (Permanents)',
     'CR 400.7 (General)',
   ],
-  examples: ['that player may put a land card from their hand onto the battlefield'],
-  rejects: [
+  examples: [
+    'that player may put a land card from their hand onto the battlefield',
+    // Braids, Conjurer Adept (CR 205.2a, 305.1): a card of any of three types; a land put this way is not played.
+    'that player may put an artifact, creature, or land card from their hand onto the battlefield',
     'that player may put a creature card from their hand onto the battlefield',
+    'that player may put a creature or land card from their hand onto the battlefield',
+  ],
+  rejects: [
+    'that player may put an instant card from their hand onto the battlefield',
+    'that player may put an artifact, instant, or land card from their hand onto the battlefield',
+    'that player may put an artifact, creature, land card from their hand onto the battlefield',
+    'that player may put an artifact or creature or land card from their hand onto the battlefield',
     'that player may put a land card from your hand onto the battlefield',
     'that player may put a land card from their graveyard onto the battlefield',
     'that player puts a land card from their hand onto the battlefield',
@@ -354,18 +381,23 @@ export const EFFECT_THAT_PLAYER_MAY_PUT_LAND_FROM_HAND = defineRule<Clauses>({
       const head = quiet(
         sequence(
           literal('that player may put '),
-          spanned(pattern(/a land card from their hand/iu)),
+          spanned(pattern(CARD_OF_TYPES)),
           spanned(pattern(new RegExp(` onto the battlefield${BOUNDARY}(?! tapped)`, 'iu'))),
         ),
       )(ctx, pos);
       if (!head.ok) return head;
       const [, card, battlefield] = head.value;
+      const types = typesOfList(card.value);
+      if (types === null) return fail(ctx, pos);
+      const [only, ...more] = types;
       const objects: IrNoun = {
         kind: 'noun',
         det: 'a',
         filter: {
           zone: 'hand',
-          types: ['land'],
+          ...(more.length === 0 && only !== undefined
+            ? { types: [only] }
+            : { anyOf: types.map((t): IrFilter => ({ types: [t], raw: t })) }),
           controller: 'you',
           card: true,
           raw: ctx.text.slice(card.span.start, card.span.end),

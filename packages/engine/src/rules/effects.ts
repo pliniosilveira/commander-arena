@@ -41,6 +41,7 @@ import {
   turnOrderRank,
 } from '../state/ops';
 import type {
+  AddedPhase,
   ChosenTarget,
   GameState,
   Instruction,
@@ -52,6 +53,7 @@ import type {
 import { runSplitExiled, startSplit } from './activation-exile';
 import { runAmass } from './amass';
 import { playerStatOf } from './amounts';
+import { runAnyOpponentMay, runRevealTopAnyOpponentMay } from './any-opponent-may';
 import { runArrange, runArrangeMoved, runPutOnTop } from './arrange';
 import { runAssignControl } from './assign-control';
 import { runAssimilate } from './assimilate';
@@ -187,6 +189,7 @@ import { runHeldByCounter } from './held-by-counter';
 import { hideawayFields } from './hideaway-look';
 import { bakeStillExiled, runExileTop, runMayPlay } from './impulse';
 import { takeInitiative } from './initiative';
+import { runGrantInstantSpeedLoyalty } from './instant-loyalty';
 import { runGainJumpStart } from './jump-start-grant';
 import { layoutParts } from './layouts';
 import {
@@ -353,6 +356,7 @@ export function runInstruction(
   if (instruction.kind === 'venture') return runVenture(state, res, instruction);
   // CR 701.20a, 119.4 (Protection Racket): one turn of "repeat the following process for each opponent" (rules/reveal-pay-life.ts).
   if (instruction.kind === 'revealPayLife') return runRevealPayLife(state, res, instruction);
+  if (instruction.kind === 'anyOpponentMay') return runAnyOpponentMay(state, res, instruction);
   if (instruction.kind === 'effect') {
     const asked = askBeforeEffect(state, res, instruction);
     if (asked !== null) return asked;
@@ -868,8 +872,10 @@ export function runInstruction(
       };
     }
     const chosen = instruction.answer ? instruction.effect : instruction.otherwise;
-    // CR 101.4, 608.2d (Tempt with Bunnies): "for each opponent who does" counts the players who accepted the offer.
-    const accepted = instruction.answer ? { thisWay: { playersAccepted: 1 } } : {};
+    // CR 101.4, 608.2d (Tempt with Bunnies): "for each opponent who does" counts the players who accepted the offer; Step Between Worlds: "each player who does" names them.
+    const accepted = instruction.answer
+      ? { thisWay: { playersAccepted: 1, acceptedBy: [instruction.seat] } }
+      : {};
     if (chosen === undefined) return { ...done(state), ...accepted };
     const as = instruction.answer ? instruction.as : undefined;
     return {
@@ -4361,9 +4367,13 @@ function runEffect(
 
     case 'delayedAttackerPump': {
       // CR 603.7, 500.1 (Jace, Architect of Thought): each creature an opponent of the controller declares as an attacker until the controller's next turn gets the change until end of turn.
+      // CR 508.1b (Jace, Reality Sculptor): with `at`, each creature declared as attacking the controller or a planeswalker the controller controls, whoever controls it.
       const ability: TriggeredAbility = {
         kind: 'triggered',
-        trigger: { kind: 'attacks', what: { controller: 'opponent', types: ['creature'] } },
+        trigger:
+          effect.at === undefined
+            ? { kind: 'attacks', what: { controller: 'opponent', types: ['creature'] } }
+            : { kind: 'attacks', what: { types: ['creature'] }, at: effect.at },
         effect: {
           kind: 'modifyPt',
           objects: { kind: 'triggerSubject' },
@@ -4518,8 +4528,18 @@ function runEffect(
     }
 
     case 'empowerJace':
-      // CR 701.71a (D-201): the token, the choice and the counters come up as the instruction runs (rules/empower.ts).
-      return done(state, [], [{ kind: 'empowerJace', amount: effect.amount, chosen: null }]);
+      // CR 701.71a (D-201): N is read now (CR 107.3c, 608.2h); the token, the choice and the counters come up as the instruction runs (rules/empower.ts).
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'empowerJace',
+            amount: Math.max(0, amountOf(state, effect.amount, ctx, targets)),
+            chosen: null,
+          },
+        ],
+      );
 
     case 'damageCantBePreventedThisTurn':
       // CR 615.12, 611.2a: for the rest of this turn no damage is prevented (read by `damageCantBePrevented`, `rules/global-statics.ts`).
@@ -5040,19 +5060,31 @@ function runEffect(
         },
       });
     }
-    case 'extraBeginningPhase':
+    case 'extraBeginningPhase': {
       // CR 500.8 (D-356): a whole beginning phase directly after the phase that is going on; the most recently created one occurs first, so a second
       // one added in the same step goes before the first (both happen before the end step they were added in front of).
+      // CR 500.10a (Obeka): "you get" an additional upkeep step adds nothing in a turn that is not the controller's.
+      if (effect.upkeepOnly === true && state.turn.activeSeat !== res.controller)
+        return done(state);
+      const count = effect.count === undefined ? 1 : amountOf(state, effect.count, ctx, targets);
+      if (count <= 0) return done(state);
+      const after = state.turn.addedAfter ?? state.turn.phase;
+      // CR 500.10, 500.11: an added upkeep step is a beginning phase whose untap and draw steps are skipped (`rules/flow.ts`).
+      const phase: AddedPhase =
+        effect.upkeepOnly === true
+          ? { phase: 'beginning', after, upkeepOnly: true }
+          : { phase: 'beginning', after };
       return done({
         ...state,
         turn: {
           ...state.turn,
           addedPhases: [
-            { phase: 'beginning', after: state.turn.addedAfter ?? state.turn.phase },
+            ...Array.from({ length: count }, () => phase),
             ...(state.turn.addedPhases ?? []),
           ],
         },
       });
+    }
     case 'enterAttacking':
       // CR 508.4 (D-151): creatures put onto the battlefield attacking (rules/enter-attacking.ts).
       return runEnterAttacking(state, res, effect, ctx, targets);
@@ -7076,6 +7108,29 @@ function runEffect(
               },
             }
           : effect.objects;
+      // CR 608.2d, 608.2g (River Song's Diary): "choose one of them at random. You may cast it without paying its mana cost": the seeded generator picks one of the cards named that are
+      // in exile, whether or not it could be cast, and the question is about that card alone (rules/cast-free.ts offers it only when it can be cast).
+      if (effect.atRandom === true) {
+        const exiled = resolveObjects(state, effect.objects as ObjectRef, ctx, targets).filter(
+          (id) => state.objects[id]?.zone === 'exile',
+        );
+        if (exiled.length === 0) return done(state);
+        const [one, rng] = pickRandom(exiled, state.rng);
+        return done(
+          { ...state, rng },
+          [],
+          [
+            {
+              kind: 'castFree',
+              objects: effect.objects,
+              play: false,
+              cards: [one],
+              cardsZone: 'exile',
+              chosen: null,
+            },
+          ],
+        );
+      }
       // CR 608.2g (D-145): "You may cast a spell ... without paying its mana cost" (rules/cast-free.ts).
       // Issue 97 (Kefka): "any number of spells from among cards exiled this way", remembering each spell: the cards offered are fixed as the effect begins, because `moved` then grows with the spells cast.
       const fixed =
@@ -7786,6 +7841,10 @@ function runEffect(
       // CR 701.20a, 119.4: for each player, reveal, that player may pay life equal to the mana value (exile) or the card goes to the hand (rules/reveal-pay-life.ts).
       return runRevealTopPayLife(state, effect, ctx, targets);
 
+    case 'revealTopAnyOpponentMay':
+      // CR 701.20a, 101.4, 608.2d (Sin Prodder): reveal, the opponents in turn order may have the card put into the graveyard for damage, else it goes to the hand (rules/any-opponent-may.ts).
+      return runRevealTopAnyOpponentMay(state, res);
+
     case 'exileUntilCast':
       // CR 701.57 (D-151): Discover and "exile until you exile a nonland card; you may cast it, else put it into your hand".
       return done(
@@ -7907,6 +7966,10 @@ function runEffect(
     case 'grantCastAsThoughFlash':
       // CR 601.3b (Alchemist's Refuge): the players may cast spells as though they had flash until end of turn (`rules/player-flash.ts`).
       return runGrantCastAsThoughFlash(state, effect, ctx, targets);
+
+    case 'grantInstantSpeedLoyalty':
+      // CR 606.3 (Jace's Machinations): the players may activate loyalty abilities of the planeswalkers at instant speed until end of turn (`rules/instant-loyalty.ts`).
+      return runGrantInstantSpeedLoyalty(state, effect, ctx, targets);
 
     case 'grantEntersWithCounters':
       // CR 614.1c, 614.12 (rules/enters-group.ts): the creatures the controller's permanents enter with extra counters until the duration ends.

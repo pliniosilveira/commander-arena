@@ -644,6 +644,9 @@ export function checkDragonsEffect(
         );
       }
       return true;
+    case 'revealTopAnyOpponentMay':
+      // Sin Prodder (CR 701.20a, 101.4): the controller's library and the opponents are fixed by the wording; nothing to check.
+      return true;
     case 'revealTopPayLife':
       // CR 701.20a, 119.4: the players who may pay, one after the other.
       checkPlayerSelector(e.players, `${path}.players`, scope, out);
@@ -778,12 +781,12 @@ export function checkDragonsEffect(
       }
       if (
         e.otherwiseTo !== undefined &&
-        (!isOneOf(e.otherwiseTo, ['hand', 'bottom']) || e.to === undefined)
+        (!isOneOf(e.otherwiseTo, ['hand', 'bottom', 'graveyard']) || e.to === undefined)
       ) {
         issue(
           out,
           `${path}.otherwiseTo`,
-          'otherwiseTo is "hand" or "bottom", and only with `to` (a card that matches onMatch stays on top)',
+          'otherwiseTo is "hand", "bottom" or "graveyard", and only with `to` (a card that matches onMatch stays on top)',
         );
       }
       if (
@@ -930,13 +933,24 @@ export function checkDragonsEffect(
       return true;
     case 'extraBeginningPhase':
       // CR 500.8 (D-356): "after this phase": the postcombat main phase the trigger is about; the phase added is a beginning phase, which ends in the draw step.
-      if (scope.postcombatMainTrigger !== true) {
+      // Obeka (CR 500.10): an added upkeep step follows the combat phase a combat damage trigger resolves in.
+      if (
+        e.upkeepOnly === true
+          ? scope.combatDamageTrigger !== true
+          : scope.postcombatMainTrigger !== true
+      ) {
         issue(
           out,
           path,
-          'an additional beginning phase is added by a triggered ability of the beginning of the postcombat main phase',
+          e.upkeepOnly === true
+            ? 'an additional upkeep step is added by a triggered ability of combat damage'
+            : 'an additional beginning phase is added by a triggered ability of the beginning of the postcombat main phase',
         );
       }
+      if (e.upkeepOnly !== undefined && e.upkeepOnly !== true) {
+        issue(out, `${path}.upkeepOnly`, 'upkeepOnly must be true when present');
+      }
+      if (e.count !== undefined) checkAmount(e.count, `${path}.count`, scope, out);
       return true;
     case 'extraCombat':
       // CR 500.8 (D-151): "after this phase": the combat phase the attack is part of.

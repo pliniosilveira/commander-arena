@@ -44,9 +44,14 @@ async function openCampaigns(page: Page, player: number): Promise<void> {
 /** Starts a campaign with the test deck and accepts the scripted plan: the first scene follows. */
 async function newCampaign(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'New campaign' }).click();
-  const deck = page.getByLabel('Your deck');
-  const value = await deck.locator('option', { hasText: DECK }).first().getAttribute('value');
-  await deck.selectOption(value ?? '');
+  // The start screen's deck dialog: the Precons tab, the search, then the deck.
+  await page.getByRole('button', { name: 'Choose your deck' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Choose your deck' });
+  await dialog.getByRole('tab', { name: 'Precons' }).click();
+  await dialog.getByLabel('Search decks').fill(DECK);
+  await dialog.locator('.scr-deck', { hasText: DECK }).first().click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('.cmp-chosen-deck')).toContainText(DECK);
   await page.getByLabel('The adventure you want').fill('A short sea mystery in a port city.');
   await page.getByRole('button', { name: 'Ask Claude for a plan' }).click();
   await expect(page.getByText(PLAN.pitch)).toBeVisible({ timeout: 30_000 });

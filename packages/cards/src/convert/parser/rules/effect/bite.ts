@@ -73,6 +73,8 @@ export const EFFECT_BITE = defineRule<Clauses>({
     'target creature you control deals 3 damage to target creature',
     'target creature you control deals X damage to each opponent',
     'another target creature you control deals damage equal to its power to target creature',
+    // Compel Brutality (CR 306.5c): a planeswalker deals damage equal to its loyalty.
+    'target planeswalker you control deals damage equal to its loyalty to target creature or planeswalker an opponent controls',
   ],
   rejects: [
     'target creature you control deals damage to target creature',

@@ -11,8 +11,9 @@ import { type Clauses, makeClause } from './operands';
 const ID = 'effect.exile-all-but-bottom-card';
 
 /**
- * `effect.exile-all-but-bottom-card`: "exile all but the bottom card of target player's library". Not read: your own or each player's library (no target), "cards" for more than one
- * card, "top", "face down", another zone, an instruction after it in the same sentence.
+ * `effect.exile-all-but-bottom-card`: "exile all but the bottom card of target player's library", and (Jace, Reality Sculptor, CR 101.4) "of each opponent's library": every library the
+ * player phrase names, one after the other. Not read: your own or each player's library, "cards" for more than one card, "top", "face down", another zone, an instruction after it in the
+ * same sentence.
  */
 export const EFFECT_EXILE_ALL_BUT_BOTTOM_CARD = defineRule<Clauses>({
   id: ID,
@@ -23,6 +24,7 @@ export const EFFECT_EXILE_ALL_BUT_BOTTOM_CARD = defineRule<Clauses>({
     "exile all but the bottom card of target player's library",
     'exile all but the bottom card of target player’s library',
     "exile all but the bottom card of target opponent's library",
+    "exile all but the bottom card of each opponent's library",
   ],
   rejects: [
     'exile all but the bottom card of your library',
@@ -43,8 +45,9 @@ export const EFFECT_EXILE_ALL_BUT_BOTTOM_CARD = defineRule<Clauses>({
     )(ctx, pos);
     if (!r.ok) return r;
     const [, who] = r.value;
-    // A target player: "target player", "target opponent" (not "you" and not "each player").
-    if (who.det !== 'target') return fail(ctx, pos);
+    // A target player: "target player", "target opponent"; or every opponent (Jace, Reality Sculptor). Not "you" and not "each player".
+    const eachOpponent = who.det === 'eachOpponent';
+    if (who.det !== 'target' && !eachOpponent) return fail(ctx, pos);
     const span = { start: pos, end: r.pos };
     return {
       ok: true,

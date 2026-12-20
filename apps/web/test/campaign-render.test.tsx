@@ -161,7 +161,9 @@ describe('a new campaign', () => {
       { id: 'saved:1', name: 'Sea Deck', commander: 'Synthetic Wanderer' },
     ] as unknown as DeckChoice[];
     const out = renderToStaticMarkup(<NewCampaign decks={decks} onStart={noop} onCancel={noop} />);
-    expect(out).toContain('Sea Deck (Synthetic Wanderer)');
+    // No deck is chosen for the player: the start screen's deck dialog picks one.
+    expect(out).toContain('>Choose your deck</button>');
+    expect(out).not.toContain('Sea Deck');
     expect(out).toContain('never changes your deck');
     expect(out).toContain('<strong>Short</strong>');
     expect(out).toContain('5 to 10 battles, about 100 scenes');

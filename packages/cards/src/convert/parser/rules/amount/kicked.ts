@@ -105,6 +105,8 @@ export const FOR_EACH_AMOUNTS = [
   'amount.for-each-nontoken-destroyed',
   // Shellshock (CR 120.3): the creatures an earlier damage instruction dealt damage to.
   'amount.for-each-dealt-damage-this-way',
+  // Blood Tyrant (CR 119.3): the life the `loseLife` instructions before it made players lose.
+  'amount.for-each-life-lost-this-way',
   // Feather deck group 1 (D-450): the cards the controller has drawn this turn.
   'amount.for-each-card-drawn',
   // Living Laser (CR 701.9a): the cards the controller has discarded this turn.

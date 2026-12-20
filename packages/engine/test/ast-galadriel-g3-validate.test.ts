@@ -98,6 +98,16 @@ describe('exchangeControl (CR 701.12)', () => {
     );
   });
 
+  test('without second, one target slot of two is both sides (Shifting Grift, CR 115.3)', () => {
+    const pair = (first: unknown): CardDefinition =>
+      spell({
+        targets: [{ id: 't1', what: OBJ({ types: ['creature'] }), min: 2, max: 2 }],
+        effect: { kind: 'exchangeControl', first } as Effect,
+      });
+    expect(full(pair(T1))).toEqual([]);
+    has(full(pair({ kind: 'each', filter: { types: ['creature'] } })), 'target slot of two');
+  });
+
   test('a target must be declared', () => {
     has(
       full(

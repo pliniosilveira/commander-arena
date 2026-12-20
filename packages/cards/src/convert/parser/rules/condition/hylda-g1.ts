@@ -155,8 +155,57 @@ export const CONDITION_DIDNT_ACTIVATE_LOYALTY = defineRule<IrCondition>({
   },
 });
 
+/**
+ * `condition.activated-loyalty-this-turn`: "you've activated a loyalty ability this turn" (Kiora of Salt and Sand; CR 606.2, 606.3, 603.4): the controller activated a loyalty ability this
+ * turn, read from the turn log as the event happens and again as the ability resolves. Not read: another player ("an opponent has"), "of a planeswalker" (no real line), no "this turn",
+ * "two or more loyalty abilities", a join with another condition.
+ */
+export const CONDITION_ACTIVATED_LOYALTY_THIS_TURN = defineRule<IrCondition>({
+  id: 'condition.activated-loyalty-this-turn',
+  family: 'condition',
+  leading: ['you’ve', "you've"],
+  cites: [
+    'CR 606.2 (Loyalty Abilities)',
+    'CR 606.3 (Loyalty Abilities)',
+    'CR 603.4 (Handling Triggered Abilities)',
+  ],
+  examples: [
+    "you've activated a loyalty ability this turn",
+    'you’ve activated a loyalty ability this turn',
+  ],
+  rejects: [
+    'an opponent has activated a loyalty ability this turn',
+    "you've activated a loyalty ability",
+    "you've activated a loyalty ability of a planeswalker this turn",
+    "you've activated two or more loyalty abilities this turn",
+    "you've activated a loyalty ability this turn or",
+    "you've activated a loyalty ability this turn and",
+    "you've activated an ability this turn",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      new RegExp(
+        `you['’]ve activated a loyalty ability this turn${BOUNDARY}(?! (?:and|or)\\b)`,
+        'iu',
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'loyaltyActivatedThisTurn' },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.activated-loyalty-this-turn',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const HYLDA_G1_CONDITION_RULES = [
   CONDITION_DIDNT_ACTIVATE_LOYALTY,
+  CONDITION_ACTIVATED_LOYALTY_THIS_TURN,
   CONDITION_NOT_DECLARED_ATTACKER,
   CONDITION_YOURE_DEFENDING_PLAYER,
 ];

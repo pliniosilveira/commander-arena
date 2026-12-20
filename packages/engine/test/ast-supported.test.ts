@@ -653,6 +653,8 @@ describe('supported feature gate', () => {
       'activatesAbilitySacrificed',
       // Verrak, Warped Sengir: "if life was paid to activate it" (CR 602.2).
       'activatesAbilityLifePaid',
+      // Way of the Mind Sculptor: "if you removed two or more loyalty counters to activate it" (CR 606.4).
+      'activatesAbilityLoyaltyRemoved',
       // Flourishing Defenses: "Whenever a -1/-1 counter is put on a creature".
       'countersAddedEach',
       'countersAddedByOpponent',

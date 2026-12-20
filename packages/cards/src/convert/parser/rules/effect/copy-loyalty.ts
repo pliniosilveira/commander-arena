@@ -283,7 +283,9 @@ const PUMP_ID = 'effect.until-next-turn-attackers-get';
 /**
  * `effect.until-next-turn-attackers-get`: "Until your next turn, whenever a creature an opponent controls attacks, it gets -1/-0 until end of turn." (Jace, Architect of Thought; CR 603.7,
  * 500.1, 508.1, 611.2a): a delayed triggered ability, made as the ability resolves, that gives each creature an opponent attacks with the change when it is declared an attacker, until the
- * controller's next turn begins. The engine's `delayedAttackerPump`. Not read: another duration, "you control", another number of players, another change, "until end of combat", a rider.
+ * controller's next turn begins. The engine's `delayedAttackerPump`. "Whenever a creature attacks you or a planeswalker you control" (Jace, Reality Sculptor, CR 508.1b) is any creature
+ * declared as attacking the controller or a planeswalker of theirs (`at`). Not read: another duration, "you control", another number of players, another change, "until end of combat", a
+ * rider.
  */
 export const EFFECT_UNTIL_NEXT_TURN_ATTACKERS_GET = defineRule<Clauses>({
   id: PUMP_ID,
@@ -298,10 +300,13 @@ export const EFFECT_UNTIL_NEXT_TURN_ATTACKERS_GET = defineRule<Clauses>({
   examples: [
     'until your next turn, whenever a creature an opponent controls attacks, it gets -1/-0 until end of turn',
     'until your next turn, whenever a creature an opponent controls attacks, it gets -2/-0 until end of turn',
+    'until your next turn, whenever a creature attacks you or a planeswalker you control, it gets -5/-0 until end of turn',
   ],
   rejects: [
     'until end of turn, whenever a creature an opponent controls attacks, it gets -1/-0 until end of turn',
     'until your next turn, whenever a creature you control attacks, it gets -1/-0 until end of turn',
+    'until your next turn, whenever a creature attacks you or a planeswalker, it gets -5/-0 until end of turn',
+    'until your next turn, whenever a creature attacks you, it gets -5/-0 until end of turn',
     'until your next turn, whenever a creature an opponent controls attacks, it gets -1/-0',
     'until your next turn, whenever a creature an opponent controls attacks, it gets -1/-0 until end of combat',
     'until your next turn, whenever a creature an opponent controls attacks, it gets +1/-0 until end of turn',
@@ -310,7 +315,7 @@ export const EFFECT_UNTIL_NEXT_TURN_ATTACKERS_GET = defineRule<Clauses>({
   parse: (ctx, pos) => {
     const r = spanned(
       pattern(
-        /until your next turn, whenever a creature an opponent controls attacks, it gets -(\d+)\/-(\d+) until end of turn(?![\p{L}\p{N}])/iu,
+        /until your next turn, whenever a creature (an opponent controls attacks|attacks you or a planeswalker you control), it gets -(\d+)\/-(\d+) until end of turn(?![\p{L}\p{N}])/iu,
       ),
     )(ctx, pos);
     if (!r.ok) return r;
@@ -327,7 +332,13 @@ export const EFFECT_UNTIL_NEXT_TURN_ATTACKERS_GET = defineRule<Clauses>({
         makeClause(
           PUMP_ID,
           'delayedAttackerPump',
-          { power: num(found[1]), toughness: num(found[2]) },
+          {
+            power: num(found[2]),
+            toughness: num(found[3]),
+            ...((found[1] ?? '').toLowerCase().startsWith('attacks you')
+              ? { atYou: { kind: 'flag' as const, value: true, span, rule: PUMP_ID } }
+              : {}),
+          },
           span,
         ),
       ],

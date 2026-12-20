@@ -657,6 +657,43 @@ export const MODAL_CHOOSE_RANDOM_UNLESS_DISCARDED = defineRule<IrModeHeader>({
   },
 });
 
+/**
+ * `modal.choose-up-to-modes-chosen`: "choose up to X, where X is the number of times you chose a mode for that spell —" (Riku of Many Paths; CR 700.2, 700.2b: the modes of a triggered
+ * ability are chosen as it is put on the stack, and "up to" lets none be chosen, which removes it; CR 700.2d: each of its own modes once). X counts every time a mode was chosen for the
+ * spell that triggered the ability, a mode chosen twice counting two (the rulings). The engine's `ModeChoice.maxTriggerSpellModes`, with every mode as the ceiling; only a cast trigger
+ * says it (the lowering refuses it elsewhere).
+ */
+export const MODAL_CHOOSE_UP_TO_MODES_CHOSEN = defineRule<IrModeHeader>({
+  id: 'modal.choose-up-to-modes-chosen',
+  family: 'modal',
+  leading: ['choose'],
+  cites: ['CR 700.2 (General)', 'CR 700.2b (General)', 'CR 700.2d (General)'],
+  examples: [
+    'choose up to X, where X is the number of times you chose a mode for that spell —',
+    'Choose up to X, where X is the number of times you chose a mode for that spell —',
+  ],
+  rejects: [
+    'choose up to X, where X is the number of times you chose a mode for that spell',
+    'choose X, where X is the number of times you chose a mode for that spell —',
+    'choose up to X, where X is the number of modes you chose for that spell —',
+    'choose up to X, where X is the number of times you chose a mode for that ability —',
+    'choose up to X —',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /choose up to x, where x is the number of times you chose a mode for that spell —$/i,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const header: IrModeHeader = {
+      kind: 'modeHeader',
+      choose: { min: 0, max: 'all', maxTriggerSpellModes: true },
+      span: { start: pos, end: r.pos },
+      rule: 'modal.choose-up-to-modes-chosen',
+    };
+    return { ok: true, value: header, pos: r.pos };
+  },
+});
+
 export const MODAL_RULES = [
   MODAL_CHOOSE,
   MODAL_CHOOSE_BARE,
@@ -673,4 +710,5 @@ export const MODAL_RULES = [
   MODAL_TIERED,
   MODAL_SPREE,
   MODAL_CHOOSE_MAY_DIFFERENT,
+  MODAL_CHOOSE_UP_TO_MODES_CHOSEN,
 ];

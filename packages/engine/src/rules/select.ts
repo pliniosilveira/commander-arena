@@ -1994,7 +1994,9 @@ export function resolvePlayers(
           ? ctx.thisWay?.drewBy
           : selector.act === 'put'
             ? ctx.thisWay?.putBy
-            : ctx.thisWay?.searchedBy) ?? [];
+            : selector.act === 'accepted'
+              ? ctx.thisWay?.acceptedBy
+              : ctx.thisWay?.searchedBy) ?? [];
       // CR 101.4, 608.2d (Kynaios and Tiro of Meletis): "each opponent who didn't": the players named who are not among those who did it.
       if (selector.didnt === true) {
         return apnapOrder(

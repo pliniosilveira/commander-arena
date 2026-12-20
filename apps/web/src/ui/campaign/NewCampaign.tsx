@@ -1,10 +1,14 @@
 /**
  * A new campaign (issue 1175): the deck (copied into the campaign, so later edits to it never touch the player's list), the length
  * and the adventure in the player's own words. Starting it saves the campaign and asks Claude for a first plan.
+ *
+ * The deck is picked with the start screen's deck dialog (My Decks and Precons, search, colors, sets, random), and the chosen deck
+ * is shown as the same deck card, which opens the dialog again.
  */
 import { useState } from 'react';
 import { type CampaignLength, LENGTH_PRESETS, LENGTHS } from '../../campaign/schema';
 import type { DeckChoice } from '../../precons';
+import { DeckCard, DeckDialog } from '../screens/DeckDialog';
 
 export interface NewCampaignInput {
   readonly deckId: string;
@@ -24,7 +28,9 @@ const EXAMPLE =
   'A heist on Ravnica: I steal back a relic from a guild that betrayed me. Clever enemies, a few twists, and a rival who might become a friend.';
 
 export function NewCampaign({ decks, onStart, onCancel, busy, problem }: NewCampaignProps) {
-  const [deckId, setDeckId] = useState(decks[0]?.id ?? '');
+  const [deckId, setDeckId] = useState('');
+  const [picking, setPicking] = useState(false);
+  const chosen = decks.find((d) => d.id === deckId);
   const [length, setLength] = useState<CampaignLength>('short');
   const [request, setRequest] = useState('');
   const ready = deckId !== '' && request.trim() !== '' && busy !== true;
@@ -32,20 +38,45 @@ export function NewCampaign({ decks, onStart, onCancel, busy, problem }: NewCamp
     <section className="cmp-new" aria-labelledby="cmp-new-h">
       <h2 id="cmp-new-h">New campaign</h2>
 
-      <label className="cmp-field">
+      <div className="cmp-field">
         <span>Your deck</span>
-        <select value={deckId} onChange={(e) => setDeckId(e.target.value)} disabled={busy}>
-          {decks.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.name}
-              {d.commander === '' ? '' : ` (${d.commander})`}
-            </option>
-          ))}
-        </select>
+        {chosen === undefined ? (
+          <div>
+            <button
+              type="button"
+              className="scr-btn"
+              disabled={busy}
+              onClick={() => setPicking(true)}
+            >
+              Choose your deck
+            </button>
+          </div>
+        ) : (
+          <div className="cmp-chosen-deck">
+            <DeckCard deck={chosen} busy={busy === true} onChoose={() => setPicking(true)} />
+          </div>
+        )}
         <small className="cmp-help">
+          {chosen === undefined
+            ? 'Your saved decks or a precon. '
+            : 'Tap the deck to choose another. '}
           The campaign keeps its own copy: changing it during the story never changes your deck.
         </small>
-      </label>
+      </div>
+      {picking && (
+        <DeckDialog
+          title="Choose your deck"
+          prompt="The deck you play the campaign with."
+          decks={decks}
+          error={null}
+          busy={false}
+          onChoose={(id) => {
+            setDeckId(id);
+            setPicking(false);
+          }}
+          onCancel={() => setPicking(false)}
+        />
+      )}
 
       <fieldset className="cmp-field cmp-lengths">
         <legend>Length</legend>

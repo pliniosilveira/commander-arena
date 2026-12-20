@@ -1968,7 +1968,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       return `Each player gains control of ${object(effect.objects)} they own`;
     case 'exchangeControl':
       // Galadriel group 3 (CR 701.12): "Exchange control of this enchantment and target nonland permanent".
-      return `Exchange control of ${object(effect.first)} and ${object(effect.second)}`;
+      return effect.second === undefined
+        ? `Exchange control of ${object(effect.first)}`
+        : `Exchange control of ${object(effect.first)} and ${object(effect.second)}`;
     case 'blockSameSector':
       // Space Beleren (+1).
       return 'Creatures in each sector can be blocked this turn only by creatures in the same sector';
@@ -2065,9 +2067,24 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
           : effectText(effect.atBeginning, ability, self, defs),
         effect.those,
       );
-    case 'extraBeginningPhase':
+    case 'extraBeginningPhase': {
       // D-356 (CR 500.8): "After this phase, there is an additional beginning phase".
-      return EXTRA_BEGINNING_PHASE_TEXT;
+      if (effect.upkeepOnly !== true && effect.count === undefined) {
+        return EXTRA_BEGINNING_PHASE_TEXT;
+      }
+      // Obeka (CR 500.10): "You get that many additional upkeep steps after this phase".
+      const count = effect.count;
+      const what = effect.upkeepOnly === true ? 'upkeep step' : 'beginning phase';
+      const many =
+        count === undefined
+          ? `an additional ${what}`
+          : typeof count === 'number'
+            ? `${count} additional ${what}s`
+            : count.kind === 'triggerDamage'
+              ? `that many additional ${what}s`
+              : `a number of additional ${what}s equal to ${amountPhrase(count)}`;
+      return `You get ${many} after this phase`;
+    }
     case 'enterAttacking':
       // Tahngarth (CR 508.4): the permanent itself enters attacking a player or planeswalker the triggering opponent attacks.
       if (effect.amongAttacked === true) {

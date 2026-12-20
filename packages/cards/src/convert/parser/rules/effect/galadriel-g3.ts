@@ -13,12 +13,15 @@ import { type Clauses, single } from './operands';
 /** One target permanent: "target nonland permanent", "target creature you control". */
 const ONE_TARGET = family<IrNoun>('noun', { only: ['noun.target-permanent'] });
 
+/** The two sides of an exchange of control: two nouns, or one noun for two targets and no second. */
+type Sides = readonly [IrNoun, IrNoun | undefined];
+
 /**
  * `effect.exchange-control`: "exchange control of ~ and target nonland permanent" (CR 701.12a: if the entire exchange can't be completed, no part of it occurs; 701.12b: each of
  * two players gains control of the permanent the other controlled, and the same player controlling both does nothing; 613.1b, 611.2a). The permanent with the ability ("this
  * enchantment" is `~`) and one target permanent, or two targets ("exchange control of target creature you control and target creature an opponent controls", Chromeshell Crab;
- * CR 115.1: a slot for each); the engine's `exchangeControl`. Not read: "two target creatures" (one phrase for two targets), a group, "up to", a player, a duration, anything after
- * the second permanent.
+ * CR 115.1: a slot for each), or "two target creatures" (Shifting Grift: one slot of exactly two, CR 115.3); the engine's `exchangeControl`. Not read: another number of targets, a
+ * group, "up to", a player, a duration, anything after the second permanent.
  */
 export const EFFECT_EXCHANGE_CONTROL = defineRule<Clauses>({
   id: 'effect.exchange-control',
@@ -29,6 +32,7 @@ export const EFFECT_EXCHANGE_CONTROL = defineRule<Clauses>({
     'CR 701.12b (Exchange)',
     'CR 613.1b (Interaction of Continuous Effects)',
     'CR 611.2a (Continuous Effects)',
+    'CR 115.3 (Targets)',
   ],
   examples: [
     'exchange control of ~ and target nonland permanent',
@@ -38,10 +42,16 @@ export const EFFECT_EXCHANGE_CONTROL = defineRule<Clauses>({
     'exchange control of target creature you control and target creature an opponent controls',
     'exchange control of target creature and target creature',
     'exchange control of target artifact you control and target creature an opponent controls',
+    'exchange control of two target creatures',
+    'exchange control of two target artifacts',
+    'exchange control of two target enchantments',
   ],
   rejects: [
     'exchange control of ~',
-    'exchange control of two target creatures',
+    'exchange control of three target creatures',
+    'exchange control of up to two target creatures',
+    'exchange control of two target creatures until end of turn',
+    'exchange control of two target creatures and draw a card',
     'exchange control of target creature you control and ~',
     'exchange control of target creature you control and target creatures an opponent controls',
     'exchange control of target creature you control and up to one target creature an opponent controls',
@@ -70,7 +80,7 @@ export const EFFECT_EXCHANGE_CONTROL = defineRule<Clauses>({
           // One permanent: not several of them and not "up to one".
           satisfy(ONE_TARGET, (noun) => !noun.plural && !noun.upTo),
         ),
-        ([, first, , second]): readonly [IrNoun, IrNoun] => [first, second],
+        ([, first, , second]): Sides => [first, second],
       ),
       // Chromeshell Crab: "exchange control of target creature you control and target creature an opponent controls", two targets, each its own slot (CR 115.1).
       map(
@@ -80,10 +90,25 @@ export const EFFECT_EXCHANGE_CONTROL = defineRule<Clauses>({
           literal(' and '),
           satisfy(ONE_TARGET, (noun) => !noun.plural && !noun.upTo),
         ),
-        ([, first, , second]): readonly [IrNoun, IrNoun] => [first, second],
+        ([, first, , second]): Sides => [first, second],
+      ),
+      // Shifting Grift: "exchange control of two target creatures", one target phrase for two different targets (CR 115.3), the two sides of the exchange.
+      map(
+        sequence(
+          literal('exchange control of '),
+          satisfy(
+            ONE_TARGET,
+            (noun) =>
+              noun.plural && !noun.upTo && noun.count?.kind === 'number' && noun.count.value === 2,
+          ),
+        ),
+        ([, pair]): Sides => [pair, undefined],
       ),
     ),
-    ([first, second]) => ({ verb: 'exchangeControl', args: { first, second } }),
+    ([first, second]) =>
+      second === undefined
+        ? { verb: 'exchangeControlOfTwo', args: { objects: first } }
+        : { verb: 'exchangeControl', args: { first, second } },
   ),
 });
 

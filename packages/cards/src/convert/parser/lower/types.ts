@@ -637,6 +637,11 @@ export interface LowerContext {
    */
   movedToHand: boolean;
   /**
+   * True right after a clause that was one surveil by the controller (Chandra, Chill of Compliance, CR 701.25a, 608.2c): "If you put a noncreature, nonland card into your graveyard this
+   * way" asks about the card that surveil put into the graveyard (the engine's `moved` holds only those).
+   */
+  surveiled: boolean;
+  /**
    * True right after a clause that was the exile of "any number of cards from your graveyard with four or more card types among them" (Death Toll deck, Winter, Cynical Opportunist,
    * CR 608.2c): "them" of "put a permanent card from among them onto the battlefield" are the cards that exile moved. Any other clause lowered after it makes it false again.
    */
@@ -896,6 +901,7 @@ export function newContext(
     returnedAllFromGraveyard: null,
     drewCards: null,
     movedToHand: false,
+    surveiled: false,
     exiledAnyCardTypes: false,
     exiledOwnGraveyards: false,
     exiledRef: null,

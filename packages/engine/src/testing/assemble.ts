@@ -422,6 +422,7 @@ export function assemble(
       ...(s.citysBlessing ? { citysBlessing: true as const } : {}),
       ...(s.enduringStory ? { enduringStory: true as const } : {}),
       ...(s.speed === null ? {} : { speed: s.speed }),
+      ...(s.dungeonsCompleted > 0 ? { dungeonsCompleted: s.dungeonsCompleted } : {}),
       ...(s.dungeon === null
         ? {}
         : { dungeon: { dungeon: s.dungeon.dungeon, room: s.dungeon.room } }),

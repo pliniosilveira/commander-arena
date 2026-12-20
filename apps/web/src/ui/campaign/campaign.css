@@ -324,3 +324,8 @@
   gap: 10px;
   margin-bottom: 8px;
 }
+
+/* The chosen deck, shown as the deck dialog's card */
+.cmp-chosen-deck {
+  max-width: 420px;
+}

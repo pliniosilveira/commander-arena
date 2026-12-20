@@ -10,6 +10,8 @@ import type { Ability } from '../ast/types';
 /** Whether the triggered ability's effect names the `triggerSubject` object reference. */
 export function readsTriggerSubject(ability: Ability): boolean {
   if (ability.kind !== 'triggered') return false;
+  // Riku of Many Paths (CR 700.2): the most modes is read from the spell that triggered the ability.
+  if (ability.chooseModes?.maxTriggerSpellModes === true) return true;
   // A modal ability keeps its effects in the modes (D-114).
   // CR 603.3d: so does a target filter that reads the triggering object ("with mana value less than or equal to that spell's mana value").
   const effects = JSON.stringify([ability.effect, ability.modes ?? [], ability.targets ?? []]);
@@ -187,6 +189,10 @@ export function readsTriggerAttacked(ability: Ability): boolean {
       // D-648: the intervening "if" reads the player attacked, as the ability triggers and again as it resolves.
       JSON.stringify(ability.interveningIf ?? null).includes(
         '"attackedHasMoreLifeThanOtherOpponent"',
+      ) ||
+      // CR 603.4 (Sword Coast Sailor): the intervening "if" reads the player attacked, as the ability triggers and again as it resolves.
+      JSON.stringify(ability.interveningIf ?? null).includes(
+        '"noOpponentHasMoreLifeThanAttacked"',
       ) ||
       // CR 508.1b (Norn's Decree): the intervening "if" reads the players the declaration attacked.
       JSON.stringify(ability.interveningIf ?? null).includes('"attackedPlayerPoisoned"') ||

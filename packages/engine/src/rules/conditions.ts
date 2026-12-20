@@ -9,7 +9,7 @@ import { getObject, getSeat, objectsInZone, opponentsOf } from '../state/ops';
 import type { ChosenTarget, CoinTally, GameState, ThisWayCounts } from '../state/types';
 import { resolutionCount } from './action-taken';
 import { amountOf, playerStatOf, statOf, thisWayCount } from './amounts';
-import { blockingOrBlockedByHolds } from './blocked-by';
+import { attackingAloneHolds, blockingOrBlockedByHolds } from './blocked-by';
 import { castInOwnMainPhase } from './cast-phase';
 import { chosenOf } from './chosen';
 import {
@@ -779,6 +779,15 @@ export function evaluateCondition(
         (ctx.triggerAttackedAt ?? []).filter((seat) => seat === ctx.controller).length >=
         condition.count
       );
+    case 'noOpponentHasMoreLifeThanAttacked': {
+      // CR 603.4, 508.1b, 119.1 (Sword Coast Sailor): the player the declaration attacked against every opponent of the controller still in the game; the controller is not compared.
+      const attacked = ctx.triggerAttacked?.[0];
+      if (attacked === undefined) return false;
+      const life = getSeat(state, attacked).life;
+      return opponentsOf(state, ctx.controller).every(
+        (other) => getSeat(state, other).life <= life,
+      );
+    }
     case 'attackedHasMoreLifeThanYou': {
       // CR 603.2, 119.1 (Namor): the player the declaration attacked has a greater life total than the controller, read as the attack happens.
       const attacked = ctx.triggerAttacked?.[0];
@@ -1089,6 +1098,11 @@ export function evaluateCondition(
       // CR 506.4, 509.1g: read from the combat in progress for the source of the ability, as a static ability reads it.
       const source = ctx.source === null ? undefined : state.objects[ctx.source];
       return source !== undefined && blockingOrBlockedByHolds(state, condition, source);
+    }
+    case 'attackingAlone': {
+      // CR 506.5: read from the combat in progress for the source of the ability, as a static ability reads it.
+      const source = ctx.source === null ? undefined : state.objects[ctx.source];
+      return source !== undefined && attackingAloneHolds(state, condition, source);
     }
     case 'thisDiscardedThisTurn':
       // CR 702.187b (Mayhem), 400.7: the card as it is now (a card that left its zone is a new object) was discarded this turn by the player the condition is read for.

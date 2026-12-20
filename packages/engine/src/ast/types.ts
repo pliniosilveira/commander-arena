@@ -422,6 +422,12 @@ export type Amount =
    */
   | { readonly kind: 'creatureTypesAmong'; readonly filter: ObjectFilter }
   /**
+   * "Proliferate X times, where X is the number of planeswalker types among planeswalkers you control" (Tam, the Possibility; CR 205.3j): how many distinct planeswalker types the
+   * battlefield permanents `filter` matches have between them, each counted once however many have it, as the permanents have them now (layers 1 and 4). Subtypes that are not
+   * planeswalker types are not counted. The filter names the battlefield (or leaves it out) and reads no power, toughness, combat or source power.
+   */
+  | { readonly kind: 'planeswalkerTypesAmong'; readonly filter: ObjectFilter }
+  /**
    * "Domain: ... for each basic land type among lands you control" (Leyline Binding, Radha's Firebrand; CR 205.3i, 207.2c): how many of the five basic land types (Plains, Island, Swamp,
    * Mountain, Forest) the battlefield permanents `filter` matches have between them, each counted once however many have it, as the permanents have them now (layers 1 and 4). Other land
    * types (Desert, Gate, ...) are not counted. The filter names the battlefield (or leaves it out) and reads no power, toughness, combat or source power.
@@ -855,6 +861,11 @@ export type Amount =
        * copy of a spell, which is not cast, CR 707.10, has none to leave out). Only on an instant or sorcery spell's own text; the other spells are counted by their object.
        */
       readonly otherThanThis?: true;
+      /**
+       * "For each spell you've cast this turn from anywhere other than your hand" (Surge of Brilliance, paradox; CR 601.2a): only the spells cast from a zone other than the
+       * caster's hand (a graveyard, exile, the command zone, a library, outside the game). The spell that is resolving counts itself when it was cast that way.
+       */
+      readonly notFromHand?: true;
     }
   /**
    * "The greatest mana value among instant and sorcery spells you've cast this turn" (Prismari deck, group 2, D-646, CR 202.3, 202.3e, 601.2i, 707.10): the largest mana value
@@ -1526,6 +1537,11 @@ export interface ObjectFilter {
    */
   readonly xInManaCost?: true;
   /**
+   * "Whenever you cast a modal spell" (Riku of Many Paths, CR 700.2, 601.2i): the spell on the stack is modal, its face's spell text has bulleted modes and says how many are chosen
+   * (a spell with spree or escalate is one too, CR 700.2h). Only a spell matches: a face-down spell has no text, and a card anywhere else is no spell.
+   */
+  readonly modal?: true;
+  /**
    * "Your first spell with {X} in its mana cost each turn" (Quandrix Unlimited deck, group E, CR 601.2i, 603.2): no other spell with an {X} in its mana cost was cast this turn by the
    * caster of this one, before it (`TurnLog.castSpells`; a copy is not cast, CR 707.10). Meant with `xInManaCost`. Read from the turn log, so it is read as the spell is cast (a cast
    * trigger) or as its cost is determined (a cost reduction, where the spell is not yet logged); refused in a static ability that nothing refreshes (a layer effect).
@@ -2159,9 +2175,14 @@ export interface ObjectFilter {
    * For stack objects: spells only, abilities only, or (D-207, CR 113.3c, 603.1) triggered abilities only ("target triggered ability"). A member of an
    * `anyOf` may set it when the outer filter does not ("target triggered ability or colorless spell": the outer filter has `zone: 'stack'`, one member
    * `stackKind: 'triggeredAbility'` and one `stackKind: 'spell'` with `colorless`). `activatedAbility` (Voidmage Husher, CR 113.3b, 602.1): an ability on the stack that was
-   * activated (a mana ability never uses the stack, CR 605.3b).
+   * activated (a mana ability never uses the stack, CR 605.3b). `loyaltyAbility` (Verdant Command, CR 606.2): an activated ability on the stack with a loyalty symbol in its cost.
    */
-  readonly stackKind?: 'spell' | 'ability' | 'triggeredAbility' | 'activatedAbility';
+  readonly stackKind?:
+    | 'spell'
+    | 'ability'
+    | 'triggeredAbility'
+    | 'activatedAbility'
+    | 'loyaltyAbility';
   /**
    * "Target spell or ability with a single target" (CR 115.9a, D-181): a spell or ability on the stack that was put there with exactly one target
    * (the number of times an object or player was chosen as a target, not how many of them are legal now; one object chosen twice is two).
@@ -2721,10 +2742,11 @@ export type PlayerSelector =
    * "Each player who drew a card this way" (Kwain, Itinerant Meddler; CR 121.1, 101.4) and "each player who searched a library this way" (Tempt with Discovery; CR 701.23, 101.4): the
    * players who drew at least one card to a `draw` effect (`drew`), or who searched a library to a `search` effect (`searched`, a search that found nothing included, CR 701.23c), of this
    * same resolution so far, still in the game, in the order CR 101.4 gives. `of` (`eachPlayer` or `eachOpponent`) narrows them to that group. Valid after such an effect in the same sequence.
+   * `accepted` (Step Between Worlds: "Each player who does draws seven cards."; CR 101.4, 608.2d): the players who accepted the offer of a `playersMay` effect of this resolution.
    */
   | {
       readonly kind: 'actedThisWay';
-      readonly act: 'drew' | 'searched' | 'put';
+      readonly act: 'drew' | 'searched' | 'put' | 'accepted';
       readonly of?: PlayerSelector;
       /**
        * "Each opponent who didn't" (Kynaios and Tiro of Meletis; CR 101.4, 608.2d): instead the players of `of` (required) who did not do `act`, still in the game, in the order CR 101.4
@@ -3407,6 +3429,13 @@ export type Cost =
       readonly optional?: true;
     }
   /**
+   * "Exile a nonland card from your hand" (Jhoira of the Ghitu; CR 118.3, 602.2b, 406.1, 400.7): as the cost of an ordinary activated ability, the player exiles `count` cards of their own
+   * hand that `filter` matches (a filter of cards: card types, colors, mana value; no zone, controller or owner), chosen as the cost is paid (`chooseCards`, purpose `exile`, `forCost`; the
+   * engine takes them when there are only that many). With fewer such cards the ability cannot be activated. The cards as they are in exile are what `moved` ("the exiled card") names in
+   * the effect. Only the cost of an ordinary activated ability.
+   */
+  | { readonly kind: 'exileHandCards'; readonly filter: ObjectFilter; readonly count: number }
+  /**
    * "Put a creature card exiled with ~ into its owner's graveyard" (Shelob, Dread Weaver; CR 607.2a, 118.3, 602.2b, 400.7): as the cost of an activated ability of a permanent, the
    * player chooses one of the cards the permanent exiled with its linked ability (`exile.linked`) that are still in exile and that `filter` matches (a filter of cards in exile: card
    * types, subtypes, colors, mana value; no zone, controller or owner), and puts it into its owner's graveyard. The player chooses with a `chooseCards` decision of purpose `exile` and
@@ -3474,7 +3503,16 @@ export type Cost =
    * (CR 606.6). The cost of an ability of a planeswalker (a face or a token) on the battlefield, at most one in an ability, never with
    * `oncePerTurn` or `functionsIn`.
    */
-  | { readonly kind: 'loyalty'; readonly change: number | 'x' }
+  | {
+      readonly kind: 'loyalty';
+      readonly change: number | 'x';
+      /**
+       * The additional [+N] that static abilities add to the cost as the ability is activated ("Planeswalkers' loyalty abilities you activate cost an additional [+1] to activate", Carth the Lion;
+       * `loyaltyCostIncrease`, CR 606.4, 606.5, 601.2f, 602.2b): worked out once as the activation begins (`workedOutAbility`) and combined with `change` into one cost to put on or remove
+       * loyalty counters (CR 606.5; a [-X] removes X minus this many, and puts the difference on when X is less). Never in card data: `validateCard` refuses it.
+       */
+      readonly increase?: number;
+    }
   /**
    * "Put a page counter on this artifact" as a cost (D-139, CR 118.3, 122.1): `count` counters of the named kind are put on the permanent
    * the ability belongs to as the ability is activated (a counter is named as the engine writes it: "page", "+1/+1", ...). Paid with the
@@ -5645,7 +5683,17 @@ export type Effect =
    * goes on as it would have. Several of them add up (CR 500.8), the phase is added to the turn state (`TurnState.addedPhases`). Only in a triggered
    * ability of "the beginning of your postcombat main phase" (`main2`), the place the phase that is going on is known and a beginning phase can not recur on its own.
    */
-  | { readonly kind: 'extraBeginningPhase' }
+  | {
+      readonly kind: 'extraBeginningPhase';
+      /**
+       * "You get that many additional upkeep steps after this phase." (Obeka, Splitter of Seconds; CR 500.10, 500.10a, 500.11): an upkeep step outside a beginning phase is a beginning
+       * phase added after this phase in which only the upkeep step happens (its untap and draw steps are skipped). Nothing is added when the turn is not the controller's (CR 500.10a: "you
+       * get"). Also in a triggered ability of combat damage (`dealsCombatDamage`), which resolves in the combat phase.
+       */
+      readonly upkeepOnly?: true;
+      /** "That many": how many phases are added, worked out as the effect resolves (each one directly after this phase, CR 500.8). One when absent; nothing for 0 or less. */
+      readonly count?: Amount;
+    }
   /**
    * "You may pay any amount of {R}. When you do, it deals that much damage to any target" (D-151, CR 603.12 reflexive triggers, 118.1): the controller
    * chooses how many times to pay one `symbol` of mana, from 0 to as many as they could pay now (a `chooseX` decision of purpose 'payAnyAmount',
@@ -5710,9 +5758,10 @@ export type Effect =
       readonly onMatch?: Effect;
       /**
        * "Reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put that card into your hand." (CR 701.20, 608.2c, issue 310):
-       * where the card goes when it does not match `ifMatches`, instead of staying on top. Only with `to`, and only into the hand.
+       * where the card goes when it does not match `ifMatches`, instead of staying on top. Only with `to`: the hand, the bottom of the library (Lurking Predators) or, with
+       * `otherwiseOptional`, the graveyard ("Otherwise, you may put it into your graveyard.", Kellan, Daring Traveler; CR 608.2d).
        */
-      readonly otherwiseTo?: 'hand' | 'bottom';
+      readonly otherwiseTo?: 'hand' | 'bottom' | 'graveyard';
       /**
        * "Otherwise, you may put that card on the bottom of your library" (Lurking Predators, CR 701.20a, 608.2d, 401.4): the card that does not match is moved to `otherwiseTo` only if the player who
        * revealed it says so; otherwise it stays on top, revealed. Only with `to` and `otherwiseTo`, and not with `optional`.
@@ -5778,6 +5827,14 @@ export type Effect =
    * no life but is still asked), and the card is exiled when they pay and put into the controller's hand when they do not. Each player's turn of the process starts after the one before it is done.
    */
   | { readonly kind: 'revealTopPayLife'; readonly players: PlayerSelector }
+  /**
+   * "Reveal the top card of your library. Any opponent may have you put that card into your graveyard. If a player does, this creature deals damage to that player equal to that card's
+   * mana value. Otherwise, put that card into your hand." (Sin Prodder; CR 701.20a Reveal, 202.3 Mana Value, 120.3, 101.4, 608.2d; ruling 2016-04-08): the controller reveals the top card
+   * of their library (nothing happens with an empty library); each opponent still in the game, in turn order starting with the one after the controller, is asked in turn (a
+   * `confirmOptional` of purpose `anyOpponentMay`, answered by that opponent). The first who accepts has the card put into the controller's graveyard and is dealt damage equal to its mana
+   * value as it was revealed by the source of the ability, and nobody after them is asked; when none accepts, the card goes into the controller's hand. The wording is fixed.
+   */
+  | { readonly kind: 'revealTopAnyOpponentMay' }
   /**
    * "Scry 3, then reveal the top card of your library. Draw cards equal to that card's mana value." (CR 701.20a Reveal, 400.7j, 202.3, 608.2c): each player `player` names reveals
    * the top card of their own library (a `cardsRevealed` event; nothing for an empty library) and the card stays on top. The card revealed is what `moved` names for the effects after
@@ -6723,11 +6780,14 @@ export type Effect =
    * triggered ability of the controller, made as this resolves, that triggers at each attack of a creature of a player who is an opponent of the controller and gives it `power` and
    * `toughness` until end of turn (as the attack is declared), until the controller's next turn begins (the turn it resolves in not counted). It is no ability of any object, so it
    * goes on whatever happens to the source.
+   * `at` 'youOrPlaneswalkers' ("whenever a creature attacks you or a planeswalker you control", Jace, Reality Sculptor; CR 508.1b): any creature declared as attacking the controller as
+   * a player or a planeswalker the controller controls, the `attacks` trigger's `at`, instead of any creature of an opponent.
    */
   | {
       readonly kind: 'delayedAttackerPump';
       readonly power: number;
       readonly toughness: number;
+      readonly at?: 'youOrPlaneswalkers';
     }
   /**
    * "That creature enters with two additional +1/+1 counters on it" (Yuna, Grand Summoner, CR 614.1c, 122.6, 603.7): only in the effect of a `delayedCast` whose filter names creature spells: the spell
@@ -7991,6 +8051,18 @@ export type Effect =
       readonly duration: 'untilEndOfTurn' | 'untilYourNextTurn';
     }
   /**
+   * "Until end of turn, you may activate loyalty abilities of Jace planeswalkers you control on any player's turn any time you could cast an instant." (Jace's Machinations; CR 606.3,
+   * 611.2a, 611.2c): until end of turn each player the selector names may activate a loyalty ability of a permanent `planeswalkers` matches (read for that player: `controller: 'you'`
+   * is that player) any time they have priority, not only at the timing of a sorcery. Only the timing changes: one loyalty ability of each permanent a turn still holds (CR 606.3), and
+   * an effect that forbids the activation still wins (CR 101.2). The players are fixed as the effect begins; the planeswalkers are read as each activation is checked.
+   */
+  | {
+      readonly kind: 'grantInstantSpeedLoyalty';
+      readonly player: PlayerSelector;
+      readonly planeswalkers: ObjectFilter;
+      readonly duration: 'untilEndOfTurn';
+    }
+  /**
    * "Until your next turn, each creature you control enters with an additional +1/+1 counter on it." (CR 614.1c, 614.12, 122.6, 611.2a): until the duration ends, a replacement effect
    * of the game (not of a permanent) for the permanents that enter and that `what` matches (`controller: 'you'` is the controller of the effect, read against the permanent as it
    * would be on the battlefield): each enters with `count` more counters of the kind, as `othersEnterWithCounters` does for a permanent. Cards, tokens and copies that become tokens
@@ -8129,9 +8201,10 @@ export type Effect =
    * "Empower Jace N" (CR 701.71a, D-201): "If you don't control a Jace planeswalker token, create a blue Jace planeswalker token with 0 loyalty,
    * '[-1]: Surveil 1,' and '[-3]: Draw a card.' Choose a Jace planeswalker token you control. Put N loyalty counters on it." The controller of the
    * effect is the player; the token is the engine's own (`JACE_TOKEN`, `cards/tokens.ts`); the choice is a `choosePermanent` decision of purpose
-   * 'empowerJace', not asked with one token. `amount` is a positive whole number.
+   * 'empowerJace', not asked with one token. `amount` is a positive whole number, or an amount read as the effect resolves ("Empower Jace X, where X is the number of
+   * Islands you control", CR 107.3c, 608.2h); one that comes to 0 or less still creates the token when there is none, and puts no counters on it.
    */
-  | { readonly kind: 'empowerJace'; readonly amount: number }
+  | { readonly kind: 'empowerJace'; readonly amount: Amount }
   /**
    * "Amass Zombies 1" (CR 701.47a, D-367): "If you don't control an Army creature, create a 0/0 black Zombie Army creature token. Choose an Army creature you
    * control. Put N +1/+1 counters on that creature. If it isn't a Zombie, it becomes a Zombie in addition to its other types." The controller of the effect is
@@ -8575,11 +8648,14 @@ export type Effect =
    * Sudden Substitution ("Exchange control of target noncreature spell and target creature"): each side may instead be a spell on the stack (a `target` slot whose filter says
    * `stackKind: 'spell'`). The spell's controller is its stored one (CR 112.2), changed at once and recorded in `StackData.gainedControl` (`rules/spell-control.ts`, event
    * `spellControlChanged`); it lasts for as long as the spell does, and the permanent the spell becomes is controlled by that player too (CR 110.2b, 608.3a).
+   *
+   * Shifting Grift ("Exchange control of two target creatures"): `second` is left out and `first` is one `target` slot of exactly two (CR 115.3: two different objects for one word
+   * "target"); its two targets are the two sides. If one of them is no longer a legal target, the slot names one object and nothing happens (CR 701.12a).
    */
   | {
       readonly kind: 'exchangeControl';
       readonly first: ObjectSelector;
-      readonly second: ObjectSelector;
+      readonly second?: ObjectSelector;
     }
   /**
    * "You and that opponent each gain control of all creatures the other controls until end of turn." (CR 701.12a, 613.1b, 611.2a, 611.2c): `objects` is an `each` selector naming a
@@ -9200,6 +9276,13 @@ export type Effect =
        * caster can pay that life (CR 119.4: a life total of at least the amount; paying 0 life is always possible). Same restrictions as `energyForMana`, and not with it.
        */
       readonly lifeForMana?: true;
+      /**
+       * "Choose one of them at random. You may cast it without paying its mana cost." (River Song's Diary, CR 608.2d, 608.2g): of the cards `objects` names that are in exile, the
+       * game's seeded generator picks one (nobody chooses; every one of them can be picked, whether or not it could be cast), and the question is about that card alone: offered when it
+       * can be cast, otherwise nothing happens. Only with `objects` `linkedExile` or `moved`, and with no `play`, `max`, `perOwner`, `player`, `remember`, `paying`, `fromHand`,
+       * `filter`, `payInstead`, `energyForMana` or `lifeForMana`.
+       */
+      readonly atRandom?: true;
     }
   /**
    * "You may cast target instant or sorcery card from a graveyard, and mana of any type can be spent to cast that spell. If that spell would be put into a graveyard, exile it
@@ -9564,6 +9647,8 @@ export type Effect =
        * effect, not the owner of the library, looks through each library `player` names and chooses the cards (every question goes to the controller, in turn order of the libraries);
        * the owner's library is shuffled after it, when `shuffle` says so. A card found goes to its owner's zone `destinations` names, and is what `moved` names after the effect when a
        * destination is `exile`. Only with a `player` that is not `you`, an `exile` destination and no `optional`, `zones`, `mayPut`, `reveal`.
+       * "Search target opponent's library for a creature card and put that card onto the battlefield under your control. Then that player shuffles." (Inevitable Betrayal; CR 110.2a): the
+       * destination may be the battlefield instead (untapped), and the card enters under the control of the controller of the effect.
        */
       readonly byController?: true;
       /**
@@ -10281,6 +10366,12 @@ export type Trigger =
        * the event itself, so it is read as the ability is activated. The life paid is the event's amount, which "that much" (`triggerDamage`) names.
        */
       readonly lifePaidAsCost?: true;
+      /**
+       * "Whenever you activate a loyalty ability, if you removed two or more loyalty counters to activate it" (Way of the Mind Sculptor, CR 606.4, 606.5, 107.3a, 603.4): only an ability whose
+       * loyalty cost removed at least this many loyalty counters from the permanent (`StackData.loyaltyRemovedAsCost`: the counters the total cost removed, with X announced and any change to the
+       * cost applied, CR 601.2f). A whole number from 1. The condition is about the event itself, so it is read as the ability is activated.
+       */
+      readonly loyaltyRemovedAsCost?: number;
       /**
        * "Whenever you activate a ninjutsu ability" (Satoru Umezawa, CR 702.49a, 702.49d, 602.2, 603.2): only a ninjutsu ability (`ActivatedAbility.ninjutsu`: one a Ninjutsu or Commander
        * ninjutsu keyword expanded to, printed or granted), wherever its card is (the hand or the command zone), so no `anySource` is needed with it.
@@ -12879,6 +12970,12 @@ export type Condition =
    */
   | { readonly kind: 'attackedHasMoreLifeThanYou' }
   /**
+   * "Whenever this creature attacks a player, if no opponent has more life than that player" (Sword Coast Sailor; CR 603.4, 508.1b, 119.1): no opponent of the controller who is still in the
+   * game has a greater life total than the player the attack was declared at (the controller's own life is not compared; a tie holds). Read as the attack is declared and again as the
+   * ability resolves, from the declaration. Only the `interveningIf` or `triggerCondition` of an `attacks` trigger with `at: 'opponent'` or `'player'` (`validateCard`).
+   */
+  | { readonly kind: 'noOpponentHasMoreLifeThanAttacked' }
+  /**
    * "Whenever equipped creature attacks the monarch" (The Spear of Bashenga) and "Whenever a creature attacks one of your opponents, if that player is the monarch" (M'Baku, Jabari
    * Chieftain; CR 725.1, 508.1b, 603.2, 603.4): the player the creature was declared as attacking (as a player, not through a planeswalker or a battle) has the designation `designation`
    * as the condition is read: as the attack is declared, and for the intervening "if" again as the ability resolves (the player stays with the ability, `StackData.triggerAttacked`). Only the
@@ -13375,6 +13472,15 @@ export type Condition =
       readonly filter: ObjectFilter;
     }
   /**
+   * "As long as enchanted creature is attacking alone, it can't be blocked." (Security Bypass; CR 506.5, 506.4, 611.3a): the creature `of` names (the permanent the ability belongs to, or
+   * the one it is attached to) is attacking in the combat in progress and no other creature is (`CombatState.attackers`, which no layer changes; a creature removed from combat or gone
+   * from the battlefield no longer counts, CR 506.4). Never holds outside combat.
+   */
+  | {
+      readonly kind: 'attackingAlone';
+      readonly of: { readonly kind: 'this' } | { readonly kind: 'attached' };
+    }
+  /**
    * "As long as you discarded this card this turn" (Mayhem, CR 702.187b): the card the condition belongs to, as the object it is now, was discarded this turn by the player the condition
    * is read for (`TurnLog.discards`). A card that left its zone since is a new object and was not discarded (CR 400.7). Reads the turn log only. Only on a card's own ability that
    * works in a graveyard (`castFromGraveyard`).
@@ -13709,6 +13815,11 @@ export type Replacement =
        * battlefield by an effect): the counters are put on it unless it came from a spell cast from its caster's hand. A token is never cast, so it gets them.
        */
       readonly unlessCastFromHand?: true;
+      /**
+       * "If you control five or more untapped lands, this creature enters with two +1/+1 counters ... on it." (Dust Animus, CR 614.1c, 614.12): the counters are put on it only if the
+       * condition holds as it enters, read for its controller without the permanent on the battlefield (the condition of `entersTapped.unless`).
+       */
+      readonly onlyIf?: Condition;
     }
   /**
    * "As this enters, choose a creature type" / "choose a color" (CR 614.1c, 614.12, 614.12a; D-100). The
@@ -15276,11 +15387,29 @@ export type StaticEffect =
    */
   | { readonly kind: 'plotCostReduction'; readonly amount: number }
   /**
+   * "The top card of your library has plot. The plot cost is equal to its mana cost." (Fblthp, Lost on the Range, CR 702.170a, 202.1b, 118.6): while the permanent is on the battlefield,
+   * the top card of its controller's library has plot with its mana cost as the plot cost (an {X} in it is 0, CR 107.3d); a card with no mana cost has an unpayable plot cost. A card
+   * with plot of its own may be plotted for either cost. The ability works in the library only with `plotFromTopOfLibrary` (CR 702.170f); it gives nothing to a card in the hand.
+   */
+  | { readonly kind: 'topCardHasPlotOfManaCost' }
+  /**
+   * "You may plot nonland cards from the top of your library." (Fblthp, Lost on the Range, CR 702.170a, 702.170f): while the permanent is on the battlefield, its controller may take the
+   * plot special action for the top card of their library when it is not a land and has plot (of its own or from `topCardHasPlotOfManaCost`); the card is exiled from the library.
+   * "Plotting cards from your hand costs less" does not apply to it.
+   */
+  | { readonly kind: 'plotFromTopOfLibrary' }
+  /**
    * "The first card you foretell each turn costs {0} to foretell." (Ranar the Ever-Watchful, CR 702.143a, 116.2h, 118.7): a static ability of a permanent on the battlefield that makes the
    * special action of foretelling the first card its controller foretells in a turn cost no mana instead of {2} (a cost that is replaced, not reduced: no effect that raises it applies). A
    * card an effect made foretold (CR 702.143d) was not foretold with the action (CR 702.143c) and does not count. Several instances need no more than one card to be free.
    */
   | { readonly kind: 'firstForetellFree' }
+  /**
+   * "Foretelling cards from your hand costs {1} less and can be done on any player's turn." (Cosmos Charger, CR 702.143a, 116.2h, 118.7a): a static ability of a permanent on the battlefield
+   * that takes `amount` generic mana off the {2} of the special action of foretelling for its controller (every instance applies, never below zero) and, with `anyTurn`, lets them take it any
+   * time they have priority, on any player's turn. It is about the action only: the foretell cost a foretold card is cast for is unchanged.
+   */
+  | { readonly kind: 'foretellActionBoost'; readonly amount: number; readonly anyTurn: true }
   /**
    * "Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay." (Morophon, the Boundless, issue 115;
    * CR 601.2f, 118.7, 118.7e, 118.7f, 604.2): a static ability of a permanent on the battlefield that takes up to one mana of each color of `colors` off the total cost of each spell
@@ -15438,6 +15567,20 @@ export type StaticEffect =
    * planeswalkers, and the abilities of permanents that are not planeswalkers, are not stopped. Read where abilities are activated (`rules/loyalty-lock.ts`); a permanent that lost its abilities locks nothing.
    */
   | { readonly kind: 'cantActivateLoyaltyAbilities' }
+  /**
+   * "Planeswalkers' loyalty abilities you activate cost an additional [+1] to activate." (Carth the Lion; CR 606.4, 606.5, 606.6, 601.2f, 602.2b): while the permanent has the ability, each loyalty
+   * ability of a planeswalker (as the layers leave it) that the controller of the permanent activates costs an additional [+`amount`]: the total loyalty cost is worked out before any counter is put
+   * on or removed and paid as one cost (a [+1] puts two counters on, a [0] one, a [-3] removes two, CR 606.5), and the 606.6 test reads that total. Every instance adds (two such permanents add
+   * [+2]). It does not change how many loyalty abilities may be activated (CR 606.3). A permanent that lost all its abilities has none (CR 613.1f).
+   */
+  | { readonly kind: 'loyaltyCostIncrease'; readonly amount: number }
+  /**
+   * "Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty." (Sanctum Lurker; CR 704.5i, 101.2): while the permanent has the ability, a planeswalker `planeswalkers`
+   * describes (battlefield permanents, read for the controller of the permanent with the permanent as the source) is not put into its owner's graveyard by the state-based action of CR 704.5i. It
+   * still leaves for any other reason (destroyed, sacrificed, a creature planeswalker with 0 toughness, CR 704.5f), and a negative cost still needs the counters it removes (CR 606.6). A permanent
+   * that lost all its abilities has none (CR 613.1f).
+   */
+  | { readonly kind: 'zeroLoyaltyKept'; readonly planeswalkers: ObjectFilter }
   /**
    * "As long as there are fewer than eight cards in your graveyard, ~ isn't a creature" (D-229, CR 613.1d, 205.1a): in layer 4 the subject loses these card types
    * (with the permanent's timestamp). The subtypes correlated with a type that is removed go with it unless the object still has another type they belong to
@@ -15628,7 +15771,8 @@ export type StaticEffect =
   | { readonly kind: 'cantLoseGame' }
   /**
    * "This creature can't attack its owner." (CR 508.1a, 113.1, 113.6; Elrond of the White Council gives it to the creatures it takes): the creature can't be declared as attacking its owner (the
-   * player, not planeswalkers or battles they control or protect). Read from the abilities the creature has after the layers, where attackers are declared; given for good by `grantAbility`.
+   * player, not planeswalkers or battles they control or protect). Read from the abilities the creature has after the layers, where attackers are declared; given for good by `grantAbility`,
+   * or printed on the card (Alexios, Deimos of Kosmos).
    */
   | { readonly kind: 'cantAttackItsOwner' }
   /**
@@ -16932,6 +17076,13 @@ export interface ModeChoice {
    * for which each target slot cannot get a target of its own is not offered. Not with `repeatable`.
    */
   readonly differentTargets?: true;
+  /**
+   * "Whenever you cast a modal spell, choose up to X, where X is the number of times you chose a mode for that spell —" (Riku of Many Paths, CR 700.2, 700.2b, 700.2d): the most modes
+   * that may be chosen is the number of modes chosen for the spell that triggered the ability (`triggerSubject`), each time a mode was chosen counted (a mode chosen twice counts two),
+   * and never more than `max`. Read as the triggered ability is put on the stack. Only a triggered ability of a `castSpell` trigger, with `min` 0, without `repeatable`, `maxIf`,
+   * `allOrNone` or `random`.
+   */
+  readonly maxTriggerSpellModes?: true;
 }
 
 export interface SpellMode {

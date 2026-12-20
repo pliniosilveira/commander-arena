@@ -284,12 +284,14 @@ function isOffered(options: readonly PriorityOption[], action: Action): boolean 
         (o.face ?? 0) === (action.face ?? 0)
       );
     }
-    if (
-      o.kind === 'suspend' ||
-      o.kind === 'foretell' ||
-      o.kind === 'plot' ||
-      o.kind === 'turnFaceUp'
-    ) {
+    if (o.kind === 'plot') {
+      return (
+        action.kind === 'plot' &&
+        action.object === o.object &&
+        (action.byManaCost === true) === (o.byManaCost === true)
+      );
+    }
+    if (o.kind === 'suspend' || o.kind === 'foretell' || o.kind === 'turnFaceUp') {
       return action.kind === o.kind && action.object === o.object;
     }
     if (o.kind === 'bringCompanion') return action.kind === 'bringCompanion';
@@ -590,6 +592,7 @@ function answerConfirm(
     head === 'confirmOptional' ||
     head === 'mayEffect' ||
     head === 'playerMay' ||
+    head === 'anyOpponentMay' ||
     head === 'graveyardPair' ||
     head === 'exileAnyNumber'
   ) {
@@ -1248,9 +1251,11 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
           );
         case 'suspend':
         case 'foretell':
-        case 'plot':
           // CR 116.2f, 116.2h (D-128): a special action; it asks for its payment, then exiles the card.
           return beginSpecialAction(state, seat, action.kind, action.object);
+        case 'plot':
+          // CR 116.2k, 702.170a-b: the same, with the plot cost the action names (CR 702.170f: the top card of the library too).
+          return beginSpecialAction(state, seat, 'plot', action.object, action.byManaCost === true);
         case 'bringCompanion':
           // CR 116.2g, 702.139a: a special action; it pays {3} and puts the companion into the hand at once.
           return bringCompanion(state, seat);

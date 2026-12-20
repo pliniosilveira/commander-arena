@@ -57,6 +57,7 @@ import { BOTTOM_GRAVEYARD_LOWERINGS } from './bottom-graveyard';
 import { CANT_GAIN_LIFE_LOWERINGS } from './cant-gain-life';
 import { CARD_NAMES_LOWERINGS } from './card-names';
 import { CASE_LOWERINGS } from './case-solved';
+import { CAST_ELSEWHERE_LOWERINGS } from './cast-elsewhere';
 import { CAST_FREE_BOUNDED_LOWERINGS } from './cast-free-bounded';
 import { CAST_HAND_OR_GRAVEYARD_FOR_LIFE } from './cast-hand-graveyard-life';
 import {
@@ -370,6 +371,7 @@ import { RIDERS_B_LOWERINGS } from './riders-b';
 import { ROLL_DICE_COUNT_LOWERINGS } from './roll-dice-count';
 import { SAME_COUNTERS_LOWERINGS } from './same-counters';
 import { SEARCH_INSTEAD_EVIDENCE_LOWERINGS } from './search-instead-evidence';
+import { SEARCH_OPPONENT_LIBRARY_LOWERINGS } from './search-opponent-library';
 import { SEARCH_PAIR_LOWERINGS } from './search-pair';
 import { SECRET_CHOICES_LOWERINGS } from './secret-choices';
 import { SECRET_PLAYER_LOWERINGS } from './secret-player';
@@ -1855,17 +1857,21 @@ const PUT_FROM_ZONE: Lowering<IrClause, Effects> = {
     'amount:votesFor',
     'effect:forEachPlayer',
     'selector:chosenPlayer',
+    'selector:triggerPlayer',
     'ability:moveWithCountersAmount',
   ],
   lower(clause, ctx) {
     // Infernal Offering (CR 608.2d, 110.2a): "that player returns a creature card from their graveyard to the battlefield": the player chosen before does it as themselves ("you" in it).
     if (arg(clause, 'thatPlayer') !== undefined) {
       // Pendant of Prosperity: with no player chosen before, "that player" is the one the sentence before it was said of ("its owner draws a card. That player may ...").
+      // Braids, Conjurer Adept (CR 603.2b, 102.1): with neither, it is the player the trigger is about ("At the beginning of each player's upkeep, that player may ..."), the active player.
       const who: PlayerSelector | null = ctx.choseAPlayer
         ? { kind: 'chosenPlayer' }
         : ctx.lastPlayer?.kind === 'ownerOf' || ctx.lastPlayer?.kind === 'controllerOf'
           ? ctx.lastPlayer
-          : null;
+          : ctx.thatPlayer?.selector.kind === 'triggerPlayer'
+            ? ctx.thatPlayer.selector
+            : null;
       if (who === null) return failure(clause);
       const { thatPlayer: _that, ...args } = clause.args;
       void _that;
@@ -2776,7 +2782,11 @@ function playerVerb(
       if (verb === 'discard' && arg(clause, 'upTo') !== undefined) {
         const blocked = missingFeatures(['selector:discardUpTo']);
         if (blocked.length > 0) return failure(clause, blocked);
-        if (typeof amount.value !== 'number') return failure(clause);
+        // Mishra's Command (CR 107.3a): "up to X cards", the X of the spell.
+        const xOrNumber =
+          typeof amount.value === 'number' ||
+          (typeof amount.value === 'object' && amount.value.kind === 'x');
+        if (!xOrNumber) return failure(clause);
         ctx.thisWay = 'discarded';
         return {
           ok: true,
@@ -4950,6 +4960,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...GRAND_LARCENY_B_LOWERINGS,
   ...PAY_OR_TOP_LOWERINGS,
   ...DURNAN_LOWERINGS,
+  // The Key to the Vault (issue 1148).
+  ...CAST_ELSEWHERE_LOWERINGS,
   ...MANIFEST_DREAD_LOWERINGS,
   ...MANIFEST_COUNTERS_LOWERINGS,
   // Issue 104: "you may exile a creature card from your graveyard. If you do, create a token that's a copy of that card, ...".
@@ -5072,6 +5084,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...REVEAL_TOP_DUEL_LOWERINGS,
   ...REVEAL_PAY_LIFE_LOWERINGS,
   ...PLAYER_PUTS_GRAVEYARD_CARD_LOWERINGS,
+  ...SEARCH_OPPONENT_LIBRARY_LOWERINGS,
   ...ELVEN_COUNCIL_REVEAL_LOWERINGS,
   ...REVEAL_TOP_CARD_LOWERINGS,
   ...REVEAL_LIBRARY_TOP_LOWERINGS,
@@ -5385,6 +5398,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'costContainsX' ||
         kind === 'sacrificedToActivate' ||
         kind === 'lifePaidToActivate' ||
+        kind === 'loyaltyRemovedToActivate' ||
         kind === 'unlessReturn' ||
         kind === 'unlessDealsDamage' ||
         kind === 'diesThisWay' ||

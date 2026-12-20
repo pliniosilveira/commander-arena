@@ -78,6 +78,7 @@ import { CARD_NAMES_EFFECT_RULES } from './card-names';
 import { CASE_EFFECT_RULES } from './case-solved';
 import { CAST_AMONG_EXILED_EFFECT_RULES } from './cast-among-exiled';
 import { CAST_COMMANDER_FREE_EFFECT_RULES } from './cast-commander-free';
+import { CAST_ELSEWHERE_EFFECT_RULES } from './cast-elsewhere';
 import { CAST_FREE_BOUNDED_EFFECT_RULES } from './cast-free-bounded';
 import { CAST_FREE_HAND_VALUE_EFFECT_RULES } from './cast-free-hand-value';
 import { EFFECT_CAST_HAND_OR_GRAVEYARD_FOR_LIFE } from './cast-hand-graveyard-life';
@@ -501,6 +502,7 @@ import { SEARCH_RULES } from './search';
 import { SEARCH_CONTROLLED_RULES } from './search-controlled';
 import { SEARCH_INSTEAD_EFFECT_RULES } from './search-instead';
 import { SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES } from './search-instead-evidence';
+import { SEARCH_OPPONENT_LIBRARY_EFFECT_RULES } from './search-opponent-library';
 import { SEARCH_PAIR_RULES } from './search-pair';
 import { SECRET_CHOICES_EFFECT_RULES } from './secret-choices';
 import { SECRET_NUMBERS_EFFECT_RULES } from './secret-numbers';
@@ -2134,6 +2136,8 @@ export const EFFECT_COUNTER = defineRule<Clauses>({
     'counter target activated or triggered ability',
     // Voidmage Husher (CR 602.1, 605.3b): an activated ability, never a mana ability.
     'counter target activated ability',
+    // Verdant Command (CR 606.2): a loyalty ability of a planeswalker.
+    'counter target loyalty ability of a planeswalker',
     // Ahoy Mateys deck, group 10 (Siren Stormtamer): a spell or an ability that targets you or a creature you control.
     'counter target spell or ability that targets you or a creature you control',
     'counter target spell, activated ability, or triggered ability',
@@ -2161,6 +2165,8 @@ export const EFFECT_COUNTER = defineRule<Clauses>({
           'noun.target-activated-or-triggered-ability',
           // Voidmage Husher: an activated ability alone.
           'noun.target-activated-ability',
+          // Verdant Command (CR 606.2): a loyalty ability of a planeswalker.
+          'noun.target-loyalty-ability',
           // Summary Dismissal (CR 701.6a): "counter all abilities".
           'noun.all-abilities',
           // Issue 105 (Disallow).
@@ -2524,6 +2530,8 @@ export const EFFECT_RULES = [
   ...DAMAGE_MULTIPLIER_EFFECT_RULES,
   ...SPELLS_CANT_BE_COUNTERED_THIS_TURN_EFFECT_RULES,
   ...DESTROY_COUNTERED_SOURCE_EFFECT_RULES,
+  // River Song's Diary (issue 1148): "choose one of them at random. You may cast it ..." starts like "choose one of them", and is tried first.
+  ...CAST_ELSEWHERE_EFFECT_RULES,
   ...CHOOSE_ONE_OF_THEM_EFFECT_RULES,
   ...PUT_FROM_AMONG_EXILED_EFFECT_RULES,
   ...PUT_ALL_LINKED_EXILED_EFFECT_RULES,
@@ -2713,6 +2721,7 @@ export const EFFECT_RULES = [
   ...REVEAL_TOP_DUEL_EFFECT_RULES,
   ...REVEAL_PAY_LIFE_EFFECT_RULES,
   ...PLAYER_PUTS_GRAVEYARD_CARD_EFFECT_RULES,
+  ...SEARCH_OPPONENT_LIBRARY_EFFECT_RULES,
   // Elven Council deck: 'each opponent reveals the top card of their library. If any of those cards shares a card type ...' starts like the plain player rules, so it is tried first.
   ...ELVEN_COUNCIL_REVEAL_EFFECT_RULES,
   ...HEXPROOF_LOSS_EFFECT_RULES,

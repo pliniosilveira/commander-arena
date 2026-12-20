@@ -559,6 +559,11 @@ function lowerFilterAt(
     if (inner) return bad([]);
     parts.push('selector:xInManaCost');
   }
+  // Riku of Many Paths: "a modal spell" (CR 700.2), a spell on the stack.
+  if (filter.modal === true) {
+    if (inner) return bad([]);
+    parts.push('selector:modalSpell');
+  }
   if (filter.firstXSpellThisTurn === true) {
     if (inner) return bad([]);
     parts.push('selector:firstXSpellThisTurn');
@@ -1048,6 +1053,7 @@ function lowerFilterAt(
       : {}),
     ...(filter.nthSpellThisTurn === undefined ? {} : { nthSpellThisTurn: filter.nthSpellThisTurn }),
     ...(filter.xInManaCost === true ? { xInManaCost: true as const } : {}),
+    ...(filter.modal === true ? { modal: true as const } : {}),
     ...(filter.firstXSpellThisTurn === true ? { firstXSpellThisTurn: true as const } : {}),
     ...(filter.firstCastFromExileThisTurn === true
       ? { firstCastFromExileThisTurn: true as const }

@@ -465,12 +465,14 @@ export function specialAction(
   seat: SeatId,
   kind: 'suspend' | 'foretell' | 'plot' | 'turnFaceUp',
   card: CardRef,
+  byManaCost = false,
 ): Action {
-  // A face-down permanent is turned up on the battlefield by its controller; the other two special actions are a card in the hand.
+  // A face-down permanent is turned up on the battlefield by its controller; the other special actions are a card in the hand (plot: or on top of the library, CR 702.170f).
   const obj =
     kind === 'turnFaceUp'
       ? resolveObject(ctx, card, { zones: ['battlefield', 'phased'] })
-      : resolveObject(ctx, card, { zones: ['hand'], seat });
+      : resolveObject(ctx, card, { zones: kind === 'plot' ? ['hand', 'library'] : ['hand'], seat });
+  if (kind === 'plot') return { kind, object: obj.id, ...(byManaCost ? { byManaCost: true } : {}) };
   return { kind, object: obj.id };
 }
 

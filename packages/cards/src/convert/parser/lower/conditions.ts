@@ -876,6 +876,26 @@ export function lowerCondition(
       const filter = lowerFilter(noun);
       return filter.ok ? ok({ kind: 'blockingOrBlockedBy', of, filter: filter.value }) : filter;
     }
+    case 'attackingAlone': {
+      // "As long as enchanted creature is attacking alone" (Security Bypass, CR 506.5): the combat in progress, read for a static ability only, of the permanent itself or the one it is
+      // attached to (`via` says which kind of attachment, as the face's own word must).
+      const blocked = missingFeatures(['condition:attackingAlone']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.staticCondition !== true) return failure(c, []);
+      if (test.who === 'host') {
+        if (test.via === undefined || !(ctx.faceSubtypes ?? []).includes(HOST_KIND[test.via])) {
+          return failure(c, []);
+        }
+        return ok({ kind: 'attackingAlone', of: { kind: 'attached' } });
+      }
+      // "~ is attacking alone" is the permanent itself; "it" is the subject of the statement, the permanent itself or the one it is attached to.
+      if (test.who === 'self' || ctx.staticSubjectIsSelf === true) {
+        return ok({ kind: 'attackingAlone', of: { kind: 'this' } });
+      }
+      return ctx.staticSubjectIsAttached === true
+        ? ok({ kind: 'attackingAlone', of: { kind: 'attached' } })
+        : failure(c, []);
+    }
     case 'attachedTo': {
       // "As long as this Equipment is attached to a creature" (stage P37, D-180, CR 301.5): the permanent this one is attached to, against a
       // filter; "it" is the permanent of an ability about itself, as for `thisMatches`.
@@ -1348,6 +1368,9 @@ export function lowerCondition(
       // D-412 (CR 608.2c): "into your hand this way" follows a move to the hand and "onto the battlefield this way" does not: the words must say what the move before did.
       if (test.kind === 'exiledThisWay') {
         if (ctx?.exiledRef === null || ctx?.exiledRef === undefined) return failure(c, []);
+      } else if (test.zone === 'graveyard') {
+        // Chandra, Chill of Compliance (CR 701.25a, 608.2c): the card a surveil just before it put into the graveyard; `moved` names only those (`runArrange`), so no zone is asked.
+        if (ctx?.surveiled !== true) return failure(c, []);
       } else if ((test.zone === 'hand') !== (ctx?.movedToHand === true)) {
         return failure(c, []);
       }
@@ -1502,6 +1525,13 @@ export function lowerCondition(
       return blocked.length > 0
         ? failure(c, blocked)
         : ok({ kind: 'attackedHasMoreLifeThanOtherOpponent' });
+    }
+    case 'noOpponentHasMoreLifeThanAttacked': {
+      // CR 603.4, 508.1b (Sword Coast Sailor): read for the player an `attacks` trigger at a player is about; `validateCard` refuses it anywhere else.
+      const blocked = missingFeatures(['condition:noOpponentHasMoreLifeThanAttacked']);
+      return blocked.length > 0
+        ? failure(c, blocked)
+        : ok({ kind: 'noOpponentHasMoreLifeThanAttacked' });
     }
     case 'attackedHasMoreLifeThanYou': {
       // CR 603.2, 119.1 (Namor): a condition of the `attacks` event, read once as the attack is declared.
@@ -1830,6 +1860,7 @@ export function lowerCondition(
     case 'costContainsX':
     case 'sacrificedToActivate':
     case 'lifePaidToActivate':
+    case 'loyaltyRemovedToActivate':
     case 'notDeclaredAttacker':
     case 'firstTimeBecameTapped':
     case 'sourceDealtDamageToIt':
@@ -2091,6 +2122,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:attackedHasMoreLifeThanOtherOpponent',
   'condition:attackedPlayerPoisoned',
   'condition:attackedHasMoreLifeThanYou',
+  'condition:noOpponentHasMoreLifeThanAttacked',
   'condition:attackedPlayerHasDesignation',
   'condition:spellCouldTarget',
   'condition:sameNameAtLeast',
@@ -2143,6 +2175,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:paired',
   // CR 506.4, 509.1g (Sting, the Glinting Dagger): "as long as it's blocking or blocked by a Goblin or Orc".
   'condition:blockingOrBlockedBy',
+  'condition:attackingAlone',
   // D-427 (Danitha group 3): "as long as ~ entered this turn".
   'condition:thisEnteredThisTurn',
   // CR 701.37b: "as long as ~ is monstrous".

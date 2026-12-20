@@ -97,6 +97,55 @@ export const EFFECT_EACH_PLAYER_SHUFFLES_HAND_GRAVEYARD_DRAWS = defineRule<Claus
   ),
 });
 
+const MAY_SHUFFLE_ID = 'effect.each-player-may-shuffle-hand-graveyard-draws';
+
+/**
+ * `effect.each-player-may-shuffle-hand-graveyard-draws`: "each player may shuffle their hand and graveyard into their library. Each player who does draws seven cards" (Step Between Worlds;
+ * CR 101.4: every player answers in turn order, knowing the earlier answers, before anything is done; CR 608.2d; CR 701.24, 402.1, 404.1, 121.1). The two sentences are one instruction
+ * (`segment-peace-offering.ts`). The engine's `playersMay` of every player, then a `draw` of the players who accepted (`actedThisWay` `accepted`). Not read: another group of players, a
+ * different order of the zones, one card, a second sentence that does something else, an instruction after it.
+ */
+export const EFFECT_EACH_PLAYER_MAY_SHUFFLE_HAND_GRAVEYARD_DRAWS = defineRule<Clauses>({
+  id: MAY_SHUFFLE_ID,
+  family: 'effect',
+  leading: ['each'],
+  cites: [
+    'CR 101.4 (APNAP Order)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 701.24 (Shuffle)',
+    'CR 121.1 (Drawing a Card)',
+  ],
+  examples: [
+    'each player may shuffle their hand and graveyard into their library. Each player who does draws seven cards',
+    'each player may shuffle their hand and graveyard into their library. each player who does draws 3 cards',
+  ],
+  rejects: [
+    'each player may shuffle their hand and graveyard into their library',
+    'each opponent may shuffle their hand and graveyard into their library. Each opponent who does draws seven cards',
+    'each player may shuffle their graveyard and hand into their library. Each player who does draws seven cards',
+    'each player may shuffle their hand into their library. Each player who does draws seven cards',
+    'each player may shuffle their hand and graveyard into their library. Each player who does draws a card',
+    'each player may shuffle their hand and graveyard into their library. Each player draws seven cards',
+    'each player may shuffle their hand and graveyard into their library. Each player who does draws seven cards and loses 1 life',
+  ],
+  parse: single(
+    MAY_SHUFFLE_ID,
+    sequence(
+      pattern(
+        /each player may shuffle their hand and graveyard into their library\.\s+each player who does draws /iu,
+      ),
+      spanned(quantity),
+      pattern(new RegExp(` cards${BOUNDARY}(?=\\.|$)`, 'iu')),
+    ),
+    ([, count]) => ({
+      verb: 'eachPlayerMayShuffleHandGraveyardDraws',
+      args: {
+        count: { kind: 'number', value: count.value, span: count.span },
+      },
+    }),
+  ),
+});
+
 const GRAVEYARDS_ID = 'effect.each-player-shuffles-graveyard-into-library';
 
 /**
@@ -130,5 +179,6 @@ export const EFFECT_EACH_PLAYER_SHUFFLES_GRAVEYARD_INTO_LIBRARY = defineRule<Cla
 export const STACK_SPELLS_D_EFFECT_RULES = [
   quietly(EFFECT_COPY_THIS_SPELL_TWICE),
   quietly(EFFECT_EACH_PLAYER_SHUFFLES_HAND_GRAVEYARD_DRAWS),
+  quietly(EFFECT_EACH_PLAYER_MAY_SHUFFLE_HAND_GRAVEYARD_DRAWS),
   quietly(EFFECT_EACH_PLAYER_SHUFFLES_GRAVEYARD_INTO_LIBRARY),
 ];

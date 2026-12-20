@@ -33,6 +33,7 @@ import {
 } from './player-exiled';
 import { returnCommandersAction, returnOwnGraveyardCardAction } from './player-returns';
 import { playerSearchAction } from './player-search';
+import { putsCounterOnItAction, untapsItAction } from './player-untaps-counter';
 import { tokenWithEach } from './token';
 
 const CARDS = pattern(/ cards?(?![\p{L}\p{N}])/iu);
@@ -208,19 +209,58 @@ const discardHandAction: Action = (subject, you, rule) =>
   subject.det === 'you'
     ? never(rule)
     : map(
-        spanned(sequence(verbWord('discard', you), pattern(/their hand(?![\p{L}\p{N}])/iu))),
-        ({ span }) =>
+        spanned(
+          sequence(
+            verbWord('discard', you),
+            pattern(/(all the cards in )?their hand(?![\p{L}\p{N}])/iu),
+          ),
+        ),
+        ({ value, span }) =>
           actionClause(
             rule,
             'discard',
-            { player: subject, hand: { kind: 'flag', value: true, span, rule } },
+            {
+              player: subject,
+              hand: { kind: 'flag', value: true, span, rule },
+              // "Target player discards all the cards in their hand, then draws that many cards" (Collective Defiance; CR 701.9a, 608.2c): the same whole-hand
+              // discard, whose cards "that many" counts afterwards.
+              ...(value[1][1] === undefined
+                ? {}
+                : { allCards: { kind: 'flag' as const, value: true, span, rule } }),
+            },
             span,
           ),
       );
 
+/**
+ * "They may discard up to X cards" (Mishra's Command; CR 701.9, 107.1c): the player chooses none to that many cards of their hand. "May" adds nothing to "up to", whose choices already
+ * include none, so both read as the engine's `discard` with `upTo`; what was discarded is what "that many" and "for each card discarded this way" count afterwards. A number or X.
+ */
+const discardUpToAction: Action = (subject, you, rule) =>
+  map(
+    spanned(
+      sequence(
+        choice<unknown>(
+          literal('may discard up to '),
+          sequence(verbWord('discard', you), literal('up to ')),
+        ),
+        family<IrArg>('amount', { only: NUMBER_OR_X }),
+        CARDS,
+      ),
+    ),
+    ({ value, span }) =>
+      actionClause(
+        rule,
+        'discard',
+        { player: subject, amount: value[1], upTo: { kind: 'flag', value: true, span, rule } },
+        span,
+      ),
+  );
+
 const discardAction: Action = (subject, you, rule) =>
   choice(
     discardHandAction(subject, you, rule),
+    discardUpToAction(subject, you, rule),
     map(
       spanned(
         sequence(
@@ -1064,6 +1104,11 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'each player discards their hand',
     'each player discards their hand, then draws seven cards',
     'target opponent discards their hand',
+    // Collective Defiance (CR 701.9a, 608.2c): the whole hand, whose cards "that many" counts afterwards.
+    'target player discards all the cards in their hand',
+    // Mishra's Command (CR 701.9, 107.1c): none to X cards, the player's choice.
+    'they may discard up to X cards',
+    'target opponent discards up to two cards',
     'you draw a card, then discard a card',
     'target opponent discards a card',
     'its controller gains 4 life',
@@ -1103,6 +1148,8 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     // Riders of Rohan deck, group B (Humble Defector, CR 115.1, 613.1b): a chosen player takes the permanent with the ability.
     'target opponent gains control of ~',
     'target player gains control of ~',
+    // Alexios, Deimos of Kosmos (CR 613.1b, 701.26b, 122.6): the player of the upkeep takes it, untaps it and puts a counter on it.
+    'that player gains control of ~, untaps it, and puts a +1/+1 counter on it',
     'you and target opponent each draw two cards',
     'you and target player each discard a card',
     // Sylvan Offering (CR 111.2, 101.4): you and the chosen opponent each create the tokens, you first (the active player's turn order).
@@ -1307,6 +1354,9 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'each player discards their hands',
     'each player discards its hand',
     'target player discards the hand',
+    'target player discards all the cards in your hand',
+    'they may discard up to two creature cards',
+    'they may discard up to cards',
     'you may draw a card',
     'you manifests the top card of your library',
     'its controller manifest the top card of their library',
@@ -1363,6 +1413,9 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'each opponent gains control of ~',
     'target opponents gain control of ~',
     'that player gains control of target creature',
+    'that player gains control of ~, untaps target creature',
+    'that player gains control of ~, untaps it, and puts two +1/+1 counters on it',
+    'you untaps it',
     'that player gain control of ~',
     'you gain control of ~',
     'the player to your right gains control of target creature',
@@ -1428,6 +1481,9 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
         // Sword of Feast and Famine (CR 701.26a): "you untap all lands you control".
         alone('effect.player.untap', untapAction),
         alone('effect.player.gain-control-of-self', gainControlOfSelfAction),
+        // Alexios, Deimos of Kosmos (CR 701.26b, 122.6): "that player gains control of ~, untaps it, and puts a +1/+1 counter on it".
+        alone('effect.player.untaps-it', untapsItAction),
+        alone('effect.player.puts-counter-on-it', putsCounterOnItAction),
         // Riders of Rohan deck, group B (Field of Ruin): the players the subject names search their own libraries.
         alone('effect.player.search', playerSearchAction),
       );
