@@ -62,6 +62,7 @@ export type AngelStaticEffect = Extract<
   {
     kind:
       | 'playerHexproof'
+      | 'playerShroud'
       | 'cantLoseGame'
       | 'opponentsCantWin'
       | 'opponentsMustAttack'
@@ -91,6 +92,7 @@ export type AngelStaticEffect = Extract<
 export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffect {
   return (
     effect.kind === 'playerHexproof' ||
+    effect.kind === 'playerShroud' ||
     effect.kind === 'cantLoseGame' ||
     effect.kind === 'opponentsCantWin' ||
     effect.kind === 'opponentsMustAttack' ||
@@ -311,6 +313,7 @@ export function lowerAngelStatic(
   for (const effect of effects) {
     switch (effect.kind) {
       case 'playerHexproof':
+      case 'playerShroud':
       case 'cantLoseGame':
       case 'opponentsSkipExtraTurns':
       case 'playersSkipExtraTurns':
@@ -613,6 +616,7 @@ function castOnlyDuring(only: {
 export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'effect:proliferate',
   'static:playerHexproof',
+  'static:playerShroud',
   'static:cantLoseGame',
   'static:opponentsCantWin',
   'static:opponentsMustAttack',

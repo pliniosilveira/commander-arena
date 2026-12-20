@@ -112,6 +112,7 @@ const CASES = [
     ['Angel'],
   ],
   ['static:playerHexproof', 'You have hexproof.', 'creature', []],
+  ['static:playerShroud', 'You have shroud.', 'enchantment', []],
   [
     'static:cantLoseGame',
     "You can't lose the game and your opponents can't win the game.",
@@ -200,6 +201,7 @@ describe('the lines of the Angels slice name the feature the engine lacks (D-149
       'replacement:lifeGainBonus',
       'replacement:othersEnterWithCounters',
       'static:playerHexproof',
+      'static:playerShroud',
       'static:cantLoseGame',
       'static:opponentsCantWin',
       'static:preventDamageToThis',

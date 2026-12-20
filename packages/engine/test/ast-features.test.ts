@@ -422,6 +422,7 @@ describe('the dimensions', () => {
       'preventDamageToThis',
       'preventDamageAround',
       'playerHexproof',
+      'playerShroud',
       'cantLoseGame',
       'opponentsCantWin',
       'opponentsMustAttack',

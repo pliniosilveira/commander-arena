@@ -3059,6 +3059,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.creatures-died-at-least': permanent(
     (e) => `At the beginning of your end step, if ${e}, create a Food token.`,
   ),
+  'condition.put-into-your-graveyard-this-turn': permanent(
+    (e) => `At the beginning of each end step, if ${e}, create a Food token.`,
+  ),
   'condition.no-creature-died-this-turn': permanent(
     (e) => `At the beginning of each player's end step, if ${e}, ~ deals 4 damage to that player.`,
   ),

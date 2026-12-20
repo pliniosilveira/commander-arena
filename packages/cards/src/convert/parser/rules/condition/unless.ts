@@ -146,7 +146,7 @@ export const CONDITION_UNLESS_PAYS = defineRule<IrCondition>({
     'unless that player discards',
     'unless that player discards a creature card',
     'unless that player discards 0 cards',
-    'unless you discard a card',
+    'unless you discards a card',
     'unless any opponent pays {1}',
     'unless an opponent pays {1}',
     'unless its owner pays {1}',
@@ -398,6 +398,20 @@ export const CONDITION_UNLESS_PAYS = defineRule<IrCondition>({
         map(spanned(literal('unless they discard ')), ({ span }) => anaphor(span, 'they')),
         map(spanned(literal('unless that player discards ')), ({ span }) =>
           anaphor(span, 'that player'),
+        ),
+        // Solitary Confinement (CR 701.9, 118.12a): "sacrifice ~ unless you discard a card": the controller of the ability is the payer.
+        map(
+          spanned(literal('unless you discard ')),
+          ({ span }): IrNoun => ({
+            kind: 'noun',
+            det: 'you',
+            filter: { raw: 'you' },
+            upTo: false,
+            plural: false,
+            other: false,
+            span: { start: span.start + 'unless '.length, end: span.start + 'unless you'.length },
+            rule: 'condition.unless-pays',
+          }),
         ),
       ),
       satisfy(

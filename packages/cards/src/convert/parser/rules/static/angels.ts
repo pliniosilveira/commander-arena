@@ -13,18 +13,23 @@ const PERIOD = literal('.');
 
 /**
  * `static.player-hexproof`: "You have hexproof." (CR 702.11b: hexproof says its controller's opponents can't target it; the same for a
- * player, who is the controller of the permanent with the ability; CR 113.6: a static ability of the permanent). Not read: "You have
- * shroud" (a different ability), another player ("Each opponent has hexproof"), "~ has hexproof" (a keyword of the permanent) and a condition.
+ * player, who is the controller of the permanent with the ability; CR 113.6: a static ability of the permanent). "You have shroud." (Solitary
+ * Confinement, CR 702.18b) is read here too, as the engine's `playerShroud`: no spell or ability can target the player. Not read: another player ("Each opponent has hexproof"), "~ has hexproof" (a keyword of the permanent) and a condition.
  */
 export const STATIC_PLAYER_HEXPROOF = defineRule<IrStatic>({
   id: 'static.player-hexproof',
   family: 'static',
   leading: ['you'],
-  cites: ['CR 702.11b (Hexproof)', 'CR 702.11a (Hexproof)', 'CR 604.1 (Handling Static Abilities)'],
-  examples: ['You have hexproof.', 'you have hexproof.'],
+  cites: [
+    'CR 702.11b (Hexproof)',
+    'CR 702.11a (Hexproof)',
+    'CR 702.18b (Shroud)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: ['You have hexproof.', 'you have hexproof.', 'You have shroud.'],
   rejects: [
     'You have hexproof',
-    'You have shroud.',
+    'You have shroud',
     'You have hexproof from red.',
     'You have hexproof and shroud.',
     'You have hexproof as long as you control a Dragon.',
@@ -37,17 +42,18 @@ export const STATIC_PLAYER_HEXPROOF = defineRule<IrStatic>({
   parse: (ctx, pos) => {
     const r = sequence(
       spanned(pattern(/you(?![\p{L}\p{N}])/iu)),
-      literal(' have hexproof'),
+      pattern(/ have (hexproof|shroud)/iu),
       PERIOD,
     )(ctx, pos);
     if (!r.ok) return r;
-    const [you] = r.value;
+    const [you, word] = r.value;
+    const kind = (word[1] ?? '').toLowerCase() === 'shroud' ? 'playerShroud' : 'playerHexproof';
     return {
       ok: true,
       value: staticOf(
         'static.player-hexproof',
         subjectNoun('you', 'you', you.span, 'static.player-hexproof'),
-        [{ kind: 'playerHexproof' }],
+        [{ kind }],
         pos,
         r.pos,
       ),
@@ -243,6 +249,9 @@ export const STATIC_PREVENT_DAMAGE_AROUND = defineRule<IrStatic>({
     'Prevent all damage that would be dealt to and dealt by ~.',
     'Prevent all noncombat damage that would be dealt to you and other permanents you control.',
     'Prevent all damage that would be dealt to you and other permanents you control.',
+    // Solitary Confinement (CR 615.1, 120.3): the controller alone.
+    'Prevent all damage that would be dealt to you.',
+    'Prevent all combat damage that would be dealt to you.',
   ],
   rejects: [
     'Prevent all combat damage that would be dealt by ~',
@@ -284,7 +293,7 @@ export const STATIC_PREVENT_DAMAGE_AROUND = defineRule<IrStatic>({
     const toYou = sequence(
       pattern(
         new RegExp(
-          `prevent ${SCOPE_WORDS} that would be dealt to you and other permanents you control`,
+          `prevent ${SCOPE_WORDS} that would be dealt to you( and other permanents you control)?`,
           'iu',
         ),
       ),
@@ -301,7 +310,8 @@ export const STATIC_PREVENT_DAMAGE_AROUND = defineRule<IrStatic>({
           {
             kind: 'preventDamageAround',
             scope: scopeOf(head[1]),
-            events: 'dealtToYouAndYourOtherPermanents',
+            // Solitary Confinement (CR 615.1, 120.3): "to you" alone is the controller as a player, and no permanent.
+            events: head[2] === undefined ? 'dealtToYouOnly' : 'dealtToYouAndYourOtherPermanents',
           },
         ],
         pos,

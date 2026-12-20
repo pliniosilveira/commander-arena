@@ -2958,6 +2958,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // Planeswalker Party deck: "Prevent all combat damage that would be dealt by this creature", "... to you and other permanents you control".
     'preventDamageAround',
     'playerHexproof',
+    // CR 702.18b (Solitary Confinement): "You have shroud".
+    'playerShroud',
     'cantLoseGame',
     'opponentsCantWin',
     // CR 508.1d (Seeker of Slaanesh): "Each opponent must attack with at least one creature each combat if able."
@@ -5267,6 +5269,8 @@ export const STATIC_KINDS = [
   'preventDamageAround',
   /** "You have hexproof" (CR 702.11b, D-149): the engine's `playerHexproof`. */
   'playerHexproof',
+  /** "You have shroud" (CR 702.18b, Solitary Confinement): the engine's `playerShroud`. */
+  'playerShroud',
   /** "You can't lose the game" and "your opponents can't win the game" (CR 104.2, 104.3, D-149): `cantLoseGame` and `opponentsCantWin`. */
   'cantLoseGame',
   'opponentsCantWin',

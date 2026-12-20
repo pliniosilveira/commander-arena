@@ -15708,6 +15708,11 @@ export type StaticEffect =
    */
   | { readonly kind: 'playerHexproof' }
   /**
+   * "You have shroud." (CR 702.18a, 702.18b, 113.6; Solitary Confinement): the controller of the permanent with the ability can't be the target of spells or abilities, their own
+   * included, while the permanent has the ability (the same as shroud of a permanent, for the player). Read where targets are chosen and again as the spell or ability resolves.
+   */
+  | { readonly kind: 'playerShroud' }
+  /**
    * "You have protection from the chosen card type." (CR 702.16a, 702.16b, 702.16e; D-376): while the permanent has the ability, its controller has protection
    * from a card type: spells and abilities from a source of that type can't target the player (CR 702.16b), and damage that would be dealt to the player by
    * such a source is prevented (CR 702.16e). `from: 'chosenCardType'` is the type the permanent chose as it entered (needs `asEntersChoose` of `cardType`, nothing

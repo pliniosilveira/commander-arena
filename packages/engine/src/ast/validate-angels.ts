@@ -866,6 +866,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       // Mystic Barrier (CR 508.1a): nothing to check; the direction is the permanent's own choice.
       return true;
     case 'playerHexproof':
+    case 'playerShroud': // CR 702.18b: no field
     case 'cantLoseGame':
     case 'opponentsMustAttack':
     case 'opponentsCantWin':
