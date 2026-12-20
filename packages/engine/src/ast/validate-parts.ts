@@ -2967,6 +2967,7 @@ export function selectsSeveralPlayers(sel: PlayerSelector | undefined): boolean 
     case 'damagedThisWay':
     case 'actedThisWay':
     case 'sacrificedThisWay':
+    case 'couldntDiscardThisWay':
     case 'putCountersThisWay':
     case 'opponentsAttackingTriggerPlayer':
     case 'eachPlayerWithoutVotes':
@@ -3213,6 +3214,17 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
       if (sel.greatest !== undefined && (sel.greatest !== true || sel.hand === true)) {
         issue(out, `${path}.greatest`, "'greatest' is true and does not go with 'hand'");
       }
+      // CR 205.2a (Creeping Dread): the card types are those of cards discarded, so not with a discarded hand or the greatest mana value.
+      if (
+        sel.sharesTypeWithYours !== undefined &&
+        (sel.sharesTypeWithYours !== true || sel.hand === true || sel.greatest === true)
+      ) {
+        issue(
+          out,
+          `${path}.sharesTypeWithYours`,
+          "'sharesTypeWithYours' is true and goes with neither 'hand' nor 'greatest'",
+        );
+      }
       // CR 101.4, 102.2 (Snort): `of` names the group the players are of.
       if (
         sel.of !== undefined &&
@@ -3314,6 +3326,27 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
           out,
           path,
           "'sacrificedThisWay' needs a sacrifice effect before it in the same sequence",
+        );
+      }
+      break;
+    case 'couldntDiscardThisWay':
+      // CR 701.9, 609.3 (Entropic Battlecruiser): "each opponent who can't": a discard before it in the same sequence.
+      if (!(scope.thisWay ?? []).includes('discarded')) {
+        issue(
+          out,
+          path,
+          "'couldntDiscardThisWay' needs a discard effect before it in the same sequence",
+        );
+      }
+      if (
+        sel.of !== undefined &&
+        kindOf(sel.of) !== 'eachPlayer' &&
+        kindOf(sel.of) !== 'eachOpponent'
+      ) {
+        issue(
+          out,
+          `${path}.of`,
+          "'couldntDiscardThisWay' reads the group 'eachPlayer' or 'eachOpponent'",
         );
       }
       break;

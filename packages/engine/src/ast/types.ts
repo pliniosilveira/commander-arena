@@ -2683,6 +2683,12 @@ export type PlayerSelector =
        * those who discarded one whose mana value equals the greatest mana value among all the cards the `discard` effects of this resolution discarded. Never with `hand`.
        */
       readonly greatest?: true;
+      /**
+       * "Each opponent who discarded a card that shares a card type with the card you discarded" (Creeping Dread; CR 205.2a, 701.9, 608.2c): of the players who discarded a card, only
+       * those who discarded one that has a card type (supertypes and subtypes are not card types) that a card the controller of the effect discarded to the `discard` effects of this
+       * resolution has, each read in the hand. A controller who discarded nothing leaves nobody. Never with `hand` or `greatest`.
+       */
+      readonly sharesTypeWithYours?: true;
       /** Only the players this selector (`eachPlayer` or `eachOpponent`) names, as the effect resolves; every player when left out. */
       readonly of?: PlayerSelector;
     }
@@ -2699,6 +2705,13 @@ export type PlayerSelector =
    * (Skull Storm).
    */
   | { readonly kind: 'couldntSacrificeThisWay'; readonly of?: PlayerSelector }
+  /**
+   * "Each opponent who can't" after "each opponent discards a card" (Entropic Battlecruiser; CR 701.9, 609.3, 101.4): the players for whom a `discard` effect of this same resolution
+   * that asked for at least one card discarded none (an empty hand, or no card of the kind it names), in the order CR 101.4 gives, those still in the game. A player who discarded fewer
+   * cards than asked did as much as possible (CR 609.3) and is not one of them; nor is one of a discard of "any number", "up to" or "their hand". Valid after a `discard` effect in the
+   * same sequence. `of` (`eachPlayer` or `eachOpponent`) narrows them to that group.
+   */
+  | { readonly kind: 'couldntDiscardThisWay'; readonly of?: PlayerSelector }
   /**
    * "Each player who sacrificed a creature this way" (Infernal Offering; CR 701.21a, 101.4): the players who really sacrificed a permanent to a `sacrifice` effect of this same resolution
    * so far, still in the game, in the order of CR 101.4. A player with nothing to sacrifice is not one. Valid after such an effect in the same sequence.

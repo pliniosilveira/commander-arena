@@ -291,6 +291,8 @@ export interface IrNoun extends IrNode {
   readonly discardedHand?: true;
   /** `det` `discardedThisWay`: "who discarded a card with the greatest mana value among cards discarded this way" (Scythe Specter, CR 202.3): only the players of the greatest card. */
   readonly discardedGreatest?: true;
+  /** `det` `discardedThisWay`: "who discarded a card that shares a card type with the card you discarded" (Creeping Dread, CR 205.2a): only the players whose card has a type the controller's has. */
+  readonly discardedSharesType?: true;
   /** `det` `combatDamagedThisTurn`: the damage was dealt by the permanent of the ability ("by ~ or a Dragon"). */
   readonly damagedByThis?: true;
   /** `det` `combatDamagedThisTurn`: the damage was dealt by a source of this kind ("by ~ or a Dragon": a noun of subtype Dragon), read as the engine's turn log keeps it. */

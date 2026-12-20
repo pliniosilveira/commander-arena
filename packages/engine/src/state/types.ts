@@ -3717,6 +3717,8 @@ export interface ThisWayCounts {
   readonly discardedGreatest?: number;
   /** The greatest mana value of the cards each player discarded, by seat (Scythe Specter: "each player who discarded a card with the greatest mana value ..."); left out until a card is discarded. */
   readonly discardedGreatestBy?: Readonly<Record<number, number>>;
+  /** The card types of the cards each player discarded, by seat, each read in the hand (Creeping Dread: "a card that shares a card type with the card you discarded", CR 205.2a); left out until a card is discarded. */
+  readonly discardedTypesBy?: Readonly<Record<number, readonly string[]>>;
   /** The damage dealt by `dealDamage` effects, after prevention, for "equal to the damage dealt this way" (issue 159). */
   readonly damageDealt?: number;
   /** The excess damage (CR 120.10) `dealDamage` effects dealt to creatures and planeswalkers, for "the amount of excess damage dealt to that creature this way" (issue 144). */
@@ -3735,6 +3737,8 @@ export interface ThisWayCounts {
   readonly discardedHandBy?: readonly SeatId[];
   /** The players who had nothing to sacrifice to a `sacrifice` effect that names a choice (Plaguecrafter: "each player who can't"), in the order they were asked. */
   readonly couldntSacrifice?: readonly SeatId[];
+  /** The players a `discard` effect asked for at least one card who discarded none (Entropic Battlecruiser: "each opponent who can't", CR 609.3), in the order they were asked; left out until there is one. */
+  readonly couldntDiscard?: readonly SeatId[];
   /** The players who sacrificed at least one permanent to a `sacrifice` effect (Infernal Offering: "each player who sacrificed a creature this way"), in the order they did; left out until there is one. */
   readonly sacrificedBy?: readonly SeatId[];
   /** The players who drew at least one card to a `draw` effect (Kwain, Itinerant Meddler: "each player who drew a card this way"), in the order they did; left out until there is one. */

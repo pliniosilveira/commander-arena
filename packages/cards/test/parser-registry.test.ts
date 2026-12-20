@@ -2629,6 +2629,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `At the beginning of your end step, each player may discard their hand. ~ deals 1 damage to ${e}.`,
   ),
+  // Creeping Dread (CR 205.2a): the opponents whose discarded card shares a card type with the controller's, as the subject of the next sentence.
+  'noun.each-player-discarded-shared-type': permanent(
+    (e) => `At the beginning of your upkeep, each player discards a card. ${cap(e)} loses 3 life.`,
+  ),
   // CR 701.21a: the players a sacrifice found nothing to sacrifice for, as the subject of the next sentence.
   'noun.each-player-cant-sacrifice': permanent(
     (e) =>

@@ -2863,6 +2863,7 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
         noun,
         [...(need === undefined ? [] : [need])].concat(
           noun.discardedGreatest === true ? ['selector:discardedThisWayGreatest' as const] : [],
+          noun.discardedSharesType === true ? ['selector:discardedThisWaySharesType' as const] : [],
         ),
       );
       return (
@@ -2871,6 +2872,7 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
           kind: 'discardedThisWay',
           ...(noun.discardedHand === true ? { hand: true as const } : {}),
           ...(noun.discardedGreatest === true ? { greatest: true as const } : {}),
+          ...(noun.discardedSharesType === true ? { sharesTypeWithYours: true as const } : {}),
           ...(noun.whoGroup === undefined ? {} : { of: { kind: noun.whoGroup } }),
         })
       );
@@ -2882,6 +2884,17 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       return blocked ?? ok({ kind: 'sacrificedThisWay' });
     }
     case 'couldntSacrificeThisWay': {
+      // CR 701.9, 609.3 (Entropic Battlecruiser): after a discard of the same text, the players it found no card for.
+      if (ctx.couldntAfter === 'discard') {
+        const blocked = gate(noun, ['selector:couldntDiscardThisWay']);
+        return (
+          blocked ??
+          ok({
+            kind: 'couldntDiscardThisWay',
+            ...(noun.whoGroup === undefined ? {} : { of: { kind: noun.whoGroup } }),
+          })
+        );
+      }
       // CR 701.21a: only after a sacrifice of the same text, whose players it names.
       if (ctx.thisWay !== 'sacrificed') return failure(noun, []);
       const blocked = gate(noun, need === undefined ? [] : [need]);

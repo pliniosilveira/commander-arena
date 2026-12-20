@@ -2536,6 +2536,7 @@ describe('unmatched abilities', () => {
       'noun.each-player-dealt-damage',
       'noun.each-player-discarded',
       'noun.each-player-discarded-their-hand',
+      'noun.each-player-discarded-shared-type',
       'noun.each-player-cant-sacrifice',
       'noun.each-player-sacrificed',
       'noun.each-player-attacked',

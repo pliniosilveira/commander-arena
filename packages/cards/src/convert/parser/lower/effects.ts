@@ -2675,6 +2675,8 @@ function playerVerb(
       if (who?.kind !== 'noun') return failure(clause);
       const player = playerSelectorOf(who, ctx);
       if (!player.ok) return player;
+      // CR 609.3 (Entropic Battlecruiser): "each opponent who can't" after it names the players this discard found no card for.
+      if (verb === 'discard') ctx.couldntAfter = 'discard';
       // Mr. Foxglove (CR 608.2c): "If you didn't draw cards this way" reads the draws of the text, which must all be the controller's.
       if (verb === 'draw') {
         ctx.drewBefore =
@@ -3365,6 +3367,7 @@ const SACRIFICE: Lowering<IrClause, Effects> = {
     const what = arg(clause, 'objects');
     if (what?.kind !== 'noun') return failure(clause);
     ctx.thisWay = 'sacrificed';
+    ctx.couldntAfter = 'sacrifice';
     // "Each player sacrifices all permanents they control that are one or more colors" (stage P31, D-140, CR 701.21a): every
     // permanent of the kind goes with its own controller, the engine's `each` selector with no `player`.
     if (what.det === 'each' && what.rule === 'noun.all-they-control') {

@@ -647,6 +647,9 @@ function recipientText(
       return 'the chosen player';
     case 'discardedThisWay': {
       const group = to.of?.kind === 'eachOpponent' ? 'opponent' : 'player';
+      if (to.sharesTypeWithYours === true) {
+        return `each ${group} who discarded a card that shares a card type with the card you discarded`;
+      }
       return to.hand === true
         ? `each ${group} who discarded their hand this way`
         : `each ${group} who discarded a card this way`;
@@ -655,6 +658,8 @@ function recipientText(
       return 'each player dealt damage this way';
     case 'couldntSacrificeThisWay':
       return "each player who can't";
+    case 'couldntDiscardThisWay':
+      return to.of?.kind === 'eachOpponent' ? "each opponent who can't" : "each player who can't";
     case 'sacrificedThisWay':
       return 'each player who sacrificed a creature this way';
     case 'actedThisWay': {
@@ -922,6 +927,7 @@ function payerWords(player: PlayerSelector): { readonly who: string; readonly th
     case 'damagedThisWay':
     case 'discardedThisWay':
     case 'couldntSacrificeThisWay':
+    case 'couldntDiscardThisWay':
     case 'sacrificedThisWay':
     case 'actedThisWay':
     case 'putCountersThisWay':
