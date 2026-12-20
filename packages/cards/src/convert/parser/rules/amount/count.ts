@@ -522,6 +522,8 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
       controller: 'you' as const,
     })),
     map(literal(' in all graveyards'), () => ({ zone: 'graveyard' as const })),
+    // Rite of Flame (CR 404.1): "in each graveyard", the graveyards of every player, as "in all graveyards".
+    map(literal(' in each graveyard'), () => ({ zone: 'graveyard' as const })),
     // Sewer Nemesis (CR 607.2d, 108.3): "the number of cards in the chosen player's graveyard": the cards the player this permanent chose as it entered owns.
     map(pattern(/ in the chosen player['’]s graveyard(?![\p{L}\p{N}])/iu), () => ({
       zone: 'graveyard' as const,
@@ -633,6 +635,11 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
       ),
       words,
       pattern(new RegExp(`card${plural ? 's' : ''}${BOUNDARY}`, 'iu')),
+      // Rite of Flame (CR 201.2): "card named ~", a card with the name of the card the text is on (`namedSelf`).
+      optional(
+        quiet(map(pattern(new RegExp(` named ~${BOUNDARY}`, 'u')), () => true as const)),
+        false as const,
+      ),
       // Zenith Flare (CR 702.29a): "cards with a cycling ability in your graveyard", a card that lists the keyword, read from the card in any zone.
       optional(quiet(WITH_FORETELL_SUFFIX), undefined),
       zoneOf,
@@ -660,6 +667,7 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
       nonTypes,
       { subtypes, types },
       ,
+      namedSelf,
       withKeyword,
       place,
       ,
@@ -698,6 +706,7 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
         ...(withKeyword === 'mutate' ? { hasMutate: true as const } : {}),
         ...(withKeyword === 'cycling' ? { hasCycling: true as const } : {}),
         ...(putThere ? { putFromBattlefieldThisTurn: true as const } : {}),
+        ...(namedSelf ? { namedSelf: true as const } : {}),
         card: true,
       },
       pos: r.pos,

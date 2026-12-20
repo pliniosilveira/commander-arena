@@ -807,7 +807,8 @@ export function permanentPhrase(
       optional(quiet(comparisonSuffix(['manaValue'])), undefined),
       // "artifact, enchantment, or creature with flying" (Galadriel deck, group 1, Shower of Arrows): a keyword belongs to the creature among the types too, said of the last one only.
       optional(quiet(KEYWORD_SUFFIX), undefined),
-      optional(CONTROL_SUFFIX, undefined),
+      // Kogla, the Titan Ape (CR 508.5): "artifact or enchantment defending player controls": the players of an event too, as a single type reads them.
+      optional(EVENT_CONTROL_SUFFIX, undefined),
     )(ctx, pos);
     if (!r.ok) return r;
     const [types, compared, manaValue, keyword, controller] = r.value;

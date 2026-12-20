@@ -33,6 +33,7 @@ import {
 } from './player-exiled';
 import { returnCommandersAction, returnOwnGraveyardCardAction } from './player-returns';
 import { playerSearchAction } from './player-search';
+import { putsCounterOnItAction, untapsItAction } from './player-untaps-counter';
 import { tokenWithEach } from './token';
 
 const CARDS = pattern(/ cards?(?![\p{L}\p{N}])/iu);
@@ -520,33 +521,41 @@ const radLoseAllAction: Action = (subject, you, rule) =>
 
 /**
  * "gets two poison counters", "get a poison counter" (CR 122.1, 704.5c: the player puts that many poison counters on themselves; Bloodroot Apothecary): the engine's `givePoison`. A
- * player with ten or more is out of the game as a state-based action. Not read: an amount that is not a number ("that many"), another kind of counter.
+ * player with ten or more is out of the game as a state-based action. "they get that many poison counters" (Etali, Primal Sickness) is the amount of the event that caused the trigger
+ * (the combat damage dealt). Not read: another amount, another kind of counter.
  */
-const poisonAction: Action = (subject, you, rule) =>
-  map(
-    spanned(
-      sequence(
-        verbWord('get', you),
-        choice(
-          map(pattern(/a poison counter(?![\p{L}\p{N}])/iu), () => 1),
-          map(
-            sequence(
-              satisfy(quantity, (n) => n >= 2),
-              pattern(/ poison counters(?![\p{L}\p{N}])/iu),
+const poisonAction: Action = (subject, you, rule) => {
+  const amount: Parser<IrAmount> = choice(
+    map(
+      spanned(
+        sequence(
+          verbWord('get', you),
+          choice(
+            map(pattern(/a poison counter(?![\p{L}\p{N}])/iu), () => 1),
+            map(
+              sequence(
+                satisfy(quantity, (n) => n >= 2),
+                pattern(/ poison counters(?![\p{L}\p{N}])/iu),
+              ),
+              ([n]) => n,
             ),
-            ([n]) => n,
           ),
         ),
       ),
+      ({ value, span }): IrAmount => ({ kind: 'number', value: value[1], span }),
     ),
-    ({ value, span }) =>
-      actionClause(
-        rule,
-        'givePoison',
-        { player: subject, amount: { kind: 'number', value: value[1], span } },
-        span,
+    // Etali, Primal Sickness (CR 122.1, 120.3): "they get that many poison counters", the damage of the event that caused the trigger, as "that many rad counters" (Glowing One).
+    map(
+      spanned(
+        sequence(verbWord('get', you), pattern(/that many poison counters(?![\p{L}\p{N}])/iu)),
       ),
+      ({ span }): IrAmount => ({ kind: 'triggerDamage', span }),
+    ),
   );
+  return map(spanned(amount), ({ value, span }) =>
+    actionClause(rule, 'givePoison', { player: subject, amount: value }, span),
+  );
+};
 
 /** "shuffle your library" and "shuffles their library" (CR 701.24). */
 const shuffleAction: Action = (subject, you, rule) =>
@@ -688,6 +697,8 @@ const sacrificeAction: Action = (subject, you, rule) =>
                   'noun.a-fraction-of-permanents-they-control',
                   // Witch-king of Angmar (CR 510.2): "a creature of their choice that dealt combat damage to you this turn", before the plain noun, of which it is a longer reading.
                   'noun.a-creature-that-dealt-damage-to-you',
+                  // Sheoldred's Edict (CR 111.1): "a creature token of their choice", before the plain noun, which would stop after "a creature".
+                  'noun.a-token',
                   'noun.a-permanent',
                   // Gluttonous Hellkite (CR 107.3a, 701.21a): "each player sacrifices X creatures", the X of the spell.
                   'noun.x-permanents',
@@ -827,6 +838,21 @@ const gainControlOfSelfAction: Action = (subject, you, rule) =>
  * subject names, with nothing after it ("at the end of the turn", "unless ..." and "wins the game" are other words and stay unread). The engine's
  * `loseGame`; a player who can't lose the game does not (CR 101.2), which the engine reads.
  */
+/**
+ * "you untap all lands you control" (Sword of Feast and Famine; CR 701.26a): the plain untap instruction said with "you" as its subject, after another player's action ("that player
+ * discards a card and you untap ..."). Only "you": the controller is the one who untaps. The objects are what `effect.untap` reads.
+ */
+const untapAction: Action = (subject, _you, rule) =>
+  subject.det !== 'you'
+    ? (ctx, pos) => fail(ctx, pos)
+    : (ctx, pos) => {
+        const r = family<Clauses>('effect', { only: ['effect.untap'] })(ctx, pos);
+        if (!r.ok) return r;
+        const [clause] = r.value;
+        if (clause === undefined || r.value.length !== 1) return fail(ctx, pos);
+        return { ok: true, value: { ...clause, rule }, pos: r.pos };
+      };
+
 const loseGameAction: Action = (subject, you, rule) =>
   map(
     spanned(pattern(new RegExp(`lose${you ? '' : 's'} the game(?![\\p{L}\\p{N}])`, 'iu'))),
@@ -1057,6 +1083,8 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     // Riders of Rohan deck, group B (Humble Defector, CR 115.1, 613.1b): a chosen player takes the permanent with the ability.
     'target opponent gains control of ~',
     'target player gains control of ~',
+    // Alexios, Deimos of Kosmos (CR 613.1b, 701.26b, 122.6): the player of the upkeep takes it, untaps it and puts a counter on it.
+    'that player gains control of ~, untaps it, and puts a +1/+1 counter on it',
     'you and target opponent each draw two cards',
     'you and target player each discard a card',
     // Sylvan Offering (CR 111.2, 101.4): you and the chosen opponent each create the tokens, you first (the active player's turn order).
@@ -1133,6 +1161,10 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'that player gets two poison counters',
     'target opponent gets a poison counter',
     'each opponent gets a poison counter',
+    // Sword of Feast and Famine (CR 701.26a): the plain untap, said with "you".
+    'you untap all lands you control',
+    // Etali, Primal Sickness (CR 122.1): the damage of the event that caused the trigger.
+    'they get that many poison counters',
     'you draw a card, then discard a card at random',
     'target opponent discards a card at random',
     // D-269, CR 104.3e: an effect says that a player loses the game.
@@ -1198,6 +1230,9 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'that player gets two poison counter',
     'that player get two poison counters',
     'that player gets 1 poison counters',
+    'they get that many poison counter',
+    'they get twice that many poison counters',
+    'that player untaps all lands they control',
     'you gets an experience counter',
     'you get an energy counter',
     'you get {E}{R}',
@@ -1310,6 +1345,9 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'each opponent gains control of ~',
     'target opponents gain control of ~',
     'that player gains control of target creature',
+    'that player gains control of ~, untaps target creature',
+    'that player gains control of ~, untaps it, and puts two +1/+1 counters on it',
+    'you untaps it',
     'that player gain control of ~',
     'you gain control of ~',
     'the player to your right gains control of target creature',
@@ -1372,7 +1410,12 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
         // CR 614.10: "you skip your next two turns".
         alone('effect.player.skip-turns', skipTurnsAction),
         alone('effect.player.lose-game', loseGameAction),
+        // Sword of Feast and Famine (CR 701.26a): "you untap all lands you control".
+        alone('effect.player.untap', untapAction),
         alone('effect.player.gain-control-of-self', gainControlOfSelfAction),
+        // Alexios, Deimos of Kosmos (CR 701.26b, 122.6): "that player gains control of ~, untaps it, and puts a +1/+1 counter on it".
+        alone('effect.player.untaps-it', untapsItAction),
+        alone('effect.player.puts-counter-on-it', putsCounterOnItAction),
         // Riders of Rohan deck, group B (Field of Ruin): the players the subject names search their own libraries.
         alone('effect.player.search', playerSearchAction),
       );

@@ -3391,6 +3391,13 @@ export type Cost =
       readonly optional?: true;
     }
   /**
+   * "Exile a nonland card from your hand" (Jhoira of the Ghitu; CR 118.3, 602.2b, 406.1, 400.7): as the cost of an ordinary activated ability, the player exiles `count` cards of their own
+   * hand that `filter` matches (a filter of cards: card types, colors, mana value; no zone, controller or owner), chosen as the cost is paid (`chooseCards`, purpose `exile`, `forCost`; the
+   * engine takes them when there are only that many). With fewer such cards the ability cannot be activated. The cards as they are in exile are what `moved` ("the exiled card") names in
+   * the effect. Only the cost of an ordinary activated ability.
+   */
+  | { readonly kind: 'exileHandCards'; readonly filter: ObjectFilter; readonly count: number }
+  /**
    * "Put a creature card exiled with ~ into its owner's graveyard" (Shelob, Dread Weaver; CR 607.2a, 118.3, 602.2b, 400.7): as the cost of an activated ability of a permanent, the
    * player chooses one of the cards the permanent exiled with its linked ability (`exile.linked`) that are still in exile and that `filter` matches (a filter of cards in exile: card
    * types, subtypes, colors, mana value; no zone, controller or owner), and puts it into its owner's graveyard. The player chooses with a `chooseCards` decision of purpose `exile` and
@@ -4879,6 +4886,11 @@ export type Effect =
        * (the first it names), not the controller of the ability; the effect names the player who benefits itself. Not with a reflexive effect.
        */
       readonly by?: PlayerSelector;
+      /**
+       * "If you didn't create a token this way, create a 1/1 green Insect creature token." (Springheart Nantuko; CR 118.3, 608.2c): what runs when the player does not pay, declines or
+       * cannot (no offer is made). Not with `by` or `exiling`.
+       */
+      readonly otherwise?: Effect;
     }
   /**
    * "You may [do something]" inside an effect (D-135, CR 608.2d): the controller is asked, as this instruction comes up,
@@ -5633,7 +5645,17 @@ export type Effect =
    * goes on as it would have. Several of them add up (CR 500.8), the phase is added to the turn state (`TurnState.addedPhases`). Only in a triggered
    * ability of "the beginning of your postcombat main phase" (`main2`), the place the phase that is going on is known and a beginning phase can not recur on its own.
    */
-  | { readonly kind: 'extraBeginningPhase' }
+  | {
+      readonly kind: 'extraBeginningPhase';
+      /**
+       * "You get that many additional upkeep steps after this phase." (Obeka, Splitter of Seconds; CR 500.10, 500.10a, 500.11): an upkeep step outside a beginning phase is a beginning
+       * phase added after this phase in which only the upkeep step happens (its untap and draw steps are skipped). Nothing is added when the turn is not the controller's (CR 500.10a: "you
+       * get"). Also in a triggered ability of combat damage (`dealsCombatDamage`), which resolves in the combat phase.
+       */
+      readonly upkeepOnly?: true;
+      /** "That many": how many phases are added, worked out as the effect resolves (each one directly after this phase, CR 500.8). One when absent; nothing for 0 or less. */
+      readonly count?: Amount;
+    }
   /**
    * "You may pay any amount of {R}. When you do, it deals that much damage to any target" (D-151, CR 603.12 reflexive triggers, 118.1): the controller
    * chooses how many times to pay one `symbol` of mana, from 0 to as many as they could pay now (a `chooseX` decision of purpose 'payAnyAmount',
@@ -5766,6 +5788,14 @@ export type Effect =
    * no life but is still asked), and the card is exiled when they pay and put into the controller's hand when they do not. Each player's turn of the process starts after the one before it is done.
    */
   | { readonly kind: 'revealTopPayLife'; readonly players: PlayerSelector }
+  /**
+   * "Reveal the top card of your library. Any opponent may have you put that card into your graveyard. If a player does, this creature deals damage to that player equal to that card's
+   * mana value. Otherwise, put that card into your hand." (Sin Prodder; CR 701.20a Reveal, 202.3 Mana Value, 120.3, 101.4, 608.2d; ruling 2016-04-08): the controller reveals the top card
+   * of their library (nothing happens with an empty library); each opponent still in the game, in turn order starting with the one after the controller, is asked in turn (a
+   * `confirmOptional` of purpose `anyOpponentMay`, answered by that opponent). The first who accepts has the card put into the controller's graveyard and is dealt damage equal to its mana
+   * value as it was revealed by the source of the ability, and nobody after them is asked; when none accepts, the card goes into the controller's hand. The wording is fixed.
+   */
+  | { readonly kind: 'revealTopAnyOpponentMay' }
   /**
    * "Scry 3, then reveal the top card of your library. Draw cards equal to that card's mana value." (CR 701.20a Reveal, 400.7j, 202.3, 608.2c): each player `player` names reveals
    * the top card of their own library (a `cardsRevealed` event; nothing for an empty library) and the card stays on top. The card revealed is what `moved` names for the effects after
@@ -7955,6 +7985,11 @@ export type Effect =
       readonly kind: 'grantPlayerHexproof';
       readonly player: PlayerSelector;
       readonly duration: 'untilEndOfTurn';
+      /**
+       * "You ... gain hexproof from blue and from black" (Veil of Summer; CR 702.11d, 702.11f): only spells of these colors the player's opponents control, and abilities those
+       * opponents control from sources of these colors, can't target the player. Absent: hexproof from everything an opponent controls.
+       */
+      readonly from?: readonly Color[];
     }
   /**
    * "You may cast spells this turn as though they had flash." (CR 601.3b, 702.8a, 611.2, 514.2; Alchemist's Refuge): each player the selector names may cast any spell at
@@ -9527,7 +9562,13 @@ export type Effect =
        * `zones`, `maxAmount`, `totalManaValue` or `anyNumber`, `reveal` and `shuffle` as the text says).
        */
       readonly mayPut?: {
-        readonly condition: Condition;
+        /** The condition of the game. Absent only with `foundIs`. */
+        readonly condition?: Condition;
+        /**
+         * "Put it onto the battlefield tapped if it's a land card. Otherwise, put it into your hand." (Archdruid's Charm; CR 701.23, 608.2c): the card found must have these qualities,
+         * read as it is revealed in the library, for it to go onto the battlefield; with `condition` both must hold. Qualities of the card only (no zone, controller or owner).
+         */
+        readonly foundIs?: ObjectFilter;
         readonly tapped?: true;
         /**
          * "If an opponent controls more lands than you, put it onto the battlefield tapped. Otherwise, put it into your hand" (CR 701.23, 608.2c; Stoic Farmer): the card is not a choice;
@@ -9552,6 +9593,8 @@ export type Effect =
        * effect, not the owner of the library, looks through each library `player` names and chooses the cards (every question goes to the controller, in turn order of the libraries);
        * the owner's library is shuffled after it, when `shuffle` says so. A card found goes to its owner's zone `destinations` names, and is what `moved` names after the effect when a
        * destination is `exile`. Only with a `player` that is not `you`, an `exile` destination and no `optional`, `zones`, `mayPut`, `reveal`.
+       * "Search target opponent's library for a creature card and put that card onto the battlefield under your control. Then that player shuffles." (Inevitable Betrayal; CR 110.2a): the
+       * destination may be the battlefield instead (untapped), and the card enters under the control of the controller of the effect.
        */
       readonly byController?: true;
       /**
@@ -11383,6 +11426,12 @@ export type Keyword =
   | { readonly kind: 'defender' }
   | { readonly kind: 'haste' }
   | { readonly kind: 'hexproof' }
+  /**
+   * "Hexproof from blue and from black" (Veil of Summer; CR 702.11d, 702.11f): the permanent can't be the target of spells of one of these colors its controller's opponents
+   * control, nor of abilities those opponents control from a source of one of these colors (`canBeTargetedBy`). It is a hexproof ability (CR 702.11e): what makes a permanent lose
+   * hexproof takes it away too. Only given by an effect for the turn (`grantKeyword`); "from a quality" other than colors is not built.
+   */
+  | { readonly kind: 'hexproofFrom'; readonly colors: readonly Color[] }
   | { readonly kind: 'shroud' }
   | { readonly kind: 'indestructible' }
   | { readonly kind: 'lifelink' }
@@ -11568,6 +11617,11 @@ export type Keyword =
       readonly from: 'color';
       readonly colors: readonly Color[];
       readonly exceptSource?: ObjectId;
+      /**
+       * Issue 1129 (Benevolent Blessing): only what `keepsAttachedYouControl` becomes once applied, never written in a card: an Aura or Equipment that `controller` controls, attached to the
+       * permanent with this protection since a timestamp no later than `before` (the timestamp of the effect, CR 613.7e: an attachment is stamped anew as it becomes attached), stays attached.
+       */
+      readonly keepsAttached?: { readonly controller: SeatId; readonly before: number };
     }
   /**
    * "Protection from each color that's not in your commander's color identity" (CR 702.16h, 702.16i, 903.4, 903.4f; D-259): protection from each of
@@ -11631,7 +11685,17 @@ export type Keyword =
    * color the permanent that gives the keyword chose as it entered (needs `asEntersChoose` `color`); it chose none: nothing is given. `exceptSource`: the Aura that gives
    * it is not stopped by it (an Aura of the chosen color stays attached, CR 702.16d, 704.5m).
    */
-  | { readonly kind: 'protection'; readonly from: 'chosenColor'; readonly exceptSource?: true }
+  | {
+      readonly kind: 'protection';
+      readonly from: 'chosenColor';
+      readonly exceptSource?: true;
+      /**
+       * "This effect doesn't remove Auras and Equipment you control that are already attached to it." (Benevolent Blessing, issue 1129; CR 702.16c, 702.16d, 704.5m, 704.5n): the Auras and
+       * Equipment the controller of the permanent that gives the keyword controls, attached to the protected permanent when the effect began (the permanent's timestamp, CR 613.7e), are not
+       * removed by it. It does not let a new one be attached, and every other part of protection (targets, damage, blocks) still applies to them.
+       */
+      readonly keepsAttachedYouControl?: true;
+    }
 
   /** Protection from a creature that currently has the Ring-bearer designation (D-577). */
   | { readonly kind: 'protection'; readonly from: 'ringBearer' }
@@ -12846,6 +12910,12 @@ export type Condition =
    */
   | { readonly kind: 'attackedHasMoreLifeThanYou' }
   /**
+   * "Whenever this creature attacks a player, if no opponent has more life than that player" (Sword Coast Sailor; CR 603.4, 508.1b, 119.1): no opponent of the controller who is still in the
+   * game has a greater life total than the player the attack was declared at (the controller's own life is not compared; a tie holds). Read as the attack is declared and again as the
+   * ability resolves, from the declaration. Only the `interveningIf` or `triggerCondition` of an `attacks` trigger with `at: 'opponent'` or `'player'` (`validateCard`).
+   */
+  | { readonly kind: 'noOpponentHasMoreLifeThanAttacked' }
+  /**
    * "Whenever equipped creature attacks the monarch" (The Spear of Bashenga) and "Whenever a creature attacks one of your opponents, if that player is the monarch" (M'Baku, Jabari
    * Chieftain; CR 725.1, 508.1b, 603.2, 603.4): the player the creature was declared as attacking (as a player, not through a planeswalker or a battle) has the designation `designation`
    * as the condition is read: as the attack is declared, and for the intervening "if" again as the ability resolves (the player stays with the ability, `StackData.triggerAttacked`). Only the
@@ -13278,6 +13348,11 @@ export type Condition =
        * spells this turn (each opponent counted on its own, at any number of seats), not the controller. Read from the turn log, so a static ability may have it as an "as long as".
        */
       readonly opponent?: true;
+      /**
+       * "If an opponent has cast a blue or black spell this turn" (Veil of Summer, CR 601.2i, 105.2): only the spells that had at least one of these colors as they were cast count
+       * (`TurnLog.castSpells`). With `ofTypes` or `notOfTypes` a spell must meet both.
+       */
+      readonly ofColors?: readonly Color[];
     }
   /**
    * "If you cycled two or more cards this turn" (Spellpyre Phoenix, CR 702.29a, 702.29c, 603.4): the controller of the condition has cycled at least `atLeast` cards this turn (typecycling
@@ -13326,6 +13401,15 @@ export type Condition =
       readonly kind: 'blockingOrBlockedBy';
       readonly of: { readonly kind: 'this' } | { readonly kind: 'attached' };
       readonly filter: ObjectFilter;
+    }
+  /**
+   * "As long as enchanted creature is attacking alone, it can't be blocked." (Security Bypass; CR 506.5, 506.4, 611.3a): the creature `of` names (the permanent the ability belongs to, or
+   * the one it is attached to) is attacking in the combat in progress and no other creature is (`CombatState.attackers`, which no layer changes; a creature removed from combat or gone
+   * from the battlefield no longer counts, CR 506.4). Never holds outside combat.
+   */
+  | {
+      readonly kind: 'attackingAlone';
+      readonly of: { readonly kind: 'this' } | { readonly kind: 'attached' };
     }
   /**
    * "As long as you discarded this card this turn" (Mayhem, CR 702.187b): the card the condition belongs to, as the object it is now, was discarded this turn by the player the condition
@@ -14208,6 +14292,14 @@ export type Replacement =
       readonly what: ObjectFilter;
       /** Left out ("If an effect would put one or more counters on a permanent you control, it puts twice that many of those counters on that permanent instead", Doubling Season): every kind of counter, each doubled on its own. */
       readonly counter?: string;
+      /**
+       * "If you would put one or more counters on a permanent or player, ..." (Innkeeper's Talent; CR 614.1a, 122.6a, 120.3b): only the counters the controller of the permanent with the
+       * ability puts are doubled. Who puts counters: the controller of the spell or ability that puts them; for a permanent that enters with counters, its controller (CR 122.6a); for
+       * infect and toxic damage, the controller of the source (CR 120.3b); for proliferate, connive, amass and bolster, the player who does it.
+       */
+      readonly byYou?: true;
+      /** "... on a permanent or player, ..." (Innkeeper's Talent): the counters that player puts on a player (energy, experience, poison and rad) are doubled too. Only with `byYou`. */
+      readonly players?: true;
     }
   /**
    * "Each other Angel you control enters with an additional +1/+1 counter on it for each Angel you already control", "Each other creature
@@ -14342,7 +14434,18 @@ export type Replacement =
   | {
       readonly kind: 'damageDouble';
       readonly sources: ObjectFilter;
+      /**
+       * With `opponents` or `opponentPlayers`, `sources` may name `controller: 'you'` ("If a source you control would deal damage to an opponent or a permanent an opponent controls",
+       * Twinflame Tyrant, Solphim, Mayhem Dominus): only the sources of the controller, as for `damageBonus`. With the two chosen-player forms it names no controller.
+       */
       readonly recipients?: 'opponents' | 'opponentPlayers' | 'chosenPlayer' | 'betweenChosenPlayers';
+      /** "would deal noncombat damage" (Solphim, Mayhem Dominus; CR 120.2b): combat damage is not changed. */
+      readonly noncombatOnly?: true;
+      /**
+       * "it deals triple that damage" (Fiery Emancipation, City on Fire; CR 614.1a): the source deals three times the damage instead of twice. Absent: double (CR 701.10g).
+       * Two such effects apply one after the other (CR 614.5, 616.1): triple then double is six times.
+       */
+      readonly factor?: 3;
     }
   /**
    * "If a Zombie you control would deal combat damage to a player, instead that player mills that many cards." (Undead Alchemist, CR 614.1a, 120.3, 510.2, 701.17a, 616.1): a replacement
@@ -15097,6 +15200,11 @@ export type StaticEffect =
       readonly spells: ObjectFilter;
       readonly amount: number;
       /**
+       * "Spells your opponents cast that target this creature cost an additional 3 life to cast." (Terror of the Peaks, CR 601.2f, 118.3, 119.4): `amount` is life the caster pays
+       * with the other costs, not generic mana. A caster with less life than the total cannot cast the spell with that target.
+       */
+      readonly life?: true;
+      /**
        * "During your turn, spells your opponents cast cost {1} more to cast" (Tithe Taker, CR 601.2f, 604.2): the tax applies only while it is the turn of the controller of the
        * permanent that has it.
        */
@@ -15571,7 +15679,8 @@ export type StaticEffect =
   | { readonly kind: 'cantLoseGame' }
   /**
    * "This creature can't attack its owner." (CR 508.1a, 113.1, 113.6; Elrond of the White Council gives it to the creatures it takes): the creature can't be declared as attacking its owner (the
-   * player, not planeswalkers or battles they control or protect). Read from the abilities the creature has after the layers, where attackers are declared; given for good by `grantAbility`.
+   * player, not planeswalkers or battles they control or protect). Read from the abilities the creature has after the layers, where attackers are declared; given for good by `grantAbility`,
+   * or printed on the card (Alexios, Deimos of Kosmos).
    */
   | { readonly kind: 'cantAttackItsOwner' }
   /**
@@ -16081,6 +16190,19 @@ export type StaticEffect =
       readonly kind: 'loyaltyActivationLimit';
       readonly planeswalkers: ObjectFilter;
       readonly timesEachTurn: number;
+    }
+  /**
+   * "Creatures you control can boast twice during each of your turns rather than once." (Birgi, God of Storytelling; CR 702.142a, 702.142b, 602.5b): while the permanent has the ability, the
+   * Boast abilities (`boast: true`, which the keyword makes "only once each turn") of each creature `creatures` describes (battlefield permanents, read for the controller of the permanent
+   * with the permanent as the source) may be activated `timesEachTurn` times in a turn instead of once; each Boast ability of a creature keeps its own count, as "once each turn" does.
+   * With `yourTurnsOnly`, only during the turns of the controller of the permanent with the ability. The greatest `timesEachTurn` among the permanents that apply is the limit (not a sum).
+   * The other condition of Boast, that the creature attacked this turn, still applies.
+   */
+  | {
+      readonly kind: 'boastActivationLimit';
+      readonly creatures: ObjectFilter;
+      readonly timesEachTurn: number;
+      readonly yourTurnsOnly?: true;
     }
   /**
    * "You may cast artifact spells as though they had flash" (D-139, CR 601.3b, 702.8a): its controller may cast the spells `spells` names at

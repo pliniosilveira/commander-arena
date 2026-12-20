@@ -147,7 +147,7 @@ export function canAttach(state: GameState, attachment: GameObject, host: GameOb
     const zone = enchantZone(filter);
     if (host.zone !== zone) return false;
     // CR 702.16d (D-229): protection from a color: it can't be enchanted by Auras or equipped by Equipment of that color.
-    if (zone === 'battlefield' && hasProtectionFrom(state, host, attachment.id)) return false;
+    if (zone === 'battlefield' && hasProtectionFrom(state, host, attachment.id, true)) return false;
     return matchesFilter(
       state,
       host,
@@ -155,7 +155,9 @@ export function canAttach(state: GameState, attachment: GameObject, host: GameOb
       { controller: controllerOf(state, attachment), source: attachment.id },
     );
   }
-  if (host.zone !== 'battlefield' || hasProtectionFrom(state, host, attachment.id)) return false;
+  if (host.zone !== 'battlefield' || hasProtectionFrom(state, host, attachment.id, true)) {
+    return false;
+  }
   if (d.subtypes.includes('Equipment')) {
     // CR 301.5c: an Equipment that is also a creature can't equip a creature unless it has reconfigure (CR 702.151a).
     if (d.types.includes('creature') && !hasReconfigure(d.abilities)) return false;

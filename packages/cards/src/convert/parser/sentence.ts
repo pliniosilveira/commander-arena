@@ -538,6 +538,8 @@ const TRAILING_CONDITIONS = [
   'condition.you-have-many-cards-in-hand',
   // Vexing Radgull (CR 122.1i, 728.1, 608.2c): "that player gets two rad counters if they don't have any rad counters. Otherwise, proliferate."
   'condition.they-have-no-rad-counters',
+  // Veil of Summer (CR 601.2i, 608.2c): "Draw a card if an opponent has cast a blue or black spell this turn."
+  'condition.opponent-cast-spell-this-turn',
 ] as const;
 
 /**

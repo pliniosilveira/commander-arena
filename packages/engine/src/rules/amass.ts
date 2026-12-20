@@ -109,7 +109,7 @@ export function runAmass(
   // CR 603.12 (Grishnákh): "amass Orcs 2. When you do, ...": the Army the amass chose is what the reflexive ability that follows carries (`moved`); none when nothing was chosen.
   if (picked === undefined || obj === undefined) return { ...done(next, events), lastMoved: [] };
   if (ins.amount > 0) {
-    const put = counterCountOn(next, obj, '+1/+1', ins.amount);
+    const put = counterCountOn(next, obj, '+1/+1', ins.amount, seat);
     next = patchObject(next, picked, {
       counters: { ...obj.counters, '+1/+1': (obj.counters['+1/+1'] ?? 0) + put },
     });

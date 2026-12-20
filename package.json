@@ -41,7 +41,9 @@
     "precon:from-issue": "node tools/precon/from-issue-cli.ts",
     "precon:from-comment": "node tools/precon/from-comment-cli.ts",
     "e2e": "pnpm --filter @commander-arena/web e2e",
-    "e2e:multiplayer": "pnpm --filter @commander-arena/web e2e:multiplayer"
+    "e2e:multiplayer": "pnpm --filter @commander-arena/web e2e:multiplayer",
+    "e2e:campaign": "pnpm --filter @commander-arena/web e2e:campaign",
+    "campaign:local": "pnpm --filter @commander-arena/web campaign:local"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",

@@ -13,6 +13,7 @@ import type {
   StepId,
 } from '@commander-arena/engine';
 import { createStore, type StoreApi } from 'zustand/vanilla';
+import type { BattleResult } from './campaign/schema';
 import {
   type GameClient,
   type GameStarted,
@@ -35,11 +36,15 @@ import {
   shouldStop,
 } from './policy/should-stop';
 
-/** `lobby`: the host's invite page of a multiplayer table; `join`: a guest's page from an invite link (SPEC 4.5, issue 753). */
+/**
+ * `lobby`: the host's invite page of a multiplayer table; `join`: a guest's page from an invite link (SPEC 4.5, issue 753).
+ * `campaign`: the story campaigns with Claude as Dungeon Master (issue 1175).
+ */
 export type Screen =
   | 'menu'
   | 'import'
   | 'claude'
+  | 'campaign'
   | 'settings'
   | 'loading'
   | 'table'
@@ -56,8 +61,22 @@ export interface TableSetup {
   readonly opponentDecks: readonly string[];
 }
 
+/** A campaign battle being played (issue 1175): the game-over screen sends its result back to the story. */
+export interface CampaignBattle {
+  readonly campaignId: string;
+  readonly title: string;
+  readonly boss: boolean;
+}
+
+/** A campaign battle that ended, waiting for the campaign screen to save it: its result and what Claude cost playing it. */
+export interface BattleOver {
+  readonly campaignId: string;
+  readonly result: BattleResult;
+  readonly costUsd: number;
+}
+
 /** The sections of the import screen (M4): the importer and saved decks. */
-export type ImportTab = 'import' | 'decks' | 'precons';
+export type ImportTab = 'import' | 'build' | 'decks' | 'precons';
 
 export interface PreviewState {
   /** The object under the pointer (after the hover delay), shown in the fixed preview panel. */
@@ -99,6 +118,10 @@ export interface AppState {
   readonly table: TableSetup | null;
   /** Which section the import screen opens on. */
   readonly importTab: ImportTab;
+  /** The campaign battle on screen, if the game is one. */
+  readonly battle: CampaignBattle | null;
+  /** A campaign battle that ended and is not saved yet. */
+  readonly battleOver: BattleOver | null;
   readonly options: NewGameOptions | null;
   readonly snapshot: Snapshot | null;
   readonly summary: HonestySummary | null;
@@ -185,6 +208,14 @@ export interface AppActions {
   openClaude(): void;
   /** Opens the Settings screen: mulligan, opponent, account, theme and seed. */
   openSettings(): void;
+  /** Opens the story campaigns (issue 1175). */
+  openCampaigns(): void;
+  /** Starts a campaign battle: a game like any other, whose end goes back to the story. */
+  startBattle(options: NewGameOptions, battle: CampaignBattle): Promise<void>;
+  /** Leaves an ended battle for the story, with the result for the campaign screen to save. */
+  finishBattle(result: BattleResult, costUsd: number): void;
+  /** The ended battle's result, handed over once. */
+  takeBattleOver(): BattleOver | null;
   setSettings(patch: Partial<StopSettings>): void;
   toggleStop(side: 'mine' | 'opponent', step: StepId): void;
   toggleThisTurn(step: StepId): void;
@@ -562,6 +593,8 @@ export function createAppStore(options: StoreOptions): AppStore {
       screen: options.initialScreen ?? 'menu',
       table: null,
       importTab: 'import',
+      battle: null,
+      battleOver: null,
       options: null,
       snapshot: null,
       summary: null,
@@ -689,6 +722,7 @@ export function createAppStore(options: StoreOptions): AppStore {
         set({
           screen,
           table: null,
+          battle: null,
           snapshot: null,
           log: [],
           passing: false,
@@ -706,6 +740,38 @@ export function createAppStore(options: StoreOptions): AppStore {
         generation += 1;
         gate?.release();
         set({ screen: 'settings', snapshot: null, log: [], passing: false, error: null });
+      },
+
+      openCampaigns() {
+        generation += 1;
+        gate?.release();
+        set({ screen: 'campaign', snapshot: null, log: [], passing: false, error: null });
+      },
+
+      async startBattle(opts, battle) {
+        set({ battle, battleOver: null });
+        await get().startGame(opts);
+      },
+
+      finishBattle(result, costUsd) {
+        const battle = get().battle;
+        generation += 1;
+        gate?.release();
+        set({
+          screen: 'campaign',
+          battle: null,
+          battleOver: battle === null ? null : { campaignId: battle.campaignId, result, costUsd },
+          snapshot: null,
+          log: [],
+          passing: false,
+          error: null,
+        });
+      },
+
+      takeBattleOver() {
+        const over = get().battleOver;
+        if (over !== null) set({ battleOver: null });
+        return over;
       },
 
       openImport(tab = 'import') {

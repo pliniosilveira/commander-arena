@@ -644,6 +644,9 @@ export function checkDragonsEffect(
         );
       }
       return true;
+    case 'revealTopAnyOpponentMay':
+      // Sin Prodder (CR 701.20a, 101.4): the controller's library and the opponents are fixed by the wording; nothing to check.
+      return true;
     case 'revealTopPayLife':
       // CR 701.20a, 119.4: the players who may pay, one after the other.
       checkPlayerSelector(e.players, `${path}.players`, scope, out);
@@ -930,13 +933,24 @@ export function checkDragonsEffect(
       return true;
     case 'extraBeginningPhase':
       // CR 500.8 (D-356): "after this phase": the postcombat main phase the trigger is about; the phase added is a beginning phase, which ends in the draw step.
-      if (scope.postcombatMainTrigger !== true) {
+      // Obeka (CR 500.10): an added upkeep step follows the combat phase a combat damage trigger resolves in.
+      if (
+        e.upkeepOnly === true
+          ? scope.combatDamageTrigger !== true
+          : scope.postcombatMainTrigger !== true
+      ) {
         issue(
           out,
           path,
-          'an additional beginning phase is added by a triggered ability of the beginning of the postcombat main phase',
+          e.upkeepOnly === true
+            ? 'an additional upkeep step is added by a triggered ability of combat damage'
+            : 'an additional beginning phase is added by a triggered ability of the beginning of the postcombat main phase',
         );
       }
+      if (e.upkeepOnly !== undefined && e.upkeepOnly !== true) {
+        issue(out, `${path}.upkeepOnly`, 'upkeepOnly must be true when present');
+      }
+      if (e.count !== undefined) checkAmount(e.count, `${path}.count`, scope, out);
       return true;
     case 'extraCombat':
       // CR 500.8 (D-151): "after this phase": the combat phase the attack is part of.
@@ -974,7 +988,11 @@ export function checkDragonsEffect(
         issue(out, `${path}.afterMain`, 'afterMain must be true when present');
       }
       if (e.afterMain === true && scope.mainPhaseSpell !== true) {
-        issue(out, `${path}.afterMain`, '"after this main phase" is said by the text of a sorcery');
+        issue(
+          out,
+          `${path}.afterMain`,
+          '"after this main phase" is said by the text of a sorcery or of an ability activated only as a sorcery',
+        );
       }
       // Bumi, Unleashed (CR 508.1c): "Only land creatures can attack during that combat phase": card types a creature can also have.
       if (e.onlyAttackers !== undefined) {
@@ -998,7 +1016,7 @@ export function checkDragonsEffect(
         issue(
           out,
           `${path}.thenMain`,
-          'an additional main phase is added by the text of a sorcery',
+          'an additional main phase is added by the text of a sorcery or of an ability activated only as a sorcery',
         );
       }
       // Illusionist's Gambit (CR 508.1c, 508.1d): what binds "those creatures" in that combat: a set of permanents, and at least one of the requirement and the restriction.
@@ -1355,6 +1373,32 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
           `${path}.timesEachTurn`,
           'timesEachTurn is an integer of 2 or more (CR 606.3 allows one)',
         );
+      }
+      return true;
+    case 'boastActivationLimit':
+      // CR 702.142a, 602.5b (Birgi): the creatures are battlefield permanents, read for the controller of the permanent with the permanent as the source.
+      checkFilter(s.creatures, `${path}.creatures`, out);
+      if (
+        filterSome(
+          s.creatures,
+          (f) => f.zone !== undefined || f.stackKind !== undefined || readsCombatOrSource(f),
+        )
+      ) {
+        issue(
+          out,
+          `${path}.creatures`,
+          'the creatures are battlefield permanents: no zone, stackKind, or anything read from the game',
+        );
+      }
+      if (!Number.isInteger(s.timesEachTurn) || s.timesEachTurn < 2) {
+        issue(
+          out,
+          `${path}.timesEachTurn`,
+          'timesEachTurn is an integer of 2 or more (CR 702.142a allows one)',
+        );
+      }
+      if (s.yourTurnsOnly !== undefined && s.yourTurnsOnly !== true) {
+        issue(out, `${path}.yourTurnsOnly`, 'yourTurnsOnly must be true when present');
       }
       return true;
     case 'playLandsFromGraveyard':

@@ -230,7 +230,8 @@ export function DeckDialog({
   );
 }
 
-function DeckCard({
+/** One deck of the list, as a button; the new-campaign form (issue 1175) shows the chosen deck with it too. */
+export function DeckCard({
   deck,
   busy,
   onChoose,

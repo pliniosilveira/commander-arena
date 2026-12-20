@@ -178,8 +178,12 @@ describe('reason: unrecognised', () => {
   test('a cost no rule reads is a cost slot', () => {
     const [u] = parseFaceText('{S}, {T}: Add {G}.', OPTS, 0).unparsed;
     expect(u).toMatchObject({ reason: 'unrecognised', slot: 'cost', closestRule: 'none' });
-    // A cost no rule reads: exile a card is not a cost of the grammar (stage P13 reads a discard).
-    const [second] = parseFaceText('{T}, Exile a card from your hand: Add {G}.', OPTS, 0).unparsed;
+    // A cost no rule reads: `cost.exile-hand-card` reads a card type, not a colour word.
+    const [second] = parseFaceText(
+      '{T}, Exile a blue card from your hand: Add {G}.',
+      OPTS,
+      0,
+    ).unparsed;
     expect(second).toMatchObject({
       reason: 'unrecognised',
       slot: 'cost',

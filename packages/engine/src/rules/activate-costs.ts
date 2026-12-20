@@ -24,6 +24,7 @@ import { getSeat, loseLifeBy, patchObject } from '../state/ops';
 import type { ActivationContext, GameObject, GameState } from '../state/types';
 import { abilitiesPayAsAnyColor } from './ability-any-color';
 import {
+  type ExileCostZone,
   exileCostCandidates,
   exileMatchValues,
   linkedExileCandidates,
@@ -125,6 +126,8 @@ export interface CostBreakdown {
     readonly xFilter: boolean;
     /** The permanent remembers the cards as exiled with it (Ludevic, Necrogenius, CR 607.2a). */
     readonly linked: boolean;
+    /** Where the cards come from: the graveyard, or the hand ("Exile a nonland card from your hand", Jhoira of the Ghitu, CR 118.3). */
+    readonly zone: ExileCostZone;
   } | null;
   /** "Put a creature card exiled with ~ into its owner's graveyard" (CR 607.2a): the filter of the cards the permanent exiled that may be chosen, or null for no such cost. */
   readonly linkedExile: ObjectFilter | null;
@@ -330,6 +333,18 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
           count: cost.countX === true ? x : cost.count,
           xFilter: cost.filter.manaValueX === true,
           linked: cost.linked === true,
+          zone: 'graveyard',
+        };
+        break;
+      case 'exileHandCards':
+        // CR 118.3, 602.2b (Jhoira of the Ghitu): cards of the player's hand, chosen as the cost is paid.
+        exileCardsCosts += 1;
+        exileCards = {
+          filter: cost.filter,
+          count: cost.count,
+          xFilter: false,
+          linked: false,
+          zone: 'hand',
         };
         break;
       case 'putLinkedExileInGraveyard':
@@ -935,9 +950,10 @@ export function costRefusal(
       source.id,
       parts.exileCards.filter,
       x === undefined || openFilter ? undefined : x,
+      parts.exileCards.zone,
     ).length;
     if (found < parts.exileCards.count) {
-      return `you have fewer than ${parts.exileCards.count} matching cards in your graveyard to exile`;
+      return `you have fewer than ${parts.exileCards.count} matching cards in your ${parts.exileCards.zone} to exile`;
     }
   }
   if (parts.linkedExile !== null) {

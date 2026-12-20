@@ -1350,6 +1350,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'sourceDealtDamageToIt' }
     /** "you activated a loyalty ability of a planeswalker this turn" (The Chain Veil; CR 606.3): "you didn't" is `not` of this. */
     | { readonly kind: 'loyaltyActivatedThisTurn' }
+    /** "it's your first, second, or third turn of the game" (Starting Town; CR 500.1): it is the controller's turn, one of their first `turns` turns. */
+    | { readonly kind: 'ownEarlyTurn'; readonly turns: number }
     // "if any of that damage was dealt by a Warrior" (issue 101, Mindblade Render, CR 510.2, 603.4): a part of the filter of the sources of a combat damage batch trigger
     | { readonly kind: 'damageDealtByType'; readonly subtype: string }
     // "they entered or were cast from a graveyard" (Twilight Diviner, CR 603.4, 603.6a): part of the event of "one or more creatures enter", read by the trigger's lowering
@@ -1405,6 +1407,8 @@ export interface IrCondition extends IrNode {
         readonly notOfTypes?: readonly string[];
         // Captain Mar-Vell (CR 102.2): "an opponent has cast a spell this turn": one opponent of the controller, not the controller
         readonly opponent?: true;
+        // Veil of Summer (CR 105.2): "a blue or black spell": only the spells of one of these colors count
+        readonly ofColors?: readonly string[];
       }
     // Spellpyre Phoenix (CR 702.29a): "you cycled two or more cards this turn"
     | { readonly kind: 'cardsCycledThisTurn'; readonly atLeast: number }
@@ -1512,6 +1516,13 @@ export interface IrCondition extends IrNode {
         readonly kind: 'blockingOrBlockedBy';
         readonly who: 'self' | 'it';
         readonly filter: IrFilter;
+      }
+    // "enchanted creature is attacking alone" (Security Bypass, CR 506.5): the creature the text names (`who`: `~`, "it", or the permanent an Aura or an Equipment is attached to, whose
+    // word is `via`) is attacking and no other creature is
+    | {
+        readonly kind: 'attackingAlone';
+        readonly who: 'self' | 'it' | 'host';
+        readonly via?: 'enchanted' | 'equipped';
       }
     // "~ is attached to a creature" (stage P37, D-180, CR 301.5, 303.4): the permanent this one is attached to, against a filter (`creature`); D-427 (Danitha group 3):
     // "enchanted creature is green" says the same of the permanent an Aura enchants (`via`: the word, "enchanted" for an Aura, "equipped" for an Equipment)
@@ -1680,6 +1691,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'attackedHasMoreLife' }
     /** "attacks a player who has more life than you" (Namor, CR 603.2): the player the attack was declared at has more life than the controller; read once, as the attack happens. */
     | { readonly kind: 'attackedHasMoreLifeThanYou' }
+    // "no opponent has more life than that player" (Sword Coast Sailor, CR 603.4): the player an attack at a player was declared at has the most life among the controller's opponents
+    | { readonly kind: 'noOpponentHasMoreLifeThanAttacked' }
     /** "that player is the monarch" (M'Baku, CR 725.1, 603.4) and "attacks the monarch" (The Spear of Bashenga, CR 603.2): the player the attack was declared at is the monarch. */
     | { readonly kind: 'attackedIsMonarch' }
     | { readonly kind: 'attackedPlayerPoisoned' } // "one or more players being attacked are poisoned" (Norn's Decree, CR 508.1b)
@@ -2030,6 +2043,8 @@ export interface IrNameArg extends IrNode {
 export interface IrFlag extends IrNode {
   readonly kind: 'flag';
   readonly value: boolean;
+  /** Tomb of Horrors Adventurer (CR 608.2c, 707.10): "If you've completed a dungeon, copy that spell twice instead", the condition the flag's words are said under. */
+  readonly condition?: IrCondition;
 }
 
 /** Where something goes: "to its owner's hand", "to the battlefield tapped". */
@@ -2097,6 +2112,11 @@ export interface IrKeywordArg extends IrNode {
     | { readonly choice: 'color' | 'cardType' }
     /** "gains protection from creatures until end of turn" (Seasoned Dungeoneer, CR 702.16a, 205.2a): the card types named, as the engine's card type words. */
     | { readonly cardTypes: readonly string[] };
+  /**
+   * "hexproof from blue and from black" (Veil of Summer, CR 702.11d, 702.11f): the color words, lowercase. `name` is then `hexproof from`, which no lowering that reads a keyword
+   * by its name knows, so only the one that reads this field gives it.
+   */
+  readonly hexproofFrom?: readonly string[];
 }
 
 /** Keywords as the words spell them ("haste", "first strike"), the grant of "except it has haste" (stage P34, D-152, CR 707.9b). */
@@ -3044,6 +3064,8 @@ export type IrStaticEffect =
       /** "protection from the chosen color" (Flickering Ward, D-652, CR 702.16a): the color the source chose as it entered; `exceptSource`: "This effect doesn't remove ~." */
       readonly chosenColor?: true;
       readonly exceptSource?: true;
+      /** "This effect doesn't remove Auras and Equipment you control that are already attached to it." (Benevolent Blessing, issue 1129, CR 702.16c, 702.16d). */
+      readonly keepsAttachedYouControl?: true;
       /** "protection from everything" (Vexilus Praetor, CR 702.16j): protection from each object. */
       readonly everything?: true;
     }
@@ -3111,7 +3133,8 @@ export type IrStaticEffect =
       readonly thisWay?: 'flashback';
     }
   /** D-149 (CR 601.2f): "Spells your opponents cast that target ~ cost {2} more to cast.": the engine's `costIncrease`, generic mana only. */
-  | { readonly kind: 'costIncrease'; readonly amount: number }
+  // Terror of the Peaks: "cost an additional 3 life to cast" (`life`: the amount is life, not generic mana).
+  | { readonly kind: 'costIncrease'; readonly amount: number; readonly life?: true }
   /** Kopala, Warden of Waves (CR 601.2f, 602.2b): "Abilities your opponents activate that target a Merfolk you control cost {2} more to activate.": the engine's `abilityCostIncrease`; `targeting` is the permanent the activation targets (the filter of its kind, with `controller: 'you'`). */
   | { readonly kind: 'abilityCostIncrease'; readonly amount: number; readonly targeting: IrFilter }
   /** Tithe Taker (CR 601.2f, 602.2b): "During your turn, spells your opponents cast cost {1} more to cast and abilities your opponents activate cost {1} more to activate unless they're mana abilities.": the engine's `costIncrease` and `abilityCostIncrease` of every activated ability, both only during the turn of the controller. */
@@ -3274,6 +3297,8 @@ export type IrStaticEffect =
   | { readonly kind: 'activateAsThoughHaste' }
   /** "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once." (CR 606.3). The subject is `you`. */
   | { readonly kind: 'loyaltyActivationLimit'; readonly timesEachTurn: number }
+  /** "Creatures you control can boast twice during each of your turns rather than once." (Birgi, God of Storytelling; CR 702.142a, 602.5b). The subject is the creatures of `you`. */
+  | { readonly kind: 'boastActivationLimit'; readonly timesEachTurn: number }
   /**
    * "Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking
    * you." and "Creatures can't attack you or planeswalkers you control unless their controller pays {W/P} for each of
@@ -3604,6 +3629,11 @@ export type IrStaticEffect =
       readonly subtypes?: readonly string[];
       /** Darksteel Monolith (CR 118.9, 601.2b): "... for a colorless spell you cast from your hand": the spells are colorless ones of any kind, not only permanent spells. */
       readonly colorless?: true;
+      /**
+       * As Foretold (CR 118.9, 202.3, 122.1): "... for a spell you cast with mana value X or less, where X is the number of time counters on ~": a spell of any kind whose mana value is at
+       * most the counters of this kind on the permanent. Only with `oncePerTurn` and a count of 0.
+       */
+      readonly manaValueAtMostCounters?: string;
     }
   /**
    * "Once during each of your turns, you may cast an enchantment spell by paying life equal to its mana value rather than paying its mana cost." (issue 109, CR 118.9, 601.2b): one
@@ -3686,6 +3716,8 @@ export type IrStaticEffect =
   | { readonly kind: 'cantHaveCounters'; readonly counter: string }
   /** "This artifact can't be sacrificed." (CR 701.21a, 101.2; Hithlain Rope). The subject is `~`. */
   | { readonly kind: 'cantBeSacrificed' }
+  /** "~ can't attack its owner." (Alexios, Deimos of Kosmos; CR 508.1a): the player who owns it, not the planeswalkers that player controls. The subject is `~`. */
+  | { readonly kind: 'cantAttackItsOwner' }
   /** "~ is all colors." (Transguild Courier; CR 105.1, 604.3, 613.1e): a characteristic-defining ability of the permanent itself, the engine's `allColors`. The subject is `~`. */
   | { readonly kind: 'allColors' }
   /** "Note the mana value of each card as it's put into exile." (Bell Borca, Spectral Sergeant; CR 202.3, 604.1). The subject is `~`. */

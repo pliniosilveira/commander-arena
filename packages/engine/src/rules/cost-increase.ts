@@ -16,6 +16,8 @@ export interface CostIncreaseSource {
   readonly object: GameObject;
   readonly spells: ObjectFilter;
   readonly amount: number;
+  /** Terror of the Peaks (CR 119.4): the amount is life, not generic mana. */
+  readonly life?: true;
   /** "During your turn, spells your opponents cast cost {1} more" (Tithe Taker): only while it is the turn of the controller of the permanent. */
   readonly duringYourTurn?: true;
 }
@@ -33,6 +35,7 @@ export function costIncreaseSources(state: GameState): readonly CostIncreaseSour
           object,
           spells: a.static.spells,
           amount: a.static.amount,
+          ...(a.static.life === true ? { life: true as const } : {}),
           ...(a.static.duringYourTurn === true ? { duringYourTurn: true as const } : {}),
         });
       }
@@ -41,13 +44,14 @@ export function costIncreaseSources(state: GameState): readonly CostIncreaseSour
   return out;
 }
 
-/** The generic mana added to the cost of `spell` by the permanents on the battlefield. `excluded` is a card that has not left its zone yet. */
+/** The generic mana and the life added to the cost of `spell` by the permanents on the battlefield. `excluded` is a card that has not left its zone yet. */
 export function costIncreaseFor(
   state: GameState,
   spell: GameObject,
   base: Partial<SelectContext>,
-): number {
-  let total = 0;
+): { readonly mana: number; readonly life: number } {
+  let mana = 0;
+  let life = 0;
   for (const source of costIncreaseSources(state)) {
     // CR 601.2f, 604.2 (Tithe Taker): "During your turn": the turn of the controller of the permanent with the tax.
     if (
@@ -62,8 +66,9 @@ export function costIncreaseFor(
       ...base,
     };
     if (matchesFilter(state, spell, { ...source.spells, zone: 'stack' }, ctx)) {
-      total += source.amount;
+      if (source.life === true) life += source.amount;
+      else mana += source.amount;
     }
   }
-  return total;
+  return { mana, life };
 }

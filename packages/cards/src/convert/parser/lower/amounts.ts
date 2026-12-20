@@ -855,12 +855,27 @@ export function lowerAmount(
       // Catti-brie of Mithral Hall (CR 301.5, 303.4): "Whenever ~ attacks, put a +1/+1 counter on it for each Equipment attached to it": in an ability whose every event is about `~` itself, the
       // "it" of the count is the permanent with the ability, so the attachments are those attached to the source.
       const itIsSource = amount.of.filter.attachedTo?.kind === 'it' && ctx.itIsSelf;
-      const filter = countFilter(
+      // Rite of Flame (CR 201.2): "for each card named ~ in each graveyard": the cards with the card's own name. The tilde is the card's whole name only when the card has no shorter
+      // name for it (a legendary "Rootha" is `~` as well): a text that may name either is refused.
+      const { namedSelf, ...unnamed } = amount.of.filter;
+      if (namedSelf === true) {
+        const blockedName = missingFeatures(['selector:named']);
+        if (blockedName.length > 0) return { ok: false, needs: blockedName, at: amount.span, rule };
+        if (ctx.selfName === '' || ctx.selfName !== ctx.cardName) {
+          return { ok: false, needs: [], at: amount.span, rule };
+        }
+      }
+      const counted = namedSelf === true ? { ...amount.of, filter: unnamed } : amount.of;
+      const lowered = countFilter(
         itIsSource
-          ? { ...amount.of, filter: { ...amount.of.filter, attachedTo: { kind: 'source' } } }
-          : amount.of,
+          ? { ...counted, filter: { ...counted.filter, attachedTo: { kind: 'source' } } }
+          : counted,
       );
-      if (!filter.ok) return filter;
+      if (!lowered.ok) return lowered;
+      const filter =
+        namedSelf === true
+          ? { ...lowered, value: { ...lowered.value, named: ctx.selfName } }
+          : lowered;
       // Issue 279 (CR 608.2c, 611.2c): "Draw a card for each creature you control with a +1/+1 counter on it. Those creatures gain indestructible until end of turn.":
       // "those creatures" are the ones the count counted, the group the filter names as the later instruction resolves (nothing in between changes who is in it). Only the
       // `each` of a plural group counted by `for each`/`the number of`; a player or a group that names another object is not recorded.

@@ -1,6 +1,7 @@
 /**
  * The Settings screen, opened from the start screen: the game (free first mulligan), the opponent (built-in AI or
- * Claude), the account, the theme and the seed of the next game. The start screen reads the mulligan and the seed
+ * Claude), the account, the theme, the seed of the next game, and Labs: features still being tried, kept off the start
+ * screen until they are ready (the story campaign, issue 1175). The start screen reads the mulligan and the seed
  * when it opens again (`play-settings.ts`).
  */
 import { useState } from 'react';
@@ -90,6 +91,19 @@ export function SettingsScreen() {
               : 'Use a whole number from 0 to 4294967295.'}
           </span>
         </div>
+      </section>
+
+      <section className="scr-card" aria-labelledby="scr-set-labs-h">
+        <h2 id="scr-set-labs-h">Labs</h2>
+        <p className="scr-help">Features still being tried. They may change or break.</p>
+        <h3 className="scr-labs-item">Story campaign</h3>
+        <p className="scr-help">
+          A story told by Claude as your Dungeon Master, with real games for its battles. Needs an
+          account and your Anthropic API key.
+        </p>
+        <button type="button" className="scr-btn" onClick={() => actions.openCampaigns()}>
+          Open story campaigns
+        </button>
       </section>
     </main>
   );

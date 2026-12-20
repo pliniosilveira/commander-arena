@@ -60,7 +60,8 @@ describe('the grammar reads the wordings', () => {
   });
 
   test.each([
-    ['an opponent cast it', MAR_VELL.replace('has cast', 'cast')],
+    // "an opponent cast a spell this turn" says the same as "has cast" (Mindbreak Trap); the present tense does not.
+    ['an opponent casts it', MAR_VELL.replace('has cast', 'casts')],
     ['a kind of spell', MAR_VELL.replace('a spell', 'an instant spell')],
     ['the controller', MAR_VELL.replace('an opponent has', "you've")],
   ])('%s is not read as the opponent condition', (_what, text) => {

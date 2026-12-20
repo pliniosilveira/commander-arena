@@ -583,3 +583,59 @@ code {
 .imp-link-clashes li {
   margin-bottom: 6px;
 }
+
+/* "Build with Claude" (issue 1174): the conversation and the builder's steps. */
+.imp-build-log {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  max-height: 22rem;
+  overflow-y: auto;
+}
+.imp-build-step {
+  font-size: 0.85em;
+  opacity: 0.7;
+}
+.imp-build-problem {
+  color: var(--danger, #b3261e);
+}
+.imp-build-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 14px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+}
+/* The builder stays mounted on the other tabs; `.imp-body`'s display would otherwise override `hidden`. */
+.imp-body[hidden] {
+  display: none;
+}
+.imp-build-back {
+  align-self: flex-start;
+}
+.imp-build-reply p {
+  margin: 0 0 0.4em;
+}
+.imp-build-reply ul {
+  margin: 0 0 0.4em;
+  padding-left: 1.4em;
+  list-style: disc;
+}
+.imp-build-saved {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--good);
+  border-left-width: 4px;
+  border-radius: 8px;
+  font-weight: 700;
+}

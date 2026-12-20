@@ -90,6 +90,7 @@ import { NOUN_LIBRARY_CARD_MANA_VALUE_BOUND } from './library-mv-bound';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_N } from './library-mv-n';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_RESULT } from './library-mv-result';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_X } from './library-mv-x';
+import { NOUN_LIBRARY_CARD_PT_BOUND } from './library-pt-bound';
 import { NOUN_LIBRARY_CARD_SHARES_TYPE_WITH_THAT_PERMANENT } from './library-shares-type';
 import { LIMIT_BREAK_G4_EARLY_NOUN_RULES } from './limit-break-g4';
 import { LOREHOLD_G1_NOUN_RULES } from './lorehold-g1';
@@ -2147,6 +2148,7 @@ export const NOUN_RULES = [
   NOUN_LIBRARY_CARD_MANA_VALUE_N,
   // Trinket Mage, Ranger-Captain of Eos: "a creature card with mana value 2 or less" in a search.
   NOUN_LIBRARY_CARD_MANA_VALUE_BOUND,
+  NOUN_LIBRARY_CARD_PT_BOUND,
   // Urza's Saga: "an artifact card with mana cost {0} or {1}" in a search.
   NOUN_LIBRARY_CARD_MANA_COST,
   // Bag of Tricks: "a creature card with mana value equal to the result" in a reveal.

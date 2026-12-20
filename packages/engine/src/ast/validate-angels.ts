@@ -433,6 +433,14 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
       if (r.counter !== undefined && (typeof r.counter !== 'string' || r.counter === '')) {
         issue(out, `${path}.counter`, 'counter name must be non-empty');
       }
+      if (r.byYou !== undefined && r.byYou !== true) issue(out, `${path}.byYou`, 'must be true');
+      if (r.players !== undefined && r.players !== true) {
+        issue(out, `${path}.players`, 'must be true');
+      }
+      // Innkeeper's Talent: the counters put on players are doubled only for the player who puts them.
+      if (r.players === true && r.byYou !== true) {
+        issue(out, `${path}.players`, 'counters put on players are doubled only with byYou');
+      }
       return true;
     case 'countersPlus':
       // CR 614.1a, 122.6: the permanents that get more counters of one kind, and how many more.
@@ -954,6 +962,9 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       return true;
     case 'cantBeSacrificed':
       // CR 701.21a: said of the permanent itself, with nothing to check.
+      return true;
+    case 'cantAttackItsOwner':
+      // CR 508.1a (Alexios, Deimos of Kosmos): printed on the permanent itself, with nothing to check.
       return true;
     case 'roomAbilitiesTriggerAgain':
       // CR 603.2d, 309.4c: about the dungeon of the controller, with nothing to check.

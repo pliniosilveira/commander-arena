@@ -1,0 +1,331 @@
+/* Story campaigns (issue 1175). Tokens only (styles.css); class prefix cmp-. Works from a phone's width up. */
+
+.cmp-screen {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(820px, 100%);
+  margin: 0 auto;
+  padding: 18px 20px 12px;
+  overflow-y: auto;
+}
+.cmp-head h1 {
+  margin: 6px 0 0;
+  font-size: 26px;
+}
+.cmp-help {
+  color: var(--text-dim);
+  font-size: 14px;
+}
+.cmp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.cmp-needs,
+.cmp-plan,
+.cmp-battle,
+.cmp-end,
+.cmp-problem,
+.cmp-card {
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+}
+
+/* The list */
+.cmp-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.cmp-card {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.cmp-card h3 {
+  margin: 0 0 2px;
+}
+.cmp-card p {
+  margin: 0;
+}
+.cmp-card-actions,
+.cmp-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.cmp-confirm p {
+  flex-basis: 100%;
+}
+.cmp-danger {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+/* Forms */
+.cmp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 14px;
+  border: 0;
+  padding: 0;
+}
+.cmp-field > span,
+.cmp-field legend {
+  font-weight: 700;
+}
+.cmp-field textarea,
+.cmp-field select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg-sunken);
+  color: var(--text);
+  font: inherit;
+}
+.cmp-lengths {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cmp-lengths legend {
+  margin-bottom: 6px;
+}
+.cmp-length {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.cmp-length span {
+  display: flex;
+  flex-direction: column;
+}
+.cmp-length small {
+  color: var(--text-dim);
+}
+
+/* The plan */
+.cmp-talk {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.cmp-talk-line {
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--bg-sunken);
+}
+.cmp-from-player {
+  align-self: flex-end;
+  max-width: 85%;
+  border: 1px solid var(--line);
+}
+.cmp-plan h3 {
+  margin: 0 0 6px;
+}
+.cmp-plan-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 10px 0 0;
+}
+.cmp-plan-facts dt {
+  color: var(--text-dim);
+}
+.cmp-plan-facts dd {
+  margin: 0;
+}
+.cmp-estimate {
+  margin: 10px 0 16px;
+}
+
+/* The story */
+.cmp-open-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 12px;
+}
+.cmp-open-head h2 {
+  margin: 4px 0 0;
+}
+.cmp-story-links {
+  justify-content: space-between;
+}
+.cmp-story {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.cmp-scenes {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.cmp-scene {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.cmp-narration p {
+  margin: 0 0 10px;
+  font-size: 17px;
+  line-height: 1.55;
+}
+.cmp-you {
+  margin: 0 0 8px;
+  color: var(--accent);
+  font-style: italic;
+}
+.cmp-writing {
+  opacity: 0.85;
+}
+.cmp-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.cmp-choice {
+  text-align: left;
+}
+.cmp-problem {
+  border-color: var(--bad);
+}
+.cmp-problem p {
+  margin: 0 0 8px;
+}
+.cmp-battle {
+  border-left: 4px solid var(--accent);
+}
+.cmp-battle h3 {
+  margin: 0 0 6px;
+}
+.cmp-battle-kind {
+  margin: 0;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.cmp-end h3 {
+  margin: 0 0 6px;
+}
+
+/* The deck and inventory */
+.cmp-deck {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+}
+.cmp-deck h3,
+.cmp-deck h4 {
+  margin: 0;
+}
+.cmp-quest {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px;
+  border-left: 4px solid var(--accent);
+  background: var(--bg-sunken);
+}
+.cmp-quest p,
+.cmp-offer p {
+  margin: 0 0 6px;
+}
+.cmp-inventory {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cmp-inventory li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cmp-card-img {
+  width: 160px;
+  max-width: 100%;
+  border-radius: 8px;
+}
+.cmp-card-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 160px;
+  max-width: 100%;
+  aspect-ratio: 63 / 88;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-sunken);
+  text-align: center;
+}
+.cmp-swap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cmp-swap select {
+  width: 100%;
+}
+.cmp-decklist ul {
+  columns: 2 200px;
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+.cmp-locked {
+  color: var(--accent);
+}
+.cmp-scene-cards {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: var(--accent);
+}
+.cmp-scene-cards .cmp-refused {
+  color: var(--text-dim);
+}
+
+/* The enemy deck: the builder's progress, then the enemy's commander */
+.cmp-progress {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--text-dim);
+}
+.cmp-enemy-commander {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+/* The chosen deck, shown as the deck dialog's card */
+.cmp-chosen-deck {
+  max-width: 420px;
+}

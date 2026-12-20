@@ -148,7 +148,25 @@ const EXILE_IT_TIME_SUSPEND: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Put four time counters on the exiled card. If it doesn't have suspend, it gains suspend." (Jhoira of the Ghitu, CR 122.1, 702.62a, 400.7): in an ordinary activated ability whose cost
+ * exiled a card, the card the cost exiled (`moved`, as it is in exile) gets the counters and suspend.
+ */
+const TIME_COUNTERS_EXILED_SUSPEND: Lowering<IrClause, Effects> = {
+  head: 'timeCountersExiledSuspend',
+  id: 'lower.time-counters-exiled-suspend',
+  needs: [...FEATURES],
+  lower(clause, ctx) {
+    if (!ctx.activatedBody || !ctx.costExiles) return failure(clause);
+    const count = amountArg(clause, 'count', ctx);
+    if (!count.ok) return count;
+    if (typeof count.value !== 'number' || count.value < 1) return failure(clause);
+    return { ok: true, value: timeCountersAndSuspend(count.value), rule: clause.rule };
+  },
+};
+
 export const SUSPEND_GRANT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  TIME_COUNTERS_EXILED_SUSPEND,
   EXILE_IT_TIME_SUSPEND,
   MAY_EXILE_IT_AND_TARGET_TIME_SUSPEND,
   EXILE_TOP_UNTIL_TIME_SUSPEND,

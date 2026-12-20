@@ -21,6 +21,7 @@ import { getSeat, patchObject } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import { withAuraEntries } from './aura-entry';
 import { evaluateCondition } from './conditions';
+import { controllerOf } from './control';
 import { counterCountOn } from './counter-bonus';
 import { counterBlocked } from './counter-prevention';
 import { derive } from './derive';
@@ -354,10 +355,15 @@ export function runSearch(
   // CR 608.2d, 701.23 (`handOrGraveyard`): "put it into your hand or graveyard": the player is always asked, and accepting is the graveyard.
   const handOrGraveyard = search.handOrGraveyard === true;
   if (mayPut !== undefined && found.length > 0 && instruction.put === undefined) {
-    const asks = evaluateCondition(state, mayPut.condition, {
-      controller: res.controller,
-      source: res.source,
-    });
+    const ctx = { controller: res.controller, source: res.source };
+    // CR 608.2c (Archdruid's Charm): "if it's a land card": a quality of the card found, as it is revealed.
+    const first = found[0];
+    const card = first === undefined ? undefined : state.objects[first];
+    const asks =
+      (mayPut.condition === undefined || evaluateCondition(state, mayPut.condition, ctx)) &&
+      (mayPut.foundIs === undefined ||
+        (card !== undefined &&
+          matchesFilter(state, card, { ...mayPut.foundIs, zone: card.zone }, ctx)));
     // CR 608.2c: a mandatory put ("put it onto the battlefield tapped. Otherwise, put it into your hand") asks nobody: the card goes where the condition says.
     if (asks)
       return done(state, events, [
@@ -399,7 +405,8 @@ export function runSearch(
         ? { ...search, destinations: [{ zone: 'graveyard', count: 1 }] }
         : search,
     found,
-    instruction.controlSeat,
+    // CR 110.2a (Inevitable Betrayal, `byController`): a card the controller of the effect found in another player's library enters under that controller's control.
+    instruction.controlSeat ?? (search.byController === true ? res.controller : undefined),
   );
   const shuffled: Instruction[] = search.shuffle
     ? [
@@ -640,7 +647,13 @@ export function runDiscard(
     const conniver = next.objects[instruction.conniver];
     // D-380 (CR 122.6, 101.2): a creature that can't have +1/+1 counters gets none.
     if (conniver?.zone === 'battlefield' && !counterBlocked(next, conniver, '+1/+1')) {
-      const put = counterCountOn(next, conniver, '+1/+1', discardedNonlands);
+      const put = counterCountOn(
+        next,
+        conniver,
+        '+1/+1',
+        discardedNonlands,
+        controllerOf(next, conniver),
+      );
       next = patchObject(next, conniver.id, {
         counters: { ...conniver.counters, '+1/+1': (conniver.counters['+1/+1'] ?? 0) + put },
       });

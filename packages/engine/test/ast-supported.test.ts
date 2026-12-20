@@ -25,6 +25,7 @@ const EXECUTABLE_KEYWORDS = [
   'cycling', // scenario-xx-cycling
   'haste', // scenario-xx-combat-attack-restrictions
   'hexproof', // scenario-xx-hexproof-shroud
+  'hexproofFrom', // convert-grammar-veil-of-summer (CR 702.11d, hexproof from blue and from black)
   'hideaway', // scenario-xx-hideaway
   'vanishing', // convert-grammar-engine-squirreled-away-g3 (CR 702.63a, Vanishing 3 on the real card)
   'indestructible', // scenario-xx-combat-deathtouch
@@ -188,6 +189,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   defender: { kind: 'defender' },
   haste: { kind: 'haste' },
   hexproof: { kind: 'hexproof' },
+  hexproofFrom: { kind: 'hexproofFrom', colors: ['U', 'B'] },
   shroud: { kind: 'shroud' },
   indestructible: { kind: 'indestructible' },
   lifelink: { kind: 'lifelink' },

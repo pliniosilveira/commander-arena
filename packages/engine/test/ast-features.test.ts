@@ -91,6 +91,8 @@ describe('the dimensions', () => {
       'mill',
       // D-232: "Exile two creature cards from your graveyard" as the cost of an activated ability.
       'exileFromGraveyard',
+      // CR 118.3, 602.2b (Jhoira of the Ghitu): "Exile a nonland card from your hand".
+      'exileHandCards',
       'putLinkedExileInGraveyard',
       'putOpponentExileInGraveyard',
       // D-200: the loyalty symbol of a loyalty ability.
@@ -254,6 +256,7 @@ describe('the dimensions', () => {
       // CR 508.1b (Norn's Decree): "if one or more players being attacked are poisoned".
       'attackedPlayerPoisoned',
       'attackedHasMoreLifeThanYou',
+      'noOpponentHasMoreLifeThanAttacked',
       'attackedPlayerHasDesignation',
       // Galadriel group 1: "if this is the second time this ability has resolved this turn", "if you chose a creature other than ~ as your Ring-bearer".
       'abilityResolvedTimes',
@@ -287,6 +290,7 @@ describe('the dimensions', () => {
       'thisAttackedThisTurn',
       'thisInCombat',
       'blockingOrBlockedBy',
+      'attackingAlone',
       'thisDiscardedThisTurn',
       'thisDealtDamageThisTurn',
       'thisDealtCombatDamageToPlayerThisTurn',
@@ -478,6 +482,8 @@ describe('the dimensions', () => {
       'colorCostReduction',
       // CR 606.3: "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once."
       'loyaltyActivationLimit',
+      // CR 702.142a, 602.5b (Birgi, God of Storytelling): "Creatures you control can boast twice during each of your turns rather than once."
+      'boastActivationLimit',
       // D-179: "Your opponents can't cast spells during your turn."
       'opponentsCantCastOnYourTurn',
       // D-282: "Your opponents can't cast spells with mana value 3 or less."

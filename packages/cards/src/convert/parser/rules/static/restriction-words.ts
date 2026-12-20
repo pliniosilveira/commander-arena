@@ -278,6 +278,16 @@ export function restrictionPhrase(subject: RestrictionSubject): Parser<IrStaticE
       phrase('can block only creatures with flying', 'canBlockOnlyFlying'),
       // Xantcha, Sleeper Agent (CR 508.1a, 506.3): "~ can't attack its owner or planeswalkers its owner controls", said of `~` itself.
       phrase("can['’]t attack its owner or planeswalkers its owner controls", 'cantAttackOwner'),
+      // Alexios, Deimos of Kosmos (CR 508.1a): "can't attack its owner", the player alone (planeswalkers that player controls may be attacked), said of `~` itself.
+      map(
+        pattern(new RegExp(`can['’]t attack its owner${END}`, 'iu')),
+        (): IrStaticEffect => ({ kind: 'cantAttackItsOwner' }),
+      ),
+      // Alexios, Deimos of Kosmos (CR 701.21a, 101.2): "can't be sacrificed", said of `~` itself after another of its restrictions (alone, it is `static.cant-be-sacrificed`'s).
+      map(
+        pattern(new RegExp(`(?<!~ )can['’]t be sacrificed${END}`, 'iu')),
+        (): IrStaticEffect => ({ kind: 'cantBeSacrificed' }),
+      ),
       // Ahoy Mateys deck, group 6 (Port Razer, CR 508.1a, 508.6): said of `~` itself.
       phrase(
         "can['’]t attack a player it has already attacked this turn",

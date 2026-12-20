@@ -97,11 +97,8 @@ const REPLAY: readonly Line[] = [
   {
     kind: 'instant',
     text: "Choose one —\n• Search your library for a creature or land card and reveal it. Put it onto the battlefield tapped if it's a land card. Otherwise, put it into your hand. Then shuffle.\n• Put a +1/+1 counter on target creature you control. It deals damage equal to its power to target creature you don't control.\n• Exile target artifact or enchantment.",
-    expect: no(
-      "and reveal it. Put it onto the battlefield tapped if it's a land card. Otherwise, put it into your hand. Then shuffle.\n• Put a +1/+1 counter on target creature you control. It deals damage equal to its power to target creature you don't control.\n• Exile target artifact or enchantment.",
-      'effect.search-reveal-may-put-else-hand',
-    ),
-    note: 'replay: 1 card; the conditional destination of the search ("if it\'s a land card") is not read (the closest rule is the one of Scholar of New Horizons)',
+    expect: OK,
+    note: 'replay: 1 card; the destination by card type of the search ("if it\'s a land card") is read by `effect.search-reveal-put-if-type-else-hand`',
   },
   {
     kind: 'instant',

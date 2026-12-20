@@ -30,7 +30,7 @@ export function runGrantPlayerHexproof(
         objects: [],
         players: seats,
         until: 'endOfTurn',
-        change: { kind: 'playerHexproof' },
+        change: { kind: 'playerHexproof', ...(node.from === undefined ? {} : { from: node.from }) },
       },
     ],
   });

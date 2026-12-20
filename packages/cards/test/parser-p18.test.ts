@@ -329,6 +329,12 @@ describe('the attached permanent as a trigger subject (CR 301.5a, 303.4b)', () =
       'Whenever enchanted creature deals combat damage to a player',
       { kind: 'dealsCombatDamage', what: { kind: 'attached' }, to: 'player' },
     ],
+    // Kaya's Ghostform (issue 1129, CR 303.4b): "enchanted permanent" is whatever the Aura enchants, the engine's `attached` subject, which checks no type.
+    ['Whenever enchanted permanent dies', { kind: 'dies', what: { kind: 'attached' } }],
+    [
+      'Whenever enchanted permanent leaves the battlefield',
+      { kind: 'leavesBattlefield', what: { kind: 'attached' } },
+    ],
   ] as const)('on an Aura: %s', (words, expected) => {
     expect(trigger(`${words}, you gain 1 life.`, 'enchantment', ['Aura'])).toEqual(expected);
   });
@@ -358,9 +364,8 @@ describe('the attached permanent as a trigger subject (CR 301.5a, 303.4b)', () =
       'enchantment',
       ['Aura'],
     ],
-    // The host must be a creature and have no supertype to check.
+    // The host must be a creature, or any permanent ("enchanted permanent", read above), and have no supertype to check.
     ['Whenever enchanted land dies, you gain 1 life.', 'enchantment', ['Aura']],
-    ['Whenever enchanted permanent dies, you gain 1 life.', 'enchantment', ['Aura']],
     ['Whenever enchanted legendary creature dies, you gain 1 life.', 'enchantment', ['Aura']],
     // Nothing is attached to anything on another kind of card.
     ['Whenever equipped creature dies, you gain 1 life.', 'enchantment', ['Aura']],
