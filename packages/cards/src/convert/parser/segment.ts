@@ -1747,6 +1747,10 @@ const IF_REVEALED_BECOME_COPY =
 const TWO_TARGET_PLAYERS_EXCHANGE_LIFE = /(?:^|, )two target players exchange life totals\.$/i;
 const CREATE_HORROR_BY_LIFE_DIFFERENCE =
   /^you create an X\/X colorless Horror artifact creature token, where X is the difference between those players['’] life totals\.$/i;
+/** Necropotence: the face-down exile of the top card and its delayed move into the hand, kept together for `effect.exile-top-then-into-hand-at-end-step`. */
+const EXILE_TOP_CARD_FACE_DOWN = /(?:^|: )exile the top card of your library face down\.$/i;
+const PUT_THAT_CARD_INTO_HAND_AT_END_STEP =
+  /^put that card into your hand at the beginning of (?:your|the) next end step\.$/i;
 /** Planeswalker's Mischief: the random reveal, the exile of an instant or sorcery card, the free cast while exiled and the return, kept together for `effect.reveal-random-exile-cast-or-return`. */
 const REVEALS_AT_RANDOM_FROM_HAND =
   /(?:^|: )target opponent reveals a card at random from their hand\.$/i;
@@ -2367,6 +2371,17 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: d.end });
       i += 3;
+      continue;
+    }
+    // Necropotence: the face-down exile of the top card and its delayed move into the hand.
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, EXILE_TOP_CARD_FACE_DOWN) &&
+      said(b, PUT_THAT_CARD_INTO_HAND_AT_END_STEP)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
       continue;
     }
     // Profane Transfusion: the exchange of life totals and the token sized by the difference.

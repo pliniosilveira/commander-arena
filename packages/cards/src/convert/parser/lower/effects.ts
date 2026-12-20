@@ -150,6 +150,7 @@ import { DEATH_TOLL_C_LOWERINGS } from './death-toll-c';
 import { DEATH_TOLL_WINTER_LOWERINGS } from './death-toll-winter';
 import { DECOY_GAMBIT_LOWERINGS } from './decoy-gambit';
 import { DEFENDING_EXILES_LOWERINGS } from './defending-exiles';
+import { DELAYED_INTO_HAND_LOWERINGS } from './delayed-into-hand';
 import { DESTINY_LOWERINGS } from './destiny';
 import { DESTROY_COUNTERED_SOURCE_LOWERINGS } from './destroy-countered-source';
 import { DIFFERENT_POWERS_LOWERINGS } from './different-powers';
@@ -4958,6 +4959,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...VELOCI_B_LOWERINGS,
   // Ahoy Mateys deck, group 3: "Exile that token at end of combat.", "Look at defending player's hand. You may put a creature card from it onto the battlefield ... tapped and attacking ...", "Return that creature to its owner's hand at the beginning of the next end step.".
   ...AHOY_G3_LOWERINGS,
+  ...DELAYED_INTO_HAND_LOWERINGS,
   // Grime Gorger: "Exile up to one card of each card type from defending player's graveyard."
   ...EXILE_ONE_PER_CARD_TYPE_LOWERINGS,
   ...EACH_SIDE_TARGET_LOWERINGS,

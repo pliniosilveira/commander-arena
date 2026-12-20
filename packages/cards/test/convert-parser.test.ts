@@ -1067,6 +1067,7 @@ describe('unmatched abilities', () => {
       'condition.if-you-do',
       'condition.if-you-paid-energy',
       'condition.if-you-cast-this-way',
+      'effect.exile-top-then-into-hand-at-end-step',
       'effect.shuffle-then-exile-top',
       'effect.exile-top-face-down-look',
       'effect.token-leaves-return-exiled',
