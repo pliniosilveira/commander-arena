@@ -292,6 +292,11 @@ export type Amount =
        */
       readonly subtype?: string;
       /**
+       * "A non-Skeleton creature died under your control this turn" (Cult Conscript; CR 700.4, 205.3): only the permanents that did not have this subtype as they left the
+       * battlefield, a token included. Not with `subtype` or `leftBattlefield` (that count reads `TurnLog.left`, which records no subtypes).
+       */
+      readonly notSubtype?: string;
+      /**
        * "A permanent left the battlefield under your control this turn" (Revolt, an ability word: CR 207.2c; CR 400.7): counts the permanents that left the battlefield for any
        * zone, a token included (the Revolt rulings), read from `TurnLog.left`, not only those put into a graveyard. Not with `modified`.
        */

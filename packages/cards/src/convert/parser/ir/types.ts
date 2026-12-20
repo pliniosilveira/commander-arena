@@ -898,6 +898,8 @@ export type IrAmount =
       readonly modified?: true;
       /** "Another Human died under your control this turn" (CR 700.4, 205.3): only the permanents that had this subtype as they died. */
       readonly subtype?: string;
+      /** "A non-Skeleton creature died under your control this turn" (Cult Conscript, CR 700.4, 205.3): only the permanents that did not have this subtype as they died. */
+      readonly notSubtype?: string;
       /** "A permanent left the battlefield under your control this turn" (Revolt, CR 207.2c): every permanent that left it, for any zone. */
       readonly leftBattlefield?: true;
       /** "Put into your graveyard from the battlefield this turn" (Caller of the Claw, CR 400.3): only the permanents the controller owned, whoever controlled them. */

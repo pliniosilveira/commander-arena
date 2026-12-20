@@ -4768,6 +4768,17 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      if (a.kind === 'diedThisTurn' && a.notSubtype !== undefined) {
+        if (typeof a.notSubtype !== 'string' || a.notSubtype === '') {
+          issue(out, `${path}.notSubtype`, 'history notSubtype filter is a subtype name');
+        } else if (a.leftBattlefield !== undefined || a.subtype !== undefined) {
+          issue(
+            out,
+            `${path}.notSubtype`,
+            'a subtype left out is read only from deaths, and not with a subtype asked for',
+          );
+        }
+      }
       for (const key of Object.keys(a)) {
         if (
           ![
@@ -4778,6 +4789,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
             'modified',
             'leftBattlefield',
             'subtype',
+            'notSubtype',
             'intoYourGraveyard',
           ].includes(key)
         ) {
