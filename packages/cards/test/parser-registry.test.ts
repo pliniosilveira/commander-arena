@@ -656,6 +656,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.library-card-mana-value-bound': spell(
     (e) => `Search your library for ${e}, reveal it, put it into your hand, then shuffle.`,
   ),
+  'noun.library-card-pt-bound': spell(
+    (e) => `Search your library for ${e}, reveal it, put it into your hand, then shuffle.`,
+  ),
   // Urza's Saga: the cost itself, not the mana value.
   'noun.library-card-mana-cost': spell(
     (e) => `Search your library for ${e} and put it onto the battlefield.`,

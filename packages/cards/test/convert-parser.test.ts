@@ -2751,6 +2751,7 @@ describe('unmatched abilities', () => {
       'noun.library-card-mana-value-x',
       'noun.library-card-mana-value-n',
       'noun.library-card-mana-value-bound',
+      'noun.library-card-pt-bound',
       'noun.library-card-mana-cost',
       'noun.library-card-mana-value-result',
       'noun.library-card-shares-type-with-that-permanent',
