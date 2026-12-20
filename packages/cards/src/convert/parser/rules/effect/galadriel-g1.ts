@@ -43,6 +43,12 @@ const OTHERWISE_MAY_BOTTOM = new RegExp(
   'iu',
 );
 
+/** ". Otherwise, you may put it into your graveyard" (Kellan, Daring Traveler, CR 608.2d): the card that is not of the kind may go into the graveyard; a card kept stays on top. */
+const OTHERWISE_MAY_GRAVEYARD = new RegExp(
+  `\\.\\s+otherwise, you may put (?:that card|it) into your graveyard${BOUNDARY}`,
+  'iu',
+);
+
 /** What is done when the card revealed is of the kind: the effects of `effect.reveal-top-then`. */
 type Then = 'draw' | 'battlefield' | 'battlefieldTapped' | 'hand';
 
@@ -63,7 +69,7 @@ const THEN: Parser<Then> = choice(
  * `effect.reveal-top-then`: "reveal the top card of your library. If it's a creature or land card, draw a card." (Track Down) and "reveal the top card of your library. If a land card
  * is revealed this way, put it onto the battlefield tapped." (Galadriel of Lothlorien, and with "you may" Elven Farsight; CR 701.20a: revealing shows the card to every player, it stays
  * in the library; CR 608.2c: the second sentence is read as the effect comes up). The sentence after the reveal says what is done when the card is of a kind: draw a card, or put it onto the
- * battlefield (tapped or not) or into the hand. The engine's `revealTop` of your own library. "You may" is read where the text puts it (the clause before: `optional`). Not read: more than
+ * battlefield (tapped or not) or into the hand; a card put somewhere may be followed by "Otherwise, you may put it into your graveyard" (Kellan, Daring Traveler). The engine's `revealTop` of your own library. "You may" is read where the text puts it (the clause before: `optional`). Not read: more than
  * the top card, another library, a second instruction after the comma, a verb the engine's `revealTop` does not run ("exile it", "gain life equal to its mana value"), "it's" with no card.
  */
 export const EFFECT_REVEAL_TOP_THEN = defineRule<Clauses>({
@@ -83,6 +89,8 @@ export const EFFECT_REVEAL_TOP_THEN = defineRule<Clauses>({
     "reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put it into your hand",
     // Lurking Predators (CR 608.2d, 401.4): the card that is not of the kind may go to the bottom.
     "reveal the top card of your library. If it's a creature card, put it onto the battlefield. Otherwise, you may put that card on the bottom of your library",
+    // Kellan, Daring Traveler (CR 608.2d, 202.3): a small creature card goes into the hand; another card may go into the graveyard.
+    "reveal the top card of your library. If it's a creature card with mana value 3 or less, put it into your hand. Otherwise, you may put it into your graveyard",
     'reveal the top card of your library. If a land card is revealed this way, put it onto the battlefield tapped',
     'reveal the top card of your library. If a creature card is revealed this way, draw a card',
     'reveal the top card of your library. If a land card is revealed this way, put it onto the battlefield',
@@ -113,6 +121,11 @@ export const EFFECT_REVEAL_TOP_THEN = defineRule<Clauses>({
     "reveal the top card of your library. If it's a land card, put it into your hand. Otherwise, put that card into your hand",
     "reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, you may put that card on the top of your library",
     "reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, you may put that card on the bottom of your library and draw a card",
+    "reveal the top card of your library. If it's a creature card, draw a card. Otherwise, you may put it into your graveyard",
+    "reveal the top card of your library. If it's a creature card, put it into your hand. Otherwise, you may put it into your graveyard and draw a card",
+    "reveal the top card of your library. If it's a creature card, put it into your hand. Otherwise, you may put it into an opponent's graveyard",
+    "reveal the top card of your library. If it's a creature card with mana value 3 or more, put it into your hand",
+    "reveal the top card of your library. If it's a creature card with mana value three or less, put it into your hand",
   ],
   parse: (ctx, pos) => {
     const id = 'effect.reveal-top-then';
@@ -122,8 +135,28 @@ export const EFFECT_REVEAL_TOP_THEN = defineRule<Clauses>({
     const offered = head.value[1] !== undefined;
     // "If it's a creature or land card, ..." or "If a land card is revealed this way, ...": the kind of card is the same list of types and subtypes of a card taken from the top.
     const itIs = pattern(/it['’]s /iu)(ctx, head.pos);
-    const card = TAKEN_CARD(ctx, itIs.ok ? itIs.pos : head.pos);
-    if (!card.ok) return card;
+    const taken = TAKEN_CARD(ctx, itIs.ok ? itIs.pos : head.pos);
+    if (!taken.ok) return taken;
+    // "a creature card with mana value 3 or less" (Kellan, Daring Traveler, CR 202.3): the card of the kind, with a limit on its mana value.
+    const limit = pattern(new RegExp(` with mana value (\\d+) or less${BOUNDARY}`, 'iu'))(
+      ctx,
+      taken.pos,
+    );
+    const card = limit.ok
+      ? {
+          ...taken,
+          pos: limit.pos,
+          value: {
+            ...taken.value,
+            filter: {
+              ...taken.value.filter,
+              manaValue: { cmp: 'atMost' as const, value: Number(limit.value[1]) },
+              raw: ctx.text.slice(taken.value.span.start, limit.pos),
+            },
+            span: { start: taken.value.span.start, end: limit.pos },
+          },
+        }
+      : taken;
     const middle = itIs.ok
       ? pattern(/, /u)(ctx, card.pos)
       : pattern(/ is revealed this way, /iu)(ctx, card.pos);
@@ -134,8 +167,17 @@ export const EFFECT_REVEAL_TOP_THEN = defineRule<Clauses>({
     const onBattlefield = then.value === 'battlefield' || then.value === 'battlefieldTapped';
     const otherwise = onBattlefield ? pattern(OTHERWISE_INTO_HAND)(ctx, then.pos) : null;
     const mayBottom = onBattlefield ? pattern(OTHERWISE_MAY_BOTTOM)(ctx, then.pos) : null;
+    // "... put it into your hand. Otherwise, you may put it into your graveyard." (Kellan, Daring Traveler): after a card put somewhere, not after a draw (that card stays on top).
+    const mayGraveyard =
+      then.value === 'draw' ? null : pattern(OTHERWISE_MAY_GRAVEYARD)(ctx, then.pos);
     const end =
-      otherwise?.ok === true ? otherwise.pos : mayBottom?.ok === true ? mayBottom.pos : then.pos;
+      otherwise?.ok === true
+        ? otherwise.pos
+        : mayBottom?.ok === true
+          ? mayBottom.pos
+          : mayGraveyard?.ok === true
+            ? mayGraveyard.pos
+            : then.pos;
     if (MORE_AFTER.test(ctx.text.slice(end))) return fail(ctx, pos);
     const span = { start: pos, end };
     const args: Record<string, IrArg> = {
@@ -145,6 +187,7 @@ export const EFFECT_REVEAL_TOP_THEN = defineRule<Clauses>({
       ...(then.value === 'battlefieldTapped' ? { tapped: flag(id, true, span) } : {}),
       ...(otherwise?.ok === true ? { otherwise: flag(id, true, span) } : {}),
       ...(mayBottom?.ok === true ? { otherwiseBottom: flag(id, true, span) } : {}),
+      ...(mayGraveyard?.ok === true ? { otherwiseGraveyard: flag(id, true, span) } : {}),
     };
     const clause = makeClause(id, 'revealTopThen', args, span);
     return {

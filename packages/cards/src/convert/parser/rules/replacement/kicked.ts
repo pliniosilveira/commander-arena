@@ -4,8 +4,9 @@
  * the whole statement over, period included. The lowering makes it the engine's `entersWithCounters` with `onlyIfKicked`
  * (the counters are there as the permanent enters, which a triggered ability could not do).
  */
-import { choice, literal, sequence } from '../../combinators';
-import type { IrAbility, IrClause, IrCondition } from '../../ir/types';
+import { choice, fail, literal, optional, pattern, sequence } from '../../combinators';
+import type { IrAbility, IrClause, IrCondition, IrCounterSpec } from '../../ir/types';
+import { positiveCount } from '../amount/index';
 import { defineRule, family, spanned } from '../registry';
 import { countersTail, ENTERS, replacement } from './shared';
 
@@ -61,4 +62,91 @@ export const REPLACEMENT_ENTERS_WITH_COUNTERS_KICKED = defineRule<IrAbility>({
   },
 });
 
-export const KICKED_REPLACEMENT_RULES = [REPLACEMENT_ENTERS_WITH_COUNTERS_KICKED];
+const COUNTER_NAME = /[+-]\d+\/[+-]\d+|[a-z]+/iu;
+
+/**
+ * `replacement.enters-with-counters-if`: "If you control five or more untapped lands, ~ enters with two +1/+1 counters and a lifelink counter on it." (Dust Animus; CR 614.1c,
+ * 614.12, 122.1b): the counters are put on the permanent only if the condition holds as it enters, read without it on the battlefield. A fixed number of one kind of counter,
+ * and maybe one counter of a second kind ("and a lifelink counter"). The engine's `entersWithCounters` with `onlyIf`, once per kind. Not read: the kicked condition (the rule
+ * above), "it enters", a count read as it enters, a third kind, another place than "on it", more after the sentence.
+ */
+export const REPLACEMENT_ENTERS_WITH_COUNTERS_IF = defineRule<IrAbility>({
+  id: 'replacement.enters-with-counters-if',
+  family: 'replacement',
+  leading: ['if'],
+  cites: [
+    'CR 614.1c (Replacement Effects)',
+    'CR 614.12 (Replacement Effects)',
+    'CR 122.1b (Counters)',
+  ],
+  examples: [
+    'If you control five or more untapped lands, ~ enters with two +1/+1 counters and a lifelink counter on it.',
+    'If you control five or more untapped lands, ~ enters with two +1/+1 counters on it.',
+    'If you control a Dragon, ~ enters the battlefield with a +1/+1 counter on it.',
+  ],
+  rejects: [
+    'If ~ was kicked, ~ enters with a +1/+1 counter on it.',
+    'If you control a Dragon, it enters with two +1/+1 counters on it.',
+    'If you control a Dragon, ~ enters with X +1/+1 counters on it.',
+    'If you control a Dragon, ~ enters with two +1/+1 counters on it',
+    'If you control a Dragon, ~ enters with two +1/+1 counters, a flying counter, and a lifelink counter on it.',
+    'If you control a Dragon, ~ enters with two +1/+1 counters on it and you gain 2 life.',
+    'If you control a Dragon, ~ enters with a +1/+1 counter on it for each Dragon you control.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'replacement.enters-with-counters-if';
+    const r = sequence(
+      literal('if '),
+      spanned(family<IrCondition>('condition')),
+      literal(', '),
+      ENTERS,
+      literal(' with '),
+      spanned(positiveCount),
+      literal(' '),
+      spanned(pattern(COUNTER_NAME)),
+      pattern(/ counters?/iu),
+      optional(
+        sequence(pattern(/ and an? /iu), spanned(pattern(COUNTER_NAME)), literal(' counter')),
+        null,
+      ),
+      literal(' on it.'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, condition, , , , count, , kind, , also] = r.value;
+    // "If ~ was kicked, ..." is the kicked rule's (`onlyIfKicked`).
+    if (condition.value.test.kind === 'kicked') return fail(ctx, pos);
+    const name = kind.value[0].toLowerCase();
+    const second = also === null ? null : also[1].value[0].toLowerCase();
+    if (second === name) return fail(ctx, pos);
+    const span = { start: pos, end: r.pos };
+    const counter: IrCounterSpec = { kind: 'counterSpec', name, span: kind.span, rule: id };
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'entersWithCounters',
+      args: {
+        count: { kind: 'number', value: count.value, span: count.span },
+        counter,
+        ...(also === null || second === null
+          ? {}
+          : {
+              alsoCounter: {
+                kind: 'counterSpec',
+                name: second,
+                span: also[1].span,
+                rule: id,
+              } satisfies IrCounterSpec,
+            }),
+      },
+      optional: false,
+      condition: condition.value,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: r.pos };
+  },
+});
+
+export const KICKED_REPLACEMENT_RULES = [
+  REPLACEMENT_ENTERS_WITH_COUNTERS_KICKED,
+  REPLACEMENT_ENTERS_WITH_COUNTERS_IF,
+];

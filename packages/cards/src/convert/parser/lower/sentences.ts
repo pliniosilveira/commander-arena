@@ -3463,14 +3463,26 @@ function lowerYouDont(
     sentence.reflexive === true ||
     sentence.delayed !== undefined ||
     sentence.mayBy !== undefined ||
-    sentence.clauses.some((c) => c.optional)
+    // Kellan, the Kid (CR 608.2c, 608.2d): "If you don't, you may put a land card from your hand onto the battlefield." after a free cast: the second offer is a choice of its own,
+    // the choice of a card that may be none (the "you may" of `effect.put-from-hand`).
+    sentence.clauses.some((c) => c.optional && !(afterFreeCast && c.verb === 'putFromZone'))
   ) {
     return refuse(sentence);
   }
   const blocked = missingFeatures(['condition:didPrevious', 'effect:conditional', 'condition:not']);
   if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  const clauses = sentence.clauses.map(
+    (c): IrClause =>
+      c.optional
+        ? {
+            ...c,
+            optional: false,
+            args: { ...c.args, may: { kind: 'flag', value: true, span: c.span, rule: c.rule } },
+          }
+        : c,
+  );
   // "..., where X is the number of voyage counters on it." (Cosima, CR 107.3c, 608.2c): the "where" of the sentence defines the X its instructions read (`lowerSentences` reads it for each sentence).
-  const after = lowerClauses(sentence.clauses, ctx);
+  const after = lowerClauses(clauses, ctx);
   if (!after.ok) return after;
   // "... create a token. It gains haste until end of turn.": the tokens made inside the conditional are what "it" of the next sentence names (the engine's `moved`, empty when none was made).
   if (after.value.some((e) => e.kind === 'createToken' || e.kind === 'createCopies')) {

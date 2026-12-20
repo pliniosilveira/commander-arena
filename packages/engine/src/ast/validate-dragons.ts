@@ -781,12 +781,12 @@ export function checkDragonsEffect(
       }
       if (
         e.otherwiseTo !== undefined &&
-        (!isOneOf(e.otherwiseTo, ['hand', 'bottom']) || e.to === undefined)
+        (!isOneOf(e.otherwiseTo, ['hand', 'bottom', 'graveyard']) || e.to === undefined)
       ) {
         issue(
           out,
           `${path}.otherwiseTo`,
-          'otherwiseTo is "hand" or "bottom", and only with `to` (a card that matches onMatch stays on top)',
+          'otherwiseTo is "hand", "bottom" or "graveyard", and only with `to` (a card that matches onMatch stays on top)',
         );
       }
       if (

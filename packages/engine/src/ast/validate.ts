@@ -634,6 +634,7 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       if (r.ifEscaped !== undefined && r.ifEscaped !== true) {
         issue(out, `${path}.ifEscaped`, 'ifEscaped is true or absent');
       }
+      if (r.onlyIf !== undefined) checkCondition(r.onlyIf, `${path}.onlyIf`, out);
       break;
     case 'asEntersEmblem':
       // CR 114.1, 114.4, 614.12 (Tibalt, Cosmic Impostor): the emblem has static, triggered or activated abilities that work from the command zone: at least one, and no other kind.
@@ -1540,6 +1541,17 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       break;
     case 'firstForetellFree':
       // CR 702.143a, 116.2h (Ranar the Ever-Watchful): no parameters.
+      break;
+    case 'foretellActionBoost':
+      // CR 702.143a, 118.7a (Cosmos Charger): the generic mana taken off the foretell action, a positive whole number, and the timing on any player's turn.
+      if (!isCount(s.amount) || s.amount < 1) {
+        issue(out, `${path}.amount`, 'a foretell action reduction must be a positive integer');
+      }
+      if (s.anyTurn !== true) issue(out, `${path}.anyTurn`, 'a foretell action boost is anyTurn');
+      break;
+    case 'topCardHasPlotOfManaCost':
+    case 'plotFromTopOfLibrary':
+      // CR 702.170a, 702.170f (Fblthp, Lost on the Range): no parameters.
       break;
     case 'plotCostReduction':
       // CR 702.170a (Doc Aurlock, Grizzled Genius): the generic mana taken off a plot cost, a positive whole number.

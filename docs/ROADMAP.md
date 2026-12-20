@@ -137,6 +137,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 
 ## Unread wordings and small limits
 
+- **A plot cost equal to a mana cost with {X}** (Fblthp, Lost on the Range): X is always 0; CR 107.3d lets the player choose a larger X, which nothing rewards.
 - **Loyalty cost increases and the AI**: the AI agents judge a loyalty ability by its printed loyalty symbol, not by the total cost a `loyaltyCostIncrease` (Carth the Lion) makes it.
 - **Torment of Hailfire with several opponents**: each opponent chooses and acts in turn, one after another; the ruling has every opponent choose first, then all the actions happen at once.
 - **Goblin Welder's swap**: the sacrifice and the return are two events of one resolution, not one simultaneous event; a trigger that cares about the order could see them apart.

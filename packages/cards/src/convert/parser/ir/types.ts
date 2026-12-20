@@ -466,6 +466,11 @@ export interface IrFilter {
    */
   readonly lesserSharingTypeWithTriggerSpell?: true;
   /**
+   * "a permanent spell with equal or lesser mana value" (Kellan, the Kid, issue 1148, CR 202.3, 603.3d): the card's mana value is at most the mana value of the spell a cast trigger is about.
+   * Read in the filter of a `castFree` from the hand in the effect of such a trigger only.
+   */
+  readonly atMostTriggerSpellManaValue?: true;
+  /**
    * "target artifact card in your graveyard with lesser mana value" (Scrap Trawler, CR 202.3, 603.10a): the permanent the trigger is about is the object compared with: the card's mana
    * value is less than the one that permanent had on the battlefield (its last-known information, once it has left). Read in the target of the effect of a dies trigger only, and (Clement,
    * the Worrywort, CR 603.2) in the target permanent of the effect of a trigger about a permanent entering.
@@ -923,6 +928,8 @@ export type IrAmount =
       readonly ofTypes?: readonly string[];
       // "for each other instant and sorcery spell you've cast this turn" (Lock and Load, issue 121): the spell that is resolving is not counted.
       readonly otherThanThis?: true;
+      // "for each spell you've cast this turn from anywhere other than your hand" (Surge of Brilliance, CR 601.2a): only the spells cast from another zone.
+      readonly notFromHand?: true;
       readonly span: Span;
     }
   // "the greatest mana value among instant and sorcery spells you've cast this turn" (Prismari deck group 2, D-646, CR 202.3, 601.2i): the largest mana value of the spells the controller
@@ -3159,8 +3166,13 @@ export type IrStaticEffect =
   | { readonly kind: 'firstTargetingAbilityCostReduction'; readonly amount: number }
   /** "Plotting cards from your hand costs {2} less." (Doc Aurlock, Grizzled Genius, CR 702.170a): the engine's `plotCostReduction`, generic mana only. */
   | { readonly kind: 'plotCostReduction'; readonly amount: number }
+  /** "The top card of your library has plot. The plot cost is equal to its mana cost." and "You may plot nonland cards from the top of your library." (Fblthp, Lost on the Range, CR 702.170a, 702.170f). */
+  | { readonly kind: 'topCardHasPlotOfManaCost' }
+  | { readonly kind: 'plotFromTopOfLibrary' }
   /** "The first card you foretell each turn costs {0} to foretell." (Ranar the Ever-Watchful, CR 702.143a, 116.2h): the engine's `firstForetellFree`. */
   | { readonly kind: 'firstForetellFree' }
+  /** "Foretelling cards from your hand costs {1} less and can be done on any player's turn." (Cosmos Charger, CR 702.143a, 118.7a): the engine's `foretellActionBoost`. */
+  | { readonly kind: 'foretellActionBoost'; readonly amount: number }
   // "Strive — ~ costs {2}{R} more to cast for each target beyond the first." (Prismari deck, group 1, D-641, CR 601.2f): the mana symbols added once for each target beyond the first.
   | { readonly kind: 'costPerExtraTarget'; readonly cost: readonly string[] }
   // "Activated abilities of creature cards in your graveyard cost {1} less to activate." (Gisa deck, group 4, D-461, CR 601.2f, 118.7, 113.6b): the generic mana taken off

@@ -47,19 +47,26 @@ export const CONDITION_CARDS_EXILED_WITH_SELF = defineRule<IrCondition>({
 /**
  * `condition.n-cards-exiled-with-self`: "three or more cards have been exiled with ~" (Colfenor's Urn; CR 603.4 intervening "if", 607.2a linked abilities): at least that many cards
  * the permanent exiled with its linked ability are still in exile, read as the ability triggers and again as it resolves. The engine's `amountIs` of the count of the cards
- * `exiledWithSource`, as `condition.cards-exiled-with-self` with a larger least; the cards are what "those cards" names after it. Not read: "one or more" (a plain "a card"), "fewer",
- * "exactly", another verb ("were exiled"), another source, a kind of card ("creature cards"), a trailing word.
+ * `exiledWithSource`, as `condition.cards-exiled-with-self` with a larger least; the cards are what "those cards" names after it. Since River Song's Diary (issue 1148), also "there are
+ * four or more cards exiled with ~", the same test. Not read: "one or more" (a plain "a card"), "fewer", "exactly", another verb ("were exiled"), another source, a kind of card
+ * ("creature cards"), a trailing word.
  */
 export const CONDITION_N_CARDS_EXILED_WITH_SELF = defineRule<IrCondition>({
   id: 'condition.n-cards-exiled-with-self',
   family: 'condition',
-  leading: ['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'],
+  leading: ['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'there'],
   cites: ['CR 603.4 (Handling Triggered Abilities)', 'CR 607.2a (Linked Abilities)'],
   examples: [
     'three or more cards have been exiled with ~',
     'two or more cards have been exiled with ~',
+    'there are four or more cards exiled with ~',
   ],
   rejects: [
+    'there are one or more cards exiled with ~',
+    'there are four or more cards have been exiled with ~',
+    'there are four or more creature cards exiled with ~',
+    'there are four or more cards exiled with it',
+    'four or more cards exiled with ~',
     'one or more cards have been exiled with ~',
     'three or fewer cards have been exiled with ~',
     'three cards have been exiled with ~',
@@ -71,11 +78,13 @@ export const CONDITION_N_CARDS_EXILED_WITH_SELF = defineRule<IrCondition>({
     'three or more cards have been exiled with ~ and',
   ],
   parse: (ctx, pos) => {
+    // "there are four or more cards exiled with ~" says the same with "there are" before the number and no "have been".
+    const there = literal('there are ')(ctx, pos);
     const r = sequence(
       spanned(satisfy(quantity, (n) => n >= 2)),
-      literal(' or more cards have been exiled with ~'),
+      literal(there.ok ? ' or more cards exiled with ~' : ' or more cards have been exiled with ~'),
       pattern(/(?![\p{L}\p{N}'’])(?!\s+(?:and|or)\b)/iu),
-    )(ctx, pos);
+    )(ctx, there.ok ? there.pos : pos);
     if (!r.ok) return r;
     return {
       ok: true,

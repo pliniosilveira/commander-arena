@@ -351,9 +351,19 @@ export const CAST_FREE: Lowering<IrClause, Effects> = {
       const ref = objectRefOf(objects, ctx);
       if (!ref.ok) return ref;
       if (ref.value.kind !== 'linkedExile') return failure(clause);
+      // River Song's Diary (CR 608.2d): "choose one of them at random. You may cast it": the game picks one of the cards the intervening "if" counted.
+      const atRandom = arg(clause, 'atRandom')?.kind === 'flag';
+      if (atRandom && (!oneOfThem || play.value)) return failure(clause);
       return {
         ok: true,
-        value: [{ kind: 'castFree', objects: ref.value, ...playing }],
+        value: [
+          {
+            kind: 'castFree',
+            objects: ref.value,
+            ...playing,
+            ...(atRandom ? { atRandom: true as const } : {}),
+          },
+        ],
         rule: clause.rule,
       };
     }
@@ -417,6 +427,16 @@ export const CAST_FREE: Lowering<IrClause, Effects> = {
       void _lesser;
       subject = { ...subject, filter: rest };
       relative = true;
+    }
+    // Kellan, the Kid (issue 1148, CR 202.3, 603.3d): "a permanent spell with equal or lesser mana value": at most the mana value of the spell of the cast trigger.
+    if (subject.filter.atMostTriggerSpellManaValue === true) {
+      if (!ctx.castTrigger || atMost !== undefined) return failure(clause);
+      const missing = missingFeatures(['selector:manaValueAtMost']);
+      if (missing.length > 0) return failure(clause, missing);
+      const { atMostTriggerSpellManaValue: _equal, ...rest } = subject.filter;
+      void _equal;
+      subject = { ...subject, filter: rest };
+      atMost = { kind: 'manaValueOf', of: { kind: 'triggerSubject' } };
     }
     const filter = lowerFilter(subject);
     if (!filter.ok) return filter;

@@ -1447,6 +1447,8 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
     'you cast an Aura or Equipment spell',
     // D-644 (Sram, Senior Edificer): a list of three kinds of spell.
     'you cast an Aura, Equipment, or Vehicle spell',
+    // Lucky Clover (CR 715.3b): a spell cast as an Adventure has the subtype Adventure.
+    'you cast an Adventure instant or sorcery spell',
     'you cast a creature spell of the chosen type',
     'a player casts a spell',
     'a player casts a creature spell',

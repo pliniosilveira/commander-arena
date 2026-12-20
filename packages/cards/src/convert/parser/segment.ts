@@ -23,6 +23,7 @@ import {
   CHOOSE_TARGET_REDIRECT_DIES_SPELL,
   CHOOSE_TARGET_REDIRECT_DIES_TRIPLE_JOINS,
 } from './segment-avengers-statics';
+import { CAST_ELSEWHERE_PAIR_JOINS, CAST_ELSEWHERE_QUAD_JOINS } from './segment-cast-elsewhere';
 import { COUNTER_BLITZ_C_JOINS } from './segment-counter-blitz-c';
 import {
   COUNTER_BLITZ_E_SEARCH_JOIN,
@@ -44,7 +45,7 @@ import {
 } from './segment-exile-instead-return';
 import { EXILE_UNTIL_COUNT_PAIR_JOINS } from './segment-exile-until-count';
 import { FACELESS_MENACE_PAIR_JOINS } from './segment-faceless-menace';
-import { FORETELL_TRIPLE_JOINS } from './segment-foretell';
+import { FORETELL_PAIR_JOINS, FORETELL_TRIPLE_JOINS } from './segment-foretell';
 import { KEYWORD_CARDS_PAIR_JOINS } from './segment-keyword-cards';
 import { REVEAL_CHOOSE_KEYWORD_TRIPLE_JOINS } from './segment-keyword-choose';
 import { KEYWORD_COUNTERS_TRIPLE_JOINS } from './segment-keyword-counters';
@@ -1802,8 +1803,9 @@ const MAY_PUT_CREATURE_OR_SPACECRAFT =
   /(?:^|: )you may put a creature or spacecraft card from your hand onto the battlefield\.$/i;
 const ENTERS_WITH_COUNTERS_BY_KIND =
   /^it enters with X additional [^.]* counters on it if it['’]s an? [^.]*, where X is [^.]*\.$/i;
+// Kellan, Daring Traveler (CR 202.3): "If it's a creature card with mana value 3 or less, ...".
 const IF_REVEALED_CARD =
-  /^if (?:it['’]s an? [^.,]* card|an? [^.,]* card is revealed this way), [^.]*\.$/i;
+  /^if (?:it['’]s an? [^.,]* card(?: with mana value \d+ or less)?|an? [^.,]* card is revealed this way), [^.]*\.$/i;
 /**
  * "Reveal the top card of your library. If it's a creature card, create a 1/1 green Saproling creature token. If it's a land card, put that card onto the battlefield under your control.
  * If it's a noncreature, nonland card, you gain 2 life." (Witherbloom Witchcraft, issue 190, CR 701.20a, 608.2c): one reveal and several "if" sentences about the card it shows, kept
@@ -1880,9 +1882,12 @@ const MAY_CAST_INSTANT_SORCERY_MV_X_FROM_AMONG =
 const THEN_PUT_EXILED_INSTANTS_SORCERIES_HAND_REST_BOTTOM =
   /^then put the exiled instant and sorcery cards that weren['’]t cast this way into your hand and the rest on the bottom of your library in a random order\.$/i;
 const FOR_EACH_REVEALED_THIS_WAY = /^for each [^.]*? card revealed this way, [^.]*\.$/i;
-/** "Otherwise, put that card into your hand." (Coiling Oracle, issue 310, CR 608.2c): the third sentence of the instruction of `REVEAL_TOP_CARD`, the card that is not of the kind goes into the hand. */
+/**
+ * "Otherwise, put that card into your hand." (Coiling Oracle, issue 310, CR 608.2c): the third sentence of the instruction of `REVEAL_TOP_CARD`, the card that is not of the kind goes into the
+ * hand, or may go to the bottom of the library (Lurking Predators) or into the graveyard (Kellan, Daring Traveler).
+ */
 const OTHERWISE_PUT_INTO_HAND =
-  /^otherwise, (?:put (?:that card|it) into your hand|you may put (?:that card|it) on the bottom of your library)\.$/i;
+  /^otherwise, (?:put (?:that card|it) into your hand|you may put (?:that card|it) (?:on the bottom of your library|into your graveyard))\.$/i;
 /**
  * "Reveal the top card of your library. You may cast it without paying its mana cost if it's a spell with lesser mana value. If you don't cast it, put it into your hand."
  * (CR 701.20a, 608.2g): three sentences that are one instruction (what is revealed, what may be cast and what happens to the card when it is not), kept together so
@@ -2178,6 +2183,13 @@ const MAY_EXILE_CREATURE_FROM_AMONG = /^you may exile a creature card from among
 const PUT_REST_ANY_ORDER = /^put the rest on the bottom of your library in any order\.$/i;
 const CAST_THAT_CARD_WHILE_EXILED = /^for as long as that card remains exiled, you may cast it\.$/i;
 const THAT_SPELL_HAS_UNDAUNTED = /^that spell has undaunted\.$/i;
+/**
+ * "Look at the top three cards of your library. You may exile a nonland card from among them. If you do, it becomes plotted. Put the rest into your hand." (Make Your Own Luck, CR 401.2,
+ * 702.170c-d): four sentences, one instruction (`effect.look-exile-nonland-plotted-rest-hand`).
+ */
+const MAY_EXILE_NONLAND_FROM_AMONG = /^you may exile a nonland card from among them\.$/i;
+const IF_YOU_DO_IT_BECOMES_PLOTTED = /^if you do, it becomes plotted\.$/i;
+const PUT_REST_INTO_HAND = /^put the rest into your hand\.$/i;
 /**
  * "Look at the top six cards of your library. You may put a creature card from among them onto the battlefield tapped and attacking. Put the rest on the bottom of your library in a random
  * order. Return that creature to its owner's hand at end of combat." (Arthur, Marigold Knight, CR 508.4, 603.7c): four sentences, one instruction (`effect.look-put-attacking-return`).
@@ -2515,6 +2527,19 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       i += 2;
       continue;
     }
+    // The Key to the Vault (issue 1148): the look at "that many" cards, the offer of a nonland card, the rest and the free cast of the card exiled.
+    if (
+      a !== undefined &&
+      d !== undefined &&
+      CAST_ELSEWHERE_QUAD_JOINS.some(
+        ([first, second, third, fourth]) =>
+          said(a, first) && said(b, second) && said(c, third) && said(d, fourth),
+      )
+    ) {
+      out.push({ start: a.start, end: d.end });
+      i += 3;
+      continue;
+    }
     // Durnan of the Yawning Portal: the look, the offer of a creature card, the rest, the permission and undaunted.
     if (
       a !== undefined &&
@@ -2527,6 +2552,19 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: e.end });
       i += 4;
+      continue;
+    }
+    // Make Your Own Luck: the look, the offer of a nonland card for exile, the plot designation and the rest.
+    if (
+      a !== undefined &&
+      d !== undefined &&
+      said(a, LOOK_AT_TOP_OWN) &&
+      said(b, MAY_EXILE_NONLAND_FROM_AMONG) &&
+      said(c, IF_YOU_DO_IT_BECOMES_PLOTTED) &&
+      said(d, PUT_REST_INTO_HAND)
+    ) {
+      out.push({ start: a.start, end: d.end });
+      i += 3;
       continue;
     }
     // Arthur, Marigold Knight: the look, the creature put onto the battlefield attacking, the rest and the return at end of combat.
@@ -3299,7 +3337,9 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...KEYWORD_CARDS_PAIR_JOINS,
           ...KEYWORD_GAIN_PAIR_JOINS,
           ...UNTAP_ANIMATE_PAIR_JOINS,
+          ...FORETELL_PAIR_JOINS,
           ...UNDEAD_UNLEASHED_F_JOINS,
+          ...CAST_ELSEWHERE_PAIR_JOINS,
         ].some(([first, second]) => said(a, first) && said(b, second)) ||
         (said(a, EXILE_TOP_CARD_SENTENCE) && said(b, PLAY_UNTIL_EXILE_ANOTHER)) ||
         (said(a, MAY_EXILE_TOP_CARD_SENTENCE) && said(b, IF_YOU_DO_PLAY_UNTIL_EXILE_ANOTHER)) ||

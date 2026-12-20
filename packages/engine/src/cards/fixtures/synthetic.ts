@@ -40,6 +40,7 @@ import { SYNTHETIC_BRUNA_SEARCH_LIST } from './synthetic-bruna-search';
 import { SYNTHETIC_BUCKLE_UP_LIST } from './synthetic-buckle-up';
 import { SYNTHETIC_CANT_SACRIFICE_LIST } from './synthetic-cant-sacrifice';
 import { SYNTHETIC_CAST_CHOSEN_TYPE_LIST } from './synthetic-cast-chosen-type';
+import { SYNTHETIC_CAST_ELSEWHERE_LIST } from './synthetic-cast-elsewhere';
 import { SYNTHETIC_CAST_LIMIT_LIST } from './synthetic-cast-limit';
 import { SYNTHETIC_CAST_ONCE_LIST } from './synthetic-cast-once';
 import { SYNTHETIC_CASTING_TARGETS_LIST } from './synthetic-casting-targets';
@@ -815,6 +816,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_BARD_MISC_LIST,
   ...SYNTHETIC_UNATTACH_COST_LIST,
   ...SYNTHETIC_LIFE_FOR_MANA_LIST,
+  ...SYNTHETIC_CAST_ELSEWHERE_LIST,
 ];
 
 export const SYNTHETIC_CARDS: Readonly<Record<string, CardDefinition>> = Object.fromEntries(

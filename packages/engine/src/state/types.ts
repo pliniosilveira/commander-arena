@@ -3771,6 +3771,8 @@ export interface ThisWayCounts {
   readonly searchedBy?: readonly SeatId[];
   /** The players who accepted the offer of a `playersMay` effect (Tempt with Bunnies: "for each opponent who does", CR 101.4); left out until one does. */
   readonly playersAccepted?: number;
+  /** The players who accepted the offer of a `playersMay` effect (Step Between Worlds: "Each player who does draws seven cards.", CR 101.4), in the order they answered; left out until one does. */
+  readonly acceptedBy?: readonly SeatId[];
   /** The `search` instructions the player went through with (Lorehold group 1: "If you search your library this way, shuffle"). */
   readonly searched?: number;
   /** The total power of the creatures each player controlled that `exile` effects exiled, by seat (Oversimplify: "the total power of creatures they controlled that were exiled this way"). */
@@ -4857,6 +4859,8 @@ export interface TurnLog {
     readonly fromOwnGraveyard?: true;
     /** The spell was cast from exile (Wild-Magic Sorcerer, CR 601.2a: "the first spell you cast from exile each turn"). */
     readonly fromExile?: true;
+    /** The spell was cast from its caster's hand (CR 601.2a): "each spell you've cast this turn from anywhere other than your hand" counts those without it. */
+    readonly fromHand?: true;
     /** The spell was an outlaw as it was cast (CR 700.12): "your first outlaw spell each turn" tells it from the others. */
     readonly outlaw?: true;
     /** The subtypes the spell had as it was cast (CR 205.3, 601.2i): "your first instant, sorcery, or Villain spell each turn" tells it from the others. Absent for a spell with none. */

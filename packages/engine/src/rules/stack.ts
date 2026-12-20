@@ -672,6 +672,10 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                 ),
                 ...seatsOf('drewBy', mergeSeats(res.thisWay?.drewBy, out.thisWay.drewBy)),
                 ...seatsOf('putBy', mergeSeats(res.thisWay?.putBy, out.thisWay.putBy)),
+                ...seatsOf(
+                  'acceptedBy',
+                  mergeSeats(res.thisWay?.acceptedBy, out.thisWay.acceptedBy),
+                ),
                 ...(res.thisWay?.playersPut === undefined && out.thisWay.playersPut === undefined
                   ? {}
                   : {
@@ -859,9 +863,10 @@ function mergeSeats(
 }
 
 function seatsOf(
-  key: 'drewBy' | 'searchedBy' | 'sacrificedBy' | 'putBy',
+  key: 'drewBy' | 'searchedBy' | 'sacrificedBy' | 'putBy' | 'acceptedBy',
   seats: readonly SeatId[] | undefined,
 ): {
+  readonly acceptedBy?: readonly SeatId[];
   readonly drewBy?: readonly SeatId[];
   readonly searchedBy?: readonly SeatId[];
   readonly sacrificedBy?: readonly SeatId[];

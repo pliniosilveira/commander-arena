@@ -131,8 +131,8 @@ export type PriorityOption =
   | { readonly kind: 'foretell'; readonly object: ObjectId }
   /** Bring your companion into your hand (CR 116.2g, 702.139a): a special action, see the `bringCompanion` action. */
   | { readonly kind: 'bringCompanion' }
-  /** Plot a card from the hand (CR 702.170a): a special action, see the `plot` action. */
-  | { readonly kind: 'plot'; readonly object: ObjectId }
+  /** Plot a card from the hand or the top of the library (CR 702.170a, 702.170f): a special action, see the `plot` action. */
+  | { readonly kind: 'plot'; readonly object: ObjectId; readonly byManaCost?: true }
   /** Turn a face-down permanent face up (CR 116.2b, 701.40b, D-310): a special action, see the `turnFaceUp` action. */
   | { readonly kind: 'turnFaceUp'; readonly object: ObjectId }
   /** Unlock a locked half of a Room you control (CR 709.5e): a special action, see the `unlockDoor` action. */

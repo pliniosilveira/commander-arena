@@ -730,6 +730,7 @@ export function lowerAmount(
             ? {}
             : { ofTypes: amount.ofTypes as readonly CardType[] }),
           ...(amount.otherThanThis === true ? { otherThanThis: true as const } : {}),
+          ...(amount.notFromHand === true ? { notFromHand: true as const } : {}),
         },
         rule,
       };
