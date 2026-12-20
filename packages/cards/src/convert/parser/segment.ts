@@ -26,6 +26,7 @@ import {
 import { COUNTER_BLITZ_C_JOINS } from './segment-counter-blitz-c';
 import {
   COUNTER_BLITZ_E_SEARCH_JOIN,
+  SEARCH_PUT_IF_TYPE_OTHERWISE_HAND_JOIN,
   SEARCH_PUT_OTHERWISE_HAND_JOIN,
 } from './segment-counter-blitz-e';
 import {
@@ -2760,7 +2761,11 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     if (
       a !== undefined &&
       d !== undefined &&
-      [COUNTER_BLITZ_E_SEARCH_JOIN, SEARCH_PUT_OTHERWISE_HAND_JOIN].some(
+      [
+        COUNTER_BLITZ_E_SEARCH_JOIN,
+        SEARCH_PUT_OTHERWISE_HAND_JOIN,
+        SEARCH_PUT_IF_TYPE_OTHERWISE_HAND_JOIN,
+      ].some(
         ([first, second, third, fourth]) =>
           said(a, first) && said(b, second) && said(c, third) && said(d, fourth),
       )

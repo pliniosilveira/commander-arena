@@ -354,10 +354,15 @@ export function runSearch(
   // CR 608.2d, 701.23 (`handOrGraveyard`): "put it into your hand or graveyard": the player is always asked, and accepting is the graveyard.
   const handOrGraveyard = search.handOrGraveyard === true;
   if (mayPut !== undefined && found.length > 0 && instruction.put === undefined) {
-    const asks = evaluateCondition(state, mayPut.condition, {
-      controller: res.controller,
-      source: res.source,
-    });
+    const ctx = { controller: res.controller, source: res.source };
+    // CR 608.2c (Archdruid's Charm): "if it's a land card": a quality of the card found, as it is revealed.
+    const first = found[0];
+    const card = first === undefined ? undefined : state.objects[first];
+    const asks =
+      (mayPut.condition === undefined || evaluateCondition(state, mayPut.condition, ctx)) &&
+      (mayPut.foundIs === undefined ||
+        (card !== undefined &&
+          matchesFilter(state, card, { ...mayPut.foundIs, zone: card.zone }, ctx)));
     // CR 608.2c: a mandatory put ("put it onto the battlefield tapped. Otherwise, put it into your hand") asks nobody: the card goes where the condition says.
     if (asks)
       return done(state, events, [
