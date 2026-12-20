@@ -42,7 +42,7 @@ export const TOOLS = [
   {
     name: 'build_deck',
     description:
-      'Build the whole 100-card deck. Your picks go in first (best first); the game fills the rest with the most popular supported cards for the jobs every deck needs (ramp, card draw, removal, board wipes), then lands. Returns the deck and a report: legality, unsupported cards with replacements, jobs below target with candidates, the average mana value, the Game Changers and the tutors. Call it again with changed picks or targets as often as needed; every call replaces the deck.',
+      'Build the whole 100-card deck. Your picks go in first (best first); the game fills the rest with the most popular supported cards for the jobs every deck needs (ramp, card draw, removal, board wipes), then lands. Returns the deck, addedByGame (the cards the game chose, which you should review) and a report: legality, unsupported cards with replacements, jobs below target with candidates, the average mana value, the Game Changers and the tutors. Call it again with changed picks or targets as often as needed; every call replaces the deck.',
     input_schema: {
       type: 'object',
       properties: {

@@ -23,6 +23,7 @@ import {
 import { withCacheBreakpoint } from '../src/builder/claude';
 import { BuilderConversation, type ConversationLine, freeName } from '../src/builder/conversation';
 import { buildDeckFromSpec, specMessage } from '../src/builder/headless';
+import { replyBlocks, spansOf } from '../src/builder/reply-format';
 import { BuilderSession } from '../src/builder/session';
 import { runTool, targetsOf } from '../src/builder/tools';
 
@@ -191,6 +192,11 @@ describe('BuilderSession', () => {
     expect(result.report.ready).toBe(true);
     expect(result.report.cardCount).toBe(100);
     expect(result.deck).toContain('1 Synthetic Theme Elf');
+    expect(result.addedByGame).not.toContain('Synthetic Theme Elf');
+    expect(result.addedByGame).not.toContain('Forest');
+    // Every nonbasic line of the deck except the one pick (Broken Elf, Red Rock and Nowhere were skipped).
+    const nonbasic = result.deck.filter((l) => !/ (Forest|Plains)$/.test(l));
+    expect(result.addedByGame).toHaveLength(nonbasic.length - 1);
     expect(result.skipped).toEqual([
       { name: 'Synthetic Broken Elf', reason: 'unsupported' },
       { name: 'Synthetic Red Rock', reason: 'outside color identity' },
@@ -564,5 +570,37 @@ describe('BuilderConversation', () => {
     expect(freeName('Elves', [])).toBe('Elves');
     expect(freeName(' Elves ', ['ELVES'])).toBe('Elves (2)');
     expect(freeName('', [])).toBe('Claude deck');
+  });
+});
+
+describe('replyBlocks', () => {
+  test('paragraphs, lists and bold, from what Claude writes', () => {
+    const text =
+      '**Plan:** go wide.\nThen drain.\n\n**Dragons:**\n- Synthetic Dragon A\n* Synthetic Dragon B\n\n## Not as planned\nOne card was skipped.';
+    expect(replyBlocks(text)).toEqual([
+      {
+        kind: 'paragraph',
+        spans: [
+          { text: 'Plan:', bold: true },
+          { text: ' go wide. Then drain.', bold: false },
+        ],
+      },
+      { kind: 'paragraph', spans: [{ text: 'Dragons:', bold: true }] },
+      {
+        kind: 'list',
+        items: [
+          [{ text: 'Synthetic Dragon A', bold: false }],
+          [{ text: 'Synthetic Dragon B', bold: false }],
+        ],
+      },
+      {
+        kind: 'paragraph',
+        spans: [{ text: 'Not as planned One card was skipped.', bold: false }],
+      },
+    ]);
+  });
+
+  test('an unpaired ** stays as text', () => {
+    expect(spansOf('a ** b')).toEqual([{ text: 'a ** b', bold: false }]);
   });
 });

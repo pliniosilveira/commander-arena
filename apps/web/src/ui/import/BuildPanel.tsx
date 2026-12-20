@@ -9,6 +9,7 @@ import { useRef, useState } from 'react';
 import type { BuilderApi } from '../../builder/agent';
 import { createBuilderApi } from '../../builder/claude';
 import { BuilderConversation, type ConversationLine } from '../../builder/conversation';
+import { replyBlocks, type Span } from '../../builder/reply-format';
 import { BuilderSession } from '../../builder/session';
 import { callCostUsd } from '../../game/claude/prices';
 import { readKey, readMode } from '../../game/claude/settings';
@@ -19,6 +20,36 @@ type Line = ConversationLine;
 
 const EXAMPLE =
   'A casual elf deck with Lathril as commander, lots of tokens, no infinite combos. Include Elvish Archdruid.';
+
+/** One reply of Claude's: paragraphs, lists and bold, drawn as elements (never as HTML). */
+export function ClaudeReply({ text }: { text: string }) {
+  const spans = (list: readonly Span[]) =>
+    list.map((span, i) =>
+      // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list of spans
+      span.bold ? <strong key={i}>{span.text}</strong> : <span key={i}>{span.text}</span>,
+    );
+  return (
+    <div className="imp-build-reply">
+      {replyBlocks(text).map((block, i) =>
+        block.kind === 'paragraph' ? (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list of blocks
+          <p key={i}>
+            {i === 0 ? <strong>Claude: </strong> : null}
+            {spans(block.spans)}
+          </p>
+        ) : (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list of blocks
+          <ul key={i}>
+            {block.items.map((item, j) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list of items
+              <li key={j}>{spans(item)}</li>
+            ))}
+          </ul>
+        ),
+      )}
+    </div>
+  );
+}
 
 export interface BuildPanelProps {
   readonly env: ImportEnvironment;
@@ -97,8 +128,7 @@ export function BuildPanel({ env, onDeck, api: givenApi }: BuildPanelProps) {
             // biome-ignore lint/suspicious/noArrayIndexKey: append-only list
             <li key={i} className={`imp-build-${line.kind}`}>
               {line.kind === 'you' ? <strong>You: </strong> : null}
-              {line.kind === 'claude' ? <strong>Claude: </strong> : null}
-              {line.text}
+              {line.kind === 'claude' ? <ClaudeReply text={line.text} /> : line.text}
             </li>
           ))}
           {running && <li className="imp-build-step">Claude is working…</li>}

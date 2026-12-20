@@ -90,6 +90,8 @@ export interface DeckResult {
   readonly deck: readonly string[];
   readonly skipped: readonly SkippedCard[];
   readonly shortfalls: readonly string[];
+  /** The nonbasic cards the game added to fill the deck, not named in picks or must_include: what Claude reviews before `finish`. */
+  readonly addedByGame: readonly string[];
   readonly report: DeckReport;
 }
 
@@ -111,6 +113,12 @@ function costOf(card: StoredCard): string {
 
 function typeOf(card: StoredCard): string {
   return card.faces.map((face) => face.typeLine).join(' // ');
+}
+
+/** Whether Claude's spelling names this card: the whole name or one face, any case. */
+function sameName(written: string, name: string): boolean {
+  const key = normalizeNameKey(written);
+  return [name, ...name.split(' // ')].some((n) => normalizeNameKey(n) === key);
 }
 
 export class BuilderSession {
@@ -293,6 +301,10 @@ export class BuilderSession {
       // A name Scryfall did not know is reported once, as not found.
       skipped: filled.skipped.filter((s) => s.reason !== 'not found' || notFound.includes(s.name)),
       shortfalls: filled.shortfalls,
+      addedByGame: filled.main
+        .map((entry) => entry.card)
+        .filter((card) => !isBasicLand(card) && !named.some((n) => sameName(n, card.name)))
+        .map((card) => card.name),
       report,
     };
     this.result = result;

@@ -619,3 +619,11 @@ code {
 .imp-build-back {
   align-self: flex-start;
 }
+.imp-build-reply p {
+  margin: 0 0 0.4em;
+}
+.imp-build-reply ul {
+  margin: 0 0 0.4em;
+  padding-left: 1.4em;
+  list-style: disc;
+}
