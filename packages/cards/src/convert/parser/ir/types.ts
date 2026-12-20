@@ -2824,7 +2824,8 @@ export interface IrTrigger extends IrNode {
   /**
    * 'lifeGained' and 'lifeLost': "for the first time each turn" (stage P33, D-150, CR 119.9): only the first gain of the player in the turn. Stage P34 (D-152,
    * CR 508.1, 500.8): 'attacks' "for the first time each turn", only the first time the creature was declared as an attacker this turn. 'dealtDamage' "is dealt damage for the first time
-   * each turn" (Hercules, Olympian Hero; CR 120.3, 603.2): only the first damage the permanent is dealt in the turn.
+   * each turn" (Hercules, Olympian Hero; CR 120.3, 603.2): only the first damage the permanent is dealt in the turn. 'becomesTarget' "for the first time each turn" (CR 603.2, 115.1): the
+   * first time the permanent is targeted in the turn by the spells and abilities the trigger names, which the engine's `oncePerTurn` of the ability says.
    */
   readonly firstEachTurn?: true;
   /** 'lifeLost' "for the first time during each of their turns" (Valgavoth; CR 119.3, 603.2): only a loss in a turn of the player who lost the life; with `firstEachTurn`. */
