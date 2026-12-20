@@ -7,6 +7,7 @@ import { useState } from 'react';
 import type { CampaignState } from '../../campaign/schema';
 import type { NumberedScene } from '../../campaign/session';
 import { type BattleActions, BattleCard } from './BattleCard';
+import { DeckPanel, type DeckPanelProps } from './DeckPanel';
 import { Paragraphs } from './Paragraphs';
 
 export interface StoryViewProps {
@@ -22,6 +23,25 @@ export interface StoryViewProps {
   readonly onNewChapter: (request: string) => void;
   readonly onJournal: () => void;
   readonly battle: BattleActions;
+  /** The deck and inventory, but `state` and `busy`, which come from this view. */
+  readonly deck: Omit<DeckPanelProps, 'state' | 'busy'>;
+}
+
+const CARD_WORDS = { found: 'You found', quest: 'Quest card' } as const;
+
+/** What a scene gave: found cards, a quest card, and the cards the DM named that could not be given (with why). */
+function SceneCards({ cards }: { cards: NonNullable<NumberedScene['scene']['cards']> }) {
+  return (
+    <ul className="cmp-scene-cards">
+      {cards.map((card) => (
+        <li key={card.name} className={card.refused === null ? undefined : 'cmp-refused'}>
+          {card.refused === null
+            ? `${CARD_WORDS[card.kind]}: ${card.name}${card.kind === 'found' ? ' (in your inventory)' : ''}`
+            : `${card.name} could not be given: ${card.refused}.`}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export function SceneBlock({ scene }: { scene: NumberedScene }) {
@@ -29,6 +49,9 @@ export function SceneBlock({ scene }: { scene: NumberedScene }) {
     <article className="cmp-scene" aria-label={`Scene ${scene.seq}`}>
       {scene.scene.input !== null && <p className="cmp-you">You: {scene.scene.input}</p>}
       <Paragraphs text={scene.scene.narration} className="cmp-narration" />
+      {scene.scene.cards !== undefined && scene.scene.cards.length > 0 && (
+        <SceneCards cards={scene.scene.cards} />
+      )}
     </article>
   );
 }
@@ -67,6 +90,9 @@ export function StoryView(props: StoryViewProps) {
   const { state, scenes, streaming, busy, problem, onPlay, onRetry, onNewChapter, onJournal } =
     props;
   const [action, setAction] = useState('');
+  // The deck opens by itself when something in it waits for the player.
+  const waiting = state.quests.some((q) => q.replaced === null) || state.offers.length > 0;
+  const [deckOpen, setDeckOpen] = useState(false);
   const last = scenes.at(-1);
   const canAct = state.phase === 'playing' && state.pending === null && !busy;
   const send = (input: string) => {
@@ -76,11 +102,23 @@ export function StoryView(props: StoryViewProps) {
   };
   return (
     <section className="cmp-story" aria-label="The story">
-      {scenes.length > 0 && (
-        <button type="button" className="scr-link cmp-journal-link" onClick={onJournal}>
-          Read the whole story
-        </button>
-      )}
+      <div className="cmp-row cmp-story-links">
+        {scenes.length > 0 && (
+          <button type="button" className="scr-link" onClick={onJournal}>
+            Read the whole story
+          </button>
+        )}
+        {!waiting && (
+          <button
+            type="button"
+            className="scr-link"
+            aria-expanded={deckOpen}
+            onClick={() => setDeckOpen((open) => !open)}
+          >
+            {deckOpen ? 'Hide your deck' : `Your deck and inventory (${state.inventory.length})`}
+          </button>
+        )}
+      </div>
       <div className="cmp-scenes" aria-live="polite">
         {scenes.map((s) => (
           <SceneBlock key={s.seq} scene={s} />
@@ -104,6 +142,11 @@ export function StoryView(props: StoryViewProps) {
             Try again
           </button>
         </div>
+      )}
+
+      {/* After the newest scene, which is where a quest card or a found card was just told. */}
+      {(waiting || deckOpen) && streaming === null && (
+        <DeckPanel {...props.deck} state={state} busy={busy} />
       )}
 
       {state.pending !== null && streaming === null && (

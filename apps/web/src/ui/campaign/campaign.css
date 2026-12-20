@@ -168,9 +168,8 @@
 .cmp-open-head h2 {
   margin: 4px 0 0;
 }
-.cmp-journal-link {
-  align-self: flex-start;
-  margin-bottom: 8px;
+.cmp-story-links {
+  justify-content: space-between;
 }
 .cmp-story {
   display: flex;
@@ -230,4 +229,86 @@
 }
 .cmp-end h3 {
   margin: 0 0 6px;
+}
+
+/* The deck and inventory */
+.cmp-deck {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+}
+.cmp-deck h3,
+.cmp-deck h4 {
+  margin: 0;
+}
+.cmp-quest {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px;
+  border-left: 4px solid var(--accent);
+  background: var(--bg-sunken);
+}
+.cmp-quest p,
+.cmp-offer p {
+  margin: 0 0 6px;
+}
+.cmp-inventory {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cmp-inventory li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cmp-card-img {
+  width: 160px;
+  max-width: 100%;
+  border-radius: 8px;
+}
+.cmp-card-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 160px;
+  max-width: 100%;
+  aspect-ratio: 63 / 88;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-sunken);
+  text-align: center;
+}
+.cmp-swap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cmp-swap select {
+  width: 100%;
+}
+.cmp-decklist ul {
+  columns: 2 200px;
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+.cmp-locked {
+  color: var(--accent);
+}
+.cmp-scene-cards {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: var(--accent);
+}
+.cmp-scene-cards .cmp-refused {
+  color: var(--text-dim);
 }

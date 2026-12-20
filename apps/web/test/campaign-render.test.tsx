@@ -73,9 +73,24 @@ const battleActions = {
   onPrepare: noop,
   onFight: noop,
   onAftermath: noop,
+  blocked: null as string | null,
 };
+const PLAYER_DECK = [
+  'Commander:',
+  '1 Synthetic Wanderer',
+  '',
+  'Deck:',
+  '1 Synthetic Grove Guard',
+  '1 Synthetic Elf Scout',
+  '97 Forest',
+].join('\n');
 const storyProps = {
   battle: battleActions,
+  deck: {
+    deck: PLAYER_DECK,
+    editable: true,
+    actions: { onSwap: noop, onPutBack: noop, onKeep: noop },
+  },
   streaming: null,
   busy: false,
   problem: null,
@@ -300,5 +315,89 @@ describe('the story', () => {
     );
     expect(out).toContain('The whole story');
     expect(out).toContain('Scene 2 text.');
+  });
+});
+
+describe('the deck and inventory', () => {
+  const draw = (patch: Partial<CampaignState>, extra: Partial<typeof storyProps> = {}) =>
+    renderToStaticMarkup(
+      <StoryView {...storyProps} {...extra} state={story(patch)} scenes={[scene(1, null)]} />,
+    );
+
+  test('stays folded behind a link until something in it waits for the player', () => {
+    const out = draw({ inventory: ['Synthetic Lantern'] });
+    expect(out).toContain('Your deck and inventory (1)');
+    expect(out).not.toContain('Swap into my deck');
+  });
+
+  test('a quest card to place opens it, and holds the battle back', () => {
+    const quest = { card: 'Synthetic Scout', reason: 'Guide her home.', replaced: null };
+    const out = draw(
+      {
+        quests: [quest],
+        inventory: ['Synthetic Lantern'],
+        pending: {
+          spec: { title: 'The Ambush', enemy: 'Raiders', boss: false, commander: null },
+          scene: 1,
+          deck: { name: 'Raiders of the Deep', text: '1 Forest' },
+          result: null,
+          losses: 0,
+        },
+      },
+      {
+        battle: { ...battleActions, blocked: 'Put Synthetic Scout in your deck first.' },
+      },
+    );
+    expect(out).toContain('Quest card: Synthetic Scout.');
+    expect(out).toContain('Guide her home.');
+    expect(out).toContain('Put it in my deck');
+    expect(out).toContain('Swap into my deck');
+    // The replaceable cards: the 99, never the commander.
+    expect(out).toContain('>Synthetic Grove Guard</option>');
+    expect(out).not.toContain('>Synthetic Wanderer</option>');
+    expect(out).toContain('Put Synthetic Scout in your deck first.');
+    expect(out).toMatch(/disabled=""[^>]*>Fight</);
+    expect(out).toContain('The deck (100 cards)');
+  });
+
+  test('a released quest card offers its replaced card back; a placed one is marked locked', () => {
+    const out = draw({
+      quests: [{ card: 'Synthetic Elf Scout', reason: 'Guide her.', replaced: 'Forest' }],
+      offers: [{ card: 'Synthetic Grove Guard', replaced: 'Synthetic Old Map' }],
+      inventory: ['Synthetic Old Map'],
+    });
+    expect(out).toContain('The quest of Synthetic Grove Guard is over.');
+    expect(out).toContain('Put Synthetic Old Map back');
+    expect(out).toContain('Keep Synthetic Grove Guard');
+    expect(out).toContain('Synthetic Elf Scout<span class="cmp-locked"> · on a quest</span>');
+    expect(out).not.toContain('>Synthetic Elf Scout</option>');
+  });
+
+  test('a finished campaign shows the deck read-only', () => {
+    const out = draw(
+      { phase: 'finished', offers: [{ card: 'Synthetic Grove Guard', replaced: 'Forest' }] },
+      { deck: { ...storyProps.deck, editable: false } },
+    );
+    expect(out).toContain('The quest of Synthetic Grove Guard is over.');
+    expect(out).not.toContain('Put Forest back');
+  });
+
+  test('a scene shows the cards it gave and the ones it could not give', () => {
+    const out = renderToStaticMarkup(
+      <StoryView
+        {...storyProps}
+        state={story()}
+        scenes={[
+          scene(1, null, {
+            cards: [
+              { name: 'Synthetic Lantern', kind: 'found', refused: null },
+              { name: 'Synthetic Fire Imp', kind: 'found', refused: 'it is red' },
+            ],
+          }),
+        ]}
+      />,
+    );
+    expect(out).toContain('You found: Synthetic Lantern (in your inventory)');
+    expect(out).toContain('Synthetic Fire Imp could not be given: it is red.');
   });
 });

@@ -6,14 +6,16 @@
  * A battle leaves this screen for an ordinary game (`startBattle`); the game-over screen comes back here with the result
  * (`finishBattle`), which is saved and told as the next scene.
  */
+import type { ScryfallClient } from '@commander-arena/cards';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { createBuilderApi } from '../../builder/claude';
 import { type CampaignApi, type CampaignSummary, createCampaignApi } from '../../campaign/api';
+import { type CardCheck, createCardCheck } from '../../campaign/cards';
 import { createDmApi } from '../../campaign/claude';
 import type { DmApi } from '../../campaign/dm';
 import { createEnemyDecks } from '../../campaign/enemy';
 import { dollars, estimateScenesUsd } from '../../campaign/estimate';
-import type { BattleSpec } from '../../campaign/schema';
+import type { BattleSpec, CampaignState } from '../../campaign/schema';
 import {
   CampaignSession,
   type EnemyDeckResult,
@@ -21,7 +23,7 @@ import {
   readScenes,
   type StepResult,
 } from '../../campaign/session';
-import { awaitsBossChoice } from '../../campaign/world';
+import { awaitsBossChoice, questsToPlace } from '../../campaign/world';
 import { readKey, readMode } from '../../game/claude/settings';
 import { startBattleOptions } from '../../precons/start';
 import type { BattleOver } from '../../store';
@@ -40,11 +42,22 @@ import './campaign.css';
 
 const NO_SUBSCRIBE = () => () => undefined;
 
+/** A battle waits for every quest card to be in the deck. */
+function questBlock(state: CampaignState): string | null {
+  const waiting = questsToPlace(state);
+  if (waiting.length === 0) return null;
+  return `Put ${waiting.map((q) => q.card).join(' and ')} in your deck first: a quest card goes with you into every battle.`;
+}
+
 export interface CampaignDeps {
   readonly dm: DmApi;
   readonly campaigns: CampaignApi;
   /** Builds a battle's enemy deck; absent where the card search is not available. */
   readonly enemyDecks?: (spec: BattleSpec) => Promise<EnemyDeckResult>;
+  /** Checks the cards the DM gives; absent where the card lookup is not available. */
+  readonly cardCheck?: CardCheck;
+  /** Looks cards up for their pictures in the deck panel. */
+  readonly client?: ScryfallClient;
 }
 
 /** Signed in, and a key saved: the campaigns themselves. Otherwise what is missing. */
@@ -66,6 +79,9 @@ export function CampaignScreen({ deps }: { deps?: CampaignDeps }) {
     return {
       dm: createDmApi({ apiKey, mode: readMode() }),
       campaigns: createCampaignApi((url, init) => fetch(url, init)),
+      ...(client === undefined || support === undefined
+        ? {}
+        : { client, cardCheck: createCardCheck({ client, support }) }),
       ...(search === undefined || client === undefined || support === undefined
         ? {}
         : {
@@ -226,7 +242,7 @@ function Campaigns({ deps }: { deps: CampaignDeps }) {
   /** Leaves for the battle's game: the campaign's copy of the player's deck against the enemy deck built for it. */
   const fight = async (s: CampaignSession, claude: boolean) => {
     const pending = s.state.pending;
-    if (pending === null || pending.deck === null) return;
+    if (pending === null || pending.deck === null || questsToPlace(s.state).length > 0) return;
     setBusy(true);
     setProblem(null);
     try {
@@ -426,6 +442,17 @@ function Campaigns({ deps }: { deps: CampaignDeps }) {
               onPrepare: () => void run(() => session.prepareBattle()),
               onFight: (claude) => void fight(session, claude),
               onAftermath: () => void aftermath(session),
+              blocked: questBlock(state),
+            }}
+            deck={{
+              deck: session.deck,
+              editable: state.phase !== 'finished',
+              actions: {
+                onSwap: (card, cut) => void run(() => session.swapIn(card, cut)),
+                onPutBack: (offer) => void run(() => session.putBack(offer)),
+                onKeep: (offer) => void run(() => session.keepQuestCard(offer)),
+              },
+              ...(deps.client === undefined ? {} : { client: deps.client }),
             }}
           />
         )}

@@ -43,6 +43,14 @@ const character = z.object({
   note: z.string().max(300),
 });
 
+const cardEvent = z.object({
+  name: cardName,
+  /** found: the player may add it to their deck. quest: it must go in the deck until its quest ends. */
+  kind: z.enum(['found', 'quest']),
+  /** Why: where it was found, or what the quest is ("escort her to the elven city"). */
+  reason: line(300),
+});
+
 const faction = z.object({
   name: line(80),
   attitude: z.enum(ATTITUDES),
@@ -114,6 +122,10 @@ export const sceneReplySchema = z.object({
   battle: battleSpecSchema.nullable(),
   /** The campaign (or this chapter) ends with this scene. */
   end: z.boolean(),
+  /** Cards the player gets in this scene: found (to the inventory) or quest (into the deck until released). Checked by code. */
+  cards: z.array(cardEvent).max(3),
+  /** Quest cards whose quest ends in this scene, by name. */
+  questsReleased: z.array(cardName).max(4),
 });
 export type SceneReply = z.infer<typeof sceneReplySchema>;
 
@@ -157,6 +169,16 @@ export const campaignStateSchema = z.object({
   factions: z.array(faction).max(16),
   flags: z.array(z.string().max(120)).max(40),
   enemyShift: z.union([z.literal(-1), z.literal(0), z.literal(1)]),
+  /** Cards found in the story and not in the deck, by name; the player swaps them in between battles. */
+  inventory: z.array(cardName).max(100),
+  /** Quest cards: each goes in the deck (in place of `replaced`) and stays there until the DM releases it. */
+  quests: z
+    .array(z.object({ card: cardName, reason: line(300), replaced: cardName.nullable() }))
+    .max(4),
+  /** Released quest cards still in the deck: the player is offered to put the card they replaced back. */
+  offers: z.array(z.object({ card: cardName, replaced: cardName })).max(8),
+  /** Cards the DM gave that failed the check, with why: told to the DM with the next scene. */
+  cardNotes: z.array(z.string().max(400)).max(8),
   /** A battle the story has reached and whose aftermath is not yet told. */
   pending: z
     .object({
@@ -183,6 +205,17 @@ export const sceneRecordSchema = z.object({
   choices: z.array(z.string().max(160)).max(4),
   /** The battle this scene ended with, by title. */
   battle: z.string().max(80).nullable(),
+  /** The cards this scene gave, and the ones that could not be given (with why). */
+  cards: z
+    .array(
+      z.object({
+        name: z.string().max(150),
+        kind: z.enum(['found', 'quest']),
+        refused: z.string().max(400).nullable(),
+      }),
+    )
+    .max(3)
+    .optional(),
 });
 export type SceneRecord = z.infer<typeof sceneRecordSchema>;
 
@@ -204,6 +237,10 @@ export function newCampaignState(length: CampaignLength, request: string): Campa
     factions: [],
     flags: [],
     enemyShift: 0,
+    inventory: [],
+    quests: [],
+    offers: [],
+    cardNotes: [],
     pending: null,
   };
 }

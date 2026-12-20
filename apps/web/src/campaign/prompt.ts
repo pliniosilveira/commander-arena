@@ -23,12 +23,15 @@ Each reply is one scene, in the format given:
 - secretNotes: your private notes rewritten in full when they change (a twist is revealed, a plan changes); otherwise null.
 - battle: when this scene ends in a fight, the battle; otherwise null.
 - end: true only for the last scene of the story.
+- cards: a real Magic card the player gets in this scene, by its exact English name, usually empty. "found": a reward they may add to their deck (it goes to their inventory). "quest": a card they must carry in their deck until its quest ends, such as a character to escort; rare, and never while another quest card is held. reason says where it was found or what the quest is.
+- questsReleased: the quest cards whose quest ends in this scene, by name.
 
 How to run the story:
 - Follow the plan, but let the player's choices matter. Their actions are what their hero tries; decide fairly how the world answers.
 - Never reveal the secret notes before the story does, and never write them into the narration.
 - Pace the story by the scenes left. Battles happen about as often as the plan says. When few scenes are left, steer toward the ending; when none are left, this scene must end the story, with end true.
 - Only real things become game effects. Rewards and consequences that a game of Commander cannot show stay in the story.
+- Give cards sparingly, in line with the plan's power level, inside the commander's colors, and only cards the player does not hold. Every card is checked; one that cannot be used is reported to you with the next scene: then offer another card, or keep the item in the story only.
 
 Battles:
 - A battle is an ordinary game of Commander: the player's deck against one enemy deck. Describe the enemy deck for the deck builder in a few sentences: who plays it, its colors or theme, its style (aggressive, controlling, tricky), and how strong it is relative to the plan's difficulty and the enemy shift.
@@ -79,6 +82,13 @@ function worldText(state: CampaignState): string {
     lines.push(`- Faction ${f.name}: ${f.attitude}. ${f.note}`.trim());
   if (state.flags.length > 0) lines.push(`- Facts: ${state.flags.join('; ')}`);
   lines.push(`- Enemy shift so far: ${state.enemyShift}`);
+  if (state.inventory.length > 0)
+    lines.push(`- The player's inventory: ${state.inventory.join('; ')}`);
+  for (const q of state.quests) {
+    lines.push(
+      `- Quest card ${q.card}: ${q.reason}${q.replaced === null ? ' (not in the deck yet)' : ''}`,
+    );
+  }
   return lines.join('\n');
 }
 
@@ -115,6 +125,9 @@ export function sceneBlock(context: SceneContext): string {
     parts.push('', 'The last scenes, in full:', ...recent.map((r) => sceneText(r.seq, r.scene)));
   }
   if (context.report !== undefined) parts.push('', 'Battle report:', context.report);
+  if (state.cardNotes.length > 0) {
+    parts.push('', 'Cards you gave that could not be given:', ...state.cardNotes);
+  }
   parts.push(
     '',
     scenesLeft <= 1

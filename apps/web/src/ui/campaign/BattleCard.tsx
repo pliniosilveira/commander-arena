@@ -17,6 +17,8 @@ export interface BattleActions {
   readonly onFight: (claude: boolean) => void;
   /** Goes on with the story after the last game, a boss defeat included. */
   readonly onAftermath: () => void;
+  /** Why the battle cannot be fought yet (a quest card is not in the deck), or null. */
+  readonly blocked: string | null;
 }
 
 const times = (n: number) => (n === 1 ? 'once' : `${n} times`);
@@ -104,11 +106,16 @@ export function BattleCard({
               An ordinary battle is fought once: win or lose, the story goes on from it.
             </p>
           )}
+          {actions.blocked !== null && (
+            <p className="cmp-help" role="note">
+              {actions.blocked}
+            </p>
+          )}
           <div className="cmp-row">
             <button
               type="button"
               className="scr-btn scr-btn-primary"
-              disabled={busy}
+              disabled={busy || actions.blocked !== null}
               onClick={() => actions.onFight(spec.boss && actions.claudeBoss && claude)}
             >
               {choice ? 'Fight again' : 'Fight'}

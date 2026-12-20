@@ -14,7 +14,9 @@
  */
 import { callCostUsd } from '../game/claude/prices';
 import type { CampaignApi, CampaignRecord, SceneRecord as StoredScene } from './api';
+import type { CardCheck, CardVerdict } from './cards';
 import { pack, unpack } from './codec';
+import { commanderNamesOf, mainCardsOf } from './deck';
 import { type CallCost, type DmApi, foldSummary, playScene, proposePlan } from './dm';
 import { battleReport } from './prompt';
 import {
@@ -30,11 +32,16 @@ import {
 } from './schema';
 import {
   acceptPlan,
+  applyCards,
   applyScene,
   awaitsBossChoice,
+  type DeckChange,
+  keepQuestCard,
   newChapter,
+  putBack,
   sceneRecordOf,
   scenesLeft,
+  swapIn,
   withBattleResult,
   withEnemyDeck,
   withPlayerTalk,
@@ -76,6 +83,8 @@ export interface SessionDeps {
   readonly campaigns: CampaignApi;
   /** Builds a battle's enemy deck. Absent, battles cannot be prepared (the plan and the story still work). */
   readonly enemyDecks?: (spec: BattleSpec) => Promise<EnemyDeckResult>;
+  /** Checks the cards the DM gives (`cards.ts`). Absent, every card is refused and the DM is told why. */
+  readonly cardCheck?: CardCheck;
 }
 
 const RESULT_WORDS = { win: 'Won', lose: 'Lost', draw: 'Drew' };
@@ -93,26 +102,14 @@ async function readScene(stored: StoredScene): Promise<NumberedScene> {
   return { seq: stored.seq, scene: checked.data };
 }
 
-const CARD_LINE = /^(\d+)x?\s+(.+?)(?:\s+\(.*)?$/i;
-
 /**
  * The commanders named in a decklist's commander section (two for partners, joined with "and"), or the deck's first card: what
  * the DM is told.
  */
 export function commanderOf(deck: string): string {
-  const lines = deck.split('\n').map((l) => l.trim());
-  const header = lines.findIndex((l) => /^commanders?:?$/i.test(l));
-  const names: string[] = [];
-  for (const line of header >= 0 ? lines.slice(header + 1) : lines) {
-    const card = CARD_LINE.exec(line);
-    if (card === null) {
-      if (names.length > 0 || header < 0) break;
-      continue;
-    }
-    names.push(card[2] ?? '');
-    if (header < 0) break;
-  }
-  return names.length === 0 ? 'unknown' : names.join(' and ');
+  const names = commanderNamesOf(deck);
+  if (names.length > 0) return names.join(' and ');
+  return mainCardsOf(deck)[0]?.name ?? 'unknown';
 }
 
 export class CampaignSession {
@@ -198,14 +195,19 @@ export class CampaignSession {
     if (cost !== null) this.costUsd += callCostUsd(cost.model, cost.usage);
   }
 
-  /** Saves `state` (and a new scene) from the version this page has; on success the page holds both. */
-  private async save(state: CampaignState, scene?: SceneRecord): Promise<StepResult> {
+  /** Saves `state` (and a new scene, and a changed deck) from the version this page has; on success the page holds them. */
+  private async save(
+    state: CampaignState,
+    scene?: SceneRecord,
+    deck?: string,
+  ): Promise<StepResult> {
     const title = state.plan?.title ?? this.row.title;
     const status = state.phase === 'finished' ? 'finished' : 'active';
     const packedState = await pack(state);
+    const nextDeck = deck ?? this.row.deck;
     const saved = await this.deps.campaigns.save(this.row.id, {
       title,
-      deck: this.row.deck,
+      deck: nextDeck,
       state: packedState,
       costCents: this.costCents,
       baseVersion: this.row.version,
@@ -230,6 +232,7 @@ export class CampaignSession {
       ...this.row,
       title,
       status,
+      deck: nextDeck,
       version: saved.version,
       sceneCount: saved.sceneCount,
       costCents: this.costCents,
@@ -333,10 +336,54 @@ export class CampaignSession {
     this.charge(result.cost);
     if (!result.ok) return { ok: false, problem: result.problem };
     const seq = this.row.sceneCount + 1;
-    let next = applyScene(state, result.value, seq);
+    const reply = result.value;
+    const verdicts = await this.checkCards(
+      reply.cards.map((c) => c.name),
+      state,
+    );
+    const given = applyCards(applyScene(state, reply, seq), reply, verdicts);
+    let next = given.state;
     // No scene can follow the last one the campaign holds.
     if (seq >= SCENE_CAP && next.pending === null) next = { ...next, phase: 'finished' };
-    return this.save(next, sceneRecordOf(result.value, journal));
+    const record = sceneRecordOf(reply, journal);
+    return this.save(next, given.record.length === 0 ? record : { ...record, cards: given.record });
+  }
+
+  /** The check of the cards a scene gives; a check that cannot run refuses them all, with the reason. */
+  private async checkCards(names: readonly string[], state: CampaignState): Promise<CardVerdict[]> {
+    if (names.length === 0) return [];
+    const refuseAll = (reason: string) =>
+      names.map((name) => ({ ok: false as const, name, reason }));
+    if (this.deps.cardCheck === undefined) return refuseAll('cards cannot be checked on this page');
+    try {
+      return await this.deps.cardCheck(names, {
+        deck: this.row.deck,
+        inventory: state.inventory,
+        quests: state.quests.map((q) => q.card),
+      });
+    } catch {
+      return refuseAll('it could not be checked right now');
+    }
+  }
+
+  private async changeDeck(change: DeckChange): Promise<StepResult> {
+    if (!change.ok) return { ok: false, problem: change.problem };
+    return this.save(change.state, undefined, change.deck);
+  }
+
+  /** `card`, from the inventory or a quest card to place, goes into the deck in place of `cut`, which goes to the inventory. */
+  swapIn(card: string, cut: string): Promise<StepResult> {
+    return this.changeDeck(swapIn(this.stateNow, this.row.deck, card, cut));
+  }
+
+  /** A released quest card leaves the deck, and the card it replaced comes back. */
+  putBack(offer: number): Promise<StepResult> {
+    return this.changeDeck(putBack(this.stateNow, this.row.deck, offer));
+  }
+
+  /** The player keeps a released quest card in the deck. */
+  keepQuestCard(offer: number): Promise<StepResult> {
+    return this.save(keepQuestCard(this.stateNow, offer));
   }
 
   /** Builds and saves the waiting battle's enemy deck, once: a boss fought again meets the same deck. */

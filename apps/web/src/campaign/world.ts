@@ -3,6 +3,8 @@
  * this code decides. A reply never moves the enemy more than one step from the plan, a battle waits until it is played, and the
  * lists stay within the sizes the saved state allows.
  */
+import type { CardVerdict } from './cards';
+import { mainCardsOf, sameCard, swapCard } from './deck';
 import {
   type BattleResult,
   type CampaignState,
@@ -146,4 +148,114 @@ export function newChapter(state: CampaignState, request: string): CampaignState
     pending: null,
     enemyShift: 0,
   };
+}
+
+/** The scene record's account of the cards a scene gave. */
+export type CardRecord = NonNullable<SceneRecord['cards']>[number];
+
+const without = (list: readonly string[], name: string): string[] => {
+  const at = list.findIndex((n) => sameCard(name, n));
+  return at < 0 ? [...list] : [...list.slice(0, at), ...list.slice(at + 1)];
+};
+
+/**
+ * The cards of a scene: released quests first (a card the player placed offers its replaced card back), then each card the check
+ * passed, a found card to the inventory and a quest card to the quests (one quest at a time). The refused ones become notes for
+ * the DM's next scene, which replace the notes this scene was told.
+ */
+export function applyCards(
+  state: CampaignState,
+  reply: Pick<SceneReply, 'cards' | 'questsReleased'>,
+  verdicts: readonly CardVerdict[],
+): { state: CampaignState; record: CardRecord[] } {
+  let quests = [...state.quests];
+  const offers = [...state.offers];
+  for (const name of reply.questsReleased) {
+    const quest = quests.find((q) => sameCard(name, q.card));
+    if (quest === undefined) continue;
+    quests = quests.filter((q) => q !== quest);
+    if (quest.replaced !== null) offers.push({ card: quest.card, replaced: quest.replaced });
+  }
+  let inventory = [...state.inventory];
+  const notes: string[] = [];
+  const record: CardRecord[] = [];
+  for (const [index, event] of reply.cards.entries()) {
+    const verdict = verdicts[index];
+    let refused: string | null =
+      verdict === undefined ? 'it could not be checked' : verdict.ok ? null : verdict.reason;
+    if (refused === null && event.kind === 'quest' && quests.length > 0) {
+      refused = 'the player already has a quest card, and there is one quest at a time';
+    }
+    const name = verdict?.ok === true ? verdict.name : event.name;
+    record.push({ name, kind: event.kind, refused });
+    if (refused !== null) {
+      notes.push(`${event.name} (${event.kind}): ${refused}.`);
+    } else if (event.kind === 'found') {
+      inventory.push(name);
+    } else {
+      quests.push({ card: name, reason: event.reason, replaced: null });
+    }
+  }
+  inventory = inventory.slice(Math.max(0, inventory.length - 100));
+  return {
+    state: { ...state, inventory, quests, offers: offers.slice(-8), cardNotes: notes },
+    record,
+  };
+}
+
+/** Quest cards not yet in the deck: no battle starts until they are. */
+export function questsToPlace(state: CampaignState): CampaignState['quests'] {
+  return state.quests.filter((q) => q.replaced === null);
+}
+
+/** Can `name` leave the deck? Not a commander's slot, and not a quest card still on its quest. */
+export function isLocked(state: CampaignState, name: string): boolean {
+  return state.quests.some((q) => q.replaced !== null && sameCard(name, q.card));
+}
+
+export type DeckChange =
+  | { readonly ok: true; readonly state: CampaignState; readonly deck: string }
+  | { readonly ok: false; readonly problem: string };
+
+/** `card` (from the inventory, or a quest card to place) goes into the deck in place of `cut`, which goes to the inventory. */
+export function swapIn(state: CampaignState, deck: string, card: string, cut: string): DeckChange {
+  const quest = state.quests.find((q) => q.replaced === null && sameCard(card, q.card));
+  const fromInventory = state.inventory.some((n) => sameCard(card, n));
+  if (quest === undefined && !fromInventory) {
+    return { ok: false, problem: `${card} is not in your inventory.` };
+  }
+  if (!mainCardsOf(deck).some((e) => sameCard(cut, e.name))) {
+    return { ok: false, problem: `${cut} is not one of the 99 cards of your deck.` };
+  }
+  if (isLocked(state, cut)) {
+    return { ok: false, problem: `${cut} is on a quest and stays in your deck until it ends.` };
+  }
+  const next = swapCard(deck, cut, quest?.card ?? card);
+  if (next === null) return { ok: false, problem: `${cut} could not be taken out.` };
+  const inventory = [
+    ...(quest === undefined ? without(state.inventory, card) : state.inventory),
+    cut,
+  ];
+  const quests = state.quests.map((q) => (q === quest ? { ...q, replaced: cut } : q));
+  return { ok: true, state: { ...state, inventory, quests }, deck: next };
+}
+
+/** A released quest card leaves the deck for the inventory, and the card it replaced comes back. */
+export function putBack(state: CampaignState, deck: string, offer: number): DeckChange {
+  const found = state.offers[offer];
+  if (found === undefined) return { ok: false, problem: 'There is nothing to put back.' };
+  const offers = state.offers.filter((_, i) => i !== offer);
+  if (!state.inventory.some((n) => sameCard(found.replaced, n))) {
+    // The replaced card was swapped back in some other way already: nothing to do but drop the offer.
+    return { ok: true, state: { ...state, offers }, deck };
+  }
+  const next = swapCard(deck, found.card, found.replaced);
+  if (next === null) return { ok: true, state: { ...state, offers }, deck };
+  const inventory = [...without(state.inventory, found.replaced), found.card];
+  return { ok: true, state: { ...state, inventory, offers }, deck: next };
+}
+
+/** The player keeps a released quest card in the deck. */
+export function keepQuestCard(state: CampaignState, offer: number): CampaignState {
+  return { ...state, offers: state.offers.filter((_, i) => i !== offer) };
 }

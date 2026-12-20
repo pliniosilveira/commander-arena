@@ -41,6 +41,8 @@ export function scene(extra: Partial<SceneReply> = {}): SceneReply {
     secretNotes: null,
     battle: null,
     end: false,
+    cards: [],
+    questsReleased: [],
     ...extra,
   };
 }
@@ -106,11 +108,11 @@ export async function backend() {
   return { d1, campaigns: createCampaignApi(fetchFn) };
 }
 
-export async function playing(dm: RecordedDm, extra: Partial<SessionDeps> = {}) {
+export async function playing(dm: RecordedDm, extra: Partial<SessionDeps> = {}, deck = DECK) {
   const { campaigns, d1 } = await backend();
   const session = await CampaignSession.create(
     { dm, campaigns, ...extra },
-    { deck: DECK, length: 'short', request: 'A sea mystery' },
+    { deck, length: 'short', request: 'A sea mystery' },
   );
   if (session === null) throw new Error('no session');
   dm.queue(PLAN);
