@@ -6249,7 +6249,7 @@ function runEffect(
       const amount = amountOf(state, effect.amount, ctx, targets);
       if (amount <= 0) return done(state);
       for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
-        const got = gainEnergy(next, seat, amount, flow, res.source);
+        const got = gainEnergy(next, seat, amount, flow, res.source, res.controller);
         if (got.kind === 'asked') return { state, events: [], front: [], needs: got.decision };
         next = got.state;
         events.push(...got.events);
@@ -6263,7 +6263,7 @@ function runEffect(
       const amount = amountOf(state, effect.amount, ctx, targets);
       if (amount <= 0) return done(state);
       for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
-        const gave = givePoisonCounters(next, seat, amount);
+        const gave = givePoisonCounters(next, seat, amount, res.controller);
         next = gave.state;
         events.push(...gave.events);
       }
@@ -6275,7 +6275,7 @@ function runEffect(
       const amount = amountOf(state, effect.amount, ctx, targets);
       if (amount <= 0) return done(state);
       for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
-        const gave = giveExperienceCounters(next, seat, amount);
+        const gave = giveExperienceCounters(next, seat, amount, res.controller);
         next = gave.state;
         events.push(...gave.events);
       }
@@ -6287,7 +6287,7 @@ function runEffect(
       const amount = amountOf(state, effect.amount, ctx, targets);
       if (amount <= 0) return done(state);
       for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
-        const got = gainRadCounters(next, seat, amount);
+        const got = gainRadCounters(next, seat, amount, res.controller);
         next = got.state;
         events.push(...got.events);
       }
@@ -6327,12 +6327,17 @@ function runEffect(
         const poison = have.poison;
         const experience = have.experience ?? 0;
         const rad = have.rad ?? 0;
-        const got = gainEnergy(next, seat, have.energy ?? 0, flow, res.source);
+        const got = gainEnergy(next, seat, have.energy ?? 0, flow, res.source, res.controller);
         if (got.kind === 'asked') return { state, events: [], front: [], needs: got.decision };
         // CR 614.1a (Winding Constrictor): each kind of counter the player gets is more by the extra counters of their effects, so the poison, experience and rad go through the same helpers.
-        const poisoned = givePoisonCounters(got.state, seat, poison);
-        const experienced = giveExperienceCounters(poisoned.state, seat, experience);
-        const radded = gainRadCounters(experienced.state, seat, rad);
+        const poisoned = givePoisonCounters(got.state, seat, poison, res.controller);
+        const experienced = giveExperienceCounters(
+          poisoned.state,
+          seat,
+          experience,
+          res.controller,
+        );
+        const radded = gainRadCounters(experienced.state, seat, rad, res.controller);
         next = radded.state;
         events.push(...poisoned.events, ...got.events, ...experienced.events, ...radded.events);
       }
@@ -6457,7 +6462,7 @@ function runEffect(
       let afterCounters = state;
       const monstrousEvents: GameEvent[] = [];
       if (count > 0 && !blocks(state, counterBlockers(state), source, '+1/+1')) {
-        const put = counterCountOn(state, source, '+1/+1', count);
+        const put = counterCountOn(state, source, '+1/+1', count, ctx.controller);
         afterCounters = patchObject(afterCounters, source.id, {
           counters: { ...source.counters, '+1/+1': (source.counters['+1/+1'] ?? 0) + put },
         });
@@ -6488,7 +6493,7 @@ function runEffect(
       let afterCounters = state;
       const renownEvents: GameEvent[] = [];
       if (count > 0 && !blocks(state, counterBlockers(state), source, '+1/+1')) {
-        const put = counterCountOn(state, source, '+1/+1', count);
+        const put = counterCountOn(state, source, '+1/+1', count, ctx.controller);
         afterCounters = patchObject(afterCounters, source.id, {
           counters: { ...source.counters, '+1/+1': (source.counters['+1/+1'] ?? 0) + put },
         });

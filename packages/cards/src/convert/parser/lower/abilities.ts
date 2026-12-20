@@ -1390,6 +1390,19 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       what: objects.other ? { ...filter, other: true } : filter,
     });
   }
+  if (event.verb === 'countersDoubleYouPut') {
+    // "If you would put one or more counters on a permanent or player, put twice that many ..." (Innkeeper's Talent, CR 614.1a, 122.6a): the engine's `countersDouble` of every
+    // permanent and player, for the counters the controller puts.
+    if (event.condition !== undefined || Object.keys(event.args).length > 0)
+      return failure(ability);
+    const blocked = gate(ability, [
+      'ability:replacement',
+      'replacement:countersDouble',
+      'selector:countersDoubleYouPut',
+    ]);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'countersDouble', what: {}, byYou: true, players: true });
+  }
   if (event.verb === 'proliferateDouble') {
     // CR 701.34a, 614.1a, 614.5 (Tekuthal, Inquiry Dominus): the controller proliferates twice each time they would.
     if (event.condition !== undefined || Object.keys(event.args).length > 0)

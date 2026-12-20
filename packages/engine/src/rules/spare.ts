@@ -58,7 +58,7 @@ function markKept(
     if (!ins.players.includes(controllerOf(next, obj))) continue;
     if (!derive(next, obj).types.some((t) => ins.types.includes(t))) continue;
     if (blocks(next, blockers, obj, counter)) continue;
-    const put = bonusCounters(next, bonuses, obj, counter, 1);
+    const put = bonusCounters(next, bonuses, obj, counter, 1, res.controller);
     next = patchObject(next, id, {
       counters: { ...obj.counters, [counter]: (obj.counters[counter] ?? 0) + put },
     });

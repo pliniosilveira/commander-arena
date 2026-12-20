@@ -2157,6 +2157,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'searchMandatoryPut',
     // "Put it onto the battlefield tapped if it's a land card. Otherwise, put it into your hand" after a search (CR 608.2c; `search.mayPut.foundIs`, Archdruid's Charm).
     'searchFoundIsPut',
+    // "If you would put one or more counters on a permanent or player, put twice that many ..." (CR 614.1a, 122.6a; `countersDouble.byYou` and `players`, Innkeeper's Talent).
+    'countersDoubleYouPut',
     // "Search your library for a Forest card, put it onto the battlefield tapped under target player's control" (CR 110.2a, 701.23; `search.controlledBy`).
     'searchControlledBy',
     // D-181: "target spell or ability with a single target" (`ObjectFilter.singleTarget`).
@@ -4335,6 +4337,8 @@ export const SELECTOR_KINDS = [
   'searchMandatoryPut',
   /** "Put it onto the battlefield tapped if it's a land card. Otherwise, put it into your hand" (CR 608.2c): the engine's `search.mayPut.foundIs`. */
   'searchFoundIsPut',
+  /** "If you would put one or more counters on a permanent or player, put twice that many ..." (CR 614.1a, 122.6a): the engine's `countersDouble.byYou` and `players`. */
+  'countersDoubleYouPut',
   /** "Put it onto the battlefield tapped under target player's control" after a search (CR 110.2a, Yavimaya Dryad): the engine's `search.controlledBy`. */
   'searchControlledBy',
   /** "That targets a creature" (CR 115.1, 601.2c, D-206): the engine's `ObjectFilter.targetsObject`. */

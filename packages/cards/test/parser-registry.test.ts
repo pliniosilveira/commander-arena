@@ -1247,6 +1247,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.player-counters-plus': asIs,
   'replacement.counters-double': asIs,
   'replacement.counters-double-each-kind': asIs,
+  'replacement.counters-double-you-put': asIs,
   'replacement.life-gain-bonus': asIs,
   'static.player-hexproof': asIs,
   'static.cant-lose-win': asIs,

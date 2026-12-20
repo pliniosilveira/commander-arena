@@ -14193,6 +14193,14 @@ export type Replacement =
       readonly what: ObjectFilter;
       /** Left out ("If an effect would put one or more counters on a permanent you control, it puts twice that many of those counters on that permanent instead", Doubling Season): every kind of counter, each doubled on its own. */
       readonly counter?: string;
+      /**
+       * "If you would put one or more counters on a permanent or player, ..." (Innkeeper's Talent; CR 614.1a, 122.6a, 120.3b): only the counters the controller of the permanent with the
+       * ability puts are doubled. Who puts counters: the controller of the spell or ability that puts them; for a permanent that enters with counters, its controller (CR 122.6a); for
+       * infect and toxic damage, the controller of the source (CR 120.3b); for proliferate, connive, amass and bolster, the player who does it.
+       */
+      readonly byYou?: true;
+      /** "... on a permanent or player, ..." (Innkeeper's Talent): the counters that player puts on a player (energy, experience, poison and rad) are doubled too. Only with `byYou`. */
+      readonly players?: true;
     }
   /**
    * "Each other Angel you control enters with an additional +1/+1 counter on it for each Angel you already control", "Each other creature
