@@ -200,19 +200,58 @@ const discardHandAction: Action = (subject, you, rule) =>
   subject.det === 'you'
     ? never(rule)
     : map(
-        spanned(sequence(verbWord('discard', you), pattern(/their hand(?![\p{L}\p{N}])/iu))),
-        ({ span }) =>
+        spanned(
+          sequence(
+            verbWord('discard', you),
+            pattern(/(all the cards in )?their hand(?![\p{L}\p{N}])/iu),
+          ),
+        ),
+        ({ value, span }) =>
           actionClause(
             rule,
             'discard',
-            { player: subject, hand: { kind: 'flag', value: true, span, rule } },
+            {
+              player: subject,
+              hand: { kind: 'flag', value: true, span, rule },
+              // "Target player discards all the cards in their hand, then draws that many cards" (Collective Defiance; CR 701.9a, 608.2c): the same whole-hand
+              // discard, whose cards "that many" counts afterwards.
+              ...(value[1][1] === undefined
+                ? {}
+                : { allCards: { kind: 'flag' as const, value: true, span, rule } }),
+            },
             span,
           ),
       );
 
+/**
+ * "They may discard up to X cards" (Mishra's Command; CR 701.9, 107.1c): the player chooses none to that many cards of their hand. "May" adds nothing to "up to", whose choices already
+ * include none, so both read as the engine's `discard` with `upTo`; what was discarded is what "that many" and "for each card discarded this way" count afterwards. A number or X.
+ */
+const discardUpToAction: Action = (subject, you, rule) =>
+  map(
+    spanned(
+      sequence(
+        choice<unknown>(
+          literal('may discard up to '),
+          sequence(verbWord('discard', you), literal('up to ')),
+        ),
+        family<IrArg>('amount', { only: NUMBER_OR_X }),
+        CARDS,
+      ),
+    ),
+    ({ value, span }) =>
+      actionClause(
+        rule,
+        'discard',
+        { player: subject, amount: value[1], upTo: { kind: 'flag', value: true, span, rule } },
+        span,
+      ),
+  );
+
 const discardAction: Action = (subject, you, rule) =>
   choice(
     discardHandAction(subject, you, rule),
+    discardUpToAction(subject, you, rule),
     map(
       spanned(
         sequence(
@@ -1041,6 +1080,11 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'each player discards their hand',
     'each player discards their hand, then draws seven cards',
     'target opponent discards their hand',
+    // Collective Defiance (CR 701.9a, 608.2c): the whole hand, whose cards "that many" counts afterwards.
+    'target player discards all the cards in their hand',
+    // Mishra's Command (CR 701.9, 107.1c): none to X cards, the player's choice.
+    'they may discard up to X cards',
+    'target opponent discards up to two cards',
     'you draw a card, then discard a card',
     'target opponent discards a card',
     'its controller gains 4 life',
@@ -1284,6 +1328,9 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'each player discards their hands',
     'each player discards its hand',
     'target player discards the hand',
+    'target player discards all the cards in your hand',
+    'they may discard up to two creature cards',
+    'they may discard up to cards',
     'you may draw a card',
     'you manifests the top card of your library',
     'its controller manifest the top card of their library',
