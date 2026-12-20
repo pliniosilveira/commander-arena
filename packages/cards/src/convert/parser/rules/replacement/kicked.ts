@@ -4,7 +4,7 @@
  * the whole statement over, period included. The lowering makes it the engine's `entersWithCounters` with `onlyIfKicked`
  * (the counters are there as the permanent enters, which a triggered ability could not do).
  */
-import { choice, fail, literal, optional, pattern, sequence } from '../../combinators';
+import { choice, fail, literal, map, optional, pattern, sequence } from '../../combinators';
 import type { IrAbility, IrClause, IrCondition, IrCounterSpec } from '../../ir/types';
 import { positiveCount } from '../amount/index';
 import { defineRule, family, spanned } from '../registry';
@@ -65,15 +65,26 @@ export const REPLACEMENT_ENTERS_WITH_COUNTERS_KICKED = defineRule<IrAbility>({
 const COUNTER_NAME = /[+-]\d+\/[+-]\d+|[a-z]+/iu;
 
 /**
+ * The conditions read after the counters ("~ enters with ... on it if you've cast two or more spells this turn."): what the controller has done or controls. Not the zone the
+ * spell was cast from ("if you didn't cast it from your hand", `replacement.enters-with-counters-unless-cast-from-hand`).
+ */
+const TRAILING_CONDITIONS = [
+  'condition.spells-cast-this-turn',
+  'condition.control-a',
+  'condition.control-at-least',
+] as const;
+
+/**
  * `replacement.enters-with-counters-if`: "If you control five or more untapped lands, ~ enters with two +1/+1 counters and a lifelink counter on it." (Dust Animus; CR 614.1c,
  * 614.12, 122.1b): the counters are put on the permanent only if the condition holds as it enters, read without it on the battlefield. A fixed number of one kind of counter,
- * and maybe one counter of a second kind ("and a lifelink counter"). The engine's `entersWithCounters` with `onlyIf`, once per kind. Not read: the kicked condition (the rule
+ * and maybe one counter of a second kind ("and a lifelink counter"). Since Effortless Master (Narset deck) the condition may follow the counters: "~ enters with two +1/+1
+ * counters on it if you've cast two or more spells this turn." The engine's `entersWithCounters` with `onlyIf`, once per kind. Not read: the kicked condition (the rule
  * above), "it enters", a count read as it enters, a third kind, another place than "on it", more after the sentence.
  */
 export const REPLACEMENT_ENTERS_WITH_COUNTERS_IF = defineRule<IrAbility>({
   id: 'replacement.enters-with-counters-if',
   family: 'replacement',
-  leading: ['if'],
+  leading: ['if', '~'],
   cites: [
     'CR 614.1c (Replacement Effects)',
     'CR 614.12 (Replacement Effects)',
@@ -83,6 +94,9 @@ export const REPLACEMENT_ENTERS_WITH_COUNTERS_IF = defineRule<IrAbility>({
     'If you control five or more untapped lands, ~ enters with two +1/+1 counters and a lifelink counter on it.',
     'If you control five or more untapped lands, ~ enters with two +1/+1 counters on it.',
     'If you control a Dragon, ~ enters the battlefield with a +1/+1 counter on it.',
+    // Effortless Master (CR 614.12, 601.2i): the condition after the counters, read as the permanent enters (its own spell already counted).
+    "~ enters with two +1/+1 counters on it if you've cast two or more spells this turn.",
+    '~ enters with a +1/+1 counter on it if you control a Dragon.',
   ],
   rejects: [
     'If ~ was kicked, ~ enters with a +1/+1 counter on it.',
@@ -92,13 +106,16 @@ export const REPLACEMENT_ENTERS_WITH_COUNTERS_IF = defineRule<IrAbility>({
     'If you control a Dragon, ~ enters with two +1/+1 counters, a flying counter, and a lifelink counter on it.',
     'If you control a Dragon, ~ enters with two +1/+1 counters on it and you gain 2 life.',
     'If you control a Dragon, ~ enters with a +1/+1 counter on it for each Dragon you control.',
+    "~ enters with two +1/+1 counters on it if you've cast two or more spells this turn",
+    '~ enters with two +1/+1 counters on it.',
+    '~ enters with X +1/+1 counters on it if you control a Dragon.',
+    'If you control a Dragon, ~ enters with two +1/+1 counters on it if you control a Dragon.',
+    "~ enters with three +1/+1 counters on it if you didn't cast it from your hand.",
+    '~ enters with two +1/+1 counters on it if ~ was kicked.',
   ],
   parse: (ctx, pos) => {
     const id = 'replacement.enters-with-counters-if';
-    const r = sequence(
-      literal('if '),
-      spanned(family<IrCondition>('condition')),
-      literal(', '),
+    const counters = sequence(
       ENTERS,
       literal(' with '),
       spanned(positiveCount),
@@ -109,10 +126,33 @@ export const REPLACEMENT_ENTERS_WITH_COUNTERS_IF = defineRule<IrAbility>({
         sequence(pattern(/ and an? /iu), spanned(pattern(COUNTER_NAME)), literal(' counter')),
         null,
       ),
-      literal(' on it.'),
+      literal(' on it'),
+    );
+    // "If <condition>, ~ enters with ..." (Dust Animus), or the condition after the counters (Effortless Master): "~ enters with ... on it if <condition>."
+    const r = choice(
+      map(
+        sequence(
+          literal('if '),
+          spanned(family<IrCondition>('condition')),
+          literal(', '),
+          counters,
+          literal('.'),
+        ),
+        ([, condition, , parts]) => ({ condition, parts }),
+      ),
+      map(
+        sequence(
+          counters,
+          literal(' if '),
+          spanned(family<IrCondition>('condition', { only: TRAILING_CONDITIONS })),
+          literal('.'),
+        ),
+        ([parts, , condition]) => ({ condition, parts }),
+      ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [, condition, , , , count, , kind, , also] = r.value;
+    const { condition } = r.value;
+    const [, , count, , kind, , also] = r.value.parts;
     // "If ~ was kicked, ..." is the kicked rule's (`onlyIfKicked`).
     if (condition.value.test.kind === 'kicked') return fail(ctx, pos);
     const name = kind.value[0].toLowerCase();

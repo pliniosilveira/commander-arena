@@ -248,6 +248,9 @@ const REDUCTION_CONDITIONS = [
   'condition.creature-died-this-turn',
   // Drag to the Roots (Delirium, CR 207.2c, 205.2a): "~ costs {2} less to cast as long as there are four or more card types among cards in your graveyard".
   'condition.card-types-among',
+  // Focus the Mind, Traxos, Academy Guardian (CR 601.2f, 601.2i): "if you've cast another spell this turn", "a noncreature spell": read from the turn log as the total cost is
+  // determined, before the spell itself is cast.
+  'condition.spells-cast-this-turn',
 ] as const;
 
 /**
@@ -333,6 +336,9 @@ export const STATIC_SELF_COST_REDUCTION = defineRule<IrStatic>({
     // Drag to the Roots (Delirium, CR 601.2f): "as long as", read as the cost is determined.
     '~ costs {2} less to cast as long as there are four or more card types among cards in your graveyard.',
     '~ costs {2} less to cast if there are four or more card types among cards in your graveyard.',
+    // Focus the Mind, Traxos, Academy Guardian (CR 601.2f, 601.2i): the spells cast this turn.
+    "~ costs {2} less to cast if you've cast another spell this turn.",
+    "~ costs {2} less to cast if you've cast a noncreature spell this turn.",
   ],
   rejects: [
     "~ costs {1} less to cast for each creature type among creatures you control. This effect can't reduce the amount of mana this spell costs by more than {W}.",
