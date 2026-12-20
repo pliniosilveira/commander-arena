@@ -628,6 +628,8 @@ export interface IrFilter {
   readonly chosenByOpponent?: true;
   /** "with {X} in its mana cost" (Quandrix Unlimited deck group E, CR 107.3, 202.1): a spell whose mana cost has an {X} (the engine's `xInManaCost`). */
   readonly xInManaCost?: true;
+  /** "a modal spell" (Riku of Many Paths, CR 700.2): a spell whose face has bulleted modes (the engine's `modal`). */
+  readonly modal?: true;
   /** "your first spell with {X} in its mana cost each turn" (Quandrix Unlimited deck group E, CR 601.2i): the first such spell the caster cast this turn (the engine's `firstXSpellThisTurn`). */
   readonly firstXSpellThisTurn?: true;
   /** "the first spell you cast from exile each turn" (Wild-Magic Sorcerer, CR 601.2i): the first spell the caster cast from exile this turn (the engine's `firstCastFromExileThisTurn`). */
@@ -4107,6 +4109,8 @@ export interface IrModeChoice {
   readonly random?: true;
   /** "If you discarded a card this turn, you choose one instead." (Typhoid Mary, Fractured): the engine's `ModeChoice.randomUnlessDiscarded`, only with `random`. */
   readonly randomUnlessDiscarded?: true;
+  /** "choose up to X, where X is the number of times you chose a mode for that spell" (Riku of Many Paths, CR 700.2): the engine's `ModeChoice.maxTriggerSpellModes`. */
+  readonly maxTriggerSpellModes?: true;
 }
 
 /** The header line of a modal spell or ability ("Choose one —"), read by the `modal` rules. */

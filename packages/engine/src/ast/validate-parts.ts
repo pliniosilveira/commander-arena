@@ -651,6 +651,7 @@ export function checkFilter(
     'wasCast',
     'castFromOwnGraveyardOrExile',
     'xInManaCost',
+    'modal',
     'firstXSpellThisTurn',
     'firstCastFromExileThisTurn',
     'firstManaSpentFromSubtypeThisTurn',

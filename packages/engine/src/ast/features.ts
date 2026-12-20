@@ -442,6 +442,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'modeRandom',
     // Typhoid Mary, Fractured: "choose one at random. If you discarded a card this turn, you choose one instead" (`ModeChoice.randomUnlessDiscarded`).
     'modeRandomUnlessDiscarded',
+    // Riku of Many Paths: "choose up to X, where X is the number of times you chose a mode for that spell" (`ModeChoice.maxTriggerSpellModes`).
+    'modeMaxTriggerSpellModes',
     // Counter Blitz deck, group C: "the number of opponents who control a creature with power 4 or greater" (`eachPlayerControlling.opponentsOnly`, CR 102.2).
     'opponentsControlling',
     // Counter Blitz deck, group C: "The owner of target spell, nonland permanent, or card in a graveyard puts it on their choice of the top or bottom of their library" (CR 115.1, 108.3, 401.4): a `TargetSpec` `objectOrSpell` with a `card` half, and an `ownerPutsOnLibrary` that moves a spell or a graveyard card.
@@ -2043,6 +2045,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // Quandrix Unlimited group E: "a spell with {X} in its mana cost" / "your first such spell each turn" (`ObjectFilter.xInManaCost`, `firstXSpellThisTurn`).
     'xInManaCost',
     'firstXSpellThisTurn',
+    // Riku of Many Paths: "a modal spell" (`ObjectFilter.modal`).
+    'modalSpell',
     // Exit from Exile deck (Wild-Magic Sorcerer): "the first spell you cast from exile each turn" (`ObjectFilter.firstCastFromExileThisTurn`).
     'firstCastFromExileThisTurn',
     // Most Wanted deck (Rain of Riches): "the first spell you cast each turn that mana from a Treasure was spent to cast" (`ObjectFilter.manaSpentFromSubtype`, `firstManaSpentFromSubtypeThisTurn`).
@@ -3921,6 +3925,8 @@ export const ABILITY_FEATURES = [
   'modeRandom',
   /** "Choose one at random. If you discarded a card this turn, you choose one instead." (CR 700.2, Typhoid Mary, Fractured): `ModeChoice.randomUnlessDiscarded`. */
   'modeRandomUnlessDiscarded',
+  /** "Choose up to X, where X is the number of times you chose a mode for that spell" (CR 700.2, 700.2b, Riku of Many Paths): `ModeChoice.maxTriggerSpellModes`. */
+  'modeMaxTriggerSpellModes',
   /** "The number of opponents who control a creature with power 4 or greater" (CR 102.2, 109.4): the engine's `eachPlayerControlling` with `opponentsOnly`. */
   /** "Until your next turn, creatures can't attack you unless their controller pays {2} for each of those creatures" (CR 508.1d, 508.1h): the engine's `creaturesCantAttackYou` with `tax`. */
   'attackTaxUntil',
@@ -4405,6 +4411,8 @@ export const SELECTOR_KINDS = [
   'castFromOwnGraveyardOrExile',
   /** "A spell with {X} in its mana cost" (CR 107.3, 601.2i): the engine's `ObjectFilter.xInManaCost`. */
   'xInManaCost',
+  /** "A modal spell" (CR 700.2, 601.2i, Riku of Many Paths): the engine's `ObjectFilter.modal`. */
+  'modalSpell',
   /** "Your first spell with {X} in its mana cost each turn" (CR 601.2i): the engine's `ObjectFilter.firstXSpellThisTurn`. */
   'firstXSpellThisTurn',
   /** "The first spell you cast from exile each turn" (CR 601.2i, Wild-Magic Sorcerer): the engine's `ObjectFilter.firstCastFromExileThisTurn`. */
@@ -5919,6 +5927,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   modeDifferentTargets: true,
   modeRandom: true,
   modeRandomUnlessDiscarded: true,
+  modeMaxTriggerSpellModes: true,
   opponentsControlling: true,
   spellPermanentOrCard: true,
   escalateTapCost: true,

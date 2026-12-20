@@ -1757,6 +1757,13 @@ function lowerModalTriggered(
   if (!lowered.ok) return lowered;
   if (lowered.value.usesX) return failure(ability);
   const { modes, chooseModes } = lowered.value;
+  // Riku of Many Paths (CR 700.2): "the number of times you chose a mode for that spell" reads the spell whose casting triggered the ability.
+  if (
+    chooseModes.maxTriggerSpellModes === true &&
+    triggers.some((t) => t.kind !== 'castSpell' || t.copiedOnly === true)
+  ) {
+    return failure(ability);
+  }
   return {
     ok: true,
     value: triggers.map((trigger) => ({

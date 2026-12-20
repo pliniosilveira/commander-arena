@@ -3151,6 +3151,7 @@ describe('unmatched abilities', () => {
       'modal.tiered',
       'modal.spree',
       'modal.choose-may-different',
+      'modal.choose-up-to-modes-chosen',
     ]);
   });
 
