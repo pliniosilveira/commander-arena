@@ -6,26 +6,23 @@
  * Needs the player's Anthropic key (the Claude opponent's settings); without one the panel says where to add it.
  */
 import { useRef, useState } from 'react';
-import { type BuilderApi, type HistoryMessage, runTurn } from '../../builder/agent';
+import type { BuilderApi } from '../../builder/agent';
 import { createBuilderApi } from '../../builder/claude';
+import { BuilderConversation, type ConversationLine } from '../../builder/conversation';
 import { BuilderSession } from '../../builder/session';
 import { callCostUsd } from '../../game/claude/prices';
 import { readKey, readMode } from '../../game/claude/settings';
 import type { ImportEnvironment } from '../../import/types';
 import { useActions } from '../store-context';
 
-type Line =
-  | { readonly kind: 'you'; readonly text: string }
-  | { readonly kind: 'claude'; readonly text: string }
-  | { readonly kind: 'step'; readonly text: string }
-  | { readonly kind: 'problem'; readonly text: string };
+type Line = ConversationLine;
 
 const EXAMPLE =
   'A casual elf deck with Lathril as commander, lots of tokens, no infinite combos. Include Elvish Archdruid.';
 
 export interface BuildPanelProps {
   readonly env: ImportEnvironment;
-  /** Called with each finished deck: the page imports, shows and saves it. */
+  /** Called with each finished deck, always under the conversation's first name: the page imports, shows and saves it. */
   readonly onDeck: (name: string, text: string) => void;
   /** Test seam: the API to talk to instead of Anthropic's. */
   readonly api?: BuilderApi;
@@ -38,9 +35,7 @@ export function BuildPanel({ env, onDeck, api: givenApi }: BuildPanelProps) {
   const [draft, setDraft] = useState('');
   const [running, setRunning] = useState(false);
   const [cost, setCost] = useState(0);
-  const history = useRef<HistoryMessage[]>([]);
-  const session = useRef<BuilderSession | null>(null);
-  const api = useRef<BuilderApi | null>(givenApi ?? null);
+  const conversation = useRef<BuilderConversation | null>(null);
 
   const { search, support, client } = env;
   if (search === undefined || support === undefined || client === undefined) return null;
@@ -70,37 +65,20 @@ export function BuildPanel({ env, onDeck, api: givenApi }: BuildPanelProps) {
     const message = draft.trim();
     if (message === '' || running) return;
     setDraft('');
-    add({ kind: 'you', text: message });
     setRunning(true);
-    session.current ??= new BuilderSession({
-      search,
-      client,
-      support,
-      yieldNow: () => new Promise((resolve) => setTimeout(resolve, 0)),
+    conversation.current ??= new BuilderConversation({
+      api: givenApi ?? createBuilderApi({ apiKey: key ?? '', mode: readMode() }),
+      session: new BuilderSession({
+        search,
+        client,
+        support,
+        yieldNow: () => new Promise((resolve) => setTimeout(resolve, 0)),
+      }),
+      savedNames: async () => (await env.decks.list()).map((deck) => deck.name),
+      price: (usage) => callCostUsd(usage.model, usage),
     });
-    api.current ??= createBuilderApi({ apiKey: key ?? '', mode: readMode() });
-    try {
-      const result = await runTurn({
-        api: api.current,
-        session: session.current,
-        history: history.current,
-        message,
-        onEvent: (event) => {
-          if (event.kind === 'step') add({ kind: 'step', text: event.text });
-          else if (event.kind === 'reply') add({ kind: 'claude', text: event.text });
-          else onDeck(event.deck.name, event.deck.text);
-        },
-        onUsage: (usage) => setCost((total) => total + callCostUsd(usage.model, usage)),
-      });
-      if (result.problem !== null) add({ kind: 'problem', text: result.problem });
-    } catch (e) {
-      add({
-        kind: 'problem',
-        text: `Claude could not answer: ${e instanceof Error ? e.message : String(e)}`,
-      });
-    } finally {
-      setRunning(false);
-    }
+    await conversation.current.send(message, { line: add, deck: onDeck, cost: setCost });
+    setRunning(false);
   };
 
   const started = lines.length > 0;

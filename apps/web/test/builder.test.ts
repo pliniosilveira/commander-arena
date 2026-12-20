@@ -21,6 +21,7 @@ import {
   stepText,
 } from '../src/builder/agent';
 import { withCacheBreakpoint } from '../src/builder/claude';
+import { BuilderConversation, type ConversationLine, freeName } from '../src/builder/conversation';
 import { buildDeckFromSpec, specMessage } from '../src/builder/headless';
 import { BuilderSession } from '../src/builder/session';
 import { runTool, targetsOf } from '../src/builder/tools';
@@ -466,5 +467,102 @@ describe('buildDeckFromSpec', () => {
     });
     expect(result).toEqual({ ok: false, problem: 'Claude declined this request.' });
     expect(api.calls).toHaveLength(1);
+  });
+});
+
+describe('BuilderConversation', () => {
+  const finishAs = (id: string, name: string) =>
+    answer([{ type: 'tool_use', id, name: 'finish', input: { deck_name: name } }], 'tool_use');
+  const build = answer(
+    [
+      {
+        type: 'tool_use',
+        id: 'b',
+        name: 'build_deck',
+        input: { commanders: ['Synthetic Elf Lord'] },
+      },
+    ],
+    'tool_use',
+  );
+  const swap = answer(
+    [
+      {
+        type: 'tool_use',
+        id: 's',
+        name: 'swap_cards',
+        input: { remove: ['Synthetic Rock 1'], add: ['Synthetic Bear 60'] },
+      },
+    ],
+    'tool_use',
+  );
+  const done = answer([{ type: 'text', text: 'Done.' }], 'end_turn');
+
+  test('a renamed deck keeps its first name, and a saved name is never taken over', async () => {
+    const api = scripted([
+      build,
+      finishAs('f1', 'Elves'),
+      done,
+      swap,
+      finishAs('f2', 'Elf Army'),
+      done,
+    ]);
+    const conversation = new BuilderConversation({
+      api,
+      session: fakes().session,
+      savedNames: async () => ['elves', 'Elves (2)'],
+      price: () => 0.01,
+    });
+    const decks: { name: string; text: string }[] = [];
+    const lines: ConversationLine[] = [];
+    let cost = 0;
+    const on = {
+      line: (l: ConversationLine) => lines.push(l),
+      deck: (name: string, text: string) => decks.push({ name, text }),
+      cost: (total: number) => {
+        cost = total;
+      },
+    };
+    await conversation.send('Elves', on);
+    await conversation.send('Swap a rock for a bear', on);
+    expect(decks.map((d) => d.name)).toEqual(['Elves (3)', 'Elves (3)']);
+    expect(decks[1]?.text).toContain('1 Synthetic Bear 60');
+    expect(cost).toBeCloseTo(0.06);
+    expect(lines.filter((l) => l.kind === 'you').map((l) => l.text)).toEqual([
+      'Elves',
+      'Swap a rock for a bear',
+    ]);
+  });
+
+  test('a failed call is a line, not a throw, and saves nothing', async () => {
+    const api: BuilderApi = {
+      async create() {
+        throw new Error('the API key was refused');
+      },
+    };
+    const lines: ConversationLine[] = [];
+    let saved = 0;
+    await new BuilderConversation({
+      api,
+      session: fakes().session,
+      savedNames: async () => [],
+      price: () => 0,
+    }).send('Elves', {
+      line: (l) => lines.push(l),
+      deck: () => {
+        saved += 1;
+      },
+      cost: () => {},
+    });
+    expect(lines[lines.length - 1]).toEqual({
+      kind: 'problem',
+      text: 'Claude could not answer: the API key was refused',
+    });
+    expect(saved).toBe(0);
+  });
+
+  test('free names', () => {
+    expect(freeName('Elves', [])).toBe('Elves');
+    expect(freeName(' Elves ', ['ELVES'])).toBe('Elves (2)');
+    expect(freeName('', [])).toBe('Claude deck');
   });
 });
