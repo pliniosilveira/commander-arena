@@ -1557,6 +1557,19 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
       if (s.anySpell !== undefined && s.anySpell !== true) {
         issue(out, `${path}.anySpell`, 'anySpell must be true when present');
       }
+      // Tinybones, Bauble Burglar (CR 108.3, 609.4b): the cards the controller does not own, and mana of any type.
+      if (s.notOwned !== undefined && s.notOwned !== true) {
+        issue(out, `${path}.notOwned`, 'notOwned must be true when present');
+      }
+      if (s.notOwned === true && s.owned === true) {
+        issue(out, `${path}.notOwned`, 'notOwned and owned cannot both be present');
+      }
+      if (s.anyManaType !== undefined && s.anyManaType !== true) {
+        issue(out, `${path}.anyManaType`, 'anyManaType must be true when present');
+      }
+      if (s.anyManaType === true && s.anyManaColor === true) {
+        issue(out, `${path}.anyManaType`, 'anyManaType and anyManaColor cannot both be present');
+      }
       return true;
     case 'playFromGraveyardOnceEachTurn':
       // CR 601.2a, 305.1 (D-232): the spells (as the card in the graveyard is) and/or the land that may be played from the graveyard, once each turn.

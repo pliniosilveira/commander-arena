@@ -698,6 +698,52 @@ export const EFFECT_DAMAGE_ITSELF = defineRule<Clauses>({
 });
 
 /**
+ * `effect.damage-them`: "~ deals 2 damage to them" (Davriel, Rogue Shadowmage: "if that player has one or fewer cards in hand, ~ deals 2 damage to them"; CR 120.2, CR 102.1: the singular
+ * "they" of the Oracle text, for the player the text has just named). "Them" is left to the binding pass as "they" is: the last player the text names, unless a plural group of objects
+ * was named after it (then it is no player and the lowering refuses it). The engine's `dealDamage` to that player. Not read: an amount that is not a number or X, "them" with another
+ * recipient, "it deals".
+ */
+export const EFFECT_DAMAGE_THEM = defineRule<Clauses>({
+  id: 'effect.damage-them',
+  family: 'effect',
+  leading: ['~'],
+  cites: ['CR 120.2 (Damage)', 'CR 102.1 (Players)'],
+  examples: ['~ deals 2 damage to them', '~ deals X damage to them'],
+  rejects: [
+    '~ deals 2 damage to them and you',
+    '~ deals damage to them',
+    '~ deals 2 damage to themselves',
+    '~ deals a damage to them',
+    '~ deals 2 damage to each of them',
+  ],
+  parse: single(
+    'effect.damage-them',
+    sequence(
+      literal('~ deals '),
+      DAMAGE_AMOUNT,
+      literal(' to '),
+      spanned(pattern(/them(?![\p{L}\p{N}'’])/iu)),
+    ),
+    ([, amount, , them]): { verb: string; args: Record<string, IrArg> } => ({
+      verb: 'dealDamage',
+      args: {
+        amount,
+        to: {
+          kind: 'noun',
+          det: 'anaphor',
+          filter: { raw: 'them' },
+          upTo: false,
+          plural: false,
+          other: false,
+          span: them.span,
+          rule: 'effect.damage-them',
+        },
+      },
+    }),
+  ),
+});
+
+/**
  * `effect.damage-count`: "~ deals damage to target player equal to the number of creatures on the
  * battlefield" (CR 120.2: damage to an object or a player; CR 608.2c: the instruction counts as it
  * runs, D-095). One recipient that is a target or "you": a mass recipient ("each creature") or
@@ -2629,6 +2675,7 @@ export const EFFECT_RULES = [
   RANDOM_OPPONENT_DAMAGE_RULE,
   EFFECT_DAMAGE,
   EFFECT_DAMAGE_ITSELF,
+  EFFECT_DAMAGE_THEM,
   EFFECT_DAMAGE_COUNT,
   ...BITE_RULES,
   // Stage P32 (D-147): fights, doubling, the excess damage of trample, revealing until, casting for free, a token for each, divided damage.

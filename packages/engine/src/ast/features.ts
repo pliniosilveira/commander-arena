@@ -397,6 +397,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'castFromTopAsThoughFlash',
     // Grolnok, the Omnivore (CR 108.3, 601.2a): "You may play lands and cast spells from among cards you own in exile with croak counters on them." (`playFromExiledByYou.owned`, `anySpell`).
     'playFromExiledOwned',
+    // Tinybones, Bauble Burglar (CR 108.3, 609.4b, 611.3a): "During your turn, you may play cards you don't own with stash counters on them from exile, and mana of any type can be spent to cast those spells." (`playFromExiledByYou.notOwned`, `anyManaType`, the `yourTurn` condition).
+    'playFromExiledNotOwned',
+    // Tinybones, Bauble Burglar (CR 400.7, 701.9a): "exile it from their graveyard" (`exile.fromZone`): only the card still in the graveyard.
+    'exileFromZone',
     // Divine Reckoning (CR 101.4, 701.8): "Each player chooses a creature they control. Destroy the rest." (`sparePermanents.own.destroy`).
     'spareDestroysRest',
     // Wall of Stolen Identity (CR 603.12, 707.9): "You may have ~ enter as a copy of ... When you do, tap the copied creature ..." (`entersAsCopy.whenYouDo`).
@@ -2010,6 +2014,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'playersWithTurnCount',
     // Corrupted (CR 122.1): "each opponent who has three or more poison counters" (`playersWithPoison`).
     'playersWithPoison',
+    // Tinybones, Trinket Thief (CR 402.1): "each opponent with no cards in hand" (`playersWithCardsInHand`).
+    'playersWithCardsInHand',
     'lifeBelowHalfStarting',
     'combatDamagedThisTurn',
     // D-648: "that opponent" of a `playerAttacksOpponent` trigger.
@@ -2465,6 +2471,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'discardedThisWayGreatest',
     // CR 701.21a (Plaguecrafter): "each player who can't" (`PlayerSelector` `couldntSacrificeThisWay`) and `discard.together`.
     'couldntSacrificeThisWay',
+    // CR 701.9, 609.3 (Entropic Battlecruiser): "each opponent who can't" after a discard (`PlayerSelector` `couldntDiscardThisWay`).
+    'couldntDiscardThisWay',
+    // Creeping Dread (CR 205.2a): "each opponent who discarded a card that shares a card type with the card you discarded" (`PlayerSelector` `discardedThisWay` with `sharesTypeWithYours`).
+    'discardedThisWaySharesType',
     // CR 701.21a (Infernal Offering): "each player who sacrificed a creature this way" (`PlayerSelector` `sacrificedThisWay`).
     'sacrificedThisWay',
     // Kwain, Itinerant Meddler; Tempt with Discovery (CR 121.1, 701.23): "each player who drew a card this way", "who searched a library this way" (`PlayerSelector` `actedThisWay`).
@@ -2530,6 +2540,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'playersLostAtLeast',
     // D-601 (CR 122.1): "an opponent has three or more poison counters".
     'opponentPoisonAtLeast',
+    // Guul Draz Specter (CR 402.1): "an opponent has no cards in hand".
+    'opponentCardsInHand',
     'kicked',
     // Issue 244: "If you cast this spell during your main phase" (CR 601.2, 505.1).
     'castInOwnMainPhase',
@@ -2742,6 +2754,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'lifeGainedAndLostThisTurn',
     // CR 119.3: "if a player lost 4 or more life this turn".
     'aPlayerLostLifeThisTurn',
+    // CR 701.9: "if a player discarded a card this turn".
+    'aPlayerDiscardedThisTurn',
     // Issue 159: "if you've cast a spell from a graveyard or activated an ability of a card in a graveyard this turn".
     'castFromGraveyardThisTurn',
     // D-318: "Activate only if you've cast three or more spells this turn".
@@ -3908,6 +3922,10 @@ export const ABILITY_FEATURES = [
   'castFromTopAsThoughFlash',
   /** "You may play lands and cast spells from among cards you own in exile with croak counters on them." (CR 108.3, 601.2a): the engine's `playFromExiledByYou.owned` and `anySpell`. */
   'playFromExiledOwned',
+  /** "During your turn, you may play cards you don't own with stash counters on them from exile, and mana of any type can be spent to cast those spells." (CR 108.3, 609.4b, 611.3a): the engine's `playFromExiledByYou.notOwned`, `anyManaType` and its `yourTurn` condition. */
+  'playFromExiledNotOwned',
+  /** "Exile it from their graveyard" (CR 400.7, 701.9a): the engine's `exile.fromZone`, only the object still in that zone. */
+  'exileFromZone',
   /** "Each player chooses a creature they control. Destroy the rest." (CR 101.4, 701.8): the engine's `sparePermanents.own.destroy`. */
   'spareDestroysRest',
   /** "You may have ~ enter as a copy of ... When you do, ..." (CR 603.12, 707.9): the engine's `entersAsCopy.whenYouDo`, a reflexive ability made as the copy is made. */
@@ -4229,6 +4247,8 @@ export const SELECTOR_KINDS = [
   'playersWithTurnCount',
   /** "Each opponent who has three or more poison counters" (CR 122.1): the players of a group with at least that many poison counters. */
   'playersWithPoison',
+  /** "Each opponent with no cards in hand", "who has one or fewer cards in hand" (CR 402.1): the players of a group whose hand meets a comparison. */
+  'playersWithCardsInHand',
   /** "Each opponent whose life total is less than half their starting life total" (CR 119.1, 903.7): the players of a group below half the starting life total. */
   'lifeBelowHalfStarting',
   /** "Each of your opponents who was dealt combat damage by ~ or a Dragon this turn" (CR 120.2a, 510.2): the players of a group the turn log says that source hurt. */
@@ -4725,6 +4745,10 @@ export const SELECTOR_KINDS = [
   'discardedThisWayGreatest',
   /** "Each player who can't" after a sacrifice (CR 701.21a, Plaguecrafter): the engine's `PlayerSelector` `couldntSacrificeThisWay`. */
   'couldntSacrificeThisWay',
+  /** "Each opponent who can't" after a discard (CR 701.9, 609.3, Entropic Battlecruiser): the engine's `PlayerSelector` `couldntDiscardThisWay`. */
+  'couldntDiscardThisWay',
+  /** "Each opponent who discarded a card that shares a card type with the card you discarded" (CR 205.2a, Creeping Dread): the engine's `PlayerSelector` `discardedThisWay` with `sharesTypeWithYours`. */
+  'discardedThisWaySharesType',
   /** "Each player who sacrificed a creature this way" (CR 701.21a, Infernal Offering): the engine's `PlayerSelector` `sacrificedThisWay`. */
   'sacrificedThisWay',
   /** "Each player who drew a card this way", "each player who searched a library this way" (CR 121.1, 701.23): the engine's `PlayerSelector` `actedThisWay`. */
@@ -4797,6 +4821,8 @@ export const CONDITION_KINDS = [
   'playersLostAtLeast',
   /** "An opponent has three or more poison counters" (D-601). */
   'opponentPoisonAtLeast',
+  /** "An opponent has no cards in hand" (CR 402.1, Guul Draz Specter): the engine's `opponentCardsInHand`. */
+  'opponentCardsInHand',
   /** "If this spell was kicked", "if it was kicked" (CR 702.33d): the engine's `kicked`. */
   'kicked',
   /** "If you cast this spell during your main phase" (issue 244): the engine's `castInOwnMainPhase`. */
@@ -5020,6 +5046,8 @@ export const CONDITION_KINDS = [
   'lifeGainedAndLostThisTurn',
   /** "If a player lost 4 or more life this turn" (CR 119.3, 603.4): the engine's `aPlayerLostLifeThisTurn`. */
   'aPlayerLostLifeThisTurn',
+  /** "If a player discarded a card this turn" (CR 701.9, 603.4): the engine's `aPlayerDiscardedThisTurn`. */
+  'aPlayerDiscardedThisTurn',
   /** "If you've cast a spell from a graveyard or activated an ability of a card in a graveyard this turn" (issue 159, CR 601.2a, 602.2): the engine's `castFromGraveyardThisTurn`. */
   'castFromGraveyardThisTurn',
   /** "Activate only if you've cast three or more spells this turn" (CR 602.5b, D-318): the engine's `spellsCastThisTurn`. */
@@ -5957,6 +5985,8 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   copyEntersSetsTypes: true,
   castFromTopAsThoughFlash: true,
   playFromExiledOwned: true,
+  playFromExiledNotOwned: true,
+  exileFromZone: true,
   spareDestroysRest: true,
   copyEntersWhenYouDo: true,
   copyAsTurnedFaceUp: true,

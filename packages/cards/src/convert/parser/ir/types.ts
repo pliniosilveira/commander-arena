@@ -165,6 +165,7 @@ export interface IrNoun extends IrNode {
     | 'lostLifeThisTurn' // "each opponent who lost life this turn" (CR 119.3): the players of the group `whoGroup` who lost life this turn
     | 'lifeBelowHalfStarting' // "each opponent whose life total is less than half their starting life total" (CR 119.1): the players of the group `whoGroup` below half the starting life total
     | 'playersWithTurnCount' // "each opponent who drew two or more cards this turn" (CR 121.1): the players of the group `whoGroup` whose count `turnCount` reaches the number this turn
+    | 'playersWithCardsInHand' // "each opponent with no cards in hand" (CR 402.1): the players of the group `whoGroup` whose hand meets `handSize`
     | 'playersWithPoison' // "each opponent who has three or more poison counters" (CR 122.1): the players of the group `whoGroup` with at least `poisonAtLeast` poison counters
     | 'combatDamagedThisTurn' // "your opponents who were dealt combat damage by ~ or a Dragon this turn" (CR 120.2a): the players of the group `whoGroup` that source hurt
     | 'eachPlayerControllingMore' // "the number of players who control more lands than you" (CR 102.1): the other players with more battlefield permanents like `of` than the controller
@@ -285,12 +286,16 @@ export interface IrNoun extends IrNode {
   readonly turnCount?: { readonly what: 'cardsDrawn' | 'landsEntered'; readonly atLeast: number };
   /** `det` `playersWithPoison`: the least number of poison counters that counts (CR 122.1). */
   readonly poisonAtLeast?: number;
+  /** `det` `playersWithCardsInHand`: the size of the hand that counts (CR 402.1). */
+  readonly handSize?: IrComparison;
   /** `det` `lostLifeThisTurn`, `playersWithTurnCount`, `playersWithPoison` and `combatDamagedThisTurn`: the group the players are of, every player or every opponent (CR 102.1, 102.2). */
   readonly whoGroup?: 'eachPlayer' | 'eachOpponent';
   /** `det` `discardedThisWay`: "who discarded their hand this way" (CR 701.9a): the players whose discard of their hand ran, an empty hand included; `whoGroup` narrows them. */
   readonly discardedHand?: true;
   /** `det` `discardedThisWay`: "who discarded a card with the greatest mana value among cards discarded this way" (Scythe Specter, CR 202.3): only the players of the greatest card. */
   readonly discardedGreatest?: true;
+  /** `det` `discardedThisWay`: "who discarded a card that shares a card type with the card you discarded" (Creeping Dread, CR 205.2a): only the players whose card has a type the controller's has. */
+  readonly discardedSharesType?: true;
   /** `det` `combatDamagedThisTurn`: the damage was dealt by the permanent of the ability ("by ~ or a Dragon"). */
   readonly damagedByThis?: true;
   /** `det` `combatDamagedThisTurn`: the damage was dealt by a source of this kind ("by ~ or a Dragon": a noun of subtype Dragon), read as the engine's turn log keeps it. */
@@ -1328,6 +1333,8 @@ export interface IrCondition extends IrNode {
     // "you have two or more opponents" (CR 102.1: the players you play against)
     | { readonly kind: 'opponentsAtLeast'; readonly atLeast: IrAmount }
     | { readonly kind: 'opponentPoisonAtLeast'; readonly atLeast: IrAmount }
+    // "an opponent has no cards in hand" (CR 402.1, 102.2): some opponent's hand meets the comparison
+    | { readonly kind: 'opponentCardsInHand'; readonly compare: IrComparison }
     // "two or more players have lost the game" (CR 104.3)
     | { readonly kind: 'playersLostAtLeast'; readonly atLeast: IrAmount }
     // "~ was kicked", "it was kicked" (CR 702.33d); `who` is the word the text used for the object
@@ -1411,6 +1418,8 @@ export interface IrCondition extends IrNode {
         readonly atLeast: number;
         readonly opponent?: true;
       }
+    // "a player discarded a card this turn", "an opponent discarded a card this turn" (CR 701.9, 603.4)
+    | { readonly kind: 'aPlayerDiscardedThisTurn'; readonly opponent?: true }
     // D-318 (the Niv-Mizzet deck): "you've cast three or more spells this turn" (CR 601.2i)
     // D-444 (Feather): "you've cast an instant or sorcery spell this turn": only the spells of these card types count.
     | {
@@ -3310,6 +3319,11 @@ export type IrStaticEffect =
        * exile the controller owns, whoever exiled them, and every spell among them (a creature spell too), with no mana rider.
        */
       readonly owned?: true;
+      /**
+       * "During your turn, you may play cards you don't own with stash counters on them from exile, and mana of any type can be spent to cast those spells." (Tinybones, Bauble Burglar;
+       * CR 108.3, 609.4b): the cards in exile the controller does not own, whoever exiled them, every spell among them, mana of any type. The statement's condition is "During your turn".
+       */
+      readonly notOwned?: true;
     }
   /** "During each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard." (CR 601.2a, 305.1): the subject is `you`. */
   | { readonly kind: 'graveyardPlayEachType' }

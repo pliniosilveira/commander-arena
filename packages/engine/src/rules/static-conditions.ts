@@ -31,6 +31,7 @@ import { typeViewOf } from './derive-view';
 import { designationHolders, hasMaxSpeed } from './designations';
 import { devotionOf } from './devotion';
 import { matchesFilterWith } from './filter-match';
+import { opponentHandSizeHolds } from './hand-size';
 import { modifiedBeforeLayers } from './modified-before-layers';
 import { partnerOf } from './pairing';
 
@@ -101,6 +102,8 @@ export function staticConditionHolds(
           !seat.hasLost &&
           seat.poison >= condition.count,
       );
+    case 'opponentCardsInHand': // CR 402.1, 613.8: the number of cards in the opponents' hands, which no layer changes
+      return opponentHandSizeHolds(state, controllerOf(state, source), condition.compare);
     case 'chosenOption': // D-151: what the permanent chose as it entered, which no layer changes
       return source.chosen?.option === condition.option;
     case 'enteredThisTurn': // D-151: the turn log, which no layer changes

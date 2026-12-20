@@ -132,6 +132,8 @@ export const FOR_EACH_AMOUNTS = [
   'amount.for-each-opponent-who-controls-those',
   // Corrupted (Wurmquake, Glissa's Retriever): the opponents with three or more poison counters.
   'amount.for-each-opponent-with-poison',
+  // Bandit's Talent: the opponents with one or fewer cards in hand.
+  'amount.for-each-opponent-with-cards-in-hand',
   // Blame Game deck, counting group: the opponents with a count of cards drawn or lands entered this turn.
   'amount.for-each-opponent-with-count',
   // Blame Game deck, counting group (Anya, Merciless Angel): the opponents below half the starting life total.

@@ -89,6 +89,7 @@ export const SELECTOR_NEEDS: Readonly<Partial<Record<IrNoun['det'], FeatureRef>>
   playersWithTurnCount: 'selector:playersWithTurnCount',
   // CR 122.1: "each opponent who has three or more poison counters" (corrupted).
   playersWithPoison: 'selector:playersWithPoison',
+  playersWithCardsInHand: 'selector:playersWithCardsInHand',
   // CR 119.1: "each opponent whose life total is less than half their starting life total".
   lifeBelowHalfStarting: 'selector:lifeBelowHalfStarting',
   combatDamagedThisTurn: 'selector:combatDamagedThisTurn',
@@ -2869,6 +2870,7 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
         noun,
         [...(need === undefined ? [] : [need])].concat(
           noun.discardedGreatest === true ? ['selector:discardedThisWayGreatest' as const] : [],
+          noun.discardedSharesType === true ? ['selector:discardedThisWaySharesType' as const] : [],
         ),
       );
       return (
@@ -2877,6 +2879,7 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
           kind: 'discardedThisWay',
           ...(noun.discardedHand === true ? { hand: true as const } : {}),
           ...(noun.discardedGreatest === true ? { greatest: true as const } : {}),
+          ...(noun.discardedSharesType === true ? { sharesTypeWithYours: true as const } : {}),
           ...(noun.whoGroup === undefined ? {} : { of: { kind: noun.whoGroup } }),
         })
       );
@@ -2888,6 +2891,17 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       return blocked ?? ok({ kind: 'sacrificedThisWay' });
     }
     case 'couldntSacrificeThisWay': {
+      // CR 701.9, 609.3 (Entropic Battlecruiser): after a discard of the same text, the players it found no card for.
+      if (ctx.couldntAfter === 'discard') {
+        const blocked = gate(noun, ['selector:couldntDiscardThisWay']);
+        return (
+          blocked ??
+          ok({
+            kind: 'couldntDiscardThisWay',
+            ...(noun.whoGroup === undefined ? {} : { of: { kind: noun.whoGroup } }),
+          })
+        );
+      }
       // CR 701.21a: only after a sacrifice of the same text, whose players it names.
       if (ctx.thisWay !== 'sacrificed') return failure(noun, []);
       const blocked = gate(noun, need === undefined ? [] : [need]);
@@ -3037,6 +3051,19 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       return (
         blocked ??
         ok({ kind: 'playersWithPoison', of: { kind: noun.whoGroup }, atLeast: noun.poisonAtLeast })
+      );
+    }
+    case 'playersWithCardsInHand': {
+      // CR 402.1, 102.2: the players of the group (every player or every opponent) whose hand meets a comparison.
+      if (noun.whoGroup === undefined || noun.handSize === undefined) return failure(noun, []);
+      const blocked = gate(noun, need === undefined ? [] : [need]);
+      return (
+        blocked ??
+        ok({
+          kind: 'playersWithCardsInHand',
+          of: { kind: noun.whoGroup },
+          compare: { cmp: noun.handSize.cmp, value: noun.handSize.value },
+        })
       );
     }
     case 'combatDamagedThisTurn': {
@@ -3207,6 +3234,8 @@ export function recipientOf(
     // Fraying Sanity (CR 303.4m): "enchanted player mills X cards".
     noun.det === 'enchantedPlayer' ||
     (noun.det === 'anaphor' && /^that (?:player|opponent)$/iu.test(noun.filter.raw)) ||
+    // Davriel, Rogue Shadowmage (CR 102.1): "them", the player the text has just named.
+    (noun.det === 'anaphor' && noun.rule === 'effect.damage-them') ||
     (noun.det === 'target' && noun.filter.player !== undefined);
   if (asPlayer) return playerSelectorOf(noun, ctx);
   return objectSelectorOf(noun, ctx, options);

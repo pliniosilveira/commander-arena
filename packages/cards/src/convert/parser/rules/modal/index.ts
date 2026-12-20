@@ -12,7 +12,7 @@
  * Not read, because the engine does not run them (D-114): "Choose three —" on its own, "Choose X —", a choice made by another player (CR 700.2e), a mode with a cost before its
  * effect (CR 700.2h: Spree, and Escalate, whose keyword line has no rule here) and pawprint modes (CR 700.2i).
  */
-import { literal, pattern, sequence } from '../../combinators';
+import { literal, optional, pattern, sequence } from '../../combinators';
 import type { IrCondition, IrModeChoice, IrModeHeader } from '../../ir/types';
 import { defineRule, family } from '../registry';
 
@@ -292,8 +292,10 @@ export const MODAL_CHOOSE_KICKED = defineRule<IrModeHeader>({
 /**
  * `modal.choose-more-instead`: "Choose one. If there are eight or more permanent cards in your graveyard as you cast ~, choose one or more instead." (Wail of the Forgotten, Descend 8:
  * CR 700.2, 700.2a, 601.2b: the controller chooses the modes as the spell is cast, and the count is read then; the engine's `maxIf` reads the condition as the modes are chosen). One mode is
- * chosen, or any number of them (at least one) while the count of cards in a zone holds. The count is the one of `condition.amount-count`; the card's own name or "this spell" is `~` after
- * normalization. Not read: a missing "as you cast ~", another wording of the widening ("both", "two", "any number"), a condition that is not a count of cards, "Choose two.".
+ * chosen, or any number of them (at least one) while the count of cards in a zone holds. The count is the one of `condition.amount-count`, or the card types among cards of
+ * `condition.card-types-among` (Let's Play a Game, Delirium: "If there are four or more card types among cards in your graveyard, choose one or more instead."); the card's own name or
+ * "this spell" is `~` after normalization. "As you cast ~" may be left out: the modes of a spell are chosen only as it is cast (CR 700.2a, 601.2b), so the condition is read then either
+ * way. Not read: another wording of the widening ("both", "two", "any number"), any other condition, "Choose two.".
  */
 export const MODAL_CHOOSE_MORE_INSTEAD = defineRule<IrModeHeader>({
   id: 'modal.choose-more-instead',
@@ -303,10 +305,14 @@ export const MODAL_CHOOSE_MORE_INSTEAD = defineRule<IrModeHeader>({
   examples: [
     'Choose one. If there are eight or more permanent cards in your graveyard as you cast ~, choose one or more instead.',
     'choose one. if there are four or more creature cards in your graveyard as you cast ~, choose one or more instead.',
+    'Choose one. If there are eight or more permanent cards in your graveyard, choose one or more instead.',
+    // Let's Play a Game (Delirium, CR 205.2a).
+    'Choose one. If there are four or more card types among cards in your graveyard, choose one or more instead.',
   ],
   rejects: [
     'Choose one. If there are eight or more permanent cards in your graveyard as you cast ~, choose one or more instead',
-    'Choose one. If there are eight or more permanent cards in your graveyard, choose one or more instead.',
+    'Choose one. If there are four or more card types among cards in your graveyard, choose one or more instead',
+    'Choose one. If there are four or more card types among cards in your graveyard, you may choose two instead.',
     'Choose one. If there are eight or more permanent cards in your graveyard as you cast ~, you may choose both instead.',
     'Choose one. If there are eight or more permanent cards in your graveyard as you cast ~, choose any number instead.',
     'Choose one. If you control a Wizard as you cast ~, choose one or more instead.',
@@ -316,8 +322,11 @@ export const MODAL_CHOOSE_MORE_INSTEAD = defineRule<IrModeHeader>({
   parse: (ctx, pos) => {
     const r = sequence(
       literal('choose one. if '),
-      family<IrCondition>('condition', { only: ['condition.amount-count'] }),
-      literal(' as you cast ~, choose one or more instead.'),
+      family<IrCondition>('condition', {
+        only: ['condition.amount-count', 'condition.card-types-among'],
+      }),
+      optional(literal(' as you cast ~'), undefined),
+      literal(', choose one or more instead.'),
     )(ctx, pos);
     if (!r.ok) return r;
     const header: IrModeHeader = {

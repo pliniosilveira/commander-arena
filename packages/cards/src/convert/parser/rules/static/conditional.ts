@@ -41,6 +41,8 @@ const STATIC_CONDITIONS = [
   'condition.opponent-poison-at-least',
   // Soaring Thought-Thief (CR 404.1, 102.2, 611.3a): "an opponent has eight or more cards in their graveyard", some opponent's graveyard, counted on its own.
   'condition.opponent-cards-in-graveyard',
+  // Guul Draz Specter (CR 402.1, 102.2, 611.3a): "an opponent has no cards in hand", some opponent's hand, counted on its own.
+  'condition.opponent-has-cards-in-hand',
   'condition.this-tapped',
   // Tromokratis (CR 506.4): "it's attacking or blocking".
   'condition.this-attacking-or-blocking',

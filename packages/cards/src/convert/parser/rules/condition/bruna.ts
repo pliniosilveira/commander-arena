@@ -318,10 +318,63 @@ export const CONDITION_A_PLAYER_LOST_LIFE_THIS_TURN = defineRule<IrCondition>({
   },
 });
 
+/**
+ * `condition.a-player-discarded-this-turn`: "a player discarded a card this turn" (The Raven Man), "an opponent discarded a card this turn" (Tinybones, Trinket Thief) (CR 701.9, 603.4,
+ * 102.2: some player, or some player other than the controller, discarded at least one card this turn; read as the event happens and again as the ability resolves). The engine's
+ * `aPlayerDiscardedThisTurn`. Not read: "you discarded ..." (the Mayhem and mode wordings are elsewhere), a count of cards ("two or more cards"), a kind of card ("a creature card"),
+ * another span ("this way", no "this turn").
+ */
+export const CONDITION_A_PLAYER_DISCARDED_THIS_TURN = defineRule<IrCondition>({
+  id: 'condition.a-player-discarded-this-turn',
+  family: 'condition',
+  leading: ['a', 'an'],
+  cites: [
+    'CR 701.9 (Discard)',
+    'CR 102.2 (Players and Opponents)',
+    'CR 603.4 (Handling Triggered Abilities)',
+  ],
+  examples: [
+    'a player discarded a card this turn',
+    'an opponent discarded a card this turn',
+    'An opponent discarded a card this turn',
+  ],
+  rejects: [
+    'a player discarded a card',
+    'a player discarded a card this way',
+    'a player discarded two or more cards this turn',
+    'a player discarded a creature card this turn',
+    'an opponent discarded a card this turnover',
+    'a player discards a card this turn',
+    'an opponents discarded a card this turn',
+    'you discarded a card this turn',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      new RegExp(`(a player|an opponent) discarded a card this turn${BOUNDARY}`, 'iu'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const opponent = /^an opponent$/iu.test(r.value[1] ?? '');
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: {
+          kind: 'aPlayerDiscardedThisTurn',
+          ...(opponent ? { opponent: true as const } : {}),
+        },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.a-player-discarded-this-turn',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const BRUNA_CONDITION_RULES = [
   CONDITION_LIFE_GAINED_THIS_TURN,
   CONDITION_LIFE_ABOVE_STARTING,
   CONDITION_UNLESS_RETURN,
   CONDITION_CAST_FROM_GRAVEYARD_THIS_TURN,
   CONDITION_A_PLAYER_LOST_LIFE_THIS_TURN,
+  CONDITION_A_PLAYER_DISCARDED_THIS_TURN,
 ];

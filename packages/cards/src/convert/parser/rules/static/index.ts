@@ -111,6 +111,7 @@ import { SKIP_EXTRA_TURNS_STATIC_RULES } from './skip-extra-turns';
 import { SKYBONDER_STATIC_RULES } from './skybonder';
 import { CREATURES_ARE_TYPES_EVERYWHERE_RULES, SLIVER_LORDS_STATIC_RULES } from './sliver-lords';
 import { SPELL_KEYWORD_GRANT_STATIC_RULES } from './spell-keyword-grant';
+import { STASH_PLAY_STATIC_RULES } from './stash-play';
 import { STUN_LOCK_STATIC_RULES } from './stun-lock';
 import { TREASURE_SPELL_GRANT_STATIC_RULES } from './treasure-spell-grant';
 import { TURN_UP_DOUBLING_STATIC_RULES } from './turn-up-doubling';
@@ -218,6 +219,7 @@ export const STATIC_RULES = [
   ...OPPONENTS_END_STEP_STATIC_RULES,
   // Evendo Brushrazer: "During your turn, as long as you've sacrificed a nontoken permanent this turn, you may play cards exiled with ~."
   ...LINKED_EXILE_PLAY_STATIC_RULES,
+  ...STASH_PLAY_STATIC_RULES,
   // Stage P31 (D-140): flash for a kind of spell, what a linked exile gives, and "unless that player is the monarch".
   ...ARTIFACT_STATIC_RULES,
   // Fealty to the Realm: "The monarch controls enchanted creature."

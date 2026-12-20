@@ -665,6 +665,13 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                     ...(out.thisWay.couldntSacrifice ?? []),
                   ]),
                 ],
+                // Entropic Battlecruiser (CR 609.3): the players asked to discard who discarded nothing; left out until there is one.
+                ...seatsOf(
+                  'couldntDiscard',
+                  mergeSeats(res.thisWay?.couldntDiscard, out.thisWay.couldntDiscard),
+                ),
+                // Creeping Dread (CR 205.2a): the card types each player discarded; left out until a card is discarded.
+                ...mergeTypesBy(res.thisWay?.discardedTypesBy, out.thisWay.discardedTypesBy),
                 // Left out until there is some, so the state of every game that never reads them is what it was.
                 ...seatsOf(
                   'sacrificedBy',
@@ -863,9 +870,10 @@ function mergeSeats(
 }
 
 function seatsOf(
-  key: 'drewBy' | 'searchedBy' | 'sacrificedBy' | 'putBy' | 'acceptedBy',
+  key: 'drewBy' | 'searchedBy' | 'sacrificedBy' | 'putBy' | 'couldntDiscard' | 'acceptedBy',
   seats: readonly SeatId[] | undefined,
 ): {
+  readonly couldntDiscard?: readonly SeatId[];
   readonly acceptedBy?: readonly SeatId[];
   readonly drewBy?: readonly SeatId[];
   readonly searchedBy?: readonly SeatId[];
@@ -882,6 +890,19 @@ function mergeTypes(
   if (a === undefined && b === undefined) return {};
   const types = [...new Set([...(a ?? []), ...(b ?? [])])];
   return { discardedTypes: types, discardedTypeCount: types.length };
+}
+
+/** The card types each player discarded, of two `thisWay` tallies, joined by seat (Creeping Dread); nothing when neither has any. */
+function mergeTypesBy(
+  a: Readonly<Record<number, readonly string[]>> | undefined,
+  b: Readonly<Record<number, readonly string[]>> | undefined,
+): { readonly discardedTypesBy?: Readonly<Record<number, readonly string[]>> } {
+  if (a === undefined && b === undefined) return {};
+  const by: Record<number, readonly string[]> = { ...a };
+  for (const [seat, types] of Object.entries(b ?? {})) {
+    by[Number(seat)] = [...new Set([...(by[Number(seat)] ?? []), ...types])];
+  }
+  return { discardedTypesBy: by };
 }
 
 /** The greatest mana value discarded, of two `thisWay` tallies: the larger one, and the larger of each player's (Scythe Specter); nothing when neither has any. */

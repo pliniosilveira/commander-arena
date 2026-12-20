@@ -13,8 +13,9 @@ const REMOVE_ID = 'effect.remove-counter-from-owned-exiled-card';
 
 /**
  * `effect.exile-it-with-counter`: "exile it with a hit counter on it" (CR 608.2c, 406.1, 122.1: the card is exiled and one counter of the kind is put on it, the card the pronoun names, the
- * one a trigger about a permanent dying is about). The kind of counter is one word. Not read: a number of counters, "them", a target, another zone, a trailing clause, "with" without a
- * counter, "on it" missing.
+ * one a trigger about a permanent dying is about). The kind of counter is one word. "exile it from their graveyard with a stash counter on it" (Tinybones, Bauble Burglar; CR 701.9a, 400.7):
+ * the card a discard trigger is about, in the graveyard it went to (`fromGraveyard`: the card must still be there, a card that left it is a new object). Not read: a number of counters,
+ * "them", a target, another zone, a trailing clause, "with" without a counter, "on it" missing.
  */
 export const EFFECT_EXILE_IT_WITH_COUNTER = defineRule<Clauses>({
   id: EXILE_ID,
@@ -30,6 +31,10 @@ export const EFFECT_EXILE_IT_WITH_COUNTER = defineRule<Clauses>({
     'exile it with a hit counter on it',
     'exile it with a void counter on it',
     'exile it with an ink counter on it',
+    // Tinybones, Bauble Burglar (CR 701.9a, 400.7): the discarded card, from the graveyard it went to.
+    'exile it from their graveyard with a stash counter on it',
+    'exile it from your graveyard with a stash counter on it',
+    "exile it from its owner's graveyard with a stash counter on it",
   ],
   rejects: [
     'exile it with two hit counters on it',
@@ -40,26 +45,52 @@ export const EFFECT_EXILE_IT_WITH_COUNTER = defineRule<Clauses>({
     'exile it',
     'exile it with a hit counter on it and draw a card',
     'exile it with a hit counter on them',
+    'exile it from their hand with a stash counter on it',
+    'exile it from a graveyard with a stash counter on it',
+    'exile it from their graveyard with a stash counter',
   ],
   parse: (ctx, pos) => {
     const r = spanned(
       sequence(
         pattern(/exile /iu),
         family<IrNoun>('noun', { only: ['noun.it'] }),
-        pattern(/ with an? (\p{L}+) counter on it(?=\.|$)/iu),
+        pattern(
+          / (?<from>from (?:their|your|its owner[’']s) graveyard )?with an? (\p{L}+) counter on it(?=\.|$)/iu,
+        ),
       ),
     )(ctx, pos);
     if (!r.ok) return r;
     const [, objects, tail] = r.value.value;
+    const fromGraveyard = tail.groups?.from !== undefined;
     const counter: IrCounterSpec = {
       kind: 'counterSpec',
-      name: (tail[1] ?? '').toLowerCase(),
+      name: (tail[2] ?? '').toLowerCase(),
       span: r.value.span,
       rule: EXILE_ID,
     };
     return {
       ok: true,
-      value: [makeClause(EXILE_ID, 'exileWithCounter', { objects, counter }, r.value.span)],
+      value: [
+        makeClause(
+          EXILE_ID,
+          'exileWithCounter',
+          {
+            objects,
+            counter,
+            ...(fromGraveyard
+              ? {
+                  fromGraveyard: {
+                    kind: 'flag' as const,
+                    value: true,
+                    span: r.value.span,
+                    rule: EXILE_ID,
+                  },
+                }
+              : {}),
+          },
+          r.value.span,
+        ),
+      ],
       pos: r.pos,
     };
   },

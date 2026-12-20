@@ -16,6 +16,7 @@ import { angelsConditionWords } from './angels-conditions';
 import { otherAttachedWords, thisEnteredWords } from './attachment-text';
 import { dragonsConditionWords } from './dragons-conditions';
 import { thingsPhrase } from './filter-text';
+import { handText } from './hand-size-text';
 import { playerSubject } from './player-text';
 import { filterPhrase } from './trigger-text';
 
@@ -509,6 +510,11 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
     case 'triggerPlayerTurn':
       // Tataru Taru (CR 603.4, 500.1): "if it isn't that player's turn".
       return negate ? "it isn't that player's turn" : "it's that player's turn";
+    case 'opponentCardsInHand': {
+      // CR 402.1 (Guul Draz Specter): "an opponent has no cards in hand".
+      const text = `an opponent has ${handText(condition.compare)}`;
+      return negate ? `it's not true that ${text}` : text;
+    }
     case 'cardsInGraveyard': {
       // D-229 (CR 404.1): "there are fewer than eight cards in your graveyard".
       const { cmp, value } = condition.compare;

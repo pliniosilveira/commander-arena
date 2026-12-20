@@ -127,7 +127,8 @@ describe('"Activate only if you have no cards in hand" (Sea Gate Wreckage, CR 40
 
   test('another player, "your hand" and a bare "no cards" stay unread (SYNTHETIC)', () => {
     for (const tail of [
-      'Activate only if an opponent has no cards in hand.',
+      // "An opponent has no cards in hand" is read since Guul Draz Specter (`condition.opponent-has-cards-in-hand`); "in their hand" is not.
+      'Activate only if an opponent has no cards in their hand.',
       'Activate only if you have no cards in your hand.',
       'Activate only if you have no cards.',
     ]) {

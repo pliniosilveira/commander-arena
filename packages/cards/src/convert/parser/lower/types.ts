@@ -472,6 +472,11 @@ export interface LowerContext {
    * "discard any number of cards" discarded. The engine's `thisWay` names which.
    */
   thisWay: 'sacrificed' | 'discarded';
+  /**
+   * The last instruction of the text that a player may be unable to perform, for "each opponent who can't" (CR 609.3): a sacrifice (Plaguecrafter, the engine's
+   * `couldntSacrificeThisWay`) or a discard (Entropic Battlecruiser, `couldntDiscardThisWay`). Null before either.
+   */
+  couldntAfter: 'sacrifice' | 'discard' | null;
   /** True while the reflexive ability of "When you discard a card this way" is lowered (Summon: Kujata): "that card's mana value" is the mana value of the card the discard before it discarded. */
   discardedCardValue: boolean;
   /** True while the reflexive ability of "When that permanent enters, ..." is lowered (Jailbreak): "equal or lesser mana value" compares with the permanent the instruction before it put onto the battlefield. */
@@ -486,6 +491,8 @@ export interface LowerContext {
   graveyardCardTrigger: boolean;
   /** True in the body of a triggered ability whose every event is one card discarded by you (Oskar, Rubbish Reclaimer, CR 701.9a, 603.2): "it" is that card, the engine's `triggerSubject`, in the graveyard it went to. */
   discardedCardTrigger: boolean;
+  /** True in the body of a triggered ability whose every event is one card discarded, by any player (Tinybones, Bauble Burglar, CR 701.9a, 603.2): "it" is that card, in the graveyard it went to. */
+  anyDiscardedCardTrigger: boolean;
   /**
    * True in the body of a triggered ability whose every event is a permanent sacrificed or one card put into a graveyard (Desert Warfare, CR 603.2, 701.21, 404.1): "that card" is the card
    * of the event, the engine's `triggerCard` (the card the sacrificed permanent became, or the card put into the graveyard).
@@ -842,6 +849,7 @@ export function newContext(
     exiledLookedAt: false,
     mayPlayLasts: null,
     thisWay: 'sacrificed',
+    couldntAfter: null,
     discardedCardValue: false,
     afterMoved: false,
     discardTogether: false,
@@ -849,6 +857,7 @@ export function newContext(
     lifePaidTrigger: false,
     graveyardCardTrigger: false,
     discardedCardTrigger: false,
+    anyDiscardedCardTrigger: false,
     graveyardCardOfEvent: false,
     spellGrant: false,
     scryTrigger: false,

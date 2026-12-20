@@ -703,11 +703,12 @@ export const CONDITION_CONTROL_COMMANDER = defineRule<IrCondition>({
 });
 
 export const CONDITION_RULES = [
+  // Quandrix Unlimited deck, group G: two conditions joined by "and", and "you control a prime number of lands", before the single conditions they start with ("that player has no
+  // cards in hand and ~ has two or more quest counters on it" starts with one of the hand rules below).
+  ...QUANDRIX_G_CONDITION_RULES,
   // Peace Offering deck: two counts joined by "or" (before the single conditions they start with), "you have exactly thirteen cards in your hand", "that player has no cards in
   // hand", "there are twenty or more counters on it".
   ...HAND_SIZE_CONDITION_RULES,
-  // Quandrix Unlimited deck, group G: two conditions joined by "and", and "you control a prime number of lands", before the single conditions they start with.
-  ...QUANDRIX_G_CONDITION_RULES,
   ...AMOUNT_GREATER_CONDITION_RULES,
   ...UNLESS_DEALS_DAMAGE_CONDITION_RULES,
   ...UNLESS_ENTERED_CONDITION_RULES,
