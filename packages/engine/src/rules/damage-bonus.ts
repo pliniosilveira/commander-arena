@@ -16,8 +16,8 @@
  * `multiplyDamageThisTurn` (Isengard Unleashed, `damage-multiplier.ts`) is the same replacement made by a resolved spell, multiplying the damage of the controller's sources to their opponents and
  * those opponents' permanents, with the effect's own `damageMultiplier` entry instead of a permanent's ability.
  *
- * `damageDouble` ("it deals double that damage to that permanent or player instead", CR 614.1a) is the same replacement with a doubled amount and no limit on the
- * recipient: any player, creature, planeswalker or battle, the controller's own included. Two of them, or one with a `damageBonus`, are ordered by the player
+ * `damageDouble` ("it deals double that damage to that permanent or player instead", CR 614.1a) is the same replacement with a doubled amount (tripled with `factor`) and no limit on the
+ * recipient: any player, creature, planeswalker or battle, the controller's own included (or the opponents' side with `recipients`). `noncombatOnly` leaves combat damage alone for both kinds. Two of them, or one with a `damageBonus`, are ordered by the player
  * dealt the damage (CR 616.1), and the order changes the result (plus 2 then double is not double then plus 2).
  */
 import type { Replacement } from '../ast/types';
@@ -126,8 +126,8 @@ export function bonusesFor(
       if (used.includes(bonusKey(bonus))) return;
       const effect: Bonus = a.replacement;
       // CR 120.2b: "noncombat damage" leaves out combat damage; "to an opponent" leaves out the permanents an opponent controls.
+      if (effect.noncombatOnly === true && event.combat === true) return;
       if (effect.kind === 'damageBonus') {
-        if (effect.noncombatOnly === true && event.combat === true) return;
         if (effect.opponentPlayersOnly === true && event.to.kind !== 'player') return;
       }
       // CR 102.2: "to an opponent" (`opponentPlayers`) is a player who is not the controller, at any number of seats; "or a permanent an opponent controls" adds theirs.
@@ -186,7 +186,8 @@ export function bonusApplied(state: GameState, bonus: DamageBonus, amount: numbe
   if (owner === undefined) return amount;
   const a = derive(state, owner).abilities[bonus.index];
   if (a?.kind !== 'replacement') return amount;
-  if (a.replacement.kind === 'damageDouble') return amount * 2;
+  // CR 701.10g: double is twice the damage; "triple" (Fiery Emancipation) is three times.
+  if (a.replacement.kind === 'damageDouble') return amount * (a.replacement.factor ?? 2);
   return a.replacement.kind === 'damageBonus'
     ? amount + bonusAmount(state, owner, a.replacement.amount)
     : amount;
@@ -215,7 +216,7 @@ export function bonusWords(state: GameState, bonus: DamageBonus): string {
   const owner = state.objects[bonus.object];
   const a = owner === undefined ? undefined : derive(state, owner).abilities[bonus.index];
   if (a?.kind === 'replacement' && a.replacement.kind === 'damageDouble')
-    return 'Deal double damage';
+    return a.replacement.factor === 3 ? 'Deal triple damage' : 'Deal double damage';
   if (owner !== undefined && a?.kind === 'replacement' && a.replacement.kind === 'damageBonus') {
     return `Deal ${bonusAmount(state, owner, a.replacement.amount)} more damage`;
   }

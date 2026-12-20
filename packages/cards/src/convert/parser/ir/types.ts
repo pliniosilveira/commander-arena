@@ -1348,6 +1348,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'sourceDealtDamageToIt' }
     /** "you activated a loyalty ability of a planeswalker this turn" (The Chain Veil; CR 606.3): "you didn't" is `not` of this. */
     | { readonly kind: 'loyaltyActivatedThisTurn' }
+    /** "it's your first, second, or third turn of the game" (Starting Town; CR 500.1): it is the controller's turn, one of their first `turns` turns. */
+    | { readonly kind: 'ownEarlyTurn'; readonly turns: number }
     // "if any of that damage was dealt by a Warrior" (issue 101, Mindblade Render, CR 510.2, 603.4): a part of the filter of the sources of a combat damage batch trigger
     | { readonly kind: 'damageDealtByType'; readonly subtype: string }
     // "they entered or were cast from a graveyard" (Twilight Diviner, CR 603.4, 603.6a): part of the event of "one or more creatures enter", read by the trigger's lowering
@@ -3265,6 +3267,8 @@ export type IrStaticEffect =
   | { readonly kind: 'activateAsThoughHaste' }
   /** "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once." (CR 606.3). The subject is `you`. */
   | { readonly kind: 'loyaltyActivationLimit'; readonly timesEachTurn: number }
+  /** "Creatures you control can boast twice during each of your turns rather than once." (Birgi, God of Storytelling; CR 702.142a, 602.5b). The subject is the creatures of `you`. */
+  | { readonly kind: 'boastActivationLimit'; readonly timesEachTurn: number }
   /**
    * "Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking
    * you." and "Creatures can't attack you or planeswalkers you control unless their controller pays {W/P} for each of

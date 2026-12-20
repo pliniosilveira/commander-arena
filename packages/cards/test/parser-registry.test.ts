@@ -212,6 +212,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.look-and-play-lands-from-top': asIs,
   'static.activate-as-though-haste': asIs,
   'static.loyalty-activation-limit': asIs,
+  'static.boast-activation-limit': asIs,
   'static.attack-tax': asIs,
   'static.attack-tax-counters': asIs,
   'static.attack-tax-x': asIs,
@@ -1497,6 +1498,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.damage-double': asIs,
   'replacement.damage-double-any': asIs,
   'replacement.damage-double-opponents': asIs,
+  'replacement.damage-your-sources': asIs,
   'static.unspent-mana': asIs,
   'static.attack-only-nearest-chosen': asIs,
   // Revenant Recon deck, surveil group: Enhanced Surveillance and Eye of Duskmantle say the whole ability, and the two triggers are those of Unshakable Tail and Watcher of Hours.
@@ -2168,6 +2170,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.mana-spent-less-than-mana-value': permanent(
     (e) => `Whenever you cast a spell, if ${e}, you gain 1 life.`,
   ),
+  // Boromir, Warden of the Tower: the intervening "if" of a trigger about a spell an opponent cast.
+  'condition.no-mana-spent': permanent(
+    (e) => `Whenever an opponent casts a spell, if ${e}, counter that spell.`,
+  ),
+  // Starting Town: the condition of an "enters tapped unless" replacement.
+  'condition.own-early-turn': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.mana-spent-or-more': permanent(
     (e) =>
       `Whenever you cast an instant or sorcery spell, you gain 1 life. If ${e}, you gain 3 life instead.`,

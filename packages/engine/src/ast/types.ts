@@ -14305,7 +14305,18 @@ export type Replacement =
   | {
       readonly kind: 'damageDouble';
       readonly sources: ObjectFilter;
+      /**
+       * With `opponents` or `opponentPlayers`, `sources` may name `controller: 'you'` ("If a source you control would deal damage to an opponent or a permanent an opponent controls",
+       * Twinflame Tyrant, Solphim, Mayhem Dominus): only the sources of the controller, as for `damageBonus`. With the two chosen-player forms it names no controller.
+       */
       readonly recipients?: 'opponents' | 'opponentPlayers' | 'chosenPlayer' | 'betweenChosenPlayers';
+      /** "would deal noncombat damage" (Solphim, Mayhem Dominus; CR 120.2b): combat damage is not changed. */
+      readonly noncombatOnly?: true;
+      /**
+       * "it deals triple that damage" (Fiery Emancipation, City on Fire; CR 614.1a): the source deals three times the damage instead of twice. Absent: double (CR 701.10g).
+       * Two such effects apply one after the other (CR 614.5, 616.1): triple then double is six times.
+       */
+      readonly factor?: 3;
     }
   /**
    * "If a Zombie you control would deal combat damage to a player, instead that player mills that many cards." (Undead Alchemist, CR 614.1a, 120.3, 510.2, 701.17a, 616.1): a replacement
@@ -16030,6 +16041,19 @@ export type StaticEffect =
       readonly kind: 'loyaltyActivationLimit';
       readonly planeswalkers: ObjectFilter;
       readonly timesEachTurn: number;
+    }
+  /**
+   * "Creatures you control can boast twice during each of your turns rather than once." (Birgi, God of Storytelling; CR 702.142a, 702.142b, 602.5b): while the permanent has the ability, the
+   * Boast abilities (`boast: true`, which the keyword makes "only once each turn") of each creature `creatures` describes (battlefield permanents, read for the controller of the permanent
+   * with the permanent as the source) may be activated `timesEachTurn` times in a turn instead of once; each Boast ability of a creature keeps its own count, as "once each turn" does.
+   * With `yourTurnsOnly`, only during the turns of the controller of the permanent with the ability. The greatest `timesEachTurn` among the permanents that apply is the limit (not a sum).
+   * The other condition of Boast, that the creature attacked this turn, still applies.
+   */
+  | {
+      readonly kind: 'boastActivationLimit';
+      readonly creatures: ObjectFilter;
+      readonly timesEachTurn: number;
+      readonly yourTurnsOnly?: true;
     }
   /**
    * "You may cast artifact spells as though they had flash" (D-139, CR 601.3b, 702.8a): its controller may cast the spells `spells` names at
