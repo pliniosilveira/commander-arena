@@ -813,7 +813,9 @@ function lowerManaAbility(
       energies === 1 ||
       // Relic of Legends (CR 605.3b): "Tap an untapped legendary creature you control: Add one mana of any color." needs no {T} of its own.
       tapsOther.length === 1 ||
-      tapsXs.length === 1) &&
+      tapsXs.length === 1 ||
+      // Jeskai Devotee (CR 602.5b, 605.1a, 605.3a): "{1}: Add {U}, {R}, or {W}. Activate only once each turn." is paid by its mana cost alone, and the limit keeps it to one use a turn.
+      (manas === 1 && restrictions.value.oncePerTurn === true)) &&
     manas <= 1 &&
     lives <= 1 &&
     mills <= 1 &&

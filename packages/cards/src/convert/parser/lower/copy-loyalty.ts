@@ -25,6 +25,10 @@ const DELAYED_COPY: Lowering<IrClause, Effects> = {
         ? [{ types: ['sorcery' as const], stackKind: 'spell' as const }]
         : []),
     ];
+    // Flamehold Grappler (CR 707.10f): the next spell of any kind.
+    if (flagged(clause, 'anySpell')) {
+      casts.push({ stackKind: 'spell' });
+    }
     // Magus Lucea Kane (CR 107.3): the spell has {X} in its mana cost, the ability {X} in its activation cost.
     if (flagged(clause, 'xSpell')) {
       casts.push({ stackKind: 'spell', xInManaCost: true });

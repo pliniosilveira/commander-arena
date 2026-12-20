@@ -1,7 +1,7 @@
 /**
  * Effect rule of the Multiverse Reforged deck (issue 81, Restless Anchorage): a land that becomes a creature with keywords until end of turn.
  */
-import { fail, literal, pattern, sequence } from '../../combinators';
+import { choice, fail, literal, map, pattern, sequence } from '../../combinators';
 import type {
   IrAmount,
   IrBasePt,
@@ -350,12 +350,24 @@ export const EFFECT_IT_BECOMES_LAND_CREATURE_KEYWORDS = defineRule<Clauses>({
       spanned(CREATURE_TYPE_LIST),
       literal(' creature with '),
       spanned(KEYWORD_WORDS),
-      literal(' '),
-      family<IrDuration>('duration'),
-      pattern(/\. It['’]s still a land(?![\p{L}\p{N}])/iu),
+      choice<IrDuration>(
+        map(
+          sequence(
+            literal(' '),
+            family<IrDuration>('duration'),
+            pattern(/\. It['’]s still a land(?![\p{L}\p{N}])/iu),
+          ),
+          ([, duration]) => duration,
+        ),
+        // Reverberating Summons (CR 205.1b): "in addition to its other types" says the same as "It's still a land", for whatever types the permanent has.
+        map(
+          sequence(literal(' in addition to its other types '), family<IrDuration>('duration')),
+          ([, duration]) => duration,
+        ),
+      ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [subject, , pt, types, , keywords, , duration] = r.value;
+    const [subject, , pt, types, , keywords, duration] = r.value;
     const basePt: IrBasePt = {
       kind: 'basePt',
       power: Number(pt.value[1]),
@@ -470,7 +482,8 @@ const SELF_KEYWORDS_ID = 'effect.becomes-land-creature-keywords-trailing';
  * 205.1b, 611.2a): the land itself is also a creature until the end of the turn, with the base power and toughness, the creature types and the keywords the text says, its colors
  * unchanged (a land is colorless). "It's still a land" says its types are added to, not replaced. Only `~`, with no colors and the duration after the keywords. Not read: another
  * duration, another subject, a color (`effect.becomes-land-creature-trailing` and the lead rule read colors), no creature type, no keyword, "that's still a land", the second sentence
- * left out.
+ * left out. "~ becomes a 3/3 Monk creature with haste in addition to its other types until end of turn." (Reverberating Summons, CR 205.1b) says the same of a permanent of any type, the
+ * words of the addition before the duration and no second sentence.
  */
 export const EFFECT_BECOMES_LAND_CREATURE_KEYWORDS_TRAILING = defineRule<Clauses>({
   id: SELF_KEYWORDS_ID,
@@ -487,9 +500,13 @@ export const EFFECT_BECOMES_LAND_CREATURE_KEYWORDS_TRAILING = defineRule<Clauses
     "~ becomes a 3/3 Citizen creature with vigilance until end of turn. It's still a land",
     '~ becomes a 3/3 Citizen creature with vigilance until end of turn. It’s still a land',
     "~ becomes a 4/4 Elemental creature with trample and haste until end of turn. It's still a land",
+    '~ becomes a 3/3 Monk creature with haste in addition to its other types until end of turn',
   ],
   rejects: [
     '~ becomes a 3/3 Citizen creature with vigilance until end of turn.',
+    '~ becomes a 3/3 Monk creature with haste in addition to its other types until your next turn',
+    '~ becomes a 3/3 Monk creature with haste until end of turn in addition to its other types',
+    "~ becomes a 3/3 Monk creature with haste in addition to its other types until end of turn. It's still a land",
     "~ becomes a 3/3 Citizen creature with vigilance until your next turn. It's still a land",
     "target land becomes a 3/3 Citizen creature with vigilance until end of turn. It's still a land",
     "~ becomes a 3/3 green Citizen creature with vigilance until end of turn. It's still a land",
@@ -506,12 +523,24 @@ export const EFFECT_BECOMES_LAND_CREATURE_KEYWORDS_TRAILING = defineRule<Clauses
       spanned(CREATURE_TYPE_LIST),
       literal(' creature with '),
       spanned(KEYWORD_WORDS),
-      literal(' '),
-      family<IrDuration>('duration'),
-      pattern(/\. It['’]s still a land(?![\p{L}\p{N}])/iu),
+      choice<IrDuration>(
+        map(
+          sequence(
+            literal(' '),
+            family<IrDuration>('duration'),
+            pattern(/\. It['’]s still a land(?![\p{L}\p{N}])/iu),
+          ),
+          ([, duration]) => duration,
+        ),
+        // Reverberating Summons (CR 205.1b): "in addition to its other types" says the same as "It's still a land", for whatever types the permanent has.
+        map(
+          sequence(literal(' in addition to its other types '), family<IrDuration>('duration')),
+          ([, duration]) => duration,
+        ),
+      ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [subject, , pt, types, , keywords, , duration] = r.value;
+    const [subject, , pt, types, , keywords, duration] = r.value;
     const basePt: IrBasePt = {
       kind: 'basePt',
       power: Number(pt.value[1]),
