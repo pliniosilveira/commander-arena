@@ -582,6 +582,15 @@ export function matchesFilterWith(
     } else if (filter.stackKind === 'activatedAbility') {
       // CR 113.3b, 602.1 (Voidmage Husher): an ability on the stack that a player activated.
       if (obj.stack?.kind !== 'ability' || obj.stack.ability?.kind !== 'activated') return false;
+    } else if (filter.stackKind === 'loyaltyAbility') {
+      // CR 606.2 (Loyalty Abilities, Verdant Command): an activated ability with a loyalty symbol in its cost (`rules/loyalty.ts` reads the same, which imports this module).
+      if (
+        obj.stack?.kind !== 'ability' ||
+        obj.stack.ability?.kind !== 'activated' ||
+        !obj.stack.ability.cost.some((c) => c.kind === 'loyalty')
+      ) {
+        return false;
+      }
     } else if (!obj.stack || obj.stack.kind !== filter.stackKind) return false;
   }
   // CR 115.9a (D-181): "with a single target": the spell or ability was put on the stack with exactly one target (one chosen twice counts twice).

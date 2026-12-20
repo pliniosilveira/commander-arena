@@ -2159,9 +2159,14 @@ export interface ObjectFilter {
    * For stack objects: spells only, abilities only, or (D-207, CR 113.3c, 603.1) triggered abilities only ("target triggered ability"). A member of an
    * `anyOf` may set it when the outer filter does not ("target triggered ability or colorless spell": the outer filter has `zone: 'stack'`, one member
    * `stackKind: 'triggeredAbility'` and one `stackKind: 'spell'` with `colorless`). `activatedAbility` (Voidmage Husher, CR 113.3b, 602.1): an ability on the stack that was
-   * activated (a mana ability never uses the stack, CR 605.3b).
+   * activated (a mana ability never uses the stack, CR 605.3b). `loyaltyAbility` (Verdant Command, CR 606.2): an activated ability on the stack with a loyalty symbol in its cost.
    */
-  readonly stackKind?: 'spell' | 'ability' | 'triggeredAbility' | 'activatedAbility';
+  readonly stackKind?:
+    | 'spell'
+    | 'ability'
+    | 'triggeredAbility'
+    | 'activatedAbility'
+    | 'loyaltyAbility';
   /**
    * "Target spell or ability with a single target" (CR 115.9a, D-181): a spell or ability on the stack that was put there with exactly one target
    * (the number of times an object or player was chosen as a target, not how many of them are legal now; one object chosen twice is two).
