@@ -110,7 +110,9 @@ export function newChapter(state: CampaignState, request: string): CampaignState
     phase: 'planning',
     chapter: state.chapter + 1,
     request,
+    plan: null,
     talk: [],
+    carriedNotes: state.plan?.secretNotes ?? '',
     pending: null,
     enemyShift: 0,
   };

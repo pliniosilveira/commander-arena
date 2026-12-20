@@ -131,6 +131,8 @@ export const campaignStateSchema = z.object({
   plan: planSchema.nullable(),
   /** The conversation about the plan of the current chapter. */
   talk: z.array(planTalk).max(40),
+  /** The secret notes of the chapter before, for the DM planning the next one. */
+  carriedNotes: z.string().max(4000),
   chapter: z.number().int().min(1),
   /** The scene the current chapter starts after: its scene budget counts from here. */
   chapterStart: z.number().int().min(0),
@@ -172,6 +174,7 @@ export function newCampaignState(length: CampaignLength, request: string): Campa
     request,
     plan: null,
     talk: [],
+    carriedNotes: '',
     chapter: 1,
     chapterStart: 0,
     summary: '',

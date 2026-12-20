@@ -50,9 +50,8 @@ export type StepResult =
   | { readonly ok: false; readonly problem: string; readonly reload?: boolean };
 
 export interface NewCampaign {
+  /** The decklist, copied into the campaign; the DM is told its commander (`commanderOf`). */
   readonly deck: string;
-  /** The player's commander, by name, for the DM. */
-  readonly commander: string;
   readonly length: CampaignLength;
   readonly request: string;
 }
@@ -75,12 +74,26 @@ async function readScene(stored: StoredScene): Promise<NumberedScene> {
   return { seq: stored.seq, scene: checked.data };
 }
 
-/** The commander named in a decklist's commander section, or the deck's first card: what the DM is told. */
+const CARD_LINE = /^(\d+)x?\s+(.+?)(?:\s+\(.*)?$/i;
+
+/**
+ * The commanders named in a decklist's commander section (two for partners, joined with "and"), or the deck's first card: what
+ * the DM is told.
+ */
 export function commanderOf(deck: string): string {
   const lines = deck.split('\n').map((l) => l.trim());
   const header = lines.findIndex((l) => /^commanders?:?$/i.test(l));
-  const pick = (header >= 0 ? lines.slice(header + 1) : lines).find((l) => /^\d+\s+\S/.test(l));
-  return pick?.replace(/^\d+\s+/, '').replace(/\s+\(.*$/, '') ?? 'unknown';
+  const names: string[] = [];
+  for (const line of header >= 0 ? lines.slice(header + 1) : lines) {
+    const card = CARD_LINE.exec(line);
+    if (card === null) {
+      if (names.length > 0 || header < 0) break;
+      continue;
+    }
+    names.push(card[2] ?? '');
+    if (header < 0) break;
+  }
+  return names.length === 0 ? 'unknown' : names.join(' and ');
 }
 
 export class CampaignSession {

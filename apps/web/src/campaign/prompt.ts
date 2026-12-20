@@ -142,6 +142,9 @@ export function planBlock(state: CampaignState, commander: string): string {
       '',
       `This is chapter ${state.chapter} of a campaign that already ended once. The story so far:`,
       state.summary === '' ? '(no summary)' : state.summary,
+      '',
+      'Your secret notes from the chapter before (never shown to the player):',
+      state.carriedNotes === '' ? '(none)' : state.carriedNotes,
     );
   }
   parts.push('', "The player's request:", state.request === '' ? '(none)' : state.request);

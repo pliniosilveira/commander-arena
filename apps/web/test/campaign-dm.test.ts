@@ -130,7 +130,7 @@ async function playing(dm: RecordedDm) {
   const { campaigns, d1 } = await backend();
   const session = await CampaignSession.create(
     { dm, campaigns },
-    { deck: DECK, commander: 'Synthetic Wanderer', length: 'short', request: 'A sea mystery' },
+    { deck: DECK, length: 'short', request: 'A sea mystery' },
   );
   if (session === null) throw new Error('no session');
   dm.queue(PLAN);
@@ -240,7 +240,14 @@ describe('the world', () => {
   test('a new chapter plans again and keeps the story so far', () => {
     const done = { ...applyScene(base(), scene({ end: true }), 1), summary: 'It ended well.' };
     const next = newChapter(done, 'Now the deep sea');
-    expect(next).toMatchObject({ phase: 'planning', chapter: 2, summary: 'It ended well.' });
+    expect(next).toMatchObject({
+      phase: 'planning',
+      chapter: 2,
+      summary: 'It ended well.',
+      // The old plan leaves the table; its secrets stay with the DM.
+      plan: null,
+      carriedNotes: PLAN.secretNotes,
+    });
     expect(() => newChapter(base(), 'x')).toThrow();
   });
 });
@@ -298,10 +305,14 @@ describe('a campaign session', () => {
     const { campaigns } = await backend();
     const session = await CampaignSession.create(
       { dm, campaigns },
-      { deck: DECK, commander: commanderOf(DECK), length: 'short', request: 'A sea mystery' },
+      { deck: DECK, length: 'short', request: 'A sea mystery' },
     );
     if (session === null) throw new Error('no session');
     expect(session.commander).toBe('Synthetic Wanderer');
+    expect(
+      commanderOf('Commander\n1x Synthetic One (syn) 7\n1x Synthetic Two\n\nMainboard\n1x Forest'),
+    ).toBe('Synthetic One and Synthetic Two');
+    expect(commanderOf('1 Synthetic Lead\n99 Forest')).toBe('Synthetic Lead');
 
     dm.queue(PLAN, { ...PLAN, tone: 'Dark mystery', message: 'Darker it is.' });
     await session.proposePlan(null);
@@ -429,7 +440,7 @@ describe('a campaign session', () => {
   test('the fourth campaign is refused', async () => {
     const dm = new RecordedDm();
     const { campaigns } = await backend();
-    const input = { deck: DECK, commander: 'x', length: 'short' as const, request: 'r' };
+    const input = { deck: DECK, length: 'short' as const, request: 'r' };
     for (let n = 0; n < 3; n += 1) {
       expect(await CampaignSession.create({ dm, campaigns }, input)).not.toBeNull();
     }
