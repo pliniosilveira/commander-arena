@@ -30,10 +30,18 @@ function checkDamageBonus(
     return;
   }
   if (r.kind === 'damageBonus') {
-    for (const flag of ['noncombatOnly', 'opponentPlayersOnly'] as const) {
+    for (const flag of ['noncombatOnly', 'opponentPlayersOnly', 'anyRecipient'] as const) {
       if (r[flag] !== undefined && r[flag] !== true) {
         issue(out, `${path}.${flag}`, `${flag} must be true when present`);
       }
+    }
+    // CR 102.2, 614.1a: "to an opponent" and "to a permanent or player" name different recipients; one rules out the other.
+    if (r.anyRecipient === true && r.opponentPlayersOnly === true) {
+      issue(
+        out,
+        `${path}.anyRecipient`,
+        'anyRecipient cannot be combined with opponentPlayersOnly',
+      );
     }
   }
   // CR 120.2b (Solphim, Mayhem Dominus): only noncombat damage; CR 614.1a (Fiery Emancipation): triple instead of double.

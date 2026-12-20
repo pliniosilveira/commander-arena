@@ -152,10 +152,12 @@ export function bonusesFor(
         if (!between) return;
       }
       if (
-        (effect.kind === 'damageDouble' &&
-        (effect.recipients === undefined ||
-          effect.recipients === 'chosenPlayer' ||
-          effect.recipients === 'betweenChosenPlayers')
+        ((effect.kind === 'damageDouble' &&
+          (effect.recipients === undefined ||
+            effect.recipients === 'chosenPlayer' ||
+            effect.recipients === 'betweenChosenPlayers')) ||
+        // CR 614.1a (Tor Wauki the Younger): "to a permanent or player": any recipient, the controller's own side included.
+        (effect.kind === 'damageBonus' && effect.anyRecipient === true)
           ? true
           : isOpponentSide(state, controller, event.to)) &&
         damageSourceMatches(state, event.source, effect.sources, controller, id)

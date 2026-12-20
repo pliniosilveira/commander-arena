@@ -1712,7 +1712,13 @@ export function lowerCondition(
     case 'descendedThisTurn': {
       // Ahoy Mateys deck, group 5: the turn log of permanent cards put into a graveyard.
       const blocked = missingFeatures(['condition:descendedThisTurn']);
-      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'descendedThisTurn' });
+      if (blocked.length > 0) return failure(c, blocked);
+      // Raphael, Fiendish Savior: "a creature card was put into your graveyard from anywhere this turn".
+      const types = (test.types ?? []).filter((t): t is CardType =>
+        (CARD_TYPES as readonly string[]).includes(t),
+      );
+      if (types.length !== (test.types ?? []).length) return failure(c, []);
+      return ok({ kind: 'descendedThisTurn', ...(types.length === 0 ? {} : { types }) });
     }
     case 'playedLandThisTurn': {
       // CR 305.1, 305.2 (River of Tears): the land plays of the controller this turn.

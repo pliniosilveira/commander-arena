@@ -13208,7 +13208,14 @@ export type Condition =
    * "If you descended this turn" (Enterprising Scallywag; the Descend rule is not verified against the CR text here, CR 603.4, 404.1, 400.7): a permanent card owned by the controller
    * was put into their graveyard from anywhere since the turn began (a token is not a card). Read from the turn log, as the event happens and again as the ability resolves.
    */
-  | { readonly kind: 'descendedThisTurn' }
+  | {
+      readonly kind: 'descendedThisTurn';
+      /**
+       * "If a creature card was put into your graveyard from anywhere this turn" (Raphael, Fiendish Savior; CR 404.1, 400.7): a card with at least one of these card types, as it was
+       * in the graveyard, instead of a permanent card. Left out, a permanent card.
+       */
+      readonly types?: readonly CardType[];
+    }
   /**
    * "If you played a land this turn" (River of Tears, CR 305.1, 305.2): the controller has played a land since the turn began (`SeatState.landsPlayedThisTurn`, which counts the
    * land plays of the player, as the special action or as an effect says, and starts again at 0 every turn). A land another player played, or a land put onto the battlefield
@@ -14486,6 +14493,11 @@ export type Replacement =
       readonly noncombatOnly?: true;
       /** The same card: only damage dealt to an opponent of the controller, not to a permanent an opponent controls (CR 102.2). */
       readonly opponentPlayersOnly?: true;
+      /**
+       * "If another source you control would deal noncombat damage to a permanent or player, it deals that much damage plus 1 to that permanent or player instead." (Tor Wauki the
+       * Younger, CR 614.1a, 120.3): any recipient, the controller and their own permanents included, rather than the opponents' side. Not with `opponentPlayersOnly`.
+       */
+      readonly anyRecipient?: true;
     }
   /**
    * "If a source you control would deal damage to a permanent or player, it deals double that damage to that permanent or player instead." (Angrath's Marauders, CR 614.1a, 120.3):
@@ -14737,7 +14749,11 @@ export type StaticEffect =
    *
    * `controlled` with `splitSecond` ("Instant and sorcery spells you control have split second.", Samut, Tyrant of Naktamun, CR 702.61a, 613.1f): the spells on the stack that the
    * permanent's controller controls, a copy of a spell too (CR 707.10: a copy is a spell, only not cast), have Split second for as long as they are there. Split second is given only
-   * this way, and `controlled` only with it.
+   * this way, and `controlled` only with it or with `deathtouch`.
+   *
+   * `controlled` with `deathtouch` ("Instant and sorcery spells you control have deathtouch.", Pestilent Spirit, CR 702.2b, 702.2c, 704.5h, 613.1f): the spells on the stack that the
+   * permanent's controller controls, copies too, have Deathtouch while they are there, so damage such a spell deals as it resolves (the spell is still on the stack, CR 608.2) is from
+   * a source with deathtouch. Damage an object the spell tells to deal damage is that object's, not the spell's (ruling of the card).
    */
   | {
       readonly kind: 'grantKeywordToSpells';
@@ -14755,11 +14771,12 @@ export type StaticEffect =
                 | 'replicate'
                 | 'casualty'
                 | 'conspire'
-                | 'splitSecond';
+                | 'splitSecond'
+                | 'deathtouch';
             }
           >
         | { readonly kind: 'replicateAtManaCost' };
-      /** "Spells you control" rather than "spells you cast": copies of spells are given the keyword too. Only with `splitSecond`. */
+      /** "Spells you control" rather than "spells you cast": copies of spells are given the keyword too. Only with `splitSecond` and `deathtouch`. */
       readonly controlled?: true;
     }
   /**

@@ -219,6 +219,75 @@ export const STATIC_SPELLS_YOU_CONTROL_HAVE_SPLIT_SECOND = defineRule<IrStatic>(
 });
 
 /**
+ * `static.spells-you-control-have-deathtouch`: "Instant and sorcery spells you control have deathtouch." (Pestilent Spirit; CR 702.2b: any damage a source with deathtouch deals to a
+ * creature is lethal; CR 702.2c: the keyword works from any zone, so a spell has it on the stack as it resolves and deals its damage; CR 707.10: a copy is a spell its controller
+ * controls). The engine's `grantKeywordToSpells` of `deathtouch` with `controlled`, as `static.spells-you-control-have-split-second` reads split second. Not read: "you cast",
+ * spells of other players, another keyword, a quality of the spell besides what it is, no period.
+ */
+export const STATIC_SPELLS_YOU_CONTROL_HAVE_DEATHTOUCH = defineRule<IrStatic>({
+  id: 'static.spells-you-control-have-deathtouch',
+  family: 'static',
+  leading: [],
+  cites: [
+    'CR 702.2b (Deathtouch)',
+    'CR 702.2c (Deathtouch)',
+    'CR 707.10 (Copying Objects)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+  ],
+  examples: [
+    'Instant and sorcery spells you control have deathtouch.',
+    'Red instant spells you control have deathtouch.',
+  ],
+  rejects: [
+    'Instant and sorcery spells you control have deathtouch',
+    'Instant and sorcery spells you cast have deathtouch.',
+    'Instant and sorcery spells have deathtouch.',
+    'Instant and sorcery spells your opponents control have deathtouch.',
+    'Instant and sorcery spells you control have deathtouch until end of turn.',
+    'Instant and sorcery spells you control have deathtouch and lifelink.',
+    'Instant and sorcery spell you control has deathtouch.',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      quiet(
+        sequence(
+          spellSubject(undefined, { supertypes: true, colorCount: true }),
+          literal(' you control have deathtouch'),
+        ),
+      ),
+      literal('.'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [[spells]] = r.value;
+    if (!Object.keys(spells).every((k) => ALLOWED.has(k) && k !== 'castFromHand')) {
+      return fail(ctx, pos);
+    }
+    const rule = 'static.spells-you-control-have-deathtouch';
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: { ...spells, controller: 'you' },
+      upTo: false,
+      plural: true,
+      other: false,
+      span: { start: pos, end: pos + spells.raw.length },
+      rule,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [{ kind: 'spellKeyword', keyword: 'deathtouch', controlled: true }],
+        span: { start: pos, end: r.pos },
+        rule,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `static.each-spell-you-cast-has-replicate`: "Each Sliver spell you cast has replicate. The replicate cost is equal to its mana cost." A static ability of a permanent that gives Replicate
  * to the spells its controller casts that the subject names (CR 702.56a), the cost being the mana cost of the spell (CR 118.9). The two sentences are one statement: the second says what
  * the first gives, in the words the card prints. The engine's `grantKeywordToSpells` with `replicateAtManaCost`. The subject is the same one the grant of Demonstrate reads, in the singular
@@ -706,6 +775,7 @@ export const SPELL_KEYWORD_GRANT_STATIC_RULES = [
   STATIC_SPELLS_YOU_CAST_HAVE_REPLICATE,
   STATIC_SPELLS_YOU_CAST_HAVE_KEYWORD,
   STATIC_SPELLS_YOU_CONTROL_HAVE_SPLIT_SECOND,
+  STATIC_SPELLS_YOU_CONTROL_HAVE_DEATHTOUCH,
   STATIC_EACH_SPELL_YOU_CAST_HAS_REPLICATE,
   STATIC_PERMANENT_SPELLS_FROM_HAND_GAIN_EVOKE,
   STATIC_COLORLESS_SPELLS_FROM_HAND_HAVE_DOUBLE_CASCADE,

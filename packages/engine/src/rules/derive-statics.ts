@@ -407,11 +407,12 @@ interface SpellGrantSource {
             | 'replicate'
             | 'casualty'
             | 'conspire'
-            | 'splitSecond';
+            | 'splitSecond'
+            | 'deathtouch';
         }
       >
     | { readonly kind: 'replicateAtManaCost' };
-  /** "Spells you control" (Samut, Tyrant of Naktamun): a copy of a spell gets the keyword too. */
+  /** "Spells you control" (Samut, Tyrant of Naktamun; Pestilent Spirit): a copy of a spell gets the keyword too. */
   readonly controlled?: true;
   readonly condition?: Condition;
   readonly conditionKey?: string;
