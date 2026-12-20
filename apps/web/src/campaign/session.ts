@@ -1,0 +1,314 @@
+/**
+ * One open campaign (issue 1175): its saved row, its state and its last scenes, and every step of the story with its save.
+ *
+ * A step calls the DM, checks and applies the reply, and saves once: the row and, for a scene, the new scene in one request
+ * (`worker/campaigns/store.ts`). A step that fails (an API error, a reply that fails its check) changes nothing and can be
+ * retried. A save refused because another tab or device saved first changes nothing here either: the player reloads.
+ *
+ * The DM reads the summary and every scene after it in full. When 10 scenes are past the summary, the oldest beyond the last 5
+ * are folded into it by the cheaper model, before the next scene: a fold every 5 scenes, not every scene.
+ */
+import { callCostUsd } from '../game/claude/prices';
+import type { CampaignApi, CampaignRecord, SceneRecord as StoredScene } from './api';
+import { pack, unpack } from './codec';
+import { type CallCost, type DmApi, foldSummary, playScene, proposePlan } from './dm';
+import {
+  type CampaignLength,
+  type CampaignState,
+  campaignStateSchema,
+  newCampaignState,
+  SCENE_CAP,
+  type SceneRecord,
+  sceneRecordSchema,
+} from './schema';
+import {
+  acceptPlan,
+  applyScene,
+  newChapter,
+  sceneRecordOf,
+  scenesLeft,
+  withPlayerTalk,
+  withProposal,
+  withSummary,
+} from './world';
+
+/** Scenes a fold leaves out of the summary: the DM reads at least these in full. */
+export const RECENT_SCENES = 5;
+/** Unfolded scenes, the last 5 included, that start a fold. */
+export const FOLD_AT = 10;
+/** The most scenes one fold reads. */
+const FOLD_MAX = 20;
+
+/** A scene with its number in the campaign. */
+export interface NumberedScene {
+  readonly seq: number;
+  readonly scene: SceneRecord;
+}
+
+export type StepResult =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly problem: string; readonly reload?: boolean };
+
+export interface NewCampaign {
+  readonly deck: string;
+  /** The player's commander, by name, for the DM. */
+  readonly commander: string;
+  readonly length: CampaignLength;
+  readonly request: string;
+}
+
+export interface SessionDeps {
+  readonly dm: DmApi;
+  readonly campaigns: CampaignApi;
+}
+
+async function readState(packed: string): Promise<CampaignState> {
+  const checked = campaignStateSchema.safeParse(await unpack(packed));
+  if (!checked.success)
+    throw new Error('this campaign was saved in a shape this version cannot read');
+  return checked.data;
+}
+
+async function readScene(stored: StoredScene): Promise<NumberedScene> {
+  const checked = sceneRecordSchema.safeParse(await unpack(stored.text));
+  if (!checked.success) throw new Error(`scene ${stored.seq} cannot be read`);
+  return { seq: stored.seq, scene: checked.data };
+}
+
+/** The commander named in a decklist's commander section, or the deck's first card: what the DM is told. */
+export function commanderOf(deck: string): string {
+  const lines = deck.split('\n').map((l) => l.trim());
+  const header = lines.findIndex((l) => /^commanders?:?$/i.test(l));
+  const pick = (header >= 0 ? lines.slice(header + 1) : lines).find((l) => /^\d+\s+\S/.test(l));
+  return pick?.replace(/^\d+\s+/, '').replace(/\s+\(.*$/, '') ?? 'unknown';
+}
+
+export class CampaignSession {
+  private row: CampaignRecord;
+  private stateNow: CampaignState;
+  private scenes: NumberedScene[];
+  /** The running cost in dollars; the row keeps it in whole cents. */
+  private costUsd: number;
+
+  private constructor(
+    private readonly deps: SessionDeps,
+    row: CampaignRecord,
+    state: CampaignState,
+    scenes: NumberedScene[],
+  ) {
+    this.row = row;
+    this.stateNow = state;
+    this.scenes = scenes;
+    this.costUsd = row.costCents / 100;
+  }
+
+  /** A new campaign, saved, waiting for its plan. Null when the player already has the most campaigns. */
+  static async create(deps: SessionDeps, input: NewCampaign): Promise<CampaignSession | null> {
+    const state = newCampaignState(input.length, input.request);
+    const summary = await deps.campaigns.create({
+      title: 'New campaign',
+      deck: input.deck,
+      state: await pack(state),
+      costCents: 0,
+    });
+    if (summary === null) return null;
+    return new CampaignSession(deps, { ...summary, deck: input.deck, state: '' }, state, []);
+  }
+
+  static async open(deps: SessionDeps, id: string): Promise<CampaignSession> {
+    const { campaign, scenes } = await deps.campaigns.open(id);
+    const state = await readState(campaign.state);
+    const session = new CampaignSession(
+      deps,
+      campaign,
+      state,
+      await Promise.all(scenes.map(readScene)),
+    );
+    // The Worker sends the last 5 scenes; the DM also reads those between the summary and them.
+    const first = session.scenes[0]?.seq ?? campaign.sceneCount + 1;
+    const from = Math.max(
+      state.foldedThrough + 1,
+      campaign.sceneCount - FOLD_MAX - RECENT_SCENES + 1,
+    );
+    if (from < first) {
+      session.scenes = [...(await session.scenesBetween(from, first - 1)), ...session.scenes];
+    }
+    return session;
+  }
+
+  get id(): string {
+    return this.row.id;
+  }
+  get title(): string {
+    return this.row.title;
+  }
+  get deck(): string {
+    return this.row.deck;
+  }
+  get state(): CampaignState {
+    return this.stateNow;
+  }
+  get sceneCount(): number {
+    return this.row.sceneCount;
+  }
+  /** The scenes this page holds, oldest first: at least the last 5. */
+  get recentScenes(): readonly NumberedScene[] {
+    return this.scenes;
+  }
+  get costCents(): number {
+    return Math.round(this.costUsd * 100);
+  }
+  get commander(): string {
+    return commanderOf(this.row.deck);
+  }
+
+  private charge(cost: CallCost | null): void {
+    if (cost !== null) this.costUsd += callCostUsd(cost.model, cost.usage);
+  }
+
+  /** Saves `state` (and a new scene) from the version this page has; on success the page holds both. */
+  private async save(state: CampaignState, scene?: SceneRecord): Promise<StepResult> {
+    const title = state.plan?.title ?? this.row.title;
+    const status = state.phase === 'finished' ? 'finished' : 'active';
+    const packedState = await pack(state);
+    const saved = await this.deps.campaigns.save(this.row.id, {
+      title,
+      deck: this.row.deck,
+      state: packedState,
+      costCents: this.costCents,
+      baseVersion: this.row.version,
+      status,
+      ...(scene === undefined ? {} : { scene: await pack(scene) }),
+    });
+    if (saved.kind === 'conflict') {
+      return {
+        ok: false,
+        problem:
+          'This campaign was changed in another tab or on another device. Reload it to go on.',
+        reload: true,
+      };
+    }
+    if (saved.kind === 'scene cap') {
+      return {
+        ok: false,
+        problem: `This campaign reached ${SCENE_CAP} scenes, the most it can hold.`,
+      };
+    }
+    this.row = {
+      ...this.row,
+      title,
+      status,
+      version: saved.version,
+      sceneCount: saved.sceneCount,
+      costCents: this.costCents,
+      state: packedState,
+    };
+    this.stateNow = state;
+    if (scene !== undefined) {
+      this.scenes = [...this.scenes, { seq: saved.sceneCount, scene }];
+      this.scenes = this.scenes.slice(Math.max(0, this.scenes.length - FOLD_MAX - RECENT_SCENES));
+    }
+    return { ok: true };
+  }
+
+  /** Asks the DM for a plan; `message` is the player's words about the one on the table. */
+  async proposePlan(message: string | null): Promise<StepResult> {
+    if (this.stateNow.phase !== 'planning')
+      return { ok: false, problem: 'The plan is already agreed.' };
+    const asked = message === null ? this.stateNow : withPlayerTalk(this.stateNow, message);
+    const result = await proposePlan(this.deps.dm, asked, this.commander);
+    this.charge(result.cost);
+    if (!result.ok) return { ok: false, problem: result.problem };
+    return this.save(withProposal(asked, result.value));
+  }
+
+  /** The player accepts the plan on the table; the story starts with the next scene. */
+  async acceptPlan(): Promise<StepResult> {
+    if (this.stateNow.phase !== 'planning' || this.stateNow.plan === null) {
+      return { ok: false, problem: 'There is no plan to accept yet.' };
+    }
+    return this.save(acceptPlan(this.stateNow, this.row.sceneCount));
+  }
+
+  /** The scenes `from` to `to`, from this page or the journal. */
+  private async scenesBetween(from: number, to: number): Promise<NumberedScene[]> {
+    const have = this.scenes.filter((s) => s.seq >= from && s.seq <= to);
+    if (have.length === to - from + 1) return have;
+    const stored = await this.deps.campaigns.scenes(this.row.id, to + 1);
+    const read = await Promise.all(stored.filter((s) => s.seq >= from).map(readScene));
+    return read.filter((s) => s.seq <= to);
+  }
+
+  /** Folds the oldest unfolded scenes into the summary when enough have piled up. A failed fold is tried again next scene. */
+  private async foldIfDue(): Promise<void> {
+    const state = this.stateNow;
+    const last = this.row.sceneCount - RECENT_SCENES;
+    if (this.row.sceneCount - state.foldedThrough < FOLD_AT || last <= state.foldedThrough) return;
+    const to = Math.min(last, state.foldedThrough + FOLD_MAX);
+    const scenes = await this.scenesBetween(state.foldedThrough + 1, to);
+    if (scenes.length === 0) return;
+    const result = await foldSummary(this.deps.dm, state.summary, scenes);
+    this.charge(result.cost);
+    // Kept on this page and saved with the next scene.
+    if (result.ok) this.stateNow = withSummary(state, result.value, to);
+  }
+
+  /**
+   * The next scene: the player's action (or a suggested choice), or null for a chapter's opening scene. `onNarration` gets the
+   * narration as it arrives.
+   */
+  async play(input: string | null, onNarration?: (text: string) => void): Promise<StepResult> {
+    if (this.stateNow.phase !== 'playing')
+      return { ok: false, problem: 'The story is not running.' };
+    if (this.stateNow.pending !== null) {
+      return { ok: false, problem: 'A battle is waiting: play it before the story goes on.' };
+    }
+    if (this.row.sceneCount >= SCENE_CAP) {
+      return {
+        ok: false,
+        problem: `This campaign reached ${SCENE_CAP} scenes, the most it can hold.`,
+      };
+    }
+    await this.foldIfDue();
+    const state = this.stateNow;
+    // Every scene not yet in the summary, so none falls between the two: 5 to 9 between folds.
+    const recent = this.scenes.filter((s) => s.seq > state.foldedThrough);
+    const result = await playScene(
+      this.deps.dm,
+      {
+        state,
+        recent,
+        scenesLeft: scenesLeft(state, this.row.sceneCount),
+        input,
+        commander: this.commander,
+      },
+      onNarration,
+    );
+    this.charge(result.cost);
+    if (!result.ok) return { ok: false, problem: result.problem };
+    const seq = this.row.sceneCount + 1;
+    let next = applyScene(state, result.value, seq);
+    // No scene can follow the last one the campaign holds.
+    if (seq >= SCENE_CAP && next.pending === null) next = { ...next, phase: 'finished' };
+    return this.save(next, sceneRecordOf(result.value, input));
+  }
+
+  /** A finished campaign opens again for a new chapter, planned from `request` and the story so far. */
+  async startChapter(request: string): Promise<StepResult> {
+    if (this.stateNow.phase !== 'finished') {
+      return { ok: false, problem: 'Only a finished campaign can start a new chapter.' };
+    }
+    if (SCENE_CAP - this.row.sceneCount < 10) {
+      return {
+        ok: false,
+        problem: `This campaign is too close to ${SCENE_CAP} scenes for a new chapter.`,
+      };
+    }
+    return this.save(newChapter(this.stateNow, request));
+  }
+}
+
+/** Stored scenes, unpacked and checked: for the journal screen. */
+export async function readScenes(stored: readonly StoredScene[]): Promise<NumberedScene[]> {
+  return Promise.all(stored.map(readScene));
+}
