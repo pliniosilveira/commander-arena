@@ -926,6 +926,23 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
         );
       }
       return true;
+    case 'loyaltyCostIncrease':
+      // CR 606.4, 606.5 (Carth the Lion): an additional [+N], N a whole number from 1.
+      if (!isCount(s.amount) || s.amount < 1) {
+        issue(out, `${path}.amount`, 'amount is a whole number from 1');
+      }
+      return true;
+    case 'zeroLoyaltyKept':
+      // CR 704.5i (Sanctum Lurker): the planeswalkers are battlefield permanents, read for the controller of the permanent with the permanent as the source.
+      checkFilter(s.planeswalkers, `${path}.planeswalkers`, out);
+      if (filterSome(s.planeswalkers, (f) => f.zone !== undefined || f.stackKind !== undefined)) {
+        issue(
+          out,
+          `${path}.planeswalkers`,
+          'the planeswalkers are battlefield permanents: no zone or stackKind',
+        );
+      }
+      return true;
     case 'cantActivateLoyaltyAbilities':
     case 'damageCantBePrevented':
     case 'damageAsThoughWither':

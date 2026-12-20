@@ -835,6 +835,8 @@ export type IrAmount =
   // "for each creature type among creatures you control" (Valiant Changeling, CR 205.3m): the creature types the permanents of the group have between them, each once
   | { readonly kind: 'creatureTypesAmong'; readonly of: IrNoun; readonly span: Span }
   | { readonly kind: 'basicLandTypesAmong'; readonly of: IrNoun; readonly span: Span }
+  // "the number of planeswalker types among planeswalkers you control" (Tam, the Possibility, CR 205.3j): the planeswalker types the permanents of the group have between them, each once
+  | { readonly kind: 'planeswalkerTypesAmong'; readonly of: IrNoun; readonly span: Span }
   // "the number of different kinds of counters among permanents you control" (Perrie, the Pulverizer, CR 122.1): the kinds of counter the permanents of the group have between them, each once
   | { readonly kind: 'counterKindsAmong'; readonly of: IrNoun; readonly span: Span }
   | { readonly kind: 'greatestSharedCreatureType'; readonly of: IrNoun; readonly span: Span }
@@ -1366,6 +1368,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'sacrificedToActivate' }
     // "if life was paid to activate it" (Verrak, Warped Sengir, CR 602.2b, 119.4, 603.4): part of the event of the activation trigger, read by its lowering
     | { readonly kind: 'lifePaidToActivate' }
+    // "if you removed two or more loyalty counters to activate it" (Way of the Mind Sculptor, CR 606.4, 603.4): part of the event of the loyalty activation trigger, read by its lowering
+    | { readonly kind: 'loyaltyRemovedToActivate'; readonly atLeast: number }
     // "you control a commander" (CR 903.3d), stage P13; stage P29: "you control your commander" (`yours`, CR 903.3)
     | { readonly kind: 'controlCommander'; readonly yours?: true }
     // Stage P29 (D-133): "you have 30 or more life", "you have at least 7 life more than your starting life total"
@@ -1565,8 +1569,13 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'manaValueAtLeastAmount'; readonly who: IrNoun; readonly amount: IrAmount }
     // "you put a Cave onto the battlefield this way" (stage P37, D-180, CR 608.2c): what the instruction before it put onto the battlefield is, against
     // a filter that says what it is (no zone, controller or owner)
-    // `zone` 'hand' (Danitha deck group 2, D-412): "you put a Town card into your hand this way" says where the card went; absent for the battlefield.
-    | { readonly kind: 'putThisWay'; readonly filter: IrFilter; readonly zone?: 'hand' }
+    // `zone` 'hand' (Danitha deck group 2, D-412): "you put a Town card into your hand this way" says where the card went; absent for the battlefield. 'graveyard' (Chandra, Chill of
+    // Compliance): "you put a noncreature, nonland card into your graveyard this way" after a surveil.
+    | {
+        readonly kind: 'putThisWay';
+        readonly filter: IrFilter;
+        readonly zone?: 'hand' | 'graveyard';
+      }
     | { readonly kind: 'exiledThisWay'; readonly filter: IrFilter }
     // "a Dinosaur is dealt damage this way" (Marauding Raptor, CR 608.2c, 120.3): the object the instruction before it dealt damage to, against a filter that says what it is
     | { readonly kind: 'dealtDamageThisWay'; readonly filter: IrFilter }
@@ -3694,6 +3703,10 @@ export type IrStaticEffect =
   /** "Activated abilities of sources with the chosen name can't be activated." (Phyrexian Revoker, CR 602.5, 607.2d): the permanent changes a rule of the game, for the name it chose as it entered. */
   | { readonly kind: 'cantActivateChosenName' }
   | { readonly kind: 'cantActivateLoyaltyAbilities' }
+  /** "Planeswalkers' loyalty abilities you activate cost an additional [+1] to activate." (Carth the Lion, CR 606.4, 606.5): the additional [+N]. */
+  | { readonly kind: 'loyaltyCostIncrease'; readonly amount: number }
+  /** "Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty." (Sanctum Lurker, CR 704.5i): the planeswalkers of the controller of the permanent. */
+  | { readonly kind: 'zeroLoyaltyKept' }
   /** "If an opponent would search a library, that player searches the top four cards of that library instead." (Aven Mindcensor, CR 701.23): the number of cards. */
   | { readonly kind: 'opponentSearchTopOnly'; readonly count: number }
   /**
@@ -4207,6 +4220,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'cardTypesAmong',
   'creatureTypesAmong',
   'basicLandTypesAmong',
+  'planeswalkerTypesAmong',
   'counterKindsAmong',
   'greatestSharedCreatureType',
   'differentNamesAmong',
@@ -4315,6 +4329,7 @@ export function nounsOfAmount(amount: IrAmount): IrNoun[] {
     case 'colorsAmong':
     case 'creatureTypesAmong':
     case 'basicLandTypesAmong':
+    case 'planeswalkerTypesAmong':
     case 'counterKindsAmong':
     case 'greatestSharedCreatureType':
     case 'differentPowersAmong':

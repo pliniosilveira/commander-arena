@@ -16,6 +16,7 @@ import { controllerOf } from './control';
 import { derive } from './derive';
 import { encoreGrantSources } from './derive-statics';
 import { discardsByTargetManaValue, holdsCardOfManaValueOf } from './discard-cost';
+import { instantSpeedLoyaltyPermitted } from './instant-loyalty';
 import { hasSorceryTiming } from './legality';
 import { linkedExileX } from './linked-exile-x';
 import { isLoyaltyAbility, loyaltyLimitReached } from './loyalty';
@@ -185,7 +186,12 @@ export function activationRefusal(
   }
   // CR 606.1, 606.3 (Sarkhan the Masterless, Sparkshaper Visionary): a planeswalker that is no longer a planeswalker (it is a creature for the turn) keeps its loyalty abilities, and
   // they may still be activated, once each turn, as the rulings say: the ability is the permanent's, not the type's.
-  if ((ability.timing === 'sorcery' || loyalty) && !hasSorceryTiming(state, seat)) {
+  // CR 606.3 (Jace's Machinations): an effect may let the player activate a loyalty ability of some planeswalkers any time they could cast an instant; it changes only the
+  // timing of the loyalty ability, never a `timing: 'sorcery'` restriction of its own.
+  if (
+    !hasSorceryTiming(state, seat) &&
+    (ability.timing === 'sorcery' || (loyalty && !instantSpeedLoyaltyPermitted(state, seat, obj)))
+  ) {
     return 'That ability can be activated only at sorcery speed';
   }
   // ... and only if no player has activated a loyalty ability of that permanent this turn, or fewer times than a static ability allows (D-200).

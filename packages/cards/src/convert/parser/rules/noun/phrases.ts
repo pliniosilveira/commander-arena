@@ -433,8 +433,9 @@ function subtyped(
     satisfy(run, (words) => {
       const last = words[words.length - 1];
       if (last === undefined || words.slice(0, -1).some((w) => w.plural === true)) return false;
-      // A planeswalker type names no group of permanents by itself ("Ugin planeswalker"), stage P34 (D-152).
-      if (words.some((w) => PLANESWALKER_TYPES.has(w.subtype))) return false;
+      // A planeswalker type names no group of permanents by itself ("Ugin planeswalker"), stage P34 (D-152); its plural alone does ("Jaces you control", Jace, Reality Sculptor,
+      // CR 205.3j: only a planeswalker has a planeswalker type).
+      if (words.some((w) => PLANESWALKER_TYPES.has(w.subtype) && w.plural !== true)) return false;
       // "Plains" is its own plural, but a bare "Plains" is what "Enchant Plains" names
       // (`noun.bare-land-type`), not a group of permanents.
       return (

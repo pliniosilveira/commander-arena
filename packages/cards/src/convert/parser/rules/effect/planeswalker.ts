@@ -31,6 +31,7 @@ import { CREATURE_TYPE_LIST } from './becomes';
 import { type Clauses, makeClause, single } from './operands';
 
 const NUMBER = family<IrArg>('amount', { only: ['amount.number'] });
+const NUMBER_OR_X = family<IrArg>('amount', { only: ['amount.number', 'amount.x'] });
 
 const EFFECT_DOUBLE_LIFE_TOTAL = defineRule<Clauses>({
   id: 'effect.double-life-total',
@@ -66,17 +67,24 @@ const EFFECT_DOUBLE_LIFE_TOTAL = defineRule<Clauses>({
 
 /**
  * `effect.empower-jace`: "Empower Jace 6", "empower Jace 2" (CR 701.71a): create a blue Jace planeswalker token with the two abilities if you
- * control none, choose a Jace planeswalker token you control and put N loyalty counters on it. N is a number, as the cards write it (no X).
+ * control none, choose a Jace planeswalker token you control and put N loyalty counters on it. N is a number, or X ("Empower Jace X, where X is the number of Islands
+ * you control", CR 107.3c: the definition that ends the sentence is the sentence's, `WHERE_X`).
  */
 export const EFFECT_EMPOWER_JACE = defineRule<Clauses>({
   id: 'effect.empower-jace',
   family: 'effect',
   leading: ['empower'],
   cites: ['CR 701.71a (Empower)'],
-  examples: ['Empower Jace 6', 'empower Jace 2', 'empower jace 1', 'Empower Jace two'],
+  examples: [
+    'Empower Jace 6',
+    'empower Jace 2',
+    'empower jace 1',
+    'Empower Jace two',
+    'Empower Jace X',
+  ],
   rejects: [
     'Empower Jace',
-    'Empower Jace X',
+    'Empower Jace Y',
     'Empower Gideon 2',
     'Empower 2',
     'Empower Jace 2 times',
@@ -85,7 +93,7 @@ export const EFFECT_EMPOWER_JACE = defineRule<Clauses>({
   ],
   parse: single(
     'effect.empower-jace',
-    map(sequence(literal('empower jace '), NUMBER), ([, count]) => count),
+    map(sequence(literal('empower jace '), NUMBER_OR_X), ([, count]) => count),
     (count) => ({ verb: 'empowerJace', args: { count } }),
   ),
 });

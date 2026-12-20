@@ -422,6 +422,12 @@ export type Amount =
    */
   | { readonly kind: 'creatureTypesAmong'; readonly filter: ObjectFilter }
   /**
+   * "Proliferate X times, where X is the number of planeswalker types among planeswalkers you control" (Tam, the Possibility; CR 205.3j): how many distinct planeswalker types the
+   * battlefield permanents `filter` matches have between them, each counted once however many have it, as the permanents have them now (layers 1 and 4). Subtypes that are not
+   * planeswalker types are not counted. The filter names the battlefield (or leaves it out) and reads no power, toughness, combat or source power.
+   */
+  | { readonly kind: 'planeswalkerTypesAmong'; readonly filter: ObjectFilter }
+  /**
    * "Domain: ... for each basic land type among lands you control" (Leyline Binding, Radha's Firebrand; CR 205.3i, 207.2c): how many of the five basic land types (Plains, Island, Swamp,
    * Mountain, Forest) the battlefield permanents `filter` matches have between them, each counted once however many have it, as the permanents have them now (layers 1 and 4). Other land
    * types (Desert, Gate, ...) are not counted. The filter names the battlefield (or leaves it out) and reads no power, toughness, combat or source power.
@@ -3459,7 +3465,16 @@ export type Cost =
    * (CR 606.6). The cost of an ability of a planeswalker (a face or a token) on the battlefield, at most one in an ability, never with
    * `oncePerTurn` or `functionsIn`.
    */
-  | { readonly kind: 'loyalty'; readonly change: number | 'x' }
+  | {
+      readonly kind: 'loyalty';
+      readonly change: number | 'x';
+      /**
+       * The additional [+N] that static abilities add to the cost as the ability is activated ("Planeswalkers' loyalty abilities you activate cost an additional [+1] to activate", Carth the Lion;
+       * `loyaltyCostIncrease`, CR 606.4, 606.5, 601.2f, 602.2b): worked out once as the activation begins (`workedOutAbility`) and combined with `change` into one cost to put on or remove
+       * loyalty counters (CR 606.5; a [-X] removes X minus this many, and puts the difference on when X is less). Never in card data: `validateCard` refuses it.
+       */
+      readonly increase?: number;
+    }
   /**
    * "Put a page counter on this artifact" as a cost (D-139, CR 118.3, 122.1): `count` counters of the named kind are put on the permanent
    * the ability belongs to as the ability is activated (a counter is named as the engine writes it: "page", "+1/+1", ...). Paid with the
@@ -6726,11 +6741,14 @@ export type Effect =
    * triggered ability of the controller, made as this resolves, that triggers at each attack of a creature of a player who is an opponent of the controller and gives it `power` and
    * `toughness` until end of turn (as the attack is declared), until the controller's next turn begins (the turn it resolves in not counted). It is no ability of any object, so it
    * goes on whatever happens to the source.
+   * `at` 'youOrPlaneswalkers' ("whenever a creature attacks you or a planeswalker you control", Jace, Reality Sculptor; CR 508.1b): any creature declared as attacking the controller as
+   * a player or a planeswalker the controller controls, the `attacks` trigger's `at`, instead of any creature of an opponent.
    */
   | {
       readonly kind: 'delayedAttackerPump';
       readonly power: number;
       readonly toughness: number;
+      readonly at?: 'youOrPlaneswalkers';
     }
   /**
    * "That creature enters with two additional +1/+1 counters on it" (Yuna, Grand Summoner, CR 614.1c, 122.6, 603.7): only in the effect of a `delayedCast` whose filter names creature spells: the spell
@@ -7989,6 +8007,18 @@ export type Effect =
       readonly duration: 'untilEndOfTurn' | 'untilYourNextTurn';
     }
   /**
+   * "Until end of turn, you may activate loyalty abilities of Jace planeswalkers you control on any player's turn any time you could cast an instant." (Jace's Machinations; CR 606.3,
+   * 611.2a, 611.2c): until end of turn each player the selector names may activate a loyalty ability of a permanent `planeswalkers` matches (read for that player: `controller: 'you'`
+   * is that player) any time they have priority, not only at the timing of a sorcery. Only the timing changes: one loyalty ability of each permanent a turn still holds (CR 606.3), and
+   * an effect that forbids the activation still wins (CR 101.2). The players are fixed as the effect begins; the planeswalkers are read as each activation is checked.
+   */
+  | {
+      readonly kind: 'grantInstantSpeedLoyalty';
+      readonly player: PlayerSelector;
+      readonly planeswalkers: ObjectFilter;
+      readonly duration: 'untilEndOfTurn';
+    }
+  /**
    * "Until your next turn, each creature you control enters with an additional +1/+1 counter on it." (CR 614.1c, 614.12, 122.6, 611.2a): until the duration ends, a replacement effect
    * of the game (not of a permanent) for the permanents that enter and that `what` matches (`controller: 'you'` is the controller of the effect, read against the permanent as it
    * would be on the battlefield): each enters with `count` more counters of the kind, as `othersEnterWithCounters` does for a permanent. Cards, tokens and copies that become tokens
@@ -8127,9 +8157,10 @@ export type Effect =
    * "Empower Jace N" (CR 701.71a, D-201): "If you don't control a Jace planeswalker token, create a blue Jace planeswalker token with 0 loyalty,
    * '[-1]: Surveil 1,' and '[-3]: Draw a card.' Choose a Jace planeswalker token you control. Put N loyalty counters on it." The controller of the
    * effect is the player; the token is the engine's own (`JACE_TOKEN`, `cards/tokens.ts`); the choice is a `choosePermanent` decision of purpose
-   * 'empowerJace', not asked with one token. `amount` is a positive whole number.
+   * 'empowerJace', not asked with one token. `amount` is a positive whole number, or an amount read as the effect resolves ("Empower Jace X, where X is the number of
+   * Islands you control", CR 107.3c, 608.2h); one that comes to 0 or less still creates the token when there is none, and puts no counters on it.
    */
-  | { readonly kind: 'empowerJace'; readonly amount: number }
+  | { readonly kind: 'empowerJace'; readonly amount: Amount }
   /**
    * "Amass Zombies 1" (CR 701.47a, D-367): "If you don't control an Army creature, create a 0/0 black Zombie Army creature token. Choose an Army creature you
    * control. Put N +1/+1 counters on that creature. If it isn't a Zombie, it becomes a Zombie in addition to its other types." The controller of the effect is
@@ -10281,6 +10312,12 @@ export type Trigger =
        * the event itself, so it is read as the ability is activated. The life paid is the event's amount, which "that much" (`triggerDamage`) names.
        */
       readonly lifePaidAsCost?: true;
+      /**
+       * "Whenever you activate a loyalty ability, if you removed two or more loyalty counters to activate it" (Way of the Mind Sculptor, CR 606.4, 606.5, 107.3a, 603.4): only an ability whose
+       * loyalty cost removed at least this many loyalty counters from the permanent (`StackData.loyaltyRemovedAsCost`: the counters the total cost removed, with X announced and any change to the
+       * cost applied, CR 601.2f). A whole number from 1. The condition is about the event itself, so it is read as the ability is activated.
+       */
+      readonly loyaltyRemovedAsCost?: number;
       /**
        * "Whenever you activate a ninjutsu ability" (Satoru Umezawa, CR 702.49a, 702.49d, 602.2, 603.2): only a ninjutsu ability (`ActivatedAbility.ninjutsu`: one a Ninjutsu or Commander
        * ninjutsu keyword expanded to, printed or granted), wherever its card is (the hand or the command zone), so no `anySource` is needed with it.
@@ -15438,6 +15475,20 @@ export type StaticEffect =
    * planeswalkers, and the abilities of permanents that are not planeswalkers, are not stopped. Read where abilities are activated (`rules/loyalty-lock.ts`); a permanent that lost its abilities locks nothing.
    */
   | { readonly kind: 'cantActivateLoyaltyAbilities' }
+  /**
+   * "Planeswalkers' loyalty abilities you activate cost an additional [+1] to activate." (Carth the Lion; CR 606.4, 606.5, 606.6, 601.2f, 602.2b): while the permanent has the ability, each loyalty
+   * ability of a planeswalker (as the layers leave it) that the controller of the permanent activates costs an additional [+`amount`]: the total loyalty cost is worked out before any counter is put
+   * on or removed and paid as one cost (a [+1] puts two counters on, a [0] one, a [-3] removes two, CR 606.5), and the 606.6 test reads that total. Every instance adds (two such permanents add
+   * [+2]). It does not change how many loyalty abilities may be activated (CR 606.3). A permanent that lost all its abilities has none (CR 613.1f).
+   */
+  | { readonly kind: 'loyaltyCostIncrease'; readonly amount: number }
+  /**
+   * "Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty." (Sanctum Lurker; CR 704.5i, 101.2): while the permanent has the ability, a planeswalker `planeswalkers`
+   * describes (battlefield permanents, read for the controller of the permanent with the permanent as the source) is not put into its owner's graveyard by the state-based action of CR 704.5i. It
+   * still leaves for any other reason (destroyed, sacrificed, a creature planeswalker with 0 toughness, CR 704.5f), and a negative cost still needs the counters it removes (CR 606.6). A permanent
+   * that lost all its abilities has none (CR 613.1f).
+   */
+  | { readonly kind: 'zeroLoyaltyKept'; readonly planeswalkers: ObjectFilter }
   /**
    * "As long as there are fewer than eight cards in your graveyard, ~ isn't a creature" (D-229, CR 613.1d, 205.1a): in layer 4 the subject loses these card types
    * (with the permanent's timestamp). The subtypes correlated with a type that is removed go with it unless the object still has another type they belong to

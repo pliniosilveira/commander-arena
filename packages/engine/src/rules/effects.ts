@@ -189,6 +189,7 @@ import { runHeldByCounter } from './held-by-counter';
 import { hideawayFields } from './hideaway-look';
 import { bakeStillExiled, runExileTop, runMayPlay } from './impulse';
 import { takeInitiative } from './initiative';
+import { runGrantInstantSpeedLoyalty } from './instant-loyalty';
 import { runGainJumpStart } from './jump-start-grant';
 import { layoutParts } from './layouts';
 import {
@@ -4357,9 +4358,13 @@ function runEffect(
 
     case 'delayedAttackerPump': {
       // CR 603.7, 500.1 (Jace, Architect of Thought): each creature an opponent of the controller declares as an attacker until the controller's next turn gets the change until end of turn.
+      // CR 508.1b (Jace, Reality Sculptor): with `at`, each creature declared as attacking the controller or a planeswalker the controller controls, whoever controls it.
       const ability: TriggeredAbility = {
         kind: 'triggered',
-        trigger: { kind: 'attacks', what: { controller: 'opponent', types: ['creature'] } },
+        trigger:
+          effect.at === undefined
+            ? { kind: 'attacks', what: { controller: 'opponent', types: ['creature'] } }
+            : { kind: 'attacks', what: { types: ['creature'] }, at: effect.at },
         effect: {
           kind: 'modifyPt',
           objects: { kind: 'triggerSubject' },
@@ -4514,8 +4519,18 @@ function runEffect(
     }
 
     case 'empowerJace':
-      // CR 701.71a (D-201): the token, the choice and the counters come up as the instruction runs (rules/empower.ts).
-      return done(state, [], [{ kind: 'empowerJace', amount: effect.amount, chosen: null }]);
+      // CR 701.71a (D-201): N is read now (CR 107.3c, 608.2h); the token, the choice and the counters come up as the instruction runs (rules/empower.ts).
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'empowerJace',
+            amount: Math.max(0, amountOf(state, effect.amount, ctx, targets)),
+            chosen: null,
+          },
+        ],
+      );
 
     case 'damageCantBePreventedThisTurn':
       // CR 615.12, 611.2a: for the rest of this turn no damage is prevented (read by `damageCantBePrevented`, `rules/global-statics.ts`).
@@ -7919,6 +7934,10 @@ function runEffect(
     case 'grantCastAsThoughFlash':
       // CR 601.3b (Alchemist's Refuge): the players may cast spells as though they had flash until end of turn (`rules/player-flash.ts`).
       return runGrantCastAsThoughFlash(state, effect, ctx, targets);
+
+    case 'grantInstantSpeedLoyalty':
+      // CR 606.3 (Jace's Machinations): the players may activate loyalty abilities of the planeswalkers at instant speed until end of turn (`rules/instant-loyalty.ts`).
+      return runGrantInstantSpeedLoyalty(state, effect, ctx, targets);
 
     case 'grantEntersWithCounters':
       // CR 614.1c, 614.12 (rules/enters-group.ts): the creatures the controller's permanents enter with extra counters until the duration ends.

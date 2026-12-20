@@ -76,6 +76,8 @@ export type AngelStaticEffect = Extract<
       | 'roomAbilitiesTriggerAgain'
       | 'cantActivateChosenName'
       | 'cantActivateLoyaltyAbilities'
+      | 'loyaltyCostIncrease'
+      | 'zeroLoyaltyKept'
       | 'opponentSearchTopOnly'
       | 'preventDamageToThis'
       | 'preventDamageAround'
@@ -103,6 +105,8 @@ export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffe
     effect.kind === 'roomAbilitiesTriggerAgain' ||
     effect.kind === 'cantActivateChosenName' ||
     effect.kind === 'cantActivateLoyaltyAbilities' ||
+    effect.kind === 'loyaltyCostIncrease' ||
+    effect.kind === 'zeroLoyaltyKept' ||
     effect.kind === 'opponentSearchTopOnly' ||
     effect.kind === 'preventDamageToThis' ||
     effect.kind === 'preventDamageAround' ||
@@ -355,6 +359,31 @@ export function lowerAngelStatic(
         abilities.push({ kind: 'static', static: { kind: effect.kind } });
         break;
       }
+      case 'loyaltyCostIncrease': {
+        // CR 606.4, 606.5 (Carth the Lion): a rule of the loyalty abilities the controller activates; the line is its own statement.
+        if (effects.length !== 1) return failure(ability);
+        const blocked = missingFeatures(['ability:static', 'static:loyaltyCostIncrease']);
+        if (blocked.length > 0) return failure(ability, blocked);
+        abilities.push({
+          kind: 'static',
+          static: { kind: 'loyaltyCostIncrease', amount: effect.amount },
+        });
+        break;
+      }
+      case 'zeroLoyaltyKept': {
+        // CR 704.5i (Sanctum Lurker): the planeswalkers the controller of the permanent controls; the line is its own statement.
+        if (effects.length !== 1) return failure(ability);
+        const blocked = missingFeatures(['ability:static', 'static:zeroLoyaltyKept']);
+        if (blocked.length > 0) return failure(ability, blocked);
+        abilities.push({
+          kind: 'static',
+          static: {
+            kind: 'zeroLoyaltyKept',
+            planeswalkers: { types: ['planeswalker'], controller: 'you' },
+          },
+        });
+        break;
+      }
       case 'preventDamageToThis': {
         const attached = subject.det === 'enchanted' || subject.det === 'equipped';
         if (subject.det !== 'self' && !attached) return failure(ability);
@@ -598,6 +627,8 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:roomAbilitiesTriggerAgain',
   'static:cantActivateChosenName',
   'static:cantActivateLoyaltyAbilities',
+  'static:loyaltyCostIncrease',
+  'static:zeroLoyaltyKept',
   'static:opponentSearchTopOnly',
   'static:preventDamageToThis',
   'static:preventDamageAround',

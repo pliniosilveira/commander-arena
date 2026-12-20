@@ -1,0 +1,91 @@
+Commander
+1x Tam, the Possibility
+
+Mainboard
+1x Academic Ascent
+1x Ajani Unrelenting
+1x Ajani, the Greathearted
+1x Arcane Amphisbaena
+1x Arcane Signet
+1x Avatar of Burgeoning Echoes
+1x Carth the Lion
+1x Chandra, Chill of Compliance
+1x Chandra, Torch of Defiance
+1x Chromatic Lantern
+1x Command Tower
+1x Compel Brutality
+1x Countersculpt
+1x Cultivate
+1x Dedicated Commons
+1x Deepglow Skate
+1x Elspeth, Sun's Champion
+1x Entrust the Spark
+1x Evolution Sage
+1x Evolving Wilds
+1x Exotic Orchard
+1x Faeburrow Elder
+1x Fatehold Annex
+1x Fatehold Charm
+1x Fellwar Stone
+4x Forest
+1x Formidable Commons
+1x Frontier Bivouac
+1x Geist of Saint Thalia
+1x Gideon's Memorial
+1x Innovative Commons
+1x Inspired Tethermage
+1x Interplanar Beacon
+5x Island
+1x Jace's Machinations
+1x Jace, Architect of Thought
+1x Jace, Multiverse Architect
+1x Jace, Reality Sculptor
+1x Kasmina, Enigmatic Mentor
+1x Kiora of Salt and Sand
+1x Konstrari Annex
+1x Loyal Tutor
+1x Meticulous Commons
+1x Mindseeker Oculus
+3x Mountain
+1x Murmuring Volume
+1x Narset of the Ancient Way
+1x No Admittance
+1x Overwrite the Multiverse
+1x Path of Ancestry
+1x Pia, Aether Ascetic
+3x Plains
+1x Protege's Awakening
+1x Repurposed Enforcer
+1x Rewrite Regrets
+1x Saheeli, Sublime Artificer
+1x Sanctum Lurker
+1x Sarkhan the Masterless
+1x Sol Ring
+1x Stingerquill Annex
+3x Swamp
+1x Swords to Plowshares
+1x Tam's Resistance
+1x Tamiyo, Field Researcher
+1x Terramorphic Expanse
+1x Teyo, Lightshield Expert
+1x The Wanderer
+1x Theorist's Proxy
+1x Theorist's Sanctum
+1x Theorix Annex
+1x Thrummingbird
+1x Tomik, Orzhov Lawmage
+1x Transformative Commons
+1x Vigorbloom Annex
+1x Violent Echoes
+1x Vraska's Final Mercy
+1x Way of the Cryomancer
+1x Way of the Deathbringer
+1x Way of the Healer
+1x Way of the Mentor
+1x Way of the Mind Sculptor
+1x Way of the Necromancer
+1x Way of the Paradox
+1x Way of the Pyromancer
+1x Way of the Warlord
+1x Way of the Wildspeaker
+

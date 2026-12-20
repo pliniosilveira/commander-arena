@@ -438,6 +438,41 @@ export const EFFECT_SPEND_ONLY_FORETELL = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.spend-only-noncreature`: "Spend this mana only to cast a noncreature spell." (Chandra, Chill of Compliance; CR 106.6, 205.2a): the mana can pay for a spell that has no
+ * creature card type as it is cast, never for an ability. It says something about the mana added before it; the lowering gives the engine its `spendOnly.notTypes` of creature.
+ * Not read: another card type ("a nonland spell"), "spells" in the plural, an ability, a trailing word.
+ */
+export const EFFECT_SPEND_ONLY_NONCREATURE = defineRule<Clauses>({
+  id: 'effect.spend-only-noncreature',
+  family: 'effect',
+  leading: ['spend'],
+  cites: ['CR 106.6 (Mana)', 'CR 205.2a (Card Types)', 'CR 605.1a (Mana Abilities)'],
+  examples: ['spend this mana only to cast a noncreature spell'],
+  rejects: [
+    'spend this mana only to cast noncreature spells',
+    'spend this mana only to cast a nonland spell',
+    'spend this mana only to cast a noncreature spell or activate an ability',
+    'spend this mana only to cast a noncreature spell and draw a card',
+    'spend this mana only to cast a noncreature artifact spell',
+    'spend this mana only to cast a creature spell',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/spend this mana only to cast a noncreature spell(?![\p{L}\p{N}])/iu)(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const id = 'effect.spend-only-noncreature';
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: [makeClause(id, 'spendOnly', { noncreature: flag(id, span) }, span)],
+      pos: r.pos,
+    };
+  },
+});
+
 export const SPEND_QUALITIES_EFFECT_RULES = [
   EFFECT_SPEND_ONLY_QUALITIES,
   EFFECT_SPEND_ONLY_UNCOUNTERABLE,
@@ -448,4 +483,5 @@ export const SPEND_QUALITIES_EFFECT_RULES = [
   EFFECT_SPEND_ONLY_COMMANDER,
   EFFECT_SPEND_ONLY_LEGENDARY,
   EFFECT_SPEND_ONLY_FORETELL,
+  EFFECT_SPEND_ONLY_NONCREATURE,
 ].map(quietly);

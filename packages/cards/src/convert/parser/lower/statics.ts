@@ -494,8 +494,11 @@ function effectOf(
       // quoted text was read as an ability and is lowered like the abilities of the card itself.
       const quoted = effect.ability;
       const inner = quoted.ability;
+      // A loyalty ability is never a mana ability (CR 605.1a, 606.2): "Planeswalkers you control have \"[+1]: Add {R}.\"" (Way of the Pyromancer) gives an ability that uses the
+      // stack, read as an ordinary granted activation (`lowerGrantedAbility`).
       const makesMana =
         inner.kind === 'activated' &&
+        !inner.costs.some((c) => c.kind === 'loyalty') &&
         inner.body.sentences.some((s) => s.clauses.some((c) => c.verb === 'addMana'));
       if (makesMana) {
         // A granted mana ability that sacrifices its permanent names it `~` (stage P36, D-178): not for a group of a card that names itself in quotes.
@@ -1163,6 +1166,10 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:cantActivateChosenName'];
     case 'cantActivateLoyaltyAbilities':
       return ['static:cantActivateLoyaltyAbilities'];
+    case 'loyaltyCostIncrease':
+      return ['static:loyaltyCostIncrease'];
+    case 'zeroLoyaltyKept':
+      return ['static:zeroLoyaltyKept'];
     case 'opponentSearchTopOnly':
       return ['static:opponentSearchTopOnly'];
     case 'cantHaveCounters':

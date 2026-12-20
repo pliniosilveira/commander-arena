@@ -11,6 +11,7 @@
 import type { Amount, ObjectFilter, PlayerStat, ThisWayKind } from '../ast/types';
 import { BASIC_LAND_TYPES, isPermanentType } from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
+import { PLANESWALKER_TYPES } from '../data/planeswalker-types';
 import type { ObjectId, SeatId } from '../ids';
 import { getSeat, objectsInZone, opponentsOf, seatsInOrder } from '../state/ops';
 import type { ChosenTarget, GameState, ThisWayCounts } from '../state/types';
@@ -97,6 +98,7 @@ type StateAmount = Extract<
       | 'differentNamesAmong'
       | 'differentPowersAmong'
       | 'creatureTypesAmong'
+      | 'planeswalkerTypesAmong'
       | 'basicLandTypesAmong'
       | 'counterKindsAmong'
       | 'greatestSharedCreatureType'
@@ -105,6 +107,7 @@ type StateAmount = Extract<
 >;
 
 const CREATURE_TYPE_SET: ReadonlySet<string> = new Set(CREATURE_TYPES);
+const PLANESWALKER_TYPE_SET: ReadonlySet<string> = new Set(PLANESWALKER_TYPES);
 
 /** The subtypes a record of `TurnLog.died` holds (the records of `entered` and `left` hold none). */
 function subtypesOf(e: object): readonly string[] {
@@ -197,6 +200,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'differentNamesAmong' ||
     amount.kind === 'differentPowersAmong' ||
     amount.kind === 'creatureTypesAmong' ||
+    amount.kind === 'planeswalkerTypesAmong' ||
     amount.kind === 'basicLandTypesAmong' ||
     amount.kind === 'counterKindsAmong' ||
     amount.kind === 'greatestSharedCreatureType' ||
@@ -373,6 +377,27 @@ function creatureTypesAmongOf(state: GameState, filter: ObjectFilter, ctx: Selec
     if (obj === undefined || !matchesFilter(state, obj, filter, ctx)) continue;
     for (const subtype of derive(state, obj).subtypes) {
       if (CREATURE_TYPE_SET.has(subtype)) seen.add(subtype);
+    }
+  }
+  return seen.size;
+}
+
+/**
+ * CR 205.3j (Tam, the Possibility): "the number of planeswalker types among planeswalkers you control": the planeswalker types (not the other subtypes) of the battlefield permanents
+ * the filter matches, each once, as the permanents have them now (layers 1 and 4, through `derive`).
+ */
+function planeswalkerTypesAmongOf(
+  state: GameState,
+  filter: ObjectFilter,
+  ctx: SelectContext,
+): number {
+  const seen = new Set<string>();
+  for (const id of objectsInZone(state, filter.zone ?? 'battlefield')) {
+    if (id === ctx.excluded) continue;
+    const obj = state.objects[id];
+    if (obj === undefined || !matchesFilter(state, obj, filter, ctx)) continue;
+    for (const subtype of derive(state, obj).subtypes) {
+      if (PLANESWALKER_TYPE_SET.has(subtype)) seen.add(subtype);
     }
   }
   return seen.size;
@@ -914,6 +939,8 @@ export function stateAmountOf(
       return differentPowersAmongOf(state, amount.filter, ctx);
     case 'creatureTypesAmong':
       return creatureTypesAmongOf(state, amount.filter, ctx);
+    case 'planeswalkerTypesAmong':
+      return planeswalkerTypesAmongOf(state, amount.filter, ctx);
     case 'basicLandTypesAmong':
       return basicLandTypesAmongOf(state, amount.filter, ctx);
     case 'counterKindsAmong':

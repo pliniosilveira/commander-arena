@@ -1072,6 +1072,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.there-are-kind-counters-on-it': permanent(
     (e) => `Whenever you gain life, put that many +1/+1 counters on ~. Then if ${e}, draw a card.`,
   ),
+  // Jace, Reality Sculptor: the counters of one kind among a group of permanents, as an activation restriction.
+  'condition.there-are-counters-among': permanent((e) => `{T}: Add {G}. Activate only if ${e}.`),
   'condition.this-is-token': permanent((e) => `When ~ enters, if ${e}, draw a card.`),
   'static.each': asIs,
   'static.conditional-prefix': asIs,
@@ -1310,6 +1312,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Phyrexian Revoker: the line stands alone.
   'static.activated-abilities-of-chosen-name': asIs,
   'static.players-cant-activate-loyalty-abilities': asIs,
+  'static.loyalty-cost-increase': asIs,
+  'static.zero-loyalty-kept': asIs,
   // Sludge Monster: the line stands alone.
   'static.group-loses-abilities-base-pt': asIs,
   // Toxicrene: the line stands alone.
@@ -1919,6 +1923,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Sauron deck (March from the Black Gate): one ability that two events cause.
   'trigger.enters-and-attacks': permanent((e) => `When ${e}, you gain 1 life.`),
   'trigger.enters-and-first-main': permanent((e) => `When ${e}, you gain 1 life.`),
+  // Carth the Lion: ~ entering or another permanent of a kind dying, in one ability.
+  'trigger.enters-or-dies': whenever,
   // Issue 115 (Titans' Vanguard): a cast trigger and an attack trigger in one ability.
   'trigger.cast-self-and-attacks': permanent((e) => `When ${e}, you gain 1 life.`),
   // Desert Warfare: a sacrifice and a card put into a graveyard in one ability.
@@ -2122,6 +2128,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'condition.didnt-activate-loyalty': permanent(
     (e) => `At the beginning of your end step, if ${e}, you lose 2 life.`,
+  ),
+  // Kiora of Salt and Sand: the intervening "if" of "Whenever you attack".
+  'condition.activated-loyalty-this-turn': permanent(
+    (e) => `Whenever you attack, if ${e}, untap target attacking creature.`,
   ),
   // Twilight Diviner: the intervening "if" of a trigger about one or more creatures entering.
   'condition.entered-from-graveyard': permanent(
@@ -2732,6 +2742,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.life-paid-to-activate': permanent(
     (e) =>
       `Whenever you activate an ability that isn't a mana ability, if ${e}, you may pay that much life again. If you do, copy that ability. You may choose new targets for the copy.`,
+  ),
+  // Way of the Mind Sculptor: the intervening "if" of "Whenever you activate a loyalty ability".
+  'condition.loyalty-removed-to-activate': permanent(
+    (e) => `Whenever you activate a loyalty ability, if ${e}, draw a card.`,
   ),
   // Issue 100 (Baral and Kari Zev): "you cast your first instant or sorcery spell each turn".
   'trigger.cast-first-of-kind': whenever,
@@ -3450,6 +3464,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.if-x-cost-enters-with-counters-amount': spell(
     (e) => `You may put a creature card from your hand onto the battlefield. ${cap(e)}.`,
   ),
+  // Jace's Machinations: the permission of a spell, its duration said first.
+  'effect.activate-loyalty-at-instant-speed': spell((e) => `${cap(e)}.`),
+  // Chandra, Chill of Compliance: the restriction of the mana the loyalty ability's sentence before it adds.
+  'effect.spend-only-noncreature': permanent((e) => `+1: Add {U}. ${cap(e)}.`),
   'effect.if-type-enters-with-additional-counters': spell(
     (e) => `Return target creature card from your graveyard to the battlefield. ${cap(e)}.`,
   ),

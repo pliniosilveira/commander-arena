@@ -963,6 +963,17 @@ export function lowerAmount(
       if (!filter.ok) return filter;
       return { ok: true, value: { kind: 'basicLandTypesAmong', filter: filter.value }, rule };
     }
+    case 'planeswalkerTypesAmong': {
+      // "The number of planeswalker types among planeswalkers you control" (Tam, the Possibility, CR 205.3j): the engine's `planeswalkerTypesAmong`, of permanents on the battlefield.
+      const blocked = needs('planeswalkerTypesAmong');
+      if (blocked !== null) return blocked;
+      if (amount.of.filter.zone !== undefined && amount.of.filter.zone !== 'battlefield') {
+        return { ok: false, needs: [], at: amount.span, rule };
+      }
+      const filter = countFilter(amount.of);
+      if (!filter.ok) return filter;
+      return { ok: true, value: { kind: 'planeswalkerTypesAmong', filter: filter.value }, rule };
+    }
     case 'greatestSharedCreatureType': {
       // "The greatest number of creatures you control that have a creature type in common" (Skemfar Shadowsage, CR 205.3m): the engine's `greatestSharedCreatureType`, of permanents on the battlefield.
       const blocked = needs('greatestSharedCreatureType');
@@ -2218,6 +2229,7 @@ export const AMOUNT_NEEDS = [
   'amount:cardTypesAmong',
   'amount:creatureTypesAmong',
   'amount:basicLandTypesAmong',
+  'amount:planeswalkerTypesAmong',
   'amount:counterKindsAmong',
   'amount:eachKindCount',
   'amount:greatestSharedCreatureType',

@@ -252,8 +252,8 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
         break;
       case 'loyalty':
         loyaltyCosts += 1;
-        // CR 107.3a, 606.4: "[-X]" removes X counters, the X announced for the ability.
-        loyalty = cost.change === 'x' ? -x : cost.change;
+        // CR 107.3a, 606.4: "[-X]" removes X counters, the X announced for the ability. CR 606.5: an additional [+N] (`loyaltyCostIncrease`) is combined with it into one cost.
+        loyalty = (cost.change === 'x' ? -x : cost.change) + (cost.increase ?? 0);
         break;
       case 'putCounters':
         put.set(cost.counter, (put.get(cost.counter) ?? 0) + cost.count);

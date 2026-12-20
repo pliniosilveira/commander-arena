@@ -1,6 +1,7 @@
 /**
  * Lowering of "You may cast spells this turn as though they had flash." (Quandrix Unlimited deck, group F; Alchemist's Refuge), of the same permission for one kind of spell and
- * until the next turn of the controller, and of the timed "each creature you control enters with an additional +1/+1 counter on it".
+ * until the next turn of the controller, of the timed "each creature you control enters with an additional +1/+1 counter on it", and of the permission to activate loyalty
+ * abilities at instant speed until end of turn (Jace's Machinations).
  */
 import type { IrClause } from '../ir/types';
 import { withoutZone } from '../rules/noun/phrases';
@@ -87,7 +88,41 @@ const ENTERS_WITH_COUNTERS: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * The engine's `grantInstantSpeedLoyalty` of "you" until end of turn (CR 606.3, 611.2a; Jace's Machinations): the controller's planeswalkers, of the planeswalker type the
+ * clause names when it names one. A permission is a "may" by nature (the rule reads the words). Only "until end of turn" is read: without a duration the words are a static
+ * ability, not an effect.
+ */
+const ACTIVATE_LOYALTY_AT_INSTANT_SPEED: Lowering<IrClause, Effects> = {
+  head: 'activateLoyaltyAtInstantSpeed',
+  id: 'lower.activate-loyalty-at-instant-speed',
+  needs: ['effect:grantInstantSpeedLoyalty'],
+  takesDuration: true,
+  lower(clause) {
+    if (clause.duration?.scope !== 'untilEndOfTurn') return failure(clause);
+    const subtype = clause.args.subtype;
+    if (subtype !== undefined && subtype.kind !== 'keywordName') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'grantInstantSpeedLoyalty',
+          player: { kind: 'you' },
+          planeswalkers: {
+            types: ['planeswalker'],
+            ...(subtype === undefined ? {} : { subtypes: [subtype.name] }),
+            controller: 'you',
+          },
+          duration: 'untilEndOfTurn',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const FLASH_PERMISSION_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   CAST_AS_THOUGH_FLASH,
+  ACTIVATE_LOYALTY_AT_INSTANT_SPEED,
   ENTERS_WITH_COUNTERS,
 ];

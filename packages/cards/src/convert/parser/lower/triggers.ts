@@ -2609,6 +2609,16 @@ function lowerTriggeredAbility(
     if (blocked.length > 0) return failure(ifWritten, blocked);
     triggers[0] = { ...only, lifePaidAsCost: true };
     ctx.lifePaidTrigger = true;
+  } else if (ifWritten?.test.kind === 'loyaltyRemovedToActivate') {
+    // "Whenever you activate a loyalty ability, if you removed two or more loyalty counters to activate it, ..." (Way of the Mind Sculptor, CR 606.4, 606.5, 603.4): about the ability of the
+    // event itself, so a part of the one `activatesAbility` event of a loyalty ability, read as it happens (the engine's `loyaltyRemovedAsCost`).
+    const [only] = triggers;
+    if (events.length !== 1 || only?.kind !== 'activatesAbility' || only.loyalty !== true) {
+      return failure(ifWritten, []);
+    }
+    const blocked = missingFeatures(['trigger:activatesAbilityLoyaltyRemoved']);
+    if (blocked.length > 0) return failure(ifWritten, blocked);
+    triggers[0] = { ...only, loyaltyRemovedAsCost: ifWritten.test.atLeast };
   } else if (ifWritten?.test.kind === 'youAreDefendingPlayer') {
     // "Whenever a creature an opponent controls attacks, if you're the defending player, ..." (Kazuul, CR 508.5, 603.4): whom the creature was declared as attacking is a part of the
     // event of the one `attacks` trigger, read as the attack is declared (the engine's `at: 'defendingYou'`), not an intervening "if" of its own.

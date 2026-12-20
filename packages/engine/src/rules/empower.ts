@@ -71,6 +71,8 @@ export function runEmpowerJace(
   const obj = next.objects[picked];
   // D-380 (CR 122.6, 101.2): a permanent that can't have loyalty counters is given none.
   if (obj === undefined || counterBlocked(next, obj, 'loyalty')) return done(next, events);
+  // "Empower Jace X" with an X of 0 (CR 107.3c): the token is still created when there was none (CR 701.71a), and no counter is put on it (CR 107.1b: a negative amount is 0).
+  if (ins.amount <= 0) return done(next, events);
   next = patchObject(next, picked, {
     counters: { ...obj.counters, loyalty: (obj.counters.loyalty ?? 0) + ins.amount },
   });

@@ -5388,6 +5388,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'costContainsX' ||
         kind === 'sacrificedToActivate' ||
         kind === 'lifePaidToActivate' ||
+        kind === 'loyaltyRemovedToActivate' ||
         kind === 'unlessReturn' ||
         kind === 'unlessDealsDamage' ||
         kind === 'diesThisWay' ||

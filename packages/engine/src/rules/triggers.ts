@@ -1784,6 +1784,14 @@ function matches(
       ) {
         return false;
       }
+      // CR 606.4, 606.5, 603.4 (Way of the Mind Sculptor): "if you removed two or more loyalty counters to activate it": the counters the total loyalty cost removed.
+      if (
+        trigger.kind === 'activatesAbility' &&
+        trigger.loyaltyRemovedAsCost !== undefined &&
+        (subject?.stack?.loyaltyRemovedAsCost ?? 0) < trigger.loyaltyRemovedAsCost
+      ) {
+        return false;
+      }
       // CR 702.49a, 702.49d (Satoru Umezawa): "a ninjutsu ability": one a Ninjutsu or Commander ninjutsu keyword expanded to.
       if (
         trigger.kind === 'activatesAbility' &&
