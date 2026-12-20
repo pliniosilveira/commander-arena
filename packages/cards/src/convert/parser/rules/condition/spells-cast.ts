@@ -308,7 +308,7 @@ export const CONDITION_ATTACKED_WITH_CREATURES = defineRule<IrCondition>({
 /**
  * `condition.opponent-cast-spell-this-turn`: "an opponent has cast a spell this turn", "an opponent has cast two or more spells this turn" (Captain Mar-Vell; CR 601.2i,
  * 102.2, 707.10: one opponent of the controller, at any number of seats, has cast at least that many spells this turn, a copy never counted). The engine's `spellsCastThisTurn`
- * with `opponent`, read from the turn log, so a static ability may have it as an "as long as". Not read: "an opponent cast", "you've cast" (`condition.spells-cast-this-turn`), a
+ * with `opponent`, read from the turn log, so a static ability may have it as an "as long as". "an opponent cast" (Mindbreak Trap) says the same. Not read: "you've cast" (`condition.spells-cast-this-turn`), a
  * kind of spell ("an opponent has cast an instant"), "or fewer", zero, a variable count, "this game", "each opponent", a trailing word.
  */
 export const CONDITION_OPPONENT_CAST_SPELL_THIS_TURN = defineRule<IrCondition>({
@@ -320,11 +320,14 @@ export const CONDITION_OPPONENT_CAST_SPELL_THIS_TURN = defineRule<IrCondition>({
     'an opponent has cast a spell this turn',
     'an opponent has cast two or more spells this turn',
     'an opponent has cast 3 or more spells this turn',
+    // Mindbreak Trap.
+    'an opponent cast three or more spells this turn',
+    'an opponent cast a spell this turn',
   ],
   rejects: [
     'an opponent has cast a spell',
     'an opponent has cast a spell this turn.',
-    'an opponent cast a spell this turn',
+    'an opponent casts a spell this turn',
     'an opponent has cast a spell this game',
     'an opponent has cast an instant spell this turn',
     'an opponent has cast three or fewer spells this turn',
@@ -336,7 +339,10 @@ export const CONDITION_OPPONENT_CAST_SPELL_THIS_TURN = defineRule<IrCondition>({
     "you've cast a spell this turn",
   ],
   parse: (ctx, pos) => {
-    const head = literal('an opponent has cast ')(ctx, pos);
+    // Mindbreak Trap: "an opponent cast three or more spells this turn" says the same with "cast" alone.
+    const head = pattern(
+      /an opponent (?:has cast |cast (?=(?:a spell|[\w-]+ or more spells) this turn(?![\p{L}\p{N}])))/u,
+    )(ctx, pos);
     if (!head.ok) return head;
     const one = pattern(new RegExp(`a spell this turn${BOUNDARY}`, 'iu'))(ctx, head.pos);
     const many = one.ok

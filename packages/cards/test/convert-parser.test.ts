@@ -2569,6 +2569,7 @@ describe('unmatched abilities', () => {
       'noun.target-commander',
       'noun.any-number-targets-you-own',
       'noun.any-number-targets',
+      'noun.any-number-target-spells',
       'noun.each-of-any-number-targets',
       'noun.creatures-named-self',
       'noun.each-creature-you-control-named-self',

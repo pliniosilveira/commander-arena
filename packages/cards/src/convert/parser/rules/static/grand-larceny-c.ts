@@ -77,6 +77,8 @@ const MANA_ALT_CONDITIONS = [
   'condition.destroyed-by-opponent',
   // Blasphemous Edict (CR 601.2b): "if there are thirteen or more creatures on the battlefield", whoever controls them.
   'condition.amount-count-battlefield',
+  // Mindbreak Trap (CR 601.2b, 601.2i): "If an opponent cast three or more spells this turn".
+  'condition.opponent-cast-spell-this-turn',
 ] as const;
 
 /**
@@ -107,18 +109,21 @@ export const STATIC_PAY_MANA_ALT_COST = defineRule<IrStatic>({
     "You may pay {B} rather than pay ~'s mana cost if there are thirteen or more creatures on the battlefield.",
     "You may pay {U} rather than pay ~'s mana cost if an opponent had two or more creatures enter the battlefield under their control this turn.",
     "If a noncreature permanent under your control was destroyed this turn by a spell or ability an opponent controlled, you may pay {G} rather than pay ~'s mana cost.",
+    // Mindbreak Trap: a cost of no mana.
+    "If an opponent cast three or more spells this turn, you may pay {0} rather than pay ~'s mana cost.",
+    "You may pay {0} rather than pay ~'s mana cost.",
   ],
   rejects: [
     "You may pay {1}{B} rather than pay ~'s mana cost",
     "You may pay {X}{B} rather than pay ~'s mana cost.",
     "You may pay {B/G} rather than pay ~'s mana cost.",
-    "You may pay {0} rather than pay ~'s mana cost.",
     "You may pay {B} and 4 life rather than pay ~'s mana cost.",
     "You may pay {1}{B} instead of paying ~'s mana cost.",
     'You may pay {1}{B} rather than pay its mana cost.',
     "You may pay 4 life rather than pay ~'s mana cost.",
     "You may pay {1}{B} rather than pay ~'s mana cost and draw a card.",
     "You may pay {1}{B}rather than pay ~'s mana cost.",
+    "You may pay {0}{B} rather than pay ~'s mana cost.",
     "You may pay 1B rather than pay ~'s mana cost.",
     "If an opponent had two or more creatures enter the battlefield under their control this turn, you may pay {U} rather than pay ~'s mana cost",
     'If an opponent had two or more creatures enter the battlefield under their control this turn, you may pay {U} rather than pay its mana cost.',
@@ -151,7 +156,8 @@ export const STATIC_PAY_MANA_ALT_COST = defineRule<IrStatic>({
     if (!lead.ok) return lead;
     const r = sequence(
       literal('you may pay '),
-      pattern(/(?:\{(?:[1-9]\d*|[WUBRGC])\})+(?= rather than pay )/u),
+      // Mindbreak Trap (CR 118.9, 118.5): "{0}", a cost of no mana, which may be paid.
+      pattern(/(?:\{0\}|(?:\{(?:[1-9]\d*|[WUBRGC])\})+)(?= rather than pay )/u),
       literal(" rather than pay ~'s mana cost"),
       // Blasphemous Edict: the condition after the cost ("... rather than pay this spell's mana cost if there are thirteen or more creatures on the battlefield."), read as the one before it.
       optional(
