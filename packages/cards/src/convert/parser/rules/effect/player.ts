@@ -520,33 +520,41 @@ const radLoseAllAction: Action = (subject, you, rule) =>
 
 /**
  * "gets two poison counters", "get a poison counter" (CR 122.1, 704.5c: the player puts that many poison counters on themselves; Bloodroot Apothecary): the engine's `givePoison`. A
- * player with ten or more is out of the game as a state-based action. Not read: an amount that is not a number ("that many"), another kind of counter.
+ * player with ten or more is out of the game as a state-based action. "they get that many poison counters" (Etali, Primal Sickness) is the amount of the event that caused the trigger
+ * (the combat damage dealt). Not read: another amount, another kind of counter.
  */
-const poisonAction: Action = (subject, you, rule) =>
-  map(
-    spanned(
-      sequence(
-        verbWord('get', you),
-        choice(
-          map(pattern(/a poison counter(?![\p{L}\p{N}])/iu), () => 1),
-          map(
-            sequence(
-              satisfy(quantity, (n) => n >= 2),
-              pattern(/ poison counters(?![\p{L}\p{N}])/iu),
+const poisonAction: Action = (subject, you, rule) => {
+  const amount: Parser<IrAmount> = choice(
+    map(
+      spanned(
+        sequence(
+          verbWord('get', you),
+          choice(
+            map(pattern(/a poison counter(?![\p{L}\p{N}])/iu), () => 1),
+            map(
+              sequence(
+                satisfy(quantity, (n) => n >= 2),
+                pattern(/ poison counters(?![\p{L}\p{N}])/iu),
+              ),
+              ([n]) => n,
             ),
-            ([n]) => n,
           ),
         ),
       ),
+      ({ value, span }): IrAmount => ({ kind: 'number', value: value[1], span }),
     ),
-    ({ value, span }) =>
-      actionClause(
-        rule,
-        'givePoison',
-        { player: subject, amount: { kind: 'number', value: value[1], span } },
-        span,
+    // Etali, Primal Sickness (CR 122.1, 120.3): "they get that many poison counters", the damage of the event that caused the trigger, as "that many rad counters" (Glowing One).
+    map(
+      spanned(
+        sequence(verbWord('get', you), pattern(/that many poison counters(?![\p{L}\p{N}])/iu)),
       ),
+      ({ span }): IrAmount => ({ kind: 'triggerDamage', span }),
+    ),
   );
+  return map(spanned(amount), ({ value, span }) =>
+    actionClause(rule, 'givePoison', { player: subject, amount: value }, span),
+  );
+};
 
 /** "shuffle your library" and "shuffles their library" (CR 701.24). */
 const shuffleAction: Action = (subject, you, rule) =>
@@ -1133,6 +1141,8 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'that player gets two poison counters',
     'target opponent gets a poison counter',
     'each opponent gets a poison counter',
+    // Etali, Primal Sickness (CR 122.1): the damage of the event that caused the trigger.
+    'they get that many poison counters',
     'you draw a card, then discard a card at random',
     'target opponent discards a card at random',
     // D-269, CR 104.3e: an effect says that a player loses the game.
@@ -1198,6 +1208,8 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'that player gets two poison counter',
     'that player get two poison counters',
     'that player gets 1 poison counters',
+    'they get that many poison counter',
+    'they get twice that many poison counters',
     'you gets an experience counter',
     'you get an energy counter',
     'you get {E}{R}',
