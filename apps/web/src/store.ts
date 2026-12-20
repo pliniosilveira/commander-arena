@@ -57,7 +57,7 @@ export interface TableSetup {
 }
 
 /** The sections of the import screen (M4): the importer and saved decks. */
-export type ImportTab = 'import' | 'decks' | 'precons';
+export type ImportTab = 'import' | 'build' | 'decks' | 'precons';
 
 export interface PreviewState {
   /** The object under the pointer (after the hover delay), shown in the fixed preview panel. */

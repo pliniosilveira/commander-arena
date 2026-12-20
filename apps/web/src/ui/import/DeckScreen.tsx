@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ImportReport, ImportService } from '../../import/types';
 import { CardPrintsDialog } from './CardPrintsDialog';
 import { type CardPrint, listedKey, printArtOf, useListedImages } from './card-prints';
+import { DeckGrid } from './DeckGrid';
 import { printingInText, printingsInText, withPrinting } from './deck-text';
 import { deckTokens } from './deck-tokens';
 import { deckCardPicture, groupEntries } from './deck-view-model';
@@ -113,37 +114,7 @@ export function DeckScreen({
           </p>
         )}
         {error === null && report === null && <p aria-live="polite">Loading the deck…</p>}
-        {groups.map(({ group, entries, count }) => (
-          <section key={group} className="imp-section" aria-label={group}>
-            <h2>
-              {group} <span className="scr-help">({count})</span>
-            </h2>
-            <ul className="deck-grid">
-              {entries.map(({ card, count: copies }) => {
-                const url = gridImage(card.stored);
-                return (
-                  <li key={card.stored.oracleId}>
-                    <button
-                      type="button"
-                      className="deck-card"
-                      aria-label={url === undefined ? card.stored.name : undefined}
-                      onClick={() => setOpen(card.stored.oracleId)}
-                    >
-                      {url === undefined ? (
-                        <span className="deck-card-name" />
-                      ) : url === null ? (
-                        <span className="deck-card-name">{card.stored.name}</span>
-                      ) : (
-                        <img src={url} alt={card.stored.name} loading="lazy" />
-                      )}
-                      {copies > 1 && <span className="deck-card-count">×{copies}</span>}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
+        <DeckGrid groups={groups} imageFor={gridImage} onOpen={(card) => setOpen(card.oracleId)} />
         <TokenSection tokens={tokens} />
       </div>
       {shown !== undefined && (
