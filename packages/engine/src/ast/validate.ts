@@ -402,6 +402,16 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
     case 'flash':
     case 'prowess':
       break;
+    case 'hexproofFrom':
+      // CR 702.11d, 702.11f: hexproof from one or more colors.
+      if (!Array.isArray(k.colors) || k.colors.length === 0) {
+        issue(out, `${path}.colors`, 'hexproof from needs at least one color');
+      } else {
+        k.colors.forEach((c, i) => {
+          if (!isOneOf(c, COLORS)) issue(out, `${path}.colors[${i}]`, `unknown color ${String(c)}`);
+        });
+      }
+      break;
     default:
       // D-110: Changeling, Devoid, Partner, Exalted, Annihilator, Persist, Undying, Infect, Wither,
       // Toxic, Split second, typecycling and Multikicker.

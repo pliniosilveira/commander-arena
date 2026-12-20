@@ -7181,6 +7181,14 @@ export function checkCondition(
           issue(out, `${path}.notOfTypes`, 'ofTypes and notOfTypes are not read together');
         }
       }
+      // CR 105.2 (Veil of Summer): "a blue or black spell": at least one color.
+      if (c.ofColors !== undefined) {
+        if (!Array.isArray(c.ofColors) || c.ofColors.length === 0) {
+          issue(out, `${path}.ofColors`, 'ofColors names at least one color');
+        } else {
+          checkEnumList(out, `${path}.ofColors`, c.ofColors, COLORS, 'color');
+        }
+      }
       // CR 102.2 (Captain Mar-Vell): "an opponent has cast a spell this turn".
       if (c.opponent !== undefined && c.opponent !== true) {
         issue(out, `${path}.opponent`, 'opponent must be true when present');
@@ -11156,6 +11164,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       if (e.duration !== 'untilEndOfTurn') {
         issue(out, `${path}.duration`, 'a player has hexproof until end of turn only');
+      }
+      // CR 702.11d (Veil of Summer): hexproof from colors, at least one.
+      if (e.from !== undefined) {
+        if (!Array.isArray(e.from) || e.from.length === 0) {
+          issue(out, `${path}.from`, 'hexproof from needs at least one color');
+        } else {
+          checkEnumList(out, `${path}.from`, e.from, COLORS, 'color');
+        }
       }
       break;
     }

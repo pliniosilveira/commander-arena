@@ -1227,6 +1227,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.target-commander': spell((e) => `Destroy ${e}.`),
   'noun.any-number-targets-you-own': spell((e) => `Return ${e} to your hand.`),
   'noun.any-number-targets': spell((e) => `~ deals X damage divided as you choose among ${e}.`),
+  'noun.any-number-target-spells': spell((e) => `Exile ${e}.`),
   'noun.each-of-any-number-targets': spell((e) => `Put a +1/+1 counter on ${e}.`),
   // Prismari deck, group 2 (D-656, D-657): "creatures named ~" is the group of a restriction, "any number of targets" the targets of a divided damage.
   // Rite of the Raging Storm: a static ability of a group named by name (a card name cannot be the tilde here).

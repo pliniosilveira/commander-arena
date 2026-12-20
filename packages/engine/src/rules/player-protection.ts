@@ -93,11 +93,16 @@ export function playerHasProtectionFrom(
   return sourceTypes(state, source).some((t) => mine.includes(t));
 }
 
-/** Whether a continuous effect of this turn gives the player hexproof (CR 702.11b; `grantPlayerHexproof`, Hylda group 3, `rules/player-hexproof.ts`). */
-function hasGrantedHexproof(state: GameState, seat: SeatId): boolean {
-  return state.continuousEffects.some(
-    (e) => e.change.kind === 'playerHexproof' && (e.players ?? []).includes(seat),
-  );
+/**
+ * Whether a continuous effect of this turn gives the player hexproof against `source` (CR 702.11b; `grantPlayerHexproof`, Hylda group 3, `rules/player-hexproof.ts`). Hexproof from
+ * colors (Veil of Summer, CR 702.11d) stops only a source of one of those colors: a spell of that color, or an ability of a source of that color.
+ */
+function hasGrantedHexproof(state: GameState, seat: SeatId, source: ObjectId | null): boolean {
+  return state.continuousEffects.some((e) => {
+    if (e.change.kind !== 'playerHexproof' || !(e.players ?? []).includes(seat)) return false;
+    const from = e.change.from;
+    return from === undefined || sourceColors(state, source).some((c) => from.includes(c));
+  });
 }
 
 /**
@@ -113,7 +118,8 @@ export function playerCanBeTargetedBy(
   if (playerHasProtectionFrom(state, seat, source)) return false;
   // CR 702.11b (Hylda group 3): "You gain hexproof until end of turn" gives the same protection for the rest of the turn.
   return (
-    seat === by || !(hasStaticOf(state, seat, 'playerHexproof') || hasGrantedHexproof(state, seat))
+    seat === by ||
+    !(hasStaticOf(state, seat, 'playerHexproof') || hasGrantedHexproof(state, seat, source))
   );
 }
 

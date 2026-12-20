@@ -4,12 +4,12 @@
  * combines conditions with `and`, `or` and `not`; anything else the IR can say is reported with
  * the `condition:` feature it would need.
  */
-import { CARD_TYPES, type CardType, type Condition } from '@commander-arena/engine';
+import { CARD_TYPES, type CardType, type Color, type Condition } from '@commander-arena/engine';
 import type { IrCondition, IrNoun } from '../ir/types';
 import { lowerAmount } from './amounts';
 import { withoutZone } from './attachments';
 import { type FeatureRef, missingFeatures } from './features';
-import { lowerFilter, playerSelectorOf } from './nouns';
+import { colorLetter, lowerFilter, playerSelectorOf } from './nouns';
 import { type LowerContext, type LowerFailure, type LowerResult, newContext } from './types';
 
 function failure(c: IrCondition, needs: readonly FeatureRef[]): LowerFailure {
@@ -260,6 +260,9 @@ export function lowerCondition(
     case 'spellsCastThisTurn': {
       // CR 602.5b, 601.2i (D-318): the spells the controller has cast this turn, read as the ability is activated.
       const blocked = missingFeatures(['condition:spellsCastThisTurn']);
+      // Veil of Summer (CR 105.2): the colors named, as the engine writes them.
+      const letters = (test.ofColors ?? []).map((w) => colorLetter(w));
+      if (letters.some((l) => l === undefined)) return failure(c, []);
       return blocked.length > 0
         ? failure(c, blocked)
         : ok({
@@ -268,6 +271,9 @@ export function lowerCondition(
             ...(test.ofTypes === undefined ? {} : { ofTypes: test.ofTypes as CardType[] }),
             ...(test.notOfTypes === undefined ? {} : { notOfTypes: test.notOfTypes as CardType[] }),
             ...(test.opponent === true ? { opponent: true as const } : {}),
+            ...(test.ofColors === undefined
+              ? {}
+              : { ofColors: letters.filter((l): l is Color => l !== undefined) }),
           });
     }
     case 'cardsCycledThisTurn': {

@@ -426,8 +426,12 @@ export function applyAbilityLayer(
             !(
               a.kind === 'keyword' &&
               ((noHexproofShroud &&
-                (a.keyword.kind === 'hexproof' || a.keyword.kind === 'shroud')) ||
-                cantHave.has(a.keyword.kind))
+                (a.keyword.kind === 'hexproof' ||
+                  a.keyword.kind === 'hexproofFrom' ||
+                  a.keyword.kind === 'shroud')) ||
+                cantHave.has(a.keyword.kind) ||
+                // CR 702.11e: what makes a permanent lose hexproof takes every "hexproof from" too.
+                (a.keyword.kind === 'hexproofFrom' && cantHave.has('hexproof')))
             ),
         )
       : abilities;
