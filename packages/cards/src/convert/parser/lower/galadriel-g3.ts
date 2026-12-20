@@ -40,6 +40,32 @@ const EXCHANGE_CONTROL: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Exchange control of two target creatures." (Shifting Grift; CR 701.12a, 701.12b, 115.3): the engine's `exchangeControl` without `second`, one target slot of exactly two whose
+ * targets are the two sides. If one of them is no longer a legal target as it resolves, the slot names one permanent and no part of the exchange happens.
+ */
+const EXCHANGE_CONTROL_OF_TWO: Lowering<IrClause, Effects> = {
+  head: 'exchangeControlOfTwo',
+  id: 'lower.exchange-control-of-two',
+  needs: ['effect:exchangeControl', 'selector:target', 'ability:exchangeControlOfTwoTargets'],
+  lower(clause, ctx) {
+    const objects = arg(clause, 'objects');
+    if (
+      objects?.kind !== 'noun' ||
+      !objects.plural ||
+      objects.upTo ||
+      objects.count?.kind !== 'number' ||
+      objects.count.value !== 2
+    ) {
+      return failure(clause);
+    }
+    const pair = objectSelectorOf(objects, ctx);
+    if (!pair.ok) return pair;
+    if (pair.value.kind !== 'target') return failure(clause);
+    return { ok: true, value: [{ kind: 'exchangeControl', first: pair.value }], rule: clause.rule };
+  },
+};
+
+/**
  * "Counter [up to one] target spell unless its controller pays mana equal to <amount>." (CR 118.12a, 608.2c): the engine's `counterUnlessPays` with the amount of generic mana, read as
  * it resolves. The spell is a target slot of the spell; "up to one" makes the slot optional (a minimum of 0).
  */
@@ -134,6 +160,7 @@ const CANT_ACTIVATE: Lowering<IrClause, Effects> = {
 
 export const GALADRIEL_G3_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EXCHANGE_CONTROL,
+  EXCHANGE_CONTROL_OF_TWO,
   COUNTER_UNLESS_PAYS_AMOUNT,
   DRAW_REVEAL_REMOVE,
   CANT_ACTIVATE,

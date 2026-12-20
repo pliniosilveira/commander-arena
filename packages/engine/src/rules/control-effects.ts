@@ -11,7 +11,7 @@
  *   (`GameObject.controlChangedAt`).
  * - CR 800.4a: with two seats the game ends when a player leaves, so nothing here handles the controller of an effect having left.
  */
-import type { Effect } from '../ast/types';
+import type { Effect, ObjectSelector } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { allocateTimestamp, patchObject } from '../state/ops';
@@ -292,7 +292,7 @@ export function runExchangeControl(
   ctx: SelectContext,
   targets: readonly ChosenTarget[],
 ): StepOutcome {
-  const named = (selector: Extract<Effect, { kind: 'exchangeControl' }>['first']) =>
+  const named = (selector: ObjectSelector) =>
     resolveObjects(state, selector, ctx, targets).filter((id) => {
       const obj = state.objects[id];
       return (
@@ -300,8 +300,10 @@ export function runExchangeControl(
         (obj.zone === 'battlefield' || (obj.zone === 'stack' && obj.stack?.kind === 'spell'))
       );
     });
-  const [first, ...moreFirst] = named(node.first);
-  const [second, ...moreSecond] = named(node.second);
+  // Without `second`, one target slot of two names both sides (Shifting Grift, CR 115.3).
+  const pair = node.second === undefined ? named(node.first) : [];
+  const [first, ...moreFirst] = node.second === undefined ? pair.slice(0, 1) : named(node.first);
+  const [second, ...moreSecond] = node.second === undefined ? pair.slice(1) : named(node.second);
   // CR 701.12a: if the entire exchange can't be completed, no part of it occurs.
   if (
     first === undefined ||

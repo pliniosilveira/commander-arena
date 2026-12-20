@@ -407,6 +407,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyEntersUntilFaceDown',
     // Sudden Substitution (CR 701.12b, 112.2, 110.2b): "Exchange control of target noncreature spell and target creature. Then the spell's controller may choose new targets for it" (`exchangeControl` with a spell side, `chooseNewTargets.chooser`).
     'exchangeControlOfSpell',
+    // Shifting Grift (CR 701.12a, 115.3): "Exchange control of two target creatures" (`exchangeControl` without `second`: one target slot of two).
+    'exchangeControlOfTwoTargets',
     // "Reveal the top X cards of your library. Put all land cards from among them onto the battlefield tapped" (`lookAtTop` with `take.all`, CR 701.20).
     'lookTakeAll',
     // "Reveal the top X cards of your library. You may put any number of permanent cards with mana value X or less from among them onto the battlefield" (`lookAtTop` with `take.any`, CR 701.20, 202.3).
@@ -3889,6 +3891,8 @@ export const ABILITY_FEATURES = [
   'copyEntersUntilFaceDown',
   /** "Exchange control of target noncreature spell and target creature. Then the spell's controller may choose new targets for it" (CR 701.12b, 112.2, 110.2b): the engine's `exchangeControl` with a spell on the stack as a side (`rules/spell-control.ts`) and `chooseNewTargets.chooser`. */
   'exchangeControlOfSpell',
+  /** "Exchange control of two target creatures" (CR 701.12a, 115.3): the engine's `exchangeControl` without `second`, the two targets of one slot as the two sides. */
+  'exchangeControlOfTwoTargets',
   /** "Put all land cards from among them onto the battlefield tapped" (CR 701.20, 608.2c): the engine's `lookAtTop` with `take.all`, no question. */
   'lookTakeAll',
   /** "You may put any number of permanent cards with mana value X or less from among them onto the battlefield" (CR 701.20, 202.3): the engine's `lookAtTop` with `take.any`. */
@@ -5909,6 +5913,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   copyAsTurnedFaceUp: true,
   copyEntersUntilFaceDown: true,
   exchangeControlOfSpell: true,
+  exchangeControlOfTwoTargets: true,
   lookTakeAll: true,
   lookTakeAny: true,
   lookTakePayLife: true,

@@ -8548,11 +8548,14 @@ export type Effect =
    * Sudden Substitution ("Exchange control of target noncreature spell and target creature"): each side may instead be a spell on the stack (a `target` slot whose filter says
    * `stackKind: 'spell'`). The spell's controller is its stored one (CR 112.2), changed at once and recorded in `StackData.gainedControl` (`rules/spell-control.ts`, event
    * `spellControlChanged`); it lasts for as long as the spell does, and the permanent the spell becomes is controlled by that player too (CR 110.2b, 608.3a).
+   *
+   * Shifting Grift ("Exchange control of two target creatures"): `second` is left out and `first` is one `target` slot of exactly two (CR 115.3: two different objects for one word
+   * "target"); its two targets are the two sides. If one of them is no longer a legal target, the slot names one object and nothing happens (CR 701.12a).
    */
   | {
       readonly kind: 'exchangeControl';
       readonly first: ObjectSelector;
-      readonly second: ObjectSelector;
+      readonly second?: ObjectSelector;
     }
   /**
    * "You and that opponent each gain control of all creatures the other controls until end of turn." (CR 701.12a, 613.1b, 611.2a, 611.2c): `objects` is an `each` selector naming a
