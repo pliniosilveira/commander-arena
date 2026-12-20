@@ -835,6 +835,21 @@ const gainControlOfSelfAction: Action = (subject, you, rule) =>
  * subject names, with nothing after it ("at the end of the turn", "unless ..." and "wins the game" are other words and stay unread). The engine's
  * `loseGame`; a player who can't lose the game does not (CR 101.2), which the engine reads.
  */
+/**
+ * "you untap all lands you control" (Sword of Feast and Famine; CR 701.26a): the plain untap instruction said with "you" as its subject, after another player's action ("that player
+ * discards a card and you untap ..."). Only "you": the controller is the one who untaps. The objects are what `effect.untap` reads.
+ */
+const untapAction: Action = (subject, _you, rule) =>
+  subject.det !== 'you'
+    ? (ctx, pos) => fail(ctx, pos)
+    : (ctx, pos) => {
+        const r = family<Clauses>('effect', { only: ['effect.untap'] })(ctx, pos);
+        if (!r.ok) return r;
+        const [clause] = r.value;
+        if (clause === undefined || r.value.length !== 1) return fail(ctx, pos);
+        return { ok: true, value: { ...clause, rule }, pos: r.pos };
+      };
+
 const loseGameAction: Action = (subject, you, rule) =>
   map(
     spanned(pattern(new RegExp(`lose${you ? '' : 's'} the game(?![\\p{L}\\p{N}])`, 'iu'))),
@@ -1141,6 +1156,8 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'that player gets two poison counters',
     'target opponent gets a poison counter',
     'each opponent gets a poison counter',
+    // Sword of Feast and Famine (CR 701.26a): the plain untap, said with "you".
+    'you untap all lands you control',
     // Etali, Primal Sickness (CR 122.1): the damage of the event that caused the trigger.
     'they get that many poison counters',
     'you draw a card, then discard a card at random',
@@ -1210,6 +1227,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'that player gets 1 poison counters',
     'they get that many poison counter',
     'they get twice that many poison counters',
+    'that player untaps all lands they control',
     'you gets an experience counter',
     'you get an energy counter',
     'you get {E}{R}',
@@ -1384,6 +1402,8 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
         // CR 614.10: "you skip your next two turns".
         alone('effect.player.skip-turns', skipTurnsAction),
         alone('effect.player.lose-game', loseGameAction),
+        // Sword of Feast and Famine (CR 701.26a): "you untap all lands you control".
+        alone('effect.player.untap', untapAction),
         alone('effect.player.gain-control-of-self', gainControlOfSelfAction),
         // Riders of Rohan deck, group B (Field of Ruin): the players the subject names search their own libraries.
         alone('effect.player.search', playerSearchAction),

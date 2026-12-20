@@ -1546,6 +1546,7 @@ describe('unmatched abilities', () => {
       'effect.until-next-turn-self-gains-trigger',
       'effect.lead-pump-grant-ability-all',
       'effect.gain-keyword-all-next-turn',
+      'effect.gain-keyword-those-next-turn',
       'effect.restrict-unblockable-until-next-turn',
       'effect.goad-countered',
       'effect.players-who-did-cant-attack-you',
