@@ -157,12 +157,15 @@ export function battleReport(pending: PendingBattle): string {
   if (result === null) throw new Error('the battle has not been played');
   const lines = [
     `${spec.boss ? 'Boss battle' : 'Battle'}: ${spec.title}. The enemy: ${spec.enemy}`,
-    `${OUTCOME_WORDS[result.outcome]} on turn ${result.turn}. Life at the end: the player ${result.playerLife}, the enemy ${result.enemyLife}.`,
+    result.turn === null
+      ? `${OUTCOME_WORDS[result.outcome]}: the game did not finish.`
+      : `${OUTCOME_WORDS[result.outcome]} on turn ${result.turn}. Life at the end: the player ${result.playerLife}, the enemy ${result.enemyLife}.`,
   ];
   if (result.reason !== null)
     lines.push(`How it ended, as the game told the player: "${result.reason}"`);
   if (result.claude) lines.push('Claude played the enemy.');
-  if (pending.losses > 0) {
+  // Only a boss is fought again: an ordinary battle's loss is just its result, with no choice to go on.
+  if (spec.boss && pending.losses > 0) {
     lines.push(
       result.outcome === 'lose'
         ? `The player lost this battle ${pending.losses === 1 ? 'once' : `${pending.losses} times`} and chose to go on without winning it.`

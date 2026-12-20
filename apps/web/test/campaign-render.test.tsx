@@ -70,10 +70,12 @@ const noop = () => {};
 const battleActions = {
   canPrepare: true,
   claudeBoss: true,
+  claudeGameUsd: 0.42,
   onPrepare: noop,
   onFight: noop,
   onAftermath: noop,
   blocked: null as string | null,
+  progress: [] as readonly string[],
 };
 const PLAYER_DECK = [
   'Commander:',
@@ -248,6 +250,7 @@ describe('the story', () => {
     deck: null,
     result: null,
     losses: 0,
+    fighting: null,
     ...patch,
   });
   const DECK = { name: 'Raiders of the Deep', text: '1 Synthetic Raider' };
@@ -278,6 +281,32 @@ describe('the story', () => {
     expect(drawBattle(ambush(true), { busy: true })).toContain('building the enemy');
   });
 
+  test('while the deck is built it shows the builder’s last steps, then reveals the enemy commander', () => {
+    const steps = [
+      'Searching cards: a',
+      'Searching cards: b',
+      'Reading c',
+      'Building the deck',
+      'Swapping in d',
+    ];
+    const building = drawBattle(ambush(true), {
+      busy: true,
+      battle: { ...battleActions, progress: steps },
+    });
+    expect(building).not.toContain('Searching cards: a');
+    expect(building).toContain('Searching cards: b');
+    expect(building).toContain('Swapping in d');
+    const built = drawBattle(
+      ambush(true, {
+        deck: {
+          name: DECK.name,
+          text: 'Commander:\n1 Synthetic Raider Captain\n\nDeck:\n99 Island',
+        },
+      }),
+    );
+    expect(built).toContain('<span class="cmp-card-name">Synthetic Raider Captain</span>');
+  });
+
   test('an ordinary battle is fought once, by the built-in AI', () => {
     const out = drawBattle(ambush(false, { deck: DECK }));
     expect(out).toContain('Enemy deck: Raiders of the Deep');
@@ -288,6 +317,7 @@ describe('the story', () => {
 
   test('a boss can be played by Claude, and fought again after a defeat', () => {
     expect(drawBattle(ambush(true, { deck: DECK }))).toContain('Who plays the boss');
+    expect(drawBattle(ambush(true, { deck: DECK }))).toContain('about 42¢ a game');
     const lost = drawBattle(ambush(true, { deck: DECK, result: LOSS, losses: 2 }));
     expect(lost).toContain('You lost this battle 2 times');
     expect(lost).toContain('Fight again');
@@ -342,6 +372,7 @@ describe('the deck and inventory', () => {
           deck: { name: 'Raiders of the Deep', text: '1 Forest' },
           result: null,
           losses: 0,
+          fighting: null,
         },
       },
       {

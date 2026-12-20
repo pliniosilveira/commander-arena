@@ -15,15 +15,16 @@ import { createDmApi } from '../../campaign/claude';
 import type { DmApi } from '../../campaign/dm';
 import { createEnemyDecks } from '../../campaign/enemy';
 import { dollars, estimateScenesUsd } from '../../campaign/estimate';
-import type { BattleSpec, CampaignState } from '../../campaign/schema';
+import type { CampaignState } from '../../campaign/schema';
 import {
   CampaignSession,
-  type EnemyDeckResult,
+  type EnemyDecks,
   type NumberedScene,
   readScenes,
   type StepResult,
 } from '../../campaign/session';
 import { awaitsBossChoice, questsToPlace } from '../../campaign/world';
+import { gameCostEstimate } from '../../game/claude/session';
 import { readKey, readMode } from '../../game/claude/settings';
 import { startBattleOptions } from '../../precons/start';
 import type { BattleOver } from '../../store';
@@ -53,7 +54,7 @@ export interface CampaignDeps {
   readonly dm: DmApi;
   readonly campaigns: CampaignApi;
   /** Builds a battle's enemy deck; absent where the card search is not available. */
-  readonly enemyDecks?: (spec: BattleSpec) => Promise<EnemyDeckResult>;
+  readonly enemyDecks?: EnemyDecks;
   /** Checks the cards the DM gives; absent where the card lookup is not available. */
   readonly cardCheck?: CardCheck;
   /** Looks cards up for their pictures in the deck panel. */
@@ -157,6 +158,8 @@ function Campaigns({ deps }: { deps: CampaignDeps }) {
   const [reload, setReload] = useState(false);
   const [retry, setRetry] = useState<(() => Promise<StepResult>) | null>(null);
   const [streaming, setStreaming] = useState<string | null>(null);
+  /** The deck builder's progress while an enemy deck is built. */
+  const [progress, setProgress] = useState<readonly string[]>([]);
   const [journal, setJournal] = useState<readonly NumberedScene[] | null>(null);
 
   useEffect(() => {
@@ -257,6 +260,12 @@ function Campaigns({ deps }: { deps: CampaignDeps }) {
         setBusy(false);
         return;
       }
+      const marked = await s.startBattle(claude);
+      if (!marked.ok) {
+        setProblem(`The battle cannot start. ${marked.problem}`);
+        setBusy(false);
+        return;
+      }
       await actions.startBattle(
         { ...result.options, intro: true },
         { campaignId: s.id, title: pending.spec.title, boss: pending.spec.boss },
@@ -270,14 +279,21 @@ function Campaigns({ deps }: { deps: CampaignDeps }) {
   const open = async (id: string) => {
     setBusy(true);
     setProblem(null);
+    let s: CampaignSession;
     try {
-      setSession(await CampaignSession.open(deps, id));
+      s = await CampaignSession.open(deps, id);
+      setSession(s);
       setView('story');
     } catch (error) {
       setProblem(`This campaign could not be opened: ${messageOf(error)}`);
+      return;
     } finally {
       setBusy(false);
     }
+    // A battle left without a result (the page was reloaded during its game) counts as lost, and the story goes on from it.
+    if (s.state.pending?.fighting == null) return;
+    const settled = await run(async () => (await s.settleUnfinished()) ?? { ok: true });
+    if (settled && !awaitsBossChoice(s.state.pending)) await aftermath(s);
   };
 
   const start = async (input: NewCampaignInput) => {
@@ -439,7 +455,15 @@ function Campaigns({ deps }: { deps: CampaignDeps }) {
             battle={{
               canPrepare: deps.enemyDecks !== undefined,
               claudeBoss: true,
-              onPrepare: () => void run(() => session.prepareBattle()),
+              claudeGameUsd: gameCostEstimate(readMode()),
+              onPrepare: () => {
+                setProgress([]);
+                void run(() =>
+                  session.prepareBattle((line) => setProgress((lines) => [...lines, line])),
+                );
+              },
+              progress,
+              ...(deps.client === undefined ? {} : { client: deps.client }),
               onFight: (claude) => void fight(session, claude),
               onAftermath: () => void aftermath(session),
               blocked: questBlock(state),

@@ -39,10 +39,13 @@ import {
   keepQuestCard,
   newChapter,
   putBack,
+  questsToPlace,
   sceneRecordOf,
   scenesLeft,
   swapIn,
+  unfinishedResult,
   withBattleResult,
+  withBattleStarted,
   withEnemyDeck,
   withPlayerTalk,
   withProposal,
@@ -78,11 +81,17 @@ export type EnemyDeckResult =
   | { readonly ok: true; readonly name: string; readonly text: string; readonly costUsd: number }
   | { readonly ok: false; readonly problem: string; readonly costUsd: number };
 
+/** Builds a battle's enemy deck from its spec, saying what it is doing in plain words as it goes. */
+export type EnemyDecks = (
+  spec: BattleSpec,
+  onProgress?: (line: string) => void,
+) => Promise<EnemyDeckResult>;
+
 export interface SessionDeps {
   readonly dm: DmApi;
   readonly campaigns: CampaignApi;
   /** Builds a battle's enemy deck. Absent, battles cannot be prepared (the plan and the story still work). */
-  readonly enemyDecks?: (spec: BattleSpec) => Promise<EnemyDeckResult>;
+  readonly enemyDecks?: EnemyDecks;
   /** Checks the cards the DM gives (`cards.ts`). Absent, every card is refused and the DM is told why. */
   readonly cardCheck?: CardCheck;
 }
@@ -387,17 +396,47 @@ export class CampaignSession {
   }
 
   /** Builds and saves the waiting battle's enemy deck, once: a boss fought again meets the same deck. */
-  async prepareBattle(): Promise<StepResult> {
+  async prepareBattle(onProgress?: (line: string) => void): Promise<StepResult> {
     const pending = this.stateNow.pending;
     if (pending === null) return { ok: false, problem: 'No battle is waiting.' };
     if (pending.deck !== null) return { ok: true };
     if (this.deps.enemyDecks === undefined) {
       return { ok: false, problem: 'Enemy decks cannot be built on this page.' };
     }
-    const built = await this.deps.enemyDecks(pending.spec);
+    const built = await this.deps.enemyDecks(pending.spec, onProgress);
     this.costUsd += built.costUsd;
     if (!built.ok) return { ok: false, problem: built.problem };
     return this.save(withEnemyDeck(this.stateNow, built));
+  }
+
+  /**
+   * Marks the waiting battle as being fought, before its game starts: a game that never reports back (the page was reloaded or
+   * closed) then counts as a loss when the campaign is opened again (`settleUnfinished`).
+   */
+  async startBattle(claude: boolean): Promise<StepResult> {
+    const pending = this.stateNow.pending;
+    if (pending === null || pending.deck === null) {
+      return { ok: false, problem: 'The battle is not ready yet.' };
+    }
+    if (pending.result !== null && !awaitsBossChoice(pending)) {
+      return { ok: false, problem: 'This battle was already fought.' };
+    }
+    const waiting = questsToPlace(this.stateNow);
+    if (waiting.length > 0) {
+      return {
+        ok: false,
+        problem: `Put ${waiting.map((q) => q.card).join(' and ')} in your deck first.`,
+      };
+    }
+    return this.save(withBattleStarted(this.stateNow, claude));
+  }
+
+  /** A battle whose game started and never reported back is saved as lost; null when there was none. */
+  async settleUnfinished(): Promise<StepResult | null> {
+    const pending = this.stateNow.pending;
+    const result = pending === null ? null : unfinishedResult(pending);
+    if (result === null) return null;
+    return this.save(withBattleResult(this.stateNow, result));
   }
 
   /** Saves a game of the waiting battle: its result and what Claude cost while playing the enemy. */
@@ -419,7 +458,8 @@ export class CampaignSession {
       return { ok: false, problem: 'The battle has not been played yet.' };
     }
     const { outcome, turn } = pending.result;
-    const journal = `${RESULT_WORDS[outcome]} "${pending.spec.title}" on turn ${turn}`;
+    const when = turn === null ? ', the game unfinished' : ` on turn ${turn}`;
+    const journal = `${RESULT_WORDS[outcome]} "${pending.spec.title}"${when}`;
     return this.nextScene(null, journal, battleReport(pending), onNarration);
   }
 

@@ -6,7 +6,7 @@ import { describe, expect, test } from 'vitest';
 import { battleReport } from '../src/campaign/prompt';
 import type { BattleResult, BattleSpec } from '../src/campaign/schema';
 import { CampaignSession, type EnemyDeckResult } from '../src/campaign/session';
-import { awaitsBossChoice } from '../src/campaign/world';
+import { awaitsBossChoice, UNFINISHED_BATTLE } from '../src/campaign/world';
 import { GameHost } from '../src/game/host';
 import { createAppStore } from '../src/store';
 import { battleResultOf, LEFT_BATTLE } from '../src/ui/screens/game-over-model';
@@ -30,8 +30,9 @@ const result = (outcome: BattleResult['outcome'], extra: Partial<BattleResult> =
 /** A builder that hands out the same enemy deck, at 30 cents a deck, and counts what it was asked. */
 function builder(answer: EnemyDeckResult = { ok: true, ...ENEMY, costUsd: 0.3 }) {
   const asked: BattleSpec[] = [];
-  const enemyDecks = async (spec: BattleSpec) => {
+  const enemyDecks = async (spec: BattleSpec, onProgress?: (line: string) => void) => {
     asked.push(spec);
+    onProgress?.('Searching cards: sea raiders');
     return answer;
   };
   return { asked, enemyDecks };
@@ -47,13 +48,71 @@ async function atBattle(boss: boolean, decks = builder()) {
   return { ...run, dm, decks, battle };
 }
 
+describe('a game left without a result', () => {
+  test('a reload during an ordinary battle counts as a loss, so the battle cannot be fought again', async () => {
+    const { session, campaigns, dm } = await atBattle(false);
+    await session.prepareBattle();
+    expect(await session.startBattle(false)).toEqual({ ok: true });
+    expect(session.state.pending?.fighting).toEqual({ claude: false });
+
+    // The page reloads: the game is gone, and the campaign is opened again.
+    const reopened = await CampaignSession.open({ dm, campaigns }, session.id);
+    expect(await reopened.settleUnfinished()).toEqual({ ok: true });
+    expect(reopened.state.pending?.result).toEqual({
+      outcome: 'lose',
+      reason: UNFINISHED_BATTLE,
+      turn: null,
+      playerLife: null,
+      enemyLife: null,
+      claude: false,
+    });
+    expect(reopened.state.pending?.fighting).toBeNull();
+    expect(await reopened.settleUnfinished()).toBeNull();
+    expect(await reopened.startBattle(false)).toEqual({
+      ok: false,
+      problem: 'This battle was already fought.',
+    });
+
+    dm.queue(scene());
+    expect(await reopened.tellAftermath()).toEqual({ ok: true });
+    const call = JSON.stringify(dm.calls.at(-1));
+    expect(call).toContain('The player lost: the game did not finish.');
+    expect(call).not.toContain('chose to go on');
+    expect(reopened.recentScenes.at(-1)?.scene.input).toBe('Lost "Ambush", the game unfinished');
+  });
+
+  test('a boss left that way can be fought again, and a result clears the mark', async () => {
+    const { session, campaigns, dm } = await atBattle(true);
+    await session.prepareBattle();
+    expect(await session.startBattle(true)).toEqual({ ok: true });
+    const reopened = await CampaignSession.open({ dm, campaigns }, session.id);
+    await reopened.settleUnfinished();
+    expect(reopened.state.pending?.result?.claude).toBe(true);
+    expect(awaitsBossChoice(reopened.state.pending)).toBe(true);
+    expect(await reopened.startBattle(false)).toEqual({ ok: true });
+    expect(await reopened.recordResult(result('win'))).toEqual({ ok: true });
+    expect(reopened.state.pending?.fighting).toBeNull();
+    expect(reopened.state.pending?.losses).toBe(1);
+  });
+
+  test('a battle does not start before its deck is built or while a quest card waits', async () => {
+    const { session } = await atBattle(false);
+    expect(await session.startBattle(false)).toEqual({
+      ok: false,
+      problem: 'The battle is not ready yet.',
+    });
+  });
+});
+
 describe('the enemy deck', () => {
   test('is built once from the spec and saved with its cost: a boss fought again meets the same deck', async () => {
     const { session, campaigns, decks, battle } = await atBattle(true);
     const before = session.costCents;
-    expect(await session.prepareBattle()).toEqual({ ok: true });
+    const progress: string[] = [];
+    expect(await session.prepareBattle((line) => progress.push(line))).toEqual({ ok: true });
     expect(await session.prepareBattle()).toEqual({ ok: true });
     expect(decks.asked).toEqual([battle]);
+    expect(progress).toEqual(['Searching cards: sea raiders']);
     expect(session.state.pending?.deck).toEqual(ENEMY);
     expect(session.costCents).toBe(before + 30);
     const reopened = await CampaignSession.open({ dm: new RecordedDm(), campaigns }, session.id);
@@ -159,6 +218,7 @@ describe('a battle and its aftermath', () => {
       deck: ENEMY,
       result: result('win'),
       losses: 0,
+      fighting: null,
     });
     expect(report).toBe(
       'Battle: Ambush. The enemy: Sea raiders.\nThe player won on turn 8. Life at the end: the player 14, the enemy 0.',

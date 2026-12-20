@@ -74,10 +74,10 @@ export const battleResultSchema = z.object({
   outcome: z.enum(['win', 'lose', 'draw']),
   /** How it ended, in the game-over screen's words ("Your life total reached 0."); null when it says nothing. */
   reason: z.string().max(300).nullable(),
-  /** The turn it ended on. */
-  turn: z.number().int().min(0),
-  playerLife: z.number().int(),
-  enemyLife: z.number().int(),
+  /** The turn it ended on, and the life totals then; null when the game never finished (the page was closed during it). */
+  turn: z.number().int().min(0).nullable(),
+  playerLife: z.number().int().nullable(),
+  enemyLife: z.number().int().nullable(),
   /** Claude played the enemy (a boss battle), not the built-in AI. */
   claude: z.boolean(),
 });
@@ -191,6 +191,8 @@ export const campaignStateSchema = z.object({
       result: battleResultSchema.nullable(),
       /** How many times the player lost this boss battle. */
       losses: z.number().int().min(0),
+      /** Saved as the game starts and cleared by its result: still set later, the game was left without one (a reload). */
+      fighting: z.object({ claude: z.boolean() }).nullable(),
     })
     .nullable(),
 });

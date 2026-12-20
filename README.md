@@ -45,7 +45,7 @@ What does not exist yet: games with more than four players, an opponent that pla
 2. Under **Play solo**, choose the number of opponents (1, 2 or 3).
 3. Press **Start game**, then pick a deck for you and one for each opponent (or press one of the **Random** buttons).
 
-The free first mulligan, the opponent (built-in AI or Claude), your account, the theme and the seed of the next game are on the **Settings** screen, under the start screen's **Settings** button.
+The free first mulligan, the opponent (built-in AI or Claude), your account, the theme, the seed of the next game and **Labs** (experiments such as story campaigns) are on the **Settings** screen, under the start screen's **Settings** button.
 
 The ready-made decks work without any setup:
 
@@ -241,6 +241,18 @@ How it works: Claude plans each opponent's turn and the built-in AI carries the 
 - **Your key.** It is kept in this browser only and sent only to Anthropic's API, directly from your browser. It is never part of a game record, a report or a shared game. **Forget key** removes it.
 - **Who is deciding.** A badge by the opponent's name says Claude, Claude planning, or the offline AI when Claude cannot answer (no connection, an error, a timeout, a refusal or a plan it could not use); the log says why.
 - **Fair play.** Claude sees only what the opponent's seat may see, never your hand. Its reasoning is not shown during the game, since it would give away the opponent's hand and intentions; it is kept with the finished game, for the analysis of the AI.
+
+## Story campaigns (account and your own key)
+
+An experiment, still being tried: on the live site, signed in and with an Anthropic API key saved, open **Settings** and press **Open story campaigns** in the **Labs** box. Claude tells you a story as your Dungeon Master, and its battles are real games.
+
+1. Pick one of your decks (the campaign keeps its own copy), a length (short, medium or long) and describe the adventure you want. Claude proposes a plan; talk it over until you accept it. The plan screen shows a rough cost.
+2. Each scene ends with a few suggested actions, or write your own. The cost so far is always shown.
+3. When the story reaches a fight, Claude builds the enemy's deck from the story, and you play it. Ordinary battles are played by the built-in AI, once: win or lose, the story goes on from what happened. A boss can be played by Claude (it costs more) and fought again after a loss, or left behind.
+4. The story may give you cards. A found card waits in your inventory, and you can swap it into your deck between battles. A quest card must be in your deck until its quest ends. The game checks every card: it must be one it fully supports, in your commander's colors, and not one you already have.
+5. A finished campaign can be reread, or opened again for a new chapter. You can keep 3 campaigns, finished ones included.
+
+Leaving a battle, or closing the page during one, counts as a loss.
 
 ## What to expect
 

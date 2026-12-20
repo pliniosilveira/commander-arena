@@ -312,3 +312,15 @@
 .cmp-scene-cards .cmp-refused {
   color: var(--text-dim);
 }
+
+/* The enemy deck: the builder's progress, then the enemy's commander */
+.cmp-progress {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--text-dim);
+}
+.cmp-enemy-commander {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 8px;
+}

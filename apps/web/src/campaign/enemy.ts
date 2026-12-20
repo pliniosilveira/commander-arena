@@ -8,20 +8,16 @@ import { buildDeckFromSpec } from '../builder/headless';
 import { type BuilderDeps, BuilderSession } from '../builder/session';
 import { callCostUsd } from '../game/claude/prices';
 import type { BattleSpec } from './schema';
-import type { EnemyDeckResult } from './session';
+import type { EnemyDecks } from './session';
 
 export interface EnemyDeckDeps {
   readonly api: BuilderApi;
   /** The card search, the Scryfall client and the support check of the import screen. */
   readonly builder: BuilderDeps;
-  /** What the builder is doing, for the waiting screen. */
-  readonly onEvent?: (event: BuilderEvent) => void;
 }
 
-export function createEnemyDecks(
-  deps: EnemyDeckDeps,
-): (spec: BattleSpec) => Promise<EnemyDeckResult> {
-  return async (spec) => {
+export function createEnemyDecks(deps: EnemyDeckDeps): EnemyDecks {
+  return async (spec: BattleSpec, onProgress) => {
     let costUsd = 0;
     try {
       const result = await buildDeckFromSpec({
@@ -35,7 +31,10 @@ export function createEnemyDecks(
         onUsage: (usage) => {
           costUsd += callCostUsd(usage.model, usage);
         },
-        ...(deps.onEvent === undefined ? {} : { onEvent: deps.onEvent }),
+        // The builder's steps in plain words ("Searching cards: …"), for the waiting screen.
+        onEvent: (event: BuilderEvent) => {
+          if (event.kind === 'step') onProgress?.(event.text);
+        },
       });
       if (!result.ok) return { ok: false, problem: result.problem, costUsd };
       return { ok: true, name: result.name, text: result.text, costUsd };

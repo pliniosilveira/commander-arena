@@ -29,7 +29,7 @@ export interface DeckPanelProps {
 }
 
 /** The pictures of `names`, once looked up (the lookups are cached, so this costs a request only the first time). */
-function usePictures(client: ScryfallClient | undefined, names: readonly string[]) {
+export function usePictures(client: ScryfallClient | undefined, names: readonly string[]) {
   const [pictures, setPictures] = useState<ReadonlyMap<string, string>>(new Map());
   const key = names.join('\n');
   // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for `names`
@@ -53,7 +53,7 @@ function usePictures(client: ScryfallClient | undefined, names: readonly string[
   return pictures;
 }
 
-function CardFace({ name, picture }: { name: string; picture: string | undefined }) {
+export function CardFace({ name, picture }: { name: string; picture: string | undefined }) {
   return picture === undefined ? (
     <span className="cmp-card-name">{name}</span>
   ) : (

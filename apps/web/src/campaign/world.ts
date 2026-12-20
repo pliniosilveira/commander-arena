@@ -90,7 +90,7 @@ export function applyScene(state: CampaignState, reply: SceneReply, seq: number)
     pending:
       reply.battle === null
         ? state.pending
-        : { spec: reply.battle, scene: seq, deck: null, result: null, losses: 0 },
+        : { spec: reply.battle, scene: seq, deck: null, result: null, losses: 0, fighting: null },
   };
 }
 
@@ -108,7 +108,35 @@ export function withBattleResult(state: CampaignState, result: BattleResult): Ca
   const pending = state.pending;
   if (pending === null) throw new Error('no battle is waiting');
   const lost = result.outcome === 'lose' ? 1 : 0;
-  return { ...state, pending: { ...pending, result, losses: pending.losses + lost } };
+  return {
+    ...state,
+    pending: { ...pending, result, losses: pending.losses + lost, fighting: null },
+  };
+}
+
+/** The waiting battle as its game starts: marked, so a game left without a result (a reload) still counts. */
+export function withBattleStarted(state: CampaignState, claude: boolean): CampaignState {
+  if (state.pending === null) throw new Error('no battle is waiting');
+  return { ...state, pending: { ...state.pending, fighting: { claude } } };
+}
+
+export const UNFINISHED_BATTLE =
+  'The game did not finish: the page was closed or reloaded during it.';
+
+/**
+ * The result of a battle whose game started and never reported back: a loss, as leaving the game is. Without it, reloading the
+ * page would let the player fight an ordinary battle again.
+ */
+export function unfinishedResult(pending: PendingBattle): BattleResult | null {
+  if (pending.fighting === null) return null;
+  return {
+    outcome: 'lose',
+    reason: UNFINISHED_BATTLE,
+    turn: null,
+    playerLife: null,
+    enemyLife: null,
+    claude: pending.fighting.claude,
+  };
 }
 
 /**

@@ -106,6 +106,7 @@ describe('the world', () => {
       deck: null,
       result: null,
       losses: 0,
+      fighting: null,
     });
     expect(applyScene(base(), scene({ end: true }), 4).phase).toBe('finished');
     expect(applyScene(base(), scene({ end: true, battle }), 4).phase).toBe('playing');
