@@ -9896,6 +9896,10 @@ function isDelayedCastBody(e: Effect | undefined, targeted = false): boolean {
   if (e === undefined || e === null) return false;
   // CR 603.3d, 122.1 (Showdown of the Skalds): counters on the object a target of the delayed ability itself names.
   if (e.kind === 'addCounters') return targeted && kindOf(e.objects) === 'target';
+  // CR 603.3d, 611.2a (Rediscover the Way): a keyword until end of turn for the object a target of the delayed ability itself names.
+  if (e.kind === 'grantKeyword') {
+    return targeted && kindOf(e.objects) === 'target' && e.duration === 'untilEndOfTurn';
+  }
   if (e.kind === 'copySpell') return kindOf(e.spell) === 'triggerSubject';
   // CR 614.1c, 122.6 (Yuna, Grand Summoner): the spell that was cast enters with counters.
   if (e.kind === 'spellEntersWithCounters') return true;
@@ -10020,7 +10024,7 @@ export function checkDelayedCast(
     issue(
       out,
       `${path}.effect`,
-      'a delayed cast trigger copies the spell that was cast or gives it sunburst, copies a permanent it chooses, puts counters on a target of its own, or its controller draws cards and gains life',
+      'a delayed cast trigger copies the spell that was cast or gives it sunburst, copies a permanent it chooses, puts counters on or gives a keyword until end of turn to a target of its own, or its controller draws cards and gains life',
     );
     return;
   }
