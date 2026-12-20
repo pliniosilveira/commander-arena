@@ -13,7 +13,13 @@ export const COST_BEHOLD = defineRule<IrCost>({
   leading: ['behold'],
   cites: ['CR 701.4 (Behold)', 'CR 118.8 (Costs)'],
   examples: ['behold a Jace', 'behold a Dragon'],
-  rejects: ['behold', 'behold a Jace or', 'behold another Jace', 'behold a Jace permanent'],
+  rejects: [
+    'behold',
+    'behold a Jace or',
+    'behold another Jace',
+    'behold a Jace permanent',
+    'behold two Dragons',
+  ],
   parse: (ctx, pos) => {
     // "a Jace": a planeswalker type alone names a planeswalker of that type here (CR 205.3j, 701.4: "behold a Jace"). The noun grammar leaves a bare
     // planeswalker type unread, since it names no group of permanents by itself.
@@ -43,7 +49,15 @@ export const COST_BEHOLD = defineRule<IrCost>({
     const r = sequence(literal('behold '), family<IrNoun>('noun'))(ctx, pos);
     if (!r.ok) return r;
     const what = r.value[1];
-    if (what.det !== 'a' || what.other || what.upTo || what.filter.raw === '') {
+    // "behold two Dragons": one card or permanent only (CR 701.4), never a count.
+    if (
+      what.det !== 'a' ||
+      what.other ||
+      what.upTo ||
+      what.plural ||
+      what.count !== undefined ||
+      what.filter.raw === ''
+    ) {
       return fail(ctx, pos);
     }
     return {

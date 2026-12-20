@@ -8,8 +8,11 @@ import { BOUNDARY } from '../noun/phrases';
 import { defineRule, family, quietly, spanned } from '../registry';
 import { type Clauses, makeClause } from './operands';
 
-/** What may follow the clause on its sentence: a join says a second instruction, which is not read. */
-const CLAUSE_END = pattern(/(?=\.|$)/u);
+/**
+ * What may follow the clause on its sentence: a join says a second instruction, which is not read. " instead" ends the replacing sentence of Dispelling Exhale ("If a Dragon was beheld,
+ * counter that spell unless its controller pays {4} instead."), which the sentence reads.
+ */
+const CLAUSE_END = pattern(/(?=\.|$| instead\.)/u);
 
 /**
  * `effect.counter-that-unless`: "counter that spell or ability unless its controller pays {2}", "counter that spell unless its controller pays {1}{U}" (CR 701.6 counter; CR 118.12a:
@@ -33,6 +36,8 @@ export const EFFECT_COUNTER_THAT_UNLESS = defineRule<Clauses>({
     'counter that spell or ability unless its controller pays {2}',
     'counter that spell unless its controller pays {1}{U}',
     'counter that spell or ability unless its controller pays {1}',
+    // Dispelling Exhale (CR 608.2c): in a spell, the one target spell of the sentence before.
+    'counter that spell unless its controller pays {4}',
   ],
   rejects: [
     'counter that spell or ability',

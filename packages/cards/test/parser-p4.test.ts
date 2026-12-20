@@ -196,8 +196,8 @@ describe('keyword.flashback: "Flashback {M}" (CR 702.34a)', () => {
       closestRule: 'keyword.flashback',
       recognised: expect.arrayContaining(['keyword.flashback', 'cost.pay-life']),
     });
-    // A cost the engine cannot pay with the flashback: a discard, and two sacrifices.
-    expect(dropped('Flashback—Discard a card', 'sorcery')).toMatchObject({
+    // A cost the engine cannot pay with the flashback: two discards (one discard is paid since Twinned Vision).
+    expect(dropped('Flashback—Discard a card, Discard two cards', 'sorcery')).toMatchObject({
       closestRule: 'keyword.flashback',
     });
   });

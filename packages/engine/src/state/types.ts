@@ -1056,6 +1056,8 @@ export interface StackData {
    * spell has left the stack). Absent when it was not paid and for every other object.
    */
   readonly blighted?: true;
+  /** For a spell cast with the optional behold of its additional cost paid (CR 701.4, 118.8, Dispelling Exhale): true, which the condition `additionalCostPaid` reads. Absent otherwise. */
+  readonly beheld?: true;
   /** For a spell cast with the optional waterbend of its additional cost paid (CR 118.8): true, which the condition `additionalCostPaid` reads and the cost of the spell counts. Absent otherwise. */
   readonly waterbent?: true;
   /**
@@ -1718,6 +1720,8 @@ export interface CastingContext {
     readonly behold?: ObjectFilter | null;
     /** The Behold cost is a reveal from the hand only, remembered by the spell (`Cost` `behold` with `handOnly`). */
     readonly beholdHandOnly?: true;
+    /** The Behold cost is optional (`Cost` `behold` with `optional`, CR 118.8): the caster may behold nothing. */
+    readonly beholdOptional?: true;
     /** How many other cards of the caster's graveyard to exile (Escape, CR 702.138a, D-124); 0 for none. */
     readonly exile: number;
     /**

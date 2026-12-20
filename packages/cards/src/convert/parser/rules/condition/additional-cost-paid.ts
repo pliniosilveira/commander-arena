@@ -43,3 +43,39 @@ export const CONDITION_ADDITIONAL_COST_PAID = defineRule<IrCondition>({
     };
   },
 });
+
+/**
+ * `condition.beheld`: "a Dragon was beheld" (Dispelling Exhale, Osseous Exhale; CR 701.4, 118.8): the optional behold of the spell's own additional cost ("you may behold a Dragon") was
+ * paid. The engine reads it from the spell (`additionalCostPaid`, which `validateCard` ties to a face with an optional additional cost); the words name the quality of that cost, which
+ * is the only way the spell beholds. Not read: the negative, a plural, a quality that is not one capitalized type ("a red creature"), or another tense.
+ */
+export const CONDITION_BEHELD = defineRule<IrCondition>({
+  id: 'condition.beheld',
+  family: 'condition',
+  leading: ['a', 'an'],
+  cites: ['CR 701.4 (Behold)', 'CR 118.8 (Costs)'],
+  examples: ['a Dragon was beheld', 'an Elf was beheld'],
+  rejects: [
+    "a Dragon wasn't beheld",
+    'a Dragon was not beheld',
+    'two Dragons were beheld',
+    'a red creature was beheld',
+    'a Dragon is beheld',
+    'a dragon was beheld',
+    'a Dragon was beheld this turn',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/an? \p{Lu}[\p{L}'’-]* was beheld(?![\p{L}\p{N}])(?! this)/u)(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'additionalCostPaid' },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.beheld',
+      },
+      pos: r.pos,
+    };
+  },
+});

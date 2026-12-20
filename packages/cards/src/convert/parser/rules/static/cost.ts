@@ -1094,7 +1094,7 @@ const ADDITIONAL_COST: Parser<IrCost> = choice(
  * additional cost is paid with the spell's other costs as it is cast (CR 601.2b announces it, CR
  * 601.2h pays it); the player chooses what to sacrifice and discard. It is read for a spell
  * whose text it is ("this spell" is `~`); the costs are the face's `additionalCosts`, or for a choice its
- * `additionalCostChoice`. Not read: an optional cost ("you may sacrifice"), a choice of ways of more than
+ * `additionalCostChoice`. An optional cost is read for an exile, blight, waterbend, collect evidence and behold ("you may behold a Dragon") only. Not read: another optional cost ("you may sacrifice"), a choice of ways of more than
  * one cost each ("sacrifice a creature and discard a card or pay {2}"), a choice of four,
  * "sacrifice another creature", "sacrifice two creatures" and any other kind of cost.
  */
@@ -1136,6 +1136,8 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
     'As an additional cost to cast ~, you may waterbend {6}.',
     // Murders at Karlov Manor (CR 701.59a, 118.8): the optional collect evidence of a spell's additional cost.
     'As an additional cost to cast ~, you may collect evidence 8.',
+    // Dispelling Exhale (CR 701.4, 118.8): the optional behold of a spell's additional cost.
+    'As an additional cost to cast ~, you may behold a Dragon.',
     // Hashaton group 10 (D-386): "discard X cards", announced like "pay X life".
     'As an additional cost to cast ~, discard X cards.',
     // Stage P38 (D-182): a choice of two ways.
@@ -1168,6 +1170,9 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
     'As an additional cost to cast ~, you may collect evidence X.',
     'As an additional cost to cast ~, you may collect evidence 8 and discard a card.',
     'As an additional cost to cast ~, you may waterbend {6} and discard a card.',
+    'As an additional cost to cast ~, you may behold a Dragon',
+    'As an additional cost to cast ~, you may behold a Dragon and discard a card.',
+    'As an additional cost to cast ~, you may behold a Dragon or pay {1}.',
     'As an additional cost to cast ~, sacrifice a creature and discard a card or pay {2}.',
     'As an additional cost to cast ~, sacrifice a creature or discard a card or pay {2}.',
     'As an additional cost to cast ~, sacrifice a creature, discard a card, or pay 4 life, or pay {2}.',
@@ -1200,7 +1205,8 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
       !ctx.text.startsWith('you may blight ', optionalAt) &&
       !/^you may exile an? /u.test(ctx.text.slice(optionalAt)) &&
       !ctx.text.startsWith('you may waterbend ', optionalAt) &&
-      !ctx.text.startsWith('you may collect evidence ', optionalAt)
+      !ctx.text.startsWith('you may collect evidence ', optionalAt) &&
+      !ctx.text.startsWith('you may behold ', optionalAt)
     ) {
       return fail(ctx, optionalAt);
     }
@@ -1249,13 +1255,15 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
           costs[0]?.kind !== 'blight' &&
           costs[0]?.kind !== 'waterbend' &&
           costs[0]?.kind !== 'collectEvidence' &&
+          // Dispelling Exhale (CR 701.4, 118.8): "you may behold a Dragon".
+          costs[0]?.kind !== 'behold' &&
           // Redemptor Dreadnought (CR 118.8, 601.2b): "you may exile a creature card from your graveyard".
           costs[0]?.kind !== 'exile'))
     ) {
       return fail(ctx, pos);
     }
-    // "A or B" is one cost for each way (stage P38, D-182): a way of several costs ("A and B or C") is not read.
-    if (other !== undefined && costs.length > 1) return fail(ctx, pos);
+    // "A or B" is one cost for each way (stage P38, D-182): a way of several costs ("A and B or C") is not read, nor an optional cost with a second way.
+    if (other !== undefined && (costs.length > 1 || may !== undefined)) return fail(ctx, pos);
     const effect = {
       kind: 'additionalCost' as const,
       costs,
