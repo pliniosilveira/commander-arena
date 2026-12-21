@@ -974,6 +974,8 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
     case 'damageCantBePrevented':
     case 'damageAsThoughWither':
     case 'damageNoLifeLoss':
+    case 'controlOpponentsSearching':
+    case 'opponentSearchExiles':
       return true;
     case 'opponentSearchTopOnly':
       if (!isCount(s.count) || s.count < 1) {
