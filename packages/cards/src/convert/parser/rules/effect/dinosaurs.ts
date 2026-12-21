@@ -663,6 +663,8 @@ export const EFFECT_CAST_FREE = defineRule<Clauses>({
     'you may cast a spell with lesser mana value that shares a card type with it from your hand without paying its mana cost',
     // Kellan, the Kid (issue 1148): at most the mana value of the spell the cast trigger is about.
     'you may cast a permanent spell with equal or lesser mana value from your hand without paying its mana cost',
+    // In Search of Greatness (issue 1207): exactly an amount, after "from your hand".
+    'you may cast a permanent spell from your hand with mana value equal to 1 plus the greatest mana value among other permanents you control without paying its mana cost',
     // Arcane Endeavor (CR 202.3): at most a result of a die rolled earlier in the text.
     'you may cast an instant or sorcery spell with mana value less than or equal to the other result from your hand without paying its mana cost',
     'you may play the exiled card without paying its mana cost',
@@ -676,6 +678,8 @@ export const EFFECT_CAST_FREE = defineRule<Clauses>({
   ],
   rejects: [
     'you may cast a spell with mana value 5 or less from your hand',
+    'you may cast a permanent spell from your hand with mana value equal to 1 plus the greatest mana value among other permanents you control',
+    'you may cast a permanent spell with mana value X or less from your hand with mana value equal to 2 without paying its mana cost',
     'you may cast an instant or sorcery spell with mana value less than or equal to the other result from your hand',
     'you may cast a spell with mana value less than or equal to from your hand without paying its mana cost',
     'you may cast a spell with mana value X or less from your graveyard without paying its mana cost',
@@ -772,7 +776,32 @@ export const EFFECT_CAST_FREE = defineRule<Clauses>({
           null,
         )(ctx, equalOrLesser.pos);
         if (!atMostAmount.ok) return atMostAmount;
-        const from = literal(' from your hand without paying its mana cost')(ctx, atMostAmount.pos);
+        // In Search of Greatness (CR 202.3, 608.2h): "a permanent spell from your hand with mana value equal to 1 plus the greatest mana value among other permanents you control": the hand
+        // first, then exactly an amount read as the effect runs.
+        const exactAmount =
+          atMostX.value === null &&
+          lesser.value === null &&
+          equalOrLesser.value === null &&
+          atMostAmount.value === null
+            ? optional(
+                quiet(
+                  map(
+                    sequence(
+                      literal(' from your hand with mana value equal to '),
+                      VALUE('effect.cast-free'),
+                      literal(' without paying its mana cost'),
+                    ),
+                    ([, amount]) => amount,
+                  ),
+                ),
+                null,
+              )(ctx, atMostAmount.pos)
+            : { ok: true as const, value: null, pos: atMostAmount.pos };
+        if (!exactAmount.ok) return exactAmount;
+        const from =
+          exactAmount.value === null
+            ? literal(' from your hand without paying its mana cost')(ctx, atMostAmount.pos)
+            : { ok: true as const, value: '', pos: exactAmount.pos };
         if (!from.ok) return from;
         const { stackKind: _kind, zone: _zone, ...rest } = phrase.value.value;
         void _kind;
@@ -786,6 +815,9 @@ export const EFFECT_CAST_FREE = defineRule<Clauses>({
           ...(lesser.value === null ? {} : { lesserSharingTypeWithTriggerSpell: true as const }),
           ...(equalOrLesser.value === null ? {} : { atMostTriggerSpellManaValue: true as const }),
           ...(atMostAmount.value === null ? {} : { manaValueAtMostAmount: atMostAmount.value }),
+          ...(exactAmount.value === null
+            ? {}
+            : { manaValueAtMostAmount: exactAmount.value, manaValueExact: true as const }),
           // "a spell" is a card that is not a land: a land is played, never cast (CR 305.1, 601.1).
           ...(plainSpell ? { notTypes: ['land'] } : {}),
         };
