@@ -1,7 +1,8 @@
 // Sythis deck (issue 1207): the five cards the engine could not run. Each is the real card of the golden corpus; the other cards are SYNTHETIC (named so).
 // Run through applyAction, with three seats, so that no card assumes a single opponent.
+import { type CardDefinition, validateCard } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
-import { describe, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { real } from './agatha-helpers';
 import { parsed } from './convert-grammar-helpers';
 
@@ -235,5 +236,117 @@ describe('Finneas, Ace Archer: "Whenever Finneas attacks, put a +1/+1 counter on
     g.expect.counters({ name: RABBIT.name, seat: 0 }, { '+1/+1': 1 });
     // Finneas 2 + Rabbit 3 + Human Soldier 2 = 7.
     g.expect.handSize(0, 0);
+  });
+});
+
+const GREATNESS = real('In Search of Greatness');
+const ELK = parsed('SYNTHETIC Sythis Elk', 'Creature — Elk', '', {
+  manaCost: '{3}{G}',
+  power: '4',
+  toughness: '4',
+});
+const BOAR = parsed('SYNTHETIC Sythis Boar', 'Creature — Boar', '', {
+  manaCost: '{4}{G}',
+  power: '5',
+  toughness: '5',
+});
+const RITE = parsed('SYNTHETIC Sythis Rite', 'Sorcery', 'You gain 4 life.', {
+  manaCost: '{3}{W}',
+});
+
+describe('In Search of Greatness: "At the beginning of your upkeep, you may cast a permanent spell from your hand with mana value equal to 1 plus the greatest mana value among other permanents you control without paying its mana cost. If you don\'t, scry 1." (CR 202.3, 608.2c, 608.2g, 110.4b)', () => {
+  test('the limit is a sum of a number and the greatest mana value of a group; a part that reads a target is refused', () => {
+    expect(validateCard(GREATNESS)).toEqual([]);
+    const text = JSON.stringify(GREATNESS);
+    expect(text).toContain('"manaValueAtMost":{"kind":"sum","of":[1,{"kind":"aggregate"');
+    const withTarget = JSON.parse(
+      text.replace(
+        '"of":[1,{"kind":"aggregate"',
+        '"of":[{"kind":"countersOn","of":{"kind":"target","id":"t"},"counter":"+1/+1"},{"kind":"aggregate"',
+      ),
+    ) as CardDefinition;
+    expect(validateCard(withTarget).some((i) => i.path.endsWith('manaValueAtMost'))).toBe(true);
+  });
+
+  /** Seat 0 controls the enchantment and an Ox (mana value 3), so the spell must have mana value 4; the upkeep trigger is on the stack. */
+  function upkeep(hand: readonly string[]) {
+    const g = scenario({ seats: 3 })
+      .define(GREATNESS)
+      .define(OX)
+      .define(ELK)
+      .define(BOAR)
+      .define(RITE)
+      .seat(0)
+      .battlefield(GREATNESS.name, OX.name)
+      .hand(...hand)
+      .library('Forest', 'Plains', ...LIBRARY)
+      .seat(1)
+      .battlefield(ELK.name)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('end', { active: 2, turn: 3 })
+      .build();
+    g.advanceTo('upkeep');
+    return g;
+  }
+
+  test('a permanent spell with mana value 1 more than the greatest among your other permanents is cast for free, and there is no scry', () => {
+    const g = upkeep([ELK.name, BOAR.name, OX.name, RITE.name]);
+    g.passAll();
+    g.expect.pending('chooseCards', 0);
+    // Mana value 5 (one too many), 3 (the Ox's own) and a sorcery of mana value 4 are not offered.
+    for (const other of [BOAR.name, OX.name, RITE.name]) {
+      expect(() => g.act(0).chooseCards({ name: other, zone: 'hand', seat: 0 })).toThrow();
+    }
+    g.act(0).chooseCards({ name: ELK.name, zone: 'hand', seat: 0 });
+    g.expect.noEvent({ kind: 'scry' });
+    g.passAll();
+    g.expect.zone(ELK.name, 'battlefield', { seat: 0 });
+    g.expect.zone(BOAR.name, 'hand', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('declining the cast scries 1', () => {
+    const g = upkeep([ELK.name]);
+    g.passAll();
+    g.expect.pending('chooseCards', 0);
+    g.act(0).chooseCards();
+    g.expect.pending('arrangeCards', 0);
+    g.act(0).arrange({ top: [], other: ['Forest'] });
+    g.passAll();
+    g.expect.zone(ELK.name, 'hand', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('with no spell of the right mana value in hand, it scries 1', () => {
+    const g = upkeep([BOAR.name, RITE.name]);
+    g.passAll();
+    if (g.state.pending?.kind === 'chooseCards') g.act(0).chooseCards();
+    g.expect.pending('arrangeCards', 0);
+  });
+
+  test('its own mana value is not counted: with only lands besides it, a spell of mana value 1 is offered, not one of 3', () => {
+    const g = scenario({ seats: 3 })
+      .define(GREATNESS)
+      .define(OX)
+      .define(SHRINE)
+      .seat(0)
+      .battlefield(GREATNESS.name, 'Forest')
+      .hand(SHRINE.name, OX.name)
+      .library(...LIBRARY)
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('end', { active: 2, turn: 3 })
+      .build();
+    g.advanceTo('upkeep');
+    g.passAll();
+    g.expect.pending('chooseCards', 0);
+    expect(() => g.act(0).chooseCards({ name: OX.name, zone: 'hand', seat: 0 })).toThrow();
+    g.act(0).chooseCards({ name: SHRINE.name, zone: 'hand', seat: 0 });
+    g.passAll();
+    g.expect.zone(SHRINE.name, 'battlefield', { seat: 0 });
   });
 });
