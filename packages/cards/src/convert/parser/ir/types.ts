@@ -3788,6 +3788,8 @@ export type IrStaticEffect =
       readonly countersPrevented?: string;
       /** "..., prevent that damage and an opponent of your choice gains control of it." (Khârn the Betrayer): the permanent is given to an opponent the controller chooses. */
       readonly giveControlToOpponent?: true;
+      /** "... dealt to ~ by creatures." (Champion Lancer): only the damage of these sources is prevented. */
+      readonly sources?: IrFilter;
     }
   /**
    * "Prevent all combat damage that would be dealt by ~." and "Prevent all noncombat damage that would be dealt to you and other permanents you control." (Planeswalker

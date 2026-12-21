@@ -691,6 +691,26 @@ function checkEnteringFilter(what: ObjectFilter, path: string, out: AstIssue[]):
   }
 }
 
+/** The `sources` filter of a prevention: read as the damage would be dealt (`damageSourceMatches`), so it names no zone, owner or stackKind, and its controller is you or an opponent. */
+function checkPreventionSources(sources: ObjectFilter, path: string, out: AstIssue[]): void {
+  checkFilter(sources, path, out);
+  if (
+    filterSome(
+      sources,
+      (f) => f.zone !== undefined || f.owner !== undefined || f.stackKind !== undefined,
+    )
+  ) {
+    issue(out, path, 'the sources of a prevention name no zone, owner or stackKind');
+  }
+  if (
+    sources.controller !== undefined &&
+    sources.controller !== 'you' &&
+    sources.controller !== 'opponent'
+  ) {
+    issue(out, `${path}.controller`, 'the controller of the sources is you or an opponent');
+  }
+}
+
 /** The static effects D-149 adds. True when `s` is one of them (it was checked here). */
 export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]): boolean {
   switch (s?.kind) {
@@ -739,6 +759,21 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
             out,
             `${path}.giveControlToOpponent`,
             'a prevention gives control, or removes or puts counters, not both',
+          );
+        }
+      }
+      if (s.sources !== undefined) {
+        checkPreventionSources(s.sources, `${path}.sources`, out);
+        if (
+          kindOf(s.subject) !== 'this' ||
+          s.removeCounter !== undefined ||
+          s.countersPrevented !== undefined ||
+          s.giveControlToOpponent !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.sources`,
+            'the sources of a prevention go with the permanent itself, with no counter or control effect',
           );
         }
       }
@@ -815,33 +850,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
           issue(out, `${path}.prevent`, 'prevent is not together with keep or half');
         }
       }
-      if (s.sources !== undefined) {
-        checkFilter(s.sources, `${path}.sources`, out);
-        // The source is read as the damage would be dealt (`damageSourceMatches`): the event says where it is, so the filter names no zone, owner or stackKind.
-        if (
-          filterSome(
-            s.sources,
-            (f) => f.zone !== undefined || f.owner !== undefined || f.stackKind !== undefined,
-          )
-        ) {
-          issue(
-            out,
-            `${path}.sources`,
-            'the sources of a prevention name no zone, owner or stackKind',
-          );
-        }
-        if (
-          s.sources.controller !== undefined &&
-          s.sources.controller !== 'you' &&
-          s.sources.controller !== 'opponent'
-        ) {
-          issue(
-            out,
-            `${path}.sources.controller`,
-            'the controller of the sources is you or an opponent',
-          );
-        }
-      }
+      if (s.sources !== undefined) checkPreventionSources(s.sources, `${path}.sources`, out);
       if (s.countersPrevented !== undefined) {
         if (!isOneOf(s.countersPrevented, ['+1/+1', '-1/-1'])) {
           issue(
