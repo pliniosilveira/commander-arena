@@ -175,6 +175,17 @@ describe('the cost of attacking: the declaration', () => {
     expect(taxRows({}, [], index, 0)).toEqual([]);
   });
 
+  test('a tax on one creature only ("Enchanted creature can\'t attack ... unless its controller pays {3}"): the others are not counted', () => {
+    const [row] = taxRows(
+      declare({ attackCosts: [{ target: opp, cost: ['3'], affordable: 0, attackers: ['o1'] }] }),
+      [{ attacker: 'o2', target: opp }],
+      index,
+      0,
+    );
+    expect(row).toMatchObject({ attackers: 0, over: false });
+    expect(row && taxRowText(row)).toMatch(/^Attacking Opponent costs \{3\} for each of /);
+  });
+
   test('the bar of the declaration carries the cost and the model sends the same action', () => {
     const sent: Action[] = [];
     const ctl: Controller = { act: (a) => sent.push(a), update: () => {}, openChooser: () => {} };

@@ -23,6 +23,7 @@ import { ATTACHED_ASSIGN_AS_UNBLOCKED_STATIC_RULES } from './attached-assign-as-
 import { STATIC_ATTACHED_BECOMES_WITH_ABILITY } from './attached-becomes-ability';
 import { STATIC_ATTACHED_BECOMES_VEHICLE } from './attached-becomes-vehicle';
 import { ATTACHED_CONDITION_STATIC_RULES } from './attached-conditions';
+import { ATTACHED_TAXES_STATIC_RULES } from './attached-taxes';
 import { BESTOW_PT_STATIC_RULES } from './bestow-pt';
 import { BLITZ_GRANT_STATIC_RULES } from './blitz-grant';
 import { BLOCK_POWER_STATIC_RULES } from './block-power';
@@ -302,6 +303,8 @@ export const STATIC_RULES = [
   ...FOR_EACH_UNBLOCKED_STATIC_RULES,
   // Issue 139 (Indomitable Might): "Enchanted creature's controller may have it assign its combat damage as though it weren't blocked."
   ...ATTACHED_ASSIGN_AS_UNBLOCKED_STATIC_RULES,
+  // Psemilla deck, issue 1165 (Oppressive Rays): "Enchanted creature can't attack or block unless its controller pays {3}." and "Activated abilities of enchanted creature cost {3} more to activate."
+  ...ATTACHED_TAXES_STATIC_RULES,
   // Issue 139 (Umbra Mystic): "Auras attached to permanents you control have umbra armor."
   ...UMBRA_ARMOR_GROUP_STATIC_RULES,
   // Mocking Doppelganger: "Other creatures with the same name as ~ are goaded."
