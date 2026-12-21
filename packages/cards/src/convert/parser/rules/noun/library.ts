@@ -23,6 +23,7 @@ import {
 import type { IrFilter, IrNoun } from '../../ir/types';
 import { quantity } from '../amount/index';
 import { defineRule, node, spanned } from '../registry';
+import { CREATURE_TYPES } from './creature-types';
 import {
   BOUNDARY,
   CARD_TYPES,
@@ -41,6 +42,19 @@ import {
 /** A subtype as written on a card: one capitalized word ("Forest", "Aura"), CR 205.3b. */
 const SUBTYPE_WORD = '[A-Z][a-z]+(?:-[A-Z][a-z]+)?';
 const SUBTYPE = map(pattern(new RegExp(`${SUBTYPE_WORD}${BOUNDARY}`, 'u')), (m) => m[0]);
+/**
+ * Radioactive Spider (CR 205.3a, 205.3m): "a Spider Hero card": two or more creature types said one after the other are a card that has all
+ * of them. Only creature types are read this way, so a run of other capitalized words is not taken for subtypes.
+ */
+const CREATURE_SUBTYPES: Parser<string[]> = (ctx, pos) => {
+  const r = pattern(new RegExp(`${SUBTYPE_WORD}(?: ${SUBTYPE_WORD})+${BOUNDARY}`, 'u'))(ctx, pos);
+  if (!r.ok) return r;
+  const words = r.value[0].split(' ');
+  if (!words.every((w) => CREATURE_TYPES.has(w)) || new Set(words).size !== words.length) {
+    return fail(ctx, pos);
+  }
+  return { ok: true, value: words, pos: r.pos };
+};
 /** A card type, lowercase as in Oracle text. */
 const TYPE_WORD = `(?:${CARD_TYPES})`;
 
@@ -211,7 +225,9 @@ function libraryPhraseOne(plural: boolean): Parser<IrFilter> {
     const parts = modifiers.value.reduce<FilterParts>((acc, m) => m(acc), NO_PARTS);
     // "tapped" and "untapped" mean nothing for a card in a library.
     if (parts.tapped !== undefined) return fail(ctx, pos);
-    const kind = choice<{ types: string[] } | { subtype: string } | { permanent: true }>(
+    const kind = choice<
+      { types: string[] } | { subtype: string } | { subtypes: string[] } | { permanent: true }
+    >(
       // "a snow permanent card", "a nonland permanent card" (D-260, CR 110.1, 205.4g): a card of any of the permanent types, less those the "non" words leave out.
       map(pattern(new RegExp(`permanent${BOUNDARY}`, 'iu')), () => ({ permanent: true as const })),
       map(typeWords(CARD_TYPES, false), (t) => ({ types: t })),
@@ -219,6 +235,7 @@ function libraryPhraseOne(plural: boolean): Parser<IrFilter> {
       map(sequence(SUBTYPE, pattern(new RegExp(` permanent${BOUNDARY}`, 'iu'))), ([subtype]) => ({
         subtype,
       })),
+      map(CREATURE_SUBTYPES, (subtypes) => ({ subtypes })),
       map(SUBTYPE, (subtype) => ({ subtype })),
     )(ctx, modifiers.pos);
     const kindEnd = kind.ok ? kind.pos : modifiers.pos;
@@ -328,6 +345,7 @@ function libraryPhraseOne(plural: boolean): Parser<IrFilter> {
         ...filter,
         card: true,
         ...('subtype' in kinds ? { subtypes: [kinds.subtype] } : {}),
+        ...('subtypes' in kinds ? { subtypes: kinds.subtypes } : {}),
         ...sharing,
         ...(withManaAbility?.ok === true ? { hasManaAbility: true as const } : {}),
         ...(named?.ok === true ? { named: named.value[1] ?? '' } : {}),
@@ -456,6 +474,8 @@ export const NOUN_LIBRARY_CARD = defineRule<IrNoun>({
     // Moonsilver Key (CR 605.1a): a card with a mana ability, alone or as one of the kinds of a choice.
     'an artifact card with a mana ability',
     'an artifact card with a mana ability or a basic land card',
+    // Radioactive Spider (CR 205.3m): a card with both creature types.
+    'a Spider Hero card',
   ],
   rejects: [
     'a basic land',
@@ -540,6 +560,8 @@ export const NOUN_LIBRARY_CARD = defineRule<IrNoun>({
     'a basic card named Regna',
     'two cards named Regna',
     'up to two cards named Regna',
+    'a Spider Hero Elf Hero card',
+    'a Spider Regna card',
   ],
   parse: node<Bare, IrNoun>(
     'noun.library-card',
