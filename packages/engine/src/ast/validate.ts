@@ -1639,8 +1639,10 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
           Array.isArray(s.ability.cost) &&
           s.ability.cost.some((c) => c?.kind === 'loyalty') &&
           !(
-            s.subject.kind === 'filter' &&
-            filterSome(s.subject.filter, (f) => f.types?.includes('planeswalker') === true)
+            (s.subject.kind === 'filter' &&
+              filterSome(s.subject.filter, (f) => f.types?.includes('planeswalker') === true)) ||
+            // Rowan's Talent (CR 303.4b): the planeswalker an Aura with "Enchant planeswalker" is attached to.
+            (s.subject.kind === 'attached' && s.subject.types?.includes('planeswalker') === true)
           )
         ) {
           issue(

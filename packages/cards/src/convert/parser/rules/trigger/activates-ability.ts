@@ -395,6 +395,63 @@ export const TRIGGER_ACTIVATE_LOYALTY_ABILITY = defineRule<IrTrigger>({
 });
 
 /**
+ * `trigger.activate-loyalty-ability-of-attached`: "you activate a loyalty ability of enchanted planeswalker" (Rowan's Talent; CR 606.2, 602.2, 603.2, 303.4b): the engine's `activatesAbility`
+ * with `loyalty` and `ofAttached`, a loyalty ability whose source is the planeswalker this Aura is attached to, the planeswalker's own or one it was given (the lowering checks the face is an
+ * Aura). The ability activated is the subject, which "that ability" of the body names (CR 113.7a). Not read: "equipped", another permanent, the past tense, a plural, a trailing "or" or "and".
+ */
+export const TRIGGER_ACTIVATE_LOYALTY_ABILITY_OF_ATTACHED = defineRule<IrTrigger>({
+  id: 'trigger.activate-loyalty-ability-of-attached',
+  family: 'trigger',
+  leading: ['you', 'an', 'a'],
+  cites: [
+    'CR 606.2 (Loyalty Abilities)',
+    'CR 602.2 (Activating Activated Abilities)',
+    'CR 603.2 (Handling Triggered Abilities)',
+    'CR 303.4b (Enchantments)',
+  ],
+  examples: [
+    'you activate a loyalty ability of enchanted planeswalker',
+    'a player activates a loyalty ability of enchanted planeswalker',
+  ],
+  rejects: [
+    'you activate a loyalty ability of equipped planeswalker',
+    'you activate a loyalty ability of enchanted creature',
+    'you activate a loyalty ability of a planeswalker',
+    'you activated a loyalty ability of enchanted planeswalker',
+    'you activates a loyalty ability of enchanted planeswalker',
+    'you activate loyalty abilities of enchanted planeswalker',
+    'you activate a loyalty ability of enchanted planeswalker or',
+    'you activate a loyalty ability of enchanted planeswalker and',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'trigger.activate-loyalty-ability-of-attached';
+    const r = pattern(
+      new RegExp(
+        `(you activate|an opponent activates|a player activates) a loyalty ability of enchanted planeswalker${NOT_IN_WORD}(?!\\s+(?:or|and)${NOT_IN_WORD})`,
+        'iu',
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const words = (r.value[1] ?? '').replace(/ activates?$/iu, '');
+    const span: Span = { start: pos, end: r.pos };
+    const flag = (value: boolean): IrArg => ({ kind: 'flag', value, span, rule: id });
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'activatesAbility',
+        actor: actorNoun(words, pos),
+        subject: makeNoun(id, span, 'a', { raw: 'ability' }),
+        args: { loyalty: flag(true), ofEnchanted: flag(true) },
+        span,
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `trigger.activate-ninjutsu-ability`: "you activate a ninjutsu ability" (Satoru Umezawa; CR 702.49a, 702.49d, 602.2, 603.2): the engine's `activatesAbility` with `ninjutsu`, an ability a
  * Ninjutsu or Commander ninjutsu keyword stands for (printed or given), activated from the hand or the command zone. Only the controller ("you"). Not read: another player, the past
  * tense, a plural, "an ability", a trailing "or" or "and".
@@ -453,5 +510,6 @@ export const ACTIVATES_ABILITY_TRIGGER_RULES = [
   TRIGGER_ACTIVATE_ANY_ABILITY,
   TRIGGER_ACTIVATE_ABILITY_OF_ATTACHED,
   TRIGGER_ACTIVATE_LOYALTY_ABILITY,
+  TRIGGER_ACTIVATE_LOYALTY_ABILITY_OF_ATTACHED,
   TRIGGER_ACTIVATE_NINJUTSU_ABILITY,
 ].map(quietly);

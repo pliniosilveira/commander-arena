@@ -239,7 +239,19 @@ export function gainParser(
 export const EFFECT_GAIN_KEYWORD = defineRule<Clauses>({
   id: 'effect.gain-keyword',
   family: 'effect',
-  leading: ['~', 'target', 'another', 'it', 'he', 'she', 'enchanted', 'equipped', 'that', 'the'],
+  leading: [
+    '~',
+    'target',
+    'another',
+    'it',
+    'he',
+    'she',
+    'enchanted',
+    'equipped',
+    'that',
+    'the',
+    'up',
+  ],
   cites: [
     'CR 611.2a (Continuous Effects)',
     'CR 613.1f (Interaction of Continuous Effects)',
@@ -259,6 +271,8 @@ export const EFFECT_GAIN_KEYWORD = defineRule<Clauses>({
     'target creature gets +2/+2 and gains first strike until end of turn',
     'target creature gets +3/+1 and gains trample until end of turn',
     'target creature gets +X/+0 and gains trample until end of turn',
+    // Rowan's Talent (CR 115.1b): none or one target.
+    'up to one target creature gets +2/+0 and gains first strike and trample until end of turn',
     'target creature you control gets +X/+X and gains hexproof and indestructible until end of turn',
     '~ gets +1/+1 and gains flying and lifelink until end of turn',
     'target creature gains skulk until end of turn',
