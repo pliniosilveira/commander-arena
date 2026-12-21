@@ -2101,6 +2101,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'dealtDamageThisTurn',
     // Vampiric Dragon: "a creature dealt damage by this creature this turn dies" (`ObjectFilter.dealtDamageBySourceThisTurn`).
     'dealtDamageBySourceThisTurn',
+    // Shelob, Child of Ungoliant: "another creature dealt damage this turn by a Spider you controlled dies" (`ObjectFilter.dealtDamageThisTurnBy`).
+    'dealtDamageThisTurnBy',
     // Kaust: "a creature you control that was turned face up this turn" (`ObjectFilter.turnedFaceUpThisTurn`).
     'turnedFaceUpThisTurn',
     // Own the Day: "untap all creatures that attacked this turn" (`ObjectFilter.attackedThisTurn`).
@@ -4318,6 +4320,8 @@ export const SELECTOR_KINDS = [
   'dealtDamageThisTurn',
   /** "A creature dealt damage by this creature this turn" (CR 120.3, Vampiric Dragon): the engine's `ObjectFilter.dealtDamageBySourceThisTurn`. */
   'dealtDamageBySourceThisTurn',
+  /** "Dealt damage this turn by a Spider you controlled" (CR 120.3, 113.7a, Shelob, Child of Ungoliant): the engine's `ObjectFilter.dealtDamageThisTurnBy`. */
+  'dealtDamageThisTurnBy',
   /** "A creature that was turned face up this turn" (CR 701.40b, Kaust): the engine's `ObjectFilter.turnedFaceUpThisTurn`. */
   'turnedFaceUpThisTurn',
   /** "Creatures that attacked this turn" (CR 508.1, Own the Day): the engine's `ObjectFilter.attackedThisTurn`. */
