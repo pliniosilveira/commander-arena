@@ -3529,7 +3529,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.spend-only-noncreature': permanent((e) => `+1: Add {U}. ${cap(e)}.`),
   'effect.if-type-enters-with-additional-counters': spell(
     (e) => `Return target creature card from your graveyard to the battlefield. ${cap(e)}.`,
-  ),
+  ), // Read the Runes: the count of the cards the draw before it drew.
+  'effect.for-each-discard-unless-sacrifice': spell((e) => `Draw two cards. ${cap(e)}.`),
 };
 
 function embedding(rule: PhraseRule<unknown>): Embed {

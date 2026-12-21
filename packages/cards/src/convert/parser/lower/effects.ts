@@ -157,6 +157,7 @@ import { DESTINY_LOWERINGS } from './destiny';
 import { DESTROY_COUNTERED_SOURCE_LOWERINGS } from './destroy-countered-source';
 import { DIFFERENT_POWERS_LOWERINGS } from './different-powers';
 import { DINOSAUR_LOWERINGS } from './dinosaurs';
+import { DISCARD_UNLESS_SACRIFICE_LOWERINGS } from './discard-unless-sacrifice';
 import { DISTRIBUTE_AMONG_LOWERINGS } from './distribute-among';
 import { DISTRIBUTE_AMONG_COMMANDERS_LOWERINGS } from './distribute-among-commanders';
 import { DO_ALL_ABOVE } from './do-all-above';
@@ -5201,6 +5202,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...DAMAGE_COUNT_OF_PLAYER_LOWERINGS,
   ...DRAW_GAP_TO_MOST_LOWERINGS,
   ...REMOVE_ALL_OF_THEM_LOWERINGS,
+  ...DISCARD_UNLESS_SACRIFICE_LOWERINGS,
   // Lorehold Spirit deck, group 2 (issue 86): "Choose target card exiled with ~. You may cast that card this turn without paying its mana cost. ..."
   ...LOREHOLD_G2_LOWERINGS,
   ...FOOD_D_LOWERINGS,

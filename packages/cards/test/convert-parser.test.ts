@@ -1373,6 +1373,7 @@ describe('unmatched abilities', () => {
       'effect.for-each-player-damage-player-and-creatures-count',
       'effect.draw-gap-to-most',
       'effect.remove-all-of-them',
+      'effect.for-each-discard-unless-sacrifice',
       'effect.damage-by-it-count',
       'effect.damage-discarded-value',
       'effect.return-typed-exiled-with-self-to-hand',
