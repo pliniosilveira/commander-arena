@@ -341,34 +341,69 @@ export const EFFECT_PLAYER_CHOOSES_CARDS_FROM_HAND = defineRule<Clauses>({
 
 const LOOK_HAND_ID = 'effect.look-at-that-players-hand';
 
+/** The player whose hand it is, before "'s hand": one target player or opponent (Gitaxian Probe), never "each" or a number of them. */
+const TARGET_HAND_OWNER = satisfy(
+  family<IrNoun>('noun', { only: ['noun.player'] }),
+  (noun) => noun.det === 'target' && noun.anyNumber !== true,
+);
+
 /**
- * `effect.look-at-that-players-hand`: "look at that player's hand" (Silent-Blade Oni; CR 402.3, 603.2): the controller looks at every card of the hand of the player the trigger names;
- * the cards are what "those cards" names afterwards. The engine's `handCards` without `count`. Not read: your own hand, target players, "the top card", a trailing instruction.
+ * `effect.look-at-that-players-hand`: "look at that player's hand" (Silent-Blade Oni; CR 402.3, 603.2) and "look at target player's hand" (Gitaxian Probe; CR 115.1, 402.3): the controller looks
+ * at every card of the hand of the player the trigger names, or of the one player the spell or ability targets; the cards are what "those cards" names afterwards. The engine's `handCards`
+ * without `count`. Not read: your own hand, "each player's", the top card, a trailing instruction.
  */
 export const EFFECT_LOOK_AT_THAT_PLAYERS_HAND = defineRule<Clauses>({
   id: LOOK_HAND_ID,
   family: 'effect',
   leading: ['look'],
-  cites: ['CR 402.3 (Hand)', 'CR 603.2 (Handling Triggered Abilities)'],
-  examples: ["look at that player's hand", 'look at that player’s hand'],
+  cites: ['CR 402.3 (Hand)', 'CR 603.2 (Handling Triggered Abilities)', 'CR 115.1 (Targets)'],
+  examples: [
+    "look at that player's hand",
+    'look at that player’s hand',
+    "look at target player's hand",
+    'look at target opponent’s hand',
+  ],
   rejects: [
     'look at your hand',
-    "look at target player's hand",
+    "look at each player's hand",
+    "look at each opponent's hand",
+    "look at up to two target players' hand",
+    "look at target player's hand and discard a card",
     "look at that player's hand and discard a card",
     "look at that player's library",
+    "look at target player's library",
     'look at that players hand',
+    'look at target players hand',
     "look at that player's hand, then draw a card",
+    "look at target player's hand, then draw a card",
   ],
   parse: (ctx, pos) => {
-    const r = spanned(
+    const tail = new RegExp(`['’]s hand${BOUNDARY}(?!,| and\\b| then\\b)`, 'iu');
+    const that = spanned(
       pattern(new RegExp(`look at that player['’]s hand${BOUNDARY}(?!,| and\\b| then\\b)`, 'iu')),
     )(ctx, pos);
-    if (!r.ok) return r;
-    const player = makeNoun(LOOK_HAND_ID, r.value.span, 'triggerActor', { raw: 'that player' });
+    if (that.ok) {
+      const player = makeNoun(LOOK_HAND_ID, that.value.span, 'triggerActor', {
+        raw: 'that player',
+      });
+      return {
+        ok: true,
+        value: [makeClause(LOOK_HAND_ID, 'handCards', { player }, that.value.span)],
+        pos: that.pos,
+      };
+    }
+    const head = literal('look at ')(ctx, pos);
+    if (!head.ok) return head;
+    const who = TARGET_HAND_OWNER(ctx, head.pos);
+    if (!who.ok) return who;
+    const end = pattern(tail)(ctx, who.pos);
+    if (!end.ok) return end;
     return {
       ok: true,
-      value: [makeClause(LOOK_HAND_ID, 'handCards', { player }, r.value.span)],
-      pos: r.pos,
+      value: [
+        makeClause(LOOK_HAND_ID, 'handCards', { player: who.value }, { start: pos, end: end.pos }),
+      ],
+      pos: end.pos,
     };
   },
 });

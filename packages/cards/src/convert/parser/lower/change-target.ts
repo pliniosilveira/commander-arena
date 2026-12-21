@@ -4,8 +4,10 @@
  * single target, CR 608.2b); its slot says "with a single target" (`ObjectFilter.singleTarget`), which `validateCard` wants.
  */
 
+import type { Effect } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { arg, type Effects, failure } from './clauses';
+import { missingFeatures } from './features';
 import { objectRefOf } from './nouns';
 import type { Lowering } from './types';
 
@@ -13,7 +15,19 @@ export const CHANGE_TARGET: Lowering<IrClause, Effects> = {
   head: 'changeTarget',
   id: 'lower.changeTarget',
   needs: ['effect:changeTarget'],
+  // "You may change the target of ... to ~" (Hydroelectric Specimen): the controller of the effect may leave the target as it is.
+  acceptsOptional: true,
   lower(clause, ctx) {
+    if (clause.optional) {
+      const inner = CHANGE_TARGET.lower({ ...clause, optional: false }, ctx);
+      if (!inner.ok) return inner;
+      const blocked = missingFeatures(['effect:may']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      return {
+        ...inner,
+        value: inner.value.map((effect): Effect => ({ kind: 'may', effect })),
+      };
+    }
     const noun = arg(clause, 'object');
     if (noun?.kind !== 'noun') return failure(clause);
     const ref = objectRefOf(noun, ctx);

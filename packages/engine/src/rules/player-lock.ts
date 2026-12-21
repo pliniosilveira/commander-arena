@@ -188,7 +188,11 @@ export function runPlayerLock(
       timestamp,
       objects: [],
       players: [seat],
-      until: { kind: 'turnStart', seat, turnsTaken },
+      // CR 611.2a, 514.2 (Flare of Fortitude): "until end of turn" ends in the cleanup step of this turn; the others end as the named player's next turn begins.
+      until:
+        node.kind === 'preventPlayerLifeTotalChange' && node.duration === 'untilEndOfTurn'
+          ? 'endOfTurn'
+          : { kind: 'turnStart', seat, turnsTaken },
       change: {
         kind:
           node.kind === 'grantPlayerProtectionEverything'

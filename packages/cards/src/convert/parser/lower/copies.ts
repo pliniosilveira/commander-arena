@@ -187,7 +187,8 @@ export function lowerCopyToken(
       ...exceptions,
       // Feldon of the Third Path: "an artifact in addition to its other types" names no creature type.
       ...(extra.subtypes.length === 0 ? {} : { addSubtypes: [...extra.subtypes] }),
-      addTypes: types,
+      // Irenicus's Vile Duplication: "the token has flying and it isn't legendary" names no type at all.
+      ...(types.length === 0 ? {} : { addTypes: types }),
       ...(abilities.length === 0 ? {} : { abilities }),
     };
   }
