@@ -44,3 +44,67 @@ describe('Elvish Archivist: "Whenever one or more enchantments you control enter
     g.expect.invariants();
   });
 });
+
+const GIFT = real("Evershrike's Gift");
+const OX = parsed('SYNTHETIC Sythis Ox', 'Creature — Ox', '', {
+  manaCost: '{2}{G}',
+  power: '3',
+  toughness: '3',
+});
+
+describe(`Evershrike's Gift: "{1}{W}, Blight 2: Return this card from your graveyard to your hand. Activate only as a sorcery." (CR 113.6b, 701.68a, 602.5d)`, () => {
+  function game(withOx: boolean, active: 0 | 1 = 0) {
+    const b = scenario({ seats: 3 })
+      .define(GIFT)
+      .define(OX)
+      .seat(0)
+      .graveyard(GIFT.name)
+      .battlefield('Plains', { count: 3 });
+    if (withOx) b.battlefield(OX.name);
+    return b.seat(1).battlefield(OX.name).seat(2).at('precombatMain', { active }).build();
+  }
+
+  test('blighting a creature of yours returns the card to your hand', () => {
+    const g = game(true);
+    g.expect.legal(0, { activate: GIFT.name });
+    g.act(0).activate(GIFT.name, { pay: true });
+    if (g.state.pending?.kind === 'choosePermanent') g.act(0).choosePermanents(OX.name);
+    g.passAll();
+    g.expect.zone(GIFT.name, 'hand', { seat: 0 });
+    g.expect.counters({ name: OX.name, seat: 0 }, { '-1/-1': 2 });
+    g.expect.pt({ name: OX.name, seat: 0 }, 1, 1);
+    g.expect.counters({ name: OX.name, seat: 1 }, {});
+    g.expect.invariants();
+  });
+
+  test('with no creature of yours to blight, it cannot be activated', () => {
+    const g = game(false);
+    g.expect.illegal(0, { activate: GIFT.name });
+  });
+
+  test("only as a sorcery: not during another player's turn", () => {
+    const g = game(true, 1);
+    g.pass(1).pass(2);
+    g.expect.pending('priority', 0);
+    g.expect.illegal(0, { activate: GIFT.name });
+  });
+
+  test('cast from the hand, it gives the enchanted creature +1/+0 and flying', () => {
+    const g = scenario({ seats: 3 })
+      .define(GIFT)
+      .define(OX)
+      .seat(0)
+      .hand(GIFT.name)
+      .battlefield('Plains')
+      .battlefield(OX.name)
+      .seat(1)
+      .seat(2)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(GIFT.name, { targets: [{ name: OX.name, seat: 0 }], pay: true });
+    g.passAll();
+    g.expect.attached(GIFT.name, OX.name);
+    g.expect.pt(OX.name, 4, 3);
+    g.expect.derived(OX.name, { keywords: ['flying'] });
+  });
+});
