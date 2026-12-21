@@ -624,6 +624,15 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
       if (s.subtypes === undefined && s.types === undefined && s.supertypes === undefined) {
         issue(out, path, 'setTypes names the subtypes, the card types or the supertypes it adds');
       }
+      // CR 612.8 (Witness Protection): "... named Legitimate Businessperson": a name said with the type line that replaces the object's own.
+      if (s.name !== undefined) {
+        if (typeof s.name !== 'string' || s.name === '') {
+          issue(out, `${path}.name`, 'name is a non-empty name');
+        }
+        if (s.additive !== undefined || !Array.isArray(s.types) || s.types.length === 0) {
+          issue(out, `${path}.name`, 'a name is set with the card types that replace the old ones');
+        }
+      }
       // CR 205.4a, 613.1d (On Serra's Wings): "Enchanted creature is legendary": supertypes are added to the ones the object has, never replaced.
       if (s.supertypes !== undefined) {
         if (!Array.isArray(s.supertypes) || s.supertypes.length === 0) {

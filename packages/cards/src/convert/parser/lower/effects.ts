@@ -157,6 +157,7 @@ import { DESTINY_LOWERINGS } from './destiny';
 import { DESTROY_COUNTERED_SOURCE_LOWERINGS } from './destroy-countered-source';
 import { DIFFERENT_POWERS_LOWERINGS } from './different-powers';
 import { DINOSAUR_LOWERINGS } from './dinosaurs';
+import { DISCARD_UNLESS_SACRIFICE_LOWERINGS } from './discard-unless-sacrifice';
 import { DISTRIBUTE_AMONG_LOWERINGS } from './distribute-among';
 import { DISTRIBUTE_AMONG_COMMANDERS_LOWERINGS } from './distribute-among-commanders';
 import { DO_ALL_ABOVE } from './do-all-above';
@@ -179,6 +180,7 @@ import { ENCHANTED_PLAYER_LOWERINGS } from './enchanted-player';
 import { END_COMBAT_PHASE, END_THE_TURN } from './end-combat-phase';
 import { ENDURING_LOWERINGS } from './enduring';
 import { ENDURING_SAGAS_LOWERINGS } from './enduring-sagas';
+import { EXCHANGE_HAND_LIBRARY_LOWERINGS } from './exchange-hand-library';
 import { EXCHANGE_SPELL_LOWERINGS } from './exchange-spell';
 import { EXILE_COUNTERS_LOWERINGS } from './exile-counters';
 import { EXILE_GROUP_SEARCH_THAT_MANY_LOWERINGS } from './exile-group-search-that-many';
@@ -4553,7 +4555,17 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
   };
   let ptAmount: Amount | undefined;
   if (token.ptAmount === true) {
+    // Inscription of Insight (CR 111.2, 402.1, 608.2c): "Target player creates an X/X ... token, where X is the number of cards in their hand": "their" is the one player who creates
+    // the token, so the count is made of that player's hand as the token is created.
+    const creator = by.controller;
+    const one =
+      creator !== undefined &&
+      (creator.kind === 'target' ||
+        creator.kind === 'defendingPlayer' ||
+        creator.kind === 'triggerPlayer');
+    ctx.theirPlayer = one ? creator : null;
     const amount = lowerAmount({ kind: 'x', span: token.span }, ctx, clause.rule);
+    ctx.theirPlayer = null;
     if (!amount.ok) return amount;
     ptAmount = amount.value;
   }
@@ -5198,9 +5210,11 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...SHELL_GAME_LOWERINGS,
   ...REVEAL_UNTIL_SHUFFLE_LOWERINGS,
   ...STACK_SPELLS_D_LOWERINGS,
+  ...EXCHANGE_HAND_LIBRARY_LOWERINGS,
   ...DAMAGE_COUNT_OF_PLAYER_LOWERINGS,
   ...DRAW_GAP_TO_MOST_LOWERINGS,
   ...REMOVE_ALL_OF_THEM_LOWERINGS,
+  ...DISCARD_UNLESS_SACRIFICE_LOWERINGS,
   // Lorehold Spirit deck, group 2 (issue 86): "Choose target card exiled with ~. You may cast that card this turn without paying its mana cost. ..."
   ...LOREHOLD_G2_LOWERINGS,
   ...FOOD_D_LOWERINGS,

@@ -79,6 +79,7 @@ import { KOPALA_STATIC_RULES } from './kopala';
 import { KORVOLD_STATIC_RULES } from './korvold';
 import { LEGENDS_LEGACY_STATIC_RULES } from './legends-legacy';
 import { LIFE_BELOW_STARTING_COST_STATIC_RULES } from './life-below-starting-cost';
+import { LIFE_COLOR_REDUCTION_STATIC_RULES } from './life-color-reduction';
 import { LIMIT_BREAK_G4_STATIC_RULES } from './limit-break-g4';
 import { LINKED_EXILE_PLAY_STATIC_RULES } from './linked-exile-play';
 import { LURE_STATIC_RULES } from './lure';
@@ -96,6 +97,7 @@ import { PERMANENT_ABILITY_COST_STATIC_RULES } from './permanent-ability-cost';
 import { PLAY_RULE_STATIC_RULES } from './play-rules';
 import { PLOT_LIBRARY_STATIC_RULES } from './plot-library';
 import { POWER_LESS_GOADED_STATIC_RULES } from './power-less-goaded';
+import { PREVENT_BY_SOURCE_STATIC_RULES } from './prevent-by-source';
 import { PREVENT_COUNTERS_STATIC_RULES } from './prevent-counters';
 import { PREVENT_GIVE_CONTROL_STATIC_RULES } from './prevent-give-control';
 import { PREVENT_N_STATIC_RULES } from './prevent-n';
@@ -211,6 +213,7 @@ export const STATIC_RULES = [
   ...COST_REMOVE_COUNTERS_STATIC_RULES,
   // Shadow of Mortality: "If your life total is less than your starting life total, ~ costs {X} less ...", whose "If" a conditional rule would read first.
   ...LIFE_BELOW_STARTING_COST_STATIC_RULES,
+  ...LIFE_COLOR_REDUCTION_STATIC_RULES,
   ...COST_STATIC_RULES,
   ...EMINENCE_STATIC_RULES,
   ...EACH_SPELL_COST_STATIC_RULES,
@@ -336,6 +339,8 @@ export const STATIC_RULES = [
   ...PREVENT_GIVE_CONTROL_STATIC_RULES,
   // Heart-Shaped Herb: "If a source an opponent controls would deal damage to you, prevent 1 of that damage."
   ...PREVENT_N_STATIC_RULES,
+  // Champion Lancer, Argothian Pixies: "Prevent all damage that would be dealt to ~ by creatures."
+  ...PREVENT_BY_SOURCE_STATIC_RULES,
   // Food and Fellowship deck, group B (Sam): "Activated abilities of Foods you control cost {1} less to activate."
   ...PERMANENT_ABILITY_COST_STATIC_RULES,
   // Prismari deck, group 1 (D-641): "~ costs {2}{R} more to cast for each target beyond the first.".

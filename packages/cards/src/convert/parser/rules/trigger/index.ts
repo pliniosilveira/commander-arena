@@ -1514,8 +1514,13 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
     'you cast a modal spell',
     // Runescale Stormbrood (CR 601.2i): two plain kinds of spell joined with "or".
     'you cast a noncreature spell or a Dragon spell',
+    // The Defiler cycle (CR 110.4b): a spell that will be a permanent, of a color.
+    'you cast a blue permanent spell',
+    'you cast a permanent spell',
   ],
   rejects: [
+    // CR 110.4b: "permanent" comes after a color, never after a card type.
+    'you cast a creature permanent spell',
     'the chosen player cast a spell',
     'the chosen players casts a spell',
     'the chosen opponent casts a spell',
@@ -1637,7 +1642,10 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
         ),
       ),
       choice(
-        spanned(sequence(pattern(/an? /i), map(spellPhrase(), withoutZone))),
+        // The Defiler cycle (CR 110.4b): "a blue permanent spell".
+        spanned(
+          sequence(pattern(/an? /i), map(spellPhrase(false, { permanentWord: true }), withoutZone)),
+        ),
         COMMANDER_SPELL,
         MODAL_SPELL,
       ),

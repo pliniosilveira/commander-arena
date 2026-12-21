@@ -120,7 +120,7 @@ describe('the batch is supported and valid', () => {
     );
   });
 
-  // Evolve is grantable since Tyranid Prime, mentor since Nyxborn Unicorn (each granted instance triggers on its own).
+  // Evolve is grantable since Tyranid Prime and mentor since Nyxborn Unicorn (issue 1166): each granted instance triggers on its own.
   test('only skulk, evolve and mentor of the batch can be granted: the others are parametric or expand into abilities', () => {
     expect(GRANTABLE_KEYWORDS).toContain('skulk');
     expect(GRANTABLE_KEYWORDS).toContain('mentor');

@@ -147,14 +147,31 @@ interface IsA {
   readonly subtypes: readonly string[];
   readonly cardTypes: readonly string[];
   readonly basePt: { readonly power: number; readonly toughness: number } | null;
+  /** "... named Legitimate Businessperson" (Witness Protection, CR 612.8): the name it has instead of its own, as written; null when not said. */
+  readonly name: string | null;
   readonly end: number;
 }
+
+/** "green and white": two color words (CR 105.1, 105.3); "colorless" is not one of them. */
+const TWO_COLORS: Parser<readonly string[]> = (ctx, pos) => {
+  const r = sequence(COLOR, literal(' and '), COLOR)(ctx, pos);
+  if (!r.ok) return r;
+  const [first, , second] = r.value;
+  if (first.length !== 1 || second.length !== 1 || first[0] === second[0]) return fail(ctx, pos);
+  return { ok: true, value: [...first, ...second], pos: r.pos };
+};
+
+/**
+ * " named Legitimate Businessperson" before the period that ends the statement (CR 612.8, 201.2): a name of capitalized words, not the card's own (`~`), read up to the period.
+ */
+const NAMED: Parser<string> = map(pattern(/ named ([A-Z][^.~]*?)(?=\.)/u), (m) => m[1] ?? '');
 
 const IS_A: Parser<IsA> = (ctx, pos) => {
   const r = sequence(
     pattern(/an? /iu),
     optional(
-      map(sequence(COLOR, literal(' ')), ([colors]) => colors),
+      // Witness Protection (CR 105.3): "a green and white Citizen creature".
+      map(sequence(choice(TWO_COLORS, COLOR), literal(' ')), ([colors]) => colors),
       null,
     ),
     CREATURE_TYPE_LIST,
@@ -180,6 +197,9 @@ const IS_A: Parser<IsA> = (ctx, pos) => {
   )(ctx, pos);
   if (!r.ok) return r;
   const [, colors, subtypes, { cardTypes, basePt }] = r.value;
+  // Witness Protection (CR 612.8): "... creature with base power and toughness 1/1 named Legitimate Businessperson.": only after card types, as the type line it has then.
+  const named = cardTypes.length > 0 ? NAMED(ctx, r.pos) : null;
+  const end = named?.ok ? named.pos : r.pos;
   return {
     ok: true,
     value: {
@@ -187,9 +207,10 @@ const IS_A: Parser<IsA> = (ctx, pos) => {
       subtypes,
       cardTypes,
       basePt: basePt === null ? null : { power: basePt.power, toughness: basePt.toughness },
-      end: r.pos,
+      name: named?.ok ? named.value : null,
+      end,
     },
-    pos: r.pos,
+    pos: end,
   };
 };
 
@@ -198,8 +219,8 @@ const IS_A: Parser<IsA> = (ctx, pos) => {
  * "Enchanted creature is a blue Frog creature.", "Equipped creature loses all abilities." (CR 613.1d types, 613.1e colors, 613.1f
  * abilities, 613.4b base power and toughness, 303.4b, 301.5a: what the Aura or Equipment gives the permanent it is attached to). The
  * types and the creature types listed replace those the permanent has (CR 205.1a, 205.3d) and the color words replace its colors; "in
- * addition to its other types" is another statement and is not read. In the order of the layers: the abilities, the types, the colors,
- * the base power and toughness.
+ * addition to its other types" is another statement and is not read. "... named Legitimate Businessperson" (Witness Protection, CR 612.8) sets the
+ * name too. In the order of the layers: the abilities, the types, the colors, the base power and toughness.
  */
 export const STATIC_ATTACHED_BECOMES = defineRule<IrStatic>({
   id: 'static.attached-becomes',
@@ -212,6 +233,7 @@ export const STATIC_ATTACHED_BECOMES = defineRule<IrStatic>({
     'CR 613.4b (Interaction of Continuous Effects)',
     'CR 205.1a (Card Types)',
     'CR 205.3d (Subtypes)',
+    'CR 612.8 (Text-Changing Effects)',
   ],
   examples: [
     'Enchanted creature loses all abilities and is a green Elk creature with base power and toughness 3/3.',
@@ -233,6 +255,9 @@ export const STATIC_ATTACHED_BECOMES = defineRule<IrStatic>({
     'Enchanted creature is a Treefolk with base power and toughness 0/4 and loses all abilities.',
     // Kasmina's Transmutation: the loss of abilities and the base power and toughness alone.
     'Enchanted creature loses all abilities and has base power and toughness 1/1.',
+    // Witness Protection (CR 105.3, 612.8): two colors, and the name it has instead of its own.
+    'Enchanted creature loses all abilities and is a green and white Citizen creature with base power and toughness 1/1 named Legitimate Businessperson.',
+    'Enchanted creature is a blue and black Frog creature.',
   ],
   rejects: [
     'Enchanted creature is a Treefolk with base power and toughness 0/4 and loses all abilities',
@@ -264,6 +289,12 @@ export const STATIC_ATTACHED_BECOMES = defineRule<IrStatic>({
     'Enchanted creature loses all abilities and has base power and toughness 1/1',
     'Enchanted creature loses all abilities and has base power 1/1.',
     'Enchanted creature loses all abilities and has base power and toughness 1/1 and flying.',
+    'Enchanted creature loses all abilities and is a green and white Citizen creature with base power and toughness 1/1 named Legitimate Businessperson',
+    'Enchanted creature loses all abilities and is a green and green Citizen creature with base power and toughness 1/1.',
+    'Enchanted creature loses all abilities and is a green and colorless Citizen creature with base power and toughness 1/1.',
+    'Enchanted creature loses all abilities and is a green Citizen creature with base power and toughness 1/1 named ~.',
+    'Enchanted creature loses all abilities and is a green Citizen creature with base power and toughness 1/1 named legitimate businessperson.',
+    'Enchanted creature is a black Dragon with base power and toughness 4/2 named Smaug.',
   ],
   parse: (ctx, pos) => {
     const subject = family<IrNoun>('noun', { only: ['noun.attached-permanent'] })(ctx, pos);
@@ -369,7 +400,12 @@ export const STATIC_ATTACHED_BECOMES = defineRule<IrStatic>({
     const effects: IrStaticEffect[] = [];
     if (lose.ok || loseOthers || loseAfter) effects.push({ kind: 'loseAllAbilities' });
     if (what !== null) {
-      effects.push({ kind: 'replaceTypes', cardTypes: what.cardTypes, subtypes: what.subtypes });
+      effects.push({
+        kind: 'replaceTypes',
+        cardTypes: what.cardTypes,
+        subtypes: what.subtypes,
+        ...(what.name === null ? {} : { name: what.name }),
+      });
       for (const keyword of given) effects.push({ kind: 'grantKeyword', keyword });
       if (what.colors !== null) effects.push({ kind: 'setColors', colors: what.colors });
       if (what.basePt !== null) {

@@ -799,11 +799,18 @@ function effectOf(
         if (subject.kind !== 'this' || !onlyCreature) return failure(at);
         types = ['creature'];
       }
+      // Witness Protection (CR 612.8): "... named Legitimate Businessperson": the name goes with the type line it is said with; needs the card types.
+      if (effect.name !== undefined) {
+        if (types.length === 0) return failure(at);
+        const blocked = missingFeatures(['static:setTypesName']);
+        if (blocked.length > 0) return failure(at, blocked);
+      }
       return ok({
         kind: 'setTypes',
         subject: plainAttached(subject),
         ...(types.length > 0 ? { types: types as CardType[] } : {}),
         ...(effect.subtypes.length > 0 ? { subtypes: [...effect.subtypes] } : {}),
+        ...(effect.name === undefined ? {} : { name: effect.name }),
       });
     }
     case 'allCreatureTypes': {
@@ -1019,7 +1026,11 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'payLifeForColoredMana':
       return ['static:payLifeForColoredMana'];
     case 'costReduction':
-      return effect.colors === undefined ? ['static:costReduction'] : ['static:colorCostReduction'];
+      return effect.colors === undefined
+        ? ['static:costReduction']
+        : effect.payLife !== undefined
+          ? ['static:payLifeColorReduction']
+          : ['static:colorCostReduction'];
     case 'costIncrease':
       return ['static:costIncrease'];
     case 'abilityCostIncrease':
@@ -1075,7 +1086,9 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'setColors':
       return ['static:setColors'];
     case 'replaceTypes':
-      return ['static:setTypes'];
+      return effect.name === undefined
+        ? ['static:setTypes']
+        : ['static:setTypes', 'static:setTypesName'];
     case 'loseTypes':
       return ['static:loseTypes'];
     case 'allCreatureTypes':
@@ -1467,19 +1480,30 @@ function lowerReductionWithFlash(
 function lowerColorCostReduction(
   ability: Static,
   colors: readonly ('W' | 'U' | 'B' | 'R' | 'G')[],
+  payLife: number | undefined,
 ): LowerResult<readonly Ability[]> {
   const { subject, condition, also } = ability.statement;
   if (subject.det !== 'each' || condition !== undefined || also !== undefined) {
     return failure(subject);
   }
-  const missing = missingFeatures(['ability:static', 'static:colorCostReduction']);
+  const missing = missingFeatures([
+    'ability:static',
+    payLife === undefined ? 'static:colorCostReduction' : 'static:payLifeColorReduction',
+  ]);
   if (missing.length > 0) return failure(ability, missing);
   const filter = lowerFilter(subject);
   if (!filter.ok) return filter;
   return {
     ok: true,
     value: [
-      { kind: 'static', static: { kind: 'colorCostReduction', spells: filter.value, colors } },
+      {
+        kind: 'static',
+        static:
+          payLife === undefined
+            ? { kind: 'colorCostReduction', spells: filter.value, colors }
+            : // The Defiler cycle (CR 118.8, 601.2b, 601.2f): the optional additional cost of life and the reduction it brings.
+              { kind: 'payLifeColorReduction', spells: filter.value, life: payLife, colors },
+      },
     ],
     rule: ability.rule,
   };
@@ -1944,6 +1968,7 @@ function lowerPlayerHexproofGroups(
  * than one subject ("~ gets +2/+2 and creatures you control have vigilance").
  */
 export function lowerStatic(ability: Static, ctx: LowerContext): LowerResult<readonly Ability[]> {
+  if (ability.statement.otherwise !== undefined) return lowerOtherwise(ability, ctx);
   const lowered = lowerStaticStatement(ability, ctx);
   const { functionsIn } = ability.statement;
   if (!lowered.ok || functionsIn === undefined) return lowered;
@@ -1956,6 +1981,43 @@ export function lowerStatic(ability: Static, ctx: LowerContext): LowerResult<rea
     value: lowered.value.map((a): Ability => ({ ...a, functionsIn }) as Ability),
     rule: lowered.rule,
   };
+}
+
+/**
+ * "As long as another player controls enchanted creature, it can't attack or block. Otherwise, ~ has umbra armor." (Dog Umbra, CR 611.3a): the statement with its condition, and what
+ * applies otherwise as a static ability of its own with the condition negated (the engine's `not`), each lowered as any conditional statement is.
+ */
+function lowerOtherwise(ability: Static, ctx: LowerContext): LowerResult<readonly Ability[]> {
+  const { otherwise, condition, ...rest } = ability.statement;
+  if (otherwise === undefined || condition === undefined || rest.functionsIn !== undefined) {
+    return failure(ability);
+  }
+  const missing = missingFeatures(['condition:not']);
+  if (missing.length > 0) return failure(ability, missing);
+  const first = lowerStaticStatement({ ...ability, statement: { ...rest, condition } }, ctx);
+  if (!first.ok) return first;
+  const negated: IrCondition = {
+    kind: 'condition',
+    test: { kind: 'not', term: condition },
+    span: condition.span,
+    rule: condition.rule,
+  };
+  const second = lowerStaticStatement(
+    {
+      ...ability,
+      statement: {
+        kind: 'static',
+        subject: otherwise.subject,
+        effects: otherwise.effects,
+        condition: negated,
+        span: ability.statement.span,
+        rule: ability.statement.rule,
+      },
+    },
+    ctx,
+  );
+  if (!second.ok) return second;
+  return { ok: true, value: [...first.value, ...second.value], rule: ability.rule };
 }
 
 /**
@@ -2769,7 +2831,9 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
       return lowerReductionWithFlash(ability, first, more[0], ctx);
     }
     if (more.length > 0) return failure(ability);
-    if (first.colors !== undefined) return lowerColorCostReduction(ability, first.colors);
+    if (first.colors !== undefined) {
+      return lowerColorCostReduction(ability, first.colors, first.payLife);
+    }
     return lowerCostReduction(ability, first.amount, ctx, first.inCommandZone, first.thisWay);
   }
   // "Equip abilities you activate that target enchanted creature cost {3} less to activate." (Danitha group 3, D-428, CR 601.2f, 602.2b, 702.6a).
@@ -3394,6 +3458,8 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:foretellActionBoost',
   // Issue 115 (Morophon, the Boundless): "cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay."
   'static:colorCostReduction',
+  // The Defiler cycle: "As an additional cost to cast blue permanent spells, you may pay 2 life. Those spells cost {U} less to cast if you paid life this way."
+  'static:payLifeColorReduction',
   // D-428 (Danitha group 3): "Equip abilities you activate that target enchanted creature cost {3} less to activate."
   'static:abilityCostReduction',
   'static:setTypes',

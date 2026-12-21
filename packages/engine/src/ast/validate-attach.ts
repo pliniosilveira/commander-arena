@@ -432,6 +432,17 @@ export function checkAttachmentFace(
       );
     }
     const subject = a.kind === 'static' && 'subject' in a.static ? a.static.subject : null;
+    // CR 702.89a (Dog Umbra): "this Aura has umbra armor": only an Aura protects what it is attached to.
+    if (
+      a.kind === 'static' &&
+      a.static.kind === 'grantAbility' &&
+      subject?.kind === 'this' &&
+      a.static.ability.kind === 'replacement' &&
+      !isAura &&
+      !bestows
+    ) {
+      issue(out, `${path}.abilities[${i}].static.subject`, 'only an Aura gives itself umbra armor');
+    }
     if (subject?.kind === 'attached' && !isAura && !isEquipment && !bestows && !becomesAura) {
       issue(
         out,

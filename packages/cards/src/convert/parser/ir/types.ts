@@ -1556,6 +1556,8 @@ export interface IrCondition extends IrNode {
         readonly who: 'self' | 'it' | 'host';
         readonly via?: 'enchanted' | 'equipped';
       }
+    // "another player controls enchanted creature" (Dog Umbra, CR 303.4e, 613.1b): the permanent the Aura or Equipment is attached to (`via` its word) is controlled by another player
+    | { readonly kind: 'attachedControlledByAnother'; readonly via: 'enchanted' | 'equipped' }
     // "~ is attached to a creature" (stage P37, D-180, CR 301.5, 303.4): the permanent this one is attached to, against a filter (`creature`); D-427 (Danitha group 3):
     // "enchanted creature is green" says the same of the permanent an Aura enchants (`via`: the word, "enchanted" for an Aura, "equipped" for an Equipment)
     | {
@@ -2689,6 +2691,8 @@ export interface IrTrigger extends IrNode {
   readonly nth?: number;
   /** "... draws a card except the first one they draw in each of their draw steps" (CR 504.1): the engine's `drawn` trigger `exceptFirstInDrawStep`. */
   readonly exceptFirstInDrawStep?: true;
+  /** "... draws your first card during each of your draw steps" (CR 504.1, Wiretapping): the engine's `drawn` trigger `firstInDrawStep`. */
+  readonly firstInDrawStep?: true;
   /** 'cast': only the first spell of the kind the subject names that the actor casts each turn ("your first instant or sorcery spell each turn", CR 601.2i). */
   readonly firstOfKind?: true;
   /** 'cast': only the nth (2 or more) spell of the kind the subject names that the actor casts each turn ("your fourth noncreature spell each turn", CR 601.2i). */
@@ -2937,6 +2941,8 @@ export interface IrRestriction extends IrNode {
   readonly perTurn?: number;
   /** "Activate only once." (Stalking Leonin): once in the life of the object. */
   readonly once?: true;
+  /** "Activate only if ~ is on the battlefield or in your graveyard." (Skyblade's Boon, CR 113.6b): the ability also works from its owner's graveyard. */
+  readonly alsoInGraveyard?: true;
   /** "Only your opponents may activate this ability." (CR 602.2): who may activate it. `attackedPlayer`: "Only the player ~ is attacking may activate this ability." (Capricopian). `anyPlayer`: "Any player may activate this ability." (Xantcha). */
   readonly activator?: 'opponents' | 'attackedPlayer' | 'anyPlayer';
   /** "... and only during the declare attackers step." (Capricopian, CR 602.5b, 506.1): the step of the combat phase the ability can be activated in. */
@@ -3163,6 +3169,11 @@ export type IrStaticEffect =
        * off, one mana each, colored mana only; `amount` is then 0. The engine's `colorCostReduction`.
        */
       readonly colors?: readonly ('W' | 'U' | 'B' | 'R' | 'G')[];
+      /**
+       * "As an additional cost to cast blue permanent spells, you may pay 2 life. Those spells cost {U} less to cast if you paid life this way." (the Defiler cycle, CR 118.8, 601.2b,
+       * 601.2f): the life of the optional additional cost; `colors` come off only the spells it was paid for. Only with `colors`. The engine's `payLifeColorReduction`.
+       */
+      readonly payLife?: number;
       readonly inCommandZone?: true;
       /** "~ costs {X} less to cast this way" (Visions of Glory, CR 702.34a): the reduction is for the flashback cost only. */
       readonly thisWay?: 'flashback';
@@ -3560,6 +3571,8 @@ export type IrStaticEffect =
       readonly kind: 'replaceTypes';
       readonly cardTypes: readonly string[];
       readonly subtypes: readonly string[];
+      /** "... named Legitimate Businessperson" (Witness Protection, CR 612.8): the name the object has instead of its own; only with card types. */
+      readonly name?: string;
     }
   /**
    * "Creatures you control are every creature type. The same is true for creature spells you control and creature cards you own that aren't on the battlefield." (issue 104, CR 205.3m,
@@ -3809,6 +3822,8 @@ export type IrStaticEffect =
       readonly countersPrevented?: string;
       /** "..., prevent that damage and an opponent of your choice gains control of it." (Khârn the Betrayer): the permanent is given to an opponent the controller chooses. */
       readonly giveControlToOpponent?: true;
+      /** "... dealt to ~ by creatures." (Champion Lancer): only the damage of these sources is prevented. */
+      readonly sources?: IrFilter;
     }
   /**
    * "Prevent all combat damage that would be dealt by ~." and "Prevent all noncombat damage that would be dealt to you and other permanents you control." (Planeswalker
@@ -4144,6 +4159,11 @@ export interface IrStatic extends IrNode {
   readonly option?: string;
   /** Stage P29: the other subjects the statement names after the first ("~ gets +2/+2 and creatures you control have vigilance"). */
   readonly also?: readonly IrStaticPart[];
+  /**
+   * "As long as C, A. Otherwise, B." (Dog Umbra, CR 611.3a): what applies while the `condition` does not hold, a static ability of its own with the condition negated. Only with a
+   * `condition`.
+   */
+  readonly otherwise?: IrStaticPart;
 }
 
 /** One keyword: `name` is the words as written, lowercased ("first strike"). */

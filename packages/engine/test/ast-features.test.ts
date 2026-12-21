@@ -295,6 +295,8 @@ describe('the dimensions', () => {
       'thisInCombat',
       'blockingOrBlockedBy',
       'attackingAlone',
+      // CR 303.4e, 613.1b (Dog Umbra): "as long as another player controls enchanted creature".
+      'attachedControlledByAnother',
       'thisDiscardedThisTurn',
       'thisDealtDamageThisTurn',
       'thisDealtCombatDamageToPlayerThisTurn',
@@ -490,6 +492,8 @@ describe('the dimensions', () => {
       // CR 702.143a, 118.7a (Cosmos Charger): "Foretelling cards from your hand costs {1} less and can be done on any player's turn."
       'foretellActionBoost',
       'colorCostReduction',
+      // The Defiler cycle (CR 118.8, 601.2b, 601.2f): an optional additional cost of life and the colored reduction it brings.
+      'payLifeColorReduction',
       // CR 606.3: "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once."
       'loyaltyActivationLimit',
       // CR 702.142a, 602.5b (Birgi, God of Storytelling): "Creatures you control can boast twice during each of your turns rather than once."
@@ -515,6 +519,7 @@ describe('the dimensions', () => {
       'grantEncoreToGraveyardCards',
       'grantUnearthToGraveyardCards',
       'grantScavengeToGraveyardCards',
+      'setTypesName',
     ]);
     expect(SUPPORTED_FEATURES.staticSubjectKinds).toEqual(['this', 'attached', 'filter', 'pair']);
     // D-103: X in costs is announced as a spell is cast or an ability activated, and read by `x`.

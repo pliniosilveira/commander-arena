@@ -7518,6 +7518,8 @@ export function checkCondition(
       }
       checkFilter(c.filter, `${path}.filter`, out);
       break;
+    case 'attachedControlledByAnother': // CR 303.4e, 613.1b (Dog Umbra): no fields
+      break;
     case 'attackingAlone':
       // CR 506.5 (Security Bypass): the creature `of` names against the other attackers of the combat.
       if (kindOf(c.of) !== 'this' && kindOf(c.of) !== 'attached') {
@@ -17249,6 +17251,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'shuffle':
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      break;
+    case 'exchangeHandAndLibrary':
+      // CR 701.12d: no operand; the controller of the effect exchanges their own hand and library.
       break;
     case 'exilePileShuffleBack':
       // Triumph of Saint Katherine (CR 406.3, 701.24): the card the ability's permanent became in the graveyard, and the top cards of the controller's library.

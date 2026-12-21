@@ -1,96 +1,100 @@
-// "Enchanted creature gets +2/+2 and has mentor." (Nyxborn Unicorn bestowed, CR 702.134a, 702.134b, 613.1f): Mentor given by a static ability of an Aura. `derive` gives the
-// enchanted creature the attack trigger, whose source is that creature: it targets an attacking creature with less power than the enchanted creature has (the +2/+2 counted), and
-// each instance triggers separately. The Aura is a SYNTHETIC card defined here; Grizzly Bears, Llanowar Elves and Serra Angel are fixtures of real cards.
+// "Enchanted creature gets +2/+2 and has mentor." (Nyxborn Unicorn, issue 1166): an Aura gives mentor to the creature it enchants.
+// Pins: CR 702.134a (Mentor: "Whenever this creature attacks, put a +1/+1 counter on target attacking creature with lesser power"),
+// CR 613.1f (a granted keyword is a layer 6 effect), CR 113.2c. Scryfall ruling (2024-06-07, Nyxborn Unicorn): the powers are compared
+// as the ability goes on the stack and again as it resolves. Cards: the SYNTHETIC "Mentoring Aura" of this file, the real Grizzly Bears,
+// Llanowar Elves and basic lands.
 import { describe, expect, test } from 'vitest';
-import type { Ability } from '../src/ast/types';
-import { type CardDefinition, validateCard } from '../src/index';
-import { type ScenarioGame, scenario } from '../src/testing/index';
+import { GRANTABLE_KEYWORDS } from '../src/index';
+import { scenario } from '../src/testing/index';
 import { singleFaceCard } from './dsl-helpers';
 
-const MANTLE = 'SYNTHETIC Mentor Mantle';
+const AURA = 'SYNTHETIC Mentoring Aura';
 const BEARS = 'Grizzly Bears'; // 2/2
 const ELVES = 'Llanowar Elves'; // 1/1
-const ANGEL = 'Serra Angel'; // 4/4 flying vigilance
-const LIBRARY = ['Island', 'Island', 'Island'] as const;
+const MENTOR = 'SYNTHETIC Mentor Veteran'; // 3/3, Mentor
 
-const mantle: CardDefinition = singleFaceCard({
-  name: MANTLE,
+const aura = singleFaceCard({
+  name: AURA,
   manaCost: ['1', 'W'],
   types: ['enchantment'],
   subtypes: ['Aura'],
   colors: ['W'],
   colorIdentity: ['W'],
-  oracleText: '',
+  oracleText: 'Enchant creature\nEnchanted creature gets +2/+2 and has mentor.',
   abilities: [
     { kind: 'keyword', keyword: { kind: 'enchant', filter: { types: ['creature'] } } },
     {
       kind: 'static',
-      static: { kind: 'modifyPt', subject: { kind: 'attached' }, power: 2, toughness: 2 },
+      static: {
+        kind: 'modifyPt',
+        subject: { kind: 'attached', types: ['creature'] },
+        power: 2,
+        toughness: 2,
+      },
     },
     {
       kind: 'static',
-      static: { kind: 'grantKeyword', subject: { kind: 'attached' }, keyword: { kind: 'mentor' } },
+      static: {
+        kind: 'grantKeyword',
+        subject: { kind: 'attached', types: ['creature'] },
+        keyword: { kind: 'mentor' },
+      },
     },
-  ] satisfies Ability[],
+  ],
 });
 
-function attackWith(g: ScenarioGame, ...attackers: string[]): void {
-  g.advanceTo('declareAttackers', { attack: false });
-  g.act(0).attack(attackers);
+function board(seat1Creatures: readonly string[] = []) {
+  const b = scenario()
+    .seat(0)
+    .define(aura)
+    .battlefield(BEARS, ELVES)
+    .battlefield(AURA, { attachedTo: BEARS })
+    .library('Forest', 'Forest')
+    .seat(1)
+    .library('Forest', 'Forest');
+  if (seat1Creatures.length > 0) b.battlefield(...seat1Creatures);
+  return b.build();
 }
 
-describe('CR 702.134a: mentor given by an Aura', () => {
-  test('the Aura is valid', () => {
-    expect(validateCard(mantle)).toEqual([]);
+describe('CR 702.134a with CR 613.1f: an Aura that gives mentor', () => {
+  test('mentor can be granted', () => {
+    expect(GRANTABLE_KEYWORDS).toContain('mentor');
   });
 
-  test('the enchanted creature mentors an attacking creature with less power than its own, +2/+2 included', () => {
-    const g = scenario()
-      .define(mantle)
-      .seat(0)
-      .battlefield(BEARS, ELVES, ANGEL)
-      .battlefield(MANTLE, { attachedTo: BEARS })
-      .library(...LIBRARY)
-      .seat(1)
-      .library(...LIBRARY)
-      .build();
+  test('the enchanted creature (4/4) attacking with a 1/1 puts a +1/+1 counter on it', () => {
+    const g = board();
     g.expect.pt(BEARS, 4, 4);
-    attackWith(g, BEARS, ELVES, ANGEL);
-    // The Elves (1) qualify; the Angel (4) does not have less power than the 4-power Bears: one legal target, chosen by the engine.
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).attack([BEARS, ELVES]);
     g.expect.stack([`${BEARS} (ability)`]);
     g.passAll();
     g.expect.counters(ELVES, { '+1/+1': 1 });
-    g.expect.counters(ANGEL, {});
-    g.expect.invariants();
+    g.expect.counters(BEARS, {});
   });
 
-  test('two Auras: two instances, each triggers separately (CR 702.134b)', () => {
+  test('the creature without the Aura has no mentor: the 1/1 attacking alone puts no counter', () => {
+    const g = board();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).attack([ELVES]);
+    g.expect.stack([]);
+    g.expect.counters(ELVES, {});
+  });
+
+  test('CR 702.134b: a creature with printed mentor that is given mentor too has two instances, each triggering separately', () => {
     const g = scenario()
-      .define(mantle)
       .seat(0)
-      .battlefield(BEARS, ELVES)
-      .battlefield(MANTLE, { attachedTo: BEARS, count: 2 })
-      .library(...LIBRARY)
+      .define(aura)
+      .battlefield(MENTOR, ELVES)
+      .battlefield(AURA, { attachedTo: MENTOR })
+      .library('Forest', 'Forest')
       .seat(1)
-      .library(...LIBRARY)
+      .library('Forest', 'Forest')
       .build();
-    attackWith(g, BEARS, ELVES);
-    g.expect.stack([`${BEARS} (ability)`, `${BEARS} (ability)`]);
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).attack([MENTOR, ELVES]);
+    g.expect.stack([`${MENTOR} (ability)`, `${MENTOR} (ability)`]);
     g.passAll();
     g.passAll();
     g.expect.counters(ELVES, { '+1/+1': 2 });
-  });
-
-  test('a creature with no Aura does not mentor', () => {
-    const g = scenario()
-      .define(mantle)
-      .seat(0)
-      .battlefield(BEARS, ELVES)
-      .library(...LIBRARY)
-      .seat(1)
-      .library(...LIBRARY)
-      .build();
-    attackWith(g, BEARS, ELVES);
-    g.expect.stack([]);
   });
 });

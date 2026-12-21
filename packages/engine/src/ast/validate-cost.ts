@@ -683,10 +683,28 @@ const REDUCIBLE_COLORS = ['W', 'U', 'B', 'R', 'G'] as const;
  * or stack kind); `colors` lists one to five different colors.
  */
 export function checkColorCostReduction(
-  s: Extract<StaticEffect, { kind: 'colorCostReduction' }>,
+  s: Extract<StaticEffect, { kind: 'colorCostReduction' | 'payLifeColorReduction' }>,
   path: string,
   out: Out,
 ): void {
+  if (s.kind === 'payLifeColorReduction') {
+    // CR 119.4, 118.8: a positive whole amount of life, paid by the player who casts the spell, so only the spells of the controller of the permanent (CR 601.2b).
+    if (!Number.isInteger(s.life) || s.life < 1) {
+      issue(out, `${path}.life`, 'the life of the additional cost is a positive whole number');
+    }
+    if (
+      typeof s.spells !== 'object' ||
+      s.spells === null ||
+      'kind' in s.spells ||
+      s.spells.controller !== 'you'
+    ) {
+      issue(
+        out,
+        `${path}.spells`,
+        'the additional cost is given to the spells its controller casts',
+      );
+    }
+  }
   if (typeof s.spells !== 'object' || s.spells === null || 'kind' in s.spells) {
     issue(out, `${path}.spells`, 'the spells a colored reduction applies to are a filter');
   } else {
