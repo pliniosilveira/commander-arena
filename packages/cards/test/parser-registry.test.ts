@@ -3078,6 +3078,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.another-subtype-died': permanent(
     (e) => `At the beginning of your end step, if ${e}, create a Food token.`,
   ),
+  // Ayara deck (issue 1143): Cult Conscript's activation restriction.
+  'condition.non-subtype-creature-died': permanent(
+    (e) => `At the beginning of your end step, if ${e}, create a Food token.`,
+  ),
   'condition.modified-creature-died': permanent(
     (e) =>
       `At the beginning of each end step, if ${e}, create a 2/1 white and black Inkling creature token with flying.`,

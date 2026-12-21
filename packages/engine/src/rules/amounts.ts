@@ -136,6 +136,8 @@ export function historyCount(
         : state.turnLog.died.filter((e) => !onlyModified || e.modified);
   // CR 205.3: "another Human died": the deaths record the subtypes the permanent had as it left.
   const subtype = amount.kind === 'diedThisTurn' ? amount.subtype : undefined;
+  // CR 205.3 (Cult Conscript): "a non-Skeleton creature died": the permanents without that subtype as they left.
+  const notSubtype = amount.kind === 'diedThisTurn' ? amount.notSubtype : undefined;
   // CR 400.3, 108.3 (Caller of the Claw): "put into your graveyard": the permanents the controller of the effect owned, whoever controlled them.
   const owned = amount.kind === 'diedThisTurn' && amount.intoYourGraveyard === true;
   return entries.filter(
@@ -143,6 +145,7 @@ export function historyCount(
       (amount.controller === 'any' || e.controller === controller) &&
       (!owned || ownerOfDeath(e) === controller) &&
       (subtype === undefined || subtypesOf(e).includes(subtype)) &&
+      (notSubtype === undefined || !subtypesOf(e).includes(notSubtype)) &&
       (amount.types === undefined || amount.types.every((t) => e.types.includes(t))) &&
       (amount.token === undefined || amount.token === e.token),
   ).length;
