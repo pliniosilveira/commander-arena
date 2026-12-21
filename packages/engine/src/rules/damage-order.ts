@@ -44,6 +44,7 @@ import { ownerOf, redirectKey, redirectsFor } from './damage-redirect';
 export type { DamageEvent, DamageModifier } from './damage-modifier';
 
 import { damageCantBePrevented } from './global-statics';
+import { playerHasProtectionFrom } from './player-protection';
 import {
   isShield,
   type Shield,
@@ -100,7 +101,7 @@ function modifiersFor(
       origin: { kind: 'static', prevention },
     }));
   const redirects = (): DamageModifier[] =>
-    redirectsFor(state, to, used).map((redirect) => ({
+    redirectsFor(state, to, used, source).map((redirect) => ({
       kind: 'redirect',
       key: redirectKey(redirect),
       origin: { kind: 'redirect', redirect },
@@ -400,14 +401,21 @@ export function applyModifier(
   }
   if (origin.kind === 'redirect') {
     // CR 614.9: the same damage is dealt to the creature instead, by the same source; CR 614.5: this redirection is used for the event.
-    const to: DamageRecipient = { kind: 'object', id: origin.redirect.object };
+    // Harsh Judgment (CR 614.9): a player, the controller of the source, is dealt the damage instead.
+    const { player } = origin.redirect;
+    const to: DamageRecipient =
+      player === undefined
+        ? { kind: 'object', id: origin.redirect.object }
+        : { kind: 'player', seat: player };
     // CR 702.16e, 616.2: the new recipient's protection from the source applies to the damage it would now be dealt, and prevents all of it (CR 615.12: unless damage
     // can't be prevented). Protection costs the player nothing, so it is applied at once, as `dealDamageAsking` does for the first recipient.
-    const receiver = current.state.objects[origin.redirect.object];
+    const receiver =
+      player === undefined ? current.state.objects[origin.redirect.object] : undefined;
     const shielded =
-      receiver !== undefined &&
       !damageCantBePrevented(current.state) &&
-      hasProtectionFrom(current.state, receiver, current.event.source);
+      (player === undefined
+        ? receiver !== undefined && hasProtectionFrom(current.state, receiver, current.event.source)
+        : playerHasProtectionFrom(current.state, player, current.event.source));
     return {
       ...current,
       to,

@@ -169,7 +169,51 @@ export const EFFECT_CHOOSE_REDIRECT_DAMAGE = defineRule<Clauses>({
   },
 });
 
+const GRACE = 'effect.redirect-damage-to-enchanted';
+
+/**
+ * `effect.redirect-damage-to-enchanted`: "All damage that would be dealt this turn to you and permanents you control is dealt to enchanted creature instead." (Saving Grace, CR 614.9,
+ * 616.1, 514.2; the effect of an Aura's triggered ability): the redirection effect of a resolved ability, until end of turn, to the permanent the Aura is attached to as the ability
+ * resolves. The engine's `redirectDamageTo` of `attached`. Not read: another recipient than "you and permanents you control", "next", "combat damage", another destination, a second
+ * part.
+ */
+export const EFFECT_REDIRECT_DAMAGE_TO_ENCHANTED = defineRule<Clauses>({
+  id: GRACE,
+  family: 'effect',
+  leading: ['all'],
+  cites: [
+    'CR 614.9 (Replacement Effects)',
+    'CR 616.1 (Interaction of Replacement and/or Prevention Effects)',
+    'CR 514.2 (Cleanup Step)',
+    'CR 303.4 (Auras)',
+  ],
+  examples: [
+    'all damage that would be dealt this turn to you and permanents you control is dealt to enchanted creature instead',
+    'All damage that would be dealt this turn to you and permanents you control is dealt to enchanted creature instead',
+  ],
+  rejects: [
+    'all damage that would be dealt this turn to you is dealt to enchanted creature instead',
+    'all combat damage that would be dealt this turn to you and permanents you control is dealt to enchanted creature instead',
+    'all damage that would be dealt to you and permanents you control is dealt to enchanted creature instead',
+    'all damage that would be dealt this turn to you and permanents you control is dealt to enchanted creatures instead',
+    'all damage that would be dealt this turn to you and permanents you control is dealt to target creature instead',
+  ],
+  parse: (ctx, pos) => {
+    const head = pattern(
+      /all damage that would be dealt this turn to you and permanents you control is dealt to enchanted creature instead(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!head.ok) return head;
+    const span = { start: pos, end: head.pos };
+    const clause: IrClause = {
+      ...makeClause(GRACE, 'redirectDamageToEnchanted', {}, span),
+      duration: THIS_TURN(GRACE, span.start, span.end),
+    };
+    return { ok: true, value: [clause], pos: head.pos };
+  },
+});
+
 export const PREVENT_REFLECT_RULES = [
+  EFFECT_REDIRECT_DAMAGE_TO_ENCHANTED,
   EFFECT_CHOOSE_REDIRECT_DAMAGE,
   EFFECT_PREVENT_NEXT_SOURCE_OF_CHOICE,
   EFFECT_PREVENT_ALL_REFLECT_CREATURE,

@@ -212,6 +212,7 @@ export interface StaticPrevention {
   /** Set for a `preventDamageAround` of another permanent: what it covers (the recipient is not the permanent that has it). */
   readonly around?:
     | 'dealtByThis'
+    | 'dealtByAttached'
     | 'dealtToYouAndYourOtherPermanents'
     | 'dealtToYouAndYourPlaneswalkers'
     | 'dealtToYouAndYourPermanents'
@@ -380,28 +381,31 @@ function aroundPreventions(
       const covers =
         a.static.events === 'dealtByThis'
           ? source === obj.id
-          : a.static.events === 'dealtToYouOnly'
-            ? to.kind === 'player' && to.seat === controller
-            : to.kind === 'player'
-              ? to.seat === controller
-              : recipient !== undefined &&
-                recipient.zone === 'battlefield' &&
-                controllerOf(state, recipient) === controller &&
-                (a.static.events === 'dealtToYourOther' || a.static.events === 'dealtToYour'
-                  ? // CR 109.4, 120.3 (Temple Altisaur): "another Dinosaur you control": not this permanent, one the controller controls that the filter matches, as it is now.
-                    // `dealtToYour` (CR 611.2c, Losheel): this permanent too, and the filter may read combat ("attacking") as the damage would be dealt.
-                    (a.static.events === 'dealtToYour' || recipient.id !== obj.id) &&
-                    a.static.recipients !== undefined &&
-                    matchesFilter(
-                      state,
-                      recipient,
-                      { ...a.static.recipients, zone: 'battlefield' },
-                      { controller, source: obj.id },
-                    )
-                  : a.static.events === 'dealtToYouAndYourOtherPermanents'
-                    ? recipient.id !== obj.id
-                    : a.static.events === 'dealtToYouAndYourPermanents' ||
-                      derive(state, recipient).types.includes('planeswalker'));
+          : a.static.events === 'dealtByAttached'
+            ? // CR 615.1, 303.4 (Temporal Isolation): the damage the enchanted (or equipped) permanent deals; an Aura attached to nothing prevents nothing.
+              obj.attachedTo !== null && source === obj.attachedTo
+            : a.static.events === 'dealtToYouOnly'
+              ? to.kind === 'player' && to.seat === controller
+              : to.kind === 'player'
+                ? to.seat === controller
+                : recipient !== undefined &&
+                  recipient.zone === 'battlefield' &&
+                  controllerOf(state, recipient) === controller &&
+                  (a.static.events === 'dealtToYourOther' || a.static.events === 'dealtToYour'
+                    ? // CR 109.4, 120.3 (Temple Altisaur): "another Dinosaur you control": not this permanent, one the controller controls that the filter matches, as it is now.
+                      // `dealtToYour` (CR 611.2c, Losheel): this permanent too, and the filter may read combat ("attacking") as the damage would be dealt.
+                      (a.static.events === 'dealtToYour' || recipient.id !== obj.id) &&
+                      a.static.recipients !== undefined &&
+                      matchesFilter(
+                        state,
+                        recipient,
+                        { ...a.static.recipients, zone: 'battlefield' },
+                        { controller, source: obj.id },
+                      )
+                    : a.static.events === 'dealtToYouAndYourOtherPermanents'
+                      ? recipient.id !== obj.id
+                      : a.static.events === 'dealtToYouAndYourPermanents' ||
+                        derive(state, recipient).types.includes('planeswalker'));
       if (covers) {
         found.push({
           object: obj.id,

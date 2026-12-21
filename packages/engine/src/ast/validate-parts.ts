@@ -16125,11 +16125,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.duration !== 'untilEndOfTurn') {
         issue(out, `${path}.duration`, "a redirection effect lasts 'untilEndOfTurn' (CR 514.2)");
       }
-      if (kindOf(e.to) !== 'chosen' && kindOf(e.to) !== 'target') {
+      // Saving Grace (CR 614.9, 303.4): "is dealt to enchanted creature instead", the permanent the Aura is attached to as the ability resolves.
+      if (kindOf(e.to) === 'attached') {
+        // nothing to check: the selector names the host, read as the effect is made
+      } else if (kindOf(e.to) !== 'chosen' && kindOf(e.to) !== 'target') {
         issue(
           out,
           `${path}.to`,
-          "the permanent the damage is redirected to is a 'chosen' or a 'target' reference",
+          "the permanent the damage is redirected to is a 'chosen', a 'target' or an 'attached' reference",
         );
       } else {
         checkRef(e.to, 'object', `${path}.to`, scope, out);
