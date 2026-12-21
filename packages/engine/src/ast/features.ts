@@ -132,6 +132,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activatorAttackedPlayer',
     // CR 602.2 (Xantcha, Sleeper Agent): "Any player may activate this ability" (`ActivatedAbility.activator` 'anyPlayer').
     'activatorAnyPlayer',
+    // CR 113.6b (Skyblade's Boon): "Activate only if this Aura is on the battlefield or in your graveyard" (`ActivatedAbility.alsoFunctionsInGraveyard`).
+    'activatedAlsoInGraveyard',
     // D-145: "If you control a creature with power 4 or greater, add two mana of any one color instead" (`ManaAbility.instead`).
     'manaInstead',
     // D-149: "Spend this mana only to cast an Angel spell." (`ManaAbility.spendOnly`)
@@ -2789,6 +2791,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'blockingOrBlockedBy',
     // CR 506.5 (Security Bypass): "as long as enchanted creature is attacking alone".
     'attackingAlone',
+    // CR 303.4e, 613.1b (Dog Umbra): "as long as another player controls enchanted creature".
+    'attachedControlledByAnother',
     // CR 702.187b: "Mayhem" ("As long as you discarded this card this turn").
     'thisDiscardedThisTurn',
     // Chandra, Fire of Kaladesh: "If ~ has dealt 3 or more damage this turn".
@@ -3528,6 +3532,8 @@ export const GRANTABLE_KEYWORDS: readonly Keyword['kind'][] = [
   'extort',
   // CR 702.100a (Evolve): "Other creatures you control have evolve"; each instance granted is a triggered ability of its own (Scryfall ruling 2022-10-07: multiple instances trigger separately).
   'evolve',
+  // CR 702.134a (Mentor): "Enchanted creature gets +2/+2 and has mentor" (Nyxborn Unicorn); each instance granted is a triggered ability of its own, like evolve's.
+  'mentor',
 ];
 
 /** Keyword kinds an object filter can test. Toxic is parameterized but filters only on its presence. */
@@ -3674,6 +3680,8 @@ export const ABILITY_FEATURES = [
   'activatorAttackedPlayer',
   /** "Any player may activate this ability" (CR 602.2, Xantcha, Sleeper Agent): `ActivatedAbility.activator` 'anyPlayer'. */
   'activatorAnyPlayer',
+  /** "Activate only if this Aura is on the battlefield or in your graveyard" (CR 113.6b, Skyblade's Boon): `ActivatedAbility.alsoFunctionsInGraveyard`. */
+  'activatedAlsoInGraveyard',
   'manaInstead',
   'manaSpendOnly',
   /** "Spend this mana only to cast a creature spell of the chosen type" (issue 199): `ManaAbility.spendOnly.chosenType`. */
@@ -5093,6 +5101,8 @@ export const CONDITION_KINDS = [
   'blockingOrBlockedBy',
   /** "As long as enchanted creature is attacking alone" (CR 506.5, Security Bypass): the engine's `attackingAlone`. */
   'attackingAlone',
+  /** "As long as another player controls enchanted creature" (CR 303.4e, 613.1b, Dog Umbra): the engine's `attachedControlledByAnother`. */
+  'attachedControlledByAnother',
   /** "Mayhem {cost}" (CR 702.187b): "As long as you discarded this card this turn", the engine's `thisDiscardedThisTurn`. */
   'thisDiscardedThisTurn',
   /** "If ~ has dealt 3 or more damage this turn" (Chandra, Fire of Kaladesh, CR 120.3): the engine's `thisDealtDamageThisTurn`. */
@@ -5882,6 +5892,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   activatorOpponents: true,
   activatorAttackedPlayer: true,
   activatorAnyPlayer: true,
+  activatedAlsoInGraveyard: true,
   manaInstead: true,
   manaSpendOnly: true,
   manaSpendOnlyChosenType: true,

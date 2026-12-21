@@ -9,7 +9,11 @@ import { getObject, getSeat, objectsInZone, opponentsOf } from '../state/ops';
 import type { ChosenTarget, CoinTally, GameState, ThisWayCounts } from '../state/types';
 import { resolutionCount } from './action-taken';
 import { amountOf, playerStatOf, statOf, thisWayCount } from './amounts';
-import { attackingAloneHolds, blockingOrBlockedByHolds } from './blocked-by';
+import {
+  attachedControlledByAnother,
+  attackingAloneHolds,
+  blockingOrBlockedByHolds,
+} from './blocked-by';
 import { castInOwnMainPhase } from './cast-phase';
 import { chosenOf } from './chosen';
 import {
@@ -1110,6 +1114,11 @@ export function evaluateCondition(
       // CR 506.5: read from the combat in progress for the source of the ability, as a static ability reads it.
       const source = ctx.source === null ? undefined : state.objects[ctx.source];
       return source !== undefined && attackingAloneHolds(state, condition, source);
+    }
+    case 'attachedControlledByAnother': {
+      // CR 303.4e, 613.1b (Dog Umbra): read for the source of the ability, as a static ability reads it.
+      const source = ctx.source === null ? undefined : state.objects[ctx.source];
+      return source !== undefined && attachedControlledByAnother(state, source);
     }
     case 'thisDiscardedThisTurn':
       // CR 702.187b (Mayhem), 400.7: the card as it is now (a card that left its zone is a new object) was discarded this turn by the player the condition is read for.

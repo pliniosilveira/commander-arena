@@ -13549,6 +13549,12 @@ export type Condition =
       readonly of: { readonly kind: 'this' } | { readonly kind: 'attached' };
     }
   /**
+   * "As long as another player controls enchanted creature" (Dog Umbra; CR 303.4e, 611.3a, 613.1b): the permanent the source is attached to is controlled by a player other than the
+   * controller of the source, both read after layer 2. Looked at all the time, so a change of control of either permanent changes it (Scryfall ruling 2024-06-07). Never holds while the
+   * source is attached to nothing.
+   */
+  | { readonly kind: 'attachedControlledByAnother' }
+  /**
    * "As long as you discarded this card this turn" (Mayhem, CR 702.187b): the card the condition belongs to, as the object it is now, was discarded this turn by the player the condition
    * is read for (`TurnLog.discards`). A card that left its zone since is a new object and was not discarded (CR 400.7). Reads the turn log only. Only on a card's own ability that
    * works in a graveyard (`castFromGraveyard`).
@@ -16093,6 +16099,12 @@ export type StaticEffect =
        * control of it, with no duration (CR 611.2a). With the subject `this`, not with `removeCounter` or `countersPrevented`.
        */
       readonly giveControlToOpponent?: true;
+      /**
+       * "Prevent all damage that would be dealt to this creature by creatures." (Champion Lancer, Argothian Pixies, CR 615.1, 609.7, 120.3): only the damage whose source `sources`
+       * matches is prevented, read for the source as it is when the damage would be dealt (as `preventDamageAround` reads it), with `controller` read for the controller of
+       * the permanent with the ability. Only with the subject `this`, not with a counter or control effect.
+       */
+      readonly sources?: ObjectFilter;
     }
   /**
    * "Prevent all combat damage that would be dealt by this creature" and "Prevent all noncombat damage that would be dealt to you and other permanents you control"
@@ -16748,6 +16760,12 @@ export type Ability =
        * for the `ninjutsu` keyword with `commander`; a card does not write it.
        */
       readonly alsoFunctionsInCommandZone?: true;
+      /**
+       * "Activate only if this Aura is on the battlefield or in your graveyard." (Skyblade's Boon, CR 113.6b, 602.5b): the ability functions in its owner's graveyard as well as on
+       * the battlefield, and its owner activates it there (CR 602.2). Only on an ability of the battlefield (no other `functionsIn`) whose costs are all mana, which can be paid in
+       * either zone. A card writes it.
+       */
+      readonly alsoFunctionsInGraveyard?: true;
       /**
        * The ability is a ninjutsu ability, the one a Ninjutsu or Commander ninjutsu keyword expands to (CR 702.49a, 702.49d): what `abilityCostReduction` of `ninjutsu` and the trigger
        * `activatesAbility` with `ninjutsu` name. The engine writes it when it expands the keyword; a card never does (`validateCard` refuses it).

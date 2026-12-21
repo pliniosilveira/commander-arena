@@ -179,6 +179,8 @@ describe('GRANTABLE_KEYWORDS is exported for the parser', () => {
         'extort',
         // Tyranid Prime: each instance of evolve granted triggers separately.
         'evolve',
+        // Nyxborn Unicorn (issue 1166, CR 702.134b): each instance of mentor granted triggers separately.
+        'mentor',
         // D-185: riot, given to a group by a static ability and read as a permanent enters (an effect or an attached host cannot give it).
         'riot',
         // CR 702.98a: unleash, given to a group by a static ability and read as a permanent enters, like riot.

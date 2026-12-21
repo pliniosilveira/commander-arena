@@ -18,7 +18,7 @@ import {
   type Subtype,
   type Supertype,
 } from '@commander-arena/engine';
-import type { IrAbility, IrNoun, IrStaticEffect, IrStaticPart } from '../ir/types';
+import type { IrAbility, IrCondition, IrNoun, IrStaticEffect, IrStaticPart } from '../ir/types';
 import { kindsOfFamilies } from '../rules/keyword/same-is-true';
 import {
   AFFLICT_WORD,
@@ -1941,6 +1941,7 @@ function lowerPlayerHexproofGroups(
  * than one subject ("~ gets +2/+2 and creatures you control have vigilance").
  */
 export function lowerStatic(ability: Static, ctx: LowerContext): LowerResult<readonly Ability[]> {
+  if (ability.statement.otherwise !== undefined) return lowerOtherwise(ability, ctx);
   const lowered = lowerStaticStatement(ability, ctx);
   const { functionsIn } = ability.statement;
   if (!lowered.ok || functionsIn === undefined) return lowered;
@@ -1953,6 +1954,43 @@ export function lowerStatic(ability: Static, ctx: LowerContext): LowerResult<rea
     value: lowered.value.map((a): Ability => ({ ...a, functionsIn }) as Ability),
     rule: lowered.rule,
   };
+}
+
+/**
+ * "As long as another player controls enchanted creature, it can't attack or block. Otherwise, ~ has umbra armor." (Dog Umbra, CR 611.3a): the statement with its condition, and what
+ * applies otherwise as a static ability of its own with the condition negated (the engine's `not`), each lowered as any conditional statement is.
+ */
+function lowerOtherwise(ability: Static, ctx: LowerContext): LowerResult<readonly Ability[]> {
+  const { otherwise, condition, ...rest } = ability.statement;
+  if (otherwise === undefined || condition === undefined || rest.functionsIn !== undefined) {
+    return failure(ability);
+  }
+  const missing = missingFeatures(['condition:not']);
+  if (missing.length > 0) return failure(ability, missing);
+  const first = lowerStaticStatement({ ...ability, statement: { ...rest, condition } }, ctx);
+  if (!first.ok) return first;
+  const negated: IrCondition = {
+    kind: 'condition',
+    test: { kind: 'not', term: condition },
+    span: condition.span,
+    rule: condition.rule,
+  };
+  const second = lowerStaticStatement(
+    {
+      ...ability,
+      statement: {
+        kind: 'static',
+        subject: otherwise.subject,
+        effects: otherwise.effects,
+        condition: negated,
+        span: ability.statement.span,
+        rule: ability.statement.rule,
+      },
+    },
+    ctx,
+  );
+  if (!second.ok) return second;
+  return { ok: true, value: [...first.value, ...second.value], rule: ability.rule };
 }
 
 /**

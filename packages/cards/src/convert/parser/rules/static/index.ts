@@ -96,6 +96,7 @@ import { PERMANENT_ABILITY_COST_STATIC_RULES } from './permanent-ability-cost';
 import { PLAY_RULE_STATIC_RULES } from './play-rules';
 import { PLOT_LIBRARY_STATIC_RULES } from './plot-library';
 import { POWER_LESS_GOADED_STATIC_RULES } from './power-less-goaded';
+import { PREVENT_BY_SOURCE_STATIC_RULES } from './prevent-by-source';
 import { PREVENT_COUNTERS_STATIC_RULES } from './prevent-counters';
 import { PREVENT_GIVE_CONTROL_STATIC_RULES } from './prevent-give-control';
 import { PREVENT_N_STATIC_RULES } from './prevent-n';
@@ -335,6 +336,8 @@ export const STATIC_RULES = [
   ...PREVENT_GIVE_CONTROL_STATIC_RULES,
   // Heart-Shaped Herb: "If a source an opponent controls would deal damage to you, prevent 1 of that damage."
   ...PREVENT_N_STATIC_RULES,
+  // Champion Lancer, Argothian Pixies: "Prevent all damage that would be dealt to ~ by creatures."
+  ...PREVENT_BY_SOURCE_STATIC_RULES,
   // Food and Fellowship deck, group B (Sam): "Activated abilities of Foods you control cost {1} less to activate."
   ...PERMANENT_ABILITY_COST_STATIC_RULES,
   // Prismari deck, group 1 (D-641): "~ costs {2}{R} more to cast for each target beyond the first.".

@@ -174,6 +174,24 @@ describe("only skulk is grantable of the keywords of batch 2 (the engine's GRANT
       keyword: { kind: 'extort' },
       duration: END,
     });
+    // "Enchanted creature gets +2/+2 and has mentor." (Nyxborn Unicorn, issue 1166): the Aura's grant to the creature it enchants.
+    expect(
+      abilities('Enchanted creature gets +2/+2 and has mentor.', 'enchantment', ['Aura']),
+    ).toContainEqual({
+      kind: 'static',
+      static: {
+        kind: 'grantKeyword',
+        subject: { kind: 'attached', types: ['creature'] },
+        keyword: { kind: 'mentor' },
+      },
+    });
+    // Mentor is grantable too since Nyxborn Unicorn (issue 1166, CR 702.134b): each instance granted triggers on its own.
+    expect(effectOf('Target creature gains mentor until end of turn.', 'instant')).toEqual({
+      kind: 'grantKeyword',
+      objects: { kind: 'target', id: 't1' },
+      keyword: { kind: 'mentor' },
+      duration: END,
+    });
     expect(abilities('Creatures you control have skulk.', 'enchantment')).toEqual([
       {
         kind: 'static',
@@ -188,7 +206,6 @@ describe("only skulk is grantable of the keywords of batch 2 (the engine's GRANT
 
   test.each([
     ['Target creature gains battle cry until end of turn.', 'battle cry until end of turn.'],
-    ['Target creature gains mentor until end of turn.', 'mentor until end of turn.'],
     ['Target creature gains convoke until end of turn.', 'convoke until end of turn.'],
     ['Target creature gains cascade until end of turn.', 'cascade until end of turn.'],
     ['Target creature gains storm until end of turn.', 'storm until end of turn.'],
