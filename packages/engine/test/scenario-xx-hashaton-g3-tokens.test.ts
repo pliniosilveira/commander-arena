@@ -50,7 +50,7 @@ describe('the cards are valid', () => {
     expect(validateCard(withRule({ what: { token: true }, mode: 'double', token }))).not.toEqual(
       [],
     );
-    expect(validateCard(withRule({ what: { token: true }, mode: 'triple' }))).not.toEqual([]);
+    expect(validateCard(withRule({ what: { token: true }, mode: 'quadruple' }))).not.toEqual([]);
   });
 });
 

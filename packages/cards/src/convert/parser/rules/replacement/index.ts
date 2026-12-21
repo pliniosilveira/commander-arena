@@ -50,6 +50,7 @@ import { GISA_G5_REPLACEMENT_RULES } from './gisa-g5';
 import { HASHATON_G3_REPLACEMENT_RULES } from './hashaton-group-3';
 import { KEEP_ONE_LOYALTY_REPLACEMENT_RULES } from './keep-one-loyalty';
 import { KICKED_REPLACEMENT_RULES } from './kicked';
+import { LIFE_LOSS_DOUBLE_REPLACEMENT_RULES } from './life-loss-double';
 import { LOSE_GAME_INSTEAD_REPLACEMENT_RULES } from './lose-game-instead';
 import { MANA_DOUBLE_REPLACEMENT_RULES } from './mana-double';
 import { MILL_PLUS_REPLACEMENT_RULES } from './mill-plus';
@@ -57,12 +58,14 @@ import { PAY_LIFE_REPLACEMENT_RULES } from './pay-life';
 import { REVEAL_REPLACEMENT_RULES } from './reveal';
 import { ROLL_DICE_REPLACEMENT_RULES } from './roll-dice';
 import { countersTail, ENTERS, replacement } from './shared';
+import { SHUFFLE_INSTEAD_REPLACEMENT_RULES } from './shuffle-instead';
 import { SKIP_DRAW_REPLACEMENT_RULES } from './skip-draw';
 import { SQUIRREL_G1_REPLACEMENT_RULES } from './squirrel-g1';
 import { TOKEN_COPY_CHOSEN_REPLACEMENT_RULES } from './token-copy-chosen';
 import { TOKEN_EACH_OF_REPLACEMENT_RULES } from './token-each-of';
 import { TOKEN_PLUS_PREDEFINED_REPLACEMENT_RULES } from './token-plus-predefined';
 import { TOKEN_SWAP_REPLACEMENT_RULES } from './token-swap';
+import { TOKENS_TRIPLE_REPLACEMENT_RULES } from './tokens-triple';
 import { TRANSFORM_COPY_REPLACEMENT_RULES } from './transform-copy';
 import { UNLESS_RULES } from './unless';
 import { UNLESS_CAST_FROM_HAND_REPLACEMENT_RULES } from './unless-cast-from-hand';
@@ -552,10 +555,14 @@ export const REPLACEMENT_RULES = [
   // Epochrasite (issue 211): "~ enters with three +1/+1 counters on it if you didn't cast it from your hand."
   ...UNLESS_CAST_FROM_HAND_REPLACEMENT_RULES,
   ...DIE_REPLACEMENT_RULES,
+  // Blightsteel Colossus: "If ~ would be put into a graveyard from anywhere, reveal ~ and shuffle it into its owner's library instead."
+  ...SHUFFLE_INSTEAD_REPLACEMENT_RULES,
   // Primeval Spawn: "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead."
   ...EXILE_UNCAST_REPLACEMENT_RULES,
   // Stage P33 (D-150): "If you would gain life, you gain that much life plus 1 instead."
   ...ANGEL_REPLACEMENT_RULES,
+  // Bloodletter of Aclazotz: "If an opponent would lose life during your turn, they lose twice that much life instead."
+  ...LIFE_LOSS_DOUBLE_REPLACEMENT_RULES,
   ...ENERGY_GAIN_REPLACEMENT_RULES,
   // The Water Crystal (issue 1101): "If an opponent would mill one or more cards, they mill that many cards plus four instead."
   ...MILL_PLUS_REPLACEMENT_RULES,
@@ -613,6 +620,8 @@ export const REPLACEMENT_RULES = [
   ...WIN_INSTEAD_OF_DRAW_REPLACEMENT_RULES,
   // Hashaton deck, group 3 (D-378, D-379): the two replacement effects of Bard, King of Dale.
   ...HASHATON_G3_REPLACEMENT_RULES,
+  // Ojer Taq, Deepest Foundation: "If one or more creature tokens would be created under your control, three times that many of those tokens are created instead."
+  ...TOKENS_TRIPLE_REPLACEMENT_RULES,
   // Squirreled Away deck, group 1: "..., those tokens plus that many ... are created instead" and "..., instead create one of each".
   ...SQUIRREL_G1_REPLACEMENT_RULES,
   // Donatello, the Brains: "..., those tokens plus a Mutagen token are created instead."

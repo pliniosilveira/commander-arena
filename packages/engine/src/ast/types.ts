@@ -14051,6 +14051,13 @@ export type Replacement =
    */
   | { readonly kind: 'exileInsteadOfGraveyard' }
   /**
+   * "If ~ would be put into a graveyard from anywhere, reveal ~ and shuffle it into its owner's library instead." (Blightsteel Colossus; CR 614.1a, 614.6, 701.20a, 701.24, 400.3): the
+   * replacement effect of the object itself, which works in every zone where the object has the face with the ability up (the battlefield, the stack, a hand, a library): wherever it would go
+   * to a graveyard, its controller reveals it and it is put into its owner's library, which is then shuffled. A creature with it never dies (it is not put into a graveyard). A permanent
+   * that lost its abilities no longer has it (CR 614.6). A token is replaced too: it goes to the library and ceases to exist there (CR 111.7, 704.5d). No parameters.
+   */
+  | { readonly kind: 'shuffleIntoLibraryInsteadOfGraveyard' }
+  /**
    * "If a card or token would be put into your graveyard from anywhere, exile it instead." (Hades, Sorcerer of Eld; CR 614.1a, 400.3, 111.1): a replacement effect of a permanent on the
    * battlefield for every card and every token its controller owns that would be put into that player's graveyard, from any zone (the battlefield, a hand, a library, the stack): it is
    * exiled instead, so a creature of theirs never dies and a spell of theirs that resolves is exiled. It applies to the permanent itself, and to the permanents that leave together with it
@@ -14145,6 +14152,12 @@ export type Replacement =
       readonly token: Extract<TokenSpec, { readonly kind: 'preset' | 'custom' }>;
     }
   | { readonly kind: 'tokensInstead'; readonly what: ObjectFilter; readonly mode: 'double' }
+  /**
+   * "If one or more creature tokens would be created under your control, three times that many of those tokens are created instead." (Ojer Taq, Deepest Foundation; CR 614.1a, 614.5,
+   * 111.2): as `double`, with three times as many: the tokens `what` matches stay what they are and are made three times over, there is no `token`. Applied once to one event (CR 614.5), so
+   * with a `double` the result is six times as many, in whatever order they apply.
+   */
+  | { readonly kind: 'tokensInstead'; readonly what: ObjectFilter; readonly mode: 'triple' }
   /**
    * "If you would create one or more tokens, you may instead create that many 2/2 green Cat creature tokens with haste or that many 3/1 green Dog creature tokens with vigilance."
    * (Jinnie Fay, Jetmir's Second; CR 614.1a, 614.5, 616.1): an optional replacement effect of a permanent for the tokens its controller would create. When it applies, the controller
@@ -14334,6 +14347,17 @@ export type Replacement =
    * replacement effects the player ordered before it (CR 616.1); the gain does not happen, so the rest do not apply. It is the ability of the permanent (lost with "loses all abilities").
    */
   | { readonly kind: 'lifeGainToLoss'; readonly players: 'opponents' }
+  /**
+   * "If an opponent would lose life during your turn, they lose twice that much life instead." (Bloodletter of Aclazotz; CR 614.1a, 614.5, 119.3, 120.3a): a replacement effect of a permanent
+   * on the battlefield for every loss of life of each opponent of its controller during the turn of that controller: damage to the player (which causes the loss, CR 120.3a), the effect
+   * `loseLife` and a life total set lower alike (CR 119.5). Each such effect applies once to one event (CR 614.5), so two make four times as much. Life a player pays (CR 119.4) is not
+   * doubled (`docs/ROADMAP.md`). It is the ability of the permanent (lost with "loses all abilities").
+   */
+  | {
+      readonly kind: 'lifeLossDouble';
+      readonly players: 'opponents';
+      readonly during: 'yourTurn';
+    }
   /**
    * "If you would proliferate, proliferate twice instead." (Tekuthal, Inquiry Dominus; CR 701.34a, 614.1a, 614.5): a replacement effect of a permanent on the battlefield: each time its
    * controller would proliferate (the `proliferate` effect, with its `times`) they proliferate twice, each its own choice. Each such effect applies once (CR 614.5), so two make four.

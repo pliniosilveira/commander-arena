@@ -744,6 +744,7 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       }
       break;
     case 'exileInsteadOfGraveyard':
+    case 'shuffleIntoLibraryInsteadOfGraveyard':
     case 'exileUncycledCyclingCardInsteadOfGraveyard':
     case 'exileUnlessCastWithMana':
     // Hades, Sorcerer of Eld: no parameters; the cards and tokens of the controller's graveyard.

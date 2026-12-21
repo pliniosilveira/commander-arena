@@ -1693,6 +1693,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileUncycledCyclingCardInsteadOfGraveyard',
     // Issue 839 (Luminous Phantom): "If ~ would be put into a graveyard from anywhere, exile it instead".
     'exileInsteadOfGraveyard',
+    // Blightsteel Colossus: "If ~ would be put into a graveyard from anywhere, reveal ~ and shuffle it into its owner's library instead".
+    'shuffleIntoLibraryInsteadOfGraveyard',
     // Primeval Spawn: "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead".
     'exileUnlessCastWithMana',
     // D-149: "If you would gain life, you gain that much life plus 1 instead", "each other Angel you control enters with an
@@ -1701,6 +1703,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'lifeGainDouble',
     // Plague Drone: "If an opponent would gain life, that player loses that much life instead".
     'lifeGainToLoss',
+    // Bloodletter of Aclazotz: "If an opponent would lose life during your turn, they lose twice that much life instead".
+    'lifeLossDouble',
     // "If you would get one or more {E}, you get twice that many {E} instead" (Aether Refinery), "... that many plus one {E} instead" (Izzet Generatorium).
     'energyGainDouble',
     'energyGainBonus',
@@ -6773,11 +6777,13 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   exileInsteadOfOpponentGraveyard: true,
   exileUncycledCyclingCardInsteadOfGraveyard: true,
   exileInsteadOfGraveyard: true,
+  shuffleIntoLibraryInsteadOfGraveyard: true,
   exileInsteadOfYourGraveyard: true,
   exileUnlessCastWithMana: true,
   lifeGainBonus: true,
   lifeGainDouble: true,
   lifeGainToLoss: true,
+  lifeLossDouble: true,
   energyGainDouble: true,
   energyGainBonus: true,
   millPlus: true,

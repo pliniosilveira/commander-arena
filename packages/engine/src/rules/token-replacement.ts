@@ -199,6 +199,7 @@ const madeBy = (effect: TokenEffect): TokenDefinition | null => {
   }
   if (
     effect.replacement.mode === 'double' ||
+    effect.replacement.mode === 'triple' ||
     effect.replacement.mode === 'eachOf' ||
     effect.replacement.mode === 'copyChosen'
   ) {
@@ -268,6 +269,10 @@ function applyEffect(
   // D-378 (CR 614.1a, 614.5): "twice that many of those tokens are created instead": each matching part is made twice over, as it was described.
   if (effect.replacement.mode === 'double') {
     return batch.map((part) => (hit.includes(part) ? { ...part, count: part.count * 2 } : part));
+  }
+  // CR 614.1a, 614.5 (Ojer Taq, Deepest Foundation): "three times that many of those tokens are created instead": each matching part is made three times over, as it was described.
+  if (effect.replacement.mode === 'triple') {
+    return batch.map((part) => (hit.includes(part) ? { ...part, count: part.count * 3 } : part));
   }
   // CR 614.1a, 614.5 (Academy Manufactor): "instead create one of each": each matching part is replaced by as many of every named token as it had of its own.
   if (effect.replacement.mode === 'eachOf') {
@@ -477,6 +482,8 @@ const effectText = (effect: TokenEffect, state: GameState): string => {
   if (effect.replacement.mode === 'eachOf') {
     return `Create one of each of ${effect.replacement.tokens.join(', ')} instead`;
   }
+  if (effect.replacement.mode === 'triple')
+    return 'Create three times that many of those tokens instead';
   if (made === null) return 'Create twice that many of those tokens instead';
   const name = made.name;
   if (effect.replacement.mode === 'plusThatMany') {

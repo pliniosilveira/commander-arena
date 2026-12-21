@@ -5376,8 +5376,8 @@ function runEffect(
         }
         next = r.state;
         events.push(...r.events);
-        // CR 702.101a (D-120): the life lost is remembered for "the total life lost this way".
-        if (effect.kind === 'loseLife') lost += Math.max(0, amount);
+        // CR 702.101a (D-120): the life lost is remembered for "the total life lost this way": what was really lost, which a replacement effect may have changed (CR 614.1a).
+        if (effect.kind === 'loseLife') lost += 'lost' in r ? r.lost : Math.max(0, amount);
       }
       // CR 608.2c: a "you may have target player lose 3 life. If you do, ..." counts as done when some life was lost (`may`, issue 102).
       return {
