@@ -1122,6 +1122,10 @@ export interface ConfirmOptionalDecision extends DecisionBase {
     // CR 118.8, 601.2b: "you may waterbend {6}" as the optional additional cost of a spell, asked only when the whole cost with it can be paid; `cost` is the waterbend cost. Accepting
     // adds it to the cost and lets the caster tap artifacts and creatures for it, declining casts the spell without it, and `cancel` rewinds the cast, as for the kicker.
     | 'waterbend'
+    // The Defiler cycle (CR 118.8, 118.8b, 601.2b): "you may pay 2 life" as the optional additional cost a permanent (`subject`) gives the spell being cast (`source`), asked once for each
+    // such permanent and only when the whole cost with it can be paid; `cost` is the life. Accepting adds the life to the cost and takes the permanent's colors off it (CR 601.2f),
+    // declining casts the spell without it, and `cancel` rewinds the cast, as for the kicker.
+    | 'payLifeColorReduction'
     | 'exileMore'
     | 'exert'
     | 'clash'

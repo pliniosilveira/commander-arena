@@ -2122,6 +2122,8 @@ function matches(
       }
       // CR 504.1 (Orcish Bowmasters): "except the first one they draw in each of their draw steps".
       if (trigger.exceptFirstInDrawStep === true && occ.firstInDrawStep === true) return false;
+      // CR 504.1, 121.1 (Wiretapping): "your first card during each of your draw steps": only the first draw the active player makes in their draw step.
+      if (trigger.firstInDrawStep === true && occ.firstInDrawStep !== true) return false;
       return trigger.nth === undefined || occ.nth === trigger.nth;
     case 'dealsCombatDamage': {
       if (!matchesWhat(state, trigger.what, subject, candidate)) return false;

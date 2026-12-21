@@ -143,6 +143,11 @@ const oneCardOfAKind = (lead: Parser<unknown>): Parser<IrNoun> =>
       sequence(
         lead,
         pattern(/an? /i),
+        // "unless you discard a basic land card" (Thirst for Discovery, CR 205.4a, 701.9): a supertype the card must have.
+        optional(
+          map(pattern(/(basic|legendary|snow) /i), (m) => (m[1] ?? '').toLowerCase()),
+          null,
+        ),
         // "unless they discard a nonland card" (Bandit's Talent, CR 205.2a, 701.9): a card type the card must not have.
         optional(
           map(pattern(/non(land|creature|artifact|enchantment|planeswalker) /i), (m) =>
@@ -166,15 +171,22 @@ const oneCardOfAKind = (lead: Parser<unknown>): Parser<IrNoun> =>
         pattern(/card(?![\p{L}\p{N}])/iu),
       ),
     ),
-    ({ value: [, , not, subtypes, types], span }): IrNoun => ({
+    ({ value: [, , supertype, not, subtypes, types], span }): IrNoun => ({
       kind: 'noun',
       det: 'a',
       filter: {
+        ...(supertype === null ? {} : { supertypes: [supertype] }),
         ...(types.length > 0 ? { types } : {}),
         ...(not === null ? {} : { notTypes: [not] }),
         ...(subtypes.length > 0 ? { subtypes } : {}),
         card: true,
-        raw: [...(not === null ? [] : [`non${not}`]), ...subtypes, ...types, 'card'].join(' '),
+        raw: [
+          ...(supertype === null ? [] : [supertype]),
+          ...(not === null ? [] : [`non${not}`]),
+          ...subtypes,
+          ...types,
+          'card',
+        ].join(' '),
       },
       upTo: false,
       plural: false,
@@ -1577,6 +1589,8 @@ export const EFFECT_DISCARD = defineRule<Clauses>({
     'discard X cards',
     'discard two cards unless you discard an artifact card',
     'discard two cards unless you discard a creature card',
+    // Thirst for Discovery (CR 205.4a, 701.9): a supertype the one card must have.
+    'discard two cards unless you discard a basic land card',
     'discard a card at random',
     'discard two cards at random',
     'discard cards equal to the number of creatures you control',

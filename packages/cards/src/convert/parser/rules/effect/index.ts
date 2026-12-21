@@ -167,6 +167,7 @@ import { DESTROY_COUNTERED_SOURCE_EFFECT_RULES } from './destroy-countered-sourc
 import { DICE_TABLE_EFFECT_RULES } from './dice-table';
 import { DIFFERENT_POWERS_EFFECT_RULES } from './different-powers';
 import { DINOSAUR_EFFECT_RULES } from './dinosaurs';
+import { DISCARD_UNLESS_SACRIFICE_EFFECT_RULES } from './discard-unless-sacrifice';
 import { DISTRIBUTE_AMONG_EFFECT_RULES } from './distribute-among';
 import { DISTRIBUTE_AMONG_COMMANDERS_EFFECT_RULES } from './distribute-among-commanders';
 import { DIVIDED_INSTEAD_EFFECT_RULES } from './divided-instead';
@@ -201,6 +202,7 @@ import { ENDURING_SAGAS_EFFECT_RULES } from './enduring-sagas';
 import { ENTERS_WITH_ADDITIONAL_EFFECT_RULES } from './enters-with-additional';
 import { ESPERS_EFFECT_RULES } from './espers';
 import { EXCESS_TREASURE_EFFECT_RULES } from './excess-treasure';
+import { EXCHANGE_HAND_LIBRARY_EFFECT_RULES } from './exchange-hand-library';
 import { EXCHANGE_SPELL_EFFECT_RULES } from './exchange-spell';
 import { EFFECT_EXILE_ALL_AND_GRAVEYARDS } from './exile-all-graveyards';
 import { EXILE_COUNTERS_EFFECT_RULES } from './exile-counters';
@@ -2517,6 +2519,7 @@ export const EFFECT_RULES = [
   ...DAMAGE_COUNT_OF_PLAYER_EFFECT_RULES,
   ...DRAW_GAP_TO_MOST_EFFECT_RULES,
   ...REMOVE_ALL_OF_THEM_EFFECT_RULES,
+  ...DISCARD_UNLESS_SACRIFICE_EFFECT_RULES,
   ...DAMAGE_IT_COUNT_EFFECT_RULES,
   // Mercurial Chemister (CR 602.2b): "~ deals damage to target creature equal to the discarded card's mana value", before the plain damage rules it starts like.
   ...DAMAGE_DISCARDED_VALUE_EFFECT_RULES,
@@ -2880,6 +2883,8 @@ export const EFFECT_RULES = [
   ...RING_EFFECT_RULES,
   // CR 726 (From the Catacombs): "You take the initiative."
   ...PLANESWALKER_EFFECT_RULES,
+  // Mordenkainen (CR 701.12d): "Exchange your hand and library".
+  ...EXCHANGE_HAND_LIBRARY_EFFECT_RULES,
   EFFECT_DAMAGE_BY_IT,
   EFFECT_DAMAGE_IT,
   // Unholy Heat: "~ deals 6 damage instead if ..." (Delirium).

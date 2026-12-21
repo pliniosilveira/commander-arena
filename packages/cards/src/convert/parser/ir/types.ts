@@ -2691,6 +2691,8 @@ export interface IrTrigger extends IrNode {
   readonly nth?: number;
   /** "... draws a card except the first one they draw in each of their draw steps" (CR 504.1): the engine's `drawn` trigger `exceptFirstInDrawStep`. */
   readonly exceptFirstInDrawStep?: true;
+  /** "... draws your first card during each of your draw steps" (CR 504.1, Wiretapping): the engine's `drawn` trigger `firstInDrawStep`. */
+  readonly firstInDrawStep?: true;
   /** 'cast': only the first spell of the kind the subject names that the actor casts each turn ("your first instant or sorcery spell each turn", CR 601.2i). */
   readonly firstOfKind?: true;
   /** 'cast': only the nth (2 or more) spell of the kind the subject names that the actor casts each turn ("your fourth noncreature spell each turn", CR 601.2i). */
@@ -3166,6 +3168,11 @@ export type IrStaticEffect =
        * off, one mana each, colored mana only; `amount` is then 0. The engine's `colorCostReduction`.
        */
       readonly colors?: readonly ('W' | 'U' | 'B' | 'R' | 'G')[];
+      /**
+       * "As an additional cost to cast blue permanent spells, you may pay 2 life. Those spells cost {U} less to cast if you paid life this way." (the Defiler cycle, CR 118.8, 601.2b,
+       * 601.2f): the life of the optional additional cost; `colors` come off only the spells it was paid for. Only with `colors`. The engine's `payLifeColorReduction`.
+       */
+      readonly payLife?: number;
       readonly inCommandZone?: true;
       /** "~ costs {X} less to cast this way" (Visions of Glory, CR 702.34a): the reduction is for the flashback cost only. */
       readonly thisWay?: 'flashback';
@@ -3548,6 +3555,8 @@ export type IrStaticEffect =
       readonly kind: 'replaceTypes';
       readonly cardTypes: readonly string[];
       readonly subtypes: readonly string[];
+      /** "... named Legitimate Businessperson" (Witness Protection, CR 612.8): the name the object has instead of its own; only with card types. */
+      readonly name?: string;
     }
   /**
    * "Creatures you control are every creature type. The same is true for creature spells you control and creature cards you own that aren't on the battlefield." (issue 104, CR 205.3m,

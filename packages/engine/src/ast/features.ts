@@ -775,6 +775,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // Aminatou, the Fateshifter (CR 613.1b, 101.4): control passes around the table in a chosen direction.
     'rotateControl',
     'shuffle',
+    // Mordenkainen (CR 701.12d, 701.12f): "Exchange your hand and library".
+    'exchangeHandAndLibrary',
     // D-271: "roll a four-sided die" (CR 706.1, 706.2) and, read by `dieResult`, "if the result is 1".
     'rollDie',
     // Reckless Endeavor (CR 706.3): the choice of one of two dice is the engine's own `pickDieResult`.
@@ -1433,6 +1435,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'tokenCreatedFirstTime',
     // Vraska the Unseen: "whenever a creature deals combat damage to ~" (`dealtDamage` with `by`).
     'dealtDamageBySource',
+    // Wiretapping: "Whenever you draw your first card during each of your draw steps" (`drawn` with `firstInDrawStep`).
+    'drawnFirstInDrawStep',
   ],
   keywordKinds: [
     'flying',
@@ -3076,6 +3080,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'foretellActionBoost',
     // Issue 115 (Morophon, the Boundless, CR 601.2f, 118.7): "cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay."
     'colorCostReduction',
+    // The Defiler cycle (CR 118.8, 601.2b, 601.2f): "As an additional cost to cast blue permanent spells, you may pay 2 life. Those spells cost {U} less to cast if you paid life this way."
+    'payLifeColorReduction',
     // CR 606.3: "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once."
     'loyaltyActivationLimit',
     // CR 702.142a, 602.5b (Birgi, God of Storytelling): "Creatures you control can boast twice during each of your turns rather than once."
@@ -3111,6 +3117,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'grantUnearthToGraveyardCards',
     // "Each creature card in your graveyard has scavenge. The scavenge cost is equal to its mana cost." (CR 702.97a).
     'grantScavengeToGraveyardCards',
+    // Witness Protection: "Enchanted creature ... is a ... creature ... named Legitimate Businessperson." (CR 612.8).
+    'setTypesName',
   ],
   // D-286: `pair`, "each of those creatures" of a soulbond card, for a modification of power and toughness, a granted keyword or a granted ability only.
   staticSubjectKinds: ['this', 'attached', 'filter', 'pair'],
@@ -4219,6 +4227,8 @@ export const TRIGGER_FEATURES = [
   'tokenCreatedFirstTime',
   /** "Whenever a creature deals combat damage to ~" (CR 120.3, 603.2, Vraska the Unseen): the engine's `dealtDamage` with `by`; `triggerSources` is then the creature that dealt it. */
   'dealtDamageBySource',
+  /** "Whenever you draw your first card during each of your draw steps" (CR 504.1, 121.1, 603.2, Wiretapping): the engine's `drawn` with `firstInDrawStep`. */
+  'drawnFirstInDrawStep',
 ] as const;
 export type TriggerFeatureKind = (typeof TRIGGER_FEATURES)[number];
 
@@ -5424,6 +5434,8 @@ export const STATIC_KINDS = [
   'foretellActionBoost',
   /** "Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay." (CR 601.2f, 118.7, issue 115): the engine's `colorCostReduction`. */
   'colorCostReduction',
+  /** "As an additional cost to cast blue permanent spells, you may pay 2 life. Those spells cost {U} less to cast if you paid life this way." (the Defiler cycle, CR 118.8, 601.2b, 601.2f): the engine's `payLifeColorReduction`. */
+  'payLifeColorReduction',
   /** "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once" (CR 606.3): the engine's `loyaltyActivationLimit`. */
   'loyaltyActivationLimit',
   /** "Creatures you control can boast twice during each of your turns rather than once" (CR 702.142a, 602.5b, Birgi, God of Storytelling): the engine's `boastActivationLimit`. */
@@ -5450,6 +5462,8 @@ export const STATIC_KINDS = [
   'grantUnearthToGraveyardCards',
   /** "Each creature card in your graveyard has scavenge. The scavenge cost is equal to its mana cost" (CR 702.97a): the engine's `grantScavengeToGraveyardCards`. */
   'grantScavengeToGraveyardCards',
+  /** "Enchanted creature ... is a ... creature ... named Legitimate Businessperson" (CR 612.8, Witness Protection): the engine's static `setTypes` with `name`. */
+  'setTypesName',
 ] as const;
 export type StaticKind = (typeof STATIC_KINDS)[number];
 
@@ -6229,6 +6243,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   returnControlToOwners: true,
   rotateControl: true,
   shuffle: true,
+  exchangeHandAndLibrary: true,
   rollDie: true,
   pickDieResult: true,
   eachPlayerRollsBarHighest: true,
@@ -6591,6 +6606,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   tokenCreatedFirstTime: true,
   cyclesCard: true,
   dealtDamageBySource: true,
+  drawnFirstInDrawStep: true,
 };
 const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   flying: true,

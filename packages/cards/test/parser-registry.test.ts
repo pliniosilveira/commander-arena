@@ -1851,6 +1851,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.first-foretell-free': asIs,
   // Cosmos Charger (CR 702.143a, 118.7a).
   'static.foretell-action-boost': asIs,
+  // The Defiler cycle (CR 118.8, 601.2b, 601.2f).
+  'static.pay-life-color-reduction': asIs,
   // The Foretold Soldier (CR 702.143d): "it" is the permanent with the ability.
   'effect.exile-it-foretold': permanent((e) => `Whenever ~ deals damage, ${e}.`),
   'amount.for-each-card-type': spell((e) => `Target creature gets +1/+1 until end of turn ${e}.`),
@@ -3479,6 +3481,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.opponent-tokens-created-under-your-control': permanent((e) => `When ~ enters, ${e}.`),
   // Explorers of the Deep deck, group D (Bygone Marvels, Memory).
   'effect.copy-this-spell-twice': spell((e) => `When you cast this spell, ${e}.`),
+  // Mordenkainen (CR 701.12d): the exchange, then the shuffle that is an instruction of its own.
+  'effect.exchange-hand-library': spell((e) => `${cap(e)}, then shuffle.`),
   'effect.each-player-shuffles-hand-graveyard-draws': spell((e) => `${cap(e)}.`),
   'effect.each-player-may-shuffle-hand-graveyard-draws': spell((e) => `${cap(e)}.`),
   'noun.target-graveyard-card-shared-zone': spell(
@@ -3542,7 +3546,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.spend-only-noncreature': permanent((e) => `+1: Add {U}. ${cap(e)}.`),
   'effect.if-type-enters-with-additional-counters': spell(
     (e) => `Return target creature card from your graveyard to the battlefield. ${cap(e)}.`,
-  ),
+  ), // Read the Runes: the count of the cards the draw before it drew.
+  'effect.for-each-discard-unless-sacrifice': spell((e) => `Draw two cards. ${cap(e)}.`),
 };
 
 function embedding(rule: PhraseRule<unknown>): Embed {

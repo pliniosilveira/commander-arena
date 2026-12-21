@@ -6084,6 +6084,30 @@ function runEffect(
       return { ...done(next, events), performed: shuffled };
     }
 
+    case 'exchangeHandAndLibrary': {
+      // CR 701.12d, 701.12f (Exchange): every card of the library goes to the hand and every card of the hand to the library, both sets read before either moves, so no card
+      // goes back; an empty zone still exchanges. The cards put into the hand are not drawn (CR 121.1). A commander leaving the hand may go to the command zone (CR 903.9a,
+      // asked by the move).
+      const seat = getSeat(state, res.controller);
+      const toHand = seat.library.map((object) => ({
+        kind: 'move' as const,
+        object,
+        to: 'hand' as const,
+        position: 'top' as const,
+        tapped: false,
+        commanderChoice: null,
+      }));
+      const toLibrary = seat.hand.map((object) => ({
+        kind: 'move' as const,
+        object,
+        to: 'library' as const,
+        position: 'bottom' as const,
+        tapped: false,
+        commanderChoice: null,
+      }));
+      return moving(state, [...toHand, ...toLibrary]);
+    }
+
     case 'exilePileShuffleBack':
       return runExilePileShuffleBack(state, res, effect, ctx, targets);
 

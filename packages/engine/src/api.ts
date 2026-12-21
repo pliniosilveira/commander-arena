@@ -46,6 +46,7 @@ import {
   answerGiftChoice,
   answerKicker,
   answerKicks,
+  answerLifeReductionChoice,
   answerLinkedCounterPick,
   answerModes,
   answerOffspring,
@@ -525,6 +526,8 @@ function answerConfirm(
   if (d.purpose === 'conspire') return answerCastConspire(state, accept);
   // CR 118.8, 601.2b: "waterbend {N}?" (the optional additional cost of a spell) is asked while the spell is being cast.
   if (d.purpose === 'waterbend') return answerWaterbendChoice(state, accept);
+  // The Defiler cycle (CR 118.8, 601.2b): "pay 2 life for this spell?", the optional additional cost a permanent gives it, asked while the spell is being cast.
+  if (d.purpose === 'payLifeColorReduction') return answerLifeReductionChoice(state, accept);
   // CR 118.8, 601.2b (D-181): "sacrifice an artifact or creature or pay {4}": which way, asked while the spell is being cast.
   if (d.purpose === 'costChoice') return answerCostChoice(state, accept);
   // CR 103.6: "begin the game with this card on the battlefield?", asked after the mulligans and before the first turn.
@@ -1630,7 +1633,8 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
           d.purpose === 'buyback' ||
           d.purpose === 'offspring' ||
           d.purpose === 'conspire' ||
-          d.purpose === 'waterbend') &&
+          d.purpose === 'waterbend' ||
+          d.purpose === 'payLifeColorReduction') &&
         action.kind === 'cancel'
       ) {
         return cancelCast(state);

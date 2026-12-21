@@ -9,7 +9,7 @@
  */
 import type { Color } from '../characteristics';
 import type { ObjectId } from '../ids';
-import type { ChosenTarget, GameObject, GameState } from '../state/types';
+import type { ChosenTarget, GameObject, GameState, LifeColorReduction } from '../state/types';
 import { controllerOf } from './control';
 import { costReductionSources } from './derive-statics';
 import { matchesFilter, type SelectContext } from './select';
@@ -28,7 +28,8 @@ export function colorReductionFor(
 ): Color[] {
   const colors: Color[] = [];
   for (const source of costReductionSources(state)) {
-    if (source.colors === undefined) continue;
+    // A `payLifeColorReduction` reduces only the spells its life was paid for: `lifeReductionOffers`, then `StackData.lifeReductions`.
+    if (source.colors === undefined || source.life !== undefined) continue;
     // The filter describes a spell being cast: it is on the stack (CR 601.2a).
     const ctx: SelectContext = {
       controller: controllerOf(state, source.object),
@@ -42,6 +43,32 @@ export function colorReductionFor(
     colors.push(...source.colors);
   }
   return colors;
+}
+
+/**
+ * The optional additional costs of life that `payLifeColorReduction` abilities give `spell` as it is cast (the Defiler cycle; CR 118.8, 118.8b, 601.2b): one offer for each permanent
+ * on the battlefield, in battlefield order, whose filter describes the spell, with the life it asks and the colors its payment takes off (CR 601.2f).
+ */
+export function lifeReductionOffers(
+  state: GameState,
+  spell: GameObject,
+  excluded: ObjectId | undefined,
+  castFrom: CastFrom | undefined,
+): LifeColorReduction[] {
+  const offers: LifeColorReduction[] = [];
+  for (const source of costReductionSources(state)) {
+    if (source.life === undefined || source.colors === undefined) continue;
+    const ctx: SelectContext = {
+      controller: controllerOf(state, source.object),
+      source: source.object.id,
+      ...(excluded === undefined ? {} : { excluded }),
+      ...(castFrom === undefined ? {} : { castFrom }),
+    };
+    // The filter describes a spell being cast: it is on the stack (CR 601.2a).
+    if (!matchesFilter(state, spell, { ...source.spells, zone: 'stack' }, ctx)) continue;
+    offers.push({ source: source.object.id, life: source.life, colors: source.colors });
+  }
+  return offers;
 }
 
 /** The colors a hybrid symbol may be paid with ("W/U": W and U; "2/W" and "C/W": W), or none for any other symbol. */

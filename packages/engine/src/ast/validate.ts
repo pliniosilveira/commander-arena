@@ -1530,6 +1530,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       checkCostIncrease(s, path, out);
       break;
     case 'colorCostReduction':
+    case 'payLifeColorReduction':
       checkColorCostReduction(s, path, out);
       break;
     case 'costPerExtraTarget':
@@ -2926,6 +2927,19 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         }
         if (t.nth !== undefined) {
           issue(out, `${path}.exceptFirstInDrawStep`, 'exceptFirstInDrawStep does not go with nth');
+        }
+      }
+      // CR 504.1 (Wiretapping): "your first card during each of your draw steps": one draw of the draw step, so not with a count or its opposite.
+      if (t.firstInDrawStep !== undefined) {
+        if (t.firstInDrawStep !== true) {
+          issue(out, `${path}.firstInDrawStep`, 'firstInDrawStep must be true');
+        }
+        if (t.nth !== undefined || t.exceptFirstInDrawStep !== undefined) {
+          issue(
+            out,
+            `${path}.firstInDrawStep`,
+            'firstInDrawStep does not go with nth or exceptFirstInDrawStep',
+          );
         }
       }
       break;

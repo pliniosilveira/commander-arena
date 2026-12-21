@@ -8834,6 +8834,12 @@ export type Effect =
   /** CR 701.24 (Shuffle): each player `player` names shuffles their library ("Its controller shuffles"). */
   | { readonly kind: 'shuffle'; readonly player: PlayerSelector }
   /**
+   * "Exchange your hand and library" (Mordenkainen; CR 701.12d, 701.12f): every card of the controller's library is put into their hand and every card of their hand into their library, at
+   * once (each set read before either moves), even when one of the two zones is empty. The cards put into the hand are not drawn (CR 121.1). A commander leaving the hand may go to the command
+   * zone instead (CR 903.9a). The library is not shuffled here: the words that shuffle it are an instruction of their own (`shuffle`).
+   */
+  | { readonly kind: 'exchangeHandAndLibrary' }
+  /**
    * "Exile it and the top six cards of your library in a face-down pile. If you do, shuffle that pile and put it back on top of your library." (Triumph of Saint Katherine; CR 406.3,
    * 701.24, 401.4, 603.10a): `objects` (only `thisCard`, the card the permanent became in the graveyard) and the top `count` cards of the controller's library are exiled face down
    * together, shuffled, and put back on top of the library. All or nothing: with the card no longer in a graveyard or fewer than `count` cards in the library nothing is exiled and
@@ -10488,6 +10494,11 @@ export type Trigger =
        * active player makes in their draw step. Not with `nth`.
        */
       readonly exceptFirstInDrawStep?: true;
+      /**
+       * "Whenever you draw your first card during each of your draw steps" (Wiretapping, CR 504.1, 121.1): only the draw that is the first the active player makes in their
+       * draw step, whether or not it is the turn-based one. Not with `nth` or `exceptFirstInDrawStep`.
+       */
+      readonly firstInDrawStep?: true;
     }
   /**
    * "Whenever [a creature] deals combat damage [to a player | to a creature]" (CR 120.2a, 510.2, 603.2,
@@ -15497,6 +15508,19 @@ export type StaticEffect =
       readonly colors: readonly Color[];
     }
   /**
+   * "As an additional cost to cast blue permanent spells, you may pay 2 life. Those spells cost {U} less to cast if you paid life this way. This effect reduces only the amount of blue mana
+   * you pay." (the Defiler cycle; CR 118.8, 118.8b, 601.2b, 601.2f, 604.2): a static ability of a permanent on the battlefield that gives each spell `spells` describes (a spell its
+   * controller casts, as `colorCostReduction`'s filter) an optional additional cost of `life` life. The caster is asked as the spell is cast, once for each such permanent
+   * (`rules/cast-life-reduction.ts`), and only when they can pay the life (CR 119.4). Each payment takes one mana of each color of `colors` off the total cost, colored mana only, as
+   * `colorCostReduction` does (CR 118.7f for a Phyrexian symbol); a spell it was not paid for is not reduced. The payment is kept on the spell (`StackData.lifeReductions`).
+   */
+  | {
+      readonly kind: 'payLifeColorReduction';
+      readonly spells: ObjectFilter;
+      readonly life: number;
+      readonly colors: readonly Color[];
+    }
+  /**
    * "Activated abilities of creature cards in your graveyard cost {1} less to activate." (D-461, CR 601.2f, 602.2b, 118.7, 113.6b): a static ability of a permanent on the
    * battlefield that takes `amount` generic mana off the generic part of the first mana cost of every activated ability (not a mana ability) of an object `objects` describes, whoever
    * activates it. The object is a card in the graveyard (`zone` is `graveyard`, `controller: 'you'` is "your graveyard", relative to the controller of the permanent with this ability)
@@ -15605,6 +15629,11 @@ export type StaticEffect =
        * their card types. Alone: no `types`, `subtypes` or `additive`.
        */
       readonly loseCreatureTypes?: true;
+      /**
+       * "Enchanted creature ... is a green and white Citizen creature ... named Legitimate Businessperson" (Witness Protection, CR 612.8): the subject's name becomes this one and it
+       * loses any names it had, applied with the type-changing effects in timestamp order like the continuous effect `setTypes.name`. Not empty; needs `types` and no `additive`.
+       */
+      readonly name?: string;
     }
   /**
    * "Enchanted creature is a green Elk creature" (D-145, CR 613.1e, 105.3): the subject's colors are replaced by `colors` (an empty list
