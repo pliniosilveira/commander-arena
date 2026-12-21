@@ -82,7 +82,14 @@ describe('event-time history amounts', () => {
     g.expect.life(0, 45);
   });
 
-  test.each(HISTORY_AMOUNTS)('unsupported continuous P/T rejects history amount %j', (amount) => {
+  // Kinbinding (CR 400.7): a plain static +X/+X may count the creatures that entered under your control this turn; every other
+  // count of the turn's history, and anyone else's entries, stays refused.
+  const STATIC_REFUSED: readonly Amount[] = [
+    { kind: 'lifeGainedThisTurn' },
+    { kind: 'enteredThisTurn', controller: 'any', types: ['creature'] },
+    dead,
+  ];
+  test.each(STATIC_REFUSED)('unsupported continuous P/T rejects history amount %j', (amount) => {
     const card = fixtureCard('Grizzly Bears');
     const invalid = {
       ...card,
@@ -105,7 +112,7 @@ describe('event-time history amounts', () => {
         },
       ],
     } as unknown as CardDefinition;
-    expect(validateCard(invalid).some((issue) => issue.path.endsWith('.power'))).toBe(true);
+    expect(validateCard(invalid).some((issue) => /\.power(\.|$)/.test(issue.path))).toBe(true);
   });
 
   test('token and nontoken deaths are counted once each; opponents are excluded and the log resets', () => {
