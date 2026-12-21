@@ -1083,6 +1083,13 @@ const FINALE_COPY_TWICE = /^if x is 10 or more, copy each of those spells twice\
 const FINALE_NEW_TARGETS = /^you may choose new targets for the copies\.$/i;
 const MAY_CAST_ANY_COPIES =
   /^you may cast any number of the copies without paying their mana costs\.$/i;
+/**
+ * "You may copy the exiled card. If you do, you may cast the copy without paying its mana cost." (Isochron Scepter, CR 707.12, 607.2a): the second sentence is what is done with the copy the
+ * first makes, read as one instruction (`effect.copy-the-exiled-card-and-cast`).
+ */
+const MAY_COPY_THE_EXILED_CARD = /^you may copy the exiled card\.$/i;
+const IF_YOU_DO_MAY_CAST_THE_COPY =
+  /^if you do, you may cast the copy without paying its mana cost\.$/i;
 const EXILE_CARD_SENTENCE = /^exile [^.]* from your graveyard\.$/i;
 const FOR_EACH_EXILED_COPY_IT =
   /^for each card exiled this way, copy it, and you may cast the copy without paying its mana cost\.$/i;
@@ -1137,6 +1144,13 @@ const SEARCH_UP_TO_X_FIRST = /^search your library for up to X [^.,]*, where X i
 const REVEAL_THOSE_PUT_SHUFFLE = /^reveal those cards, put them into your hand, then shuffle\.$/i;
 /** "... Put those cards onto the battlefield tapped, then shuffle." (Celebrate the Harvest): the put after the definition of X, kept with the search the same way. */
 const PUT_THOSE_TAPPED_SHUFFLE = /^put those cards onto the battlefield tapped, then shuffle\.$/i;
+/**
+ * "Search your library for a creature card with mana value X or less, where X is 2 plus the sacrificed creature's mana value. Put that card onto the battlefield, then shuffle."
+ * (Eldritch Evolution, CR 107.3c, 701.23): the same two sentences kept for `effect.search`, with the X of the noun defined between them.
+ */
+const SEARCH_MV_X_FIRST =
+  /^search your library for an? [^.,]* with mana value X or less, where X is [^.]*\.$/i;
+const PUT_THAT_CARD_BATTLEFIELD_SHUFFLE = /^put that card onto the battlefield, then shuffle\.$/i;
 /**
  * "~ deals 3 damage to target creature or planeswalker. If a permanent dealt damage this way would die this turn, exile it instead." (Chandra, Awakened Inferno, CR 614.1a): the damage
  * and the replacement of what it kills are one instruction, kept together for `effect.damage-exile-if-dies`.
@@ -3421,6 +3435,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           said(b, FOR_EACH_OPPONENT_WHO_DOES_CREATE)) ||
         (said(a, EXILE_CARD_SENTENCE) && said(b, FOR_EACH_EXILED_COPY_IT)) ||
         (said(a, COPY_EACH_EXILED_WITH) && said(b, MAY_CAST_ANY_COPIES)) ||
+        (said(a, MAY_COPY_THE_EXILED_CARD) && said(b, IF_YOU_DO_MAY_CAST_THE_COPY)) ||
         (said(a, PAY_REFLEXIVE_AND_COPY_THEM) && said(b, MAY_CAST_ANY_COPIES)) ||
         (said(a, SEPARATES_INTO_PILES) && said(b, PUT_ALL_FROM_CHOSEN_PILE)) ||
         (said(a, REVEAL_THE_TOP) && said(b, PUT_ALL_FROM_AMONG)) ||
@@ -3683,6 +3698,14 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       b !== undefined &&
       said(a, SEARCH_UP_TO_X_FIRST) &&
       (said(b, REVEAL_THOSE_PUT_SHUFFLE) || said(b, PUT_THOSE_TAPPED_SHUFFLE))
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+    } else if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, SEARCH_MV_X_FIRST) &&
+      said(b, PUT_THAT_CARD_BATTLEFIELD_SHUFFLE)
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;

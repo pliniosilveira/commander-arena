@@ -45,6 +45,7 @@ import { isFaceDown } from './face-down';
 import { type FilterSubject, matchesFilterWith } from './filter-match';
 import { handSizeMeets } from './hand-size';
 import { abilitiesHaveKeyword } from './keywords';
+import { manaSpentOf } from './mana-spent';
 import { manaValueOfCost } from './mana-value';
 import { commanderCardOf, successorsOf } from './melded';
 import { isModified } from './modified';
@@ -799,6 +800,11 @@ export function manaValueLimitOf(
     return getSeat(state, ctx.controller).lifeLostThisTurn;
   // CR 119.3, 202.3 (Abaddon the Despoiler): "mana value X or less, where X is the total amount of life your opponents have lost this turn", the opponents of the controller added up.
   if (amount.kind === 'opponentsLifeLostThisTurn') return opponentsLifeLost(state, ctx.controller);
+  // CR 202.3, 601.2h, 614.12 (Mockingbird): "mana value less than or equal to the amount of mana spent to cast ~", asked as the permanent enters: the source is the spell it comes from, still
+  // on the stack with the mana it was cast for (0 for a permanent that was not cast, which has no stack data).
+  if (amount.kind === 'manaSpent') {
+    return manaSpentOf(ctx.source === null ? null : (state.objects[ctx.source] ?? null));
+  }
   // CR 107.3m: the X of the spell the permanent that has the ability came from, which the permanent remembers (`castX`), or its last-known information.
   if (amount.kind === 'enteredX') {
     const source =

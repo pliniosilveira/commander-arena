@@ -379,6 +379,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyEntersAddsTypes',
     // "You may have ~ enter tapped as a copy of any land on the battlefield" (`entersAsCopy.entersTapped`, CR 614.1c, 614.12).
     'copyEntersTapped',
+    // "You may have ~ enter as a copy of any creature on the battlefield with mana value less than or equal to the amount of mana spent to cast ~" (`entersAsCopy.what.manaValueAtMost` of `manaSpent`, CR 202.3, 601.2h).
+    'copyEntersManaSpent',
     // Ghired, Conclave Exile (CR 110.5b): "Populate. The token enters tapped" (`populate.tapped`).
     'populateTapped',
     // "You may have ~ enter as a copy of any creature card in your graveyard that was put there from the battlefield this turn, except her name is ~ and she's a legendary Trill in addition to her other types" (`entersAsCopy.fromGraveyard`, `keepName`, `addSupertypes`, CR 614.12, 707.9, 700.4).
@@ -2184,6 +2186,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'searchZones',
     // "Search your library for any number of creature cards with total mana value 6 or less" (CR 701.23, 202.3; `search.totalManaValue`).
     'searchTotalManaValue',
+    // Eldritch Evolution (CR 107.3c, 202.3, 701.23): "a creature card with mana value X or less, where X is 2 plus the sacrificed creature's mana value" (`search.filter.manaValueAtMost` of a `sum`).
+    'searchManaValueAmount',
     // Canoptek Wraith (CR 201.2, 701.23): "search your library for up to two basic land cards which have the same name as the chosen land" (`search.sameNameAs`).
     'searchSameNameAs',
     // "Search your library for any number of creature cards" (CR 701.23; `search.anyNumber`).
@@ -3935,6 +3939,8 @@ export const ABILITY_FEATURES = [
   'copyEntersAddsTypes',
   /** "You may have ~ enter tapped as a copy of any land on the battlefield" (CR 614.1c, 614.12): the engine's `entersAsCopy.entersTapped`. */
   'copyEntersTapped',
+  /** "... a copy of any creature on the battlefield with mana value less than or equal to the amount of mana spent to cast ~" (CR 202.3, 601.2h): the engine's `entersAsCopy` with a `manaSpent` limit. */
+  'copyEntersManaSpent',
   /** "Populate. The token enters tapped" (CR 110.5b, 701.36): the engine's `populate.tapped`. */
   'populateTapped',
   /** "... enter as a copy of any creature card in your graveyard that was put there from the battlefield this turn, except her name is ~ and she's a legendary Trill in addition to her other types" (CR 614.12, 707.9, 700.4): the engine's `entersAsCopy.fromGraveyard`, `keepName` and `addSupertypes`. */
@@ -4421,6 +4427,8 @@ export const SELECTOR_KINDS = [
   'searchZones',
   /** "Any number of creature cards with total mana value 6 or less" (CR 701.23, 202.3): the engine's `search.totalManaValue`. */
   'searchTotalManaValue',
+  /** "A creature card with mana value X or less, where X is 2 plus the sacrificed creature's mana value" (Eldritch Evolution, CR 107.3c, 202.3, 701.23): the engine's `search.filter.manaValueAtMost` of a `sum`. */
+  'searchManaValueAmount',
   /** "Search your library for up to two basic land cards which have the same name as the chosen land" (Canoptek Wraith, CR 201.2, 701.23): the engine's `search.sameNameAs`. */
   'searchSameNameAs',
   /** "Any number of creature cards" (CR 701.23): the engine's `search.anyNumber`. */
@@ -6025,6 +6033,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   copyEntersWithX: true,
   copyEntersAddsTypes: true,
   copyEntersTapped: true,
+  copyEntersManaSpent: true,
   populateTapped: true,
   copyEntersFromGraveyard: true,
   becomeCopyWithThisAbility: true,

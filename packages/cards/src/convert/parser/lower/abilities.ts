@@ -1789,6 +1789,9 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       ...(event.args.setTypes === undefined ? [] : (['ability:copyEntersSetsTypes'] as const)),
       ...(event.args.addStatic === undefined ? [] : (['ability:copyEntersAddsStatics'] as const)),
       ...(event.args.tapped === undefined ? [] : (['ability:copyEntersTapped'] as const)),
+      ...(event.args.manaSpentLimit === undefined
+        ? []
+        : (['ability:copyEntersManaSpent', 'selector:manaValueAtMost'] as const)),
       ...(event.args.addTriggered === undefined
         ? []
         : (['ability:copyEntersAddsTriggered'] as const)),
@@ -1825,7 +1828,12 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     ) {
       return failure(ability);
     }
-    const kind = fromGraveyard || exileTwo ? filter.value : unzoned;
+    // CR 202.3, 601.2h (Mockingbird): "with mana value less than or equal to the amount of mana spent to cast ~": read as the permanent enters, from the spell it came from.
+    const spentLimit =
+      event.args.manaSpentLimit?.kind === 'flag' && event.args.manaSpentLimit.value
+        ? { manaValueAtMost: { kind: 'manaSpent' as const } }
+        : {};
+    const kind = { ...(fromGraveyard || exileTwo ? filter.value : unzoned), ...spentLimit };
     const gains: Keyword[] = [];
     for (const name of gained?.kind === 'keywordList' ? gained.names : []) {
       const word = keywordKind(name);

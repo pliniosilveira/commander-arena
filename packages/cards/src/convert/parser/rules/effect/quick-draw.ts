@@ -105,6 +105,50 @@ export const EFFECT_COPY_LINKED_EXILED_AND_CAST = defineRule<Clauses>({
 });
 
 /**
+ * `effect.copy-the-exiled-card-and-cast`: "you may copy the exiled card. If you do, you may cast the copy without paying its mana cost." (Isochron Scepter; CR 707.12, 608.2g, 118.9, 607.2a):
+ * the two sentences of one instruction (`segment.ts` keeps them together). The engine's `copyCardAndCast` of the card the permanent exiled with its linked ability. The copy is made and
+ * then offered for casting; a copy that is not cast ceases to exist (CR 704.5e) and nothing else can happen to it, so copying and then declining equals not copying. Not read: another
+ * permanent ("that card", "a card exiled with ~"), a mandatory copy, a copy that is not cast, a cost, "this turn".
+ */
+export const EFFECT_COPY_THE_EXILED_CARD_AND_CAST = defineRule<Clauses>({
+  id: 'effect.copy-the-exiled-card-and-cast',
+  family: 'effect',
+  leading: ['you'],
+  cites: [
+    'CR 707.12 (Copying Objects)',
+    'CR 608.2g (Resolving Spells and Abilities)',
+    'CR 118.9 (Alternative Costs)',
+    'CR 607.2a (Linked Abilities)',
+  ],
+  examples: [
+    'you may copy the exiled card. if you do, you may cast the copy without paying its mana cost',
+  ],
+  rejects: [
+    'copy the exiled card. you may cast the copy without paying its mana cost',
+    'you may copy the exiled card',
+    'you may copy the exiled card. if you do, you may cast the copy',
+    'you may copy that card. if you do, you may cast the copy without paying its mana cost',
+    'you may copy each card exiled with ~. if you do, you may cast the copy without paying its mana cost',
+    'you may copy the exiled card. if you do, you may cast the copy by paying {2}',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.copy-the-exiled-card-and-cast';
+    const r = pattern(
+      new RegExp(
+        `you may copy the exiled card\\. if you do, you may cast the copy without paying its mana cost${BOUNDARY}`,
+        'iu',
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [makeClause(id, 'copyLinkedExiledAndCast', {}, { start: pos, end: r.pos })],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `effect.mana-rider-exile`: "When you spend this mana to cast an instant or sorcery spell with mana value 3 or less, you may exile that spell instead of putting it into its owner's graveyard as it
  * resolves." (Forger's Foundry, CR 106.6, 603.2, 614.1a, 607.2a): a rider of the mana the mana ability before it adds (as `effect.mana-rider-copy`): the spell is one of the card types with a
  * mana value no more than a number, and the permanent exiles it, remembering it as exiled with it. Not read: a spell with no type, another zone than the graveyard, another number
@@ -348,5 +392,6 @@ export const QUICK_DRAW_EFFECT_RULES = [
   EFFECT_EXILE_UP_TO_THAT_MANY_AND_COPY,
   EFFECT_EXILE_AT_RANDOM,
   EFFECT_COPY_LINKED_EXILED_AND_CAST,
+  EFFECT_COPY_THE_EXILED_CARD_AND_CAST,
   EFFECT_MANA_RIDER_EXILE,
 ];

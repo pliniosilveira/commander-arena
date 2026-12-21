@@ -1952,6 +1952,9 @@ export interface ObjectFilter {
    * (CR 603.3d, 608.2b); the spell stays on the stack with the ability (`rules/trigger-subject.ts`).
    * `{ kind: 'x' }` ("put a permanent card with mana value X or less from your hand onto the battlefield", CR 107.3a): the X announced for the spell or ability the effect belongs to,
    * in the `choose` selector of a `moveToZone` only. The mana value of a card in a hand counts an {X} in its cost as 0 (CR 202.3e).
+   * A `sum` or the `manaValueOf` the `sacrificedCost` in a `search` (Eldritch Evolution, CR 107.3c, 202.3: "mana value X or less, where X is 2 plus the sacrificed creature's mana value"), fixed as the
+   * search begins; `triggerDamage` in a `castFree` choice from the hand (Buster Sword, CR 202.3); a plain `manaSpent` in the `what` of an `entersAsCopy` of a permanent on the battlefield
+   * (Mockingbird, CR 202.3, 601.2h): the mana spent on the spell the entering permanent came from, 0 when it was not cast (and for a token).
    */
   readonly manaValueAtMost?: Amount;
   /**

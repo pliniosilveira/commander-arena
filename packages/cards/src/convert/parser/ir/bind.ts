@@ -1772,6 +1772,16 @@ function seedTrigger(binder: Binder, source: IrTrigger): IrTrigger {
     binder.seedControllerOfSubject(subject);
     binder.ownerIsThatPlayer = true;
   }
+  // Bloodchief Ascension (CR 404.1, 603.2): "Whenever a card is put into an opponent's graveyard from anywhere, ... you may have that player lose 2 life": the opponent whose graveyard
+  // it went to, the owner of the card (the lowering reads it as the owner of the trigger's card), never the "you" of the sentence.
+  if (
+    source.event === 'putIntoGraveyard' &&
+    source.opponentGraveyard === true &&
+    subject !== undefined
+  ) {
+    binder.seedControllerOfSubject(subject);
+    binder.ownerIsThatPlayer = true;
+  }
   return {
     ...source,
     ...(subject === undefined ? {} : { subject }),

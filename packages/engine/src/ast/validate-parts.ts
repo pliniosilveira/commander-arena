@@ -881,7 +881,7 @@ export function checkFilter(
   for (const limitKey of ['manaValueAtMost', 'manaValueBelow'] as const) {
     if (f[limitKey] === undefined) continue;
     const a = f[limitKey] as { kind?: string };
-    if (!manaValueLimitOk(f[limitKey], limitKey)) {
+    if (!manaValueLimitOk(f[limitKey], limitKey, where)) {
       issue(
         out,
         `${path}.${limitKey}`,
@@ -1397,6 +1397,18 @@ export function checkFilter(
   }
 }
 
+/**
+ * CR 107.3c, 202.3, 608.2h (Eldritch Evolution): the amounts a search reads as its mana value limit as it begins (`searchInstructions` works them out and the decision carries the number):
+ * a sum, or the mana value of the creature the cost sacrificed.
+ */
+export function isSearchLimitAmount(a: unknown): boolean {
+  const amount = a as { kind?: string; of?: { kind?: string } } | undefined;
+  return (
+    amount?.kind === 'sum' ||
+    (amount?.kind === 'manaValueOf' && amount.of?.kind === 'sacrificedCost')
+  );
+}
+
 /** Where a filter is read (D-437): on the stack (a member of a disjunction of the outer filter's spells), or as the object a spell targets. */
 interface FilterWhere {
   readonly onStack?: boolean;
@@ -1413,6 +1425,10 @@ interface FilterWhere {
   readonly toughnessLimitOk?: boolean;
   /** CR 603.10a (Cass, Hand of Vengeance): what the trigger of the ability is about, for `attachedTo` `triggerSubject` in a choice of the effect. */
   readonly triggerSubject?: 'permanent' | 'stack';
+  /** CR 107.3c, 202.3 (Eldritch Evolution): the filter of a `search`, which reads a `sum` as its `manaValueAtMost` as the search begins. */
+  readonly searchLimitOk?: boolean;
+  /** CR 202.3, 601.2h (Mockingbird): the `what` of an `entersAsCopy` of a permanent on the battlefield, which reads the mana spent on the spell the entering permanent came from. */
+  readonly manaSpentLimitOk?: boolean;
 }
 
 /** The parts of a filter a host named by `attachedTo` may have (D-422): what layers 1, 4 and 5 give it, and its controller; nothing of layers 6 and 7, nothing of the game. */
@@ -1599,7 +1615,11 @@ export const readsKeywords = (f: ObjectFilter): boolean =>
  * D-230: the amounts the limit of `manaValueAtMost` or `manaValueBelow` may be (`manaValueLimitOf` reads them): one that reads no target and no earlier instruction. In Search of Greatness
  * (CR 202.3, 608.2h): "1 plus the greatest mana value among other permanents you control" is a sum of such amounts, and the greatest or total stat of a group that names only the game.
  */
-function manaValueLimitOk(limit: unknown, limitKey: 'manaValueAtMost' | 'manaValueBelow'): boolean {
+function manaValueLimitOk(
+  limit: unknown,
+  limitKey: 'manaValueAtMost' | 'manaValueBelow',
+  where?: FilterWhere,
+): boolean {
   const a = limit as {
     kind?: string;
     stat?: string;
@@ -1612,11 +1632,25 @@ function manaValueLimitOk(limit: unknown, limitKey: 'manaValueAtMost' | 'manaVal
     a.filter?.zone === 'graveyard' &&
     a.filter.owner?.kind === 'controllerOf' &&
     kindOf(a.filter.owner.of) === 'target';
+  // CR 107.3c, 202.3, 608.2h (Eldritch Evolution): "mana value X or less, where X is 2 plus the sacrificed creature's mana value", in the filter of a search: a sum read as the search begins
+  // (`checkSearch` checks its parts).
+  if (limitKey === 'manaValueAtMost' && where?.searchLimitOk === true && isSearchLimitAmount(a)) {
+    return true;
+  }
+  // CR 202.3, 601.2h (Mockingbird): "mana value less than or equal to the amount of mana spent to cast ~", in what a permanent entering may copy: the total mana spent on its spell.
+  if (
+    limitKey === 'manaValueAtMost' &&
+    where?.manaSpentLimitOk === true &&
+    a?.kind === 'manaSpent' &&
+    Object.keys(a).length === 1
+  ) {
+    return true;
+  }
   if (a?.kind === 'sum') {
     return (
       Array.isArray(a.of) &&
       a.of.length >= 2 &&
-      a.of.every((part) => manaValueLimitOk(part, limitKey))
+      a.of.every((part) => manaValueLimitOk(part, limitKey, where))
     );
   }
   // In Search of Greatness: "the greatest mana value among other permanents you control", a stat of a group read as the effect runs, the group naming nothing chosen or moved.
@@ -9051,7 +9085,11 @@ function checkSearch(
   if (filter === undefined || filter === null || typeof filter !== 'object') {
     issue(out, `${path}.filter`, 'a search needs a filter (use {} for "a card")');
   } else {
-    checkFilter(filter, `${path}.filter`, out);
+    checkFilter(filter, `${path}.filter`, out, undefined, undefined, { searchLimitOk: true });
+    // CR 107.3c, 608.2h (Eldritch Evolution): the sum a search reads as its limit, with parts any amount of the effect may read.
+    if (isSearchLimitAmount(filter.manaValueAtMost)) {
+      checkAmount(filter.manaValueAtMost as Amount, `${path}.filter.manaValueAtMost`, scope, out);
+    }
     // CR 107.3a: "a creature card with mana value X or less" reads the X announced for the spell that is resolving.
     if (
       (filter.manaValueAtMost as { kind?: string } | undefined)?.kind === 'x' &&
@@ -15007,6 +15045,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           out,
           `${path}.objects.filter.manaValueAtMost`,
           'a limit that is the result of a die needs a rollDie before it in the same sequence (of two dice for the other result)',
+        );
+      }
+      // CR 510.2, 202.3 (Buster Sword): "with mana value less than or equal to that damage": the damage of the event that caused the trigger, which only such a trigger has.
+      if (dieLimit === 'triggerDamage' && scope.triggerDamage !== true) {
+        issue(
+          out,
+          `${path}.objects.filter.manaValueAtMost`,
+          "'triggerDamage' needs a triggered ability whose trigger is damage being dealt (dealtDamage, dealsCombatDamage, dealsDamage or noncombatDamageDealt) or life being gained (lifeGained)",
         );
       }
       // CR 608.2g: "then they may cast that card": another player casts the cards an earlier effect exiled.

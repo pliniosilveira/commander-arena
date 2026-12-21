@@ -399,6 +399,8 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
     'search your graveyard, hand, and/or library for a creature card and put it into your hand',
     // Finale of Devastation (CR 107.3a, 202.3): the mana value is at most the X of the spell.
     'search your library and/or graveyard for a creature card with mana value X or less and put it onto the battlefield',
+    // Eldritch Evolution (CR 107.3c, 701.23): the X of the noun is defined right after it, and the put is a sentence of its own.
+    "search your library for a creature card with mana value X or less, where X is 2 plus the sacrificed creature's mana value. Put that card onto the battlefield, then shuffle",
     // Tower Winder (CR 701.23a, 701.20a): several zones, the card revealed; the shuffle is another sentence.
     'search your library and/or graveyard for a card named Command Tower, reveal it, and put it into your hand',
     // Liliana's Influence, Jace's Ruse (CR 701.23a, 608.2d): the search is the controller's choice.
@@ -449,6 +451,8 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
     "search your graveyard, hand, and/or library for up to two cards named God-Pharaoh's Gift and put them onto the battlefield",
     "search their graveyard, hand, and/or library for a card named God-Pharaoh's Gift and put it onto the battlefield",
     'search your library and/or graveyard for creature cards with mana value X or less and put them onto the battlefield',
+    // The definition of X is read only after a noun that says "mana value X or less".
+    'search your library for a creature card, where X is 2 plus the sacrificed creature’s mana value. Put that card onto the battlefield, then shuffle',
     // The card cast is one card of the library, not revealed, found by you.
     'search your library for up to two instant cards and cast them without paying their mana costs',
     'search your library for an instant card, reveal it and cast it without paying its mana cost',
@@ -551,9 +555,22 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
           }
         }
       }
+      // Eldritch Evolution (CR 107.3c, 701.23): "a creature card with mana value X or less, where X is 2 plus the sacrificed creature's mana value. Put that card onto the battlefield, then
+      // shuffle.": the definition of the X of the noun comes right after it, and the put is a sentence of its own after it.
+      let limit: IrAmount | null = null;
+      if (cards.filter.manaValueAtMostX === true && cards.count === undefined) {
+        const whereX = sequence(
+          literal(', '),
+          family<IrAmount>('amount', { only: ['amount.where-x'] }),
+        )(ctx, after);
+        if (whereX.ok) {
+          limit = whereX.value[1];
+          after = whereX.pos;
+        }
+      }
       // Final Parting (CR 701.23d): after a counted noun the put may be a sentence of its own ("... for two cards. Put one into your hand and the other into your graveyard.").
       const counted = cards.count?.kind === 'number';
-      const tail = tailFor(cards, true, amount !== null || counted)(ctx, after);
+      const tail = tailFor(cards, true, amount !== null || counted || limit !== null)(ctx, after);
       if (!tail.ok) return tail;
       // Issue 104: with several zones the card is put at once, one card, with no shuffle in the sentence. Tower Winder (CR 701.20a): it may be revealed.
       if (zones !== null && (tail.value.shuffle.value || cards.plural || amount !== null)) {
@@ -565,11 +582,11 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
       }
       return {
         ok: true,
-        value: { cards, amount, zones, may: may.ok ? may.value.span : null, ...tail.value },
+        value: { cards, amount, limit, zones, may: may.ok ? may.value.span : null, ...tail.value },
         pos: tail.pos,
       };
     },
-    ({ cards, amount, zones, may, reveal, destinations, shuffle }) => ({
+    ({ cards, amount, limit, zones, may, reveal, destinations, shuffle }) => ({
       verb: 'search',
       args: {
         ...(may === null ? {} : { may: flag(true, may) }),
@@ -578,6 +595,7 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
         reveal,
         shuffle,
         ...(amount === null ? {} : { maxAmount: amount }),
+        ...(limit === null ? {} : { limitAmount: limit }),
         ...(zones === null ? {} : { zones }),
       },
     }),

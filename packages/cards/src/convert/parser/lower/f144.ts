@@ -82,13 +82,19 @@ function lowerHandByValueOfThatSpell(
 ): LowerResult<Effects> {
   const limit = amountArg(clause, 'valueLimit', ctx);
   if (!limit.ok) return limit;
-  const blocked = missingFeatures(['ability:castFreeManaValueOfTarget']);
+  // Buster Sword (CR 608.2g, 118.9, 202.3, 510.2): "cast a spell from your hand with mana value less than or equal to that damage without paying its mana cost": the limit is the damage of
+  // the event that caused the trigger, read by the engine as the effect starts.
+  const byDamage = typeof limit.value === 'object' && limit.value.kind === 'triggerDamage';
+  const blocked = missingFeatures(
+    byDamage ? ['effect:castFree'] : ['ability:castFreeManaValueOfTarget'],
+  );
   if (blocked.length > 0) return failure(clause, blocked);
-  // Only the target spell of an earlier sentence is "that spell" here: the limit must read a target.
+  // Only the target spell of an earlier sentence is "that spell" here: the limit must read a target (or, said of the damage of a trigger, that damage).
   if (
-    typeof limit.value !== 'object' ||
-    limit.value.kind !== 'manaValueOf' ||
-    limit.value.of.kind !== 'target'
+    !byDamage &&
+    (typeof limit.value !== 'object' ||
+      limit.value.kind !== 'manaValueOf' ||
+      limit.value.of.kind !== 'target')
   ) {
     return failure(clause);
   }

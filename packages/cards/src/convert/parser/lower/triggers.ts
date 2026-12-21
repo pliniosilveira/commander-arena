@@ -1647,6 +1647,18 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
       needs: ['selector:ownerOf', 'selector:triggerSubject'],
     };
   }
+  // Bloodchief Ascension (CR 404.1, 603.2): "whenever a card is put into an opponent's graveyard from anywhere, ... that player": the opponent whose graveyard it went to, the owner
+  // of the card (the engine's `putIntoGraveyard` of `who` `opponent` is the card of a player other than the controller of the ability).
+  if (
+    only.event === 'putIntoGraveyard' &&
+    only.opponentGraveyard === true &&
+    only.actor === undefined
+  ) {
+    return {
+      selector: { kind: 'ownerOf', of: { kind: 'triggerSubject' } },
+      needs: ['selector:ownerOf', 'selector:triggerSubject'],
+    };
+  }
   // CR 603.10a, 400.7: the player of a death trigger is the controller of the permanent that died, read from last-known information. The player of "whenever a creature an
   // opponent controls enters" is the controller of the permanent that entered (CR 110.2a): "that player".
   if (

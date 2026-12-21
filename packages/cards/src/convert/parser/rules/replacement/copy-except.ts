@@ -3,13 +3,89 @@
  * types and it has flying." (CR 614.12, 707.2, 707.9a, 707.9b: the permanent enters as a copy of a permanent of the kind, and the creature types and the keywords the exception names are
  * part of its copiable values.)
  */
-import { fail, literal, map, optional, pattern, sequence } from '../../combinators';
+import {
+  fail,
+  literal,
+  map,
+  optional,
+  type ParseContext,
+  type ParseResult,
+  pattern,
+  sequence,
+} from '../../combinators';
 import type { IrAbility, IrClause, IrKeywordList, IrNoun, IrTypeList } from '../../ir/types';
 import { KEYWORD_WORDS } from '../keyword/list';
 import { CREATURE_TYPES } from '../noun/creature-types';
 import { graveyardPhrase, permanentPhrase, withoutZone } from '../noun/phrases';
 import { defineRule, quietly, spanned } from '../registry';
 import { replacement } from './shared';
+
+type ExceptTail = {
+  readonly exceptTypes: IrTypeList;
+  readonly gained: IrKeywordList | null;
+  readonly end: { readonly pos: number };
+};
+
+/**
+ * The end of the sentence of the copy rules above: ", except it's a Dragon in addition to its other types[ and it has flying]." (CR 707.9b): a creature type of the table, and the keywords
+ * it has. `start` is the rule's start, for a failure.
+ */
+function exceptTail(
+  ctx: ParseContext,
+  from: number,
+  start: number,
+  id: string,
+): ParseResult<ExceptTail> {
+  const types = sequence(
+    pattern(/, except it['’]s an? /iu),
+    spanned(pattern(/[A-Z][a-z]+(?: [A-Z][a-z]+)*(?![\p{L}\p{N}])/u)),
+    literal(' in addition to its other types'),
+  )(ctx, from);
+  if (!types.ok) return types;
+  const subtypes = types.value[1].value[0].split(' ');
+  if (!subtypes.every((s) => CREATURE_TYPES.has(s))) return fail(ctx, start);
+  const gains = optional(
+    map(sequence(literal(' and it has '), spanned(KEYWORD_WORDS)), ([, words]) => words),
+    null,
+  )(ctx, types.pos);
+  if (!gains.ok) return gains;
+  const end = literal('.')(ctx, gains.pos);
+  if (!end.ok) return end;
+  const exceptTypes: IrTypeList = {
+    kind: 'typeList',
+    subtypes,
+    additive: true,
+    span: types.value[1].span,
+    rule: id,
+  };
+  const gained: IrKeywordList | null =
+    gains.value === null
+      ? null
+      : { kind: 'keywordList', names: gains.value.value, span: gains.value.span, rule: id };
+  return { ok: true, value: { exceptTypes, gained, end }, pos: end.pos };
+}
+
+function copyEvent(
+  what: IrNoun,
+  span: { readonly start: number; readonly end: number },
+  exceptTypes: IrTypeList,
+  gained: IrKeywordList | null,
+  id: string,
+): IrClause {
+  return {
+    kind: 'clause',
+    verb: 'entersAsCopy',
+    args: {
+      what,
+      duration: { kind: 'flag', value: false, span, rule: id },
+      exceptTypes,
+      ...(gained === null ? {} : { gains: gained }),
+    },
+    optional: true,
+    span,
+    rule: id,
+  };
+}
 
 /**
  * `replacement.enters-as-copy-except`: "You may have ~ enter as a copy of a creature you control with power 4 or greater, except it's a Dragon in addition to its other types and it has
@@ -51,21 +127,9 @@ export const REPLACEMENT_ENTERS_AS_COPY_EXCEPT = defineRule<IrAbility>({
     if (!kind.ok) return kind;
     // "of a creature" with no owner named is any creature on the battlefield: another statement.
     if (kind.value.value.controller === undefined) return fail(ctx, pos);
-    const types = sequence(
-      pattern(/, except it['’]s an? /iu),
-      spanned(pattern(/[A-Z][a-z]+(?: [A-Z][a-z]+)*(?![\p{L}\p{N}])/u)),
-      literal(' in addition to its other types'),
-    )(ctx, kind.pos);
-    if (!types.ok) return types;
-    const subtypes = types.value[1].value[0].split(' ');
-    if (!subtypes.every((s) => CREATURE_TYPES.has(s))) return fail(ctx, pos);
-    const gains = optional(
-      map(sequence(literal(' and it has '), spanned(KEYWORD_WORDS)), ([, words]) => words),
-      null,
-    )(ctx, types.pos);
-    if (!gains.ok) return gains;
-    const end = literal('.')(ctx, gains.pos);
-    if (!end.ok) return end;
+    const tail = exceptTail(ctx, kind.pos, pos, id);
+    if (!tail.ok) return tail;
+    const { exceptTypes, gained, end } = tail.value;
     const span = { start: pos, end: end.pos };
     const what: IrNoun = {
       kind: 'noun',
@@ -77,31 +141,68 @@ export const REPLACEMENT_ENTERS_AS_COPY_EXCEPT = defineRule<IrAbility>({
       span: kind.value.span,
       rule: id,
     };
-    const exceptTypes: IrTypeList = {
-      kind: 'typeList',
-      subtypes,
-      additive: true,
-      span: types.value[1].span,
-      rule: id,
-    };
-    const gained: IrKeywordList | null =
-      gains.value === null
-        ? null
-        : { kind: 'keywordList', names: gains.value.value, span: gains.value.span, rule: id };
-    const event: IrClause = {
-      kind: 'clause',
-      verb: 'entersAsCopy',
-      args: {
-        what,
-        duration: { kind: 'flag', value: false, span, rule: id },
-        exceptTypes,
-        ...(gained === null ? {} : { gains: gained }),
-      },
-      optional: true,
-      span,
-      rule: id,
-    };
+    const event = copyEvent(what, span, exceptTypes, gained, id);
     return { ok: true, value: replacement(id, span, event), pos: end.pos };
+  },
+});
+
+/**
+ * `replacement.enters-as-copy-except-mana-spent`: "You may have ~ enter as a copy of any creature on the battlefield with mana value less than or equal to the amount of mana spent to cast ~,
+ * except it's a Bird in addition to its other types and it has flying." (Mockingbird; CR 614.1c, 614.12, 707.9a, 707.9b, 202.3, 601.2h): as `replacement.enters-as-copy-except`, of any
+ * creature whoever controls it, whose mana value is at most the mana spent on the spell this permanent came from (0 when it was not cast). The engine's `entersAsCopy` with a
+ * `manaValueAtMost` of `manaSpent`. Not read: another kind of permanent, "a" for "any", a controller named, "less than" or another amount, "it" for "~", a missing end.
+ */
+export const REPLACEMENT_ENTERS_AS_COPY_EXCEPT_MANA_SPENT = defineRule<IrAbility>({
+  id: 'replacement.enters-as-copy-except-mana-spent',
+  family: 'replacement',
+  leading: ['you'],
+  cites: [
+    'CR 614.12 (Replacement Effects)',
+    'CR 707.2 (Copying Objects)',
+    'CR 707.9b (Copying Objects)',
+    'CR 202.3 (Mana Cost and Color)',
+    'CR 601.2h (Casting Spells)',
+  ],
+  examples: [
+    "You may have ~ enter as a copy of any creature on the battlefield with mana value less than or equal to the amount of mana spent to cast ~, except it's a Bird in addition to its other types and it has flying.",
+    "You may have ~ enter as a copy of any creature on the battlefield with mana value less than or equal to the amount of mana spent to cast ~, except it's a Shapeshifter in addition to its other types.",
+  ],
+  rejects: [
+    "You may have ~ enter as a copy of any creature on the battlefield with mana value less than or equal to the amount of mana spent to cast ~, except it's a Bird in addition to its other types and it has flying",
+    "You may have ~ enter as a copy of a creature on the battlefield with mana value less than or equal to the amount of mana spent to cast ~, except it's a Bird in addition to its other types and it has flying.",
+    "You may have ~ enter as a copy of any creature you control with mana value less than or equal to the amount of mana spent to cast ~, except it's a Bird in addition to its other types and it has flying.",
+    "You may have ~ enter as a copy of any creature on the battlefield with mana value less than the amount of mana spent to cast ~, except it's a Bird in addition to its other types and it has flying.",
+    "You may have ~ enter as a copy of any creature on the battlefield with mana value less than or equal to the amount of mana spent to cast it, except it's a Bird in addition to its other types and it has flying.",
+    "You may have ~ enter as a copy of any creature on the battlefield with mana value less than or equal to the amount of mana spent to cast ~, except it's a Bird and it has flying.",
+    "You may have ~ enter as a copy of any creature on the battlefield with mana value less than or equal to the amount of mana spent to cast ~, except it's a Bird in addition to its other types and it has flash.",
+    "You may have ~ enter as a copy of any creature on the battlefield with mana value less than or equal to the amount of mana spent to cast ~, except it's a Bird in addition to its other types. Draw a card.",
+  ],
+  parse: (ctx, pos) => {
+    const id = 'replacement.enters-as-copy-except-mana-spent';
+    const head = pattern(
+      /you may have ~ enter as a copy of any creature on the battlefield with mana value less than or equal to the amount of mana spent to cast ~/iu,
+    )(ctx, pos);
+    if (!head.ok) return head;
+    const tail = exceptTail(ctx, head.pos, pos, id);
+    if (!tail.ok) return tail;
+    const { exceptTypes, gained, end } = tail.value;
+    const span = { start: pos, end: end.pos };
+    const what: IrNoun = {
+      kind: 'noun',
+      det: 'a',
+      filter: { raw: 'creature', types: ['creature'] },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: head.pos },
+      rule: id,
+    };
+    const event = copyEvent(what, span, exceptTypes, gained, id);
+    const flagged: IrClause = {
+      ...event,
+      args: { ...event.args, manaSpentLimit: { kind: 'flag', value: true, span, rule: id } },
+    };
+    return { ok: true, value: replacement(id, span, flagged), pos: end.pos };
   },
 });
 
@@ -420,6 +521,7 @@ export const REPLACEMENT_ENTERS_AS_COPY_KEEP_NAME = defineRule<IrAbility>({
 
 export const COPY_EXCEPT_REPLACEMENT_RULES = [
   REPLACEMENT_ENTERS_AS_COPY_EXCEPT,
+  REPLACEMENT_ENTERS_AS_COPY_EXCEPT_MANA_SPENT,
   REPLACEMENT_ENTERS_AS_COPY_EXTRA_COUNTERS,
   REPLACEMENT_ENTERS_AS_COPY_GRAVEYARD,
   REPLACEMENT_ENTERS_AS_COPY_EXCEPT_TYPES,
