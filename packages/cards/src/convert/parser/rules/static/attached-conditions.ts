@@ -10,6 +10,7 @@ import { defineRule, family, quietly, spanned } from '../registry';
 import { scopeOf } from './angels';
 import { subjectNoun } from './angels-words';
 import { STATIC_CONDITION } from './conditional';
+import { restrictionEffects } from './restriction-words';
 
 const PERIOD = pattern(/\./);
 
@@ -229,7 +230,92 @@ export const STATIC_PREVENT_DAMAGE_TO_SELF_WHILE = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.attached-another-controls-otherwise`: "As long as another player controls enchanted creature, it can't attack or block. Otherwise, ~ has umbra armor." (Dog Umbra; CR 611.3a,
+ * 508.1a, 509.1a, 702.89a, 613.1f): while a player other than the Aura's controller controls the creature it enchants, the creature has the restrictions the first sentence says
+ * (`restrictionEffects` of an attached permanent); otherwise the Aura has umbra armor. Two conditions, one the negation of the other: "you control enchanted creature" is the engine's
+ * `objectMatches` of `attached` with `controller: 'you'`, read for the Aura's controller, so any other player of a table of any size is "another player". Not read: "an opponent", an
+ * Equipment, another "Otherwise" sentence than umbra armor, a missing period.
+ */
+export const STATIC_ATTACHED_ANOTHER_CONTROLS_OTHERWISE = defineRule<IrStatic>({
+  id: 'static.attached-another-controls-otherwise',
+  family: 'static',
+  leading: ['as'],
+  cites: [
+    'CR 611.3a (Continuous Effects)',
+    'CR 508.1a (Declare Attackers Step)',
+    'CR 509.1a (Declare Blockers Step)',
+    'CR 702.89a (Umbra Armor)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+  ],
+  examples: [
+    "As long as another player controls enchanted creature, it can't attack or block. Otherwise, ~ has umbra armor.",
+    "As long as another player controls enchanted creature, it can't block. Otherwise, ~ has umbra armor.",
+  ],
+  rejects: [
+    "As long as another player controls enchanted creature, it can't attack or block. Otherwise, ~ has umbra armor",
+    "As long as another player controls enchanted creature, it can't attack or block.",
+    "As long as an opponent controls enchanted creature, it can't attack or block. Otherwise, ~ has umbra armor.",
+    "As long as another player controls equipped creature, it can't attack or block. Otherwise, ~ has umbra armor.",
+    "As long as another player controls enchanted creature, it can't attack or block. Otherwise, ~ has flying.",
+    "As long as another player controls enchanted creature, it can't attack or block, otherwise ~ has umbra armor.",
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.attached-another-controls-otherwise';
+    const read = sequence(
+      literal('as long as another player controls '),
+      ATTACHED,
+      literal(', it '),
+      restrictionEffects('attached'),
+      spanned(literal('. Otherwise, ~')),
+      literal(' has umbra armor'),
+      PERIOD,
+    )(ctx, pos);
+    if (!read.ok) return read;
+    const [, host, , restrictions, self] = read.value;
+    if (host.det !== 'enchanted') return fail(ctx, pos);
+    const span = { start: pos, end: read.pos };
+    const yours: IrCondition = {
+      kind: 'condition',
+      test: {
+        kind: 'attachedTo',
+        filter: { ...host.filter, controller: 'you' },
+        via: 'enchanted',
+      },
+      span,
+      rule: id,
+    };
+    const another: IrCondition = {
+      kind: 'condition',
+      test: { kind: 'not', term: yours },
+      span,
+      rule: id,
+    };
+    const selfSpan = { start: self.span.end - 1, end: self.span.end };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject: host,
+        effects: restrictions,
+        effectConditions: restrictions.map(() => another),
+        also: [
+          {
+            subject: subjectNoun('self', '~', selfSpan, id),
+            effects: [{ kind: 'grantUmbraArmor' }],
+            condition: yours,
+          },
+        ],
+        span,
+        rule: id,
+      },
+      pos: read.pos,
+    };
+  },
+});
+
 export const ATTACHED_CONDITION_STATIC_RULES = [
+  STATIC_ATTACHED_ANOTHER_CONTROLS_OTHERWISE,
   STATIC_ATTACHED_KEYWORDS_IF,
   STATIC_PREVENT_DAMAGE_TO_ATTACHED,
   STATIC_PREVENT_DAMAGE_TO_SELF_WHILE,

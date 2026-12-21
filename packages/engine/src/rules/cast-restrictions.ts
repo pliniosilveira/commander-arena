@@ -107,7 +107,9 @@ function forbiddenByCastLimit(state: GameState, seat: SeatId, spell: GameObject)
       ) {
         continue;
       }
-      const { ofTypes, notOfTypes, max } = a.static;
+      const { ofTypes, notOfTypes, max, players } = a.static;
+      // CR 303.4m (Curse of Exhaustion): "Enchanted player can't cast ...": only the player the Aura is attached to.
+      if (players === 'enchantedPlayer' && obj.attachedToPlayer !== seat) continue;
       const kindOf = (cardTypes: readonly CardType[]): boolean =>
         (ofTypes === undefined || cardTypes.some((t) => ofTypes.includes(t))) &&
         (notOfTypes === undefined || !cardTypes.some((t) => notOfTypes.includes(t)));

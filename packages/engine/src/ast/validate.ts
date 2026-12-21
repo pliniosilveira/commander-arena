@@ -1671,14 +1671,16 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         if (s.ability.functionsIn !== undefined) {
           issue(out, `${path}.ability.functionsIn`, 'a granted ability works on the battlefield');
         }
+        // Dog Umbra (CR 702.89a, 611.3a): "Otherwise, this Aura has umbra armor": the Aura gives it to itself (`this`, on a face that is an Aura: `umbraFaceIssues`).
         if (
-          s.subject?.kind !== 'filter' ||
-          !filterSome(s.subject.filter, (f) => f.subtypes?.includes('Aura') === true)
+          s.subject?.kind !== 'this' &&
+          (s.subject?.kind !== 'filter' ||
+            !filterSome(s.subject.filter, (f) => f.subtypes?.includes('Aura') === true))
         ) {
           issue(
             out,
             `${path}.subject`,
-            'umbra armor is given to a group of Auras (a filter subject that names the subtype Aura)',
+            'umbra armor is given to the Aura itself or to a group of Auras (a filter subject that names the subtype Aura)',
           );
         }
       } else if (s.ability?.kind === 'static' && s.ability.static?.kind === 'costIncrease') {

@@ -456,6 +456,14 @@ export function checkAttachmentFace(
       "controller 'enchantedPlayer' needs an Aura that enchants a player (CR 303.4m)",
     );
   }
+  // CR 303.4m (Curse of Exhaustion): "Enchanted player can't cast more than one spell each turn" is read from an Aura that enchants a player.
+  if (!enchantsPlayer && JSON.stringify(abilities).includes('"players":"enchantedPlayer"')) {
+    issue(
+      out,
+      `${path}.abilities`,
+      'castLimitPerTurn of the enchanted player needs an Aura that enchants a player (CR 303.4m)',
+    );
+  }
   // CR 303.4m (Archnemesis): "attach this Aura to that player" is the instruction of an Aura that enchants a player.
   if (!enchantsPlayer && JSON.stringify(abilities).includes('"kind":"attachToPlayer"')) {
     issue(
