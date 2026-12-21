@@ -2253,6 +2253,7 @@ describe('unmatched abilities', () => {
       'effect.choose-reveal-put-all-hand',
       'effect.reveal-until-may-cast',
       'effect.reveal-until-may-put-rest-bottom',
+      'effect.reveal-until-mana-value-branch',
       'effect.put-hand-bottom-any-draw-one-more',
       'effect.put-hand-both-top-or-bottom',
       'effect.put-graveyard-top',

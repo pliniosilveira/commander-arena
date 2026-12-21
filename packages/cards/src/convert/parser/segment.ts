@@ -1156,6 +1156,9 @@ const FIGHTS_TARGET = /^[^.]* fights [^.]*target [^.]*\.$/i;
 const EXILE_IF_THAT_WOULD_DIE_THIS_TURN =
   /^if that creature would die this turn, exile it instead\.$/i;
 const IF_YOU_DONT_HAND = /^if you don['’]t, put it into your hand\.$/i;
+/** "If its mana value is less than or equal to the number of lands you control, put it onto the battlefield." (Part in Friendship, CR 202.3, 608.2c): the test of the card a reveal found, before "Otherwise, put it into your hand." (`effect.reveal-until-mana-value-branch`). */
+const IF_ITS_MANA_VALUE_AT_MOST_ONTO =
+  /^if its mana value is less than or equal to [^.]*, put it onto the battlefield\.$/i;
 
 /**
  * "Exile cards from the top of your library until you exile a nonland card. You may cast it without paying its mana cost if that spell's
@@ -2916,6 +2919,16 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, REVEAL_UNTIL) &&
       said(b, MAY_PUT_THAT_CARD_ONTO) &&
       said(c, IF_YOU_DONT_HAND) &&
+      said(d, PUT_THE_REST)
+    ) {
+      out.push({ start: a.start, end: d.end });
+      i += 3;
+    } else if (
+      a !== undefined &&
+      d !== undefined &&
+      said(a, REVEAL_UNTIL) &&
+      said(b, IF_ITS_MANA_VALUE_AT_MOST_ONTO) &&
+      said(c, OTHERWISE_PUT_INTO_HAND) &&
       said(d, PUT_THE_REST)
     ) {
       out.push({ start: a.start, end: d.end });

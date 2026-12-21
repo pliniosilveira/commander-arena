@@ -2,10 +2,10 @@
  * Effect rule of the From Cute to Brute deck, group C (Plargg, Dean of Chaos): "Reveal cards from the top of your library until you reveal a nonlegendary, nonland card with mana value 3 or
  * less. You may cast that card without paying its mana cost. Put all revealed cards not cast this way on the bottom of your library in a random order."
  */
-import { literal, optional, sequence } from '../../combinators';
-import type { IrNoun } from '../../ir/types';
+import { literal, optional, pattern, sequence } from '../../combinators';
+import type { IrAmount, IrNoun } from '../../ir/types';
 import { comparisonSuffix, withComparison } from '../noun/phrases';
-import { defineRule } from '../registry';
+import { defineRule, family } from '../registry';
 import { TAKEN_CARD } from './library';
 import { type Clauses, single } from './operands';
 
@@ -118,7 +118,57 @@ export const EFFECT_REVEAL_UNTIL_MAY_PUT_REST_BOTTOM = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.reveal-until-mana-value-branch`: "reveal cards from the top of your library until you reveal a creature card. If its mana value is less than or equal to the number of lands you
+ * control, put it onto the battlefield. Otherwise, put it into your hand. Put the rest on the bottom of your library in a random order" (Part in Friendship; CR 701.20 Reveal, 202.3 and
+ * 202.3e: the mana value of the card found, an {X} counting 0 in the library, 608.2c: the test is read as the instruction runs, 401.4). Four sentences that `splitSentences` keeps together.
+ * The engine's `revealUntil` that moves nothing (`put: 'none'`; the rest go to the bottom in a random order), then a `conditional` on the mana value of the card found (`moved`) that puts it
+ * onto the battlefield, or else into the hand. Not read: another player's library, a count of cards, a "may", another test, another place for either branch or for the rest.
+ */
+export const EFFECT_REVEAL_UNTIL_MANA_VALUE_BRANCH = defineRule<Clauses>({
+  id: 'effect.reveal-until-mana-value-branch',
+  family: 'effect',
+  leading: ['reveal'],
+  cites: [
+    'CR 701.20 (Reveal)',
+    'CR 202.3 (Mana Value)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 401.4 (Library)',
+  ],
+  examples: [
+    'reveal cards from the top of your library until you reveal a creature card. If its mana value is less than or equal to the number of lands you control, put it onto the battlefield. Otherwise, put it into your hand. Put the rest on the bottom of your library in a random order',
+    'reveal cards from the top of your library until you reveal a nonland permanent card. if its mana value is less than or equal to the number of creatures you control, put it onto the battlefield. otherwise, put it into your hand. put the rest on the bottom of your library in a random order',
+  ],
+  rejects: [
+    'reveal cards from the top of your library until you reveal a creature card. If its mana value is less than or equal to the number of lands you control, put it onto the battlefield. Otherwise, put it into your hand',
+    'reveal cards from the top of your library until you reveal a creature card. If its mana value is less than or equal to the number of lands you control, you may put it onto the battlefield. Otherwise, put it into your hand. Put the rest on the bottom of your library in a random order',
+    'reveal cards from the top of your library until you reveal a creature card. If its mana value is greater than or equal to the number of lands you control, put it onto the battlefield. Otherwise, put it into your hand. Put the rest on the bottom of your library in a random order',
+    'reveal cards from the top of your library until you reveal a creature card. If its mana value is less than or equal to the number of lands you control, put it into your hand. Otherwise, put it onto the battlefield. Put the rest on the bottom of your library in a random order',
+    'reveal cards from the top of your library until you reveal a creature card. If its mana value is less than or equal to the number of lands you control, put it onto the battlefield. Otherwise, put it into your graveyard. Put the rest on the bottom of your library in a random order',
+    'reveal cards from the top of your library until you reveal a creature card. If its mana value is less than or equal to the number of lands you control, put it onto the battlefield. Otherwise, put it into your hand. Put the rest on the bottom of your library in any order',
+    'reveal cards from the top of your library until you reveal two creature cards. If its mana value is less than or equal to the number of lands you control, put it onto the battlefield. Otherwise, put it into your hand. Put the rest on the bottom of your library in a random order',
+    'reveal cards from the top of target player’s library until you reveal a creature card. If its mana value is less than or equal to the number of lands you control, put it onto the battlefield. Otherwise, put it into your hand. Put the rest on the bottom of your library in a random order',
+  ],
+  parse: single(
+    'effect.reveal-until-mana-value-branch',
+    sequence(
+      literal('reveal cards from the top of your library until you reveal '),
+      family<IrNoun>('noun', { only: ['noun.library-card'] }),
+      literal('. if its mana value is less than or equal to '),
+      family<IrAmount>('amount'),
+      pattern(
+        /, put it onto the battlefield\. otherwise, put it into your hand\. put the rest on the bottom of your library in a random order(?![\p{L}\p{N}])/iu,
+      ),
+    ),
+    ([, card, , limit]) => ({
+      verb: 'revealUntilManaValueBranch',
+      args: { card: { ...card, upTo: false, plural: false }, limit },
+    }),
+  ),
+});
+
 export const REVEAL_UNTIL_CAST_EFFECT_RULES = [
   EFFECT_REVEAL_UNTIL_MAY_CAST,
   EFFECT_REVEAL_UNTIL_MAY_PUT_REST_BOTTOM,
+  EFFECT_REVEAL_UNTIL_MANA_VALUE_BRANCH,
 ];
