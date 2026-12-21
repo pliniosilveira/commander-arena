@@ -27,7 +27,7 @@ import { typeChangeOf, typeChangeWords } from '../../game/type-changes';
 import { castCostChanged, costsX, costText, symbolsText, withX } from '../decisions/cast-cost';
 import { asFace, faceCostText, faceFacts, faceRole, otherFaceOf } from '../decisions/layouts';
 import { chosenModeTexts } from '../decisions/modes-picker';
-import { kickedWords, replicatedWords, typeLine } from '../format';
+import { kickedWords, replicatedWords, splicedWords, typeLine } from '../format';
 import { ManaCost } from '../mana';
 import { objectIndex } from '../panels/objects';
 import { stackWording } from '../panels/stack-wording';
@@ -253,6 +253,8 @@ function PreviewDetails({ object }: { object: ObjectView }) {
   const replicated = replicatedWords(object);
   if (replicated !== null)
     facts.push(`${replicated.charAt(0).toUpperCase()}${replicated.slice(1)}`);
+  const spliced = splicedWords(object);
+  if (spliced !== null) facts.push(`${spliced.charAt(0).toUpperCase()}${spliced.slice(1)}`);
   if (object.copy === true) facts.push('A copy of a spell: not a card');
   if (object.flashback === true) facts.push('Cast with flashback');
   if (object.free === true) facts.push('Cast without paying its mana cost');

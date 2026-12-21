@@ -42,6 +42,7 @@ type Range = Pick<ChooseCardsDecision, 'min' | 'max'> &
       | 'maxTotalPower'
       | 'distinctNames'
       | 'onePerCardType'
+      | 'payableSets'
     >
   >;
 
@@ -56,6 +57,15 @@ export function toggleFound(
   id: ObjectId,
 ): readonly ObjectId[] {
   return togglePermanent(chosen, decision, id);
+}
+
+/** Whether the picks are no cards or the members, in any order, of one of the sets a splice question lists as payable. */
+function isPayableSet(
+  chosen: readonly ObjectId[],
+  sets: NonNullable<Range['payableSets']>,
+): boolean {
+  if (chosen.length === 0) return true;
+  return sets.some((set) => set.length === chosen.length && chosen.every((id) => set.includes(id)));
 }
 
 /** True when the picks have a mana value over the limit the decision sets (none: false). */
@@ -104,6 +114,11 @@ export function foundReady(chosen: readonly ObjectId[], decision: Range): boolea
   ) {
     return false;
   }
+  // CR 702.47a, 601.2f (Splice): the cards picked together must be one of the sets whose splice costs can be paid with the spell's cost (none is declining), which the engine would
+  // refuse otherwise.
+  if (decision.payableSets !== undefined && !isPayableSet(chosen, decision.payableSets)) {
+    return false;
+  }
   // CR 202.3: "any number of cards with total mana value N or less": the cards picked may not add up to more, which the engine would refuse otherwise.
   if (overTotal(chosen, decision)) return false;
   const { orSingle } = decision;
@@ -123,6 +138,10 @@ export function foundHint(chosen: readonly ObjectId[], decision: Range): string 
     chosen.length <= decision.max
   ) {
     return 'Choose lands that share a land type';
+  }
+  // CR 702.47a, 601.2f (Splice): the splice costs of the cards picked have to be payable together with the cost of the spell.
+  if (decision.payableSets !== undefined) {
+    return 'Choose cards whose splice costs you can pay together with the spell’s cost';
   }
   // CR 208.1 (Moorland Rescuer): "total power X or less".
   if (decision.maxTotalPower !== undefined && overTotal(chosen, decision)) {
@@ -279,6 +298,8 @@ export function confirmLabel(
     const verb = castVerb({ prompt: decision.prompt ?? '' });
     return chosen.length === 0 ? `Don't ${verb}` : `${capital(verb)} it`;
   }
+  // CR 702.47a (Splice): the cards revealed and spliced onto the Arcane spell being cast, or none.
+  if (decision.purpose === 'splice') return chosen.length === 0 ? "Don't splice" : 'Splice';
   // D-151 (CR 701.4a): reveal a card from the hand or choose a permanent; the choice is made, so there is no "none".
   if (decision.purpose === 'behold') return 'Behold';
   // D-225 (CR 701.20a): the card revealed for a land's "you may reveal a card"; the choice is made, so there is no "none".
@@ -350,7 +371,12 @@ const capital = (text: string): string => `${text.charAt(0).toUpperCase()}${text
  * first card to the first destination, a put on top puts the first card on top (D-091).
  */
 export function pickOrderMatters(decision: Pick<ChooseCardsDecision, 'purpose' | 'max'>): boolean {
-  return (decision.purpose === 'search' || decision.purpose === 'putOnTop') && decision.max > 1;
+  return (
+    (decision.purpose === 'search' ||
+      decision.purpose === 'putOnTop' ||
+      decision.purpose === 'splice') &&
+    decision.max > 1
+  );
 }
 
 /** "1st from top" for a put on top, "1st" for a search: the order of one pick. */
@@ -397,6 +423,9 @@ export function foundDetail(decision: ChooseCardsDecision, chosen: readonly Obje
       : count;
   }
   if (!pickOrderMatters(decision)) return count;
+  if (decision.purpose === 'splice') {
+    return `${count}. The order you pick them in matters: the first you pick happens first, after the spell's own text.`;
+  }
   return decision.purpose === 'putOnTop'
     ? `${count}. The order you pick them in matters: the first you pick ends on top of your library.`
     : `${count}. The order you pick them in matters: the first goes to the first place named.`;
@@ -418,6 +447,7 @@ export function foundBadge(
   if (at === -1) return null;
   if (decision.purpose === 'cast') return capital(castVerb({ prompt: decision.prompt ?? '' }));
   if (decision.purpose === 'discard') return 'Discard';
+  if (decision.purpose === 'splice') return 'Splice';
   if (decision.purpose === 'behold') return 'Behold';
   if (decision.purpose === 'reveal') return 'Reveal';
   if (decision.purpose === 'split') return 'To the bottom';
@@ -618,6 +648,8 @@ const WAITING_WORDS: Readonly<Record<NonNullable<GameView['waitingOn']>['purpose
   lookSplit: 'sorting the top cards of their library',
   cast: 'choosing a card to cast or play without paying its mana cost',
   behold: 'beholding',
+  // CR 702.47a (Splice): the cards revealed are shown by the event, so the words name none.
+  splice: 'choosing cards to splice onto a spell they are casting',
   reveal: 'choosing a card to reveal',
   split: 'choosing one of the exiled cards',
   copy: 'choosing a card to become a copy of',
@@ -706,6 +738,11 @@ function unlessDiscardPrompt(
   return unlessPaysPrompt(unless.cost, { ...decision, sourceName: source.name }, index, seatCount);
 }
 
+/** CR 702.47a (Splice): the cards of the hand revealed and spliced onto the Arcane spell being cast, their text after the spell's own, in the order picked. */
+function splicePrompt(decision: ChooseCardsDecision, index: Index): string {
+  return `Splice cards from your hand onto ${nameOf(index, decision.source)}, in the order their text happens`;
+}
+
 /**
  * The words of a hand discard's question. The engine's own prompt ("Discard a card.") says nothing
  * of why, so a cost says it: "Discard a card as an additional cost to cast X." for a spell,
@@ -719,6 +756,7 @@ export function cardsPrompt(decision: ChooseCardsDecision, index: Index, seatCou
   if (decision.purpose === 'move') return movePrompt(decision, index);
   if (decision.purpose === 'lookTake') return lookTakePrompt(decision, index);
   if (decision.purpose === 'cast') return castPrompt(decision, index);
+  if (decision.purpose === 'splice') return splicePrompt(decision, index);
   if (decision.orSingle !== undefined) return discardUnlessPrompt(decision, index);
   if (decision.purpose !== 'discard') return decision.prompt;
   const ward = wardDiscard(decision, index);
@@ -847,6 +885,7 @@ export function discardTitle(decision: ChooseCardsDecision, index: Index): strin
     const looked = decision.looked?.length ?? decision.legal.length;
     return `Top ${plural(looked, 'card')} of your library`;
   }
+  if (decision.purpose === 'splice') return `Splice onto ${nameOf(index, decision.source)}`;
   if (decision.purpose === 'cast') {
     const source = nameOf(index, decision.source);
     return castVerb(decision) === 'play' ? `Play for free: ${source}` : `Cast for free: ${source}`;
