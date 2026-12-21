@@ -2337,7 +2337,9 @@ export function objectRefOf(
       !ctx.faceSubtypes.includes(needed) ||
       types.length !== 1 ||
       // Issue 128 (Mechanized Production): the host of an Aura with "Enchant artifact" may be an artifact too.
-      (types[0] !== 'creature' && !(types[0] === 'artifact' && noun.det === 'enchanted')) ||
+      // Teferi's Talent (CR 303.4b): the host of an Aura with "Enchant planeswalker" is a planeswalker.
+      (types[0] !== 'creature' &&
+        !((types[0] === 'artifact' || types[0] === 'planeswalker') && noun.det === 'enchanted')) ||
       (noun.filter.supertypes?.length ?? 0) > 0
     ) {
       return failure(noun, []);

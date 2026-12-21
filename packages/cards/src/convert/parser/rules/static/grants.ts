@@ -688,6 +688,8 @@ export const STATIC_ATTACHED = defineRule<IrStatic>({
     'Enchanted permanent gets +1/+1.',
     'Equipped creature has "{T}: Add {G}."',
     'Enchanted land has "{T}, Pay 1 life: Draw a card."',
+    // Rowan's Talent (CR 606.3, 613.1f): a loyalty ability the enchanted planeswalker has as its own.
+    'Enchanted planeswalker has "[+1]: Up to one target creature gets +2/+0 and gains first strike and trample until end of turn."',
     // Harold and Bob, First Numens (CR 303.4m, 205.3i, 122.1i, 605.3b): the host named by a basic land type, and a mana ability with an effect on you of its own sentence.
     'Enchanted Forest has "{T}: Add {G}{G}."',
     'Enchanted Forest has "{T}: Add three mana of any one color. You get two rad counters."',

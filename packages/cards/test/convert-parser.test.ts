@@ -753,6 +753,7 @@ describe('unmatched abilities', () => {
       'trigger.activate-any-ability',
       'trigger.activate-ability-of-attached',
       'trigger.activate-loyalty-ability',
+      'trigger.activate-loyalty-ability-of-attached',
       'trigger.activate-ninjutsu-ability',
       'trigger.targets-activated-batch',
       'trigger.you-or-permanent-becomes-target',

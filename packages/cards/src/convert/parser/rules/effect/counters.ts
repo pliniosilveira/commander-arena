@@ -151,6 +151,8 @@ export const EFFECT_ADD_COUNTERS = defineRule<Clauses>({
     'put a +1/+1 counter on each of those Vampires',
     'put a +1/+1 counter on equipped creature',
     'put two +1/+1 counters on equipped creature',
+    // Teferi's Talent (CR 303.4b, 122.1): the planeswalker an Aura with "Enchant planeswalker" is attached to.
+    'put a loyalty counter on enchanted planeswalker',
     "put two +1/+1 counters on each creature you control that's a Zombie or Mutant",
   ],
   rejects: [
