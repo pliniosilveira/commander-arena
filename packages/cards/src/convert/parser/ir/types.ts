@@ -4129,11 +4129,6 @@ export type IrStaticEffect =
 export interface IrStaticPart {
   readonly subject: IrNoun;
   readonly effects: readonly IrStaticEffect[];
-  /**
-   * "As long as another player controls enchanted creature, it can't attack or block. Otherwise, this Aura has umbra armor." (Dog Umbra, CR 611.3a): the part's own condition, on a
-   * statement whose effects each have theirs (`effectConditions`); only that lowering reads it.
-   */
-  readonly condition?: IrCondition;
 }
 
 export interface IrStatic extends IrNode {

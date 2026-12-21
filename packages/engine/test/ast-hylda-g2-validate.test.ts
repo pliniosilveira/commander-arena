@@ -255,7 +255,7 @@ describe('the intervening "if" about the permanent an Aura enchants (D-520, CR 6
           filter: { zone: 'graveyard' },
         }),
       ),
-      'no zone, owner or stackKind',
+      'no zone, controller, owner or stackKind',
     );
     has(
       full(

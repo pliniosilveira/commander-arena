@@ -2033,48 +2033,28 @@ function lowerEffectConditions(
   if (
     effectConditions.length !== statement.effects.length ||
     statement.condition !== undefined ||
-    (statement.also ?? []).some((part) => part.condition === undefined)
+    statement.also !== undefined
   ) {
     return failure(ability);
   }
-  const conditionOf = (written: IrCondition): LowerResult<Condition> | null => {
-    ctx.staticCondition = true;
-    ctx.staticSubjectIsSelf = false;
-    const lowered = lowerCondition(written, true, ctx);
-    ctx.staticCondition = false;
-    if (!lowered.ok) return lowered;
-    return conditionNamesLayerValue(lowered.value) ? null : lowered;
-  };
   const abilities: Ability[] = [];
   for (const [i, effect] of statement.effects.entries()) {
     const written = effectConditions[i];
     if (written === undefined) return failure(ability);
     let condition: Condition | undefined;
     if (written !== null) {
-      const lowered = conditionOf(written);
-      if (lowered === null) return failure(ability);
+      ctx.staticCondition = true;
+      ctx.staticSubjectIsSelf = false;
+      const lowered = lowerCondition(written, true, ctx);
+      ctx.staticCondition = false;
       if (!lowered.ok) return lowered;
+      if (conditionNamesLayerValue(lowered.value)) return failure(ability);
       condition = lowered.value;
     }
     const done = lowerPart(
       { subject: statement.subject, effects: [effect] },
       ability,
       condition,
-      ctx,
-    );
-    if (!done.ok) return done;
-    abilities.push(...done.value);
-  }
-  // Dog Umbra (CR 611.3a): "Otherwise, this Aura has umbra armor": another subject, with a condition of its own.
-  for (const part of statement.also ?? []) {
-    if (part.condition === undefined) return failure(ability);
-    const lowered = conditionOf(part.condition);
-    if (lowered === null) return failure(ability);
-    if (!lowered.ok) return lowered;
-    const done = lowerPart(
-      { subject: part.subject, effects: part.effects },
-      ability,
-      lowered.value,
       ctx,
     );
     if (!done.ok) return done;

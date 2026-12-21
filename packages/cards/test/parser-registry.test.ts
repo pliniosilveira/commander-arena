@@ -379,7 +379,6 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.as-enters-roll-dice': asIs,
   'static.self-chosen-type': asIs,
   'static.attached': asIs,
-  'static.attached-another-controls-otherwise': asIs,
   'static.attached-keywords-if': asIs,
   'static.monarch-controls-attached': asIs,
   'static.you-control-attached': asIs,

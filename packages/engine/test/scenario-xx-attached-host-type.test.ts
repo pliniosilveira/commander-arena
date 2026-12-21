@@ -209,8 +209,6 @@ describe('GRANTABLE_KEYWORDS is exported for the parser', () => {
         'undying',
         // Issue 135 (CR 702.79a): persist, given by an effect (Dusk Legion Sergeant), expanded when granted like undying.
         'persist',
-        // CR 702.134a, 702.134b: mentor, given by an Aura (Nyxborn Unicorn); each instance granted triggers separately.
-        'mentor',
       ].sort(),
     );
     for (const excluded of ['flash', 'protection', 'cycling', 'enchant', 'equip']) {

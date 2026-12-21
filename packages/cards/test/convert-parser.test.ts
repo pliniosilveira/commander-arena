@@ -2945,7 +2945,6 @@ describe('unmatched abilities', () => {
       'static.attached',
       'static.permanents',
       'static.each',
-      'static.attached-another-controls-otherwise',
       'static.attached-keywords-if',
       'static.prevent-damage-to-attached',
       'static.prevent-damage-to-self-while',

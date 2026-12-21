@@ -430,16 +430,14 @@ function checkStaticTerm(c: Condition, path: string, out: AstIssue[]): void {
         (f) =>
           f.zone !== undefined ||
           f.stackKind !== undefined ||
-          // Dog Umbra (CR 611.3a, 613.1b): "as long as another player controls enchanted creature": who controls the permanent it is attached to, after layer 2, against the
-          // controller of the permanent with the ability ("you"); no other player is named.
-          (f.controller !== undefined && f.controller !== 'you') ||
+          f.controller !== undefined ||
           f.owner !== undefined,
       )
     ) {
       issue(
         out,
         `${path}.filter`,
-        "objectMatches describes the object (type, subtype, color, ...): no zone, owner or stackKind, and no controller but 'you'",
+        'objectMatches describes the object (type, subtype, color, ...): no zone, controller, owner or stackKind',
       );
     }
   } else if (c?.kind === 'and' || c?.kind === 'or') {
