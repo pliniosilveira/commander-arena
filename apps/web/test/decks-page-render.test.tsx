@@ -58,6 +58,24 @@ describe('the precons on the decks page (issue 93)', () => {
     expect(out).not.toContain('checked=""');
   });
 
+  test("each precon shows its commander's colors, colorless as {C}, and nothing when unknown", () => {
+    const render = (colors?: readonly string[]) =>
+      renderToStaticMarkup(
+        <PreconDecksView
+          precons={[precon(colors === undefined ? {} : { colors })]}
+          onToggle={() => {}}
+          onView={() => {}}
+          onReset={() => {}}
+        />,
+      );
+    const golgari = render(['B', 'G']);
+    expect(golgari).toContain('data-testid="deck-colors"');
+    expect(golgari).toContain('ms-b"');
+    expect(golgari).toContain('ms-g"');
+    expect(render([])).toContain('ms-c"');
+    expect(render()).not.toContain('deck-colors');
+  });
+
   test('without a precon the page says none is installed', () => {
     expect(
       renderToStaticMarkup(
