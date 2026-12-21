@@ -94,6 +94,7 @@ const EXECUTABLE_KEYWORDS = [
   'buyback', // scenario-xx-galadriel-g3-spells
   'offspring', // scenario-xx-offspring
   'squad', // scenario-xx-squad
+  'splice', // scenario-splice
   'skulk', // scenario-xx-keywords2-combat
   'battleCry', // scenario-xx-keywords2-combat
   'mentor', // scenario-xx-keywords2-combat
@@ -270,6 +271,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   buyback: { kind: 'buyback', cost: [{ kind: 'mana', symbols: ['2'] }] },
   offspring: { kind: 'offspring', cost: [{ kind: 'mana', symbols: ['1'] }] },
   squad: { kind: 'squad', cost: [{ kind: 'mana', symbols: ['1', 'W'] }] },
+  splice: { kind: 'splice', onto: 'Arcane', cost: [{ kind: 'mana', symbols: ['1', 'R'] }] },
   skulk: { kind: 'skulk' },
   battleCry: { kind: 'battleCry' },
   mentor: { kind: 'mentor' },
@@ -381,41 +383,46 @@ describe('supported feature gate', () => {
             : // Only an instant or a sorcery has buyback (CR 702.27a).
               kind === 'buyback'
               ? syntheticCard('SYNTHETIC Buyback Peek')
-              : // Only an Equipment has living weapon (CR 702.92a).
-                kind === 'livingWeapon'
-                ? syntheticCard('SYNTHETIC Husk Blade')
-                : // Job select (CR 702.182a) is an Equipment's too.
-                  kind === 'jobSelect' || kind === 'forMirrodin'
-                  ? syntheticCard('SYNTHETIC Job Blade')
-                  : // D-145: escalate belongs to a modal spell, Hideaway to a permanent (CR 702.120a, 702.75a).
-                    kind === 'escalate'
-                    ? syntheticCard('SYNTHETIC Escalating Charm')
-                    : kind === 'entwine'
-                      ? syntheticCard('SYNTHETIC Entwined Charm')
-                      : kind === 'hideaway'
-                        ? syntheticCard('SYNTHETIC Hidden Cache')
-                        : // CR 702.145: daybound and nightbound belong to the faces of a transforming card.
-                          kind === 'daybound' || kind === 'nightbound'
-                          ? syntheticCard('SYNTHETIC Dayfang Cub // Nightfang Wolf')
-                          : // D-151: read ahead belongs to a Saga with chapter abilities (CR 702.155b).
-                            kind === 'aftermath'
-                            ? syntheticCard('SYNTHETIC Rite // Toll')
-                            : kind === 'fuse'
-                              ? // CR 702.102a: fuse belongs to a split card.
-                                syntheticCard('SYNTHETIC Flare // Rust')
-                              : kind === 'readAhead'
-                                ? syntheticCard('SYNTHETIC Reading Rite')
-                                : kind === 'reconfigure'
-                                  ? // CR 702.151: an Equipment creature.
-                                    syntheticCard('SYNTHETIC Reconfigure Blade')
-                                  : kind === 'levelUp'
-                                    ? // CR 702.87b: level up belongs to a leveler card.
-                                      syntheticCard('SYNTHETIC Leveler')
-                                    : kind === 'rebound' || kind === 'cipher' || kind === 'paradigm'
-                                      ? sorceryWithKeyword(KEYWORD_SAMPLES[kind] as Keyword)
-                                      : kind === 'ravenous'
-                                        ? xCardWithKeyword(KEYWORD_SAMPLES[kind] as Keyword)
-                                        : cardWithKeyword(KEYWORD_SAMPLES[kind] as Keyword);
+              : // Splice (CR 702.47a) belongs to an instant or sorcery whose text is a plain effect.
+                kind === 'splice'
+                ? syntheticCard('SYNTHETIC Splice Life')
+                : // Only an Equipment has living weapon (CR 702.92a).
+                  kind === 'livingWeapon'
+                  ? syntheticCard('SYNTHETIC Husk Blade')
+                  : // Job select (CR 702.182a) is an Equipment's too.
+                    kind === 'jobSelect' || kind === 'forMirrodin'
+                    ? syntheticCard('SYNTHETIC Job Blade')
+                    : // D-145: escalate belongs to a modal spell, Hideaway to a permanent (CR 702.120a, 702.75a).
+                      kind === 'escalate'
+                      ? syntheticCard('SYNTHETIC Escalating Charm')
+                      : kind === 'entwine'
+                        ? syntheticCard('SYNTHETIC Entwined Charm')
+                        : kind === 'hideaway'
+                          ? syntheticCard('SYNTHETIC Hidden Cache')
+                          : // CR 702.145: daybound and nightbound belong to the faces of a transforming card.
+                            kind === 'daybound' || kind === 'nightbound'
+                            ? syntheticCard('SYNTHETIC Dayfang Cub // Nightfang Wolf')
+                            : // D-151: read ahead belongs to a Saga with chapter abilities (CR 702.155b).
+                              kind === 'aftermath'
+                              ? syntheticCard('SYNTHETIC Rite // Toll')
+                              : kind === 'fuse'
+                                ? // CR 702.102a: fuse belongs to a split card.
+                                  syntheticCard('SYNTHETIC Flare // Rust')
+                                : kind === 'readAhead'
+                                  ? syntheticCard('SYNTHETIC Reading Rite')
+                                  : kind === 'reconfigure'
+                                    ? // CR 702.151: an Equipment creature.
+                                      syntheticCard('SYNTHETIC Reconfigure Blade')
+                                    : kind === 'levelUp'
+                                      ? // CR 702.87b: level up belongs to a leveler card.
+                                        syntheticCard('SYNTHETIC Leveler')
+                                      : kind === 'rebound' ||
+                                          kind === 'cipher' ||
+                                          kind === 'paradigm'
+                                        ? sorceryWithKeyword(KEYWORD_SAMPLES[kind] as Keyword)
+                                        : kind === 'ravenous'
+                                          ? xCardWithKeyword(KEYWORD_SAMPLES[kind] as Keyword)
+                                          : cardWithKeyword(KEYWORD_SAMPLES[kind] as Keyword);
       expect(validateCard(card), kind).toEqual([]);
     }
     for (const kind of NOT_EXECUTABLE_KEYWORDS) {

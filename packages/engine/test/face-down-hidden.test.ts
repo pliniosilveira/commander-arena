@@ -468,6 +468,7 @@ const EVENT_CARD_FIELDS: Readonly<Record<GameEvent['kind'], readonly string[]>> 
   scried: [],
   surveiled: [],
   cardsRevealed: ['cards', 'names'],
+  spliced: ['cards', 'names'],
   optionalAnswered: [],
   replacementChosen: [],
   optionChosen: [],
