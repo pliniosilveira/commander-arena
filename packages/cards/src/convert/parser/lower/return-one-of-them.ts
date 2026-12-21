@@ -45,7 +45,29 @@ const LOYALTY_TWICE_THIS_TURN: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "You may activate the loyalty abilities of planeswalkers you control twice this turn rather than only once." (Urza Assembles the Titans, CR 606.3, 611.2c): the engine's
+ * `yourPlaneswalkersLoyaltyTimesThisTurn` of 2, a rule for the controller that covers every planeswalker they control this turn. The "you may" is the permission itself, so it is required
+ * and asks nothing now.
+ */
+const PLANESWALKERS_LOYALTY_TWICE_THIS_TURN: Lowering<IrClause, Effects> = {
+  head: 'planeswalkersLoyaltyTwiceThisTurn',
+  id: 'lower.planeswalkers-loyalty-twice-this-turn',
+  needs: ['effect:yourPlaneswalkersLoyaltyTimesThisTurn'],
+  // The "you may" is the permission, not an offer to give it.
+  acceptsOptional: true,
+  lower(clause) {
+    if (!clause.optional) return failure(clause);
+    return {
+      ok: true,
+      value: [{ kind: 'yourPlaneswalkersLoyaltyTimesThisTurn', times: 2 }],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const RETURN_ONE_OF_THEM_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   RETURN_ONE_OF_THEM,
   LOYALTY_TWICE_THIS_TURN,
+  PLANESWALKERS_LOYALTY_TWICE_THIS_TURN,
 ];

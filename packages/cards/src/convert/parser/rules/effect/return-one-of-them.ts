@@ -5,6 +5,9 @@
  *   trigger, still the same permanents, and returns it. The engine's `moveToZone` to the hand of a `choose` with `fromTriggerSources`; the lowering reads it only in the ability of such a trigger.
  * - `effect.loyalty-twice-this-turn`: "activate loyalty abilities of ~ twice this turn rather than only once" (CR 606.3), after "you may": a permission for the permanent with the ability, not
  *   an instruction to accept or decline; the lowering reads it only with that "you may". The engine's `loyaltyTimesThisTurn` of 2.
+ * - `effect.planeswalkers-loyalty-twice-this-turn`: "activate the loyalty abilities of planeswalkers you control twice this turn rather than only once" (Urza Assembles the Titans, CR 606.3,
+ *   611.2c), after "you may": the same permission for every planeswalker the controller controls this turn, including one that comes later (a rule of the game, not a change of objects).
+ *   The engine's `yourPlaneswalkersLoyaltyTimesThisTurn` of 2.
  */
 import { pattern } from '../../combinators';
 import { BOUNDARY } from '../noun/phrases';
@@ -13,6 +16,7 @@ import { type Clauses, single } from './operands';
 
 const RETURN_ONE_OF_THEM = 'effect.return-one-of-them';
 const LOYALTY_TWICE = 'effect.loyalty-twice-this-turn';
+const PLANESWALKERS_LOYALTY_TWICE = 'effect.planeswalkers-loyalty-twice-this-turn';
 
 export const EFFECT_RETURN_ONE_OF_THEM = defineRule<Clauses>({
   id: RETURN_ONE_OF_THEM,
@@ -73,7 +77,37 @@ export const EFFECT_LOYALTY_TWICE_THIS_TURN = defineRule<Clauses>({
   ),
 });
 
+export const EFFECT_PLANESWALKERS_LOYALTY_TWICE_THIS_TURN = defineRule<Clauses>({
+  id: PLANESWALKERS_LOYALTY_TWICE,
+  family: 'effect',
+  leading: ['activate'],
+  cites: ['CR 606.3 (Loyalty Abilities)', 'CR 611.2c (Continuous Effects)'],
+  examples: [
+    'activate the loyalty abilities of planeswalkers you control twice this turn rather than only once',
+    'Activate the loyalty abilities of planeswalkers you control twice this turn rather than only once',
+  ],
+  rejects: [
+    'activate the loyalty abilities of planeswalkers you control three times this turn rather than only once',
+    'activate the loyalty abilities of planeswalkers you control twice each turn rather than only once',
+    'activate the loyalty abilities of planeswalkers you control twice this turn',
+    'activate the loyalty abilities of planeswalkers your opponents control twice this turn rather than only once',
+    'activate the loyalty abilities of planeswalkers you control twice this turn rather than only once and draw a card',
+    'activate the loyalty abilities of ~ twice this turn rather than only once',
+  ],
+  parse: single(
+    PLANESWALKERS_LOYALTY_TWICE,
+    pattern(
+      new RegExp(
+        `activate the loyalty abilities of planeswalkers you control twice this turn rather than only once${BOUNDARY}(?!\\s+and${BOUNDARY}|,)`,
+        'iu',
+      ),
+    ),
+    () => ({ verb: 'planeswalkersLoyaltyTwiceThisTurn', args: {} }),
+  ),
+});
+
 export const RETURN_ONE_OF_THEM_EFFECT_RULES = [
   EFFECT_RETURN_ONE_OF_THEM,
   EFFECT_LOYALTY_TWICE_THIS_TURN,
+  EFFECT_PLANESWALKERS_LOYALTY_TWICE_THIS_TURN,
 ].map(quietly);

@@ -8308,6 +8308,13 @@ export type Effect =
    */
   | { readonly kind: 'loyaltyTimesThisTurn'; readonly times: number }
   /**
+   * "You may activate the loyalty abilities of planeswalkers you control twice this turn rather than only once." (Urza Assembles the Titans; CR 606.3, 611.2c): for the rest of the turn
+   * the loyalty abilities of each planeswalker the controller of the effect controls may be activated `times` times in all instead of once. It modifies the rules of the game, not an
+   * object (CR 611.2c), so a planeswalker that comes under that player's control later in the turn is covered too. Not additive: with other such effects the greatest number decides
+   * (the rulings of 2022-09-09). It does not need its source to stay on the battlefield.
+   */
+  | { readonly kind: 'yourPlaneswalkersLoyaltyTimesThisTurn'; readonly times: number }
+  /**
    * "Move a loyalty counter from this artifact onto that planeswalker." (CR 122.1, 122.6; Gatewatch Beacon): up to `count` counters of the kind `counter` are taken off the permanent with the
    * ability and put on each permanent `to` names (the one the trigger is about, `triggerSubject`), as the effect runs. With none on the source, or the source gone, nothing moves; a
    * permanent that can't have counters of the kind (CR 122.6) gets none, and the counters taken off are gone. The counters go on as the effect of a spell or ability, so a replacement
