@@ -110,7 +110,8 @@ const SCOPE_WORDS = '(all|all combat|all noncombat) damage';
  * `static.prevent-damage-to-attached`: "Prevent all damage that would be dealt to enchanted creature.", "As long as you have a full party, prevent all damage that would be dealt
  * to equipped creature." (CR 615.1, 615.6, 303.4, 301.5, 604.4): the Aura or Equipment prevents all the damage of the scope that would be dealt to the permanent it is attached to,
  * perhaps while a condition holds (read for the controller of the Aura or Equipment). Only all of it, to the attached permanent, with no duration. Not read: "the next 3 damage",
- * a source ("by creatures"), another recipient, "to ~" (`static.prevent-damage-to-self`) and a duration.
+ * a source ("by creatures"), another recipient, "to ~" (`static.prevent-damage-to-self`) and a duration. "Prevent all damage that would be dealt by enchanted creature." (Temporal
+ * Isolation) is the damage the attached permanent deals, with no condition.
  */
 export const STATIC_PREVENT_DAMAGE_TO_ATTACHED = defineRule<IrStatic>({
   id: 'static.prevent-damage-to-attached',
@@ -128,6 +129,9 @@ export const STATIC_PREVENT_DAMAGE_TO_ATTACHED = defineRule<IrStatic>({
     'Prevent all noncombat damage that would be dealt to enchanted creature.',
     'As long as you have a full party, prevent all damage that would be dealt to equipped creature.',
     'As long as you control a Cleric, prevent all combat damage that would be dealt to enchanted creature.',
+    // Temporal Isolation (CR 615.1, 303.4): the damage the attached permanent deals, whoever the recipient.
+    'Prevent all damage that would be dealt by enchanted creature.',
+    'Prevent all combat damage that would be dealt by equipped creature.',
   ],
   rejects: [
     'Prevent all damage that would be dealt to equipped creature',
@@ -141,6 +145,10 @@ export const STATIC_PREVENT_DAMAGE_TO_ATTACHED = defineRule<IrStatic>({
     'As long as you have a full party prevent all damage that would be dealt to equipped creature.',
     'As long as you have a full party, prevent all damage that would be dealt to ~.',
     'As long as you have a full party, draw a card.',
+    'Prevent all damage that would be dealt by enchanted creature',
+    'Prevent all damage that would be dealt by enchanted creatures.',
+    'Prevent all damage that would be dealt by enchanted creature this turn.',
+    'As long as you have a full party, prevent all damage that would be dealt by equipped creature.',
   ],
   parse: (ctx, pos) => {
     const lead = sequence(STATIC_CONDITION, literal(', '))(ctx, pos + 'as long as '.length);
@@ -148,7 +156,7 @@ export const STATIC_PREVENT_DAMAGE_TO_ATTACHED = defineRule<IrStatic>({
     if (/^as /iu.test(ctx.text.slice(pos, pos + 3)) && !hasLead) return fail(ctx, pos);
     const start = hasLead && lead.ok ? lead.pos : pos;
     const read = sequence(
-      pattern(new RegExp(`prevent ${SCOPE_WORDS} that would be dealt to `, 'iu')),
+      pattern(new RegExp(`prevent ${SCOPE_WORDS} that would be dealt (to|by) `, 'iu')),
       ATTACHED,
       PERIOD,
     )(ctx, start);
@@ -156,12 +164,19 @@ export const STATIC_PREVENT_DAMAGE_TO_ATTACHED = defineRule<IrStatic>({
     const [head, subject] = read.value;
     const word = (head[1] ?? '').toLowerCase();
     const scope = word === 'all combat' ? 'combat' : word === 'all noncombat' ? 'noncombat' : 'all';
+    // "dealt by enchanted creature" (Temporal Isolation, CR 615.1, 303.4): the engine's `preventDamageAround` of `dealtByAttached`, which takes no condition.
+    const by = (head[2] ?? '').toLowerCase() === 'by';
+    if (by && hasLead) return fail(ctx, pos);
     return {
       ok: true,
       value: {
         kind: 'static',
         subject,
-        effects: [{ kind: 'preventDamageToThis', scope }],
+        effects: [
+          by
+            ? { kind: 'preventDamageAround', scope, events: 'dealtByAttached' }
+            : { kind: 'preventDamageToThis', scope },
+        ],
         ...(hasLead && lead.ok ? { condition: lead.value[0] } : {}),
         span: { start: pos, end: read.pos },
         rule: 'static.prevent-damage-to-attached',

@@ -1518,6 +1518,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.redirect-damage': asIs,
   'replacement.damage-bonus': asIs,
   'replacement.damage-mill': asIs,
+  // Harsh Judgment (CR 614.9): damage a spell would deal to you is dealt to its controller.
+  'replacement.redirect-damage-to-source-controller': asIs,
+  // Saving Grace (CR 614.9): the effect of an Aura's enters trigger.
+  'effect.redirect-damage-to-enchanted': permanent((e) => `When ~ enters, ${e}.`),
   'replacement.damage-bonus-noncombat': asIs,
   'replacement.damage-bonus-another': asIs,
   'replacement.damage-bonus-power': asIs,

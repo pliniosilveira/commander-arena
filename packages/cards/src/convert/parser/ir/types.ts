@@ -3799,6 +3799,7 @@ export type IrStaticEffect =
       readonly scope: 'all' | 'combat' | 'noncombat';
       readonly events:
         | 'dealtByThis'
+        | 'dealtByAttached'
         | 'dealtToYouAndYourOtherPermanents'
         | 'dealtToYouAndYourPlaneswalkers'
         | 'dealtToYouAndYourPermanents'

@@ -776,6 +776,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       if (
         !isOneOf(s.events, [
           'dealtByThis',
+          'dealtByAttached',
           'dealtToYouAndYourOtherPermanents',
           'dealtToYouAndYourPlaneswalkers',
           'dealtToYouAndYourPermanents',

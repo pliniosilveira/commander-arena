@@ -14509,8 +14509,18 @@ export type Replacement =
       readonly you: boolean;
       /** The other permanents among the recipients ("other permanents you control"): no zone, `controller: 'you'`. */
       readonly permanents?: ObjectFilter;
-      /** Absent: the damage is dealt to the permanent with the ability. `attached`: to the permanent it is attached to (an Aura; `you` only). */
-      readonly to?: 'attached';
+      /**
+       * Absent: the damage is dealt to the permanent with the ability. `attached`: to the permanent it is attached to (an Aura; `you` only).
+       * `sourceController` ("If an instant or sorcery spell of the chosen color would deal damage to you, it deals that damage to its controller instead.", Harsh Judgment,
+       * CR 614.9, 120.3): the damage the sources `sources` matches would deal to the controller of the permanent is dealt by the same source to the controller of the source
+       * (as it is, or as it last was, CR 113.7a) instead; `you` only, and nothing happens when that player is the recipient already or has left the game (CR 614.9).
+       */
+      readonly to?: 'attached' | 'sourceController';
+      /**
+       * With `sourceController` only, and required there: the sources whose damage is redirected, read as the damage would be dealt (`damageSourceMatches`: a spell on the stack is a
+       * source, CR 609.7), for the controller of the permanent with the ability, whose `chosen` color "of the chosen color" reads (CR 607.2d).
+       */
+      readonly sources?: ObjectFilter;
     }
   /**
    * "If a red source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 2 instead."
@@ -16070,11 +16080,14 @@ export type StaticEffect =
       readonly kind: 'preventDamageAround';
       readonly scope: PreventScope;
       /**
+       * `dealtByAttached` ("Prevent all damage that would be dealt by enchanted creature.", Temporal Isolation, CR 615.1, 303.4, 301.5): every event whose source is the permanent
+       * this Aura or Equipment is attached to, whoever or whatever the recipient is; nothing while it is attached to nothing.
        * `dealtToYouAndYourPlaneswalkers` ("If a source would deal damage to you or a planeswalker you control", Ajani Steadfast's emblem, CR 114.4, 120.3): the recipient is the
        * controller or a planeswalker permanent that controller controls (this one included, which is why it is said apart from `dealtToYouAndYourOtherPermanents`).
        */
       readonly events:
         | 'dealtByThis'
+        | 'dealtByAttached'
         | 'dealtToYouAndYourOtherPermanents'
         | 'dealtToYouAndYourPlaneswalkers'
         | 'dealtToYouAndYourPermanents'
