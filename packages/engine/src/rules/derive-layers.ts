@@ -146,9 +146,9 @@ function replaceSubtypeSets(
   return [...new Set([...subtypes.filter((s) => !sets.has(subtypeSet(s))), ...next])];
 }
 
-/** CR 612.8: the name an object has after the effects that set it, the last one winning (timestamp order, CR 613.7). */
-export function applyNameEffects(base: string, effects: readonly ContinuousEffect[]): string {
-  let name = base;
+/** CR 612.8: the name the effects that set one give an object, the last one winning (timestamp order, CR 613.7); undefined when none sets it. */
+export function nameSetBy(effects: readonly ContinuousEffect[]): string | undefined {
+  let name: string | undefined;
   for (const e of ofKind(effects, 'setTypes')) {
     if (e.change.name !== undefined) name = e.change.name;
   }

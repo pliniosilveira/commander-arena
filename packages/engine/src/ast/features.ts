@@ -1428,6 +1428,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'tokenCreatedFirstTime',
     // Vraska the Unseen: "whenever a creature deals combat damage to ~" (`dealtDamage` with `by`).
     'dealtDamageBySource',
+    // Wiretapping: "Whenever you draw your first card during each of your draw steps" (`drawn` with `firstInDrawStep`).
+    'drawnFirstInDrawStep',
   ],
   keywordKinds: [
     'flying',
@@ -3102,6 +3104,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'grantUnearthToGraveyardCards',
     // "Each creature card in your graveyard has scavenge. The scavenge cost is equal to its mana cost." (CR 702.97a).
     'grantScavengeToGraveyardCards',
+    // Witness Protection: "Enchanted creature ... is a ... creature ... named Legitimate Businessperson." (CR 612.8).
+    'setTypesName',
   ],
   // D-286: `pair`, "each of those creatures" of a soulbond card, for a modification of power and toughness, a granted keyword or a granted ability only.
   staticSubjectKinds: ['this', 'attached', 'filter', 'pair'],
@@ -4206,6 +4210,8 @@ export const TRIGGER_FEATURES = [
   'tokenCreatedFirstTime',
   /** "Whenever a creature deals combat damage to ~" (CR 120.3, 603.2, Vraska the Unseen): the engine's `dealtDamage` with `by`; `triggerSources` is then the creature that dealt it. */
   'dealtDamageBySource',
+  /** "Whenever you draw your first card during each of your draw steps" (CR 504.1, 121.1, 603.2, Wiretapping): the engine's `drawn` with `firstInDrawStep`. */
+  'drawnFirstInDrawStep',
 ] as const;
 export type TriggerFeatureKind = (typeof TRIGGER_FEATURES)[number];
 
@@ -5433,6 +5439,8 @@ export const STATIC_KINDS = [
   'grantUnearthToGraveyardCards',
   /** "Each creature card in your graveyard has scavenge. The scavenge cost is equal to its mana cost" (CR 702.97a): the engine's `grantScavengeToGraveyardCards`. */
   'grantScavengeToGraveyardCards',
+  /** "Enchanted creature ... is a ... creature ... named Legitimate Businessperson" (CR 612.8, Witness Protection): the engine's static `setTypes` with `name`. */
+  'setTypesName',
 ] as const;
 export type StaticKind = (typeof STATIC_KINDS)[number];
 
@@ -6572,6 +6580,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   tokenCreatedFirstTime: true,
   cyclesCard: true,
   dealtDamageBySource: true,
+  drawnFirstInDrawStep: true,
 };
 const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   flying: true,

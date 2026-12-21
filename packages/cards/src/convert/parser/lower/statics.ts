@@ -798,11 +798,18 @@ function effectOf(
         if (subject.kind !== 'this' || !onlyCreature) return failure(at);
         types = ['creature'];
       }
+      // Witness Protection (CR 612.8): "... named Legitimate Businessperson": the name goes with the type line it is said with; needs the card types.
+      if (effect.name !== undefined) {
+        if (types.length === 0) return failure(at);
+        const blocked = missingFeatures(['static:setTypesName']);
+        if (blocked.length > 0) return failure(at, blocked);
+      }
       return ok({
         kind: 'setTypes',
         subject: plainAttached(subject),
         ...(types.length > 0 ? { types: types as CardType[] } : {}),
         ...(effect.subtypes.length > 0 ? { subtypes: [...effect.subtypes] } : {}),
+        ...(effect.name === undefined ? {} : { name: effect.name }),
       });
     }
     case 'allCreatureTypes': {
@@ -1071,7 +1078,9 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'setColors':
       return ['static:setColors'];
     case 'replaceTypes':
-      return ['static:setTypes'];
+      return effect.name === undefined
+        ? ['static:setTypes']
+        : ['static:setTypes', 'static:setTypesName'];
     case 'loseTypes':
       return ['static:loseTypes'];
     case 'allCreatureTypes':

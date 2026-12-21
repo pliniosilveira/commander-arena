@@ -2926,6 +2926,19 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           issue(out, `${path}.exceptFirstInDrawStep`, 'exceptFirstInDrawStep does not go with nth');
         }
       }
+      // CR 504.1 (Wiretapping): "your first card during each of your draw steps": one draw of the draw step, so not with a count or its opposite.
+      if (t.firstInDrawStep !== undefined) {
+        if (t.firstInDrawStep !== true) {
+          issue(out, `${path}.firstInDrawStep`, 'firstInDrawStep must be true');
+        }
+        if (t.nth !== undefined || t.exceptFirstInDrawStep !== undefined) {
+          issue(
+            out,
+            `${path}.firstInDrawStep`,
+            'firstInDrawStep does not go with nth or exceptFirstInDrawStep',
+          );
+        }
+      }
       break;
     case 'damageBatch':
       // CR 120.2, 603.2c: a filter of the sources, whom they damaged, and how many sources.
