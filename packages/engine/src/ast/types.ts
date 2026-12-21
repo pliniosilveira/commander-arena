@@ -16810,7 +16810,7 @@ export interface ManaAbility {
   /**
    * Other effects of the same ability (CR 605.1a allows them): "~ deals 1 damage to you." They
    * run right after the mana is added, in the same resolution (CR 605.3b). Only effects with
-   * no target and no decision are valid: damage to you, you lose life, you gain life.
+   * no target and no decision are valid: damage to you, you lose life, you gain life, and `restrict` of the permanent itself ("~ doesn't untap during your next untap step").
    */
   readonly also?: readonly Effect[];
   /** "Activate only if you control a Swamp." (CR 602.5b, D-099): see the activated ability. */
