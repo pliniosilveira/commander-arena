@@ -235,6 +235,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Silent-Blade Oni and Extract Brain: looking at a hand shows the cards only in the question of which spell to cast, so a hand with no spell to cast shows nothing.
 - Vronos, Masked Inquisitor: "can't be blocked" given for good is a rules-modifying effect, not a granted ability, so "loses all abilities" does not remove it.
 - Jace, Architect of Thought: the +1 "until your next turn" ability does not end early when its controller leaves the game (CR 800.4m).
+- **Player control** (CR 723): only control of an opponent's library search (723.2, Opposition Agent) is built, not of a whole turn (723.1). The controlled player cannot concede (723.6) and the controller does not see their hand (723.4).
 - Sarkhan the Masterless and Sparkshaper Visionary: a planeswalker that becomes a creature keeps its planeswalker subtypes besides the creature types given.
 - The Mimeoplasm: a token that is a copy of it enters as itself and exiles nothing; a commander it exiles from a graveyard is not offered the command zone.
 - Cipher: a spell cast with flashback, jump-start, aftermath, harmonize or rebound is put where those say and not encoded; the encoded card is not shown on its creature.
