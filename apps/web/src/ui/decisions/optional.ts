@@ -585,6 +585,22 @@ export function optionalAsk(d: ConfirmOptionalDecision, index: Index, seatCount 
       cancellable: true,
     };
   }
+  if (d.purpose === 'payLifeColorReduction') {
+    // The Defiler cycle (CR 118.8, 601.2b, 601.2f): an optional additional cost of life a permanent (`subject`) gives the spell, asked as it is cast, only when the whole cost with it
+    // can be paid. Paying takes colored mana off the spell; declining casts it without; Cancel rewinds the cast (CR 733).
+    const permanent =
+      (d.subject === undefined ? undefined : index.get(d.subject)?.name) ?? 'a permanent';
+    const life = (d.cost ?? []).reduce(
+      (n, c) => n + (c.kind === 'payLife' && typeof c.amount === 'number' ? c.amount : 0),
+      0,
+    );
+    return {
+      prompt: `Pay ${life} life for ${d.sourceName}? ${permanent} makes it cost less if you do.`,
+      yes: `Pay ${life} life`,
+      no: "Don't pay",
+      cancellable: true,
+    };
+  }
   if (d.purpose === 'offspring') {
     // Offspring (CR 702.175a, 601.2b): asked as the spell is cast, only when the whole cost with it can be paid. Declining casts the spell without it; Cancel rewinds the
     // cast (CR 733).

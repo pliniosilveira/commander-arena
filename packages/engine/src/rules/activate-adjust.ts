@@ -11,6 +11,7 @@ import type { Cost, ObjectFilter } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import { opponentsOf } from '../state/ops';
 import type { ActivatedAbility, GameObject, GameState } from '../state/types';
+import { objectIncreaseFor } from './ability-object-tax';
 import { amountOf } from './amounts';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
@@ -109,6 +110,7 @@ export function abilityManaCost(
   const more =
     own +
     untargetedIncreaseFor(state, seat) +
+    objectIncreaseFor(state, source) +
     adjustedBy(() => targetIncreases(state, seat), targets);
   let free =
     boastReductionFor(state, seat, ability) +
@@ -437,7 +439,7 @@ export function abilityAdjusters(
 export function untargetedIncreaseFor(state: GameState, seat: SeatId): number {
   let total = 0;
   for (const source of abilityIncreaseSources(state)) {
-    if (source.targeting !== undefined) continue;
+    if (source.targeting !== undefined || source.objects !== undefined) continue;
     const owner = controllerOf(state, source.object);
     if (!opponentsOf(state, owner).includes(seat)) continue;
     if (source.duringYourTurn === true && state.turn.activeSeat !== owner) continue;

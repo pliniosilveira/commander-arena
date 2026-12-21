@@ -32,6 +32,14 @@ export function effectForGift(gift: GiftKind): Effect {
     case 'card':
       // CR 702.174e: "The chosen player draws a card."
       return { kind: 'draw', player: RECIPIENT, count: 1 };
+    case 'food':
+      // CR 702.174d: "The chosen player creates a Food token." (CR 111.10b: the predefined Food token).
+      return {
+        kind: 'createToken',
+        token: { kind: 'preset', preset: 'Food' },
+        count: 1,
+        controller: RECIPIENT,
+      };
     case 'tappedFish':
       // CR 702.174f: "The chosen player creates a tapped 1/1 blue Fish creature token."
       return {

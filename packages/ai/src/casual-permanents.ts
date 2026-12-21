@@ -593,6 +593,13 @@ export function confirmOptional(d: ConfirmOptionalDecision, view: GameView): Act
     // CR 118.8 (waterbend): the engine asks only when the whole cost with it can be paid, so the mana or the permanents to tap are there; the better spell is worth it, so the agent pays.
     return { kind: 'acceptOptional' };
   }
+  if (d.purpose === 'payLifeColorReduction') {
+    // The Defiler cycle (CR 118.8, 601.2f): 2 life for one colored mana off the spell; the engine asks only when the cost with it can be paid (and pays it without asking when the
+    // spell needs it), so the agent pays while its life is comfortable.
+    return ownLife(view) > PAY_LIFE_ABOVE
+      ? { kind: 'acceptOptional' }
+      : { kind: 'declineOptional' };
+  }
   if (d.purpose === 'costChoice') return chooseAdditionalCost(d, view);
   // CR 103.6: "begin the game with this card on the battlefield?" (a Leyline): a free permanent, so the agent always takes it.
   if (d.purpose === 'openingHand') return { kind: 'acceptOptional' };

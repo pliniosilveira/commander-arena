@@ -121,6 +121,15 @@ describe('a static group of Auras attached to permanents you control gives umbra
       ).join('\n'),
     ).toContain('umbra armor is given to the Aura itself or to a group of Auras');
   });
+
+  // Dog Umbra (CR 702.89a): an Aura may give umbra armor to itself; a face that is no Aura may not.
+  test('umbra armor given to the permanent itself needs a face that is an Aura', () => {
+    expect(
+      messages(
+        creature(giveUmbra({ kind: 'grantAbility', subject: { kind: 'this' }, ability: UMBRA })),
+      ).join('\n'),
+    ).toContain('a face that gives it to itself must be an enchantment with the subtype Aura');
+  });
 });
 
 describe('Trigger.becomesAttached', () => {

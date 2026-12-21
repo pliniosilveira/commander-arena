@@ -36,6 +36,8 @@ interface NamedTypes {
   readonly additive: boolean;
   /** "Enchanted creature is legendary" (On Serra's Wings, CR 205.4a, 613.1d): supertypes added to the object's own. Left out: none. */
   readonly supertypes?: readonly Supertype[];
+  /** "... named Legitimate Businessperson" (Witness Protection, CR 612.8): the name the object has instead of its own. Left out: its name stays. */
+  readonly name?: string;
 }
 interface NamedColors {
   readonly kind: 'colors';
@@ -292,6 +294,7 @@ function scan(state: GameState): Index {
             types: s.types ?? [],
             additive: s.additive === true,
             ...(s.supertypes === undefined ? {} : { supertypes: s.supertypes }),
+            ...(s.name === undefined ? {} : { name: s.name }),
           },
           ...condition,
         });
@@ -739,6 +742,7 @@ export function groupTypeEffects(
           ...(src.what.subtypes.length === 0 ? {} : { subtypes: src.what.subtypes }),
           ...(src.what.types.length === 0 ? {} : { types: src.what.types }),
           ...(src.what.supertypes === undefined ? {} : { supertypes: src.what.supertypes }),
+          ...(src.what.name === undefined ? {} : { name: src.what.name }),
         },
       });
       continue;

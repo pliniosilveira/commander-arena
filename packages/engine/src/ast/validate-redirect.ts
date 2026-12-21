@@ -135,6 +135,45 @@ export function checkRedirectReplacement(r: Replacement, path: string, out: AstI
   }
   if (r?.kind !== 'redirectDamage') return false;
   if (typeof r.you !== 'boolean') issue(out, `${path}.you`, 'you is true or false');
+  if (r.to === 'sourceController') {
+    // Harsh Judgment (CR 614.9, 120.3): damage some sources would deal to the controller is dealt to the controller of the source.
+    if (r.you !== true || r.permanents !== undefined) {
+      issue(
+        out,
+        path,
+        'a redirection to the controller of the source covers "you" alone: you true, no permanents',
+      );
+    }
+    if (r.sources === null || typeof r.sources !== 'object') {
+      issue(
+        out,
+        `${path}.sources`,
+        'sourceController needs the filter of the sources it redirects',
+      );
+      return true;
+    }
+    checkFilter(r.sources, `${path}.sources`, out);
+    if (
+      filterSome(
+        r.sources,
+        (f) =>
+          f.owner !== undefined ||
+          f.controller !== undefined ||
+          f.manaValueX !== undefined ||
+          f.powerX !== undefined,
+      )
+    ) {
+      issue(
+        out,
+        `${path}.sources`,
+        'the sources of a redirection to their controller name no owner, controller or X',
+      );
+    }
+    return true;
+  }
+  if (r.sources !== undefined) {
+    issue(out, `${path}.sources`, 'sources goes only with to: "sourceController"');
+  }
   if (r.to !== undefined) {
     if (r.to !== 'attached')
       issue(out, `${path}.to`, `unknown destination ${JSON.stringify(r.to)}`);
@@ -222,6 +261,8 @@ export function redirectFaceIssues(face: CardFace, path: string, out: AstIssue[]
         }
         return;
       }
+      // Harsh Judgment (CR 614.9): the damage goes to a player, so any permanent may have it.
+      if (a.replacement.to === 'sourceController') return;
       if (face.types.includes('creature')) return;
       issue(
         out,

@@ -202,4 +202,34 @@ describe('the requirements as far as the limits and costs let them be (CR 509.1c
     expect(withRequiredBlocks(d, [])).toEqual([]);
     expect(withinBlockBudget(d, [])).toEqual([]);
   });
+
+  test('a tax on one creature only (CR 509.1c, 509.1d): the creature that blocks for free still must, and is never trimmed', () => {
+    const d = {
+      ...decision(
+        [{ id: 1 }, { id: 4 }],
+        [
+          { blocker: 2, canBlock: [1, 4] },
+          { blocker: 3, canBlock: [1, 4], must: true },
+        ],
+      ),
+      blockCost: { cost: ['3'], affordable: 0, source: id(9), blockers: [id(2)] },
+    };
+    expect(withRequiredBlocks(d, [])).toEqual([{ blocker: id(3), attacker: id(1) }]);
+    expect(
+      withinBlockBudget(d, [
+        { blocker: id(2), attacker: id(1) },
+        { blocker: id(3), attacker: id(4) },
+      ]),
+    ).toEqual([{ blocker: id(3), attacker: id(4) }]);
+    const paid = { ...d, blockCost: { ...d.blockCost, affordable: 1 } };
+    expect(
+      withinBlockBudget(paid, [
+        { blocker: id(2), attacker: id(1) },
+        { blocker: id(3), attacker: id(4) },
+      ]),
+    ).toEqual([
+      { blocker: id(2), attacker: id(1) },
+      { blocker: id(3), attacker: id(4) },
+    ]);
+  });
 });

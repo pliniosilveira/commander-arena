@@ -7,16 +7,20 @@ import type { IrCondition, IrNoun } from '../../ir/types';
 import { defineRule, spanned } from '../registry';
 
 /**
- * `condition.this-has-no-counters`: "~ has no charge counters on it", "~ has no +1/+1 counters on it" (CR 122.1: a permanent has no counters of a kind when none of them
+ * `condition.this-has-no-counters`: "~ has no charge counters on it", "~ has no +1/+1 counters on it", "there are no depletion counters on ~" (Remote Farm; CR 122.1: a permanent has no counters of a kind when none of them
  * is on it; CR 603.4: read as the ability triggers and as it resolves, for an intervening "if"). The counters are those of the one kind the words name on the permanent
  * the ability is on. Not read: "no counters" of no kind, "it", a number ("fewer than two"), another permanent's counters and a past tense.
  */
 export const CONDITION_THIS_HAS_NO_COUNTERS = defineRule<IrCondition>({
   id: 'condition.this-has-no-counters',
   family: 'condition',
-  leading: ['~'],
+  leading: ['~', 'there'],
   cites: ['CR 122.1 (Counters)', 'CR 603.4 (Handling Triggered Abilities)'],
-  examples: ['~ has no charge counters on it', '~ has no +1/+1 counters on it'],
+  examples: [
+    '~ has no charge counters on it',
+    '~ has no +1/+1 counters on it',
+    'there are no depletion counters on ~',
+  ],
   rejects: [
     '~ has no charge counters on it.',
     '~ has no counters on it',
@@ -26,14 +30,20 @@ export const CONDITION_THIS_HAS_NO_COUNTERS = defineRule<IrCondition>({
     '~ had no charge counters on it',
     '~ has no charge counters on it and',
     'target creature has no charge counters on it',
+    'there are no counters on ~',
+    'there are no depletion counters on it',
+    'there are no depletion counters on target land',
+    'there were no depletion counters on ~',
   ],
   parse: (ctx, pos) => {
     const r = spanned(
-      pattern(/~ has no ([+-]\d+\/[+-]\d+|[a-z]+) counters on it(?![\p{L}\p{N}])/iu),
+      pattern(
+        /(?:~ has no ([+-]\d+\/[+-]\d+|[a-z]+) counters on it|there are no ([+-]\d+\/[+-]\d+|[a-z]+) counters on ~)(?![\p{L}\p{N}])/iu,
+      ),
     )(ctx, pos);
     if (!r.ok) return r;
     const match = r.value.value;
-    const counter = (match[1] ?? '').toLowerCase();
+    const counter = (match[1] ?? match[2] ?? '').toLowerCase();
     const span = r.value.span;
     const of: IrNoun = {
       kind: 'noun',

@@ -45,7 +45,6 @@ import {
 } from './derive-keywords';
 import {
   applyAbilityLayer,
-  applyNameEffects,
   applyPtLayers,
   applySupertypes,
   basePtOf,
@@ -446,7 +445,7 @@ function finish(
     : NO_PT;
   const typed: Derived = {
     ...input,
-    name: applyNameEffects(input.name, effects),
+    name: line.name ?? input.name,
     basePower: baseValues.power,
     baseToughness: baseValues.toughness,
     types: line.types,

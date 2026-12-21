@@ -66,6 +66,36 @@ export function lowerRedirectDamage(
   }
   const needed = missingFeatures(['ability:replacement', 'replacement:redirectDamage']);
   if (needed.length > 0) return failed(ability, needed);
+  const sources = event.args.sources;
+  if (sources !== undefined) {
+    // "If an instant or sorcery spell of the chosen color would deal damage to you, it deals that damage to its controller instead." (Harsh Judgment, CR 614.9): "you" alone; the spells
+    // are read on the stack as the damage would be dealt (a spell is a source, CR 609.7).
+    if (
+      sources.kind !== 'noun' ||
+      !you.value ||
+      group !== undefined ||
+      event.args.attached !== undefined
+    ) {
+      return failed(ability);
+    }
+    const filter = lowerFilter(sources);
+    if (!filter.ok) return filter;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'replacement',
+          replacement: {
+            kind: 'redirectDamage',
+            you: true,
+            to: 'sourceController',
+            sources: filter.value,
+          },
+        },
+      ],
+      rule: ability.rule,
+    };
+  }
   const attached = event.args.attached;
   if (attached !== undefined) {
     // "... is dealt to enchanted creature instead" (Pariah): the ability of an Aura, for "you" alone.

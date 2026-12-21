@@ -1089,6 +1089,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.would-die': asIs,
   'replacement.exile-instead-of-opponent-graveyard': asIs,
   'replacement.exile-instead-of-own-graveyard': asIs,
+  'replacement.life-loss-double': asIs,
+  'replacement.shuffle-into-library-instead-of-own-graveyard': asIs,
   'replacement.exile-uncycled-cycling-card-instead-of-graveyard': asIs,
   'replacement.exile-instead-of-entering-uncast': asIs,
   // Stage P30 (D-135, D-136): the recursion slice. "Gift a card" is a line of its own; the conditions begin a sentence or follow the
@@ -1524,6 +1526,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.redirect-damage': asIs,
   'replacement.damage-bonus': asIs,
   'replacement.damage-mill': asIs,
+  // Harsh Judgment (CR 614.9): damage a spell would deal to you is dealt to its controller.
+  'replacement.redirect-damage-to-source-controller': asIs,
+  // Saving Grace (CR 614.9): the effect of an Aura's enters trigger.
+  'effect.redirect-damage-to-enchanted': permanent((e) => `When ~ enters, ${e}.`),
   'replacement.damage-bonus-noncombat': asIs,
   'replacement.damage-bonus-another': asIs,
   'replacement.damage-bonus-power': asIs,
@@ -1852,6 +1858,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.first-foretell-free': asIs,
   // Cosmos Charger (CR 702.143a, 118.7a).
   'static.foretell-action-boost': asIs,
+  // The Defiler cycle (CR 118.8, 601.2b, 601.2f).
+  'static.pay-life-color-reduction': asIs,
   // The Foretold Soldier (CR 702.143d): "it" is the permanent with the ability.
   'effect.exile-it-foretold': permanent((e) => `Whenever ~ deals damage, ${e}.`),
   'amount.for-each-card-type': spell((e) => `Target creature gets +1/+1 until end of turn ${e}.`),
@@ -1885,6 +1893,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.opponents-cant-cast-spells': asIs,
   'static.opponents-parity-cant-block': asIs,
   'static.players-cant-cast-more-than-one-noncreature-spell': asIs,
+  'static.enchanted-player-cant-cast-more-than-one-spell': asIs,
   'static.players-cant-cast-spells-of-the-chosen-type': asIs,
   'static.opponents-cant-cast-during-combat': asIs,
   'static.group-enters-untapped': asIs,
@@ -2335,6 +2344,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.tokens-either': asIs,
   'replacement.draw-reveal-until': asIs,
   'replacement.tokens-double': asIs,
+  'replacement.creature-tokens-triple': asIs,
   'replacement.tokens-plus-that-many': asIs,
   // Donatello, the Brains: the line of its own.
   'replacement.tokens-plus-predefined': asIs,
@@ -2352,6 +2362,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.room-abilities-trigger-again': asIs,
   'static.for-each-assign-as-unblocked': asIs,
   'static.attached-assign-as-unblocked': asIs,
+  'static.attached-combat-tax': asIs,
+  'static.attached-ability-cost-increase': asIs,
   'static.group-have-umbra-armor': asIs,
   'noun.auras-attached-to-your-permanents': permanent((e) => `${e} have umbra armor.`),
   'static.same-name-goaded': asIs,
@@ -3480,6 +3492,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.opponent-tokens-created-under-your-control': permanent((e) => `When ~ enters, ${e}.`),
   // Explorers of the Deep deck, group D (Bygone Marvels, Memory).
   'effect.copy-this-spell-twice': spell((e) => `When you cast this spell, ${e}.`),
+  // Mordenkainen (CR 701.12d): the exchange, then the shuffle that is an instruction of its own.
+  'effect.exchange-hand-library': spell((e) => `${cap(e)}, then shuffle.`),
   'effect.each-player-shuffles-hand-graveyard-draws': spell((e) => `${cap(e)}.`),
   'effect.each-player-may-shuffle-hand-graveyard-draws': spell((e) => `${cap(e)}.`),
   'noun.target-graveyard-card-shared-zone': spell(
@@ -3543,7 +3557,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.spend-only-noncreature': permanent((e) => `+1: Add {U}. ${cap(e)}.`),
   'effect.if-type-enters-with-additional-counters': spell(
     (e) => `Return target creature card from your graveyard to the battlefield. ${cap(e)}.`,
-  ),
+  ), // Read the Runes: the count of the cards the draw before it drew.
+  'effect.for-each-discard-unless-sacrifice': spell((e) => `Draw two cards. ${cap(e)}.`),
 };
 
 function embedding(rule: PhraseRule<unknown>): Embed {

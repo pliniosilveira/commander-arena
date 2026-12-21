@@ -368,6 +368,8 @@ const LEAD_CONDITIONS = [
   'condition.this-has-counter',
   // Fevered Visions: "If the player is your opponent and has four or more cards in hand, ~ deals 2 damage to that player." (CR 603.2b, 402.1, 608.2c).
   'condition.the-player-is-opponent-with-cards',
+  // Wiretapping (CR 402.1, 608.2c): "Then if you have nine or more cards in hand, you may play the exiled card without paying its mana cost." after a draw.
+  'condition.you-have-many-cards-in-hand',
   // Transpose (CR 702.88a): "If this spell was cast from your hand, ..." in the text of a spell.
   'condition.cast-from-hand',
   // Amped Raptor (CR 601.2a, 608.2c): "Then if you cast it from your hand, ..." in the effect of a trigger about the permanent itself.

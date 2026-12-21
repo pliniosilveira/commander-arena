@@ -245,8 +245,9 @@ export const HISTORY_VALUE: Parser<IrAmount> = (ctx, pos) => {
       pos: created.pos,
     };
   }
+  // Kinbinding (CR 400.7, 110.2): "the number of creatures that entered the battlefield under your control this turn" says the same count as "you had enter".
   const entries = pattern(
-    /the number of (nontoken |token )?(creatures|permanents) you had enter the battlefield under your control this turn(?![\p{L}\p{N}])/iu,
+    /the number of (nontoken |token )?(creatures|permanents) (?:you had enter|that entered) the battlefield under your control this turn(?![\p{L}\p{N}])/iu,
   )(ctx, pos);
   if (!entries.ok) return entries;
   return {

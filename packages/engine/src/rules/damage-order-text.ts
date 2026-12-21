@@ -48,10 +48,19 @@ export function modifierText(
   }
   if (origin.kind === 'redirect') {
     // CR 614.9 (D-192): the same damage is dealt to the creature with the effect instead.
+    // CR 614.9 (Harsh Judgment): the damage is dealt to the controller of its source instead.
+    if (origin.redirect.player !== undefined) {
+      return `Deal it to the controller of its source instead (${nameOf(state, origin.redirect.object)})`;
+    }
     return `Deal it to ${nameOf(state, origin.redirect.object)} instead`;
   }
   if (origin.kind === 'static') {
     const { prevention } = origin;
+    if (prevention.around === 'dealtByAttached') {
+      const host = state.objects[prevention.object]?.attachedTo ?? null;
+      const by = host === null ? 'the permanent it is attached to' : nameOf(state, host);
+      return `Prevent all ${SCOPE_WORDS[prevention.scope]} that would be dealt by ${by} (${nameOf(state, prevention.object)})`;
+    }
     if (prevention.around === 'dealtByThis') {
       return `Prevent all ${SCOPE_WORDS[prevention.scope]} that would be dealt by ${nameOf(state, prevention.object)}`;
     }

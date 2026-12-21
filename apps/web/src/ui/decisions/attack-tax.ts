@@ -49,6 +49,8 @@ export interface TaxRow {
   readonly total: readonly string[];
   /** True when more attackers are chosen than `affordable`: the engine may refuse the declaration. */
   readonly over: boolean;
+  /** The names of the creatures that pay, when only some do ("Enchanted creature can't attack ... unless its controller pays {3}"); absent when every creature pays. */
+  readonly payers?: readonly string[];
 }
 
 /** One row for each taxed target the decision lists; none when nothing is taxed. */
@@ -60,8 +62,15 @@ export function taxRows(
   seatCount = 2,
 ): readonly TaxRow[] {
   return (decision.attackCosts ?? []).map((entry) => {
-    const attackers = picks.filter((p) => sameAttackTarget(p.target, entry.target)).length;
+    // Only the creatures that pay at this target count (`attackers` of the entry, absent: every one).
+    const pays = (id: ObjectId) => entry.attackers === undefined || entry.attackers.includes(id);
+    const attackers = picks.filter(
+      (p) => sameAttackTarget(p.target, entry.target) && pays(p.attacker),
+    ).length;
     return {
+      ...(entry.attackers === undefined
+        ? {}
+        : { payers: entry.attackers.map((id) => nameOf(index, id)) }),
       target: entry.target,
       label: attackTargetLabel(entry.target, index, viewer, seatCount),
       cost: entry.cost,
@@ -79,7 +88,9 @@ export function taxRowText(row: TaxRow): string {
     row.affordable === 0
       ? 'Your mana covers none now.'
       : `Your mana covers ${plural(row.affordable, 'creature')} now.`;
-  return `Attacking ${row.label} costs ${symbolsText(row.cost)} for each creature. ${cover}`;
+  const each =
+    row.payers === undefined ? 'for each creature' : `for each of ${row.payers.join(', ')}`;
+  return `Attacking ${row.label} costs ${symbolsText(row.cost)} ${each}. ${cover}`;
 }
 
 /** The warning for a row with too many attackers; null when the choice fits. */

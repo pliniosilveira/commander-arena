@@ -1469,6 +1469,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'lifeGainToLoss', players: 'opponents' });
   }
+  // Bloodletter of Aclazotz (CR 614.1a, 119.3, 120.3a): "If an opponent would lose life during your turn, they lose twice that much life instead."
+  if (event.verb === 'lifeLossDouble') {
+    if (event.condition !== undefined || Object.keys(event.args).length > 0)
+      return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:lifeLossDouble']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'lifeLossDouble', players: 'opponents', during: 'yourTurn' });
+  }
   if (event.verb === 'energyGainDouble') {
     // CR 107.14, 614.1a (Aether Refinery): every getting of energy of the controller is doubled.
     if (event.condition !== undefined || Object.keys(event.args).length > 0)
@@ -2144,6 +2152,19 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     void zone;
     return built({ kind: 'tokensInstead', what: filter, mode: 'double' });
   }
+  if (event.verb === 'tokensInstead' && event.args.triple !== undefined) {
+    // "If one or more creature tokens would be created under your control, three times that many of those tokens are created instead." (Ojer Taq, Deepest Foundation, CR 614.1a, 614.5): the
+    // engine's `tokensInstead` in `triple` mode of the permanent, which names the tokens and makes no token of its own.
+    const objects = event.args.what;
+    if (objects?.kind !== 'noun') return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:tokensInstead']);
+    if (blocked !== null) return blocked;
+    const what = lowerFilter(objects);
+    if (!what.ok) return what;
+    const { zone, ...filter } = what.value;
+    void zone;
+    return built({ kind: 'tokensInstead', what: filter, mode: 'triple' });
+  }
   if (event.verb === 'tokensInstead' && event.args.either !== undefined) {
     // "If you would create one or more tokens, you may instead create that many 2/2 green Cat creature tokens with haste or that many 3/1 green Dog creature tokens with vigilance."
     // (Raining Cats and Dogs deck group 3, Jinnie Fay, CR 614.1a, 616.1): the engine's `tokensInstead` in `either` mode, whose tokens are the two the text describes.
@@ -2253,6 +2274,16 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     const blocked = gate(ability, ['ability:replacement', 'replacement:exileInsteadOfGraveyard']);
     if (blocked !== null) return blocked;
     return built({ kind: 'exileInsteadOfGraveyard' });
+  }
+  // Blightsteel Colossus (CR 614.1a, 614.6, 701.24): "If ~ would be put into a graveyard from anywhere, reveal ~ and shuffle it into its owner's library instead."
+  if (event.verb === 'wouldShuffleSelfIntoLibraryInsteadOfGraveyard') {
+    const blocked = gate(ability, [
+      'ability:replacement',
+      'replacement:shuffleIntoLibraryInsteadOfGraveyard',
+      'replacement:lifeLossDouble',
+    ]);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'shuffleIntoLibraryInsteadOfGraveyard' });
   }
   // Abandoned Sarcophagus (CR 614.1a, 702.29a): "If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn't cycled, exile it instead."
   if (event.verb === 'wouldExileUncycledCyclingCardInsteadOfGraveyard') {
@@ -2794,6 +2825,8 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:exileInsteadOfOpponentGraveyard',
   'replacement:exileUncycledCyclingCardInsteadOfGraveyard',
   'replacement:exileInsteadOfGraveyard',
+  'replacement:shuffleIntoLibraryInsteadOfGraveyard',
+  'replacement:lifeLossDouble',
   'replacement:exileInsteadOfYourGraveyard',
   'replacement:exileUnlessCastWithMana',
   'replacement:entersTappedUnlessPays',

@@ -594,6 +594,14 @@ export function replacementWording(replacement: Replacement, noun = 'permanent')
   if (replacement.kind === 'loseGameInstead') {
     return `If you would lose the game, instead exile this permanent and your life total becomes ${replacement.lifeTotal}`;
   }
+  // CR 614.1a, 120.3a (Bloodletter of Aclazotz): the life the opponents of its controller lose during that player's turn.
+  if (replacement.kind === 'lifeLossDouble') {
+    return 'If an opponent would lose life during your turn, they lose twice that much life instead';
+  }
+  // CR 614.1a, 614.6, 701.24 (Blightsteel Colossus): the object itself, going to a graveyard from anywhere.
+  if (replacement.kind === 'shuffleIntoLibraryInsteadOfGraveyard') {
+    return `If this ${noun} would be put into a graveyard from anywhere, reveal it and shuffle it into its owner's library instead`;
+  }
   // CR 614.1a, 122.1 (Aether Refinery, Izzet Generatorium): the energy its controller gets.
   if (replacement.kind === 'energyGainDouble') {
     return 'If you would get one or more {E}, you get twice that many {E} instead';
@@ -638,6 +646,10 @@ export function replacementWording(replacement: Replacement, noun = 'permanent')
   // D-378 (CR 614.1a, 614.5): "If one or more tokens would be created under your control, twice that many of those tokens are created instead".
   if (replacement.kind === 'tokensInstead' && replacement.mode === 'double') {
     return 'If one or more tokens would be created under your control, twice that many of those tokens are created instead';
+  }
+  // Ojer Taq, Deepest Foundation (CR 614.1a, 614.5): "If one or more creature tokens would be created under your control, three times that many of those tokens are created instead".
+  if (replacement.kind === 'tokensInstead' && replacement.mode === 'triple') {
+    return 'If one or more creature tokens would be created under your control, three times that many of those tokens are created instead';
   }
   // Most Wanted deck (CR 614.1a): "If you would create a Clue, Food, or Treasure token, instead create one of each".
   if (replacement.kind === 'tokensInstead' && replacement.mode === 'eachOf') {

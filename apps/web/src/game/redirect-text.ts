@@ -17,6 +17,8 @@ export function redirectDamageWording(
   replacement: Extract<Replacement, { kind: 'redirectDamage' }>,
   noun: string,
 ): string | null {
+  // Harsh Judgment (CR 614.9): the damage goes to the controller of its source, which these words do not say; the Oracle text describes it.
+  if (replacement.to === 'sourceController') return null;
   // "other permanents you control": a redirection never applies to damage dealt to its own creature, so the group is worded with "other".
   const group =
     replacement.permanents === undefined || replacement.permanents.anyOf !== undefined

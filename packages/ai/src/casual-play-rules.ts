@@ -73,9 +73,14 @@ export function payForAttacks(
 ): PlannedAttack[] {
   const costs = d.attackCosts ?? [];
   if (costs.length === 0) return [...planned];
-  const costOf = (t: AttackTarget) => costs.find((c) => sameTarget(c.target, t));
+  // What `attacker` pays at `t`: nothing when the tax there is on other creatures only (`attackers`).
+  const costOf = (attacker: ObjectId, t: AttackTarget) =>
+    costs.find(
+      (c) =>
+        sameTarget(c.target, t) && (c.attackers === undefined || c.attackers.includes(attacker)),
+    );
   const free = (p: PlannedAttack): AttackTarget | undefined =>
-    p.targets.find((t) => costOf(t) === undefined);
+    p.targets.find((t) => costOf(p.attacker, t) === undefined);
   const required = new Set(d.mustAttack);
   const order = [...planned].sort(
     (a, b) =>
@@ -86,7 +91,7 @@ export function payForAttacks(
   let taxedTarget: AttackTarget | null = null;
   let used = 0;
   for (const p of order) {
-    const cost = costOf(p.target);
+    const cost = costOf(p.attacker, p.target);
     if (cost === undefined) {
       decided.set(p.attacker, p);
       continue;
