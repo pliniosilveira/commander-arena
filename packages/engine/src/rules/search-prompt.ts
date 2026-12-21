@@ -151,9 +151,10 @@ function describeExiledSearch(search: SearchEffect): string {
   const zones =
     search.zones === undefined
       ? ''
-      : ` (from your ${orList(search.zones).replace(/ or /gu, ' and/or ')})`;
-  const shuffle = search.shuffle ? ' Then your library is shuffled.' : '';
-  return `Choose ${quantity}${zones}; the cards you find are exiled instead.${shuffle}`;
+      : ` (from their ${orList(search.zones).replace(/ or /gu, ' and/or ')})`;
+  // Asked of the controller of the searching player as often as of the player themselves, so no "your".
+  const shuffle = search.shuffle ? ' Then the library is shuffled.' : '';
+  return `Choose ${quantity}${zones}; the cards found are exiled instead.${shuffle}`;
 }
 
 /** The prompt of a search decision; with `exiled`, of one whose cards found are exiled (`foundExiled`). */

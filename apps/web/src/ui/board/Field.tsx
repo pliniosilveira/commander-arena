@@ -137,7 +137,7 @@ export function zoneContents(
         othersMark: 'Already put into your hand',
       };
     }
-    if (pending.purpose !== 'lookTake') return { title: questionTitle(pending), objects };
+    if (pending.purpose !== 'lookTake') return { title: questionTitle(pending, view), objects };
     return {
       title: lookTakeRevealed(pending) ? 'Cards revealed' : 'Cards looked at',
       objects,

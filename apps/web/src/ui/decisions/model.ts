@@ -299,12 +299,22 @@ export function buildModel(
 ): DecisionModel {
   const index = objectIndex(view);
   const model = handleDecision<DecisionModel>(pending, handlers(view, ui, ctl, index));
-  // CR 800.4g: the player makes this choice for a player who has left the game, as the controller of the spell or ability chose.
   if (pending.onBehalfOf === undefined) return model;
-  const left = seatLabel(pending.onBehalfOf, view.viewer, view.seats.length);
+  const other = seatLabel(pending.onBehalfOf, view.viewer, view.seats.length);
+  // CR 723.2, 723.5 (Opposition Agent): the player controls the one who searches their library and chooses the cards for them.
+  if (pending.control === 'search') {
+    return {
+      ...model,
+      bar: {
+        ...model.bar,
+        prompt: `For ${other}, whom you control while they search: ${model.bar.prompt}`,
+      },
+    };
+  }
+  // CR 800.4g: the player makes this choice for a player who has left the game, as the controller of the spell or ability chose.
   return {
     ...model,
-    bar: { ...model.bar, prompt: `For ${left}, who left the game: ${model.bar.prompt}` },
+    bar: { ...model.bar, prompt: `For ${other}, who left the game: ${model.bar.prompt}` },
   };
 }
 
