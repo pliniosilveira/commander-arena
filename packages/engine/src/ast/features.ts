@@ -3515,6 +3515,8 @@ export const GRANTABLE_KEYWORDS: readonly Keyword['kind'][] = [
   'extort',
   // CR 702.100a (Evolve): "Other creatures you control have evolve"; each instance granted is a triggered ability of its own (Scryfall ruling 2022-10-07: multiple instances trigger separately).
   'evolve',
+  // CR 702.134a (Mentor): "Enchanted creature gets +2/+2 and has mentor" (Nyxborn Unicorn); each instance granted is a triggered ability of its own, like evolve's.
+  'mentor',
 ];
 
 /** Keyword kinds an object filter can test. Toxic is parameterized but filters only on its presence. */
