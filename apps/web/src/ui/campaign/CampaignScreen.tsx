@@ -36,6 +36,7 @@ import { useActions } from '../store-context';
 import { useDeckChoices } from '../use-deck-choices';
 import { CampaignList } from './CampaignList';
 import { NewCampaign, type NewCampaignInput } from './NewCampaign';
+import { CardClientContext } from './Paragraphs';
 import { PlanView } from './PlanView';
 import { JournalView, StoryView } from './StoryView';
 import '../screens/screens.css';
@@ -386,101 +387,103 @@ function Campaigns({ deps }: { deps: CampaignDeps }) {
   if ((view === 'story' || view === 'journal') && session !== null) {
     const state = session.state;
     return (
-      <div className="cmp-open">
-        <div className="cmp-open-head">
-          <button type="button" className="scr-link" disabled={busy} onClick={backToList}>
-            ← Your campaigns
-          </button>
-          <h2>{session.title}</h2>
-          <span className="cmp-help">
-            {state.chapter > 1 ? `Chapter ${state.chapter} · ` : ''}cost so far{' '}
-            {dollars(session.costCents / 100)}
-          </span>
-        </div>
-        {reload && (
-          <div className="cmp-problem" role="alert">
-            <p>{problem}</p>
-            <button type="button" className="scr-btn" onClick={() => void open(session.id)}>
-              Reload the campaign
+      <CardClientContext.Provider value={deps.client}>
+        <div className="cmp-open">
+          <div className="cmp-open-head">
+            <button type="button" className="scr-link" disabled={busy} onClick={backToList}>
+              ← Your campaigns
             </button>
+            <h2>{session.title}</h2>
+            <span className="cmp-help">
+              {state.chapter > 1 ? `Chapter ${state.chapter} · ` : ''}cost so far{' '}
+              {dollars(session.costCents / 100)}
+            </span>
           </div>
-        )}
-        {view === 'journal' ? (
-          <JournalView
-            scenes={journal ?? []}
-            loading={journal === null}
-            onBack={() => setView('story')}
-          />
-        ) : state.phase === 'planning' ? (
-          <>
-            <PlanView
+          {reload && (
+            <div className="cmp-problem" role="alert">
+              <p>{problem}</p>
+              <button type="button" className="scr-btn" onClick={() => void open(session.id)}>
+                Reload the campaign
+              </button>
+            </div>
+          )}
+          {view === 'journal' ? (
+            <JournalView
+              scenes={journal ?? []}
+              loading={journal === null}
+              onBack={() => setView('story')}
+            />
+          ) : state.phase === 'planning' ? (
+            <>
+              <PlanView
+                state={state}
+                estimate={(scenes) => estimateScenesUsd(scenes, mode)}
+                busy={busy}
+                onAsk={(message) => void run(() => session.proposePlan(message))}
+                onAccept={() =>
+                  void run(() => session.acceptPlan()).then((ok) => {
+                    if (ok) void play(session, null);
+                  })
+                }
+              />
+              {problem !== null && !reload && (
+                <div className="cmp-problem" role="alert">
+                  <p>{problem}</p>
+                  {retry !== null && (
+                    <button type="button" className="scr-btn" onClick={() => void run(retry)}>
+                      Try again
+                    </button>
+                  )}
+                </div>
+              )}
+            </>
+          ) : (
+            <StoryView
               state={state}
-              estimate={(scenes) => estimateScenesUsd(scenes, mode)}
+              scenes={session.recentScenes}
+              streaming={streaming}
               busy={busy}
-              onAsk={(message) => void run(() => session.proposePlan(message))}
-              onAccept={() =>
-                void run(() => session.acceptPlan()).then((ok) => {
-                  if (ok) void play(session, null);
+              problem={reload ? null : problem}
+              onPlay={(input) => void play(session, input)}
+              onRetry={() => {
+                if (retry !== null) void run(retry);
+              }}
+              onNewChapter={(request) =>
+                void run(() => session.startChapter(request)).then((ok) => {
+                  if (ok) void run(() => session.proposePlan(null));
                 })
               }
+              onJournal={() => void readJournal(session)}
+              battle={{
+                canPrepare: deps.enemyDecks !== undefined,
+                claudeBoss: true,
+                claudeGameUsd: gameCostEstimate(readMode()),
+                onPrepare: () => {
+                  setProgress([]);
+                  void run(() =>
+                    session.prepareBattle((line) => setProgress((lines) => [...lines, line])),
+                  );
+                },
+                progress,
+                ...(deps.client === undefined ? {} : { client: deps.client }),
+                onFight: (claude) => void fight(session, claude),
+                onAftermath: () => void aftermath(session),
+                blocked: questBlock(state),
+              }}
+              deck={{
+                deck: session.deck,
+                editable: state.phase !== 'finished',
+                actions: {
+                  onSwap: (card, cut) => void run(() => session.swapIn(card, cut)),
+                  onPutBack: (offer) => void run(() => session.putBack(offer)),
+                  onKeep: (offer) => void run(() => session.keepQuestCard(offer)),
+                },
+                ...(deps.client === undefined ? {} : { client: deps.client }),
+              }}
             />
-            {problem !== null && !reload && (
-              <div className="cmp-problem" role="alert">
-                <p>{problem}</p>
-                {retry !== null && (
-                  <button type="button" className="scr-btn" onClick={() => void run(retry)}>
-                    Try again
-                  </button>
-                )}
-              </div>
-            )}
-          </>
-        ) : (
-          <StoryView
-            state={state}
-            scenes={session.recentScenes}
-            streaming={streaming}
-            busy={busy}
-            problem={reload ? null : problem}
-            onPlay={(input) => void play(session, input)}
-            onRetry={() => {
-              if (retry !== null) void run(retry);
-            }}
-            onNewChapter={(request) =>
-              void run(() => session.startChapter(request)).then((ok) => {
-                if (ok) void run(() => session.proposePlan(null));
-              })
-            }
-            onJournal={() => void readJournal(session)}
-            battle={{
-              canPrepare: deps.enemyDecks !== undefined,
-              claudeBoss: true,
-              claudeGameUsd: gameCostEstimate(readMode()),
-              onPrepare: () => {
-                setProgress([]);
-                void run(() =>
-                  session.prepareBattle((line) => setProgress((lines) => [...lines, line])),
-                );
-              },
-              progress,
-              ...(deps.client === undefined ? {} : { client: deps.client }),
-              onFight: (claude) => void fight(session, claude),
-              onAftermath: () => void aftermath(session),
-              blocked: questBlock(state),
-            }}
-            deck={{
-              deck: session.deck,
-              editable: state.phase !== 'finished',
-              actions: {
-                onSwap: (card, cut) => void run(() => session.swapIn(card, cut)),
-                onPutBack: (offer) => void run(() => session.putBack(offer)),
-                onKeep: (offer) => void run(() => session.keepQuestCard(offer)),
-              },
-              ...(deps.client === undefined ? {} : { client: deps.client }),
-            }}
-          />
-        )}
-      </div>
+          )}
+        </div>
+      </CardClientContext.Provider>
     );
   }
 

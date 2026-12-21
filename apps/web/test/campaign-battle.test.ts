@@ -8,8 +8,9 @@ import type { BattleResult, BattleSpec } from '../src/campaign/schema';
 import { CampaignSession, type EnemyDeckResult } from '../src/campaign/session';
 import { awaitsBossChoice, UNFINISHED_BATTLE } from '../src/campaign/world';
 import { GameHost } from '../src/game/host';
+import type { LogEntry } from '../src/game/protocol';
 import { createAppStore } from '../src/store';
-import { battleResultOf, LEFT_BATTLE } from '../src/ui/screens/game-over-model';
+import { battleMoments, battleResultOf, LEFT_BATTLE } from '../src/ui/screens/game-over-model';
 import { playing, RecordedDm, scene } from './campaign-fakes';
 
 const ENEMY = {
@@ -24,6 +25,7 @@ const result = (outcome: BattleResult['outcome'], extra: Partial<BattleResult> =
   playerLife: outcome === 'lose' ? 0 : 14,
   enemyLife: outcome === 'lose' ? 12 : 0,
   claude: false,
+  moments: [],
   ...extra,
 });
 
@@ -42,7 +44,7 @@ function builder(answer: EnemyDeckResult = { ok: true, ...ENEMY, costUsd: 0.3 })
 async function atBattle(boss: boolean, decks = builder()) {
   const dm = new RecordedDm();
   const run = await playing(dm, { enemyDecks: decks.enemyDecks });
-  const battle = { title: 'Ambush', boss, enemy: 'Sea raiders.', commander: null };
+  const battle = { title: 'Ambush', boss, enemy: 'Sea raiders.', commander: null, storyCards: [] };
   dm.queue(scene({ battle }));
   expect(await run.session.play(null)).toEqual({ ok: true });
   return { ...run, dm, decks, battle };
@@ -65,6 +67,7 @@ describe('a game left without a result', () => {
       playerLife: null,
       enemyLife: null,
       claude: false,
+      moments: [],
     });
     expect(reopened.state.pending?.fighting).toBeNull();
     expect(await reopened.settleUnfinished()).toBeNull();
@@ -136,7 +139,11 @@ describe('the enemy deck', () => {
   test('without a builder the battle cannot be prepared', async () => {
     const dm = new RecordedDm();
     const { session } = await playing(dm);
-    dm.queue(scene({ battle: { title: 'Ambush', boss: false, enemy: 'x', commander: null } }));
+    dm.queue(
+      scene({
+        battle: { title: 'Ambush', boss: false, enemy: 'x', commander: null, storyCards: [] },
+      }),
+    );
     await session.play(null);
     expect(await session.prepareBattle()).toMatchObject({ ok: false });
   });
@@ -213,7 +220,13 @@ describe('a battle and its aftermath', () => {
 
   test('the report says what happened and nothing else', () => {
     const report = battleReport({
-      spec: { title: 'Ambush', boss: false, enemy: 'Sea raiders.', commander: null },
+      spec: {
+        title: 'Ambush',
+        boss: false,
+        enemy: 'Sea raiders.',
+        commander: null,
+        storyCards: [],
+      },
       scene: 3,
       deck: ENEMY,
       result: result('win'),
@@ -221,8 +234,64 @@ describe('a battle and its aftermath', () => {
       fighting: null,
     });
     expect(report).toBe(
-      'Battle: Ambush. The enemy: Sea raiders.\nThe player won on turn 8. Life at the end: the player 14, the enemy 0.',
+      'Battle: Ambush. The enemy: Sea raiders.\nThe player won on turn 8. Life at the end: the player 14, the enemy 0. (To picture how close or long the fight was; never write turns or life totals into the story.)',
     );
+  });
+
+  test('the report lists the moments of the game, for the DM to use only where they fit', () => {
+    const report = battleReport({
+      spec: {
+        title: 'Ambush',
+        boss: false,
+        enemy: 'Sea raiders.',
+        commander: null,
+        storyCards: [],
+      },
+      scene: 3,
+      deck: ENEMY,
+      result: result('win', { moments: ['You cast Bolt.', 'Sea Raider dies.'] }),
+      losses: 0,
+      fighting: null,
+    });
+    expect(report).toContain('only where they fit; never bend the story to fit them');
+    expect(report).toContain('\n- You cast Bolt.\n- Sea Raider dies.');
+  });
+});
+
+describe('the moments of a game', () => {
+  const entry = (text: string, level: 'major' | 'detail' = 'major'): LogEntry => ({
+    id: 0,
+    turn: 1,
+    seat: 0,
+    level,
+    text,
+    objects: [],
+    rule: null,
+  });
+
+  test('keep spells cast, attacks and deaths, without lands, life, empty attacks or bracketed numbers', () => {
+    const log = [
+      entry('You play Island.'),
+      entry('You cast Bolt (commander tax 2), kicked.'),
+      entry('The opponent loses 3 life.'),
+      entry('You attack with Dash Raider (#1).'),
+      entry('The opponent attacks with nothing.'),
+      entry('Dash Raider dies.'),
+      entry('You cast Bolt.', 'detail'),
+    ];
+    expect(battleMoments(log)).toEqual([
+      'You cast Bolt, kicked.',
+      'You attack with Dash Raider.',
+      'Dash Raider dies.',
+    ]);
+  });
+
+  test('a long game keeps at most 12, spread from its first moment to its last', () => {
+    const log = Array.from({ length: 40 }, (_, i) => entry(`Raider ${i} dies.`));
+    const moments = battleMoments(log);
+    expect(moments).toHaveLength(12);
+    expect(moments[0]).toBe('Raider 0 dies.');
+    expect(moments.at(-1)).toBe('Raider 39 dies.');
   });
 });
 

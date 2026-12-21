@@ -27,6 +27,7 @@ export function createEnemyDecks(deps: EnemyDeckDeps): EnemyDecks {
           description: spec.enemy,
           boss: spec.boss,
           ...(spec.commander === null ? {} : { commander: spec.commander }),
+          ...(spec.storyCards.length === 0 ? {} : { storyCards: spec.storyCards }),
         },
         onUsage: (usage) => {
           costUsd += callCostUsd(usage.model, usage);

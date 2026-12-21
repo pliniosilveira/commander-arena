@@ -4,7 +4,7 @@
  * once, played by the built-in AI; a boss may be played by Claude.
  */
 import type { ScryfallClient } from '@commander-arena/cards';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { commanderNamesOf } from '../../campaign/deck';
 import { dollars } from '../../campaign/estimate';
 import type { PendingBattle } from '../../campaign/schema';
@@ -55,6 +55,16 @@ export function BattleCard({
   const commanders = pending.deck === null ? [] : commanderNamesOf(pending.deck.text);
   const pictures = usePictures(actions.client, commanders);
 
+  // The enemy deck starts building as soon as the battle shows, while the player reads the scene: there is nothing to decide
+  // first. Once per battle: if it fails, the problem and the button stay for the player to try again.
+  const prepared = useRef<number | null>(null);
+  const { canPrepare, onPrepare } = actions;
+  useEffect(() => {
+    if (pending.deck !== null || busy || !canPrepare || prepared.current === pending.scene) return;
+    prepared.current = pending.scene;
+    onPrepare();
+  }, [pending.deck, pending.scene, busy, canPrepare, onPrepare]);
+
   return (
     <section className="cmp-battle" aria-labelledby="cmp-battle-h">
       <p className="cmp-battle-kind">{spec.boss ? 'Boss battle' : 'Battle'}</p>
@@ -65,10 +75,10 @@ export function BattleCard({
       )}
 
       {pending.deck === null &&
-        (busy ? (
+        (busy || (canPrepare && prepared.current !== pending.scene) ? (
           <div aria-busy="true">
             <p className="cmp-help">
-              Claude is building the enemy's deck. This can take a minute or two.
+              Claude is building the enemy's deck while you read. This can take a minute or two.
             </p>
             {actions.progress.length > 0 && (
               <ul className="cmp-progress" aria-live="polite">
@@ -83,11 +93,11 @@ export function BattleCard({
         ) : actions.canPrepare ? (
           <>
             <p className="cmp-help">
-              Claude builds the enemy's deck first, from this description. It adds to the cost of
-              the campaign, and it is built only once.
+              The enemy's deck was not built. Claude builds it from this description; it adds to the
+              cost of the campaign, and it is built only once.
             </p>
-            <button type="button" className="scr-btn scr-btn-primary" onClick={actions.onPrepare}>
-              Prepare the battle
+            <button type="button" className="scr-btn scr-btn-primary" onClick={onPrepare}>
+              Build the enemy deck again
             </button>
           </>
         ) : (

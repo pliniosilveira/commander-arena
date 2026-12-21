@@ -247,7 +247,7 @@ describe('the story', () => {
   });
 
   const ambush = (boss: boolean, patch: Partial<PendingBattle> = {}): PendingBattle => ({
-    spec: { title: 'The Ambush', boss, enemy: 'Sea raiders.', commander: null },
+    spec: { title: 'The Ambush', boss, enemy: 'Sea raiders.', commander: null, storyCards: [] },
     scene: 1,
     deck: null,
     result: null,
@@ -263,6 +263,7 @@ describe('the story', () => {
     playerLife: 0,
     enemyLife: 12,
     claude: false,
+    moments: [],
   };
   const drawBattle = (pending: PendingBattle, extra: Partial<typeof storyProps> = {}) =>
     renderToStaticMarkup(
@@ -274,11 +275,13 @@ describe('the story', () => {
       />,
     );
 
-  test('a battle waits in its own card, with no choices, until its enemy deck is built', () => {
+  test('a battle waits in its own card, with no choices, while its enemy deck builds by itself', () => {
     const out = drawBattle(ambush(true));
     expect(out).toContain('Boss battle');
     expect(out).toContain('The Ambush');
-    expect(out).toContain('Prepare the battle');
+    // Nothing to press: the deck starts building as soon as the card shows.
+    expect(out).toContain('while you read');
+    expect(out).not.toContain('Build the enemy deck again');
     expect(out).not.toContain('Or do something else');
     expect(drawBattle(ambush(true), { busy: true })).toContain('building the enemy');
   });
@@ -369,7 +372,13 @@ describe('the deck and inventory', () => {
         quests: [quest],
         inventory: ['Synthetic Lantern'],
         pending: {
-          spec: { title: 'The Ambush', enemy: 'Raiders', boss: false, commander: null },
+          spec: {
+            title: 'The Ambush',
+            enemy: 'Raiders',
+            boss: false,
+            commander: null,
+            storyCards: [],
+          },
           scene: 1,
           deck: { name: 'Raiders of the Deep', text: '1 Forest' },
           result: null,
