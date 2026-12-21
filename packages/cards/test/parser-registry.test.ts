@@ -1205,6 +1205,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'restriction.once-each-turn': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.no-more-than-each-turn': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.once': permanent((e) => `{1}: Draw a card. ${e}`),
+  'restriction.battlefield-or-graveyard': permanent(
+    (e) => `{2}{W}: Return ~ to its owner's hand. ${e}`,
+  ),
   'restriction.x-not-zero': permanent((e) => `{X}{G}: Draw a card. ${e}`),
   'restriction.attacked-player-only': permanent((e) => `{2}: Draw a card. ${e}`),
   'restriction.cost-reduced-by': permanent((e) => `{4}: Draw a card. ${e}`),

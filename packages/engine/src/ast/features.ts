@@ -132,6 +132,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activatorAttackedPlayer',
     // CR 602.2 (Xantcha, Sleeper Agent): "Any player may activate this ability" (`ActivatedAbility.activator` 'anyPlayer').
     'activatorAnyPlayer',
+    // CR 113.6b (Skyblade's Boon): "Activate only if this Aura is on the battlefield or in your graveyard" (`ActivatedAbility.alsoFunctionsInGraveyard`).
+    'activatedAlsoInGraveyard',
     // D-145: "If you control a creature with power 4 or greater, add two mana of any one color instead" (`ManaAbility.instead`).
     'manaInstead',
     // D-149: "Spend this mana only to cast an Angel spell." (`ManaAbility.spendOnly`)
@@ -3663,6 +3665,8 @@ export const ABILITY_FEATURES = [
   'activatorAttackedPlayer',
   /** "Any player may activate this ability" (CR 602.2, Xantcha, Sleeper Agent): `ActivatedAbility.activator` 'anyPlayer'. */
   'activatorAnyPlayer',
+  /** "Activate only if this Aura is on the battlefield or in your graveyard" (CR 113.6b, Skyblade's Boon): `ActivatedAbility.alsoFunctionsInGraveyard`. */
+  'activatedAlsoInGraveyard',
   'manaInstead',
   'manaSpendOnly',
   /** "Spend this mana only to cast a creature spell of the chosen type" (issue 199): `ManaAbility.spendOnly.chosenType`. */
@@ -5863,6 +5867,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   activatorOpponents: true,
   activatorAttackedPlayer: true,
   activatorAnyPlayer: true,
+  activatedAlsoInGraveyard: true,
   manaInstead: true,
   manaSpendOnly: true,
   manaSpendOnlyChosenType: true,

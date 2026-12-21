@@ -1135,6 +1135,8 @@ interface Restrictions {
   readonly timesPerTurn?: number;
   /** "Activate only once." (Stalking Leonin): once in the life of the object, the engine's `exhaust` count. */
   readonly once?: true;
+  /** "Activate only if ~ is on the battlefield or in your graveyard." (Skyblade's Boon, CR 113.6b): the engine's `alsoFunctionsInGraveyard`. */
+  readonly alsoInGraveyard?: true;
   /** "Only your opponents may activate this ability" (CR 602.2); "Only the player ~ is attacking may activate this ability" (Capricopian). */
   readonly activator?: 'opponents' | 'attackedPlayer' | 'anyPlayer';
   /** "X can't be 0." (Lair of the Hydra, CR 107.3a, 602.2b): the X announced is at least 1. */
@@ -1161,6 +1163,7 @@ function restrictionsOf(
   let oncePerTurn = false;
   let timesPerTurn: number | undefined;
   let once = false;
+  let alsoInGraveyard = false;
   let activator: 'opponents' | 'attackedPlayer' | 'anyPlayer' | undefined;
   let xNotZero = false;
   // CR 702.142a (Boast): "Boast — [Cost]: [Effect]" means "[Cost]: [Effect]. Activate only if this creature attacked this turn and only once each turn."
@@ -1239,6 +1242,14 @@ function restrictionsOf(
       const blocked = gate(restriction, ['ability:exhaust']);
       if (blocked !== null) return blocked;
       once = true;
+      continue;
+    }
+    // "Activate only if ~ is on the battlefield or in your graveyard." (Skyblade's Boon, CR 113.6b): the zones the ability works from, an ordinary activation only.
+    if (restriction.alsoInGraveyard === true) {
+      if (!allowTiming || alsoInGraveyard) return failure(restriction);
+      const blocked = gate(restriction, ['ability:activatedAlsoInGraveyard']);
+      if (blocked !== null) return blocked;
+      alsoInGraveyard = true;
       continue;
     }
     // "This ability costs {4} less to activate if an opponent controls four or more nonbasic lands." (stage P30, CR 601.2f): the
@@ -1336,6 +1347,7 @@ function restrictionsOf(
     ...(ability.boast === true ? { boast: true as const } : {}),
     ...(timesPerTurn === undefined ? {} : { timesPerTurn }),
     ...(once ? { once: true as const } : {}),
+    ...(alsoInGraveyard ? { alsoInGraveyard: true as const } : {}),
     ...(activator === undefined ? {} : { activator }),
     ...(xNotZero ? { xNotZero: true as const } : {}),
   };
@@ -1514,6 +1526,7 @@ function restrictionFields(restrictions: Restrictions) {
     ...(restrictions.boast === true ? { boast: true as const } : {}),
     ...(restrictions.timesPerTurn === undefined ? {} : { timesPerTurn: restrictions.timesPerTurn }),
     ...(restrictions.once === true ? { exhaust: true as const } : {}),
+    ...(restrictions.alsoInGraveyard === true ? { alsoFunctionsInGraveyard: true as const } : {}),
     ...(restrictions.activator === undefined ? {} : { activator: restrictions.activator }),
     ...(restrictions.xNotZero === true ? { xNotZero: true as const } : {}),
   };
@@ -1673,6 +1686,13 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
   const effect: Effect = JSON.stringify(whole).includes('"repeat":true')
     ? { kind: 'repeatable', effect: whole }
     : whole;
+  // CR 113.6b (Skyblade's Boon): an ability of the battlefield that also works from the graveyard is paid with mana alone, which either zone can pay.
+  if (
+    restrictions.alsoInGraveyard === true &&
+    (functionsInGraveyard || functionsInHand || !costs.every((c) => c.kind === 'mana'))
+  ) {
+    return failure(ability);
+  }
   const value: Ability = {
     kind: 'activated',
     cost: [...costs],
@@ -1939,6 +1959,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:activatorOpponents',
   'ability:activatorAttackedPlayer',
   'ability:activatorAnyPlayer',
+  'ability:activatedAlsoInGraveyard',
   'ability:manaInstead',
   'manaAlso:dealDamage',
   'manaAlso:loseLife',

@@ -4419,6 +4419,18 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           issue(out, `${path}.exhaust`, 'a loyalty ability is limited by CR 606.3: no exhaust');
         }
       }
+      // CR 113.6b (Skyblade's Boon): an ability of the battlefield that also functions in the graveyard; only mana is paid in both zones.
+      if (a.alsoFunctionsInGraveyard !== undefined) {
+        const where = `${path}.alsoFunctionsInGraveyard`;
+        if (a.alsoFunctionsInGraveyard !== true) issue(out, where, 'must be true when present');
+        if (a.functionsIn !== undefined && a.functionsIn !== 'battlefield') {
+          issue(out, where, 'only an ability of the battlefield also functions in the graveyard');
+        }
+        if (!Array.isArray(a.cost) || !a.cost.every((c) => c?.kind === 'mana')) {
+          issue(out, where, 'an ability that also functions in the graveyard costs only mana');
+        }
+        if (a.activator !== undefined) issue(out, where, 'its owner activates it, no activator');
+      }
       // CR 602.2: "Only your opponents may activate this ability": an ability of a permanent, not a loyalty ability.
       if (a.activator !== undefined) {
         if (

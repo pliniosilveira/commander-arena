@@ -2931,6 +2931,8 @@ export interface IrRestriction extends IrNode {
   readonly perTurn?: number;
   /** "Activate only once." (Stalking Leonin): once in the life of the object. */
   readonly once?: true;
+  /** "Activate only if ~ is on the battlefield or in your graveyard." (Skyblade's Boon, CR 113.6b): the ability also works from its owner's graveyard. */
+  readonly alsoInGraveyard?: true;
   /** "Only your opponents may activate this ability." (CR 602.2): who may activate it. `attackedPlayer`: "Only the player ~ is attacking may activate this ability." (Capricopian). `anyPlayer`: "Any player may activate this ability." (Xantcha). */
   readonly activator?: 'opponents' | 'attackedPlayer' | 'anyPlayer';
   /** "... and only during the declare attackers step." (Capricopian, CR 602.5b, 506.1): the step of the combat phase the ability can be activated in. */

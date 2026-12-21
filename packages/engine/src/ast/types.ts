@@ -16696,6 +16696,12 @@ export type Ability =
        */
       readonly alsoFunctionsInCommandZone?: true;
       /**
+       * "Activate only if this Aura is on the battlefield or in your graveyard." (Skyblade's Boon, CR 113.6b, 602.5b): the ability functions in its owner's graveyard as well as on
+       * the battlefield, and its owner activates it there (CR 602.2). Only on an ability of the battlefield (no other `functionsIn`) whose costs are all mana, which can be paid in
+       * either zone. A card writes it.
+       */
+      readonly alsoFunctionsInGraveyard?: true;
+      /**
        * The ability is a ninjutsu ability, the one a Ninjutsu or Commander ninjutsu keyword expands to (CR 702.49a, 702.49d): what `abilityCostReduction` of `ninjutsu` and the trigger
        * `activatesAbility` with `ninjutsu` name. The engine writes it when it expands the keyword; a card never does (`validateCard` refuses it).
        */

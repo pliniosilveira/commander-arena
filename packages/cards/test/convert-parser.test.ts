@@ -2487,6 +2487,7 @@ describe('unmatched abilities', () => {
       'restriction.during-your-turn-before-attackers',
       'restriction.cost-reduction-your-turn',
       'restriction.once',
+      'restriction.battlefield-or-graveyard',
       'restriction.no-more-than-each-turn',
       'restriction.x-not-zero',
       'restriction.attacked-player-only',
