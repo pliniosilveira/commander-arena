@@ -703,6 +703,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.creature-not-owned-dies': whenever,
   'trigger.permanent-owned-by-another-dies': whenever,
   'trigger.creature-dealt-damage-by-self-dies': whenever,
+  // Shelob, Child of Ungoliant: the source a Spider its controller controlled as it dealt the damage.
+  'trigger.creature-dealt-damage-by-kind-dies': whenever,
   'trigger.sacrifice': whenever,
   // Ordeal of Nylea (CR 701.21a, 603.10a): "When you sacrifice this Aura".
   'trigger.sacrifice-self': permanent((e) => `When ${e}, you gain 1 life.`),
@@ -3308,6 +3310,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Exile each opponent's graveyard. When you do, choose up to one target creature card exiled this way. Create ${e}.`,
   ),
+  // Shelob, Child of Ungoliant: a Food artifact with an ability in quotes, and no other card type.
+  'token.copy-except-set-types-quoted': permanent(
+    (e) => `Whenever another creature dies, create ${e}.`,
+  ),
   // Feldon of the Third Path: the copy of a creature card in your graveyard, with the artifact type added.
   'token.copy-except-adds-card-type': spell((e) => `Create ${e}.`),
   // Osgir, the Reconstructor: the copy of the card the cost exiled from the graveyard.
@@ -3529,6 +3535,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Jace's Machinations: the permission of a spell, its duration said first.
   'effect.activate-loyalty-at-instant-speed': spell((e) => `${cap(e)}.`),
+  // Gwenom, Remorseless: the permission of a trigger.
+  'effect.may-look-and-play-top-pay-life': permanent((e) => `Whenever ~ attacks, ${e}.`),
   // Chandra, Chill of Compliance: the restriction of the mana the loyalty ability's sentence before it adds.
   'effect.spend-only-noncreature': permanent((e) => `+1: Add {U}. ${cap(e)}.`),
   'effect.if-type-enters-with-additional-counters': spell(

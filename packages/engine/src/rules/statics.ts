@@ -11,6 +11,7 @@ import type { GameObject, GameState } from '../state/types';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { derive } from './derive';
+import { libraryTopLookGranted } from './library-top-grant';
 import { anyGrantsStatic, mayHaveStatic } from './printed-statics';
 
 /**
@@ -140,24 +141,27 @@ export function topCardVisibleTo(
   if (top === undefined) return null;
   const kinds: readonly StaticEffect['kind'][] =
     viewer === seat ? ['lookAtTopOfLibrary', 'revealTopOfLibrary'] : ['revealTopOfLibrary'];
-  const allowed = state.battlefield.some((id) => {
-    const obj = getObject(state, id);
-    return (
-      controllerOf(state, obj) === seat &&
-      kinds.some(
-        (kind) =>
-          mayHaveStatic(state, obj, kind) &&
-          derive(state, obj).abilities.some(
-            (a) =>
-              a.kind === 'static' &&
-              a.static.kind === kind &&
-              // "As long as ~ is attached to a creature, you may look at ...": the condition is read now, for the controller of the permanent.
-              (a.condition === undefined ||
-                evaluateCondition(state, a.condition, { controller: seat, source: obj.id })),
-          ),
-      )
-    );
-  });
+  // Gwenom, Remorseless (CR 401.5, 611.2a): an effect "until end of turn, you may look at the top card of your library any time" (`grantPlayFromLibraryTop`).
+  const allowed =
+    (viewer === seat && libraryTopLookGranted(state, seat)) ||
+    state.battlefield.some((id) => {
+      const obj = getObject(state, id);
+      return (
+        controllerOf(state, obj) === seat &&
+        kinds.some(
+          (kind) =>
+            mayHaveStatic(state, obj, kind) &&
+            derive(state, obj).abilities.some(
+              (a) =>
+                a.kind === 'static' &&
+                a.static.kind === kind &&
+                // "As long as ~ is attached to a creature, you may look at ...": the condition is read now, for the controller of the permanent.
+                (a.condition === undefined ||
+                  evaluateCondition(state, a.condition, { controller: seat, source: obj.id })),
+            ),
+        )
+      );
+    });
   if (!allowed) return null;
   // CR 401.5: the new top card of a library that changed during a cast or an activation is not revealed yet.
   if (state.casting !== null && getSeat(state.casting.snapshot, seat).library[0] !== top) {

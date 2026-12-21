@@ -275,7 +275,7 @@ const isOneOrUpToOne = (noun: IrNoun): boolean =>
 export const EFFECT_FIGHT = defineRule<Clauses>({
   id: 'effect.fight',
   family: 'effect',
-  leading: ['target', 'another', '~', 'it', 'have', 'up', 'that', 'enchanted'],
+  leading: ['target', 'another', '~', 'it', 'have', 'up', 'that', 'enchanted', 'equipped'],
   cites: ['CR 701.14 (Fight)', 'CR 701.14b (Fight)', 'CR 120.3 (Damage)', 'CR 115.1 (Targets)'],
   examples: [
     "target creature you control fights target creature you don't control",
@@ -294,6 +294,8 @@ export const EFFECT_FIGHT = defineRule<Clauses>({
     // Warbriar Blessing: the creature an Aura enchants fights.
     "enchanted creature fights up to one target creature you don't control",
     'enchanted creature fights target creature an opponent controls',
+    // Novel Nunchaku (CR 301.5a): the creature the Equipment is attached to fights.
+    'equipped creature fights up to one target creature an opponent controls',
     // Savage Stomp: "that creature" is the one an earlier sentence named (CR 608.2c).
     "that creature fights target creature you don't control",
     // Hivespine Wolverine (CR 111.1): the creature fought is a token.

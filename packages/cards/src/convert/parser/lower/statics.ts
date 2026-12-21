@@ -1413,6 +1413,50 @@ function lowerReductionUncounterable(
 }
 
 /**
+ * "The first creature spell you cast each turn costs {2} less to cast and can be cast as though it had flash." (Radagast of Rhosgobel, CR 601.2f, 601.3b, 702.8a): the engine's
+ * `costReduction` and `castAsThoughFlash` of the same spells, the permanent's controller's own. The permission is read as the spell is cast (`rules/legality.ts`), with the turn log
+ * as it is then, so it names the same spell the reduction does. Only a group of spells of the controller, with no condition, no other subject and no other player.
+ */
+function lowerReductionWithFlash(
+  ability: Static,
+  reduction: Extract<IrStaticEffect, { kind: 'costReduction' }>,
+  flash: Extract<IrStaticEffect, { kind: 'castAsThoughFlash' }>,
+  ctx: LowerContext,
+): LowerResult<readonly Ability[]> {
+  const { subject, condition, also } = ability.statement;
+  if (
+    subject.det !== 'each' ||
+    subject.filter.controller !== 'you' ||
+    condition !== undefined ||
+    also !== undefined ||
+    flash.anyPlayer === true ||
+    reduction.colors !== undefined ||
+    reduction.inCommandZone !== undefined ||
+    reduction.thisWay !== undefined
+  ) {
+    return failure(ability);
+  }
+  const blocked = missingFeatures(['static:castAsThoughFlash']);
+  if (blocked.length > 0) return failure(ability, blocked);
+  const reduced = lowerCostReduction(ability, reduction.amount, ctx);
+  if (!reduced.ok) return reduced;
+  const { zone: _zone, stackKind: _kind, ...described } = flash.spells;
+  const spells = lowerFilter({ ...subject, filter: described });
+  if (!spells.ok) return spells;
+  return {
+    ok: true,
+    value: [
+      ...reduced.value,
+      {
+        kind: 'static',
+        static: { kind: 'castAsThoughFlash', spells: { ...spells.value, controller: 'you' } },
+      },
+    ],
+    rule: ability.rule,
+  };
+}
+
+/**
  * "Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay." (Morophon, the Boundless, issue 115,
  * CR 601.2f, 118.7, 604.2): the engine's `colorCostReduction` of the spells described, a static ability of the permanent it is on. Only a group of spells, with no condition.
  */
@@ -2710,6 +2754,10 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     // Thryx, the Sudden Storm: "... cost {1} less to cast and can't be countered." (CR 101.2, 701.6a).
     if (more.length === 1 && more[0]?.kind === 'spellsCantBeCountered') {
       return lowerReductionUncounterable(ability, first, ctx);
+    }
+    // Radagast of Rhosgobel: "... costs {2} less to cast and can be cast as though it had flash." (CR 601.3b, 702.8a).
+    if (more.length === 1 && more[0]?.kind === 'castAsThoughFlash') {
+      return lowerReductionWithFlash(ability, first, more[0], ctx);
     }
     if (more.length > 0) return failure(ability);
     if (first.colors !== undefined) return lowerColorCostReduction(ability, first.colors);

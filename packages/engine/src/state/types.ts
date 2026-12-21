@@ -4094,6 +4094,13 @@ export type ContinuousChange =
    */
   | { readonly kind: 'playerInstantSpeedLoyalty'; readonly planeswalkers: ObjectFilter }
   /**
+   * "Until end of turn, you may look at the top card of your library any time and you may play cards from the top of your library. If you cast a spell this way, pay life equal to its
+   * mana value rather than pay its mana cost" (`grantPlayFromLibraryTop`, CR 401.5, 305.1, 118.9): the effect's `players` may play the top card of their own library while it lasts, a
+   * spell for the alternative cost `lifeForMana` only, and see it when `look`. `source` is the object whose ability made the effect, as it was then (kept on a spell cast with it,
+   * `StackData.castOnce`). No layer: read where casting, land plays and the view are decided (`rules/library-top-grant.ts`).
+   */
+  | { readonly kind: 'playerPlayFromLibraryTop'; readonly source: ObjectId; readonly look: boolean }
+  /**
    * "Until your next turn, each creature you control enters with an additional +1/+1 counter on it" (`grantEntersWithCounters`, CR 614.1c, 614.12): while it lasts, each permanent that
    * `what` matches (`controller: 'you'` is the one effect `players` names) enters with `count` more counters of the kind. No layer: read as a permanent enters (`rules/enters-group.ts`).
    */
@@ -4682,9 +4689,16 @@ export interface TurnLog {
   /**
    * Each source that dealt damage to a permanent this turn, combat or not (CR 120.3: damage that was prevented was never dealt), with the permanent dealt it and each pair once, by the ids
    * they had as the damage was dealt (CR 400.7), for "a creature dealt damage by this creature this turn" (`ObjectFilter.dealtDamageBySourceThisTurn`). The permanent is read through its old id once
-   * it has died (CR 603.10a). Absent until some permanent was dealt damage by a source, so the state of a game without any hashes as before.
+   * it has died (CR 603.10a). Absent until some permanent was dealt damage by a source, so the state of a game without any hashes as before. Each pair also keeps the subtypes the source
+   * had and the player who controlled it as it dealt the damage (read from the source, or its last-known information when it had left, CR 113.7a, 608.2h), for "a creature dealt damage
+   * this turn by a Spider you controlled" (`ObjectFilter.dealtDamageThisTurnBy`): a source that changes afterwards still counts as it was. A pair is kept once for each such reading.
    */
-  readonly damagedObjectsBy?: readonly { readonly source: ObjectId; readonly object: ObjectId }[];
+  readonly damagedObjectsBy?: readonly {
+    readonly source: ObjectId;
+    readonly object: ObjectId;
+    readonly subtypes: readonly Subtype[];
+    readonly controller: SeatId | null;
+  }[];
   /**
    * The damage each permanent has dealt this turn, by the id it had as it dealt it (CR 120.3, 400.7), after prevention, to players and permanents, combat or not, added up over every
    * damage event, for "if ~ has dealt 3 or more damage this turn" (`thisDealtDamageThisTurn`). Absent until some source dealt damage, so the state of a game without any hashes as before.

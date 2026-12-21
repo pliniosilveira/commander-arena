@@ -1095,6 +1095,31 @@ export function checkFilter(
       'only a permanent on the battlefield was dealt damage this turn',
     );
   }
+  // CR 120.3, 113.7a (Shelob, Child of Ungoliant): "dealt damage this turn by a Spider you controlled".
+  if (f.dealtDamageThisTurnBy !== undefined) {
+    const spec = f.dealtDamageThisTurnBy;
+    if (
+      typeof spec !== 'object' ||
+      spec === null ||
+      spec.controller !== 'you' ||
+      !Array.isArray(spec.subtypes) ||
+      spec.subtypes.length === 0 ||
+      spec.subtypes.some((t) => typeof t !== 'string' || t === '')
+    ) {
+      issue(
+        out,
+        `${path}.dealtDamageThisTurnBy`,
+        'at least one subtype of a source the controller of the ability controlled',
+      );
+    }
+    if (f.zone !== undefined && f.zone !== 'battlefield') {
+      issue(
+        out,
+        `${path}.dealtDamageThisTurnBy`,
+        'only a permanent on the battlefield was dealt damage by a source this turn',
+      );
+    }
+  }
   if (f.dealtDamageBySourceThisTurn === true && f.zone !== undefined && f.zone !== 'battlefield') {
     issue(
       out,
@@ -1584,6 +1609,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.notEnteredThisTurn !== undefined ||
   f.dealtDamageThisTurn !== undefined ||
   f.dealtDamageBySourceThisTurn !== undefined ||
+  f.dealtDamageThisTurnBy !== undefined ||
   f.turnedFaceUpThisTurn !== undefined ||
   f.attackedThisTurn !== undefined ||
   f.dealtDamageToYouThisTurn !== undefined ||
@@ -11433,6 +11459,25 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           out,
           `${path}.duration`,
           'the permission to activate loyalty abilities at instant speed lasts until end of turn',
+        );
+      }
+      break;
+    }
+    case 'grantPlayFromLibraryTop': {
+      // CR 305.1, 601.3, 118.9, 611.2a: players named by a selector, the life-for-mana cast only, until end of turn.
+      checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      if (e.lifeForMana !== true) {
+        issue(
+          out,
+          `${path}.lifeForMana`,
+          'only the cast for life equal to the mana value is built',
+        );
+      }
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(
+          out,
+          `${path}.duration`,
+          'the permission to play the top card of the library lasts until end of turn',
         );
       }
       break;

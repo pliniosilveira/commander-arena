@@ -121,7 +121,35 @@ const ACTIVATE_LOYALTY_AT_INSTANT_SPEED: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * The engine's `grantPlayFromLibraryTop` of "you" until end of turn, with `look` and `lifeForMana` (Gwenom, Remorseless; CR 401.5, 305.1, 601.3, 118.9, 611.2a). A permission is a "may"
+ * by nature (the rule reads the words). Only "until end of turn" is read: without a duration the words are a static ability, not an effect.
+ */
+const MAY_LOOK_AND_PLAY_LIBRARY_TOP_FOR_LIFE: Lowering<IrClause, Effects> = {
+  head: 'mayLookAndPlayLibraryTopForLife',
+  id: 'lower.may-look-and-play-library-top-for-life',
+  needs: ['effect:grantPlayFromLibraryTop'],
+  takesDuration: true,
+  lower(clause) {
+    if (clause.duration?.scope !== 'untilEndOfTurn') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'grantPlayFromLibraryTop',
+          player: { kind: 'you' },
+          look: true,
+          lifeForMana: true,
+          duration: 'untilEndOfTurn',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const FLASH_PERMISSION_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  MAY_LOOK_AND_PLAY_LIBRARY_TOP_FOR_LIFE,
   CAST_AS_THOUGH_FLASH,
   ACTIVATE_LOYALTY_AT_INSTANT_SPEED,
   ENTERS_WITH_COUNTERS,

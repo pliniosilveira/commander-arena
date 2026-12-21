@@ -673,6 +673,11 @@ export interface IrFilter {
   readonly dealtDamageThisTurn?: true;
   /** "a creature dealt damage by ~ this turn" (Vampiric Dragon, CR 120.3): the permanent was dealt damage this turn by the source of the ability (the engine's `dealtDamageBySourceThisTurn`). */
   readonly dealtDamageBySourceThisTurn?: true;
+  /**
+   * "another creature dealt damage this turn by a Spider you controlled" (Shelob, Child of Ungoliant, CR 120.3, 113.7a): the permanent was dealt damage this turn by a source with these
+   * subtypes that the controller of the ability controlled as it dealt it (the engine's `dealtDamageThisTurnBy`).
+   */
+  readonly dealtDamageThisTurnBy?: { readonly subtypes: readonly string[] };
   /** "that was turned face up this turn" (Kaust, Eyes of the Glade, CR 701.40b): the permanent was turned face up this turn (the engine's `turnedFaceUpThisTurn`). */
   readonly turnedFaceUpThisTurn?: true;
   /** "that attacked this turn" (Own the Day, CR 508.1): the creature was declared as an attacker this turn (the engine's `attackedThisTurn`). */

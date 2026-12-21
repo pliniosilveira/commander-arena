@@ -554,6 +554,10 @@ export function matchesFilter(
     ...(filter.dealtDamageBySourceThisTurn === true
       ? { damagedBySource: damagedBySource(state, ctx.source) }
       : {}),
+    // CR 120.3, 113.7a (Shelob, Child of Ungoliant): the permanents dealt damage this turn, with what each source was and who controlled it as it dealt the damage.
+    ...(filter.dealtDamageThisTurnBy !== undefined
+      ? { damagedObjectsBy: state.turnLog.damagedObjectsBy ?? [] }
+      : {}),
     // CR 120.3 (Otherworldly Escort): the sources that dealt damage to the controller of the ability this turn.
     ...(filter.dealtDamageToYouThisTurn === true
       ? {
@@ -643,6 +647,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.notEnteredThisTurn === true ||
     f.dealtDamageThisTurn === true ||
     f.dealtDamageBySourceThisTurn === true ||
+    f.dealtDamageThisTurnBy !== undefined ||
     f.turnedFaceUpThisTurn === true ||
     f.attackedThisTurn === true ||
     f.dealtDamageToYouThisTurn === true ||
