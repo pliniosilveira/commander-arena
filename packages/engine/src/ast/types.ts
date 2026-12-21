@@ -16444,6 +16444,11 @@ export type StaticEffect =
       readonly ofTypes?: readonly CardType[];
       readonly notOfTypes?: readonly CardType[];
       readonly max: number;
+      /**
+       * "Enchanted player can't cast more than one spell each turn." (Curse of Exhaustion, CR 303.4m): only the player the Aura with the ability is attached to is limited; an Aura
+       * attached to no player limits nobody. Left out, every player is. Only on an Aura that enchants a player (`validateCard`).
+       */
+      readonly players?: 'enchantedPlayer';
     }
   /**
    * "Creature spells you control can't be countered." (CR 101.2, 701.6a, 604.1, D-185): while the permanent has the ability, a spell on the stack

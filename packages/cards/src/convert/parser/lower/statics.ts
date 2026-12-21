@@ -18,7 +18,7 @@ import {
   type Subtype,
   type Supertype,
 } from '@commander-arena/engine';
-import type { IrAbility, IrNoun, IrStaticEffect, IrStaticPart } from '../ir/types';
+import type { IrAbility, IrCondition, IrNoun, IrStaticEffect, IrStaticPart } from '../ir/types';
 import { kindsOfFamilies } from '../rules/keyword/same-is-true';
 import {
   AFFLICT_WORD,
@@ -1923,28 +1923,48 @@ function lowerEffectConditions(
   if (
     effectConditions.length !== statement.effects.length ||
     statement.condition !== undefined ||
-    statement.also !== undefined
+    (statement.also ?? []).some((part) => part.condition === undefined)
   ) {
     return failure(ability);
   }
+  const conditionOf = (written: IrCondition): LowerResult<Condition> | null => {
+    ctx.staticCondition = true;
+    ctx.staticSubjectIsSelf = false;
+    const lowered = lowerCondition(written, true, ctx);
+    ctx.staticCondition = false;
+    if (!lowered.ok) return lowered;
+    return conditionNamesLayerValue(lowered.value) ? null : lowered;
+  };
   const abilities: Ability[] = [];
   for (const [i, effect] of statement.effects.entries()) {
     const written = effectConditions[i];
     if (written === undefined) return failure(ability);
     let condition: Condition | undefined;
     if (written !== null) {
-      ctx.staticCondition = true;
-      ctx.staticSubjectIsSelf = false;
-      const lowered = lowerCondition(written, true, ctx);
-      ctx.staticCondition = false;
+      const lowered = conditionOf(written);
+      if (lowered === null) return failure(ability);
       if (!lowered.ok) return lowered;
-      if (conditionNamesLayerValue(lowered.value)) return failure(ability);
       condition = lowered.value;
     }
     const done = lowerPart(
       { subject: statement.subject, effects: [effect] },
       ability,
       condition,
+      ctx,
+    );
+    if (!done.ok) return done;
+    abilities.push(...done.value);
+  }
+  // Dog Umbra (CR 611.3a): "Otherwise, this Aura has umbra armor": another subject, with a condition of its own.
+  for (const part of statement.also ?? []) {
+    if (part.condition === undefined) return failure(ability);
+    const lowered = conditionOf(part.condition);
+    if (lowered === null) return failure(ability);
+    if (!lowered.ok) return lowered;
+    const done = lowerPart(
+      { subject: part.subject, effects: part.effects },
+      ability,
+      lowered.value,
       ctx,
     );
     if (!done.ok) return done;
@@ -3098,7 +3118,13 @@ function lowerOwnStatic(
   }
   if (effect.kind === 'castLimitPerTurn') {
     // CR 101.2 (Deafening Silence): "Each player can't cast more than one noncreature spell each turn": every player, each on their own count.
-    if (subject.det !== 'each' || ability.statement.condition !== undefined) {
+    // CR 303.4m (Curse of Exhaustion): "Enchanted player can't ...": only the player an Aura enchants, so only on an Aura.
+    const enchanted = subject.det === 'enchantedPlayer';
+    if (
+      (subject.det !== 'each' && !enchanted) ||
+      (enchanted && !ctx.faceSubtypes.includes('Aura')) ||
+      ability.statement.condition !== undefined
+    ) {
       return failure(ability);
     }
     return {
@@ -3110,6 +3136,7 @@ function lowerOwnStatic(
             kind: 'castLimitPerTurn',
             ...(effect.notOfTypes === undefined ? {} : { notOfTypes: effect.notOfTypes }),
             max: effect.max,
+            ...(enchanted ? { players: 'enchantedPlayer' as const } : {}),
           },
         },
       ],
