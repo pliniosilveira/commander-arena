@@ -35,8 +35,12 @@ describe('Twitching Doll', () => {
       timing: 'sorcery',
       effect: { kind: 'createToken', count: { kind: 'countersOn', of: { kind: 'this' } } },
     });
-    const count = (doll.faces[0]?.abilities[1] as { effect: { count: object } }).effect.count;
-    expect(count).not.toHaveProperty('counter');
+    const maker = doll.faces[0]?.abilities[1];
+    if (maker?.kind !== 'activated' || maker.effect.kind !== 'createToken') {
+      throw new Error('expected the token maker');
+    }
+    // No kind of counter is named: every counter counts.
+    expect(maker.effect.count).not.toHaveProperty('counter');
   });
 
   test('the mana ability adds its counter at once, with nothing on the stack', () => {
