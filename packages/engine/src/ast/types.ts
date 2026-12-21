@@ -8009,7 +8009,7 @@ export type Effect =
         | Duration
         | 'forAsLongAsYouControlThis'
         | 'forAsLongAsThisRemains'
-        /** Immovable Rod (CR 611.2b): "for as long as this artifact remains tapped", with `cantAttack` or `cantBlock`, in the ability of a permanent (as for `loseAllAbilities`). */
+        /** Immovable Rod, Sand Squid (CR 611.2b): "for as long as this artifact remains tapped", with `cantAttack`, `cantBlock` or `doesntUntap`, in the ability of a permanent (as for `loseAllAbilities`). */
         | 'forAsLongAsThisRemainsTapped'
         | 'untilNextUntapStep'
         | 'thisCombat'

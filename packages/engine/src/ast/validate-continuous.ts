@@ -463,11 +463,16 @@ export function checkContinuousEffect(
         '"for as long as this remains tapped" is the effect of an ability of a permanent',
       );
     }
-    if (e.kind === 'restrict' && e.restriction !== 'cantAttack' && e.restriction !== 'cantBlock') {
+    if (
+      e.kind === 'restrict' &&
+      e.restriction !== 'cantAttack' &&
+      e.restriction !== 'cantBlock' &&
+      e.restriction !== 'doesntUntap'
+    ) {
       issue(
         out,
         `${path}.duration`,
-        '"for as long as this remains tapped" is the duration of cantAttack and cantBlock only',
+        '"for as long as this remains tapped" is the duration of cantAttack, cantBlock and doesntUntap only',
       );
     }
   } else if (e.kind === 'restrict' && e.duration === 'untilNextUntapStep') {
@@ -679,11 +684,17 @@ export function checkContinuousEffect(
       }
       if (e.restriction === 'doesntUntap') {
         // D-517: the duration that ends at the next untap step; Ahoy Mateys group 7 (CR 611.2b): "for as long as you control this creature" in the ability of a permanent.
-        if (e.duration !== 'untilNextUntapStep' && e.duration !== 'forAsLongAsYouControlThis') {
+        // CR 611.2b: also "for as long as ~ remains on the battlefield" and "remains tapped" (Somnophore, Sand Squid).
+        if (
+          e.duration !== 'untilNextUntapStep' &&
+          e.duration !== 'forAsLongAsYouControlThis' &&
+          e.duration !== 'forAsLongAsThisRemains' &&
+          e.duration !== 'forAsLongAsThisRemainsTapped'
+        ) {
           issue(
             out,
             `${path}.duration`,
-            `an effect can give only ${RESTRICTABLE_BY_EFFECT.join(', ')} or doesntUntap with the duration untilNextUntapStep or forAsLongAsYouControlThis, not doesntUntap with ${JSON.stringify(e.duration)}`,
+            `an effect can give only ${RESTRICTABLE_BY_EFFECT.join(', ')} or doesntUntap with the duration untilNextUntapStep, forAsLongAsYouControlThis, forAsLongAsThisRemains or forAsLongAsThisRemainsTapped, not doesntUntap with ${JSON.stringify(e.duration)}`,
           );
         }
       } else if (!isOneOf(e.restriction, RESTRICTABLE_BY_EFFECT)) {
