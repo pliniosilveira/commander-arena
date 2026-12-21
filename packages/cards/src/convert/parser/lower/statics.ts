@@ -1197,6 +1197,10 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:zeroLoyaltyKept'];
     case 'opponentSearchTopOnly':
       return ['static:opponentSearchTopOnly'];
+    case 'controlOpponentsSearching':
+      return ['static:controlOpponentsSearching'];
+    case 'opponentSearchExiles':
+      return ['static:opponentSearchExiles'];
     case 'cantHaveCounters':
       return ['static:cantHaveCounters'];
     case 'cantBeSacrificed':

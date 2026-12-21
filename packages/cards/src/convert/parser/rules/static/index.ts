@@ -89,6 +89,7 @@ import { MONARCH_CONTROL_STATIC_RULES } from './monarch-control';
 import { NOTES_EXILE_STATIC_RULES } from './notes-exile';
 import { OMNATH_STATIC_RULES } from './omnath';
 import { STATIC_BEGIN_GAME_ON_BATTLEFIELD } from './opening-hand';
+import { OPPONENT_SEARCH_STATIC_RULES } from './opponent-search';
 import { OPPONENTS_END_STEP_STATIC_RULES } from './opponents-end-step';
 import { OPPONENTS_MUST_ATTACK_STATIC_RULES } from './opponents-must-attack';
 import { OPPONENTS_PARITY_CANT_BLOCK_STATIC_RULES } from './opponents-parity-cant-block';
@@ -288,6 +289,7 @@ export const STATIC_RULES = [
   ...RADIATION_STATIC_RULES,
   // Everlasting Torment: "Players can't gain life.", "Damage can't be prevented.", "All damage is dealt as though its source had wither."
   ...WORLD_RULES_STATIC_RULES,
+  ...OPPONENT_SEARCH_STATIC_RULES,
   // CR 603.2d (Hama Pashar, Ruin Seeker): "Room abilities of dungeons you own trigger an additional time."
   ...ROOM_ABILITIES_STATIC_RULES,
   // Sludge Monster: "Non-Horror creatures with slime counters on them lose all abilities and have base power and toughness 2/2."

@@ -3788,6 +3788,10 @@ export type IrStaticEffect =
   | { readonly kind: 'zeroLoyaltyKept' }
   /** "If an opponent would search a library, that player searches the top four cards of that library instead." (Aven Mindcensor, CR 701.23): the number of cards. */
   | { readonly kind: 'opponentSearchTopOnly'; readonly count: number }
+  /** "You control your opponents while they're searching their libraries." (Opposition Agent, CR 723.2, 723.5). */
+  | { readonly kind: 'controlOpponentsSearching' }
+  /** "While an opponent is searching their library, they exile each card they find. You may play those cards for as long as they remain exiled, and you may spend mana as though it were mana of any color to cast them." (Opposition Agent, CR 701.23, 609.4b). */
+  | { readonly kind: 'opponentSearchExiles' }
   /**
    * "Creatures you control can't have -1/-1 counters put on them." (Hashaton deck group 3, D-380, CR 122.6, 101.2): no counter of the kind named (a power and
    * toughness counter, "+1/+1" or "-1/-1") is put on the permanents the subject names. The subject is a group, `~` or the attached permanent.
