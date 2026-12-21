@@ -70,4 +70,63 @@ export const CONDITION_ANOTHER_SUBTYPE_DIED = defineRule<IrCondition>({
   },
 });
 
-export const SUBTYPE_DIED_CONDITION_RULES = [CONDITION_ANOTHER_SUBTYPE_DIED];
+const NON_ID = 'condition.non-subtype-creature-died';
+
+/**
+ * `condition.non-subtype-creature-died`: "a non-Skeleton creature died under your control this turn" (Cult Conscript; CR 700.4: a creature dies when it is put into a graveyard
+ * from the battlefield; CR 205.3: the creature type it had as it left). A creature without the type that was put into
+ * a graveyard from the battlefield this turn, under the control of the ability's controller, or under anyone's with "under your control" left out. A token counts (the Cult
+ * Conscript rulings), and so does a creature no longer in the graveyard: the turn's history is read, not the zone. Not read: a creature type in the plural or more than one word,
+ * a lower-case type, a color or other quality, another controller, a creature card, "last turn".
+ */
+export const CONDITION_NON_SUBTYPE_CREATURE_DIED = defineRule<IrCondition>({
+  id: NON_ID,
+  family: 'condition',
+  leading: ['a'],
+  cites: ['CR 700.4 (Dies)', 'CR 205.3 (Subtypes)'],
+  examples: [
+    'a non-Skeleton creature died under your control this turn',
+    'a non-Zombie creature died this turn',
+  ],
+  rejects: [
+    'a non-Skeletons creature died under your control this turn',
+    'a non-skeleton creature died under your control this turn',
+    'a non-Skeleton creature died under an opponent’s control this turn',
+    'a non-Skeleton creature died under your control last turn',
+    'a non-Skeleton creature card died under your control this turn',
+    'a non-Time Lord creature died under your control this turn',
+    'a nonblack creature died under your control this turn',
+    'a non-Skeleton creature died under your control this turn.',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /a non-([A-Z][\p{L}'’-]*) creature died( under your control)? this turn(?![\p{L}\p{N}])/u,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const reading = readCreatureType(r.value[1] ?? '');
+    if (reading === undefined || reading.plural === true) return fail(ctx, pos);
+    const span = { start: pos, end: r.pos };
+    const amount: IrAmount = {
+      kind: 'diedThisTurn',
+      controller: r.value[2] === undefined ? 'any' : 'you',
+      types: ['creature'],
+      notSubtype: reading.type,
+      span,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'amountIs', amount, compare: { cmp: 'atLeast', value: 1 } },
+        span,
+        rule: NON_ID,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const SUBTYPE_DIED_CONDITION_RULES = [
+  CONDITION_ANOTHER_SUBTYPE_DIED,
+  CONDITION_NON_SUBTYPE_CREATURE_DIED,
+];

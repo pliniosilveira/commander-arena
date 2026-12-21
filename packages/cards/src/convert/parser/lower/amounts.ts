@@ -572,6 +572,9 @@ export function lowerAmount(
           ...(amount.kind === 'diedThisTurn' && amount.subtype !== undefined
             ? { subtype: amount.subtype }
             : {}),
+          ...(amount.kind === 'diedThisTurn' && amount.notSubtype !== undefined
+            ? { notSubtype: amount.notSubtype }
+            : {}),
           ...(amount.kind === 'diedThisTurn' && amount.leftBattlefield === true
             ? { leftBattlefield: true as const }
             : {}),
