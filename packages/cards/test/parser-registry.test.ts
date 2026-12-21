@@ -2351,6 +2351,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.room-abilities-trigger-again': asIs,
   'static.for-each-assign-as-unblocked': asIs,
   'static.attached-assign-as-unblocked': asIs,
+  'static.attached-combat-tax': asIs,
+  'static.attached-ability-cost-increase': asIs,
   'static.group-have-umbra-armor': asIs,
   'noun.auras-attached-to-your-permanents': permanent((e) => `${e} have umbra armor.`),
   'static.same-name-goaded': asIs,

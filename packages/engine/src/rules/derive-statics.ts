@@ -211,6 +211,8 @@ export interface AbilityIncreaseSource {
   readonly object: GameObject;
   /** Absent: every activated ability that is not a mana ability is taxed, whatever it targets (Tithe Taker). */
   readonly targeting?: ObjectFilter;
+  /** Oppressive Rays: every activated ability of an object this filter matches, a mana ability included, whoever activates it. */
+  readonly objects?: ObjectFilter;
   readonly amount: number;
   /** Only while it is the turn of the controller of the permanent (Tithe Taker). */
   readonly duringYourTurn?: true;
@@ -1092,6 +1094,7 @@ function buildIndex(state: GameState): BoardIndex {
         abilityIncreases.push({
           object,
           ...(a.static.targeting === undefined ? {} : { targeting: a.static.targeting }),
+          ...(a.static.objects === undefined ? {} : { objects: a.static.objects }),
           amount: a.static.amount,
           ...(a.static.duringYourTurn === true ? { duringYourTurn: true as const } : {}),
         });

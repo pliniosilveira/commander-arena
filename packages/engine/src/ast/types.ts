@@ -15076,6 +15076,17 @@ export type StaticEffect =
        * with `perCounter`.
        */
       readonly times?: Amount;
+      /**
+       * "Enchanted creature can't attack or block unless its controller pays {3}." (Oppressive Rays; CR 508.1d, 508.1h): only the creatures this filter matches are taxed (a filter of
+       * battlefield permanents read for the controller of the ability as "you" and with the permanent that has it as the source: `hostOfSource` is the enchanted creature). Only with
+       * `anyDefender`.
+       */
+      readonly creatures?: ObjectFilter;
+      /**
+       * With `creatures`: the tax covers an attack on any player, planeswalker or battle (CR 506.3), not only on the controller of the ability. Not with `planeswalkers`,
+       * `planeswalkersOnly`, `perCounter` or `times`.
+       */
+      readonly anyDefender?: true;
     }
   /**
    * "Inklings can't attack you or planeswalkers you control." (CR 508.1a, 506.3, D-647): while the permanent has the ability, no creature `creatures` describes can be declared as
@@ -15113,6 +15124,12 @@ export type StaticEffect =
       readonly kind: 'blockTax';
       readonly cost: readonly Cost[];
       readonly whileAttacking?: true;
+      /**
+       * "Enchanted creature can't attack or block unless its controller pays {3}." (Oppressive Rays; CR 509.1c, 509.1d): only a blocker this filter matches costs `cost` (a filter of
+       * battlefield permanents read for the controller of the ability as "you" and with the permanent that has it as the source: `hostOfSource` is the enchanted creature). The other
+       * blockers cost nothing more, and their requirements still bind (CR 509.1c). Absent: every blocker.
+       */
+      readonly creatures?: ObjectFilter;
     }
   /**
    * "Each player may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that opponent." (Mystic Barrier; CR 508.1a, 604.1, 101.4; rulings
@@ -15371,7 +15388,17 @@ export type StaticEffect =
    */
   | {
       readonly kind: 'abilityCostIncrease';
-      readonly activators: 'opponents';
+      /**
+       * Who is taxed: the opponents of the controller of the permanent, or (`anyone`, only with `objects`) every player who activates an ability of an object `objects` matches.
+       */
+      readonly activators: 'opponents' | 'anyone';
+      /**
+       * "Activated abilities of enchanted creature cost {3} more to activate." (Oppressive Rays; CR 601.2f, 602.2b, 605.1a): every activated ability of a permanent this filter matches,
+       * whoever activates it, costs `amount` more, a mana ability included (CR 605.1a: a mana ability is an activated ability; its taxed cost is paid as any mana ability's mana cost, from
+       * the pool or by the payment planner, CR 605.3a). A filter of battlefield permanents read for the controller of this permanent as "you" and with it as the source (`hostOfSource`:
+       * the enchanted creature). Not with `targeting` or `duringYourTurn`.
+       */
+      readonly objects?: ObjectFilter;
       /**
        * The object the activation targets. Absent (Tithe Taker, "abilities your opponents activate cost {1} more to activate unless they're mana abilities", CR 601.2f, 602.2b): every
        * activated ability that is not a mana ability, whatever it targets, is taxed; it is added to the total cost before the reductions (`abilityManaCost`, CR 601.2f).

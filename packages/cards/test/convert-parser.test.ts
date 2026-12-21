@@ -3125,6 +3125,8 @@ describe('unmatched abilities', () => {
       'static.notes-exiled-mana-value',
       'static.for-each-assign-as-unblocked',
       'static.attached-assign-as-unblocked',
+      'static.attached-combat-tax',
+      'static.attached-ability-cost-increase',
       'static.group-have-umbra-armor',
       'static.same-name-goaded',
       'static.power-less-goaded',

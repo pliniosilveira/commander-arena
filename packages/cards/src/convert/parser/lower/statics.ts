@@ -37,6 +37,7 @@ import { isKeepsDamage, lowerKeepsDamage } from './adamantoise';
 import { lowerAmount, lowerDefinedPt, lowerStaticAmount, lowerStaticPtStep } from './amounts';
 import { isAngelStatic, lowerAngelStatic } from './angels';
 import { isAnimateStatic, lowerAnimateStatic } from './animate';
+import { attachedTaxNeeds, isAttachedTax, lowerAttachedTax } from './attached-taxes';
 import { withoutZone } from './attachments';
 import { lowerGrantedNoMaximumHandSize } from './bard-misc';
 import {
@@ -1023,6 +1024,9 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:costIncrease'];
     case 'abilityCostIncrease':
       return ['static:abilityCostIncrease'];
+    case 'attachedCombatTax':
+    case 'attachedAbilityCostIncrease':
+      return attachedTaxNeeds(effect);
     case 'duringYourTurnTax':
       return ['static:costIncrease', 'static:abilityCostIncrease'];
     case 'abilityCostReduction':
@@ -2889,6 +2893,8 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
       rule: ability.rule,
     };
   }
+  // "Enchanted creature can't attack or block unless its controller pays {3}." and "Activated abilities of enchanted creature cost {3} more to activate." (Oppressive Rays, issue 1165).
+  if (isAttachedTax(first)) return lowerAttachedTax(ability, first, more.length);
   // "Activated abilities of Foods you control cost {1} less to activate." (Food and Fellowship deck, group B, CR 601.2f, 602.2b, 118.7).
   if (first.kind === 'permanentAbilityCostReduction')
     return lowerPermanentAbilityCostReduction(ability, first, more.length);

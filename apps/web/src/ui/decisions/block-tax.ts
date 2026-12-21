@@ -5,7 +5,7 @@
  * `payMana` with `purpose: 'blockTax'`. The mirror of the cost of attacking (`attack-tax.ts`); the words read those fields and
  * nothing else. A declaration with more blockers than `affordable` is refused by the engine, so Confirm waits for one that fits.
  */
-import type { DeclareBlockersDecision, PayManaDecision } from '@commander-arena/engine';
+import type { DeclareBlockersDecision, ObjectId, PayManaDecision } from '@commander-arena/engine';
 import { combineSymbols, perAttackerCost, totalText } from './attack-tax';
 import type { BlockPick } from './block';
 import { symbolsText } from './cast-cost';
@@ -25,6 +25,8 @@ export interface BlockCostRow {
   readonly total: readonly string[];
   /** True when more blockers are chosen than `affordable`: the engine refuses the declaration. */
   readonly over: boolean;
+  /** The names of the creatures that pay, when only some do ("Enchanted creature can't ... block unless its controller pays {3}"); absent when every creature pays. */
+  readonly payers?: readonly string[];
 }
 
 /** The row for the chosen blocks; null when nothing taxes blocking. */
@@ -35,8 +37,13 @@ export function blockCostRow(
 ): BlockCostRow | null {
   const info = decision.blockCost;
   if (info === undefined) return null;
-  const blockers = new Set(blocks.map((b) => b.blocker)).size;
+  // Only the creatures that pay count (`blockers` of the cost, absent: every one).
+  const pays = (id: ObjectId) => info.blockers === undefined || info.blockers.includes(id);
+  const blockers = new Set(blocks.map((b) => b.blocker).filter(pays)).size;
   return {
+    ...(info.blockers === undefined
+      ? {}
+      : { payers: info.blockers.map((id) => nameOf(index, id)) }),
     cost: info.cost,
     affordable: info.affordable,
     sourceName: nameOf(index, info.source),
@@ -52,7 +59,8 @@ export function blockCostText(row: BlockCostRow): string {
     row.affordable === 0
       ? 'Your mana covers none now.'
       : `Your mana covers ${plural(row.affordable, 'creature')} now.`;
-  return `Blocking costs ${symbolsText(combineSymbols(row.cost))} per creature (${row.sourceName}). ${cover}`;
+  const each = row.payers === undefined ? 'per creature' : `for each of ${row.payers.join(', ')}`;
+  return `Blocking costs ${symbolsText(combineSymbols(row.cost))} ${each} (${row.sourceName}). ${cover}`;
 }
 
 /** The warning for too many blockers; null when the choice fits. */

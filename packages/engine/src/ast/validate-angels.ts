@@ -6,7 +6,7 @@
 
 import { CARD_TYPES, isNonCreatureSubtype } from '../characteristics';
 import type { Amount, Condition, ObjectFilter, Replacement, StaticEffect, Trigger } from './types';
-import { checkProtectionTypes } from './validate-attach';
+import { checkBattlefieldFilter, checkProtectionTypes } from './validate-attach';
 import { isCount, isOneOf, kindOf } from './validate-base';
 import {
   type AstIssue,
@@ -1097,6 +1097,8 @@ function checkBlockTax(
   if (s.whileAttacking !== undefined && s.whileAttacking !== true) {
     issue(out, `${path}.whileAttacking`, 'whileAttacking is true or absent');
   }
+  // Oppressive Rays (CR 509.1d): only the blockers the filter matches.
+  if (s.creatures !== undefined) checkBattlefieldFilter(s.creatures, `${path}.creatures`, out);
 }
 
 const LOYALTY_FLOOR_CONDITIONS = [
