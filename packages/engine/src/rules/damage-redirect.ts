@@ -15,13 +15,16 @@
  * The damage is then dealt by the same source to the creature (CR 120.3), which `damage.ts` does with the recipient that settling returns.
  */
 import type { Replacement } from '../ast/types';
-import type { ObjectId } from '../ids';
+import type { ObjectId, SeatId } from '../ids';
 import type { DamageRecipient } from '../state/combat-types';
+import { getSeat } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
 import { copiableValues } from './copiable';
 import { derive } from './derive';
+import { damageSourceMatches } from './prevention';
 import { matchesFilter } from './select';
+import { objectOrLki } from './source-info';
 
 type Redirection = Extract<Replacement, { kind: 'redirectDamage' }>;
 
@@ -34,6 +37,11 @@ export interface Redirect {
   readonly owner?: ObjectId;
   /** Set for a redirection effect of a resolved spell or ability (`redirectDamageTo`, Gideon's Sacrifice): the id of its continuous effect. `index` is then -1. */
   readonly effect?: string;
+  /**
+   * Set when the damage goes to a player (`to: 'sourceController'`, Harsh Judgment): the controller of the source, who is dealt the damage instead. `object` is then the permanent with the
+   * ability, not a recipient.
+   */
+  readonly player?: SeatId;
 }
 
 /** The permanent whose ability the redirection is: the Aura of an attached redirection, else the creature that gets the damage. */
@@ -78,11 +86,36 @@ function covers(
   );
 }
 
+/**
+ * "If an instant or sorcery spell of the chosen color would deal damage to you, it deals that damage to its controller instead." (Harsh Judgment, CR 614.9, 120.3): the player the damage
+ * goes to, or null when the effect does not apply. It applies to damage dealt to the controller of the permanent with the ability, as a player, by a source the filter matches (read as the
+ * source is, or as it last was, CR 113.7a; for the controller of the permanent, whose choice "of the chosen color" reads). The new recipient is the controller of the source (CR 108.4); when
+ * that is the player already dealt the damage nothing would change, and when that player has left the game the effect does nothing (CR 614.9).
+ */
+function sourceControllerRedirect(
+  state: GameState,
+  r: Redirection,
+  owner: GameObject,
+  to: DamageRecipient,
+  source: ObjectId | undefined,
+): SeatId | null {
+  if (to.kind !== 'player' || source === undefined || r.sources === undefined) return null;
+  const controller = controllerOf(state, owner);
+  if (to.seat !== controller) return null;
+  if (!damageSourceMatches(state, source, r.sources, controller, owner.id)) return null;
+  const from = objectOrLki(state, source);
+  if (from === null) return null;
+  const seat = controllerOf(state, from);
+  if (seat === to.seat || getSeat(state, seat).hasLost) return null;
+  return seat;
+}
+
 /** The redirections that apply to damage that would be dealt to `to`, oldest first (the file comment). */
 export function redirectsFor(
   state: GameState,
   to: DamageRecipient,
   used: readonly string[],
+  source?: ObjectId,
 ): readonly Redirect[] {
   const recipient = to.kind === 'object' ? state.objects[to.id] : undefined;
   if (to.kind === 'object') {
@@ -99,6 +132,15 @@ export function redirectsFor(
     derived.abilities.forEach((a, index) => {
       if (a.kind !== 'replacement' || a.replacement.kind !== 'redirectDamage') return;
       let redirect: Redirect = { object: id, index };
+      if (a.replacement.to === 'sourceController') {
+        const seat = sourceControllerRedirect(state, a.replacement, owner, to, source);
+        if (seat === null) return;
+        redirect = { object: id, index, player: seat };
+        if (!used.includes(redirectKey(redirect))) {
+          found.push({ redirect, timestamp: owner.timestamp });
+        }
+        return;
+      }
       if (a.replacement.to === 'attached') {
         // CR 614.9 (Pariah): the damage is dealt to the permanent the Aura is attached to; it does nothing when that is no longer on the battlefield
         // or no longer a creature, planeswalker or battle. CR 303.4: an Aura that is not attached to a permanent does nothing.

@@ -57,6 +57,8 @@ function giftWords(gift: GiftKind): string {
   switch (gift) {
     case 'card':
       return 'draw a card';
+    case 'food':
+      return 'create a Food token';
     case 'tappedFish':
       return 'create a tapped 1/1 blue Fish creature token';
     case 'octopus':

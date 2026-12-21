@@ -12,6 +12,7 @@ import type { GameEvent } from '../state/events';
 import { getSeat, loseLifeBy, patchObject } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { abilityKey } from './ability-key';
+import { taxedManaAbility } from './ability-object-tax';
 import { exileChosen, exileCostCandidates } from './activation-exile';
 import { activationLockedByOpponentsPermanent } from './activation-lock';
 import { withArtifactActivation } from './artifact-activations';
@@ -43,7 +44,13 @@ export function manaAbilitiesOf(
   const out: { abilityIndex: number; ability: ManaAbility }[] = [];
   derive(state, obj).abilities.forEach((a, abilityIndex) => {
     // D-145: what the ability makes now ("... add two mana of any one color instead").
-    if (a.kind === 'mana') out.push({ abilityIndex, ability: effectiveManaAbility(state, obj, a) });
+    // Oppressive Rays (CR 605.1a, 601.2f, 602.2b): "Activated abilities of enchanted creature cost {3} more to activate" reaches its mana abilities too.
+    if (a.kind === 'mana') {
+      out.push({
+        abilityIndex,
+        ability: taxedManaAbility(state, obj, effectiveManaAbility(state, obj, a)),
+      });
+    }
   });
   return out;
 }

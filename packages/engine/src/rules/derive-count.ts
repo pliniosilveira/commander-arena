@@ -594,6 +594,16 @@ export function staticAmountOf(
   // CR 119.3, 613.4c (Greven, Predator Captain): the life the controller has lost so far this turn, as the characteristics are worked out.
   if (amount.kind === 'controllerLifeLostThisTurn')
     return getSeat(state, controllerOf(state, source)).lifeLostThisTurn;
+  // CR 400.7, 110.2, 613.4c (Kinbinding): the permanents that entered the battlefield under the controller's control this turn, as they were as they entered.
+  if (amount.kind === 'enteredThisTurn') {
+    const you = controllerOf(state, source);
+    return state.turnLog.entered.filter(
+      (e) =>
+        e.controller === you &&
+        (amount.types === undefined || amount.types.every((t) => e.types.includes(t))) &&
+        (amount.token === undefined || amount.token === e.token),
+    ).length;
+  }
   // CR 402.1, 613.4c (Righteous Authority): the cards in the hand of the controller of the permanent each effect affects, one value for each member of a group.
   if (amount.kind === 'affectedControllerHandSize')
     return getSeat(state, controllerOf(state, recipient)).hand.length * (amount.factor ?? 1);

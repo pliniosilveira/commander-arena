@@ -657,6 +657,8 @@ describe('supported feature gate', () => {
       'activatesAbilityLoyaltyRemoved',
       // Flourishing Defenses: "Whenever a -1/-1 counter is put on a creature".
       'countersAddedEach',
+      // Invisible Woman, Sue Storm: "on one or more other Heroes you control" (CR 603.2c).
+      'countersAddedBatch',
       'countersAddedByOpponent',
       // "Whenever one or more opponents lose life".
       'lifeLostBatch',
@@ -680,6 +682,7 @@ describe('supported feature gate', () => {
       'discardedFirstTime',
       'tokenCreatedFirstTime',
       'dealtDamageBySource',
+      'drawnFirstInDrawStep',
     ]);
     expect(SUPPORTED_FEATURES.manaAbilityCostKinds).toEqual([
       'tap',

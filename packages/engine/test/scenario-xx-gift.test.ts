@@ -350,11 +350,11 @@ describe('validation', () => {
     const treasure = {
       ...base,
       faces: [
-        { ...face, abilities: [{ kind: 'keyword', keyword: { kind: 'gift', gift: 'food' } }] },
+        { ...face, abilities: [{ kind: 'keyword', keyword: { kind: 'gift', gift: 'treasure' } }] },
       ],
     } as never;
     expect(reasons(treasure)).toEqual(
-      expect.arrayContaining([expect.stringContaining('gift "food" is not supported')]),
+      expect.arrayContaining([expect.stringContaining('gift "treasure" is not supported')]),
     );
   });
 });

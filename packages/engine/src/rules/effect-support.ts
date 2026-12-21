@@ -5,10 +5,9 @@
 import type { Effect, EntryCounter, ObjectFilter, PtAmount, TokenDefinition } from '../ast/types';
 import { TOKEN_PRESETS } from '../cards/tokens';
 import type { ObjectId, SeatId } from '../ids';
-import { shuffle } from '../rng';
 import type { NewDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
-import { definitionOf, getSeat, loseLifeBy, patchSeat, zoneList } from '../state/ops';
+import { definitionOf, getSeat, loseLifeBy, patchSeat } from '../state/ops';
 import type { ChosenTarget, GameState, Instruction } from '../state/types';
 import { amountOf } from './amounts';
 import { valuesToCopy } from './copiable';
@@ -20,6 +19,7 @@ import { isFirstDrawOfDrawStep } from './draw-replace';
 import { drawSkippedBy, drawWinBy, emptyLibraryReturnBy } from './draw-skip';
 import { layoutParts } from './layouts';
 import { gainLife, type LifeGainResult } from './life-gain';
+import { lifeLossAfterReplacements } from './life-loss';
 import { lifeTotalIsLocked } from './player-lock';
 import { drawLimitReached } from './player-protection';
 import { prepareCardOf } from './prepare';
@@ -105,26 +105,7 @@ export function ptAmountOf(
   return amountOf(state, amount, ctx, targets);
 }
 
-/**
- * CR 701.24 (Shuffle): `seat`'s library is put in a random order from the game's seeded generator. The cards of `keep` are not part of
- * the shuffle (CR 701.24b, D-405): they stay on top, in the order given, and every other card is shuffled below them.
- */
-export function shuffleLibrary(
-  state: GameState,
-  seat: SeatId,
-  keep: readonly ObjectId[] = [],
-): { state: GameState; events: GameEvent[] } {
-  const library = zoneList(state, 'library', seat);
-  const kept = keep.filter((id) => library.includes(id));
-  const [shuffled, rng] = shuffle(
-    library.filter((id) => !kept.includes(id)),
-    state.rng,
-  );
-  return {
-    state: patchSeat({ ...state, rng }, seat, { library: [...kept, ...shuffled] }),
-    events: [{ kind: 'libraryShuffled', seat }],
-  };
-}
+export { shuffleLibrary } from './shuffle-library';
 
 export type DrawResult =
   | { readonly kind: 'done'; readonly state: GameState; readonly events: GameEvent[] }
@@ -243,12 +224,22 @@ export function drawCard(
   return { kind: 'done', state: moved.state, events };
 }
 
-export function loseLifeOf(state: GameState, seat: SeatId, amount: number): StepOutcomeLike {
+/**
+ * `seat` loses `amount` life as an effect makes them (CR 119.3), or a life total set lower does (CR 119.5). `lost` is the life really lost: more than `amount` when a replacement effect
+ * doubles the loss (Bloodletter of Aclazotz, `rules/life-loss.ts`), and 0 when the life total can't change.
+ */
+export function loseLifeOf(
+  state: GameState,
+  seat: SeatId,
+  amount: number,
+): StepOutcomeLike & { readonly lost: number } {
   const s = getSeat(state, seat);
-  if (amount <= 0 || lifeTotalIsLocked(state, seat)) return { state, events: [] };
+  if (amount <= 0 || lifeTotalIsLocked(state, seat)) return { state, events: [], lost: 0 };
+  const lost = lifeLossAfterReplacements(state, seat, amount);
   return {
-    state: loseLifeBy(state, seat, amount),
-    events: [{ kind: 'lifeChanged', seat, from: s.life, to: s.life - amount }],
+    state: loseLifeBy(state, seat, lost),
+    events: [{ kind: 'lifeChanged', seat, from: s.life, to: s.life - lost }],
+    lost,
   };
 }
 

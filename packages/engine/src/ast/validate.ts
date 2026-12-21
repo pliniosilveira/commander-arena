@@ -744,6 +744,7 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       }
       break;
     case 'exileInsteadOfGraveyard':
+    case 'shuffleIntoLibraryInsteadOfGraveyard':
     case 'exileUncycledCyclingCardInsteadOfGraveyard':
     case 'exileUnlessCastWithMana':
     // Hades, Sorcerer of Eld: no parameters; the cards and tokens of the controller's graveyard.
@@ -1530,6 +1531,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       checkCostIncrease(s, path, out);
       break;
     case 'colorCostReduction':
+    case 'payLifeColorReduction':
       checkColorCostReduction(s, path, out);
       break;
     case 'costPerExtraTarget':
@@ -1672,6 +1674,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         if (s.ability.functionsIn !== undefined) {
           issue(out, `${path}.ability.functionsIn`, 'a granted ability works on the battlefield');
         }
+        // Dog Umbra (CR 702.89a, 611.3a): "Otherwise, this Aura has umbra armor": the Aura gives it to itself (`this`, on a face that is an Aura: `umbraFaceIssues`).
         if (
           s.subject?.kind !== 'this' &&
           (s.subject?.kind !== 'filter' ||
@@ -2926,6 +2929,19 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         }
         if (t.nth !== undefined) {
           issue(out, `${path}.exceptFirstInDrawStep`, 'exceptFirstInDrawStep does not go with nth');
+        }
+      }
+      // CR 504.1 (Wiretapping): "your first card during each of your draw steps": one draw of the draw step, so not with a count or its opposite.
+      if (t.firstInDrawStep !== undefined) {
+        if (t.firstInDrawStep !== true) {
+          issue(out, `${path}.firstInDrawStep`, 'firstInDrawStep must be true');
+        }
+        if (t.nth !== undefined || t.exceptFirstInDrawStep !== undefined) {
+          issue(
+            out,
+            `${path}.firstInDrawStep`,
+            'firstInDrawStep does not go with nth or exceptFirstInDrawStep',
+          );
         }
       }
       break;

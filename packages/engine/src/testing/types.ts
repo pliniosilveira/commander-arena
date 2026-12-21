@@ -448,6 +448,11 @@ export interface CastOptions {
    */
   readonly additionalCost?: boolean;
   /**
+   * Answers every "pay 2 life for this spell?" question of the permanents that give the spell an optional additional cost of life (`payLifeColorReduction`, the Defiler cycle,
+   * CR 118.8, 601.2b): true pays each, false none. Left out, the question stays pending for the test to answer (`accept()` or `decline()`).
+   */
+  readonly lifeForReduction?: boolean;
+  /**
    * Answers the multikicker question when the engine asks it: how many times to pay the multikicker cost
    * (CR 702.33c, D-110). Left out, the question stays pending for the test to answer (`chooseX(count)`).
    */

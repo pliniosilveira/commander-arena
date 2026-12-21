@@ -476,12 +476,16 @@ export interface DeclareAttackersDecision extends DecisionBase {
    * the mana available now (counted with every attacker without vigilance already tapped, so the number is a
    * floor: a declaration that fits it is always accepted). A declaration whose cost cannot be paid is refused,
    * and the legal-action list holds only declarations within `affordable`. A creature that is not required
-   * to attack when every target of it is taxed (CR 508.1d): `mustAttack` leaves it out.
+   * to attack when every target of it is taxed (CR 508.1d): `mustAttack` leaves it out. When the cost depends on the
+   * creature (a tax of some creatures, "Enchanted creature can't attack or block unless its controller pays {3}", or
+   * a per-counter tax), `cost` is the dearest, `affordable` counts only the creatures that pay (the dearest first),
+   * and `attackers` lists those creatures when some creature that can attack the target pays nothing there.
    */
   readonly attackCosts?: readonly {
     readonly target: AttackTarget;
     readonly cost: readonly string[];
     readonly affordable: number;
+    readonly attackers?: readonly ObjectId[];
   }[];
 }
 
@@ -529,12 +533,15 @@ export interface DeclareBlockersDecision extends DecisionBase {
    * unless their controller pays {1} for each of those creatures"): `cost` is the mana each blocking creature costs (the symbols of every tax, in
    * the order the planner pays them), `affordable` the most creatures that can block and be paid for with the mana available now, `source` the first
    * permanent that taxes. A declaration with more blockers than `affordable` is refused, and the legal-action list holds none. Blocking does not tap,
-   * so the number is exact for mana from lands and is a floor for mana from creatures that block.
+   * so the number is exact for mana from lands and is a floor for mana from creatures that block. When only some creatures are taxed ("Enchanted creature can't attack or
+   * block unless its controller pays {3}", CR 509.1d), `blockers` lists the candidates that pay: the others block for free and are not counted, `cost` is the dearest of
+   * what the listed ones pay and `affordable` counts them the dearest first (a floor). A creature that pays to block is not required to (CR 509.1c): `mustBlock` is left off it.
    */
   readonly blockCost?: {
     readonly cost: readonly string[];
     readonly affordable: number;
     readonly source: ObjectId;
+    readonly blockers?: readonly ObjectId[];
   };
 }
 
@@ -1122,6 +1129,10 @@ export interface ConfirmOptionalDecision extends DecisionBase {
     // CR 118.8, 601.2b: "you may waterbend {6}" as the optional additional cost of a spell, asked only when the whole cost with it can be paid; `cost` is the waterbend cost. Accepting
     // adds it to the cost and lets the caster tap artifacts and creatures for it, declining casts the spell without it, and `cancel` rewinds the cast, as for the kicker.
     | 'waterbend'
+    // The Defiler cycle (CR 118.8, 118.8b, 601.2b): "you may pay 2 life" as the optional additional cost a permanent (`subject`) gives the spell being cast (`source`), asked once for each
+    // such permanent and only when the whole cost with it can be paid; `cost` is the life. Accepting adds the life to the cost and takes the permanent's colors off it (CR 601.2f),
+    // declining casts the spell without it, and `cancel` rewinds the cast, as for the kicker.
+    | 'payLifeColorReduction'
     | 'exileMore'
     | 'exert'
     | 'clash'

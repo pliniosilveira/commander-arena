@@ -23,6 +23,7 @@ const DIALOG_LABELS: Readonly<
   offspring: 'Offspring',
   conspire: 'Conspire',
   waterbend: 'Waterbend',
+  payLifeColorReduction: 'Additional cost: pay life',
   ward: 'Ward',
   counterUnlessPays: 'Counterspell',
   unlessPays: 'Unless you pay',

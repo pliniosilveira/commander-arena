@@ -291,9 +291,62 @@ export const STATIC_PLAYERS_CANT_CAST_SPELLS_OF_THE_CHOSEN_TYPE = defineRule<IrS
   },
 });
 
+/**
+ * `static.enchanted-player-cant-cast-more-than-one-spell`: "Enchanted player can't cast more than one spell each turn." (Curse of Exhaustion; CR 101.2: "can't" beats "can"; CR 303.4m:
+ * the player an Aura enchants; CR 601.2). While the Aura is attached to a player, that player alone can't cast a spell once they have cast one this turn, counting the whole turn. The
+ * engine's `castLimitPerTurn` with `players: 'enchantedPlayer'` and `max: 1`; the lowering refuses a face that is no Aura. Not read: another number or kind ("more than two",
+ * "noncreature spell"), another time ("each combat"), "enchanted opponent", "or activate abilities", no period.
+ */
+export const STATIC_ENCHANTED_PLAYER_CANT_CAST_MORE_THAN_ONE_SPELL = defineRule<IrStatic>({
+  id: 'static.enchanted-player-cant-cast-more-than-one-spell',
+  family: 'static',
+  leading: ['enchanted'],
+  cites: ['CR 101.2 (The Magic Golden Rules)', 'CR 303.4m (Auras)', 'CR 601.2 (Casting Spells)'],
+  examples: [
+    "Enchanted player can't cast more than one spell each turn.",
+    'Enchanted player can’t cast more than one spell each turn.',
+  ],
+  rejects: [
+    "Enchanted player can't cast more than one spell each turn",
+    "Enchanted player can't cast more than two spells each turn.",
+    "Enchanted player can't cast more than one noncreature spell each turn.",
+    "Enchanted player can't cast more than one spell each combat.",
+    "Enchanted opponent can't cast more than one spell each turn.",
+    "Enchanted creature can't cast more than one spell each turn.",
+    "Enchanted player can't cast more than one spell each turn or activate abilities.",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/enchanted player can['’]t cast more than one spell each turn\./iu)(ctx, pos);
+    if (!r.ok) return r;
+    const id = 'static.enchanted-player-cant-cast-more-than-one-spell';
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'enchantedPlayer',
+      filter: { raw: 'enchanted player' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: pos + 16 },
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [{ kind: 'castLimitPerTurn', max: 1 }],
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const MELD_STATIC_RULES = [
   STATIC_PLAYERS_CANT_CAST_SPELLS_OF_THE_CHOSEN_TYPE,
   STATIC_PLAYERS_CANT_CAST_MORE_THAN_ONE_NONCREATURE_SPELL,
+  STATIC_ENCHANTED_PLAYER_CANT_CAST_MORE_THAN_ONE_SPELL,
   STATIC_OPPONENTS_CANT_CAST_SPELLS,
   STATIC_OPPONENTS_CANT_CAST_DURING_COMBAT,
 ];
