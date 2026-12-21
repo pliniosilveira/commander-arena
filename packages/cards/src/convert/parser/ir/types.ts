@@ -2691,6 +2691,8 @@ export interface IrTrigger extends IrNode {
   readonly nth?: number;
   /** "... draws a card except the first one they draw in each of their draw steps" (CR 504.1): the engine's `drawn` trigger `exceptFirstInDrawStep`. */
   readonly exceptFirstInDrawStep?: true;
+  /** "... draws your first card during each of your draw steps" (CR 504.1, Wiretapping): the engine's `drawn` trigger `firstInDrawStep`. */
+  readonly firstInDrawStep?: true;
   /** 'cast': only the first spell of the kind the subject names that the actor casts each turn ("your first instant or sorcery spell each turn", CR 601.2i). */
   readonly firstOfKind?: true;
   /** 'cast': only the nth (2 or more) spell of the kind the subject names that the actor casts each turn ("your fourth noncreature spell each turn", CR 601.2i). */
@@ -2900,7 +2902,8 @@ export interface IrTrigger extends IrNode {
   /**
    * 'becomesTapped' (Hylda deck group 1, D-510, CR 603.2c): "Whenever you tap one or more untapped creatures your opponents control": one trigger for the permanents
    * tapped together, whatever their number. The player who taps is the `actor` ("you tap"). 'lifeLost' "Whenever one or more opponents lose life" (CR 603.2c, 119.3): one
-   * trigger for the simultaneous losses of several players; the `actor` is "each opponent".
+   * trigger for the simultaneous losses of several players; the `actor` is "each opponent". 'countersAdded' "Whenever you put one or more +1/+1 counters on one or more other
+   * Heroes you control" (Invisible Woman, Sue Storm; CR 603.2c): one trigger for the counters one run of events put on any number of the permanents.
    */
   readonly batch?: true;
   /** 'putIntoGraveyard' (Death Toll deck group B, CR 603.2): "from your library" (the cards came from the library), not "from anywhere". */
@@ -3166,6 +3169,11 @@ export type IrStaticEffect =
        * off, one mana each, colored mana only; `amount` is then 0. The engine's `colorCostReduction`.
        */
       readonly colors?: readonly ('W' | 'U' | 'B' | 'R' | 'G')[];
+      /**
+       * "As an additional cost to cast blue permanent spells, you may pay 2 life. Those spells cost {U} less to cast if you paid life this way." (the Defiler cycle, CR 118.8, 601.2b,
+       * 601.2f): the life of the optional additional cost; `colors` come off only the spells it was paid for. Only with `colors`. The engine's `payLifeColorReduction`.
+       */
+      readonly payLife?: number;
       readonly inCommandZone?: true;
       /** "~ costs {X} less to cast this way" (Visions of Glory, CR 702.34a): the reduction is for the flashback cost only. */
       readonly thisWay?: 'flashback';
@@ -3226,6 +3234,21 @@ export type IrStaticEffect =
       /** "This effect can't reduce the mana in that cost to less than one mana." (Training Grounds, CR 601.2f, 118.7): the mana the cost keeps at least. */
       readonly minTotal?: number;
     }
+  /**
+   * "Enchanted creature can't attack or block unless its controller pays {3}." (Oppressive Rays; CR 508.1d, 508.1h, 509.1c, 509.1d): the creature the subject names (the host of the
+   * Aura or Equipment) pays `amount` generic mana to attack anything (`attack`) or to block (`block`). The subject is `noun.attached-permanent`.
+   */
+  | {
+      readonly kind: 'attachedCombatTax';
+      readonly amount: number;
+      readonly attack: boolean;
+      readonly block: boolean;
+    }
+  /**
+   * "Activated abilities of enchanted creature cost {3} more to activate." (Oppressive Rays; CR 601.2f, 602.2b, 605.1a): every activated ability of the host, a mana ability included,
+   * costs `amount` more, whoever activates it. The subject is `noun.attached-permanent`.
+   */
+  | { readonly kind: 'attachedAbilityCostIncrease'; readonly amount: number }
   // "Activated abilities of creatures you control cost {X} less to activate, where X is ~'s power. This effect can't reduce the mana in that cost to less than one mana." (Agatha of the
   // Vile Cauldron, issue 345, CR 601.2f, 118.7): the power of the permanent itself taken off the generic mana, leaving at least one mana.
   | { readonly kind: 'creatureAbilityCostReductionByPower' }
@@ -3548,6 +3571,8 @@ export type IrStaticEffect =
       readonly kind: 'replaceTypes';
       readonly cardTypes: readonly string[];
       readonly subtypes: readonly string[];
+      /** "... named Legitimate Businessperson" (Witness Protection, CR 612.8): the name the object has instead of its own; only with card types. */
+      readonly name?: string;
     }
   /**
    * "Creatures you control are every creature type. The same is true for creature spells you control and creature cards you own that aren't on the battlefield." (issue 104, CR 205.3m,
@@ -3814,6 +3839,7 @@ export type IrStaticEffect =
       readonly scope: 'all' | 'combat' | 'noncombat';
       readonly events:
         | 'dealtByThis'
+        | 'dealtByAttached'
         | 'dealtToYouAndYourOtherPermanents'
         | 'dealtToYouAndYourPlaneswalkers'
         | 'dealtToYouAndYourPermanents'
@@ -4146,7 +4172,7 @@ export interface IrKeyword extends IrNode {
   readonly name: string;
   readonly params: readonly IrArg[];
   /** What Gift gives when its line names the gift (CR 702.174e to 702.174i). */
-  readonly gift?: 'card' | 'tappedFish' | 'extraTurn' | 'octopus';
+  readonly gift?: 'card' | 'food' | 'tappedFish' | 'extraTurn' | 'octopus';
   /** The cost of a keyword that has one: "Cycling {2}" (CR 702.29a). */
   readonly cost?: readonly IrCost[];
   /** "Cumulative upkeep—Flip a coin." (Karplusan Minotaur, CR 702.24a): the engine's `flipCoin` of the keyword; `cost` is empty. */

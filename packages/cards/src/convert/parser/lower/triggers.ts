@@ -1174,7 +1174,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     case 'drawn': {
       // CR 303.4m, 121.1, 603.2 (Curse of Fool's Wisdom): "enchanted player draws a card" is the draw trigger of the player the Aura is attached to.
       if (t.actor?.filter.enchantedPlayer === true) {
-        if (t.exceptFirstInDrawStep === true) return failure(t);
+        if (t.exceptFirstInDrawStep === true || t.firstInDrawStep === true) return failure(t);
         const missing = missingFeatures(['trigger:drawEnchantedPlayer']);
         if (missing.length > 0) return failure(t, missing);
         return ok({
@@ -1185,11 +1185,16 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       }
       const who = whoOf(t.actor);
       if (who === null) return failure(t);
+      if (t.firstInDrawStep === true) {
+        const blocked = missingFeatures(['trigger:drawnFirstInDrawStep']);
+        if (blocked.length > 0) return failure(t, blocked);
+      }
       return ok({
         kind: 'drawn',
         who,
         ...(t.nth === undefined ? {} : { nth: t.nth }),
         ...(t.exceptFirstInDrawStep === true ? { exceptFirstInDrawStep: true as const } : {}),
+        ...(t.firstInDrawStep === true ? { firstInDrawStep: true as const } : {}),
       });
     }
     case 'chapter':
@@ -1260,7 +1265,10 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const blocked = [
         ...(t.perCounter === true ? missingFeatures(['trigger:countersAddedEach']) : []),
         ...(t.by === 'opponent' ? missingFeatures(['trigger:countersAddedByOpponent']) : []),
+        ...(t.batch === true ? missingFeatures(['trigger:countersAddedBatch']) : []),
       ];
+      // CR 603.2c: a batch is of a group of permanents, never of this one alone.
+      if (t.batch === true && 'kind' in what.value) return failure(t);
       if (blocked.length > 0) return failure(t, blocked);
       return ok({
         kind: 'countersAdded',
@@ -1270,6 +1278,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...(t.byControls === true ? { byControls: true as const } : {}),
         ...(t.reaches === undefined ? {} : { reaches: t.reaches }),
         ...(t.perCounter === true ? { each: true as const } : {}),
+        ...(t.batch === true ? { batch: true as const } : {}),
       });
     }
     case 'playerAttacksOpponent': {
@@ -3737,6 +3746,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:tappedBy',
   'trigger:tapBatch',
   'trigger:lifeLostBatch',
+  'trigger:countersAddedBatch',
   'trigger:lifeLostDuringTheirTurn',
   'trigger:notAsAttacker',
   'trigger:entersBattlefieldFromGraveyard',

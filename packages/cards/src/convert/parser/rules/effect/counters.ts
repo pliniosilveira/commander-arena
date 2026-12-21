@@ -83,6 +83,8 @@ const ADD_COUNTERS_OPERANDS = [
   'noun.a-permanent-they-control',
   // Vault 12: The Necropolis: "each creature you control that's a Zombie or Mutant" (before the plain group, which would stop at "that's").
   'noun.each-creature-that-is-subtype-or-subtype',
+  // Finneas, Ace Archer: "each other creature you control that's a token or a Rabbit".
+  'noun.each-creature-that-is-card-type-or-subtype',
   'noun.a-permanent',
   // "each of up to two Soldiers you control": a resolving choice of up to that many.
   'noun.each-of-up-to-permanents',

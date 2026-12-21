@@ -105,23 +105,31 @@ export function withinAttackBudget(
   if (kept.length === 0 && d.mustAttackWithOne === true) {
     for (const c of d.candidates) {
       const free = c.targets.find(
-        (t) => costs.find((x) => same(x.target, t)) === undefined && room(t),
+        (t) =>
+          costs.find(
+            (x) =>
+              same(x.target, t) && (x.attackers === undefined || x.attackers.includes(c.attacker)),
+          ) === undefined && room(t),
       );
       if (free !== undefined) return take(c.attacker, free);
     }
     return kept;
   }
   if (costs.length === 0) return kept;
-  const taxed = (t: AttackTarget) => costs.find((c) => same(c.target, t));
+  // The cost `attacker` pays at `t`: none when the target is free, or when its tax is on other creatures only (`attackers`).
+  const taxedFor = (attacker: ObjectId, t: AttackTarget) =>
+    costs.find(
+      (c) => same(c.target, t) && (c.attackers === undefined || c.attackers.includes(attacker)),
+    );
   // A target that costs nothing and still has room under an attack limit (a creature sent there joins the count).
   const freeTarget = (attacker: ObjectId) =>
     d.candidates
       .find((c) => c.attacker === attacker)
-      ?.targets.find((t) => taxed(t) === undefined && room(t));
+      ?.targets.find((t) => taxedFor(attacker, t) === undefined && room(t));
   let using: AttackTarget | null = null;
   let used = 0;
   return kept.flatMap((a) => {
-    const cost = taxed(a.target);
+    const cost = taxedFor(a.attacker, a.target);
     if (cost === undefined) return [a];
     const free = freeTarget(a.attacker);
     const mustPay = !d.mustAttack.includes(a.attacker);
@@ -159,13 +167,24 @@ export function withRequiredBlocks(
   return moved.score > kept.score ? moved.blocks : kept.blocks;
 }
 
+/** Whether blocking with `blocker` costs mana (CR 509.1d): the decision's `blockCost` names it, or names every candidate. */
+export function paysToBlock(d: DeclareBlockersDecision, blocker: ObjectId): boolean {
+  const cost = d.blockCost;
+  return (
+    cost !== undefined &&
+    cost.cost.length > 0 &&
+    (cost.blockers === undefined || cost.blockers.includes(blocker))
+  );
+}
+
 function completeRequiredBlocks(
-  d: DeclareBlockersDecision,
+  all: DeclareBlockersDecision,
   blocks: readonly { blocker: ObjectId; attacker: ObjectId }[],
 ): { blocks: { blocker: ObjectId; attacker: ObjectId }[]; score: number } {
-  // CR 509.1c: no player is required to pay a cost to block, so while blocking costs mana no requirement binds the declaration.
+  // CR 509.1c: no player is required to pay a cost to block, so the requirements bind only the creatures that block for free.
+  const d = { ...all, candidates: all.candidates.filter((c) => !paysToBlock(all, c.blocker)) };
   if (
-    (d.blockCost !== undefined && d.blockCost.cost.length > 0) ||
+    d.candidates.length === 0 ||
     (!d.attackers.some((a) => a.mustBeBlocked === true || a.mustBeBlockedByAll === true) &&
       !d.candidates.some((c) => c.mustBlock === true))
   ) {
@@ -270,7 +289,7 @@ function completeRequiredBlocks(
 
 /**
  * The cost of blocking (CR 509.1d, D-149): trims a declaration to what the decision's `blockCost` says can be paid for, the first
- * `affordable` blocking creatures in the order given (the casual agent lists the attackers it fears most first). An attacker left with
+ * `affordable` blocking creatures that pay (every one, or those `blockers` names) in the order given (the casual agent lists the attackers it fears most first). An attacker left with
  * fewer blockers than it needs (menace) is not blocked at all. Without a tax the declaration is returned as it is.
  */
 export function withinBlockBudget(
@@ -278,13 +297,21 @@ export function withinBlockBudget(
   blocks: readonly { blocker: ObjectId; attacker: ObjectId }[],
 ): { blocker: ObjectId; attacker: ObjectId }[] {
   const required = withRequiredBlocks(d, blocks);
-  // "No more than N creatures can block each combat" (CR 509.1b): the first N blockers.
-  const limit = Math.min(
-    d.maxBlockers ?? Number.POSITIVE_INFINITY,
-    d.blockCost?.affordable ?? Number.POSITIVE_INFINITY,
-  );
   if (d.blockCost === undefined && d.maxBlockers === undefined) return required;
-  const kept = required.slice(0, limit);
+  // "No more than N creatures can block each combat" (CR 509.1b): the first N blockers. Only the creatures that pay count against `affordable` (CR 509.1d); the others block
+  // for free.
+  let paid = 0;
+  const blockers = new Set<ObjectId>();
+  const kept = required.filter((b) => {
+    if (blockers.has(b.blocker)) return true;
+    if (d.maxBlockers !== undefined && blockers.size >= d.maxBlockers) return false;
+    if (paysToBlock(d, b.blocker)) {
+      if (paid >= (d.blockCost?.affordable ?? 0)) return false;
+      paid += 1;
+    }
+    blockers.add(b.blocker);
+    return true;
+  });
   const count = new Map<ObjectId, number>();
   for (const b of kept) count.set(b.attacker, (count.get(b.attacker) ?? 0) + 1);
   const need = new Map(d.attackers.map((a) => [a.attacker, a.minBlockers] as const));

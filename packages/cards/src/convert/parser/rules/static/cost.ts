@@ -496,7 +496,12 @@ const isSpellSubtype = (word: string): boolean =>
  */
 export function spellSubject(
   word: Parser<unknown> = SPELLS,
-  options: { readonly supertypes?: boolean; readonly colorCount?: boolean } = {},
+  options: {
+    readonly supertypes?: boolean;
+    readonly colorCount?: boolean;
+    /** "blue permanent spells" (CR 110.4b): read only where the caller says so. */
+    readonly permanentWord?: boolean;
+  } = {},
 ): Parser<IrFilter> {
   const modifiers =
     options.colorCount === true
@@ -527,12 +532,24 @@ export function spellSubject(
         map(sequence(typeWords(CARD_TYPES, false), literal(' ')), ([words]) => words),
         [] as string[],
       ),
+      // "blue permanent spells" (the Defiler cycle, CR 110.4b): spells that will enter the battlefield as permanents, none an instant or a sorcery. Not after a card type.
+      optional(
+        map(
+          satisfy(literal('permanent '), () => options.permanentWord === true),
+          () => true as const,
+        ),
+        false as const,
+      ),
       word,
       // CR 702, 601.2f: "Creature spells with flying you cast": the keyword the spell has as it is cast.
       optional(KEYWORD_SUFFIX, undefined),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [parts, types, , keyword] = r.value;
+    const [parts, types, permanent, , keyword] = r.value;
+    if (permanent && types.length > 0) return fail(ctx, pos);
+    const notTypes = permanent
+      ? [...parts.notTypes, ...['instant', 'sorcery'].filter((t) => !parts.notTypes.includes(t))]
+      : parts.notTypes;
     const filter: IrFilter = {
       ...(types.length > 0 ? { types } : {}),
       ...(keyword === undefined
@@ -540,7 +557,7 @@ export function spellSubject(
         : keyword.has
           ? { keywords: [keyword.keyword] }
           : { notKeywords: [keyword.keyword] }),
-      ...(parts.notTypes.length > 0 ? { notTypes: parts.notTypes } : {}),
+      ...(notTypes.length > 0 ? { notTypes } : {}),
       ...(parts.colors.length > 0 ? { colors: parts.colors } : {}),
       ...(parts.colorless ? { colorless: true as const } : {}),
       ...(parts.supertypes.length > 0 ? { supertypes: parts.supertypes } : {}),

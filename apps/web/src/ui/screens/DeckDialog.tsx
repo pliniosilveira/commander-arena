@@ -8,7 +8,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { DeckChoice } from '../../precons';
 import { groupBySet } from '../group-by-set';
-import { ManaCost } from '../mana';
+import { DeckColors, ManaCost } from '../mana';
 import {
   COLOR_FILTERS,
   type ColorFilter,
@@ -266,11 +266,7 @@ export function DeckCard({
         <span className="scr-deck-commander">
           {deck.commander === '' ? 'No commander marked' : `Commander: ${deck.commander}`}
         </span>
-        {deck.colors !== undefined && (
-          <span className="scr-deck-colors scr-deck-colors-below" data-testid="deck-colors">
-            <ManaCost cost={deck.colors.length === 0 ? ['C'] : deck.colors} />
-          </span>
-        )}
+        <DeckColors colors={deck.colors} />
       </span>
     </button>
   );

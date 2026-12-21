@@ -1,6 +1,7 @@
 /** "My decks": a presentational list; the screen loads and refreshes it. */
 import type { SavedDeck } from '../../import/types';
 import { type DeckChoice, savedDeckChoiceId } from '../../precons';
+import { DeckColors } from '../mana';
 
 export function SavedDecksView({
   decks,
@@ -58,6 +59,7 @@ export function SavedDecksView({
                       <span className="scr-deck-commander">Commander: {choice.commander}</span>
                     )}
                     <span className="scr-deck-set">Saved {deck.savedAt.slice(0, 10)}</span>
+                    <DeckColors colors={choice?.colors} />
                   </span>
                   <span className="imp-row-actions">
                     <button type="button" className="scr-btn" onClick={() => onView(deck)}>

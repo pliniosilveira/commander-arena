@@ -15,6 +15,8 @@
  *   controller pays {X}, where X is the number of counters on that creature"): only a creature with a counter
  *   of any kind (CR 122.1) is taxed, and it pays the cost once for each counter on it, read as the attack is
  *   declared. The cost an attacker pays therefore depends on the attacker, not only on the target.
+ * - Some creatures (`creatures` with `anyDefender`, "Enchanted creature can't attack or block unless its controller pays {3}"): only the creatures the filter matches pay, whatever they
+ *   attack (CR 506.3: a player, a planeswalker or a battle), and its controller pays as for any other tax.
  * - A requirement (CR 508.1d): a player is not required to pay a cost to attack, so a creature that must
  *   attack if able and has only taxed targets is not required (`untaxedTargets`).
  */
@@ -44,8 +46,10 @@ interface Tax {
   readonly perCounter: boolean;
   /** CR 508.1h, 118.12a (`times`): the cost is paid this many times for each attacker, read as the attackers are declared. */
   readonly times?: number;
-  /** CR 508.1d, 508.1h (`creaturesCantAttackYou` with `tax`): only the creatures this filter matches are taxed. */
+  /** CR 508.1d, 508.1h (`creaturesCantAttackYou` with `tax`; an `attackTax` with `creatures`): only the creatures this filter matches are taxed. */
   readonly creatures?: ObjectFilter;
+  /** Oppressive Rays ("Enchanted creature can't attack ... unless its controller pays {3}"): an attack on any player, planeswalker or battle is taxed (CR 506.3). */
+  readonly anyDefender?: true;
 }
 
 /** What `tax` costs `attacker` (CR 508.1h): its symbols, or for a per-counter tax once for each counter on it. */
@@ -91,6 +95,8 @@ function taxesOnBoard(state: GameState): Tax[] {
         planeswalkers: a.static.planeswalkers === true || a.static.planeswalkersOnly === true,
         planeswalkersOnly: a.static.planeswalkersOnly === true,
         perCounter: a.static.perCounter === true,
+        ...(a.static.creatures === undefined ? {} : { creatures: a.static.creatures }),
+        ...(a.static.anyDefender === true ? { anyDefender: true as const } : {}),
         ...(a.static.times === undefined
           ? {}
           : {
@@ -122,6 +128,8 @@ function taxesOnBoard(state: GameState): Tax[] {
 
 /** Whether the tax covers an attack on `target` (CR 506.3). */
 function covers(state: GameState, tax: Tax, target: AttackTarget): boolean {
+  // "Enchanted creature can't attack ... unless its controller pays {3}": whatever it attacks.
+  if (tax.anyDefender === true) return true;
   // "Creatures can't attack planeswalkers you control unless ...": the controller as a player is not covered.
   if (target.kind === 'player') return !tax.planeswalkersOnly && target.seat === tax.controller;
   if (!tax.planeswalkers) return false;
@@ -214,6 +222,8 @@ export interface AttackCost {
   readonly target: AttackTarget;
   readonly cost: readonly string[];
   readonly affordable: number;
+  /** The candidates that pay to attack this target, when some candidate that can attack it pays nothing (an `attackTax` of some creatures, a per-counter tax). Absent: every one pays. */
+  readonly attackers?: readonly ObjectId[];
 }
 
 /**
@@ -247,8 +257,10 @@ export function attackCostsFor(
       // The attackers that can attack this target and what each would pay: a per-counter tax makes the cost depend
       // on the creature. `cost` is the dearest one, and `affordable` counts the dearest attackers, so a declaration
       // of that many is payable whichever creatures it holds (a floor, as above).
-      const costs = candidates
-        .filter((x) => x.targets.some((t) => JSON.stringify(t) === key))
+      const able = candidates.filter((x) => x.targets.some((t) => JSON.stringify(t) === key));
+      const paying = able.filter((x) => taxes.costOf(target, x.attacker).length > 0);
+      // Only the attackers that pay are counted: one that attacks this target for free never stands in the way of a declaration.
+      const costs = paying
         .map((x) => taxes.costOf(target, x.attacker))
         .sort((a, b) => b.length - a.length);
       const cost = costs[0] ?? [];
@@ -259,7 +271,12 @@ export function attackCostsFor(
         if (planFor(tapped, seat, symbols, { ability: true }) === null) break;
         affordable += 1;
       }
-      out.push({ target, cost, affordable });
+      out.push({
+        target,
+        cost,
+        affordable,
+        ...(paying.length === able.length ? {} : { attackers: paying.map((x) => x.attacker) }),
+      });
     }
   }
   return out;

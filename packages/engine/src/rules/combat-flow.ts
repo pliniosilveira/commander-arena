@@ -21,7 +21,7 @@ import {
   firstTaxSource,
   withAttackersTapped,
 } from './attack-tax';
-import { affordableBlockers, blockTax, blockTaxSymbols } from './block-tax';
+import { blockCostFor, blockTaxes, blockTaxSymbols } from './block-tax';
 import {
   beginFirstStrikeStep,
   buildDamagePlan,
@@ -250,9 +250,12 @@ function afterDeclaration(
 }
 
 function blockCandidatesWithRules(state: GameState, defender: SeatId) {
+  const taxes = blockTaxes(state);
   return blockCandidates(state, defender).map((c) => ({
     ...c,
-    ...(hasRestriction(state, getObject(state, c.blocker), 'mustBlock')
+    // CR 509.1c: a creature that pays to block is not required to block.
+    ...(hasRestriction(state, getObject(state, c.blocker), 'mustBlock') &&
+    (!taxes.any || taxes.costOf(c.blocker).length === 0)
       ? { mustBlock: true as const }
       : {}),
     // CR 509.1a: a creature that can block more than one attacker says how many (absent for the usual one).
@@ -295,7 +298,11 @@ function blockDecision(
         : {}),
     }));
   // D-149, CR 509.1d: what blocking costs, when something taxes it.
-  const tax = blockTax(state);
+  const blockCost = blockCostFor(
+    state,
+    defender,
+    candidates.map((c) => c.blocker),
+  );
   // CR 509.1a (Berserker's Frenzy, `controlBlocks`): another player chooses the blocks of this defender's creatures, so that player is the one asked.
   const chooser = state.combat?.blocksChosenBy ?? state.turnLog.blocksChosenBy;
   const asked =
@@ -307,15 +314,7 @@ function blockDecision(
     attackers,
     candidates,
     ...(blockersLeft(state) === null ? {} : { maxBlockers: blockersLeft(state) as number }),
-    ...(tax.source === null
-      ? {}
-      : {
-          blockCost: {
-            cost: tax.cost,
-            affordable: affordableBlockers(state, defender, tax.cost, candidates.length),
-            source: tax.source,
-          },
-        }),
+    ...(blockCost === null ? {} : { blockCost }),
   };
 }
 
@@ -680,8 +679,9 @@ export function answerBlockers(
   const error = validateBlocks(state, seat, blocks);
   if (error) return fail(error);
   // CR 509.1d (D-149): the total cost to block is determined once the blockers are chosen, and paid before they are declared.
-  const symbols = blockTaxSymbols(state, new Set(blocks.map((b) => b.blocker)).size);
-  const source = symbols.length === 0 ? null : blockTax(state).source;
+  const blockers = [...new Set(blocks.map((b) => b.blocker))];
+  const symbols = blockTaxSymbols(state, blockers);
+  const source = symbols.length === 0 ? null : blockTaxes(state).sourceOf(blockers);
   if (source !== null) {
     return ok(
       setPending(state, {
@@ -718,7 +718,7 @@ export function answerBlockPayment(
     const asked = beginCombatStep(cleared, 'declareBlockers');
     return asked === null ? fail('Nothing can block') : ok(asked.state, asked.events);
   }
-  const symbols = blockTaxSymbols(state, new Set(blocks.map((b) => b.blocker)).size);
+  const symbols = blockTaxSymbols(state, [...new Set(blocks.map((b) => b.blocker))]);
   let paid: { state: GameState; events: GameEvent[] };
   if (action.kind === 'payManual') {
     const r = payByTapping(cleared, seat, symbols, { ability: true }, action.taps);

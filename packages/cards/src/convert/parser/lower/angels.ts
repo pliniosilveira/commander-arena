@@ -494,7 +494,14 @@ export function lowerAngelStatic(
         break;
       }
       case 'preventDamageAround': {
-        if (subject.det !== 'self') return failure(ability);
+        // Temporal Isolation (CR 615.1, 303.4): "dealt by enchanted creature" is said of the attached permanent, and only that event is.
+        const attached = subject.det === 'enchanted' || subject.det === 'equipped';
+        if (
+          attached !== (effect.events === 'dealtByAttached') ||
+          (!attached && subject.det !== 'self')
+        ) {
+          return failure(ability);
+        }
         const blocked = missingFeatures(['ability:static', 'static:preventDamageAround']);
         if (blocked.length > 0) return failure(ability, blocked);
         // CR 109.4 (Temple Altisaur): "another Dinosaur you control": the filter of the other permanent, which the engine reads on the battlefield for the controller.

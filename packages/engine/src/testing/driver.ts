@@ -328,6 +328,13 @@ export function createDriver(initial: GameState, options: DriverOptions = {}): S
         if (o.bought !== undefined && state.pending?.kind === 'confirmOptional') {
           if (state.pending.purpose === 'buyback') h.buyback(o.bought);
         }
+        while (
+          o.lifeForReduction !== undefined &&
+          state.pending?.kind === 'confirmOptional' &&
+          state.pending.purpose === 'payLifeColorReduction'
+        ) {
+          apply(seat, { kind: o.lifeForReduction ? 'acceptOptional' : 'declineOptional' });
+        }
         if (o.additionalCost !== undefined && state.pending?.kind === 'confirmOptional') {
           if (state.pending.purpose === 'costChoice') h.additionalCost(o.additionalCost);
         }

@@ -22,5 +22,20 @@ export function umbraFaceIssues(face: CardFace, path: string, out: AstIssue[]): 
         'Umbra armor is an ability of an Aura: the face must be an enchantment with the subtype Aura (CR 702.89a)',
       );
     }
+    // Dog Umbra: "this Aura has umbra armor", given by a static ability of the face to itself.
+    if (
+      a?.kind === 'static' &&
+      a.static?.kind === 'grantAbility' &&
+      a.static.subject?.kind === 'this' &&
+      a.static.ability?.kind === 'replacement' &&
+      a.static.ability.replacement?.kind === 'umbraArmor' &&
+      !aura
+    ) {
+      issue(
+        out,
+        `${path}.abilities[${i}].static`,
+        'Umbra armor is an ability of an Aura: a face that gives it to itself must be an enchantment with the subtype Aura (CR 702.89a)',
+      );
+    }
   });
 }

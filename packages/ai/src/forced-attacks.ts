@@ -98,7 +98,14 @@ function within(d: DeclareAttackersDecision, attacks: readonly Attack[]): boolea
   return (
     (d.maxAttackers === undefined || attacks.length <= d.maxAttackers) &&
     (d.attackLimits ?? []).every((l) => at(l.target) <= l.max) &&
-    (d.attackCosts ?? []).every((c) => at(c.target) <= c.affordable)
+    (d.attackCosts ?? []).every(
+      (c) =>
+        attacks.filter(
+          (a) =>
+            same(a.target, c.target) &&
+            (c.attackers === undefined || c.attackers.includes(a.attacker)),
+        ).length <= c.affordable,
+    )
   );
 }
 

@@ -210,9 +210,9 @@ const UNREAD: readonly Line[] = [
   },
   {
     kind: 'sorcery',
-    text: 'Gift a Food\nDraw a card.',
-    expect: no('Gift a Food', 'none'),
-    note: 'the other gifts (CR 702.174d, 702.174f to 702.174i) are not built',
+    text: 'Gift a Treasure\nDraw a card.',
+    expect: no('Gift a Treasure', 'none'),
+    note: 'the Treasure gift (CR 702.174h) is not built',
   },
   {
     kind: 'creature',

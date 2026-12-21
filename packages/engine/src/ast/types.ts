@@ -1267,6 +1267,18 @@ export type StaticPtAmount =
    */
   | { readonly kind: 'controllerLifeLostThisTurn' }
   /**
+   * "Creatures you control get +X/+X, where X is the number of creatures that entered the battlefield under your control this turn" (Kinbinding; CR 400.7, 110.2, 613.4c, 611.3a): the
+   * permanents of these card types (all of them; every permanent when left out) that entered the battlefield under the control of the controller of the ability this turn
+   * (`TurnLog.entered`, which keeps a permanent that has since left), tokens only or nontokens only with `token`. Read each time the characteristics are worked out. Plain (+N/+N)
+   * only, in a `modifyPt` of any subject. The same count as the `Amount` of that name, with `controller` `you`.
+   */
+  | {
+      readonly kind: 'enteredThisTurn';
+      readonly controller: 'you';
+      readonly types?: readonly CardType[];
+      readonly token?: boolean;
+    }
+  /**
    * "Creatures you control get +1/+1 for each unity counter on this enchantment" (CR 122.1, 613.4c, 611.3a): the counters of the kind `counter` on the permanent that has the
    * static ability (not on the permanent it affects), read each time the characteristics are worked out. Left out ("Equipped creature gets +1/+1 for each counter on this Equipment",
    * Gavel of the Righteous): the counters of every kind on it added together. Plain (+N/+N) only, in a `modifyPt` of any subject.
@@ -8841,6 +8853,12 @@ export type Effect =
   /** CR 701.24 (Shuffle): each player `player` names shuffles their library ("Its controller shuffles"). */
   | { readonly kind: 'shuffle'; readonly player: PlayerSelector }
   /**
+   * "Exchange your hand and library" (Mordenkainen; CR 701.12d, 701.12f): every card of the controller's library is put into their hand and every card of their hand into their library, at
+   * once (each set read before either moves), even when one of the two zones is empty. The cards put into the hand are not drawn (CR 121.1). A commander leaving the hand may go to the command
+   * zone instead (CR 903.9a). The library is not shuffled here: the words that shuffle it are an instruction of their own (`shuffle`).
+   */
+  | { readonly kind: 'exchangeHandAndLibrary' }
+  /**
    * "Exile it and the top six cards of your library in a face-down pile. If you do, shuffle that pile and put it back on top of your library." (Triumph of Saint Katherine; CR 406.3,
    * 701.24, 401.4, 603.10a): `objects` (only `thisCard`, the card the permanent became in the graveyard) and the top `count` cards of the controller's library are exiled face down
    * together, shuffled, and put back on top of the library. All or nothing: with the card no longer in a graveyard or fewer than `count` cards in the library nothing is exiled and
@@ -10495,6 +10513,11 @@ export type Trigger =
        * active player makes in their draw step. Not with `nth`.
        */
       readonly exceptFirstInDrawStep?: true;
+      /**
+       * "Whenever you draw your first card during each of your draw steps" (Wiretapping, CR 504.1, 121.1): only the draw that is the first the active player makes in their
+       * draw step, whether or not it is the turn-based one. Not with `nth` or `exceptFirstInDrawStep`.
+       */
+      readonly firstInDrawStep?: true;
     }
   /**
    * "Whenever [a creature] deals combat damage [to a player | to a creature]" (CR 120.2a, 510.2, 603.2,
@@ -11239,6 +11262,11 @@ export type Trigger =
        * an instance that puts three counters triggers it three times. Not with `reaches`.
        */
       readonly each?: true;
+      /**
+       * "Whenever you put one or more +1/+1 counters on one or more other Heroes you control" (Invisible Woman, Sue Storm; CR 603.2c, 122.6): one trigger for the counters one run of
+       * events put on any number of the permanents `what` names, not one for each permanent. Not with `each` or `reaches`, and `what` is a filter (one permanent is one event).
+       */
+      readonly batch?: true;
     }
   /**
    * "When the last time counter is removed from this permanent" (CR 702.63a, Vanishing, 603.2): once each time an instance of removing counters takes the last counter of kind `counter` off
@@ -12400,7 +12428,7 @@ export type Keyword =
    * the card adds its own text that reads `giftPromised`. `gift` names what is given (`rules/gift-effect.ts`): a card (CR 702.174e), a tapped
    * 1/1 blue Fish (CR 702.174f), an extra turn after this one (CR 702.174g) or an 8/8 blue Octopus (CR 702.174i).
    */
-  | { readonly kind: 'gift'; readonly gift: 'card' | 'tappedFish' | 'extraTurn' | 'octopus' }
+  | { readonly kind: 'gift'; readonly gift: 'card' | 'food' | 'tappedFish' | 'extraTurn' | 'octopus' }
   /**
    * CR 702.75a (Hideaway, D-145): "Hideaway N" means "When this permanent enters, look at the top N cards of your library. Exile one of them face
    * down and put the rest on the bottom of your library in a random order. The exiled card gains 'The player who controls the permanent that
@@ -14047,6 +14075,13 @@ export type Replacement =
    */
   | { readonly kind: 'exileInsteadOfGraveyard' }
   /**
+   * "If ~ would be put into a graveyard from anywhere, reveal ~ and shuffle it into its owner's library instead." (Blightsteel Colossus; CR 614.1a, 614.6, 701.20a, 701.24, 400.3): the
+   * replacement effect of the object itself, which works in every zone where the object has the face with the ability up (the battlefield, the stack, a hand, a library): wherever it would go
+   * to a graveyard, its controller reveals it and it is put into its owner's library, which is then shuffled. A creature with it never dies (it is not put into a graveyard). A permanent
+   * that lost its abilities no longer has it (CR 614.6). A token is replaced too: it goes to the library and ceases to exist there (CR 111.7, 704.5d). No parameters.
+   */
+  | { readonly kind: 'shuffleIntoLibraryInsteadOfGraveyard' }
+  /**
    * "If a card or token would be put into your graveyard from anywhere, exile it instead." (Hades, Sorcerer of Eld; CR 614.1a, 400.3, 111.1): a replacement effect of a permanent on the
    * battlefield for every card and every token its controller owns that would be put into that player's graveyard, from any zone (the battlefield, a hand, a library, the stack): it is
    * exiled instead, so a creature of theirs never dies and a spell of theirs that resolves is exiled. It applies to the permanent itself, and to the permanents that leave together with it
@@ -14141,6 +14176,12 @@ export type Replacement =
       readonly token: Extract<TokenSpec, { readonly kind: 'preset' | 'custom' }>;
     }
   | { readonly kind: 'tokensInstead'; readonly what: ObjectFilter; readonly mode: 'double' }
+  /**
+   * "If one or more creature tokens would be created under your control, three times that many of those tokens are created instead." (Ojer Taq, Deepest Foundation; CR 614.1a, 614.5,
+   * 111.2): as `double`, with three times as many: the tokens `what` matches stay what they are and are made three times over, there is no `token`. Applied once to one event (CR 614.5), so
+   * with a `double` the result is six times as many, in whatever order they apply.
+   */
+  | { readonly kind: 'tokensInstead'; readonly what: ObjectFilter; readonly mode: 'triple' }
   /**
    * "If you would create one or more tokens, you may instead create that many 2/2 green Cat creature tokens with haste or that many 3/1 green Dog creature tokens with vigilance."
    * (Jinnie Fay, Jetmir's Second; CR 614.1a, 614.5, 616.1): an optional replacement effect of a permanent for the tokens its controller would create. When it applies, the controller
@@ -14330,6 +14371,17 @@ export type Replacement =
    * replacement effects the player ordered before it (CR 616.1); the gain does not happen, so the rest do not apply. It is the ability of the permanent (lost with "loses all abilities").
    */
   | { readonly kind: 'lifeGainToLoss'; readonly players: 'opponents' }
+  /**
+   * "If an opponent would lose life during your turn, they lose twice that much life instead." (Bloodletter of Aclazotz; CR 614.1a, 614.5, 119.3, 120.3a): a replacement effect of a permanent
+   * on the battlefield for every loss of life of each opponent of its controller during the turn of that controller: damage to the player (which causes the loss, CR 120.3a), the effect
+   * `loseLife` and a life total set lower alike (CR 119.5). Each such effect applies once to one event (CR 614.5), so two make four times as much. Life a player pays (CR 119.4) is not
+   * doubled (`docs/ROADMAP.md`). It is the ability of the permanent (lost with "loses all abilities").
+   */
+  | {
+      readonly kind: 'lifeLossDouble';
+      readonly players: 'opponents';
+      readonly during: 'yourTurn';
+    }
   /**
    * "If you would proliferate, proliferate twice instead." (Tekuthal, Inquiry Dominus; CR 701.34a, 614.1a, 614.5): a replacement effect of a permanent on the battlefield: each time its
    * controller would proliferate (the `proliferate` effect, with its `times`) they proliferate twice, each its own choice. Each such effect applies once (CR 614.5), so two make four.
@@ -14529,8 +14581,18 @@ export type Replacement =
       readonly you: boolean;
       /** The other permanents among the recipients ("other permanents you control"): no zone, `controller: 'you'`. */
       readonly permanents?: ObjectFilter;
-      /** Absent: the damage is dealt to the permanent with the ability. `attached`: to the permanent it is attached to (an Aura; `you` only). */
-      readonly to?: 'attached';
+      /**
+       * Absent: the damage is dealt to the permanent with the ability. `attached`: to the permanent it is attached to (an Aura; `you` only).
+       * `sourceController` ("If an instant or sorcery spell of the chosen color would deal damage to you, it deals that damage to its controller instead.", Harsh Judgment,
+       * CR 614.9, 120.3): the damage the sources `sources` matches would deal to the controller of the permanent is dealt by the same source to the controller of the source
+       * (as it is, or as it last was, CR 113.7a) instead; `you` only, and nothing happens when that player is the recipient already or has left the game (CR 614.9).
+       */
+      readonly to?: 'attached' | 'sourceController';
+      /**
+       * With `sourceController` only, and required there: the sources whose damage is redirected, read as the damage would be dealt (`damageSourceMatches`: a spell on the stack is a
+       * source, CR 609.7), for the controller of the permanent with the ability, whose `chosen` color "of the chosen color" reads (CR 607.2d).
+       */
+      readonly sources?: ObjectFilter;
     }
   /**
    * "If a red source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 2 instead."
@@ -15086,6 +15148,17 @@ export type StaticEffect =
        * with `perCounter`.
        */
       readonly times?: Amount;
+      /**
+       * "Enchanted creature can't attack or block unless its controller pays {3}." (Oppressive Rays; CR 508.1d, 508.1h): only the creatures this filter matches are taxed (a filter of
+       * battlefield permanents read for the controller of the ability as "you" and with the permanent that has it as the source: `hostOfSource` is the enchanted creature). Only with
+       * `anyDefender`.
+       */
+      readonly creatures?: ObjectFilter;
+      /**
+       * With `creatures`: the tax covers an attack on any player, planeswalker or battle (CR 506.3), not only on the controller of the ability. Not with `planeswalkers`,
+       * `planeswalkersOnly`, `perCounter` or `times`.
+       */
+      readonly anyDefender?: true;
     }
   /**
    * "Inklings can't attack you or planeswalkers you control." (CR 508.1a, 506.3, D-647): while the permanent has the ability, no creature `creatures` describes can be declared as
@@ -15123,6 +15196,12 @@ export type StaticEffect =
       readonly kind: 'blockTax';
       readonly cost: readonly Cost[];
       readonly whileAttacking?: true;
+      /**
+       * "Enchanted creature can't attack or block unless its controller pays {3}." (Oppressive Rays; CR 509.1c, 509.1d): only a blocker this filter matches costs `cost` (a filter of
+       * battlefield permanents read for the controller of the ability as "you" and with the permanent that has it as the source: `hostOfSource` is the enchanted creature). The other
+       * blockers cost nothing more, and their requirements still bind (CR 509.1c). Absent: every blocker.
+       */
+      readonly creatures?: ObjectFilter;
     }
   /**
    * "Each player may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that opponent." (Mystic Barrier; CR 508.1a, 604.1, 101.4; rulings
@@ -15381,7 +15460,17 @@ export type StaticEffect =
    */
   | {
       readonly kind: 'abilityCostIncrease';
-      readonly activators: 'opponents';
+      /**
+       * Who is taxed: the opponents of the controller of the permanent, or (`anyone`, only with `objects`) every player who activates an ability of an object `objects` matches.
+       */
+      readonly activators: 'opponents' | 'anyone';
+      /**
+       * "Activated abilities of enchanted creature cost {3} more to activate." (Oppressive Rays; CR 601.2f, 602.2b, 605.1a): every activated ability of a permanent this filter matches,
+       * whoever activates it, costs `amount` more, a mana ability included (CR 605.1a: a mana ability is an activated ability; its taxed cost is paid as any mana ability's mana cost, from
+       * the pool or by the payment planner, CR 605.3a). A filter of battlefield permanents read for the controller of this permanent as "you" and with it as the source (`hostOfSource`:
+       * the enchanted creature). Not with `targeting` or `duringYourTurn`.
+       */
+      readonly objects?: ObjectFilter;
       /**
        * The object the activation targets. Absent (Tithe Taker, "abilities your opponents activate cost {1} more to activate unless they're mana abilities", CR 601.2f, 602.2b): every
        * activated ability that is not a mana ability, whatever it targets, is taxed; it is added to the total cost before the reductions (`abilityManaCost`, CR 601.2f).
@@ -15504,6 +15593,19 @@ export type StaticEffect =
       readonly colors: readonly Color[];
     }
   /**
+   * "As an additional cost to cast blue permanent spells, you may pay 2 life. Those spells cost {U} less to cast if you paid life this way. This effect reduces only the amount of blue mana
+   * you pay." (the Defiler cycle; CR 118.8, 118.8b, 601.2b, 601.2f, 604.2): a static ability of a permanent on the battlefield that gives each spell `spells` describes (a spell its
+   * controller casts, as `colorCostReduction`'s filter) an optional additional cost of `life` life. The caster is asked as the spell is cast, once for each such permanent
+   * (`rules/cast-life-reduction.ts`), and only when they can pay the life (CR 119.4). Each payment takes one mana of each color of `colors` off the total cost, colored mana only, as
+   * `colorCostReduction` does (CR 118.7f for a Phyrexian symbol); a spell it was not paid for is not reduced. The payment is kept on the spell (`StackData.lifeReductions`).
+   */
+  | {
+      readonly kind: 'payLifeColorReduction';
+      readonly spells: ObjectFilter;
+      readonly life: number;
+      readonly colors: readonly Color[];
+    }
+  /**
    * "Activated abilities of creature cards in your graveyard cost {1} less to activate." (D-461, CR 601.2f, 602.2b, 118.7, 113.6b): a static ability of a permanent on the
    * battlefield that takes `amount` generic mana off the generic part of the first mana cost of every activated ability (not a mana ability) of an object `objects` describes, whoever
    * activates it. The object is a card in the graveyard (`zone` is `graveyard`, `controller: 'you'` is "your graveyard", relative to the controller of the permanent with this ability)
@@ -15612,6 +15714,11 @@ export type StaticEffect =
        * their card types. Alone: no `types`, `subtypes` or `additive`.
        */
       readonly loseCreatureTypes?: true;
+      /**
+       * "Enchanted creature ... is a green and white Citizen creature ... named Legitimate Businessperson" (Witness Protection, CR 612.8): the subject's name becomes this one and it
+       * loses any names it had, applied with the type-changing effects in timestamp order like the continuous effect `setTypes.name`. Not empty; needs `types` and no `additive`.
+       */
+      readonly name?: string;
     }
   /**
    * "Enchanted creature is a green Elk creature" (D-145, CR 613.1e, 105.3): the subject's colors are replaced by `colors` (an empty list
@@ -16104,11 +16211,14 @@ export type StaticEffect =
       readonly kind: 'preventDamageAround';
       readonly scope: PreventScope;
       /**
+       * `dealtByAttached` ("Prevent all damage that would be dealt by enchanted creature.", Temporal Isolation, CR 615.1, 303.4, 301.5): every event whose source is the permanent
+       * this Aura or Equipment is attached to, whoever or whatever the recipient is; nothing while it is attached to nothing.
        * `dealtToYouAndYourPlaneswalkers` ("If a source would deal damage to you or a planeswalker you control", Ajani Steadfast's emblem, CR 114.4, 120.3): the recipient is the
        * controller or a planeswalker permanent that controller controls (this one included, which is why it is said apart from `dealtToYouAndYourOtherPermanents`).
        */
       readonly events:
         | 'dealtByThis'
+        | 'dealtByAttached'
         | 'dealtToYouAndYourOtherPermanents'
         | 'dealtToYouAndYourPlaneswalkers'
         | 'dealtToYouAndYourPermanents'
@@ -16495,6 +16605,11 @@ export type StaticEffect =
       readonly ofTypes?: readonly CardType[];
       readonly notOfTypes?: readonly CardType[];
       readonly max: number;
+      /**
+       * "Enchanted player can't cast more than one spell each turn." (Curse of Exhaustion, CR 303.4m): only the player the Aura with the ability is attached to is limited; an Aura
+       * attached to no player limits nobody. Left out, every player is. Only on an Aura that enchants a player (`validateCard`).
+       */
+      readonly players?: 'enchantedPlayer';
     }
   /**
    * "Creature spells you control can't be countered." (CR 101.2, 701.6a, 604.1, D-185): while the permanent has the ability, a spell on the stack

@@ -731,6 +731,9 @@ export const STATIC_ATTACHED = defineRule<IrStatic>({
     // CR 508.1a, 506.3 (Vow of Duty): the creature may not attack the Aura's controller or the planeswalkers they control.
     "Enchanted creature can't attack you or planeswalkers you control.",
     "Enchanted creature gets +2/+2, has vigilance, and can't attack you or planeswalkers you control.",
+    // Iona's Blessing (CR 509.1a): what the creature can block, last in the list.
+    'Enchanted creature gets +2/+2, has vigilance, and can block an additional creature each combat.',
+    'Enchanted creature has reach and can block an additional creature each combat.',
     // Dancer's Chakrams (CR 604.1, 613.1f): a static ability the creature is given, that gives "+N/+N" and a keyword to a group.
     'Equipped creature has "Other commanders you control get +2/+2 and have lifelink."',
     'Equipped creature gets +2/+2, has lifelink and "Other commanders you control get +2/+2 and have lifelink," and is a Performer in addition to its other types.',
@@ -768,6 +771,7 @@ export const STATIC_ATTACHED = defineRule<IrStatic>({
     "Enchanted creature can't attack or block, and its activated abilities can't be activated unless they're mana abilities.",
     "Enchanted creature can't attack you or planeswalkers.",
     "Enchanted creature gets +2/+2, has vigilance, and can't attack your opponents.",
+    'Enchanted creature gets +2/+2, has vigilance, and can block an additional creature.',
     'Enchanted creature loses flying and flying.',
     'Enchanted creature loses.',
     "Enchanted creature can attack as though it didn't have defender.",
