@@ -198,6 +198,7 @@ export function scene(extra: object = {}): object {
     end: false,
     cards: [],
     questsReleased: [],
+    mentions: [],
     ...extra,
   };
 }

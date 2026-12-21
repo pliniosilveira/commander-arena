@@ -23,6 +23,8 @@ export interface DeckSpec {
   readonly boss?: boolean;
   /** Cards the story puts in the deck. */
   readonly mustInclude?: readonly string[];
+  /** Cards of the story (a character, an object, a spell) to use if they fit: never forced. */
+  readonly storyCards?: readonly string[];
 }
 
 export type HeadlessResult =
@@ -54,6 +56,11 @@ export function specMessage(spec: DeckSpec): string {
   );
   if (spec.mustInclude !== undefined && spec.mustInclude.length > 0) {
     lines.push(`Must include (use must_include): ${spec.mustInclude.join('; ')}`);
+  }
+  if (spec.storyCards !== undefined && spec.storyCards.length > 0) {
+    lines.push(
+      `Cards from the story: ${spec.storyCards.join('; ')}. Add each one that fits the deck's colors, plan and limits and that the game supports; leave out any that does not, without looking for a replacement.`,
+    );
   }
   return lines.join('\n');
 }

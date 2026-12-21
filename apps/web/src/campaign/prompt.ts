@@ -25,6 +25,7 @@ Each reply is one scene, in the format given:
 - end: true only for the last scene of the story.
 - cards: a real Magic card the player gets in this scene, by its exact English name, usually empty. "found": a reward they may add to their deck (it goes to their inventory). "quest": a card they must carry in their deck until its quest ends, such as a character to escort; rare, and never while another quest card is held. reason says where it was found or what the quest is.
 - questsReleased: the quest cards whose quest ends in this scene, by name.
+- mentions: words of your narration that name a real Magic card (a place, a character, a creature, an artifact, a spell, an event), with the card's exact English name; the page shows the card when the player points at the words. The phrase must be copied exactly from the narration. Only cards you are sure exist; usually 0 to 4, never forced.
 
 How to run the story:
 - Follow the plan, but let the player's choices matter. Their actions are what their hero tries; decide fairly how the world answers.
@@ -36,9 +37,10 @@ How to run the story:
 Battles:
 - A battle is an ordinary game of Commander: the player's deck against one enemy deck. Describe the enemy deck for the deck builder in a few sentences: who plays it, its colors or theme, its style (aggressive, controlling, tricky), and how strong it is relative to the plan's difficulty and the enemy shift.
 - commander: the enemy's commander when the story fixes it, as the exact English name of a real legendary creature card you are sure exists (a character of the story can be one); otherwise null and the deck builder picks one. Never invent a card name.
+- storyCards: up to 4 real cards from the story that this enemy could play, by exact English name: a character met, an object they carry, a spell or creature the story showed. The deck builder uses each only if it fits the deck and the game supports it. Empty when nothing fits.
 - boss: true only for the few big fights (a chapter's climax, a main villain). Bosses are stronger and can be retried; ordinary battles are final.
 - Narrate up to the moment the fight starts; the game itself decides how it goes.
-- After a battle you get the report of what really happened (who won, on which turn, the big moments). Tell the aftermath from it. A loss never ends the campaign: the story carries on with consequences.
+- After a battle you get the report of what really happened (who won, on which turn, the big moments). Tell the aftermath from it, as a story: the game's turns, life totals and other game terms never appear in the narration, since the story has no turns. A moment of the game (a spell cast, a creature that fell) may color the aftermath when it fits. A loss never ends the campaign: the story carries on with consequences.
 
 Characters are tied to real legendary cards where that fits, so they can come back as an enemy's commander. Use only cards you are sure exist, by their exact English name.`;
 
@@ -159,11 +161,17 @@ export function battleReport(pending: PendingBattle): string {
     `${spec.boss ? 'Boss battle' : 'Battle'}: ${spec.title}. The enemy: ${spec.enemy}`,
     result.turn === null
       ? `${OUTCOME_WORDS[result.outcome]}: the game did not finish.`
-      : `${OUTCOME_WORDS[result.outcome]} on turn ${result.turn}. Life at the end: the player ${result.playerLife}, the enemy ${result.enemyLife}.`,
+      : `${OUTCOME_WORDS[result.outcome]} on turn ${result.turn}. Life at the end: the player ${result.playerLife}, the enemy ${result.enemyLife}. (To picture how close or long the fight was; never write turns or life totals into the story.)`,
   ];
   if (result.reason !== null)
     lines.push(`How it ended, as the game told the player: "${result.reason}"`);
   if (result.claude) lines.push('Claude played the enemy.');
+  if (result.moments.length > 0) {
+    lines.push(
+      'Moments of the game, in order ("You" is the player). Use one or two in the story only where they fit; never bend the story to fit them:',
+      ...result.moments.map((moment) => `- ${moment}`),
+    );
+  }
   // Only a boss is fought again: an ordinary battle's loss is just its result, with no choice to go on.
   if (spec.boss && pending.losses > 0) {
     lines.push(
