@@ -181,6 +181,15 @@ describe('static.defines-pt: a characteristic-defining ability (CR 604.3, 208.2a
         },
       },
     ],
+    // CR 107.1, 604.3 (Sea Gate Restoration's amount grammar): a plain whole number added to a count.
+    [
+      "~'s power and toughness are each equal to the number of lands you control plus 1.",
+      {
+        kind: 'characteristicPt',
+        power: { kind: 'sum', of: [count({ types: ['land'], controller: 'you' }), 1] },
+        toughness: { kind: 'sum', of: [count({ types: ['land'], controller: 'you' }), 1] },
+      },
+    ],
     [
       "~'s toughness is equal to three times the number of lands you control.",
       {
@@ -195,7 +204,6 @@ describe('static.defines-pt: a characteristic-defining ability (CR 604.3, 208.2a
   test.each([
     "~'s power and toughness are each equal to twice the number of lands you control plus 1.",
     "~'s power and toughness are each equal to twice your life total.",
-    "~'s power and toughness are each equal to the number of lands you control plus 1.",
     "~'s power and toughness are each equal to its mana value.",
     "~'s power is equal to the number of creatures you control and its toughness is equal to the number of lands you control.",
     "Enchanted creature's power is equal to the number of lands you control.",
