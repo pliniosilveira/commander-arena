@@ -1674,6 +1674,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         if (s.ability.functionsIn !== undefined) {
           issue(out, `${path}.ability.functionsIn`, 'a granted ability works on the battlefield');
         }
+        // Dog Umbra (CR 702.89a, 611.3a): "Otherwise, this Aura has umbra armor": the Aura gives it to itself (`this`, on a face that is an Aura: `umbraFaceIssues`).
         if (
           s.subject?.kind !== 'this' &&
           (s.subject?.kind !== 'filter' ||

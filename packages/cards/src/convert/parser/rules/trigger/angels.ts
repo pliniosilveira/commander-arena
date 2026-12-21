@@ -287,6 +287,9 @@ export const TRIGGER_COUNTERS_ADDED = defineRule<IrTrigger>({
     'a counter is put on a creature you control',
     'an opponent puts one or more counters on a creature they control',
     'an opponent puts one or more +1/+1 counters on a creature they control',
+    // Invisible Woman, Sue Storm (CR 603.2c): once for the counters put on any number of the permanents at once.
+    'you put one or more +1/+1 counters on one or more other Heroes you control',
+    'you put one or more +1/+1 counters on one or more creatures you control',
   ],
   rejects: [
     'an opponent puts one or more counters on a creature',
@@ -308,6 +311,9 @@ export const TRIGGER_COUNTERS_ADDED = defineRule<IrTrigger>({
     'one or more +1/+1 counters is put on ~',
     'one or more +1/+1 counters are removed from ~',
     'one or more players put +1/+1 counters on ~',
+    'you put one or more +1/+1 counters on one or more other Heroes',
+    'you put one or more +1/+1 counters on one or more other Heroes an opponent controls',
+    'you put one or more +1/+1 counters on one or more other Hero you control',
   ],
   parse: (ctx, pos) => {
     const id = 'trigger.counters-added';
@@ -343,6 +349,39 @@ export const TRIGGER_COUNTERS_ADDED = defineRule<IrTrigger>({
       COUNTER_KIND,
       literal(' on '),
     )(ctx, pos);
+    // Invisible Woman, Sue Storm (CR 603.2c): "you put one or more +1/+1 counters on one or more other Heroes you control": one trigger for the counters put on any number of
+    // the permanents at once. The group is the controller's own.
+    const group = byYou.ok
+      ? sequence(
+          literal('one or more '),
+          optional(literal('other '), null),
+          spanned(map(permanentPhrase(true, 'all'), withoutZone)),
+        )(ctx, byYou.pos)
+      : null;
+    if (byYou.ok && group?.ok) {
+      const [, other, phrase] = group.value;
+      if (phrase.value.controller !== 'you') return fail(ctx, pos);
+      const subject: IrNoun = {
+        ...makeNoun(id, phrase.span, 'a', phrase.value),
+        plural: true,
+        other: other !== null,
+      };
+      return {
+        ok: true,
+        value: {
+          kind: 'trigger',
+          event: 'countersAdded',
+          subject,
+          by: 'you',
+          ...(byYou.value[1] === undefined ? {} : { counter: byYou.value[1] }),
+          batch: true as const,
+          args: {},
+          span: { start: pos, end: group.pos },
+          rule: id,
+        },
+        pos: group.pos,
+      };
+    }
     const read = byYou.ok
       ? { by: 'you' as const, counter: byYou.value[1], pos: byYou.pos }
       : (() => {

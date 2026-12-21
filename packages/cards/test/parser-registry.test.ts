@@ -1525,6 +1525,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.redirect-damage': asIs,
   'replacement.damage-bonus': asIs,
   'replacement.damage-mill': asIs,
+  // Harsh Judgment (CR 614.9): damage a spell would deal to you is dealt to its controller.
+  'replacement.redirect-damage-to-source-controller': asIs,
+  // Saving Grace (CR 614.9): the effect of an Aura's enters trigger.
+  'effect.redirect-damage-to-enchanted': permanent((e) => `When ~ enters, ${e}.`),
   'replacement.damage-bonus-noncombat': asIs,
   'replacement.damage-bonus-another': asIs,
   'replacement.damage-bonus-power': asIs,
@@ -1888,6 +1892,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.opponents-cant-cast-spells': asIs,
   'static.opponents-parity-cant-block': asIs,
   'static.players-cant-cast-more-than-one-noncreature-spell': asIs,
+  'static.enchanted-player-cant-cast-more-than-one-spell': asIs,
   'static.players-cant-cast-spells-of-the-chosen-type': asIs,
   'static.opponents-cant-cast-during-combat': asIs,
   'static.group-enters-untapped': asIs,
@@ -2356,6 +2361,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.room-abilities-trigger-again': asIs,
   'static.for-each-assign-as-unblocked': asIs,
   'static.attached-assign-as-unblocked': asIs,
+  'static.attached-combat-tax': asIs,
+  'static.attached-ability-cost-increase': asIs,
   'static.group-have-umbra-armor': asIs,
   'noun.auras-attached-to-your-permanents': permanent((e) => `${e} have umbra armor.`),
   'static.same-name-goaded': asIs,

@@ -1392,6 +1392,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activatesAbilityLoyaltyRemoved',
     // Flourishing Defenses: "Whenever a -1/-1 counter is put on a creature" (`countersAdded` with `each`).
     'countersAddedEach',
+    // Invisible Woman, Sue Storm: "Whenever you put one or more +1/+1 counters on one or more other Heroes you control" (`countersAdded` with `batch`).
+    'countersAddedBatch',
     // Bold Plagiarist: "Whenever an opponent puts one or more counters on a creature they control" (`countersAdded` with `by` "opponent" and `byControls`),
     'countersAddedByOpponent',
     // "Whenever one or more opponents lose life" (`lifeLost` with `batch`).
@@ -4189,6 +4191,8 @@ export const TRIGGER_FEATURES = [
   'activatesAbilityLoyaltyRemoved',
   /** "Whenever a -1/-1 counter is put on a creature" (CR 122.6, 603.2): the engine's `countersAdded` with `each`, once for each counter. */
   'countersAddedEach',
+  /** "Whenever you put one or more +1/+1 counters on one or more other Heroes you control" (CR 603.2c, 122.6): the engine's `countersAdded` with `batch`, once for one run of events. */
+  'countersAddedBatch',
   /** "Whenever an opponent puts one or more counters on a creature they control" (CR 122.6, 109.4): the engine's `countersAdded` with `by` "opponent" and `byControls`. */
   'countersAddedByOpponent',
   /** "Whenever one or more opponents lose life" (CR 603.2c, 119.3): the engine's `lifeLost` with `batch`, once for the simultaneous losses of several players. */
@@ -6587,6 +6591,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   activatesAbilityLifePaid: true,
   activatesAbilityLoyaltyRemoved: true,
   countersAddedEach: true,
+  countersAddedBatch: true,
   countersAddedByOpponent: true,
   lifeLostBatch: true,
   lifeLostDuringTheirTurn: true,

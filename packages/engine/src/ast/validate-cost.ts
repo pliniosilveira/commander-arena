@@ -4,6 +4,7 @@
  * static ability (CR 118.7, 601.2f). `validate.ts` composes these.
  */
 import type { AlternativeCost, Cost, ObjectFilter, StaticEffect } from './types';
+import { checkBattlefieldFilter } from './validate-attach';
 import { isCount, isOneOf, issue, kindOf, type Out } from './validate-base';
 import {
   checkCondition,
@@ -782,8 +783,18 @@ export function checkAbilityCostIncrease(
   path: string,
   out: Out,
 ): void {
-  if (s.activators !== 'opponents') {
-    issue(out, `${path}.activators`, 'a cost increase of abilities is for the opponents');
+  if (s.activators !== 'opponents' && s.activators !== 'anyone') {
+    issue(out, `${path}.activators`, 'a cost increase of abilities is for the opponents or anyone');
+  }
+  // Oppressive Rays (CR 601.2f, 602.2b, 605.1a): "Activated abilities of enchanted creature cost {3} more": every ability of the objects, whoever activates it.
+  if ((s.activators === 'anyone') !== (s.objects !== undefined)) {
+    issue(out, `${path}.objects`, 'anyone goes with objects, and objects with anyone');
+  }
+  if (s.objects !== undefined) {
+    checkBattlefieldFilter(s.objects, `${path}.objects`, out);
+    if (s.targeting !== undefined || s.duringYourTurn !== undefined) {
+      issue(out, `${path}.objects`, 'objects excludes targeting and duringYourTurn');
+    }
   }
   if (s.targeting !== undefined) {
     checkFilter(s.targeting, `${path}.targeting`, out, undefined, undefined, { inTargets: true });
@@ -1009,5 +1020,27 @@ export function checkAttackTax(
   if (s.times !== undefined) {
     if (s.perCounter === true) issue(out, `${path}.times`, 'times excludes perCounter');
     checkStateAmount(s.times, `${path}.times`, out, 'an attack tax');
+  }
+  // Oppressive Rays (CR 508.1d, 508.1h): the creatures taxed whatever they attack.
+  if (s.anyDefender !== undefined && s.anyDefender !== true) {
+    issue(out, `${path}.anyDefender`, 'anyDefender is true or absent');
+  }
+  if ((s.creatures === undefined) !== (s.anyDefender === undefined)) {
+    issue(out, `${path}.creatures`, 'creatures and anyDefender go together');
+  }
+  if (s.creatures !== undefined) {
+    checkBattlefieldFilter(s.creatures, `${path}.creatures`, out);
+    if (
+      s.planeswalkers !== undefined ||
+      s.planeswalkersOnly !== undefined ||
+      s.perCounter !== undefined ||
+      s.times !== undefined
+    ) {
+      issue(
+        out,
+        `${path}.creatures`,
+        'a tax of some creatures at any defender has no planeswalkers, perCounter or times',
+      );
+    }
   }
 }

@@ -1267,6 +1267,18 @@ export type StaticPtAmount =
    */
   | { readonly kind: 'controllerLifeLostThisTurn' }
   /**
+   * "Creatures you control get +X/+X, where X is the number of creatures that entered the battlefield under your control this turn" (Kinbinding; CR 400.7, 110.2, 613.4c, 611.3a): the
+   * permanents of these card types (all of them; every permanent when left out) that entered the battlefield under the control of the controller of the ability this turn
+   * (`TurnLog.entered`, which keeps a permanent that has since left), tokens only or nontokens only with `token`. Read each time the characteristics are worked out. Plain (+N/+N)
+   * only, in a `modifyPt` of any subject. The same count as the `Amount` of that name, with `controller` `you`.
+   */
+  | {
+      readonly kind: 'enteredThisTurn';
+      readonly controller: 'you';
+      readonly types?: readonly CardType[];
+      readonly token?: boolean;
+    }
+  /**
    * "Creatures you control get +1/+1 for each unity counter on this enchantment" (CR 122.1, 613.4c, 611.3a): the counters of the kind `counter` on the permanent that has the
    * static ability (not on the permanent it affects), read each time the characteristics are worked out. Left out ("Equipped creature gets +1/+1 for each counter on this Equipment",
    * Gavel of the Righteous): the counters of every kind on it added together. Plain (+N/+N) only, in a `modifyPt` of any subject.
@@ -11243,6 +11255,11 @@ export type Trigger =
        * an instance that puts three counters triggers it three times. Not with `reaches`.
        */
       readonly each?: true;
+      /**
+       * "Whenever you put one or more +1/+1 counters on one or more other Heroes you control" (Invisible Woman, Sue Storm; CR 603.2c, 122.6): one trigger for the counters one run of
+       * events put on any number of the permanents `what` names, not one for each permanent. Not with `each` or `reaches`, and `what` is a filter (one permanent is one event).
+       */
+      readonly batch?: true;
     }
   /**
    * "When the last time counter is removed from this permanent" (CR 702.63a, Vanishing, 603.2): once each time an instance of removing counters takes the last counter of kind `counter` off
@@ -12404,7 +12421,7 @@ export type Keyword =
    * the card adds its own text that reads `giftPromised`. `gift` names what is given (`rules/gift-effect.ts`): a card (CR 702.174e), a tapped
    * 1/1 blue Fish (CR 702.174f), an extra turn after this one (CR 702.174g) or an 8/8 blue Octopus (CR 702.174i).
    */
-  | { readonly kind: 'gift'; readonly gift: 'card' | 'tappedFish' | 'extraTurn' | 'octopus' }
+  | { readonly kind: 'gift'; readonly gift: 'card' | 'food' | 'tappedFish' | 'extraTurn' | 'octopus' }
   /**
    * CR 702.75a (Hideaway, D-145): "Hideaway N" means "When this permanent enters, look at the top N cards of your library. Exile one of them face
    * down and put the rest on the bottom of your library in a random order. The exiled card gains 'The player who controls the permanent that
@@ -14557,8 +14574,18 @@ export type Replacement =
       readonly you: boolean;
       /** The other permanents among the recipients ("other permanents you control"): no zone, `controller: 'you'`. */
       readonly permanents?: ObjectFilter;
-      /** Absent: the damage is dealt to the permanent with the ability. `attached`: to the permanent it is attached to (an Aura; `you` only). */
-      readonly to?: 'attached';
+      /**
+       * Absent: the damage is dealt to the permanent with the ability. `attached`: to the permanent it is attached to (an Aura; `you` only).
+       * `sourceController` ("If an instant or sorcery spell of the chosen color would deal damage to you, it deals that damage to its controller instead.", Harsh Judgment,
+       * CR 614.9, 120.3): the damage the sources `sources` matches would deal to the controller of the permanent is dealt by the same source to the controller of the source
+       * (as it is, or as it last was, CR 113.7a) instead; `you` only, and nothing happens when that player is the recipient already or has left the game (CR 614.9).
+       */
+      readonly to?: 'attached' | 'sourceController';
+      /**
+       * With `sourceController` only, and required there: the sources whose damage is redirected, read as the damage would be dealt (`damageSourceMatches`: a spell on the stack is a
+       * source, CR 609.7), for the controller of the permanent with the ability, whose `chosen` color "of the chosen color" reads (CR 607.2d).
+       */
+      readonly sources?: ObjectFilter;
     }
   /**
    * "If a red source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 2 instead."
@@ -15114,6 +15141,17 @@ export type StaticEffect =
        * with `perCounter`.
        */
       readonly times?: Amount;
+      /**
+       * "Enchanted creature can't attack or block unless its controller pays {3}." (Oppressive Rays; CR 508.1d, 508.1h): only the creatures this filter matches are taxed (a filter of
+       * battlefield permanents read for the controller of the ability as "you" and with the permanent that has it as the source: `hostOfSource` is the enchanted creature). Only with
+       * `anyDefender`.
+       */
+      readonly creatures?: ObjectFilter;
+      /**
+       * With `creatures`: the tax covers an attack on any player, planeswalker or battle (CR 506.3), not only on the controller of the ability. Not with `planeswalkers`,
+       * `planeswalkersOnly`, `perCounter` or `times`.
+       */
+      readonly anyDefender?: true;
     }
   /**
    * "Inklings can't attack you or planeswalkers you control." (CR 508.1a, 506.3, D-647): while the permanent has the ability, no creature `creatures` describes can be declared as
@@ -15151,6 +15189,12 @@ export type StaticEffect =
       readonly kind: 'blockTax';
       readonly cost: readonly Cost[];
       readonly whileAttacking?: true;
+      /**
+       * "Enchanted creature can't attack or block unless its controller pays {3}." (Oppressive Rays; CR 509.1c, 509.1d): only a blocker this filter matches costs `cost` (a filter of
+       * battlefield permanents read for the controller of the ability as "you" and with the permanent that has it as the source: `hostOfSource` is the enchanted creature). The other
+       * blockers cost nothing more, and their requirements still bind (CR 509.1c). Absent: every blocker.
+       */
+      readonly creatures?: ObjectFilter;
     }
   /**
    * "Each player may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that opponent." (Mystic Barrier; CR 508.1a, 604.1, 101.4; rulings
@@ -15409,7 +15453,17 @@ export type StaticEffect =
    */
   | {
       readonly kind: 'abilityCostIncrease';
-      readonly activators: 'opponents';
+      /**
+       * Who is taxed: the opponents of the controller of the permanent, or (`anyone`, only with `objects`) every player who activates an ability of an object `objects` matches.
+       */
+      readonly activators: 'opponents' | 'anyone';
+      /**
+       * "Activated abilities of enchanted creature cost {3} more to activate." (Oppressive Rays; CR 601.2f, 602.2b, 605.1a): every activated ability of a permanent this filter matches,
+       * whoever activates it, costs `amount` more, a mana ability included (CR 605.1a: a mana ability is an activated ability; its taxed cost is paid as any mana ability's mana cost, from
+       * the pool or by the payment planner, CR 605.3a). A filter of battlefield permanents read for the controller of this permanent as "you" and with it as the source (`hostOfSource`:
+       * the enchanted creature). Not with `targeting` or `duringYourTurn`.
+       */
+      readonly objects?: ObjectFilter;
       /**
        * The object the activation targets. Absent (Tithe Taker, "abilities your opponents activate cost {1} more to activate unless they're mana abilities", CR 601.2f, 602.2b): every
        * activated ability that is not a mana ability, whatever it targets, is taxed; it is added to the total cost before the reductions (`abilityManaCost`, CR 601.2f).
@@ -16142,11 +16196,14 @@ export type StaticEffect =
       readonly kind: 'preventDamageAround';
       readonly scope: PreventScope;
       /**
+       * `dealtByAttached` ("Prevent all damage that would be dealt by enchanted creature.", Temporal Isolation, CR 615.1, 303.4, 301.5): every event whose source is the permanent
+       * this Aura or Equipment is attached to, whoever or whatever the recipient is; nothing while it is attached to nothing.
        * `dealtToYouAndYourPlaneswalkers` ("If a source would deal damage to you or a planeswalker you control", Ajani Steadfast's emblem, CR 114.4, 120.3): the recipient is the
        * controller or a planeswalker permanent that controller controls (this one included, which is why it is said apart from `dealtToYouAndYourOtherPermanents`).
        */
       readonly events:
         | 'dealtByThis'
+        | 'dealtByAttached'
         | 'dealtToYouAndYourOtherPermanents'
         | 'dealtToYouAndYourPlaneswalkers'
         | 'dealtToYouAndYourPermanents'
@@ -16533,6 +16590,11 @@ export type StaticEffect =
       readonly ofTypes?: readonly CardType[];
       readonly notOfTypes?: readonly CardType[];
       readonly max: number;
+      /**
+       * "Enchanted player can't cast more than one spell each turn." (Curse of Exhaustion, CR 303.4m): only the player the Aura with the ability is attached to is limited; an Aura
+       * attached to no player limits nobody. Left out, every player is. Only on an Aura that enchants a player (`validateCard`).
+       */
+      readonly players?: 'enchantedPlayer';
     }
   /**
    * "Creature spells you control can't be countered." (CR 101.2, 701.6a, 604.1, D-185): while the permanent has the ability, a spell on the stack

@@ -55,6 +55,7 @@ import { LOSE_GAME_INSTEAD_REPLACEMENT_RULES } from './lose-game-instead';
 import { MANA_DOUBLE_REPLACEMENT_RULES } from './mana-double';
 import { MILL_PLUS_REPLACEMENT_RULES } from './mill-plus';
 import { PAY_LIFE_REPLACEMENT_RULES } from './pay-life';
+import { REDIRECT_SOURCE_CONTROLLER_REPLACEMENT_RULES } from './redirect-source-controller';
 import { REVEAL_REPLACEMENT_RULES } from './reveal';
 import { ROLL_DICE_REPLACEMENT_RULES } from './roll-dice';
 import { countersTail, ENTERS, replacement } from './shared';
@@ -612,6 +613,7 @@ export const REPLACEMENT_RULES = [
   ...DAMAGE_DOUBLE_COUNTERS_REPLACEMENT_RULES,
   // Undead Unleashed deck (Undead Alchemist): "If a Zombie you control would deal combat damage to a player, instead that player mills that many cards."
   ...DAMAGE_MILL_REPLACEMENT_RULES,
+  ...REDIRECT_SOURCE_CONTROLLER_REPLACEMENT_RULES,
   // Stage P66 (D-219): "If one or more artifact tokens would be created under your control, ... are created instead."
   ...EDHREC_REPLACEMENT_RULES,
   // Issue 25 (D-332): "If you would draw a card while your library has no cards in it, skip that draw instead."

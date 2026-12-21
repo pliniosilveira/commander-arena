@@ -556,6 +556,18 @@ describe('the cost of blocking', () => {
     expect(blockCostRow({}, pick('o1'), index)).toBeNull();
   });
 
+  test('a tax on one creature only ("Enchanted creature can\'t ... block unless its controller pays {3}"): the others block for free', () => {
+    const one = {
+      blockCost: { cost: ['3'], affordable: 0, source: 'o3', blockers: ['o1'] },
+    } as unknown as DeclareBlockersDecision;
+    const free = blockCostRow(one, pick('o2'), index);
+    expect(free).toMatchObject({ blockers: 0, over: false });
+    expect(blockCostDetail(free)).toBeNull();
+    const taxed = blockCostRow(one, pick('o1', 'o2'), index);
+    expect(taxed).toMatchObject({ blockers: 1, over: true, total: ['3'] });
+    expect(taxed && blockCostText(taxed)).toMatch(/^Blocking costs \{3\} for each of /);
+  });
+
   test('Confirm waits for blocks that can be paid', () => {
     const fits = harness(blockers(1), [angel, obj('o1'), obj('o2')], {
       block: { blocks: pick('o1'), blocker: null },

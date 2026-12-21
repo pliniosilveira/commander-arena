@@ -503,7 +503,7 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
           return;
         }
         // Altar of the Pantheon (CR 605.1a, 608.2c): "If you control a God, you gain 1 life.": your own life gain, made conditional by a test on the game. The planner reads no mana
-        // from it, and no life it could lose, so only gaining life is allowed; no "otherwise".
+        // from it, and no life it could lose, so only gaining life or sacrificing the permanent itself is allowed; no "otherwise".
         if (e?.kind === 'conditional') {
           if (a.production?.kind === 'byEffects') {
             issue(
@@ -520,11 +520,26 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
               'a conditional extra effect of a mana ability has no "otherwise"',
             );
           }
-          if (e.effect?.kind !== 'gainLife') {
+          // Remote Farm (CR 605.1a, 701.21a): "If there are no depletion counters on ~, sacrifice it.": the permanent itself, which needs no target and no decision.
+          if (e.effect?.kind === 'sacrifice') {
+            if (
+              kindOf(e.effect.objects) !== 'this' ||
+              e.effect.player !== undefined ||
+              e.effect.byController !== undefined ||
+              e.effect.exploit !== undefined ||
+              a.functionsIn !== undefined
+            ) {
+              issue(
+                out,
+                `${path}.also[${i}].effect`,
+                'a conditional sacrifice of a mana ability sacrifices its own permanent',
+              );
+            }
+          } else if (e.effect?.kind !== 'gainLife') {
             issue(
               out,
               `${path}.also[${i}].effect`,
-              'a conditional extra effect of a mana ability gains life for you',
+              'a conditional extra effect of a mana ability gains life for you or sacrifices its own permanent',
             );
           } else {
             checkManaAbilityAlso(e.effect, `${path}.also[${i}].effect`, out);

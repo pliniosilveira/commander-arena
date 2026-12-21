@@ -23,7 +23,7 @@ import {
 } from './attack-requirements';
 import { attackTargets } from './attack-targets';
 import { payableAttackTax } from './attack-tax';
-import { blockTax, payableBlockTax } from './block-tax';
+import { blockTaxes, payableBlockTax } from './block-tax';
 import { attackLimitsAgainst, blockersLeft, combatCreatureLimit } from './combat-limits';
 import { controllerOf } from './control';
 import { attackerDefender } from './defending';
@@ -556,14 +556,17 @@ export function validateBlocks(
     }
   }
   // CR 509.1c (D-206): "must be blocked if able": the declaration obeys as many of these requirements as any legal declaration could. A player is never
-  // required to pay a cost to block (CR 509.1c): while blocking costs mana (`block-tax.ts`, every blocker pays it) no declaration with a blocker is free, so
-  // the most requirements a free declaration obeys is none, and every declaration obeys as many.
-  const needed =
-    blockTax(state).cost.length === 0 && unmetBlockRequirements(state, candidates, blocks, room);
+  // required to pay a cost to block (CR 509.1c): the most requirements are counted among the creatures that block for free (`block-tax.ts`), so while
+  // every blocker pays none binds, and a creature that alone pays ("Enchanted creature can't ... block unless its controller pays {3}") is left out.
+  const taxes = blockTaxes(state);
+  const free = taxes.any
+    ? candidates.filter((c) => taxes.costOf(c.blocker).length === 0)
+    : candidates;
+  const needed = unmetBlockRequirements(state, free, blocks, room);
   if (needed) {
-    return candidates.some((c) => hasRestriction(state, getObject(state, c.blocker), 'mustBlock'))
+    return free.some((c) => hasRestriction(state, getObject(state, c.blocker), 'mustBlock'))
       ? 'A creature that must block if able must block'
-      : candidates.some((c) =>
+      : free.some((c) =>
             c.canBlock.some((a) =>
               hasRestriction(state, getObject(state, a), 'mustBeBlockedByAll'),
             ),
@@ -573,7 +576,7 @@ export function validateBlocks(
   }
   // CR 509.1b, 509.1d (D-149): "creatures can't block unless their controller pays {1} for each of those creatures": the mana for the whole
   // declaration must be there (it is paid when the declaration is answered).
-  if (!payableBlockTax(state, defender, seen.size)) {
+  if (!payableBlockTax(state, defender, [...seen])) {
     return 'You cannot pay the cost to block with that many creatures';
   }
   return null;

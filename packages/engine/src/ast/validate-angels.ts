@@ -6,7 +6,7 @@
 
 import { CARD_TYPES, isNonCreatureSubtype } from '../characteristics';
 import type { Amount, Condition, ObjectFilter, Replacement, StaticEffect, Trigger } from './types';
-import { checkProtectionTypes } from './validate-attach';
+import { checkBattlefieldFilter, checkProtectionTypes } from './validate-attach';
 import { isCount, isOneOf, kindOf } from './validate-base';
 import {
   type AstIssue,
@@ -113,6 +113,16 @@ export function checkAngelsTrigger(t: Trigger, path: string, out: AstIssue[]): b
       if (t.each !== undefined) {
         if (t.each !== true) issue(out, `${path}.each`, 'each must be true when present');
         if (t.reaches !== undefined) issue(out, `${path}.each`, 'each does not go with reaches');
+      }
+      // Invisible Woman, Sue Storm (CR 603.2c): "on one or more other Heroes you control" triggers once for one run of events.
+      if (t.batch !== undefined) {
+        if (t.batch !== true) issue(out, `${path}.batch`, 'batch must be true when present');
+        if (t.each !== undefined || t.reaches !== undefined) {
+          issue(out, `${path}.batch`, 'batch does not go with each or reaches');
+        }
+        if ((t.what as { kind?: unknown } | null)?.kind === 'this') {
+          issue(out, `${path}.batch`, 'batch names a group of permanents, not this one');
+        }
       }
       return true;
     case 'playerAttacksOpponent':
@@ -807,6 +817,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       if (
         !isOneOf(s.events, [
           'dealtByThis',
+          'dealtByAttached',
           'dealtToYouAndYourOtherPermanents',
           'dealtToYouAndYourPlaneswalkers',
           'dealtToYouAndYourPermanents',
@@ -1101,6 +1112,8 @@ function checkBlockTax(
   if (s.whileAttacking !== undefined && s.whileAttacking !== true) {
     issue(out, `${path}.whileAttacking`, 'whileAttacking is true or absent');
   }
+  // Oppressive Rays (CR 509.1d): only the blockers the filter matches.
+  if (s.creatures !== undefined) checkBattlefieldFilter(s.creatures, `${path}.creatures`, out);
 }
 
 const LOYALTY_FLOOR_CONDITIONS = [

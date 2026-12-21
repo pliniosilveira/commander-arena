@@ -497,6 +497,9 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
       if (!Number.isInteger(s.max) || s.max < 0) {
         issue(out, `${path}.max`, 'castLimitPerTurn max must be a whole number of at least 0');
       }
+      if (s.players !== undefined && s.players !== 'enchantedPlayer') {
+        issue(out, `${path}.players`, "castLimitPerTurn players is 'enchantedPlayer' when present");
+      }
       return true;
     }
     case 'castAsThoughFlash':
