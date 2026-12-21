@@ -14034,6 +14034,13 @@ export type Replacement =
    */
   | { readonly kind: 'exileInsteadOfGraveyard' }
   /**
+   * "If ~ would be put into a graveyard from anywhere, reveal ~ and shuffle it into its owner's library instead." (Blightsteel Colossus; CR 614.1a, 614.6, 701.20a, 701.24, 400.3): the
+   * replacement effect of the object itself, which works in every zone where the object has the face with the ability up (the battlefield, the stack, a hand, a library): wherever it would go
+   * to a graveyard, its controller reveals it and it is put into its owner's library, which is then shuffled. A creature with it never dies (it is not put into a graveyard). A permanent
+   * that lost its abilities no longer has it (CR 614.6). A token is replaced too: it goes to the library and ceases to exist there (CR 111.7, 704.5d). No parameters.
+   */
+  | { readonly kind: 'shuffleIntoLibraryInsteadOfGraveyard' }
+  /**
    * "If a card or token would be put into your graveyard from anywhere, exile it instead." (Hades, Sorcerer of Eld; CR 614.1a, 400.3, 111.1): a replacement effect of a permanent on the
    * battlefield for every card and every token its controller owns that would be put into that player's graveyard, from any zone (the battlefield, a hand, a library, the stack): it is
    * exiled instead, so a creature of theirs never dies and a spell of theirs that resolves is exiled. It applies to the permanent itself, and to the permanents that leave together with it

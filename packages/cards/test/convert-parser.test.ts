@@ -397,6 +397,7 @@ describe('unmatched abilities', () => {
       'replacement.exile-instead-of-opponent-graveyard',
       'replacement.exile-instead-of-own-graveyard',
       'replacement.exile-uncycled-cycling-card-instead-of-graveyard',
+      'replacement.shuffle-into-library-instead-of-own-graveyard',
       'replacement.exile-instead-of-entering-uncast',
       'replacement.life-gain-to-loss',
       'replacement.life-gain-bonus',

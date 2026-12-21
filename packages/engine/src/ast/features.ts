@@ -1687,6 +1687,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileUncycledCyclingCardInsteadOfGraveyard',
     // Issue 839 (Luminous Phantom): "If ~ would be put into a graveyard from anywhere, exile it instead".
     'exileInsteadOfGraveyard',
+    // Blightsteel Colossus: "If ~ would be put into a graveyard from anywhere, reveal ~ and shuffle it into its owner's library instead".
+    'shuffleIntoLibraryInsteadOfGraveyard',
     // Primeval Spawn: "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead".
     'exileUnlessCastWithMana',
     // D-149: "If you would gain life, you gain that much life plus 1 instead", "each other Angel you control enters with an
@@ -6746,6 +6748,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   exileInsteadOfOpponentGraveyard: true,
   exileUncycledCyclingCardInsteadOfGraveyard: true,
   exileInsteadOfGraveyard: true,
+  shuffleIntoLibraryInsteadOfGraveyard: true,
   exileInsteadOfYourGraveyard: true,
   exileUnlessCastWithMana: true,
   lifeGainBonus: true,

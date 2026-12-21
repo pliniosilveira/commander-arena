@@ -2246,6 +2246,15 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'exileInsteadOfGraveyard' });
   }
+  // Blightsteel Colossus (CR 614.1a, 614.6, 701.24): "If ~ would be put into a graveyard from anywhere, reveal ~ and shuffle it into its owner's library instead."
+  if (event.verb === 'wouldShuffleSelfIntoLibraryInsteadOfGraveyard') {
+    const blocked = gate(ability, [
+      'ability:replacement',
+      'replacement:shuffleIntoLibraryInsteadOfGraveyard',
+    ]);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'shuffleIntoLibraryInsteadOfGraveyard' });
+  }
   // Abandoned Sarcophagus (CR 614.1a, 702.29a): "If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn't cycled, exile it instead."
   if (event.verb === 'wouldExileUncycledCyclingCardInsteadOfGraveyard') {
     const blocked = gate(ability, [
@@ -2786,6 +2795,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:exileInsteadOfOpponentGraveyard',
   'replacement:exileUncycledCyclingCardInsteadOfGraveyard',
   'replacement:exileInsteadOfGraveyard',
+  'replacement:shuffleIntoLibraryInsteadOfGraveyard',
   'replacement:exileInsteadOfYourGraveyard',
   'replacement:exileUnlessCastWithMana',
   'replacement:entersTappedUnlessPays',

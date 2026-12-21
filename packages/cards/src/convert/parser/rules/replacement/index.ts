@@ -57,6 +57,7 @@ import { PAY_LIFE_REPLACEMENT_RULES } from './pay-life';
 import { REVEAL_REPLACEMENT_RULES } from './reveal';
 import { ROLL_DICE_REPLACEMENT_RULES } from './roll-dice';
 import { countersTail, ENTERS, replacement } from './shared';
+import { SHUFFLE_INSTEAD_REPLACEMENT_RULES } from './shuffle-instead';
 import { SKIP_DRAW_REPLACEMENT_RULES } from './skip-draw';
 import { SQUIRREL_G1_REPLACEMENT_RULES } from './squirrel-g1';
 import { TOKEN_COPY_CHOSEN_REPLACEMENT_RULES } from './token-copy-chosen';
@@ -552,6 +553,8 @@ export const REPLACEMENT_RULES = [
   // Epochrasite (issue 211): "~ enters with three +1/+1 counters on it if you didn't cast it from your hand."
   ...UNLESS_CAST_FROM_HAND_REPLACEMENT_RULES,
   ...DIE_REPLACEMENT_RULES,
+  // Blightsteel Colossus: "If ~ would be put into a graveyard from anywhere, reveal ~ and shuffle it into its owner's library instead."
+  ...SHUFFLE_INSTEAD_REPLACEMENT_RULES,
   // Primeval Spawn: "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead."
   ...EXILE_UNCAST_REPLACEMENT_RULES,
   // Stage P33 (D-150): "If you would gain life, you gain that much life plus 1 instead."

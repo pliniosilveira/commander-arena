@@ -5,10 +5,9 @@
 import type { Effect, EntryCounter, ObjectFilter, PtAmount, TokenDefinition } from '../ast/types';
 import { TOKEN_PRESETS } from '../cards/tokens';
 import type { ObjectId, SeatId } from '../ids';
-import { shuffle } from '../rng';
 import type { NewDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
-import { definitionOf, getSeat, loseLifeBy, patchSeat, zoneList } from '../state/ops';
+import { definitionOf, getSeat, loseLifeBy, patchSeat } from '../state/ops';
 import type { ChosenTarget, GameState, Instruction } from '../state/types';
 import { amountOf } from './amounts';
 import { valuesToCopy } from './copiable';
@@ -105,26 +104,7 @@ export function ptAmountOf(
   return amountOf(state, amount, ctx, targets);
 }
 
-/**
- * CR 701.24 (Shuffle): `seat`'s library is put in a random order from the game's seeded generator. The cards of `keep` are not part of
- * the shuffle (CR 701.24b, D-405): they stay on top, in the order given, and every other card is shuffled below them.
- */
-export function shuffleLibrary(
-  state: GameState,
-  seat: SeatId,
-  keep: readonly ObjectId[] = [],
-): { state: GameState; events: GameEvent[] } {
-  const library = zoneList(state, 'library', seat);
-  const kept = keep.filter((id) => library.includes(id));
-  const [shuffled, rng] = shuffle(
-    library.filter((id) => !kept.includes(id)),
-    state.rng,
-  );
-  return {
-    state: patchSeat({ ...state, rng }, seat, { library: [...kept, ...shuffled] }),
-    events: [{ kind: 'libraryShuffled', seat }],
-  };
-}
+export { shuffleLibrary } from './shuffle-library';
 
 export type DrawResult =
   | { readonly kind: 'done'; readonly state: GameState; readonly events: GameEvent[] }
