@@ -5,6 +5,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { goldenLine, toGoldenCard } from '@commander-arena/cards';
 import { analyzeFile } from './analyze.ts';
 import { type Options, parseOptions, USAGE } from './args.ts';
 import { buildBacklog } from './backlog.ts';
@@ -137,10 +138,7 @@ export async function run(argv: readonly string[], io: Io, deps: Deps): Promise<
   if (blocked.length > 0) {
     io.out(`Unsupported in the top 1,500 (${blocked.length}):`);
     for (const card of blocked) {
-      const why = card.support.unparsed[0]?.text ?? card.support.reasons[0] ?? '';
-      io.out(
-        `  ${card.stored.edhrecRank} ${card.stored.name} :: ${why.replace(/\s+/g, ' ').slice(0, 160)}`,
-      );
+      io.out(`GOLDEN ${goldenLine(toGoldenCard(card.stored, `scryfall-bulk ${result.source}`))}`);
     }
   }
   const scope = options.all ? 'all-cards' : 'commander-legal';
