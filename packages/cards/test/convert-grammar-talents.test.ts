@@ -174,3 +174,53 @@ describe('Whenever you draw a card, put a loyalty counter on enchanted planeswal
     g.expect.counters(WALKER.name, { loyalty: 4 });
   });
 });
+
+describe("Teferi's Talent", () => {
+  const TEFERIS = valid(real("Teferi's Talent"));
+
+  test('the enchanted planeswalker is given a [−12] that makes the instant-speed loyalty emblem, and draws add loyalty', () => {
+    const [, grant, draw] = TEFERIS.faces[0]?.abilities ?? [];
+    expect(grant).toMatchObject({
+      kind: 'static',
+      static: {
+        kind: 'grantAbility',
+        subject: { kind: 'attached', types: ['planeswalker'] },
+        ability: {
+          kind: 'activated',
+          cost: [{ kind: 'loyalty', change: -12 }],
+          effect: { kind: 'createEmblem', abilities: [{ kind: 'static' }] },
+        },
+      },
+    });
+    expect(draw).toMatchObject({ kind: 'triggered', trigger: { kind: 'drawn' } });
+  });
+
+  test("the granted [−12] gives the emblem: the other walker is activated on an opponent's turn (CR 114.4, 606.3)", () => {
+    const g = scenario({ seats: 3 })
+      .define(TEFERIS)
+      .define(WALKER)
+      .define(OTHER_WALKER)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(WALKER.name, { counters: { loyalty: 12 } })
+      .battlefield(TEFERIS.name, { attachedTo: WALKER.name })
+      .battlefield(OTHER_WALKER.name)
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).activate(WALKER.name, { ability: 2 });
+    g.passAll();
+    // The walker left with 0 loyalty (CR 704.5i); the emblem stays.
+    g.expect.zone(WALKER.name, 'graveyard', { seat: 0 });
+    g.advanceTo('precombatMain', { turn: 'next' });
+    g.act(1).pass();
+    g.act(2).pass();
+    g.act(0).activate(OTHER_WALKER.name, { ability: 0 });
+    g.passAll();
+    g.expect.counters(OTHER_WALKER.name, { loyalty: 5 });
+    g.expect.invariants();
+  });
+});
