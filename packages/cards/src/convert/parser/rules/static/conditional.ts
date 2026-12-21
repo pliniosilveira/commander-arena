@@ -73,6 +73,8 @@ const STATIC_CONDITIONS = [
   'condition.blocking-or-blocked-by',
   // Security Bypass (CR 506.5): "enchanted creature is attacking alone".
   'condition.attacking-alone',
+  // Dog Umbra (CR 303.4e, 613.1b): "another player controls enchanted creature".
+  'condition.another-player-controls-host',
   // D-427 (Danitha group 3): "enchanted creature is green", "another Aura is attached to enchanted creature", "~ entered this turn".
   'condition.host-is-color',
   'condition.other-attached-to-host',
@@ -270,6 +272,29 @@ const CYCLING_REPLACEMENT_UNIT: Parser<StaticUnit> = (ctx, pos) => {
   };
 };
 
+/** "~ has umbra armor" (Dog Umbra, CR 702.89a, 613.1f): an Aura's own umbra armor, given by its own static ability. Read only as what applies "otherwise". */
+const SELF_UMBRA_ARMOR_UNIT: Parser<StaticUnit> = (ctx, pos) => {
+  const r = pattern(/~ has umbra armor(?![\p{L}\p{N}])/iu)(ctx, pos);
+  if (!r.ok) return r;
+  return {
+    ok: true,
+    value: {
+      noun: {
+        kind: 'noun',
+        det: 'self',
+        filter: { raw: '~' },
+        upTo: false,
+        plural: false,
+        other: false,
+        span: { start: pos, end: pos + 1 },
+        rule: 'static.conditional-prefix',
+      },
+      effects: [{ kind: 'grantUmbraArmor' }],
+    },
+    pos: r.pos,
+  };
+};
+
 const ANY_UNIT: Parser<StaticUnit> = choice(
   SELF_BECOMES_UNIT,
   // Stage P68 (D-229): "~ isn't a creature".
@@ -377,7 +402,8 @@ function hostWordOf(condition: IrCondition | undefined): 'enchanted' | 'equipped
   const test = condition?.test;
   return test?.kind === 'attachedTo' ||
     test?.kind === 'otherAttachedToHost' ||
-    test?.kind === 'attackingAlone'
+    test?.kind === 'attackingAlone' ||
+    test?.kind === 'attachedControlledByAnother'
     ? test.via
     : undefined;
 }
@@ -549,6 +575,8 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
     'As long as an opponent controls more lands than you, you may play lands from the top of your library.',
     // Fortune Teller's Talent (CR 305.1, 601.3, 601.2i): "play cards" is both permissions, while a spell was cast this turn.
     "As long as you've cast a spell this turn, you may play cards from the top of your library.",
+    // Dog Umbra (CR 611.3a, 702.89a): what applies while the condition does not hold, after "Otherwise,".
+    "As long as another player controls enchanted creature, it can't attack or block. Otherwise, ~ has umbra armor.",
     // Archelos, Lagoon Mystic (CR 614.12): a replacement effect of the permanent while it is tapped or untapped.
     'As long as ~ is tapped, other permanents enter tapped.',
     'As long as ~ is untapped, other permanents enter untapped.',
@@ -732,6 +760,27 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
     if (!end.ok) return end;
     const value = build('static.conditional-prefix', pos, end.pos, condition, read.value);
     if (value === null) return fail(ctx, pos);
+    // Dog Umbra (CR 611.3a): "... Otherwise, ~ has umbra armor.": what applies while the condition does not hold, said of one subject.
+    const otherwise =
+      condition === undefined || grave.ok
+        ? null
+        : sequence(
+            literal(' otherwise, '),
+            choice(SELF_UMBRA_ARMOR_UNIT, ANY_UNIT),
+            PERIOD,
+          )(ctx, end.pos);
+    if (otherwise?.ok === true) {
+      const [, part] = otherwise.value;
+      return {
+        ok: true,
+        value: {
+          ...value,
+          otherwise: { subject: part.noun, effects: part.effects },
+          span: { start: pos, end: otherwise.pos },
+        },
+        pos: otherwise.pos,
+      };
+    }
     return {
       ok: true,
       value: grave.ok ? { ...value, functionsIn: 'graveyard' as const } : value,

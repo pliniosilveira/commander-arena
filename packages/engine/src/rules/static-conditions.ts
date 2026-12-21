@@ -12,7 +12,11 @@ import type { Condition, PlayerSelector } from '../ast/types';
 import type { SeatId } from '../ids';
 import { getSeat, opponentsOf, seatsInOrder } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
-import { attackingAloneHolds, blockingOrBlockedByHolds } from './blocked-by';
+import {
+  attachedControlledByAnother,
+  attackingAloneHolds,
+  blockingOrBlockedByHolds,
+} from './blocked-by';
 import {
   cardsInGraveyardHolds,
   cardsInLibraryHolds,
@@ -176,6 +180,8 @@ export function staticConditionHolds(
       return blockingOrBlockedByHolds(state, condition, source);
     case 'attackingAlone': // CR 506.5 (Security Bypass): the combat in progress, which no layer changes
       return attackingAloneHolds(state, condition, source);
+    case 'attachedControlledByAnother': // CR 303.4e, 613.1b (Dog Umbra): the controllers of the source and its host, after layer 2
+      return attachedControlledByAnother(state, source);
     case 'spellsCastThisTurn': // CR 601.2i (Lyse Hext): the turn log, which no layer changes
       return spellsCastThisTurnHolds(state, controllerOf(state, source), condition, source.id);
     case 'lifeGainedThisTurn': // D-252: the turn log, which no layer changes
