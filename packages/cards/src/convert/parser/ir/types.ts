@@ -1556,6 +1556,8 @@ export interface IrCondition extends IrNode {
         readonly who: 'self' | 'it' | 'host';
         readonly via?: 'enchanted' | 'equipped';
       }
+    // "another player controls enchanted creature" (Dog Umbra, CR 303.4e, 613.1b): the permanent the Aura or Equipment is attached to (`via` its word) is controlled by another player
+    | { readonly kind: 'attachedControlledByAnother'; readonly via: 'enchanted' | 'equipped' }
     // "~ is attached to a creature" (stage P37, D-180, CR 301.5, 303.4): the permanent this one is attached to, against a filter (`creature`); D-427 (Danitha group 3):
     // "enchanted creature is green" says the same of the permanent an Aura enchants (`via`: the word, "enchanted" for an Aura, "equipped" for an Equipment)
     | {
@@ -2936,6 +2938,8 @@ export interface IrRestriction extends IrNode {
   readonly perTurn?: number;
   /** "Activate only once." (Stalking Leonin): once in the life of the object. */
   readonly once?: true;
+  /** "Activate only if ~ is on the battlefield or in your graveyard." (Skyblade's Boon, CR 113.6b): the ability also works from its owner's graveyard. */
+  readonly alsoInGraveyard?: true;
   /** "Only your opponents may activate this ability." (CR 602.2): who may activate it. `attackedPlayer`: "Only the player ~ is attacking may activate this ability." (Capricopian). `anyPlayer`: "Any player may activate this ability." (Xantcha). */
   readonly activator?: 'opponents' | 'attackedPlayer' | 'anyPlayer';
   /** "... and only during the declare attackers step." (Capricopian, CR 602.5b, 506.1): the step of the combat phase the ability can be activated in. */
@@ -4122,6 +4126,11 @@ export interface IrStatic extends IrNode {
   readonly option?: string;
   /** Stage P29: the other subjects the statement names after the first ("~ gets +2/+2 and creatures you control have vigilance"). */
   readonly also?: readonly IrStaticPart[];
+  /**
+   * "As long as C, A. Otherwise, B." (Dog Umbra, CR 611.3a): what applies while the `condition` does not hold, a static ability of its own with the condition negated. Only with a
+   * `condition`.
+   */
+  readonly otherwise?: IrStaticPart;
 }
 
 /** One keyword: `name` is the words as written, lowercased ("first strike"). */

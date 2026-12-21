@@ -140,7 +140,52 @@ export const CONDITION_ATTACKING_ALONE = defineRule<IrCondition>({
   },
 });
 
+/**
+ * `condition.another-player-controls-host`: "another player controls enchanted creature", "another player controls equipped creature" (Dog Umbra; CR 303.4e, 611.3a, 613.1b: the
+ * controller of an Aura and the controller of the permanent it enchants may differ). The engine's `attachedControlledByAnother`. Not read: "an opponent controls ...", "you control
+ * ...", another permanent than the one attached to.
+ */
+export const CONDITION_ANOTHER_PLAYER_CONTROLS_HOST = defineRule<IrCondition>({
+  id: 'condition.another-player-controls-host',
+  family: 'condition',
+  leading: ['another'],
+  cites: [
+    'CR 303.4e (Enchantments)',
+    'CR 611.3a (Continuous Effects)',
+    'CR 613.1b (Interaction of Continuous Effects)',
+  ],
+  examples: [
+    'another player controls enchanted creature',
+    'another player controls equipped creature',
+  ],
+  rejects: [
+    'an opponent controls enchanted creature',
+    'you control enchanted creature',
+    'another player controls target creature',
+    'another player controls enchanted permanent with',
+    'another player controls ~',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(/another player controls (enchanted|equipped) creature(?![\p{L}\p{N}])(?! with)/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const via = (r.value.value[1] ?? '').toLowerCase() === 'equipped' ? 'equipped' : 'enchanted';
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'attachedControlledByAnother', via },
+        span: r.value.span,
+        rule: 'condition.another-player-controls-host',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const BLOCKED_BY_CONDITION_RULES = [
   CONDITION_BLOCKING_OR_BLOCKED_BY,
   CONDITION_ATTACKING_ALONE,
+  CONDITION_ANOTHER_PLAYER_CONTROLS_HOST,
 ];
