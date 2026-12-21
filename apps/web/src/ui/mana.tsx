@@ -46,3 +46,22 @@ export function ManaCost({ cost }: { cost: readonly string[] | null }) {
     </span>
   );
 }
+
+/**
+ * A deck's colors (its commander's color identity) as mana symbols on a deck cell: the deck
+ * dialog, My decks and the built-in precons. Colorless shows {C}; unknown colors show nothing.
+ */
+export function DeckColors({
+  colors,
+  className = 'scr-deck-colors scr-deck-colors-below',
+}: {
+  colors: readonly string[] | undefined;
+  className?: string;
+}) {
+  if (colors === undefined) return null;
+  return (
+    <span className={className} data-testid="deck-colors">
+      <ManaCost cost={colors.length === 0 ? ['C'] : colors} />
+    </span>
+  );
+}

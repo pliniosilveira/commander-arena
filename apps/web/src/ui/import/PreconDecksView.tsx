@@ -8,6 +8,7 @@
 import { useState } from 'react';
 import type { DeckChoice } from '../../precons';
 import { groupBySet } from '../group-by-set';
+import { DeckColors } from '../mana';
 
 export function PreconDecksView({
   precons,
@@ -69,6 +70,7 @@ export function PreconDecksView({
                             {[deck.set, deck.year].filter((part) => part !== undefined).join(' · ')}
                           </span>
                         )}
+                        <DeckColors colors={deck.colors} />
                       </span>
                       <span className="imp-row-actions">
                         <label className="scr-help">
