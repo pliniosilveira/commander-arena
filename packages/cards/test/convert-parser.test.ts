@@ -2249,6 +2249,7 @@ describe('unmatched abilities', () => {
       'effect.reveal-take-counter-hand',
       'effect.look-take-else-hand',
       'effect.reveal-put-shuffle',
+      'effect.reveal-x-where-put-bottom',
       'effect.choose-reveal-put-all-hand',
       'effect.reveal-until-may-cast',
       'effect.reveal-until-may-put-rest-bottom',

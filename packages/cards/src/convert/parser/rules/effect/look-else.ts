@@ -4,7 +4,7 @@
  * instruction (the second and third depend on each other and on the cards the first looks at), so `splitSentences` keeps them together (`segment.ts`) and one rule reads the whole.
  */
 import { literal, pattern, satisfy, sequence } from '../../combinators';
-import type { IrArg, IrNoun } from '../../ir/types';
+import type { IrAmount, IrArg, IrNoun } from '../../ir/types';
 import { defineRule, family } from '../registry';
 import { TAKEN_CARD } from './library';
 import { type Clauses, single } from './operands';
@@ -117,6 +117,52 @@ export const EFFECT_REVEAL_PUT_SHUFFLE = defineRule<Clauses>({
 });
 
 /**
+ * `effect.reveal-x-where-put-bottom`: "reveal the top X cards of your library, where X is the number of creature cards in your graveyard. You may put a green permanent card with mana
+ * value X or less from among them onto the battlefield. Put the rest on the bottom of your library in a random order" (Hatchery Spider; CR 701.20a: every card is shown and stays in the
+ * library while the player chooses; CR 107.3c: the text defines X, read as the effect resolves; CR 202.3: mana value; CR 401.4: the rest on the bottom). The engine's `lookAtTop` of a
+ * reveal taking none or one card of the kind onto the battlefield with a mana value of at most the same X, the rest on the bottom in a random order. Not read: a plain count, a card
+ * put tapped or into the hand, a limit other than X, another place or order for the rest, another library.
+ */
+export const EFFECT_REVEAL_X_WHERE_PUT_BOTTOM = defineRule<Clauses>({
+  id: 'effect.reveal-x-where-put-bottom',
+  family: 'effect',
+  leading: ['reveal'],
+  cites: [
+    'CR 701.20a (Reveal)',
+    'CR 107.3c (Numbers and Symbols)',
+    'CR 202.3 (Mana Value)',
+    'CR 401.4 (Library)',
+  ],
+  examples: [
+    'reveal the top X cards of your library, where X is the number of creature cards in your graveyard. You may put a green permanent card with mana value X or less from among them onto the battlefield. Put the rest on the bottom of your library in a random order',
+    'reveal the top X cards of your library, where X is the number of creatures you control. You may put a creature card with mana value X or less from among them onto the battlefield. Put the rest on the bottom of your library in a random order',
+  ],
+  rejects: [
+    'reveal the top X cards of your library, where X is the number of creature cards in your graveyard. You may put a green permanent card with mana value X or less from among them onto the battlefield',
+    'reveal the top X cards of your library, where X is the number of creature cards in your graveyard. You may put a green permanent card with mana value X or less from among them onto the battlefield tapped. Put the rest on the bottom of your library in a random order',
+    'reveal the top X cards of your library, where X is the number of creature cards in your graveyard. You may put a green permanent card with mana value X or less from among them into your hand. Put the rest on the bottom of your library in a random order',
+    'reveal the top X cards of your library, where X is the number of creature cards in your graveyard. You may put a green permanent card with mana value 3 or less from among them onto the battlefield. Put the rest on the bottom of your library in a random order',
+    'reveal the top X cards of your library, where X is the number of creature cards in your graveyard. You may put a green permanent card with mana value X or less from among them onto the battlefield. Put the rest on the bottom of your library in any order',
+    'reveal the top X cards of your library, where X is the number of creature cards in your graveyard. You may put a green permanent card with mana value X or less from among them onto the battlefield. Put the rest into your graveyard',
+    'reveal the top three cards of your library. You may put a green permanent card with mana value X or less from among them onto the battlefield. Put the rest on the bottom of your library in a random order',
+    'reveal the top X cards of target player’s library, where X is the number of creature cards in your graveyard. You may put a green permanent card with mana value X or less from among them onto the battlefield. Put the rest on the bottom of your library in a random order',
+  ],
+  parse: single(
+    'effect.reveal-x-where-put-bottom',
+    sequence(
+      literal('reveal the top x cards of your library, '),
+      family<IrAmount>('amount', { only: ['amount.where-x'] }),
+      literal('. you may put '),
+      family<IrNoun>('noun', { only: ['noun.library-card'] }),
+      pattern(
+        / with mana value X or less from among them onto the battlefield\. put the rest on the bottom of your library in a random order(?![\p{L}\p{N}])/iu,
+      ),
+    ),
+    ([, count, , card]) => ({ verb: 'revealWherePutBottom', args: { count, card } }),
+  ),
+});
+
+/**
  * `effect.choose-reveal-put-all-hand`: "choose creature or land. reveal the top four cards of your library. put all cards of the chosen type revealed this way into your hand and the
  * rest into your graveyard" (Winding Way; CR 608.2d: the choice is made as the spell resolves; CR 701.20a: every card is shown; CR 608.2c). The engine's `chooseOne` of the two types,
  * each option the `lookAtTop` of a reveal taking every card of that type into the hand, the rest into the graveyard. Only the two types of the card, in this order. Not read: another
@@ -161,5 +207,6 @@ export const EFFECT_CHOOSE_REVEAL_PUT_ALL_HAND = defineRule<Clauses>({
 export const LOOK_ELSE_EFFECT_RULES = [
   EFFECT_LOOK_TAKE_ELSE_HAND,
   EFFECT_REVEAL_PUT_SHUFFLE,
+  EFFECT_REVEAL_X_WHERE_PUT_BOTTOM,
   EFFECT_CHOOSE_REVEAL_PUT_ALL_HAND,
 ];
