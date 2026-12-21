@@ -251,11 +251,24 @@ export function checkManaAbilityAlso(e: Effect, path: string, out: Out): void {
       }
       if (!amountOk(e.amount)) issue(out, `${path}.amount`, 'amount must be a positive integer');
       break;
+    // CR 502.3, 605.1a (Cloudcrest Lake): "{T}: Add {W} or {U}. ~ doesn't untap during your next untap step.": the restriction on the permanent itself, which needs no target or decision.
+    case 'restrict':
+      if (kindOf(e.objects) !== 'this') {
+        issue(out, `${path}.objects`, 'a mana ability may only restrict its own permanent');
+      }
+      if (e.restriction !== 'doesntUntap' || e.duration !== 'untilNextUntapStep') {
+        issue(
+          out,
+          path,
+          'a mana ability may only keep its permanent from untapping until its next untap step',
+        );
+      }
+      break;
     default:
       issue(
         out,
         path,
-        `a mana ability's extra effect must be damage to you, you losing or gaining life or you getting rad counters, not ${kindOf(e)} (CR 605.1a)`,
+        `a mana ability's extra effect must be damage to you, you losing or gaining life, you getting rad counters or its permanent not untapping, not ${kindOf(e)} (CR 605.1a)`,
       );
   }
 }

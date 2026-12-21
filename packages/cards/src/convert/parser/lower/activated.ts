@@ -63,7 +63,16 @@ function gate(node: At, needs: readonly FeatureRef[]): LowerFailure | null {
 /** What a mana ability may do besides adding mana (CR 605.1a): damage, a life change or rad counters to you. */
 type Also = Extract<
   Effect,
-  { kind: 'dealDamage' | 'loseLife' | 'gainLife' | 'gainRad' | 'conditional' | 'delayedCopy' }
+  {
+    kind:
+      | 'dealDamage'
+      | 'loseLife'
+      | 'gainLife'
+      | 'gainRad'
+      | 'conditional'
+      | 'delayedCopy'
+      | 'restrict';
+  }
 >;
 
 function isAlso(effect: Effect): effect is Also {
@@ -78,6 +87,13 @@ function isAlso(effect: Effect): effect is Also {
     // Magus Lucea Kane (CR 603.7, 605.1a, 707.10): the delayed copy of the next spell or ability with {X} in its cost, made as the mana is added.
     case 'delayedCopy':
       return true;
+    // Cloudcrest Lake (CR 502.3, 605.1a): "~ doesn't untap during your next untap step.", a restriction on the permanent itself, which needs no target and no decision.
+    case 'restrict':
+      return (
+        effect.objects.kind === 'this' &&
+        effect.restriction === 'doesntUntap' &&
+        effect.duration === 'untilNextUntapStep'
+      );
     // Altar of the Pantheon (CR 605.1a): "If you control a God, you gain 1 life.": your own life gain, only when a test on the game holds.
     case 'conditional':
       return (

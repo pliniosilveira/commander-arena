@@ -12,6 +12,8 @@ const RULE = 'effect.doesnt-untap-next';
 /** The words after the objects: one object "doesn't untap", several "don't untap", and whose next untap step it is. */
 const SINGULAR_WORDS =
   / doesn['’]t untap during (?:its controller['’]s|that player['’]s) next untap step(?![\p{L}\p{N}])/iu;
+/** "~ doesn't untap during your next untap step" (Cloudcrest Lake, CR 502.3): the permanent itself, whose controller the ability's controller is, so "your" is its controller's. */
+const SELF_WORDS = / doesn['’]t untap during your next untap step(?![\p{L}\p{N}])/iu;
 const PLURAL_WORDS =
   / don['’]t untap during (?:their controllers['’] next untap steps|their controller['’]s next untap step|that player['’]s next untap step)(?![\p{L}\p{N}])/iu;
 
@@ -26,7 +28,7 @@ const PLURAL_WORDS =
 export const EFFECT_DOESNT_UNTAP_NEXT = defineRule<Clauses>({
   id: RULE,
   family: 'effect',
-  leading: ['target', 'that', 'those', 'up', 'one', 'it', 'they'],
+  leading: ['target', 'that', 'those', 'up', 'one', 'it', 'they', '~'],
   cites: [
     'CR 502.3 (Untap Step)',
     'CR 611.2a (Continuous Effects)',
@@ -48,8 +50,15 @@ export const EFFECT_DOESNT_UNTAP_NEXT = defineRule<Clauses>({
     // Tamiyo, Field Researcher: "Tap up to two target nonland permanents. They don't untap during their controller's next untap step."
     "They don't untap during their controller's next untap step",
     "they don't untap during their controllers' next untap steps",
+    // CR 502.3 (Cloudcrest Lake): "{T}: Add {W} or {U}. ~ doesn't untap during your next untap step."
+    "~ doesn't untap during your next untap step",
   ],
   rejects: [
+    "~ doesn't untap during your next untap steps",
+    "~ don't untap during your next untap step",
+    "~ doesn't untap during your untap step",
+    "~ doesn't untap during each player's next untap step",
+    "~ doesn't untap during your next untap step this turn",
     "target creature doesn't untap during your next untap step",
     "target creature doesn't untap during its controller's untap step",
     "target creature doesn't untap during its controller's next untap steps",
@@ -73,6 +82,12 @@ export const EFFECT_DOESNT_UNTAP_NEXT = defineRule<Clauses>({
   parse: single(
     RULE,
     (ctx, pos) => {
+      // "~ doesn't untap during your next untap step": the permanent with the ability, which its controller (you) controls.
+      const self = operands(['noun.self'], RULE)(ctx, pos);
+      if (self.ok && self.value.kind === 'noun') {
+        const own = pattern(SELF_WORDS)(ctx, self.pos);
+        if (own.ok) return { ok: true, value: self.value, pos: own.pos };
+      }
       const subject = operands(
         [
           'noun.target-permanent',
