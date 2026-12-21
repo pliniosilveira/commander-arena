@@ -88,6 +88,8 @@ const SAYABLE: ReadonlySet<string> = new Set([
   'toughnessAbovePower',
   // CR 120.3 (Vampiric Dragon): "dealt damage by this creature this turn", said by `withText`.
   'dealtDamageBySourceThisTurn',
+  // CR 120.3, 113.7a (Shelob, Child of Ungoliant): "dealt damage this turn by a Spider you controlled", said by `withText`.
+  'dealtDamageThisTurnBy',
   // D-638 (CR 601.2a): "from your hand", said by `withText`.
   'castFromHand',
   // D-133: nontoken, non-Zombie, colorless, with and without a keyword.
@@ -236,7 +238,14 @@ export function withText(filter: ObjectFilter): string {
   // CR 120.3: "a creature dealt damage by this creature this turn".
   const damagedBy =
     filter.dealtDamageBySourceThisTurn === true ? ' dealt damage by this creature this turn' : '';
-  return `${parts.length === 0 ? '' : ` with ${parts.join(' and ')}`}${without === '' ? '' : ` without ${without}`}${whose}${hand}${damagedBy}`;
+  // CR 120.3, 113.7a: "another creature dealt damage this turn by a Spider you controlled".
+  const by = filter.dealtDamageThisTurnBy;
+  const kind = by?.subtypes.join(' ') ?? '';
+  const damagedByKind =
+    by === undefined
+      ? ''
+      : ` dealt damage this turn by ${/^[AEIOU]/u.test(kind) ? 'an' : 'a'} ${kind} you controlled`;
+  return `${parts.length === 0 ? '' : ` with ${parts.join(' and ')}`}${without === '' ? '' : ` without ${without}`}${whose}${hand}${damagedBy}${damagedByKind}`;
 }
 
 /** "a counter on it" for any counter, "a stun counter on it" for a named kind (D-145, CR 122.1). */

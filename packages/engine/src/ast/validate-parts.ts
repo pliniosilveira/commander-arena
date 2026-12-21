@@ -1095,6 +1095,31 @@ export function checkFilter(
       'only a permanent on the battlefield was dealt damage this turn',
     );
   }
+  // CR 120.3, 113.7a (Shelob, Child of Ungoliant): "dealt damage this turn by a Spider you controlled".
+  if (f.dealtDamageThisTurnBy !== undefined) {
+    const spec = f.dealtDamageThisTurnBy;
+    if (
+      typeof spec !== 'object' ||
+      spec === null ||
+      spec.controller !== 'you' ||
+      !Array.isArray(spec.subtypes) ||
+      spec.subtypes.length === 0 ||
+      spec.subtypes.some((t) => typeof t !== 'string' || t === '')
+    ) {
+      issue(
+        out,
+        `${path}.dealtDamageThisTurnBy`,
+        'at least one subtype of a source the controller of the ability controlled',
+      );
+    }
+    if (f.zone !== undefined && f.zone !== 'battlefield') {
+      issue(
+        out,
+        `${path}.dealtDamageThisTurnBy`,
+        'only a permanent on the battlefield was dealt damage by a source this turn',
+      );
+    }
+  }
   if (f.dealtDamageBySourceThisTurn === true && f.zone !== undefined && f.zone !== 'battlefield') {
     issue(
       out,
@@ -1584,6 +1609,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.notEnteredThisTurn !== undefined ||
   f.dealtDamageThisTurn !== undefined ||
   f.dealtDamageBySourceThisTurn !== undefined ||
+  f.dealtDamageThisTurnBy !== undefined ||
   f.turnedFaceUpThisTurn !== undefined ||
   f.attackedThisTurn !== undefined ||
   f.dealtDamageToYouThisTurn !== undefined ||

@@ -4682,9 +4682,16 @@ export interface TurnLog {
   /**
    * Each source that dealt damage to a permanent this turn, combat or not (CR 120.3: damage that was prevented was never dealt), with the permanent dealt it and each pair once, by the ids
    * they had as the damage was dealt (CR 400.7), for "a creature dealt damage by this creature this turn" (`ObjectFilter.dealtDamageBySourceThisTurn`). The permanent is read through its old id once
-   * it has died (CR 603.10a). Absent until some permanent was dealt damage by a source, so the state of a game without any hashes as before.
+   * it has died (CR 603.10a). Absent until some permanent was dealt damage by a source, so the state of a game without any hashes as before. Each pair also keeps the subtypes the source
+   * had and the player who controlled it as it dealt the damage (read from the source, or its last-known information when it had left, CR 113.7a, 608.2h), for "a creature dealt damage
+   * this turn by a Spider you controlled" (`ObjectFilter.dealtDamageThisTurnBy`): a source that changes afterwards still counts as it was. A pair is kept once for each such reading.
    */
-  readonly damagedObjectsBy?: readonly { readonly source: ObjectId; readonly object: ObjectId }[];
+  readonly damagedObjectsBy?: readonly {
+    readonly source: ObjectId;
+    readonly object: ObjectId;
+    readonly subtypes: readonly Subtype[];
+    readonly controller: SeatId | null;
+  }[];
   /**
    * The damage each permanent has dealt this turn, by the id it had as it dealt it (CR 120.3, 400.7), after prevention, to players and permanents, combat or not, added up over every
    * damage event, for "if ~ has dealt 3 or more damage this turn" (`thisDealtDamageThisTurn`). Absent until some source dealt damage, so the state of a game without any hashes as before.
