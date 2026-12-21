@@ -86,7 +86,8 @@ function hasGraveyardAbility(state: GameState, id: ObjectId): boolean {
             a.keyword.kind === 'scavenge' ||
             a.keyword.kind === 'eternalize' ||
             a.keyword.kind === 'embalm')) ||
-        (a.kind === 'activated' && a.functionsIn === 'graveyard'),
+        (a.kind === 'activated' &&
+          (a.functionsIn === 'graveyard' || a.alsoFunctionsInGraveyard === true)),
     ) === true
   );
 }
@@ -140,10 +141,13 @@ export function activationRefusal(
   }
   const { ability } = entry;
   // CR 702.49d (Commander ninjutsu): an ability that also functions in the command zone is activated from there as from its own zone.
+  // CR 113.6b (Skyblade's Boon): an ability that functions on the battlefield and in the graveyard is activated from the graveyard as from its own zone.
   const zone =
     obj.emblem === true || (ability.alsoFunctionsInCommandZone === true && obj.zone === 'command')
       ? 'command'
-      : (ability.functionsIn ?? 'battlefield');
+      : ability.alsoFunctionsInGraveyard === true && obj.zone === 'graveyard'
+        ? 'graveyard'
+        : (ability.functionsIn ?? 'battlefield');
   if (obj.zone !== zone) return `That ability works only from the ${zone}`;
   // CR 602.5 (Galadriel group 3): "Its activated abilities can't be activated this turn": a permanent such an effect named has none to activate (a mana ability, a loyalty ability and
   // the abilities of a keyword included, CR 605.1a, 606.1).
