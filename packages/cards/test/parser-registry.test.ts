@@ -1088,6 +1088,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.would-die': asIs,
   'replacement.exile-instead-of-opponent-graveyard': asIs,
   'replacement.exile-instead-of-own-graveyard': asIs,
+  'replacement.life-loss-double': asIs,
   'replacement.shuffle-into-library-instead-of-own-graveyard': asIs,
   'replacement.exile-uncycled-cycling-card-instead-of-graveyard': asIs,
   'replacement.exile-instead-of-entering-uncast': asIs,

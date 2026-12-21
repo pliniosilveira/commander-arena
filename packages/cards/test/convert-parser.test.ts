@@ -402,6 +402,7 @@ describe('unmatched abilities', () => {
       'replacement.life-gain-to-loss',
       'replacement.life-gain-bonus',
       'replacement.life-gain-double',
+      'replacement.life-loss-double',
       'replacement.energy-gain-double',
       'replacement.energy-gain-bonus',
       'replacement.mill-plus',

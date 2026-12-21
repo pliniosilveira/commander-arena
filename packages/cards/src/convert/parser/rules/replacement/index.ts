@@ -50,6 +50,7 @@ import { GISA_G5_REPLACEMENT_RULES } from './gisa-g5';
 import { HASHATON_G3_REPLACEMENT_RULES } from './hashaton-group-3';
 import { KEEP_ONE_LOYALTY_REPLACEMENT_RULES } from './keep-one-loyalty';
 import { KICKED_REPLACEMENT_RULES } from './kicked';
+import { LIFE_LOSS_DOUBLE_REPLACEMENT_RULES } from './life-loss-double';
 import { LOSE_GAME_INSTEAD_REPLACEMENT_RULES } from './lose-game-instead';
 import { MANA_DOUBLE_REPLACEMENT_RULES } from './mana-double';
 import { MILL_PLUS_REPLACEMENT_RULES } from './mill-plus';
@@ -559,6 +560,8 @@ export const REPLACEMENT_RULES = [
   ...EXILE_UNCAST_REPLACEMENT_RULES,
   // Stage P33 (D-150): "If you would gain life, you gain that much life plus 1 instead."
   ...ANGEL_REPLACEMENT_RULES,
+  // Bloodletter of Aclazotz: "If an opponent would lose life during your turn, they lose twice that much life instead."
+  ...LIFE_LOSS_DOUBLE_REPLACEMENT_RULES,
   ...ENERGY_GAIN_REPLACEMENT_RULES,
   // The Water Crystal (issue 1101): "If an opponent would mill one or more cards, they mill that many cards plus four instead."
   ...MILL_PLUS_REPLACEMENT_RULES,

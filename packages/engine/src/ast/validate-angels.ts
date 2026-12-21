@@ -411,6 +411,11 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
     case 'lifeGainToLoss':
       if (r.players !== 'opponents') issue(out, `${path}.players`, 'players must be opponents');
       return true;
+    case 'lifeLossDouble':
+      // CR 614.1a (Bloodletter of Aclazotz): only the life the opponents lose during the turn of the controller.
+      if (r.players !== 'opponents') issue(out, `${path}.players`, 'players must be opponents');
+      if (r.during !== 'yourTurn') issue(out, `${path}.during`, 'during must be yourTurn');
+      return true;
     case 'millPlus':
       // CR 701.17a, 614.1a (The Water Crystal): the opponents mill more, by a positive whole number.
       if (r.players !== 'opponents') issue(out, `${path}.players`, 'players must be opponents');

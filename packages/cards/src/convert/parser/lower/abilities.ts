@@ -1469,6 +1469,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'lifeGainToLoss', players: 'opponents' });
   }
+  // Bloodletter of Aclazotz (CR 614.1a, 119.3, 120.3a): "If an opponent would lose life during your turn, they lose twice that much life instead."
+  if (event.verb === 'lifeLossDouble') {
+    if (event.condition !== undefined || Object.keys(event.args).length > 0)
+      return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:lifeLossDouble']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'lifeLossDouble', players: 'opponents', during: 'yourTurn' });
+  }
   if (event.verb === 'energyGainDouble') {
     // CR 107.14, 614.1a (Aether Refinery): every getting of energy of the controller is doubled.
     if (event.condition !== undefined || Object.keys(event.args).length > 0)
@@ -2251,6 +2259,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     const blocked = gate(ability, [
       'ability:replacement',
       'replacement:shuffleIntoLibraryInsteadOfGraveyard',
+      'replacement:lifeLossDouble',
     ]);
     if (blocked !== null) return blocked;
     return built({ kind: 'shuffleIntoLibraryInsteadOfGraveyard' });
@@ -2796,6 +2805,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:exileUncycledCyclingCardInsteadOfGraveyard',
   'replacement:exileInsteadOfGraveyard',
   'replacement:shuffleIntoLibraryInsteadOfGraveyard',
+  'replacement:lifeLossDouble',
   'replacement:exileInsteadOfYourGraveyard',
   'replacement:exileUnlessCastWithMana',
   'replacement:entersTappedUnlessPays',

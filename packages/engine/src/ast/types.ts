@@ -14325,6 +14325,17 @@ export type Replacement =
    */
   | { readonly kind: 'lifeGainToLoss'; readonly players: 'opponents' }
   /**
+   * "If an opponent would lose life during your turn, they lose twice that much life instead." (Bloodletter of Aclazotz; CR 614.1a, 614.5, 119.3, 120.3a): a replacement effect of a permanent
+   * on the battlefield for every loss of life of each opponent of its controller during the turn of that controller: damage to the player (which causes the loss, CR 120.3a), the effect
+   * `loseLife` and a life total set lower alike (CR 119.5). Each such effect applies once to one event (CR 614.5), so two make four times as much. Life a player pays (CR 119.4) is not
+   * doubled (`docs/ROADMAP.md`). It is the ability of the permanent (lost with "loses all abilities").
+   */
+  | {
+      readonly kind: 'lifeLossDouble';
+      readonly players: 'opponents';
+      readonly during: 'yourTurn';
+    }
+  /**
    * "If you would proliferate, proliferate twice instead." (Tekuthal, Inquiry Dominus; CR 701.34a, 614.1a, 614.5): a replacement effect of a permanent on the battlefield: each time its
    * controller would proliferate (the `proliferate` effect, with its `times`) they proliferate twice, each its own choice. Each such effect applies once (CR 614.5), so two make four.
    * It is the ability of the permanent (lost with "loses all abilities") and applies to its controller only.
