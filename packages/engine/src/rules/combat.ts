@@ -399,7 +399,37 @@ export function dealCombatDamage(
   }
   const gained = gainTalliedLife(state, tally, flow);
   if (gained.kind === 'asked') return gained;
-  return { kind: 'dealt', state: gained.state, events: [...events, ...gained.events] };
+  return {
+    kind: 'dealt',
+    state: gained.state,
+    events: [...removedAtOnce(events), ...gained.events],
+  };
+}
+
+/**
+ * CR 510.2, 120.3c, 120.3h: the combat damage is dealt at once, so the counters it removes from one permanent (loyalty, defense) come off in one event, however many creatures dealt
+ * it: "whenever one or more loyalty counters are removed" triggers once, for the total (ruling of 2019-05-03 on Chandra, Fire Artisan). Each `dealDamage` reports its own removal, so
+ * the removals of the same kind from the same permanent are added into the first of them.
+ */
+function removedAtOnce(events: readonly GameEvent[]): GameEvent[] {
+  const out: GameEvent[] = [];
+  const first = new Map<string, number>();
+  for (const e of events) {
+    if (e.kind !== 'counterRemoved' || e.by !== undefined) {
+      out.push(e);
+      continue;
+    }
+    const key = `${e.object}\u0000${e.counter}`;
+    const at = first.get(key);
+    const earlier = at === undefined ? undefined : out[at];
+    if (at !== undefined && earlier?.kind === 'counterRemoved') {
+      out[at] = { ...earlier, count: earlier.count + e.count };
+      continue;
+    }
+    first.set(key, out.length);
+    out.push(e);
+  }
+  return out;
 }
 
 /** The combat phase ends: everything is removed from combat (CR 511.3). */
