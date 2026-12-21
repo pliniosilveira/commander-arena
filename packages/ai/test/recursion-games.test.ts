@@ -110,6 +110,11 @@ const GIFT_SPELLS = ['SYNTHETIC Greedy Reaper', 'SYNTHETIC Gift Study'] as const
 interface Watch {
   /** An activation of a land with life paid by an amount, begun and not yet finished. */
   well: { seat: SeatId; name: string; expected: number; lifeBefore: number } | null;
+  /**
+   * The hand and library sizes of the gift's player when a spell with a promised gift began to resolve and paused for a choice (a sacrifice of
+   * one of several creatures): the gift's card is drawn first (CR 702.174j), so the step that finishes the resolution sees it already drawn.
+   */
+  gifts: Map<ObjectId, { hand: number; library: number }>;
 }
 
 const tally = (t: Tally, name: string): void => {
@@ -121,6 +126,16 @@ function checkRules(t: Tally, watch: Watch, step: StepInfo): void {
   const seatLife = (s: GameState, seat: SeatId) => s.seats[seat]?.life ?? 0;
   const hands = (s: GameState, seat: SeatId) => s.seats[seat]?.hand.length ?? 0;
   const views = new Map<SeatId, ReturnType<typeof getView>>();
+  const begun = after.resolution?.object;
+  if (before.resolution === null && begun !== undefined && !watch.gifts.has(begun)) {
+    const giftTo = before.objects[begun]?.stack?.giftTo;
+    if (giftTo !== undefined) {
+      watch.gifts.set(begun, {
+        hand: hands(before, giftTo),
+        library: before.seats[giftTo]?.library.length ?? 0,
+      });
+    }
+  }
   const powerOf = (id: ObjectId): number | null => {
     const obj = before.objects[id];
     if (obj === undefined) return null;
@@ -191,8 +206,13 @@ function checkRules(t: Tally, watch: Watch, step: StepInfo): void {
         const giftTo = spell?.stack?.giftTo;
         if (giftTo !== undefined && (GIFT_SPELLS as readonly string[]).includes(name)) {
           // CR 702.174b, 702.174j: the chosen player drew a card as the spell resolved (if they had one to draw).
-          if ((before.seats[giftTo]?.library.length ?? 0) > 0) {
-            if (hands(after, giftTo) < hands(before, giftTo) + 1) {
+          const start = watch.gifts.get(e.object) ?? {
+            hand: hands(before, giftTo),
+            library: before.seats[giftTo]?.library.length ?? 0,
+          };
+          watch.gifts.delete(e.object);
+          if (start.library > 0) {
+            if (hands(after, giftTo) < start.hand + 1) {
               throw new Error(`${name}: the gift was not drawn`);
             }
             t.giftDraws += 1;
@@ -394,7 +414,7 @@ test(
           : new RandomLegalAgent({ seed: 9500 + 2 * g + seat });
       const agents = [make(0), make(1)] as const;
       const t = newTally();
-      const watch: Watch = { well: null };
+      const watch: Watch = { well: null, gifts: new Map() };
       const log: { seat: number; action: StepInfo['action'] }[] = [];
       const run = await stepGame(config, agents, LIMITS, (step) => {
         log.push({ seat: step.seat, action: step.action });

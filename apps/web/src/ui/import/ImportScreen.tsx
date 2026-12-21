@@ -297,8 +297,9 @@ export function ImportScreen() {
               void flow.start({ text, name });
             }}
           />
-          {saveMessage !== null && (
+          {tab === 'build' && saveMessage !== null && (
             // The end of a build: a banner, not a help line, so the player sees the deck is ready.
+            // Only on this tab: the hidden tab keeps the conversation, not a second copy of the import's result.
             <div
               role="status"
               className={saveMessage.startsWith('Could not') ? 'imp-alert' : 'imp-build-saved'}
@@ -311,8 +312,10 @@ export function ImportScreen() {
               )}
             </div>
           )}
-          {report !== null && !flow.running && <ImportedDeckGrid report={report} />}
-          {results}
+          {tab === 'build' && report !== null && !flow.running && (
+            <ImportedDeckGrid report={report} />
+          )}
+          {tab === 'build' && results}
         </div>
       )}
       {tab === 'decks' && (
