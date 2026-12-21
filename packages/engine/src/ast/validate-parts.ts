@@ -11535,11 +11535,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'grantPlayerProtectionEverything':
     case 'preventPlayerLifeTotalChange':
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
-      if (e.duration !== 'untilNextTurn') {
+      // The life-total lock also lasts until end of turn (Flare of Fortitude); the protection only until the next turn.
+      if (
+        e.duration !== 'untilNextTurn' &&
+        !(e.kind === 'preventPlayerLifeTotalChange' && e.duration === 'untilEndOfTurn')
+      ) {
         issue(
           out,
           `${path}.duration`,
-          "this player effect lasts until the named player's next turn",
+          e.kind === 'preventPlayerLifeTotalChange'
+            ? "this player effect lasts until end of turn or until the named player's next turn"
+            : "this player effect lasts until the named player's next turn",
         );
       }
       break;

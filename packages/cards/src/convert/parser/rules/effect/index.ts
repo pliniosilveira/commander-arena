@@ -324,6 +324,7 @@ import { LEGENDS_LEGACY_EFFECT_RULES } from './legends-legacy';
 import { LIBRARY_RULES } from './library';
 import { LIBRARY_ALL_BUT_BOTTOM_EFFECT_RULES } from './library-all-but-bottom';
 import { LIBRARY_TOP_EFFECT_RULES } from './library-top';
+import { LIFE_TOTAL_LOCK_RULES } from './life-total-lock';
 import { LIMIT_BREAK_G1_EFFECT_RULES } from './limit-break-g1';
 import { LOCKE_EFFECT_RULES } from './locke';
 import { LOOK_ELSE_EFFECT_RULES } from './look-else';
@@ -3113,6 +3114,8 @@ export const EFFECT_RULES = [
   ...TOKEN_EFFECT_RULES,
   ...PUMP_RULES,
   ...GAIN_RULES,
+  // Flare of Fortitude: "Until end of turn, your life total can't change, and permanents you control gain hexproof and indestructible."
+  ...LIFE_TOTAL_LOCK_RULES,
   // Everyone's Invited deck (issue 142), group 1: "target creature gains all creature types until end of turn".
   ...ALL_CREATURE_TYPES_RULES,
   ...RESTRICT_RULES,
