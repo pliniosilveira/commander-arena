@@ -5,7 +5,7 @@
  */
 import type { IrClause } from '../ir/types';
 import { withoutZone } from '../rules/noun/phrases';
-import { arg, type Effects, failure } from './clauses';
+import { amountArg, arg, type Effects, failure } from './clauses';
 import { lowerFilter } from './nouns';
 import type { Lowering } from './types';
 
@@ -66,7 +66,47 @@ const REVEAL_UNTIL_MAY_PUT_REST_BOTTOM: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Reveal cards from the top of your library until you reveal a creature card. If its mana value is less than or equal to the number of lands you control, put it onto the battlefield.
+ * Otherwise, put it into your hand. Put the rest on the bottom of your library in a random order." (Part in Friendship, CR 701.20, 202.3, 608.2c, 401.4): the engine's `revealUntil` that
+ * moves nothing (`put: 'none'`; the rest go to the bottom in a random order), then a `conditional` on the mana value of the card found (`moved`, an {X} counting 0, CR 202.3e) against the
+ * amount read as it resolves: onto the battlefield, or else into the hand. With no card found nothing is moved.
+ */
+const REVEAL_UNTIL_MANA_VALUE_BRANCH: Lowering<IrClause, Effects> = {
+  head: 'revealUntilManaValueBranch',
+  id: 'lower.reveal-until-mana-value-branch',
+  needs: [
+    'effect:revealUntil',
+    'effect:conditional',
+    'effect:moveToZone',
+    'selector:moved',
+    'condition:manaValueAtMostAmount',
+  ],
+  lower(clause, ctx) {
+    const card = arg(clause, 'card');
+    if (card?.kind !== 'noun') return failure(clause);
+    const filter = lowerFilter({ ...card, filter: withoutZone(card.filter) });
+    if (!filter.ok) return filter;
+    const limit = amountArg(clause, 'limit', ctx);
+    if (!limit.ok) return limit;
+    return {
+      ok: true,
+      value: [
+        { kind: 'revealUntil', filter: filter.value, put: 'none' },
+        {
+          kind: 'conditional',
+          condition: { kind: 'manaValueAtMostAmount', of: { kind: 'moved' }, amount: limit.value },
+          effect: { kind: 'moveToZone', objects: { kind: 'moved' }, to: 'battlefield' },
+          else: { kind: 'moveToZone', objects: { kind: 'moved' }, to: 'hand' },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const REVEAL_UNTIL_CAST_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_UNTIL_MAY_CAST,
   REVEAL_UNTIL_MAY_PUT_REST_BOTTOM,
+  REVEAL_UNTIL_MANA_VALUE_BRANCH,
 ];

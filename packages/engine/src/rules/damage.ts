@@ -620,10 +620,18 @@ export function dealDamageAsking(
           },
         };
       }
-      // CR 120.3: this source has dealt damage to this permanent this turn ("a creature dealt damage by this creature this turn").
+      // CR 120.3: this source has dealt damage to this permanent this turn ("a creature dealt damage by this creature this turn"), with the subtypes and the controller the source
+      // has as it deals it (CR 113.7a, 608.2h: "dealt damage this turn by a Spider you controlled" reads the source as it was).
+      const { subtypes } = sourceTypesOf(state, source);
+      const controller = info?.controller ?? null;
       if (
         !(state.turnLog.damagedObjectsBy ?? []).some(
-          (d) => d.source === source && d.object === to.id,
+          (d) =>
+            d.source === source &&
+            d.object === to.id &&
+            d.controller === controller &&
+            d.subtypes.length === subtypes.length &&
+            d.subtypes.every((t) => subtypes.includes(t)),
         )
       ) {
         state = {
@@ -632,7 +640,7 @@ export function dealDamageAsking(
             ...state.turnLog,
             damagedObjectsBy: [
               ...(state.turnLog.damagedObjectsBy ?? []),
-              { source, object: to.id },
+              { source, object: to.id, subtypes, controller },
             ],
           },
         };
