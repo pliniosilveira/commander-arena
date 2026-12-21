@@ -15467,6 +15467,19 @@ export type StaticEffect =
       readonly colors: readonly Color[];
     }
   /**
+   * "As an additional cost to cast blue permanent spells, you may pay 2 life. Those spells cost {U} less to cast if you paid life this way. This effect reduces only the amount of blue mana
+   * you pay." (the Defiler cycle; CR 118.8, 118.8b, 601.2b, 601.2f, 604.2): a static ability of a permanent on the battlefield that gives each spell `spells` describes (a spell its
+   * controller casts, as `colorCostReduction`'s filter) an optional additional cost of `life` life. The caster is asked as the spell is cast, once for each such permanent
+   * (`rules/cast-life-reduction.ts`), and only when they can pay the life (CR 119.4). Each payment takes one mana of each color of `colors` off the total cost, colored mana only, as
+   * `colorCostReduction` does (CR 118.7f for a Phyrexian symbol); a spell it was not paid for is not reduced. The payment is kept on the spell (`StackData.lifeReductions`).
+   */
+  | {
+      readonly kind: 'payLifeColorReduction';
+      readonly spells: ObjectFilter;
+      readonly life: number;
+      readonly colors: readonly Color[];
+    }
+  /**
    * "Activated abilities of creature cards in your graveyard cost {1} less to activate." (D-461, CR 601.2f, 602.2b, 118.7, 113.6b): a static ability of a permanent on the
    * battlefield that takes `amount` generic mana off the generic part of the first mana cost of every activated ability (not a mana ability) of an object `objects` describes, whoever
    * activates it. The object is a card in the graveyard (`zone` is `graveyard`, `controller: 'you'` is "your graveyard", relative to the controller of the permanent with this ability)

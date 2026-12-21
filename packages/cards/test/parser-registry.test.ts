@@ -1845,6 +1845,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.first-foretell-free': asIs,
   // Cosmos Charger (CR 702.143a, 118.7a).
   'static.foretell-action-boost': asIs,
+  // The Defiler cycle (CR 118.8, 601.2b, 601.2f).
+  'static.pay-life-color-reduction': asIs,
   // The Foretold Soldier (CR 702.143d): "it" is the permanent with the ability.
   'effect.exile-it-foretold': permanent((e) => `Whenever ~ deals damage, ${e}.`),
   'amount.for-each-card-type': spell((e) => `Target creature gets +1/+1 until end of turn ${e}.`),

@@ -111,6 +111,7 @@ import {
 } from './cast-cost';
 import { answerGift, toGift } from './cast-gift';
 import { answerKickerAndOr, askKicker, castHasKickerAndOr } from './cast-kicker-and-or';
+import { answerLifeReduction, toLifeReductions } from './cast-life-reduction';
 import { answerOffspring as answerOffspringWith, toOffspring } from './cast-offspring';
 import { isUnlimitedOnceCast } from './cast-once';
 import {
@@ -1058,9 +1059,19 @@ function afterOffspring(state: GameState, events: GameEvent[]): Result {
   return toWaterbend(state, events, afterWaterbend);
 }
 
-/** The cast goes on after the waterbend question: to the counters of the cost that lowers it, then the gift, the cost choice, X and the targets. */
+/** The cast goes on after the waterbend question: to the optional life payments the permanents give the spell (the Defiler cycle), then the counters of the cost that lowers it. */
 function afterWaterbend(state: GameState, events: GameEvent[]): Result {
+  return toLifeReductions(state, events, afterLifeReductions);
+}
+
+/** The cast goes on after the optional life payments: to the counters of the cost that lowers it, then the gift, the cost choice, X and the targets. */
+function afterLifeReductions(state: GameState, events: GameEvent[]): Result {
   return toRemoveCounters(state, events, afterRemoveCounters);
+}
+
+/** The answer to "pay 2 life for this spell?" (CR 118.8, 601.2b); `rules/cast-life-reduction.ts`. */
+export function answerLifeReductionChoice(state: GameState, accept: boolean): Result {
+  return answerLifeReduction(state, accept, afterLifeReductions);
 }
 
 /** The cast goes on after the counters of the cost that lowers it are settled: to the gift, the cost choice, X and the targets. */

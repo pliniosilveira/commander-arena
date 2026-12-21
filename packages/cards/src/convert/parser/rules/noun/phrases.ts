@@ -1409,7 +1409,10 @@ export const SUBTYPE_WORD = '[A-Z][a-z]+(?:-[A-Z][a-z]+)?';
  * choice takes no modifier ("tapped creature or planeswalker" is ambiguous), and "tapped" and
  * "untapped" say nothing about a spell.
  */
-export function spellPhrase(plural = false): Parser<IrFilter> {
+export function spellPhrase(
+  plural = false,
+  options: { readonly permanentWord?: boolean } = {},
+): Parser<IrFilter> {
   // Stage P31: "artifact spells" (the spells a permission is about) with `plural`.
   const spellWord = pattern(new RegExp(`spell${plural ? 's' : ''}${BOUNDARY}`, 'iu'));
   const choose: Parser<IrFilter> = (ctx, pos) => {
@@ -1460,11 +1463,24 @@ export function spellPhrase(plural = false): Parser<IrFilter> {
         map(sequence(typeWords(CARD_TYPES, false), literal(' ')), ([types]) => types),
         [] as string[],
       ),
+      // "a blue permanent spell" (the Defiler cycle, CR 110.4b): a spell that will enter the battlefield as a permanent, one that is no instant and no sorcery. Not after a card type,
+      // and only where the caller reads it (`permanentWord`).
+      optional(
+        map(
+          satisfy(literal('permanent '), () => options.permanentWord === true),
+          () => true as const,
+        ),
+        false as const,
+      ),
       spellWord,
     )(ctx, pos);
     if (!r.ok) return r;
-    const [parts, types] = r.value;
-    const filter = toFilter('stack', { ...parts, types }, ctx.text.slice(pos, r.pos));
+    const [parts, types, permanent] = r.value;
+    if (permanent && types.length > 0) return fail(ctx, pos);
+    const notTypes = permanent
+      ? [...parts.notTypes, ...['instant', 'sorcery'].filter((t) => !parts.notTypes.includes(t))]
+      : parts.notTypes;
+    const filter = toFilter('stack', { ...parts, types, notTypes }, ctx.text.slice(pos, r.pos));
     return { ok: true, value: { ...filter, stackKind: 'spell' }, pos: r.pos };
   };
   const subtype: Parser<IrFilter> = (ctx, pos) => {
