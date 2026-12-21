@@ -78,7 +78,8 @@ const THIS_TURN = (rule: string, start: number, end: number): IrDuration => ({
  * `effect.prevent-next-source-of-choice`: "The next time a source of your choice would deal damage to you this turn, prevent that damage. If damage is prevented this way, ~ deals that
  * much damage to that source's controller." (Deflecting Palm, CR 615.8, 609.7a, 615.5, 120.3): as the spell resolves its controller chooses a source, a permanent or a spell on the stack;
  * the next damage that source would deal to the controller this turn is prevented, and the spell deals that much damage to the controller of the source. The engine's `chooseObjects`
- * of a damage source, then a `preventDamage` with `once` and `reflect`. Not read: another recipient ("to target player"), a color or another property of the source, "the next N",
+ * of a damage source, then a `preventDamage` with `once` and `reflect`. "When damage is prevented this way, ~ deals that much damage to that source's controller and you draw that many cards"
+ * (New Way Forward, CR 603.12, 603.7): the additional effect is a triggered ability (`preventDamage.whenPrevented`), the clause `preventDamageSourceChoiceTrigger`. Not read: another recipient ("to target player"), a color or another property of the source, "the next N",
  * another duration, damage dealt back to someone else.
  */
 export const EFFECT_PREVENT_NEXT_SOURCE_OF_CHOICE = defineRule<Clauses>({
@@ -94,6 +95,8 @@ export const EFFECT_PREVENT_NEXT_SOURCE_OF_CHOICE = defineRule<Clauses>({
   examples: [
     "the next time a source of your choice would deal damage to you this turn, prevent that damage. if damage is prevented this way, ~ deals that much damage to that source's controller",
     'The next time a source of your choice would deal damage to you this turn, prevent that damage. If damage is prevented this way, ~ deals that much damage to that source’s controller',
+    // New Way Forward (CR 603.12): a triggered ability that also draws that many cards.
+    "the next time a source of your choice would deal damage to you this turn, prevent that damage. when damage is prevented this way, ~ deals that much damage to that source's controller and you draw that many cards",
   ],
   rejects: [
     'the next time a source of your choice would deal damage to you this turn, prevent that damage',
@@ -102,15 +105,23 @@ export const EFFECT_PREVENT_NEXT_SOURCE_OF_CHOICE = defineRule<Clauses>({
     "the next time a source of your choice would deal damage to you, prevent that damage. if damage is prevented this way, ~ deals that much damage to that source's controller",
     'the next time a source of your choice would deal damage to you this turn, prevent that damage. if damage is prevented this way, ~ deals that much damage to you',
     "the next time a source of your choice would deal damage to you this turn, prevent that damage. if damage is prevented this way, ~ deals that much damage to that source's controller. draw a card",
+    "the next time a source of your choice would deal damage to you this turn, prevent that damage. when damage is prevented this way, ~ deals that much damage to that source's controller",
+    "the next time a source of your choice would deal damage to you this turn, prevent that damage. if damage is prevented this way, ~ deals that much damage to that source's controller and you draw that many cards",
+    "the next time a source of your choice would deal damage to you this turn, prevent that damage. when damage is prevented this way, ~ deals that much damage to that source's controller and you draw that many cards. draw a card",
   ],
   parse: (ctx, pos) => {
     const head = pattern(
-      /the next time a source of your choice would deal damage to you this turn, prevent that damage\. if damage is prevented this way, ~ deals that much damage to that source['’]s controller(?![\p{L}\p{N}])/iu,
+      /the next time a source of your choice would deal damage to you this turn, prevent that damage\. (?:if damage is prevented this way, ~ deals that much damage to that source['’]s controller|(when) damage is prevented this way, ~ deals that much damage to that source['’]s controller and you draw that many cards)(?![\p{L}\p{N}])/iu,
     )(ctx, pos);
     if (!head.ok) return head;
     const span = { start: pos, end: head.pos };
+    // New Way Forward (CR 603.12): "when damage is prevented this way" is a triggered ability, not the additional effect of the prevention itself.
+    const verb =
+      head.value[1] === undefined
+        ? 'preventDamageSourceChoice'
+        : 'preventDamageSourceChoiceTrigger';
     const clause: IrClause = {
-      ...makeClause(PALM, 'preventDamageSourceChoice', {}, span),
+      ...makeClause(PALM, verb, {}, span),
       duration: THIS_TURN(PALM, span.start, span.end),
     };
     return { ok: true, value: [clause], pos: head.pos };

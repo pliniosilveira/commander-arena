@@ -17,7 +17,7 @@ import type { ObjectId, SeatId } from '../ids';
 import type { DamageRecipient } from '../state/combat-types';
 import type { GameEvent } from '../state/events';
 import { getSeat, loseLifeBy, patchObject, seatsInOrder } from '../state/ops';
-import type { GameObject, GameState } from '../state/types';
+import type { GameObject, GameState, PendingTrigger } from '../state/types';
 import { controllerOf } from './control';
 import { gainControlOfEach } from './control-effects';
 import { counterBonuses } from './counter-bonus';
@@ -30,6 +30,7 @@ import {
   quietFlow,
   type ReflectRider,
   settleDamage,
+  type TriggerRider,
 } from './damage-order';
 import { derive } from './derive';
 import { allDamageHasWither, damageCantBePrevented } from './global-statics';
@@ -43,6 +44,7 @@ import { lifeTotalIsLocked } from './player-lock';
 import { damageCausesNoLifeLoss, playerHasProtectionFrom } from './player-protection';
 import { hasProtectionFrom } from './protection';
 import { gainRadCounters } from './rad';
+import { REFLEXIVE_TRIGGER } from './reflexive-trigger';
 import { commanderDamageKey } from './sba';
 import { createTokens } from './tokens';
 
@@ -166,6 +168,24 @@ function reflectTarget(state: GameState, rider: ReflectRider): DamageRecipient |
     }
   }
   return getSeat(state, info.controller).hasLost ? null : { kind: 'player', seat: info.controller };
+}
+
+/**
+ * The triggered ability of a `TriggerRider` (CR 603.12, 603.7d, 603.7e): controlled by the controller of the effect, with the spell or ability that made the shield as its source; "that
+ * much" is the damage prevented and "that source's controller" the controller of the source of that damage as it is, or as it last was when it has left (CR 113.7a).
+ */
+function queuePreventedTrigger(state: GameState, rider: TriggerRider): GameState {
+  const info = sourceInfo(state, rider.source);
+  const pending: PendingTrigger = {
+    source: rider.origin,
+    controller: rider.controller,
+    abilityIndex: -1,
+    ability: { kind: 'triggered', trigger: REFLEXIVE_TRIGGER, effect: rider.whenPrevented },
+    subject: null,
+    ...(info === null ? {} : { player: info.controller }),
+    damage: rider.count,
+  };
+  return { ...state, pendingTriggers: [...state.pendingTriggers, pending] };
 }
 
 /** Damage that was dealt: the state after it and what happened. */
@@ -341,6 +361,11 @@ export function dealDamageAsking(
       const back = dealDamageAsking(made.state, rider.origin, target, rider.count, false, flow);
       if (back.kind === 'asked') return back;
       made = { state: back.state, events: [...made.events, ...back.events] };
+      continue;
+    }
+    if ('whenPrevented' in rider) {
+      // CR 603.12, 603.7d, 615.5 (New Way Forward): "When damage is prevented this way, ...": the triggered ability waits for the next time a player would receive priority (CR 603.3).
+      made = { state: queuePreventedTrigger(made.state, rider), events: made.events };
       continue;
     }
     if ('removeCounters' in rider) {

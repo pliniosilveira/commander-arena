@@ -41,7 +41,7 @@ const ID = 'effect.damage-exile-if-dies';
  * `effect.damage-exile-if-dies`: "~ deals X damage to target creature or planeswalker. If a permanent dealt damage this way would die this turn, exile it instead." (Chandra, Awakened
  * Inferno; CR 120.2, 614.1a, 614.6, 700.4): the damage of `effect.damage` and the replacement of the sentence after it, which are one instruction (the segmenter keeps the two sentences
  * together). The lowering turns the second sentence into the engine's `exileIfDiesThisTurn` of the target, behind the damage actually dealt. Only one target and the words "a permanent dealt
- * damage this way", "that creature" or "that permanent", or, with "a creature dealt damage this way" (Anger of the Gods), one group ("each creature") or "any target". Not read: another recipient than a target, "until end of turn", "instead of dying", a later sentence.
+ * damage this way", "that creature" or "that permanent", or, with "a creature dealt damage this way" (Anger of the Gods), one group ("each creature") or "any target". An "Add {M}." sentence may stand between the two (Narset's Rebuke). Not read: another recipient than a target, "until end of turn", "instead of dying", a later sentence.
  */
 export const EFFECT_DAMAGE_EXILE_IF_DIES = defineRule<Clauses>({
   id: ID,
@@ -60,24 +60,32 @@ export const EFFECT_DAMAGE_EXILE_IF_DIES = defineRule<Clauses>({
     '~ deals 3 damage to target creature or planeswalker. If that creature or planeswalker would die this turn, exile it instead',
     '~ deals 3 damage to each creature. If a creature dealt damage this way would die this turn, exile it instead',
     '~ deals 3 damage to any target. If a creature dealt damage this way would die this turn, exile it instead',
+    '~ deals 5 damage to target creature. Add {U}{R}{W}. If that creature would die this turn, exile it instead',
   ],
   rejects: [
     '~ deals 3 damage to target creature. If that creature would die this turn, exile it',
     '~ deals 3 damage to target creature. If that creature would die, exile it instead',
     '~ deals 3 damage to each creature. If that creature would die this turn, exile it instead',
     '~ deals 3 damage to target creature. If that creature would die this turn, exile it instead and draw a card',
+    '~ deals 5 damage to target creature. Draw a card. If that creature would die this turn, exile it instead',
     '~ deals 3 damage to target creature. If that creature would die this turn, put it on the bottom of its owner’s library instead',
     '~ deals 3 damage to target creature. If that creature would die until end of turn, exile it instead',
   ],
   parse: (ctx, pos) => {
     const r = sequence(
       family<Clauses>('effect', { only: ['effect.damage'] }),
+      // Narset's Rebuke (CR 106.1, 614.1a): "Add {U}{R}{W}." between the damage and the replacement, an instruction of its own that changes neither.
+      optional(
+        sequence(literal('. '), family<Clauses>('effect', { only: ['effect.add-mana'] })),
+        null,
+      ),
       pattern(
         /\. if (a (?:permanent|creature) dealt damage this way|that (?:creature or planeswalker|creature|permanent)) would die this turn, exile it instead(?![\p{L}\p{N}])/iu,
       ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [clauses, said] = r.value;
+    const [clauses, between, said] = r.value;
+    const mana = between?.[1] ?? [];
     const [first, ...rest] = clauses;
     const to = first?.args.to;
     const items = to?.kind === 'noun' ? [to] : to?.kind === 'nounList' ? to.items : [];
@@ -90,7 +98,8 @@ export const EFFECT_DAMAGE_EXILE_IF_DIES = defineRule<Clauses>({
       rest.length > 0 ||
       first.verb !== 'dealDamage' ||
       items.length !== 1 ||
-      !(det === 'target' || (dealtThisWay && det === 'each'))
+      !(det === 'target' || (dealtThisWay && det === 'each')) ||
+      mana.length > 1
     ) {
       return fail(ctx, pos);
     }
@@ -100,7 +109,11 @@ export const EFFECT_DAMAGE_EXILE_IF_DIES = defineRule<Clauses>({
       { ...first.args, exileIfDies: { kind: 'flag', value: true, span: first.span, rule: ID } },
       first.span,
     );
-    return { ok: true, value: [{ ...marked, rule: ID }], pos: r.pos };
+    return {
+      ok: true,
+      value: [{ ...marked, rule: ID }, ...mana.map((clause) => ({ ...clause, rule: ID }))],
+      pos: r.pos,
+    };
   },
 });
 

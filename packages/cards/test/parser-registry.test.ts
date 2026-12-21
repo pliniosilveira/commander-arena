@@ -2513,6 +2513,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.alt-cost-paid': spell((e) => `Draw a card. If ${e}, draw two cards instead.`),
   'condition.additional-cost-paid': spell((e) => `Draw a card. If ${e}, draw two cards instead.`),
   'condition.evidence-collected': spell((e) => `Draw a card. If ${e}, draw two cards instead.`),
+  'condition.beheld': spell((e) => `Draw a card. If ${e}, draw two cards instead.`),
   'static.during-your-turn': asIs,
   // Final-Word Phantom (CR 513.1, 601.3b): the permission of a permanent, said for each opponent's end step.
   'static.during-opponents-end-step': asIs,

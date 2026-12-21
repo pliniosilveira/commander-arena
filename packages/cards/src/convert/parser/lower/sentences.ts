@@ -5890,8 +5890,18 @@ export function lowerDelayedCast(
     effect.objects.kind === 'target' &&
     own.length === 1 &&
     own[0]?.id === effect.objects.id;
-  if (own.length > 0 && !countersOnTarget) return refuse(sentence);
-  if (!(onlyCopy || onlyOwn || copiesChosen || countersOnTarget)) return refuse(sentence);
+  // CR 603.3d, 611.2a (Rediscover the Way): "target creature you control gains double strike until end of turn": a keyword until end of turn for the one object a target of the ability names.
+  const keywordOnTarget =
+    inner.value.length === 1 &&
+    effect.kind === 'grantKeyword' &&
+    effect.objects.kind === 'target' &&
+    effect.duration === 'untilEndOfTurn' &&
+    own.length === 1 &&
+    own[0]?.id === effect.objects.id;
+  if (own.length > 0 && !countersOnTarget && !keywordOnTarget) return refuse(sentence);
+  if (!(onlyCopy || onlyOwn || copiesChosen || countersOnTarget || keywordOnTarget)) {
+    return refuse(sentence);
+  }
   return {
     ok: true,
     value: {

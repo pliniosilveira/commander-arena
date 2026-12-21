@@ -1059,6 +1059,7 @@ describe('unmatched abilities', () => {
       'condition.opponent-had-entered',
       'condition.cast-in-own-main-phase',
       'condition.additional-cost-paid',
+      'condition.beheld',
       'condition.evidence-collected',
       'condition.madness-cost-paid',
       'condition.prowl-cost-paid',

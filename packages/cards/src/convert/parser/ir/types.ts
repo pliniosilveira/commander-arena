@@ -1434,6 +1434,8 @@ export interface IrCondition extends IrNode {
         readonly opponent?: true;
         // Veil of Summer (CR 105.2): "a blue or black spell": only the spells of one of these colors count
         readonly ofColors?: readonly string[];
+        // Focus the Mind, Sage of the Skies (CR 601.2i): "another spell": the source spell itself is not counted
+        readonly otherThanThis?: true;
       }
     // Spellpyre Phoenix (CR 702.29a): "you cycled two or more cards this turn"
     | { readonly kind: 'cardsCycledThisTurn'; readonly atLeast: number }

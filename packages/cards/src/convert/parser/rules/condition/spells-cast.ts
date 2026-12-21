@@ -28,7 +28,9 @@ const articleOf = (word: string): string => (/^[aeiou]/iu.test(word) ? 'an' : 'a
  * the controller has cast this turn, from every zone, a copy never counted, CR 707.10) and, since the Feather deck (D-444), "you've cast an instant or sorcery spell this
  * turn", "you've cast a creature spell this turn": one spell of one of the card types named (`ofTypes`), read from the types the spell was cast with; since Case of the Ransacked Lab with a count ("four or more instant and sorcery spells"). The engine's
  * `spellsCastThisTurn`, read as the ability is activated. Since Lyse Hext (Scions of Spellcraft deck) "you've cast two or more noncreature spells this turn" (CR 205.2a, 601.2i):
- * the spells with no creature type (`notOfTypes`), which a static ability may read as an "as long as" (the turn log, no layer changes it). Not read: "or fewer", "an opponent has
+ * the spells with no creature type (`notOfTypes`), which a static ability may read as an "as long as" (the turn log, no layer changes it). Since Focus the Mind and Sage of the
+ * Skies (Narset deck) "you've cast another spell this turn" (CR 601.2f, 601.2i, 603.4): one spell besides the source spell (`otherThanThis`: not yet cast while its cost is
+ * determined, cast and left out in a "when you cast" trigger's intervening "if"). Not read: "or fewer", "an opponent has
  * cast", a color or a subtype ("a red spell", "a Dragon spell"), one noncreature spell, zero, a variable count, "a spell"
  * with no kind.
  */
@@ -66,6 +68,10 @@ export const CONDITION_SPELLS_CAST_THIS_TURN = defineRule<IrCondition>({
     "you've cast four or more instant and sorcery spells this turn",
     "you've cast three or more instant or sorcery spells this turn",
     "you've cast two or more creature spells this turn",
+    // Focus the Mind, Sage of the Skies: one spell besides this one.
+    "you've cast another spell this turn",
+    'you’ve cast another spell this turn',
+    'you have cast another spell this turn',
   ],
   rejects: [
     "you've cast three or more spells",
@@ -104,6 +110,12 @@ export const CONDITION_SPELLS_CAST_THIS_TURN = defineRule<IrCondition>({
     "you've cast four or more instant and sorcery spell this turn",
     "you've cast four or more red spells this turn",
     "you've cast four or more instant and sorcery spells this game",
+    "you've cast another spell this game",
+    "you've cast another spell",
+    "you've cast another spells this turn",
+    "you've cast another spell this turn.",
+    "you've cast another instant spell this turn",
+    "you've cast another spell named ~ this turn",
   ],
   parse: (ctx, pos) => {
     const head = pattern(/you(?:'ve|’ve| have) cast /iu)(ctx, pos);
@@ -124,6 +136,20 @@ export const CONDITION_SPELLS_CAST_THIS_TURN = defineRule<IrCondition>({
           rule: 'condition.spells-cast-this-turn',
         },
         pos: noncreatureOne.pos,
+      };
+    }
+    // Focus the Mind, Sage of the Skies (CR 601.2f, 601.2i, 603.4): "another spell this turn": one spell of any kind besides the source spell itself (`otherThanThis`).
+    const another = pattern(new RegExp(`another spell this turn${BOUNDARY}`, 'iu'))(ctx, head.pos);
+    if (another.ok) {
+      return {
+        ok: true,
+        value: {
+          kind: 'condition',
+          test: { kind: 'spellsCastThisTurn', atLeast: 1, otherThanThis: true },
+          span: span(another.pos),
+          rule: 'condition.spells-cast-this-turn',
+        },
+        pos: another.pos,
       };
     }
     // D-444: "an instant or sorcery spell this turn": one spell with one of the types.

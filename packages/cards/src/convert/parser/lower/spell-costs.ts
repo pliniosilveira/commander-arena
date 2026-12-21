@@ -145,6 +145,17 @@ function lowerAdditional(
         ? { ok: true, value: { ...NONE, additionalCosts: [evidence.value] }, rule: ability.rule }
         : evidence;
     }
+    // CR 701.4, 118.8 (Dispelling Exhale): "As an additional cost to cast ~, you may behold a Dragon."
+    if (only.kind === 'behold') {
+      const beheld = lowerCost(only, { additional: true });
+      if (!beheld.ok) return beheld;
+      if (beheld.value.kind !== 'behold' || beheld.value.handOnly === true) return failure(ability);
+      return {
+        ok: true,
+        value: { ...NONE, additionalCosts: [{ ...beheld.value, optional: true }] },
+        rule: ability.rule,
+      };
+    }
     // CR 118.8: "As an additional cost to cast ~, you may waterbend {6}."
     if (only.kind === 'waterbend') {
       const bend = lowerCost(only, { optionalWaterbend: true });

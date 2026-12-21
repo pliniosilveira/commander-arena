@@ -1508,6 +1508,8 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
     'an opponent casts a commander spell',
     // Riku of Many Paths (CR 700.2): a spell with modes.
     'you cast a modal spell',
+    // Runescale Stormbrood (CR 601.2i): two plain kinds of spell joined with "or".
+    'you cast a noncreature spell or a Dragon spell',
   ],
   rejects: [
     'the chosen player cast a spell',
@@ -1575,6 +1577,9 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
     'you cast an Equipment spell or a creature spell that targets a creature you control',
     'you cast an Aura or Equipment spell or a spell that targets a creature you control',
     'you cast an Equipment spell that targets a creature or a spell that targets a land',
+    'you cast a noncreature spell or a Dragon spell that targets a creature',
+    'you cast your commander or a Dragon spell',
+    'you cast a noncreature spell or a Dragon',
   ],
   parse: (ctx, pos) => {
     const r = sequence(
@@ -1651,9 +1656,50 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
       optional(choice(AIMED, AIMED_SELF, AIMED_ANY, AIMED_SINGLE), null),
       // D-437: "an Equipment spell or a spell that targets a creature you control": a second kind of spell, which is the one that targets.
       optional(sequence(literal(' or '), pattern(/a spell\s/iu), AIMED), null),
+      // Runescale Stormbrood (CR 601.2i): "a noncreature spell or a Dragon spell": a second plain kind of spell joined with "or".
+      optional(
+        map(
+          sequence(literal(' or '), pattern(/an? /iu), map(spellPhrase(), withoutZone)),
+          ([, , other]) => other,
+        ),
+        null,
+      ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [actor, spell, below, unowned, colored, shares, aimed, alternative] = r.value;
+    const [actor, spell, below, unowned, colored, shares, aimed, alternative, otherKind] = r.value;
+    if (otherKind !== null) {
+      // Two plain descriptions only: no other words after either, no choice of its own in either (the engine's disjunction is one level).
+      const first = spell.value[1];
+      if (
+        below !== null ||
+        unowned !== null ||
+        colored !== null ||
+        shares !== null ||
+        aimed !== null ||
+        alternative !== null ||
+        first.commander !== undefined ||
+        first.modal === true ||
+        first.anyOf !== undefined ||
+        otherKind.anyOf !== undefined ||
+        otherKind.stackKind !== 'spell' ||
+        // "a noncreature spell or a spell": the second kind says something of the spell.
+        Object.keys(otherKind).every((k) => k === 'stackKind' || k === 'raw')
+      ) {
+        return fail(ctx, pos);
+      }
+      const { stackKind: _first, ...one } = first;
+      const { stackKind: _other, ...two } = otherKind;
+      const subject = makeNoun('trigger.cast', spell.span, 'a', {
+        stackKind: 'spell',
+        raw: first.raw,
+        anyOf: [one, two],
+      });
+      return {
+        ok: true,
+        value: trigger('trigger.cast', { start: pos, end: r.pos }, 'cast', { subject, actor }),
+        pos: r.pos,
+      };
+    }
     // "your commander" and "a commander spell" are whole phrases (Skyfire Phoenix): no words after them, and only the controller casts "your commander".
     if (spell.value[1].commander !== undefined || spell.value[1].modal === true) {
       if (

@@ -109,6 +109,9 @@ export const EFFECT_EXILE_WITH_TIME_COUNTERS_SUSPEND = defineRule<Clauses>({
     if (!exiled.ok) return exiled;
     const [only, ...more] = exiled.value;
     if (only === undefined || more.length > 0) return fail(ctx, pos);
+    // "Up to one target ..." is not read: the counters and suspend are said of a card that was exiled.
+    const objects = only.args.objects;
+    if (objects?.kind === 'noun' && objects.upTo) return fail(ctx, pos);
     const tail = sequence(
       literal(' with '),
       spanned(positiveCount),

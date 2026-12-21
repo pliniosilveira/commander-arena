@@ -293,6 +293,7 @@ export function lowerCondition(
             ...(test.ofColors === undefined
               ? {}
               : { ofColors: letters.filter((l): l is Color => l !== undefined) }),
+            ...(test.otherThanThis === true ? { otherThanThis: true as const } : {}),
           });
     }
     case 'cardsCycledThisTurn': {

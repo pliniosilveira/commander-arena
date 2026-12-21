@@ -159,6 +159,8 @@ const RECURSION_LEAD_CONDITIONS = [
   'condition.additional-cost-paid',
   // Analyze the Pollen (CR 701.59c): "If evidence was collected, draw three cards instead."
   'condition.evidence-collected',
+  // Osseous Exhale (CR 701.4): "If a Dragon was beheld, you gain 2 life."
+  'condition.beheld',
   // Baleful Mastery (CR 118.9): "If the {1}{B} cost was paid, an opponent draws a card."
   'condition.alt-cost-paid',
   // Avacyn's Judgment (CR 702.35a): "If this spell's madness cost was paid, it deals X damage divided as you choose among those permanents and/or players instead."

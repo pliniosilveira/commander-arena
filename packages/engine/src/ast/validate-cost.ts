@@ -325,6 +325,9 @@ export function checkAdditionalCostChoice(
         'a choice of additional costs has no tap cost (the engine taps for a fixed cost only)',
       );
     }
+    if (way.some((c) => c?.kind === 'behold' && c.optional === true)) {
+      issue(out, p, 'a choice of additional costs has no optional behold');
+    }
     if (
       way.some((c) => c?.kind === 'sacrifice' && (c.anyNumber !== undefined || c.countX === true))
     ) {

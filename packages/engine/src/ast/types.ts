@@ -3370,6 +3370,13 @@ export type Cost =
        * hand is revealed, never a permanent, and the spell remembers its mana value and power as it was revealed (`StackData.revealedCard`), which the amount `revealedCard` reads.
        */
       readonly handOnly?: true;
+      /**
+       * "As an additional cost to cast this spell, you may behold a Dragon" (Dispelling Exhale; CR 701.4, 118.8, 601.2b): once the mana is paid the caster chooses a matching card of their
+       * hand or permanent they control, or none (an empty answer to the `chooseCards` of purpose `behold`; with nothing that matches nothing is asked and nothing is beheld). When one is
+       * beheld the spell remembers it (`StackData.beheld`), which the condition `additionalCostPaid` reads ("if a Dragon was beheld"). Only in `CardFace.additionalCosts`, not with
+       * `handOnly` and not as one way of `additionalCostChoice`.
+       */
+      readonly optional?: true;
     }
   /**
    * "Discard this card" (CR 702.29a, Cycling): the source itself goes from the hand to the
@@ -4733,6 +4740,14 @@ export type Effect =
        * left, CR 113.7a). `creatureOrController` (Comeuppance): to that source when it is a creature, if it is still on the battlefield, otherwise to its controller. Only with `amount: 'all'`.
        */
       readonly reflect?: 'sourceController' | 'creatureOrController';
+      /**
+       * "When damage is prevented this way, ~ deals that much damage to that source's controller and you draw that many cards" (New Way Forward, CR 603.12, 603.7, 615.5): the additional
+       * effect of the prevention is a triggered ability, which triggers each time the shield prevents damage and goes on the stack the next time a player would receive priority, controlled
+       * by the controller of the spell or ability that made the shield, whose source it has. `effect` is that ability's effect: its `triggerDamage` is the damage prevented and its
+       * `triggerPlayer` the controller of the source of that damage as it was then (as it last was when it has left, CR 113.7a). Only with `amount: 'all'`, not with another additional
+       * effect, and only for a shield a resolving spell or ability makes (`untilEndOfTurn`).
+       */
+      readonly whenPrevented?: { readonly effect: Effect };
       /** `forAsLongAsThisRemains` (D-207, CR 611.2b, 615): the shield ends when the permanent with the ability leaves the battlefield; only in an ability of a permanent. */
       readonly duration: 'untilEndOfTurn' | 'forAsLongAsThisRemains';
     }
@@ -13434,6 +13449,12 @@ export type Condition =
        * (`TurnLog.castSpells`). With `ofTypes` or `notOfTypes` a spell must meet both.
        */
       readonly ofColors?: readonly Color[];
+      /**
+       * "If you've cast another spell this turn" (Focus the Mind, Sage of the Skies; CR 601.2f, 601.2i, 603.4): the spell that is the source of the condition is not counted,
+       * by its object (`TurnLog.castSpells`). While its total cost is determined it is not cast yet and is not in the log (CR 601.2f comes before 601.2i); once cast (a "when you
+       * cast" trigger's intervening "if") it is, and is left out. A card cast again is a new object (CR 400.7) and the earlier cast counts.
+       */
+      readonly otherThanThis?: true;
     }
   /**
    * "If you cycled two or more cards this turn" (Spellpyre Phoenix, CR 702.29a, 702.29c, 603.4): the controller of the condition has cycled at least `atLeast` cards this turn (typecycling

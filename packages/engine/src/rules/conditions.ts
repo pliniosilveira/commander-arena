@@ -249,7 +249,9 @@ export function evaluateCondition(
       return (
         source?.stack?.blighted === true ||
         source?.stack?.waterbent === true ||
-        source?.stack?.evidenced === true
+        source?.stack?.evidenced === true ||
+        // CR 701.4 (Dispelling Exhale): "if a Dragon was beheld", the optional behold of the spell's additional cost.
+        source?.stack?.beheld === true
       );
     }
     case 'sacrificedAsCost': {
@@ -1044,7 +1046,7 @@ export function evaluateCondition(
       );
     case 'spellsCastThisTurn':
       // D-318, CR 601.2i: the spells the controller has cast this turn (copies are not cast, CR 707.10); D-444: only those with one of the card types they were cast with.
-      return spellsCastThisTurnHolds(state, ctx.controller, condition);
+      return spellsCastThisTurnHolds(state, ctx.controller, condition, ctx.source);
     case 'cardsCycledThisTurn':
       // CR 702.29c: the cards the controller cycled this turn, as `TurnLog.cycles` records them.
       return (

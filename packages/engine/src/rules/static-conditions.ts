@@ -177,7 +177,7 @@ export function staticConditionHolds(
     case 'attackingAlone': // CR 506.5 (Security Bypass): the combat in progress, which no layer changes
       return attackingAloneHolds(state, condition, source);
     case 'spellsCastThisTurn': // CR 601.2i (Lyse Hext): the turn log, which no layer changes
-      return spellsCastThisTurnHolds(state, controllerOf(state, source), condition);
+      return spellsCastThisTurnHolds(state, controllerOf(state, source), condition, source.id);
     case 'lifeGainedThisTurn': // D-252: the turn log, which no layer changes
       return lifeGainedThisTurnHolds(state, controllerOf(state, source), condition);
     case 'cardsInGraveyard': // D-229: the number of cards in a zone, which no layer changes

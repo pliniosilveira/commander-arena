@@ -1,28 +1,35 @@
 /**
  * Noun rules of group 2 of the Lorehold Spirit deck (issue 86, Quintorius, Loremaster): "target noncreature, nonland card from your graveyard" and "target card exiled with ~".
  */
-import { fail, literal, many, pattern, sequence } from '../../combinators';
+import { fail, literal, many, optional, pattern, sequence } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
-import { defineRule } from '../registry';
+import { defineRule, spanned } from '../registry';
 import { BOUNDARY, MODIFIER, NO_PARTS, toFilter } from './phrases';
 
 /**
  * `noun.target-nonmatching-graveyard-card`: "target noncreature, nonland card from your graveyard" (CR 404.1, 115.1, 205.2a): one card of your own graveyard that is none of the card types the
- * words leave out ("noncreature", "nonland"), each type said with its own "non", the comma between two of them optional. The engine's `notTypes` of a card in your graveyard. Read only by
- * `effect.exile`, which names it. Not read: a type that is named (that is `noun.target-graveyard-card`), another modifier ("nontoken", a color), a card of a graveyard that is not yours, the
- * plural, "up to", "target noncreature card" with no graveyard, one "non" word twice.
+ * words leave out ("noncreature", "nonland"), each type said with its own "non", the comma between two of them optional. The engine's `notTypes` of a card in your graveyard. "Up to one
+ * target ..." (CR 115.2, 601.2c: none or one target; Monastery Messenger) sets `upTo`. Read only by `effect.exile` and `effect.put-library`, which name it. Not read: a type that is named
+ * (that is `noun.target-graveyard-card`), another modifier ("nontoken", a color), a card of a graveyard that is not yours, the plural, "up to" another number, "target noncreature card" with
+ * no graveyard, one "non" word twice.
  */
 export const NOUN_TARGET_NONMATCHING_GRAVEYARD_CARD = defineRule<IrNoun>({
   id: 'noun.target-nonmatching-graveyard-card',
   family: 'noun',
-  leading: ['target'],
-  cites: ['CR 404.1 (Graveyard)', 'CR 115.1 (Targets)', 'CR 205.2a (Card Types)'],
+  leading: ['target', 'up'],
+  cites: [
+    'CR 404.1 (Graveyard)',
+    'CR 115.1 (Targets)',
+    'CR 115.2 (Targets)',
+    'CR 205.2a (Card Types)',
+  ],
   examples: [
     'target noncreature, nonland card from your graveyard',
     'target noncreature nonland card from your graveyard',
     'target nonland card from your graveyard',
     'target noncreature card from your graveyard',
     'target nonartifact, noncreature, nonland card from your graveyard',
+    'up to one target noncreature, nonland card from your graveyard',
   ],
   rejects: [
     'target noncreature, nonland card',
@@ -30,7 +37,8 @@ export const NOUN_TARGET_NONMATCHING_GRAVEYARD_CARD = defineRule<IrNoun>({
     "target noncreature, nonland card from an opponent's graveyard",
     'target noncreature, nonland cards from your graveyard',
     'two target noncreature, nonland cards from your graveyard',
-    'up to one target noncreature, nonland card from your graveyard',
+    'up to two target noncreature, nonland cards from your graveyard',
+    'up to one target noncreature, nonland cards from your graveyard',
     'target nontoken card from your graveyard',
     'target nonland creature card from your graveyard',
     'target nonland nonland card from your graveyard',
@@ -40,13 +48,15 @@ export const NOUN_TARGET_NONMATCHING_GRAVEYARD_CARD = defineRule<IrNoun>({
   ],
   parse: (ctx, pos) => {
     const r = sequence(
+      optional(spanned(literal('up to one ')), null),
       literal('target '),
       many(MODIFIER),
       pattern(new RegExp(`card${BOUNDARY}`, 'iu')),
       literal(' from your graveyard'),
     )(ctx, pos);
     if (!r.ok) return r;
-    const parts = r.value[1].reduce((acc, m) => m(acc), NO_PARTS);
+    const upToOne = r.value[0];
+    const parts = r.value[2].reduce((acc, m) => m(acc), NO_PARTS);
     // Only the words that leave a card type out: each once, at least one.
     const plain =
       parts.notTypes.length > 0 &&
@@ -87,7 +97,16 @@ export const NOUN_TARGET_NONMATCHING_GRAVEYARD_CARD = defineRule<IrNoun>({
           ),
           card: true,
         },
-        upTo: false,
+        ...(upToOne === null
+          ? { upTo: false }
+          : {
+              upTo: true,
+              count: {
+                kind: 'number' as const,
+                value: 1,
+                span: { start: upToOne.span.start + 'up to '.length, end: upToOne.span.end - 1 },
+              },
+            }),
         plural: false,
         other: false,
         span: { start: pos, end: r.pos },
