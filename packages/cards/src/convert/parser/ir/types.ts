@@ -2684,6 +2684,8 @@ export interface IrTrigger extends IrNode {
   readonly nth?: number;
   /** "... draws a card except the first one they draw in each of their draw steps" (CR 504.1): the engine's `drawn` trigger `exceptFirstInDrawStep`. */
   readonly exceptFirstInDrawStep?: true;
+  /** "... draws your first card during each of your draw steps" (CR 504.1, Wiretapping): the engine's `drawn` trigger `firstInDrawStep`. */
+  readonly firstInDrawStep?: true;
   /** 'cast': only the first spell of the kind the subject names that the actor casts each turn ("your first instant or sorcery spell each turn", CR 601.2i). */
   readonly firstOfKind?: true;
   /** 'cast': only the nth (2 or more) spell of the kind the subject names that the actor casts each turn ("your fourth noncreature spell each turn", CR 601.2i). */
@@ -3539,6 +3541,8 @@ export type IrStaticEffect =
       readonly kind: 'replaceTypes';
       readonly cardTypes: readonly string[];
       readonly subtypes: readonly string[];
+      /** "... named Legitimate Businessperson" (Witness Protection, CR 612.8): the name the object has instead of its own; only with card types. */
+      readonly name?: string;
     }
   /**
    * "Creatures you control are every creature type. The same is true for creature spells you control and creature cards you own that aren't on the battlefield." (issue 104, CR 205.3m,

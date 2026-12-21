@@ -1174,7 +1174,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     case 'drawn': {
       // CR 303.4m, 121.1, 603.2 (Curse of Fool's Wisdom): "enchanted player draws a card" is the draw trigger of the player the Aura is attached to.
       if (t.actor?.filter.enchantedPlayer === true) {
-        if (t.exceptFirstInDrawStep === true) return failure(t);
+        if (t.exceptFirstInDrawStep === true || t.firstInDrawStep === true) return failure(t);
         const missing = missingFeatures(['trigger:drawEnchantedPlayer']);
         if (missing.length > 0) return failure(t, missing);
         return ok({
@@ -1185,11 +1185,16 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       }
       const who = whoOf(t.actor);
       if (who === null) return failure(t);
+      if (t.firstInDrawStep === true) {
+        const blocked = missingFeatures(['trigger:drawnFirstInDrawStep']);
+        if (blocked.length > 0) return failure(t, blocked);
+      }
       return ok({
         kind: 'drawn',
         who,
         ...(t.nth === undefined ? {} : { nth: t.nth }),
         ...(t.exceptFirstInDrawStep === true ? { exceptFirstInDrawStep: true as const } : {}),
+        ...(t.firstInDrawStep === true ? { firstInDrawStep: true as const } : {}),
       });
     }
     case 'chapter':

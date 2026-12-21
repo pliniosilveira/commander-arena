@@ -10470,6 +10470,11 @@ export type Trigger =
        * active player makes in their draw step. Not with `nth`.
        */
       readonly exceptFirstInDrawStep?: true;
+      /**
+       * "Whenever you draw your first card during each of your draw steps" (Wiretapping, CR 504.1, 121.1): only the draw that is the first the active player makes in their
+       * draw step, whether or not it is the turn-based one. Not with `nth` or `exceptFirstInDrawStep`.
+       */
+      readonly firstInDrawStep?: true;
     }
   /**
    * "Whenever [a creature] deals combat damage [to a player | to a creature]" (CR 120.2a, 510.2, 603.2,
@@ -15581,6 +15586,11 @@ export type StaticEffect =
        * their card types. Alone: no `types`, `subtypes` or `additive`.
        */
       readonly loseCreatureTypes?: true;
+      /**
+       * "Enchanted creature ... is a green and white Citizen creature ... named Legitimate Businessperson" (Witness Protection, CR 612.8): the subject's name becomes this one and it
+       * loses any names it had, applied with the type-changing effects in timestamp order like the continuous effect `setTypes.name`. Not empty; needs `types` and no `additive`.
+       */
+      readonly name?: string;
     }
   /**
    * "Enchanted creature is a green Elk creature" (D-145, CR 613.1e, 105.3): the subject's colors are replaced by `colors` (an empty list
