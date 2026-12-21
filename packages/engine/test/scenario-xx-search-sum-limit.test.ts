@@ -113,7 +113,10 @@ describe('validation', () => {
             id: 't1',
             what: {
               kind: 'object',
-              filter: { zone: 'battlefield', manaValueAtMost: { kind: 'sum', of: [2, 3] } },
+              filter: {
+                zone: 'battlefield',
+                manaValueAtMost: { kind: 'sum', of: [2, sacrificedValue] },
+              },
             },
           },
         ],
