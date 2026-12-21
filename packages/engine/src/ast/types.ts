@@ -14136,6 +14136,12 @@ export type Replacement =
     }
   | { readonly kind: 'tokensInstead'; readonly what: ObjectFilter; readonly mode: 'double' }
   /**
+   * "If one or more creature tokens would be created under your control, three times that many of those tokens are created instead." (Ojer Taq, Deepest Foundation; CR 614.1a, 614.5,
+   * 111.2): as `double`, with three times as many: the tokens `what` matches stay what they are and are made three times over, there is no `token`. Applied once to one event (CR 614.5), so
+   * with a `double` the result is six times as many, in whatever order they apply.
+   */
+  | { readonly kind: 'tokensInstead'; readonly what: ObjectFilter; readonly mode: 'triple' }
+  /**
    * "If you would create one or more tokens, you may instead create that many 2/2 green Cat creature tokens with haste or that many 3/1 green Dog creature tokens with vigilance."
    * (Jinnie Fay, Jetmir's Second; CR 614.1a, 614.5, 616.1): an optional replacement effect of a permanent for the tokens its controller would create. When it applies, the controller
    * chooses one of `tokens` or none (declining leaves the tokens as they are): every token `what` matches among the ones created at once is replaced by as many of the token chosen

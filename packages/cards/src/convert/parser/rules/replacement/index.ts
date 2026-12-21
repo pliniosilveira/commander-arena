@@ -65,6 +65,7 @@ import { TOKEN_COPY_CHOSEN_REPLACEMENT_RULES } from './token-copy-chosen';
 import { TOKEN_EACH_OF_REPLACEMENT_RULES } from './token-each-of';
 import { TOKEN_PLUS_PREDEFINED_REPLACEMENT_RULES } from './token-plus-predefined';
 import { TOKEN_SWAP_REPLACEMENT_RULES } from './token-swap';
+import { TOKENS_TRIPLE_REPLACEMENT_RULES } from './tokens-triple';
 import { TRANSFORM_COPY_REPLACEMENT_RULES } from './transform-copy';
 import { UNLESS_RULES } from './unless';
 import { UNLESS_CAST_FROM_HAND_REPLACEMENT_RULES } from './unless-cast-from-hand';
@@ -619,6 +620,8 @@ export const REPLACEMENT_RULES = [
   ...WIN_INSTEAD_OF_DRAW_REPLACEMENT_RULES,
   // Hashaton deck, group 3 (D-378, D-379): the two replacement effects of Bard, King of Dale.
   ...HASHATON_G3_REPLACEMENT_RULES,
+  // Ojer Taq, Deepest Foundation: "If one or more creature tokens would be created under your control, three times that many of those tokens are created instead."
+  ...TOKENS_TRIPLE_REPLACEMENT_RULES,
   // Squirreled Away deck, group 1: "..., those tokens plus that many ... are created instead" and "..., instead create one of each".
   ...SQUIRREL_G1_REPLACEMENT_RULES,
   // Donatello, the Brains: "..., those tokens plus a Mutagen token are created instead."

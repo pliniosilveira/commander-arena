@@ -2332,6 +2332,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.tokens-either': asIs,
   'replacement.draw-reveal-until': asIs,
   'replacement.tokens-double': asIs,
+  'replacement.creature-tokens-triple': asIs,
   'replacement.tokens-plus-that-many': asIs,
   // Donatello, the Brains: the line of its own.
   'replacement.tokens-plus-predefined': asIs,

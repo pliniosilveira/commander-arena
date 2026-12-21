@@ -460,6 +460,7 @@ describe('unmatched abilities', () => {
       'replacement.win-instead-of-draw',
       'replacement.draw-instead',
       'replacement.tokens-double',
+      'replacement.creature-tokens-triple',
       'replacement.tokens-plus-that-many',
       'replacement.tokens-plus-predefined',
       'replacement.predefined-tokens-plus-additional',

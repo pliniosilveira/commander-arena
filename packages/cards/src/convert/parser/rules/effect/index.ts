@@ -1539,6 +1539,22 @@ const TO_THE_BATTLEFIELD_TRANSFORMED: Parser<IrZoneSpec> = map(
     }),
 );
 
+/**
+ * " to the battlefield tapped and transformed", then the control when the text says it (Ojer Taq, Deepest Foundation; CR 712.14a, 110.2a): the card of the dying permanent enters
+ * tapped with its back face up. Only "it" of a dies trigger reads it (`RETURN_IT_TO_BATTLEFIELD`); the lowering refuses it anywhere else.
+ */
+const TO_THE_BATTLEFIELD_TAPPED_TRANSFORMED: Parser<IrZoneSpec> = map(
+  spanned(
+    sequence(literal(' to the battlefield tapped and transformed'), optional(UNDER_CONTROL, null)),
+  ),
+  ({ value: [, whose], span }) =>
+    zone('effect.return', span, 'battlefield', {
+      tapped: true,
+      transformed: true,
+      ...(whose === null ? {} : { whose }),
+    }),
+);
+
 /** "Return it to the battlefield face down under your control" (Ashcloud Phoenix): the card a creature became, entering face down. */
 const RETURN_IT_FACE_DOWN: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec }> = quiet(
   map(
@@ -1563,7 +1579,7 @@ const RETURN_IT_TO_BATTLEFIELD: Parser<{ objects: IrNoun | IrNounList; to: IrZon
         operands(['noun.it'], 'effect.return'),
         // Jolted Awake (issue 114): "return it from your graveyard to the battlefield", the zone said of the target card an earlier sentence chose.
         optional(literal(' from your graveyard'), null),
-        TO_THE_BATTLEFIELD,
+        choice(TO_THE_BATTLEFIELD_TAPPED_TRANSFORMED, TO_THE_BATTLEFIELD),
       ),
       ([, objects, , to]): { objects: IrNoun | IrNounList; to: IrZoneSpec } => ({ objects, to }),
     ),
@@ -1964,6 +1980,8 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     "return this card to its owner's hand",
     // Princess Yue: the card a dying creature became, back onto the battlefield.
     'return this card to the battlefield tapped under your control',
+    // Ojer Taq, Deepest Foundation (CR 712.14a): the card of the dying permanent, back tapped with its back face up.
+    "return it to the battlefield tapped and transformed under its owner's control",
     // Journey to Eternity (CR 712.14a): the card of the Aura, back with its back face up.
     'return this card to the battlefield transformed under your control',
     'return this card to the battlefield transformed',
@@ -2012,6 +2030,8 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     'return to your hand target creature card in a graveyard',
     "return that card to its owner's hand",
     'return that card to the battlefield tapped under your command',
+    'return it to the battlefield tapped and transformed under their control',
+    'return it to the battlefield tapped and transformed face down',
     "return this card to its owner's library",
     "return this card from your graveyard to its owner's hand",
     'return this card to your hand',

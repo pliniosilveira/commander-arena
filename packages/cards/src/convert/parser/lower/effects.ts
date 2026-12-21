@@ -1422,6 +1422,43 @@ const RETURN: Lowering<IrClause, Effects> = {
     ) {
       return failure(clause);
     }
+    // "When ~ dies, return it to the battlefield tapped and transformed under its owner's control" (Ojer Taq, Deepest Foundation, CR 712.14a, 700.4, 603.10a, 110.2a): "it" of a dies trigger
+    // is the card the permanent became in the graveyard (as for "return it to the battlefield" above); it enters with its back face up, a card with no back face as it is.
+    if (
+      to.transformed === true &&
+      zone === 'battlefield' &&
+      ctx.diesTrigger &&
+      !ctx.auraDies &&
+      chosen?.kind === 'noun' &&
+      chosen.det === 'triggerSubject' &&
+      /^it$/iu.test(chosen.filter.raw.trim()) &&
+      to.counters === undefined &&
+      operand(clause, 'attachTo') === undefined
+    ) {
+      const blocked = missingFeatures([
+        'selector:triggerCard',
+        'selector:triggerSubject',
+        'ability:enterTransformed',
+      ]);
+      if (blocked.length > 0) return failure(clause, blocked);
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'moveToZone',
+            objects:
+              ctx.triggerCardZones === undefined
+                ? { kind: 'triggerCard' }
+                : { kind: 'triggerCard', zones: [...ctx.triggerCardZones] },
+            to: 'battlefield',
+            controller: to.whose ?? 'you',
+            ...(to.tapped === true ? { tapped: true } : {}),
+            transformed: true,
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     // "... then return this card to the battlefield transformed under your control" (Journey to Eternity, CR 712.14a): the Aura card that went to the graveyard with the creature it
     // enchanted, entering with its back face up. Read nowhere else: "transformed" is never dropped from another return.
     if (to.transformed === true) {

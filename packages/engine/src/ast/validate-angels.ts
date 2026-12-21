@@ -474,6 +474,7 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
           'plusThatMany',
           'swap',
           'double',
+          'triple',
           'eachOf',
           'copyChosen',
           'either',
@@ -528,8 +529,8 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
             'a replacement by copies of a creature applies to every token: no filter',
           );
         }
-      } else if (r.mode === 'double') {
-        // D-378 (CR 614.1a): "twice that many of those tokens" makes more of the tokens `what` names, not a token of its own.
+      } else if (r.mode === 'double' || r.mode === 'triple') {
+        // D-378 (CR 614.1a): "twice (three times) that many of those tokens" makes more of the tokens `what` names, not a token of its own.
         if ((r as { token?: unknown }).token !== undefined) {
           issue(out, `${path}.token`, 'a doubling of tokens makes no token of its own');
         }

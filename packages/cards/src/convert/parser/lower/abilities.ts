@@ -2144,6 +2144,19 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     void zone;
     return built({ kind: 'tokensInstead', what: filter, mode: 'double' });
   }
+  if (event.verb === 'tokensInstead' && event.args.triple !== undefined) {
+    // "If one or more creature tokens would be created under your control, three times that many of those tokens are created instead." (Ojer Taq, Deepest Foundation, CR 614.1a, 614.5): the
+    // engine's `tokensInstead` in `triple` mode of the permanent, which names the tokens and makes no token of its own.
+    const objects = event.args.what;
+    if (objects?.kind !== 'noun') return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:tokensInstead']);
+    if (blocked !== null) return blocked;
+    const what = lowerFilter(objects);
+    if (!what.ok) return what;
+    const { zone, ...filter } = what.value;
+    void zone;
+    return built({ kind: 'tokensInstead', what: filter, mode: 'triple' });
+  }
   if (event.verb === 'tokensInstead' && event.args.either !== undefined) {
     // "If you would create one or more tokens, you may instead create that many 2/2 green Cat creature tokens with haste or that many 3/1 green Dog creature tokens with vigilance."
     // (Raining Cats and Dogs deck group 3, Jinnie Fay, CR 614.1a, 616.1): the engine's `tokensInstead` in `either` mode, whose tokens are the two the text describes.

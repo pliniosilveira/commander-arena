@@ -132,7 +132,7 @@ describe('the Colossus in a game (3 seats)', () => {
     expect(g.events.some((e) => e.kind === 'died')).toBe(false);
     expect(g.events).toContainEqual(expect.objectContaining({ kind: 'libraryShuffled', seat: 1 }));
     expect(g.events).toContainEqual(
-      expect.objectContaining({ kind: 'cardsRevealed', names: [COLOSSUS.name] }),
+      expect.objectContaining({ kind: 'cardsRevealed', seat: 1, names: [COLOSSUS.name] }),
     );
     g.expect.librarySize(0, 12);
     g.expect.librarySize(2, 12);
