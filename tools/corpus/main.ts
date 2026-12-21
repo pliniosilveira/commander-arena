@@ -9,7 +9,7 @@ import { analyzeFile } from './analyze.ts';
 import { type Options, parseOptions, USAGE } from './args.ts';
 import { buildBacklog } from './backlog.ts';
 import { checkAgainstBaseline, makeBaseline, readBaseline, renderBaseline } from './baseline.ts';
-import { coverageStats, reasonBreakdown, stopPositions } from './coverage.ts';
+import { coverageStats, reasonBreakdown, stopPositions, topByRank } from './coverage.ts';
 import { downloadOracleCards } from './download.ts';
 import { extract } from './extract.ts';
 import { fromIssue } from './from-issue.ts';
@@ -129,6 +129,20 @@ export async function run(argv: readonly string[], io: Io, deps: Deps): Promise<
   }
 
   const stats = coverageStats(result.cards);
+  // The unsupported cards of the 1,500 most popular, most popular first, each with what stops it (the CI log is where a cloud session reads them).
+  const topNames = new Set(topByRank(result.cards, 1500).map((card) => card.name));
+  const blocked = result.unsupported
+    .filter((card) => topNames.has(card.stored.name))
+    .sort((a, b) => (a.stored.edhrecRank ?? 0) - (b.stored.edhrecRank ?? 0));
+  if (blocked.length > 0) {
+    io.out(`Unsupported in the top 1,500 (${blocked.length}):`);
+    for (const card of blocked) {
+      const why = card.support.unparsed[0]?.text ?? card.support.reasons[0] ?? '';
+      io.out(
+        `  ${card.stored.edhrecRank} ${card.stored.name} :: ${why.replace(/\s+/g, ' ').slice(0, 160)}`,
+      );
+    }
+  }
   const scope = options.all ? 'all-cards' : 'commander-legal';
   if (options.check) {
     const baseline = await readBaseline(baselineFile);
