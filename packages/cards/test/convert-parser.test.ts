@@ -1834,6 +1834,7 @@ describe('unmatched abilities', () => {
       'effect.reverse-turn-order',
       'effect.cast-as-though-flash',
       'effect.activate-loyalty-at-instant-speed',
+      'effect.may-look-and-play-top-pay-life',
       'effect.lead-flash-spells-and-enter-counters',
       'effect.player-mana-ability',
       'effect.spend-only-qualities',

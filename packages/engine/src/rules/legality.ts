@@ -58,6 +58,7 @@ import { hasGrantedJumpStart } from './jump-start-grant';
 import { hasKeyword } from './keywords';
 import { asFace, castableFaces, choosesFace, hasFuse, isOmenFace } from './layouts';
 import { libraryLandPermission } from './library-play';
+import { anyLibraryTopGrant } from './library-top-grant';
 import { linkedExilePlayPermitted } from './linked-exile-play';
 import { madnessCostOf } from './madness';
 import { hasGrantedRetrace, staticEscapeOf } from './mana-cost-keyword-grant';
@@ -1047,7 +1048,7 @@ export function onceCastUse(
   alternative: CastAlternative | undefined,
 ): ObjectId | null {
   if (alternative !== 'free' && alternative !== 'lifeForMana') return null;
-  if (onceCastSources(state).length === 0) return null;
+  if (onceCastSources(state).length === 0 && !anyLibraryTopGrant(state)) return null;
   if (obj.zone !== 'hand' && obj.zone !== 'command' && obj.zone !== 'library') return null;
   if (obj.prepareOf !== undefined) return null;
   if (obj.zone !== 'library') {
@@ -1566,7 +1567,9 @@ export function alternativeCastObjects(
         )
       : []),
     // CR 118.9 (`castOnceEachTurn`): the top card of the library, which a permanent may let the seat cast for the alternative cost ("from your hand or the top of your library").
-    ...((kind === 'free' || kind === 'lifeForMana') && onceCastSources(state).length > 0
+    // Gwenom, Remorseless: or an effect that lets the seat cast it for life (`grantPlayFromLibraryTop`).
+    ...((kind === 'free' || kind === 'lifeForMana') &&
+    (onceCastSources(state).length > 0 || (kind === 'lifeForMana' && anyLibraryTopGrant(state)))
       ? getSeat(state, seat).library.slice(0, 1)
       : []),
     // Tlincalli Hunter (CR 118.9): the cards in exile the seat may cast, for an alternative cost a permanent gives for spells cast from exile.

@@ -4094,6 +4094,13 @@ export type ContinuousChange =
    */
   | { readonly kind: 'playerInstantSpeedLoyalty'; readonly planeswalkers: ObjectFilter }
   /**
+   * "Until end of turn, you may look at the top card of your library any time and you may play cards from the top of your library. If you cast a spell this way, pay life equal to its
+   * mana value rather than pay its mana cost" (`grantPlayFromLibraryTop`, CR 401.5, 305.1, 118.9): the effect's `players` may play the top card of their own library while it lasts, a
+   * spell for the alternative cost `lifeForMana` only, and see it when `look`. `source` is the object whose ability made the effect, as it was then (kept on a spell cast with it,
+   * `StackData.castOnce`). No layer: read where casting, land plays and the view are decided (`rules/library-top-grant.ts`).
+   */
+  | { readonly kind: 'playerPlayFromLibraryTop'; readonly source: ObjectId; readonly look: boolean }
+  /**
    * "Until your next turn, each creature you control enters with an additional +1/+1 counter on it" (`grantEntersWithCounters`, CR 614.1c, 614.12): while it lasts, each permanent that
    * `what` matches (`controller: 'you'` is the one effect `players` names) enters with `count` more counters of the kind. No layer: read as a permanent enters (`rules/enters-group.ts`).
    */

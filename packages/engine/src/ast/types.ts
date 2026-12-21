@@ -8093,6 +8093,20 @@ export type Effect =
       readonly duration: 'untilEndOfTurn';
     }
   /**
+   * "Until end of turn, you may look at the top card of your library any time and you may play cards from the top of your library. If you cast a spell this way, pay life equal to
+   * its mana value rather than pay its mana cost." (Gwenom, Remorseless; CR 401.5, 305.1, 305.2a, 601.3, 118.9, 118.9a, 107.3b, 611.2a, 611.2c): until end of turn each player the
+   * selector names (fixed as the effect begins) may play the top card of their own library: a land as one of their land plays, a spell at the timing of its types for the alternative
+   * cost `lifeForMana` only (life equal to its mana value, X 0, additional costs paid, no other alternative cost). With `look` the player may also look at that card any time
+   * (`SeatView.libraryTop`). `lifeForMana` is the only kind of cast built: a plain "you may play cards from the top of your library" for the mana cost is not this node.
+   */
+  | {
+      readonly kind: 'grantPlayFromLibraryTop';
+      readonly player: PlayerSelector;
+      readonly look?: true;
+      readonly lifeForMana: true;
+      readonly duration: 'untilEndOfTurn';
+    }
+  /**
    * "Until your next turn, each creature you control enters with an additional +1/+1 counter on it." (CR 614.1c, 614.12, 122.6, 611.2a): until the duration ends, a replacement effect
    * of the game (not of a permanent) for the permanents that enter and that `what` matches (`controller: 'you'` is the controller of the effect, read against the permanent as it
    * would be on the battlefield): each enters with `count` more counters of the kind, as `othersEnterWithCounters` does for a permanent. Cards, tokens and copies that become tokens
