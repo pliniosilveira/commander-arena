@@ -108,3 +108,68 @@ describe(`Evershrike's Gift: "{1}{W}, Blight 2: Return this card from your grave
     g.expect.derived(OX.name, { keywords: ['flying'] });
   });
 });
+
+const MOUNTAIN_KING = real("The Mountain-king's Return");
+const LIBRARY = Array.from({ length: 8 }, () => 'Plains');
+
+describe("The Mountain-king's Return: \"I — Recruit.\" (CR 701.70a, 714.2b)", () => {
+  function game(top: string) {
+    return scenario({ seats: 3 })
+      .define(MOUNTAIN_KING)
+      .define(OX)
+      .seat(0)
+      .hand(MOUNTAIN_KING.name, 'Island')
+      .battlefield('Plains', { count: 3 })
+      .library(top, ...LIBRARY)
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0 })
+      .build();
+  }
+
+  function castAndRecruit(g: ReturnType<typeof game>, discard: string) {
+    g.act(0).cast(MOUNTAIN_KING.name, { pay: true });
+    g.passAll();
+    g.expect.zone(MOUNTAIN_KING.name, 'battlefield', { seat: 0 });
+    g.expect.pending('chooseCards', 0);
+    g.act(0).chooseCards(discard);
+    g.expect.zone('Island', 'hand', { seat: 0 });
+  }
+
+  test('chapter I draws, then discards; a nonland card discarded makes a 1/1 white Human Soldier', () => {
+    const g = game(OX.name);
+    castAndRecruit(g, OX.name);
+    g.expect.zone(OX.name, 'graveyard', { seat: 0 });
+    g.expect.zone('Human Soldier', 'battlefield', { seat: 0 });
+    g.expect.pt('Human Soldier', 1, 1);
+    g.expect.invariants();
+  });
+
+  test('a land discarded makes no token', () => {
+    const g = game('Forest');
+    castAndRecruit(g, 'Forest');
+    g.expect.zone('Forest', 'graveyard', { seat: 0 });
+    g.expect.noObject('Human Soldier');
+  });
+
+  test('chapter II returns the discarded creature card, chapter III puts a counter on a creature', () => {
+    const g = game(OX.name);
+    castAndRecruit(g, OX.name);
+    g.advanceTo('precombatMain', { turn: g.state.turn.number + 3 });
+    if (g.state.pending?.kind === 'targets') {
+      g.act(0).chooseTargets({ name: OX.name, zone: 'graveyard', seat: 0 });
+    }
+    g.passAll();
+    g.expect.zone(OX.name, 'battlefield', { seat: 0 });
+    g.advanceTo('precombatMain', { turn: g.state.turn.number + 3 });
+    // "up to one target creature": the Ox, among the Ox and the Human Soldier.
+    g.expect.pending('targets', 0);
+    g.act(0).chooseTargets(OX.name);
+    g.passAll();
+    g.expect.counters(OX.name, { '+1/+1': 1 });
+    g.expect.zone(MOUNTAIN_KING.name, 'graveyard', { seat: 0 });
+    g.expect.invariants();
+  });
+});
