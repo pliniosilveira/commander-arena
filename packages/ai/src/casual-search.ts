@@ -25,6 +25,7 @@ import { choosePutOnTop } from './casual-library';
 import { chooseLifePaidTake } from './casual-look-pay-life';
 import { chooseLeastWorthCard } from './casual-pair';
 import { chooseCardToSetAside, chooseSeparation } from './casual-piles';
+import { chooseSplice } from './casual-splice';
 import { findObject, isLand, manaValueOf } from './casual-view';
 
 /** The colour of a basic land, from its land type (CR 305.6), or null for any other card. */
@@ -287,6 +288,8 @@ function chooseSplitPile(view: GameView, d: ChooseCardsDecision): Action {
 }
 
 export function chooseCardsFromZone(view: GameView, d: ChooseCardsDecision): Action {
+  // CR 702.47a, 601.2b: the cards of the hand spliced onto the Arcane spell being cast.
+  if (d.purpose === 'splice') return chooseSplice(view, d);
   if (d.purpose === 'putOnTop') return choosePutOnTop(view, d);
   // CR 118.8, 601.2b (Gorex, the Tombshell): "you may exile any number of creature cards from your graveyard" as the spell is cast: every one allowed, since each makes the spell cheaper and the
   // spell may have been listed as castable only because of them.
