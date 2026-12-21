@@ -14974,6 +14974,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'a limit that is the result of a die needs a rollDie before it in the same sequence (of two dice for the other result)',
         );
       }
+      // CR 510.2, 202.3 (Buster Sword): "with mana value less than or equal to that damage": the damage of the event that caused the trigger, which only such a trigger has.
+      if (dieLimit === 'triggerDamage' && scope.triggerDamage !== true) {
+        issue(
+          out,
+          `${path}.objects.filter.manaValueAtMost`,
+          "'triggerDamage' needs a triggered ability whose trigger is damage being dealt (dealtDamage, dealsCombatDamage, dealsDamage or noncombatDamageDealt) or life being gained (lifeGained)",
+        );
+      }
       // CR 608.2g: "then they may cast that card": another player casts the cards an earlier effect exiled.
       if (e.player !== undefined) {
         checkPlayerSelector(e.player, `${path}.player`, scope, out);

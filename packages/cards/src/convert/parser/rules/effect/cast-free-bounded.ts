@@ -151,8 +151,87 @@ export const EFFECT_CAST_HAND_SPELL_FREE_EQUAL_OR_LESSER = defineRule<Clauses>({
   },
 });
 
+const DAMAGE_ID = 'effect.cast-hand-spell-free-at-most-damage';
+
+/**
+ * `effect.cast-hand-spell-free-at-most-damage`: "(you may) cast a spell from your hand with mana value less than or equal to that damage without paying its mana cost" (Buster Sword;
+ * CR 608.2g, 118.9, 202.3, 510.2). Not a target: the controller chooses the card as the effect resolves, among the nonland cards of their hand. "That damage" is the damage of the combat
+ * damage event that caused the trigger, which the lowering reads and refuses where the ability has no such event. The engine's `castFree` of a choice from the controller's hand whose limit
+ * is that damage. Not read: a kind of spell, another place than your hand, another comparison, "that much", "the damage", paying the mana cost, a second instruction joined to it.
+ */
+export const EFFECT_CAST_HAND_SPELL_FREE_AT_MOST_DAMAGE = defineRule<Clauses>({
+  id: DAMAGE_ID,
+  family: 'effect',
+  leading: ['cast', 'you'],
+  cites: [
+    'CR 608.2g (Resolving Spells and Abilities)',
+    'CR 118.9 (Alternative Costs)',
+    'CR 202.3 (Mana Value)',
+    'CR 510.2 (Combat Damage Step)',
+  ],
+  examples: [
+    'you may cast a spell from your hand with mana value less than or equal to that damage without paying its mana cost',
+    'cast a spell from your hand with mana value less than or equal to that damage without paying its mana cost',
+  ],
+  rejects: [
+    'you may cast a creature spell from your hand with mana value less than or equal to that damage without paying its mana cost',
+    'you may cast a spell from your graveyard with mana value less than or equal to that damage without paying its mana cost',
+    'you may cast a spell from a hand with mana value less than or equal to that damage without paying its mana cost',
+    'you may cast a spell from your hand with mana value less than that damage without paying its mana cost',
+    'you may cast a spell from your hand with mana value greater than or equal to that damage without paying its mana cost',
+    'you may cast a spell from your hand with mana value less than or equal to the damage without paying its mana cost',
+    'you may cast a spell from your hand with mana value less than or equal to that damage',
+    'you may cast a spell from your hand with mana value less than or equal to that damage without paying its mana cost and draw a card',
+    'you may cast a spell from your hand with mana value less than or equal to that damage without paying its mana cost, then draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const head = spanned(
+      sequence(
+        optional(literal('you may '), null),
+        literal('cast a spell from your hand with mana value less than or equal to '),
+        spanned(literal('that damage')),
+        literal(' without paying its mana cost'),
+        // Nothing joined to the clause: a join says a second instruction, which is not read.
+        pattern(new RegExp(`${BOUNDARY}(?!,| and\\b| then\\b)`, 'u')),
+      ),
+    )(ctx, pos);
+    if (!head.ok) return fail(ctx, pos);
+    const [may, , damage] = head.value.value;
+    const span = head.value.span;
+    const spells: IrNoun = {
+      kind: 'noun',
+      det: 'a',
+      filter: {
+        zone: 'hand',
+        controller: 'you',
+        card: true,
+        notTypes: ['land'],
+        raw: ctx.text.slice(span.start, span.end),
+      },
+      upTo: false,
+      plural: false,
+      other: false,
+      span,
+      rule: DAMAGE_ID,
+    };
+    const valueLimit: IrAmount = { kind: 'triggerDamage', span: damage.span };
+    const args: Record<string, IrArg> = { spells, valueLimit };
+    return {
+      ok: true,
+      value: [
+        {
+          ...makeClause(DAMAGE_ID, 'castChosenGraveyardSpell', args, span),
+          optional: may !== null,
+        },
+      ],
+      pos: head.pos,
+    };
+  },
+});
+
 // Read quietly: these start like the plain exile and cast rules, so they must not move the point where a line they do not read stops.
 export const CAST_FREE_BOUNDED_EFFECT_RULES = [
   EFFECT_EXILE_TOP_X_CAST_FREE_SPLIT,
   EFFECT_CAST_HAND_SPELL_FREE_EQUAL_OR_LESSER,
+  EFFECT_CAST_HAND_SPELL_FREE_AT_MOST_DAMAGE,
 ].map(quietly);

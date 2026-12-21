@@ -7114,7 +7114,9 @@ function runEffect(
         ((limit.kind === 'manaValueOf' && limit.of.kind === 'target') ||
           // Arcane Endeavor (CR 706.3, 608.2h): "less than or equal to the other result": the result of the roll of this resolution, fixed as the effect starts.
           limit.kind === 'dieResult' ||
-          limit.kind === 'otherDieResult')
+          limit.kind === 'otherDieResult' ||
+          // Buster Sword (CR 603.7c, 202.3): "less than or equal to that damage": the damage of the event that triggered the ability, fixed as the effect starts.
+          limit.kind === 'triggerDamage')
           ? {
               ...effect.objects,
               filter: {
