@@ -1558,11 +1558,25 @@ function searchInstructions(
   const perSeat =
     landsBy !== null ||
     (typeof effect.maxAmount === 'object' && effect.maxAmount.kind === 'statGapToMost');
-  const search =
+  const counted =
     // D-626 (CR 608.2c): "up to X" is read as the search begins.
     effect.maxAmount === undefined
       ? effect
       : { ...effect, max: Math.max(0, amountOf(state, effect.maxAmount, ctx, targets)) };
+  // CR 107.3c, 202.3, 608.2h (Eldritch Evolution): "mana value X or less, where X is 2 plus the sacrificed creature's mana value": the sum is worked out as the search begins (the sacrificed
+  // creature as it last was), and the decision about the cards carries the number, since it is answered after this effect has ended.
+  const limit = counted.filter.manaValueAtMost;
+  const search =
+    typeof limit === 'object' &&
+    (limit.kind === 'sum' || (limit.kind === 'manaValueOf' && limit.of.kind === 'sacrificedCost'))
+      ? {
+          ...counted,
+          filter: {
+            ...counted.filter,
+            manaValueAtMost: Math.max(0, amountOf(state, limit, ctx, targets)),
+          },
+        }
+      : counted;
   const maxBySeat: Record<number, number> = {};
   if (landsBy !== null) {
     for (const seat of seats) maxBySeat[seat] = landsBy[seat] ?? 0;

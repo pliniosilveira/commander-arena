@@ -924,6 +924,9 @@ export function checkFilter(
       // Arcane Endeavor (CR 706.3): "less than or equal to the other result", a result of the dice rolled earlier in the resolution (the castFree check reads the roll before it).
       (limitKey === 'manaValueAtMost' &&
         (a?.kind === 'dieResult' || a?.kind === 'otherDieResult')) ||
+      // CR 107.3c, 202.3, 608.2h (Eldritch Evolution): "mana value X or less, where X is 2 plus the sacrificed creature's mana value", in the filter of a search: a sum read as the search begins
+      // (`checkSearch` checks its parts).
+      (limitKey === 'manaValueAtMost' && where.searchLimitOk === true && isSearchLimitAmount(a)) ||
       countOfTargetControllerGraveyard ||
       // CR 608.2h (Epistolary Librarian): "mana value X or less, where X is the number of attacking creatures": a count of the objects a filter names as the effect resolves, the
       // filter naming no target, no object an earlier instruction moved, no trigger subject and no X.
@@ -1444,6 +1447,18 @@ export function checkFilter(
   }
 }
 
+/**
+ * CR 107.3c, 202.3, 608.2h (Eldritch Evolution): the amounts a search reads as its mana value limit as it begins (`searchInstructions` works them out and the decision carries the number):
+ * a sum, or the mana value of the creature the cost sacrificed.
+ */
+export function isSearchLimitAmount(a: unknown): boolean {
+  const amount = a as { kind?: string; of?: { kind?: string } } | undefined;
+  return (
+    amount?.kind === 'sum' ||
+    (amount?.kind === 'manaValueOf' && amount.of?.kind === 'sacrificedCost')
+  );
+}
+
 /** Where a filter is read (D-437): on the stack (a member of a disjunction of the outer filter's spells), or as the object a spell targets. */
 interface FilterWhere {
   readonly onStack?: boolean;
@@ -1460,6 +1475,8 @@ interface FilterWhere {
   readonly toughnessLimitOk?: boolean;
   /** CR 603.10a (Cass, Hand of Vengeance): what the trigger of the ability is about, for `attachedTo` `triggerSubject` in a choice of the effect. */
   readonly triggerSubject?: 'permanent' | 'stack';
+  /** CR 107.3c, 202.3 (Eldritch Evolution): the filter of a `search`, which reads a `sum` as its `manaValueAtMost` as the search begins. */
+  readonly searchLimitOk?: boolean;
 }
 
 /** The parts of a filter a host named by `attachedTo` may have (D-422): what layers 1, 4 and 5 give it, and its controller; nothing of layers 6 and 7, nothing of the game. */
@@ -9001,7 +9018,11 @@ function checkSearch(
   if (filter === undefined || filter === null || typeof filter !== 'object') {
     issue(out, `${path}.filter`, 'a search needs a filter (use {} for "a card")');
   } else {
-    checkFilter(filter, `${path}.filter`, out);
+    checkFilter(filter, `${path}.filter`, out, undefined, undefined, { searchLimitOk: true });
+    // CR 107.3c, 608.2h (Eldritch Evolution): the sum a search reads as its limit, with parts any amount of the effect may read.
+    if (isSearchLimitAmount(filter.manaValueAtMost)) {
+      checkAmount(filter.manaValueAtMost as Amount, `${path}.filter.manaValueAtMost`, scope, out);
+    }
     // CR 107.3a: "a creature card with mana value X or less" reads the X announced for the spell that is resolving.
     if (
       (filter.manaValueAtMost as { kind?: string } | undefined)?.kind === 'x' &&

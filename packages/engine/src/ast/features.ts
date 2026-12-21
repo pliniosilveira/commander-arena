@@ -2172,6 +2172,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'searchZones',
     // "Search your library for any number of creature cards with total mana value 6 or less" (CR 701.23, 202.3; `search.totalManaValue`).
     'searchTotalManaValue',
+    // Eldritch Evolution (CR 107.3c, 202.3, 701.23): "a creature card with mana value X or less, where X is 2 plus the sacrificed creature's mana value" (`search.filter.manaValueAtMost` of a `sum`).
+    'searchManaValueAmount',
     // Canoptek Wraith (CR 201.2, 701.23): "search your library for up to two basic land cards which have the same name as the chosen land" (`search.sameNameAs`).
     'searchSameNameAs',
     // "Search your library for any number of creature cards" (CR 701.23; `search.anyNumber`).
@@ -4395,6 +4397,8 @@ export const SELECTOR_KINDS = [
   'searchZones',
   /** "Any number of creature cards with total mana value 6 or less" (CR 701.23, 202.3): the engine's `search.totalManaValue`. */
   'searchTotalManaValue',
+  /** "A creature card with mana value X or less, where X is 2 plus the sacrificed creature's mana value" (Eldritch Evolution, CR 107.3c, 202.3, 701.23): the engine's `search.filter.manaValueAtMost` of a `sum`. */
+  'searchManaValueAmount',
   /** "Search your library for up to two basic land cards which have the same name as the chosen land" (Canoptek Wraith, CR 201.2, 701.23): the engine's `search.sameNameAs`. */
   'searchSameNameAs',
   /** "Any number of creature cards" (CR 701.23): the engine's `search.anyNumber`. */

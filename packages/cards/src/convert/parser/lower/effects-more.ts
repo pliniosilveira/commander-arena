@@ -136,7 +136,33 @@ export const SEARCH: Lowering<IrClause, Effects> = {
     // "a creature card with mana value X or less" (Finale of Devastation, CR 107.3a, 202.3): the X announced for the spell, so only the text of a spell with an X of its own
     // reads it; a card in a library or a graveyard counts an {X} in its own cost as 0 (CR 202.3e).
     let limit: Amount | undefined;
-    if (atMostX === true) {
+    // Eldritch Evolution (CR 107.3c, 202.3): "with mana value X or less, where X is 2 plus the sacrificed creature's mana value": the sentence defines the X, read as the search
+    // resolves, and the spell announces none. Said of no noun that does not read an X.
+    const limitArg = arg(clause, 'limitAmount');
+    if (limitArg !== undefined) {
+      if (atMostX !== true || !isIrAmount(limitArg) || totalMV !== undefined || ctx.xIs !== null) {
+        return failure(clause);
+      }
+      const missing = missingFeatures([
+        'selector:manaValueAtMost',
+        'selector:searchManaValueAmount',
+      ]);
+      if (missing.length > 0)
+        return { ok: false, needs: missing, at: cards.span, rule: cards.rule };
+      const amount = lowerAmount(limitArg, ctx, clause.rule);
+      if (!amount.ok) return amount;
+      // The engine reads a sum, or the mana value of what the cost sacrificed, as the limit of a search; any other amount is another feature (a number the game reads, the X of the spell).
+      if (
+        typeof amount.value !== 'object' ||
+        !(
+          amount.value.kind === 'sum' ||
+          (amount.value.kind === 'manaValueOf' && amount.value.of.kind === 'sacrificedCost')
+        )
+      ) {
+        return failure(clause);
+      }
+      limit = amount.value;
+    } else if (atMostX === true) {
       if (ctx.owner !== 'spell' || ctx.xIs !== null || totalMV !== undefined) {
         return failure(clause);
       }
