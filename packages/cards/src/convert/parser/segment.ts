@@ -1156,6 +1156,9 @@ const FIGHTS_TARGET = /^[^.]* fights [^.]*target [^.]*\.$/i;
 const EXILE_IF_THAT_WOULD_DIE_THIS_TURN =
   /^if that creature would die this turn, exile it instead\.$/i;
 const IF_YOU_DONT_HAND = /^if you don['’]t, put it into your hand\.$/i;
+/** "If its mana value is less than or equal to the number of lands you control, put it onto the battlefield." (Part in Friendship, CR 202.3, 608.2c): the test of the card a reveal found, before "Otherwise, put it into your hand." (`effect.reveal-until-mana-value-branch`). */
+const IF_ITS_MANA_VALUE_AT_MOST_ONTO =
+  /^if its mana value is less than or equal to [^.]*, put it onto the battlefield\.$/i;
 
 /**
  * "Exile cards from the top of your library until you exile a nonland card. You may cast it without paying its mana cost if that spell's
@@ -2923,6 +2926,16 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     } else if (
       a !== undefined &&
       d !== undefined &&
+      said(a, REVEAL_UNTIL) &&
+      said(b, IF_ITS_MANA_VALUE_AT_MOST_ONTO) &&
+      said(c, OTHERWISE_PUT_INTO_HAND) &&
+      said(d, PUT_THE_REST)
+    ) {
+      out.push({ start: a.start, end: d.end });
+      i += 3;
+    } else if (
+      a !== undefined &&
+      d !== undefined &&
       said(a, LOOK_AT_TOP) &&
       said(b, PUT_FROM_AMONG_ONTO) &&
       said(c, IF_EQUIPMENT_ATTACH) &&
@@ -3433,7 +3446,9 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           said(b, CAST_FROM_AMONG_FREE) ||
           said(b, CAST_FROM_AMONG_WITH_LIMIT_FREE))) ||
         (said(a, REVEAL_THE_TOP) && said(b, PUT_FROM_AMONG_REVEALED)) ||
-        (said(a, REVEAL_TOP_X_WHERE) && said(b, CAST_FROM_AMONG_REVEALED))) &&
+        // Hatchery Spider (CR 701.20a, 107.3c): "You may put a green permanent card with mana value X or less from among them onto the battlefield." after the reveal of X cards.
+        (said(a, REVEAL_TOP_X_WHERE) &&
+          (said(b, CAST_FROM_AMONG_REVEALED) || said(b, PUT_FROM_AMONG_ONTO)))) &&
       (said(c, PUT_THE_REST) ||
         (said(a, LOOK_AT_TOP) && said(b, TAKE_FROM_AMONG) && said(c, THEN_PUT_THE_REST)))
     ) {
