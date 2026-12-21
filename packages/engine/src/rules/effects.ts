@@ -4600,6 +4600,25 @@ function runEffect(
       });
     }
 
+    case 'yourPlaneswalkersLoyaltyTimesThisTurn': {
+      // CR 606.3, 611.2c (Urza Assembles the Titans): a rule of the game for the controller until the end of the turn, read as each planeswalker's limit is counted (`rules/loyalty.ts`),
+      // so it covers a planeswalker that comes under their control later in the turn, and it lasts after its source has left the battlefield.
+      const [timestamp, stamped] = allocateTimestamp(state);
+      return done({
+        ...stamped,
+        continuousEffects: [
+          ...stamped.continuousEffects,
+          {
+            id: `ce${timestamp}`,
+            timestamp,
+            objects: [],
+            until: 'endOfTurn',
+            change: { kind: 'loyaltyTimesOfSeat', seat: res.controller, times: effect.times },
+          },
+        ],
+      });
+    }
+
     case 'forgetLoyaltyActivations': {
       // CR 606.3 (The Chain Veil): the loyalty activations of these permanents this turn no longer count toward the limit of one.
       const ids = new Set(resolveObjects(state, effect.objects, ctx, targets));

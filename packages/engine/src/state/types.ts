@@ -3869,6 +3869,12 @@ export type ContinuousChange =
    */
   | { readonly kind: 'loyaltyTimes'; readonly times: number }
   /**
+   * "You may activate the loyalty abilities of planeswalkers you control twice this turn rather than only once" (`yourPlaneswalkersLoyaltyTimesThisTurn`, Urza Assembles the Titans,
+   * CR 606.3, 611.2c): the loyalty abilities of every planeswalker `seat` controls when the limit is counted, not only the ones it controlled as the effect began, may be activated
+   * `times` times this turn. `objects` is empty. No layer: read where the limit is counted (`rules/loyalty.ts`).
+   */
+  | { readonly kind: 'loyaltyTimesOfSeat'; readonly seat: SeatId; readonly times: number }
+  /**
    * "You may cast spells from your hand this turn without paying their mana costs" (`mayCastHandFree`, Yusri, CR 118.9, 611.2a): `seat` may cast any spell of its hand for the
    * alternative cost `free` until the effect ends with the turn. No layer: read where casting is decided (`rules/legality.ts`, `alternativeCostAllowed`).
    */

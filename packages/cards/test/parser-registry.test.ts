@@ -3529,6 +3529,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.if-x-cost-enters-with-counters-amount': spell(
     (e) => `You may put a creature card from your hand onto the battlefield. ${cap(e)}.`,
   ),
+  // Urza Assembles the Titans: the permission after "you may".
+  'effect.planeswalkers-loyalty-twice-this-turn': permanent((e) => `When ~ enters, you may ${e}.`),
   // Jace's Machinations: the permission of a spell, its duration said first.
   'effect.activate-loyalty-at-instant-speed': spell((e) => `${cap(e)}.`),
   // Gwenom, Remorseless: the permission of a trigger.

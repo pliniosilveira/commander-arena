@@ -1035,6 +1035,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'forgetLoyaltyActivations',
     // Kaito, Dancing Shadow: "you may activate loyalty abilities of ~ twice this turn rather than only once" (CR 606.3).
     'loyaltyTimesThisTurn',
+    // Urza Assembles the Titans: "you may activate the loyalty abilities of planeswalkers you control twice this turn rather than only once" (CR 606.3, 611.2c).
+    'yourPlaneswalkersLoyaltyTimesThisTurn',
     // D-201: "You get an emblem with ..." (CR 114).
     'createEmblem',
     'delayedSacrifice',
@@ -6379,6 +6381,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   moveCounterFromThis: true,
   forgetLoyaltyActivations: true,
   loyaltyTimesThisTurn: true,
+  yourPlaneswalkersLoyaltyTimesThisTurn: true,
   createEmblem: true,
   delayedSacrifice: true,
   myriad: true,
