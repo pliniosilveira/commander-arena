@@ -3,10 +3,12 @@
  * haste" (Saheeli, Radiant Creator; CR 707.9b: the final set of values of each characteristic is part of the copiable values of the copy; CR 707.9d: a characteristic-defining ability that
  * defines the power and toughness the exception gives is not copied). The same engine reading as `token.copy-except-additive`, with card types and no creature type of its own.
  */
-import { choice, literal, map, pattern, satisfy, sequence } from '../../combinators';
-import type { IrAmount, IrNoun, IrToken } from '../../ir/types';
+import { isNonCreatureSubtype, subtypeFitsTypes } from '@commander-arena/engine';
+import { choice, literal, map, type Parser, pattern, satisfy, sequence } from '../../combinators';
+import type { IrAmount, IrNoun, IrQuotedAbility, IrToken } from '../../ir/types';
 import { KEYWORD_WORD, keywordWordsOf } from '../keyword/list';
 import { defineRule, family, node, spanned } from '../registry';
+import { readQuotedAbility } from '../static/quoted';
 
 type Bare = Omit<IrToken, 'span' | 'rule'>;
 
@@ -182,6 +184,81 @@ export const TOKEN_COPY_EXCEPT_ADDS_CARD_TYPE = defineRule<IrToken>({
         copyOf,
         count,
         copyAddsTypes: { subtypes: [], cardTypes: [(type[1] ?? '').toLowerCase()], keywords: [] },
+      }),
+    ),
+    (b) => b,
+  ),
+});
+
+/** The ability in quotes the copy has besides the ones it copies (CR 707.9a): an activated or a triggered ability, its own. */
+const QUOTED: Parser<IrQuotedAbility> = (ctx, pos) => readQuotedAbility(ctx, pos, { mana: false });
+
+/** What the copy is made of: "that creature" of the trigger (the binding pass resolves it as it does "it"), or one permanent the words name. */
+const THAT_CREATURE_OR_SOURCE = choice(
+  COPY_SOURCE,
+  satisfy(family<IrNoun>('noun', { only: ['noun.that-object'] }), (noun) =>
+    /^that creature$/iu.test(noun.filter.raw.trim()),
+  ),
+);
+
+/**
+ * `token.copy-except-set-types-quoted`: "a token that's a copy of that creature, except it's a Food artifact with \"{2}, {T}, Sacrifice ~: You gain 3 life,\" and it loses all other card
+ * types" (Shelob, Child of Ungoliant; CR 707.9b: the final set of values of each characteristic is part of the copiable values of the copy; CR 707.9a: the ability the exception gives is one
+ * more of the copy; CR 205.1a: the creature types go with the card type creature). The copy has exactly the one card type the words name, the subtype of that type they name besides the
+ * ones it keeps, and the quoted ability besides the ones it copies. The engine's `createToken` of a `copyOf` with `setTypes`, `addSubtypes` and `abilities`. Not read: a creature type, more than
+ * one card type or subtype, a keyword instead of the quote, a quote that is not an activated or a triggered ability, several tokens.
+ */
+export const TOKEN_COPY_EXCEPT_SET_TYPES_QUOTED = defineRule<IrToken>({
+  id: 'token.copy-except-set-types-quoted',
+  family: 'token',
+  leading: [],
+  cites: [
+    'CR 707.9a (Copying Objects)',
+    'CR 707.9b (Copying Objects)',
+    'CR 205.1a (Type Line)',
+    'CR 111.4 (Tokens)',
+  ],
+  examples: [
+    'a token that’s a copy of that creature, except it’s a Food artifact with "{2}, {T}, Sacrifice ~: You gain 3 life," and it loses all other card types',
+    'a token that’s a copy of target creature, except it’s a Clue artifact with "{2}, Sacrifice ~: Draw a card." and it loses all other card types',
+  ],
+  rejects: [
+    'a token that’s a copy of that creature, except it’s a Food artifact with "{2}, {T}, Sacrifice ~: You gain 3 life,"',
+    'a token that’s a copy of that creature, except it’s a Food artifact with "{2}, {T}, Sacrifice ~: You gain 3 life," in addition to its other types',
+    'a token that’s a copy of that creature, except it’s a Spider artifact with "{2}, {T}, Sacrifice ~: You gain 3 life," and it loses all other card types',
+    'a token that’s a copy of that creature, except it’s a Food enchantment with "{2}, {T}, Sacrifice ~: You gain 3 life," and it loses all other card types',
+    'a token that’s a copy of that creature, except it’s a Food Clue artifact with "{2}, {T}, Sacrifice ~: You gain 3 life," and it loses all other card types',
+    'a token that’s a copy of that creature, except it’s a Food artifact creature with "{2}, {T}, Sacrifice ~: You gain 3 life," and it loses all other card types',
+    'a token that’s a copy of that creature, except it’s a Food artifact with flying and it loses all other card types',
+    'a token that’s a copy of that permanent, except it’s a Food artifact with "{2}, {T}, Sacrifice ~: You gain 3 life," and it loses all other card types',
+    'two tokens that are copies of that creature, except they’re Food artifacts with "{2}, {T}, Sacrifice ~: You gain 3 life," and they lose all other card types',
+  ],
+  parse: node<Bare, IrToken>(
+    'token.copy-except-set-types-quoted',
+    map(
+      satisfy(
+        sequence(
+          map(
+            spanned(pattern(/an? /i)),
+            ({ span }): IrAmount => ({ kind: 'number', value: 1, span }),
+          ),
+          pattern(/token that['’]s a copy of /i),
+          THAT_CREATURE_OR_SOURCE,
+          pattern(/, except it['’]s an? ([A-Z][a-z]+) (artifact|enchantment|land) with /u),
+          QUOTED,
+          pattern(/ and it loses all other card types(?![\p{L}\p{N}])/iu),
+        ),
+        ([, , , words]) =>
+          isNonCreatureSubtype(words[1] ?? '') &&
+          subtypeFitsTypes(words[1] ?? '', [(words[2] ?? '').toLowerCase()]),
+      ),
+      ([count, , copyOf, words, quoted]): Bare => ({
+        kind: 'token',
+        copyOf,
+        count,
+        copySetTypes: [(words[2] ?? '').toLowerCase()],
+        copyAddsSubtypes: [words[1] ?? ''],
+        copyAbilities: [quoted],
       }),
     ),
     (b) => b,

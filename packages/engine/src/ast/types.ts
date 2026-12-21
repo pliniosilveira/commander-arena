@@ -1639,6 +1639,16 @@ export interface ObjectFilter {
    */
   readonly dealtDamageBySourceThisTurn?: true;
   /**
+   * "Whenever another creature dealt damage this turn by a Spider you controlled dies" (Shelob, Child of Ungoliant, CR 120.3, 400.7, 603.10a): the permanent has been dealt damage this
+   * turn (combat or not, damage that was prevented excluded), as the same object, by a source that had all of these `subtypes` and was controlled by the controller of the ability as it
+   * dealt the damage (read from the turn log, so a source that has left or changed since still counts as it was, CR 113.7a). Read where the filter is matched against the game, through
+   * the id the permanent had on the battlefield once it has died; refused in a static ability, as `enteredThisTurn` is, and for a zone other than the battlefield.
+   */
+  readonly dealtDamageThisTurnBy?: {
+    readonly subtypes: readonly Subtype[];
+    readonly controller: 'you';
+  };
+  /**
    * "A creature you control that was turned face up this turn" (Kaust, Eyes of the Glade, CR 701.40b, 708.8, 400.7): the permanent was turned face up during this turn, by the special
    * action or by an effect, and is still the same object (it stays one when it is turned up; one that left and came back is a new one). Read from the turn log where the filter is matched
    * against the game (a target slot, an `each` selector, the subject of a trigger); refused in a static ability, as `enteredThisTurn` is, and for a zone other than the battlefield.
@@ -8080,6 +8090,20 @@ export type Effect =
       readonly kind: 'grantInstantSpeedLoyalty';
       readonly player: PlayerSelector;
       readonly planeswalkers: ObjectFilter;
+      readonly duration: 'untilEndOfTurn';
+    }
+  /**
+   * "Until end of turn, you may look at the top card of your library any time and you may play cards from the top of your library. If you cast a spell this way, pay life equal to
+   * its mana value rather than pay its mana cost." (Gwenom, Remorseless; CR 401.5, 305.1, 305.2a, 601.3, 118.9, 118.9a, 107.3b, 611.2a, 611.2c): until end of turn each player the
+   * selector names (fixed as the effect begins) may play the top card of their own library: a land as one of their land plays, a spell at the timing of its types for the alternative
+   * cost `lifeForMana` only (life equal to its mana value, X 0, additional costs paid, no other alternative cost). With `look` the player may also look at that card any time
+   * (`SeatView.libraryTop`). `lifeForMana` is the only kind of cast built: a plain "you may play cards from the top of your library" for the mana cost is not this node.
+   */
+  | {
+      readonly kind: 'grantPlayFromLibraryTop';
+      readonly player: PlayerSelector;
+      readonly look?: true;
+      readonly lifeForMana: true;
       readonly duration: 'untilEndOfTurn';
     }
   /**
