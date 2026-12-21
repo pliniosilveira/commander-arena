@@ -1767,6 +1767,29 @@ function lowerPart(
       }
       continue;
     }
+    // Inspiring Leader (CR 113.10, 604.1, 613.1f, 109.5): `Commander creatures you own have "Creature tokens you control get +2/+2."`: each permanent of the group has the quoted
+    // static ability as its own, so "you" in the quotes is that permanent's controller. A bonus the permanent gives itself ("This creature gets ...") is Criminal Past's, below; a
+    // quoted static that is no group "+N/+N" or keyword (Jubilant Skybonder's cost tax) is read by `effectOf`. A receiver group named by a keyword is left to `effectOf` too: a keyword
+    // the granted ability gave would change the group in the same layer (CR 613.8).
+    if (
+      effect.kind === 'grantAbility' &&
+      effect.ability.ability.kind === 'static' &&
+      effect.ability.ability.statement.subject.det !== 'self' &&
+      subject.value.kind === 'filter' &&
+      !namesKeyword(subject.value.filter)
+    ) {
+      const each = lowerGrantedGroupStatics(effect.ability, ability, ctx, lowerStatic);
+      if (each.ok) {
+        for (const granted of each.value) {
+          abilities.push({
+            kind: 'static',
+            static: { kind: 'grantAbility', subject: subject.value, ability: granted },
+            ...(condition === undefined ? {} : { condition }),
+          });
+        }
+        continue;
+      }
+    }
     // Criminal Past (CR 604.1, 613.1f, 611.3a): `Commander creatures you own have "This creature gets +X/+0, where X is the number of creature cards in your graveyard."`: a counted bonus
     // each creature of the group has as its own.
     if (

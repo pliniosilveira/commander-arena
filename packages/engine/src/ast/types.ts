@@ -12369,7 +12369,7 @@ export type Keyword =
    * the card adds its own text that reads `giftPromised`. `gift` names what is given (`rules/gift-effect.ts`): a card (CR 702.174e), a tapped
    * 1/1 blue Fish (CR 702.174f), an extra turn after this one (CR 702.174g) or an 8/8 blue Octopus (CR 702.174i).
    */
-  | { readonly kind: 'gift'; readonly gift: 'card' | 'tappedFish' | 'extraTurn' | 'octopus' }
+  | { readonly kind: 'gift'; readonly gift: 'card' | 'food' | 'tappedFish' | 'extraTurn' | 'octopus' }
   /**
    * CR 702.75a (Hideaway, D-145): "Hideaway N" means "When this permanent enters, look at the top N cards of your library. Exile one of them face
    * down and put the rest on the bottom of your library in a random order. The exiled card gains 'The player who controls the permanent that

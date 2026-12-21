@@ -13,7 +13,7 @@ const WATCHER = 'SYNTHETIC Gift Watcher';
 const RIVAL = 'SYNTHETIC Rival Gift Watcher';
 const COPIER = 'SYNTHETIC Token Copier';
 
-const gift = (kind: 'octopus' | 'extraTurn'): Ability => ({
+const gift = (kind: 'octopus' | 'extraTurn' | 'food'): Ability => ({
   kind: 'keyword',
   keyword: { kind: 'gift', gift: kind },
 });
@@ -129,6 +129,21 @@ const vanish: CardDefinition = singleFace({
   },
 });
 
+const SNACK = 'SYNTHETIC Snack Gift';
+// CR 702.174d: "Gift a Food" on a permanent.
+const snack: CardDefinition = singleFace({
+  name: SNACK,
+  manaCost: ['1', 'U'],
+  types: ['creature'],
+  subtypes: ['Rabbit'],
+  colors: ['U'],
+  colorIdentity: ['U'],
+  power: 1,
+  toughness: 1,
+  oracleText: 'Gift a Food',
+  abilities: [gift('food')],
+});
+
 const FILLER = ['Island', 'Island', 'Island', 'Island', 'Island', 'Island'] as const;
 
 /** Seat 0 has `mine` on the battlefield, four Islands and `hand`; each other seat has `theirs` and a library. */
@@ -145,6 +160,7 @@ function game(
     .define(rival)
     .define(copier)
     .define(vanish)
+    .define(snack)
     .seat(0)
     .life(20)
     .library(...FILLER)
@@ -162,7 +178,7 @@ function game(
 }
 
 describe('the cards are valid', () => {
-  test.each([octo, turn, watcher, rival, copier, vanish])('$name', (card) => {
+  test.each([octo, turn, watcher, rival, copier, vanish, snack])('$name', (card) => {
     expect(validateCard(card)).toEqual([]);
   });
 
@@ -220,6 +236,27 @@ describe('Gift an Octopus (CR 702.174i)', () => {
     g.passAll();
     g.expect.zone('Octopus', 'battlefield', { seat: 2, count: 1 });
     g.expect.noObject('Octopus', { seat: 1 });
+  });
+});
+
+describe('Gift a Food (CR 702.174d, 111.10b)', () => {
+  test('3 seats, promised to the second opponent: that player creates a Food token as the permanent enters', () => {
+    const g = game(3, [SNACK]);
+    g.act(0).cast(SNACK).gift(false).gift(true).pay();
+    g.passAll();
+    g.passAll();
+    g.expect.zone('Food', 'battlefield', { seat: 2, count: 1 });
+    g.expect.noObject('Food', { seat: 1 });
+    g.expect.noObject('Food', { seat: 0 });
+    g.expect.derived('Food', { types: ['artifact'], subtypes: ['Food'] });
+    expect(g.object('Food').token).not.toBeNull();
+  });
+
+  test('not promised: nobody gets a Food', () => {
+    const g = game(2, [SNACK]);
+    g.act(0).cast(SNACK, { gift: false, pay: true });
+    g.passAll();
+    g.expect.noObject('Food');
   });
 });
 

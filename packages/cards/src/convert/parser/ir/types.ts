@@ -4125,7 +4125,7 @@ export interface IrKeyword extends IrNode {
   readonly name: string;
   readonly params: readonly IrArg[];
   /** What Gift gives when its line names the gift (CR 702.174e to 702.174i). */
-  readonly gift?: 'card' | 'tappedFish' | 'extraTurn' | 'octopus';
+  readonly gift?: 'card' | 'food' | 'tappedFish' | 'extraTurn' | 'octopus';
   /** The cost of a keyword that has one: "Cycling {2}" (CR 702.29a). */
   readonly cost?: readonly IrCost[];
   /** "Cumulative upkeep—Flip a coin." (Karplusan Minotaur, CR 702.24a): the engine's `flipCoin` of the keyword; `cost` is empty. */

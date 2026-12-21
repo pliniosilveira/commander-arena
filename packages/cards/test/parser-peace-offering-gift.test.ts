@@ -47,13 +47,14 @@ describe('the Gift keyword: "Gift an Octopus" and "Gift an extra turn" (CR 702.1
   test.each([
     ['Gift an Octopus', 'octopus'],
     ['Gift an extra turn', 'extraTurn'],
+    ['Gift a Food', 'food'],
   ])('%s', (text, gift) => {
     expect(readAll(text, 'creature').abilities).toEqual([
       { kind: 'keyword', keyword: { kind: 'gift', gift } },
     ]);
   });
 
-  test.each(['Gift a Food', 'Gift a Treasure', 'Gift two extra turns'])('not read: %s', (text) => {
+  test.each(['Gift a Foods', 'Gift a Treasure', 'Gift two extra turns'])('not read: %s', (text) => {
     expect(read(text, 'creature').unparsed).toHaveLength(1);
   });
 });
