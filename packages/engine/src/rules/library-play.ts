@@ -10,6 +10,7 @@ import type { GameObject, GameState } from '../state/types';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { derive } from './derive';
+import { libraryTopLandGranted } from './library-top-grant';
 import { mayHaveStatic } from './printed-statics';
 import { matchesFilter } from './select';
 
@@ -17,6 +18,8 @@ import { matchesFilter } from './select';
 export function libraryLandPermission(state: GameState, seat: SeatId, obj: GameObject): boolean {
   if (obj.zone !== 'library' || obj.owner !== seat || obj.card === null) return false;
   if (getSeat(state, seat).library[0] !== obj.id) return false;
+  // Gwenom, Remorseless (CR 305.1, 611.2a): "until end of turn, ... you may play cards from the top of your library" (`grantPlayFromLibraryTop`).
+  if (libraryTopLandGranted(state, seat, obj)) return true;
   return state.battlefield.some((id) => {
     const source = getObject(state, id);
     if (controllerOf(state, source) !== seat) return false;

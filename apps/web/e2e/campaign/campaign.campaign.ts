@@ -24,6 +24,7 @@ const BATTLE = {
   boss: false,
   enemy: 'Elves of the harbor woods, many and quick.',
   commander: ENEMY_COMMANDER,
+  storyCards: ['Elvish Mystic'],
 };
 
 async function openCampaigns(page: Page, player: number): Promise<void> {
@@ -57,9 +58,8 @@ async function newCampaign(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Accept this plan and begin' }).click();
 }
 
-/** Builds the enemy deck of the battle on screen and starts its game, up to the opening hand. */
+/** Waits for the enemy deck of the battle on screen, which builds itself, and starts its game, up to the opening hand. */
 async function prepareAndFight(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Prepare the battle' }).click();
   await expect(page.getByText('Enemy deck: Harbor Elves')).toBeVisible({ timeout: 120_000 });
   // The enemy commander is revealed with its real picture from Scryfall.
   await expect(
@@ -79,8 +79,12 @@ test('a campaign is planned, played and saved on the account', async ({ page }) 
     scenes: [
       scene(),
       scene({
-        narration: 'The bell rings once, far below the water.',
+        narration: 'Your Sol Ring hums. The bell rings once, far below the water.',
         choices: ['Dive', 'Wait'],
+        mentions: [
+          { phrase: 'Sol Ring', card: 'Sol Ring' },
+          { phrase: 'Not in the text', card: 'Mind Stone' },
+        ],
       }),
     ],
   });
@@ -88,8 +92,14 @@ test('a campaign is planned, played and saved on the account', async ({ page }) 
   await newCampaign(page);
   await expect(page.getByText('Fog rolls over Sea Gate.')).toBeVisible();
   await page.getByRole('button', { name: 'Ask about the bell' }).click();
-  await expect(page.getByText('The bell rings once, far below the water.')).toBeVisible();
+  await expect(page.getByText(/The bell rings once, far below the water\./)).toBeVisible();
   expect(calls.map((c) => c.kind)).toEqual(['plan', 'scene', 'scene']);
+  // A card the story names is highlighted, with its real picture on hover; words not in the text are dropped.
+  const mention = page.locator('.cmp-mention', { hasText: 'Sol Ring' });
+  await expect(mention).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.cmp-mention')).toHaveCount(1);
+  await mention.hover();
+  await expect(mention.getByRole('img', { name: 'Sol Ring' })).toBeVisible();
   expect(calls[2]?.text).toContain('Ask about the bell');
 
   // Saved on the account: a fresh page lists the campaign and opens its story.
@@ -155,6 +165,10 @@ test('an ordinary battle is built, fought and lost, and the story goes on', asyn
   await newCampaign(page);
   await expect(page.getByRole('heading', { name: BATTLE.title })).toBeVisible();
   await prepareAndFight(page);
+  // The story's own cards were offered to the deck builder, which uses them only if they fit.
+  expect(calls.find((c) => c.kind === 'builder')?.text).toContain(
+    'Cards from the story: Elvish Mystic',
+  );
   await page.getByRole('button', { name: 'Keep', exact: true }).click();
   await page.locator('.settings-toggle').click();
   await page.getByRole('button', { name: 'Concede game', exact: true }).click();

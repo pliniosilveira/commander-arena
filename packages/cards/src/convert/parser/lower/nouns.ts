@@ -213,6 +213,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:enteredUnderYourControl',
   'selector:dealtDamageThisTurn',
   'selector:dealtDamageBySourceThisTurn',
+  'selector:dealtDamageThisTurnBy',
   'selector:turnedFaceUpThisTurn',
   'selector:attackedThisTurn',
   'selector:dealtDamageToYouThisTurn',
@@ -617,6 +618,11 @@ function lowerFilterAt(
   if (filter.dealtDamageBySourceThisTurn === true) {
     if (inner) return bad([]);
     parts.push('selector:dealtDamageBySourceThisTurn');
+  }
+  // Shelob, Child of Ungoliant: "dealt damage this turn by a Spider you controlled" (CR 120.3, 113.7a), read from the turn log; never a member of a choice.
+  if (filter.dealtDamageThisTurnBy !== undefined) {
+    if (inner) return bad([]);
+    parts.push('selector:dealtDamageThisTurnBy');
   }
   // Kaust: "that was turned face up this turn" (CR 701.40b), read from the turn log; never a member of a choice.
   if (filter.turnedFaceUpThisTurn === true) {
@@ -1072,6 +1078,14 @@ function lowerFilterAt(
     ...(filter.dealtDamageBySourceThisTurn === true
       ? { dealtDamageBySourceThisTurn: true as const }
       : {}),
+    ...(filter.dealtDamageThisTurnBy === undefined
+      ? {}
+      : {
+          dealtDamageThisTurnBy: {
+            subtypes: [...filter.dealtDamageThisTurnBy.subtypes],
+            controller: 'you' as const,
+          },
+        }),
     ...(filter.manaValueParity === undefined ? {} : { manaValueParity: filter.manaValueParity }),
     ...(filter.manaCostOneOf === undefined ? {} : { manaCostOneOf: filter.manaCostOneOf }),
     ...(filter.turnedFaceUpThisTurn === true ? { turnedFaceUpThisTurn: true as const } : {}),

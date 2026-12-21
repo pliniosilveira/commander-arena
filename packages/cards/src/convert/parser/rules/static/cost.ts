@@ -1598,7 +1598,9 @@ export const STATIC_FIRST_X_SPELL_COST_REDUCTION = defineRule<IrStatic>({
 /**
  * `static.first-typed-spell-cost-reduction`: "The first artifact spell you cast each turn costs {1} less to cast." (Artifact Class; CR 118.7a, 601.2f, 601.2i, 604.2: a static ability
  * of a permanent that reduces the generic mana of the first spell of a card type its controller casts each turn, read as the cost is determined). The engine's `costReduction` of the
- * spells of the type with `firstOfTypeThisTurn`; "face-down creature" (Kadena, Slinking Sorcerer, CR 708.4) adds `facing: 'down'`, and only earlier face-down spells count. Not read: "first" without a card type (a spell with nothing before it), two types, another caster, "each turn" missing, "more", a
+ * spells of the type with `firstOfTypeThisTurn`; "face-down creature" (Kadena, Slinking Sorcerer, CR 708.4) adds `facing: 'down'`, and only earlier face-down spells count. Radagast of
+ * Rhosgobel (CR 601.3b, 702.8a): "... and can be cast as though it had flash." adds the permission to cast the same spell at instant speed (`castAsThoughFlash` of the same spells), read as
+ * the spell is cast, so a creature spell cast earlier this turn leaves none. Not read: "first" without a card type (a spell with nothing before it), two types, another caster, "each turn" missing, "more", a
  * colored reduction.
  */
 export const STATIC_FIRST_TYPED_SPELL_COST_REDUCTION = defineRule<IrStatic>({
@@ -1616,8 +1618,12 @@ export const STATIC_FIRST_TYPED_SPELL_COST_REDUCTION = defineRule<IrStatic>({
     'The first creature spell you cast each turn costs {2} less to cast.',
     'The first instant spell you cast each turn costs {1} less to cast for each +1/+1 counter on ~.',
     'The first face-down creature spell you cast each turn costs {3} less to cast.',
+    'The first creature spell you cast each turn costs {2} less to cast and can be cast as though it had flash.',
   ],
   rejects: [
+    'The first creature spell you cast each turn costs {2} less to cast and can be cast as though it had haste.',
+    'The first creature spell you cast each turn costs {2} less to cast and can be cast as though they had flash.',
+    'The first creature spell you cast each turn costs {2} less to cast and can be cast as though it had flash',
     'The first face-down artifact spell you cast each turn costs {3} less to cast.',
     'The first face-up creature spell you cast each turn costs {3} less to cast.',
     'The first face-down creature spell you cast costs {3} less to cast.',
@@ -1637,9 +1643,13 @@ export const STATIC_FIRST_TYPED_SPELL_COST_REDUCTION = defineRule<IrStatic>({
       /[Tt]he first (?:(face-down) (creature)|(artifact|creature|enchantment|instant|sorcery|planeswalker|battle)) spell you cast each turn costs /u,
     )(ctx, pos);
     if (!head.ok) return head;
-    const r = sequence(reduction(), PERIOD)(ctx, head.pos);
+    const r = sequence(
+      reduction(),
+      optional(literal(' and can be cast as though it had flash'), null),
+      PERIOD,
+    )(ctx, head.pos);
     if (!r.ok) return r;
-    const [amount] = r.value;
+    const [amount, flash] = r.value;
     const faceDown = head.value[1] !== undefined;
     const type = head.value[2] ?? head.value[3] ?? '';
     const subject: IrNoun = {
@@ -1658,9 +1668,16 @@ export const STATIC_FIRST_TYPED_SPELL_COST_REDUCTION = defineRule<IrStatic>({
       span: { start: pos, end: head.pos },
       rule: id,
     };
+    const reduced = statement(id, subject, { kind: 'costReduction', amount }, pos, r.pos);
     return {
       ok: true,
-      value: statement(id, subject, { kind: 'costReduction', amount }, pos, r.pos),
+      value:
+        flash === null
+          ? reduced
+          : {
+              ...reduced,
+              effects: [...reduced.effects, { kind: 'castAsThoughFlash', spells: subject.filter }],
+            },
       pos: r.pos,
     };
   },

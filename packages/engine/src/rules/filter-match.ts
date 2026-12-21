@@ -245,6 +245,15 @@ export interface FilterContext {
   readonly attackedObjects?: readonly ObjectId[];
   /** The permanents the source of the ability dealt damage to this turn (`dealtDamageBySourceThisTurn`, CR 120.3): the turn log, read by the caller; absent fails the flag closed. */
   readonly damagedBySource?: readonly ObjectId[];
+  /**
+   * The permanents dealt damage this turn, each with the subtypes and the controller of the source as it dealt it (`dealtDamageThisTurnBy`, CR 120.3, 113.7a): the turn log, read by the
+   * caller; absent fails the filter closed.
+   */
+  readonly damagedObjectsBy?: readonly {
+    readonly object: ObjectId;
+    readonly subtypes: readonly Subtype[];
+    readonly controller: SeatId | null;
+  }[];
   /** The sources that dealt damage to the controller this turn (`dealtDamageToYouThisTurn`, CR 120.3): the turn log, read by the caller; absent fails the flag closed. */
   readonly damagedYouBy?: readonly ObjectId[];
   /** The cards the source exiled with its linked ability (`exiledWithSource`, Lorehold group 2, CR 607.2a): read from the source by the caller; absent fails the flag closed. */
@@ -985,6 +994,21 @@ export function matchesFilterWith(
     !(ctx.damagedBySource ?? []).includes(obj.id)
   ) {
     return false;
+  }
+  // CR 120.3, 400.7, 113.7a (Shelob, Child of Ungoliant): "dealt damage this turn by a Spider you controlled": the same object was dealt damage by a source that had those subtypes and
+  // was controlled by the controller of the ability as it dealt the damage.
+  if (filter.dealtDamageThisTurnBy !== undefined) {
+    const { subtypes } = filter.dealtDamageThisTurnBy;
+    if (
+      !(ctx.damagedObjectsBy ?? []).some(
+        (d) =>
+          d.object === obj.id &&
+          d.controller === ctx.controller &&
+          subtypes.every((t) => d.subtypes.includes(t)),
+      )
+    ) {
+      return false;
+    }
   }
   // CR 120.3, 400.7: "that dealt damage to you this turn": the same object dealt damage to the controller.
   if (filter.dealtDamageToYouThisTurn === true && !(ctx.damagedYouBy ?? []).includes(obj.id)) {
