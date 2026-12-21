@@ -308,9 +308,11 @@ function checkExalted(tally: Tally, step: StepInfo) {
     const exalted = step.after.battlefield.filter(
       (id) => step.after.objects[id]?.controller === e.seat && EXALTED.has(nameOf(step.after, id)),
     );
-    const fired = eventsOf(step.events, 'abilityTriggered').filter((t) =>
-      EXALTED.has(nameOf(step.after, t.source)),
-    );
+    // Put on the stack now, or waiting for their controller to order them with other triggers (CR 603.3b: an annihilator trigger of the attacker).
+    const fired = [
+      ...eventsOf(step.events, 'abilityTriggered').map((t) => t.source),
+      ...step.after.pendingTriggers.map((t) => t.source),
+    ].filter((source) => source !== null && EXALTED.has(nameOf(step.after, source)));
     if (e.attackers.length === 1) {
       expect(fired.length, 'exalted triggers for an attack alone').toBe(exalted.length);
       if (exalted.length > 0) tally.exaltedAlone += 1;

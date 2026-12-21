@@ -72,9 +72,12 @@ test.describe('issue 92: dividing combat damage leaves the board visible', () =>
     // The trampler, the blocker and the player each have a row; the creatures show their card and numbers.
     await expect(panel.locator('.dec-damage-thumb')).toHaveCount(2);
     await expect(panel).toContainText('SYNTHETIC Trampler 4/4');
-    await expect(panel).toContainText('Yargle, Glutton of Urborg');
-    await expect(panel).toContainText('9/3');
-    await expect(panel).toContainText('lethal: 3');
+    // The AI blocks with its commander (9/3: 3 is lethal) or with a deathtouch Typhoid Rats (1/1: 1 is lethal, CR 702.2c); the panel is the same.
+    const rats = (await panel.textContent())?.includes('Typhoid Rats') === true;
+    const blocker = rats ? 'Typhoid Rats' : 'Yargle, Glutton of Urborg';
+    await expect(panel).toContainText(blocker);
+    await expect(panel).toContainText(rats ? '1/1' : '9/3');
+    await expect(panel).toContainText(rats ? 'lethal: 1' : 'lethal: 3');
     await expect(panel).toContainText('tramples over');
 
     // Hovering the blocker's row lights it on the board and shows its card in the preview panel.
@@ -85,7 +88,7 @@ test.describe('issue 92: dividing combat damage leaves the board visible', () =>
     await expect(
       page.locator(`.board-tile[data-object-id="${id}"][data-assign-hot="true"]`),
     ).toBeVisible();
-    await expect(page.locator('.board-preview')).toContainText('Yargle, Glutton of Urborg', {
+    await expect(page.locator('.board-preview')).toContainText(blocker, {
       timeout: 5_000,
     });
     await page.mouse.move(5, 5);
@@ -94,7 +97,7 @@ test.describe('issue 92: dividing combat damage leaves the board visible', () =>
     // The battlefield stays hoverable: a board tile is under the pointer, not behind a backdrop.
     const tile = page.locator('[data-field-seat="1"] .board-tile.is-blocking').first();
     await tile.hover();
-    await expect(page.locator('.board-preview')).toContainText('Yargle, Glutton of Urborg', {
+    await expect(page.locator('.board-preview')).toContainText(blocker, {
       timeout: 5_000,
     });
 
