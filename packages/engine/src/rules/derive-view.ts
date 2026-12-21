@@ -27,7 +27,13 @@ import {
 } from './derive-alt';
 import { groupTypeEffects } from './derive-group-types';
 import { hasPrintedKeyword } from './derive-keywords';
-import { applyColorLayer, applySupertypes, applyTypeLayer, effectsOn } from './derive-layers';
+import {
+  applyColorLayer,
+  applySupertypes,
+  applyTypeLayer,
+  effectsOn,
+  nameSetBy,
+} from './derive-layers';
 import type { FilterSubject } from './filter-match';
 import { backFaceManaCost } from './layouts';
 import { manaValueOfCost } from './mana-value';
@@ -113,7 +119,7 @@ export function typeLayersOf(
     readonly supertypes: readonly Supertype[];
   },
   effects: readonly ContinuousEffect[],
-): TypeLayers & { readonly supertypes: readonly Supertype[] } {
+): TypeLayers & { readonly supertypes: readonly Supertype[]; readonly name?: string } {
   const first = applyTypeAndColorLayers(obj, base, effects);
   const group = groupTypeEffects(state, obj, {
     types: first.types,
@@ -121,13 +127,22 @@ export function typeLayersOf(
     subtypes: first.subtypes,
     colors: first.colors,
   });
-  if (group.length === 0)
-    return { ...first, supertypes: applySupertypes(base.supertypes, effects) };
+  // CR 612.8, 613.7: the name an effect sets (Princess Yue's resolved effect, Witness Protection's static ability), the latest one winning; undefined when none does.
+  if (group.length === 0) {
+    const name = nameSetBy(effects);
+    return {
+      ...first,
+      supertypes: applySupertypes(base.supertypes, effects),
+      ...(name === undefined ? {} : { name }),
+    };
+  }
   const all = [...effects, ...group].sort((a, b) => a.timestamp - b.timestamp);
+  const name = nameSetBy(all);
   // CR 205.4a, 613.1d (On Serra's Wings): "Enchanted creature is legendary": the supertypes a static ability adds come with its other layer 4 effects.
   return {
     ...applyTypeAndColorLayers(obj, base, all),
     supertypes: applySupertypes(base.supertypes, all),
+    ...(name === undefined ? {} : { name }),
   };
 }
 
@@ -215,8 +230,9 @@ function typeViewFresh(state: GameState, obj: GameObject): FilterSubject {
     effectsOn(state, obj.id),
   );
   return {
-    // CR 201.2 (Galactus): "a creature named X" in a count or a static condition; a name is changed by a copy effect only (layer 1), which `textValuesOf` has applied.
-    name: c.name,
+    // CR 201.2 (Galactus): "a creature named X" in a count or a static condition: the name after copy effects (layer 1, which `textValuesOf` has applied) and the
+    // effects that set a name (CR 612.8).
+    name: layers.name ?? c.name,
     types: layers.types,
     supertypes: layers.supertypes,
     subtypes: layers.subtypes,

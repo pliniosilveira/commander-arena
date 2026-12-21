@@ -260,6 +260,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Explore ignores APNAP order and the choice of order of several explorers, and a permanent that left the battlefield first does not explore; two Topography Trackers make four explores (as for Tekuthal, unverified).
 - "Those counters" and "that number" are read only after an intervening "if it had counters on it"; "support X" only in the enters trigger of its own permanent.
 - Sunburst as the number of another ability (Modular-Sunburst, CR 702.44c) is unread; a spell gains sunburst only through a cast trigger, never a permanent or for a duration.
+- Bloodletter of Aclazotz (`lifeLossDouble`) doubles damage and life-loss effects, not life paid (CR 119.4: Phyrexian mana, life costs) nor the loss a Plague Drone makes of a gain; whether those count is unverified (no ruling read).
 - Two effects that proliferate twice multiply (four times), as two damage doublers do (CR 614.5); unverified, no ruling for the pair. "Equip—Pay {3} or remove a counter" is expanded as two equip abilities.
 - "If N or more cards have been exiled with ~" counts only the cards still in exile; a card that left exile is a new object (400.7). The Scryfall ruling counts every card exiled over the game (unverified).
 - Bringing the companion (116.2g) pays its {3} with the planner's choice of sources; the player cannot tap by hand.

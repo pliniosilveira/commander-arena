@@ -134,6 +134,7 @@ import {
   exilesItselfInsteadOfGraveyard,
   exilesUncycledCyclingCard,
   opponentGraveyardReplacement,
+  shufflesItselfInsteadOfGraveyard,
 } from './graveyard-replacement';
 import { timesKickedOf } from './kicks';
 import { isRoomDefinition } from './layouts';
@@ -148,6 +149,7 @@ import { rollDie } from './roll-die';
 import { recordSacrificed } from './sacrifice-log';
 import { cantBeSacrificed } from './sacrifice-prevention';
 import { countMatching } from './select';
+import { shuffleLibrary } from './shuffle-library';
 import { sourceInfo } from './source-info';
 import { controlEffectsFor } from './spell-control';
 import { createTokens } from './tokens';
@@ -658,6 +660,16 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   if (to === 'graveyard' && exilesItselfInsteadOfGraveyard(state, old)) {
     to = 'exile';
     toSeat = null;
+  }
+  // CR 614.1a, 614.6, 701.24 (Blightsteel Colossus): "If ~ would be put into a graveyard from anywhere, reveal ~ and shuffle it into its owner's library instead": the same replacement
+  // effect of the object itself, with another destination: its owner's library, which is shuffled once it is there (below). A commander that goes to its owner's library may still go to
+  // the command zone instead (CR 903.9b, below), and then nothing is shuffled.
+  let shuffleAfter = false;
+  if (to === 'graveyard' && shufflesItselfInsteadOfGraveyard(state, old)) {
+    to = 'library';
+    toSeat = old.owner;
+    position = 'top';
+    shuffleAfter = true;
   }
   // CR 614.1a, 700.4 (D-133): "If a creature would die, instead exile it (and create a token)": a creature that would be
   // put into a graveyard from the battlefield is exiled, so it never dies. It comes after Unearth's exile (it no longer
@@ -1988,6 +2000,16 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   if (partner !== undefined && partnerLeft !== undefined)
     next = { ...next, lki: { ...next.lki, [partner.id]: { ...partnerLeft, successor: newId } } };
 
+  // CR 701.20a (Blightsteel Colossus): the controller of the object reveals it as it is put into the library.
+  if (shuffleAfter && to === 'library' && movedCard !== null && !entersDown) {
+    events.push({
+      kind: 'cardsRevealed',
+      seat: controllerOf(state, old),
+      cards: [movedCard],
+      names: [derive(state, old).name],
+      from: old.zone,
+    });
+  }
   events.push({
     kind: 'zoneChanged',
     // CR 708.9 (D-312): the card of a permanent that enters face down is hidden information, so the event does not name it.
@@ -2174,6 +2196,12 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   if (to === 'command' && old.zone !== 'command') {
     if (movedCard !== null)
       events.push({ kind: 'commanderMovedToCommandZone', card: movedCard, from: old.zone });
+  }
+  // CR 701.24a (Blightsteel Colossus): the library the card was put into is shuffled, with the card in it.
+  if (shuffleAfter && to === 'library' && toSeat !== null) {
+    const shuffled = shuffleLibrary(next, toSeat);
+    next = shuffled.state;
+    events.push(...shuffled.events);
   }
   return {
     kind: 'done',

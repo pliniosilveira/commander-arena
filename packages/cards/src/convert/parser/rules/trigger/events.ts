@@ -269,8 +269,8 @@ const ORDINALS: Readonly<Record<string, number>> = {
 /**
  * `trigger.drawn`: "you draw a card", "an opponent draws a card", "a player draws a card", "enchanted player draws a card", "you draw
  * your second card each turn", "an opponent draws their second card each turn" (CR 121.1: drawing a
- * card; CR 603.2c: it triggers once for each card drawn), and, since Orcish Bowmasters, "a card except the first one they draw in each of their draw steps" (CR 504.1). The card
- * is not read.
+ * card; CR 603.2c: it triggers once for each card drawn), and, since Orcish Bowmasters, "a card except the first one they draw in each of their draw steps" (CR 504.1), and
+ * since Wiretapping its opposite, "your first card during each of your draw steps". The card is not read.
  */
 export const TRIGGER_DRAWN = defineRule<IrTrigger>({
   id: 'trigger.drawn',
@@ -295,11 +295,17 @@ export const TRIGGER_DRAWN = defineRule<IrTrigger>({
     // Orcish Bowmasters (CR 504.1): every draw but the first one of a draw step.
     'you draw a card except the first one you draw in each of your draw steps',
     'an opponent draws a card except the first one they draw in each of their draw steps',
+    // Wiretapping (CR 504.1): only the first draw of a draw step.
+    'you draw your first card during each of your draw steps',
+    'an opponent draws their first card during each of their draw steps',
   ],
   rejects: [
     'you draw a card except the first one they draw in each of their draw steps',
     'an opponent draws a card except the first one you draw in each of your draw steps',
     'you draw a card except the first one you draw each turn',
+    'you draw your first card during each of their draw steps',
+    'you draw your second card during each of your draw steps',
+    'you draw your first card during your draw step',
     'you draw two cards',
     'you draw your second card',
     'you draw their second card each turn',
@@ -355,8 +361,8 @@ export const TRIGGER_DRAWN = defineRule<IrTrigger>({
     if (!subject.ok) return subject;
     const { actor, possessive } = subject.value;
     const pronoun = possessive === 'your' ? 'you' : 'they';
-    const count: Parser<number | undefined | 'exceptFirstInDrawStep'> = choice<
-      number | undefined | 'exceptFirstInDrawStep'
+    const count: Parser<number | undefined | 'exceptFirstInDrawStep' | 'firstInDrawStep'> = choice<
+      number | undefined | 'exceptFirstInDrawStep' | 'firstInDrawStep'
     >(
       // Orcish Bowmasters (CR 504.1, 121.1): every draw but the first one the player makes in their draw step.
       map(
@@ -367,6 +373,16 @@ export const TRIGGER_DRAWN = defineRule<IrTrigger>({
           ),
         ),
         () => 'exceptFirstInDrawStep' as const,
+      ),
+      // Wiretapping (CR 504.1, 121.1): only the first draw the player makes in their draw step.
+      map(
+        pattern(
+          new RegExp(
+            `${possessive} first card during each of ${possessive} draw steps${NOT_IN_WORD}`,
+            'iu',
+          ),
+        ),
+        () => 'firstInDrawStep' as const,
       ),
       map(pattern(new RegExp(`a card${NOT_IN_WORD}`, 'iu')), () => undefined),
       map(
@@ -386,8 +402,9 @@ export const TRIGGER_DRAWN = defineRule<IrTrigger>({
       kind: 'trigger',
       event: 'drawn',
       actor,
-      ...(r.value === undefined || r.value === 'exceptFirstInDrawStep' ? {} : { nth: r.value }),
+      ...(typeof r.value === 'number' ? { nth: r.value } : {}),
       ...(r.value === 'exceptFirstInDrawStep' ? { exceptFirstInDrawStep: true as const } : {}),
+      ...(r.value === 'firstInDrawStep' ? { firstInDrawStep: true as const } : {}),
       args: {},
       span,
       rule: 'trigger.drawn',

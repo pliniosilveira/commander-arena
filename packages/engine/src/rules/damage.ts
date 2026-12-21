@@ -36,6 +36,7 @@ import { derive } from './derive';
 import { allDamageHasWither, damageCantBePrevented } from './global-statics';
 import { abilitiesHaveKeyword } from './keywords';
 import { gainLife } from './life-gain';
+import { lifeLossAfterReplacements } from './life-loss';
 import { keepsOneLoyalty } from './loyalty-floor';
 import { commanderCardOf } from './melded';
 import { millCards } from './mill';
@@ -526,8 +527,10 @@ export function dealDamageAsking(
       events.push(...poisoned.events);
     } else if (!lifeTotalIsLocked(state, to.seat) && !damageCausesNoLifeLoss(state, to.seat)) {
       // CR 120.3a: the damage causes life loss, unless an effect says it doesn't (Archon of Coronation); every other result of the damage still happens.
-      state = loseLifeBy(state, to.seat, amount);
-      events.push({ kind: 'lifeChanged', seat: to.seat, from: seat.life, to: seat.life - amount });
+      // CR 614.1a (Bloodletter of Aclazotz): "If an opponent would lose life during your turn, they lose twice that much life instead": the loss is replaced, not the damage.
+      const lost = lifeLossAfterReplacements(state, to.seat, amount);
+      state = loseLifeBy(state, to.seat, lost);
+      events.push({ kind: 'lifeChanged', seat: to.seat, from: seat.life, to: seat.life - lost });
     }
     if (combat && info !== null && info.toxic > 0) {
       // CR 120.3g, 702.164c: combat damage from a creature with toxic gives poison counters as well.

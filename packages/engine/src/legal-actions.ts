@@ -526,6 +526,7 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
         d.purpose === 'offspring' ||
         d.purpose === 'conspire' ||
         d.purpose === 'waterbend' ||
+        d.purpose === 'payLifeColorReduction' ||
         d.purpose === 'exert'
           ? [{ kind: 'cancel' as const }]
           : []),
@@ -598,9 +599,20 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
       // required creature is declared at a target that costs nothing.
       const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
       const costOf = (target: AttackTarget) => d.attackCosts?.find((c) => same(c.target, target));
-      const payable = (attacks: readonly { target: AttackTarget }[]) =>
+      // Whether `attacker` pays to attack `target`: the target is taxed and the tax is on every creature or on this one.
+      const paysAt = (attacker: ObjectId, target: AttackTarget) => {
+        const c = costOf(target);
+        return c !== undefined && (c.attackers === undefined || c.attackers.includes(attacker));
+      };
+      // Only the creatures that pay at a target count against it (`attackers`, absent: every one).
+      const payable = (attacks: readonly { attacker: ObjectId; target: AttackTarget }[]) =>
         (d.attackCosts ?? []).every(
-          (c) => attacks.filter((a) => same(a.target, c.target)).length <= c.affordable,
+          (c) =>
+            attacks.filter(
+              (a) =>
+                same(a.target, c.target) &&
+                (c.attackers === undefined || c.attackers.includes(a.attacker)),
+            ).length <= c.affordable,
         );
       const roomForAll = (attacks: readonly { target: AttackTarget }[]) =>
         (d.maxAttackers === undefined || attacks.length <= d.maxAttackers) &&
@@ -646,7 +658,7 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
         for (const attacker of d.mustAttack) {
           if (d.maxAttackers !== undefined && out.length >= d.maxAttackers) break;
           const free = (d.candidates.find((c) => c.attacker === attacker)?.targets ?? []).filter(
-            (t) => costOf(t) === undefined && taken(t) < (capOf(t) ?? Number.POSITIVE_INFINITY),
+            (t) => !paysAt(attacker, t) && taken(t) < (capOf(t) ?? Number.POSITIVE_INFINITY),
           );
           const at =
             free.find((t) => target !== null && same(t, target)) ??
@@ -681,13 +693,13 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
             ? [d.candidates.map((c) => ({ attacker: c.attacker, target }))]
             : [];
         }
+        const paying = others.filter((c) => paysAt(c.attacker, target));
+        const kept = [
+          ...others.filter((c) => !paysAt(c.attacker, target)),
+          ...paying.slice(0, taxed.affordable),
+        ];
         return others.length > 1
-          ? [
-              [
-                ...required(target),
-                ...others.slice(0, taxed.affordable).map((c) => ({ attacker: c.attacker, target })),
-              ],
-            ]
+          ? [[...required(target), ...kept.map((c) => ({ attacker: c.attacker, target }))]]
           : [];
       });
       const lists = [...base, ...alone, ...everyone].filter(payable).filter(roomForAll);
@@ -700,14 +712,19 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
     case 'declareBlockers': {
       // Any legal assignment is accepted; the list holds no block and each single block.
       const minBlockers = new Map(d.attackers.map((a) => [a.attacker, a.minBlockers] as const));
-      // CR 509.1c: no player is required to pay a cost to block, so while blocking costs mana no requirement binds the declaration.
-      const free = d.blockCost === undefined || d.blockCost.cost.length === 0;
-      const required = free ? d.candidates.filter((c) => c.mustBlock === true) : [];
+      // CR 509.1c: no player is required to pay a cost to block, so the requirements bind only the creatures that block for free (`mustBlock` is never on one that pays).
+      const paying = (blocker: ObjectId) =>
+        d.blockCost !== undefined &&
+        d.blockCost.cost.length > 0 &&
+        (d.blockCost.blockers === undefined || d.blockCost.blockers.includes(blocker));
+      const freeD = { ...d, candidates: d.candidates.filter((c) => !paying(c.blocker)) };
+      const required = freeD.candidates.filter((c) => c.mustBlock === true);
       const requiredAttackers =
-        free && d.attackers.some((a) => a.mustBeBlocked === true || a.mustBeBlockedByAll === true);
+        freeD.candidates.length > 0 &&
+        d.attackers.some((a) => a.mustBeBlocked === true || a.mustBeBlockedByAll === true);
       if (required.length > 0 || requiredAttackers) {
         return [
-          { kind: 'declareBlockers', blocks: requiredBlockDeclaration(d) },
+          { kind: 'declareBlockers', blocks: requiredBlockDeclaration(freeD) },
           { kind: 'concede' },
         ];
       }
@@ -720,13 +737,13 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
             blocks: [{ blocker: c.blocker, attacker }],
           })),
       );
-      // D-149: a block costs mana when something taxes it; with nothing affordable only "no block" is listed.
-      const canPay =
-        (d.blockCost === undefined || d.blockCost.affordable >= 1) &&
-        (d.maxBlockers === undefined || d.maxBlockers >= 1);
+      // D-149: a block costs mana when something taxes it; a creature that pays is listed only when one can be paid for.
+      const room = d.maxBlockers === undefined || d.maxBlockers >= 1;
+      const affordable = (b: { blocks: readonly { blocker: ObjectId }[] }) =>
+        b.blocks.every((x) => !paying(x.blocker) || (d.blockCost?.affordable ?? 0) >= 1);
       return [
         ...(required.length === 0 ? [{ kind: 'declareBlockers' as const, blocks: [] }] : []),
-        ...(canPay ? single : []),
+        ...(room ? single.filter(affordable) : []),
         { kind: 'concede' },
       ];
     }

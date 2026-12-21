@@ -109,9 +109,9 @@ const UNREAD: readonly Line[] = [
   },
   {
     kind: 'creature',
-    text: 'When ~ dies, return it to the battlefield tapped and transformed under its owner’s control.',
-    expect: no('transformed under its owner’s control.', 'ability.triggered'),
-    note: 'backlog: 4 cards; entering transformed (CR 712.14a) is not read, so the return stops at "it"',
+    text: 'When ~ dies, return it to the battlefield transformed under its owner’s control.',
+    expect: no('transformed under its owner’s control.', 'effect.return'),
+    note: 'SYNTHETIC; only "tapped and transformed" is read after "it" of a dies trigger (Ojer Taq), so the return stops at "it"',
   },
 ];
 

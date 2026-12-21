@@ -32,6 +32,7 @@ describe('the gift question names what the opponent would get', () => {
     ['card', 'they draw a card'],
     ['tappedFish', 'they create a tapped 1/1 blue Fish creature token'],
     ['octopus', 'they create an 8/8 blue Octopus creature token'],
+    ['food', 'they create a Food token'],
     ['extraTurn', 'they take an extra turn after this one'],
   ] as const)('%s', (gift, words) => {
     expect(giftPrompt('opponent', ['instant'], 'X', gift)).toBe(

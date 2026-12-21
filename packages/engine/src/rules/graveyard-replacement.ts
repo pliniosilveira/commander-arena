@@ -5,7 +5,7 @@
  * resolves and the rest are all covered. A replacement is read from the battlefield as the event begins (CR 614.12); the oldest permanent's applies when several do (CR 616.1, `docs/ROADMAP.md`).
  */
 
-import type { ObjectId, SeatId } from '../ids';
+import type { CardId, ObjectId, SeatId } from '../ids';
 import { definitionOf } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
@@ -101,21 +101,46 @@ export function exilesItselfInsteadOfEntering(
 }
 
 /**
- * "If ~ would be put into a graveyard from anywhere, exile it instead." (Luminous Phantom, issue 839; CR 614.1a, 614.6, 400.3): whether the object has that ability itself, as it is as the
- * event begins (CR 614.12). The printed face it has up is looked at first, which costs nothing and is false for almost every object; a permanent that lost its abilities no longer has it
- * (`derive`). A token is no card and is never put into a graveyard as one (CR 111.1).
+ * Whether the object has the replacement effect `kind` of itself, as it is as the event begins (CR 614.12). The printed face it has up is looked at first, which costs nothing and is false
+ * for almost every object; a permanent that lost its abilities no longer has it (`derive`, CR 614.6).
  */
-export function exilesItselfInsteadOfGraveyard(state: GameState, obj: GameObject): boolean {
-  if (obj.card === null) return false;
-  const printed = printedFaceOf(definitionOf(state, obj.card), obj);
+function hasOwnReplacement(
+  state: GameState,
+  obj: GameObject,
+  card: CardId,
+  kind: 'exileInsteadOfGraveyard' | 'shuffleIntoLibraryInsteadOfGraveyard',
+): boolean {
+  const printed = printedFaceOf(definitionOf(state, card), obj);
   if (
-    printed?.abilities.some(
-      (a) => a.kind === 'replacement' && a.replacement.kind === 'exileInsteadOfGraveyard',
-    ) !== true
+    printed?.abilities.some((a) => a.kind === 'replacement' && a.replacement.kind === kind) !== true
   ) {
     return false;
   }
   return derive(state, obj).abilities.some(
-    (a) => a.kind === 'replacement' && a.replacement.kind === 'exileInsteadOfGraveyard',
+    (a) => a.kind === 'replacement' && a.replacement.kind === kind,
   );
+}
+
+/**
+ * "If ~ would be put into a graveyard from anywhere, exile it instead." (Luminous Phantom, issue 839; CR 614.1a, 614.6, 400.3): whether the object has that ability itself. A token is no
+ * card and is never put into a graveyard as one (CR 111.1).
+ */
+export function exilesItselfInsteadOfGraveyard(state: GameState, obj: GameObject): boolean {
+  if (obj.card === null) return false;
+  return hasOwnReplacement(state, obj, obj.card, 'exileInsteadOfGraveyard');
+}
+
+/**
+ * "If ~ would be put into a graveyard from anywhere, reveal ~ and shuffle it into its owner's library instead." (Blightsteel Colossus; CR 614.1a, 614.6, 701.20a, 701.24): whether the
+ * object has that ability itself, in any zone where it has its face up. A token copy has it too: it goes to the library and ceases to exist there (CR 111.7, 704.5d); it is no card, so it
+ * has no printed face to look at and its derived abilities decide.
+ */
+export function shufflesItselfInsteadOfGraveyard(state: GameState, obj: GameObject): boolean {
+  if (obj.card === null) {
+    return derive(state, obj).abilities.some(
+      (a) =>
+        a.kind === 'replacement' && a.replacement.kind === 'shuffleIntoLibraryInsteadOfGraveyard',
+    );
+  }
+  return hasOwnReplacement(state, obj, obj.card, 'shuffleIntoLibraryInsteadOfGraveyard');
 }

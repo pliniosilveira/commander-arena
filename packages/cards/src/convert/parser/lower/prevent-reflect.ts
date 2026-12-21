@@ -172,7 +172,28 @@ const CHOOSE_REDIRECT_DAMAGE: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "All damage that would be dealt this turn to you and permanents you control is dealt to enchanted creature instead." (Saving Grace, CR 614.9, 303.4): in an ability of an Aura, the
+ * redirection effect until end of turn to the permanent the Aura is attached to as the ability resolves.
+ */
+const REDIRECT_DAMAGE_TO_ENCHANTED: Lowering<IrClause, Effects> = {
+  head: 'redirectDamageToEnchanted',
+  id: 'lower.redirect-damage-to-enchanted',
+  needs: ['effect:redirectDamageTo', 'duration:untilEndOfTurn', 'selector:attached'],
+  takesDuration: true,
+  lower(clause, ctx) {
+    if (clause.duration?.scope !== 'thisTurn') return failure(clause);
+    if (ctx.owner !== 'ability' || !ctx.faceSubtypes.includes('Aura')) return failure(clause);
+    return {
+      ok: true,
+      value: [{ kind: 'redirectDamageTo', to: { kind: 'attached' }, duration: 'untilEndOfTurn' }],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const PREVENT_REFLECT_LOWERINGS = [
+  REDIRECT_DAMAGE_TO_ENCHANTED,
   PREVENT_DAMAGE_REFLECT_CREATURE,
   PREVENT_DAMAGE_SOURCE_CHOICE,
   PREVENT_DAMAGE_SOURCE_CHOICE_TRIGGER,

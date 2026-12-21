@@ -128,7 +128,9 @@ export function spellAdjusters(
     ];
   };
   const discounts = costReductionSources(state).flatMap((s) =>
-    s.condition !== undefined && !staticConditionHolds(state, s.condition, s.object)
+    // A `payLifeColorReduction` reduces only the spells it was paid for, which no target decides (`rules/cast-life-reduction.ts`).
+    s.life !== undefined ||
+    (s.condition !== undefined && !staticConditionHolds(state, s.condition, s.object))
       ? []
       : permanent(s.object, s.spells, (ctx) => {
           const tag = [...(s.colors ?? []), s.forAlternative ?? ''].join('');

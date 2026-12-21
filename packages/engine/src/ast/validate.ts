@@ -744,6 +744,7 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       }
       break;
     case 'exileInsteadOfGraveyard':
+    case 'shuffleIntoLibraryInsteadOfGraveyard':
     case 'exileUncycledCyclingCardInsteadOfGraveyard':
     case 'exileUnlessCastWithMana':
     // Hades, Sorcerer of Eld: no parameters; the cards and tokens of the controller's graveyard.
@@ -1530,6 +1531,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       checkCostIncrease(s, path, out);
       break;
     case 'colorCostReduction':
+    case 'payLifeColorReduction':
       checkColorCostReduction(s, path, out);
       break;
     case 'costPerExtraTarget':
@@ -1660,7 +1662,8 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
           issue(out, `${path}.ability.functionsIn`, 'a granted ability works on the battlefield');
         }
       } else if (s.ability?.kind === 'replacement') {
-        // Umbra Mystic (CR 702.89a, 613.1f): the one replacement ability a static ability gives, and only to a group of Auras (the Umbra armor of anything else does nothing).
+        // Umbra Mystic (CR 702.89a, 613.1f): the one replacement ability a static ability gives, and only to a group of Auras (the Umbra armor of anything else does nothing), or, Dog Umbra,
+        // to the Aura itself (`this`; `validate-attach.ts` checks that the face is an Aura).
         if (s.ability.replacement?.kind !== 'umbraArmor') {
           issue(
             out,
@@ -1671,14 +1674,16 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         if (s.ability.functionsIn !== undefined) {
           issue(out, `${path}.ability.functionsIn`, 'a granted ability works on the battlefield');
         }
+        // Dog Umbra (CR 702.89a, 611.3a): "Otherwise, this Aura has umbra armor": the Aura gives it to itself (`this`, on a face that is an Aura: `umbraFaceIssues`).
         if (
-          s.subject?.kind !== 'filter' ||
-          !filterSome(s.subject.filter, (f) => f.subtypes?.includes('Aura') === true)
+          s.subject?.kind !== 'this' &&
+          (s.subject?.kind !== 'filter' ||
+            !filterSome(s.subject.filter, (f) => f.subtypes?.includes('Aura') === true))
         ) {
           issue(
             out,
             `${path}.subject`,
-            'umbra armor is given to a group of Auras (a filter subject that names the subtype Aura)',
+            'umbra armor is given to the Aura itself or to a group of Auras (a filter subject that names the subtype Aura)',
           );
         }
       } else if (s.ability?.kind === 'static' && s.ability.static?.kind === 'costIncrease') {
@@ -2924,6 +2929,19 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         }
         if (t.nth !== undefined) {
           issue(out, `${path}.exceptFirstInDrawStep`, 'exceptFirstInDrawStep does not go with nth');
+        }
+      }
+      // CR 504.1 (Wiretapping): "your first card during each of your draw steps": one draw of the draw step, so not with a count or its opposite.
+      if (t.firstInDrawStep !== undefined) {
+        if (t.firstInDrawStep !== true) {
+          issue(out, `${path}.firstInDrawStep`, 'firstInDrawStep must be true');
+        }
+        if (t.nth !== undefined || t.exceptFirstInDrawStep !== undefined) {
+          issue(
+            out,
+            `${path}.firstInDrawStep`,
+            'firstInDrawStep does not go with nth or exceptFirstInDrawStep',
+          );
         }
       }
       break;
@@ -4418,6 +4436,18 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         if (a.cost?.some((c) => c?.kind === 'loyalty') === true) {
           issue(out, `${path}.exhaust`, 'a loyalty ability is limited by CR 606.3: no exhaust');
         }
+      }
+      // CR 113.6b (Skyblade's Boon): an ability of the battlefield that also functions in the graveyard; only mana is paid in both zones.
+      if (a.alsoFunctionsInGraveyard !== undefined) {
+        const where = `${path}.alsoFunctionsInGraveyard`;
+        if (a.alsoFunctionsInGraveyard !== true) issue(out, where, 'must be true when present');
+        if (a.functionsIn !== undefined && a.functionsIn !== 'battlefield') {
+          issue(out, where, 'only an ability of the battlefield also functions in the graveyard');
+        }
+        if (!Array.isArray(a.cost) || !a.cost.every((c) => c?.kind === 'mana')) {
+          issue(out, where, 'an ability that also functions in the graveyard costs only mana');
+        }
+        if (a.activator !== undefined) issue(out, where, 'its owner activates it, no activator');
       }
       // CR 602.2: "Only your opponents may activate this ability": an ability of a permanent, not a loyalty ability.
       if (a.activator !== undefined) {

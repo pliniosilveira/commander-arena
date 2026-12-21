@@ -374,6 +374,9 @@ export function restrictionEffects(subject: RestrictionSubject): Parser<readonly
  */
 export const AND_THEY_RESTRICTION = /,\sand they (?=can['’]t )/i;
 
-/** What can follow " and " to start another restriction: a lookahead, so a failure stays at " and". */
+/**
+ * What can follow " and " to start another restriction: a lookahead, so a failure stays at " and". Iona's Blessing (CR 509.1a): "gets +2/+2, has vigilance, and can block an
+ * additional creature each combat" ends the list with what the creature can block.
+ */
 export const AND_RESTRICTION =
-  /\sand (?=can['’]t |can attack as though |attacks? |doesn['’]t |is goaded|must be blocked if able|its activated abilities )|,\sand (?=can['’]t |its activated abilities )|,\s(?=can['’]t |must be blocked if able)/i;
+  /\sand (?=can['’]t |can attack as though |can block |attacks? |doesn['’]t |is goaded|must be blocked if able|its activated abilities )|,\sand (?=can['’]t |can block |its activated abilities )|,\s(?=can['’]t |must be blocked if able)/i;

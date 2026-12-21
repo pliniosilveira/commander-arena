@@ -132,6 +132,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activatorAttackedPlayer',
     // CR 602.2 (Xantcha, Sleeper Agent): "Any player may activate this ability" (`ActivatedAbility.activator` 'anyPlayer').
     'activatorAnyPlayer',
+    // CR 113.6b (Skyblade's Boon): "Activate only if this Aura is on the battlefield or in your graveyard" (`ActivatedAbility.alsoFunctionsInGraveyard`).
+    'activatedAlsoInGraveyard',
     // D-145: "If you control a creature with power 4 or greater, add two mana of any one color instead" (`ManaAbility.instead`).
     'manaInstead',
     // D-149: "Spend this mana only to cast an Angel spell." (`ManaAbility.spendOnly`)
@@ -773,6 +775,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // Aminatou, the Fateshifter (CR 613.1b, 101.4): control passes around the table in a chosen direction.
     'rotateControl',
     'shuffle',
+    // Mordenkainen (CR 701.12d, 701.12f): "Exchange your hand and library".
+    'exchangeHandAndLibrary',
     // D-271: "roll a four-sided die" (CR 706.1, 706.2) and, read by `dieResult`, "if the result is 1".
     'rollDie',
     // Reckless Endeavor (CR 706.3): the choice of one of two dice is the engine's own `pickDieResult`.
@@ -1388,6 +1392,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activatesAbilityLoyaltyRemoved',
     // Flourishing Defenses: "Whenever a -1/-1 counter is put on a creature" (`countersAdded` with `each`).
     'countersAddedEach',
+    // Invisible Woman, Sue Storm: "Whenever you put one or more +1/+1 counters on one or more other Heroes you control" (`countersAdded` with `batch`).
+    'countersAddedBatch',
     // Bold Plagiarist: "Whenever an opponent puts one or more counters on a creature they control" (`countersAdded` with `by` "opponent" and `byControls`),
     'countersAddedByOpponent',
     // "Whenever one or more opponents lose life" (`lifeLost` with `batch`).
@@ -1431,6 +1437,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'tokenCreatedFirstTime',
     // Vraska the Unseen: "whenever a creature deals combat damage to ~" (`dealtDamage` with `by`).
     'dealtDamageBySource',
+    // Wiretapping: "Whenever you draw your first card during each of your draw steps" (`drawn` with `firstInDrawStep`).
+    'drawnFirstInDrawStep',
   ],
   keywordKinds: [
     'flying',
@@ -1687,6 +1695,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileUncycledCyclingCardInsteadOfGraveyard',
     // Issue 839 (Luminous Phantom): "If ~ would be put into a graveyard from anywhere, exile it instead".
     'exileInsteadOfGraveyard',
+    // Blightsteel Colossus: "If ~ would be put into a graveyard from anywhere, reveal ~ and shuffle it into its owner's library instead".
+    'shuffleIntoLibraryInsteadOfGraveyard',
     // Primeval Spawn: "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead".
     'exileUnlessCastWithMana',
     // D-149: "If you would gain life, you gain that much life plus 1 instead", "each other Angel you control enters with an
@@ -1695,6 +1705,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'lifeGainDouble',
     // Plague Drone: "If an opponent would gain life, that player loses that much life instead".
     'lifeGainToLoss',
+    // Bloodletter of Aclazotz: "If an opponent would lose life during your turn, they lose twice that much life instead".
+    'lifeLossDouble',
     // "If you would get one or more {E}, you get twice that many {E} instead" (Aether Refinery), "... that many plus one {E} instead" (Izzet Generatorium).
     'energyGainDouble',
     'energyGainBonus',
@@ -2785,6 +2797,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'blockingOrBlockedBy',
     // CR 506.5 (Security Bypass): "as long as enchanted creature is attacking alone".
     'attackingAlone',
+    // CR 303.4e, 613.1b (Dog Umbra): "as long as another player controls enchanted creature".
+    'attachedControlledByAnother',
     // CR 702.187b: "Mayhem" ("As long as you discarded this card this turn").
     'thisDiscardedThisTurn',
     // Chandra, Fire of Kaladesh: "If ~ has dealt 3 or more damage this turn".
@@ -3072,6 +3086,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'foretellActionBoost',
     // Issue 115 (Morophon, the Boundless, CR 601.2f, 118.7): "cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay."
     'colorCostReduction',
+    // The Defiler cycle (CR 118.8, 601.2b, 601.2f): "As an additional cost to cast blue permanent spells, you may pay 2 life. Those spells cost {U} less to cast if you paid life this way."
+    'payLifeColorReduction',
     // CR 606.3: "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once."
     'loyaltyActivationLimit',
     // CR 702.142a, 602.5b (Birgi, God of Storytelling): "Creatures you control can boast twice during each of your turns rather than once."
@@ -3107,6 +3123,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'grantUnearthToGraveyardCards',
     // "Each creature card in your graveyard has scavenge. The scavenge cost is equal to its mana cost." (CR 702.97a).
     'grantScavengeToGraveyardCards',
+    // Witness Protection: "Enchanted creature ... is a ... creature ... named Legitimate Businessperson." (CR 612.8).
+    'setTypesName',
   ],
   // D-286: `pair`, "each of those creatures" of a soulbond card, for a modification of power and toughness, a granted keyword or a granted ability only.
   staticSubjectKinds: ['this', 'attached', 'filter', 'pair'],
@@ -3520,6 +3538,8 @@ export const GRANTABLE_KEYWORDS: readonly Keyword['kind'][] = [
   'extort',
   // CR 702.100a (Evolve): "Other creatures you control have evolve"; each instance granted is a triggered ability of its own (Scryfall ruling 2022-10-07: multiple instances trigger separately).
   'evolve',
+  // CR 702.134a (Mentor): "Enchanted creature gets +2/+2 and has mentor" (Nyxborn Unicorn); each instance granted is a triggered ability of its own, like evolve's.
+  'mentor',
 ];
 
 /** Keyword kinds an object filter can test. Toxic is parameterized but filters only on its presence. */
@@ -3666,6 +3686,8 @@ export const ABILITY_FEATURES = [
   'activatorAttackedPlayer',
   /** "Any player may activate this ability" (CR 602.2, Xantcha, Sleeper Agent): `ActivatedAbility.activator` 'anyPlayer'. */
   'activatorAnyPlayer',
+  /** "Activate only if this Aura is on the battlefield or in your graveyard" (CR 113.6b, Skyblade's Boon): `ActivatedAbility.alsoFunctionsInGraveyard`. */
+  'activatedAlsoInGraveyard',
   'manaInstead',
   'manaSpendOnly',
   /** "Spend this mana only to cast a creature spell of the chosen type" (issue 199): `ManaAbility.spendOnly.chosenType`. */
@@ -4169,6 +4191,8 @@ export const TRIGGER_FEATURES = [
   'activatesAbilityLoyaltyRemoved',
   /** "Whenever a -1/-1 counter is put on a creature" (CR 122.6, 603.2): the engine's `countersAdded` with `each`, once for each counter. */
   'countersAddedEach',
+  /** "Whenever you put one or more +1/+1 counters on one or more other Heroes you control" (CR 603.2c, 122.6): the engine's `countersAdded` with `batch`, once for one run of events. */
+  'countersAddedBatch',
   /** "Whenever an opponent puts one or more counters on a creature they control" (CR 122.6, 109.4): the engine's `countersAdded` with `by` "opponent" and `byControls`. */
   'countersAddedByOpponent',
   /** "Whenever one or more opponents lose life" (CR 603.2c, 119.3): the engine's `lifeLost` with `batch`, once for the simultaneous losses of several players. */
@@ -4211,6 +4235,8 @@ export const TRIGGER_FEATURES = [
   'tokenCreatedFirstTime',
   /** "Whenever a creature deals combat damage to ~" (CR 120.3, 603.2, Vraska the Unseen): the engine's `dealtDamage` with `by`; `triggerSources` is then the creature that dealt it. */
   'dealtDamageBySource',
+  /** "Whenever you draw your first card during each of your draw steps" (CR 504.1, 121.1, 603.2, Wiretapping): the engine's `drawn` with `firstInDrawStep`. */
+  'drawnFirstInDrawStep',
 ] as const;
 export type TriggerFeatureKind = (typeof TRIGGER_FEATURES)[number];
 
@@ -5083,6 +5109,8 @@ export const CONDITION_KINDS = [
   'blockingOrBlockedBy',
   /** "As long as enchanted creature is attacking alone" (CR 506.5, Security Bypass): the engine's `attackingAlone`. */
   'attackingAlone',
+  /** "As long as another player controls enchanted creature" (CR 303.4e, 613.1b, Dog Umbra): the engine's `attachedControlledByAnother`. */
+  'attachedControlledByAnother',
   /** "Mayhem {cost}" (CR 702.187b): "As long as you discarded this card this turn", the engine's `thisDiscardedThisTurn`. */
   'thisDiscardedThisTurn',
   /** "If ~ has dealt 3 or more damage this turn" (Chandra, Fire of Kaladesh, CR 120.3): the engine's `thisDealtDamageThisTurn`. */
@@ -5414,6 +5442,8 @@ export const STATIC_KINDS = [
   'foretellActionBoost',
   /** "Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay." (CR 601.2f, 118.7, issue 115): the engine's `colorCostReduction`. */
   'colorCostReduction',
+  /** "As an additional cost to cast blue permanent spells, you may pay 2 life. Those spells cost {U} less to cast if you paid life this way." (the Defiler cycle, CR 118.8, 601.2b, 601.2f): the engine's `payLifeColorReduction`. */
+  'payLifeColorReduction',
   /** "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once" (CR 606.3): the engine's `loyaltyActivationLimit`. */
   'loyaltyActivationLimit',
   /** "Creatures you control can boast twice during each of your turns rather than once" (CR 702.142a, 602.5b, Birgi, God of Storytelling): the engine's `boastActivationLimit`. */
@@ -5440,6 +5470,8 @@ export const STATIC_KINDS = [
   'grantUnearthToGraveyardCards',
   /** "Each creature card in your graveyard has scavenge. The scavenge cost is equal to its mana cost" (CR 702.97a): the engine's `grantScavengeToGraveyardCards`. */
   'grantScavengeToGraveyardCards',
+  /** "Enchanted creature ... is a ... creature ... named Legitimate Businessperson" (CR 612.8, Witness Protection): the engine's static `setTypes` with `name`. */
+  'setTypesName',
 ] as const;
 export type StaticKind = (typeof STATIC_KINDS)[number];
 
@@ -5868,6 +5900,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   activatorOpponents: true,
   activatorAttackedPlayer: true,
   activatorAnyPlayer: true,
+  activatedAlsoInGraveyard: true,
   manaInstead: true,
   manaSpendOnly: true,
   manaSpendOnlyChosenType: true,
@@ -6218,6 +6251,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   returnControlToOwners: true,
   rotateControl: true,
   shuffle: true,
+  exchangeHandAndLibrary: true,
   rollDie: true,
   pickDieResult: true,
   eachPlayerRollsBarHighest: true,
@@ -6557,6 +6591,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   activatesAbilityLifePaid: true,
   activatesAbilityLoyaltyRemoved: true,
   countersAddedEach: true,
+  countersAddedBatch: true,
   countersAddedByOpponent: true,
   lifeLostBatch: true,
   lifeLostDuringTheirTurn: true,
@@ -6580,6 +6615,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   tokenCreatedFirstTime: true,
   cyclesCard: true,
   dealtDamageBySource: true,
+  drawnFirstInDrawStep: true,
 };
 const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   flying: true,
@@ -6746,11 +6782,13 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   exileInsteadOfOpponentGraveyard: true,
   exileUncycledCyclingCardInsteadOfGraveyard: true,
   exileInsteadOfGraveyard: true,
+  shuffleIntoLibraryInsteadOfGraveyard: true,
   exileInsteadOfYourGraveyard: true,
   exileUnlessCastWithMana: true,
   lifeGainBonus: true,
   lifeGainDouble: true,
   lifeGainToLoss: true,
+  lifeLossDouble: true,
   energyGainDouble: true,
   energyGainBonus: true,
   millPlus: true,

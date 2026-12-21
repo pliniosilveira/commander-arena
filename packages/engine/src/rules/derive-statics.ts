@@ -170,6 +170,11 @@ export interface CostReductionSource {
   readonly amount: Amount;
   /** A `colorCostReduction` (issue 115, CR 118.7): the colors it takes one mana of each off, colored mana only; `amount` is then 0. */
   readonly colors?: readonly Color[];
+  /**
+   * A `payLifeColorReduction` (the Defiler cycle, CR 118.8, 601.2b): the life of the optional additional cost; `colors` come off only the spells it was paid for
+   * (`StackData.lifeReductions`, `rules/cast-life-reduction.ts`), never as a plain reduction.
+   */
+  readonly life?: number;
   /** "... as long as there are three or more Lesson cards in your graveyard" (Gran-Gran, CR 601.2f, 604.2): read, as the cost is determined, for this permanent (`staticConditionHolds`). */
   readonly condition?: Condition;
   /** A `costReduction` that reduces only the cast for the named alternative cost (`forAlternative`, CR 702.152a: "Blitz costs you pay cost {1} less ..."). */
@@ -211,6 +216,8 @@ export interface AbilityIncreaseSource {
   readonly object: GameObject;
   /** Absent: every activated ability that is not a mana ability is taxed, whatever it targets (Tithe Taker). */
   readonly targeting?: ObjectFilter;
+  /** Oppressive Rays: every activated ability of an object this filter matches, a mana ability included, whoever activates it. */
+  readonly objects?: ObjectFilter;
   readonly amount: number;
   /** Only while it is the turn of the controller of the permanent (Tithe Taker). */
   readonly duringYourTurn?: true;
@@ -684,6 +691,17 @@ function costReductionsOf(
       out.push({ object, spells: a.static.spells, amount: 0, colors: a.static.colors });
       continue;
     }
+    // The Defiler cycle (CR 118.8, 601.2b, 601.2f): an optional additional cost of life whose payment brings a reduction of colored mana.
+    if (a.kind === 'static' && a.static.kind === 'payLifeColorReduction' && !commandZone) {
+      out.push({
+        object,
+        spells: a.static.spells,
+        amount: 0,
+        colors: a.static.colors,
+        life: a.static.life,
+      });
+      continue;
+    }
     if (a.kind !== 'static' || a.static.kind !== 'costReduction') continue;
     if (commandZone && a.static.inCommandZone !== true) continue;
     // `this` is the spell's own ability, which works on the stack only (CR 113.6d).
@@ -1092,6 +1110,7 @@ function buildIndex(state: GameState): BoardIndex {
         abilityIncreases.push({
           object,
           ...(a.static.targeting === undefined ? {} : { targeting: a.static.targeting }),
+          ...(a.static.objects === undefined ? {} : { objects: a.static.objects }),
           amount: a.static.amount,
           ...(a.static.duringYourTurn === true ? { duringYourTurn: true as const } : {}),
         });

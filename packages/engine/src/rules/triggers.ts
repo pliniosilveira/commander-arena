@@ -2122,6 +2122,8 @@ function matches(
       }
       // CR 504.1 (Orcish Bowmasters): "except the first one they draw in each of their draw steps".
       if (trigger.exceptFirstInDrawStep === true && occ.firstInDrawStep === true) return false;
+      // CR 504.1, 121.1 (Wiretapping): "your first card during each of your draw steps": only the first draw the active player makes in their draw step.
+      if (trigger.firstInDrawStep === true && occ.firstInDrawStep !== true) return false;
       return trigger.nth === undefined || occ.nth === trigger.nth;
     case 'dealsCombatDamage': {
       if (!matchesWhat(state, trigger.what, subject, candidate)) return false;
@@ -2779,6 +2781,8 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
             (ability.trigger.kind === 'becomesTapped' && ability.trigger.batch === true) ||
             // CR 603.2c: "Whenever one or more opponents lose life": one trigger for the losses of these events, however many players lost life.
             (ability.trigger.kind === 'lifeLost' && ability.trigger.batch === true) ||
+            // CR 603.2c (Invisible Woman, Sue Storm): "one or more counters on one or more other Heroes": one trigger for the counters these events put on.
+            (ability.trigger.kind === 'countersAdded' && ability.trigger.batch === true) ||
             (ability.trigger.kind === 'leftGraveyard' && ability.trigger.each !== true) ||
             ability.trigger.kind === 'exiledFromLibraryOrGraveyard' ||
             ability.trigger.kind === 'exiledBatch' ||

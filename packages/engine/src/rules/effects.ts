@@ -5376,8 +5376,8 @@ function runEffect(
         }
         next = r.state;
         events.push(...r.events);
-        // CR 702.101a (D-120): the life lost is remembered for "the total life lost this way".
-        if (effect.kind === 'loseLife') lost += Math.max(0, amount);
+        // CR 702.101a (D-120): the life lost is remembered for "the total life lost this way": what was really lost, which a replacement effect may have changed (CR 614.1a).
+        if (effect.kind === 'loseLife') lost += 'lost' in r ? r.lost : Math.max(0, amount);
       }
       // CR 608.2c: a "you may have target player lose 3 life. If you do, ..." counts as done when some life was lost (`may`, issue 102).
       return {
@@ -6082,6 +6082,30 @@ function runEffect(
       }
       // D-216: a shuffle is something the controller did, for the `may` that offered it.
       return { ...done(next, events), performed: shuffled };
+    }
+
+    case 'exchangeHandAndLibrary': {
+      // CR 701.12d, 701.12f (Exchange): every card of the library goes to the hand and every card of the hand to the library, both sets read before either moves, so no card
+      // goes back; an empty zone still exchanges. The cards put into the hand are not drawn (CR 121.1). A commander leaving the hand may go to the command zone (CR 903.9a,
+      // asked by the move).
+      const seat = getSeat(state, res.controller);
+      const toHand = seat.library.map((object) => ({
+        kind: 'move' as const,
+        object,
+        to: 'hand' as const,
+        position: 'top' as const,
+        tapped: false,
+        commanderChoice: null,
+      }));
+      const toLibrary = seat.hand.map((object) => ({
+        kind: 'move' as const,
+        object,
+        to: 'library' as const,
+        position: 'bottom' as const,
+        tapped: false,
+        commanderChoice: null,
+      }));
+      return moving(state, [...toHand, ...toLibrary]);
     }
 
     case 'exilePileShuffleBack':

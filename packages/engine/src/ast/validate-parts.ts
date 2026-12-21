@@ -5602,6 +5602,28 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     }
     return;
   }
+  // Kinbinding (CR 400.7, 110.2): "the number of creatures that entered the battlefield under your control this turn": plain (+N/+N) only, the controller's own count now.
+  if (amount?.kind === 'enteredThisTurn') {
+    if (!plain) {
+      issue(out, path, 'a characteristic-defining ability counts objects, not entries of the turn');
+    }
+    const e = a as { controller?: unknown; types?: unknown; token?: unknown };
+    if (e.controller !== 'you') {
+      issue(out, `${path}.controller`, 'a static power or toughness counts your own entries');
+    }
+    if (
+      e.types !== undefined &&
+      (!Array.isArray(e.types) ||
+        e.types.length === 0 ||
+        !e.types.every((t) => isOneOf(t, CARD_TYPES)))
+    ) {
+      issue(out, `${path}.types`, 'types is a non-empty list of card types');
+    }
+    if (e.token !== undefined && typeof e.token !== 'boolean') {
+      issue(out, `${path}.token`, 'token is true or false');
+    }
+    return;
+  }
   // Greven, Predator Captain (CR 119.3): "the amount of life you've lost this turn": plain (+N/+N) only, the controller's own count now.
   if (amount?.kind === 'controllerLifeLostThisTurn') {
     if (!plain) {
@@ -7521,6 +7543,8 @@ export function checkCondition(
         );
       }
       checkFilter(c.filter, `${path}.filter`, out);
+      break;
+    case 'attachedControlledByAnother': // CR 303.4e, 613.1b (Dog Umbra): no fields
       break;
     case 'attackingAlone':
       // CR 506.5 (Security Bypass): the creature `of` names against the other attackers of the combat.
@@ -16196,11 +16220,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.duration !== 'untilEndOfTurn') {
         issue(out, `${path}.duration`, "a redirection effect lasts 'untilEndOfTurn' (CR 514.2)");
       }
-      if (kindOf(e.to) !== 'chosen' && kindOf(e.to) !== 'target') {
+      // Saving Grace (CR 614.9, 303.4): "is dealt to enchanted creature instead", the permanent the Aura is attached to as the ability resolves.
+      if (kindOf(e.to) === 'attached') {
+        // nothing to check: the selector names the host, read as the effect is made
+      } else if (kindOf(e.to) !== 'chosen' && kindOf(e.to) !== 'target') {
         issue(
           out,
           `${path}.to`,
-          "the permanent the damage is redirected to is a 'chosen' or a 'target' reference",
+          "the permanent the damage is redirected to is a 'chosen', a 'target' or an 'attached' reference",
         );
       } else {
         checkRef(e.to, 'object', `${path}.to`, scope, out);
@@ -17250,6 +17277,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'shuffle':
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      break;
+    case 'exchangeHandAndLibrary':
+      // CR 701.12d: no operand; the controller of the effect exchanges their own hand and library.
       break;
     case 'exilePileShuffleBack':
       // Triumph of Saint Katherine (CR 406.3, 701.24): the card the ability's permanent became in the graveyard, and the top cards of the controller's library.

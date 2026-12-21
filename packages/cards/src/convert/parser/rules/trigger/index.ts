@@ -1001,7 +1001,8 @@ export const TRIGGER_OR = defineRule<IrTrigger>({
  * event cannot happen to both at once, because "another" excludes this permanent. The second
  * subject must say "another" (without it, "~ or a creature" would be the same creature twice), or be
  * "equipped creature" (Razorfield Ripper, an Equipment creature with reconfigure): an Equipment is never
- * attached to itself (CR 301.5c), so the equipped creature is always another permanent.
+ * attached to itself (CR 301.5c), so the equipped creature is always another permanent; or "enchanted
+ * creature" (Heliod's Emissary, a bestow card): an Aura can't enchant itself (CR 303.4d).
  */
 export const TRIGGER_OR_SUBJECTS = defineRule<IrTrigger>({
   id: 'trigger.or-subjects',
@@ -1023,12 +1024,14 @@ export const TRIGGER_OR_SUBJECTS = defineRule<IrTrigger>({
     '~ or equipped creature attacks',
     // Komainu Battle Armor (issue 147, CR 510.2, 603.2c): combat damage to a player, one ability for either source.
     '~ or equipped creature deals combat damage to a player',
+    // Heliod's Emissary (CR 702.103b, 303.4d): a bestow card, this creature or the creature it enchants as an Aura; an Aura never enchants itself.
+    '~ or enchanted creature attacks',
   ],
   rejects: [
     '~ or equipped creature deals combat damage to a player or',
     '~ or equipped creature deals combat damage to an opponent',
     '~ or equipped creatures attacks',
-    '~ or enchanted creature attacks',
+    '~ or enchanted creatures attacks',
     '~ or a creature leaves the battlefield',
     '~ or another creature leaves',
     '~ or another creature you control leaves the battlefield without dyings',
@@ -1046,7 +1049,8 @@ export const TRIGGER_OR_SUBJECTS = defineRule<IrTrigger>({
       literal(' or '),
       choice(
         satisfy(objectSubject('trigger.or-subjects'), (n) => n.other),
-        satisfy(attachedSubject(), (n) => n.det === 'equipped'),
+        // CR 303.4d (Heliod's Emissary, a bestow card): an Aura can't enchant itself, so the enchanted creature is always another permanent too.
+        satisfy(attachedSubject(), (n) => n.det === 'equipped' || n.det === 'enchanted'),
       ),
       OR_SUBJECTS_EVENT,
     )(ctx, pos);
@@ -1510,8 +1514,13 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
     'you cast a modal spell',
     // Runescale Stormbrood (CR 601.2i): two plain kinds of spell joined with "or".
     'you cast a noncreature spell or a Dragon spell',
+    // The Defiler cycle (CR 110.4b): a spell that will be a permanent, of a color.
+    'you cast a blue permanent spell',
+    'you cast a permanent spell',
   ],
   rejects: [
+    // CR 110.4b: "permanent" comes after a color, never after a card type.
+    'you cast a creature permanent spell',
     'the chosen player cast a spell',
     'the chosen players casts a spell',
     'the chosen opponent casts a spell',
@@ -1633,7 +1642,10 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
         ),
       ),
       choice(
-        spanned(sequence(pattern(/an? /i), map(spellPhrase(), withoutZone))),
+        // The Defiler cycle (CR 110.4b): "a blue permanent spell".
+        spanned(
+          sequence(pattern(/an? /i), map(spellPhrase(false, { permanentWord: true }), withoutZone)),
+        ),
         COMMANDER_SPELL,
         MODAL_SPELL,
       ),

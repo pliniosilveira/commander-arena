@@ -432,6 +432,17 @@ export function checkAttachmentFace(
       );
     }
     const subject = a.kind === 'static' && 'subject' in a.static ? a.static.subject : null;
+    // CR 702.89a (Dog Umbra): "this Aura has umbra armor": only an Aura protects what it is attached to.
+    if (
+      a.kind === 'static' &&
+      a.static.kind === 'grantAbility' &&
+      subject?.kind === 'this' &&
+      a.static.ability.kind === 'replacement' &&
+      !isAura &&
+      !bestows
+    ) {
+      issue(out, `${path}.abilities[${i}].static.subject`, 'only an Aura gives itself umbra armor');
+    }
     if (subject?.kind === 'attached' && !isAura && !isEquipment && !bestows && !becomesAura) {
       issue(
         out,
@@ -454,6 +465,14 @@ export function checkAttachmentFace(
       out,
       `${path}.abilities`,
       "controller 'enchantedPlayer' needs an Aura that enchants a player (CR 303.4m)",
+    );
+  }
+  // CR 303.4m (Curse of Exhaustion): "Enchanted player can't cast more than one spell each turn" is read from an Aura that enchants a player.
+  if (!enchantsPlayer && JSON.stringify(abilities).includes('"players":"enchantedPlayer"')) {
+    issue(
+      out,
+      `${path}.abilities`,
+      'castLimitPerTurn of the enchanted player needs an Aura that enchants a player (CR 303.4m)',
     );
   }
   // CR 303.4m (Archnemesis): "attach this Aura to that player" is the instruction of an Aura that enchants a player.
