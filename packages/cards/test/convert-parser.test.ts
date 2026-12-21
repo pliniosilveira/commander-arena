@@ -2014,6 +2014,7 @@ describe('unmatched abilities', () => {
       'effect.get-emblem',
       'effect.lead-becomes-creature',
       'effect.lead-becomes-creature-counters',
+      'effect.exchange-hand-library',
       'effect.damage-by-it',
       'effect.damage-it',
       'effect.damage-self-instead',

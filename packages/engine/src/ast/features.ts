@@ -770,6 +770,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // Aminatou, the Fateshifter (CR 613.1b, 101.4): control passes around the table in a chosen direction.
     'rotateControl',
     'shuffle',
+    // Mordenkainen (CR 701.12d, 701.12f): "Exchange your hand and library".
+    'exchangeHandAndLibrary',
     // D-271: "roll a four-sided die" (CR 706.1, 706.2) and, read by `dieResult`, "if the result is 1".
     'rollDie',
     // Reckless Endeavor (CR 706.3): the choice of one of two dice is the engine's own `pickDieResult`.
@@ -6210,6 +6212,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   returnControlToOwners: true,
   rotateControl: true,
   shuffle: true,
+  exchangeHandAndLibrary: true,
   rollDie: true,
   pickDieResult: true,
   eachPlayerRollsBarHighest: true,
