@@ -704,9 +704,3 @@
   position: static;
   margin: 0;
 }
-
-/* Labs on the Settings screen: plain, like the rest of the page, never highlighted */
-.scr-labs-item {
-  margin: 12px 0 2px;
-  font-size: 1rem;
-}

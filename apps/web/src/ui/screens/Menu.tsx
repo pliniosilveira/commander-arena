@@ -10,6 +10,7 @@ import { usePrecons } from '../precons-context';
 import { useActions } from '../store-context';
 import { useDeckChoices } from '../use-deck-choices';
 import { AccountChip } from './AccountChip';
+import { CampaignCard } from './CampaignCard';
 import { useClaudeChoice } from './ClaudeEntry';
 import { DeckDialog } from './DeckDialog';
 import { InviteCard } from './InviteCard';
@@ -167,6 +168,7 @@ export function Menu() {
         </section>
 
         <InviteCard />
+        <CampaignCard />
         <section className="scr-card" aria-labelledby="scr-decks-h">
           <h2 id="scr-decks-h">Decks</h2>
           <p className="scr-help">Manage your saved decks and import a new decklist.</p>

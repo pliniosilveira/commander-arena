@@ -36,8 +36,7 @@ async function openCampaigns(page: Page, player: number): Promise<void> {
     [SESSION_COOKIE, PLAYER_TOKENS[player] ?? ''] as const,
   );
   await page.goto('/');
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByRole('button', { name: 'Open story campaigns' }).click();
+  await page.getByRole('button', { name: 'Campaigns', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Story campaigns' })).toBeVisible();
 }
 
