@@ -3156,6 +3156,7 @@ describe('unmatched abilities', () => {
       'static.prevent-to-attached-put-counters',
       'static.prevent-damage-to-self-give-control',
       'static.prevent-n-from-opponent-source',
+      'static.prevent-damage-to-self-by-sources',
       'static.permanent-ability-cost-reduction',
       'static.creature-ability-cost-reduction-floor',
       'static.first-artifact-ability-cost-reduction',

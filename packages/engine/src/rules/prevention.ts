@@ -259,7 +259,11 @@ export function staticPreventions(
       a.static.kind === 'preventDamageToThis' &&
       a.static.subject.kind === 'this' &&
       (a.static.scope === 'all' || (a.static.scope === 'combat') === combat) &&
-      (a.condition === undefined || staticConditionHolds(state, a.condition, obj))
+      (a.condition === undefined || staticConditionHolds(state, a.condition, obj)) &&
+      // CR 609.7, 615.1 (Champion Lancer): "by creatures": the filter is read for the source of this event, as the controller of the permanent with the ability sees it.
+      (a.static.sources === undefined ||
+        (source !== undefined &&
+          damageSourceMatches(state, source, a.static.sources, controllerOf(state, obj), obj.id)))
     ) {
       found.push({
         object: obj.id,

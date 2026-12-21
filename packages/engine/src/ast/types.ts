@@ -16070,6 +16070,12 @@ export type StaticEffect =
        * control of it, with no duration (CR 611.2a). With the subject `this`, not with `removeCounter` or `countersPrevented`.
        */
       readonly giveControlToOpponent?: true;
+      /**
+       * "Prevent all damage that would be dealt to this creature by creatures." (Champion Lancer, Argothian Pixies, CR 615.1, 609.7, 120.3): only the damage whose source `sources`
+       * matches is prevented, read for the source as it is when the damage would be dealt (as `preventDamageAround` reads it), with `controller` read for the controller of
+       * the permanent with the ability. Only with the subject `this`, not with a counter or control effect.
+       */
+      readonly sources?: ObjectFilter;
     }
   /**
    * "Prevent all combat damage that would be dealt by this creature" and "Prevent all noncombat damage that would be dealt to you and other permanents you control"
