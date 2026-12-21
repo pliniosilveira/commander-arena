@@ -1660,7 +1660,8 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
           issue(out, `${path}.ability.functionsIn`, 'a granted ability works on the battlefield');
         }
       } else if (s.ability?.kind === 'replacement') {
-        // Umbra Mystic (CR 702.89a, 613.1f): the one replacement ability a static ability gives, and only to a group of Auras (the Umbra armor of anything else does nothing).
+        // Umbra Mystic (CR 702.89a, 613.1f): the one replacement ability a static ability gives, and only to a group of Auras (the Umbra armor of anything else does nothing), or, Dog Umbra,
+        // to the Aura itself (`this`; `validate-attach.ts` checks that the face is an Aura).
         if (s.ability.replacement?.kind !== 'umbraArmor') {
           issue(
             out,
@@ -1672,13 +1673,14 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
           issue(out, `${path}.ability.functionsIn`, 'a granted ability works on the battlefield');
         }
         if (
-          s.subject?.kind !== 'filter' ||
-          !filterSome(s.subject.filter, (f) => f.subtypes?.includes('Aura') === true)
+          s.subject?.kind !== 'this' &&
+          (s.subject?.kind !== 'filter' ||
+            !filterSome(s.subject.filter, (f) => f.subtypes?.includes('Aura') === true))
         ) {
           issue(
             out,
             `${path}.subject`,
-            'umbra armor is given to a group of Auras (a filter subject that names the subtype Aura)',
+            'umbra armor is given to the Aura itself or to a group of Auras (a filter subject that names the subtype Aura)',
           );
         }
       } else if (s.ability?.kind === 'static' && s.ability.static?.kind === 'costIncrease') {

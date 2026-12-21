@@ -7470,6 +7470,8 @@ export function checkCondition(
       }
       checkFilter(c.filter, `${path}.filter`, out);
       break;
+    case 'attachedControlledByAnother': // CR 303.4e, 613.1b (Dog Umbra): no fields
+      break;
     case 'attackingAlone':
       // CR 506.5 (Security Bypass): the creature `of` names against the other attackers of the combat.
       if (kindOf(c.of) !== 'this' && kindOf(c.of) !== 'attached') {

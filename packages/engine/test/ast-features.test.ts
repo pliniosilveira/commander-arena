@@ -295,6 +295,8 @@ describe('the dimensions', () => {
       'thisInCombat',
       'blockingOrBlockedBy',
       'attackingAlone',
+      // CR 303.4e, 613.1b (Dog Umbra): "as long as another player controls enchanted creature".
+      'attachedControlledByAnother',
       'thisDiscardedThisTurn',
       'thisDealtDamageThisTurn',
       'thisDealtCombatDamageToPlayerThisTurn',

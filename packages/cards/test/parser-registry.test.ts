@@ -2572,6 +2572,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Security Bypass (CR 506.5): the creature an Aura enchants, while it is attacking alone.
   'condition.attacking-alone': permanent((e) => `As long as ${e}, it can't be blocked.`),
+  'condition.another-player-controls-host': permanent((e) => `As long as ${e}, it can't block.`),
   'condition.host-is-color': permanent((e) => `As long as ${e}, it gets +1/+1.`),
   'condition.other-attached-to-host': permanent((e) => `As long as ${e}, it has first strike.`),
   'condition.host-is-creature': permanent((e) => `As long as ${e}, it gets +1/+1.`),

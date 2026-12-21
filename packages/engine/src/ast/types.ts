@@ -13514,6 +13514,12 @@ export type Condition =
       readonly of: { readonly kind: 'this' } | { readonly kind: 'attached' };
     }
   /**
+   * "As long as another player controls enchanted creature" (Dog Umbra; CR 303.4e, 611.3a, 613.1b): the permanent the source is attached to is controlled by a player other than the
+   * controller of the source, both read after layer 2. Looked at all the time, so a change of control of either permanent changes it (Scryfall ruling 2024-06-07). Never holds while the
+   * source is attached to nothing.
+   */
+  | { readonly kind: 'attachedControlledByAnother' }
+  /**
    * "As long as you discarded this card this turn" (Mayhem, CR 702.187b): the card the condition belongs to, as the object it is now, was discarded this turn by the player the condition
    * is read for (`TurnLog.discards`). A card that left its zone since is a new object and was not discarded (CR 400.7). Reads the turn log only. Only on a card's own ability that
    * works in a graveyard (`castFromGraveyard`).

@@ -30,3 +30,62 @@ describe('restriction.battlefield-or-graveyard (CR 113.6b, 602.2): an ability of
     expect(dropped(text, 'enchantment')).toMatchObject({ reason: 'notRunnable' });
   });
 });
+
+describe('static.conditional-prefix with "Otherwise," (CR 611.3a, 702.89a, 613.1b): Dog Umbra', () => {
+  const ANOTHER = { kind: 'attachedControlledByAnother' } as const;
+
+  test('the restriction while another player controls the creature, umbra armor of the Aura otherwise', () => {
+    const { abilities } = readAll(
+      "Enchant creature\nAs long as another player controls enchanted creature, it can't attack or block. Otherwise, ~ has umbra armor.",
+      'enchantment',
+      ['Aura'],
+    );
+    expect(abilities.slice(1)).toEqual([
+      {
+        kind: 'static',
+        static: { kind: 'restriction', subject: { kind: 'attached' }, restriction: 'cantAttack' },
+        condition: ANOTHER,
+      },
+      {
+        kind: 'static',
+        static: { kind: 'restriction', subject: { kind: 'attached' }, restriction: 'cantBlock' },
+        condition: ANOTHER,
+      },
+      {
+        kind: 'static',
+        static: {
+          kind: 'grantAbility',
+          subject: { kind: 'this' },
+          ability: { kind: 'replacement', replacement: { kind: 'umbraArmor' } },
+        },
+        condition: { kind: 'not', term: ANOTHER },
+      },
+    ]);
+  });
+
+  test('"Otherwise," after another condition (SYNTHETIC): the part it names, with the condition negated', () => {
+    const { abilities } = readAll(
+      'Enchant creature\nAs long as enchanted creature is green, it gets +1/+1. Otherwise, ~ has umbra armor.',
+      'enchantment',
+      ['Aura'],
+    );
+    expect(abilities[2]).toMatchObject({
+      kind: 'static',
+      static: { kind: 'grantAbility', subject: { kind: 'this' } },
+      condition: { kind: 'not' },
+    });
+  });
+
+  test.each([
+    // Not on an Aura: "enchanted creature" names nothing (SYNTHETIC).
+    ['As long as another player controls enchanted creature, ~ gets +1/+1.', 'creature', []],
+    // An opponent, not "another player" (SYNTHETIC).
+    [
+      "Enchant creature\nAs long as an opponent controls enchanted creature, it can't block.",
+      'enchantment',
+      ['Aura'],
+    ],
+  ] as const)('"%s" is not read', (text, type, subtypes) => {
+    expect(dropped(text, type, subtypes)).toBeDefined();
+  });
+});

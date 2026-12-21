@@ -51,3 +51,13 @@ export function blockingOrBlockedByHolds(
     );
   });
 }
+
+/**
+ * "As long as another player controls enchanted creature" (Dog Umbra; CR 303.4e, 611.3a, 613.1b): the permanent `source` is attached to has a controller other than the controller of
+ * `source`, each read with `controllerOf` (after layer 2, which a static ability with this condition does not change). False while `source` is attached to nothing.
+ */
+export function attachedControlledByAnother(state: GameState, source: GameObject): boolean {
+  if (source.attachedTo === null) return false;
+  const host = state.objects[source.attachedTo];
+  return host !== undefined && controllerOf(state, host) !== controllerOf(state, source);
+}
