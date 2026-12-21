@@ -1684,18 +1684,40 @@ export const AMOUNT_FOR_EACH_COUNTER = defineRule<IrAmount>({
     'for each +1/+1 counter on ~',
     'for each charge counter on it',
     'for each -1/-1 counter on ~',
+    // Twitching Doll (CR 122.1): a counter of no kind is every counter the object has, of every kind added together.
+    'for each counter on ~',
+    'for each counter on it',
   ],
   rejects: [
     'for each +1/+1 counter',
     'for each +1/+1 counters on ~',
     'for each +1/+1 counter on target creature',
     'for each creature on ~',
-    'for each counter on ~',
+    'for each counters on ~',
+    'for each counter on target creature',
     'for each +1/+1 counter on ~ you control',
   ],
   // Quiet: a "for each" this rule does not read stops where `amount.for-each` stops.
-  parse: quiet(countersOn('amount.for-each-counter', literal('for each '), false)),
+  parse: quiet(
+    choice(
+      anyCounterOn('amount.for-each-counter'),
+      countersOn('amount.for-each-counter', literal('for each '), false),
+    ),
+  ),
 });
+
+/** "for each counter on ~", "for each counter on it" (CR 122.1): the counters of every kind the object has, added together (`countersOn` with no kind). */
+function anyCounterOn(rule: string): Parser<IrAmount> {
+  return (ctx, pos) => {
+    const r = spanned(sequence(literal('for each counter on '), selfOrIt(rule)))(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: { kind: 'countersOn', of: r.value.value[1], span: r.value.span },
+      pos: r.pos,
+    };
+  };
+}
 
 /**
  * `amount.for-each-counter-among`: "for each quest counter among permanents you control" (Moira Brown, Guide Author; CR 122.1, 608.2c, 613.4c: the counters of one kind on the

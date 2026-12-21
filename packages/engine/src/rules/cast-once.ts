@@ -14,6 +14,7 @@ import { getSeat } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
 import { type OnceCastSource, onceCastSources } from './derive-statics';
+import { isLibraryTopGrantSource, libraryTopLifeCastSource } from './library-top-grant';
 import { isCommanderCardId } from './melded';
 import { matchesFilter } from './select';
 import { staticConditionHolds } from './static-conditions';
@@ -52,7 +53,10 @@ function width(source: OnceCastSource): number {
 
 /** Whether the permission of `source` (an object on the battlefield or an emblem) is one with no limit: a spell cast with it records no use (CR 118.9). */
 export function isUnlimitedOnceCast(state: GameState, source: ObjectId): boolean {
-  return onceCastSources(state).some((s) => s.object.id === source && s.unlimited === true);
+  return (
+    onceCastSources(state).some((s) => s.object.id === source && s.unlimited === true) ||
+    isLibraryTopGrantSource(state, source)
+  );
 }
 
 /**
@@ -68,7 +72,11 @@ export function onceCastGrant(
   otherwiseFromLibrary: boolean,
 ): ObjectId | null {
   const sources = onceCastSources(state);
-  if (sources.length === 0) return null;
+  // Gwenom, Remorseless (CR 601.3, 118.9): an effect "until end of turn, ... you may play cards from the top of your library. If you cast a spell this way, pay life equal to its
+  // mana value rather than pay its mana cost" (`grantPlayFromLibraryTop`): any spell on top of the seat's library, for life only, with no use recorded.
+  const fromEffect =
+    alternative === 'lifeForMana' ? libraryTopLifeCastSource(state, seat, card) : null;
+  if (sources.length === 0) return fromEffect;
   if (card.card === null || card.owner !== seat) return null;
   if (card.copyOf !== undefined) return null;
   const used = state.turnLog.oncePerTurnGrants ?? [];
@@ -102,5 +110,7 @@ export function onceCastGrant(
     }
     if (best === null || width(source) < width(best)) best = source;
   }
-  return best?.object.id ?? null;
+  // A permission with no limit is used before one that is used up (`width`); the effect has none either.
+  if (best !== null && best.unlimited === true) return best.object.id;
+  return fromEffect ?? best?.object.id ?? null;
 }

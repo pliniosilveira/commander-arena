@@ -99,6 +99,7 @@ describe('the world', () => {
       boss: false,
       enemy: 'Pirates, fast and reckless.',
       commander: null,
+      storyCards: [],
     };
     expect(applyScene(base(), scene({ battle }), 4).pending).toEqual({
       spec: battle,
@@ -257,7 +258,13 @@ describe('a campaign session', () => {
   test('a battle stops the story until it is played', async () => {
     const dm = new RecordedDm();
     const { session } = await playing(dm);
-    const battle = { title: 'Ambush', boss: true, enemy: 'Sea raiders.', commander: null };
+    const battle = {
+      title: 'Ambush',
+      boss: true,
+      enemy: 'Sea raiders.',
+      commander: null,
+      storyCards: [],
+    };
     dm.queue(scene({ battle }));
     await session.play(null);
     expect(session.state.pending).toMatchObject({ spec: battle, scene: 1, deck: null });

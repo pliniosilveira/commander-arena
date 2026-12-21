@@ -126,7 +126,66 @@ export const EFFECT_ACTIVATE_LOYALTY_AT_INSTANT_SPEED = defineRule<Clauses>({
   },
 });
 
+const LOOK_AND_PLAY_TOP_ID = 'effect.may-look-and-play-top-pay-life';
+
+/**
+ * `effect.may-look-and-play-top-pay-life`: "until end of turn, you may look at the top card of your library any time and you may play cards from the top of your library. If you cast a
+ * spell this way, pay life equal to its mana value rather than pay its mana cost" (Gwenom, Remorseless; CR 401.5, 305.1, 601.3, 118.9, 107.3b, 611.2a): until end of turn the controller
+ * may look at the top card of their library and play it, a land as one of their land plays and a spell for life equal to its mana value only. The two sentences are one instruction that
+ * `splitSentences` keeps together. The engine's `grantPlayFromLibraryTop` of "you" with `look`. Not read: another duration, "cast spells" or a kind of card, no life rider or another cost,
+ * another player, a trailing instruction.
+ */
+export const EFFECT_MAY_LOOK_AND_PLAY_TOP_PAY_LIFE = defineRule<Clauses>({
+  id: LOOK_AND_PLAY_TOP_ID,
+  family: 'effect',
+  leading: ['until'],
+  cites: [
+    'CR 401.5 (Library)',
+    'CR 305.1 (Lands)',
+    'CR 601.3 (Casting Spells)',
+    'CR 118.9 (Costs)',
+    'CR 611.2a (Continuous Effects)',
+  ],
+  examples: [
+    'until end of turn, you may look at the top card of your library any time and you may play cards from the top of your library. if you cast a spell this way, pay life equal to its mana value rather than pay its mana cost',
+    'Until end of turn, you may look at the top card of your library any time and you may play cards from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost',
+  ],
+  rejects: [
+    'until end of turn, you may look at the top card of your library any time and you may play cards from the top of your library',
+    'you may look at the top card of your library any time and you may play cards from the top of your library. if you cast a spell this way, pay life equal to its mana value rather than pay its mana cost',
+    'until your next turn, you may look at the top card of your library any time and you may play cards from the top of your library. if you cast a spell this way, pay life equal to its mana value rather than pay its mana cost',
+    'until end of turn, you may look at the top card of your library any time and you may cast spells from the top of your library. if you cast a spell this way, pay life equal to its mana value rather than pay its mana cost',
+    'until end of turn, you may look at the top card of your library any time and you may play cards from the top of your library. if you cast a spell this way, pay life equal to its power rather than pay its mana cost',
+    'until end of turn, you may look at the top card of your library any time and you may play cards from the top of your library. if you cast a spell this way, pay life equal to its mana value rather than pay its mana cost and draw a card',
+    "until end of turn, you may look at the top card of target player's library any time and you may play cards from the top of their library. if you cast a spell this way, pay life equal to its mana value rather than pay its mana cost",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /until end of turn, you may look at the top card of your library any time and you may play cards from the top of your library\. if you cast a spell this way, pay life equal to its mana value rather than pay its mana cost(?=\.|$)/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const duration: IrDuration = {
+      kind: 'duration',
+      scope: 'untilEndOfTurn',
+      span: { start: pos, end: pos + 'until end of turn'.length },
+      rule: LOOK_AND_PLAY_TOP_ID,
+    };
+    return {
+      ok: true,
+      value: [
+        {
+          ...makeClause(LOOK_AND_PLAY_TOP_ID, 'mayLookAndPlayLibraryTopForLife', {}, span),
+          duration,
+        },
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const FLASH_PERMISSION_EFFECT_RULES = [
   EFFECT_CAST_AS_THOUGH_FLASH,
   EFFECT_ACTIVATE_LOYALTY_AT_INSTANT_SPEED,
+  EFFECT_MAY_LOOK_AND_PLAY_TOP_PAY_LIFE,
 ];

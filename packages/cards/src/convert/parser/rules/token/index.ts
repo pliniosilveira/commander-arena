@@ -51,6 +51,7 @@ import {
   TOKEN_COPY_EXCEPT_ADDITIVE_TYPES,
   TOKEN_COPY_EXCEPT_ADDS_CARD_TYPE,
   TOKEN_COPY_EXCEPT_SET_TYPES,
+  TOKEN_COPY_EXCEPT_SET_TYPES_QUOTED,
 } from './copy-except-types';
 import { TOKEN_COPY_EXILED_CARD } from './copy-exiled-card';
 import { COPY_IT_NOT_LEGENDARY_TOKEN_RULES } from './copy-it-not-legendary';
@@ -1281,6 +1282,8 @@ export const TOKEN_RULES = [
   TOKEN_COPY_EXCEPT_ADDITIVE_TYPES,
   // Espers to Magicite: "..., except it's an artifact and it loses all other card types".
   TOKEN_COPY_EXCEPT_SET_TYPES,
+  // Shelob, Child of Ungoliant: "..., except it's a Food artifact with \"...\" and it loses all other card types".
+  TOKEN_COPY_EXCEPT_SET_TYPES_QUOTED,
   // Feldon of the Third Path: "..., except it's an artifact in addition to its other types", of a creature card in your graveyard too.
   TOKEN_COPY_EXCEPT_ADDS_CARD_TYPE,
   // Haunting Imitation: "..., except it's 1/1, it's a Spirit in addition to its other types, and it has flying".

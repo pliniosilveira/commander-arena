@@ -136,6 +136,7 @@ export function unfinishedResult(pending: PendingBattle): BattleResult | null {
     playerLife: null,
     enemyLife: null,
     claude: pending.fighting.claude,
+    moments: [],
   };
 }
 
@@ -154,6 +155,8 @@ export function sceneRecordOf(reply: SceneReply, input: string | null): SceneRec
     narration: reply.narration,
     choices: reply.battle === null && !reply.end ? reply.choices : [],
     battle: reply.battle?.title ?? null,
+    // Only words that really stand in the narration can be highlighted.
+    mentions: reply.mentions.filter((m) => reply.narration.includes(m.phrase)),
   };
 }
 

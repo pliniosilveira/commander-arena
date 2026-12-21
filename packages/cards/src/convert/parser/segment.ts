@@ -1156,6 +1156,9 @@ const FIGHTS_TARGET = /^[^.]* fights [^.]*target [^.]*\.$/i;
 const EXILE_IF_THAT_WOULD_DIE_THIS_TURN =
   /^if that creature would die this turn, exile it instead\.$/i;
 const IF_YOU_DONT_HAND = /^if you don['’]t, put it into your hand\.$/i;
+/** "If its mana value is less than or equal to the number of lands you control, put it onto the battlefield." (Part in Friendship, CR 202.3, 608.2c): the test of the card a reveal found, before "Otherwise, put it into your hand." (`effect.reveal-until-mana-value-branch`). */
+const IF_ITS_MANA_VALUE_AT_MOST_ONTO =
+  /^if its mana value is less than or equal to [^.]*, put it onto the battlefield\.$/i;
 
 /**
  * "Exile cards from the top of your library until you exile a nonland card. You may cast it without paying its mana cost if that spell's
@@ -2077,6 +2080,15 @@ const MAY_PLAY_ONE_OF_THOSE = /^until end of turn, you may play one of those car
 const CAST_THIS_WAY_PAY_LIFE =
   /^if you cast a spell this way, pay life equal to its mana value rather than paying its mana cost\.$/i;
 /**
+ * "Whenever ~ attacks, until end of turn, you may look at the top card of your library any time and you may play cards from the top of your library. If you cast a spell this way, pay life
+ * equal to its mana value rather than pay its mana cost." (Gwenom, Remorseless, CR 118.9, 601.3): the second sentence says how a spell cast with the permission of the first is paid for,
+ * so the two are one instruction (`effect.may-look-and-play-top-pay-life`); the first may follow the comma of a trigger.
+ */
+const MAY_LOOK_AND_PLAY_TOP =
+  /(?:^|, )until end of turn, you may look at the top card of your library any time and you may play cards from the top of your library\.$/i;
+const CAST_THIS_WAY_PAY_LIFE_PAY =
+  /^if you cast a spell this way, pay life equal to its mana value rather than pay its mana cost\.$/i;
+/**
  * "Target opponent exiles cards from the top of their library until they exile an instant, sorcery, or creature card. You may cast that card without paying its mana cost. If you cast a
  * creature spell this way, it gains haste and "At the beginning of the end step, sacrifice this creature."" (Strago and Relm, issue 97, CR 701.13, 608.2g): "that card" is the card the
  * first sentence exiles and "this way" the cast of the second, so the two or three sentences are one instruction (`effect.player-exiles-until-cast`).
@@ -2712,6 +2724,17 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       i += 2;
       continue;
     }
+    // Gwenom, Remorseless: the permission to play the top card of the library until end of turn and how a spell cast with it is paid for.
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, MAY_LOOK_AND_PLAY_TOP) &&
+      said(b, CAST_THIS_WAY_PAY_LIFE_PAY)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+      continue;
+    }
     // Nashi, Moon Sage's Scion: the permission to play one of the cards exiled and how a spell cast with it is paid for.
     if (
       a !== undefined &&
@@ -2916,6 +2939,16 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, REVEAL_UNTIL) &&
       said(b, MAY_PUT_THAT_CARD_ONTO) &&
       said(c, IF_YOU_DONT_HAND) &&
+      said(d, PUT_THE_REST)
+    ) {
+      out.push({ start: a.start, end: d.end });
+      i += 3;
+    } else if (
+      a !== undefined &&
+      d !== undefined &&
+      said(a, REVEAL_UNTIL) &&
+      said(b, IF_ITS_MANA_VALUE_AT_MOST_ONTO) &&
+      said(c, OTHERWISE_PUT_INTO_HAND) &&
       said(d, PUT_THE_REST)
     ) {
       out.push({ start: a.start, end: d.end });
@@ -3433,7 +3466,9 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           said(b, CAST_FROM_AMONG_FREE) ||
           said(b, CAST_FROM_AMONG_WITH_LIMIT_FREE))) ||
         (said(a, REVEAL_THE_TOP) && said(b, PUT_FROM_AMONG_REVEALED)) ||
-        (said(a, REVEAL_TOP_X_WHERE) && said(b, CAST_FROM_AMONG_REVEALED))) &&
+        // Hatchery Spider (CR 701.20a, 107.3c): "You may put a green permanent card with mana value X or less from among them onto the battlefield." after the reveal of X cards.
+        (said(a, REVEAL_TOP_X_WHERE) &&
+          (said(b, CAST_FROM_AMONG_REVEALED) || said(b, PUT_FROM_AMONG_ONTO)))) &&
       (said(c, PUT_THE_REST) ||
         (said(a, LOOK_AT_TOP) && said(b, TAKE_FROM_AMONG) && said(c, THEN_PUT_THE_REST)))
     ) {

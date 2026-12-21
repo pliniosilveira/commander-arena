@@ -43,6 +43,7 @@ export function scene(extra: Partial<SceneReply> = {}): SceneReply {
     end: false,
     cards: [],
     questsReleased: [],
+    mentions: [],
     ...extra,
   };
 }

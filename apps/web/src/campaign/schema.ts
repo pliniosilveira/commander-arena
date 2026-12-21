@@ -66,8 +66,23 @@ export const battleSpecSchema = z.object({
   enemy: line(600),
   /** The enemy's commander when the story fixes it: a character's legendary card. */
   commander: cardName.nullable(),
+  /** Cards of the story (a character, an object, a spell) offered to the deck builder: used only if they fit and are supported. */
+  storyCards: z.array(cardName).max(4),
 });
 export type BattleSpec = z.infer<typeof battleSpecSchema>;
+
+/** A battle spec as saved: one saved before story cards existed has none. */
+const savedBattleSpecSchema = battleSpecSchema.extend({
+  storyCards: z.array(cardName).max(4).default([]),
+});
+
+/** A story text naming a real card ("the old dragon Atla Palani"), so the page can show that card's picture over it. */
+const mention = z.object({
+  /** The words exactly as they stand in the narration. */
+  phrase: line(80),
+  /** The card they refer to, by its exact English name. */
+  card: cardName,
+});
 
 /** What a battle's game came to, as the page read it from the end of the game. */
 export const battleResultSchema = z.object({
@@ -80,6 +95,8 @@ export const battleResultSchema = z.object({
   enemyLife: z.number().int().nullable(),
   /** Claude played the enemy (a boss battle), not the built-in AI. */
   claude: z.boolean(),
+  /** A few lines of the game's log (spells cast, attacks, creatures lost), for the DM to use in the story if they fit. */
+  moments: z.array(z.string().max(200)).max(12).default([]),
 });
 export type BattleResult = z.infer<typeof battleResultSchema>;
 
@@ -126,6 +143,8 @@ export const sceneReplySchema = z.object({
   cards: z.array(cardEvent).max(3),
   /** Quest cards whose quest ends in this scene, by name. */
   questsReleased: z.array(cardName).max(4),
+  /** Words of the narration that name a real card: the page highlights them and shows the card on hover. */
+  mentions: z.array(mention).max(10),
 });
 export type SceneReply = z.infer<typeof sceneReplySchema>;
 
@@ -182,7 +201,7 @@ export const campaignStateSchema = z.object({
   /** A battle the story has reached and whose aftermath is not yet told. */
   pending: z
     .object({
-      spec: battleSpecSchema,
+      spec: savedBattleSpecSchema,
       /** The scene that started it. */
       scene: z.number().int().min(1),
       /** The enemy's deck once it is built: kept, so a boss fought again meets the same deck and nothing is paid twice. */
@@ -217,6 +236,11 @@ export const sceneRecordSchema = z.object({
       }),
     )
     .max(3)
+    .optional(),
+  /** Words of the narration that name a real card, as the DM gave them; the page shows only cards it can find. */
+  mentions: z
+    .array(z.object({ phrase: z.string().max(80), card: z.string().max(150) }))
+    .max(10)
     .optional(),
 });
 export type SceneRecord = z.infer<typeof sceneRecordSchema>;
