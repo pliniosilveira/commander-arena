@@ -8218,11 +8218,14 @@ export type Effect =
       readonly player: PlayerSelector;
       readonly duration: 'untilEndOfTurn';
     }
-  /** "Target player's life total can't change until their next turn" (D-607): blocks every life-total increase and decrease. */
+  /**
+   * "Target player's life total can't change until their next turn" (D-607): blocks every life-total increase and decrease.
+   * `untilEndOfTurn` (Flare of Fortitude: "Until end of turn, your life total can't change", CR 611.2a, 514.2): the lock ends in the cleanup step of the turn the effect resolves in.
+   */
   | {
       readonly kind: 'preventPlayerLifeTotalChange';
       readonly player: PlayerSelector;
-      readonly duration: 'untilNextTurn';
+      readonly duration: 'untilNextTurn' | 'untilEndOfTurn';
     }
   /**
    * "The Ring tempts you" (CR 701.54a, 701.54c, 701.54d, D-196): the controller of the effect gets the emblem named The Ring if they have none, the

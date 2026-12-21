@@ -838,15 +838,30 @@ export function manaValueLimitOf(
   if (amount.kind === 'aggregate') {
     const zone = amount.filter.zone ?? 'battlefield';
     let total = 0;
+    let best = 0;
     for (const id of objectsInZone(state, zone)) {
       const obj = getObject(state, id);
       if (!matchesFilter(state, obj, amount.filter, ctx)) continue;
-      total +=
-        amount.counter === undefined
-          ? Object.values(obj.counters).reduce((n, c) => n + c, 0)
-          : (obj.counters[amount.counter] ?? 0);
+      // In Search of Greatness (CR 202.3, 208.1, 608.2h): "the greatest mana value among other permanents you control", each permanent as it is now.
+      const value =
+        amount.stat === 'counters'
+          ? amount.counter === undefined
+            ? Object.values(obj.counters).reduce((n, c) => n + c, 0)
+            : (obj.counters[amount.counter] ?? 0)
+          : amount.stat === 'manaValue'
+            ? manaValueOfCost(derive(state, obj).manaCost, obj)
+            : ((amount.stat === 'power'
+                ? derive(state, obj).power
+                : derive(state, obj).toughness) ?? 0);
+      total += value;
+      best = Math.max(best, value);
     }
-    return total;
+    // CR 107.1b: a negative total counts as 0.
+    return Math.max(0, amount.how === 'greatest' ? best : total);
+  }
+  // In Search of Greatness (CR 202.3, 608.2h): "1 plus the greatest mana value among other permanents you control", the parts added.
+  if (amount.kind === 'sum') {
+    return amount.of.reduce<number>((n, part) => n + manaValueLimitOf(state, part, ctx), 0);
   }
   // CR 122.1, 603.10a: "with mana value less than or equal to the number of counters on that creature": the counters the permanent the trigger is about had, as it last was.
   if (amount.kind === 'countersOn' && amount.of.kind === 'triggerSubject') {

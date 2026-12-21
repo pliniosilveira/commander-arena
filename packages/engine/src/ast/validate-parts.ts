@@ -880,67 +880,12 @@ export function checkFilter(
   // D-230: "mana value X or less, where X is ...": an amount that reads no target and no earlier instruction.
   for (const limitKey of ['manaValueAtMost', 'manaValueBelow'] as const) {
     if (f[limitKey] === undefined) continue;
-    const a = f[limitKey] as {
-      kind?: string;
-      stat?: string;
-      of?: { kind?: string };
-      filter?: ObjectFilter;
-    };
-    const countOfTargetControllerGraveyard =
-      a?.kind === 'countOf' &&
-      a.filter?.zone === 'graveyard' &&
-      a.filter.owner?.kind === 'controllerOf' &&
-      kindOf(a.filter.owner.of) === 'target';
-    const ok =
-      typeof a === 'number' ||
-      (a?.kind === 'powerOf' && a.of?.kind === 'this') ||
-      // CR 208.1, 608.2h (Minn, Wily Illusionist): "with mana value less than or equal to that creature's power": the permanent the trigger is about, as it last was.
-      (a?.kind === 'powerOf' && a.of?.kind === 'triggerSubject') ||
-      a?.kind === 'triggerDamage' ||
-      // CR 608.2h (Calamity of the Titans): "with mana value less than the revealed card's mana value" (`validateCard` checks the face lists the cost).
-      (a?.kind === 'revealedCard' && a.stat === 'manaValue') ||
-      // CR 107.3a: "a spell with mana value X or less from your hand" (castFree), the X announced for the spell that is resolving.
-      a?.kind === 'x' ||
-      // CR 603.3d: "with mana value less than or equal to that spell's mana value" (a cast trigger; `validateCard` checks the trigger).
-      (a?.kind === 'manaValueOf' && a.of?.kind === 'triggerSubject') ||
-      // CR 603.12, 202.3 (Jailbreak): "with equal or lesser mana value" than the permanent the effect before a reflexive ability moved (`reflexive.carriesMoved` checks it).
-      (a?.kind === 'manaValueOf' && a.of?.kind === 'moved') ||
-      a?.kind === 'lifeGainedThisTurn' ||
-      a?.kind === 'controllerLifeLostThisTurn' ||
-      // CR 119.3, 202.3 (Abaddon the Despoiler): "mana value X or less, where X is the total amount of life your opponents have lost this turn".
-      a?.kind === 'opponentsLifeLostThisTurn' ||
-      // CR 107.3m: "with mana value X or less" in the enters trigger of the permanent itself: the X of the spell it came from (`validateCard` checks the trigger and the cost).
-      a?.kind === 'enteredX' ||
-      // CR 122.1, 603.10a (Puca's Covenant): "with mana value less than or equal to the number of counters on that creature": the permanent the trigger is about, as it last was.
-      (a?.kind === 'countersOn' && a.of?.kind === 'triggerSubject') ||
-      // CR 122.1, 113.7a (Blast Zone): "with mana value equal to the number of charge counters on ~", the permanent with the ability as it is or as it last was.
-      (a?.kind === 'countersOn' && a.of?.kind === 'this') ||
-      // CR 122.1, 202.3 (Dimension X Pizzasaur): "with mana value less than or equal to the number of counters among permanents you control": the total of the counters of every kind on the
-      // permanents a filter names, which names no target.
-      (a?.kind === 'aggregate' &&
-        a.stat === 'counters' &&
-        (a as { how?: string }).how === 'total' &&
-        (a as { chosen?: string }).chosen === undefined) ||
-      // Arcane Endeavor (CR 706.3): "less than or equal to the other result", a result of the dice rolled earlier in the resolution (the castFree check reads the roll before it).
-      (limitKey === 'manaValueAtMost' &&
-        (a?.kind === 'dieResult' || a?.kind === 'otherDieResult')) ||
-      // CR 107.3c, 202.3, 608.2h (Eldritch Evolution): "mana value X or less, where X is 2 plus the sacrificed creature's mana value", in the filter of a search: a sum read as the search begins
-      // (`checkSearch` checks its parts).
-      (limitKey === 'manaValueAtMost' && where.searchLimitOk === true && isSearchLimitAmount(a)) ||
-      // CR 202.3, 601.2h (Mockingbird): "mana value less than or equal to the amount of mana spent to cast ~", in what a permanent entering may copy: the total mana spent on its spell.
-      (limitKey === 'manaValueAtMost' &&
-        where.manaSpentLimitOk === true &&
-        a?.kind === 'manaSpent' &&
-        Object.keys(a).length === 1) ||
-      countOfTargetControllerGraveyard ||
-      // CR 608.2h (Epistolary Librarian): "mana value X or less, where X is the number of attacking creatures": a count of the objects a filter names as the effect resolves, the
-      // filter naming no target, no object an earlier instruction moved, no trigger subject and no X.
-      (limitKey === 'manaValueAtMost' && a?.kind === 'countOf' && countReadsOnlyTheGame(a));
-    if (!ok) {
+    const a = f[limitKey] as { kind?: string };
+    if (!manaValueLimitOk(f[limitKey], limitKey, where)) {
       issue(
         out,
         `${path}.${limitKey}`,
-        'the limit is a number, the power of this or of the permanent that triggered the ability, the damage that triggered it, the X of this spell, the mana value of the spell that triggered it, the counters on the permanent that triggered it, the counters on this permanent, the counters among a group of permanents or a result of a die',
+        'the limit is a number, the power of this or of the permanent that triggered the ability, the damage that triggered it, the X of this spell, the mana value of the spell that triggered it, the counters on the permanent that triggered it, the counters on this permanent, the counters among a group of permanents, a result of a die, the greatest or total stat of a group, or a sum of these',
       );
     }
     // CR 107.3a: "each nonland permanent with mana value X or less" reads the X announced for the spell or ability that has the selector.
@@ -1666,6 +1611,97 @@ export const readsKeywords = (f: ObjectFilter): boolean =>
 
 /** `diceResultCount` counts the dice whose result is even, or exactly a die result from 1. */
 /** A `countOf` that reads only the game as the effect runs: its filter has no target, no moved object, no trigger subject and no X (the shape `manaValueAtMost` takes, D-230). */
+/**
+ * D-230: the amounts the limit of `manaValueAtMost` or `manaValueBelow` may be (`manaValueLimitOf` reads them): one that reads no target and no earlier instruction. In Search of Greatness
+ * (CR 202.3, 608.2h): "1 plus the greatest mana value among other permanents you control" is a sum of such amounts, and the greatest or total stat of a group that names only the game.
+ */
+function manaValueLimitOk(
+  limit: unknown,
+  limitKey: 'manaValueAtMost' | 'manaValueBelow',
+  where?: FilterWhere,
+): boolean {
+  const a = limit as {
+    kind?: string;
+    stat?: string;
+    of?: { kind?: string } | readonly unknown[];
+    filter?: ObjectFilter;
+  };
+  const of = Array.isArray(a?.of) ? undefined : (a?.of as { kind?: string } | undefined);
+  const countOfTargetControllerGraveyard =
+    a?.kind === 'countOf' &&
+    a.filter?.zone === 'graveyard' &&
+    a.filter.owner?.kind === 'controllerOf' &&
+    kindOf(a.filter.owner.of) === 'target';
+  // CR 107.3c, 202.3, 608.2h (Eldritch Evolution): "mana value X or less, where X is 2 plus the sacrificed creature's mana value", in the filter of a search: a sum read as the search begins
+  // (`checkSearch` checks its parts).
+  if (limitKey === 'manaValueAtMost' && where?.searchLimitOk === true && isSearchLimitAmount(a)) {
+    return true;
+  }
+  // CR 202.3, 601.2h (Mockingbird): "mana value less than or equal to the amount of mana spent to cast ~", in what a permanent entering may copy: the total mana spent on its spell.
+  if (
+    limitKey === 'manaValueAtMost' &&
+    where?.manaSpentLimitOk === true &&
+    a?.kind === 'manaSpent' &&
+    Object.keys(a).length === 1
+  ) {
+    return true;
+  }
+  if (a?.kind === 'sum') {
+    return (
+      Array.isArray(a.of) &&
+      a.of.length >= 2 &&
+      a.of.every((part) => manaValueLimitOk(part, limitKey, where))
+    );
+  }
+  // In Search of Greatness: "the greatest mana value among other permanents you control", a stat of a group read as the effect runs, the group naming nothing chosen or moved.
+  if (
+    a?.kind === 'aggregate' &&
+    a.stat !== 'counters' &&
+    (a as { chosen?: string }).chosen === undefined &&
+    (a as { targets?: string }).targets === undefined &&
+    countReadsOnlyTheGame(a)
+  ) {
+    return true;
+  }
+  return (
+    typeof a === 'number' ||
+    (a?.kind === 'powerOf' && of?.kind === 'this') ||
+    // CR 208.1, 608.2h (Minn, Wily Illusionist): "with mana value less than or equal to that creature's power": the permanent the trigger is about, as it last was.
+    (a?.kind === 'powerOf' && of?.kind === 'triggerSubject') ||
+    a?.kind === 'triggerDamage' ||
+    // CR 608.2h (Calamity of the Titans): "with mana value less than the revealed card's mana value" (`validateCard` checks the face lists the cost).
+    (a?.kind === 'revealedCard' && a.stat === 'manaValue') ||
+    // CR 107.3a: "a spell with mana value X or less from your hand" (castFree), the X announced for the spell that is resolving.
+    a?.kind === 'x' ||
+    // CR 603.3d: "with mana value less than or equal to that spell's mana value" (a cast trigger; `validateCard` checks the trigger).
+    (a?.kind === 'manaValueOf' && of?.kind === 'triggerSubject') ||
+    // CR 603.12, 202.3 (Jailbreak): "with equal or lesser mana value" than the permanent the effect before a reflexive ability moved (`reflexive.carriesMoved` checks it).
+    (a?.kind === 'manaValueOf' && of?.kind === 'moved') ||
+    a?.kind === 'lifeGainedThisTurn' ||
+    a?.kind === 'controllerLifeLostThisTurn' ||
+    // CR 119.3, 202.3 (Abaddon the Despoiler): "mana value X or less, where X is the total amount of life your opponents have lost this turn".
+    a?.kind === 'opponentsLifeLostThisTurn' ||
+    // CR 107.3m: "with mana value X or less" in the enters trigger of the permanent itself: the X of the spell it came from (`validateCard` checks the trigger and the cost).
+    a?.kind === 'enteredX' ||
+    // CR 122.1, 603.10a (Puca's Covenant): "with mana value less than or equal to the number of counters on that creature": the permanent the trigger is about, as it last was.
+    (a?.kind === 'countersOn' && of?.kind === 'triggerSubject') ||
+    // CR 122.1, 113.7a (Blast Zone): "with mana value equal to the number of charge counters on ~", the permanent with the ability as it is or as it last was.
+    (a?.kind === 'countersOn' && of?.kind === 'this') ||
+    // CR 122.1, 202.3 (Dimension X Pizzasaur): "with mana value less than or equal to the number of counters among permanents you control": the total of the counters of every kind on the
+    // permanents a filter names, which names no target.
+    (a?.kind === 'aggregate' &&
+      a.stat === 'counters' &&
+      (a as { how?: string }).how === 'total' &&
+      (a as { chosen?: string }).chosen === undefined) ||
+    // Arcane Endeavor (CR 706.3): "less than or equal to the other result", a result of the dice rolled earlier in the resolution (the castFree check reads the roll before it).
+    (limitKey === 'manaValueAtMost' && (a?.kind === 'dieResult' || a?.kind === 'otherDieResult')) ||
+    countOfTargetControllerGraveyard ||
+    // CR 608.2h (Epistolary Librarian): "mana value X or less, where X is the number of attacking creatures": a count of the objects a filter names as the effect resolves, the
+    // filter naming no target, no object an earlier instruction moved, no trigger subject and no X.
+    (limitKey === 'manaValueAtMost' && a?.kind === 'countOf' && countReadsOnlyTheGame(a))
+  );
+}
+
 function countReadsOnlyTheGame(amount: unknown): boolean {
   return !/"kind":"(target|moved|triggerSubject|x|thisWay|chosen)"/u.test(JSON.stringify(amount));
 }
@@ -11587,11 +11623,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'grantPlayerProtectionEverything':
     case 'preventPlayerLifeTotalChange':
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
-      if (e.duration !== 'untilNextTurn') {
+      // The life-total lock also lasts until end of turn (Flare of Fortitude); the protection only until the next turn.
+      if (
+        e.duration !== 'untilNextTurn' &&
+        !(e.kind === 'preventPlayerLifeTotalChange' && e.duration === 'untilEndOfTurn')
+      ) {
         issue(
           out,
           `${path}.duration`,
-          "this player effect lasts until the named player's next turn",
+          e.kind === 'preventPlayerLifeTotalChange'
+            ? "this player effect lasts until end of turn or until the named player's next turn"
+            : "this player effect lasts until the named player's next turn",
         );
       }
       break;

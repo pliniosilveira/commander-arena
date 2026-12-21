@@ -552,11 +552,6 @@ describe('counted amounts: "for each ..." and "equal to the number of ..." (CR 6
       'amount.for-each',
     ],
     [
-      'Draw cards equal to the number of cards in your hand plus one.',
-      'plus one.',
-      'amount.number-of',
-    ],
-    [
       '~ deals damage to each creature equal to the number of lands you control.',
       'equal to the number of lands you control.',
       'noun.each-permanent',

@@ -312,6 +312,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'token.copy': spell((e) => `Create ${e}.`),
   // Tempestra (CR 707.9b): a token copy of a creature, except it isn't legendary.
   'token.copy-it-not-legendary': spell((e) => `Create ${e}.`),
+  // Irenicus's Vile Duplication (CR 707.9b): a token copy that has keywords and isn't legendary.
+  'token.copy-token-has-and-not-legendary': spell((e) => `Create ${e}.`),
   // Littjara Mirrorlake (CR 707.9b, 614.1c): a token copy that enters with an additional +1/+1 counter.
   'token.copy-enters-counter': spell((e) => `Create ${e}.`),
   'token.copy-that-creature': permanent((e) => `Whenever another creature enters, create ${e}.`),

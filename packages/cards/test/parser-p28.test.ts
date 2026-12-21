@@ -417,7 +417,27 @@ describe('amount.equal-to and the value phrases (CR 107.1, 208.1, 700.5, 903.4)'
     'Draw cards equal to half the number of creatures you control.',
     'Draw cards equal to one times the number of creatures you control.',
     'Draw cards equal to the greatest power among creatures with flying or reach you control.',
-    'Draw cards equal to the number of creatures you control plus 1.',
+  ])('"%s" is not read', (text) => {
+    expect(dropped(text, 'sorcery')).toMatchObject({ reason: 'unrecognised' });
+  });
+});
+
+describe('a whole number added to a count (CR 107.1, 608.2c)', () => {
+  test.each([
+    ['Draw cards equal to the number of creatures you control plus 1.', 1],
+    ['Draw cards equal to the number of creatures you control plus one.', 1],
+    ['Draw cards equal to the number of creatures you control plus 3.', 3],
+  ])('"%s" is the count and the number, added', (text, extra) => {
+    expect(spellEffect(text, 'sorcery')).toMatchObject({
+      kind: 'draw',
+      count: { kind: 'sum', of: [countOf(CREATURES_YOU), extra] },
+    });
+  });
+
+  test.each([
+    'Draw cards equal to the number of creatures you control plus 1/+1.',
+    'Draw cards equal to the number of creatures you control plus 0.',
+    'Draw cards equal to the number of creatures you control plus.',
   ])('"%s" is not read', (text) => {
     expect(dropped(text, 'sorcery')).toMatchObject({ reason: 'unrecognised' });
   });

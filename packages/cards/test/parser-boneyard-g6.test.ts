@@ -47,6 +47,21 @@ describe('static.defines-pt over "other" cards of a graveyard (CR 604.3)', () =>
     expect(JSON.stringify(abilities)).not.toContain('"other"');
   });
 
+  test('a whole number added to the count of the other cards is a sum of the two (SYNTHETIC, CR 107.1)', () => {
+    const { abilities } = readAll(
+      "~'s power and toughness are each equal to the number of other creature cards in your graveyard plus one.",
+      'creature',
+    );
+    expect(abilities[0]).toMatchObject({
+      kind: 'static',
+      static: {
+        kind: 'characteristicPt',
+        power: { kind: 'sum', of: [OTHER_CREATURE_CARDS, 1] },
+        toughness: { kind: 'sum', of: [OTHER_CREATURE_CARDS, 1] },
+      },
+    });
+  });
+
   test('"other" is also read in a counted amount of an instruction (SYNTHETIC)', () => {
     const parsed = read(
       'You gain life equal to the number of other creature cards in your graveyard.',
@@ -61,7 +76,6 @@ describe('static.defines-pt over "other" cards of a graveyard (CR 604.3)', () =>
     "~'s power and toughness are each equal to the number of other cards.",
     "~'s power and toughness are each equal to the number of other other creature cards in your graveyard.",
     "~'s power and toughness are each equal to the number of other creature card in your graveyard.",
-    "~'s power and toughness are each equal to the number of other creature cards in your graveyard plus one.",
     "~'s power and toughness are each equal to the number of another creature cards in your graveyard.",
   ])('"%s" is not read', (text) => {
     expect(JSON.stringify(read(text, 'creature').abilities)).not.toContain('characteristicPt');

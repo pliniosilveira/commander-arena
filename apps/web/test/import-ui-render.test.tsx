@@ -5,6 +5,7 @@ import { GameHost } from '../src/game/host';
 import { computeCoverage } from '../src/import/coverage';
 import { MemoryDeckStore } from '../src/import/stores';
 import type { ImportEnvironment, ImportReport } from '../src/import/types';
+import { savedDeckChoiceId } from '../src/precons';
 import { createAppStore } from '../src/store';
 import { ImportScreen } from '../src/ui/import/ImportScreen';
 import { InputPanel } from '../src/ui/import/InputPanel';
@@ -419,6 +420,30 @@ describe('other views', () => {
     expect(out).toContain('SYNTHETIC One');
     expect(out).toContain('>Edit<');
     expect(out).toContain('>Delete<');
+    expect(out).not.toContain('deck-colors');
+    const withColors = renderToStaticMarkup(
+      <SavedDecksView
+        decks={decks}
+        choices={[
+          {
+            id: savedDeckChoiceId('1'),
+            name: 'SYNTHETIC One',
+            blurb: '',
+            commander: 'SYNTHETIC Commander',
+            kind: 'saved',
+            edited: false,
+            colors: ['U', 'R'],
+          },
+        ]}
+        loading={false}
+        onOpen={() => {}}
+        onView={() => {}}
+        onRemove={() => {}}
+      />,
+    );
+    expect(withColors).toContain('data-testid="deck-colors"');
+    expect(withColors).toContain('ms-u"');
+    expect(withColors).toContain('ms-r"');
     expect(
       renderToStaticMarkup(
         <SavedDecksView

@@ -239,7 +239,7 @@ export const TRIGGER_CAST_NTH = defineRule<IrTrigger>({
 /**
  * `trigger.enters-one-or-more-creatures`: "one or more creatures you control with mana value 3 or less enter" (CR 603.2c, 603.6a: creatures that enter together are
  * one event for the ability; "other" leaves out the permanent with the ability, Twilight Diviner). The engine's `entersBatch`, as `trigger.enters-one-or-more` has it for tokens. Not read: a number, "enters", a controller other than
- * "you", more than one group of types, a group that is not creatures, artifacts or one creature type.
+ * "you", more than one group of types, a group that is not creatures, artifacts, enchantments or one creature type.
  */
 export const TRIGGER_ENTERS_ONE_OR_MORE_CREATURES = defineRule<IrTrigger>({
   id: 'trigger.enters-one-or-more-creatures',
@@ -259,6 +259,9 @@ export const TRIGGER_ENTERS_ONE_OR_MORE_CREATURES = defineRule<IrTrigger>({
     'one or more artifacts you control enter',
     'one or more nontoken artifacts you control enter',
     'one or more artifact creatures you control enter',
+    // Sythis deck (issue 1207), Elvish Archivist: a group of enchantments is one event as well.
+    'one or more enchantments you control enter',
+    'one or more nontoken enchantments you control enter',
     // Elvish Warmaster (CR 205.3m): a creature type.
     'one or more other Elves you control enter',
     'one or more Elves you control enter',
@@ -277,6 +280,8 @@ export const TRIGGER_ENTERS_ONE_OR_MORE_CREATURES = defineRule<IrTrigger>({
     'one or more artifact or creature cards you control enter',
     'one or more artifact creatures enter',
     'one or more artifacts your opponents control enter',
+    'one or more enchantments your opponents control enter',
+    'one or more enchantments you control enters',
     'one or more Elves enter',
     'one or more Elves your opponents control enter',
     'one or more Elves you control enters',
@@ -304,7 +309,9 @@ export const TRIGGER_ENTERS_ONE_OR_MORE_CREATURES = defineRule<IrTrigger>({
       filter.anyOf === undefined &&
       (creatureType ||
         (filter.types?.length === 1 &&
-          (filter.types[0] === 'creature' || filter.types[0] === 'artifact')) ||
+          (filter.types[0] === 'creature' ||
+            filter.types[0] === 'artifact' ||
+            filter.types[0] === 'enchantment')) ||
         // Losheel, Clockwork Scholar: "artifact creatures" is a permanent that is both types (CR 205.2a).
         (filter.types?.length === 2 &&
           filter.types.includes('artifact') &&

@@ -265,6 +265,8 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
     "~'s power and toughness are each equal to twice the number of creatures you control.",
     "~'s power and toughness are each equal to twice the number of lands you control.",
     "~'s toughness is equal to three times the number of cards in your hand.",
+    // CR 107.1, 604.3: a plain whole number added to the count ("plus one", Sea Gate Restoration's amount grammar).
+    "~'s power and toughness are each equal to the number of lands you control plus 1.",
   ],
   rejects: [
     "~'s power and toughness are each equal to the number of creatures you control plus half the number of lands you control.",
@@ -274,7 +276,6 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
     "~'s power and toughness are each equal to twice the number of lands you control plus 1.",
     "~'s power and toughness are each equal to twice the number of creatures you control or the number of lands you control, whichever is greater.",
     "~'s power and toughness are each equal to twice your life total.",
-    "~'s power and toughness are each equal to the number of lands you control plus 1.",
     "~'s power is equal to the total number of instant and sorcery cards you own in exile.",
     "~'s power and toughness are each equal to its mana value.",
     "~'s power is equal to the number of creatures you control and its toughness is equal to the number of lands you control.",

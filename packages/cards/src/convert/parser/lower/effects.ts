@@ -266,6 +266,7 @@ import { LEAVES_RETURN_THIS_CARD_LOWERINGS } from './leaves-return-this-card';
 import { LEGENDS_LEGACY_LOWERINGS } from './legends-legacy';
 import { LIBRARY_LOOK_LOWERINGS } from './library-look';
 import { LIBRARY_TOP_LOWERINGS } from './library-top';
+import { LIFE_TOTAL_LOCK_LOWERINGS } from './life-total-lock';
 import { LIMIT_BREAK_G1_LOWERINGS } from './limit-break-g1';
 import { LOCKE_LOWERINGS } from './locke';
 import { LOOK_ELSE_LOWERINGS } from './look-else';
@@ -5266,6 +5267,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...GRAVECAST_LOWERINGS,
   ...GRAVEYARD_CAST_LOWERINGS,
   ...CANT_GAIN_LIFE_LOWERINGS,
+  // Flare of Fortitude: "Until end of turn, your life total can't change".
+  ...LIFE_TOTAL_LOCK_LOWERINGS,
   ...PLOTTED_LOWERINGS,
   ...ANIMATE_FOR_GOOD_LOWERINGS,
   // Hunting Wilds: "untap all Forests put onto the battlefield this way. They become 3/3 green creatures with haste that are still lands."
