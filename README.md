@@ -45,7 +45,7 @@ What does not exist yet: games with more than four players, an opponent that pla
 2. Under **Play solo**, choose the number of opponents (1, 2 or 3).
 3. Press **Start game**, then pick a deck for you and one for each opponent (or press one of the **Random** buttons).
 
-The free first mulligan, the opponent (built-in AI or Claude), your account, the theme, the seed of the next game and **Labs** (experiments such as story campaigns) are on the **Settings** screen, under the start screen's **Settings** button.
+The free first mulligan, the opponent (built-in AI or Claude), your account, the theme and the seed of the next game are on the **Settings** screen, under the start screen's **Settings** button.
 
 The ready-made decks work without any setup:
 
@@ -244,7 +244,7 @@ How it works: Claude plans each opponent's turn and the built-in AI carries the 
 
 ## Story campaigns (account and your own key)
 
-An experiment, still being tried: on the live site, signed in and with an Anthropic API key saved, open **Settings** and press **Open story campaigns** in the **Labs** box. Claude tells you a story as your Dungeon Master, and its battles are real games.
+On the live site, signed in and with an Anthropic API key saved, press **Campaigns** in the start screen's **Story campaign** card. Claude tells you a story as your Dungeon Master, and its battles are real games.
 
 1. Pick one of your decks (the campaign keeps its own copy), a length (short, medium or long) and describe the adventure you want. Claude proposes a plan; talk it over until you accept it. The plan screen shows a rough cost.
 2. Each scene ends with a few suggested actions, or write your own. The cost so far is always shown.

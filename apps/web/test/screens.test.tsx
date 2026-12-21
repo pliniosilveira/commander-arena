@@ -84,7 +84,7 @@ describe('Menu', () => {
     expect(defaultDecks([])).toEqual({ humanDeck: '', aiDeck: '' });
   });
 
-  test('the home has the solo, friends and decks cards, a Settings button and no deck list', async () => {
+  test('the home has the solo, friends, story campaign and decks cards, a Settings button and no deck list', async () => {
     const snapshot = await playableSnapshot('synthetic-a');
     const store = createAppStore({ client: new GameHost({ clock: () => 0 }) });
     const out = html(
@@ -115,6 +115,10 @@ describe('Menu', () => {
     expect(out).toContain('tap for a little mana for the project');
     expect(out).toContain('data-testid="support-box"');
     expect(out).not.toMatch(/<button[^>]*disabled=""[^>]*>Start game/);
+    // The story campaign (issue 1175) is a mode of its own; with no account here its button is off, and the note says why.
+    expect(out).toContain('Story campaign');
+    expect(out).toMatch(/<button[^>]*disabled=""[^>]*>Campaigns<\/button>/);
+    expect(out).toContain('Campaigns need an account, and sign-in is not available on this site.');
   });
 
   test('the default Settings screen shows no Claude control but one small link, and the seed and mulligan (issue 624)', () => {
@@ -126,6 +130,8 @@ describe('Menu', () => {
     expect(out).not.toContain('Opponent: Claude');
     expect(out).not.toContain('name="scr-ai"');
     expect(out).not.toContain('API key</label>');
+    // The story campaign left Labs for the start screen: no Labs box is left.
+    expect(out).not.toContain('Labs');
   });
 
   test('with a saved key the card offers Built-in AI or Claude, the built-in AI first (issue 624)', () => {
