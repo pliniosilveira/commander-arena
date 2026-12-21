@@ -420,6 +420,23 @@ export function lowerAngelStatic(
         }
         const blocked = missingFeatures(['ability:static', 'static:preventDamageToThis']);
         if (blocked.length > 0) return failure(ability, blocked);
+        // CR 609.7 (Champion Lancer): "by creatures": the filter the source of each damage event is read against (as the damage would be dealt, so no zone).
+        let sources: ObjectFilter | undefined;
+        if (effect.sources !== undefined) {
+          if (attached || effects.length !== 1) return failure(ability);
+          const lowered = lowerFilter({
+            kind: 'noun',
+            det: 'a',
+            filter: withoutZone(effect.sources),
+            upTo: false,
+            plural: false,
+            other: false,
+            span: ability.span,
+            rule: ability.rule,
+          });
+          if (!lowered.ok) return lowered;
+          sources = lowered.value;
+        }
         abilities.push({
           kind: 'static',
           static: {
@@ -437,6 +454,7 @@ export function lowerAngelStatic(
             ...(effect.giveControlToOpponent === true
               ? { giveControlToOpponent: true as const }
               : {}),
+            ...(sources === undefined ? {} : { sources }),
           },
           // Bloatfly Swarm: "while it has a +1/+1 counter on it", read where the damage would be dealt (the condition of the ability).
           ...(effect.whileHasCounter === true && effect.removeCounter !== undefined
