@@ -11435,6 +11435,25 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     }
+    case 'grantPlayFromLibraryTop': {
+      // CR 305.1, 601.3, 118.9, 611.2a: players named by a selector, the life-for-mana cast only, until end of turn.
+      checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      if (e.lifeForMana !== true) {
+        issue(
+          out,
+          `${path}.lifeForMana`,
+          'only the cast for life equal to the mana value is built',
+        );
+      }
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(
+          out,
+          `${path}.duration`,
+          'the permission to play the top card of the library lasts until end of turn',
+        );
+      }
+      break;
+    }
     case 'grantEntersWithCounters': {
       // CR 614.1c, 614.12: a group of permanents, one kind of counter, a whole number of them from 1, for a duration.
       checkFilter(e.what, `${path}.what`, out);

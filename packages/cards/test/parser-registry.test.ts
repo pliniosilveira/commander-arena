@@ -3525,6 +3525,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Jace's Machinations: the permission of a spell, its duration said first.
   'effect.activate-loyalty-at-instant-speed': spell((e) => `${cap(e)}.`),
+  // Gwenom, Remorseless: the permission of a trigger.
+  'effect.may-look-and-play-top-pay-life': permanent((e) => `Whenever ~ attacks, ${e}.`),
   // Chandra, Chill of Compliance: the restriction of the mana the loyalty ability's sentence before it adds.
   'effect.spend-only-noncreature': permanent((e) => `+1: Add {U}. ${cap(e)}.`),
   'effect.if-type-enters-with-additional-counters': spell(

@@ -192,6 +192,7 @@ import { takeInitiative } from './initiative';
 import { runGrantInstantSpeedLoyalty } from './instant-loyalty';
 import { runGainJumpStart } from './jump-start-grant';
 import { layoutParts } from './layouts';
+import { runGrantPlayFromLibraryTop } from './library-top-grant';
 import {
   costWithAmounts,
   costWithHandSizeX,
@@ -7970,6 +7971,10 @@ function runEffect(
     case 'grantInstantSpeedLoyalty':
       // CR 606.3 (Jace's Machinations): the players may activate loyalty abilities of the planeswalkers at instant speed until end of turn (`rules/instant-loyalty.ts`).
       return runGrantInstantSpeedLoyalty(state, effect, ctx, targets);
+
+    case 'grantPlayFromLibraryTop':
+      // CR 401.5, 305.1, 601.3, 118.9 (Gwenom, Remorseless): the players may look at and play the top card of their library until end of turn (`rules/library-top-grant.ts`).
+      return runGrantPlayFromLibraryTop(state, effect, ctx, targets);
 
     case 'grantEntersWithCounters':
       // CR 614.1c, 614.12 (rules/enters-group.ts): the creatures the controller's permanents enter with extra counters until the duration ends.

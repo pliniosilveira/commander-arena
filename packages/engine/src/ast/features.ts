@@ -705,6 +705,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'grantCastAsThoughFlash',
     // CR 606.3 (Jace's Machinations): "Until end of turn, you may activate loyalty abilities of Jace planeswalkers you control ... any time you could cast an instant."
     'grantInstantSpeedLoyalty',
+    // CR 401.5, 305.1, 601.3, 118.9 (Gwenom, Remorseless): "until end of turn, you may look at the top card of your library any time and you may play cards from the top of your
+    // library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost."
+    'grantPlayFromLibraryTop',
     // CR 614.1c, 614.12: "Until your next turn, each creature you control enters with an additional +1/+1 counter on it."
     'grantEntersWithCounters',
     // CR 605.1a, 118.3 (Channel): "Until end of turn, any time you could activate a mana ability, you may pay 1 life. If you do, add {C}."
@@ -6090,6 +6093,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   grantPlayerHexproof: true,
   grantCastAsThoughFlash: true,
   grantInstantSpeedLoyalty: true,
+  grantPlayFromLibraryTop: true,
   grantEntersWithCounters: true,
   grantPlayerManaAbility: true,
   grantPlayerProtectionEverything: true,
