@@ -84,7 +84,7 @@ export const NOUN_EACH_CREATURE_THAT_IS_SUBTYPES = defineRule<IrNoun>({
 /**
  * `noun.each-creature-that-is-card-type-or-subtype`: "each creature you control that's an artifact or Human" (Paladin Danse, Steel Maverick): the creatures the controller has that are of
  * the card type or have the creature type, either way round (CR 205.2, 205.3m), the engine's `anyOf` of the two kinds under the card type and the controller; "other" leaves out the
- * permanent with the ability. Exactly one of the two words is a card type (artifact, enchantment or land, in lower case) and the other a creature type with a capital. Not read: another
+ * permanent with the ability. Exactly one of the two words is a card type (artifact, enchantment or land, in lower case) or "token" (CR 111.1) and the other a creature type with a capital. Not read: another
  * controller, two card types or two creature types (the other rule reads the latter), a word that is neither, a type with a wrong case, one or three kinds, a card type other than creatures.
  */
 export const NOUN_EACH_CREATURE_THAT_IS_CARD_TYPE_OR_SUBTYPE = defineRule<IrNoun>({
@@ -96,12 +96,16 @@ export const NOUN_EACH_CREATURE_THAT_IS_CARD_TYPE_OR_SUBTYPE = defineRule<IrNoun
     "each creature you control that's an artifact or Human",
     'each other creature you control that’s a Human or an artifact',
     "each creature you control that's an enchantment or a Zombie",
+    // Finneas, Ace Archer (issue 1207): a token or a creature type.
+    "each other creature you control that's a token or a Rabbit",
   ],
   rejects: [
     "each creature that's an artifact or Human",
     "each creature an opponent controls that's an artifact or Human",
     "each creature you control that's an artifact",
     "each creature you control that's an artifact or Human or Elf",
+    "each creature you control that's a token or an artifact",
+    "each creature you control that's a Token or a Rabbit",
     "each creature you control that's an artifact or enchantment",
     "each creature you control that's a Human or Elf",
     "each creature you control that's an artifact or human",
@@ -117,10 +121,12 @@ export const NOUN_EACH_CREATURE_THAT_IS_CARD_TYPE_OR_SUBTYPE = defineRule<IrNoun
         /each (other )?creature you control that['’]s an? ([A-Za-z][\p{L}'’-]*) or (?:an? )?([A-Za-z][\p{L}'’-]*)(?![\p{L}\p{N}'’-])(?! or )/iu,
       )(ctx, pos);
       if (!r.ok) return r;
-      const kinds = [r.value[2] ?? '', r.value[3] ?? ''].map((word) => {
+      const kinds = [r.value[2] ?? '', r.value[3] ?? ''].map((word): IrFilter | null => {
         if (/^(?:artifact|enchantment|land)$/u.test(word)) {
           return { types: [word], raw: word };
         }
+        // Finneas, Ace Archer (CR 111.1): "that's a token or a Rabbit", a token in place of the card type.
+        if (word === 'token') return { token: true, raw: word };
         return /^[A-Z]/u.test(word) && CREATURE_TYPES.has(word)
           ? { subtypes: [word], raw: word }
           : null;
@@ -129,8 +135,8 @@ export const NOUN_EACH_CREATURE_THAT_IS_CARD_TYPE_OR_SUBTYPE = defineRule<IrNoun
       if (first === null || second === null || first === undefined || second === undefined) {
         return fail(ctx, pos);
       }
-      // Exactly one card type: two creature types are the other rule's, two card types another statement.
-      if ((first.types === undefined) === (second.types === undefined)) return fail(ctx, pos);
+      // Exactly one card type (or "token"): two creature types are the other rule's, two card types another statement.
+      if ((first.subtypes === undefined) === (second.subtypes === undefined)) return fail(ctx, pos);
       return {
         ok: true,
         value: {

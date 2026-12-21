@@ -112,7 +112,7 @@ describe(`Evershrike's Gift: "{1}{W}, Blight 2: Return this card from your grave
 const MOUNTAIN_KING = real("The Mountain-king's Return");
 const LIBRARY = Array.from({ length: 8 }, () => 'Plains');
 
-describe("The Mountain-king's Return: \"I — Recruit.\" (CR 701.70a, 714.2b)", () => {
+describe('The Mountain-king\'s Return: "I — Recruit." (CR 701.70a, 714.2b)', () => {
   function game(top: string) {
     return scenario({ seats: 3 })
       .define(MOUNTAIN_KING)
@@ -171,5 +171,69 @@ describe("The Mountain-king's Return: \"I — Recruit.\" (CR 701.70a, 714.2b)", 
     g.expect.counters(OX.name, { '+1/+1': 1 });
     g.expect.zone(MOUNTAIN_KING.name, 'graveyard', { seat: 0 });
     g.expect.invariants();
+  });
+});
+
+const FINNEAS = real('Finneas, Ace Archer');
+const RABBIT = parsed('SYNTHETIC Sythis Rabbit', 'Creature — Rabbit', '', {
+  manaCost: '{1}{W}',
+  power: '2',
+  toughness: '2',
+});
+const MUSTER = parsed(
+  'SYNTHETIC Sythis Muster',
+  'Sorcery',
+  'Create a 1/1 white Human Soldier creature token.',
+  { manaCost: '{W}' },
+);
+
+describe('Finneas, Ace Archer: "Whenever Finneas attacks, put a +1/+1 counter on each other creature you control that\'s a token or a Rabbit. Then if creatures you control have total power 10 or greater, draw a card." (CR 111.1, 205.3m, 608.2c)', () => {
+  /** Seat 0 makes a Human Soldier token, then attacks seat 2 with Finneas alone. */
+  function attack(withOx: boolean) {
+    const b = scenario({ seats: 3 })
+      .define(FINNEAS)
+      .define(RABBIT)
+      .define(OX)
+      .define(MUSTER)
+      .seat(0)
+      .battlefield(FINNEAS.name, RABBIT.name)
+      .battlefield('Plains')
+      .hand(MUSTER.name)
+      .library(...LIBRARY);
+    if (withOx) b.battlefield(OX.name);
+    const g = b
+      .seat(1)
+      .battlefield(RABBIT.name)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast(MUSTER.name, { pay: true });
+    g.passAll();
+    g.expect.zone('Human Soldier', 'battlefield', { seat: 0 });
+    g.advanceTo('declareAttackers');
+    g.act(0).attack([{ name: FINNEAS.name, seat: 0 }], { player: 2 });
+    g.passAll();
+    return g;
+  }
+
+  test('the tokens and Rabbits of yours get a counter, other creatures do not; total power 10 draws a card', () => {
+    const g = attack(true);
+    g.expect.counters({ name: RABBIT.name, seat: 0 }, { '+1/+1': 1 });
+    g.expect.counters('Human Soldier', { '+1/+1': 1 });
+    g.expect.counters(OX.name, {});
+    g.expect.counters(FINNEAS.name, {});
+    g.expect.counters({ name: RABBIT.name, seat: 1 }, {});
+    // Finneas 2 + Rabbit 3 + Human Soldier 2 + Ox 3 = 10.
+    g.expect.handSize(0, 1);
+    g.expect.invariants();
+  });
+
+  test('below total power 10, no card is drawn', () => {
+    const g = attack(false);
+    g.expect.counters({ name: RABBIT.name, seat: 0 }, { '+1/+1': 1 });
+    // Finneas 2 + Rabbit 3 + Human Soldier 2 = 7.
+    g.expect.handSize(0, 0);
   });
 });
