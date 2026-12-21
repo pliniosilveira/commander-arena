@@ -221,6 +221,7 @@ import { SYNTHETIC_NIV_GROUP_3_A_LIST } from './synthetic-niv-group-3-a';
 import { SYNTHETIC_NIV_GROUP_3_B_LIST } from './synthetic-niv-group-3-b';
 import { SYNTHETIC_NIV_GROUP_3_C_LIST } from './synthetic-niv-group-3-c';
 import { SYNTHETIC_NIV_PRIMITIVES_LIST } from './synthetic-niv-primitives';
+import { SYNTHETIC_OPPOSITION_AGENT_LIST } from './synthetic-opposition-agent';
 import { SYNTHETIC_PARSER_SHAPES_LIST } from './synthetic-parser-shapes';
 import { SYNTHETIC_PARTY_LIST } from './synthetic-party';
 import { SYNTHETIC_PEACE_OFFERING_FISHER_LIST } from './synthetic-peace-offering-fisher';
@@ -764,6 +765,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_SHARES_COLOR_LIST,
   ...SYNTHETIC_SNOW_LIST,
   ...SYNTHETIC_BRUNA_SEARCH_LIST,
+  ...SYNTHETIC_OPPOSITION_AGENT_LIST,
   ...SYNTHETIC_HULK_SEARCH_LIST,
   ...SYNTHETIC_LIVING_DEATH_LIST,
   ...SYNTHETIC_EXPERIENCE_LIST,
