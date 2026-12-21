@@ -324,6 +324,7 @@ const OBJECT_VIEW_FIELDS: Readonly<Record<keyof ObjectView, FieldClass>> = {
   kicked: 'public',
   kicks: 'public',
   replicated: 'public',
+  spliced: 'public',
   flashback: 'public',
   free: 'public',
   alternative: 'public',

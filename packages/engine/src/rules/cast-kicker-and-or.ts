@@ -9,7 +9,7 @@ import type { GameEvent } from '../state/events';
 import { getObject, patchObject } from '../state/ops';
 import type { CastingContext, GameState, StackData } from '../state/types';
 import { kickerAndOrCostsOf } from './alt-costs';
-import { alternativeOfStack, canPayRequest, castAs, castOrigin } from './cast-cost';
+import { alternativeOfStack, canPayRequest, castAs, castOrigin, splicedRequest } from './cast-cost';
 import { faceOf } from './legality';
 import { fail, ok, type Result } from './result';
 import { setPending } from './set-pending';
@@ -65,6 +65,7 @@ export function askKicker(
     modeSet: stack.chosenModes,
     kicked: true,
     kickers: [...(stack.kickers ?? []), which],
+    ...splicedRequest(stack),
   } as const;
   if (!canPayRequest(before, casting.seat, spell, request)) {
     return which === 0 ? askKicker(state, events, 1, after) : done();

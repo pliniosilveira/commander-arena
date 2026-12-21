@@ -327,6 +327,8 @@ function copyObject(
       // CR 707.10: the additional costs paid are copied too (the number of times a replicate cost was paid); only casting
       // triggers Replicate, so a copy never copies again.
       ...(stack.replicated === undefined ? {} : { replicated: stack.replicated }),
+      // CR 702.47c, 707.10: the spliced text is part of the characteristics of the spell, so a copy of it does what the spliced cards say too (the cards stay in the caster's hand).
+      ...(stack.spliced === undefined ? {} : { spliced: stack.spliced }),
       // CR 702.175a, 707.10: whether the offspring cost was paid is copied with the spell.
       ...(stack.offspringPaid === true ? { offspringPaid: true as const } : {}),
       ...(stack.offspringGranted === true ? { offspringGranted: true as const } : {}),

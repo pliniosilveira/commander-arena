@@ -108,6 +108,7 @@ import {
   replicateCostFor,
   spellCost,
   spellXCostOf,
+  splicedRequest,
 } from './cast-cost';
 import { answerGift, toGift } from './cast-gift';
 import { answerKickerAndOr, askKicker, castHasKickerAndOr } from './cast-kicker-and-or';
@@ -121,6 +122,7 @@ import {
   toRemoveCounters,
 } from './cast-remove-counters';
 import { leastAllowedX } from './cast-restrictions';
+import { answerSplice, askSplice } from './cast-splice';
 import { answerWaterbend, toWaterbend } from './cast-waterbend';
 import { commanderCreatureTypes } from './commander-identity';
 import { controllerOf } from './control';
@@ -750,6 +752,19 @@ export function answerModes(state: GameState, modes: readonly number[]): Result 
  * from the state before the cast began (`casting.snapshot`), with the card as it was.
  */
 function toKicker(state: GameState, events: GameEvent[]): Result {
+  // CR 601.2b, 702.47a: the cards the caster splices onto an Arcane spell are announced right after the modes, before the optional costs.
+  return askSplice(state, events, atKicker);
+}
+
+/**
+ * The answer to "which cards do you splice onto this spell?" (CR 601.2b, 702.47a): the cards chosen are revealed and kept on the spell (`rules/cast-splice.ts`), then the cast goes on to
+ * the kicker. The caller checked the cards against the decision.
+ */
+export function answerCastSplice(state: GameState, chosen: readonly ObjectId[]): Result {
+  return answerSplice(state, chosen, atKicker);
+}
+
+function atKicker(state: GameState, events: GameEvent[]): Result {
   const casting = state.casting;
   if (!casting) return fail('No cast in progress');
   // The kicker was announced before the modes (see `toModes`): the modes are chosen, the rest of the cast goes on.
@@ -770,6 +785,7 @@ function toKicker(state: GameState, events: GameEvent[]): Result {
     excluded: obj.id,
     modes: stack.chosenModes.length,
     modeSet: stack.chosenModes,
+    ...splicedRequest(stack),
   } as const;
   // CR 702.33b: "Kicker [A] and/or [B]" asks about each of its two costs (`rules/cast-kicker-and-or.ts`).
   if (castHasKickerAndOr(state)) return askKicker(state, events, 0, afterKicker);
@@ -908,6 +924,7 @@ function toReplicate(state: GameState, events: GameEvent[]): Result {
     modeSet: stack.chosenModes,
     ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
     ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
+    ...splicedRequest(stack),
   } as const;
   const max = largestPayableX((n) =>
     canPayRequest(before, casting.seat, request.spell, { ...request, replicas: n }),
@@ -960,6 +977,7 @@ function toSquad(state: GameState, events: GameEvent[]): Result {
     modeSet: stack.chosenModes,
     ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
     ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
+    ...splicedRequest(stack),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
   } as const;
   const max = largestPayableX((n) =>
@@ -1012,6 +1030,7 @@ function toBuyback(state: GameState, events: GameEvent[]): Result {
     modeSet: stack.chosenModes,
     ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
     ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
+    ...splicedRequest(stack),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
     ...(stack.squads === undefined ? {} : { squads: stack.squads }),
   } as const;
@@ -1193,6 +1212,7 @@ function toCostChoice(state: GameState, events: GameEvent[]): Result {
         modeSet: stack.chosenModes,
         ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
         ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
+        ...splicedRequest(stack),
         ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
         ...(stack.squads === undefined ? {} : { squads: stack.squads }),
         ...(stack.countersRemoved === undefined ? {} : { countersRemoved: stack.countersRemoved }),
@@ -1251,6 +1271,7 @@ function toCostChoice(state: GameState, events: GameEvent[]): Result {
     modeSet: stack.chosenModes,
     ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
     ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
+    ...splicedRequest(stack),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
     ...(stack.squads === undefined ? {} : { squads: stack.squads }),
     ...(stack.countersRemoved === undefined ? {} : { countersRemoved: stack.countersRemoved }),
@@ -1394,6 +1415,7 @@ function toX(state: GameState, events: GameEvent[]): Result {
     kicked: stack.kicked,
     ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
     ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
+    ...splicedRequest(stack),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
     ...(stack.squads === undefined ? {} : { squads: stack.squads }),
   };
@@ -1636,6 +1658,7 @@ function toPayment(state: GameState, events: GameEvent[]): Result {
     kicked: stack?.kicked === true,
     ...(stack?.kicks === undefined ? {} : { kicks: stack.kicks }),
     ...(stack?.kickers === undefined ? {} : { kickers: stack.kickers }),
+    ...splicedRequest(stack),
     ...(stack?.replicated === undefined ? {} : { replicas: stack.replicated }),
     ...(stack?.squads === undefined ? {} : { squads: stack?.squads }),
     // CR 601.2f: the X announced at 601.2b is part of the cost determined here (D-103).
@@ -1928,6 +1951,7 @@ function toEmerge(state: GameState, events: GameEvent[]): Result {
     modeSet: stack.chosenModes,
     ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
     ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
+    ...splicedRequest(stack),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
     ...(stack.squads === undefined ? {} : { squads: stack.squads }),
     ...(stack.costOption === undefined ? {} : { costOption: stack.costOption }),
@@ -1981,6 +2005,7 @@ function toOffering(state: GameState, events: GameEvent[]): Result {
     modeSet: stack.chosenModes,
     ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
     ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
+    ...splicedRequest(stack),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
     ...(stack.squads === undefined ? {} : { squads: stack.squads }),
     ...(stack.costOption === undefined ? {} : { costOption: stack.costOption }),
@@ -2158,6 +2183,7 @@ function toHarmonize(state: GameState, events: GameEvent[]): Result {
     modeSet: stack.chosenModes,
     ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
     ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
+    ...splicedRequest(stack),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
     ...(stack.squads === undefined ? {} : { squads: stack.squads }),
     ...(stack.costOption === undefined ? {} : { costOption: stack.costOption }),

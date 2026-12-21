@@ -12,7 +12,7 @@
 import type { GameEvent } from '../state/events';
 import { getObject, patchObject } from '../state/ops';
 import type { GameState, LifeColorReduction } from '../state/types';
-import { alternativeOfStack, canPayRequest, castAs, castOrigin } from './cast-cost';
+import { alternativeOfStack, canPayRequest, castAs, castOrigin, splicedRequest } from './cast-cost';
 import { lifeReductionOffers } from './color-reduction';
 import { fail, ok, type Result } from './result';
 import { setPending } from './set-pending';
@@ -48,6 +48,7 @@ export function toLifeReductions(
     modeSet: stack.chosenModes,
     ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
     ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
+    ...splicedRequest(stack),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
     ...(stack.squads === undefined ? {} : { squads: stack.squads }),
     ...(stack.boughtBack === true ? { bought: true } : {}),

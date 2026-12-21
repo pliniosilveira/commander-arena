@@ -293,6 +293,11 @@ export interface ObjectView {
    */
   readonly replicated?: number;
   /**
+   * The names of the cards spliced onto a spell on the stack (CR 702.47a), in the order their text happens (CR 702.47b). Public: the cards were revealed as the spell was cast. Absent
+   * otherwise.
+   */
+  readonly spliced?: readonly string[];
+  /**
    * True for a spell on the stack that was cast from the graveyard for its flashback cost (CR
    * 702.34a): it will be exiled when it leaves the stack. Absent otherwise.
    */
@@ -1112,6 +1117,9 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
       ? {}
       : { kicks: obj.stack?.kicks ?? obj.kicks }),
     ...(obj.stack?.replicated === undefined ? {} : { replicated: obj.stack.replicated }),
+    ...(obj.stack?.spliced === undefined
+      ? {}
+      : { spliced: obj.stack.spliced.map((card) => definitionOf(state, card).name) }),
     ...(obj.stack?.flashback === true ? { flashback: true as const } : {}),
     ...(obj.stack?.free === true ? { free: true as const } : {}),
     ...((obj.stack?.alt ?? obj.alt) === undefined

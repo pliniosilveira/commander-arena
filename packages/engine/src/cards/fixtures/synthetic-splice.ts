@@ -41,6 +41,20 @@ export const SYNTHETIC_SPLICE_LIST: readonly CardDefinition[] = [
     additionalCosts: [{ kind: 'discard', count: 1 }],
     spell: { effect: draw },
   }),
+  // "Kicker {1}. Draw a card." (an Arcane instant with an optional cost, announced after the splice question)
+  singleFace({
+    name: 'SYNTHETIC Arcane Kicker',
+    manaCost: ['U'],
+    types: ['instant'],
+    subtypes: ['Arcane'],
+    colors: ['U'],
+    colorIdentity: ['U'],
+    oracleText: 'Kicker {1}\nDraw a card.',
+    abilities: [
+      { kind: 'keyword', keyword: { kind: 'kicker', cost: [{ kind: 'mana', symbols: ['1'] }] } },
+    ],
+    spell: { effect: draw },
+  }),
   // "Draw a card." on an instant that is not Arcane.
   singleFace({
     name: 'SYNTHETIC Plain Draw',
