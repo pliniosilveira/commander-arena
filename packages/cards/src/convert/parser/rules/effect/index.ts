@@ -201,6 +201,7 @@ import { ENDURING_SAGAS_EFFECT_RULES } from './enduring-sagas';
 import { ENTERS_WITH_ADDITIONAL_EFFECT_RULES } from './enters-with-additional';
 import { ESPERS_EFFECT_RULES } from './espers';
 import { EXCESS_TREASURE_EFFECT_RULES } from './excess-treasure';
+import { EXCHANGE_HAND_LIBRARY_EFFECT_RULES } from './exchange-hand-library';
 import { EXCHANGE_SPELL_EFFECT_RULES } from './exchange-spell';
 import { EFFECT_EXILE_ALL_AND_GRAVEYARDS } from './exile-all-graveyards';
 import { EXILE_COUNTERS_EFFECT_RULES } from './exile-counters';
@@ -2880,6 +2881,8 @@ export const EFFECT_RULES = [
   ...RING_EFFECT_RULES,
   // CR 726 (From the Catacombs): "You take the initiative."
   ...PLANESWALKER_EFFECT_RULES,
+  // Mordenkainen (CR 701.12d): "Exchange your hand and library".
+  ...EXCHANGE_HAND_LIBRARY_EFFECT_RULES,
   EFFECT_DAMAGE_BY_IT,
   EFFECT_DAMAGE_IT,
   // Unholy Heat: "~ deals 6 damage instead if ..." (Delirium).

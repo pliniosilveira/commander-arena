@@ -17180,6 +17180,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'shuffle':
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       break;
+    case 'exchangeHandAndLibrary':
+      // CR 701.12d: no operand; the controller of the effect exchanges their own hand and library.
+      break;
     case 'exilePileShuffleBack':
       // Triumph of Saint Katherine (CR 406.3, 701.24): the card the ability's permanent became in the graveyard, and the top cards of the controller's library.
       if (kindOf(e.objects) !== 'thisCard' || scope.owner !== 'ability') {

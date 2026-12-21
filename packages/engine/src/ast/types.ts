@@ -8810,6 +8810,12 @@ export type Effect =
   /** CR 701.24 (Shuffle): each player `player` names shuffles their library ("Its controller shuffles"). */
   | { readonly kind: 'shuffle'; readonly player: PlayerSelector }
   /**
+   * "Exchange your hand and library" (Mordenkainen; CR 701.12d, 701.12f): every card of the controller's library is put into their hand and every card of their hand into their library, at
+   * once (each set read before either moves), even when one of the two zones is empty. The cards put into the hand are not drawn (CR 121.1). A commander leaving the hand may go to the command
+   * zone instead (CR 903.9a). The library is not shuffled here: the words that shuffle it are an instruction of their own (`shuffle`).
+   */
+  | { readonly kind: 'exchangeHandAndLibrary' }
+  /**
    * "Exile it and the top six cards of your library in a face-down pile. If you do, shuffle that pile and put it back on top of your library." (Triumph of Saint Katherine; CR 406.3,
    * 701.24, 401.4, 603.10a): `objects` (only `thisCard`, the card the permanent became in the graveyard) and the top `count` cards of the controller's library are exiled face down
    * together, shuffled, and put back on top of the library. All or nothing: with the card no longer in a graveyard or fewer than `count` cards in the library nothing is exiled and

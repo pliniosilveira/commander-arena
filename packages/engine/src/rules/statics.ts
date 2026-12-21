@@ -1,6 +1,6 @@
 /**
  * Static abilities of permanents (CR 604) that the engine reads outside `derive`: "You have no
- * maximum hand size." (CR 402.2), found on the battlefield permanents a player controls, and "Damage isn't removed from this creature during
+ * maximum hand size." (CR 402.2), found on the battlefield permanents a player controls and on their emblems (CR 114.4), and "Damage isn't removed from this creature during
  * cleanup steps." (CR 514.2, D-192), read for one permanent. The ones
  * that change characteristics ("+N/+N", granted keywords) are applied by `rules/derive-statics.ts`.
  */
@@ -11,6 +11,8 @@ import type { GameObject, GameState } from '../state/types';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { derive } from './derive';
+import { printedAbilities } from './derive-statics';
+import { emblemsOf } from './emblem';
 import { anyGrantsStatic, mayHaveStatic } from './printed-statics';
 
 /**
@@ -57,6 +59,20 @@ export function maximumHandSizeOf(state: GameState, seat: SeatId): number | null
     if (!none && !sized) continue;
     if (latest !== null && obj.timestamp < latest.at) continue;
     for (const a of derive(state, obj).abilities) {
+      if (a.kind !== 'static') continue;
+      if (a.static.kind === 'noMaximumHandSize') latest = { at: obj.timestamp, size: null };
+      else if (a.static.kind === 'maximumHandSize') {
+        latest = { at: obj.timestamp, size: a.static.size };
+      }
+    }
+  }
+  // CR 114.4 (Mordenkainen): an emblem's static ability works from the command zone; the emblem is its owner's, in their command zone (CR 114.2), and has the timestamp it got as it
+  // was made (CR 613.7a), so the latest effect still decides (CR 613.11).
+  for (const id of emblemsOf(state)) {
+    const obj = getObject(state, id);
+    if (obj.owner !== seat) continue;
+    if (latest !== null && obj.timestamp < latest.at) continue;
+    for (const a of printedAbilities(state, obj)) {
       if (a.kind !== 'static') continue;
       if (a.static.kind === 'noMaximumHandSize') latest = { at: obj.timestamp, size: null };
       else if (a.static.kind === 'maximumHandSize') {
