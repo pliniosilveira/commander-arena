@@ -1318,6 +1318,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.players-cant-activate-loyalty-abilities': asIs,
   'static.loyalty-cost-increase': asIs,
   'static.zero-loyalty-kept': asIs,
+  'static.activate-loyalty-at-instant-speed': asIs,
   // Sludge Monster: the line stands alone.
   'static.group-loses-abilities-base-pt': asIs,
   // Toxicrene: the line stands alone.

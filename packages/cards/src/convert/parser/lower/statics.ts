@@ -1178,6 +1178,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:loyaltyCostIncrease'];
     case 'zeroLoyaltyKept':
       return ['static:zeroLoyaltyKept'];
+    case 'instantSpeedLoyalty':
+      return ['static:instantSpeedLoyalty'];
     case 'opponentSearchTopOnly':
       return ['static:opponentSearchTopOnly'];
     case 'cantHaveCounters':

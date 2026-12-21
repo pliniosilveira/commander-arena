@@ -79,6 +79,7 @@ export type AngelStaticEffect = Extract<
       | 'cantActivateLoyaltyAbilities'
       | 'loyaltyCostIncrease'
       | 'zeroLoyaltyKept'
+      | 'instantSpeedLoyalty'
       | 'opponentSearchTopOnly'
       | 'preventDamageToThis'
       | 'preventDamageAround'
@@ -109,6 +110,7 @@ export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffe
     effect.kind === 'cantActivateLoyaltyAbilities' ||
     effect.kind === 'loyaltyCostIncrease' ||
     effect.kind === 'zeroLoyaltyKept' ||
+    effect.kind === 'instantSpeedLoyalty' ||
     effect.kind === 'opponentSearchTopOnly' ||
     effect.kind === 'preventDamageToThis' ||
     effect.kind === 'preventDamageAround' ||
@@ -387,6 +389,24 @@ export function lowerAngelStatic(
         });
         break;
       }
+      case 'instantSpeedLoyalty': {
+        // CR 606.3, 114.4 (Teferi, Temporal Archmage's emblem): the planeswalkers the controller of the object controls; the line is its own statement.
+        if (effects.length !== 1) return failure(ability);
+        const blocked = missingFeatures(['ability:static', 'static:instantSpeedLoyalty']);
+        if (blocked.length > 0) return failure(ability, blocked);
+        abilities.push({
+          kind: 'static',
+          static: {
+            kind: 'instantSpeedLoyalty',
+            planeswalkers: {
+              types: ['planeswalker'],
+              ...(effect.subtype === undefined ? {} : { subtypes: [effect.subtype] }),
+              controller: 'you',
+            },
+          },
+        });
+        break;
+      }
       case 'preventDamageToThis': {
         const attached = subject.det === 'enchanted' || subject.det === 'equipped';
         if (subject.det !== 'self' && !attached) return failure(ability);
@@ -633,6 +653,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:cantActivateLoyaltyAbilities',
   'static:loyaltyCostIncrease',
   'static:zeroLoyaltyKept',
+  'static:instantSpeedLoyalty',
   'static:opponentSearchTopOnly',
   'static:preventDamageToThis',
   'static:preventDamageAround',

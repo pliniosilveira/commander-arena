@@ -3757,6 +3757,11 @@ export type IrStaticEffect =
   | { readonly kind: 'loyaltyCostIncrease'; readonly amount: number }
   /** "Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty." (Sanctum Lurker, CR 704.5i): the planeswalkers of the controller of the permanent. */
   | { readonly kind: 'zeroLoyaltyKept' }
+  /**
+   * "You may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant." (Teferi, Temporal Archmage's emblem, CR 606.3): the
+   * planeswalkers of the controller of the object, of the planeswalker type `subtype` when the line names one.
+   */
+  | { readonly kind: 'instantSpeedLoyalty'; readonly subtype?: string }
   /** "If an opponent would search a library, that player searches the top four cards of that library instead." (Aven Mindcensor, CR 701.23): the number of cards. */
   | { readonly kind: 'opponentSearchTopOnly'; readonly count: number }
   /**
