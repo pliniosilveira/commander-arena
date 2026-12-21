@@ -258,6 +258,8 @@ const INSTANCE_KEYWORDS: readonly (string | null)[] = [
   'evolve',
   // CR 702.121b: if a creature has multiple instances of melee, each triggers separately.
   'melee',
+  // CR 702.134b: if a creature has multiple instances of mentor, each triggers separately.
+  'mentor',
   // CR 702.110a: each instance of exploit is its own enters trigger (a granted one besides a printed one).
   'exploit',
   // CR 702.97a: each instance of scavenge is an activated ability of its own (Young Deathclaws: "doesn't affect the scavenge cost of a creature's other scavenge ability").

@@ -119,7 +119,7 @@ describe('a static group of Auras attached to permanents you control gives umbra
           }),
         ),
       ).join('\n'),
-    ).toContain('umbra armor is given to a group of Auras');
+    ).toContain('umbra armor is given to the Aura itself or to a group of Auras');
   });
 });
 

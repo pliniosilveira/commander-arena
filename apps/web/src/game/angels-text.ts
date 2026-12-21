@@ -173,6 +173,8 @@ export function angelsStaticWording(effect: StaticEffect, noun: string): string 
     case 'preventDamageToThis': {
       const scope = PREVENT_SCOPE[effect.scope];
       if (scope === undefined) return null;
+      // CR 609.7: the damage of some sources only has no plain sentence here.
+      if (effect.sources !== undefined) return null;
       // CR 303.4, 301.5: an Aura or Equipment prevents the damage dealt to the permanent it is attached to.
       if (effect.subject.kind === 'attached') {
         return `Prevent ${scope} that would be dealt to the permanent this is attached to`;
