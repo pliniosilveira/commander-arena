@@ -1915,6 +1915,7 @@ describe('unmatched abilities', () => {
       'effect.populate-times',
       'effect.populate-tapped-attacking',
       'effect.populate',
+      'effect.learn',
       'effect.cloak',
       'effect.each-returns',
       'effect.you-may-choose-a-player',

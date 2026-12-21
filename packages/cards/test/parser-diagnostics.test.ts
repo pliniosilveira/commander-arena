@@ -115,11 +115,11 @@ describe('reason: unrecognised', () => {
   });
 
   test('a verb no rule starts with is an effect that was not recognised', () => {
-    const [u] = spellFace('Draw a card, then learn.').unparsed;
+    const [u] = spellFace('Draw a card, then open an Attraction.').unparsed;
     expect(u).toMatchObject({
       reason: 'unrecognised',
       slot: 'effect',
-      stoppedAt: 'learn.',
+      stoppedAt: 'open an Attraction.',
       recognised: ['effect.draw', 'amount.article'],
     });
   });
