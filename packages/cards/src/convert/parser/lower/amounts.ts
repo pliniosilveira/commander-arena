@@ -1921,6 +1921,25 @@ export function lowerStaticAmount(
     const lowered = lowerAmount(amount, ctx, rule);
     return lowered.ok ? { ok: true, value: { kind: 'cardsDrawnThisTurn' }, rule } : lowered;
   }
+  // CR 400.7, 110.2, 613.4c (Kinbinding): "+X/+X, where X is the number of creatures that entered the battlefield under your control this turn", the engine's `enteredThisTurn` of
+  // the controller, read as the layers are worked out.
+  if (amount.kind === 'enteredThisTurn' && amount.controller === 'you') {
+    const lowered = lowerAmount(amount, ctx, rule);
+    if (!lowered.ok) return lowered;
+    const value = lowered.value;
+    if (typeof value !== 'object' || value.kind !== 'enteredThisTurn' || value.controller !== 'you')
+      return { ok: false, needs: [], at: amount.span, rule };
+    return {
+      ok: true,
+      value: {
+        kind: 'enteredThisTurn',
+        controller: 'you',
+        ...(value.types === undefined ? {} : { types: value.types }),
+        ...(value.token === undefined ? {} : { token: value.token }),
+      },
+      rule,
+    };
+  }
   // CR 119.3, 613.4c (Greven, Predator Captain): "+X/+0, where X is the amount of life you've lost this turn", the engine's `controllerLifeLostThisTurn` read as the layers are worked out.
   if (amount.kind === 'controllerLifeLostThisTurn') {
     const lowered = lowerAmount(amount, ctx, rule);

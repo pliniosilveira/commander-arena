@@ -2779,6 +2779,8 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
             (ability.trigger.kind === 'becomesTapped' && ability.trigger.batch === true) ||
             // CR 603.2c: "Whenever one or more opponents lose life": one trigger for the losses of these events, however many players lost life.
             (ability.trigger.kind === 'lifeLost' && ability.trigger.batch === true) ||
+            // CR 603.2c (Invisible Woman, Sue Storm): "one or more counters on one or more other Heroes": one trigger for the counters these events put on.
+            (ability.trigger.kind === 'countersAdded' && ability.trigger.batch === true) ||
             (ability.trigger.kind === 'leftGraveyard' && ability.trigger.each !== true) ||
             ability.trigger.kind === 'exiledFromLibraryOrGraveyard' ||
             ability.trigger.kind === 'exiledBatch' ||
