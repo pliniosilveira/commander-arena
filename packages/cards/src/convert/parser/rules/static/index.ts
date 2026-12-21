@@ -72,6 +72,7 @@ import { HASHATON_G2_STATIC_RULES } from './hashaton-group-2';
 import { HASHATON_G3_STATIC_RULES } from './hashaton-group-3';
 import { HASHATON_G6_STATIC_RULES } from './hashaton-group-6';
 import { HOFRI_STATIC_RULES } from './hofri';
+import { INSTANT_LOYALTY_STATIC_RULES } from './instant-loyalty';
 import { JESKAI_FLASHBACK_STATIC_RULES } from './jeskai-flashback';
 import { KEYWORDS_OF_CARDS_STATIC_RULES } from './keywords-of-cards';
 import { KOPALA_STATIC_RULES } from './kopala';
@@ -284,6 +285,8 @@ export const STATIC_RULES = [
   ...RADIATION_STATIC_RULES,
   // Everlasting Torment: "Players can't gain life.", "Damage can't be prevented.", "All damage is dealt as though its source had wither."
   ...WORLD_RULES_STATIC_RULES,
+  // Teferi, Temporal Archmage's emblem (CR 606.3): "You may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant."
+  ...INSTANT_LOYALTY_STATIC_RULES,
   // CR 603.2d (Hama Pashar, Ruin Seeker): "Room abilities of dungeons you own trigger an additional time."
   ...ROOM_ABILITIES_STATIC_RULES,
   // Sludge Monster: "Non-Horror creatures with slime counters on them lose all abilities and have base power and toughness 2/2."

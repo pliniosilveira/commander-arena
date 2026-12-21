@@ -934,7 +934,8 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       }
       return true;
     case 'zeroLoyaltyKept':
-      // CR 704.5i (Sanctum Lurker): the planeswalkers are battlefield permanents, read for the controller of the permanent with the permanent as the source.
+    case 'instantSpeedLoyalty':
+      // CR 704.5i (Sanctum Lurker), CR 606.3 (Teferi, Temporal Archmage's emblem): the planeswalkers are battlefield permanents, read for the controller of the object with the ability.
       checkFilter(s.planeswalkers, `${path}.planeswalkers`, out);
       if (filterSome(s.planeswalkers, (f) => f.zone !== undefined || f.stackKind !== undefined)) {
         issue(

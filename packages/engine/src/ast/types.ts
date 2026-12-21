@@ -15649,6 +15649,14 @@ export type StaticEffect =
    */
   | { readonly kind: 'zeroLoyaltyKept'; readonly planeswalkers: ObjectFilter }
   /**
+   * "You may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant." (the emblem of Teferi, Temporal Archmage; CR 606.3,
+   * 114.4): the controller of the object with the ability may activate a loyalty ability of a permanent `planeswalkers` matches (read for that player as "you", with the object as
+   * the source) any time they have priority, not only at the timing of a sorcery. The static form of `grantInstantSpeedLoyalty`, read by the same check
+   * (`rules/instant-loyalty.ts`): from a permanent on the battlefield after the layers, and from an emblem in the command zone. Only the timing changes: one loyalty ability of each
+   * permanent a turn still holds (CR 606.3), and an effect that forbids the activation still wins (CR 101.2).
+   */
+  | { readonly kind: 'instantSpeedLoyalty'; readonly planeswalkers: ObjectFilter }
+  /**
    * "As long as there are fewer than eight cards in your graveyard, ~ isn't a creature" (D-229, CR 613.1d, 205.1a): in layer 4 the subject loses these card types
    * (with the permanent's timestamp). The subtypes correlated with a type that is removed go with it unless the object still has another type they belong to
    * (CR 205.1a: a creature that stops being a creature is no longer a God). Only the permanent itself (`this`).
