@@ -48,7 +48,11 @@ export function SceneBlock({ scene }: { scene: NumberedScene }) {
   return (
     <article className="cmp-scene" aria-label={`Scene ${scene.seq}`}>
       {scene.scene.input !== null && <p className="cmp-you">You: {scene.scene.input}</p>}
-      <Paragraphs text={scene.scene.narration} className="cmp-narration" />
+      <Paragraphs
+        text={scene.scene.narration}
+        className="cmp-narration"
+        mentions={scene.scene.mentions ?? []}
+      />
       {scene.scene.cards !== undefined && scene.scene.cards.length > 0 && (
         <SceneCards cards={scene.scene.cards} />
       )}

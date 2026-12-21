@@ -87,6 +87,26 @@ export const LEFT_BATTLE = 'The player left the battle before it ended.';
  * ended. A battle is a game of two seats: the player and the enemy. While the game is still on: null, or a loss when the player
  * is `leaving` it.
  */
+/** At most this many lines of the game reach the DM. */
+const MOMENT_CAP = 12;
+
+/** Log lines that make a story: a spell cast, an attack, a creature dying. Not lands, life totals or turns. */
+const STORY_LINE = /\b(cast|casts|attack with|attacks with|dies)\b/;
+
+/**
+ * A few moments of the game for the DM (issue 1175): the spells cast, the attacks and the creatures that died, spread over the
+ * whole game so the start and the end are both there. Numbers in brackets (commander tax, an attacker's number) are dropped.
+ */
+export function battleMoments(log: readonly LogEntry[]): string[] {
+  const lines = log
+    .filter((entry) => entry.level === 'major' && STORY_LINE.test(entry.text))
+    .filter((entry) => !entry.text.endsWith('with nothing.'))
+    .map((entry) => entry.text.replace(/\s*\([^)]*\)/g, '').slice(0, 200));
+  if (lines.length <= MOMENT_CAP) return lines;
+  const step = (lines.length - 1) / (MOMENT_CAP - 1);
+  return Array.from({ length: MOMENT_CAP }, (_, i) => lines[Math.round(i * step)] ?? '');
+}
+
 export function battleResultOf(
   view: GameView,
   log: readonly LogEntry[],
@@ -104,5 +124,6 @@ export function battleResultOf(
     playerLife: view.seats[viewer]?.life ?? 0,
     enemyLife: enemy?.life ?? 0,
     claude,
+    moments: battleMoments(log),
   };
 }
