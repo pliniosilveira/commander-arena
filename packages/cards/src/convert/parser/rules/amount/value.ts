@@ -1104,7 +1104,19 @@ const SUM_OR_ATOM = (rule: string): Parser<IrAmount> => {
       const plus = literal(' plus ')(ctx, at);
       if (!plus.ok) break;
       const next = atom(ctx, plus.pos);
-      if (!next.ok) break;
+      if (!next.ok) {
+        // Sea Gate Restoration (CR 107.1, 608.2c): "the number of cards in your hand plus one": a plain whole number added to the amounts before it.
+        const plain = pattern(/(one|[1-9][0-9]*)(?![\p{L}\p{N}/])/iu)(ctx, plus.pos);
+        if (!plain.ok) break;
+        const word = (plain.value[1] ?? '').toLowerCase();
+        parts.push({
+          kind: 'number',
+          value: word === 'one' ? 1 : Number(word),
+          span: { start: plus.pos, end: plain.pos },
+        });
+        at = plain.pos;
+        continue;
+      }
       parts.push(next.value);
       at = next.pos;
     }
@@ -1325,6 +1337,9 @@ export const AMOUNT_EQUAL_TO = defineRule<IrAmount>({
     'equal to your devotion to black and red',
     'equal to half the number of creatures you control, rounded down',
     'equal to the number of cards in your hand plus the number of lands you control minus 1',
+    // Sea Gate Restoration (CR 107.1, 608.2c): a plain whole number added to the amount.
+    'equal to the number of cards in your hand plus one',
+    'equal to the number of creatures you control plus 2',
     'equal to half the number of cards in your hand, rounded up',
     'equal to the number of Zombies on the battlefield plus the number of Zombie cards in all graveyards',
     'equal to the number of colors in your commanders’ color identity',
@@ -1384,7 +1399,7 @@ export const AMOUNT_EQUAL_TO = defineRule<IrAmount>({
     'equal to half the number of creatures you control',
     'equal to half the number of creatures you control, rounded',
     'equal to the number of creatures you control plus',
-    'equal to the number of creatures you control plus 1',
+    'equal to the number of creatures you control plus 1/+1',
     'equal to the number of cards in your hand plus the number of lands you control minus',
     'equal to the number of cards in your hand plus the number of lands you control minus 0',
     'equal to one times the number of creatures you control',
