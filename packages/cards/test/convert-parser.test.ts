@@ -423,6 +423,7 @@ describe('unmatched abilities', () => {
       'replacement.enters-as-copy-x-counters',
       'replacement.enters-as-copy-creature-bonus',
       'replacement.enters-as-copy-except',
+      'replacement.enters-as-copy-except-mana-spent',
       'replacement.enters-as-copy-extra-counters',
       'replacement.enters-as-copy-graveyard',
       'replacement.enters-as-copy-except-types',

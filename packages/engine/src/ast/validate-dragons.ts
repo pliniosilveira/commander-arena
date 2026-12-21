@@ -1692,7 +1692,15 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
 export function checkDragonsReplacement(r: Replacement, path: string, out: AstIssue[]): boolean {
   if (r?.kind !== 'entersAsCopy') return false;
   // CR 707.9, 614.12: "As this enters, you may have it become a copy of any creature on the battlefield until end of turn, except it has haste".
-  checkFilter(r.what, `${path}.what`, out);
+  // Mockingbird (CR 202.3, 601.2h): "mana value less than or equal to the amount of mana spent to cast ~" is read as a permanent that was cast enters, as a copy of a permanent on the battlefield.
+  const manaSpentLimit =
+    r.fromGraveyard === undefined &&
+    r.exileTwoFromGraveyards === undefined &&
+    r.orTurnedFaceUp === undefined &&
+    r.untilTurnedFaceDown === undefined;
+  checkFilter(r.what, `${path}.what`, out, undefined, undefined, {
+    manaSpentLimitOk: manaSpentLimit,
+  });
   if (
     filterSome(
       r.what,

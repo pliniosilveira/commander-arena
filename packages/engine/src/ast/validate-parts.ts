@@ -927,6 +927,11 @@ export function checkFilter(
       // CR 107.3c, 202.3, 608.2h (Eldritch Evolution): "mana value X or less, where X is 2 plus the sacrificed creature's mana value", in the filter of a search: a sum read as the search begins
       // (`checkSearch` checks its parts).
       (limitKey === 'manaValueAtMost' && where.searchLimitOk === true && isSearchLimitAmount(a)) ||
+      // CR 202.3, 601.2h (Mockingbird): "mana value less than or equal to the amount of mana spent to cast ~", in what a permanent entering may copy: the total mana spent on its spell.
+      (limitKey === 'manaValueAtMost' &&
+        where.manaSpentLimitOk === true &&
+        a?.kind === 'manaSpent' &&
+        Object.keys(a).length === 1) ||
       countOfTargetControllerGraveyard ||
       // CR 608.2h (Epistolary Librarian): "mana value X or less, where X is the number of attacking creatures": a count of the objects a filter names as the effect resolves, the
       // filter naming no target, no object an earlier instruction moved, no trigger subject and no X.
@@ -1477,6 +1482,8 @@ interface FilterWhere {
   readonly triggerSubject?: 'permanent' | 'stack';
   /** CR 107.3c, 202.3 (Eldritch Evolution): the filter of a `search`, which reads a `sum` as its `manaValueAtMost` as the search begins. */
   readonly searchLimitOk?: boolean;
+  /** CR 202.3, 601.2h (Mockingbird): the `what` of an `entersAsCopy` of a permanent on the battlefield, which reads the mana spent on the spell the entering permanent came from. */
+  readonly manaSpentLimitOk?: boolean;
 }
 
 /** The parts of a filter a host named by `attachedTo` may have (D-422): what layers 1, 4 and 5 give it, and its controller; nothing of layers 6 and 7, nothing of the game. */

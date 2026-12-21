@@ -3,7 +3,7 @@
  * 707.2, D-151, D-225): the permanent a replacement effect `entersAsCopy` lets the entering permanent become a copy of, and the copy effect itself. A card
  * asks as it is moved to the battlefield (`zones.ts`); a token that is a copy of such a permanent asks as it is created (`enter-token.ts`), the same question.
  */
-import type { Replacement } from '../ast/types';
+import type { ObjectFilter, Replacement } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { allocateTimestamp, patchObject, seatsInOrderAll } from '../state/ops';
@@ -31,7 +31,15 @@ export function copyCandidates(
   seat: SeatId,
   rule: CopyRule,
   source: ObjectId | null,
+  isToken = false,
 ): ObjectId[] {
+  // CR 202.3, 601.2h (Mockingbird): "mana value less than or equal to the amount of mana spent to cast ~": a token was not cast, so nothing was spent on it (`source` is what creates it).
+  const what: ObjectFilter =
+    isToken &&
+    typeof rule.what.manaValueAtMost === 'object' &&
+    rule.what.manaValueAtMost.kind === 'manaSpent'
+      ? { ...rule.what, manaValueAtMost: 0 }
+      : rule.what;
   // CR 614.12, 707.9, 700.4: "a copy of any creature card in your graveyard that was put there from the battlefield this turn": the cards of the graveyard of the controller.
   // CR 614.12, 707.9b (The Mimeoplasm): "exile two creature cards from graveyards": the cards of every graveyard, in turn order from the controller's.
   const pool =
@@ -48,7 +56,7 @@ export function copyCandidates(
     const candidate = state.objects[id];
     return (
       candidate !== undefined &&
-      matchesFilter(state, candidate, { ...rule.what, zone }, { controller: seat, source })
+      matchesFilter(state, candidate, { ...what, zone }, { controller: seat, source })
     );
   });
   // "You can't choose to exile just one creature card": with fewer than two such cards nothing is asked and the permanent enters as itself.

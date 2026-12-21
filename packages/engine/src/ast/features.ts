@@ -377,6 +377,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyEntersAddsTypes',
     // "You may have ~ enter tapped as a copy of any land on the battlefield" (`entersAsCopy.entersTapped`, CR 614.1c, 614.12).
     'copyEntersTapped',
+    // "You may have ~ enter as a copy of any creature on the battlefield with mana value less than or equal to the amount of mana spent to cast ~" (`entersAsCopy.what.manaValueAtMost` of `manaSpent`, CR 202.3, 601.2h).
+    'copyEntersManaSpent',
     // Ghired, Conclave Exile (CR 110.5b): "Populate. The token enters tapped" (`populate.tapped`).
     'populateTapped',
     // "You may have ~ enter as a copy of any creature card in your graveyard that was put there from the battlefield this turn, except her name is ~ and she's a legendary Trill in addition to her other types" (`entersAsCopy.fromGraveyard`, `keepName`, `addSupertypes`, CR 614.12, 707.9, 700.4).
@@ -3915,6 +3917,8 @@ export const ABILITY_FEATURES = [
   'copyEntersAddsTypes',
   /** "You may have ~ enter tapped as a copy of any land on the battlefield" (CR 614.1c, 614.12): the engine's `entersAsCopy.entersTapped`. */
   'copyEntersTapped',
+  /** "... a copy of any creature on the battlefield with mana value less than or equal to the amount of mana spent to cast ~" (CR 202.3, 601.2h): the engine's `entersAsCopy` with a `manaSpent` limit. */
+  'copyEntersManaSpent',
   /** "Populate. The token enters tapped" (CR 110.5b, 701.36): the engine's `populate.tapped`. */
   'populateTapped',
   /** "... enter as a copy of any creature card in your graveyard that was put there from the battlefield this turn, except her name is ~ and she's a legendary Trill in addition to her other types" (CR 614.12, 707.9, 700.4): the engine's `entersAsCopy.fromGraveyard`, `keepName` and `addSupertypes`. */
@@ -5996,6 +6000,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   copyEntersWithX: true,
   copyEntersAddsTypes: true,
   copyEntersTapped: true,
+  copyEntersManaSpent: true,
   populateTapped: true,
   copyEntersFromGraveyard: true,
   becomeCopyWithThisAbility: true,
