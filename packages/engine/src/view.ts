@@ -725,7 +725,8 @@ export interface GameView {
       | 'scry'
       | 'surveil'
       | 'reorder'
-      | 'bottom';
+      | 'bottom'
+      | 'splice';
     readonly sourceName: string;
   };
   /**

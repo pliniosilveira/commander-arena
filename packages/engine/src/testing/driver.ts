@@ -222,6 +222,17 @@ export function createDriver(initial: GameState, options: DriverOptions = {}): S
         apply(seat, { kind: 'chooseX', value: count });
         return handle();
       },
+      splice(...cards) {
+        const d = pendingOf('chooseCards');
+        if (d.kind !== 'chooseCards' || d.purpose !== 'splice') {
+          throw new ScenarioError('The engine is not asking which cards to splice');
+        }
+        apply(seat, {
+          kind: 'chooseCards',
+          objects: cards.map((c) => resolveObject(ctx, c, { zones: ['hand'], seat }).id),
+        });
+        return handle();
+      },
       squads(count) {
         const d = pendingOf('chooseX');
         if (d.kind !== 'chooseX' || d.purpose !== 'squad') {

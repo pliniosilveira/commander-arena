@@ -303,6 +303,39 @@ export function checkCastFace(
   if (alternatives.some((a) => a?.kind === 'overload') && !isSpell) {
     issue(out, `${path}.alternativeCosts`, 'overload is on an instant or a sorcery (CR 702.96a)');
   }
+  // CR 702.47a, 702.47c: a splice card adds its rules text to another spell. Only a plain spell effect is added: no targets (they would be chosen with the host's, CR 702.47b, 702.47d),
+  // modes, X, costs of its own or other abilities, so what is spliced is exactly what the card's own text does.
+  const splices = abilities.filter((a) => a.kind === 'keyword' && a.keyword.kind === 'splice');
+  if (splices.length > 0) {
+    if (!isSpell) issue(out, `${path}.abilities`, 'splice is on an instant or a sorcery');
+    if (splices.length > 1) {
+      issue(out, `${path}.abilities`, 'more than one splice ability on a face is not supported');
+    }
+    if (abilities.length > splices.length) {
+      issue(out, `${path}.abilities`, 'a card with splice has no other ability in this engine');
+    }
+    if (spell === null || spell.effect === undefined) {
+      issue(out, `${path}.spell`, 'a card with splice has a spell effect to splice');
+    } else if (
+      (spell.targets?.length ?? 0) > 0 ||
+      spell.modes !== undefined ||
+      spell.x === true ||
+      spell.chooseModes !== undefined
+    ) {
+      issue(
+        out,
+        `${path}.spell`,
+        'spliced text with targets, modes or X is not supported (CR 702.47b, 702.47d)',
+      );
+    }
+    if (
+      (face.additionalCosts?.length ?? 0) > 0 ||
+      (face.additionalCostChoice?.length ?? 0) > 0 ||
+      alternatives.length > 0
+    ) {
+      issue(out, `${path}.spell`, 'a card with splice has no additional or alternative cost');
+    }
+  }
   // CR 702.74a: the evoke trigger is the ability of a permanent; a spell that is not one has none.
   const permanent = face.types.some((t) => isPermanentType(t));
   if (alternatives.some((a) => a?.kind === 'evoke') && !permanent) {

@@ -680,6 +680,12 @@ export interface StackData {
    */
   readonly replicated?: number;
   /**
+   * The cards spliced onto the spell as it was cast (CR 702.47a), in the order their text happens (CR 702.47b), at least one when present. They are `CardId`s because the cards stay in the
+   * hand (or are discarded as a cost of the same spell) while the spell is on the stack. The text of each is added after the spell's own as it resolves (CR 702.47c, 612.10) and a copy of the
+   * spell has it too (CR 707.10: a copy has the characteristics of the spell); the spell loses it when it leaves the stack (CR 702.47e), with the rest of this data.
+   */
+  readonly spliced?: readonly CardId[];
+  /**
    * How many creatures were sacrificed for the casualty cost of the spell (CR 702.153a, 702.153b: one for each instance paid), at least 1 when present. Absent for a spell with no
    * casualty and for one whose caster sacrificed none. A copy of the spell has it too (CR 707.10), which makes no difference to it: only casting triggers Casualty.
    */
@@ -1659,7 +1665,9 @@ export interface CastingContext {
     | 'blight'
     | 'untap'
     | 'waterbend'
-    | 'removeCounters';
+    | 'removeCounters'
+    // CR 601.2b, 702.47a: the cards of the hand the caster splices onto the spell (`chooseCards`, purpose 'splice').
+    | 'splice';
   /**
    * While a spell's counters are being removed for the cost that lowers it (CR 118.8, 601.2f, `removeCountersReduction`): how many counters are still to come off, the permanent of each asked in
    * turn (a `choosePermanent` of purpose `removeCountersCost`). Absent otherwise.
@@ -1687,6 +1695,8 @@ export interface CastingContext {
    * Absent otherwise.
    */
   readonly kickerSecond?: true;
+  /** True once the splice question (CR 601.2b, 702.47a) has been asked or settled for this cast, so it is asked once. */
+  readonly spliceAsked?: true;
   /** Mana symbols of the total cost, locked in at CR 601.2f. Empty until the payment stage. */
   readonly totalCost: readonly string[];
   readonly commanderTax: number;
