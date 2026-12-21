@@ -1496,6 +1496,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-as-copy-creature-bonus': asIs,
   // Issue 103 (Deceptive Frostkite).
   'replacement.enters-as-copy-except': asIs,
+  'replacement.enters-as-copy-except-mana-spent': asIs,
   'replacement.enters-as-copy-extra-counters': asIs,
   'replacement.enters-as-copy-keep-name': asIs,
   'replacement.enters-as-copy-except-quoted': asIs,
