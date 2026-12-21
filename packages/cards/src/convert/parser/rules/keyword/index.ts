@@ -37,6 +37,7 @@ import { PLOT_KEYWORD_RULES } from './plot';
 import { protectionKeyword } from './protection';
 import { simpleKeyword } from './simple';
 import { SPEED_KEYWORD_RULES } from './speed';
+import { SPLICE_KEYWORD_RULES } from './splice';
 import { SQUAD_KEYWORD_RULES } from './squad';
 import { STATION_KEYWORD_RULES } from './station';
 import { TRANSMUTE_KEYWORD_RULES } from './transmute';
@@ -539,6 +540,8 @@ export const KEYWORD_RULES = [
   ...OFFSPRING_KEYWORD_RULES,
   // CR 702.157a (Squad): "Squad {1}{W}".
   ...SQUAD_KEYWORD_RULES,
+  // CR 702.47a (Splice): "Splice onto Arcane {1}{R}".
+  ...SPLICE_KEYWORD_RULES,
   // Mind Flayarrrs deck, group 8: "Replicate—Tap an untapped Horror you control."
   ...MIND_FLAYARRRS_G8_KEYWORD_RULES,
   // CR 702.170a (Plot): "Plot {3}{U}".

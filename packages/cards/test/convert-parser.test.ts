@@ -365,6 +365,7 @@ describe('unmatched abilities', () => {
       'keyword.buyback',
       'keyword.offspring',
       'keyword.squad',
+      'keyword.splice',
       'keyword.replicate-tap',
       'keyword.plot',
       'keyword.ninjutsu',
