@@ -114,6 +114,16 @@ export function checkAngelsTrigger(t: Trigger, path: string, out: AstIssue[]): b
         if (t.each !== true) issue(out, `${path}.each`, 'each must be true when present');
         if (t.reaches !== undefined) issue(out, `${path}.each`, 'each does not go with reaches');
       }
+      // Invisible Woman, Sue Storm (CR 603.2c): "on one or more other Heroes you control" triggers once for one run of events.
+      if (t.batch !== undefined) {
+        if (t.batch !== true) issue(out, `${path}.batch`, 'batch must be true when present');
+        if (t.each !== undefined || t.reaches !== undefined) {
+          issue(out, `${path}.batch`, 'batch does not go with each or reaches');
+        }
+        if ((t.what as { kind?: unknown } | null)?.kind === 'this') {
+          issue(out, `${path}.batch`, 'batch names a group of permanents, not this one');
+        }
+      }
       return true;
     case 'playerAttacksOpponent':
       // D-648: only `oneOrMore`, true when present.

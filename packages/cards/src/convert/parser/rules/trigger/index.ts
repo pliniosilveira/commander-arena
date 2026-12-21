@@ -1001,7 +1001,8 @@ export const TRIGGER_OR = defineRule<IrTrigger>({
  * event cannot happen to both at once, because "another" excludes this permanent. The second
  * subject must say "another" (without it, "~ or a creature" would be the same creature twice), or be
  * "equipped creature" (Razorfield Ripper, an Equipment creature with reconfigure): an Equipment is never
- * attached to itself (CR 301.5c), so the equipped creature is always another permanent.
+ * attached to itself (CR 301.5c), so the equipped creature is always another permanent; or "enchanted
+ * creature" (Heliod's Emissary, a bestow card): an Aura can't enchant itself (CR 303.4d).
  */
 export const TRIGGER_OR_SUBJECTS = defineRule<IrTrigger>({
   id: 'trigger.or-subjects',
@@ -1023,12 +1024,14 @@ export const TRIGGER_OR_SUBJECTS = defineRule<IrTrigger>({
     '~ or equipped creature attacks',
     // Komainu Battle Armor (issue 147, CR 510.2, 603.2c): combat damage to a player, one ability for either source.
     '~ or equipped creature deals combat damage to a player',
+    // Heliod's Emissary (CR 702.103b, 303.4d): a bestow card, this creature or the creature it enchants as an Aura; an Aura never enchants itself.
+    '~ or enchanted creature attacks',
   ],
   rejects: [
     '~ or equipped creature deals combat damage to a player or',
     '~ or equipped creature deals combat damage to an opponent',
     '~ or equipped creatures attacks',
-    '~ or enchanted creature attacks',
+    '~ or enchanted creatures attacks',
     '~ or a creature leaves the battlefield',
     '~ or another creature leaves',
     '~ or another creature you control leaves the battlefield without dyings',
@@ -1046,7 +1049,8 @@ export const TRIGGER_OR_SUBJECTS = defineRule<IrTrigger>({
       literal(' or '),
       choice(
         satisfy(objectSubject('trigger.or-subjects'), (n) => n.other),
-        satisfy(attachedSubject(), (n) => n.det === 'equipped'),
+        // CR 303.4d (Heliod's Emissary, a bestow card): an Aura can't enchant itself, so the enchanted creature is always another permanent too.
+        satisfy(attachedSubject(), (n) => n.det === 'equipped' || n.det === 'enchanted'),
       ),
       OR_SUBJECTS_EVENT,
     )(ctx, pos);

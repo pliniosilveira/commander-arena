@@ -5550,6 +5550,28 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     }
     return;
   }
+  // Kinbinding (CR 400.7, 110.2): "the number of creatures that entered the battlefield under your control this turn": plain (+N/+N) only, the controller's own count now.
+  if (amount?.kind === 'enteredThisTurn') {
+    if (!plain) {
+      issue(out, path, 'a characteristic-defining ability counts objects, not entries of the turn');
+    }
+    const e = a as { controller?: unknown; types?: unknown; token?: unknown };
+    if (e.controller !== 'you') {
+      issue(out, `${path}.controller`, 'a static power or toughness counts your own entries');
+    }
+    if (
+      e.types !== undefined &&
+      (!Array.isArray(e.types) ||
+        e.types.length === 0 ||
+        !e.types.every((t) => isOneOf(t, CARD_TYPES)))
+    ) {
+      issue(out, `${path}.types`, 'types is a non-empty list of card types');
+    }
+    if (e.token !== undefined && typeof e.token !== 'boolean') {
+      issue(out, `${path}.token`, 'token is true or false');
+    }
+    return;
+  }
   // Greven, Predator Captain (CR 119.3): "the amount of life you've lost this turn": plain (+N/+N) only, the controller's own count now.
   if (amount?.kind === 'controllerLifeLostThisTurn') {
     if (!plain) {

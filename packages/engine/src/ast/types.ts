@@ -1267,6 +1267,18 @@ export type StaticPtAmount =
    */
   | { readonly kind: 'controllerLifeLostThisTurn' }
   /**
+   * "Creatures you control get +X/+X, where X is the number of creatures that entered the battlefield under your control this turn" (Kinbinding; CR 400.7, 110.2, 613.4c, 611.3a): the
+   * permanents of these card types (all of them; every permanent when left out) that entered the battlefield under the control of the controller of the ability this turn
+   * (`TurnLog.entered`, which keeps a permanent that has since left), tokens only or nontokens only with `token`. Read each time the characteristics are worked out. Plain (+N/+N)
+   * only, in a `modifyPt` of any subject. The same count as the `Amount` of that name, with `controller` `you`.
+   */
+  | {
+      readonly kind: 'enteredThisTurn';
+      readonly controller: 'you';
+      readonly types?: readonly CardType[];
+      readonly token?: boolean;
+    }
+  /**
    * "Creatures you control get +1/+1 for each unity counter on this enchantment" (CR 122.1, 613.4c, 611.3a): the counters of the kind `counter` on the permanent that has the
    * static ability (not on the permanent it affects), read each time the characteristics are worked out. Left out ("Equipped creature gets +1/+1 for each counter on this Equipment",
    * Gavel of the Righteous): the counters of every kind on it added together. Plain (+N/+N) only, in a `modifyPt` of any subject.
@@ -11208,6 +11220,11 @@ export type Trigger =
        * an instance that puts three counters triggers it three times. Not with `reaches`.
        */
       readonly each?: true;
+      /**
+       * "Whenever you put one or more +1/+1 counters on one or more other Heroes you control" (Invisible Woman, Sue Storm; CR 603.2c, 122.6): one trigger for the counters one run of
+       * events put on any number of the permanents `what` names, not one for each permanent. Not with `each` or `reaches`, and `what` is a filter (one permanent is one event).
+       */
+      readonly batch?: true;
     }
   /**
    * "When the last time counter is removed from this permanent" (CR 702.63a, Vanishing, 603.2): once each time an instance of removing counters takes the last counter of kind `counter` off

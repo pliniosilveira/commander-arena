@@ -1306,6 +1306,7 @@ export const AMOUNT_EQUAL_TO = defineRule<IrAmount>({
     'equal to the amount of life you gained this turn',
     'equal to the number of creatures in your party',
     'equal to the number of nontoken creatures you had enter the battlefield under your control this turn',
+    'equal to the number of creatures that entered the battlefield under your control this turn',
     'equal to the greatest power among creatures you control',
     'equal to the total power of creatures you control',
     // CR 105.2 (Vivid): the colors the permanents you control have between them, each once.

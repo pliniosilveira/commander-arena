@@ -95,11 +95,14 @@ function isAlso(effect: Effect): effect is Also {
         effect.duration === 'untilNextUntapStep'
       );
     // Altar of the Pantheon (CR 605.1a): "If you control a God, you gain 1 life.": your own life gain, only when a test on the game holds.
+    // Remote Farm (CR 605.1a, 701.21a): "If there are no depletion counters on ~, sacrifice it.": the permanent itself, sacrificed in the same activation when a test on it holds.
     case 'conditional':
       return (
         effect.else === undefined &&
-        effect.effect.kind === 'gainLife' &&
-        effect.effect.player.kind === 'you'
+        ((effect.effect.kind === 'gainLife' && effect.effect.player.kind === 'you') ||
+          (effect.effect.kind === 'sacrifice' &&
+            effect.effect.objects.kind === 'this' &&
+            effect.effect.player === undefined))
       );
     default:
       return false;
@@ -509,7 +512,8 @@ function lowerManaAbility(
       s.delayed !== undefined ||
       s.clauses.length !== 1 ||
       only === undefined ||
-      only.verb !== 'gainLife'
+      // Remote Farm (CR 605.1a, 701.21a): "If there are no depletion counters on ~, sacrifice it." (the lowered effect must sacrifice the permanent itself, `isAlso`).
+      (only.verb !== 'gainLife' && only.verb !== 'sacrifice')
     ) {
       return failure(ability);
     }
@@ -1636,6 +1640,8 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
           c.kind === 'exileThis' ||
           // CR 118.3, 602.2 (Otharri, Suns' Glory): "Tap an untapped Rebel you control" taps other permanents, paid wherever the ability works.
           c.kind === 'tapPermanents' ||
+          // CR 701.68a (Evershrike's Gift): "Blight 2" puts -1/-1 counters on a creature you control, paid wherever the ability works.
+          c.kind === 'blight' ||
           // CR 701.21a (Jarad, Golgari Lich Lord): permanents you control are sacrificed wherever the ability works ("Sacrifice a Swamp and a Forest: Return this card from your graveyard to your hand"); the card itself is not.
           (c.kind === 'sacrifice' && !('kind' in c.what)) ||
           (c.kind === 'returnToHand' && typeof c.what === 'object' && !('kind' in c.what)),
