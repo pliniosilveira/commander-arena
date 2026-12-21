@@ -1025,7 +1025,11 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'payLifeForColoredMana':
       return ['static:payLifeForColoredMana'];
     case 'costReduction':
-      return effect.colors === undefined ? ['static:costReduction'] : ['static:colorCostReduction'];
+      return effect.colors === undefined
+        ? ['static:costReduction']
+        : effect.payLife !== undefined
+          ? ['static:payLifeColorReduction']
+          : ['static:colorCostReduction'];
     case 'costIncrease':
       return ['static:costIncrease'];
     case 'abilityCostIncrease':
@@ -1428,19 +1432,30 @@ function lowerReductionUncounterable(
 function lowerColorCostReduction(
   ability: Static,
   colors: readonly ('W' | 'U' | 'B' | 'R' | 'G')[],
+  payLife: number | undefined,
 ): LowerResult<readonly Ability[]> {
   const { subject, condition, also } = ability.statement;
   if (subject.det !== 'each' || condition !== undefined || also !== undefined) {
     return failure(subject);
   }
-  const missing = missingFeatures(['ability:static', 'static:colorCostReduction']);
+  const missing = missingFeatures([
+    'ability:static',
+    payLife === undefined ? 'static:colorCostReduction' : 'static:payLifeColorReduction',
+  ]);
   if (missing.length > 0) return failure(ability, missing);
   const filter = lowerFilter(subject);
   if (!filter.ok) return filter;
   return {
     ok: true,
     value: [
-      { kind: 'static', static: { kind: 'colorCostReduction', spells: filter.value, colors } },
+      {
+        kind: 'static',
+        static:
+          payLife === undefined
+            ? { kind: 'colorCostReduction', spells: filter.value, colors }
+            : // The Defiler cycle (CR 118.8, 601.2b, 601.2f): the optional additional cost of life and the reduction it brings.
+              { kind: 'payLifeColorReduction', spells: filter.value, life: payLife, colors },
+      },
     ],
     rule: ability.rule,
   };
@@ -2683,7 +2698,9 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
       return lowerReductionUncounterable(ability, first, ctx);
     }
     if (more.length > 0) return failure(ability);
-    if (first.colors !== undefined) return lowerColorCostReduction(ability, first.colors);
+    if (first.colors !== undefined) {
+      return lowerColorCostReduction(ability, first.colors, first.payLife);
+    }
     return lowerCostReduction(ability, first.amount, ctx, first.inCommandZone, first.thisWay);
   }
   // "Equip abilities you activate that target enchanted creature cost {3} less to activate." (Danitha group 3, D-428, CR 601.2f, 602.2b, 702.6a).
@@ -3299,6 +3316,8 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:foretellActionBoost',
   // Issue 115 (Morophon, the Boundless): "cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay."
   'static:colorCostReduction',
+  // The Defiler cycle: "As an additional cost to cast blue permanent spells, you may pay 2 life. Those spells cost {U} less to cast if you paid life this way."
+  'static:payLifeColorReduction',
   // D-428 (Danitha group 3): "Equip abilities you activate that target enchanted creature cost {3} less to activate."
   'static:abilityCostReduction',
   'static:setTypes',

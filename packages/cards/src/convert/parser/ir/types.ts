@@ -3159,6 +3159,11 @@ export type IrStaticEffect =
        * off, one mana each, colored mana only; `amount` is then 0. The engine's `colorCostReduction`.
        */
       readonly colors?: readonly ('W' | 'U' | 'B' | 'R' | 'G')[];
+      /**
+       * "As an additional cost to cast blue permanent spells, you may pay 2 life. Those spells cost {U} less to cast if you paid life this way." (the Defiler cycle, CR 118.8, 601.2b,
+       * 601.2f): the life of the optional additional cost; `colors` come off only the spells it was paid for. Only with `colors`. The engine's `payLifeColorReduction`.
+       */
+      readonly payLife?: number;
       readonly inCommandZone?: true;
       /** "~ costs {X} less to cast this way" (Visions of Glory, CR 702.34a): the reduction is for the flashback cost only. */
       readonly thisWay?: 'flashback';

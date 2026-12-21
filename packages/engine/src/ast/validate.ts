@@ -1530,6 +1530,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       checkCostIncrease(s, path, out);
       break;
     case 'colorCostReduction':
+    case 'payLifeColorReduction':
       checkColorCostReduction(s, path, out);
       break;
     case 'costPerExtraTarget':

@@ -35,6 +35,7 @@ import type {
   ChosenTarget,
   GameObject,
   GameState,
+  LifeColorReduction,
   StackData,
 } from '../state/types';
 import { grantedBlitzOf, grantedEnergyOf, grantedEvokeOf } from './alt-cost-grant';
@@ -62,7 +63,7 @@ import {
   squadCostOf,
 } from './alt-costs';
 import { beholdCandidates } from './behold';
-import { colorReductionFor, reduceColored } from './color-reduction';
+import { colorReductionFor, lifeReductionOffers, reduceColored } from './color-reduction';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { costIncreaseFor } from './cost-increase';
@@ -392,6 +393,11 @@ export interface CostRequest {
   /** Whether the optional waterbend cost is paid (CR 118.8): left out, what the spell on the stack says (`StackData.waterbent`); false for a card that is not on the stack yet. */
   readonly waterbent?: boolean;
   /**
+   * The optional life payments of `payLifeColorReduction` abilities made for the spell (CR 118.8, 601.2b, 601.2f): left out, what the spell on the stack says
+   * (`StackData.lifeReductions`), and none for a card that is not on the stack yet (`canPayRequest` then also tries paying them, `rules/cast-life-reduction.ts`).
+   */
+  readonly lifeReductions?: readonly LifeColorReduction[];
+  /**
    * How many counters the caster removes for the cost "you may remove any number of counters ... This spell costs {2} less to cast for each counter removed this way" (CR 118.8, 601.2f):
    * left out, what the spell on the stack says (`StackData.countersRemoved`), and before the question is asked the most the caster could remove when `optimistic`, else none.
    */
@@ -542,18 +548,30 @@ export function canPayRequest(
   const chosen = request.costOption ?? spell.stack?.costOption;
   const face = faceOfSpell(state, spell);
   const options = chosen === undefined ? costOptionsOf(face) : [chosen];
+  // The Defiler cycle (CR 118.8b, 601.2b): before the caster announces them, the optional life payments the permanents offer may be made or not; paying the first ones of them is
+  // tried too (each takes colored mana off and costs life, CR 119.4), so a spell that only the reductions make affordable may be cast.
+  const lifeVariants: readonly (readonly LifeColorReduction[] | undefined)[] = (() => {
+    if (request.lifeReductions !== undefined || spell.stack?.lifeReductions !== undefined) {
+      return [undefined];
+    }
+    const offers = lifeReductionOffers(state, spell, request.excluded, request.zone);
+    return [undefined, ...offers.map((_, i) => offers.slice(0, i + 1))];
+  })();
   const payable = (more: Pick<CostRequest, 'aimedAt' | 'modes' | 'modeSet'> = {}): boolean =>
-    options.some((option) =>
-      canPaySpellCost(
-        state,
-        seat,
-        spell,
-        spellCost(state, {
-          ...request,
-          optimistic: true,
-          ...more,
-          ...(option === undefined ? {} : { costOption: option }),
-        }),
+    lifeVariants.some((lifeReductions) =>
+      options.some((option) =>
+        canPaySpellCost(
+          state,
+          seat,
+          spell,
+          spellCost(state, {
+            ...request,
+            optimistic: true,
+            ...more,
+            ...(option === undefined ? {} : { costOption: option }),
+            ...(lifeReductions === undefined ? {} : { lifeReductions }),
+          }),
+        ),
       ),
     );
   if (!payable()) return false;
@@ -863,6 +881,8 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     else if (c.kind === 'collectEvidence') collectEvidence = c.amount;
     else if (c.kind === 'tapPermanents') additionalTap = { filter: c.filter, count: c.count };
   }
+  // The Defiler cycle (CR 118.8, 601.2b): the optional life payments announced for the spell.
+  const paidForReductions = request.lifeReductions ?? spell.stack?.lifeReductions ?? [];
   // CR 702.34a, 118.9: the life of a flashback cost ("Flashback—{1}{U}, Pay 3 life.") is part of the alternative cost.
   const life =
     taxLife +
@@ -879,7 +899,9 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     (alternative === 'madness' ? lifeOf(madnessCostOfFace(face) ?? []) : 0) +
     // CR 118.9, 119.4 (Bismuth Mindrender: "by paying life equal to the spell's mana value rather than paying its mana cost"): the life of a free cast's alternative cost.
     lifeOf(payInstead ?? []) +
-    perX.life * x;
+    perX.life * x +
+    // The Defiler cycle (CR 118.8, 119.4): the life of each optional additional cost the caster chose to pay.
+    paidForReductions.reduce((sum, paid) => sum + paid.life, 0);
   // CR 702.157a, 601.2f-h (Squad—{1}, Discard a card. / Squad—Exile four cards from your graveyard.): each time the squad cost is paid, its discard and its exile are paid again.
   if (squad !== null) {
     for (const c of squad) {
@@ -910,14 +932,18 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   // Issue 115 (Morophon, the Boundless; CR 601.2f, 118.7e, 118.7f): the reductions of colored mana only, applied with the generic ones (the order does not matter: they touch different symbols).
   // D-424: before the targets are chosen the most favourable one is assumed, unless the request names those to look at.
   const assumesBestTarget = request.optimistic === true && request.aimedAt === undefined;
-  const colorsOff = colorReductionFor(
-    state,
-    spell,
-    request.excluded,
-    assumesBestTarget,
-    request.zone,
-    request.aimedAt,
-  );
+  const colorsOff = [
+    ...colorReductionFor(
+      state,
+      spell,
+      request.excluded,
+      assumesBestTarget,
+      request.zone,
+      request.aimedAt,
+    ),
+    // The Defiler cycle (CR 601.2f, 118.7f): "Those spells cost {U} less to cast if you paid life this way", colored mana only, for each payment made.
+    ...paidForReductions.flatMap((paid) => paid.colors),
+  ];
   // CR 702.48a, 702.48c (Offering): the sacrificed permanent's mana cost comes off the total cost, colored mana from colored mana of its type and the rest from generic mana.
   const offered = request.offeringSacrifice ?? spell.stack?.offeringSacrifice;
   const offeringFilter = offered === undefined ? null : offeringOf(face);

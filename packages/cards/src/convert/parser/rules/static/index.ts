@@ -78,6 +78,7 @@ import { KOPALA_STATIC_RULES } from './kopala';
 import { KORVOLD_STATIC_RULES } from './korvold';
 import { LEGENDS_LEGACY_STATIC_RULES } from './legends-legacy';
 import { LIFE_BELOW_STARTING_COST_STATIC_RULES } from './life-below-starting-cost';
+import { LIFE_COLOR_REDUCTION_STATIC_RULES } from './life-color-reduction';
 import { LIMIT_BREAK_G4_STATIC_RULES } from './limit-break-g4';
 import { LINKED_EXILE_PLAY_STATIC_RULES } from './linked-exile-play';
 import { LURE_STATIC_RULES } from './lure';
@@ -210,6 +211,7 @@ export const STATIC_RULES = [
   ...COST_REMOVE_COUNTERS_STATIC_RULES,
   // Shadow of Mortality: "If your life total is less than your starting life total, ~ costs {X} less ...", whose "If" a conditional rule would read first.
   ...LIFE_BELOW_STARTING_COST_STATIC_RULES,
+  ...LIFE_COLOR_REDUCTION_STATIC_RULES,
   ...COST_STATIC_RULES,
   ...EMINENCE_STATIC_RULES,
   ...EACH_SPELL_COST_STATIC_RULES,

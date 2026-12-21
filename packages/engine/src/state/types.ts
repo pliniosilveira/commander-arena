@@ -1061,6 +1061,12 @@ export interface StackData {
   /** For a spell cast with the optional waterbend of its additional cost paid (CR 118.8): true, which the condition `additionalCostPaid` reads and the cost of the spell counts. Absent otherwise. */
   readonly waterbent?: true;
   /**
+   * The optional life payments of `payLifeColorReduction` abilities the caster made for this spell (CR 118.8, 118.8b, 601.2b): for each permanent whose additional cost was paid, the life
+   * paid and the colors its reduction takes off (CR 601.2f, `rules/cast-life-reduction.ts`). Kept on the spell, so the total cost reads them once the permanent has gone. Absent before the
+   * questions are asked, then possibly empty.
+   */
+  readonly lifeReductions?: readonly LifeColorReduction[];
+  /**
    * For a spell cast with the optional "remove any number of counters ... costs {2} less for each counter removed this way" of its additional cost (CR 118.8, 601.2f): how many counters the caster
    * announced and removed, possibly 0 once the question was asked. The cost of the spell counts it (`rules/cast-cost.ts`). Absent before the question is asked and for a spell with no such cost.
    */
@@ -1663,6 +1669,8 @@ export interface CastingContext {
   readonly linkedCountersOwed?: number;
   /** True once the offering question (CR 702.48a) has been asked or settled for this cast, so it is asked once. */
   readonly offeringAsked?: true;
+  /** The permanents whose `payLifeColorReduction` additional cost has been asked or settled for this cast (CR 601.2b), so each is asked once. */
+  readonly lifeReductionsAsked?: readonly ObjectId[];
   /**
    * The spell is being cast only because of its own conditional flash ("You may cast this spell as though it had flash if it targets a commander", D-408,
    * CR 601.3b, 601.3d): one of its targets has to meet this condition. Absent for every other cast.
@@ -5074,4 +5082,11 @@ export interface GameState {
   /** The one decision the engine is waiting on (SPEC 17.1 A2), or null when the game is over. */
   readonly pending: PendingDecision | null;
   readonly result: GameResult | null;
+}
+
+/** One optional life payment of a `payLifeColorReduction` ability, made as a spell is cast (CR 118.8, 601.2b, 601.2f): the permanent, the life and the colors it takes off. */
+export interface LifeColorReduction {
+  readonly source: ObjectId;
+  readonly life: number;
+  readonly colors: readonly Color[];
 }
