@@ -8,13 +8,14 @@ import { BOUNDARY } from '../noun/phrases';
 import { defineRule, spanned } from '../registry';
 import { type Clauses, makeClause, single } from './operands';
 
-const TYPE_WORDS = 'artifact|battle|creature|enchantment|land|planeswalker';
+const TYPE_WORDS = 'artifact|battle|creature|enchantment|instant|land|planeswalker|sorcery';
 const HAND_ID = 'effect.exile-chosen-hand-typed-card';
 
 /**
  * `effect.exile-chosen-hand-typed-card`: "exile an artifact card from your hand" (Prototype Portal; CR 406.1, 608.2d, 402.1: the player chooses a card of that type among those of their own
  * hand as the effect resolves; with "you may", none). The engine's `moveToZone` to exile of a `choose` in the controller's hand, which the face links to the reader of "the exiled card"
- * (CR 607.2a). Not read: a target, another player's hand, a card with no type word, two types, more than one card, "at random", "that card", a trailing instruction.
+ * (CR 607.2a). Isochron Scepter: "an instant card with mana value 2 or less from your hand" (CR 202.3): the card's mana value is at most the number. Not read: a target, another player's hand,
+ * a card with no type word, two types, more than one card, "at random", "that card", a trailing instruction, a mana value of "or more" or of X.
  */
 export const EFFECT_EXILE_CHOSEN_HAND_TYPED_CARD = defineRule<Clauses>({
   id: HAND_ID,
@@ -25,6 +26,7 @@ export const EFFECT_EXILE_CHOSEN_HAND_TYPED_CARD = defineRule<Clauses>({
     'exile an artifact card from your hand',
     'exile a creature card from your hand',
     'exile a land card from your hand',
+    'exile an instant card with mana value 2 or less from your hand',
   ],
   rejects: [
     'exile target artifact card from your hand',
@@ -37,13 +39,16 @@ export const EFFECT_EXILE_CHOSEN_HAND_TYPED_CARD = defineRule<Clauses>({
     'exile that artifact card from your hand',
     'exile an artifact card from your hand and draw a card',
     'exile an artifact card from your hand face down',
+    'exile an instant card with mana value 2 or more from your hand',
+    'exile an instant card with mana value X or less from your hand',
+    'exile an instant card with mana value 2 or less from your graveyard',
   ],
   parse: single(
     HAND_ID,
     spanned(
       pattern(
         new RegExp(
-          `exile an? (${TYPE_WORDS}) card from your hand(?=[.,;:]|$)(?!, and\\b| and\\b)`,
+          `exile an? (${TYPE_WORDS}) card(?: with mana value (\\d+) or less)? from your hand(?=[.,;:]|$)(?!, and\\b| and\\b)`,
           'iu',
         ),
       ),
@@ -60,6 +65,9 @@ export const EFFECT_EXILE_CHOSEN_HAND_TYPED_CARD = defineRule<Clauses>({
             controller: 'you',
             card: true,
             types: [(phrase.value[1] ?? '').toLowerCase()],
+            ...(phrase.value[2] === undefined
+              ? {}
+              : { manaValue: { cmp: 'atMost' as const, value: Number(phrase.value[2]) } }),
           },
           upTo: false,
           plural: false,

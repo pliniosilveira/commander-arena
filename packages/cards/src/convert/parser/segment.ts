@@ -1083,6 +1083,13 @@ const FINALE_COPY_TWICE = /^if x is 10 or more, copy each of those spells twice\
 const FINALE_NEW_TARGETS = /^you may choose new targets for the copies\.$/i;
 const MAY_CAST_ANY_COPIES =
   /^you may cast any number of the copies without paying their mana costs\.$/i;
+/**
+ * "You may copy the exiled card. If you do, you may cast the copy without paying its mana cost." (Isochron Scepter, CR 707.12, 607.2a): the second sentence is what is done with the copy the
+ * first makes, read as one instruction (`effect.copy-the-exiled-card-and-cast`).
+ */
+const MAY_COPY_THE_EXILED_CARD = /^you may copy the exiled card\.$/i;
+const IF_YOU_DO_MAY_CAST_THE_COPY =
+  /^if you do, you may cast the copy without paying its mana cost\.$/i;
 const EXILE_CARD_SENTENCE = /^exile [^.]* from your graveyard\.$/i;
 const FOR_EACH_EXILED_COPY_IT =
   /^for each card exiled this way, copy it, and you may cast the copy without paying its mana cost\.$/i;
@@ -3428,6 +3435,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           said(b, FOR_EACH_OPPONENT_WHO_DOES_CREATE)) ||
         (said(a, EXILE_CARD_SENTENCE) && said(b, FOR_EACH_EXILED_COPY_IT)) ||
         (said(a, COPY_EACH_EXILED_WITH) && said(b, MAY_CAST_ANY_COPIES)) ||
+        (said(a, MAY_COPY_THE_EXILED_CARD) && said(b, IF_YOU_DO_MAY_CAST_THE_COPY)) ||
         (said(a, PAY_REFLEXIVE_AND_COPY_THEM) && said(b, MAY_CAST_ANY_COPIES)) ||
         (said(a, SEPARATES_INTO_PILES) && said(b, PUT_ALL_FROM_CHOSEN_PILE)) ||
         (said(a, REVEAL_THE_TOP) && said(b, PUT_ALL_FROM_AMONG)) ||
