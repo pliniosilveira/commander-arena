@@ -3,7 +3,7 @@
 // color), CR 604.1 (both lines are static abilities). The searching card is the SYNTHETIC Instant Tutor of the engine fixtures.
 import { readFileSync } from 'node:fs';
 import { type CardDefinition, validateCard } from '@commander-arena/engine';
-import { scenario } from '@commander-arena/engine/testing';
+import { SYNTHETIC_OPPOSITION_AGENT_LIST, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
 import { NO_OVERRIDES } from './convert-grammar-helpers';
@@ -38,9 +38,10 @@ describe('Opposition Agent is valid and supported', () => {
 });
 
 describe('played in a game', () => {
-  const board = () =>
-    scenario({ seats: 3 })
-      .define(agent)
+  const board = () => {
+    const b = scenario({ seats: 3 }).define(agent);
+    for (const card of SYNTHETIC_OPPOSITION_AGENT_LIST) b.define(card);
+    return b
       .seat(0)
       .battlefield(agent.name, 'Mountain', 'Mountain')
       .seat(1)
@@ -53,8 +54,9 @@ describe('played in a game', () => {
       .library(...Array.from({ length: 6 }, () => 'Plains'))
       .at('precombatMain', { active: 1, turn: 3 })
       .build();
+  };
 
-  test('an opponent’s tutor is decided by seat 0, and the card is exiled and castable with other colors', () => {
+  test('an opponent’s tutor is decided by seat 0, and the card is exiled and castable with mana of any color', () => {
     const g = board();
     g.act(1).cast(TUTOR, { pay: true });
     g.passAll();
@@ -66,5 +68,15 @@ describe('played in a game', () => {
     g.act(0).chooseCards('bears');
     expect(g.find({ name: 'Grizzly Bears', zone: 'exile', seat: 1 })).toHaveLength(1);
     g.expect.handSize(1, 0);
+    // The permission names seat 0 alone, and lets it spend mana of any color.
+    const permissions = g.state.continuousEffects.filter((e) => e.change.kind === 'playPermission');
+    expect(
+      permissions.map((e) => (e.change.kind === 'playPermission' ? e.change.seat : -1)),
+    ).toEqual([0]);
+    expect(
+      permissions.every(
+        (e) => e.change.kind === 'playPermission' && e.change.anyManaColor === true,
+      ),
+    ).toBe(true);
   });
 });

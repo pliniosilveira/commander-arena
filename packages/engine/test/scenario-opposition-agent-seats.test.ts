@@ -1,7 +1,6 @@
 // Opposition Agent with three and four seats (CR 723.2, 723.5, 701.23i, 101.4): every opponent of the Agent's controller is controlled while searching; a group search asks each
 // player in APNAP order and routes only the opponents' questions to the controller; with two Agents the latest controls and each controller may play the cards (UNVERIFIED rulings).
 import { describe, expect, test } from 'vitest';
-import { scenario } from '../src/testing/index';
 import {
   AGENT,
   board,
@@ -9,6 +8,7 @@ import {
   castAt,
   exiledNamed,
   GROUP_TUTOR,
+  scene,
   searchDecision,
   TUTOR,
   zoneOf,
@@ -79,7 +79,7 @@ describe('three seats', () => {
 describe('two Agents (UNVERIFIED: the latest timestamp controls, every controller may play the cards)', () => {
   /** Seat 0 and seat 1 each control an Agent (seat 1's is the later); seat 2 searches. */
   function twoAgents() {
-    const b = scenario({ seats: 3 });
+    const b = scene(3);
     b.seat(0)
       .battlefield(AGENT, { label: 'agent0' })
       .battlefield('Mountain')
@@ -121,7 +121,7 @@ describe('two Agents (UNVERIFIED: the latest timestamp controls, every controlle
   });
 
   test('each Agent controller is controlled by the other’s Agent: seat 0 searching is decided by seat 1', () => {
-    const b = scenario({ seats: 3 });
+    const b = scene(3);
     b.seat(0)
       .hand(TUTOR, { label: 'tutor0' })
       .battlefield('Island')

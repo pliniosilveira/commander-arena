@@ -3,7 +3,7 @@
  * the picker, and what the searcher and a third seat read while they wait. A real three-seat engine state built with the scenario DSL and the SYNTHETIC cards of the engine's fixtures; no DOM.
  */
 import { type ChooseCardsDecision, getView } from '@commander-arena/engine';
-import { scenario } from '@commander-arena/engine/testing';
+import { SYNTHETIC_OPPOSITION_AGENT_LIST, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { questionTitle } from '../src/ui/board/target-zone';
 import { waitingText } from '../src/ui/decisions/cards-picker';
@@ -14,7 +14,9 @@ const ctl: Controller = { act: () => {}, update: () => {}, openChooser: () => {}
 
 /** Seat 0 has the Agent; seat 1 casts a tutor; the question is seat 0's, for seat 1. */
 function controlled() {
-  const g = scenario({ seats: 3 })
+  const b = scenario({ seats: 3 });
+  for (const card of SYNTHETIC_OPPOSITION_AGENT_LIST) b.define(card);
+  const g = b
     .seat(0)
     .battlefield('SYNTHETIC Opposition Agent')
     .seat(1)

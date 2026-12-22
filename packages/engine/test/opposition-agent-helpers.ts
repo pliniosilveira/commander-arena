@@ -1,5 +1,5 @@
 // Shared board and helpers of the Opposition Agent tests (CR 723.2, 701.23, 609.4b). The cards are SYNTHETIC (`src/cards/fixtures/synthetic-opposition-agent.ts`).
-import { type ScenarioGame, scenario } from '../src/testing/index';
+import { type ScenarioGame, SYNTHETIC_OPPOSITION_AGENT_LIST, scenario } from '../src/testing/index';
 
 export const AGENT = 'SYNTHETIC Opposition Agent';
 export const CONTROL_AGENT = 'SYNTHETIC Control Agent';
@@ -16,11 +16,18 @@ const FILLER = Array.from({ length: 6 }, () => 'Plains');
  * (`creature<n>`) in hand, a Test Fetch (`fetch<n>`) and three Islands on the battlefield, and a library of a Forest (`forest<n>`), Grizzly Bears (`bears<n>`), Giant Spider (`spider<n>`)
  * and Plains. Seat 0 has a library too (a Forest `forest0`, Grizzly Bears `bears0`).
  */
+/** A scenario with the cards of the Agent fixtures defined. */
+export function scene(seats: number): ReturnType<typeof scenario> {
+  const b = scenario({ seats });
+  for (const card of SYNTHETIC_OPPOSITION_AGENT_LIST) b.define(card);
+  return b;
+}
+
 export function board(
   options: { seats?: number; agents?: readonly string[]; active?: number } = {},
 ): ReturnType<typeof scenario> {
   const seats = options.seats ?? 2;
-  const b = scenario({ seats });
+  const b = scene(seats);
   const mine = b.seat(0);
   for (const [i, name] of (options.agents ?? [AGENT]).entries()) {
     mine.battlefield(name, { label: i === 0 ? 'agent' : `agent${i}` });

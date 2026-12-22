@@ -2,7 +2,11 @@
 // legal answer; the CasualAgent (and the HeuristicAgent and GreedyAgent, which use its handlers) finds the best cards when the cards go to exile for it to play (CR 609.4b), and as few as it
 // must otherwise. The cards are SYNTHETIC (the engine's `synthetic-opposition-agent.ts`) or real fixtures.
 import { applyAction, type ChooseCardsDecision } from '@commander-arena/engine';
-import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
+import {
+  type ScenarioGame,
+  SYNTHETIC_OPPOSITION_AGENT_LIST,
+  scenario,
+} from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import {
   type Agent,
@@ -19,9 +23,16 @@ const TUTOR = 'SYNTHETIC Instant Tutor';
 const CREATURE_TUTOR = 'SYNTHETIC Instant Creature Tutor';
 const FILLER = Array.from({ length: 6 }, () => 'Plains');
 
+/** A two-seat scenario with the cards of the Agent fixtures defined (they are not in the pools of the seeded games). */
+function table(): ReturnType<typeof scenario> {
+  const b = scenario({ seats: 2 });
+  for (const card of SYNTHETIC_OPPOSITION_AGENT_LIST) b.define(card);
+  return b;
+}
+
 /** Seat 0 has the Agent; seat 1 casts a tutor and its library holds a Forest, Grizzly Bears (mana value 2), Giant Spider (4) and Plains. Returns the game at seat 0's choice. */
 function controlled(agent = AGENT, tutor = TUTOR): ScenarioGame {
-  const g = scenario({ seats: 2 })
+  const g = table()
     .seat(0)
     .battlefield(agent)
     .library(...FILLER)
@@ -109,7 +120,7 @@ describe('the CasualAgent finds what it may play, the best first', () => {
 
 describe('the cards found can be played by the agent that controlled the search', () => {
   test('after the exile, the CasualAgent casts the Spider from exile with Mountains (CR 609.4b)', async () => {
-    const g = scenario({ seats: 2 })
+    const g = table()
       .seat(0)
       .battlefield(AGENT, 'Mountain', 'Mountain', 'Mountain', 'Mountain')
       .library(...FILLER)

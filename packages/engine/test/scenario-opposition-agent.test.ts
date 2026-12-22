@@ -6,8 +6,8 @@
 // UNVERIFIED rulings (Scryfall rulings could not be read): the searcher keeps the "may search" question; the latest of two Agents controls; every Agent's controller may play the cards.
 // The cards are SYNTHETIC (`src/cards/fixtures/synthetic-opposition-agent.ts`); the AST is what the parser makes of the real text.
 import { describe, expect, test } from 'vitest';
-import { SYNTHETIC_OPPOSITION_AGENT_LIST } from '../src/cards/fixtures/synthetic-opposition-agent';
 import { getView, validateCard } from '../src/index';
+import { SYNTHETIC_OPPOSITION_AGENT_LIST } from '../src/testing/index';
 import {
   AGENT,
   board,
