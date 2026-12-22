@@ -2074,6 +2074,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.buyback': asIs,
   'keyword.offspring': asIs,
   'keyword.squad': asIs,
+  'keyword.splice': asIs,
   'keyword.partner-character-select': asIs,
   'keyword.partner-friends-forever': asIs,
   'keyword.doctors-companion': asIs,

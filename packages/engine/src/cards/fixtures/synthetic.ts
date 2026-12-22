@@ -282,6 +282,7 @@ import { SYNTHETIC_SNOW_LIST } from './synthetic-snow';
 import { SYNTHETIC_SOULBOND_LIST } from './synthetic-soulbond';
 import { SYNTHETIC_SOURCE_DAMAGE_LIST } from './synthetic-source-damage';
 import { SYNTHETIC_SPELL_GAINS_LIST } from './synthetic-spell-gains';
+import { SYNTHETIC_SPLICE_LIST } from './synthetic-splice';
 import { SYNTHETIC_SQUIRREL_G1_LIST } from './synthetic-squirrel-g1';
 import { SYNTHETIC_STASH_LIST } from './synthetic-stash';
 import { SYNTHETIC_STATICS_ARTIFACTS_LIST } from './synthetic-statics-artifacts';
@@ -725,6 +726,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_DIES_RETURN_LIST,
   ...SYNTHETIC_SOULBOND_LIST,
   ...SYNTHETIC_COPY_LIST,
+  ...SYNTHETIC_SPLICE_LIST,
   ...SYNTHETIC_NIV_PRIMITIVES_LIST,
   ...SYNTHETIC_HOSTS_MISC_LIST,
   ...SYNTHETIC_NIV_DRAW_LIST,

@@ -248,6 +248,7 @@ export interface CastHandle {
     | 'untap'
     | 'waterbend'
     | 'removeCounters'
+    | 'splice'
     | 'cast';
   /**
    * Answer the modes question of a modal spell or ability (CR 601.2b, 700.2a, D-114) when the engine asks it:
@@ -283,6 +284,11 @@ export interface CastHandle {
    * spell without copies.
    */
   replicas(count: number): CastHandle;
+  /**
+   * Answer the splice question (CR 601.2b, 702.47a) when the engine asks it: reveal these cards of the hand, in the order their text happens, and splice them onto the spell; none
+   * declines.
+   */
+  splice(...cards: CardRef[]): CastHandle;
   /** Answer how many times to pay the squad cost (CR 702.157a, 601.2b) when the engine asks it: 0 casts the spell without token copies. */
   squads(count: number): CastHandle;
   /** Announce the value of X (CR 107.3a, 601.2b, 602.2b, D-103) when the engine asks for it. */

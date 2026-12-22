@@ -137,6 +137,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 
 ## Unread wordings and small limits
 
+- **Splice**: only onto Arcane, and only a card whose text is a plain spell effect: spliced text with targets, modes or X, and qualities other than Arcane, are not read (CR 702.47b, 702.47d).
 - **New Way Forward**: "that source's controller" is fixed when the damage is prevented; a control change before the triggered ability resolves is not seen.
 - **A plot cost equal to a mana cost with {X}** (Fblthp, Lost on the Range): X is always 0; CR 107.3d lets the player choose a larger X, which nothing rewards.
 - **Loyalty cost increases and the AI**: the AI agents judge a loyalty ability by its printed loyalty symbol, not by the total cost a `loyaltyCostIncrease` (Carth the Lion) makes it.

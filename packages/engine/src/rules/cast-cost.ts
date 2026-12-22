@@ -26,7 +26,7 @@
 import type { CastAlternativeKind } from '../ast/features';
 import type { Condition, Cost, NamedAlternativeKind, ObjectFilter } from '../ast/types';
 import type { CardFace } from '../cards/definition';
-import type { ObjectId, SeatId } from '../ids';
+import type { CardId, ObjectId, SeatId } from '../ids';
 import { manaValue, type PaymentPlan, type PaymentSource } from '../mana';
 import type { ManaColor } from '../mana/types';
 import { definitionOf, getSeat, patchSeat, printedCard } from '../state/ops';
@@ -60,6 +60,7 @@ import {
   namedAlternativeCostOf,
   offspringCostOf,
   replicateCostOf,
+  spliceCostOf,
   squadCostOf,
 } from './alt-costs';
 import { beholdCandidates } from './behold';
@@ -365,6 +366,13 @@ function reductionFor(
   return total;
 }
 
+/** The `splices` of a cost request for the spell whose stack data this is (CR 702.47a): the cards spliced onto it so far, or nothing. */
+export function splicedRequest(stack: StackData | null | undefined): {
+  readonly splices?: readonly CardId[];
+} {
+  return stack?.spliced === undefined ? {} : { splices: stack.spliced };
+}
+
 export interface CostRequest {
   readonly seat: SeatId;
   /** The spell: the stack object, or `castAs` of the card before it moves. */
@@ -384,6 +392,11 @@ export interface CostRequest {
   readonly kickers?: readonly number[];
   /** How many times the replicate cost is paid (CR 702.56a, D-129): 0 when it is not, or the spell has none. */
   readonly replicas?: number;
+  /**
+   * The cards spliced onto the spell (CR 702.47a, 601.2f), in the order their text happens: the splice cost of each is an additional cost. Left out, what the spell on the stack says
+   * (`StackData.spliced`); none for a card that is not on the stack yet (the splice question is asked with them set).
+   */
+  readonly splices?: readonly CardId[];
   /** How many times the squad cost is paid (CR 702.157a): left out, what the spell on the stack says (`StackData.squads`); 0 for a card that is not on the stack yet. */
   readonly squads?: number;
   /** Whether the buyback cost is paid (CR 702.27a): left out, what the spell on the stack says (`StackData.boughtBack`); false for a card that is not on the stack yet. */
@@ -722,6 +735,10 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   const replicate = (request.replicas ?? 0) > 0 ? replicateCostFor(state, spell, face) : null;
   if (replicate !== null) {
     for (let i = 0; i < (request.replicas ?? 0); i += 1) symbols.push(...manaSymbolsOf(replicate));
+  }
+  // CR 702.47a, 601.2f: the splice cost of each card spliced onto the spell is an additional cost (mana only).
+  for (const card of request.splices ?? spell.stack?.spliced ?? []) {
+    symbols.push(...manaSymbolsOf(spliceCostOf(definitionOf(state, card).faces[0] ?? null) ?? []));
   }
   // CR 702.157a: a squad cost is an additional cost, paid once for each time the caster chose (mana only).
   const squad = squadCostOf(face);

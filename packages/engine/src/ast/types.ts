@@ -12314,6 +12314,14 @@ export type Keyword =
    */
   | { readonly kind: 'squad'; readonly cost: readonly Cost[] }
   /**
+   * CR 702.47a (Splice): "Splice onto [quality] [cost]" is a static ability that works while the card is in its owner's hand: "You may reveal this card from your hand as you cast
+   * a [quality] spell. If you do, that spell gains the text of this card's rules text and you pay [cost] as an additional cost to cast that spell." The caster is asked while casting (a
+   * `chooseCards` of purpose `splice`, CR 601.2b) and the cards chosen are kept on the spell (`StackData.spliced`); their spell text is added after the spell's own as it resolves (CR 702.47c,
+   * 612.10, `rules/stack.ts`). Only "Arcane" is read, the cost is mana (no X), and the card's own text must be a spell effect with no targets, modes or X (`validateCard`: the targets of
+   * spliced text would be chosen with the host's, CR 702.47b, 702.47d); one splice ability per face.
+   */
+  | { readonly kind: 'splice'; readonly onto: 'Arcane'; readonly cost: readonly Cost[] }
+  /**
    * CR 702.84a (Unearth, D-124): "[Cost]: Return this card from your graveyard to the battlefield. It gains
    * haste. Exile it at the beginning of the next end step. If it would leave the battlefield, exile it instead
    * of putting it anywhere else. Activate only as a sorcery." An activated ability that functions from the

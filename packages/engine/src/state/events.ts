@@ -855,6 +855,17 @@ export type GameEvent =
       readonly toGraveyard: number;
     }
   /**
+   * CR 702.47a (Splice): `seat` revealed `cards` from their hand and spliced them onto the spell `spell` as it was cast, in the order their text happens (CR 702.47b). `names` are in the order of
+   * `cards`. A `cardsRevealed` event from the hand comes just before it.
+   */
+  | {
+      readonly kind: 'spliced';
+      readonly seat: SeatId;
+      readonly spell: ObjectId;
+      readonly cards: readonly CardId[];
+      readonly names: readonly string[];
+    }
+  /**
    * CR 701.20 (Reveal): `seat` showed these cards, from `from`, to every player. Emitted by a
    * search that reveals what it found, before the cards move. `names` are in the order of `cards`.
    */

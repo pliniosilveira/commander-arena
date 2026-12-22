@@ -151,11 +151,13 @@ export function CardPickerPanel({
                     ? 'Cards to cast for free'
                     : separate
                       ? 'Cards to separate into two piles'
-                      : decision.purpose === 'behold'
-                        ? 'Cards to behold'
-                        : decision.purpose === 'pair'
-                          ? 'Cards to choose from'
-                          : 'Cards to discard'
+                      : decision.purpose === 'splice'
+                        ? 'Cards to splice'
+                        : decision.purpose === 'behold'
+                          ? 'Cards to behold'
+                          : decision.purpose === 'pair'
+                            ? 'Cards to choose from'
+                            : 'Cards to discard'
       }
     >
       <h3 className="dec-panel-title">
@@ -172,11 +174,13 @@ export function CardPickerPanel({
             ? 'Click the cards of pile 1; the other cards are pile 2. Either pile may be empty. The cards are revealed to everyone and stay in the library'
             : cast
               ? `Choose a card to ${castVerb(decision)} without paying its mana cost, or none`
-              : behold !== null
-                ? beholdHelp(decision, objectIndex(view)).replace(/\.$/, '')
-                : decision.orSingle === undefined
-                  ? `Choose ${cardsRange(decision.min, decision.max)}`
-                  : `Choose ${cardsRange(decision.max, decision.max)}, or one card marked “${ALONE}”`}
+              : decision.purpose === 'splice'
+                ? 'Choose the cards to reveal and splice, or none. You pay their splice costs, and the cards stay in your hand'
+                : behold !== null
+                  ? beholdHelp(decision, objectIndex(view)).replace(/\.$/, '')
+                  : decision.orSingle === undefined
+                    ? `Choose ${cardsRange(decision.min, decision.max)}`
+                    : `Choose ${cardsRange(decision.max, decision.max)}, or one card marked “${ALONE}”`}
         {exile ? ' from your graveyard' : ''}
         {lookTake
           ? lifePerCard === undefined

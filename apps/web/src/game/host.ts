@@ -181,8 +181,12 @@ const UNDOABLE_ACTIONS: ReadonlySet<Action['kind']> = new Set([
   'orderTriggers',
 ]);
 
-/** True for the answer to the kicker question: undoable like the targets step of the same cast. */
-function answersKicker(action: Action, pending: GameState['pending']): boolean {
+/** True for the answer to the kicker question or to the splice question: undoable like the targets step of the same cast. */
+export function answersKicker(action: Action, pending: GameState['pending']): boolean {
+  // CR 702.47a, 601.2b: the cards spliced onto the Arcane spell are chosen as it is cast, so the answer is a step of the cast that Undo takes back.
+  if (action.kind === 'chooseCards' && pending?.kind === 'chooseCards') {
+    return pending.purpose === 'splice';
+  }
   return (
     (action.kind === 'acceptOptional' || action.kind === 'declineOptional') &&
     pending?.kind === 'confirmOptional' &&

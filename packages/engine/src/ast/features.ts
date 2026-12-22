@@ -1620,6 +1620,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'offspring',
     // CR 702.157a: Squad.
     'squad',
+    // CR 702.47a: Splice onto Arcane.
+    'splice',
     'gravestorm',
     // CR 702.88a: Rebound.
     'rebound',
@@ -6667,6 +6669,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   buyback: true,
   offspring: true,
   squad: true,
+  splice: true,
   flashback: true,
   prowess: true,
   ward: true,

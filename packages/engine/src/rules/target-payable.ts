@@ -15,6 +15,7 @@ import {
   type CostRequest,
   canPaySpellCost,
   spellCost,
+  splicedRequest,
 } from './cast-cost';
 import { discardsByTargetManaValue, holdsCardOfManaValueOf } from './discard-cost';
 import { legalTargets, type SelectContext } from './select';
@@ -44,6 +45,7 @@ export function affordableChoices(
     kicked: stack.kicked === true,
     ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
     ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
+    ...splicedRequest(stack),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
     ...(stack.squads === undefined ? {} : { squads: stack.squads }),
     x: stack.x ?? 0,
