@@ -8,9 +8,10 @@
  * Signed out, it behaves exactly as the store inside it; the log only grows by one small entry per deleted deck.
  */
 import type { PrintingArtMap } from '@commander-arena/cards';
+import { dropsRecord } from '../../worker/accounts/deck-game-rules';
 import { isNewer, newestById, type SyncDeck } from '../../worker/accounts/deck-rules';
 import type { KvDeckStore } from '../import/stores';
-import type { DeckStoreApi, SavedDeck } from '../import/types';
+import type { DeckStoreApi, DeckToSave, SavedDeck } from '../import/types';
 
 /** The storage the log uses: the page's localStorage, or a test's own. */
 export interface LogStorage {
@@ -93,6 +94,8 @@ export class SyncedDeckStore implements DeckStoreApi {
     private readonly inner: KvDeckStore,
     private readonly deletions: DeletionLog,
     private readonly now: () => number,
+    /** Told which decks were deleted, here or on another device: their records go too (`src/records/`). */
+    private readonly onDeleted: (ids: ReadonlySet<string>) => Promise<void> = async () => undefined,
   ) {}
 
   list(): Promise<readonly SavedDeck[]> {
@@ -103,7 +106,7 @@ export class SyncedDeckStore implements DeckStoreApi {
     return this.inner.overrides();
   }
 
-  async save(deck: { readonly name: string; readonly text: string }): Promise<SavedDeck> {
+  async save(deck: DeckToSave): Promise<SavedDeck> {
     return this.wrote(await this.inner.save(deck));
   }
 
@@ -113,6 +116,7 @@ export class SyncedDeckStore implements DeckStoreApi {
 
   async remove(id: string): Promise<void> {
     await this.inner.remove(id);
+    await this.onDeleted(new Set([id]));
     this.deleted(id);
   }
 
@@ -162,12 +166,14 @@ export class SyncedDeckStore implements DeckStoreApi {
     if (decks.length === 0) return;
     const current = newestById(await this.syncDecks());
     let wrote = false;
+    const gone = new Set<string>();
     for (const deck of decks) {
       const mine = current.get(deck.id);
       if (mine === undefined ? deck.deleted : !isNewer(deck, mine)) continue;
       wrote = true;
       if (deck.deleted) {
         await this.inner.remove(deck.id);
+        if (dropsRecord(deck)) gone.add(deck.id);
         this.deletions.add(deck.id, deck.updatedAt);
       } else {
         await this.inner.putSynced({
@@ -180,6 +186,7 @@ export class SyncedDeckStore implements DeckStoreApi {
         this.deletions.forget(deck.id);
       }
     }
+    await this.onDeleted(gone);
     if (wrote) for (const listener of [...this.changed]) listener();
   }
 

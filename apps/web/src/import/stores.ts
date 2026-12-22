@@ -12,7 +12,7 @@ import {
   type SupportCache,
   type SupportReport,
 } from '@commander-arena/cards';
-import type { DeckStoreApi, SavedDeck } from './types';
+import type { DeckStoreApi, DeckToSave, SavedDeck } from './types';
 
 export interface Kv<V> {
   get(key: string): Promise<V | undefined>;
@@ -108,6 +108,14 @@ function withArt(record: SavedDeck, previous: PrintingArtMap | undefined): Saved
 /** The key of a precon's override in the `decks` store: it cannot collide with a saved deck's `deck-...` id. */
 const overrideKey = (preconId: string): string => `precon:${preconId}`;
 
+/** A deck cannot be renamed to the name of another one: it would replace it. */
+export class DeckNameTaken extends Error {
+  constructor(name: string) {
+    super(`you already have another deck named "${name}"`);
+    this.name = 'DeckNameTaken';
+  }
+}
+
 /**
  * Saved decks, newest first. Saving under a name that is already saved replaces that deck and
  * keeps its id, so editing and saving again does not pile up copies.
@@ -168,13 +176,17 @@ export class KvDeckStore implements DeckStoreApi {
     return decks.sort((a, b) => compareText(b.savedAt, a.savedAt) || compareText(a.id, b.id));
   }
 
-  async save(deck: { readonly name: string; readonly text: string }): Promise<SavedDeck> {
+  async save(deck: DeckToSave): Promise<SavedDeck> {
     const existing = await this.list();
     const name = deck.name.trim();
-    const same = existing.find((known) => known.name === name);
+    const named = existing.find((known) => known.name === name);
+    if (deck.id !== undefined && named !== undefined && named.id !== deck.id) {
+      throw new DeckNameTaken(name);
+    }
+    const same = deck.id === undefined ? named : existing.find((known) => known.id === deck.id);
     const time = this.now();
-    let id = same?.id ?? `deck-${time.toString(36)}`;
-    if (!same) {
+    let id = deck.id ?? same?.id ?? `deck-${time.toString(36)}`;
+    if (deck.id === undefined && !same) {
       for (let suffix = 2; existing.some((known) => known.id === id); suffix += 1) {
         id = `deck-${time.toString(36)}-${suffix}`;
       }

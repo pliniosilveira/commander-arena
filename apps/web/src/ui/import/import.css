@@ -639,3 +639,31 @@ code {
   border-radius: 8px;
   font-weight: 700;
 }
+/* The record of a deck: its numbers side by side, each version in a box of its own. */
+.imp-record {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 0;
+}
+.imp-record dt {
+  color: var(--text-dim);
+  font-size: 12px;
+}
+.imp-record dd {
+  margin: 0;
+}
+.imp-record-cards {
+  flex-basis: 100%;
+}
+.imp-versions {
+  margin: 0;
+}
+.imp-version {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.imp-version > h4 {
+  margin: 0 0 6px;
+}

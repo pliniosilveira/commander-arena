@@ -44,25 +44,38 @@ const ID = /^[A-Za-z0-9:_.-]+$/;
 const EARLIEST = Date.UTC(2020, 0, 1);
 const CLOCK_SLACK_MS = 24 * 60 * 60 * 1000;
 
+export function isDeckId(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.length > 0 &&
+    value.length <= DECK_LIMITS.id &&
+    ID.test(value)
+  );
+}
+
+/** A time a device may send: not before the game existed, not far past the server's clock. */
+export function isStamp(value: unknown, now: number): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isSafeInteger(value) &&
+    value >= EARLIEST &&
+    value <= now + CLOCK_SLACK_MS
+  );
+}
+
 /** The deck `value` stands for, or why it is refused. `now` bounds the stamp: a device clock far ahead would win every merge. */
 export function readSyncDeck(value: unknown, now: number): SyncDeck | { readonly refused: string } {
   if (typeof value !== 'object' || value === null) return { refused: 'a deck is not an object' };
   const deck = value as Record<string, unknown>;
   const { id, name, text, preconId, updatedAt, deleted } = deck;
-  if (typeof id !== 'string' || id.length === 0 || id.length > DECK_LIMITS.id || !ID.test(id))
-    return { refused: 'a deck id is not valid' };
+  if (!isDeckId(id)) return { refused: 'a deck id is not valid' };
   if (typeof name !== 'string' || name.length > DECK_LIMITS.name)
     return { refused: `deck ${id}: the name is missing or too long` };
   if (typeof text !== 'string' || text.length > DECK_LIMITS.text)
     return { refused: `deck ${id}: the list is missing or too long` };
   if (typeof deleted !== 'boolean')
     return { refused: `deck ${id}: "deleted" is not true or false` };
-  if (
-    typeof updatedAt !== 'number' ||
-    !Number.isSafeInteger(updatedAt) ||
-    updatedAt < EARLIEST ||
-    updatedAt > now + CLOCK_SLACK_MS
-  )
+  if (!isStamp(updatedAt, now))
     return { refused: `deck ${id}: the time is not valid (is this device's clock right?)` };
   if (preconId !== undefined) {
     if (typeof preconId !== 'string' || id !== `precon:${preconId}`)

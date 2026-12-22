@@ -14,6 +14,8 @@ import type {
   ValidationIssue,
 } from '@commander-arena/cards';
 
+import type { DeckRecordsView } from '../records/types';
+
 export type ImportPhase = 'parsing' | 'resolving' | 'converting' | 'validating' | 'done';
 
 export interface ImportProgress {
@@ -131,10 +133,20 @@ export interface SavedDeck {
   readonly printingArt?: PrintingArtMap;
 }
 
+export interface DeckToSave {
+  readonly name: string;
+  readonly text: string;
+  readonly id?: string;
+}
+
 export interface DeckStoreApi {
   /** The decks the player saved, newest first. Edited precons are not among them. */
   list(): Promise<readonly SavedDeck[]>;
-  save(deck: { readonly name: string; readonly text: string }): Promise<SavedDeck>;
+  /**
+   * Saves a deck. With the `id` of a saved deck it is that deck that changes, its name too; a name another deck has is refused
+   * (`DeckNameTaken`). Without one, a deck saved under a name already there replaces it and keeps its id.
+   */
+  save(deck: DeckToSave): Promise<SavedDeck>;
   remove(id: string): Promise<void>;
   /** The player's edited versions of precons (D-215), one per precon, each with its `preconId`. */
   overrides(): Promise<readonly SavedDeck[]>;
@@ -162,6 +174,8 @@ export interface ImportService {
 export interface ImportEnvironment {
   readonly service: ImportService;
   readonly decks: DeckStoreApi;
+  /** The record of each deck; without it the deck lists show none. */
+  readonly records?: DeckRecordsView;
   /** Reads cards (with the page's cache): the deck lists use it for the commander art of saved decks. */
   readonly client?: ScryfallClient;
   /** The deck builder's card search (issue 1174); without it the import screen has no "Build with Claude" tab. */

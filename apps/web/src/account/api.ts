@@ -1,4 +1,12 @@
 /** The page's side of the accounts API (`worker/accounts/routes.ts`): plain `fetch` to the site's own `/api/...` addresses. */
+import {
+  type DeckGame,
+  type DeckList,
+  type GamesPage,
+  type GamesUpload,
+  readDeckGame,
+  readDeckList,
+} from '../../worker/accounts/deck-game-rules';
 import { readSyncDeck, type SyncDeck } from '../../worker/accounts/deck-rules';
 import { PROVIDER_IDS, type Provider } from '../../worker/accounts/provider-names';
 
@@ -35,6 +43,10 @@ export interface AccountApi {
   getDecks(): Promise<readonly SyncDeck[]>;
   /** Uploads decks; answers every record of the account after the merge. */
   putDecks(decks: readonly SyncDeck[]): Promise<readonly SyncDeck[]>;
+  /** The finished games after `cursor` (0: from the first), a page at a time. */
+  getGames(cursor: number): Promise<GamesPage>;
+  /** Uploads finished games; those the account has already are skipped. */
+  putGames(upload: GamesUpload): Promise<void>;
   signOut(): Promise<void>;
   deleteAccount(): Promise<void>;
 }
@@ -92,6 +104,20 @@ function decksOf(body: unknown): readonly SyncDeck[] {
   return read.filter((deck): deck is SyncDeck => !('refused' in deck));
 }
 
+function gamesOf(body: unknown): GamesPage {
+  const { games, lists, cursor, more } = (body ?? {}) as Record<string, unknown>;
+  if (!Array.isArray(games) || !Array.isArray(lists) || typeof cursor !== 'number')
+    throw new AccountApiError(502, 'the server sent no games');
+  return {
+    games: games
+      .map((game) => readDeckGame(game, Number.MAX_SAFE_INTEGER / 2))
+      .filter((game): game is DeckGame => !('refused' in game)),
+    lists: lists.map(readDeckList).filter((list): list is DeckList => !('refused' in list)),
+    cursor,
+    more: more === true,
+  };
+}
+
 export function createAccountApi(fetchFn: AccountFetch): AccountApi {
   const send = (path: string, method: string, body?: unknown) =>
     fetchFn(path, {
@@ -115,6 +141,12 @@ export function createAccountApi(fetchFn: AccountFetch): AccountApi {
     },
     async putDecks(decks) {
       return decksOf(await checked(await send('/api/decks', 'PUT', { decks })));
+    },
+    async getGames(cursor) {
+      return gamesOf(await checked(await send(`/api/deck-games?after=${cursor}`, 'GET')));
+    },
+    async putGames(upload) {
+      await checked(await send('/api/deck-games', 'PUT', upload));
     },
     async signOut() {
       await checked(await send('/api/auth/logout', 'POST'));

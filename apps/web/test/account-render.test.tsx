@@ -20,6 +20,8 @@ async function accountFor(
     me: async () => status,
     getDecks: async () => [],
     putDecks: async () => [],
+    getGames: async (cursor) => ({ games: [], lists: [], cursor, more: false }),
+    putGames: async () => undefined,
     signOut: async () => undefined,
     deleteAccount: async () => undefined,
   };

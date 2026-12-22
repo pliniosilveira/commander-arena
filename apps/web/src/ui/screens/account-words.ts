@@ -9,10 +9,10 @@ export const PROVIDER_LABELS: Readonly<Record<Provider, string>> = {
 };
 
 export const ACCOUNT_PITCH =
-  'Optional. Sign in to keep your saved decks on all your devices. Everything works the same without an account.';
+  'Optional. Sign in to keep your saved decks and their records on all your devices. Everything works the same without an account.';
 
 export const DELETE_WARNING =
-  'This deletes your account and the copy of your decks on our server, for good. The decks on this device stay here.';
+  'This deletes your account and the copy of your decks and their records on our server, for good. The ones on this device stay here.';
 
 export const NOTICE_WORDS: Readonly<Record<AccountNotice, string>> = {
   'signed-in': 'You are signed in. Your decks will sync across your devices.',
@@ -46,7 +46,11 @@ export function syncText(sync: SyncStatus, now: number): string {
           : sync.skipped === 1
             ? ' One deck is too large to sync and stays on this device.'
             : ` ${sync.skipped} decks are too large to sync and stay on this device.`;
-      return `Decks synced ${agoText(now - sync.at)}.${skipped}`;
+      const record =
+        sync.recordProblem === undefined
+          ? ''
+          : ` The record of your games could not be synced: ${sync.recordProblem}. It will try again.`;
+      return `Decks synced ${agoText(now - sync.at)}.${skipped}${record}`;
     }
     case 'failed':
       return `Could not sync your decks: ${sync.message}. It will try again when you change a deck.`;
