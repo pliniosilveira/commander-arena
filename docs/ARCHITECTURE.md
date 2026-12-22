@@ -255,7 +255,7 @@ A seed fixes the engine and the AI, but a script that clicks "whatever is clicka
 | Parser tests and the golden corpus | REAL | Rule meta tests (`parser-registry.test.ts`), grammar tests (`convert-grammar-*.test.ts`) and `golden.test.ts` with `golden/` (AST snapshots; `coverage.yml` fails when supported counts drop, D-090). |
 | Playwright end-to-end | REAL | `apps/web/e2e/*.e2e.ts` (`pnpm e2e`; Chromium needed). Seeded games are made deterministic by `data-settled` (below). |
 | Performance budgets | PLANNED (M9) | `applyAction` under 5 ms, `getLegalActions` under 20 ms, AI decisions within 5 s, 6.5 s for a planning that looks a turn further (D-172, issue 653); no budget test exists yet. |
-| CI | REAL | The quick `ci.yml` (typecheck, lint, build, unit tests without the soaks and browser tests); the complete suite is the owner-side nightly routine, and `full.yml` and `soak.yml` are manual (D-132). |
+| CI | REAL | The quick `ci.yml` (typecheck, lint, build, unit tests without the soaks and browser tests); `full.yml` runs everything nightly (retries: `tools/test/flaky.ts`); `soak.yml` is manual. |
 
 ## How the boundaries are enforced (REAL)
 
