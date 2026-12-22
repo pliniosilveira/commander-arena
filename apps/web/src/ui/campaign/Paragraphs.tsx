@@ -1,7 +1,7 @@
 import type { ScryfallClient } from '@commander-arena/cards';
 import { createContext, useContext } from 'react';
 import { usePictures } from './DeckPanel';
-import { type Mention, splitMentions } from './mentions';
+import { type Mention, namesCard, splitMentions } from './mentions';
 
 /** The card lookup of the campaign screen, for the pictures of the cards a story names. */
 export const CardClientContext = createContext<ScryfallClient | undefined>(undefined);
@@ -52,13 +52,15 @@ function Paragraph({
 export function Paragraphs({
   text,
   className,
-  mentions = [],
+  mentions: given = [],
 }: {
   text: string;
   className?: string;
   mentions?: readonly Mention[];
 }) {
   const client = useContext(CardClientContext);
+  // Checked here and not only when a scene is saved, so scenes saved before the check are right too.
+  const mentions = given.filter(namesCard);
   const pictures = usePictures(client, [...new Set(mentions.map((m) => m.card))]);
   const parts = text
     .split(/\n\s*\n/)

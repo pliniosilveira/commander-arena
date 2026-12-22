@@ -8,7 +8,7 @@ import { specMessage } from '../src/builder/headless';
 import { DM_SYSTEM } from '../src/campaign/prompt';
 import { campaignStateSchema, newCampaignState } from '../src/campaign/schema';
 import { sceneRecordOf } from '../src/campaign/world';
-import { splitMentions } from '../src/ui/campaign/mentions';
+import { namesCard, splitMentions } from '../src/ui/campaign/mentions';
 import { Paragraphs } from '../src/ui/campaign/Paragraphs';
 import { scene } from './campaign-fakes';
 
@@ -42,6 +42,21 @@ describe('card names in the story', () => {
       { text: 'Sol Ring', card: 'Sol Ring' },
       { text: ' is a Sol Ring.' },
     ]);
+  });
+
+  test.each([
+    ['Sol Ring', 'Sol Ring', true],
+    ['the old dragon Atla Palani', 'Atla Palani, Nest Tender', true],
+    ["Atla Palani's", 'Atla Palani, Nest Tender', true],
+    ['Rowan', 'Rowan Kenrith', true],
+    ['Great Henge', 'The Great Henge', true],
+    ['Cast Off', 'Realm-Cloaked Giant // Cast Off', true],
+    ['Eldraine', 'Realm-Cloaked Giant', false],
+    ['Giant', 'Realm-Cloaked Giant', false],
+    ['rowan', 'Rowan Kenrith', false],
+    ['the', 'The Great Henge', false],
+  ])('the words "%s" name the card %s: %s', (phrase, card, named) => {
+    expect(namesCard({ phrase, card })).toBe(named);
   });
 
   test('before a card is found (or with no card lookup) its words stay plain text', () => {

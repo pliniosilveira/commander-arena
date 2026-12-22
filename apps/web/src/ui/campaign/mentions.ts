@@ -13,6 +13,38 @@ export type Segment =
   | { readonly text: string; readonly card?: undefined }
   | { readonly text: string; readonly card: string };
 
+/** The words of a name or phrase, compared without case, accents, possessives, punctuation or a leading article. */
+function wordsOf(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/['’]s\b/g, '')
+    .replace(/['’]/g, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .replace(/^(the|an|a) /, '');
+}
+
+/**
+ * Do the words name the card, and not only something related to it? The DM once tagged the plane "Eldraine" with a Giant that
+ * lives there. They do when they hold the card's name, a face's name or the name before its comma ("the old dragon Atla
+ * Palani"), or when they are a proper name the card's name starts with ("Rowan" for Rowan Kenrith).
+ */
+export function namesCard({ phrase, card }: Mention): boolean {
+  const said = wordsOf(phrase);
+  if (said === '') return false;
+  const proper = /^\p{Lu}/u.test(phrase.trim().replace(/^(the|an|a) /i, ''));
+  return [card, ...card.split(' // ')]
+    .flatMap((name) => [name, name.split(',')[0] ?? name])
+    .map(wordsOf)
+    .some(
+      (name) =>
+        name !== '' &&
+        (` ${said} `.includes(` ${name} `) || (proper && `${name} `.startsWith(`${said} `))),
+    );
+}
+
 /**
  * `text` cut at the first place each phrase stands, longest phrase first so "Atla Palani's nest" wins over "Atla Palani", and
  * a shorter phrase inside a longer one takes its next place. A phrase with no free place in the text is left out.
