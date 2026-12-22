@@ -15,6 +15,7 @@ import type {
   SeatId,
 } from '@commander-arena/engine';
 import type { LookedCard } from './looked-cards';
+import type { GameRecap } from './recap-types';
 import type { RevealedCard } from './revealed-cards';
 import type { PrintedTypes } from './type-changes';
 
@@ -250,6 +251,8 @@ export interface Snapshot {
    * players. Absent when nothing was revealed.
    */
   readonly revealed?: readonly RevealedCard[];
+  /** The story of the game, once it is over for this seat (issue 1222): its own, since it holds the seat's hand. */
+  readonly recap?: GameRecap;
   /** Everything applied since this seat's previous snapshot: its own action, then the other seats'. */
   readonly steps: readonly AppliedStep[];
   readonly log: readonly LogEntry[];

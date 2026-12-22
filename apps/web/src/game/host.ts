@@ -74,6 +74,8 @@ import {
   type Snapshot,
   type UnsupportedCard,
 } from './protocol';
+import { startTally, type Tally, tallyStep } from './recap';
+import { recapFor } from './recap-report';
 import { revealedCards } from './revealed-cards';
 import { HumanSeat, SerialQueue, stepsForSeat } from './seats';
 import { staticNotes } from './static-notes';
@@ -228,6 +230,8 @@ interface UndoPoint {
   readonly state: GameState;
   readonly actions: number;
   readonly log: number;
+  /** What the recap had counted before the action. */
+  readonly tally: Tally | null;
   /** True for the point taken before a cast began; cancelling the cast returns to it. */
   readonly castStart: boolean;
 }
@@ -335,6 +339,8 @@ export class GameHost implements GameClient {
   private logId = 0;
   private aiFallbacks = new Map<number, number>();
   private undoStack: UndoPoint[] = [];
+  /** What the recap of the game counts (`recap.ts`, issue 1222); null before a game. */
+  private tally: Tally | null = null;
   private started: { options: NewGameOptions; opponents: readonly OpponentOptions[] } | null = null;
   private readonly tableSave: TableSaveStore | undefined;
   /** The changes not saved yet, of a game that is saved (`NewGameOptions.table`); null when this game is not saved. */
@@ -414,6 +420,7 @@ export class GameHost implements GameClient {
     this.actions = [];
     this.aiFallbacks = new Map();
     this.undoStack = [];
+    this.tally = null;
     // The host's seat, then each seat a human plays from another page. A link of the previous game is closed by this.
     const guests = opponents.flatMap((o, i) => (o.human === undefined ? [] : [i + 1]));
     this.outboxes = new Map([
@@ -467,6 +474,7 @@ export class GameHost implements GameClient {
     // The play-out workers load their code while the player looks at the opening hand.
     if (kind === 'normal' || kind === 'claude') this.playOuts?.warm?.();
     this.state = created.state;
+    this.tally = startTally(created.state);
     this.summary = honestySummary(config);
     return created;
   }
@@ -726,6 +734,7 @@ export class GameHost implements GameClient {
       state,
       actions: this.actions.length,
       log: this.hostOutbox().logAll.length,
+      tally: this.tally,
       castStart: action.kind === 'castSpell' || action.kind === 'activate',
     };
     this.state = applied.state;
@@ -838,6 +847,7 @@ export class GameHost implements GameClient {
       const log = this.hostOutbox().logAll;
       this.state = point.state;
       this.actions.length = point.actions;
+      this.tally = point.tally;
       log.length = point.log;
       return this.snapshot(HOST_SEAT, null, [...log]);
     });
@@ -1036,7 +1046,7 @@ export class GameHost implements GameClient {
     this.aiFallbacks.set(seat, (this.aiFallbacks.get(seat) ?? 0) + 1);
   }
 
-  /** Writes the log lines of `events` for each human seat, in its own words: "you" is that seat. */
+  /** Writes the log lines of `events` for each human seat, in its own words ("you" is that seat), and counts an action for the recap. */
   private logFor(
     before: GameState,
     after: GameState,
@@ -1044,6 +1054,10 @@ export class GameHost implements GameClient {
     action?: Action,
     actionAt?: LogEntry['action'],
   ): void {
+    if (this.tally !== null && action !== undefined && actionAt !== undefined) {
+      const step = { before, after, events, action, index: actionAt.index };
+      this.tally = tallyStep(this.tally, step);
+    }
     for (const [seat, box] of this.outboxes) {
       box.add(
         describeEvents(events, before, after, seat, action).map((described) => ({
@@ -1076,6 +1090,7 @@ export class GameHost implements GameClient {
     const typeChanges = typeChangeNotes(state, view);
     const looked = lookedCards(state, seat);
     const claude = this.claudeStatus();
+    const recap = this.tally === null ? null : recapFor(this.tally, state, seat);
     const revealed = revealedCards(
       state,
       steps.flatMap((step) => step.events),
@@ -1088,6 +1103,7 @@ export class GameHost implements GameClient {
       ...(Object.keys(typeChanges).length === 0 ? {} : { typeChanges }),
       ...(looked.length === 0 ? {} : { lookedCards: looked }),
       ...(revealed.length === 0 ? {} : { revealed }),
+      ...(recap === null ? {} : { recap }),
       steps: shared ? stepsForSeat(steps, seat) : steps,
       log,
       actionCount: this.actions.length,

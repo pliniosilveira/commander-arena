@@ -126,6 +126,8 @@ export interface AppState {
   readonly snapshot: Snapshot | null;
   readonly summary: HonestySummary | null;
   readonly log: readonly LogEntry[];
+  /** The line the log is open at (`showInLog`), or null. */
+  readonly logLine: number | null;
   readonly settings: StopSettings;
   /** Manual mana tapping is a mode the player enters; auto-pay is the default (A18). */
   readonly manualPay: boolean;
@@ -235,6 +237,8 @@ export interface AppActions {
    * moved on. Applied in order; then the autopilot runs if the game now waits on this page.
    */
   receive(snapshot: Snapshot): void;
+  /** Opens the log at the line with this id, or lets go of the line (null). */
+  showInLog(line: number | null): void;
   /** Opens the host's invite page of a multiplayer table (issue 753). */
   openLobby(): void;
 }
@@ -480,6 +484,7 @@ export function createAppStore(options: StoreOptions): AppStore {
         options: opts,
         snapshot: null,
         log: [],
+        logLine: null,
         error: null,
         stats: { humanActions: 0, autoPasses: 0 },
         passing: false,
@@ -599,6 +604,7 @@ export function createAppStore(options: StoreOptions): AppStore {
       snapshot: null,
       summary: null,
       log: [],
+      logLine: null,
       settings: DEFAULT_STOPS,
       manualPay: false,
       passing: false,
@@ -785,6 +791,10 @@ export function createAppStore(options: StoreOptions): AppStore {
           passing: false,
           error: null,
         });
+      },
+
+      showInLog(line) {
+        set({ logLine: line });
       },
 
       setSettings(patch) {

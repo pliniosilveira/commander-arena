@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useApp } from '../store-context';
 import { SettingsPanel } from './SettingsPanel';
 
 /**
@@ -7,6 +8,11 @@ import { SettingsPanel } from './SettingsPanel';
  */
 export function SettingsDock() {
   const [open, setOpen] = useState(false);
+  // The recap of an ended game opens the log at a line: this dialog, open since a concession, would lie over it.
+  const line = useApp((s) => s.logLine);
+  useEffect(() => {
+    if (line !== null) setOpen(false);
+  }, [line]);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {

@@ -44,6 +44,16 @@ function loserNamed(seat: SeatId, viewer: SeatId, seatCount: number): Loser {
   return { you: false, subject: name, object: name };
 }
 
+/** Why `seat` lost, in one sentence. */
+export function lossText(
+  reason: LossReason,
+  seat: SeatId,
+  viewer: SeatId,
+  seatCount: number,
+): string {
+  return REASONS[reason](loserNamed(seat, viewer, seatCount));
+}
+
 const LOSS_LINE = /the game \((\w+)\)/;
 
 /**
@@ -67,7 +77,7 @@ export function lossReason(
     if (youLost ? entry.seat !== viewer : entry.seat === viewer) continue;
     const reason = LOSS_LINE.exec(entry.text)?.[1];
     if (reason !== undefined && reason in REASONS) {
-      return REASONS[reason as LossReason](loserNamed(entry.seat, viewer, seatCount));
+      return lossText(reason as LossReason, entry.seat, viewer, seatCount);
     }
   }
   return null;
