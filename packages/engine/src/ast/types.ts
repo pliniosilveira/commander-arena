@@ -16311,6 +16311,17 @@ export type StaticEffect =
    */
   | { readonly kind: 'attachedCantBeTargetedByOpponents' }
   /**
+   * "~ can't be the target of nongreen spells or abilities from nongreen sources." (Gaea's Revenge; CR 115.1, 105.2, 604.1): a static ability of the permanent itself. A spell (`spells`) or
+   * an ability (`abilities`) whose source has the quality can't target it; with `opponentsOnly`, only those controlled by an opponent of the permanent's controller are stopped ("black or
+   * red spells your opponents control"). A part left out stops nothing of its kind. Needs at least one part.
+   */
+  | {
+      readonly kind: 'cantBeTargetedBySources';
+      readonly spells?: SourceQuality;
+      readonly abilities?: SourceQuality;
+      readonly opponentsOnly?: true;
+    }
+  /**
    * "You may cast creature spells with power 4 or greater from the top of your library. If you cast a creature spell this way, it gains haste until
    * end of turn." (CR 601.3, 601.2a, 702.10, D-151): while the permanent has the ability, its controller may cast the top card of their library if it
    * is a spell `spells` matches (as the card it is: its types, power, mana value; `controller` is not read), at the timing of its type and paying its
@@ -17347,4 +17358,14 @@ export interface SpellMode {
   readonly cost?: readonly Cost[];
   readonly targets?: readonly TargetSpec[];
   readonly effect: Effect;
+}
+
+/**
+ * What a source must be for `cantBeTargetedBySources` to stop it (CR 105.2, 205.2): of one of `colors`, of none of `notColors` ("nongreen": a colorless source counts), of one of `types`.
+ * Every part given must hold; none given means any source.
+ */
+export interface SourceQuality {
+  readonly colors?: readonly Color[];
+  readonly notColors?: readonly Color[];
+  readonly types?: readonly CardType[];
 }

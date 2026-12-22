@@ -62,8 +62,10 @@ import { lowerGrantedGroupStatics, lowerGrantedOwnCountStatic } from './granted-
 import {
   isAttachedUntargetable,
   isGraveyardUntargetable,
+  isSourceUntargetable,
   lowerAttachedUntargetable,
   lowerGraveyardUntargetable,
+  lowerSourceUntargetable,
 } from './graveyard-untargetable';
 import { isGraveyardPlayStatic, lowerGraveyardPlayStatic } from './hofri';
 import { isGraveyardFlashbackStatic, lowerGraveyardFlashbackStatic } from './jeskai-flashback';
@@ -1295,6 +1297,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:graveyardCardsCantBeTargeted'];
     case 'attachedCantBeTargetedByOpponents':
       return ['static:attachedCantBeTargetedByOpponents'];
+    case 'cantBeTargetedBySources':
+      return ['static:cantBeTargetedBySources'];
     case 'raw':
       return [];
   }
@@ -2263,6 +2267,7 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   // Group E1 (Dennick, Pious Apprentice, CR 115.1): cards in graveyards can't be targeted.
   if (isGraveyardUntargetable(first)) return lowerGraveyardUntargetable(ability);
   if (isAttachedUntargetable(first)) return lowerAttachedUntargetable(ability);
+  if (isSourceUntargetable(first)) return lowerSourceUntargetable(ability);
   // Issue 104 (CR 702.29a, 613.1f): "Each creature card in your hand has cycling {1}{U}."
   if (isHandCyclingStatic(first)) return lowerHandCyclingStatic(ability);
   // Issue 134 (CR 613.1d, 613.1f, 702.6a): a group that is Equipment as well, with a quoted "+N/+N" and equip abilities.

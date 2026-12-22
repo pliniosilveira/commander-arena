@@ -6,6 +6,7 @@
  * simply illegal.
  */
 import type {
+  Ability,
   ObjectFilter,
   ObjectRef,
   ObjectSelector,
@@ -54,7 +55,7 @@ import { hasNoAbilities, hasNoManaAbilities } from './no-abilities';
 import { playerCanBeTargetedBy } from './player-protection';
 import { playerStatOf } from './player-stat';
 import { mayHaveStatic } from './printed-statics';
-import { hasProtectionFrom, sourceColors } from './protection';
+import { hasProtectionFrom, sourceColors, sourceTypes } from './protection';
 import { ringBearerOf } from './ring-bearer';
 import { objectOrLki } from './source-info';
 import { unblockedAttackers } from './unblocked';
@@ -1062,6 +1063,8 @@ export function canBeTargetedBy(
   if (attachmentForbidsTargeting(state, obj, controller)) return false;
   const abilities = derive(state, obj).abilities;
   if (abilitiesHaveKeyword(abilities, 'shroud')) return false;
+  // CR 115.1, 105.2 (Gaea's Revenge): "can't be the target of nongreen spells or abilities from nongreen sources".
+  if (sourceStopped(state, obj, abilities, controller, source)) return false;
   if (controllerOf(state, obj) === controller) return true;
   if (abilitiesHaveKeyword(abilities, 'hexproof')) return false;
   // CR 702.11d (Veil of Summer): hexproof from a color stops a spell of that color, or an ability of a source of that color, an opponent controls.
@@ -1069,6 +1072,33 @@ export function canBeTargetedBy(
     a.kind === 'keyword' && a.keyword.kind === 'hexproofFrom' ? a.keyword.colors : [],
   );
   return from.length === 0 || !sourceColors(state, source).some((c) => from.includes(c));
+}
+
+/**
+ * Whether `obj` has `cantBeTargetedBySources` and the spell or ability of `controller` with `source` is one it names (CR 115.1, 105.2). A source on the stack is a spell; any other
+ * source is the permanent (or card) an ability comes from.
+ */
+function sourceStopped(
+  state: GameState,
+  obj: GameObject,
+  abilities: readonly Ability[],
+  controller: SeatId,
+  source: ObjectId | null,
+): boolean {
+  const isSpell = source !== null && state.objects[source]?.zone === 'stack';
+  for (const a of abilities) {
+    if (a.kind !== 'static' || a.static.kind !== 'cantBeTargetedBySources') continue;
+    if (a.static.opponentsOnly === true && controllerOf(state, obj) === controller) continue;
+    const quality = isSpell ? a.static.spells : a.static.abilities;
+    if (quality === undefined) continue;
+    const colors = sourceColors(state, source);
+    if (quality.colors !== undefined && !quality.colors.some((c) => colors.includes(c))) continue;
+    if (quality.notColors?.some((c) => colors.includes(c)) === true) continue;
+    const types = sourceTypes(state, source);
+    if (quality.types !== undefined && !quality.types.some((t) => types.includes(t))) continue;
+    return true;
+  }
+  return false;
 }
 
 /** Whether a permanent attached to `obj` has `attachedCantBeTargetedByOpponents` and `controller` is not its controller (CR 115.1, 303.4b; "your opponents" is read from the Aura, CR 109.5). */

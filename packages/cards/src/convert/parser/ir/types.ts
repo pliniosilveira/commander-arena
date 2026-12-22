@@ -4100,6 +4100,13 @@ export type IrStaticEffect =
   | { readonly kind: 'graveyardCardsCantBeTargeted' }
   /** "Enchanted creature can't be the target of spells or abilities your opponents control." (Shielding Plax, CR 115.1, 303.4b): the engine's `attachedCantBeTargetedByOpponents`; the subject is a placeholder (`~`). */
   | { readonly kind: 'attachedCantBeTargetedByOpponents' }
+  /** "~ can't be the target of nongreen spells or abilities from nongreen sources." (Gaea's Revenge, CR 115.1, 105.2): the engine's `cantBeTargetedBySources`; the subject is the permanent itself. */
+  | {
+      readonly kind: 'cantBeTargetedBySources';
+      readonly spells?: IrSourceQuality;
+      readonly abilities?: IrSourceQuality;
+      readonly opponentsOnly?: true;
+    }
   /**
    * "The "legend rule" doesn't apply to Slivers you control." (issue 133, CR 704.5j, 604.1): the permanents of the controller the subject names (a noun with `det: 'each'` and the
    * controller `you`) are not subject to the legend rule while the permanent has the ability.
@@ -4467,4 +4474,11 @@ export function nounsOfClause(clause: IrClause): IrNoun[] {
   if (clause.condition?.test.kind === 'unlessPays') visit(clause.condition.test.who);
   if (clause.condition?.test.kind === 'unlessDealsDamage') visit(clause.condition.test.who);
   return out.sort((a, b) => a.span.start - b.span.start);
+}
+
+/** What a source must be for `cantBeTargetedBySources` to stop it: the engine's `SourceQuality`, with the colors and card types as words. */
+export interface IrSourceQuality {
+  readonly colors?: readonly string[];
+  readonly notColors?: readonly string[];
+  readonly types?: readonly string[];
 }
