@@ -17,18 +17,24 @@ const MAX_MOMENTS = 5;
 
 /**
  * The recap of `seat`, or null while the game goes on for them. A player who left a game that others play on gets the game up to
- * there. Only `deck` holds anything hidden (their hand), and it is their own.
+ * there, or the whole of it once the AI players were asked to finish it (`whole`). Only `deck` holds anything hidden (their hand), and it is their own.
  */
-export function recapFor(tally: Tally, state: GameState, seat: SeatId): GameRecap | null {
+export function recapFor(
+  tally: Tally,
+  state: GameState,
+  seat: SeatId,
+  whole = false,
+): GameRecap | null {
   const ending = tally.endings[seat];
   if (ending === undefined && state.result === null) return null;
-  const of = ending ?? tally;
+  const own = ending ?? tally;
+  const of = whole ? tally : own;
   return {
     turns: of.turns.map(({ lifeAction: _, ...turn }) => turn),
     markers: markersOf(of),
     moments: momentsOf(of, seat),
     stats: state.seats.map((s) => statsOf(of, state, s.id)),
-    deck: deckOf(of, state, seat),
+    deck: deckOf(own, state, seat),
   };
 }
 
@@ -68,6 +74,8 @@ function finalOut(tally: Tally, seat: SeatId): RecapOut | null {
 /** The moments, the most telling first until there are enough, then in the order they happened. */
 function momentsOf(tally: Tally, seat: SeatId): RecapMoment[] {
   const final = finalOut(tally, seat);
+  // The last player to go out ends the game, also one that went on without `seat`.
+  const last = tally.outs.at(-1);
   const { hit } = tally;
   const swing = swingOf(tally);
   // One hit that was the whole swing is told once.
@@ -83,14 +91,15 @@ function momentsOf(tally: Tally, seat: SeatId): RecapMoment[] {
   );
   const ranked: (RecapMoment | null | undefined)[] = [
     final,
+    last === final ? null : last,
     hit,
     sameAsHit ? null : swing,
     losses,
-    ...tally.outs.filter((o) => o !== final),
+    ...tally.outs.filter((o) => o !== final && o !== last),
     tally.casts[0],
   ];
   const chosen = ranked.filter((m) => m !== null && m !== undefined).slice(0, MAX_MOMENTS);
-  return chosen.sort((a, b) => (a === final ? 1 : b === final ? -1 : inOrder(a, b)));
+  return chosen.sort((a, b) => inOrder(a, b) || (a === final ? 1 : b === final ? -1 : 0));
 }
 
 function statsOf(tally: Tally, state: GameState, seat: SeatId): SeatStats {

@@ -341,6 +341,8 @@ export class GameHost implements GameClient {
   private undoStack: UndoPoint[] = [];
   /** What the recap of the game counts (`recap.ts`, issue 1222); null before a game. */
   private tally: Tally | null = null;
+  /** The AI players were asked to finish the game without the humans (`playOn`). */
+  private playedOn = false;
   private started: { options: NewGameOptions; opponents: readonly OpponentOptions[] } | null = null;
   private readonly tableSave: TableSaveStore | undefined;
   /** The changes not saved yet, of a game that is saved (`NewGameOptions.table`); null when this game is not saved. */
@@ -421,6 +423,7 @@ export class GameHost implements GameClient {
     this.aiFallbacks = new Map();
     this.undoStack = [];
     this.tally = null;
+    this.playedOn = false;
     // The host's seat, then each seat a human plays from another page. A link of the previous game is closed by this.
     const guests = opponents.flatMap((o, i) => (o.human === undefined ? [] : [i + 1]));
     this.outboxes = new Map([
@@ -549,6 +552,7 @@ export class GameHost implements GameClient {
       this.takeOver(state, entry.seat);
       return;
     }
+    if (this.humansOut(state)) this.playedOn = true;
     const applied = applyAction(state, entry.seat, entry.action);
     if (!applied.ok) throw new Error(`The saved game does not replay: ${applied.error}`);
     this.state = applied.state;
@@ -753,6 +757,27 @@ export class GameHost implements GameClient {
     return answer;
   }
 
+  async playOn(): Promise<Snapshot> {
+    return this.job(async () => {
+      const state = this.requireState();
+      if (state.result !== null || !this.humansOut(state)) {
+        return this.snapshot(
+          HOST_SEAT,
+          'The AI players finish a game only once every human has left it.',
+        );
+      }
+      this.playedOn = true;
+      this.undoStack = [];
+      const steps = await this.runAi(true);
+      const answer = this.snapshot(
+        HOST_SEAT,
+        steps === 0 ? 'The AI players cannot go on with this game.' : null,
+      );
+      this.pushOthers(HOST_SEAT);
+      return answer;
+    });
+  }
+
   /**
    * Sends each other human seat with something new its snapshot, if its page listens (else it waits in the outbox).
    * `always`: also when nothing happened, because who is away changed.
@@ -926,14 +951,17 @@ export class GameHost implements GameClient {
     };
   }
 
-  /** Lets the AI answer while it is the one being asked; the number of AI actions applied. */
-  private async runAi(): Promise<number> {
+  /**
+   * Lets the AI answer while it is the one being asked; the number of AI actions applied. It stops once every human has lost;
+   * `alone` (`playOn`): it goes on without them, up to its next action that is not a pass or the next turn.
+   */
+  private async runAi(alone = false): Promise<number> {
     let steps = 0;
     let guard = 0;
     while (
       this.state !== null &&
       this.state.result === null &&
-      !this.humansOut(this.state) &&
+      (alone || !this.humansOut(this.state)) &&
       this.state.pending !== null &&
       !this.outboxes.has(this.state.pending.seat) &&
       guard < this.maxAiSteps
@@ -985,6 +1013,8 @@ export class GameHost implements GameClient {
       this.addStep({ seat, action, events: applied.events });
       const at = { index: this.actions.length - 1, seat };
       this.logFor(before, applied.state, applied.events, action, at);
+      const turned = applied.state.turn.number !== before.turn.number;
+      if (alone && (action.kind !== 'pass' || turned)) break;
     }
     return steps;
   }
@@ -1090,7 +1120,14 @@ export class GameHost implements GameClient {
     const typeChanges = typeChangeNotes(state, view);
     const looked = lookedCards(state, seat);
     const claude = this.claudeStatus();
-    const recap = this.tally === null ? null : recapFor(this.tally, state, seat);
+    const recap = this.tally === null ? null : recapFor(this.tally, state, seat, this.playedOn);
+    const playOn = this.playedOn
+      ? state.result === null
+        ? 'running'
+        : 'finished'
+      : state.result === null && this.humansOut(state)
+        ? 'offered'
+        : null;
     const revealed = revealedCards(
       state,
       steps.flatMap((step) => step.events),
@@ -1104,6 +1141,7 @@ export class GameHost implements GameClient {
       ...(looked.length === 0 ? {} : { lookedCards: looked }),
       ...(revealed.length === 0 ? {} : { revealed }),
       ...(recap === null ? {} : { recap }),
+      ...(playOn === null ? {} : { playOn }),
       steps: shared ? stepsForSeat(steps, seat) : steps,
       log,
       actionCount: this.actions.length,

@@ -94,6 +94,7 @@ const history = new GameHistory(createIdbHistoryBackend());
 const store = createAppStore({
   client,
   autoPassDelayMs: 160,
+  watchDelayMs: 350,
   animationGate,
   onGameEnd: (record, result, turns) => {
     void history.save(historyGameOf(record, VERSION_INFO, result, turns)).catch(() => undefined);
