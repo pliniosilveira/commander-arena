@@ -128,7 +128,7 @@ describe('creatures that must attack', () => {
     );
   });
 
-  function harness() {
+  function harness(patch: Partial<GameView> = {}) {
     const view = {
       viewer: 0,
       turn: 3,
@@ -142,6 +142,7 @@ describe('creatures that must attack', () => {
         { id: 1, hand: null, graveyard: [], command: [], mulligans: 0 },
       ],
       pending: decision,
+      ...patch,
     } as unknown as GameView;
     const acts: Action[] = [];
     const said: string[] = [];
@@ -156,6 +157,29 @@ describe('creatures that must attack', () => {
     };
     return { model: () => buildModel(view, decision, ui, ctl), acts, said, ui: () => ui, view };
   }
+
+  test('a goaded creature says that it is goaded and by whom, in the prompt and when a target is refused (issue 1098, CR 701.15b)', () => {
+    const goaded = { ...card(2, 'SYNTHETIC Berserker'), goadedBy: [2] };
+    const h = harness({
+      battlefield: [card(1, 'Grizzly Bears'), goaded],
+      seats: [0, 1, 2].map((id) => ({ id, hand: [], graveyard: [], command: [], mulligans: 0 })),
+    } as unknown as Partial<GameView>);
+    const line =
+      'SYNTHETIC Berserker is goaded by Opponent 2: it attacks each combat if able, and a player other than Opponent 2 if able.';
+    expect(h.model().bar.detail).toContain(line);
+    expect(h.model().bar.detail).not.toContain('must attack each combat');
+    h.model().interaction.onObject(o(2));
+    expect(h.said).toEqual([line]);
+    h.model().interaction.onSeat(2);
+    expect(h.said.at(-1)).toBe(`SYNTHETIC Berserker can't attack Opponent 2. ${line}`);
+  });
+
+  test('an added combat says that it is one, so its attack is not taken for the first (issue 1141, CR 500.8)', () => {
+    expect(harness().model().bar.prompt).toBe('Declare attackers.');
+    expect(harness({ addedPhase: true }).model().bar.prompt).toBe(
+      'Extra combat! Declare attackers.',
+    );
+  });
 
   test('the model badges it "Must attack", explains a click on it and keeps it in the attack', () => {
     const h = harness();

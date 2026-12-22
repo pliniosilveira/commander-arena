@@ -261,6 +261,12 @@ export function mustAttackText(names: readonly string[]): string {
   return `${who} must attack each combat if able.`;
 }
 
+/** "A is goaded by B: it attacks each combat if able, and a player other than B if able." (CR 701.15b) */
+export function goadedText(name: string, goaders: readonly string[]): string {
+  const by = goaders.join(' and ');
+  return `${name} is goaded by ${by}: it attacks each combat if able, and a player other than ${by} if able.`;
+}
+
 export function attackButtonLabel(count: number): string {
   return count === 0 ? 'No Attack' : `Declare attackers (${count})`;
 }
