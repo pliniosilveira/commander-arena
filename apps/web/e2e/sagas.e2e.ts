@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { mine } from './harness/locators';
+import { mine, pressPrimary } from './harness/locators';
 import { toggleSetting } from './harness/settings';
 import { settled } from './harness/settle';
 
@@ -15,12 +15,7 @@ const game = (seed: number) => `/?autostart=synthetic-sagas,swamp-forest&seed=${
 const SEED = 2;
 const RITE = 'SYNTHETIC Rite of Three';
 
-const primary = (page: Page) => page.locator('.dec-bar [data-dec-primary]');
-/** Presses the bar's primary button if there is an enabled one right now; never waits for it. */
-const press = (page: Page) =>
-  primary(page)
-    .click({ timeout: 150 })
-    .catch(() => undefined);
+const press = pressPrimary;
 const discardDialog = (page: Page) => page.getByRole('dialog', { name: /^Discard/ });
 // "chapter I" is also the start of "chapter II" and "chapter III": the label ends the line.
 const chapterOnStack = (page: Page) =>

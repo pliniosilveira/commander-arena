@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { mine } from './harness/locators';
+import { mine, pressPrimary } from './harness/locators';
 import { settled } from './harness/settle';
 
 /**
@@ -16,11 +16,7 @@ const SEED = 2;
 const WAGON = 'SYNTHETIC Rattle Wagon';
 
 const primary = (page: Page) => page.locator('.dec-bar [data-dec-primary]');
-/** Presses the bar's primary button if there is an enabled one right now; never waits for it. */
-const press = (page: Page) =>
-  primary(page)
-    .click({ timeout: 150 })
-    .catch(() => undefined);
+const press = pressPrimary;
 const discardDialog = (page: Page) => page.getByRole('dialog', { name: /^Discard/ });
 const crewPanel = (page: Page) => page.getByRole('region', { name: `Crew ${WAGON}` });
 const logText = (page: Page) => page.getByRole('log');

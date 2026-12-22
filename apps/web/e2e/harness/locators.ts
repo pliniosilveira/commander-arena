@@ -25,3 +25,21 @@ export const seatTarget = (page: Page, seat: number): Locator =>
  */
 export const permanentTarget = (page: Page, name: string | RegExp): Locator =>
   page.locator('[data-field-seat] .board-tile.is-clickable', { hasText: name });
+
+/** The primary button of the decision bar (Pass, Confirm, Resolve...). */
+export const primaryButton = (page: Page): Locator => page.locator('.dec-bar [data-dec-primary]');
+
+/**
+ * Presses the decision bar's primary button if there is an enabled one right now, and does nothing
+ * otherwise; it never waits for one to appear. Call it on a settled page (`harness/settle.ts`).
+ *
+ * The check comes first and the click has no short timeout: a click that gave up after a few hundred
+ * milliseconds and swallowed the error did nothing on a loaded runner, where Playwright's checks
+ * before a click (visible, stable over two frames, enabled) take longer than that. The scripted
+ * games then spun without moving until their test timed out (issue 1221).
+ */
+export async function pressPrimary(page: Page): Promise<void> {
+  const button = primaryButton(page);
+  if ((await button.count()) === 0 || !(await button.isEnabled())) return;
+  await button.click();
+}

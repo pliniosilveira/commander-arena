@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { pressPrimary } from './harness/locators';
 import { toggleSetting } from './harness/settings';
 import { settled } from './harness/settle';
 
@@ -20,11 +21,7 @@ const S_ORCHARD = 3;
 const FILTER_LANDS = /^(Mountain|Plains|SYNTHETIC Filter Land)/;
 const ORCHARD_LANDS = /^SYNTHETIC Orchard/;
 
-const primary = (page: Page) => page.locator('.dec-bar [data-dec-primary]');
-const press = (page: Page) =>
-  primary(page)
-    .click({ timeout: 400 })
-    .catch(() => undefined);
+const press = pressPrimary;
 const discardDialog = (page: Page) => page.getByRole('dialog', { name: /^Discard/ });
 const log = (page: Page) => page.getByRole('log');
 /** A permanent on a side of the battlefield, by name. */
