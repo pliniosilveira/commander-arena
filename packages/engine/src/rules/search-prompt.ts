@@ -121,8 +121,45 @@ function clause(
   return { text: `${who}${verb} ${whereWords(d)}`, taken };
 }
 
-/** The prompt of a search decision. */
-export function describeSearch(search: SearchEffect): string {
+/** The words after the noun of a search that narrow the cards: "that share a land type", "named X", "with mana cost {0} or {1}". */
+function qualifiers(search: SearchEffect): { sharing: string; named: string; costs: string } {
+  return {
+    sharing: search.sharedLandType === true ? ' that share a land type' : '',
+    named: search.filter.named === undefined ? '' : ` named ${search.filter.named}`,
+    // CR 202.1 (Urza's Saga): "with mana cost {0} or {1}": the costs a card must have, which the player cannot tell from the card type alone.
+    costs:
+      search.filter.manaCostOneOf === undefined
+        ? ''
+        : ` with mana cost ${orList(search.filter.manaCostOneOf.map((c) => c.map((s) => `{${s}}`).join('')))}`,
+  };
+}
+
+/**
+ * The prompt of a search whose cards found are exiled (`ChooseCardsDecision.foundExiled`, Opposition Agent, CR 701.23, 609.4b): how many and which cards, then that they are exiled
+ * instead of going where the effect says. The player is told who may play them in the decision's own words, not here.
+ */
+function describeExiledSearch(search: SearchEffect): string {
+  const what = describeFilter(search.filter);
+  const { sharing, named, costs } = qualifiers(search);
+  const cards = `${what === '' ? '' : `${what} `}cards`;
+  const quantity =
+    search.totalManaValue !== undefined
+      ? `any number of ${cards} with total mana value ${search.totalManaValue} or less`
+      : search.anyNumber === true
+        ? `any number of ${cards}`
+        : `up to ${numberWord(search.max)} ${what === '' ? '' : `${what} `}${search.max === 1 ? 'card' : 'cards'}${named}${sharing}${costs}`;
+  const zones =
+    search.zones === undefined
+      ? ''
+      : ` (from their ${orList(search.zones).replace(/ or /gu, ' and/or ')})`;
+  // Asked of the controller of the searching player as often as of the player themselves, so no "your".
+  const shuffle = search.shuffle ? ' Then the library is shuffled.' : '';
+  return `Choose ${quantity}${zones}; the cards found are exiled instead.${shuffle}`;
+}
+
+/** The prompt of a search decision; with `exiled`, of one whose cards found are exiled (`foundExiled`). */
+export function describeSearch(search: SearchEffect, exiled = false): string {
+  if (exiled) return describeExiledSearch(search);
   const what = describeFilter(search.filter);
   // CR 608.2g, 118.9 (Sunforger): the one card found is cast, not put anywhere.
   if (search.destinations[0]?.zone === 'cast') {
@@ -134,8 +171,7 @@ export function describeSearch(search: SearchEffect): string {
     const shuffle = search.shuffle ? ' Then your library is shuffled.' : '';
     return `Choose up to one ${what === '' ? '' : `${what} `}card${limit}; cast it without paying its mana cost.${shuffle}`;
   }
-  const sharing = search.sharedLandType === true ? ' that share a land type' : '';
-  const named = search.filter.named === undefined ? '' : ` named ${search.filter.named}`;
+  const { sharing, named, costs } = qualifiers(search);
   if (search.totalManaValue !== undefined) {
     const place = search.destinations[0];
     const where = place === undefined ? '' : `; they go ${whereWords(place)}`;
@@ -148,11 +184,6 @@ export function describeSearch(search: SearchEffect): string {
     const shuffle = search.shuffle ? ' Then your library is shuffled.' : '';
     return `Choose any number of ${what === '' ? '' : `${what} `}cards${where}.${shuffle}`;
   }
-  // CR 202.1 (Urza's Saga): "with mana cost {0} or {1}": the costs a card must have, which the player cannot tell from the card type alone.
-  const costs =
-    search.filter.manaCostOneOf === undefined
-      ? ''
-      : ` with mana cost ${orList(search.filter.manaCostOneOf.map((c) => c.map((s) => `{${s}}`).join('')))}`;
   const noun = `${what === '' ? '' : `${what} `}${search.max === 1 ? 'card' : 'cards'}${named}${sharing}${costs}`;
   const clauses: string[] = [];
   let start = 0;

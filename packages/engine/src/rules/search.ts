@@ -30,6 +30,7 @@ import { searchTopLimit } from './global-statics';
 import { landCardsToGraveyard } from './graveyard-lands';
 import { discardOne } from './madness';
 import { manaValueOfCost } from './mana-value';
+import { asControlled, librarySearchRules } from './player-control';
 import { describeSearch } from './search-prompt';
 import { manaValueLimitOf, matchesFilter } from './select';
 import { sourceInfo } from './source-info';
@@ -264,6 +265,9 @@ export function runSearch(
       };
     }
     const total = search.totalManaValue;
+    // CR 723.2, 723.5, 701.23, 609.4b (Opposition Agent): who makes the choice for this search, and whether the cards found are exiled.
+    const { by, exilers } = librarySearchRules(state, seat, libraryOf, search.zones);
+    const exiled = exilers.length > 0;
     const decision: Omit<ChooseCardsDecision, 'id'> = {
       kind: 'chooseCards',
       seat,
@@ -285,7 +289,7 @@ export function runSearch(
           ? Math.min(maxFound, legal.length)
           : legal.length,
       reveal: search.reveal,
-      prompt: describeSearch(search),
+      prompt: describeSearch(search, exiled),
       // CR 202.3e: a card in a library has no X announced, so an {X} in its cost counts as 0 (`manaValueOfCost`).
       ...(total === undefined
         ? {}
@@ -304,13 +308,21 @@ export function runSearch(
             },
           }),
       // CR 608.2g (Sunforger): the card found is cast, so the question says so (an agent chooses the card worth casting).
-      ...(search.destinations.some((d) => d.zone === 'cast') ? { castFound: true as const } : {}),
+      ...(!exiled && search.destinations.some((d) => d.zone === 'cast')
+        ? { castFound: true as const }
+        : {}),
+      ...(exiled ? { foundExiled: exilers } : {}),
       // D-262: the answer is checked against the land types of the cards offered (`validCardsChoice`).
       ...(search.sharedLandType === true
         ? { shareLandType: Object.fromEntries(legal.map((id) => [id, landTypesOf(state, id)])) }
         : {}),
     };
-    return { state, events: [], front: [], needs: decision };
+    return {
+      state,
+      events: [],
+      front: [],
+      needs: by === null ? decision : asControlled(decision, by),
+    };
   }
   if (group !== undefined) return hold(true, instruction.chosen);
   const found = instruction.chosen;
@@ -331,6 +343,25 @@ export function runSearch(
           },
         ]
       : [];
+  // CR 701.23, 609.4b (Opposition Agent): "they exile each card they find": every card found goes to exile, whatever the search says, and is no card "that moved" (CR 400.7, 608.2c: the
+  // effect finds nothing to put onto the battlefield or reveal). The library is shuffled after, as the search says; no card is left out of it (a card for the top stays found, exiled).
+  const { exilers } = librarySearchRules(state, seat, libraryOf, search.zones);
+  if (exilers.length > 0 && found.length > 0) {
+    const exile: Instruction[] = found.map((id) => ({
+      kind: 'move',
+      object: id,
+      to: 'exile',
+      position: 'top',
+      tapped: false,
+      commanderChoice: null,
+      notMoved: true,
+      grantPlay: { seats: exilers },
+    }));
+    return {
+      ...done(state, events, [...exile, ...shuffle]),
+      thisWay: searched ? { searched: 1, searchedBy: [seat] } : {},
+    };
+  }
   if (search.reveal && found.length > 0 && !announced) {
     const cards = found.flatMap((id) => {
       const obj = state.objects[id];

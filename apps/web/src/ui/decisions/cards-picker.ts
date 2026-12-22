@@ -23,7 +23,7 @@ import {
 } from '../../game/artifacts-text';
 import { castFreeText } from '../../game/dinosaurs-text';
 import { beholdQuality, beholdReminder } from '../../game/dragons-text';
-import { seatNameOf } from '../../game/seat-name';
+import { possessiveOf, seatNameOf } from '../../game/seat-name';
 import { findUnless } from '../../game/unless-text';
 import { type Index, myHand, nameOf, plural, stackName } from './lookup';
 import { unlessPaysPrompt, wardPrompt } from './optional';
@@ -682,7 +682,16 @@ export function waitingText(view: GameView): string | null {
   // The one who chooses is never the viewer; a view that says so anyway keeps the plain word.
   const who =
     w.seat === view.viewer ? 'Opponent' : seatNameOf(w.seat, view.viewer, view.seats.length);
-  return `${who} is ${what}${w.sourceName === '' ? '' : ` (${w.sourceName})`}.`;
+  const source = w.sourceName === '' ? '' : ` (${w.sourceName})`;
+  // CR 723.2 (Opposition Agent): the one who chooses controls the player whose library is searched.
+  if (w.onBehalfOf !== undefined && w.purpose === 'search') {
+    const whose =
+      w.onBehalfOf === view.viewer
+        ? 'your library for you'
+        : `${possessiveOf(w.onBehalfOf, view.viewer, view.seats.length)} library`;
+    return `${who} is searching ${whose}${source}.`;
+  }
+  return `${who} is ${what}${source}.`;
 }
 
 /**

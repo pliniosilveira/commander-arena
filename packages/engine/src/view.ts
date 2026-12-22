@@ -704,6 +704,8 @@ export interface GameView {
    */
   readonly waitingOn?: {
     readonly seat: SeatId;
+    /** The player `seat` is choosing for: one who has left the game (CR 800.4g) or one `seat` controls while they search (Opposition Agent, CR 723.2). Absent when `seat` chooses for themselves. */
+    readonly onBehalfOf?: SeatId;
     readonly purpose:
       | 'search'
       | 'discard'
@@ -1310,6 +1312,9 @@ export function getView(state: GameState, viewer: SeatId): GameView {
           source: pending.source,
           purpose: pending.purpose,
           cards: pending.legal,
+          onBehalfOf: pending.onBehalfOf,
+          // CR 723.4 (Opposition Agent): what the searching player would see, they see while their controller chooses.
+          alsoSees: pending.control === 'search' ? pending.onBehalfOf : undefined,
         }
       : pending?.kind === 'arrangeCards'
         ? {
@@ -1382,7 +1387,7 @@ export function getView(state: GameState, viewer: SeatId): GameView {
         : null,
     decidingSeat: pending?.seat ?? null,
     ...(state.mulliganRound === undefined ? {} : { mulliganRound: state.mulliganRound }),
-    ...(choosing !== null && choosing.seat === viewer
+    ...(choosing !== null && (choosing.seat === viewer || choosing.alsoSees === viewer)
       ? { pendingCards: choosing.cards.map((id) => objectView(state, id, viewer)) }
       : {}),
     // Sin Prodder (CR 701.20a): the card revealed from another player's library, which the opponent asked about it reads here (the library is no part of the view).
@@ -1398,6 +1403,7 @@ export function getView(state: GameState, viewer: SeatId): GameView {
             seat: choosing.seat,
             purpose: choosing.purpose,
             sourceName: stackObjectName(state, choosing.source),
+            ...(choosing.onBehalfOf === undefined ? {} : { onBehalfOf: choosing.onBehalfOf }),
           },
         }
       : {}),

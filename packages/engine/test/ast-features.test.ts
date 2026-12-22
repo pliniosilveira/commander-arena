@@ -453,6 +453,8 @@ describe('the dimensions', () => {
       'damageCantBePrevented',
       'damageAsThoughWither',
       'opponentSearchTopOnly',
+      'controlOpponentsSearching',
+      'opponentSearchExiles',
       'playerProtection',
       'cantHaveCounters',
       'cantBeSacrificed',

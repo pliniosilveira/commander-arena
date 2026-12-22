@@ -15,6 +15,7 @@ import {
 import { chooseCopyCard, chooseEscapeExile, chooseSplitExiled } from './casual-alt-costs';
 import { chooseCardTypeCover } from './casual-card-types';
 import { chooseCardsToLose } from './casual-choices';
+import { chooseControlledSearch } from './casual-controlled-search';
 import { chooseCostDiscard, isWardDiscard } from './casual-costs';
 import { chooseAnyNumberToDiscard, chooseBehold } from './casual-dragons';
 import { chooseEnteringDiscard } from './casual-enters-discard';
@@ -290,6 +291,8 @@ function chooseSplitPile(view: GameView, d: ChooseCardsDecision): Action {
 export function chooseCardsFromZone(view: GameView, d: ChooseCardsDecision): Action {
   // CR 702.47a, 601.2b: the cards of the hand spliced onto the Arcane spell being cast.
   if (d.purpose === 'splice') return chooseSplice(view, d);
+  // CR 723.2, 723.5 (Opposition Agent): the cards an opponent finds while the agent controls their search.
+  if (d.purpose === 'search' && d.control === 'search') return chooseControlledSearch(view, d);
   if (d.purpose === 'putOnTop') return choosePutOnTop(view, d);
   // CR 118.8, 601.2b (Gorex, the Tombshell): "you may exile any number of creature cards from your graveyard" as the spell is cast: every one allowed, since each makes the spell cheaper and the
   // spell may have been listed as castable only because of them.

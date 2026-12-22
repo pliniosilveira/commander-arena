@@ -3374,6 +3374,8 @@ export type Instruction =
       readonly face?: number;
       /** The new object is not added to `moved` (the cards manifest dread puts into the graveyard are not "that creature", CR 608.2c, 701.62a). */
       readonly notMoved?: true;
+      /** The card that really goes to exile may be played by these players while it stays exiled, with mana of any color (Opposition Agent, CR 609.4b; `rules/player-control.ts`). */
+      readonly grantPlay?: { readonly seats: readonly SeatId[] };
       /** The permanent returns by unearth (CR 702.84a, D-124): it remembers it, and a delayed exile is created. */
       readonly alt?: 'unearth';
       /** A nonland card that goes to exile is counted as `thisWay` `exiledNonland` (D-231, `exileOwnGraveyardCard`). */

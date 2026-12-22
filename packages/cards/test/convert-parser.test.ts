@@ -3133,6 +3133,8 @@ describe('unmatched abilities', () => {
       'static.players-cant-activate-loyalty-abilities',
       'static.loyalty-cost-increase',
       'static.zero-loyalty-kept',
+      'static.control-opponents-searching',
+      'static.opponent-search-exiles',
       'static.activate-loyalty-at-instant-speed',
       'static.room-abilities-trigger-again',
       'static.group-loses-abilities-base-pt',

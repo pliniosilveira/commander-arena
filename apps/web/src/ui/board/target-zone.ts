@@ -7,6 +7,7 @@
  * list, so nothing is opened for them.
  */
 import type { ChooseCardsDecision, GameView } from '@commander-arena/engine';
+import { possessiveOf } from '../../game/seat-name';
 import { allLegalTargets } from '../decisions/targeting';
 import type { ZoneRef } from './PlayerStrip';
 
@@ -34,7 +35,11 @@ export interface QuestionZone {
 }
 
 /** What each question that opens a picker is called in the picker's title (the cards it lists are in `zone`). */
-export function questionTitle(pending: ChooseCardsDecision): string {
+export function questionTitle(pending: ChooseCardsDecision, view?: GameView): string {
+  // CR 723.2 (Opposition Agent): the viewer controls the player whose library is searched.
+  if (pending.purpose === 'search' && pending.onBehalfOf !== undefined && view !== undefined) {
+    return `Search ${possessiveOf(pending.onBehalfOf, view.viewer, view.seats.length)} library`;
+  }
   if (pending.purpose === 'search') return 'Search your library';
   if (pending.zone === 'graveyard') return 'Choose from a graveyard';
   if (pending.zone === 'exile') return 'Choose from exile';
