@@ -440,6 +440,8 @@ describe('the dimensions', () => {
       'loyaltyCostIncrease',
       // CR 704.5i (Sanctum Lurker): planeswalkers kept at 0 loyalty.
       'zeroLoyaltyKept',
+      // CR 606.3, 114.4 (Teferi, Temporal Archmage's emblem): loyalty abilities at instant speed.
+      'instantSpeedLoyalty',
       // CR 614.10: "If an opponent would begin an extra turn, that player skips that turn instead."
       'opponentsSkipExtraTurns',
       // CR 614.10 (Gerrard's Hourglass Pendant): "If a player would begin an extra turn, that player skips that turn instead."

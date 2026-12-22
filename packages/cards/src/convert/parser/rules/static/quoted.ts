@@ -43,6 +43,11 @@ export interface QuotedOptions {
    */
   readonly unpunctuated?: boolean;
   /**
+   * The quotes may be single ones ("You get an emblem with 'You may activate ... cast an instant.'", the emblem of an ability granted in double quotes): the opening one is read at
+   * `pos`, the closing one is the first that follows a period and no letter follows, so an apostrophe inside the ability is left as it is.
+   */
+  readonly singleQuotes?: boolean;
+  /**
    * A replacement ability is read too (Printlifter Ooze, CR 614.1c, 122.6, 111.4): the token's own "~ enters with X +1/+1 counters on it, where X is ...", which the lowering
    * of a token accepts only as that replacement.
    */
@@ -59,12 +64,15 @@ export function readQuotedAbility(
   pos: number,
   options: QuotedOptions,
 ): ParseResult<IrQuotedAbility> {
-  const open = pattern(/["“]/u)(ctx, pos);
+  const open = pattern(options.singleQuotes === true ? /["“'‘]/u : /["“]/u)(ctx, pos);
   if (!open.ok) return open;
   const rest = ctx.text.slice(open.pos);
-  const close = /["”]/u.exec(rest);
+  // A single quote closes only after the period of its ability, with no letter after it ("'... on any player's turn ... cast an instant.'"): an apostrophe inside a word is not a quote.
+  const single = /['‘]/u.test(ctx.text.charAt(pos));
+  const close = single ? /\.(['’])(?!\p{L})/u.exec(rest) : /["”]/u.exec(rest);
   if (close === null) return fail(ctx, pos);
-  const named = rest.slice(0, close.index);
+  const closeAt = single ? close.index + 1 : close.index;
+  const named = rest.slice(0, closeAt);
   const written = nestedQuotes(
     options.self === undefined ? named : named.split(options.self).join('~'),
   );
@@ -92,7 +100,7 @@ export function readQuotedAbility(
     ability.kind === 'activated' &&
     ability.body.sentences.some((sentence) => sentence.clauses.some((c) => c.verb === 'addMana'));
   if (makesMana && !options.mana) return fail(ctx, pos);
-  const end = open.pos + close.index;
+  const end = open.pos + closeAt;
   const quoted: IrQuotedAbility = {
     kind: 'quoted',
     ability,

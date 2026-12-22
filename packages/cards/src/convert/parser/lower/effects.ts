@@ -262,6 +262,7 @@ import { KIMAHRI_LOWERINGS } from './kimahri';
 import { KORVOLD_LOWERINGS } from './korvold';
 import { LANDING_PARTY_LOWERINGS } from './landing-party';
 import { LANDING_PARTY_D_LOWERINGS } from './landing-party-d';
+import { LEARN } from './learn';
 import { LEAVES_RETURN_THIS_CARD_LOWERINGS } from './leaves-return-this-card';
 import { LEGENDS_LEGACY_LOWERINGS } from './legends-legacy';
 import { LIBRARY_LOOK_LOWERINGS } from './library-look';
@@ -5291,6 +5292,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...TROYAN_G4_LOWERINGS,
   ...TRICKY_TERRAIN_MISC_LOWERINGS,
   ...POPULATE_LOWERINGS,
+  LEARN,
   ...CLOAK_LOWERINGS,
   ...EACH_RETURNS_LOWERINGS,
   ...CHOOSE_A_PLAYER_LOWERINGS,

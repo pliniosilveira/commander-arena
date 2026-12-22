@@ -1129,7 +1129,15 @@ function occurrences(
       return event.kind === 'counterRemoved' &&
         event.count > 0 &&
         (trigger.counter === undefined || event.counter === trigger.counter)
-        ? [{ subject: event.object, seat: null, counter: event.counter }]
+        ? [
+            {
+              subject: event.object,
+              seat: null,
+              counter: event.counter,
+              // CR 120.3c: "that much" is the counters this instance of removing took off (damage over the loyalty removes only the counters there were).
+              damage: event.count,
+            },
+          ]
         : [];
     case 'playerAttacksOpponent': {
       // CR 508.1, 508.6, 603.2c (D-648): once for each player the declaration attacks (a planeswalker or a battle attacked is no player), however many creatures attack them.

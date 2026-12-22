@@ -139,6 +139,9 @@ const creatureGroup: Parser<IrNoun> = satisfy(
   (n) => n.det === 'each' && n.plural && !n.other && isCreatureOnly(n),
 );
 
+/** "~ can attack this turn as though it didn't have defender" (CR 609.4): the permanent itself, or "it" of an earlier sentence about it. */
+const selfSubject: Parser<IrNoun> = family<IrNoun>('noun', { only: ['noun.self', 'noun.it'] });
+
 function clausesOf(
   subject: IrNoun,
   items: readonly Item[],
@@ -191,6 +194,7 @@ const parseSentence: Parser<Clauses> = (ctx, pos) => {
   for (const [plural, subjectParser] of [
     [false, targetCreature],
     [true, creatureGroup],
+    [false, selfSubject],
   ] as const) {
     const subject = subjectParser(ctx, start);
     if (!subject.ok) continue;
@@ -219,7 +223,7 @@ const parseSentence: Parser<Clauses> = (ctx, pos) => {
 export const EFFECT_COMBAT_RULE_CHANGE = defineRule<Clauses>({
   id: RULE,
   family: 'effect',
-  leading: ['until', 'target', ...['creatures', 'artifact', 'legendary', 'nonland']],
+  leading: ['until', 'target', '~', 'it', ...['creatures', 'artifact', 'legendary', 'nonland']],
   cites: [
     'CR 609.4 (Effects)',
     'CR 702.3b (Defender)',
@@ -239,6 +243,10 @@ export const EFFECT_COMBAT_RULE_CHANGE = defineRule<Clauses>({
     'until end of turn, target creature assigns combat damage equal to its toughness rather than its power',
     'until end of turn, creatures you control assign combat damage equal to their toughness rather than their power',
     "until end of turn, target creature you control can attack as though it didn't have defender",
+    // CR 609.4, 702.3b: the permanent itself ("~", Rustic Clachan's creature-type cousins) and "it" of an earlier sentence about it.
+    "~ can attack this turn as though it didn't have defender",
+    "it can attack this turn as though it didn't have defender",
+    "until end of turn, ~ gains haste and can attack as though it didn't have defender",
     // Issue 1126 (The Pride of Hull Clade, CR 611.2a, 613.1f, 613.4c): a pump and a triggered ability in quotes beside the rule change.
     'Until end of turn, target creature you control gets +1/+0, gains "Whenever ~ deals combat damage to a player, draw cards equal to its toughness," and can attack as though it didn\'t have defender',
   ],
@@ -248,6 +256,9 @@ export const EFFECT_COMBAT_RULE_CHANGE = defineRule<Clauses>({
     "target creature can attack this turn as though it didn't have defender and draw a card",
     "target creatures can attack this turn as though they didn't have defender",
     "creatures you control can attack this turn as though it didn't have defender",
+    "~ can attack this turn as though they didn't have defender",
+    "~ can attack as though it didn't have defender",
+    "~ can attack this turn as though it didn't have defender and draw a card",
     "creature you control can attack this turn as though it didn't have defender",
     "other creatures you control can attack this turn as though they didn't have defender",
     "until end of turn, target creature can attack this turn as though it didn't have defender",

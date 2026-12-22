@@ -1641,8 +1641,10 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
           Array.isArray(s.ability.cost) &&
           s.ability.cost.some((c) => c?.kind === 'loyalty') &&
           !(
-            s.subject.kind === 'filter' &&
-            filterSome(s.subject.filter, (f) => f.types?.includes('planeswalker') === true)
+            (s.subject.kind === 'filter' &&
+              filterSome(s.subject.filter, (f) => f.types?.includes('planeswalker') === true)) ||
+            // Rowan's Talent (CR 303.4b): the planeswalker an Aura with "Enchant planeswalker" is attached to.
+            (s.subject.kind === 'attached' && s.subject.types?.includes('planeswalker') === true)
           )
         ) {
           issue(
@@ -3132,6 +3134,8 @@ function hasDamage(t: Trigger): boolean {
     (t?.kind === 'lifeLost' && t.batch !== true) ||
     // CR 122.6: "Whenever you put one or more +1/+1 counters on a creature, you gain that much life": the counters this instance of putting put on.
     t?.kind === 'countersAdded' ||
+    // CR 122.1, 120.3c (Chandra, Fire Artisan): "Whenever one or more loyalty counters are removed from ~, she deals that much damage": the counters that instance of removing took off.
+    t?.kind === 'countersRemoved' ||
     // D-513: the cards looked at while scrying are "that many".
     t?.kind === 'scries' ||
     t?.kind === 'surveils' ||
