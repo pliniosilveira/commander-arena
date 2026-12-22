@@ -17056,6 +17056,11 @@ export interface ManaAbility {
      */
     readonly alsoAbilities?: true;
     /**
+     * "Spend this mana only to cast an artifact spell or activate an ability." (CR 106.6): besides the spells `types` names, the mana pays any activated ability, whatever
+     * permanent it is of. Needs `types` (card types alone, no `subtypes`) and goes with no other field.
+     */
+    readonly alsoAnyAbility?: true;
+    /**
      * "Spend this mana only to cast a creature spell of the chosen type." (CR 106.6, 614.12, 607.2d; issue 199): the spell must have the creature type the permanent
      * chose as it entered (`GameObject.chosen.creatureType`, `asEntersChoose` of `creatureType`), read as the mana is made. With no type chosen the mana can be spent
      * on no spell. Replaces `subtypes`: a card gives one or the other, never both.

@@ -117,6 +117,8 @@ export function restrictionAllows(
   // CR 106.6: "can't be spent to pay generic mana costs" limits which part of a cost it pays (the payment planner), not which spell or ability it is spent on.
   if (restriction.kind === 'notGeneric') return true;
   if (isAbility) {
+    // CR 106.6: "... or activate an ability": any activated ability.
+    if (restriction.kind === 'spellMatch' && restriction.alsoAnyAbility === true) return true;
     // D-151: "... or activate abilities of Dragons": an ability of a permanent that matches the same card types and subtypes.
     if (restriction.kind !== 'spellMatch' || restriction.alsoAbilities !== true) return false;
     if (restriction.qualities !== undefined) return false;
