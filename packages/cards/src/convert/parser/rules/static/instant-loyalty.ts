@@ -1,0 +1,62 @@
+/**
+ * Static ability rule of the Commodore Guff deck (Teferi, Temporal Archmage's emblem): "You may activate loyalty abilities of planeswalkers you control on any player's turn any
+ * time you could cast an instant." The permanent form of the effect rule `effect.activate-loyalty-at-instant-speed` (Jace's Machinations), which needs a duration.
+ */
+import { PLANESWALKER_TYPES } from '@commander-arena/engine';
+import { fail, pattern } from '../../combinators';
+import type { IrStatic } from '../../ir/types';
+import { defineRule, quietly } from '../registry';
+import { staticOf, subjectNoun } from './angels-words';
+
+const ID = 'static.activate-loyalty-at-instant-speed';
+
+/**
+ * `static.activate-loyalty-at-instant-speed`: "You may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant." (CR 606.3,
+ * 604.1, 114.4): the controller of the object with the ability may activate the loyalty abilities of their planeswalkers (of the one planeswalker type it names, when it names one)
+ * whenever they have priority, still once a turn for each permanent. The engine's `instantSpeedLoyalty`. Not read: a duration (the effect rule's), another controller, a missing
+ * part of the timing, a word that is not a planeswalker type, more words after it.
+ */
+export const STATIC_ACTIVATE_LOYALTY_AT_INSTANT_SPEED = defineRule<IrStatic>({
+  id: ID,
+  family: 'static',
+  leading: ['you'],
+  cites: ['CR 606.3 (Loyalty Abilities)', 'CR 604.1 (Handling Static Abilities)'],
+  examples: [
+    "You may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant.",
+    'You may activate loyalty abilities of Jace planeswalkers you control on any player’s turn any time you could cast an instant.',
+  ],
+  rejects: [
+    "You may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant",
+    "Until end of turn, you may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant.",
+    "You may activate loyalty abilities of planeswalkers your opponents control on any player's turn any time you could cast an instant.",
+    'You may activate loyalty abilities of planeswalkers you control any time you could cast an instant.',
+    "You may activate loyalty abilities of Grizzly planeswalkers you control on any player's turn any time you could cast an instant.",
+    "You may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant. Draw a card.",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /you may activate loyalty abilities of (?:(\p{Lu}[\p{L}'-]*) )?planeswalkers you control on any player['’]s turn any time you could cast an instant\.(?!\s*\S)/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const subtype = r.value[1];
+    if (subtype !== undefined && !PLANESWALKER_TYPES.includes(subtype)) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: staticOf(
+        ID,
+        subjectNoun('you', 'you', { start: pos, end: pos + 'you'.length }, ID),
+        [
+          {
+            kind: 'instantSpeedLoyalty',
+            ...(subtype === undefined ? {} : { subtype }),
+          },
+        ],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
+export const INSTANT_LOYALTY_STATIC_RULES = [STATIC_ACTIVATE_LOYALTY_AT_INSTANT_SPEED].map(quietly);

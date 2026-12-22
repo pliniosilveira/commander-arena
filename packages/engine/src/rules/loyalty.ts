@@ -47,6 +47,16 @@ export function loyaltyActivationLimitOf(state: GameState, obj: GameObject): num
     if (e.change.kind === 'loyaltyTimes' && e.objects.includes(obj.id) && e.change.times > limit) {
       limit = e.change.times;
     }
+    // Urza Assembles the Titans (CR 606.3, 611.2c, `loyaltyTimesOfSeat`): every planeswalker the player controls now, whenever it came under their control; not additive (the rulings of
+    // 2022-09-09).
+    if (
+      e.change.kind === 'loyaltyTimesOfSeat' &&
+      e.change.seat === controller &&
+      e.change.times > limit &&
+      matchesFilter(state, obj, { types: ['planeswalker'] }, { controller, source: null })
+    ) {
+      limit = e.change.times;
+    }
   }
   for (const source of loyaltyLimitSources(state)) {
     if (source.timesEachTurn <= limit || controllerOf(state, source.object) !== controller)

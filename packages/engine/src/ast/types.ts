@@ -8326,6 +8326,13 @@ export type Effect =
    */
   | { readonly kind: 'loyaltyTimesThisTurn'; readonly times: number }
   /**
+   * "You may activate the loyalty abilities of planeswalkers you control twice this turn rather than only once." (Urza Assembles the Titans; CR 606.3, 611.2c): for the rest of the turn
+   * the loyalty abilities of each planeswalker the controller of the effect controls may be activated `times` times in all instead of once. It modifies the rules of the game, not an
+   * object (CR 611.2c), so a planeswalker that comes under that player's control later in the turn is covered too. Not additive: with other such effects the greatest number decides
+   * (the rulings of 2022-09-09). It does not need its source to stay on the battlefield.
+   */
+  | { readonly kind: 'yourPlaneswalkersLoyaltyTimesThisTurn'; readonly times: number }
+  /**
    * "Move a loyalty counter from this artifact onto that planeswalker." (CR 122.1, 122.6; Gatewatch Beacon): up to `count` counters of the kind `counter` are taken off the permanent with the
    * ability and put on each permanent `to` names (the one the trigger is about, `triggerSubject`), as the effect runs. With none on the source, or the source gone, nothing moves; a
    * permanent that can't have counters of the kind (CR 122.6) gets none, and the counters taken off are gone. The counters go on as the effect of a spell or ability, so a replacement
@@ -15767,6 +15774,14 @@ export type StaticEffect =
    * that lost all its abilities has none (CR 613.1f).
    */
   | { readonly kind: 'zeroLoyaltyKept'; readonly planeswalkers: ObjectFilter }
+  /**
+   * "You may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant." (the emblem of Teferi, Temporal Archmage; CR 606.3,
+   * 114.4): the controller of the object with the ability may activate a loyalty ability of a permanent `planeswalkers` matches (read for that player as "you", with the object as
+   * the source) any time they have priority, not only at the timing of a sorcery. The static form of `grantInstantSpeedLoyalty`, read by the same check
+   * (`rules/instant-loyalty.ts`): from a permanent on the battlefield after the layers, and from an emblem in the command zone. Only the timing changes: one loyalty ability of each
+   * permanent a turn still holds (CR 606.3), and an effect that forbids the activation still wins (CR 101.2).
+   */
+  | { readonly kind: 'instantSpeedLoyalty'; readonly planeswalkers: ObjectFilter }
   /**
    * "As long as there are fewer than eight cards in your graveyard, ~ isn't a creature" (D-229, CR 613.1d, 205.1a): in layer 4 the subject loses these card types
    * (with the permanent's timestamp). The subtypes correlated with a type that is removed go with it unless the object still has another type they belong to

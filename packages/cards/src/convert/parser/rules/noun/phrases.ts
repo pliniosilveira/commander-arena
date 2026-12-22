@@ -200,7 +200,7 @@ export const MODIFIER: Parser<Modifier> = choice(
   word(
     'enchanted',
     (p) => ({ ...p, enchanted: true }),
-    '(?:(?:legendary|basic|snow) )?(?:creature|land|artifact|permanent)(?![A-Za-z0-9])(?! you control)',
+    '(?:(?:legendary|basic|snow) )?(?:creature|land|artifact|planeswalker|permanent)(?![A-Za-z0-9])(?! you control)',
   ),
   word('attacking or blocking', (p) => ({ ...p, attackingOrBlocking: true })),
   word('attacking', (p) => ({ ...p, attacking: true })),

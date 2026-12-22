@@ -3136,6 +3136,8 @@ function lowerTriggeredAbility(
       c.verb === 'mayCastHandFree' ||
       // Kaito, Dancing Shadow (CR 606.3): "you may activate loyalty abilities of ~ twice this turn ..." is a permission, no question of the ability's.
       c.verb === 'loyaltyTwiceThisTurn' ||
+      // Urza Assembles the Titans (CR 606.3, 611.2c): "you may activate the loyalty abilities of planeswalkers you control twice this turn ..." is a permission, no question of the ability's.
+      c.verb === 'planeswalkersLoyaltyTwiceThisTurn' ||
       // Issue 102 (Diviner of Mist): the engine's `castFree` of a card of the graveyard asks, and may be declined.
       c.verb === 'castChosenGraveyardSpell' ||
       // Summon: Esper Valigarmanda (issue 97): the engine's `castFree` with `paying` asks (and may be declined).
@@ -3198,6 +3200,19 @@ function lowerTriggeredAbility(
     s.clauses[0].connector === 'then' &&
     s.clauses[1]?.verb === 'addCounters' &&
     s.clauses[1].optional;
+  // Urza Assembles the Titans (CR 701.22a, 608.2c, 608.2d): "Scry 4, then you may reveal the top card of your library. If a planeswalker card is revealed this way, ...": the segmenter makes
+  // "Scry 4" a sentence of its own, and the "you may" is of the reveal alone (the lowering of `revealTopThen` wraps it in the engine's `may`), after an instruction that is always done, so the ability has no "you may" of its own.
+  const thenMayReveal = (s: Sentence, i: number) => {
+    const only = s.clauses.length === 1 ? s.clauses[0] : undefined;
+    const before = sentences[i - 1];
+    return (
+      only?.optional === true &&
+      only.verb === 'revealTopThen' &&
+      before !== undefined &&
+      before.condition === undefined &&
+      before.clauses.every((c) => !c.optional)
+    );
+  };
   // Mistbreath Elder (CR 608.2c, 608.2d): "Otherwise, you may return ~ to its owner's hand.": the "you may" is the engine's `may` of the `else` (`lowerSentences` reads it), not a
   // question of the whole ability.
   const otherwiseMay = (s: Sentence) => s.otherwise === true && s.clauses.length === 1;
@@ -3205,6 +3220,7 @@ function lowerTriggeredAbility(
     !otherwiseMay(s) &&
     !permission(s) &&
     !andMay(s) &&
+    !thenMayReveal(s, i) &&
     !returnThen(s) &&
     !unlessSentence(s) &&
     !offerSentence(s) &&

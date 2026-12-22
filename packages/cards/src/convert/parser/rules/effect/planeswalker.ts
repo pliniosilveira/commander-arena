@@ -106,6 +106,8 @@ export const EMBLEM_ABILITY: Parser<IrQuotedAbility> = (ctx, pos) =>
     self: 'this emblem',
     // "At the beginning of your draw step, draw two additional cards" and "..." (Sarkhan, the Dragonspeaker): a quote that is not the last has no period.
     unpunctuated: true,
+    // Teferi's Talent: the emblem of an ability in double quotes is in single ones.
+    singleQuotes: true,
   });
 
 /**
@@ -124,6 +126,7 @@ export const EFFECT_GET_EMBLEM = defineRule<Clauses>({
     'You get an emblem with "Whenever you cast a spell, this emblem deals 5 damage to any target."',
     'you get an emblem with "Lands you control have indestructible."',
     'You get an emblem with "At the beginning of your draw step, draw two additional cards" and "At the beginning of your end step, discard your hand."',
+    "You get an emblem with 'You may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant.'",
   ],
   rejects: [
     'you get an emblem with "Creatures you control get +1/+1." and',

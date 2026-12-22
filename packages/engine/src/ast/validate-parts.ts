@@ -13365,6 +13365,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, path, 'loyaltyTimesThisTurn is the effect of an ability of a permanent');
       }
       break;
+    case 'yourPlaneswalkersLoyaltyTimesThisTurn':
+      // CR 606.3 (Urza Assembles the Titans): a number of activations of 2 or more, for each planeswalker the controller controls.
+      if (!isCount(e.times) || e.times < 2) {
+        issue(out, `${path}.times`, 'times is a whole number of 2 or more');
+      }
+      break;
     case 'forgetLoyaltyActivations':
       if (kindOf(e.objects) !== 'each') {
         issue(out, `${path}.objects`, 'forgetLoyaltyActivations names a group (each)');

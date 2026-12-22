@@ -1326,6 +1326,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.players-cant-activate-loyalty-abilities': asIs,
   'static.loyalty-cost-increase': asIs,
   'static.zero-loyalty-kept': asIs,
+  'static.activate-loyalty-at-instant-speed': asIs,
   // Sludge Monster: the line stands alone.
   'static.group-loses-abilities-base-pt': asIs,
   // Toxicrene: the line stands alone.
@@ -2003,6 +2004,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.activate-ability-of-kinds': whenever,
   'trigger.activate-any-ability': whenever,
   'trigger.activate-loyalty-ability': whenever,
+  'trigger.activate-loyalty-ability-of-attached': whenever,
   'trigger.activate-ninjutsu-ability': whenever,
   // Battlemage's Bracers (CR 602.2, 301.5a): an Equipment or an Aura (the examples say "equipped" and "enchanted").
   'trigger.activate-ability-of-attached': whenever,
@@ -3551,6 +3553,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.if-x-cost-enters-with-counters-amount': spell(
     (e) => `You may put a creature card from your hand onto the battlefield. ${cap(e)}.`,
   ),
+  // Urza Assembles the Titans: the permission after "you may".
+  'effect.planeswalkers-loyalty-twice-this-turn': permanent((e) => `When ~ enters, you may ${e}.`),
   // Jace's Machinations: the permission of a spell, its duration said first.
   'effect.activate-loyalty-at-instant-speed': spell((e) => `${cap(e)}.`),
   // Gwenom, Remorseless: the permission of a trigger.
