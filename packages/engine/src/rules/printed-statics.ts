@@ -36,6 +36,32 @@ export function mayHaveStatic(
   );
 }
 
+const holders = new WeakMap<GameState, Map<StaticEffect['kind'], readonly GameObject[]>>();
+
+/**
+ * The permanents on the battlefield that may have a static ability of `kind` (`mayHaveStatic`), in battlefield order. The view asks about
+ * every creature against the same state, so the scan is made once for the pair (state, kind): a state is never changed in place.
+ */
+export function permanentsThatMayHaveStatic(
+  state: GameState,
+  kind: StaticEffect['kind'],
+): readonly GameObject[] {
+  let byKind = holders.get(state);
+  if (byKind === undefined) {
+    byKind = new Map();
+    holders.set(state, byKind);
+  }
+  let found = byKind.get(kind);
+  if (found === undefined) {
+    found = state.battlefield.flatMap((id) => {
+      const obj = state.objects[id];
+      return obj !== undefined && mayHaveStatic(state, obj, kind) ? [obj] : [];
+    });
+    byKind.set(kind, found);
+  }
+  return found;
+}
+
 /**
  * Whether some permanent on the battlefield has a static `grantAbility` that gives a static ability of `kind` ("Enchanted creature has \"You have no maximum hand size\"", CR 402.2, 604.1,
  * 613.1f). `mayHaveStatic` cannot see such an ability on the permanent that receives it (the grant is made in layer 6, from another permanent), so a rule that scans for the kind

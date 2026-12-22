@@ -28,7 +28,7 @@ import { endOf } from './control-effects';
 import { derive } from './derive';
 import { emblemsOf } from './emblem';
 import { damageCantBePrevented } from './global-statics';
-import { mayHaveStatic } from './printed-statics';
+import { mayHaveStatic, permanentsThatMayHaveStatic } from './printed-statics';
 import {
   isPlayerSelector,
   matchesFilter,
@@ -361,9 +361,11 @@ function aroundPreventions(
 ): readonly StaticPrevention[] {
   const found: StaticPrevention[] = [];
   // CR 114.4: the abilities of an emblem work from the command zone, so its prevention is read with those of the permanents.
-  for (const id of [...state.battlefield, ...emblemsOf(state)]) {
+  const emblems = emblemsOf(state).flatMap((id) => {
     const obj = state.objects[id];
-    if (obj === undefined || !mayHaveStatic(state, obj, 'preventDamageAround')) continue;
+    return obj !== undefined && mayHaveStatic(state, obj, 'preventDamageAround') ? [obj] : [];
+  });
+  for (const obj of [...permanentsThatMayHaveStatic(state, 'preventDamageAround'), ...emblems]) {
     const controller = controllerOf(state, obj);
     derive(state, obj).abilities.forEach((a, index) => {
       if (

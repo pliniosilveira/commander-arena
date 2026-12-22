@@ -8,20 +8,15 @@ import type { SeatId } from '../ids';
 import type { GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
-import { mayHaveStatic } from './printed-statics';
+import { mayHaveStatic, permanentsThatMayHaveStatic } from './printed-statics';
 
 type GlobalKind = Extract<StaticEffect['kind'], 'damageCantBePrevented' | 'damageAsThoughWither'>;
 
 /** Whether a permanent on the battlefield has a static ability of `kind` now. */
 function someHas(state: GameState, kind: GlobalKind): boolean {
-  for (const id of state.battlefield) {
-    const obj = state.objects[id];
-    if (obj === undefined || !mayHaveStatic(state, obj, kind)) continue;
-    if (derive(state, obj).abilities.some((a) => a.kind === 'static' && a.static.kind === kind)) {
-      return true;
-    }
-  }
-  return false;
+  return permanentsThatMayHaveStatic(state, kind).some((obj) =>
+    derive(state, obj).abilities.some((a) => a.kind === 'static' && a.static.kind === kind),
+  );
 }
 
 /**
