@@ -3,12 +3,27 @@
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, test } from 'vitest';
+import type { DeckGame } from '../worker/accounts/deck-game-rules';
 import { type AccountDb, D1AccountDb } from '../worker/accounts/store';
 import { d1Over, MemoryAccountDb } from './account-fakes';
 
 const T0 = Date.UTC(2026, 11, 1);
 const HASH_A = 'a'.repeat(64);
 const HASH_B = 'b'.repeat(64);
+const KEY_A = 'a'.repeat(16);
+const KEY_B = 'b'.repeat(16);
+
+const game = (id: string, deckId: string, listKey = KEY_A): DeckGame => ({
+  id,
+  deckId,
+  listKey,
+  playedAt: T0,
+  outcome: 'lose',
+  round: 9,
+  reason: 'life',
+  seats: 4,
+});
+const list = (deckId: string, key = KEY_A) => ({ deckId, key, cards: `M 1 Synthetic ${key}` });
 
 const contract: [string, () => AccountDb][] = [
   ['memory', () => new MemoryAccountDb()],
@@ -68,6 +83,49 @@ describe.each(contract)('AccountDb: %s', (_name, make) => {
       { id: 'precon:p', name: 'P', text: '1 Y', preconId: 'p', updatedAt: T0, deleted: false },
     ]);
     expect(await db.listDecks('someone-else')).toEqual([]);
+  });
+
+  test('games are added once, read in pages with their lists, and go with a deleted deck', async () => {
+    const db = make();
+    for (const id of ['u1', 'u2']) {
+      await db.createUser(
+        { id, displayName: id, createdAt: T0 },
+        { provider: 'google', providerUserId: `sub-${id}` },
+      );
+    }
+    const upload = {
+      games: [game('g1', 'deck-a', KEY_A), game('g2', 'deck-a', KEY_B), game('g3', 'precon:p')],
+      lists: [list('deck-a', KEY_A), list('deck-a', KEY_B), list('precon:p')],
+    };
+    await db.addDeckGames('u1', upload);
+    await db.addDeckGames('u1', upload);
+    await db.addDeckGames('u2', { games: [game('g1', 'deck-a')], lists: [list('deck-a')] });
+    expect(await db.countDeckGames('u1')).toEqual({ games: 3, lists: 3 });
+
+    const first = await db.listDeckGames('u1', 0, 1);
+    expect(first).toMatchObject({ games: [upload.games[0]], lists: [upload.lists[0]], more: true });
+    const rest = await db.listDeckGames('u1', first.cursor, 10);
+    expect(rest.games).toEqual(upload.games.slice(1));
+    expect(rest.lists).toHaveLength(2);
+    expect(rest.more).toBe(false);
+    expect(await db.listDeckGames('u1', rest.cursor, 10)).toEqual({
+      games: [],
+      lists: [],
+      cursor: rest.cursor,
+      more: false,
+    });
+
+    // "Reset to default" of a precon is a tombstone too, and keeps its record.
+    await db.putDecks('u1', [
+      { id: 'deck-a', name: '', text: '', updatedAt: T0, deleted: true },
+      { id: 'precon:p', name: '', text: '', preconId: 'p', updatedAt: T0, deleted: true },
+    ]);
+    expect((await db.listDeckGames('u1', 0, 10)).games.map((g) => g.id)).toEqual(['g3']);
+    expect(await db.countDeckGames('u1')).toEqual({ games: 1, lists: 1 });
+
+    await db.deleteUser('u1');
+    expect(await db.countDeckGames('u1')).toEqual({ games: 0, lists: 0 });
+    expect(await db.countDeckGames('u2')).toEqual({ games: 1, lists: 1 });
   });
 
   test('deleting a user removes all of theirs and nothing of another user', async () => {

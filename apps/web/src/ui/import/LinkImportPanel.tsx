@@ -16,6 +16,7 @@ import {
   savedDeckStatus,
 } from '../../import/archidekt';
 import { storeListedArt } from '../../import/printing-art';
+import type { SavedDeck } from '../../import/types';
 import { fetchListedArt } from './card-prints';
 import { Dialog } from './Dialog';
 import { withPreferredPrintings } from './deck-text';
@@ -27,7 +28,7 @@ interface Outcome {
   readonly name: string;
   readonly status: string;
   /** Saved: it can be opened in the list above. */
-  readonly saved?: { readonly name: string; readonly text: string };
+  readonly saved?: Pick<SavedDeck, 'id' | 'name' | 'text'>;
 }
 
 type Asking =
@@ -53,7 +54,7 @@ export function LinkImportPanel({
   /** A player import saved decks: the saved list changed. */
   onSaved: () => void;
   /** Open a deck the player import saved, as "Open" in My decks does. */
-  onOpen: (name: string, text: string) => void;
+  onOpen: (deck: Pick<SavedDeck, 'id' | 'name' | 'text'>) => void;
 }) {
   const env = useImportEnv();
   const [link, setLink] = useState('');
@@ -153,7 +154,7 @@ export function LinkImportPanel({
           done.push({
             name: deck.name,
             status: savedDeckStatus(report),
-            saved: { name: saved.name, text },
+            saved: { id: saved.id, name: saved.name, text },
           });
         } catch (e) {
           done.push({
@@ -227,7 +228,7 @@ export function LinkImportPanel({
                   className="scr-btn"
                   onClick={() => {
                     const saved = outcome.saved;
-                    if (saved !== undefined) onOpen(saved.name, saved.text);
+                    if (saved !== undefined) onOpen(saved);
                   }}
                 >
                   Open

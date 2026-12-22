@@ -6,6 +6,7 @@
  * - `GET /api/auth/<google|discord|github>/start` and `/callback`: sign-in (`login.ts`).
  * - `POST /api/auth/logout`: ends this browser's session.
  * - `GET` and `PUT /api/decks`: the player's decks (`decks.ts`).
+ * - `GET` and `PUT /api/deck-games`: the finished games of those decks (`deck-games.ts`).
  * - `DELETE /api/account`: removes the user and everything of theirs.
  *
  * Every route that changes something accepts the request only when its `Origin` header is this site's own: a page of another site
@@ -13,13 +14,14 @@
  */
 import { clearCookie, readCookie, SESSION_COOKIE } from './cookies';
 import { sha256Hex } from './crypto';
+import { listDeckGames, putDeckGames } from './deck-games';
 import { listDecks, putDecks } from './decks';
 import { type AccountsConfig, json, refuse } from './http';
 import { finishLogin, startLogin } from './login';
 import { type ClientCredentials, type Fetch, isProvider, PROVIDER_IDS } from './providers';
 import { type AccountDb, D1AccountDb, type D1Database, type Provider } from './store';
 
-const PATHS = ['/api/me', '/api/auth/', '/api/decks', '/api/account'];
+const PATHS = ['/api/me', '/api/auth/', '/api/decks', '/api/deck-games', '/api/account'];
 
 export function isAccountsPath(pathname: string): boolean {
   return PATHS.some(
@@ -140,6 +142,15 @@ export async function handleAccounts(
       return method === 'GET'
         ? await listDecks(config, session.userId)
         : await putDecks(config, session.userId, request);
+    }
+
+    if (path === '/api/deck-games') {
+      if (method !== 'GET' && method !== 'PUT') return refuse(405, 'only GET or PUT');
+      const session = await sessionOf(config, request);
+      if (session === null) return refuse(401, 'not signed in');
+      return method === 'GET'
+        ? await listDeckGames(config, session.userId, url.searchParams.get('after'))
+        : await putDeckGames(config, session.userId, request);
     }
 
     if (path === '/api/account') {

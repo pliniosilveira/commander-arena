@@ -288,6 +288,11 @@ export interface StoreOptions {
    * for a game the host cannot replay. An error in it never reaches the game.
    */
   readonly onGameEnd?: (record: GameRecord, result: GameResult, turns: number) => void;
+  /**
+   * Called once when a game is over for the player, with its options and the first snapshot that says so (the record of the deck,
+   * `src/records/`). Not for a campaign battle, which is played with the story's own copy of the deck.
+   */
+  readonly onGameOver?: (options: NewGameOptions, snapshot: Snapshot) => void;
   /** The first screen: the menu, or a guest's join page when the page was opened from an invite link. */
   readonly initialScreen?: Screen;
   /**
@@ -343,6 +348,8 @@ export function createAppStore(options: StoreOptions): AppStore {
       const result = snapshot.view.result;
       if (result !== null && (get().snapshot?.view.result ?? null) === null) {
         noteGameEnd(result, snapshot.view.turn);
+        const { options: played, battle } = get();
+        if (played !== null && battle === null) options.onGameOver?.(played, snapshot);
       }
       set((s) => {
         // Issue 82: an object that newly lands on top of the stack takes the preview panel, so it is

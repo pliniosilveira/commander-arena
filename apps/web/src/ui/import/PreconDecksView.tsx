@@ -7,20 +7,27 @@
  */
 import { useState } from 'react';
 import type { DeckChoice } from '../../precons';
+import { type DeckRecord, preconRecordId } from '../../records/deck-record';
 import { groupBySet } from '../group-by-set';
 import { DeckColors } from '../mana';
+import { recordLine } from './record-words';
 
 export function PreconDecksView({
   precons,
+  records,
   onToggle,
   onView,
   onReset,
+  onRecord,
 }: {
   precons: readonly DeckChoice[];
+  /** The record of each deck that has finished a game, by deck id. */
+  records?: ReadonlyMap<string, DeckRecord>;
   /** Switches a precon on or off for the deck pickers and the Random buttons. */
   onToggle: (id: string, enabled: boolean) => void;
   onView: (precon: DeckChoice) => void;
   onReset: (precon: DeckChoice) => void;
+  onRecord?: (precon: DeckChoice) => void;
 }) {
   // The precon whose reset waits for a second click: the edits are lost for good.
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -41,7 +48,8 @@ export function PreconDecksView({
               <ul className="imp-list imp-saved">
                 {[...group.decks]
                   .sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }))
-                  .map((deck) => (
+                  .map((deck) => ({ deck, record: records?.get(preconRecordId(deck.id)) }))
+                  .map(({ deck, record }) => (
                     <li key={deck.id} data-precon={deck.id}>
                       {deck.commanderImage !== undefined && (
                         <img
@@ -70,6 +78,9 @@ export function PreconDecksView({
                             {[deck.set, deck.year].filter((part) => part !== undefined).join(' · ')}
                           </span>
                         )}
+                        {record !== undefined && (
+                          <span className="scr-deck-set">{recordLine(record)}</span>
+                        )}
                         <DeckColors colors={deck.colors} />
                       </span>
                       <span className="imp-row-actions">
@@ -82,6 +93,15 @@ export function PreconDecksView({
                           />{' '}
                           Available<span className="imp-sr"> {deck.name}</span>
                         </label>
+                        {record !== undefined && (
+                          <button
+                            type="button"
+                            className="scr-btn"
+                            onClick={() => onRecord?.(deck)}
+                          >
+                            Record<span className="imp-sr"> of {deck.name}</span>
+                          </button>
+                        )}
                         {confirming === deck.id ? (
                           <>
                             <span className="scr-help">Discard your edits?</span>

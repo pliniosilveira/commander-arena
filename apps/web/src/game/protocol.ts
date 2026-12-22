@@ -124,6 +124,11 @@ export interface NewGameOptions {
    * test deck and a seat with cards cannot be replayed.
    */
   readonly replayDecks?: readonly ReplayDeck[];
+  /**
+   * The pick and the list of the player's own deck, for the record of the deck (`src/records/`), where `humanDeck` and `replayDecks`
+   * do not hold them: on a guest's page. Read by the page only.
+   */
+  readonly ownDeck?: { readonly pick: string; readonly decklist: string };
   /** The name of the host's own player, for the other humans' pages (issue 753). Unused at a table of one human. */
   readonly hostName?: string;
   /**

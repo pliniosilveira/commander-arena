@@ -9,6 +9,7 @@ import { markCommanders } from '../../import';
 import { savePickedPrinting, storeListedArt } from '../../import/printing-art';
 import type { ImportService, SavedDeck } from '../../import/types';
 import type { DeckChoice } from '../../precons';
+import { preconRecordId } from '../../records/deck-record';
 import type { ImportTab } from '../../store';
 import { usePrecons } from '../precons-context';
 import { useActions, useApp } from '../store-context';
@@ -25,14 +26,19 @@ import { SavedDecksView } from './ListViews';
 import { loadNiceArt, niceCommanderArt, saveNiceArt } from './nice-art';
 import { PreconDecksView } from './PreconDecksView';
 import { preferPrint, preferredPrints } from './preferred-prints';
+import { RecordDialog } from './RecordDialog';
 import { OfflineNotice, ResultsView } from './ResultsView';
+import { useDeckRecords } from './use-deck-records';
 import { useImportFlow } from './use-import-flow';
 import { WhyDialog } from './WhyDialog';
 import './import.css';
 
 const DEFAULT_DECK_NAME = 'My Commander deck';
 
-type DialogState = { readonly kind: 'why'; readonly oracleId: string } | null;
+type DialogState =
+  | { readonly kind: 'why'; readonly oracleId: string }
+  | { readonly kind: 'record'; readonly deckId: string; readonly name: string }
+  | null;
 
 // The Precons page has no tab of its own here: the menu's Precons button opens it.
 const TABS: readonly { readonly id: ImportTab; readonly label: string }[] = [
@@ -48,6 +54,11 @@ export function ImportScreen() {
   const [tab, setTab] = useState<ImportTab>(initialTab);
   const [dialog, setDialog] = useState<DialogState>(null);
   const [decks, setDecks] = useState<readonly SavedDeck[] | null>(null);
+  const records = useDeckRecords();
+  /** The saved deck open in the editor: Import changes that one, its name too. Null: Import makes a deck. */
+  const [editing, setEditing] = useState<{ readonly id: string; readonly name: string } | null>(
+    null,
+  );
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   // The deck on the deck screen (View), read through the service that knows its cards.
   const [viewing, setViewing] = useState<{
@@ -78,6 +89,7 @@ export function ImportScreen() {
   const report = flow.report;
   const canBuild =
     env.search !== undefined && env.support !== undefined && env.client !== undefined;
+  const dialogRecord = dialog?.kind === 'record' ? records.get(dialog.deckId) : undefined;
   const dialogCard =
     dialog?.kind === 'why' && report !== null
       ? report.entries.find((e) => e.card.stored.oracleId === dialog.oracleId)?.card
@@ -100,7 +112,12 @@ export function ImportScreen() {
     // No name typed: the commander names the deck, so Import never leaves a deck unsaved.
     const name = flow.name.trim() || report?.commanders[0]?.stored.name || DEFAULT_DECK_NAME;
     try {
-      const saved = await env.decks.save({ name, text });
+      const saved = await env.decks.save({
+        name,
+        text,
+        ...(editing === null ? {} : { id: editing.id }),
+      });
+      if (editing !== null) setEditing({ id: saved.id, name });
       // The pictures of the printings the list names, stored with it so the board draws them at once; the special-frame commander's
       // links came with its search. In the background: a failure leaves them to the board's own lookup.
       void storeListedArt(env.decks, saved, fetchListedArt, niceArtLinks.current);
@@ -149,10 +166,11 @@ export function ImportScreen() {
     });
   };
 
-  const openSaved = (deck: SavedDeck) => {
+  const openSaved = (deck: Pick<SavedDeck, 'id' | 'name' | 'text'>) => {
     setSaveMessage(null);
     setTab('import');
     keepSaved.current = false;
+    setEditing({ id: deck.id, name: deck.name });
     void flow.start({ text: deck.text, name: deck.name });
   };
 
@@ -232,6 +250,13 @@ export function ImportScreen() {
             running={flow.running}
             progress={flow.progress}
             saveMessage={saveMessage}
+            editing={editing?.name ?? null}
+            onNewDeck={() => {
+              // Under its old name it would replace the saved deck.
+              setEditing(null);
+              flow.setName('');
+              setSaveMessage(null);
+            }}
             onText={flow.setText}
             onName={flow.setName}
             niceArt={niceArt}
@@ -262,17 +287,14 @@ export function ImportScreen() {
             busy={flow.running}
             onDeck={(name, text) => {
               // Like Import: the list is imported and saved under the deck's Archidekt name.
+              setEditing(null);
               keepSaved.current = true;
               setSaveMessage(null);
               niceArtLinks.current = {};
               void flow.start({ text, name });
             }}
             onSaved={refreshDecks}
-            onOpen={(name, text) => {
-              setSaveMessage(null);
-              keepSaved.current = false;
-              void flow.start({ text, name });
-            }}
+            onOpen={openSaved}
           />
           {results}
         </div>
@@ -291,6 +313,7 @@ export function ImportScreen() {
             env={env}
             onDeck={(name, text) => {
               // Like Import: the finished deck is imported and saved under the name Claude gave it.
+              setEditing(null);
               keepSaved.current = true;
               setSaveMessage(null);
               niceArtLinks.current = {};
@@ -349,7 +372,12 @@ export function ImportScreen() {
                 },
               })
             }
-            onRemove={(deck) => void env.decks.remove(deck.id).then(refreshDecks)}
+            records={records}
+            onRecord={(deck) => setDialog({ kind: 'record', deckId: deck.id, name: deck.name })}
+            onRemove={(deck) => {
+              if (editing?.id === deck.id) setEditing(null);
+              void env.decks.remove(deck.id).then(refreshDecks);
+            }}
           />
           {buildEntry}
         </div>
@@ -358,6 +386,10 @@ export function ImportScreen() {
         <div className="imp-body">
           <PreconDecksView
             precons={choices.filter((choice) => choice.kind === 'precon')}
+            records={records}
+            onRecord={(precon) =>
+              setDialog({ kind: 'record', deckId: preconRecordId(precon.id), name: precon.name })
+            }
             onToggle={setPreconEnabled}
             onView={(precon) => void viewPrecon(precon)}
             onReset={(precon) => void resetPrecon(precon)}
@@ -365,6 +397,9 @@ export function ImportScreen() {
         </div>
       )}
 
+      {dialog?.kind === 'record' && dialogRecord !== undefined && (
+        <RecordDialog name={dialog.name} record={dialogRecord} onClose={() => setDialog(null)} />
+      )}
       {dialog?.kind === 'why' && dialogCard !== undefined && (
         <WhyDialog card={dialogCard} onClose={() => setDialog(null)} />
       )}
