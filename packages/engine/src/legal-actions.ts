@@ -398,6 +398,19 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
         { kind: 'concede' },
       ];
     case 'chooseCards':
+      // CR 702.47a, 702.47b: the cards spliced onto a spell: nothing, or the cards of one payable set, in the orders their text could happen (sets of up to three cards in every
+      // order; a larger one, which a hand almost never holds, in the order listed: any other order is accepted all the same).
+      if (d.payableSets !== undefined) {
+        return [
+          { kind: 'chooseCards' as const, objects: [] },
+          ...d.payableSets
+            .flatMap((set) => (set.length <= 3 ? orderedChoices(set, set.length) : [set]))
+            .slice(0, MAX_LISTED_CHOICES)
+            .map((objects) => ({ kind: 'chooseCards' as const, objects })),
+          ...(d.forCost ? [{ kind: 'cancel' as const }] : []),
+          { kind: 'concede' },
+        ];
+      }
       // D-139: a discard "unless you discard an artifact card": the cards that alone will do, and the full count.
       if (d.orSingle !== undefined) {
         const alone = d.orSingle;

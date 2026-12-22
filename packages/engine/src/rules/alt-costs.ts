@@ -24,7 +24,8 @@ function keywordCost(
     | 'escalate'
     | 'entwine'
     | 'buyback'
-    | 'offspring',
+    | 'offspring'
+    | 'splice',
 ): readonly Cost[] | null {
   for (const a of face?.abilities ?? []) {
     if (a.kind !== 'keyword') continue;
@@ -57,6 +58,11 @@ export function kickerXNotZero(face: CardFace | null): boolean {
 /** The buyback cost of the face, or null when it has none (CR 702.27a): an optional additional cost, mana only. */
 export function buybackCostOf(face: CardFace | null): readonly Cost[] | null {
   return keywordCost(face, 'buyback');
+}
+
+/** The splice cost of the face, or null when it has none (CR 702.47a): the additional cost of the spell the card is spliced onto, mana only. */
+export function spliceCostOf(face: CardFace | null): readonly Cost[] | null {
+  return keywordCost(face, 'splice');
 }
 
 /** The offspring cost of the face, or null when it has none (CR 702.175a): an optional additional cost, mana only. */

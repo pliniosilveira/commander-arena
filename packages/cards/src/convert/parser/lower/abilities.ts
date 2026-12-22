@@ -97,6 +97,7 @@ const KEYWORD_RULE = {
   buyback: 'keyword.buyback',
   offspring: 'keyword.offspring',
   squad: 'keyword.squad',
+  splice: 'keyword.splice',
   plot: 'keyword.plot',
   ninjutsu: 'keyword.ninjutsu',
   transmute: 'keyword.transmute',
@@ -229,6 +230,29 @@ function lowerSquadCosts(
     ok: true,
     value: [{ kind: 'keyword', keyword: { kind: 'squad', cost: costs } }],
     rule: KEYWORD_RULE.squad,
+  };
+}
+
+/**
+ * "Splice onto Arcane {1}{R}" (CR 702.47a): the keyword with its mana cost; the quality is the one the engine reads (Arcane). Whether the card has the spell text a splice card must have is
+ * `validateCard`'s business.
+ */
+function lowerSplice(ability: IrKeyword): LowerResult<readonly Ability[]> {
+  const [only, ...more] = ability.cost ?? [];
+  if (only?.kind !== 'mana' || more.length > 0) return failure(ability);
+  if (ability.quality !== 'Arcane' || ability.params.length > 0) return failure(ability);
+  const cost = lowerCost(only);
+  if (!cost.ok) return cost;
+  const blocked = gate(ability, [
+    'ability:keyword',
+    'keyword:splice',
+    `cost:${cost.value.kind}` as FeatureRef,
+  ]);
+  if (blocked !== null) return blocked;
+  return {
+    ok: true,
+    value: [{ kind: 'keyword', keyword: { kind: 'splice', onto: 'Arcane', cost: [cost.value] } }],
+    rule: KEYWORD_RULE.splice,
   };
 }
 
@@ -1021,6 +1045,8 @@ export function lowerKeyword(
   if (ability.name === 'commanderNinjutsu') return lowerCommanderNinjutsu(ability);
   // CR 702.33b: "Kicker {G} and/or {1}{U}", two kicker costs.
   if (ability.name === 'kicker and/or') return lowerKickerAndOr(ability);
+  // CR 702.47a: "Splice onto Arcane {1}{R}".
+  if (ability.name === 'splice') return lowerSplice(ability);
   if (ability.name === 'suspend') return lowerSuspend(ability);
   if (ability.name === 'storm' || ability.name === 'gravestorm') return lowerStorm(ability);
   if (ability.name === 'gift') return lowerGift(ability);
@@ -2804,6 +2830,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:buyback',
   'keyword:offspring',
   'keyword:squad',
+  'keyword:splice',
   'keyword:plot',
   'keyword:ninjutsu',
   'ability:commanderNinjutsu',

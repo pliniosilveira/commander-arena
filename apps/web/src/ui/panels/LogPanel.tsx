@@ -1,6 +1,14 @@
 /** The game log (SPEC 10 "Information"): grouped by turn, filterable, auto-scrolling. */
 import type { ObjectId } from '@commander-arena/engine';
-import { type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { humanSeatsOf, type LogEntry } from '../../game/protocol';
 import { type HoverHandlers, useHoverPreview } from '../board/hover';
 import { seatTone } from '../board/seat-tone';
@@ -90,6 +98,7 @@ function EntryRow({
   return (
     <li
       data-seat-tone={tone}
+      data-log-line={entry.id}
       className={`pnl-log-entry pnl-log-${side}${entry.level === 'detail' ? ' pnl-log-detail' : ''}${hover === undefined ? '' : ' pnl-log-link'}`}
       onMouseEnter={hover?.onMouseEnter}
       onMouseLeave={hover?.onMouseLeave}
@@ -111,7 +120,8 @@ function EntryRow({
   );
 }
 
-export function LogPanel() {
+/** `line`: the entry to show, marked and scrolled to, or null to follow the newest. */
+export function LogPanel({ line = null }: { line?: number | null }) {
   const log = useApp((s) => s.log);
   const view = useApp((s) => s.snapshot?.view ?? null);
   const [filter, setFilter] = useState(DEFAULT_LOG_FILTER);
@@ -161,6 +171,20 @@ export function LogPanel() {
     const el = scroller.current;
     if (el !== null) el.scrollTop = el.scrollHeight;
   }, [groups, atBottom]);
+
+  // The recap of an ended game asks for a line: it is marked, brought to the middle, and the log takes the keyboard.
+  useEffect(() => {
+    const el = scroller.current;
+    const row = line === null ? null : el?.querySelector(`[data-log-line="${line}"]`);
+    if (el === null || row == null) return;
+    const from = el.getBoundingClientRect();
+    const at = row.getBoundingClientRect();
+    el.scrollTop += at.top - from.top - (from.height - at.height) / 2;
+    setAtBottom(false);
+    el.focus({ preventScroll: true });
+    row.classList.add('pnl-log-shown');
+    return () => row.classList.remove('pnl-log-shown');
+  }, [line]);
 
   return (
     <section className="pnl-panel pnl-log" aria-label="Game log">

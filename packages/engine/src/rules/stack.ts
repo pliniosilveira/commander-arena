@@ -23,6 +23,7 @@ import { runCastCard } from './cast-card';
 import { runCastExiled } from './cast-exiled';
 import { runCastFree } from './cast-free';
 import { giftEffectOf } from './cast-gift';
+import { splicedEffectsOf } from './cast-splice';
 import { runChangeTarget } from './change-target';
 import { DECLINE_OPTION } from './choose-one';
 import { asksWhichOpponent } from './choose-opponent';
@@ -212,13 +213,26 @@ export function resolveTop(input: GameState): ResolveOutcome {
             awakenEffect(awakenCounters),
           ],
         };
+  // CR 702.47c, 612.10: a spell with cards spliced onto it has their rules text after its own, in the order the caster chose (CR 702.47b). The text names no target (`validateCard`), so
+  // what the spliced text does is read with this spell as its source.
+  const splicedEffects = ability === null ? splicedEffectsOf(input, obj) : [];
+  const withSplice: typeof effect =
+    splicedEffects.length === 0
+      ? effect
+      : {
+          kind: 'sequence',
+          effects: [...(effect === undefined ? [] : [effect]), ...splicedEffects],
+        };
   // CR 702.174b, 702.174j (D-135): "If this spell's gift cost was paid, the chosen player draws a card", before every other
   // effect of an instant or sorcery. A permanent has the same effect as an enters trigger instead (`derive-keywords.ts`).
   const giftFirst = ability === null ? giftEffectOf(input, obj) : null;
   const withGift: typeof effect =
     giftFirst === null
-      ? effect
-      : { kind: 'sequence', effects: [giftFirst, ...(effect === undefined ? [] : [effect])] };
+      ? withSplice
+      : {
+          kind: 'sequence',
+          effects: [giftFirst, ...(withSplice === undefined ? [] : [withSplice])],
+        };
   const queue: Instruction[] = withGift ? [{ kind: 'effect', effect: withGift }] : [];
   // CR 702.174c: a player gives a gift as an instant or sorcery they control whose gift cost was paid resolves, or as the gift triggered ability of a permanent
   // they control resolves, whatever the gift turns out to do.

@@ -17,7 +17,7 @@ import { autostartAiDelay, fakeClaudeDelay, withSlowOpponent } from './game/slow
 import { createIdbTableSave } from './game/table-save-idb';
 import { unfinishedGameOf } from './game/unfinished-game';
 import { createImportEnvironment } from './import';
-import { GuestMultiplayer, guestOptions, HostMultiplayer, NewGameHook } from './net/multiplayer';
+import { GuestMultiplayer, HostMultiplayer, NewGameHook } from './net/multiplayer';
 import { animationGate } from './policy/animation-gate';
 import {
   CHALLENGES,
@@ -27,6 +27,7 @@ import {
   startTableOptionsFor,
 } from './precons';
 import { prepareGuestDeck } from './precons/multiplayer';
+import { GameRecorder } from './records/recorder';
 import { createAppStore } from './store';
 import { AccountProvider } from './ui/account-context';
 import { ClaudeProvider } from './ui/claude-context';
@@ -91,12 +92,23 @@ function hostClient(gameWorker: GameClient): GameClient {
 const client: GameClient = worker === null ? (guest?.client as GameClient) : hostClient(worker);
 // Every finished game is kept on this device (IndexedDB), for "Share my games" in the menu.
 const history = new GameHistory(createIdbHistoryBackend());
+const importEnvironment = createImportEnvironment();
+const recorder = new GameRecorder(
+  importEnvironment.records,
+  (id) => SHIPPED.snapshots.some((precon) => precon.id === id),
+  () => Date.now(),
+);
 const store = createAppStore({
   client,
   autoPassDelayMs: 160,
+  watchDelayMs: 350,
   animationGate,
   onGameEnd: (record, result, turns) => {
     void history.save(historyGameOf(record, VERSION_INFO, result, turns)).catch(() => undefined);
+  },
+  // The record of the player's deck (issue 1222).
+  onGameOver: (options, snapshot) => {
+    void recorder.ended(options, snapshot).catch(() => undefined);
   },
   ...(guest === null ? {} : { initialScreen: 'join' as const }),
   // At a multiplayer table, leaving the game leads back to its lobby (issue 753 step 3): a guest concedes a game still going on;
@@ -121,7 +133,7 @@ void worker?.setSnapshotListener?.(
 );
 if (guest !== null) {
   void guest.client.setSnapshotListener((snapshot) => store.getState().receive(snapshot));
-  guest.client.onGame((game) => void store.getState().startGame(guestOptions(game)));
+  guest.client.onGame((game) => void store.getState().startGame(guest.optionsOf(game)));
   // Whether the game on screen is over: when the host goes back to the lobby before that, the guest's page follows at once.
   store.subscribe((state) => guest.noteGameOver(state.snapshot?.view.result != null));
   guest.client.subscribe((status) => {
@@ -132,7 +144,6 @@ if (guest !== null) {
     }
   });
 }
-const importEnvironment = createImportEnvironment();
 const host =
   worker === null
     ? null
@@ -163,6 +174,7 @@ void host?.checkSaved();
 const account = new AccountSync({
   api: createAccountApi((url, init) => fetch(url, init)),
   decks: importEnvironment.decks,
+  records: importEnvironment.records,
   now: () => Date.now(),
   navigate: (url) => window.location.assign(url),
 });

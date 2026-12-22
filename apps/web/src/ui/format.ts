@@ -50,6 +50,13 @@ export function replicatedWords(o: Pick<ObjectView, 'replicated'>): string | nul
   return o.replicated === 1 ? 'replicated once' : `replicated ${o.replicated} times`;
 }
 
+/** "spliced: Desperate Ritual" for a spell with cards spliced onto it (CR 702.47a, 702.47c); null when none. The names are public: the cards were revealed. */
+export function splicedWords(o: Pick<ObjectView, 'spliced'>): string | null {
+  return o.spliced === undefined || o.spliced.length === 0
+    ? null
+    : `spliced: ${o.spliced.join(', ')}`;
+}
+
 export const STEP_LABELS: Readonly<Record<StepId, string>> = {
   untap: 'Untap',
   upkeep: 'Upkeep',

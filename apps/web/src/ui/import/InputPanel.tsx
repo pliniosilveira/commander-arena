@@ -25,6 +25,8 @@ export function InputPanel({
   running,
   progress,
   saveMessage,
+  editing = null,
+  onNewDeck,
   onText,
   onName,
   onImport,
@@ -36,6 +38,10 @@ export function InputPanel({
   running: boolean;
   progress: ImportProgress | null;
   saveMessage: string | null;
+  /** The name of the saved deck that Import changes; null when Import makes a deck. */
+  editing?: string | null;
+  /** The player wants a new deck instead: the saved one stays as it is. */
+  onNewDeck?: () => void;
   onText: (text: string) => void;
   onName: (name: string) => void;
   onImport: () => void;
@@ -52,6 +58,19 @@ export function InputPanel({
         looked up before are kept in this browser. Offline? Go back to the menu and use{' '}
         <strong>Quick start</strong> with the precon, which needs no connection.
       </p>
+      {editing !== null && (
+        <div className="imp-editing" data-testid="editing">
+          <span>
+            You are editing your deck <strong>{editing}</strong>. Import saves over it, and a new
+            name renames it.
+          </span>
+          <span>
+            <button type="button" className="scr-link" onClick={onNewDeck}>
+              Make a new deck instead
+            </button>
+          </span>
+        </div>
+      )}
       <label className="imp-field">
         <span>Deck name</span>
         <input

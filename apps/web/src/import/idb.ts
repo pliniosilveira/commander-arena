@@ -21,7 +21,19 @@ import type { SavedDeck } from './types';
 export const DATABASE_NAME = 'commander-arena';
 export const DATABASE_VERSION = 2;
 export const STORE_NAMES = ['cards', 'support', 'decks'] as const;
-export type StoreName = (typeof STORE_NAMES)[number];
+
+/** A database of the page: its name, its version and the object stores it must have. */
+export interface DatabaseSpec {
+  readonly name: string;
+  readonly version: number;
+  readonly stores: readonly string[];
+}
+
+const IMPORT_DATABASE: DatabaseSpec = {
+  name: DATABASE_NAME,
+  version: DATABASE_VERSION,
+  stores: STORE_NAMES,
+};
 
 function settle<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -51,7 +63,10 @@ export function defaultFactory(): IDBFactory | null {
 export class AppDatabase {
   private opened: Promise<IDBDatabase | null> | null = null;
 
-  constructor(private readonly factory: IDBFactory | null) {}
+  constructor(
+    private readonly factory: IDBFactory | null,
+    private readonly spec: DatabaseSpec = IMPORT_DATABASE,
+  ) {}
 
   open(): Promise<IDBDatabase | null> {
     this.opened ??= this.connect();
@@ -72,10 +87,10 @@ export class AppDatabase {
         resolve(db);
       };
       try {
-        const request = factory.open(DATABASE_NAME, DATABASE_VERSION);
+        const request = factory.open(this.spec.name, this.spec.version);
         request.onupgradeneeded = () => {
           const db = request.result;
-          for (const name of STORE_NAMES) {
+          for (const name of this.spec.stores) {
             if (!db.objectStoreNames.contains(name)) db.createObjectStore(name);
           }
         };
@@ -98,7 +113,7 @@ export class AppDatabase {
  * A key-value store over one object store with the fail-soft behavior described above. Writes go
  * to memory first, so the session keeps its data even when IndexedDB stops working half way.
  */
-export function createIdbKv<V>(database: AppDatabase, storeName: StoreName): Kv<V> {
+export function createIdbKv<V>(database: AppDatabase, storeName: string): Kv<V> {
   const memory = new Map<string, V>();
   let usable = true;
 

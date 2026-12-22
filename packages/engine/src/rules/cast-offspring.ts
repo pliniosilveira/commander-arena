@@ -15,6 +15,7 @@ import {
   castAs,
   castOrigin,
   offspringCostFor,
+  splicedRequest,
 } from './cast-cost';
 import { faceOf } from './legality';
 import { fail, ok, type Result } from './result';
@@ -47,6 +48,7 @@ export function toOffspring(state: GameState, events: GameEvent[], after: AfterO
     modeSet: stack.chosenModes,
     ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
     ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
+    ...splicedRequest(stack),
     offspring: true,
   } as const;
   if (!canPayRequest(before, casting.seat, request.spell, request)) return after(state, events);

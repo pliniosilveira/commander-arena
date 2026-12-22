@@ -23,6 +23,8 @@ import {
   pageStorage,
   SyncedDeckStore,
 } from '../account/synced-decks';
+import { createDeckRecords } from '../records/idb';
+import type { DeckRecords } from '../records/record-store';
 import { AppDatabase, defaultFactory, IdbCardCache, IdbDeckStore, IdbSupportCache } from './idb';
 import { createImportService } from './service';
 import type { ImportEnvironment, ImportService } from './types';
@@ -45,6 +47,8 @@ export interface BrowserImportEnvironment extends ImportEnvironment {
   readonly client: ScryfallClient;
   /** The deck store with what the account sync needs (`src/account/synced-decks.ts`). */
   readonly decks: SyncedDeckStore;
+  /** The finished games of the player's decks (`src/records/`). */
+  readonly records: DeckRecords;
   /**
    * An import service like `service`, with the same support cache, overrides (the engine's
    * fixtures) and parser version, resolving names through `client`. The precons use it with a
@@ -80,10 +84,12 @@ export function createImportEnvironment(
       overrides: DEFAULT_OVERRIDES,
     });
   const service = serviceFor(client);
+  const records = createDeckRecords(options.idb === undefined ? defaultFactory() : options.idb);
   const decks = new SyncedDeckStore(
     new IdbDeckStore(database, now),
     new DeletionLog(options.storage === undefined ? pageStorage() : options.storage),
     now,
+    (ids) => records.forget(ids),
   );
 
   return {
@@ -91,6 +97,7 @@ export function createImportEnvironment(
     client,
     serviceFor,
     decks,
+    records,
     search,
     support: (card) => cachedSupport(supportCache, card, PARSER_VERSION, DEFAULT_OVERRIDES),
   };

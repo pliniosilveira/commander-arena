@@ -226,7 +226,9 @@ export function createRandomHandlers(draw: (n: number) => number): DecisionHandl
         d.maxTotalPower !== undefined ||
         d.distinctNames !== undefined ||
         d.onePerCardType !== undefined ||
-        d.totalManaValue !== undefined
+        d.totalManaValue !== undefined ||
+        // CR 702.47a (Splice): the answers the engine lists are the sets of cards whose splice costs can be paid.
+        d.payableSets !== undefined
       ) {
         return pick(preferredActions(d), draw);
       }

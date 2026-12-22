@@ -41,6 +41,7 @@ import {
   answerCastReturn,
   answerCastReturnCommander,
   answerCastSacrifice,
+  answerCastSplice,
   answerCastTap,
   answerCostChoice,
   answerGiftChoice,
@@ -1072,6 +1073,16 @@ function validCardsChoice(
     const [only] = chosen;
     if (chosen.length !== 1 || only === undefined || !d.orSingle.includes(only)) return false;
   }
+  // CR 702.47a, 601.2f: the cards spliced are exactly those of one set whose splice costs can be paid (in any order, the order is the order of their text).
+  if (
+    d.payableSets !== undefined &&
+    chosen.length > 0 &&
+    !d.payableSets.some(
+      (set) => set.length === chosen.length && set.every((id) => chosen.includes(id)),
+    )
+  ) {
+    return false;
+  }
   // CR 205.3i (D-262): "that share a land type": two or more cards need a land type that all of them have.
   if (d.shareLandType !== undefined && !sharesLandType(chosen, d.shareLandType)) return false;
   // CR 205.2a: "with four or more card types among them": the cards chosen together have that many different card types, or none are chosen.
@@ -1541,6 +1552,8 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
       if (action.kind !== 'chooseCards') return fail('Choose cards');
       if (!validCardsChoice(action.objects, d)) return fail('That is not a legal choice');
       if (d.forCost === true) {
+        // CR 601.2b, 702.47a: the cards revealed to splice onto the spell being cast.
+        if (d.purpose === 'splice') return answerCastSplice(state, action.objects);
         if (d.purpose === 'behold') return answerCastBehold(state, action.objects);
         if (d.purpose === 'additionalExile')
           return answerCastAdditionalExile(state, action.objects);

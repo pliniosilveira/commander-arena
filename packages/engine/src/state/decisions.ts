@@ -853,7 +853,12 @@ export interface ChooseCardsDecision extends DecisionBase {
      */
     | 'openingExile'
     /** Out of the Tombs (CR 614.1a): the card of the graveyard that returns in place of a draw from an empty library, in the draw step (no resolution). */
-    | 'drawEmpty';
+    | 'drawEmpty'
+    /**
+     * CR 601.2b, 702.47a (Splice): the cards of the hand of `seat` (`zone` 'hand', `forCost`, `min` 0) that may be revealed and spliced onto the spell being cast (`source`); the empty
+     * answer declines. The answer lists the cards in the order their text happens (CR 702.47b) and must be one of `payableSets` (in any order); `cancel` rewinds the cast.
+     */
+    | 'splice';
   readonly zone: 'library' | 'hand' | 'graveyard' | 'exile' | 'command' | 'battlefield';
   /** "From your hand or graveyard" (D-544): with `zone` `hand`, the cards of `legal` may also be in the graveyard of `seat`. Absent for every other question. */
   readonly alsoGraveyard?: true;
@@ -874,6 +879,11 @@ export interface ChooseCardsDecision extends DecisionBase {
    * have one land type in common (one card, or none, always does). Absent for every other question.
    */
   readonly shareLandType?: Readonly<Record<ObjectId, readonly string[]>>;
+  /**
+   * For `'splice'` (CR 702.47a, 601.2f): every non-empty set of the cards of `legal` whose splice costs, with the rest of the spell's cost, the caster can pay. A non-empty answer has
+   * exactly the cards of one of them, in any order.
+   */
+  readonly payableSets?: readonly (readonly ObjectId[])[];
   /**
    * For `'search'` whose card found is cast ("... and cast that card without paying its mana cost", Sunforger, CR 608.2g, 118.9, `SearchDestination` `cast`): the card chosen is cast as the
    * search resolves, so an agent chooses the one worth casting. Absent for every other search.

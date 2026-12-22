@@ -4,6 +4,13 @@
  *
  * The D1 types below are the few members this file calls, written out so the Worker needs no type package.
  */
+import {
+  type DeckGame,
+  type DeckList,
+  dropsRecord,
+  type GamesPage,
+  type GamesUpload,
+} from './deck-game-rules';
 import type { SyncDeck } from './deck-rules';
 import { isProvider, type Provider } from './provider-names';
 
@@ -43,9 +50,14 @@ export interface AccountDb {
   deleteExpiredSessions(userId: string, now: number): Promise<void>;
   /** Every deck record of the user, tombstones included. */
   listDecks(userId: string): Promise<SyncDeck[]>;
-  /** Writes these records, replacing those with the same ids. */
+  /** Writes these records, replacing those with the same ids. A deleted deck's games and card lists go with it (`dropsRecord`). */
   putDecks(userId: string, decks: readonly SyncDeck[]): Promise<void>;
-  /** Removes the user and everything of theirs: campaigns and their scenes, decks, usage, sessions, identities. */
+  /** At most `limit` games after `cursor`, in the order they were added, with the lists they name. */
+  listDeckGames(userId: string, cursor: number, limit: number): Promise<GamesPage>;
+  /** Adds the games and lists the user does not have yet. */
+  addDeckGames(userId: string, upload: GamesUpload): Promise<void>;
+  countDeckGames(userId: string): Promise<{ readonly games: number; readonly lists: number }>;
+  /** Removes the user and everything of theirs: campaigns and their scenes, decks and their games, usage, sessions, identities. */
   deleteUser(userId: string): Promise<void>;
 }
 
@@ -68,6 +80,18 @@ interface DeckRow {
   readonly precon_id: string | null;
   readonly updated_at: number;
   readonly deleted: number;
+}
+
+interface GameRow {
+  readonly seq: number;
+  readonly game_id: string;
+  readonly deck_id: string;
+  readonly list_key: string;
+  readonly played_at: number;
+  readonly outcome: DeckGame['outcome'];
+  readonly round: number;
+  readonly reason: DeckGame['reason'];
+  readonly seats: number;
 }
 
 /** D1 runs at most this many statements in one batch comfortably; larger uploads are split. */
@@ -167,7 +191,7 @@ export class D1AccountDb implements AccountDb {
   }
 
   async putDecks(userId: string, decks: readonly SyncDeck[]): Promise<void> {
-    const statements = decks.map((deck) =>
+    const statements = decks.flatMap((deck) => [
       this.db
         .prepare(
           `INSERT INTO decks (user_id, deck_id, name, text, precon_id, updated_at, deleted) VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -183,10 +207,103 @@ export class D1AccountDb implements AccountDb {
           deck.updatedAt,
           deck.deleted ? 1 : 0,
         ),
-    );
+      ...(dropsRecord(deck)
+        ? ['deck_games', 'deck_lists'].map((table) =>
+            this.db
+              .prepare(`DELETE FROM ${table} WHERE user_id = ? AND deck_id = ?`)
+              .bind(userId, deck.id),
+          )
+        : []),
+    ]);
+    await this.inBatches(statements);
+  }
+
+  private async inBatches(statements: readonly D1PreparedStatement[]): Promise<void> {
     for (let start = 0; start < statements.length; start += BATCH) {
       await this.db.batch(statements.slice(start, start + BATCH));
     }
+  }
+
+  async listDeckGames(userId: string, cursor: number, limit: number): Promise<GamesPage> {
+    const { results } = await this.db
+      .prepare(
+        `SELECT seq, game_id, deck_id, list_key, played_at, outcome, round, reason, seats FROM deck_games
+         WHERE user_id = ? AND seq > ? ORDER BY seq LIMIT ?`,
+      )
+      .bind(userId, cursor, limit + 1)
+      .all<GameRow>();
+    const rows = results.slice(0, limit);
+    const last = rows.at(-1)?.seq ?? cursor;
+    const lists =
+      rows.length === 0
+        ? []
+        : (
+            await this.db
+              .prepare(
+                `SELECT deck_id AS deckId, list_key AS key, cards FROM deck_lists l WHERE user_id = ? AND EXISTS (
+                   SELECT 1 FROM deck_games g WHERE g.user_id = l.user_id AND g.deck_id = l.deck_id
+                     AND g.list_key = l.list_key AND g.seq > ? AND g.seq <= ?)`,
+              )
+              .bind(userId, cursor, last)
+              .all<DeckList>()
+          ).results;
+    return {
+      games: rows.map((row) => ({
+        id: row.game_id,
+        deckId: row.deck_id,
+        listKey: row.list_key,
+        playedAt: row.played_at,
+        outcome: row.outcome,
+        round: row.round,
+        reason: row.reason,
+        seats: row.seats,
+      })),
+      lists: lists.map(({ deckId, key, cards }) => ({ deckId, key, cards })),
+      cursor: last,
+      more: results.length > limit,
+    };
+  }
+
+  async addDeckGames(userId: string, { games, lists }: GamesUpload): Promise<void> {
+    // The lists first: a game names its list.
+    await this.inBatches([
+      ...lists.map((list) =>
+        this.db
+          .prepare(
+            'INSERT INTO deck_lists (user_id, deck_id, list_key, cards) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING',
+          )
+          .bind(userId, list.deckId, list.key, list.cards),
+      ),
+      ...games.map((game) =>
+        this.db
+          .prepare(
+            `INSERT INTO deck_games (user_id, game_id, deck_id, list_key, played_at, outcome, round, reason, seats)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, game_id) DO NOTHING`,
+          )
+          .bind(
+            userId,
+            game.id,
+            game.deckId,
+            game.listKey,
+            game.playedAt,
+            game.outcome,
+            game.round,
+            game.reason,
+            game.seats,
+          ),
+      ),
+    ]);
+  }
+
+  async countDeckGames(userId: string): Promise<{ games: number; lists: number }> {
+    const row = await this.db
+      .prepare(
+        `SELECT (SELECT COUNT(*) FROM deck_games WHERE user_id = ?) AS games,
+           (SELECT COUNT(*) FROM deck_lists WHERE user_id = ?) AS lists`,
+      )
+      .bind(userId, userId)
+      .first<{ games: number; lists: number }>();
+    return { games: row?.games ?? 0, lists: row?.lists ?? 0 };
   }
 
   async deleteUser(userId: string): Promise<void> {
@@ -194,6 +311,8 @@ export class D1AccountDb implements AccountDb {
     await this.db.batch([
       this.db.prepare('DELETE FROM campaign_scenes WHERE user_id = ?').bind(userId),
       this.db.prepare('DELETE FROM campaigns WHERE user_id = ?').bind(userId),
+      this.db.prepare('DELETE FROM deck_games WHERE user_id = ?').bind(userId),
+      this.db.prepare('DELETE FROM deck_lists WHERE user_id = ?').bind(userId),
       this.db.prepare('DELETE FROM decks WHERE user_id = ?').bind(userId),
       this.db.prepare('DELETE FROM usage WHERE user_id = ?').bind(userId),
       this.db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(userId),

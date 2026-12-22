@@ -1,9 +1,17 @@
-/** The game-over overlay: result, reason, back to the menu, and the request for support. */
+/** The game-over overlay: result, reason, back to the menu, the recap of the game, and the request for support. */
 import { useEffect, useRef, useState } from 'react';
 import { useTableRole } from '../multiplayer-context';
 import { useActions, useApp } from '../store-context';
 import { useBattleExit } from './battle-exit';
-import { eliminationNote, lossReason, OUTCOME_TITLE, outcomeFor } from './game-over-model';
+import {
+  eliminationNote,
+  lossReason,
+  OUTCOME_TITLE,
+  outcomeFor,
+  ownResult,
+} from './game-over-model';
+import { Recap } from './Recap';
+import { logLineOf } from './recap-model';
 import { SupportLine } from './SupportBox';
 import './screens.css';
 
@@ -16,19 +24,49 @@ export function GameOver() {
   const log = useApp((s) => s.log);
   // A campaign battle goes back to the story with its result (issue 1175).
   const exitBattle = useBattleExit();
-  const { backToMenu } = useActions();
+  const { backToMenu, showInLog, playOn: letAiPlay, stopWatching } = useActions();
+  const view = useApp((s) => s.snapshot?.view ?? null);
+  const recap = useApp((s) => s.snapshot?.recap ?? null);
+  const playOn = useApp((s) => s.snapshot?.playOn);
+  const canPlayOn = useApp((s) => s.canPlayOn);
+  const watching = useApp((s) => s.watching);
+  const claude = useApp((s) => s.snapshot?.claudeStatus !== undefined);
+  const [recapOpen, setRecapOpen] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const primary = useRef<HTMLButtonElement>(null);
-  const open = result !== null && !dismissed;
+  const stop = useRef<HTMLButtonElement>(null);
+  const watched = watching !== null;
+  const open = result !== null && !dismissed && !watched;
 
   useEffect(() => {
     if (open) primary.current?.focus();
   }, [open]);
+  // The button that started it is gone: the keyboard goes to the one that stops it.
+  useEffect(() => {
+    if (watched) stop.current?.focus();
+  }, [watched]);
 
   if (result === null) return null;
-  const outcome = outcomeFor(result, viewer);
-  const reason = lossReason(log, result, viewer, seatCount);
-  const note = eliminationNote(outcome, seatCount);
+  const own = ownResult(result, viewer, playOn);
+  const outcome = outcomeFor(own, viewer);
+  const reason = lossReason(log, own, viewer, seatCount);
+  const note = eliminationNote(outcome, result, viewer, seatCount, playOn);
+
+  if (watched) {
+    return (
+      <div className="scr-over-pill" data-testid="ai-play-on">
+        <span>The AI players are finishing the game</span>
+        {watching === 'watch' && (
+          <button type="button" className="scr-link" onClick={() => void letAiPlay('skip')}>
+            Skip to the end
+          </button>
+        )}
+        <button type="button" className="scr-link" ref={stop} onClick={stopWatching}>
+          Stop
+        </button>
+      </div>
+    );
+  }
 
   if (dismissed) {
     return (
@@ -49,6 +87,7 @@ export function GameOver() {
         aria-modal="true"
         aria-labelledby="scr-over-title"
         data-outcome={outcome}
+        data-recap={recapOpen ? 'open' : undefined}
       >
         <h2 className="scr-over-title" id="scr-over-title">
           {OUTCOME_TITLE[outcome]}
@@ -71,7 +110,45 @@ export function GameOver() {
           <button type="button" className="scr-btn" onClick={() => setDismissed(true)}>
             Keep looking at the board
           </button>
+          {canPlayOn && (playOn === 'offered' || playOn === 'running') && (
+            <button
+              type="button"
+              className="scr-btn"
+              aria-describedby={claude ? 'scr-over-claude' : undefined}
+              onClick={() => void letAiPlay('watch')}
+            >
+              Let the AI players finish the game
+            </button>
+          )}
+          {canPlayOn && claude && (playOn === 'offered' || playOn === 'running') && (
+            <p className="scr-over-reason" id="scr-over-claude">
+              Claude keeps playing for the opponents, which uses your API key.
+            </p>
+          )}
+          {recap !== null && (
+            <button
+              type="button"
+              className="scr-btn"
+              aria-expanded={recapOpen}
+              aria-controls="game-recap"
+              onClick={() => setRecapOpen(!recapOpen)}
+            >
+              {recapOpen ? 'Hide the recap' : 'See the recap'}
+            </button>
+          )}
         </div>
+        {recapOpen && recap !== null && view !== null && (
+          <Recap
+            recap={recap}
+            view={view}
+            playOn={playOn}
+            onOpenLog={(moment) => {
+              // The log is on the board, under this overlay: "Show" brings the recap back.
+              setDismissed(true);
+              showInLog(logLineOf(log, moment));
+            }}
+          />
+        )}
         <SupportLine />
       </div>
     </div>

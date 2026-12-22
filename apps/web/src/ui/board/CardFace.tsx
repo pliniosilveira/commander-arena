@@ -31,7 +31,7 @@ import {
   xCostTitle,
 } from '../decisions/cast-cost';
 import { isBackFaceUp } from '../decisions/layouts';
-import { kickedWords, replicatedWords, typeLine } from '../format';
+import { kickedWords, replicatedWords, splicedWords, typeLine } from '../format';
 import { ManaCost } from '../mana';
 import { useAppIfPresent, useDefinedPt } from '../store-context';
 import { Art, artOf } from './art';
@@ -122,6 +122,15 @@ export function CastBadges({ object }: { object: ObjectView }) {
           data-replicated={object.replicated}
         >
           {replicatedWords(object)}
+        </span>
+      )}
+      {splicedWords(object) !== null && (
+        <span
+          className="board-badge board-badge-cast"
+          title="Cards were revealed and spliced onto this spell: their text follows its own (CR 702.47c)."
+          data-spliced={object.spliced?.length}
+        >
+          {splicedWords(object)}
         </span>
       )}
       {object.x !== undefined && (

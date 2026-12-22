@@ -14,6 +14,7 @@ import {
   readSyncDeck,
   type SyncDeck,
 } from '../../worker/accounts/deck-rules';
+import type { DeckRecords } from '../records/record-store';
 import {
   type AccountApi,
   AccountApiError,
@@ -21,13 +22,20 @@ import {
   NO_ACCOUNTS,
   type Provider,
 } from './api';
+import { syncRecords } from './sync-records';
 import type { SyncedDeckStore } from './synced-decks';
 
 export type SyncStatus =
   | { readonly kind: 'idle' }
   | { readonly kind: 'syncing' }
   /** `skipped`: decks too large to upload, kept on this device only. */
-  | { readonly kind: 'synced'; readonly at: number; readonly skipped: number }
+  | {
+      readonly kind: 'synced';
+      readonly at: number;
+      readonly skipped: number;
+      /** Why the decks' records did not sync, when only they did not. */
+      readonly recordProblem?: string;
+    }
   | { readonly kind: 'failed'; readonly message: string };
 
 /** What the start screen says after a sign-in, a sign-out or a deletion. */
@@ -48,6 +56,8 @@ export interface AccountView {
 export interface AccountSyncOptions {
   readonly api: AccountApi;
   readonly decks: SyncedDeckStore;
+  /** The finished games of the decks; without them only the decks sync. */
+  readonly records?: DeckRecords;
   /** Milliseconds since the epoch. */
   readonly now: () => number;
   /** Sends the browser to an address: the sign-in leaves the page. */
@@ -110,6 +120,7 @@ export class AccountSync {
     this.clearTimer =
       options.clearTimer ?? ((timer) => clearTimeout(timer as ReturnType<typeof setTimeout>));
     options.decks.onLocalChange(() => this.syncSoon());
+    options.records?.onLocalChange(() => this.syncSoon());
   }
 
   readonly subscribe = (listener: () => void): (() => void) => {
@@ -132,6 +143,8 @@ export class AccountSync {
     const status = await this.options.api.me();
     this.set({ loading: false, status, notice: status.available ? notice : null });
     if (status.user !== null) await this.syncNow();
+    // Asked and not signed in (not merely offline): the session ended while the page was closed.
+    else if (status.available) await this.options.records?.leaveAccount();
   }
 
   signIn(provider: Provider): void {
@@ -152,6 +165,9 @@ export class AccountSync {
     try {
       await call();
       this.cancelTimer();
+      // A sync still running would write to the record after it was let go.
+      await this.running;
+      await this.options.records?.leaveAccount();
       this.set({
         busy: false,
         notice,
@@ -211,7 +227,7 @@ export class AccountSync {
   }
 
   private async run(): Promise<void> {
-    const { api, decks, now } = this.options;
+    const { api, decks, records, now } = this.options;
     this.set({ sync: { kind: 'syncing' } });
     try {
       const local = await decks.syncDecks();
@@ -222,18 +238,38 @@ export class AccountSync {
       for (const part of chunks(upload)) remote = await api.putDecks(part);
       // What to write here is planned again against the server's answer: it includes the upload and what others sent meanwhile.
       await decks.apply(upload.length === 0 ? plan.apply : planSync(local, remote).apply);
+      const recordProblem = records === undefined ? null : await this.trySyncRecords(api, records);
       this.lastSync = now();
       this.set({
-        sync: { kind: 'synced', at: this.lastSync, skipped: plan.upload.length - upload.length },
+        sync: {
+          kind: 'synced',
+          at: this.lastSync,
+          skipped: plan.upload.length - upload.length,
+          ...(recordProblem === null ? {} : { recordProblem }),
+        },
       });
     } catch (error) {
       if (error instanceof AccountApiError && error.status === 401) {
         // The session ended (30 days, or a sign-out elsewhere): signed out here too.
         this.cancelTimer();
+        await records?.leaveAccount();
         this.set({ status: { ...this.state.status, user: null }, sync: { kind: 'idle' } });
         return;
       }
       this.set({ sync: { kind: 'failed', message: messageOf(error) } });
+    }
+  }
+
+  /** The records after the decks: a failure of theirs does not undo the decks' sync. Answers why it failed, or null. */
+  private async trySyncRecords(api: AccountApi, records: DeckRecords): Promise<string | null> {
+    try {
+      const decks = await this.options.decks.syncDecks();
+      const live = new Set(decks.filter((deck) => !deck.deleted).map((deck) => deck.id));
+      await syncRecords(api, records, live, this.options.now());
+      return null;
+    } catch (error) {
+      if (error instanceof AccountApiError && error.status === 401) throw error;
+      return messageOf(error);
     }
   }
 }

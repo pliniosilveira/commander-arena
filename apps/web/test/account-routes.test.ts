@@ -416,6 +416,79 @@ describe('decks', () => {
   });
 });
 
+describe('the games of the decks', () => {
+  const KEY = 'a'.repeat(16);
+  const game = (id: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    deckId: 'deck-a',
+    listKey: KEY,
+    playedAt: T0,
+    outcome: 'lose',
+    round: 8,
+    reason: 'life',
+    seats: 2,
+    ...extra,
+  });
+  const LIST = { deckId: 'deck-a', key: KEY, cards: 'M 1 Synthetic Card' };
+  const send = (browser: FakeBrowser, games: unknown[], lists: unknown[] = [LIST]) =>
+    browser.request('/api/deck-games', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ games, lists }),
+    });
+
+  test('signed out, they are not reachable; signed in, only the own ones are', async () => {
+    const { browser, db } = setup();
+    expect(isAccountsPath('/api/deck-games')).toBe(true);
+    expect((await send(browser, [game('g1')])).status).toBe(401);
+    expect((await browser.request('/api/deck-games')).status).toBe(401);
+    await browser.signIn('google');
+    expect((await send(browser, [game('g1')])).status).toBe(200);
+    const page = await (await browser.request('/api/deck-games?after=0')).json();
+    expect(page).toMatchObject({ games: [game('g1')], lists: [LIST], more: false });
+    const other = new FakeBrowser(() =>
+      testConfig(db, fakeProviders({ discord: { id: 'other', username: 'bob' } }).fetch, () => T0),
+    );
+    await other.signIn('discord');
+    expect((await (await other.request('/api/deck-games')).json()).games).toEqual([]);
+  });
+
+  test('a request of another site is refused', async () => {
+    const { browser } = setup();
+    await browser.signIn('google');
+    const answer = await browser.request('/api/deck-games', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', origin: 'https://evil.test' },
+      body: JSON.stringify({ games: [game('g1')], lists: [LIST] }),
+    });
+    expect(answer.status).toBe(403);
+  });
+
+  test.each([
+    ['a game without its list', [game('g1')], []],
+    ['a list of no game', [], [LIST]],
+    ['a win with a reason', [game('g1', { outcome: 'win' })], [LIST]],
+    ['an unknown reason', [game('g1', { reason: 'boredom' })], [LIST]],
+    ['a bad deck id', [game('g1', { deckId: 'a b' })], [LIST]],
+    ['a time far ahead', [game('g1', { playedAt: T0 + 10 * 86_400_000 })], [LIST]],
+    ['a turn that is no number', [game('g1', { round: 'x' })], [LIST]],
+    ['a list too long', [game('g1')], [{ ...LIST, cards: 'x'.repeat(16_385) }]],
+  ])('refuses %s', async (_what, games, lists) => {
+    const { browser, db } = setup();
+    await browser.signIn('google');
+    expect((await send(browser, games, lists)).status).toBe(400);
+    expect(db.games).toEqual([]);
+  });
+
+  test('refuses a cursor that is no number and too many games at a time', async () => {
+    const { browser } = setup();
+    await browser.signIn('google');
+    expect((await browser.request('/api/deck-games?after=x')).status).toBe(400);
+    const many = Array.from({ length: 101 }, (_, i) => game(`g${i}`));
+    expect((await send(browser, many)).status).toBe(413);
+  });
+});
+
 describe('deleting an account', () => {
   test('removes the user, their identity, every session and every deck; another user is untouched', async () => {
     const { browser, newBrowser, db } = setup();

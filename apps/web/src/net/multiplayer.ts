@@ -488,7 +488,11 @@ export function guestOptions(game: GuestGame): NewGameOptions {
 export class GuestMultiplayer {
   readonly client: GuestGameClient;
   private table: GuestTable | null = null;
-  private player: { readonly name: string; readonly deck: ReplayDeck } | null = null;
+  private player: {
+    readonly name: string;
+    readonly deck: ReplayDeck;
+    readonly pick: string;
+  } | null = null;
   private view: GuestView = {
     status: { kind: 'idle' },
     hostOnline: false,
@@ -535,10 +539,10 @@ export class GuestMultiplayer {
 
   readonly snapshot = (): GuestView => this.view;
 
-  /** Joins with this name and deck. */
-  join(name: string, deck: ReplayDeck): void {
+  /** Joins with this name and deck; `pick` is the deck's id in this browser, which the table is not told. */
+  join(name: string, deck: ReplayDeck, pick: string): void {
     if (this.table !== null) return;
-    this.player = { name, deck };
+    this.player = { name, deck, pick };
     this.client.setPlayer(name, deck);
     this.set({ status: { kind: 'connecting' }, problem: null });
     const { tableId, location, now } = this.deps;
@@ -571,8 +575,8 @@ export class GuestMultiplayer {
   }
 
   /** Another deck, chosen in the lobby: the host checks it again. */
-  changeDeck(deck: ReplayDeck): void {
-    if (this.player !== null) this.player = { name: this.player.name, deck };
+  changeDeck(deck: ReplayDeck, pick: string): void {
+    if (this.player !== null) this.player = { name: this.player.name, deck, pick };
     this.client.changeDeck(deck);
   }
 
@@ -594,12 +598,24 @@ export class GuestMultiplayer {
     this.set({ status: { kind: 'left' }, lobby: null, problem: null });
   }
 
+  /**
+   * The options of a game the host started, with this player's own deck for its record. A page that was reloaded may have joined with
+   * another deck than the one the game goes on with: then it is not known which deck to count.
+   */
+  optionsOf(game: GuestGame): NewGameOptions {
+    const options = guestOptions(game);
+    const { deck, pick } = this.player ?? {};
+    if (pick === undefined || deck?.decklist === undefined) return options;
+    if (game.seats[game.seat]?.deck !== deck.name) return options;
+    return { ...options, ownDeck: { pick, decklist: deck.decklist } };
+  }
+
   /** After leaving: joins again with the same name and deck. */
   rejoin(): void {
     const player = this.player;
     if (player === null || this.table !== null) return;
     this.client.reopen();
-    this.join(player.name, player.deck);
+    this.join(player.name, player.deck, player.pick);
   }
 
   /**

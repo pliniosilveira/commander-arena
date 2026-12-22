@@ -4,6 +4,13 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  type DeckGame,
+  type DeckList,
+  dropsRecord,
+  type GamesUpload,
+  listId,
+} from '../worker/accounts/deck-game-rules';
 import type { SyncDeck } from '../worker/accounts/deck-rules';
 import type { AccountsConfig } from '../worker/accounts/http';
 import { accountsConfig, handleAccounts } from '../worker/accounts/routes';
@@ -23,6 +30,9 @@ export class MemoryAccountDb implements AccountDb {
   readonly identities = new Map<string, string>();
   readonly sessions = new Map<string, AccountSession>();
   readonly decks = new Map<string, Map<string, SyncDeck>>();
+  games: { seq: number; userId: string; game: DeckGame }[] = [];
+  lists: { userId: string; list: DeckList }[] = [];
+  private seq = 0;
 
   async findIdentity(provider: Provider, providerUserId: string) {
     return this.identities.get(`${provider}/${providerUserId}`) ?? null;
@@ -66,11 +76,49 @@ export class MemoryAccountDb implements AccountDb {
   }
   async putDecks(userId: string, decks: readonly SyncDeck[]) {
     const mine = this.decks.get(userId) ?? new Map<string, SyncDeck>();
-    for (const deck of decks) mine.set(deck.id, deck);
+    for (const deck of decks) {
+      mine.set(deck.id, deck);
+      if (!dropsRecord(deck)) continue;
+      this.games = this.games.filter((g) => g.userId !== userId || g.game.deckId !== deck.id);
+      this.lists = this.lists.filter((l) => l.userId !== userId || l.list.deckId !== deck.id);
+    }
     this.decks.set(userId, mine);
+  }
+  async listDeckGames(userId: string, cursor: number, limit: number) {
+    const after = this.games.filter((g) => g.userId === userId && g.seq > cursor);
+    const page = after.slice(0, limit);
+    const named = new Set(page.map(({ game }) => listId(game.deckId, game.listKey)));
+    return {
+      games: page.map((g) => g.game),
+      lists: this.lists
+        .filter((l) => l.userId === userId && named.has(listId(l.list.deckId, l.list.key)))
+        .map((l) => l.list),
+      cursor: page.at(-1)?.seq ?? cursor,
+      more: after.length > limit,
+    };
+  }
+  async addDeckGames(userId: string, { games, lists }: GamesUpload) {
+    for (const list of lists) {
+      const known = (l: { userId: string; list: DeckList }) =>
+        l.userId === userId && listId(l.list.deckId, l.list.key) === listId(list.deckId, list.key);
+      if (!this.lists.some(known)) this.lists.push({ userId, list });
+    }
+    for (const game of games) {
+      if (this.games.some((g) => g.userId === userId && g.game.id === game.id)) continue;
+      this.seq += 1;
+      this.games.push({ seq: this.seq, userId, game });
+    }
+  }
+  async countDeckGames(userId: string) {
+    return {
+      games: this.games.filter((g) => g.userId === userId).length,
+      lists: this.lists.filter((l) => l.userId === userId).length,
+    };
   }
   async deleteUser(userId: string) {
     this.decks.delete(userId);
+    this.games = this.games.filter((g) => g.userId !== userId);
+    this.lists = this.lists.filter((l) => l.userId !== userId);
     for (const [hash, session] of this.sessions)
       if (session.userId === userId) this.sessions.delete(hash);
     for (const [key, id] of this.identities) if (id === userId) this.identities.delete(key);

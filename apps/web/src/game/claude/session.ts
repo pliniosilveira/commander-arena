@@ -307,6 +307,9 @@ export function withClaudeAdvisor(
     act: (action) => client.act(action),
     undo: () => client.undo(),
     gameRecord: () => client.gameRecord(),
+    ...(client.playOn === undefined
+      ? {}
+      : { playOn: () => client.playOn?.() ?? Promise.reject(new Error('The game cannot go on.')) }),
     setAdvisor: (advisor) => client.setAdvisor?.(advisor) ?? Promise.resolve(),
     // A resumed game of a table (issue 753 step 4) may be against Claude: the advisor is set whenever a key is saved, and a
     // game against the built-in AI never asks it.

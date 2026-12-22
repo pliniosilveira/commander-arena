@@ -21,7 +21,7 @@ const REMOVED = [
 /** Words, counted as `wc -w` counts them. */
 const CEILINGS: Readonly<Record<string, number>> = {
   'AGENTS.md': 4680,
-  'docs/SPEC.md': 9720,
+  'docs/SPEC.md': 9600,
   'docs/ARCHITECTURE.md': 9960,
   'docs/ROADMAP.md': 27600,
   'docs/RULES_COVERAGE.md': 31200,

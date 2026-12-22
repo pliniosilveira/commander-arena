@@ -128,7 +128,7 @@ References in the docs and in code comments to `docs/STATUS.md`, `docs/progress/
 | `docs/ROADMAP.md` | A known limit is found (one line) or fixed (delete the line). |
 | `docs/RULES_COVERAGE.md` | The status of a rule changes (edit its row). |
 | `README.md` | User-facing behavior changes. |
-| `docs/SPEC.md` | Only with the human's approval. |
+| `docs/SPEC.md` | With the human's approval. Never for screens. |
 
 There is no decision log. A choice that binds future work (an architecture or stack choice, a policy, a deliberate deviation from the CR or the SPEC) is written in the document that covers its subject: this file, the SPEC, `ARCHITECTURE.md`, `ROADMAP.md` or `RULES_COVERAGE.md`, with one sentence of why. How one card or one rule is built goes in the pull request and in a comment that cites the CR rule.
 

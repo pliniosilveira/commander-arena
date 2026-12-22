@@ -5,6 +5,7 @@
  * the sent version (`isNewer`, `deck-rules.ts`), and answers every record after the merge, so the page learns in the same trip what
  * another device changed. A sent version that loses is ignored, not refused: the page applies the answer and ends on the winner.
  */
+import { type Refusal, readJson } from './body';
 import { DECK_LIMITS, isNewer, readSyncDeck, type SyncDeck } from './deck-rules';
 import { type AccountsConfig, json, refuse } from './http';
 
@@ -13,24 +14,10 @@ export async function listDecks(config: AccountsConfig, userId: string): Promise
 }
 
 /** The decks of an upload, or why it is refused. */
-async function readUpload(
-  request: Request,
-  now: number,
-): Promise<readonly SyncDeck[] | { readonly status: number; readonly refused: string }> {
-  if (!(request.headers.get('content-type') ?? '').includes('application/json'))
-    return { status: 415, refused: 'send JSON' };
-  const declared = Number(request.headers.get('content-length') ?? '0');
-  if (declared > DECK_LIMITS.bodyBytes) return { status: 413, refused: 'the upload is too large' };
-  const raw = await request.text();
-  if (new TextEncoder().encode(raw).length > DECK_LIMITS.bodyBytes)
-    return { status: 413, refused: 'the upload is too large' };
-  let body: unknown;
-  try {
-    body = JSON.parse(raw);
-  } catch {
-    return { status: 400, refused: 'not JSON' };
-  }
-  const list = (body as { decks?: unknown } | null)?.decks;
+async function readUpload(request: Request, now: number): Promise<readonly SyncDeck[] | Refusal> {
+  const read = await readJson(request, DECK_LIMITS.bodyBytes);
+  if ('refused' in read) return read;
+  const list = (read.body as { decks?: unknown } | null)?.decks;
   if (!Array.isArray(list)) return { status: 400, refused: 'no "decks" list' };
   if (list.length > DECK_LIMITS.perRequest)
     return { status: 413, refused: `at most ${DECK_LIMITS.perRequest} decks at a time` };

@@ -53,6 +53,23 @@ test('the deck store lists newest first and replaces a deck saved under the same
   expect((await store.list()).map((d) => d.name)).toEqual(['Alpha']);
 });
 
+test('a saved deck is renamed by its id: the id stays, and the name of another deck is refused', async () => {
+  const clock = createVirtualClock();
+  const store = new MemoryDeckStore(clock.now);
+  const alpha = await store.save({ name: 'Alpha', text: '1 A' });
+  await store.save({ name: 'Beta', text: '1 B' });
+  clock.advance(1000);
+  const renamed = await store.save({ id: alpha.id, name: 'Gamma', text: '2 A' });
+  expect(renamed.id).toBe(alpha.id);
+  await expect(store.save({ id: alpha.id, name: 'Beta', text: '3 A' })).rejects.toThrow(
+    'you already have another deck named "Beta"',
+  );
+  expect((await store.list()).map((d) => [d.name, d.text])).toEqual([
+    ['Gamma', '2 A'],
+    ['Beta', '1 B'],
+  ]);
+});
+
 test('decks saved in the same millisecond get different ids', async () => {
   const store = new MemoryDeckStore(() => 5);
   const a = await store.save({ name: 'A', text: '' });

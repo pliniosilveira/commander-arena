@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useApp } from '../store-context';
 import { SettingsPanel } from './SettingsPanel';
 
 /**
@@ -7,6 +8,12 @@ import { SettingsPanel } from './SettingsPanel';
  */
 export function SettingsDock() {
   const [open, setOpen] = useState(false);
+  // This dialog lies over the game-over overlay, and over the log its recap opens at a line: it closes for both.
+  const over = useApp((s) => (s.snapshot?.view.result ?? null) !== null);
+  const line = useApp((s) => s.logLine);
+  useEffect(() => {
+    if (over || line !== null) setOpen(false);
+  }, [over, line]);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {

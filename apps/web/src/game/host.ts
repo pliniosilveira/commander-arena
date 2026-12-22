@@ -74,6 +74,8 @@ import {
   type Snapshot,
   type UnsupportedCard,
 } from './protocol';
+import { startTally, type Tally, tallyStep } from './recap';
+import { recapFor } from './recap-report';
 import { revealedCards } from './revealed-cards';
 import { HumanSeat, SerialQueue, stepsForSeat } from './seats';
 import { staticNotes } from './static-notes';
@@ -181,8 +183,12 @@ const UNDOABLE_ACTIONS: ReadonlySet<Action['kind']> = new Set([
   'orderTriggers',
 ]);
 
-/** True for the answer to the kicker question: undoable like the targets step of the same cast. */
-function answersKicker(action: Action, pending: GameState['pending']): boolean {
+/** True for the answer to the kicker question or to the splice question: undoable like the targets step of the same cast. */
+export function answersKicker(action: Action, pending: GameState['pending']): boolean {
+  // CR 702.47a, 601.2b: the cards spliced onto the Arcane spell are chosen as it is cast, so the answer is a step of the cast that Undo takes back.
+  if (action.kind === 'chooseCards' && pending?.kind === 'chooseCards') {
+    return pending.purpose === 'splice';
+  }
   return (
     (action.kind === 'acceptOptional' || action.kind === 'declineOptional') &&
     pending?.kind === 'confirmOptional' &&
@@ -228,6 +234,8 @@ interface UndoPoint {
   readonly state: GameState;
   readonly actions: number;
   readonly log: number;
+  /** What the recap had counted before the action. */
+  readonly tally: Tally | null;
   /** True for the point taken before a cast began; cancelling the cast returns to it. */
   readonly castStart: boolean;
 }
@@ -335,6 +343,10 @@ export class GameHost implements GameClient {
   private logId = 0;
   private aiFallbacks = new Map<number, number>();
   private undoStack: UndoPoint[] = [];
+  /** What the recap of the game counts (`recap.ts`, issue 1222); null before a game. */
+  private tally: Tally | null = null;
+  /** The AI players were asked to finish the game without the humans (`playOn`). */
+  private playedOn = false;
   private started: { options: NewGameOptions; opponents: readonly OpponentOptions[] } | null = null;
   private readonly tableSave: TableSaveStore | undefined;
   /** The changes not saved yet, of a game that is saved (`NewGameOptions.table`); null when this game is not saved. */
@@ -414,6 +426,8 @@ export class GameHost implements GameClient {
     this.actions = [];
     this.aiFallbacks = new Map();
     this.undoStack = [];
+    this.tally = null;
+    this.playedOn = false;
     // The host's seat, then each seat a human plays from another page. A link of the previous game is closed by this.
     const guests = opponents.flatMap((o, i) => (o.human === undefined ? [] : [i + 1]));
     this.outboxes = new Map([
@@ -467,6 +481,7 @@ export class GameHost implements GameClient {
     // The play-out workers load their code while the player looks at the opening hand.
     if (kind === 'normal' || kind === 'claude') this.playOuts?.warm?.();
     this.state = created.state;
+    this.tally = startTally(created.state);
     this.summary = honestySummary(config);
     return created;
   }
@@ -541,6 +556,7 @@ export class GameHost implements GameClient {
       this.takeOver(state, entry.seat);
       return;
     }
+    if (this.humansOut(state)) this.playedOn = true;
     const applied = applyAction(state, entry.seat, entry.action);
     if (!applied.ok) throw new Error(`The saved game does not replay: ${applied.error}`);
     this.state = applied.state;
@@ -726,6 +742,7 @@ export class GameHost implements GameClient {
       state,
       actions: this.actions.length,
       log: this.hostOutbox().logAll.length,
+      tally: this.tally,
       castStart: action.kind === 'castSpell' || action.kind === 'activate',
     };
     this.state = applied.state;
@@ -742,6 +759,27 @@ export class GameHost implements GameClient {
     const answer = this.snapshot(seat, null);
     this.pushOthers(seat);
     return answer;
+  }
+
+  async playOn(): Promise<Snapshot> {
+    return this.job(async () => {
+      const state = this.requireState();
+      if (state.result !== null || !this.humansOut(state)) {
+        return this.snapshot(
+          HOST_SEAT,
+          'The AI players finish a game only once every human has left it.',
+        );
+      }
+      this.playedOn = true;
+      this.undoStack = [];
+      const steps = await this.runAi(true);
+      const answer = this.snapshot(
+        HOST_SEAT,
+        steps === 0 ? 'The AI players cannot go on with this game.' : null,
+      );
+      this.pushOthers(HOST_SEAT);
+      return answer;
+    });
   }
 
   /**
@@ -838,6 +876,7 @@ export class GameHost implements GameClient {
       const log = this.hostOutbox().logAll;
       this.state = point.state;
       this.actions.length = point.actions;
+      this.tally = point.tally;
       log.length = point.log;
       return this.snapshot(HOST_SEAT, null, [...log]);
     });
@@ -916,14 +955,17 @@ export class GameHost implements GameClient {
     };
   }
 
-  /** Lets the AI answer while it is the one being asked; the number of AI actions applied. */
-  private async runAi(): Promise<number> {
+  /**
+   * Lets the AI answer while it is the one being asked; the number of AI actions applied. It stops once every human has lost;
+   * `alone` (`playOn`): it goes on without them, up to its next action that is not a pass or the next turn.
+   */
+  private async runAi(alone = false): Promise<number> {
     let steps = 0;
     let guard = 0;
     while (
       this.state !== null &&
       this.state.result === null &&
-      !this.humansOut(this.state) &&
+      (alone || !this.humansOut(this.state)) &&
       this.state.pending !== null &&
       !this.outboxes.has(this.state.pending.seat) &&
       guard < this.maxAiSteps
@@ -975,6 +1017,8 @@ export class GameHost implements GameClient {
       this.addStep({ seat, action, events: applied.events });
       const at = { index: this.actions.length - 1, seat };
       this.logFor(before, applied.state, applied.events, action, at);
+      const turned = applied.state.turn.number !== before.turn.number;
+      if (alone && (action.kind !== 'pass' || turned)) break;
     }
     return steps;
   }
@@ -1036,7 +1080,7 @@ export class GameHost implements GameClient {
     this.aiFallbacks.set(seat, (this.aiFallbacks.get(seat) ?? 0) + 1);
   }
 
-  /** Writes the log lines of `events` for each human seat, in its own words: "you" is that seat. */
+  /** Writes the log lines of `events` for each human seat, in its own words ("you" is that seat), and counts an action for the recap. */
   private logFor(
     before: GameState,
     after: GameState,
@@ -1044,6 +1088,10 @@ export class GameHost implements GameClient {
     action?: Action,
     actionAt?: LogEntry['action'],
   ): void {
+    if (this.tally !== null && action !== undefined && actionAt !== undefined) {
+      const step = { before, after, events, action, index: actionAt.index };
+      this.tally = tallyStep(this.tally, step);
+    }
     for (const [seat, box] of this.outboxes) {
       box.add(
         describeEvents(events, before, after, seat, action).map((described) => ({
@@ -1076,6 +1124,14 @@ export class GameHost implements GameClient {
     const typeChanges = typeChangeNotes(state, view);
     const looked = lookedCards(state, seat);
     const claude = this.claudeStatus();
+    const recap = this.tally === null ? null : recapFor(this.tally, state, seat, this.playedOn);
+    const playOn = this.playedOn
+      ? state.result === null
+        ? 'running'
+        : 'finished'
+      : state.result === null && this.humansOut(state)
+        ? 'offered'
+        : null;
     const revealed = revealedCards(
       state,
       steps.flatMap((step) => step.events),
@@ -1088,6 +1144,8 @@ export class GameHost implements GameClient {
       ...(Object.keys(typeChanges).length === 0 ? {} : { typeChanges }),
       ...(looked.length === 0 ? {} : { lookedCards: looked }),
       ...(revealed.length === 0 ? {} : { revealed }),
+      ...(recap === null ? {} : { recap }),
+      ...(playOn === null ? {} : { playOn }),
       steps: shared ? stepsForSeat(steps, seat) : steps,
       log,
       actionCount: this.actions.length,

@@ -113,7 +113,8 @@ function faceNameIn(state: GameState, id: ObjectId, face: number): string | null
   return def.faces[face]?.name ?? null;
 }
 
-function nameIn(state: GameState, id: ObjectId): string | null {
+/** The name the log gives an object, which both players may read; null when the state does not know it. */
+export function nameIn(state: GameState, id: ObjectId): string | null {
   const obj = state.objects[id];
   // An object that is gone (a token that ceased to exist, a permanent that left) keeps its
   // last-known name (CR 113.7a).
@@ -1719,6 +1720,15 @@ export function describeEvent(
         event.seat,
         [],
         'CR 701.20',
+      );
+    case 'spliced':
+      // CR 702.47a (Splice): the cards were revealed (the event before this one); this says what for.
+      return line(
+        'major',
+        `${who(event.seat)} ${verb(event.seat, 'splice', 'splices')} ${joinNames(event.names)} onto the spell.`,
+        event.seat,
+        [],
+        'CR 702.47',
       );
     case 'pilesSeparated':
       // CR 700.3 (D-303): the piles are public (the cards were revealed and are still in the library).

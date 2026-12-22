@@ -96,7 +96,7 @@ function Join({ guest }: { guest: GuestMultiplayer }) {
   async function join() {
     if (deck === null) return;
     const replay = await prepare(deck);
-    if (replay !== null) guest.join(name, replay);
+    if (replay !== null) guest.join(name, replay, deck);
   }
 
   async function chose(id: string) {
@@ -105,7 +105,7 @@ function Join({ guest }: { guest: GuestMultiplayer }) {
     if (!joined) return;
     // Already at the table: the host checks the new deck.
     const replay = await prepare(id);
-    if (replay !== null) guest.changeDeck(replay);
+    if (replay !== null) guest.changeDeck(replay, id);
   }
 
   const ready = status.kind === 'lobby' && status.ready;
