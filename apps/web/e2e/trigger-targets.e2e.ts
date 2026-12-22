@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { pressPrimary } from './harness/locators';
 import { toggleSetting } from './harness/settings';
 import { settled } from './harness/settle';
 
@@ -20,11 +21,7 @@ const S_NONE = 6;
 const REAPER = 'SYNTHETIC Reaper Imp';
 
 const primary = (page: Page) => page.locator('.dec-bar [data-dec-primary]');
-/** Presses the bar's primary button if there is an enabled one right now; never waits for it. */
-const press = (page: Page) =>
-  primary(page)
-    .click({ timeout: 150 })
-    .catch(() => undefined);
+const press = pressPrimary;
 const discardDialog = (page: Page) => page.getByRole('dialog', { name: /^Discard/ });
 const logText = (page: Page) => page.getByRole('log');
 const prompt = (page: Page) => page.locator('.dec-prompt');

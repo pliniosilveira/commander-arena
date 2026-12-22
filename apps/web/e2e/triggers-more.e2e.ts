@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { pressPrimary } from './harness/locators';
 import { toggleSetting, undoEnabled } from './harness/settings';
 import { settled } from './harness/settle';
 
@@ -16,18 +17,13 @@ const game = (seed: number) =>
 
 const SEED = { combatTrigger: 2, unlessPays: 4 };
 
-const primary = (page: Page) => page.locator('.dec-bar [data-dec-primary]');
 const stack = (page: Page) => page.getByRole('region', { name: 'Stack', exact: true });
 const unlessDialog = (page: Page) => page.getByRole('dialog', { name: 'Unless you pay' });
 const optionalDialog = (page: Page) => page.getByRole('dialog', { name: 'Optional ability' });
 const discardDialog = (page: Page) => page.getByRole('dialog', { name: /^Discard/ });
 const logText = (page: Page) => page.getByRole('log');
 
-/** Presses the bar's primary button if there is an enabled one right now; never waits for it. */
-const press = (page: Page) =>
-  primary(page)
-    .click({ timeout: 150 })
-    .catch(() => undefined);
+const press = pressPrimary;
 
 /** Starts the game with Full Control on, so our own triggers stay on the stack. */
 async function start(page: Page, seed: number): Promise<void> {

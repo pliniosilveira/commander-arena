@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { handCard, mine } from './harness/locators';
+import { handCard, mine, pressPrimary } from './harness/locators';
 import { leaveHand } from './harness/pointer';
 import { settled } from './harness/settle';
 
@@ -20,12 +20,7 @@ const LAND_SEED = 1;
 const SHOCK_SEED = 1;
 
 const LANDS = /Mountain|Plains|Island|Forest|Swamp|Sol Ring/;
-const primary = (page: Page) => page.locator('.dec-bar [data-dec-primary]');
-/** Presses the bar's primary button if there is an enabled one right now; never waits for it. */
-const press = (page: Page) =>
-  primary(page)
-    .click({ timeout: 150 })
-    .catch(() => undefined);
+const press = pressPrimary;
 const discardDialog = (page: Page) => page.getByRole('dialog', { name: /^Discard/ });
 const chooser = (page: Page) => page.locator('.dec-ability-chooser');
 const logText = (page: Page) => page.getByRole('log');

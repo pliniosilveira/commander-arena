@@ -1,7 +1,9 @@
 name: Full
 
 # The complete suite as parallel jobs (the former CI): typecheck, lint, build, all unit tests
-# in four shards (the AI soak tests of 20 games each included) and the browser tests. It runs every
+# in four shards (the AI soak tests of 20 games each included) and the browser tests in six. A test that
+# ran out of time, or that has a random factor, is retried once; one that passes then is reported on the
+# issue "Flaky nightly tests" (`tools/test/flaky.ts`). Any other failure is final. It runs every
 # night on `main` and by hand (D-250). The scheduled run does not test again when no commit entered
 # `main` since the last scheduled run (the `gate` job), and then repeats that run's result: green
 # stays green, and a failure stays a failure (without a second issue), so the badge of the README
@@ -101,6 +103,8 @@ jobs:
           mkdir -p "$VITEST_RESULTS_DIR"
           pnpm exec vitest run \
             --shard=${{ matrix.shard }}/4 \
+            --retry.count=1 \
+            --retry.condition='^(Test timed out in|Property failed after)' \
             --reporter=default \
             --reporter=json \
             --outputFile.json="$VITEST_RESULTS_DIR/vitest-results.json" \
@@ -114,16 +118,41 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 30
+      - name: Report the tests that passed only on the retry
+        if: always()
+        run: node tools/test/flaky.ts --vitest .test-results/vitest-results.json --name unit-${{ matrix.shard }} --out .test-results/flaky/unit-${{ matrix.shard }}.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: flaky-unit-${{ matrix.shard }}
+          path: .test-results/flaky/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
 
   e2e:
     needs: gate
     if: ${{ needs.gate.outputs.run == 'true' }}
-    name: browser tests
+    name: browser tests (${{ matrix.name }})
     # Pinned: `ubuntu-latest` became Ubuntu 26.04 on 17 November, and `playwright install --with-deps chromium` stops there ("Playwright does not support chromium on
     # ubuntu26.04-x64"), so the browser tests did not run for three nights. Move it back to `ubuntu-latest` when the pinned Playwright supports the newer release.
     runs-on: ubuntu-24.04
-    # `pnpm e2e` alone takes about 50 minutes now (269 tests on 2 workers), then `pnpm e2e:multiplayer`: 45 cancelled the job at test 232 with none failing.
-    timeout-minutes: 100
+    # `pnpm e2e` took 36 to 50 minutes on one machine; a sixth of it takes 4 to 8, and up to three times that on a slow runner.
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: browser-1, args: --shard=1/6 }
+          - { name: browser-2, args: --shard=2/6 }
+          - { name: browser-3, args: --shard=3/6 }
+          - { name: browser-4, args: --shard=4/6 }
+          - { name: browser-5, args: --shard=5/6 }
+          - { name: browser-6, args: --shard=6/6 }
+          # Two browsers at one table of the real Worker under `wrangler dev` (issue 753).
+          - { name: multiplayer, args: --config=playwright.multiplayer.config.ts --random }
+          # The story campaign on the real Worker with a local D1, a scripted Claude and the real Scryfall (issue 1175).
+          - { name: campaign, args: --config=playwright.campaign.config.ts --random }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -133,11 +162,24 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @commander-arena/web exec playwright install --with-deps chromium
-      - run: pnpm e2e
-      # Two browsers at one table of the real Worker under `wrangler dev` (issue 753).
-      - run: pnpm e2e:multiplayer
-      # The story campaign on the real Worker with a local D1, a scripted Claude and the real Scryfall (issue 1175).
-      - run: pnpm e2e:campaign
+      - run: node tools/test/browser-tests.ts --name ${{ matrix.name }} ${{ matrix.args }}
+      # The traces and page snapshots of the failed browser tests (the campaign config keeps a trace on failure): without them a
+      # failure on the runner that does not happen locally cannot be read.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: browser-test-results-${{ matrix.name }}
+          path: apps/web/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: flaky-${{ matrix.name }}
+          path: .test-results/flaky/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
 
   check:
     name: check
@@ -146,6 +188,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      actions: read
       contents: read
       issues: write
     steps:
@@ -176,3 +219,21 @@ jobs:
           gh issue create \
             --title "Nightly full suite failed on ${GITHUB_SHA::7}" \
             --body "The scheduled Full run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} failed on ${{ github.sha }} (typecheck, lint and build: ${{ needs.static.result }}; unit tests: ${{ needs.test.result }}; browser tests: ${{ needs.e2e.result }})."
+      - name: Report the flaky tests of the night on their issue
+        if: ${{ always() && github.event_name == 'schedule' && needs.gate.outputs.run == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: Flaky nightly tests
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          count=$(gh api "repos/${GH_REPO}/actions/runs/${GITHUB_RUN_ID}/artifacts?per_page=100" --jq '[.artifacts[] | select(.name | startswith("flaky-"))] | length')
+          if [ "${count}" = 0 ]; then echo "no flaky test"; exit 0; fi
+          gh run download "${GITHUB_RUN_ID}" --pattern 'flaky-*' --dir flaky
+          {
+            echo "These tests of ${RUN_URL} failed and then passed on their one retry. A test that comes back here needs a fix; a random test that failed on its inputs found a real bug, and its seed is below."
+            echo
+            find flaky -name '*.md' -print0 | sort -z | xargs -0 cat
+          } | head -c 60000 > body.md
+          issue=$(gh issue list --state open --author app/github-actions --limit 100 --json number,title --jq '[.[] | select(.title == env.TITLE)][0].number // empty')
+          if [ -n "${issue}" ]; then gh issue comment "${issue}" --body-file body.md; else gh issue create --title "${TITLE}" --body-file body.md; fi

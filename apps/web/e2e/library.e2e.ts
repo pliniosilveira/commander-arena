@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { pressPrimary } from './harness/locators';
 import { toggleSetting } from './harness/settings';
 import { settled } from './harness/settle';
 
@@ -18,11 +19,7 @@ const SEED = { scry: 4, surveil: 1, putOnTop: 4 };
 const LANDS = 'Island|Swamp|Sol Ring';
 
 const primary = (page: Page) => page.locator('.dec-bar [data-dec-primary]');
-/** Presses the bar's primary button if there is an enabled one right now; never waits for it. */
-const press = (page: Page) =>
-  primary(page)
-    .click({ timeout: 150 })
-    .catch(() => undefined);
+const press = pressPrimary;
 const discardDialog = (page: Page) => page.getByRole('dialog', { name: /^Discard/ });
 const logText = (page: Page) => page.getByRole('log');
 const arrangeDialog = (page: Page, prompt: RegExp) => page.getByRole('dialog', { name: prompt });

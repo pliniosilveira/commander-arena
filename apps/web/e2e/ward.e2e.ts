@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { handCard, permanentTarget } from './harness/locators';
+import { handCard, permanentTarget, pressPrimary } from './harness/locators';
 import { settled } from './harness/settle';
 
 /**
@@ -17,11 +17,7 @@ const S_PAY = 10;
 const S_LEGEND = 17;
 
 const primary = (page: Page) => page.locator('.dec-bar [data-dec-primary]');
-/** Presses the bar's primary button if there is an enabled one right now; never waits for it. */
-const press = (page: Page) =>
-  primary(page)
-    .click({ timeout: 400 })
-    .catch(() => undefined);
+const press = pressPrimary;
 const discardDialog = (page: Page) => page.getByRole('dialog', { name: /^Discard/ });
 const wardDialog = (page: Page) => page.getByRole('dialog', { name: 'Ward' });
 const legendPanel = (page: Page) => page.getByRole('region', { name: 'Legend rule' });
