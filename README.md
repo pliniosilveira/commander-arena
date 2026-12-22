@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="apps/web/public/logo.svg" alt="" width="96" height="96">
+
 # Commander Arena
 
 **Play Magic: The Gathering Commander in your browser.**<br>

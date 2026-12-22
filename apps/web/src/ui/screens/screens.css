@@ -658,6 +658,14 @@
   justify-content: space-between;
   gap: 12px;
 }
+.scr-menu-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.scr-menu-brand img {
+  flex: none;
+}
 .scr-avatar {
   flex: none;
   width: 44px;
