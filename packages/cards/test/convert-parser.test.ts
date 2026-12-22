@@ -3098,6 +3098,7 @@ describe('unmatched abilities', () => {
       'static.keeps-damage',
       'static.graveyard-cards-cant-be-targeted',
       'static.attached-cant-be-targeted-by-opponents',
+      'static.cant-be-targeted-by-sources',
       'static.stun-counters-cant-be-removed',
       'static.triggers-additional-time-damaged',
       'static.triggers-additional-time-combat-damage',

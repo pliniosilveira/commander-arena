@@ -3121,6 +3121,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'graveyardCardsCantBeTargeted',
     // Shielding Plax (CR 115.1, 303.4b): "Enchanted creature can't be the target of spells or abilities your opponents control."
     'attachedCantBeTargetedByOpponents',
+    // CR 115.1, 105.2 (Gaea's Revenge): "~ can't be the target of nongreen spells or abilities from nongreen sources."
+    'cantBeTargetedBySources',
     // "The \"legend rule\" doesn't apply to Slivers you control." (CR 704.5j).
     'legendRuleDoesntApply',
     // Space Beleren (Unfinity): "Space sculptor", the sectors alpha, beta and gamma.
@@ -5477,6 +5479,8 @@ export const STATIC_KINDS = [
   'graveyardCardsCantBeTargeted',
   /** "Enchanted creature can't be the target of spells or abilities your opponents control" (CR 115.1, 303.4b, Shielding Plax): the engine's `attachedCantBeTargetedByOpponents`. */
   'attachedCantBeTargetedByOpponents',
+  /** "~ can't be the target of nongreen spells or abilities from nongreen sources" (CR 115.1, 105.2, Gaea's Revenge): the engine's `cantBeTargetedBySources`. */
+  'cantBeTargetedBySources',
   /** "The \"legend rule\" doesn't apply to Slivers you control" (CR 704.5j): the engine's `legendRuleDoesntApply`. */
   'legendRuleDoesntApply',
   /** "Space sculptor" (Space Beleren): the engine's `spaceSculptor`. */

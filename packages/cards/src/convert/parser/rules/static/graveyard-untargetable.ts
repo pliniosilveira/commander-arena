@@ -2,8 +2,8 @@
  * Static ability rule of group E1 (From Cute to Brute, Dennick, Pious Apprentice): "Cards in graveyards can't be the targets of spells or abilities." (CR 115.1, 604.1). It is one whole
  * line, a static ability of the permanent that restricts targeting for every player.
  */
-import { pattern } from '../../combinators';
-import type { IrStatic } from '../../ir/types';
+import { fail, pattern } from '../../combinators';
+import type { IrSourceQuality, IrStatic, IrStaticEffect } from '../../ir/types';
 import { defineRule, spanned } from '../registry';
 import { staticOf, subjectNoun } from './angels-words';
 
@@ -98,7 +98,134 @@ export const STATIC_ATTACHED_CANT_BE_TARGETED_BY_OPPONENTS = defineRule<IrStatic
   },
 });
 
+const COLOR_WORD = '(?:white|blue|black|red|green)';
+const QUALITY = `(?:non${COLOR_WORD}|${COLOR_WORD}(?: or ${COLOR_WORD})*)`;
+const OPPONENTS = ' your opponents control';
+
+/** "nongreen" is the colors it excludes, "black or red" the colors it needs (CR 105.2). */
+function qualityOf(words: string): IrSourceQuality {
+  const lower = words.toLowerCase();
+  return lower.startsWith('non')
+    ? { notColors: [lower.slice(3)] }
+    : { colors: lower.split(' or ') };
+}
+
+/**
+ * `static.cant-be-targeted-by-sources`: "~ can't be the target of nongreen spells or abilities from nongreen sources." (Gaea's Revenge; CR 115.1, 105.2, 604.1: the spells and abilities
+ * whose source has the color, or lacks it). Also "white spells or abilities from white sources", "... spells your opponents control or abilities from ... sources your opponents control"
+ * (Thrun), "black or red spells your opponents control", "blue or black spells", "abilities your opponents control" and "abilities from artifact sources your opponents control". One
+ * whole line. Not read: another subject, Aura or Wall spells, "unless", a duration or condition, two different qualities for spells and abilities, no period.
+ */
+export const STATIC_CANT_BE_TARGETED_BY_SOURCES = defineRule<IrStatic>({
+  id: 'static.cant-be-targeted-by-sources',
+  family: 'static',
+  leading: ['~'],
+  cites: ['CR 115.1 (Targets)', 'CR 105.2 (Colors)', 'CR 604.1 (Handling Static Abilities)'],
+  examples: [
+    "~ can't be the target of white spells or abilities from white sources.",
+    "~ can't be the target of nongreen spells or abilities from nongreen sources.",
+    "~ can't be the target of nongreen spells your opponents control or abilities from nongreen sources your opponents control.",
+    "~ can't be the target of black or red spells your opponents control.",
+    "~ can't be the target of blue or black spells.",
+    "~ can't be the target of abilities your opponents control.",
+    "~ can't be the target of abilities from artifact sources your opponents control.",
+    '~ can\u2019t be the target of red spells or abilities from red sources.',
+  ],
+  rejects: [
+    "~ can't be the target of white spells or abilities from white sources",
+    "~ can't be the target of white spells or abilities from blue sources.",
+    "~ can't be the target of nongreen spells or abilities from green sources.",
+    "~ can't be the target of white spells your opponents control or abilities from white sources.",
+    "~ can't be the target of spells or abilities.",
+    "~ can't be the target of Aura spells.",
+    "~ can't be the target of spells that can target only Walls or of abilities that can target only Walls.",
+    "~ can't be the target of spells unless it attacked or blocked this turn.",
+    "~ can't be the target of abilities.",
+    "~ can't be the target of abilities from red sources your opponents control.",
+    "~ can't be the target of white spells or abilities from white sources this turn.",
+    "Enchanted creature can't be the target of white spells or abilities from white sources.",
+  ],
+  parse: (ctx, pos) => {
+    const lead = pattern(/~ can['\u2019]t be the target of /iu)(ctx, pos);
+    if (!lead.ok) return fail(ctx, pos);
+    const forms: readonly {
+      readonly re: RegExp;
+      readonly read: (m: RegExpExecArray) => IrStaticEffect | null;
+    }[] = [
+      {
+        re: new RegExp(`(${QUALITY}) spells or abilities from (${QUALITY}) sources\\.`, 'iuy'),
+        read: (m) =>
+          (m[1] ?? '').toLowerCase() === (m[2] ?? '').toLowerCase()
+            ? {
+                kind: 'cantBeTargetedBySources',
+                spells: qualityOf(m[1] ?? ''),
+                abilities: qualityOf(m[1] ?? ''),
+              }
+            : null,
+      },
+      {
+        re: new RegExp(
+          `(${QUALITY}) spells${OPPONENTS} or abilities from (${QUALITY}) sources${OPPONENTS}\\.`,
+          'iuy',
+        ),
+        read: (m) =>
+          (m[1] ?? '').toLowerCase() === (m[2] ?? '').toLowerCase()
+            ? {
+                kind: 'cantBeTargetedBySources',
+                spells: qualityOf(m[1] ?? ''),
+                abilities: qualityOf(m[1] ?? ''),
+                opponentsOnly: true,
+              }
+            : null,
+      },
+      {
+        re: new RegExp(`(${QUALITY}) spells(${OPPONENTS})?\\.`, 'iuy'),
+        read: (m) => ({
+          kind: 'cantBeTargetedBySources',
+          spells: qualityOf(m[1] ?? ''),
+          ...(m[2] === undefined ? {} : { opponentsOnly: true as const }),
+        }),
+      },
+      {
+        re: new RegExp(`abilities${OPPONENTS}\\.`, 'iuy'),
+        read: () => ({ kind: 'cantBeTargetedBySources', abilities: {}, opponentsOnly: true }),
+      },
+      {
+        re: new RegExp(`abilities from artifact sources${OPPONENTS}\\.`, 'iuy'),
+        read: () => ({
+          kind: 'cantBeTargetedBySources',
+          abilities: { types: ['artifact'] },
+          opponentsOnly: true,
+        }),
+      },
+    ];
+    const rest = ctx.text.slice(lead.pos);
+    for (const form of forms) {
+      form.re.lastIndex = 0;
+      const m = form.re.exec(rest);
+      if (m === null || m.index !== 0) continue;
+      const effect = form.read(m);
+      if (effect === null) continue;
+      const end = lead.pos + m[0].length;
+      const id = 'static.cant-be-targeted-by-sources';
+      return {
+        ok: true,
+        value: staticOf(
+          id,
+          subjectNoun('self', '~', { start: pos, end: pos + 1 }, id),
+          [effect],
+          pos,
+          end,
+        ),
+        pos: end,
+      };
+    }
+    return fail(ctx, pos);
+  },
+});
+
 export const GRAVEYARD_UNTARGETABLE_STATIC_RULES = [
   STATIC_GRAVEYARD_CARDS_CANT_BE_TARGETED,
   STATIC_ATTACHED_CANT_BE_TARGETED_BY_OPPONENTS,
+  STATIC_CANT_BE_TARGETED_BY_SOURCES,
 ];

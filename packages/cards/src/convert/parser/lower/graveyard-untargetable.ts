@@ -2,8 +2,8 @@
  * Lowering of group E1 (Dennick, Pious Apprentice): "Cards in graveyards can't be the targets of spells or abilities." (CR 115.1, 604.1): the engine's static
  * `graveyardCardsCantBeTargeted`.
  */
-import type { Ability } from '@commander-arena/engine';
-import type { IrAbility, IrStaticEffect } from '../ir/types';
+import type { Ability, CardType, Color, SourceQuality } from '@commander-arena/engine';
+import type { IrAbility, IrSourceQuality, IrStaticEffect } from '../ir/types';
 import { type FeatureRef, missingFeatures } from './features';
 import type { LowerFailure, LowerResult } from './types';
 
@@ -63,9 +63,69 @@ export function lowerAttachedUntargetable(ability: Static): LowerResult<readonly
   };
 }
 
+export const isSourceUntargetable = (effect: IrStaticEffect): boolean =>
+  effect.kind === 'cantBeTargetedBySources';
+
+const COLOR_LETTER: Readonly<Record<string, Color>> = {
+  white: 'W',
+  blue: 'U',
+  black: 'B',
+  red: 'R',
+  green: 'G',
+};
+
+function qualityOf(quality: IrSourceQuality | undefined): SourceQuality | undefined {
+  if (quality === undefined) return undefined;
+  const letters = (words: readonly string[] | undefined) =>
+    words?.map((w) => COLOR_LETTER[w.toLowerCase()]).filter((c): c is Color => c !== undefined);
+  const colors = letters(quality.colors);
+  const notColors = letters(quality.notColors);
+  const types = quality.types?.map((t) => t.toLowerCase() as CardType);
+  return {
+    ...(colors === undefined ? {} : { colors }),
+    ...(notColors === undefined ? {} : { notColors }),
+    ...(types === undefined ? {} : { types }),
+  };
+}
+
+/** Gaea's Revenge, Thrun (CR 115.1, 105.2): one whole sentence, the engine's static of the permanent itself. */
+export function lowerSourceUntargetable(ability: Static): LowerResult<readonly Ability[]> {
+  const { statement } = ability;
+  const [effect, ...more] = statement.effects;
+  if (
+    effect === undefined ||
+    effect.kind !== 'cantBeTargetedBySources' ||
+    more.length > 0 ||
+    statement.also !== undefined ||
+    statement.condition !== undefined
+  ) {
+    return failed(ability);
+  }
+  const needed = missingFeatures(['ability:static', 'static:cantBeTargetedBySources']);
+  if (needed.length > 0) return failed(ability, needed);
+  const spells = qualityOf(effect.spells);
+  const abilities = qualityOf(effect.abilities);
+  return {
+    ok: true,
+    value: [
+      {
+        kind: 'static',
+        static: {
+          kind: 'cantBeTargetedBySources',
+          ...(spells === undefined ? {} : { spells }),
+          ...(abilities === undefined ? {} : { abilities }),
+          ...(effect.opponentsOnly === true ? { opponentsOnly: true as const } : {}),
+        },
+      },
+    ],
+    rule: ability.rule,
+  };
+}
+
 /** Features the lowerings of this file can name, for the dimension test. */
 export const GRAVEYARD_UNTARGETABLE_NEEDS: readonly FeatureRef[] = [
   'ability:static',
   'static:graveyardCardsCantBeTargeted',
   'static:attachedCantBeTargetedByOpponents',
+  'static:cantBeTargetedBySources',
 ];
