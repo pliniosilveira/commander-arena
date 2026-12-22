@@ -138,6 +138,15 @@ jobs:
       - run: pnpm e2e:multiplayer
       # The story campaign on the real Worker with a local D1, a scripted Claude and the real Scryfall (issue 1175).
       - run: pnpm e2e:campaign
+      # The traces and page snapshots of the failed browser tests (the campaign config keeps a trace on failure): without them a
+      # failure on the runner that does not happen locally cannot be read.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: browser-test-results
+          path: apps/web/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
 
   check:
     name: check
