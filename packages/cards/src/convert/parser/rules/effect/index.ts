@@ -321,6 +321,7 @@ import { LEAD_BASE_PT_GAINS_EFFECT_RULES } from './lead-base-pt-gains';
 import { LEAD_GAIN_NEXT_TURN_EFFECT_RULES } from './lead-gain-next-turn';
 import { LEAD_PUMP_GRANT_ABILITY_RULES } from './lead-pump-grant-ability-all';
 import { LEAD_SELF_BASE_PT_RULES } from './lead-self-base-pt';
+import { LEARN_EFFECT_RULES } from './learn';
 import { LEAVES_RETURN_THIS_CARD_EFFECT_RULES } from './leaves-return-this-card';
 import { LEGENDS_LEGACY_EFFECT_RULES } from './legends-legacy';
 import { LIBRARY_RULES } from './library';
@@ -2834,6 +2835,7 @@ export const EFFECT_RULES = [
   ...SAME_COUNTERS_EFFECT_RULES,
   // Issue 160 (D-627): "Populate".
   ...POPULATE_EFFECT_RULES,
+  ...LEARN_EFFECT_RULES,
   ...CLOAK_EFFECT_RULES,
   ...EACH_RETURNS_EFFECT_RULES,
   ...CHOOSE_A_PLAYER_EFFECT_RULES,
