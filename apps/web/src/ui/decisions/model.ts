@@ -27,6 +27,7 @@ import {
   attackButtonLabel,
   attackedSeats,
   clickAttackCandidate,
+  goadedText,
   heldAttackers,
   isRequiredAttacker,
   mustAttackText,
@@ -852,6 +853,20 @@ function handlers(
       const table = view.seats.length > 2;
       const nameTarget = (target: AttackTarget) =>
         attackTargetLabel(target, index, view.viewer, view.seats.length);
+      // CR 701.15b: a goaded creature says so and by whom, since "must attack" alone does not say why (issue 1098).
+      const goadersOf = (id: ObjectId) => view.battlefield.find((o) => o.id === id)?.goadedBy ?? [];
+      const goadLine = (id: ObjectId) =>
+        goadedText(
+          nameOf(index, id),
+          goadersOf(id).map((seat) => seatLabel(seat, view.viewer, view.seats.length)),
+        );
+      const requiredText = (ids: readonly ObjectId[]) => {
+        const others = ids.filter((id) => goadersOf(id).length === 0);
+        return [
+          ...(others.length === 0 ? [] : [mustAttackText(others.map((id) => nameOf(index, id)))]),
+          ...ids.filter((id) => goadersOf(id).length > 0).map(goadLine),
+        ].join(' ');
+      };
       // A click on a player or a planeswalker: the creature aimed attacks it, and so will the creatures chosen next.
       const aimAtTarget = (target: AttackTarget, everyone = false) => {
         if (hideTargets) return;
@@ -865,7 +880,10 @@ function handlers(
         }
         const result = aimAt({ attacks: ui.attacks, aiming }, d.candidates, target);
         if (result.refused && aiming !== null) {
-          ctl.explain?.(`${nameOf(index, aiming)} can't attack ${nameTarget(target)}.`);
+          const goaded = target.kind === 'player' && goadersOf(aiming).includes(target.seat);
+          ctl.explain?.(
+            `${nameOf(index, aiming)} can't attack ${nameTarget(target)}.${goaded ? ` ${goadLine(aiming)}` : ''}`,
+          );
           return;
         }
         update((u) => ({
@@ -874,6 +892,8 @@ function handlers(
           attacks: aimAt({ attacks: u.attacks, aiming }, d.candidates, target).attacks,
         }));
       };
+      // CR 500.8: an added combat asks the same question again, so it says that it is one (issue 1141: Bumi's was missed).
+      const extra = view.addedPhase === true ? 'Extra combat! ' : '';
       // Every creature that can attack is attacking: the same button then clears the attack (but for the required ones).
       const allPicked =
         d.candidates.length > 0 && d.candidates.every((c) => picked.has(c.attacker));
@@ -906,9 +926,7 @@ function handlers(
             // CR 508.1d: a creature that attacks each combat if able stays in the attack; a click can still aim it.
             if (picked.has(id) && isRequiredAttacker(d, id)) {
               ctl.explain?.(
-                chosen
-                  ? `${nameOf(index, id)} was chosen to attack.`
-                  : mustAttackText([nameOf(index, id)]),
+                chosen ? `${nameOf(index, id)} was chosen to attack.` : requiredText([id]),
               );
               if (!hideTargets) update((u) => ({ ...u, aiming: id }));
               return;
@@ -946,8 +964,8 @@ function handlers(
             : d.attackingPlayer !== undefined
               ? chooseAttackersPrompt(d.attackingPlayer, view.viewer, view.seats.length)
               : d.candidates.length === 0
-                ? 'No creature can attack.'
-                : 'Declare attackers.',
+                ? `${extra}No creature can attack.`
+                : `${extra}Declare attackers.`,
           [
             // The creatures are chosen: they cannot be added to or taken out of the attack.
             ...(chosen
@@ -994,10 +1012,7 @@ function handlers(
                   ? `${chooseAttackersDetail({
                       chosen: ui.attacks.length,
                       mustAttackWithOne: d.mustAttackWithOne === true,
-                      required:
-                        d.mustAttack.length === 0
-                          ? null
-                          : mustAttackText(d.mustAttack.map((id) => nameOf(index, id))),
+                      required: d.mustAttack.length === 0 ? null : requiredText(d.mustAttack),
                       attackingPlayer: d.attackingPlayer,
                       viewer: view.viewer,
                       seatCount: view.seats.length,
@@ -1011,9 +1026,7 @@ function handlers(
                         : chosen
                           ? 'Click a creature, then a player or planeswalker, to change what it attacks.'
                           : `${plural(ui.attacks.length, 'creature')} attacking.${
-                              d.mustAttack.length === 0
-                                ? ''
-                                : ` ${mustAttackText(d.mustAttack.map((id) => nameOf(index, id)))}`
+                              d.mustAttack.length === 0 ? '' : ` ${requiredText(d.mustAttack)}`
                             }`
                     }${aimLine === null ? '' : ` ${aimLine}`}${taxLine === null ? '' : ` ${taxLine}`}`,
           },
