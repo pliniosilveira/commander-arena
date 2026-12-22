@@ -8,11 +8,12 @@ import { SettingsPanel } from './SettingsPanel';
  */
 export function SettingsDock() {
   const [open, setOpen] = useState(false);
-  // The recap of an ended game opens the log at a line: this dialog, open since a concession, would lie over it.
+  // This dialog lies over the game-over overlay, and over the log its recap opens at a line: it closes for both.
+  const over = useApp((s) => (s.snapshot?.view.result ?? null) !== null);
   const line = useApp((s) => s.logLine);
   useEffect(() => {
-    if (line !== null) setOpen(false);
-  }, [line]);
+    if (over || line !== null) setOpen(false);
+  }, [over, line]);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {

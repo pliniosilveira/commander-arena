@@ -290,7 +290,8 @@
   /* The column is never wider than the screen, whatever the recap's tables hold: they scroll inside it. */
   grid-template-columns: minmax(0, 1fr);
   place-items: safe center;
-  padding: 16px;
+  /* The end of a long recap scrolls clear of the row of buttons at the bottom right. */
+  padding: 16px 16px 56px;
   overflow-y: auto;
   background: rgb(0 0 0 / 0.55);
 }

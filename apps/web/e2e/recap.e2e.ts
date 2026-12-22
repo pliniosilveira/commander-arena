@@ -26,6 +26,8 @@ test('the recap of a finished game is read by keyboard and opens the log at a mo
 
   const over = page.locator('.scr-over');
   await expect(over).toContainText(/you lose/i);
+  // The Settings dialog the game was conceded from does not lie over it.
+  await expect(page.locator('#game-settings-dialog')).toHaveCount(0);
   // The result and its button come first; the recap is asked for.
   await expect(page.getByRole('button', { name: 'Back to menu' })).toBeFocused();
   await expect(page.getByTestId('life-graph')).toHaveCount(0);
@@ -47,8 +49,6 @@ test('the recap of a finished game is read by keyboard and opens the log at a mo
   const log = page.getByRole('dialog', { name: 'Game log' });
   await expect(log.locator('.pnl-log-shown')).toContainText('You lose the game (concede)');
   await expect(log.locator('.pnl-log-shown')).toBeInViewport();
-  // The Settings dialog, open since the concession, does not lie over it.
-  await expect(page.locator('#game-settings-dialog')).toHaveCount(0);
   await page.getByRole('button', { name: 'Show', exact: true }).click();
   await expect(page.getByTestId('life-graph')).toBeVisible();
 });
