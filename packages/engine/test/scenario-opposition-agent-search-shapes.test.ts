@@ -83,52 +83,42 @@ describe('the cards found are exiled whatever the search says', () => {
     g.expect.invariants();
   });
 
-  test('a follow-up about the card found finds nothing (CR 608.2c, 400.7): "put it onto the battlefield. It gains haste"', () => {
+  test('a follow-up about the card found finds nothing (CR 608.2c, 400.7): "put it into your graveyard. Return it to your hand"', () => {
     const search: Effect = {
       kind: 'search',
       player: { kind: 'you' },
       filter: { types: ['creature'] },
       max: 1,
-      destinations: [{ zone: 'battlefield', count: 1 }],
+      destinations: [{ zone: 'graveyard', count: 1 }],
       reveal: false,
       shuffle: true,
     };
     const hasty = singleFaceCard({
-      name: 'SYNTHETIC Hasty Tutor',
+      name: 'SYNTHETIC Round Trip Tutor',
       manaCost: ['1'],
       types: ['instant'],
       colors: [],
       colorIdentity: [],
       oracleText:
-        'Search your library for a creature card, put it onto the battlefield, then shuffle. It gains haste until end of turn.',
+        'Search your library for a creature card, put it into your graveyard, then shuffle. Return that card to your hand.',
       spell: {
         effect: {
           kind: 'sequence',
-          effects: [
-            search,
-            {
-              kind: 'grantKeyword',
-              objects: { kind: 'moved' },
-              keyword: { kind: 'haste' },
-              duration: 'untilEndOfTurn',
-            },
-          ],
+          effects: [search, { kind: 'moveToZone', objects: { kind: 'moved' }, to: 'hand' }],
         },
       },
     });
     const b = board();
     b.define(hasty);
-    b.seat(1).hand('SYNTHETIC Hasty Tutor', { label: 'hasty' }).battlefield('Island');
+    b.seat(1).hand('SYNTHETIC Round Trip Tutor', { label: 'trip' }).battlefield('Island');
     const g = built(b, 1);
-    g.act(1).cast('hasty', { pay: true });
+    g.act(1).cast('trip', { pay: true });
     g.passAll();
     g.act(0).chooseCards('bears1');
+    // The Bears were exiled, and the card "that moved" is none: they are not returned to the hand.
     expect(exiledNamed(g, 'Grizzly Bears')).toHaveLength(1);
-    expect(g.find({ name: 'Grizzly Bears', zone: 'battlefield' })).toHaveLength(0);
-    expect(g.state.continuousEffects.filter((e) => e.change.kind === 'grantKeyword')).toHaveLength(
-      0,
-    );
-    g.expect.pending('priority');
+    expect(g.find({ name: 'Grizzly Bears', zone: 'hand' })).toHaveLength(0);
+    g.expect.invariants();
   });
 
   test('a search of the graveyard and the library: the card found in the graveyard is exiled too (UNVERIFIED reading of "each card they find")', () => {
@@ -205,6 +195,49 @@ describe('what is not "an opponent searching their library"', () => {
     expect(d.foundExiled).toBeUndefined();
     g.act(0).chooseCards('bears1');
     expect(g.find({ name: 'Grizzly Bears', zone: 'battlefield' })).toHaveLength(1);
+  });
+
+  test('an opponent of the Agent’s controller searching another player’s library with an effect of their own: not their library, so no control', () => {
+    const steal = singleFaceCard({
+      name: 'SYNTHETIC Library Thief Two',
+      manaCost: ['1'],
+      types: ['sorcery'],
+      colors: [],
+      colorIdentity: [],
+      oracleText:
+        'Search target opponent’s library for a creature card and put it onto the battlefield under your control, then that player shuffles.',
+      spell: {
+        effect: {
+          kind: 'search',
+          player: { kind: 'eachOpponent' },
+          filter: { types: ['creature'] },
+          max: 1,
+          byController: true,
+          destinations: [{ zone: 'battlefield', count: 1 }],
+          reveal: false,
+          shuffle: true,
+        },
+      },
+    });
+    const b = board({ seats: 3 });
+    b.define(steal);
+    b.seat(1).hand('SYNTHETIC Library Thief Two', { label: 'thief' }).battlefield('Island');
+    const g = built(b, 1);
+    g.act(1).cast('thief', { pay: true });
+    g.passAll();
+    // Seat 1 searches the libraries of seat 0 (the Agent's controller) and seat 2: each question is theirs, with no exile.
+    for (let n = 0; n < 2; n += 1) {
+      const d = searchDecision(g);
+      expect(d.seat).toBe(1);
+      expect(d.onBehalfOf).toBeUndefined();
+      expect(d.foundExiled).toBeUndefined();
+      const first = d.legal[0];
+      if (first === undefined) throw new Error('nothing to find');
+      g.act(1).chooseCards(first);
+    }
+    expect(g.find({ name: 'Grizzly Bears', zone: 'battlefield', seat: 1 }).length).toBeGreaterThan(
+      0,
+    );
   });
 
   test('"its controller may search": the controller of the exiled creature is the searcher and is controlled', () => {
