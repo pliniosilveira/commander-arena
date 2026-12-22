@@ -5,16 +5,20 @@
 //
 // A deck is rebuilt by the web app's own pipeline (the same modules as tools/ai/precons.ts): a shipped precon from its snapshot in
 // apps/web/src/precons/snapshots/ or challenges/, plus the card data the record carries for the cards the snapshot lacks; a saved
-// deck from the carried card data alone; a hidden test deck from its id (apps/web/src/game/precons.ts).
+// deck from the carried card data, or from Scryfall when the report has card names only (report-cards.ts); a hidden test deck from
+// its id (apps/web/src/game/precons.ts). A "Report issue" issue carries the same game with no reported decision (`gameOfBody`).
 
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import {
   type AiReport,
   aiReportPayload,
+  type GameReport,
+  gameReportPayload,
   PARSER_VERSION,
   type PreconSnapshot,
   parseAiReportText,
+  parseGameReportText,
   type ReplayDeck,
 } from '@commander-arena/cards';
 import {
@@ -28,6 +32,7 @@ import {
 } from '@commander-arena/engine';
 import { deckFor, isHiddenDeckId, preconById } from '../../apps/web/src/game/precons.ts';
 import { buildDeck, readSnapshots, SNAPSHOT_FOLDER } from './precons.ts';
+import { type CardLookup, withCards } from './report-cards.ts';
 
 /** Where the challenge opponents' snapshots live, beside the precons'. */
 const CHALLENGE_FOLDER = path.join(SNAPSHOT_FOLDER, '..', 'challenges');
@@ -37,19 +42,27 @@ export function reportOfBody(body: string): AiReport {
   const payload = aiReportPayload(body);
   if (payload === null)
     throw new Error('the description has no "Game replay for the AI coach" block');
-  let text: string;
+  return parseAiReportText(unzipped(payload));
+}
+
+/** The whole game a "Report issue" description carries, or null when it has none; throws, saying why, when it is damaged. */
+export function gameOfBody(body: string): GameReport | null {
+  const payload = gameReportPayload(body);
+  return payload === null ? null : parseGameReportText(unzipped(payload));
+}
+
+function unzipped(payload: string): string {
   try {
-    text = gunzipSync(Buffer.from(payload, 'base64url')).toString('utf8');
+    return gunzipSync(Buffer.from(payload, 'base64url')).toString('utf8');
   } catch (error) {
     throw new Error(
       `the replay does not decompress: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
-  return parseAiReportText(text);
 }
 
 /** Warnings when the report was made by another engine or parser than this tree's: the replay may then differ or fail. */
-export function versionWarnings(report: AiReport): string[] {
+export function versionWarnings(report: Pick<AiReport, 'engine' | 'parser'>): string[] {
   const out: string[] = [];
   const check = (what: string, theirs: number, ours: number): void => {
     if (theirs === ours) return;
@@ -73,8 +86,16 @@ function shippedSnapshot(id: string): PreconSnapshot | undefined {
   return challengeAndPrecons.find((s) => s.id === id);
 }
 
-/** The engine deck of one seat, built as the web app built it; throws with the reason when it cannot be. */
-export async function rebuildDeck(deck: ReplayDeck, seat: number): Promise<DeckConfig> {
+/**
+ * The engine deck of one seat, built as the web app built it; throws with the reason when it cannot be. `lookup` finds the cards the
+ * record only names; without it such a deck is refused.
+ */
+export async function rebuildDeck(
+  given: ReplayDeck,
+  seat: number,
+  lookup?: CardLookup,
+): Promise<DeckConfig> {
+  let deck = given;
   if (deck.hidden !== undefined) {
     if (!isHiddenDeckId(deck.hidden)) {
       throw new Error(`seat ${seat}: there is no hidden test deck "${deck.hidden}" in this tree`);
@@ -84,6 +105,16 @@ export async function rebuildDeck(deck: ReplayDeck, seat: number): Promise<DeckC
   const base = deck.precon === undefined ? undefined : shippedSnapshot(deck.precon);
   if (deck.precon !== undefined && base === undefined) {
     throw new Error(`seat ${seat}: there is no precon "${deck.precon}" in this tree`);
+  }
+  if (deck.decklist === undefined && base !== undefined) {
+    deck = { ...deck, decklist: base.decklist };
+  }
+  if (lookup !== undefined) {
+    try {
+      deck = await withCards(deck, base?.cards ?? [], lookup);
+    } catch (error) {
+      throw new Error(`seat ${seat}: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
   const built = await buildDeck(
     {
@@ -119,40 +150,41 @@ export type Replay =
     }
   | { readonly ok: false; readonly reason: string };
 
-/** Replays the record to the reported decision and checks that the engine accepts the reported action there. */
-export async function replayReport(report: AiReport): Promise<Replay> {
-  const decks: DeckConfig[] = [];
+export type GameReplay =
+  | { readonly ok: true; readonly steps: readonly ReplayedStep[]; readonly start: GameState }
+  | { readonly ok: false; readonly reason: string };
+
+/** Replays a whole game: its decks rebuilt, then every action through the engine. `check` may stop before an action. */
+export async function replayGame(
+  game: Pick<AiReport, 'seed' | 'freeMulligan' | 'decks' | 'emblems' | 'actions'>,
+  lookup?: CardLookup,
+  check: (state: GameState, index: number) => string | null = () => null,
+): Promise<GameReplay> {
+  let state: GameState;
   try {
-    for (const [seat, deck] of report.decks.entries()) decks.push(await rebuildDeck(deck, seat));
+    const decks: DeckConfig[] = [];
+    for (const [seat, deck] of game.decks.entries()) {
+      decks.push(await rebuildDeck(deck, seat, lookup));
+    }
+    try {
+      state = createGame({
+        seed: game.seed,
+        decks,
+        settings: { freeFirstMulligan: game.freeMulligan },
+        ...(game.emblems.length === 0 ? {} : { startingEmblems: game.emblems }),
+      }).state;
+    } catch (error) {
+      const why = error instanceof Error ? error.message : String(error);
+      throw new Error(`the game cannot be created: ${why}`);
+    }
   } catch (error) {
     return { ok: false, reason: error instanceof Error ? error.message : String(error) };
   }
-  let state: GameState;
-  try {
-    state = createGame({
-      seed: report.seed,
-      decks,
-      settings: { freeFirstMulligan: report.freeMulligan },
-      ...(report.emblems.length === 0 ? {} : { startingEmblems: report.emblems }),
-    }).state;
-  } catch (error) {
-    return {
-      ok: false,
-      reason: `the game cannot be created: ${error instanceof Error ? error.message : String(error)}`,
-    };
-  }
+  const start = state;
   const steps: ReplayedStep[] = [];
-  let position: GameState = state;
-  for (const [index, step] of report.actions.entries()) {
-    if (index === report.reported) {
-      if (state.pending?.seat !== report.aiSeat) {
-        return {
-          ok: false,
-          reason: `at action ${index} the engine asks seat ${state.pending?.seat ?? 'nobody'}, not the AI seat ${report.aiSeat}`,
-        };
-      }
-      position = state;
-    }
+  for (const [index, step] of game.actions.entries()) {
+    const stopped = check(state, index);
+    if (stopped !== null) return { ok: false, reason: stopped };
     const applied = applyAction(state, step.seat, step.action);
     if (!applied.ok) {
       return {
@@ -170,5 +202,17 @@ export async function replayReport(report: AiReport): Promise<Replay> {
     });
     state = applied.state;
   }
-  return { ok: true, position, steps };
+  return { ok: true, steps, start };
+}
+
+/** Replays the record to the reported decision and checks that the engine accepts the reported action there. */
+export async function replayReport(report: AiReport, lookup?: CardLookup): Promise<Replay> {
+  const replay = await replayGame(report, lookup, (state, index) =>
+    index === report.reported && state.pending?.seat !== report.aiSeat
+      ? `at action ${index} the engine asks seat ${state.pending?.seat ?? 'nobody'}, not the AI seat ${report.aiSeat}`
+      : null,
+  );
+  if (!replay.ok) return replay;
+  const position = replay.steps[report.reported]?.before ?? replay.start;
+  return { ok: true, position, steps: replay.steps };
 }

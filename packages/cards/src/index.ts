@@ -40,6 +40,7 @@ export {
   aiReportPayload,
   aiReportText,
   type GameRecord,
+  lightDeck,
   parseAiReportText,
   type ReplayDeck,
   type ReplayEmblem,
@@ -72,6 +73,15 @@ export {
   parseHistoryFileText,
   parseHistoryGame,
 } from './replay/game-history';
+export {
+  GAME_REPORT_FORMAT,
+  GAME_REPORT_SUMMARY,
+  type GameReport,
+  gameReportBlock,
+  gameReportPayload,
+  gameReportText,
+  parseGameReportText,
+} from './replay/game-report';
 export * from './scryfall/index';
 export type * from './types';
 export { RULE_FAMILIES, UNPARSED_REASONS } from './types';

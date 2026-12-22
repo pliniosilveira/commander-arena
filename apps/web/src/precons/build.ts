@@ -68,7 +68,12 @@ export async function buildPreconDeck(
         reason: `"${snapshot.name}" cannot be played: ${check.reason}.`,
       };
     }
-    const replay = { name: snapshot.name, precon: snapshot.id, decklist: snapshot.decklist };
+    const replay: ReplayDeck = {
+      name: snapshot.name,
+      precon: snapshot.id,
+      decklist: snapshot.decklist,
+      asSold: true,
+    };
     return {
       ok: true,
       info,

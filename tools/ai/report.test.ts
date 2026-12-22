@@ -9,7 +9,9 @@ import {
   type AiReport,
   aiReportBlock,
   aiReportText,
+  fromSnapshotCard,
   type GameRecord,
+  lightDeck,
   PARSER_VERSION,
   replayCard,
 } from '@commander-arena/cards';
@@ -17,6 +19,7 @@ import { ENGINE_VERSION } from '@commander-arena/engine';
 import { describe, expect, test } from 'vitest';
 import { dumbMoveIssue } from '../../apps/web/src/game/ai-report.ts';
 import { deckFor, preconById } from '../../apps/web/src/game/precons.ts';
+import { bugReport, gameDataBlock } from '../../apps/web/src/import/bug-report.ts';
 import { readSnapshots } from './precons.ts';
 import { reportText } from './report-main.ts';
 import { rebuildDeck } from './report-replay.ts';
@@ -107,6 +110,21 @@ describe('a report the web app wrote', () => {
   });
 });
 
+describe('a "Report issue" issue', () => {
+  test('replays the whole game and prints its log under each turn', async () => {
+    const { record } = await recorded;
+    const game = await gameDataBlock(record, version);
+    const { body } = bugReport({ description: 'It froze', version, game });
+    const out = await reportText(body, false);
+    expect(out.code).toBe(0);
+    expect(out.text).toContain('**Replays: yes**');
+    expect(out.text).toContain('### Turn 1');
+    expect(out.text).toMatch(/seat [01]: .* plays? /);
+    const json = JSON.parse((await reportText(body, true)).text);
+    expect(json.log).toHaveLength(record.actions.length);
+  });
+});
+
 describe('a report that does not replay', () => {
   test('without a block, or with a damaged one', async () => {
     const { record, reported } = await recorded;
@@ -194,5 +212,27 @@ describe('decks', () => {
     await expect(rebuildDeck({ name: 'Saved', decklist: snapshot.decklist }, 1)).rejects.toThrow(
       /seat 1: "Saved" cannot be played/,
     );
+  });
+
+  test('a report names its cards only: a precon needs its id, other cards are looked up', async () => {
+    if (snapshot === undefined) throw new Error('expected a precon snapshot in the repository');
+    const { decklist, id, name } = snapshot;
+    const none = async () => {
+      throw new Error('no lookup expected');
+    };
+    const sold = lightDeck({ name, precon: id, decklist, asSold: true });
+    expect(sold).toEqual({ name, precon: id, asSold: true });
+    expect((await rebuildDeck(sold, 0, none)).cards).toHaveLength(100);
+
+    const saved = lightDeck({ name: 'Saved', decklist, cards: snapshot.cards.map(replayCard) });
+    expect(saved.cards).toBeUndefined();
+    const found = await rebuildDeck(saved, 0, async () => ({
+      cards: snapshot.cards.map(fromSnapshotCard),
+      missing: [],
+    }));
+    expect(found.cards).toHaveLength(100);
+    await expect(
+      rebuildDeck(saved, 1, async () => ({ cards: [], missing: ['Synthetic Gone'] })),
+    ).rejects.toThrow('seat 1: the card data of these cards could not be had: Synthetic Gone');
   });
 });
