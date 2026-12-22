@@ -34,6 +34,16 @@ import {
   toughnessOf,
 } from './casual-view';
 
+/** How many lands the agent controls beyond what its hand can use (0 or less when it has none to spare). */
+export function surplusLands(view: GameView): number {
+  const lands = view.battlefield.filter((p) => p.controller === view.viewer && isLand(p)).length;
+  const wanted = Math.max(
+    LAND_TARGET,
+    ...ownHand(view).map((card) => (isLand(card) ? 0 : manaValueOf(card))),
+  );
+  return lands - wanted;
+}
+
 /**
  * How much the agent wants to keep a permanent; the lowest is sacrificed first. Tokens and
  * Treasures go first (a Treasure is worth one mana, a token no card), then lands the agent does
@@ -45,13 +55,8 @@ export function permanentValue(view: GameView, o: ObjectView): number {
     return isCreature(o) ? 1 + powerOf(o) / 100 : 0;
   }
   if (isLand(o)) {
-    const lands = view.battlefield.filter((p) => p.controller === view.viewer && isLand(p)).length;
-    const wanted = Math.max(
-      LAND_TARGET,
-      ...ownHand(view).map((card) => (isLand(card) ? 0 : manaValueOf(card))),
-    );
     // A land beyond what the hand can use is surplus; any other land is worth about a card.
-    return lands > wanted ? 2 : 6;
+    return surplusLands(view) > 0 ? 2 : 6;
   }
   const counters = Object.values(o.counters).reduce((sum, n) => sum + n, 0);
   return 3 + manaValueOf(o) + powerOf(o) / 100 + counters / 10 + (o.isCommander ? 50 : 0);
