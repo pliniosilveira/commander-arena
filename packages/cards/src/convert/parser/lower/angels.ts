@@ -81,6 +81,8 @@ export type AngelStaticEffect = Extract<
       | 'zeroLoyaltyKept'
       | 'instantSpeedLoyalty'
       | 'opponentSearchTopOnly'
+      | 'controlOpponentsSearching'
+      | 'opponentSearchExiles'
       | 'preventDamageToThis'
       | 'preventDamageAround'
       | 'drawLimit'
@@ -112,6 +114,8 @@ export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffe
     effect.kind === 'zeroLoyaltyKept' ||
     effect.kind === 'instantSpeedLoyalty' ||
     effect.kind === 'opponentSearchTopOnly' ||
+    effect.kind === 'controlOpponentsSearching' ||
+    effect.kind === 'opponentSearchExiles' ||
     effect.kind === 'preventDamageToThis' ||
     effect.kind === 'preventDamageAround' ||
     effect.kind === 'drawLimit' ||
@@ -354,6 +358,8 @@ export function lowerAngelStatic(
       }
       case 'damageCantBePrevented':
       case 'damageAsThoughWither':
+      case 'controlOpponentsSearching':
+      case 'opponentSearchExiles':
       case 'roomAbilitiesTriggerAgain':
       case 'cantActivateLoyaltyAbilities':
       case 'cantActivateChosenName': {
@@ -680,6 +686,8 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:zeroLoyaltyKept',
   'static:instantSpeedLoyalty',
   'static:opponentSearchTopOnly',
+  'static:controlOpponentsSearching',
+  'static:opponentSearchExiles',
   'static:preventDamageToThis',
   'static:preventDamageAround',
   'static:drawLimit',

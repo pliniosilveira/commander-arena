@@ -234,6 +234,7 @@ import { runPayLifeOrPutOnTop } from './pay-or-top';
 import { phaseOut } from './phasing';
 import { runPileSeparate, startMovedPileSeparate, startPileSeparate } from './pile-separate';
 import { runYouCantAttackPlayers, runYouCantSacrifice } from './player-bans';
+import { grantExilePlay } from './player-control';
 import { giveExperienceCounters, givePoisonCounters } from './player-counters';
 import { runGrantCastAsThoughFlash } from './player-flash';
 import { runGrantPlayerHexproof } from './player-hexproof';
@@ -1239,9 +1240,16 @@ export function runInstruction(
       subject.zone === 'battlefield' &&
       subject.token === null &&
       controllerOf(state, subject) === res.controller;
+    // CR 609.4b (Opposition Agent): the card an opponent's search found, exiled, may be played by the players the search names, for as long as it stays exiled.
+    const granted =
+      instruction.grantPlay !== undefined &&
+      result.newObject !== null &&
+      hidden.objects[result.newObject]?.zone === 'exile'
+        ? grantExilePlay(hidden, [result.newObject], instruction.grantPlay.seats)
+        : hidden;
     // D-135: an object that moved is something done, for "if you do".
     return {
-      ...done(hidden, moveEvents),
+      ...done(granted, moveEvents),
       lastMoved,
       lastMovedFrom,
       performed: 1,

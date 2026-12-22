@@ -3038,6 +3038,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'damageAsThoughWither',
     // CR 701.23, 614.1a: "If an opponent would search a library, that player searches the top four cards of that library instead."
     'opponentSearchTopOnly',
+    // CR 723.2, 723.5, 701.23, 609.4b (Opposition Agent): control of an opponent while they search, and the cards they find are exiled.
+    'controlOpponentsSearching',
+    'opponentSearchExiles',
     // D-377 (CR 702.16): "You have protection from the chosen card type."
     'playerProtection',
     // D-380 (CR 122.6, 101.2): "Creatures you control can't have -1/-1 counters put on them."
@@ -5388,6 +5391,10 @@ export const STATIC_KINDS = [
   'damageAsThoughWither',
   /** "If an opponent would search a library, that player searches the top four cards of that library instead" (Aven Mindcensor, CR 701.23): the engine's `opponentSearchTopOnly`. */
   'opponentSearchTopOnly',
+  /** "You control your opponents while they're searching their libraries" (Opposition Agent, CR 723.2, 723.5): the engine's `controlOpponentsSearching`. */
+  'controlOpponentsSearching',
+  /** "While an opponent is searching their library, they exile each card they find. You may play those cards ..." (Opposition Agent, CR 701.23, 609.4b): the engine's `opponentSearchExiles`. */
+  'opponentSearchExiles',
   /** "You have protection from the chosen card type" (CR 702.16, D-377): the engine's `playerProtection`. */
   'playerProtection',
   /** "Creatures you control can't have -1/-1 counters put on them" (CR 122.6, 101.2, D-380): the engine's `cantHaveCounters`. */

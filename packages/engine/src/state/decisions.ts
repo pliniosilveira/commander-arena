@@ -28,11 +28,16 @@ interface DecisionBase {
   readonly id: DecisionId;
   readonly seat: SeatId;
   /**
-   * CR 800.4g: the player who has left the game the resolving spell or ability asked this choice of; `seat` makes it for them, chosen by the controller of the spell or ability
-   * (a `chooseOption` decision of purpose `standIn`). The answer is taken as theirs: "that player" in the rest of the text is still the player who left (CR 800.4i).
-   * Absent for every other decision.
+   * The player this decision is made for when `seat` is not the one it belongs to. Without `control` (CR 800.4g): the player who has left the game the resolving spell or ability asked
+   * this choice of; `seat` makes it for them, chosen by the controller of the spell or ability (a `chooseOption` decision of purpose `standIn`), and "that player" in the rest of the text
+   * is still the player who left (CR 800.4i). With `control` (CR 723.2, 723.5): the player `seat` controls. The answer is taken as theirs. Absent for every other decision.
    */
   readonly onBehalfOf?: SeatId;
+  /**
+   * CR 723.2, 723.5 (Opposition Agent): `seat` controls `onBehalfOf` while that player searches their library and makes this choice for them. Absent for a stand-in (CR 800.4g)
+   * and for every decision a player makes themselves.
+   */
+  readonly control?: 'search';
 }
 
 /** What a seat holding priority may do (CR 117.1). */
@@ -874,6 +879,11 @@ export interface ChooseCardsDecision extends DecisionBase {
    * search resolves, so an agent chooses the one worth casting. Absent for every other search.
    */
   readonly castFound?: true;
+  /**
+   * For `'search'` of a library while an opponent of the permanent's controller searches (Opposition Agent, CR 701.23, 609.4b): the cards found are exiled instead of going where the
+   * search says, and these players may play them for as long as they stay exiled, spending mana as though it were of any color. Absent for every other search.
+   */
+  readonly foundExiled?: readonly SeatId[];
   /**
    * For a move "you may exile any number of cards from your graveyard with four or more card types among them" (CR 205.2a, `ChooseSelector.minCardTypes`): the cards chosen
    * together must have at least `count` different card types, given the card types of each card of `legal` (the answer is checked against them). The empty answer (`min` 0) is

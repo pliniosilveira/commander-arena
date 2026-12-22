@@ -16076,6 +16076,18 @@ export type StaticEffect =
    */
   | { readonly kind: 'opponentSearchTopOnly'; readonly count: number }
   /**
+   * "You control your opponents while they're searching their libraries." (Opposition Agent, CR 723.2, 723.5, 604.1): while an opponent of the permanent's controller searches their
+   * own library, its controller makes the choices of the search (which cards are found); the searcher keeps the "may search" question asked before the search begins. Only that
+   * scope of CR 723 is built (`rules/player-control.ts`). With several such permanents the latest timestamp controls. No condition.
+   */
+  | { readonly kind: 'controlOpponentsSearching' }
+  /**
+   * "While an opponent is searching their library, they exile each card they find. You may play those cards for as long as they remain exiled, and you may spend mana as though it
+   * were mana of any color to cast them." (Opposition Agent, CR 701.23, 609.4b, 604.1): every card an opponent of the permanent's controller finds in a search of their own library is
+   * exiled instead of going where the search says, and the permanent's controller may play it while it stays exiled, spending mana as though it were of any color. A fixed wording. No condition.
+   */
+  | { readonly kind: 'opponentSearchExiles' }
+  /**
    * "Creatures you control can't have -1/-1 counters put on them." (D-380, CR 122.6, 101.2, 604.1; the Hashaton deck, Darksteel Angel): while the permanent has the
    * ability, no counter of the kind `counter` is put on a permanent `subject` names (a group, `this`, or `attached`), by any means: an effect that puts counters
    * on it, proliferate, wither and infect damage, a connive or a loyalty cost, a counter it would enter with (CR 122.6: counters put on an object as it enters the
