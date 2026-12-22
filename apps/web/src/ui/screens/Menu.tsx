@@ -111,7 +111,10 @@ export function Menu() {
     <main className="scr-menu">
       <header className="scr-menu-head">
         <div className="scr-menu-title">
-          <h1>Commander Arena</h1>
+          <h1 className="scr-menu-brand">
+            <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width={40} height={40} />
+            Commander Arena
+          </h1>
           <AccountChip />
         </div>
         <p className="scr-tagline">
