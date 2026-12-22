@@ -58,6 +58,8 @@ export const NOUN_ATTACHED_PERMANENT = defineRule<IrNoun>({
     'enchanted land',
     // Issue 128 (Mechanized Production): an Aura with "Enchant artifact".
     'enchanted artifact',
+    // Rowan's Talent (CR 303.4b): an Aura with "Enchant planeswalker".
+    'enchanted planeswalker',
     'enchanted permanent',
     // Harold and Bob, First Numens (CR 303.4m, 205.3i): the host is described by a basic land type.
     'enchanted Forest',
@@ -88,7 +90,12 @@ export const NOUN_ATTACHED_PERMANENT = defineRule<IrNoun>({
     'noun.attached-permanent',
     choice<AttachedWords>(
       map(
-        pattern(new RegExp(`enchanted ${SUPERTYPE}(creature|land|artifact)${BOUNDARY}`, 'iu')),
+        pattern(
+          new RegExp(
+            `enchanted ${SUPERTYPE}(creature|land|artifact|planeswalker)${BOUNDARY}`,
+            'iu',
+          ),
+        ),
         (m) => ({
           det: 'enchanted' as const,
           types: [(m[2] ?? '').toLowerCase()],

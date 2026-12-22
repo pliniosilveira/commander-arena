@@ -1041,6 +1041,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'forgetLoyaltyActivations',
     // Kaito, Dancing Shadow: "you may activate loyalty abilities of ~ twice this turn rather than only once" (CR 606.3).
     'loyaltyTimesThisTurn',
+    // Urza Assembles the Titans: "you may activate the loyalty abilities of planeswalkers you control twice this turn rather than only once" (CR 606.3, 611.2c).
+    'yourPlaneswalkersLoyaltyTimesThisTurn',
     // D-201: "You get an emblem with ..." (CR 114).
     'createEmblem',
     'delayedSacrifice',
@@ -3017,6 +3019,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'loyaltyCostIncrease',
     // CR 704.5i (Sanctum Lurker): "Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty."
     'zeroLoyaltyKept',
+    // CR 606.3, 114.4 (Teferi, Temporal Archmage's emblem): "You may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant."
+    'instantSpeedLoyalty',
     // CR 614.10, 500.7 (Trouble in Pairs): "If an opponent would begin an extra turn, that player skips that turn instead."
     'opponentsSkipExtraTurns',
     // CR 614.10, 500.7 (Gerrard's Hourglass Pendant): "If a player would begin an extra turn, that player skips that turn instead."
@@ -5368,6 +5372,8 @@ export const STATIC_KINDS = [
   'loyaltyCostIncrease',
   /** "Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty" (CR 704.5i): the engine's `zeroLoyaltyKept`. */
   'zeroLoyaltyKept',
+  /** "You may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant" (CR 606.3, 114.4): the engine's `instantSpeedLoyalty`. */
+  'instantSpeedLoyalty',
   /** "If an opponent would begin an extra turn, that player skips that turn instead" (CR 614.10, 500.7): the engine's `opponentsSkipExtraTurns`. */
   'opponentsSkipExtraTurns',
   /** "If a player would begin an extra turn, that player skips that turn instead" (CR 614.10, 500.7): the engine's `playersSkipExtraTurns`. */
@@ -6429,6 +6435,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   moveCounterFromThis: true,
   forgetLoyaltyActivations: true,
   loyaltyTimesThisTurn: true,
+  yourPlaneswalkersLoyaltyTimesThisTurn: true,
   createEmblem: true,
   delayedSacrifice: true,
   myriad: true,

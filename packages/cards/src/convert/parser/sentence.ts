@@ -27,10 +27,11 @@ import { makeNoun, triggerSubject } from './rules/trigger/subjects';
 /**
  * The end of a sentence: its period, or, when the sentence ends with an ability in quotes, the period inside the closing quote (stage P35, D-176):
  * `create a 1/1 black and green Pest creature token with "When this token dies, you gain 1 life."` has no other (a quote inside the quote
- * closes first: `.'"`). Nothing is read; the quote must be the last character, as the segmenter keeps a quote's own period inside the sentence and so cannot end a sentence after one.
+ * closes first: `.'"`), and an ability in single quotes the same (an emblem's inside a granted ability: `You get an emblem with '... cast an instant.'`). Nothing is read; the quote must be the last character, as the segmenter keeps a quote's own period inside the sentence and so cannot end a sentence after one.
  */
 const QUOTE_ENDS_SENTENCE: Parser<string> = (ctx, pos) =>
-  pos === ctx.text.length && /\.['’]?["”]$/u.test(ctx.text.slice(Math.max(0, pos - 3), pos))
+  pos === ctx.text.length &&
+  /\.(?:['’]?["”]|['’])$/u.test(ctx.text.slice(Math.max(0, pos - 3), pos))
     ? { ok: true, value: '', pos }
     : fail(ctx, pos);
 

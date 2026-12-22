@@ -279,6 +279,7 @@ function lowerGrantedAbilities(
     subject.kind === 'attached' &&
     (subject.types?.includes('land') === true ||
       subject.types?.includes('creature') === true ||
+      subject.types?.includes('planeswalker') === true ||
       (ctx.attachedBecomes !== undefined && ctx.attachedBecomes.length > 0)) &&
     inner.kind === 'activated';
   if (
@@ -295,8 +296,10 @@ function lowerGrantedAbilities(
   ) {
     return failure(at);
   }
+  // Rowan's Talent (CR 303.4b, 606.3, 613.1f): "Enchanted planeswalker has \"[+1]: ...\"" gives the enchanted planeswalker a loyalty ability of its own.
   const grantedToPlaneswalkers =
-    subject.kind === 'filter' && subject.filter.types?.includes('planeswalker') === true;
+    (subject.kind === 'filter' && subject.filter.types?.includes('planeswalker') === true) ||
+    (subject.kind === 'attached' && subject.types?.includes('planeswalker') === true);
   return lowerQuotedGrantedAbilities(
     quoted,
     at,
@@ -1195,6 +1198,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:loyaltyCostIncrease'];
     case 'zeroLoyaltyKept':
       return ['static:zeroLoyaltyKept'];
+    case 'instantSpeedLoyalty':
+      return ['static:instantSpeedLoyalty'];
     case 'opponentSearchTopOnly':
       return ['static:opponentSearchTopOnly'];
     case 'controlOpponentsSearching':
