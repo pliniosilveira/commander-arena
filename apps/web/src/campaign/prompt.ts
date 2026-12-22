@@ -25,7 +25,7 @@ Each reply is one scene, in the format given:
 - end: true only for the last scene of the story.
 - cards: a real Magic card the player gets in this scene, by its exact English name, usually empty. "found": a reward they may add to their deck (it goes to their inventory). "quest": a card they must carry in their deck until its quest ends, such as a character to escort; rare, and never while another quest card is held. reason says where it was found or what the quest is.
 - questsReleased: the quest cards whose quest ends in this scene, by name.
-- mentions: words of your narration that name a real Magic card (a place, a character, a creature, an artifact, a spell, an event), with the card's exact English name; the page shows the card when the player points at the words. The phrase must be copied exactly from the narration. Only cards you are sure exist; usually 0 to 4, never forced.
+- mentions: words of your narration that name a real Magic card (a place, a character, a creature, an artifact, a spell, an event), with the card's exact English name; the page shows the card when the player points at the words. The phrase must be copied exactly from the narration and must be the card's own name or the part of it that names the character ("Rowan" for Rowan Kenrith). Never tag words with a card that is only related to them: a plane such as Eldraine is not a creature that lives there. Only cards you are sure exist; usually 0 to 4, never forced.
 
 How to run the story:
 - Follow the plan, but let the player's choices matter. Their actions are what their hero tries; decide fairly how the world answers.
