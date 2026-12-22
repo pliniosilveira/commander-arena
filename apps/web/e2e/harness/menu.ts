@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
 /**
  * The start-game flow of the menu (issue 53): Start game opens a dialog for your deck, choosing
@@ -15,10 +15,21 @@ export async function openSettings(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
 }
 
+/**
+ * Marks the test when its game gets a random seed (none was set with `setSeed`): the nightly run may retry it once
+ * (`tools/test/browser-tests.ts` reads the annotation).
+ */
+function noteRandomSeed(): void {
+  const { annotations } = test.info();
+  if (annotations.some((a) => a.type === 'fixed seed' || a.type === 'random seed')) return;
+  annotations.push({ type: 'random seed' });
+}
+
 /** Types the seed of the next game on the Settings screen and returns to the home. */
 export async function setSeed(page: Page, seed: string): Promise<void> {
   await openSettings(page);
   await page.getByLabel('Seed', { exact: true }).fill(seed);
+  test.info().annotations.push({ type: 'fixed seed' });
   await page.getByRole('button', { name: 'Back to menu' }).click();
 }
 
@@ -63,6 +74,7 @@ export const versusScreen = (page: Page): Locator => page.getByRole('dialog', { 
 
 /** Presses Start game on the versus screen: the opening hand follows. */
 export async function startFromVersus(page: Page): Promise<void> {
+  noteRandomSeed();
   await versusScreen(page).getByRole('button', { name: 'Start game' }).click();
 }
 
@@ -80,6 +92,7 @@ export async function startDefaultGame(
   await select(mine);
   const theirs = page.getByRole('dialog', { name: OPPONENT_DIALOG });
   await expect(theirs).toBeVisible();
+  noteRandomSeed();
   await select(theirs);
   if (stopAtVersus) return;
   await expect(versusScreen(page)).toBeVisible({ timeout: 30_000 });
