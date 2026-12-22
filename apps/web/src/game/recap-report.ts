@@ -118,6 +118,7 @@ function statsOf(tally: Tally, state: GameState, seat: SeatId): SeatStats {
   });
   return {
     seat,
+    commanders: commanders.flatMap((c) => cardName(state, c) ?? []),
     combatDamage: s?.combatDamage ?? 0,
     otherDamage: s?.otherDamage ?? 0,
     commanderDamage,

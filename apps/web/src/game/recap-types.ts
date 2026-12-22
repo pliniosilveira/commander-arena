@@ -83,6 +83,8 @@ export type RecapMoment = RecapMarker | RecapSwing;
 
 export interface SeatStats {
   readonly seat: SeatId;
+  /** The names of their commanders, also of a player who left the game. */
+  readonly commanders: readonly string[];
   /** Damage its cards dealt to other players. */
   readonly combatDamage: number;
   readonly otherDamage: number;

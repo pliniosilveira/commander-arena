@@ -75,6 +75,21 @@ export function lifeScale(turns: readonly RecapTurn[]): LifeScale {
   };
 }
 
+/** One for each player in seat order from the reader's, in pixels: a line is known without its colour. */
+const DASHES: readonly (readonly number[])[] = [[], [7, 4], [2, 4], [10, 3, 2, 3]];
+
+export const dashOf = (seat: SeatId, r: Reader): readonly number[] =>
+  DASHES[((seat - r.viewer + r.seatCount) % r.seatCount) % DASHES.length] ?? [];
+
+/** The rounds to write under the graph, each at the index of its first turn: about ten fit. */
+export function roundTicks(turns: readonly RecapTurn[]): readonly { round: number; i: number }[] {
+  const rounds = turns.flatMap((t, i) =>
+    t.turn > 0 && t.round !== turns[i - 1]?.round ? [{ round: t.round, i }] : [],
+  );
+  const every = Math.max(1, Math.ceil(rounds.length / 10));
+  return rounds.filter((_, n) => n % every === 0);
+}
+
 // ---- The words ----
 
 const joined = (names: readonly string[]): string =>

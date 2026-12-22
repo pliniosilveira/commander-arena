@@ -7,6 +7,7 @@ import { type PointerEvent, useMemo, useState } from 'react';
 import type { GameRecap, RecapMarker } from '../../game/recap-types';
 import type { SeatTone } from '../board/seat-tone';
 import {
+  dashOf,
   lifeColumn,
   lifeScale,
   MARKER_NAMES,
@@ -16,10 +17,8 @@ import {
   readout,
   readoutText,
   recapTurnLabel,
+  roundTicks,
 } from './recap-model';
-
-/** One for each player in seat order from the reader's, in pixels: a line is known without its colour. */
-const DASHES = [undefined, '7 4', '2 4', '10 3 2 3'];
 
 interface LifeGraphProps {
   readonly recap: GameRecap;
@@ -38,13 +37,7 @@ export function LifeGraph({ recap, reader, toneOf, onOpenLog }: LifeGraphProps) 
   const y = (life: number) => (1 - scale.at(life)) * 100;
   const turn = turns[index];
   const seats = readout(recap, index, reader);
-  const dash = (seat: number) =>
-    DASHES[((seat - reader.viewer + reader.seatCount) % reader.seatCount) % DASHES.length];
-  // About ten labels fit: the first turn of a round says its number.
-  const rounds = turns.flatMap((t, i) =>
-    t.turn > 0 && t.round !== turns[i - 1]?.round ? [{ round: t.round, i }] : [],
-  );
-  const every = Math.max(1, Math.ceil(rounds.length / 10));
+  const dash = (seat: number) => dashOf(seat, reader).join(' ') || undefined;
 
   const follow = (e: PointerEvent<HTMLDivElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
@@ -136,13 +129,11 @@ export function LifeGraph({ recap, reader, toneOf, onOpenLog }: LifeGraphProps) 
         </div>
       </div>
       <div className="recap-rounds" aria-hidden="true">
-        {rounds
-          .filter((_, n) => n % every === 0)
-          .map(({ round, i }) => (
-            <span key={round} style={{ left: `${x(i)}%` }}>
-              {round}
-            </span>
-          ))}
+        {roundTicks(turns).map(({ round, i }) => (
+          <span key={round} style={{ left: `${x(i)}%` }}>
+            {round}
+          </span>
+        ))}
       </div>
       <input
         type="range"
