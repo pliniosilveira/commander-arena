@@ -141,6 +141,7 @@ export function GameOver() {
           <Recap
             recap={recap}
             view={view}
+            playOn={playOn}
             onOpenLog={(moment) => {
               // The log is on the board, under this overlay: "Show" brings the recap back.
               setDismissed(true);

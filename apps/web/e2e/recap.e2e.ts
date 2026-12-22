@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 /**
@@ -43,6 +44,21 @@ test('the recap of a finished game is read by keyboard and opens the log at a mo
   await page.keyboard.press('ArrowRight');
   await expect(readout).toContainText('turn 1');
   await expect(slider).toHaveAttribute('aria-valuetext', /turn 1\. You \d+ life/);
+
+  // To share: a PNG made in the page, and a text that says "you" to nobody.
+  const saved = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save picture' }).click();
+  const picture = await saved;
+  expect(picture.suggestedFilename()).toBe('commander-arena-recap.png');
+  const bytes = readFileSync(await picture.path());
+  expect(bytes.subarray(1, 4).toString()).toBe('PNG');
+  expect(bytes.readUInt32BE(16)).toBe(1200);
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.getByRole('button', { name: 'Copy as text' }).click();
+  await expect(page.locator('.recap-share')).toContainText('The summary was copied.');
+  const text = await page.evaluate(() => navigator.clipboard.readText());
+  expect(text).toMatch(/^Player 1 lost in turn \d+\./);
+  expect(text).not.toMatch(/\byou\b/i);
 
   // A key moment opens the log at its line, and "Show" brings the recap back as it was.
   await page.locator('.recap-moments button', { hasText: 'You conceded.' }).press('Enter');

@@ -1,20 +1,24 @@
 /** The recap of an ended game (issue 1222): the life graph, the key moments, the numbers of each player and how your own deck did. */
 import type { GameView } from '@commander-arena/engine';
+import type { Snapshot } from '../../game/protocol';
 import type { GameRecap, RecapMoment } from '../../game/recap-types';
 import { seatNameOf } from '../../game/seat-name';
 import { seatTone } from '../board/seat-tone';
 import { LifeGraph } from './LifeGraph';
+import { RecapShare } from './RecapShare';
 import { deckLines, momentText, type Reader, recapTurnLabel, statRows } from './recap-model';
 import './recap.css';
 
 interface RecapProps {
   readonly recap: GameRecap;
   readonly view: GameView;
+  /** What became of a game the player left (`Snapshot.playOn`). */
+  readonly playOn?: Snapshot['playOn'];
   /** Shows the log at the line of a moment. */
   readonly onOpenLog: (moment: RecapMoment) => void;
 }
 
-export function Recap({ recap, view, onOpenLog }: RecapProps) {
+export function Recap({ recap, view, playOn, onOpenLog }: RecapProps) {
   const reader: Reader = { viewer: view.viewer, seatCount: view.seats.length };
   return (
     <section className="recap" id="game-recap" aria-label="Game recap">
@@ -83,6 +87,9 @@ export function Recap({ recap, view, onOpenLog }: RecapProps) {
           </div>
         ))}
       </dl>
+
+      <h3>Share</h3>
+      <RecapShare recap={recap} view={view} playOn={playOn} />
     </section>
   );
 }

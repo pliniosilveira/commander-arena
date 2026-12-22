@@ -227,3 +227,14 @@
     grid-template-columns: 1fr;
   }
 }
+
+.recap-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.recap-share p {
+  margin: 0;
+  color: var(--text-dim);
+}

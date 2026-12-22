@@ -5,6 +5,12 @@
  */
 import type { SeatId } from '@commander-arena/engine';
 
+/**
+ * The `viewer` of a text for someone who was not in the game (a shared recap, issue 1222): no seat is "you", every seat has its
+ * name, and one without a name is "Player N".
+ */
+export const NO_VIEWER: SeatId = -1;
+
 // The names the player gives the opponents (a double-click on a name on the board), remembered in
 // this browser by seat and read when the page loads (`loadStoredSeatNames`); with no name every
 // function below says what it always said.
@@ -81,6 +87,11 @@ function hasName(seat: SeatId): boolean {
   return custom.has(seat) || deckNames[seat] !== undefined;
 }
 
+/** Whether a sentence calls the seat "the opponent": the other player of a duel, with no name, told to the first. */
+function isTheOpponent(seat: SeatId, viewer: SeatId, seatCount: number): boolean {
+  return seatCount <= 2 && viewer !== NO_VIEWER && !hasName(seat);
+}
+
 /** The deck name of a seat in the running game, if known. */
 export function deckSeatName(seat: SeatId): string | undefined {
   return deckNames[seat];
@@ -93,6 +104,7 @@ export function seatNameOf(seat: SeatId, viewer: SeatId, seatCount = 2): string 
   if (named !== undefined) return named;
   const deck = deckNames[seat];
   if (deck !== undefined) return deck;
+  if (viewer === NO_VIEWER) return `Player ${seat + 1}`;
   if (seatCount <= 2) return 'Opponent';
   return `Opponent ${seat - (seat > viewer ? 1 : 0) + 1}`;
 }
@@ -118,12 +130,16 @@ export function possessiveOf(seat: SeatId, viewer: SeatId, seatCount = 2): strin
  */
 export function startNameOf(seat: SeatId, viewer: SeatId, seatCount = 2): string {
   if (seat === viewer) return 'You';
-  return seatCount <= 2 && !hasName(seat) ? 'The opponent' : seatNameOf(seat, viewer, seatCount);
+  return isTheOpponent(seat, viewer, seatCount)
+    ? 'The opponent'
+    : seatNameOf(seat, viewer, seatCount);
 }
 
 export function midNameOf(seat: SeatId, viewer: SeatId, seatCount = 2): string {
   if (seat === viewer) return 'you';
-  return seatCount <= 2 && !hasName(seat) ? 'the opponent' : seatNameOf(seat, viewer, seatCount);
+  return isTheOpponent(seat, viewer, seatCount)
+    ? 'the opponent'
+    : seatNameOf(seat, viewer, seatCount);
 }
 
 export function startPossessiveOf(seat: SeatId, viewer: SeatId, seatCount = 2): string {

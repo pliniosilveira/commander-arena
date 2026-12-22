@@ -2,7 +2,7 @@
 import type { GameResult, GameView, LossReason, SeatId } from '@commander-arena/engine';
 import type { BattleResult } from '../../campaign/schema';
 import type { LogEntry, Snapshot } from '../../game/protocol';
-import { seatNameOf } from '../../game/seat-name';
+import { NO_VIEWER, seatNameOf } from '../../game/seat-name';
 
 export type Outcome = 'win' | 'lose' | 'draw';
 
@@ -39,7 +39,8 @@ const REASONS: Readonly<Record<LossReason, (who: Loser) => string>> = {
 /** "The opponent" in a two-player game, "Opponent 2" with more seats. */
 function loserNamed(seat: SeatId, viewer: SeatId, seatCount: number): Loser {
   if (seat === viewer) return { you: true };
-  if (seatCount <= 2) return { you: false, subject: 'The opponent', object: 'the opponent' };
+  if (seatCount <= 2 && viewer !== NO_VIEWER)
+    return { you: false, subject: 'The opponent', object: 'the opponent' };
   const name = seatNameOf(seat, viewer, seatCount);
   return { you: false, subject: name, object: name };
 }
