@@ -544,6 +544,12 @@ button.pnl-step:hover {
   color: var(--accent);
 }
 
+/* The line the recap of an ended game opened the log at. */
+.pnl-log-shown {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+  border-radius: 4px;
+}
 .pnl-log-link:hover {
   background: var(--bg-sunken);
   cursor: default;

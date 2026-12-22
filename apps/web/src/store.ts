@@ -126,6 +126,12 @@ export interface AppState {
   readonly snapshot: Snapshot | null;
   readonly summary: HonestySummary | null;
   readonly log: readonly LogEntry[];
+  /** The line the log is open at (`showInLog`), or null. */
+  readonly logLine: number | null;
+  /** The AI players are finishing a game the humans left: at a pace to watch, or as fast as they decide. Null when they are not. */
+  readonly watching: 'watch' | 'skip' | null;
+  /** This page can ask the AI players to finish the game (a guest's cannot: the host's page does). */
+  readonly canPlayOn: boolean;
   readonly settings: StopSettings;
   /** Manual mana tapping is a mode the player enters; auto-pay is the default (A18). */
   readonly manualPay: boolean;
@@ -235,6 +241,11 @@ export interface AppActions {
    * moved on. Applied in order; then the autopilot runs if the game now waits on this page.
    */
   receive(snapshot: Snapshot): void;
+  /** Opens the log at the line with this id, or lets go of the line (null). */
+  showInLog(line: number | null): void;
+  /** Lets the AI players finish a game that every human left, until its end or `stopWatching`; also changes the pace while they do. */
+  playOn(pace: 'watch' | 'skip'): Promise<void>;
+  stopWatching(): void;
   /** Opens the host's invite page of a multiplayer table (issue 753). */
   openLobby(): void;
 }
@@ -265,6 +276,8 @@ export interface StoreOptions {
   /** Pause before an automatic pass, so the "Passing…" indicator can be clicked. */
   readonly autoPassDelayMs?: number;
   readonly sleep?: (ms: number) => Promise<void>;
+  /** Pause before each action of the AI players while the player watches them finish a game (`playOn`). */
+  readonly watchDelayMs?: number;
   /**
    * The animation gate (D-228): before each automatic pass the autopilot waits until the combat
    * effects of the last snapshot have played (never more than `MAX_WAIT_MS`). Absent: no wait.
@@ -297,6 +310,8 @@ export function createAppStore(options: StoreOptions): AppStore {
   let queued: { readonly action: Action; readonly done: () => void } | null = null;
   let generation = 0;
   let callSeq = 0;
+  /** The `generation` whose AI players are finishing the game now (`playOn`), or null. */
+  let playingOn: number | null = null;
   /** Snapshots pushed while a game was starting (`receive`), applied right after its first one. */
   const early: Snapshot[] = [];
 
@@ -480,6 +495,8 @@ export function createAppStore(options: StoreOptions): AppStore {
         options: opts,
         snapshot: null,
         log: [],
+        logLine: null,
+        watching: null,
         error: null,
         stats: { humanActions: 0, autoPasses: 0 },
         passing: false,
@@ -599,6 +616,9 @@ export function createAppStore(options: StoreOptions): AppStore {
       snapshot: null,
       summary: null,
       log: [],
+      logLine: null,
+      watching: null,
+      canPlayOn: client.playOn !== undefined,
       settings: DEFAULT_STOPS,
       manualPay: false,
       passing: false,
@@ -726,6 +746,7 @@ export function createAppStore(options: StoreOptions): AppStore {
           snapshot: null,
           log: [],
           passing: false,
+          watching: null,
           error: null,
         });
       },
@@ -785,6 +806,50 @@ export function createAppStore(options: StoreOptions): AppStore {
           passing: false,
           error: null,
         });
+      },
+
+      showInLog(line) {
+        set({ logLine: line });
+      },
+
+      async playOn(pace) {
+        // Also after a stop whose last AI action is still being decided: the same run goes on.
+        if (playingOn === generation) {
+          set({ watching: pace });
+          if (pace === 'skip') gate?.release();
+          return;
+        }
+        if (busy || client.playOn === undefined) return;
+        const goesOn = () => ['offered', 'running'].includes(get().snapshot?.playOn ?? '');
+        setBusy(true);
+        set({ watching: pace, error: null });
+        const gen = generation;
+        playingOn = gen;
+        const on = () => gen === generation && get().watching !== null && goesOn();
+        try {
+          while (on()) {
+            if (get().watching === 'watch') {
+              if (gate !== undefined) await gate.wait();
+              await sleep(options.watchDelayMs ?? 0);
+              if (!on()) break;
+            }
+            const reply = await client.playOn();
+            if (gen !== generation) return;
+            apply(reply);
+            if (reply.error !== null) break;
+          }
+        } finally {
+          playingOn = null;
+          if (gen === generation) set({ watching: null });
+          setBusy(false);
+          flushQueued();
+        }
+      },
+
+      stopWatching() {
+        if (get().watching === null) return;
+        set({ watching: null });
+        gate?.release();
       },
 
       setSettings(patch) {

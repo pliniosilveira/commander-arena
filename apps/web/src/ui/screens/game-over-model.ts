@@ -1,7 +1,7 @@
 /** Pure text for the game-over screen. */
 import type { GameResult, GameView, LossReason, SeatId } from '@commander-arena/engine';
 import type { BattleResult } from '../../campaign/schema';
-import type { LogEntry } from '../../game/protocol';
+import type { LogEntry, Snapshot } from '../../game/protocol';
 import { seatNameOf } from '../../game/seat-name';
 
 export type Outcome = 'win' | 'lose' | 'draw';
@@ -44,6 +44,16 @@ function loserNamed(seat: SeatId, viewer: SeatId, seatCount: number): Loser {
   return { you: false, subject: name, object: name };
 }
 
+/** Why `seat` lost, in one sentence. */
+export function lossText(
+  reason: LossReason,
+  seat: SeatId,
+  viewer: SeatId,
+  seatCount: number,
+): string {
+  return REASONS[reason](loserNamed(seat, viewer, seatCount));
+}
+
 const LOSS_LINE = /the game \((\w+)\)/;
 
 /**
@@ -67,16 +77,44 @@ export function lossReason(
     if (youLost ? entry.seat !== viewer : entry.seat === viewer) continue;
     const reason = LOSS_LINE.exec(entry.text)?.[1];
     if (reason !== undefined && reason in REASONS) {
-      return REASONS[reason as LossReason](loserNamed(entry.seat, viewer, seatCount));
+      return lossText(reason as LossReason, entry.seat, viewer, seatCount);
     }
   }
   return null;
 }
 
-/** With more than two seats, a loss ends the game for the human at once; the screen says so. */
-export function eliminationNote(outcome: Outcome, seatCount: number): string | null {
+/**
+ * The result as the viewer's own: a player who left a game the AI players finished without them (`Snapshot.playOn`) lost it,
+ * also when it ends in a draw between the others.
+ */
+export function ownResult(
+  result: GameResult,
+  viewer: SeatId,
+  playOn: Snapshot['playOn'],
+): GameResult {
+  if (playOn === undefined || result.kind === 'win') return result;
+  return { kind: 'win', winner: viewer === 0 ? 1 : 0 };
+}
+
+/**
+ * With more than two seats, a loss ends the game for the human at once; the screen says so, and what became of the game once the
+ * AI players went on with it.
+ */
+export function eliminationNote(
+  outcome: Outcome,
+  result: GameResult,
+  viewer: SeatId,
+  seatCount: number,
+  playOn: Snapshot['playOn'],
+): string | null {
   if (outcome !== 'lose' || seatCount <= 2) return null;
-  return 'You are eliminated, so the game ends for you; the other players do not play on.';
+  if (playOn === 'finished') {
+    return result.kind === 'draw'
+      ? 'The game went on without you and ended in a draw.'
+      : `The game went on without you: ${seatNameOf(result.winner, viewer, seatCount)} won.`;
+  }
+  if (playOn === 'running') return 'You are eliminated. The AI players have not finished the game.';
+  return 'You are eliminated, so the game ends for you.';
 }
 
 /** What the story is told when the player left a battle before its end. */

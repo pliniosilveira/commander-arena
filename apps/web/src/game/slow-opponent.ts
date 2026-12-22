@@ -41,6 +41,9 @@ export function withSlowOpponent(
     newGame: (options) => client.newGame(options),
     undo: () => client.undo(),
     gameRecord: () => client.gameRecord(),
+    ...(client.playOn === undefined
+      ? {}
+      : { playOn: () => client.playOn?.() ?? Promise.reject(new Error('The game cannot go on.')) }),
     setAdvisor: (advisor) => client.setAdvisor?.(advisor) ?? Promise.resolve(),
     ...(client.resumeGame === undefined
       ? {}

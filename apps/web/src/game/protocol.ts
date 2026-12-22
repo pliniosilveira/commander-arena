@@ -15,6 +15,7 @@ import type {
   SeatId,
 } from '@commander-arena/engine';
 import type { LookedCard } from './looked-cards';
+import type { GameRecap } from './recap-types';
 import type { RevealedCard } from './revealed-cards';
 import type { PrintedTypes } from './type-changes';
 
@@ -250,6 +251,13 @@ export interface Snapshot {
    * players. Absent when nothing was revealed.
    */
   readonly revealed?: readonly RevealedCard[];
+  /** The story of the game, once it is over for this seat (issue 1222): its own, since it holds the seat's hand. */
+  readonly recap?: GameRecap;
+  /**
+   * The game after every human left it: it is over for them, and the AI players can finish it (`GameClient.playOn`). `offered`:
+   * nobody asked them to yet; `running`: they played on, and are not done; `finished`: they are. Absent in any other game.
+   */
+  readonly playOn?: 'offered' | 'running' | 'finished';
   /** Everything applied since this seat's previous snapshot: its own action, then the other seats'. */
   readonly steps: readonly AppliedStep[];
   readonly log: readonly LogEntry[];
@@ -338,6 +346,11 @@ export interface GameClient {
   act(action: Action): Promise<Snapshot>;
   /** Takes back the human's last small action, if the rules of D-050 allow it. Off at a table of several humans. */
   undo(): Promise<Snapshot>;
+  /**
+   * Lets the AI players go on after every human left the game, up to their next action that is not a pass or the next turn; the
+   * page asks again until `Snapshot.playOn` is `finished`. Refused while a human is still in the game.
+   */
+  playOn?(): Promise<Snapshot>;
   /**
    * The game as a replay (issue 627): the seed, the settings, how each deck was built and every action applied so far. Null
    * before a game, or when a deck's origin is not known (then the game cannot be replayed elsewhere).

@@ -1,7 +1,12 @@
 import type { GameResult } from '@commander-arena/engine';
 import { describe, expect, test } from 'vitest';
 import type { LogEntry } from '../src/game/protocol';
-import { eliminationNote, lossReason } from '../src/ui/screens/game-over-model';
+import {
+  eliminationNote,
+  lossReason,
+  outcomeFor,
+  ownResult,
+} from '../src/ui/screens/game-over-model';
 
 /** SYNTHETIC log lines: only the fields the end screen reads. */
 const lost = (id: number, seat: number, reason: string): LogEntry =>
@@ -55,11 +60,21 @@ describe('the end screen with several opponents', () => {
 
 describe('eliminationNote', () => {
   test('only a loss with several seats says the game ends for you', () => {
-    expect(eliminationNote('lose', 2)).toBeNull();
-    expect(eliminationNote('win', 4)).toBeNull();
-    expect(eliminationNote('draw', 3)).toBeNull();
-    expect(eliminationNote('lose', 3)).toBe(
-      'You are eliminated, so the game ends for you; the other players do not play on.',
+    const lose = { kind: 'win', winner: 1 } as const;
+    expect(eliminationNote('lose', lose, 0, 2, undefined)).toBeNull();
+    expect(eliminationNote('win', { kind: 'win', winner: 0 }, 0, 4, undefined)).toBeNull();
+    expect(eliminationNote('draw', { kind: 'draw' }, 0, 3, undefined)).toBeNull();
+    expect(eliminationNote('lose', lose, 0, 3, 'offered')).toBe(
+      'You are eliminated, so the game ends for you.',
     );
+  });
+
+  test('a game the AI players finished says how it ended, and is still a loss', () => {
+    expect(eliminationNote('lose', { kind: 'win', winner: 2 }, 0, 3, 'finished')).toBe(
+      'The game went on without you: Opponent 2 won.',
+    );
+    expect(eliminationNote('lose', { kind: 'draw' }, 0, 3, 'finished')).toContain('a draw');
+    expect(outcomeFor(ownResult({ kind: 'draw' }, 0, 'finished'), 0)).toBe('lose');
+    expect(outcomeFor(ownResult({ kind: 'draw' }, 0, undefined), 0)).toBe('draw');
   });
 });
