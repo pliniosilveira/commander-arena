@@ -181,10 +181,46 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # This commit against the last green night and a fixed older commit, on one machine and over the same moves (`tools/perf/speed-check.ts`).
+  speed:
+    needs: gate
+    if: ${{ needs.gate.outputs.run == 'true' }}
+    name: engine speed
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The older commits are checked out from the history.
+          fetch-depth: 0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Compare the speed of the engine
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The last green night, not the last night: a slowdown keeps failing until it is fixed or accepted.
+          green=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/full.yml/runs?event=schedule&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty')
+          node tools/perf/speed-check.ts ${green:+--against "${green}"} --report speed.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: engine-speed
+          path: speed.md
+          if-no-files-found: ignore
+          retention-days: 90
+
   check:
     name: check
     if: ${{ always() }}
-    needs: [gate, static, test, e2e]
+    needs: [gate, static, test, e2e, speed]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -194,7 +230,7 @@ jobs:
     steps:
       - name: every job passed (or nothing new to test)
         run: |
-          echo "gate=${{ needs.gate.result }} run=${{ needs.gate.outputs.run }} last=${{ needs.gate.outputs.last }} static=${{ needs.static.result }} test=${{ needs.test.result }} e2e=${{ needs.e2e.result }}"
+          echo "gate=${{ needs.gate.result }} run=${{ needs.gate.outputs.run }} last=${{ needs.gate.outputs.last }} static=${{ needs.static.result }} test=${{ needs.test.result }} e2e=${{ needs.e2e.result }} speed=${{ needs.speed.result }}"
           test "${{ needs.gate.result }}" = success
           if [ "${{ needs.gate.outputs.run }}" = "false" ]; then
             # Nothing new was tested, so this run has the result of the last one: a night after a failure on this very commit is still a failure.
@@ -208,6 +244,7 @@ jobs:
           test "${{ needs.static.result }}" = success
           test "${{ needs.test.result }}" = success
           test "${{ needs.e2e.result }}" = success
+          test "${{ needs.speed.result }}" = success
       - name: Open an issue when the nightly run failed
         # Not for a night that tested nothing and repeats an earlier failure (`run` is 'false'): that failure has its issue. A failed gate has no `run`, and does open one.
         if: ${{ failure() && github.event_name == 'schedule' && needs.gate.outputs.run != 'false' }}
@@ -216,9 +253,12 @@ jobs:
           # This job checks out nothing, so gh has no repository to read from the working folder: it is named here.
           GH_REPO: ${{ github.repository }}
         run: |
-          gh issue create \
-            --title "Nightly full suite failed on ${GITHUB_SHA::7}" \
-            --body "The scheduled Full run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} failed on ${{ github.sha }} (typecheck, lint and build: ${{ needs.static.result }}; unit tests: ${{ needs.test.result }}; browser tests: ${{ needs.e2e.result }})."
+          echo "The scheduled Full run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} failed on ${{ github.sha }} (typecheck, lint and build: ${{ needs.static.result }}; unit tests: ${{ needs.test.result }}; browser tests: ${{ needs.e2e.result }}; engine speed: ${{ needs.speed.result }})." > issue.md
+          # What got slower, by how much, and the commits in between. The issue is opened without it when the report cannot be read.
+          if [ "${{ needs.speed.result }}" = failure ] && gh run download "${GITHUB_RUN_ID}" --name engine-speed; then
+            { echo; cat speed.md; } >> issue.md
+          fi
+          gh issue create --title "Nightly full suite failed on ${GITHUB_SHA::7}" --body-file issue.md
       - name: Report the flaky tests of the night on their issue
         if: ${{ always() && github.event_name == 'schedule' && needs.gate.outputs.run == 'true' }}
         env:
