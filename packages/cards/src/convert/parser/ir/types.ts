@@ -4101,6 +4101,12 @@ export type IrStaticEffect =
   /** "Enchanted creature can't be the target of spells or abilities your opponents control." (Shielding Plax, CR 115.1, 303.4b): the engine's `attachedCantBeTargetedByOpponents`; the subject is a placeholder (`~`). */
   | { readonly kind: 'attachedCantBeTargetedByOpponents' }
   /** "~ can't be the target of nongreen spells or abilities from nongreen sources." (Gaea's Revenge, CR 115.1, 105.2): the engine's `cantBeTargetedBySources`; the subject is the permanent itself. */
+  /** "Activated abilities of artifacts can't be activated." (Null Rod, CR 602.5, 605.1a): the engine's `cantActivateTypedAbilities`; the card types as words. */
+  | {
+      readonly kind: 'cantActivateTypedAbilities';
+      readonly types: readonly string[];
+      readonly opponentsOnly?: true;
+    }
   | {
       readonly kind: 'cantBeTargetedBySources';
       readonly spells?: IrSourceQuality;

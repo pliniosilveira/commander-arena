@@ -1353,6 +1353,16 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'attachedCantBeTargetedByOpponents':
       break;
     // CR 115.1, 105.2: "can't be the target of nongreen spells or abilities from nongreen sources".
+    // CR 602.5, 605.1a: "Activated abilities of artifacts can't be activated".
+    case 'cantActivateTypedAbilities': {
+      if (s.types.length === 0)
+        issue(out, `${path}.types`, 'cantActivateTypedAbilities names a card type');
+      checkEnumList(out, `${path}.types`, s.types, CARD_TYPES, 'card type');
+      if (s.opponentsOnly !== undefined && s.opponentsOnly !== true) {
+        issue(out, `${path}.opponentsOnly`, 'opponentsOnly must be true when present');
+      }
+      break;
+    }
     case 'cantBeTargetedBySources': {
       if (s.spells === undefined && s.abilities === undefined) {
         issue(out, path, 'cantBeTargetedBySources names spells, abilities or both');

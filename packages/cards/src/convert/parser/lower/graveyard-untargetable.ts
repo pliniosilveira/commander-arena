@@ -122,10 +122,45 @@ export function lowerSourceUntargetable(ability: Static): LowerResult<readonly A
   };
 }
 
+export const isTypedActivationLock = (effect: IrStaticEffect): boolean =>
+  effect.kind === 'cantActivateTypedAbilities';
+
+/** Null Rod, Linvala (CR 602.5, 605.1a, 109.2): one whole sentence, the engine's static of the permanent. */
+export function lowerTypedActivationLock(ability: Static): LowerResult<readonly Ability[]> {
+  const { statement } = ability;
+  const [effect, ...more] = statement.effects;
+  if (
+    effect === undefined ||
+    effect.kind !== 'cantActivateTypedAbilities' ||
+    more.length > 0 ||
+    statement.also !== undefined ||
+    statement.condition !== undefined
+  ) {
+    return failed(ability);
+  }
+  const needed = missingFeatures(['ability:static', 'static:cantActivateTypedAbilities']);
+  if (needed.length > 0) return failed(ability, needed);
+  return {
+    ok: true,
+    value: [
+      {
+        kind: 'static',
+        static: {
+          kind: 'cantActivateTypedAbilities',
+          types: effect.types.map((t) => t.toLowerCase() as CardType),
+          ...(effect.opponentsOnly === true ? { opponentsOnly: true as const } : {}),
+        },
+      },
+    ],
+    rule: ability.rule,
+  };
+}
+
 /** Features the lowerings of this file can name, for the dimension test. */
 export const GRAVEYARD_UNTARGETABLE_NEEDS: readonly FeatureRef[] = [
   'ability:static',
   'static:graveyardCardsCantBeTargeted',
   'static:attachedCantBeTargetedByOpponents',
   'static:cantBeTargetedBySources',
+  'static:cantActivateTypedAbilities',
 ];

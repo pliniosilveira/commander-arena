@@ -224,8 +224,69 @@ export const STATIC_CANT_BE_TARGETED_BY_SOURCES = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.cant-activate-typed-abilities`: "Activated abilities of artifacts can't be activated." (Null Rod, Stony Silence, Cursed Totem; CR 602.5, 605.1a, 109.2, 604.1): no activated
+ * ability of a permanent of that card type, mana abilities included. "... of creatures your opponents control ..." (Linvala, Keeper of Silence) stops only the permanents the opponents control.
+ * Artifacts and creatures. Not read: another type, "unless they're mana abilities" (another rule), a name, a duration or condition, no period.
+ */
+export const STATIC_CANT_ACTIVATE_TYPED_ABILITIES = defineRule<IrStatic>({
+  id: 'static.cant-activate-typed-abilities',
+  family: 'static',
+  leading: ['activated'],
+  cites: [
+    'CR 602.5 (Activating Activated Abilities)',
+    'CR 605.1a (Mana Abilities)',
+    'CR 109.2 (Objects)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: [
+    "Activated abilities of artifacts can't be activated.",
+    "Activated abilities of creatures can't be activated.",
+    "Activated abilities of creatures your opponents control can't be activated.",
+    "Activated abilities of artifacts your opponents control can't be activated.",
+    'Activated abilities of artifacts can\u2019t be activated.',
+  ],
+  rejects: [
+    "Activated abilities of artifacts can't be activated",
+    "Activated abilities of lands can't be activated.",
+    "Activated abilities of artifacts and creatures can't be activated.",
+    "Activated abilities of artifacts can't be activated unless they're mana abilities.",
+    "Activated abilities of artifacts you control can't be activated.",
+    "Activated abilities of sources with the chosen name can't be activated.",
+    "Activated abilities of artifacts can't be activated this turn.",
+    "Activated abilities of artifacts can't be activated and you draw a card.",
+    "Triggered abilities of artifacts can't be activated.",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /activated abilities of (artifacts|creatures)( your opponents control)? can['\u2019]t be activated\./iuy,
+    )(ctx, pos);
+    if (!r.ok) return fail(ctx, pos);
+    const id = 'static.cant-activate-typed-abilities';
+    const type = (r.value[1] ?? '').toLowerCase();
+    return {
+      ok: true,
+      value: staticOf(
+        id,
+        subjectNoun('self', '~', { start: pos, end: pos + 1 }, id),
+        [
+          {
+            kind: 'cantActivateTypedAbilities',
+            types: [type.slice(0, -1)],
+            ...(r.value[2] === undefined ? {} : { opponentsOnly: true as const }),
+          },
+        ],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
 export const GRAVEYARD_UNTARGETABLE_STATIC_RULES = [
   STATIC_GRAVEYARD_CARDS_CANT_BE_TARGETED,
   STATIC_ATTACHED_CANT_BE_TARGETED_BY_OPPONENTS,
   STATIC_CANT_BE_TARGETED_BY_SOURCES,
+  STATIC_CANT_ACTIVATE_TYPED_ABILITIES,
 ];
