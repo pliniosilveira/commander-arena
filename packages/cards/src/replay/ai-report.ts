@@ -41,6 +41,8 @@ export interface ReplayDeck {
   readonly precon?: string;
   readonly hidden?: string;
   readonly cards?: readonly SnapshotCard[];
+  /** True for a precon played as it ships: its list is the snapshot's own, so a report leaves it out (`lightDeck`). */
+  readonly asSold?: boolean;
 }
 
 export interface ReplayStep {
@@ -103,6 +105,20 @@ export function replayCard(card: SnapshotCard): SnapshotCard {
   };
 }
 
+/** The printing at the end of a decklist line, ` (mkm) 210`: it picks the picture only. */
+const PRINTING = / \([a-z0-9]+\) [^\s]+(?: \*[A-Z]+\*)?[ \t]*$/gim;
+
+/**
+ * A deck as it travels in the link that opens an issue: names only. The card data is most of a report (about 20,000 characters
+ * against at most a few thousand for the moves) and a link takes about 7,000, so the reader looks the cards up by name
+ * (`tools/ai/report-cards.ts`), and a precon as it ships is only its id.
+ */
+export function lightDeck(deck: ReplayDeck): ReplayDeck {
+  const { cards: _cards, decklist, ...rest } = deck;
+  if (decklist === undefined || (deck.asSold === true && deck.precon !== undefined)) return rest;
+  return { ...rest, decklist: decklist.replace(PRINTING, '') };
+}
+
 export const seatSchema = z.number().int().min(0).max(3);
 
 // An action is checked for its shape only: the engine itself refuses an action that is not legal when the tool replays it.
@@ -118,10 +134,15 @@ export const replayDeckSchema = z
     precon: z.string().min(1).optional(),
     hidden: z.string().min(1).optional(),
     cards: z.array(snapshotCardSchema).optional(),
+    asSold: z.boolean().optional(),
   })
-  .refine((d) => (d.hidden === undefined) !== (d.decklist === undefined), {
-    message: 'a deck has a decklist or is a hidden test deck, not both',
-  });
+  .refine(
+    (d) =>
+      d.hidden === undefined
+        ? d.decklist !== undefined || (d.asSold === true && d.precon !== undefined)
+        : d.decklist === undefined,
+    { message: 'a deck has a decklist, is a precon as it ships or is a hidden test deck' },
+  );
 
 export const emblemSchema = z.strictObject({
   seat: seatSchema,

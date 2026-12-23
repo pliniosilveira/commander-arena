@@ -1,19 +1,26 @@
 import { useEffect, useState } from 'react';
-import { type BugReport, bugReport } from '../../import/bug-report';
+import { type BugReport, bugReport, gameDataBlock } from '../../import/bug-report';
 import { VERSION_INFO } from '../../version';
+import { useApp } from '../store-context';
 import { captureBoard } from './capture-board';
+
+/** A stuck game may never answer, and that is a thing to report: the dialog then opens without the data. */
+const GAME_DATA_WAIT_MS = 3000;
 
 /**
  * A "Report issue" button at the bottom right. Pressing it takes a picture of the board first (the browser's screen capture, so the
  * dialog is not in it), then opens a dialog with a text area and a Submit button. Submit opens GitHub's "new issue" page with the
- * description and the build already in it, and puts the picture on the clipboard to paste into the issue
+ * description, the build and the game so far (compressed) already in it, and puts the picture on the clipboard to paste into the issue
  * (a link cannot carry an image, and the app has no secret to create the issue itself; `import/bug-report.ts`). A report too long
  * for a link stays in the dialog behind a "Copy full report" button. Esc or Cancel closes the dialog.
  */
 export function ReportDock() {
+  const gameRecord = useApp((s) => s.gameRecord);
   const [open, setOpen] = useState(false);
   const [capturing, setCapturing] = useState(false);
   const [shot, setShot] = useState<Blob | null>(null);
+  /** The game's data, ready before Submit: the new tab must open inside the click. Null when it cannot be had. */
+  const [game, setGame] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [note, setNote] = useState<string | null>(null);
   const [longReport, setLongReport] = useState<BugReport | null>(null);
@@ -41,7 +48,17 @@ export function ReportDock() {
     if (capturing) return;
     // The picture comes first, so the dialog is not in it.
     setCapturing(true);
-    setShot(await captureBoard());
+    const [picture, data] = await Promise.all([
+      captureBoard(),
+      Promise.race([
+        gameRecord()
+          .then((record) => (record === null ? null : gameDataBlock(record, VERSION_INFO)))
+          .catch(() => null),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), GAME_DATA_WAIT_MS)),
+      ]),
+    ]);
+    setShot(picture);
+    setGame(data);
     setCapturing(false);
     setOpen(true);
   };
@@ -71,6 +88,7 @@ export function ReportDock() {
       description: text,
       version: VERSION_INFO,
       screenshot: withShot,
+      game,
     });
     // Open the tab first, in the click's own gesture, then fill the clipboard.
     window.open(report.url, '_blank', 'noopener');
@@ -135,12 +153,15 @@ export function ReportDock() {
             className="report-text"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Describe the problem. The build is added for you."
+            placeholder="Describe the problem. The build and the game are added for you."
           />
           <p className="report-hint">
             {shot === null
               ? 'No screenshot of the board was taken.'
               : 'A screenshot of the board was taken (without this dialog).'}{' '}
+            {game === null
+              ? 'The data of this game could not be added.'
+              : 'The data of this game (the decks and the moves so far) is added.'}{' '}
             This opens a new issue on GitHub; you press Submit there (a GitHub account is needed).
           </p>
           {note !== null && (
