@@ -327,6 +327,13 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
           issue(out, `${path}.withCounter`, 'withCounter and yourGraveyard name different cards');
         }
       }
+      // Mairsil (CR 108.3, 602.5b): only the cards you own among those with the counter; each ability once each turn.
+      if (s.youOwn !== undefined && (s.youOwn !== true || s.withCounter === undefined)) {
+        issue(out, `${path}.youOwn`, 'youOwn is true, for the cards withCounter names');
+      }
+      if (s.oncePerTurnEach !== undefined && s.oncePerTurnEach !== true) {
+        issue(out, `${path}.oncePerTurnEach`, 'oncePerTurnEach must be true when present');
+      }
       // Necrotic Ooze: the cards of every graveyard instead of the controller's.
       if (
         s.allGraveyards !== undefined &&

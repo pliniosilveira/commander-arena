@@ -4171,7 +4171,8 @@ export interface ChooseSelector {
   readonly fromAnyGraveyard?: true;
   /**
    * "Put a land card from your hand or graveyard onto the battlefield" (Galadriel deck, group 2, D-544, CR 608.2d, 110.2a): the candidates are the matching cards of the
-   * controller's hand and of their graveyard together (the filter's `zone` is `hand`, the graveyard is the one added). Only for `moveToZone` onto the battlefield, with
+   * controller's hand and of their graveyard together (the filter's `zone` is `hand`, the graveyard is the one added). Only for `moveToZone` onto the battlefield or into exile ("exile
+   * an artifact or creature card from your hand or graveyard", Mairsil, the Pretender), with
    * `filter.zone` `hand` and no `fromMoved`. The question is the `chooseCards` of purpose `move`, which lists both places.
    */
   readonly alsoGraveyard?: true;
@@ -15958,6 +15959,15 @@ export type StaticEffect =
        */
       readonly withCounter?: string;
       /**
+       * "~ has all activated abilities of all cards you own in exile with cage counters on them" (Mairsil, the Pretender; CR 613.1f, 108.3, 122.1): of the cards `withCounter` names, only
+       * those the controller of the permanent with the ability owns. Only with `withCounter`.
+       */
+      readonly youOwn?: true;
+      /**
+       * "You may activate each of those abilities only once each turn" (CR 602.5b): each ability given is its own, one for each card that has it, and may be activated once each turn.
+       */
+      readonly oncePerTurnEach?: true;
+      /**
        * "~ has all activated abilities of all lands on the battlefield" (Manascape Refractor, CR 613.1f, 305.6, 113.6): the cards are the permanents on the battlefield (of every player)
        * that `from` matches as they are now (their types after layer 4), other than the permanent itself; it has the activated and mana abilities each of them has after layer 6 (the
        * intrinsic mana ability of a basic land type included), read each time its abilities are looked at, so a land that leaves the battlefield takes its abilities with it. Not
@@ -17064,6 +17074,11 @@ export type Ability =
        * once-a-turn limit the keyword adds; it changes nothing else about the ability.
        */
       readonly boast?: true;
+      /**
+       * Which of several alike abilities this one is (CR 602.5b): the card whose ability a static ability with `oncePerTurnEach` gave, so that the same ability of two cards is two
+       * abilities, each with its own limit. The engine writes it; a card never does (`validateCard` refuses it).
+       */
+      readonly instance?: string;
     }
   /** A mana ability (CR 605.1a): no target, produces mana, not a loyalty ability. */
   | ManaAbility;
@@ -17112,6 +17127,8 @@ export interface ManaAbility {
    * cost, it cannot be activated again until the next turn begins. The object's own count, as `ActivatedAbility.oncePerTurn` has it.
    */
   readonly oncePerTurn?: true;
+  /** As `ActivatedAbility.instance`; the engine writes it. */
+  readonly instance?: string;
   /**
    * "Spend this mana only to cast an Angel spell." (CR 106.6, D-149): the mana the ability adds can be spent only on a spell (never on an
    * ability's cost) that is of one of `types` (when given) and of one of `subtypes` (when given); until then it stays in the pool as

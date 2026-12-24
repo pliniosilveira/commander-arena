@@ -205,6 +205,7 @@ import { EXCESS_TREASURE_EFFECT_RULES } from './excess-treasure';
 import { EXCHANGE_HAND_LIBRARY_EFFECT_RULES } from './exchange-hand-library';
 import { EXCHANGE_SPELL_EFFECT_RULES } from './exchange-spell';
 import { EFFECT_EXILE_ALL_AND_GRAVEYARDS } from './exile-all-graveyards';
+import { EXILE_CARD_WITH_COUNTER_EFFECT_RULES } from './exile-card-with-counter';
 import { EXILE_COUNTERS_EFFECT_RULES } from './exile-counters';
 import { EXILE_GROUP_SEARCH_THAT_MANY_EFFECT_RULES } from './exile-group-search-that-many';
 import { EXILE_INSTEAD_THIS_TURN_RULES } from './exile-instead-this-turn';
@@ -2660,6 +2661,7 @@ export const EFFECT_RULES = [
   // Crystalline Resonance (CR 707.9b): "have ~ become a copy of another target permanent until your next turn, except it has this ability".
   ...BECOME_COPY_WITH_THIS_ABILITY_EFFECT_RULES,
   ...BECOMES_COPY_EXCEPT_TYPES_EFFECT_RULES,
+  ...EXILE_CARD_WITH_COUNTER_EFFECT_RULES,
   // Curie, Emergent Intelligence: "~ becomes a copy of the exiled creature, except it has ..." starts like the plain `~` rules.
   ...BECOMES_COPY_EXILED_EFFECT_RULES,
   ...OBSCURA_G2_EFFECT_RULES,

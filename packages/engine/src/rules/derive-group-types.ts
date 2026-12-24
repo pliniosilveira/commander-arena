@@ -430,10 +430,13 @@ export function exiledWithCounterCardsOf(
   source: GameObject,
   counter: string,
   from: ObjectFilter,
+  youOwn = false,
 ): GameObject[] {
   const out: GameObject[] = [];
   for (const card of Object.values(state.objects)) {
     if (card === undefined || card.zone !== 'exile' || (card.counters[counter] ?? 0) <= 0) continue;
+    // CR 108.3, 109.5 (Mairsil): "cards you own", "you" the controller of the permanent with the ability.
+    if (youOwn && card.owner !== controllerOf(state, source)) continue;
     const c = copiableValues(state, card).characteristics;
     const view: FilterSubject = {
       types: c.types,

@@ -22,6 +22,9 @@ import {
 
 export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
   checkCosts(a.cost, `${path}.cost`, out);
+  if (a.instance !== undefined) {
+    issue(out, `${path}.instance`, 'instance is written by the engine, never by a card');
+  }
   // CR 119.4: paying 0 life is no cost, so a life cost of a mana ability names at least 1.
   (Array.isArray(a.cost) ? a.cost : []).forEach((c, i) => {
     if (c?.kind === 'payLife' && Number.isSafeInteger(c.amount) && c.amount < 1) {

@@ -2924,6 +2924,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of each combat, ${e}.`,
   ),
   'static.self-counter-exile-abilities': asIs,
+  'static.self-owned-counter-exile-abilities': asIs,
   'static.self-battlefield-abilities': asIs,
   'static.self-abilities-any-color': asIs,
   'static.pay-life-for-colored-mana': asIs,
