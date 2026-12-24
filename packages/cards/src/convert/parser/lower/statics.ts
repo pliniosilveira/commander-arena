@@ -33,7 +33,12 @@ import {
 } from '../rules/keyword/vocabulary';
 import { CREATURE_TYPES } from '../rules/noun/creature-types';
 import { lowerGrantedMana } from './activated';
-import { isKeepsDamage, lowerKeepsDamage } from './adamantoise';
+import {
+  isKeepsCounters,
+  isKeepsDamage,
+  lowerKeepsCounters,
+  lowerKeepsDamage,
+} from './adamantoise';
 import { lowerAmount, lowerDefinedPt, lowerStaticAmount, lowerStaticPtStep } from './amounts';
 import { isAngelStatic, lowerAngelStatic } from './angels';
 import { isAnimateStatic, lowerAnimateStatic } from './animate';
@@ -1295,6 +1300,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:spellsCantBeCountered'];
     case 'keepsDamage':
       return ['static:keepsDamage'];
+    case 'keepsCounters':
+      return ['static:keepsCounters'];
     case 'graveyardCardsCantBeTargeted':
       return ['static:graveyardCardsCantBeTargeted'];
     case 'attachedCantBeTargetedByOpponents':
@@ -2268,6 +2275,7 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   if (isKorvoldStatic(first)) return lowerKorvoldStatic(ability, ctx);
   // Stage P43 (D-193): damage that stays through cleanup steps.
   if (isKeepsDamage(first)) return lowerKeepsDamage(ability);
+  if (isKeepsCounters(first)) return lowerKeepsCounters(ability);
   // Group E1 (Dennick, Pious Apprentice, CR 115.1): cards in graveyards can't be targeted.
   if (isGraveyardUntargetable(first)) return lowerGraveyardUntargetable(ability);
   if (isAttachedUntargetable(first)) return lowerAttachedUntargetable(ability);

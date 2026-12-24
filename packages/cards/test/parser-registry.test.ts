@@ -1531,6 +1531,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.redirect-damage': asIs,
   'replacement.damage-bonus': asIs,
   'replacement.damage-mill': asIs,
+  'replacement.damage-mill-self': asIs,
   // Harsh Judgment (CR 614.9): damage a spell would deal to you is dealt to its controller.
   'replacement.redirect-damage-to-source-controller': asIs,
   // Saving Grace (CR 614.9): the effect of an Aura's enters trigger.
@@ -1906,6 +1907,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.spells-cant-be-countered': asIs,
   // Stage P43 (D-193): the damage that stays and the redirection of Ancient Adamantoise, lines of their own.
   'static.keeps-damage': asIs,
+  'static.keeps-counters': asIs,
   'static.graveyard-cards-cant-be-targeted': asIs,
   'static.attached-cant-be-targeted-by-opponents': asIs,
   'static.cant-be-targeted-by-sources': asIs,
