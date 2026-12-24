@@ -11,10 +11,11 @@ import { CREATURE_TYPES } from '../data/creature-types';
 import type { ObjectId, SeatId } from '../ids';
 import { definitionOf, getObject, getSeat, opponentsOf, zoneList } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
-import { grantedBlitzOf, grantedEnergyOf, grantedEvokeOf } from './alt-cost-grant';
+import { grantedBlitzOf, grantedEnergyOf, grantedEvokeOf, grantedManaOf } from './alt-cost-grant';
 import {
   alternativeOf,
   flashbackCostOf,
+  graveyardCostOf,
   hasAftermath,
   hasGift,
   hasModeCosts,
@@ -40,7 +41,7 @@ import { sameCreatureType } from './chosen';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { derive } from './derive';
-import { libraryCastSources, onceCastSources } from './derive-statics';
+import { altCostGrantSources, libraryCastSources, onceCastSources } from './derive-statics';
 import { emergeCandidates, emergeOf } from './emerge';
 import { escapeOf, grantedEscapeOf } from './escape-grant';
 import { exiledByYouPermitted } from './exiled-by';
@@ -815,7 +816,10 @@ export function castZone(
     }
     // D-232: or a permanent's "Once during each of your turns, you may cast an artifact spell from your graveyard".
     // CR 118.9, 601.2b: an alternative cost a permanent gives to the spells its controller casts (`grantEnergyAlternative`, Rooftop Storm's {0}) applies to a spell cast with that permission too.
-    return (alternative === undefined || alternative === 'energyGrant') &&
+    // Fist of Suns (CR 118.9a): not with a permission whose own cost is an alternative cost ("cast this card from your graveyard by paying ...").
+    return (alternative === undefined ||
+      alternative === 'energyGrant' ||
+      (alternative === 'manaGrant' && graveyardCostOf(faceOf(state, obj)) === null)) &&
       faceIndex === 0 &&
       (mayCastFromGraveyard(state, seat, obj) ||
         graveyardPlayPermission(state, seat, obj, false) !== null)
@@ -828,7 +832,7 @@ export function castZone(
     if (alternative === 'free' || alternative === 'lifeForMana') {
       return onceCastUse(state, seat, obj, faceIndex, alternative) !== null ? 'library' : null;
     }
-    return alternative === undefined &&
+    return (alternative === undefined || alternative === 'manaGrant') &&
       faceIndex === 0 &&
       libraryCastPermission(state, seat, obj) !== null
       ? 'library'
@@ -851,10 +855,13 @@ export function castZone(
       return mayPlayFromExile(state, seat, obj, false, false, true) ? 'exile' : null;
     }
     // Tlincalli Hunter: the alternative cost a permanent gives for spells cast from exile is paid instead of the mana cost of a card the player may cast from exile.
-    return (alternative === undefined || alternative === 'energyGrant') &&
+    return (alternative === undefined ||
+      alternative === 'energyGrant' ||
+      alternative === 'manaGrant') &&
       (mayPlayFromExile(state, seat, obj, false, false, false, faceIndex) ||
         // CR 113.6b (Squee, the Immortal): the card's own permission to be cast from exile.
-        (alternative === undefined && mayCastFromExileByOwnAbility(state, seat, obj)))
+        ((alternative === undefined || alternative === 'manaGrant') &&
+          mayCastFromExileByOwnAbility(state, seat, obj)))
       ? 'exile'
       : null;
   }
@@ -1138,6 +1145,13 @@ export function canCast(
   if (
     alternative === 'energyGrant' &&
     grantedEnergyOf(state, seat, castAs(obj, seat, face, alternative), obj.zone) === null
+  ) {
+    return false;
+  }
+  // CR 118.9 (Fist of Suns): only while a permanent of the caster gives it for this spell.
+  if (
+    alternative === 'manaGrant' &&
+    grantedManaOf(state, seat, castAs(obj, seat, face, alternative), obj.zone) === null
   ) {
     return false;
   }
@@ -1580,6 +1594,19 @@ export function alternativeCastObjects(
       : []),
     // CR 118.9, 601.2a: the cards in the graveyard a permission lets the seat cast, for an alternative cost a permanent gives to the spells it casts.
     ...(kind === 'energyGrant' ? getSeat(state, seat).graveyard : []),
+    // Fist of Suns ("spells you cast"): the cards in exile, the graveyard and on top of the library that the seat may cast.
+    ...(kind === 'manaGrant' && altCostGrantSources(state).length > 0
+      ? [
+          ...state.exile.filter(
+            (id) =>
+              !onAdventure.includes(id) &&
+              (mayPlayFromExile(state, seat, getObject(state, id)) ||
+                mayCastFromExileByOwnAbility(state, seat, getObject(state, id))),
+          ),
+          ...getSeat(state, seat).graveyard,
+          ...getSeat(state, seat).library.slice(0, 1),
+        ]
+      : []),
   ];
   return faceOptions(state, candidates, (obj, face) => canCast(state, seat, obj, kind, face));
 }

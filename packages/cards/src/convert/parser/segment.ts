@@ -39,6 +39,7 @@ import {
   WHEN_THAT_CREATURE_DIES_RETURN_TAPPED,
 } from './segment-counter-group-a';
 import { DAMAGE_MULTIPLIER_SPELL } from './segment-damage-multiplier';
+import { SEARCH_BECOME_COPY_TRIPLE_JOINS, SPARE_ONE_DESTROY_REST_JOIN } from './segment-draconic-d';
 import {
   EXILE_INSTEAD_RETURN_PAIR_JOINS,
   EXILE_INSTEAD_RETURN_SPELL,
@@ -2324,6 +2325,16 @@ const PUT_UP_TO_ONE_TOP_REST_BOTTOM_RANDOM =
 const IF_X_AT_LEAST_LIBRARY_WIN =
   /^if x is greater than or equal to the number of cards in your library, you win the game\.$/i;
 
+/**
+ * "Exile the top card of your library face down. You may look at that card for as long as it remains exiled. You may play that card without paying its mana cost for as long as ~ remains on
+ * the battlefield." (Intet, the Dreamer, CR 406.3, 601.2, 611.2b): three sentences that are one instruction (`effect.exile-face-down-play-while-remains`).
+ */
+const EXILE_OWN_TOP_FACE_DOWN = /(?:^|if you do, )exile the top card of your library face down\.$/i;
+const LOOK_AT_THAT_CARD_WHILE_EXILED =
+  /^you may look at that card for as long as it remains exiled\.$/i;
+const PLAY_THAT_CARD_FREE_WHILE_REMAINS =
+  /^you may play that card without paying its mana cost for as long as ~ remains on the battlefield\.$/i;
+
 function joinLookAtTop(text: string, spans: Span[]): Span[] {
   const out: Span[] = [];
   for (let i = 0; i < spans.length; i++) {
@@ -2380,6 +2391,18 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, SECRET_VOTE_UP_TO_ONE_CREATURE) &&
       said(b, IF_NO_CREATURE_GOT_VOTES_EACH_PLAYER_DRAWS) &&
       said(c, OTHERWISE_DESTROY_MOST_VOTED)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+      continue;
+    }
+    // Intet, the Dreamer: the card exiled face down, the look at it and the free play while the permanent remains.
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, EXILE_OWN_TOP_FACE_DOWN) &&
+      said(b, LOOK_AT_THAT_CARD_WHILE_EXILED) &&
+      said(c, PLAY_THAT_CARD_FREE_WHILE_REMAINS)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
@@ -2917,6 +2940,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         ...ASSIMILATE_TRIPLE_JOINS,
         ...SEARCH_INSTEAD_TRIPLE_JOINS,
         ...SEARCH_COUNTED_SPLIT_TRIPLE_JOINS,
+        ...SEARCH_BECOME_COPY_TRIPLE_JOINS,
         ...REVEAL_UNTIL_TRIPLE_JOINS,
         ...PAY_IF_ATTACHED_TRIPLE_JOINS,
         ...LOOK_PAY_LIFE_TRIPLE_JOINS,
@@ -3396,6 +3420,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...KEYWORD_CARDS_PAIR_JOINS,
           ...KEYWORD_GAIN_PAIR_JOINS,
           ...UNTAP_ANIMATE_PAIR_JOINS,
+          SPARE_ONE_DESTROY_REST_JOIN,
           ...FORETELL_PAIR_JOINS,
           ...UNDEAD_UNLEASHED_F_JOINS,
           ...CAST_ELSEWHERE_PAIR_JOINS,

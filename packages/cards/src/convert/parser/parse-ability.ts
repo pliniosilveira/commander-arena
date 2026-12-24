@@ -74,6 +74,7 @@ const SPELL_STATICS = [
   'static.exile-hand-alt-cost',
   // Baleful Mastery (CR 118.9): "You may pay {1}{B} rather than pay this spell's mana cost."
   'static.pay-mana-alt-cost',
+  // Fist of Suns (CR 118.9): "You may pay {W}{U}{B}{R}{G} rather than pay the mana cost for spells you cast."
   // Illusionist's Gambit (CR 101.2, 601.3): "Cast this spell only during the declare blockers step on an opponent's turn."
   'static.cast-only-during-step',
   // Tegwyll's Scouring (CR 601.3b, 601.2h): "You may cast ~ as though it had flash by tapping three untapped creatures you control with flying in addition to paying its other costs."
@@ -714,7 +715,7 @@ function readTriggered(sk: AbilitySkeleton, rules: RuleLookup): ParseOutcome {
 
 /**
  * "• Khans — At the beginning of your upkeep, ..." (stage P34, D-152, CR 607.2d): the ability is linked to the option the permanent chose,
- * which the engine reads for a triggered ability, a static ability that makes a trigger happen again and a static change of a group's power, toughness or keywords; any other kind of ability under a name is read and not run.
+ * which the engine reads for a triggered ability, a static ability that makes a trigger happen again and a static change of a group's power, toughness or keywords or a tax on spells; any other kind of ability under a name is read and not run.
  */
 function withOption(outcome: ParseOutcome, option: string): ParseOutcome {
   if (!outcome.ok) return outcome;
@@ -732,7 +733,10 @@ function withOption(outcome: ParseOutcome, option: string): ParseOutcome {
     // Frostcliff Siege ("• Temur — Creatures you control get +1/+0 and have trample and haste."): a group's power and toughness change or keywords, linked to the option too.
     if (
       ability.kind === 'static' &&
-      ability.statement.effects.every((e) => e.kind === 'pt' || e.kind === 'grantKeyword')
+      // Monastery Siege ("• Dragons — Spells your opponents cast ... cost {2} more to cast."): a tax on spells too.
+      ability.statement.effects.every(
+        (e) => e.kind === 'pt' || e.kind === 'grantKeyword' || e.kind === 'costIncrease',
+      )
     ) {
       abilities.push({ ...ability, statement: { ...ability.statement, option } });
       continue;

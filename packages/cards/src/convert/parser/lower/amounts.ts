@@ -255,6 +255,13 @@ export function lowerAmount(
         if (blockedValue !== null) return blockedValue;
         return { ok: true, value: { kind: 'thisWay', what: 'discardedValue' }, rule };
       }
+      // CR 701.9a, 608.2c (Spellbound Dragon): "Draw a card, then discard a card. ... where X is the discarded card's mana value": the card the instruction before discarded, which the
+      // engine's `thisWay` `discardedValue` counts; with no discard before it the words are about a cost (`discardedCost`, below).
+      if (amount.of.det === 'discardedCost' && ctx.discards === 'oneCard') {
+        const blockedValue = needs('thisWay');
+        if (blockedValue !== null) return blockedValue;
+        return { ok: true, value: { kind: 'thisWay', what: 'discardedValue' }, rule };
+      }
       const of = objectRefOf(amount.of, ctx, { triggerSubject: true, sacrificed: true });
       if (!of.ok) return of;
       const blocked = needs('manaValueOf');

@@ -79,3 +79,48 @@ export const CONDITION_BEHELD = defineRule<IrCondition>({
     };
   },
 });
+
+/**
+ * `condition.revealed-or-controlled`: "you revealed a Dragon card or controlled a Dragon as you cast ~" (Orator of Ojutai; CR 601.2b, 603.4): the optional reveal of the spell's own
+ * additional cost, or a permanent of the same kind controlled as the spell was cast. The engine's `revealedOrControlledAsCast`, which `validateCard` ties to that cost. Not read: two
+ * different kinds, "a card" alone, a plural, another object's casting ("as you cast it") or the negative.
+ */
+export const CONDITION_REVEALED_OR_CONTROLLED = defineRule<IrCondition>({
+  id: 'condition.revealed-or-controlled',
+  family: 'condition',
+  leading: ['you'],
+  cites: [
+    'CR 118.8 (Costs)',
+    'CR 601.2b (Casting Spells)',
+    'CR 603.4 (Handling Triggered Abilities)',
+  ],
+  examples: [
+    'you revealed a Dragon card or controlled a Dragon as you cast ~',
+    'you revealed an Elf card or controlled an Elf as you cast ~',
+  ],
+  rejects: [
+    'you revealed a Dragon card as you cast ~',
+    'you controlled a Dragon as you cast ~',
+    'you revealed a Dragon card or controlled an Elf as you cast ~',
+    'you revealed a Dragon card or control a Dragon as you cast ~',
+    'you revealed a Dragon card or controlled a Dragon as you cast it',
+    'you revealed a Dragon card or controlled a Dragon',
+    'you revealed a dragon card or controlled a dragon as you cast ~',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /you revealed an? (\p{Lu}[\p{L}'’-]*) card or controlled an? \1 as you cast ~(?![\p{L}\p{N}])/u,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'revealedOrControlledAsCast', subtype: r.value[1] ?? '' },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.revealed-or-controlled',
+      },
+      pos: r.pos,
+    };
+  },
+});

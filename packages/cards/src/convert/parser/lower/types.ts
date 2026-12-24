@@ -479,6 +479,8 @@ export interface LowerContext {
   couldntAfter: 'sacrifice' | 'discard' | null;
   /** True while the reflexive ability of "When you discard a card this way" is lowered (Summon: Kujata): "that card's mana value" is the mana value of the card the discard before it discarded. */
   discardedCardValue: boolean;
+  /** What the discards of the text so far were: none, the one card the controller discarded ("the discarded card", Spellbound Dragon), or anything else. */
+  discards: 'none' | 'oneCard' | 'other';
   /** True while the reflexive ability of "When that permanent enters, ..." is lowered (Jailbreak): "equal or lesser mana value" compares with the permanent the instruction before it put onto the battlefield. */
   afterMoved: boolean;
   /** True while the sentences of a text whose later instruction compares the cards discarded this way (Scythe Specter: "the greatest mana value among cards discarded this way") are lowered: each player chooses in turn, and the chosen cards are discarded together (CR 101.4). */
@@ -851,6 +853,7 @@ export function newContext(
     thisWay: 'sacrificed',
     couldntAfter: null,
     discardedCardValue: false,
+    discards: 'none',
     afterMoved: false,
     discardTogether: false,
     lifeGainTrigger: false,

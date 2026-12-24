@@ -6289,9 +6289,6 @@ export function checkCost(
       if (cost.optional !== undefined && cost.optional !== true) {
         issue(out, `${path}.optional`, 'optional must be true when present');
       }
-      if (cost.optional === true && cost.handOnly === true) {
-        issue(out, path, 'an optional behold is not a reveal from the hand only');
-      }
       // CR 701.4 (D-151): the filter is a quality shared by hand cards and permanents, not a zone or controller restriction.
       checkFilter(cost.filter, `${path}.filter`, out);
       if (
@@ -6807,6 +6804,9 @@ export function checkCondition(
 ): void {
   const positive = (n: unknown): boolean => isCount(n) && n >= 1;
   switch (c?.kind) {
+    case 'revealedOrControlledAsCast': // the face must list the same optional reveal (`checkRevealedOrControlled`)
+      checkFilter(c.filter, `${path}.filter`, out);
+      break;
     case 'controlsAtLeast':
       checkFilter(c.filter, `${path}.filter`, out);
       // "You control" counts the condition's controller's battlefield permanents.
@@ -9660,9 +9660,14 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
         c.inZone !== undefined &&
         c.inZone !== 'hand' &&
         c.inZone !== 'exile' &&
-        c.inZone !== 'battlefield'
+        c.inZone !== 'battlefield' &&
+        c.inZone !== 'graveyard'
       ) {
-        issue(out, `${path}.inZone`, "inZone is only 'hand', 'exile' or 'battlefield'");
+        issue(
+          out,
+          `${path}.inZone`,
+          "inZone is only 'hand', 'exile', 'battlefield' or 'graveyard'",
+        );
       }
       // Issue 159: "If at least one Zombie card is milled this way": any of the objects that were moved.
       if (c.any !== undefined && (c.any !== true || ofKind !== 'moved')) {
@@ -10398,6 +10403,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           issue(out, `${path}.startingWithYou`, 'startingWithYou goes with perPlayer');
         }
       }
+      if (
+        e.unchosen !== undefined &&
+        (e.unchosen !== true || e.perPlayer !== true || e.startingWithYou !== true)
+      ) {
+        issue(
+          out,
+          `${path}.unchosen`,
+          'unchosen is true, and goes with perPlayer and startingWithYou',
+        );
+      }
       if (e.perPlayer !== undefined) {
         if (e.perPlayer !== true)
           issue(out, `${path}.perPlayer`, 'perPlayer must be true when present');
@@ -10488,12 +10503,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 101.4, 608.2d (Seize the Spotlight): "for each player who chose fame, gain control of a creature that player controls": the controller chooses among the permanents of each player who chose.
       if (
         e.byChoosingPlayer !== undefined &&
-        (e.byChoosingPlayer !== true || (e.perChoice === undefined && e.perOpponent !== true))
+        (e.byChoosingPlayer !== true ||
+          (e.perChoice === undefined && e.perOpponent !== true && e.perPlayer !== true))
       ) {
         issue(
           out,
           `${path}.byChoosingPlayer`,
-          'byChoosingPlayer is true, and goes with perChoice or perOpponent',
+          'byChoosingPlayer is true, and goes with perChoice, perOpponent or perPlayer',
         );
       }
       if (e.perChoice !== undefined) {
@@ -12853,8 +12869,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         if (!Number.isInteger(e.keyword.count) || e.keyword.count < 1) {
           issue(out, `${path}.keyword.count`, 'bloodthirst needs a positive integer');
         }
-      } else if (e.keyword?.kind !== 'sunburst') {
-        issue(out, `${path}.keyword`, 'only sunburst or bloodthirst can be gained by a spell');
+      } else if (e.keyword?.kind !== 'sunburst' && e.keyword?.kind !== 'rebound') {
+        issue(
+          out,
+          `${path}.keyword`,
+          'only sunburst, bloodthirst or rebound can be gained by a spell',
+        );
       }
       break;
     case 'spellGainsAbility':
@@ -15999,11 +16019,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           e.random === undefined &&
           e.unless === undefined &&
           e.upTo === undefined;
-        if (e.anyNumber !== true && !counted) {
+        if (e.anyNumber !== true && !counted && e.hand !== true) {
           issue(
             out,
             `${path}.cards`,
-            'the kind of card goes with anyNumber, or with a whole count of at least 1 and none of hand, random, unless or upTo',
+            'the kind of card goes with anyNumber or hand, or with a whole count of at least 1 and none of hand, random, unless or upTo',
           );
         }
         if (
@@ -16021,6 +16041,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             `${path}.cards`,
             'the card described is one in the hand: no zone, controller, owner or stackKind',
           );
+        }
+      }
+      if (e.kind === 'discard' && e.revealsHand !== undefined) {
+        if (e.revealsHand !== true || e.hand !== true) {
+          issue(out, `${path}.revealsHand`, 'revealsHand is true, and goes with hand');
         }
       }
       // CR 701.9, 107.1c: "Discard up to N cards": the player chooses how many, up to `count`, so no other way of choosing goes with it.

@@ -22,30 +22,33 @@ describe('opponent life-total scope and exile-result conditions', () => {
     }
   });
 
-  test.each(['hand', 'exile', 'graveyard'])('objectMatches inZone %s is checked', (inZone) => {
-    const ability = {
-      kind: 'activated',
-      cost: [{ kind: 'mana', symbols: ['0'] }],
-      targets: [{ id: 't1', what: { kind: 'object', filter: { zone: 'graveyard' } } }],
-      effect: {
-        kind: 'sequence',
-        effects: [
-          { kind: 'exile', objects: { kind: 'target', id: 't1' } },
-          {
-            kind: 'conditional',
-            condition: {
-              kind: 'objectMatches',
-              of: { kind: 'moved' },
-              filter: { types: ['creature'] },
-              inZone,
+  test.each(['hand', 'exile', 'graveyard', 'library'])(
+    'objectMatches inZone %s is checked',
+    (inZone) => {
+      const ability = {
+        kind: 'activated',
+        cost: [{ kind: 'mana', symbols: ['0'] }],
+        targets: [{ id: 't1', what: { kind: 'object', filter: { zone: 'graveyard' } } }],
+        effect: {
+          kind: 'sequence',
+          effects: [
+            { kind: 'exile', objects: { kind: 'target', id: 't1' } },
+            {
+              kind: 'conditional',
+              condition: {
+                kind: 'objectMatches',
+                of: { kind: 'moved' },
+                filter: { types: ['creature'] },
+                inZone,
+              },
+              effect: { kind: 'draw', player: { kind: 'you' }, count: 1 },
             },
-            effect: { kind: 'draw', player: { kind: 'you' }, count: 1 },
-          },
-        ],
-      },
-    } as Ability;
-    const issues = validateAbility(ability);
-    if (inZone === 'graveyard') expect(issues.some((i) => i.path.endsWith('.inZone'))).toBe(true);
-    else expect(issues).toEqual([]);
-  });
+          ],
+        },
+      } as Ability;
+      const issues = validateAbility(ability);
+      if (inZone === 'library') expect(issues.some((i) => i.path.endsWith('.inZone'))).toBe(true);
+      else expect(issues).toEqual([]);
+    },
+  );
 });

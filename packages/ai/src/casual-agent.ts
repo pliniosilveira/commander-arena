@@ -29,6 +29,7 @@ import { upkeepAnswer, wardDiscardAnswer } from './casual-costs';
 import { chooseAuraHost, chooseProliferate } from './casual-counters';
 import { divideDamage } from './casual-damage';
 import { chooseDividedTargets } from './casual-divide';
+import { chooseSparedUnchosen } from './casual-draconic';
 import { chooseEntersCopy } from './casual-dragons';
 import { chooseExchangeTargets } from './casual-exchange';
 import { chooseTurnUpCopy, turnSelfFaceDownAnswer } from './casual-face-down';
@@ -193,7 +194,8 @@ export function createCasualHandlers(
                                           : d.purpose === 'spare'
                                             ? chooseSparedPermanent(view, d) // D-231: the permanents Tragic Arrogance keeps
                                             : d.purpose === 'effect'
-                                              ? choosePermanentToReturn(view, d)
+                                              ? (chooseSparedUnchosen(view, d) ??
+                                                choosePermanentToReturn(view, d))
                                               : d.purpose === 'enlist'
                                                 ? chooseEnlistCreature(view, d) // CR 702.154a: the creature tapped for the attacker's +X/+0
                                                 : d.purpose === 'tap'

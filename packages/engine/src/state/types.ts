@@ -361,6 +361,8 @@ export interface GameObject {
    * last-known information once the permanent has left. Absent otherwise; a permanent that was not cast never has it.
    */
   readonly offspringPaid?: true;
+  /** True for a permanent from a spell whose caster revealed a card for its optional reveal cost or controlled a matching permanent as it was cast (`revealedOrControlledAsCast`). */
+  readonly revealedOrControlled?: true;
   /** How many times the squad cost of the spell this permanent came from was paid (CR 702.157a); at least 1 when present. Absent for a permanent that was not cast with it. */
   readonly squads?: number;
   /**
@@ -714,6 +716,10 @@ export interface StackData {
   readonly lifeForMana?: true;
   /** The energy counters paid when the spell was cast by paying energy rather than its mana cost, which a static ability of a permanent allowed (`grantEnergyAlternative`, issue 105, CR 118.9, 107.14). */
   readonly energyGrant?: number;
+  /** The mana paid rather than the mana cost, which a static ability of a permanent allowed (`grantManaAlternative`, CR 118.9): kept on the spell, so it stays when the permanent leaves. */
+  readonly manaGrant?: readonly string[];
+  /** True when the caster controlled a permanent matching the filter of the face's optional reveal cost as the spell became cast (CR 601.2i; `revealedOrControlledAsCast`). */
+  readonly controlledAsCast?: true;
   /** The permanent whose "once each turn" alternative cost the spell was cast for (`grantEnergyAlternative` with `oncePerTurn`), recorded in the turn log as the spell is cast. */
   readonly energyGrantOnce?: ObjectId;
   /**
@@ -822,11 +828,11 @@ export interface StackData {
   readonly viaLibrary?: ObjectId;
   /**
    * The keywords the spell gained while it was on the stack (`spellGainsKeyword`, "it gains sunburst" or "it gains bloodthirst 3", CR 702.44d, 702.54a), one entry for each time one was gained: the permanent the spell
-   * becomes reads them as it enters (`rules/enters-keywords.ts`). Absent when none, and for an ability.
+   * becomes reads them as it enters (`rules/enters-keywords.ts`); Rebound is read as the spell resolves (`rules/rebound.ts`). Absent when none, and for an ability.
    */
   readonly gainedKeywords?: readonly Extract<
     Keyword,
-    { readonly kind: 'sunburst' | 'bloodthirst' }
+    { readonly kind: 'sunburst' | 'bloodthirst' | 'rebound' }
   >[];
   /**
    * The life paid for the Phyrexian mana symbols of the spell's mana cost (CR 107.4f, 601.2h; 2 life for each symbol), written as the cost is paid: Compleated (CR 702.150a) reads it
@@ -1851,6 +1857,8 @@ export type Instruction =
       readonly asVoter?: { readonly first: boolean };
       /** `chooseObjects.perPlayer` (CR 101.4): `seat` chooses, the filter is read for the controller, and the choice joins what `id` already names (`first` starts it afresh). */
       readonly joined?: { readonly first: boolean };
+      /** `chooseObjects.unchosen` (CR 608.2c): what `id` already names is no candidate, unless this choice is the `first`. */
+      readonly unchosen?: true;
       /** `chooseObjects.perChoice` (CR 101.4): the candidates are the permanents of `seat` the filter matches, `seat` is not the chooser, and the choice joins what `id` already names (`first` starts it afresh). */
       readonly ofPlayer?: { readonly seat: SeatId; readonly first: boolean };
       /** `chooseObjects.fromChosen` (Benthic Anomaly): the candidates are only the objects remembered under this id. */
@@ -2937,6 +2945,8 @@ export type Instruction =
       readonly leave?: number;
       /** "Discards their hand" (`discard.hand`, CR 701.9a): the whole hand of `seat` as the instruction comes up; `count` is unread. */
       readonly hand?: true;
+      /** `discard.revealsHand` (CR 701.20a): the hand is revealed as the cards are discarded. */
+      readonly revealsHand?: true;
       /** The creature that connives (CR 701.50a, 701.50d, D-209): each nonland card discarded puts a +1/+1 counter on it, if it is still on the battlefield. */
       readonly conniver?: ObjectId;
       readonly chosen: readonly ObjectId[] | null;

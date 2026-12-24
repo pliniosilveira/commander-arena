@@ -202,9 +202,18 @@ export function checkDragonsEffect(
           'yourNextEndStep',
           'whileExiled',
           'untilSourceExilesAnother',
+          'whileSourceRemains',
         ])
       ) {
         issue(out, `${path}.lasts`, `unknown end ${JSON.stringify(e.lasts)}`);
+      }
+      // CR 611.2b: "for as long as ~ remains on the battlefield" is said of the permanent whose ability it is.
+      if (e.lasts === 'whileSourceRemains' && scope.owner !== 'ability') {
+        issue(
+          out,
+          `${path}.lasts`,
+          'whileSourceRemains is the permission of an ability of a permanent',
+        );
       }
       if (e.lookAt !== undefined && e.lookAt !== true) {
         issue(out, `${path}.lookAt`, 'lookAt must be true when present');

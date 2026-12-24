@@ -279,6 +279,7 @@ function beholdChosen(
   const spell = state.objects[casting.object];
   if (
     casting.extra?.beholdHandOnly === true &&
+    casting.extra?.beholdOptional !== true &&
     casting.activation === null &&
     object.zone === 'hand' &&
     spell?.stack != null

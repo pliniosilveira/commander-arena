@@ -2519,6 +2519,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'discardTogether',
     // CR 701.9 (Cathartic Pyre): "discard up to two cards" (`discard.upTo`).
     'discardUpTo',
+    // CR 701.20a, 701.9 (Crosis): "reveals their hand and discards all cards of that color" (`discard.revealsHand`, `discard.cards` with `hand`).
+    'discardRevealsHand',
+    // CR 608.2c (Fortunate Few): "that hasn't been chosen this way" (`chooseObjects.unchosen`).
+    'chooseObjectsUnchosen',
     // D-139: "two or more colors" (`ObjectFilter.colorCount`).
     'colorCount',
     // Zimone's Hypothesis: "power of the chosen quality" (`ObjectFilter.powerParity`).
@@ -2590,6 +2594,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'conspirePaid',
     // CR 118.8, 701.68a: "if this spell's additional cost was paid" (the optional blight).
     'additionalCostPaid',
+    // Orator of Ojutai: an optional reveal, or a permanent of the kind controlled as the spell was cast.
+    'revealedOrControlledAsCast',
     // D-491: "if you sacrificed one or more creatures to cast it" (`Cost` `sacrifice` with `anyNumber`).
     'sacrificedAsCost',
     'controlCommander',
@@ -2917,6 +2923,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'grantAlternativeCostToSpells',
     // Issue 105: "You may pay eight {E} rather than pay the mana cost for permanent spells you cast." (CR 118.9, 107.14).
     'grantEnergyAlternative',
+    // Fist of Suns: a fixed mana cost rather than the mana cost of the spells the controller casts (`grantManaAlternative`).
+    'grantManaAlternative',
     // "Once during each of your turns, you may cast a spell from your hand by paying life equal to its mana value rather than paying its mana cost." (CR 118.9, 601.2b).
     'castOnceEachTurn',
     'noMaximumHandSize',
@@ -3442,6 +3450,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
   castAlternatives: [
     // Issue 105: energy rather than the mana cost, granted by a static ability of a permanent (`grantEnergyAlternative`).
     'energyGrant',
+    // `grantManaAlternative`: a mana cost a permanent gives, rather than the mana cost.
+    'manaGrant',
     'flashback',
     'free',
     'overload',
@@ -4840,6 +4850,10 @@ export const SELECTOR_KINDS = [
   'discardTogether',
   /** "Discard up to two cards" (CR 701.9, 107.1c, Cathartic Pyre): the player chooses none to N, the engine's `discard.upTo`. */
   'discardUpTo',
+  /** "Reveals their hand and discards all cards of that color" (CR 701.20a, 701.9): the engine's `discard.revealsHand` with `cards`. */
+  'discardRevealsHand',
+  /** "That hasn't been chosen this way" (CR 608.2c): the engine's `chooseObjects.unchosen`. */
+  'chooseObjectsUnchosen',
   /** "Permanents that are two or more colors", "monocolored" (CR 105.2, D-139): the engine's `ObjectFilter.colorCount`. */
   'colorCount',
   /** "Each creature with an odd power" (Zimone's Hypothesis): the engine's `ObjectFilter.powerParity`. */
@@ -4918,6 +4932,7 @@ export const CONDITION_KINDS = [
   'conspirePaid',
   /** "If this spell's additional cost was paid" (CR 118.8, 701.68a): the engine's `additionalCostPaid`. */
   'additionalCostPaid',
+  'revealedOrControlledAsCast',
   /** "If you sacrificed one or more creatures to cast it" (CR 118.8, D-491): the engine's `sacrificedAsCost`. */
   'sacrificedAsCost',
   /** "If you control a commander" (CR 903.3d): the engine's `controlCommander`. */
@@ -5290,6 +5305,7 @@ export const STATIC_KINDS = [
   'grantAlternativeCostToSpells',
   /** "You may pay eight {E} rather than pay the mana cost for permanent spells you cast." (issue 105, CR 118.9, 107.14). */
   'grantEnergyAlternative',
+  'grantManaAlternative',
   /** "Once during each of your turns, you may cast a spell ... by paying life equal to its mana value rather than paying its mana cost" or "... without paying its mana cost" (CR 118.9, 601.2b). */
   'castOnceEachTurn',
   /** "Enchanted creature is goaded" (CR 701.15, issue 201). */
@@ -5898,6 +5914,8 @@ export const CAST_ALTERNATIVE_KINDS = [
   'lifeForMana',
   // Issue 105 (Nissa, Worldsoul Speaker): energy rather than the mana cost, granted by a static ability of a permanent.
   'energyGrant',
+  // Fist of Suns: a fixed mana cost rather than the mana cost, granted by a static ability of a permanent (`grantManaAlternative`).
+  'manaGrant',
 ] as const;
 export type CastAlternativeKind = (typeof CAST_ALTERNATIVE_KINDS)[number];
 

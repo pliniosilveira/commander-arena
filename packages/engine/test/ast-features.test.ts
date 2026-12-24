@@ -138,6 +138,8 @@ describe('the dimensions', () => {
       'conspirePaid',
       // CR 118.8, 701.68a: "if this spell's additional cost was paid" (the optional blight).
       'additionalCostPaid',
+      // Orator of Ojutai: a card revealed or a permanent controlled as the spell was cast.
+      'revealedOrControlledAsCast',
       'sacrificedAsCost',
       'controlCommander',
       'sourceHasCounter',
@@ -356,6 +358,8 @@ describe('the dimensions', () => {
       'grantAlternativeCostToSpells',
       // Issue 105: "You may pay eight {E} rather than pay the mana cost for permanent spells you cast."
       'grantEnergyAlternative',
+      // Fist of Suns: a mana cost rather than the mana cost of spells.
+      'grantManaAlternative',
       // "Once during each of your turns, you may cast a spell ... for an alternative cost" (CR 118.9, 601.2b).
       'castOnceEachTurn',
       'noMaximumHandSize',

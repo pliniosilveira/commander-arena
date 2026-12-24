@@ -174,6 +174,7 @@ import { DIVIDED_INSTEAD_EFFECT_RULES } from './divided-instead';
 import { DO_ALL_ABOVE_EFFECT_RULES } from './do-all-above';
 import { EFFECT_DO_THE_SAME_FOR } from './do-the-same-for';
 import { DOD_STATICS_EFFECT_RULES } from './dod-statics';
+import { DRACONIC_D_EFFECT_RULES } from './draconic-d';
 import { DRAGON_EFFECT_RULES } from './dragons';
 import { DRAGON_LIBRARY_EFFECT_RULES } from './dragons-more';
 import { DRAW_COMMANDER_CASTS_EFFECT_RULES } from './draw-commander-casts';
@@ -207,6 +208,7 @@ import { EXCHANGE_SPELL_EFFECT_RULES } from './exchange-spell';
 import { EFFECT_EXILE_ALL_AND_GRAVEYARDS } from './exile-all-graveyards';
 import { EXILE_CARD_WITH_COUNTER_EFFECT_RULES } from './exile-card-with-counter';
 import { EXILE_COUNTERS_EFFECT_RULES } from './exile-counters';
+import { EXILE_FACE_DOWN_PLAY_WHILE_REMAINS_RULES } from './exile-face-down-play-while-remains';
 import { EXILE_GROUP_SEARCH_THAT_MANY_EFFECT_RULES } from './exile-group-search-that-many';
 import { EXILE_INSTEAD_THIS_TURN_RULES } from './exile-instead-this-turn';
 import { EXILE_MANIFEST_PILE_EFFECT_RULES } from './exile-manifest-pile';
@@ -2372,6 +2374,8 @@ export const EFFECT_RULES = [
   ...LOOK_PUT_BACK_EFFECT_RULES,
   EFFECT_REVEAL_HAND_CHOOSE_DISCARD,
   ...VALKI_EFFECT_RULES,
+  // Draconic Domination group D: the discard of the chosen color, the spared permanents and the search that copies; they start like other rules and are tried first.
+  ...DRACONIC_D_EFFECT_RULES,
   // Ahoy Mateys deck, group 10: "each creature that convoked ~ connives" and the reveal of each player's top card with a token for each nonland card; they start like other rules on "each" and are tried first.
   ...AHOY_G10_EFFECT_RULES,
   // The keyword action recruit (The Queen of Dale): "you recruit" starts like the plain "you ..." rules and is tried first.
@@ -2728,6 +2732,8 @@ export const EFFECT_RULES = [
   ...COUNTER_EXILE_CAST_WHILE_EXILED_EFFECT_RULES,
   // Stage P34 (D-152): the top cards exiled and played, an extra combat, Discover, revealing the top card, Behold and the rider of mana.
   // Expert-Level Safe: 'exile the top two cards of your library face down' starts like `effect.exile-top`, and 'you and target opponent each secretly choose 1, 2, or 3' like the plain player rules.
+  // Before `effect.exile-top-own-face-down`, which reads the first of its three sentences.
+  ...EXILE_FACE_DOWN_PLAY_WHILE_REMAINS_RULES,
   ...SECRET_NUMBERS_EFFECT_RULES,
   ...DRAGON_EFFECT_RULES,
   ...DRAGON_LIBRARY_EFFECT_RULES,

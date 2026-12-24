@@ -269,6 +269,7 @@ export const STATIC_SPELLS_CANT_BE_COUNTERED = defineRule<IrStatic>({
   leading: [],
   cites: ['CR 101.2 (Golden Rules)', 'CR 701.6a (Counter)', 'CR 604.1 (Handling Static Abilities)'],
   examples: [
+    "Instant, sorcery, and Dragon spells you control can't be countered.",
     "Creature spells you control can't be countered.",
     'Creature spells you control can’t be countered.',
     "Spells you control can't be countered.",

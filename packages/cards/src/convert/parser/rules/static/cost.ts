@@ -544,6 +544,28 @@ export function spellSubject(
     const anyOf = r.value[0].map((t): IrFilter => ({ subtypes: [t], raw: t }));
     return { ok: true, value: { anyOf, raw: ctx.text.slice(pos, r.pos) }, pos: r.pos };
   };
+  // "Instant, sorcery, and Dragon spells" (Taigam, CR 205.2a, 205.3): card types and subtypes in one list, joined by commas and "and"; a list of one kind is the two above.
+  const mixedList: Parser<IrFilter> = (ctx, pos) => {
+    const r = sequence(
+      typeChoice(`${CARD_TYPES}|${SUBTYPE_WORD}`, true, 'and'),
+      literal(' '),
+      word,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const items = r.value[0].map((t): IrFilter | null => {
+      const type = t.toLowerCase();
+      if (new RegExp(`^(?:${CARD_TYPES})$`, 'u').test(type)) return { types: [type], raw: t };
+      return isSpellSubtype(t) ? { subtypes: [t], raw: t } : null;
+    });
+    const anyOf = items.filter((item): item is IrFilter => item !== null);
+    if (
+      anyOf.length !== items.length ||
+      !anyOf.some((item) => item.types !== undefined) ||
+      !anyOf.some((item) => item.subtypes !== undefined)
+    )
+      return fail(ctx, pos);
+    return { ok: true, value: { anyOf, raw: ctx.text.slice(pos, r.pos) }, pos: r.pos };
+  };
   const plain: Parser<IrFilter> = (ctx, pos) => {
     const r = sequence(
       modifiers,
@@ -639,7 +661,7 @@ export function spellSubject(
       pos: items.pos,
     };
   };
-  return choice(typeList, subtypeList, repeated, plain, subtype);
+  return choice(typeList, subtypeList, mixedList, repeated, plain, subtype);
 }
 
 /**
@@ -1194,6 +1216,8 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
     'As an additional cost to cast ~, tap an untapped creature you control.',
     // CR 701.20a (Thunderherd Migration): a card of a kind revealed from the hand, or {1}.
     'As an additional cost to cast ~, reveal a Dinosaur card from your hand or pay {1}.',
+    // CR 701.20a (Orator of Ojutai): the optional reveal of a spell's additional cost.
+    'As an additional cost to cast ~, you may reveal a Dragon card from your hand.',
     // A choice of three ways (CR 118.8, 601.2b).
     'As an additional cost to cast ~, sacrifice a creature, discard a card, or pay 4 life.',
     'As an additional cost to cast ~, discard a card, pay 3 life, or pay {2}.',
@@ -1215,6 +1239,8 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
     'As an additional cost to cast ~, you may behold a Dragon',
     'As an additional cost to cast ~, you may behold a Dragon and discard a card.',
     'As an additional cost to cast ~, you may behold a Dragon or pay {1}.',
+    'As an additional cost to cast ~, you may reveal a Dragon card from your hand or pay {1}.',
+    'As an additional cost to cast ~, you may reveal a Dragon card from your hand and discard a card.',
     'As an additional cost to cast ~, sacrifice a creature and discard a card or pay {2}.',
     'As an additional cost to cast ~, sacrifice a creature or discard a card or pay {2}.',
     'As an additional cost to cast ~, sacrifice a creature, discard a card, or pay 4 life, or pay {2}.',
@@ -1248,7 +1274,9 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
       !/^you may exile an? /u.test(ctx.text.slice(optionalAt)) &&
       !ctx.text.startsWith('you may waterbend ', optionalAt) &&
       !ctx.text.startsWith('you may collect evidence ', optionalAt) &&
-      !ctx.text.startsWith('you may behold ', optionalAt)
+      !ctx.text.startsWith('you may behold ', optionalAt) &&
+      // Orator of Ojutai (CR 701.20a): "you may reveal a Dragon card from your hand".
+      !ctx.text.startsWith('you may reveal a ', optionalAt)
     ) {
       return fail(ctx, optionalAt);
     }

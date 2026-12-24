@@ -459,6 +459,8 @@ function leadCondition(ifYouDo: boolean): Parser<IrCondition> {
                 'condition.if-you-dont',
                 // Eldrazi Monument (CR 701.21a): "If you can't, sacrifice ~." after "sacrifice a creature."
                 'condition.if-you-cant',
+                // Wasitora, Nekoru Queen: "If the player can't, ..." after "that player sacrifices a creature of their choice."
+                'condition.if-the-player-cant',
                 ...LEAD_CONDITIONS,
               ]
             : ['condition.kicked', ...LEAD_CONDITIONS],

@@ -48,7 +48,8 @@ export function rebounds(
     obj.stack.aftermath !== true &&
     obj.stack.alt !== 'harmonize' &&
     obj.stack.exileInstead !== true &&
-    hasRebound(face)
+    // CR 702.88a, 613.1f: printed, or gained while on the stack ("that spell gains rebound"); several instances are redundant (CR 702.88c).
+    (hasRebound(face) || obj.stack.gainedKeywords?.some((k) => k.kind === 'rebound') === true)
   );
 }
 

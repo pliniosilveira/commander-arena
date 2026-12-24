@@ -3404,8 +3404,8 @@ export type Cost =
       /**
        * "As an additional cost to cast this spell, you may behold a Dragon" (Dispelling Exhale; CR 701.4, 118.8, 601.2b): once the mana is paid the caster chooses a matching card of their
        * hand or permanent they control, or none (an empty answer to the `chooseCards` of purpose `behold`; with nothing that matches nothing is asked and nothing is beheld). When one is
-       * beheld the spell remembers it (`StackData.beheld`), which the condition `additionalCostPaid` reads ("if a Dragon was beheld"). Only in `CardFace.additionalCosts`, not with
-       * `handOnly` and not as one way of `additionalCostChoice`.
+       * beheld the spell remembers it (`StackData.beheld`), which the condition `additionalCostPaid` reads ("if a Dragon was beheld"). Only in `CardFace.additionalCosts`, not as one way
+       * of `additionalCostChoice`; with `handOnly` it is "you may reveal a Dragon card from your hand" (Orator of Ojutai) and no `revealedCard` is remembered.
        */
       readonly optional?: true;
     }
@@ -4055,14 +4055,16 @@ export type ControlDuration =
  * begun) and (D-187) `whileExiled` ("for as long as they remain exiled": no end of its own; a card that leaves exile is a new object, CR 400.7,
  * so the permission is gone with it) and `untilSourceExilesAnother` ("You may play that card until you exile another card with this enchantment", Furious Rise, CR 607.2a,
  * 611.2a: the card is one the ability of a permanent exiled with `exileTop` `linked`; the permission has no end of its own but the card leaving exile, and it also ends as that
- * permanent exiles its next card that way, which `exileTop` `linked` does as it exiles).
+ * permanent exiles its next card that way, which `exileTop` `linked` does as it exiles) and `whileSourceRemains` ("for as long as ~ remains on the battlefield", Intet, CR 611.2b: the
+ * permission ends for good as the permanent with the ability leaves the battlefield, and is never given when it has left already).
  */
 export type PlayUntil =
   | 'endOfTurn'
   | 'endOfYourNextTurn'
   | 'yourNextEndStep'
   | 'whileExiled'
-  | 'untilSourceExilesAnother';
+  | 'untilSourceExilesAnother'
+  | 'whileSourceRemains';
 
 /**
  * What a `sacrifice` effect sacrifices (CR 701.21). Only permanents the effect's controller
@@ -4422,9 +4424,15 @@ export type Effect =
        * "Each friend creates a token that's a copy of a creature they control" (Zndrsplt's Judgment; CR 101.4, 608.2d): with `perChoice`, each player who chose the option makes their own choice
        * (a `choosePermanent` decision of theirs) among the permanents the filter matches that they control, in the order of the choices, each seeing the choices before; the controller of the
        * ability chooses nothing. With `perOpponent` instead (Riches: "Each opponent chooses a creature they control"), each opponent makes their own choice among their own permanents, in
-       * turn order from the controller. Only with `perChoice` or `perOpponent`.
+       * turn order from the controller. With `perPlayer` (Fortunate Few: "each other player chooses a nonland permanent they don't control") each player reads the filter as "you".
+       * Only with `perChoice`, `perOpponent` or `perPlayer`.
        */
       readonly byChoosingPlayer?: true;
+      /**
+       * "... that hasn't been chosen this way" (Fortunate Few, CR 608.2c): a permanent an earlier player of this `perPlayer` choice picked is no candidate for the later ones.
+       * With `startingWithYou` the players after the controller then follow in APNAP order, the active player first (CR 101.4). Only with `perPlayer` and `startingWithYou`.
+       */
+      readonly unchosen?: true;
       /**
        * "Starting with the next opponent in turn order, each player chooses a creature you don't control" (Sadistic Shell Game; CR 101.4, 608.2d): each player still in the game chooses `count`
        * permanents the filter matches, one player after the other, in turn order starting with the next opponent of the controller and ending with the controller, each seeing the choices before
@@ -6871,13 +6879,16 @@ export type Effect =
    * "Whenever you cast an artifact creature spell, it gains sunburst." (CR 702.44a, 702.44d, 400.7, 611.2): the spell `spell` names, a spell on the stack (the `triggerSubject` of a cast
    * trigger or of a `delayedCast`), gains the keyword for as long as it is a spell: it is kept in its stack data (`StackData.gainedKeywords`), and the permanent the spell becomes reads it as
    * it enters (a new object, CR 400.7, so no continuous effect of the stack lasts, but Sunburst works as the object enters). Only Sunburst and Bloodthirst (CR 702.54a: "Whenever you cast a Vampire creature spell, it gains bloodthirst 3"), the keywords that put counters on the permanent as it
-   * enters, read from the spell it came from; each time it is gained is one more instance (CR 702.44d). Does nothing when the spell is no longer on the stack as this resolves, and for a copy of a
+   * enters, read from the spell it came from, and Rebound (CR 702.88a, Taigam), read as the spell resolves; each time it is gained is one more instance (CR 702.44d). Does nothing when the spell is no longer on the stack as this resolves, and for a copy of a
    * spell or an ability (CR 707.10: not cast, so no mana was spent).
    */
   | {
       readonly kind: 'spellGainsKeyword';
       readonly spell: ObjectRef;
-      readonly keyword: Extract<Keyword, { readonly kind: 'sunburst' | 'bloodthirst' }>;
+      readonly keyword: Extract<
+        Keyword,
+        { readonly kind: 'sunburst' | 'bloodthirst' | 'rebound' }
+      >;
     }
   /**
    * CR 702.62a (Suspend, D-128): "remove a time counter from it", where "it" is the source: a card in exile that is
@@ -7411,6 +7422,7 @@ export type Effect =
        * "Discard any number of land cards" (CR 701.9, Nantuko Cultivator): the cards that may be chosen are those of the hand the filter matches (types, supertypes, subtypes;
        * no zone, no controller); the others stay. With `anyNumber`, or (Dokuchi Silencer: "discard a creature card", CR 701.9) with a whole `count`: that many cards of the kind,
        * all of them when the hand holds no more, none when it holds none. What was discarded is what a later `thisWay` `discarded` amount counts.
+       * With `hand` ("discards all cards of that color"), every card of the hand the filter matches.
        */
       readonly cards?: ObjectFilter;
       /**
@@ -7428,6 +7440,11 @@ export type Effect =
        * only when the last has chosen are all the chosen cards discarded at once. Left out, each player's discard happens as that player's turn to act comes. Never with `random` or `hand`.
        */
       readonly together?: true;
+      /**
+       * "That player reveals their hand and discards all cards of that color" (Crosis, the Purger; CR 701.20a, 701.9): the hand is revealed (`cardsRevealed`) as the discard is made.
+       * Only with `hand`.
+       */
+      readonly revealsHand?: true;
     }
   | { readonly kind: 'gainLife'; readonly player: PlayerSelector; readonly amount: Amount }
   | { readonly kind: 'loseLife'; readonly player: PlayerSelector; readonly amount: Amount }
@@ -12669,6 +12686,12 @@ export type Condition =
    */
   | { readonly kind: 'additionalCostPaid' }
   /**
+   * "If you revealed a Dragon card or controlled a Dragon as you cast this spell" (Orator of Ojutai; CR 118.8, 601.2b, 603.4, 608.2c): the face lists an optional `behold` cost with
+   * `handOnly` and this same `filter` (`validateCard`), and either it was paid, or the caster controlled a permanent `filter` matches as the spell became cast (CR 601.2i). Read from
+   * the spell, or the permanent it became (`GameObject.revealedOrControlled`), or either's last-known information. A copy keeps the reveal, not the control (it was not cast).
+   */
+  | { readonly kind: 'revealedOrControlledAsCast'; readonly filter: ObjectFilter }
+  /**
    * "If you sacrificed one or more creatures to cast it" (CR 118.8, 701.21a, D-491): the spell was cast with at least one permanent sacrificed for its additional cost
    * (`Cost` `sacrifice` with `anyNumber`). Read from the spell, or from its last-known information once it has left (CR 113.7a). The intervening "if" of the spell's own
    * "When you cast this spell" ability (CR 603.4).
@@ -13014,7 +13037,7 @@ export type Condition =
       readonly kind: 'objectMatches';
       readonly of: ObjectRef;
       readonly filter: ObjectFilter;
-      readonly inZone?: 'hand' | 'exile' | 'battlefield';
+      readonly inZone?: 'hand' | 'exile' | 'battlefield' | 'graveyard';
       /**
        * "If at least one Zombie card is milled this way" (issue 159, CR 608.2c, 400.7j): with `of: moved`, true when any of the objects the instruction before it
        * moved matches the filter, not only the first. Only with the `moved` reference. The filter may say `sharesCardTypeWith: 'triggerSubject'` in the effect of a trigger about a cast
@@ -15018,6 +15041,17 @@ export type StaticEffect =
         // from the command zone as from the hand, CR 903.8), unless the card has a blitz cost of its own. The spell is cast as one with a printed blitz cost is (`CastAlternative` `blitz`
         // with no discard); the permanent it becomes has the blitzed permanent's haste, dies trigger and sacrifice (`StackData.blitzGrant`, `GameObject.blitzGranted`). `what` is a creature filter.
         | { readonly kind: 'blitz'; readonly manaCost: true };
+    }
+  /**
+   * "You may pay {W}{U}{B}{R}{G} rather than pay the mana cost for spells you cast." (Fist of Suns; CR 118.9, 118.9a, 118.9d, 601.2b, 613.1f): a static ability of a permanent on
+   * the battlefield that gives each spell its controller casts that `what` matches, from whatever zone they may cast it, the alternative cost of `symbols` mana (`CastAlternative`
+   * `manaGrant`). The cost has no {X}, so X is 0 (CR 107.3b); a card with no mana cost may be cast for it (CR 118.6a). The symbols are kept on the spell (`StackData.manaGrant`).
+   * `what` is a filter of the spell as it is on the stack, `controller: 'you'`, no zone, owner, stack kind or combat. A permanent that lost all its abilities gives nothing.
+   */
+  | {
+      readonly kind: 'grantManaAlternative';
+      readonly what: ObjectFilter;
+      readonly symbols: readonly string[];
     }
   /**
    * "You may pay eight {E} rather than pay the mana cost for permanent spells you cast." (Nissa, Worldsoul Speaker, issue 105; CR 118.9, 601.2b, 107.14, 613.1f): a static ability of a
