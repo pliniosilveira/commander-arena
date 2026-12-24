@@ -16,6 +16,7 @@ import { controllerOf } from './control';
 import { derive } from './derive';
 import { encoreGrantSources } from './derive-statics';
 import { discardsByTargetManaValue, holdsCardOfManaValueOf } from './discard-cost';
+import { instantSpeedEquipPermitted } from './instant-equip';
 import { instantSpeedLoyaltyPermitted } from './instant-loyalty';
 import { hasSorceryTiming } from './legality';
 import { linkedExileX } from './linked-exile-x';
@@ -204,7 +205,9 @@ export function activationRefusal(
   // timing of the loyalty ability, never a `timing: 'sorcery'` restriction of its own.
   if (
     !hasSorceryTiming(state, seat) &&
-    (ability.timing === 'sorcery' || (loyalty && !instantSpeedLoyaltyPermitted(state, seat, obj)))
+    ((ability.timing === 'sorcery' &&
+      !(ability.equip === true && instantSpeedEquipPermitted(state, seat))) ||
+      (loyalty && !instantSpeedLoyaltyPermitted(state, seat, obj)))
   ) {
     return 'That ability can be activated only at sorcery speed';
   }
