@@ -2013,6 +2013,19 @@ export function graveyardPhrase(
   const permanentCards: Parser<CardWords> = (ctx, pos) => {
     const r = sequence(
       many(MODIFIER),
+      // "Dragon permanent card" (Bladewing the Risen, CR 205.3m): the card has the creature type, besides being of a permanent type.
+      many(
+        map(
+          sequence(
+            satisfy(
+              SUBTYPE_WORD_NUMBERED,
+              (w) => w.plural !== true && readCreatureType(w.subtype) !== undefined,
+            ),
+            literal(' '),
+          ),
+          ([w]) => w.subtype,
+        ),
+      ),
       pattern(new RegExp(`permanent${BOUNDARY}`, 'iu')),
       literal(' '),
     )(ctx, pos);
@@ -2047,7 +2060,7 @@ export function graveyardPhrase(
     const supertypes = parts.supertypes.length > 0 ? { supertypes: [...parts.supertypes] } : {};
     return {
       ok: true,
-      value: { types: [], anyOf: left, subtypes: [], ...notTypes, ...supertypes },
+      value: { types: [], anyOf: left, subtypes: r.value[1], ...notTypes, ...supertypes },
       pos: r.pos,
     };
   };

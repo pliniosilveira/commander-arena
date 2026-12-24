@@ -1632,7 +1632,8 @@ export interface IrCondition extends IrNode {
     // "If you don't, put a +1/+1 counter on ~" (Danitha deck group 2, D-411, CR 608.2c): the player did not put a card from among the cards the sentence before it milled into their hand
     | { readonly kind: 'youDont' }
     // "If you can't, sacrifice ~" (Eldrazi Monument, CR 608.2c, 701.21a): the sacrifice the sentence before it asks for sacrificed nothing
-    | { readonly kind: 'youCant' }
+    // `thePlayer`: "If the player can't, ..." (Wasitora), said of the player an earlier sacrifice asked
+    | { readonly kind: 'youCant'; readonly thePlayer?: true }
     // "if the gift was promised" (CR 702.174k, stage P30)
     | { readonly kind: 'giftPromised' }
     // "if you cast it" (CR 601.2a, 603.4): the permanent the trigger is about came from a spell that was cast
@@ -2721,6 +2722,8 @@ export interface IrTrigger extends IrNode {
   readonly together?: true;
   /** 'enters' (issue 102, River Kelpie, CR 603.6a): "enters from a graveyard", the permanent came from a graveyard. */
   readonly fromGraveyard?: true;
+  /** 'dies' (Boneyard Scourge, CR 113.6b): "... dies while this card is in your graveyard", the ability works from the graveyard. */
+  readonly whileInGraveyard?: true;
   /** 'enters' with `fromGraveyard`: "enters from your graveyard", the graveyard is the controller's (CR 404.1). */
   readonly yourGraveyard?: true;
   /** 'explores' (CR 701.44a): "explores a land card" / "explores a nonland card", the card the permanent revealed. */

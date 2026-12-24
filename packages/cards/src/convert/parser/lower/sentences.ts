@@ -3501,6 +3501,8 @@ function lowerYouDont(
 ): LowerResult<Effects> | null {
   const test = sentence.condition?.test.kind;
   if (test !== 'youDont' && test !== 'youCant') return null;
+  // "If the player can't" is of a sacrifice another player makes: `lowerYouCant`'s.
+  if (saidOfThePlayer(sentence)) return null;
   const last = previous?.effects[previous.effects.length - 1];
   // "If you don't" follows an offer ("you may put ..."), "If you can't" a mandatory choice ("put ..."): declining an offer is not being unable (CR 608.2d), so each reads only its own.
   const afterChoice =
@@ -3590,7 +3592,13 @@ function lowerYouCantAfterReturn(
   ctx: LowerContext,
 ): { readonly rewritten: Step; readonly result: LowerResult<Effects> } | null {
   const previous = steps[steps.length - 1];
-  if (sentence.condition?.test.kind !== 'youCant' || previous === undefined) return null;
+  if (
+    sentence.condition?.test.kind !== 'youCant' ||
+    saidOfThePlayer(sentence) ||
+    previous === undefined
+  ) {
+    return null;
+  }
   const last = previous.effects[previous.effects.length - 1];
   if (
     last?.kind !== 'moveToZone' ||
@@ -3645,11 +3653,18 @@ function lowerYouCantAfterReturn(
   };
 }
 
+/** "If the player can't, ..." (Wasitora), as against "If you can't, ...". */
+function saidOfThePlayer(sentence: IrSentence): boolean {
+  const test = sentence.condition?.test;
+  return test?.kind === 'youCant' && test.thePlayer === true;
+}
+
 /**
  * "Sacrifice a creature. If you can't, sacrifice ~." (Eldrazi Monument, CR 608.2c, 701.21a): the sentence after a sacrifice the controller chooses says what is done when that
  * sacrifice sacrificed nothing: they controlled no such permanent, or an effect forbids sacrificing it (CR 701.21a, 101.2). It is a `conditional` on "not at least one permanent
- * sacrificed this way" (`thisWayAtLeast`), read when the instruction runs. Null when the sentence is not "If you can't"; one that does not follow such a sacrifice is refused,
- * never guessed.
+ * sacrificed this way" (`thisWayAtLeast`), read when the instruction runs. "That player sacrifices a creature of their choice. If the player can't, ..." (Wasitora, Nekoru Queen)
+ * is the same about the one player the sacrifice asks (the player of the trigger's event or a target). Null when the sentence is neither; one that does not follow such a
+ * sacrifice is refused, never guessed.
  */
 function lowerYouCant(
   sentence: IrSentence,
@@ -3662,7 +3677,9 @@ function lowerYouCant(
     previous?.effects.length === 1 &&
     last?.kind === 'sacrifice' &&
     last.objects.kind === 'choose' &&
-    last.player === undefined &&
+    (saidOfThePlayer(sentence)
+      ? last.player?.kind === 'triggerPlayer' || last.player?.kind === 'target'
+      : last.player === undefined) &&
     last.exploit === undefined;
   if (
     !afterSacrifice ||
