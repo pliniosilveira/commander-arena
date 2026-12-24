@@ -4658,6 +4658,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         checkSinglePlayer(a.player, `${path}.player`, 'lifeTotalOf', out);
       }
       break;
+    case 'greatestLifeTotal':
     case 'lifeTotalDifference':
       checkPlayerSelector(a.players, `${path}.players`, scope, out);
       break;

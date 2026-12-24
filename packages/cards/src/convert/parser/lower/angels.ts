@@ -11,6 +11,7 @@ import type {
   CountAmount,
   ManaSpentAmount,
   ObjectFilter,
+  TokenSpec,
 } from '@commander-arena/engine';
 import type { IrAbility, IrClause, IrCondition, IrStaticEffect } from '../ir/types';
 import { lowerAmount } from './amounts';
@@ -18,6 +19,7 @@ import { withoutZone } from './attachments';
 import { amountArg, arg, type Effects } from './clauses';
 import { lowerCondition } from './conditions';
 import { type FeatureRef, missingFeatures } from './features';
+import { lateLowerers } from './late';
 import { lowerFilter } from './nouns';
 import {
   type LowerContext,
@@ -548,6 +550,27 @@ export function lowerAngelStatic(
           if (!lowered.ok) return lowered;
           sources = lowered.value;
         }
+        // Hostility (CR 615.5): the token made for each 1 damage prevented.
+        let perPrevented: Extract<TokenSpec, { kind: 'preset' | 'custom' }> | undefined;
+        if (effect.perPrevented !== undefined) {
+          const absent = missingFeatures(['selector:tokensPerPrevented']);
+          if (absent.length > 0) return failure(ability, absent);
+          const late = lateLowerers();
+          if (late === null) return failure(ability);
+          const made = late.preventedToken(
+            {
+              kind: 'clause',
+              verb: 'createToken',
+              args: { token: effect.perPrevented },
+              optional: false,
+              span: ability.span,
+              rule: ability.rule,
+            },
+            ctx,
+          );
+          if (!made.ok) return made;
+          perPrevented = made.value;
+        }
         abilities.push({
           kind: 'static',
           static: {
@@ -562,6 +585,7 @@ export function lowerAngelStatic(
             ...(effect.countersPrevented === undefined
               ? {}
               : { countersPrevented: effect.countersPrevented }),
+            ...(perPrevented === undefined ? {} : { perPrevented: { token: perPrevented } }),
           },
         });
         break;

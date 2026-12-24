@@ -169,6 +169,10 @@ const RESTRICTION_WORDS: Readonly<Record<Restriction, { one: string; many: strin
     one: "can't have its activated abilities activated",
     many: "can't have their activated abilities activated",
   },
+  cantActivateNonManaAbilities: {
+    one: "can't have its activated abilities activated unless they're mana abilities",
+    many: "can't have their activated abilities activated unless they're mana abilities",
+  },
 };
 
 /** "a, b and c": a list of group names, as a lord's subject names several. */

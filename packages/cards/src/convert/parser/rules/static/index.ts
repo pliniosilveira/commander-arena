@@ -103,6 +103,7 @@ import { PREVENT_BY_SOURCE_STATIC_RULES } from './prevent-by-source';
 import { PREVENT_COUNTERS_STATIC_RULES } from './prevent-counters';
 import { PREVENT_GIVE_CONTROL_STATIC_RULES } from './prevent-give-control';
 import { PREVENT_N_STATIC_RULES } from './prevent-n';
+import { PREVENT_TOKENS_STATIC_RULES } from './prevent-tokens';
 import { PRISMARI_G1_STATIC_RULES } from './prismari-g1';
 import { PT_COUNT_STATIC_RULES } from './pt-count';
 import { PT_COUNTERS_ON_AFFECTED_STATIC_RULES } from './pt-counters-on-affected';
@@ -340,6 +341,8 @@ export const STATIC_RULES = [
   ...VELOCI_B_STATIC_RULES,
   // Teenage Mutant Ninja Turtles Commander deck (Vigor): "If damage would be dealt to another creature you control, prevent that damage. Put a +1/+1 counter on that creature for each 1 damage prevented this way."
   ...PREVENT_COUNTERS_STATIC_RULES,
+  // Wade into Battle deck (Hostility): a spell's damage to an opponent prevented, a token for each 1 damage.
+  ...PREVENT_TOKENS_STATIC_RULES,
   // Khârn the Betrayer: "If damage would be dealt to ~, prevent that damage and an opponent of your choice gains control of it."
   ...PREVENT_GIVE_CONTROL_STATIC_RULES,
   // Heart-Shaped Herb: "If a source an opponent controls would deal damage to you, prevent 1 of that damage."

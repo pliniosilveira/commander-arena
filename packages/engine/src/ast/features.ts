@@ -3235,6 +3235,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'commanderCasts',
     'lifeTotalOf',
     'lifeTotalDifference',
+    'greatestLifeTotal',
     'cardsInLibraryOf',
     // "the damage dealt to target opponent this turn" (CR 120.3): the engine's `damageDealtToThisTurn`.
     'damageDealtToThisTurn',
@@ -3622,6 +3623,8 @@ export const RESTRICTIONS: readonly Restriction[] = [
   'cantBeCopied',
   // CR 602.5, 605.1a (Arrest): "Enchanted creature's activated abilities can't be activated", an Aura's static ability.
   'cantActivateAbilities',
+  // CR 605.1a: "can't be activated unless they're mana abilities".
+  'cantActivateNonManaAbilities',
 ];
 
 /**
@@ -5623,6 +5626,8 @@ export const AMOUNT_KINDS = [
   'lifeTotalOf',
   /** "The difference between those players' life totals" (CR 119.1): the engine's `lifeTotalDifference`. */
   'lifeTotalDifference',
+  /** "The highest life total among all players" (CR 119.1): the engine's `greatestLifeTotal`. */
+  'greatestLifeTotal',
   /** "Half their library, rounded down" (CR 401.1, 701.17a): the engine's `cardsInLibraryOf`, the cards in a player's library. */
   'cardsInLibraryOf',
   /** "The damage dealt to target opponent this turn" (CR 120.3, 608.2c): the engine's `damageDealtToThisTurn`, from `TurnLog.damageTaken`. */
