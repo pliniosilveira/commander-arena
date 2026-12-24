@@ -1195,7 +1195,10 @@ function walkAbility(
           `${path}.keyword.cost`,
           out,
           // CR 702.33a, 118.8, 701.21a: a plain kicker may sacrifice one permanent ("Kicker—Sacrifice a creature."), chosen as the cost is paid.
-          a.keyword.kind === 'kicker' ? ['mana', 'payLife', 'sacrifice'] : ['mana', 'payLife'],
+          // CR 702.33a, 118.3, 701.26a: or tap an untapped permanent ("Kicker—Tap an untapped Vampire you control.").
+          a.keyword.kind === 'kicker'
+            ? ['mana', 'payLife', 'sacrifice', 'tapPermanents']
+            : ['mana', 'payLife'],
           a.keyword.kind === 'kicker' && a.keyword.xNotZero === true,
         );
       } else if (a.keyword.kind === 'kickerAndOr') {
@@ -1498,6 +1501,22 @@ export function unsupportedFeatureIssues(def: CardDefinition): AstIssue[] {
       out.push({
         path: `${base}.abilities`,
         message: 'more than one kicker or multikicker ability is not implemented by the engine yet',
+      });
+    }
+    // CR 118.3: one tap of permanents is paid per cast, so a kicker that taps is not run beside another tap cost of the spell.
+    const kickerTaps = kickers.some(
+      (a) =>
+        a.kind === 'keyword' &&
+        a.keyword.kind === 'kicker' &&
+        a.keyword.cost.some((c) => c.kind === 'tapPermanents'),
+    );
+    const otherTap = [...(face.additionalCosts ?? []), ...(face.alternativeCosts ?? [])].some(
+      (c) => c.kind === 'tapPermanents',
+    );
+    if (kickerTaps && otherTap) {
+      out.push({
+        path: `${base}.abilities`,
+        message: 'a kicker that taps beside another tap cost of the spell is not implemented yet',
       });
     }
     // CR 702.27a (Galadriel group 3): one buyback question and cost: one instance is run.

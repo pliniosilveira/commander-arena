@@ -12,7 +12,7 @@ import { type Clauses, single } from './operands';
 const ID = 'effect.damage-back-to-self';
 
 /**
- * `effect.damage-back-to-self`: "that creature deals damage equal to its power to him", "that creature deals 2 damage to her". Only "him" and "her" are the card itself here: "it" would be
+ * `effect.damage-back-to-self`: "that creature deals damage equal to its power to him", "that creature deals 2 damage to her". Only "him", "her" and "~" are the card itself here: "it" would be
  * the creature. Not read: another recipient, "that player", no amount, a second instruction in the same sentence.
  */
 export const EFFECT_DAMAGE_BACK_TO_SELF = defineRule<Clauses>({
@@ -25,6 +25,8 @@ export const EFFECT_DAMAGE_BACK_TO_SELF = defineRule<Clauses>({
     'that creature deals damage equal to its power to her',
     'that creature deals 2 damage to him',
     'that permanent deals damage equal to its toughness to him',
+    // Vein Drinker (CR 120.3): a permanent named by its own name.
+    'that creature deals damage equal to its power to ~',
   ],
   rejects: [
     'that creature deals damage equal to its power to it',
@@ -34,6 +36,7 @@ export const EFFECT_DAMAGE_BACK_TO_SELF = defineRule<Clauses>({
     'that creature deals damage to him',
     'that creature deals damage equal to its power',
     'that creature deals damage equal to its power to him and draw a card',
+    'that creature deals damage equal to its power to ~ and you',
     'that creatures deals damage equal to its power to him',
     'target creature deals damage equal to its power to him',
   ],
@@ -44,7 +47,7 @@ export const EFFECT_DAMAGE_BACK_TO_SELF = defineRule<Clauses>({
       literal(' deals '),
       DAMAGE_AMOUNT,
       literal(' to '),
-      spanned(pattern(/(?:him|her)(?![\p{L}\p{N}])(?! and\b)/iu)),
+      spanned(pattern(/(?:him|her|~)(?![\p{L}\p{N}])(?! and\b)/iu)),
     ),
     ([source, , amount, , who]) => ({
       verb: 'dealDamage',

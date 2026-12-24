@@ -472,6 +472,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'emerge',
     // Plunder the Graves deck: "Kicker—Sacrifice a creature." (CR 702.33a, 118.8, 701.21a): the engine's `kicker` keyword with a `sacrifice` cost, paid after the mana.
     'kickerSacrifice',
+    'kickerTap',
+    'additionalExileX',
     // Counter Blitz deck, group C: "Each opponent chooses a creature with the greatest mana value among creatures they control. Return those creatures to their owners' hands" (CR 608.2d, 101.4): the engine's `moveToZone` with `player`, and `greatest` or `least` on its `choose`.
     'moveChoosePlayers',
     // Counter Blitz deck, group C: "Until your next turn, creatures can't attack you unless their controller pays {2} for each of those creatures" (CR 508.1d, 508.1h): the engine's `creaturesCantAttackYou` with `tax`.
@@ -4077,6 +4079,10 @@ export const ABILITY_FEATURES = [
   'commanderNinjutsu',
   /** "Kicker—Sacrifice a creature." (CR 702.33a, 118.8, 701.21a): the engine's `kicker` keyword with a `sacrifice` cost of one permanent chosen by a filter, paid after the mana. */
   'kickerSacrifice',
+  /** "Kicker—Tap an untapped Vampire you control." (CR 702.33a, 118.3, 701.26a): the `kicker` keyword with a `tapPermanents` cost, tapped after the mana. */
+  'kickerTap',
+  /** "Exile X cards from your graveyard" as an additional cost of a spell (CR 107.3a, 601.2b, 406.1): `exileFromGraveyard` with `countX`, any cards. */
+  'additionalExileX',
   /** "Emerge {5}{U}{U}" (CR 702.119a, 702.119c): the `sacrificePermanents` alternative cost of one creature with `reduceByManaValue`. */
   'emerge',
   /** "The owner of target spell, nonland permanent, or card in a graveyard puts it on their choice of the top or bottom of their library" (CR 115.1, 108.3, 401.4): a `TargetSpec` `objectOrSpell` with a `card` half, and an `ownerPutsOnLibrary` that moves a spell or a graveyard card. */
@@ -6159,6 +6165,8 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   kickerX: true,
   commanderNinjutsu: true,
   kickerSacrifice: true,
+  kickerTap: true,
+  additionalExileX: true,
   emerge: true,
   moveChoosePlayers: true,
   attackTaxUntil: true,

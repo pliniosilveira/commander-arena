@@ -154,7 +154,15 @@ function spellXCostOfMana(
   const sacrifice = (face.additionalCosts ?? []).filter(
     (c) => c.kind === 'sacrifice' && c.countX === true,
   ).length;
-  const extra = { ...(discard > 0 ? { discard } : {}), ...(sacrifice > 0 ? { sacrifice } : {}) };
+  // CR 107.3a, 601.2b: "exile X cards from your graveyard" as an additional cost (Skeletal Scrying).
+  const exile = (face.additionalCosts ?? []).filter(
+    (c) => c.kind === 'exileFromGraveyard' && c.countX === true,
+  ).length;
+  const extra = {
+    ...(discard > 0 ? { discard } : {}),
+    ...(sacrifice > 0 ? { sacrifice } : {}),
+    ...(exile > 0 ? { exile } : {}),
+  };
   if (alternative === 'miracle') {
     const printedMiracle = namedAlternativeCostOf(face, 'miracle');
     return {
@@ -200,7 +208,7 @@ function spellXCostOfMana(
     alternative === 'flashback' &&
     (flashbackCostOf(face) ?? []).some((c) => c.kind === 'exileFromGraveyard' && c.countX === true)
   ) {
-    return { mana: 0, life, ...extra, exile: 1 };
+    return { mana: 0, life, ...extra, exile: 1 + exile };
   }
   // CR 702.34a, 107.3a (Devil's Play, "Flashback {X}{R}{R}{R}"): a printed flashback cost with an {X} of its own: that X is announced and paid (the {X} of the mana cost is not).
   if (alternative === 'flashback') {

@@ -157,8 +157,14 @@ export function checkAdditionalCosts(costs: readonly Cost[], path: string, out: 
       case 'exileFromGraveyard':
         graveyardExiles += 1;
         // CR 118.8, 601.2b (Skaab Ruinator): "exile three creature cards from your graveyard" is a fixed number of cards chosen as the cost is paid; X is a cost of an ability.
-        if (cost.countX !== undefined) {
-          issue(out, `${p}.countX`, 'an additional cost exiles a fixed number of graveyard cards');
+        // CR 107.3a (Skeletal Scrying): "exile X cards from your graveyard" counts any cards, as many as the X announced for the spell.
+        if (
+          cost.countX !== undefined &&
+          (cost.countX !== true ||
+            cost.optional !== undefined ||
+            Object.keys(cost.filter ?? {}).length > 0)
+        ) {
+          issue(out, `${p}.countX`, 'an additional cost exiles X graveyard cards of any kind');
         }
         // CR 607.2a (Redemptor Dreadnought): the card an optional cost exiles is exiled with the permanent the spell becomes; no other additional cost links.
         if (cost.linked !== undefined && cost.optional !== true) {
