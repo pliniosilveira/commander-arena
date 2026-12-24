@@ -76,6 +76,8 @@ const ALTERNATIVES = [
   'lifeForMana',
   // Issue 105: `grantEnergyAlternative`, listed beside the ordinary cast when a permanent gives it.
   'energyGrant',
+  // Fist of Suns: `grantManaAlternative`, listed beside the ordinary cast when a permanent gives it.
+  'manaGrant',
 ] as const;
 
 export function priorityOptions(state: GameState, seat: SeatId): PriorityOption[] {

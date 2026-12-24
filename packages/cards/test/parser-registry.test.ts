@@ -403,6 +403,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.pay-life-alt-cost': asIs,
   'static.exile-hand-alt-cost': asIs,
   'static.pay-mana-alt-cost': asIs,
+  'static.grant-mana-alt-cost': asIs,
   'static.spells-have-affinity': asIs,
   // Long-Lost Lances (CR 301.5): the creatures of a group that have an Equipment attached.
   'noun.creatures-that-are-equipped': permanent((e) => `${cap(e)} have first strike.`),
@@ -2558,6 +2559,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.additional-cost-paid': spell((e) => `Draw a card. If ${e}, draw two cards instead.`),
   'condition.evidence-collected': spell((e) => `Draw a card. If ${e}, draw two cards instead.`),
   'condition.beheld': spell((e) => `Draw a card. If ${e}, draw two cards instead.`),
+  'condition.revealed-or-controlled': permanent((e) => `When ~ enters, if ${e}, draw a card.`),
   'static.during-your-turn': asIs,
   // Final-Word Phantom (CR 513.1, 601.3b): the permission of a permanent, said for each opponent's end step.
   'static.during-opponents-end-step': asIs,

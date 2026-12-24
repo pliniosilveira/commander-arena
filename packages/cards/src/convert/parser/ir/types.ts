@@ -734,6 +734,8 @@ export interface IrFilter {
   readonly castTargets?: IrFilter;
   /** D-149 (First Flight, Jubilant Skybonder): "Spells your opponents cast that target ~ cost {2} more": the spell a cost increase is about targets the object that has the ability (CR 601.2c, 113.6), read from the spell as it is cast. */
   readonly castTargetsSelf?: true;
+  /** "Spells your opponents cast that target you or a permanent you control" (Monastery Siege, CR 601.2c, 601.2f): the player the ability belongs to or a permanent they control is a target. */
+  readonly castTargetsYouOrYours?: true;
   /** "with power greater than its base power" (D-431, CR 208.4b): the engine's `powerAboveBase`. */
   readonly powerAboveBase?: true;
   /** "with toughness greater than its power" (Ghalta the Immovable, CR 208.1): the engine's `toughnessAbovePower`. */
@@ -1368,6 +1370,8 @@ export interface IrCondition extends IrNode {
     // "you cast ~ during your main phase" (issue 244, CR 601.2, 505.1)
     | { readonly kind: 'castInOwnMainPhase' }
     | { readonly kind: 'additionalCostPaid' }
+    // "you revealed a Dragon card or controlled a Dragon as you cast ~" (Orator of Ojutai, CR 601.2b, 603.4)
+    | { readonly kind: 'revealedOrControlledAsCast'; readonly subtype: string }
     // "X is 5 or more" (issue 233, CR 107.3a): the X announced for the spell
     | { readonly kind: 'xAtLeast'; readonly atLeast: number }
     // "X is 3" (Multiple Choice, CR 107.3a): the X announced for the spell is that number
@@ -3710,6 +3714,8 @@ export type IrStaticEffect =
       readonly cost?: readonly string[];
     }
   /** "You may pay eight {E} rather than pay the mana cost for permanent spells you cast." (issue 105, CR 118.9, 107.14): the permanent spells of the controller may be cast for `count` energy counters. The subject is `you`. */
+  /** "You may pay {W}{U}{B}{R}{G} rather than pay the mana cost for spells you cast." (Fist of Suns, CR 118.9): the spells of the controller may be cast for these mana symbols. The subject is `you`. */
+  | { readonly kind: 'manaAlternativeGrant'; readonly symbols: readonly string[] }
   | {
       readonly kind: 'energyAlternative';
       readonly count: number;

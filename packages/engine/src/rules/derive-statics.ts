@@ -470,6 +470,8 @@ export interface AltCostGrantSource {
     | { readonly kind: 'evoke'; readonly cost: readonly Cost[] }
     // Henzie "Toolbox" Torre: a blitz cost equal to the spell's mana cost (CR 702.152a).
     | { readonly kind: 'blitz' }
+    // Fist of Suns (`grantManaAlternative`): mana rather than the mana cost.
+    | { readonly kind: 'mana'; readonly symbols: readonly string[] }
     // Issue 105: energy counters rather than the mana cost.
     | {
         readonly kind: 'energy';
@@ -1024,6 +1026,20 @@ function altCostGrantsOf(object: GameObject, abilities: readonly Ability[]): Alt
         object,
         what: a.static.what,
         alt: a.static.alt,
+        ...(a.condition === undefined ? {} : { condition: a.condition }),
+      });
+    }
+  }
+  for (const a of abilities) {
+    if (
+      a.kind === 'static' &&
+      a.static.kind === 'grantManaAlternative' &&
+      (a.functionsIn ?? 'battlefield') === 'battlefield'
+    ) {
+      out.push({
+        object,
+        what: a.static.what,
+        alt: { kind: 'mana', symbols: a.static.symbols },
         ...(a.condition === undefined ? {} : { condition: a.condition }),
       });
     }

@@ -65,6 +65,8 @@ export const ALTERNATIVE_NAMES: Readonly<Record<NamedAlternative, string>> = {
   lifeForMana: 'Pay life',
   // Issue 105 (CR 118.9, 107.14, Nissa, Worldsoul Speaker): "You may pay eight {E} rather than pay the mana cost for permanent spells you cast." Tlincalli Hunter: "you may pay {0} rather than pay the mana cost for a creature spell you cast from exile" (no energy).
   energyGrant: 'Pay alternative cost',
+  // CR 118.9 (Fist of Suns): "You may pay {W}{U}{B}{R}{G} rather than pay the mana cost for spells you cast."
+  manaGrant: 'Pay granted mana cost',
 };
 
 /** True for the alternatives whose cost the card's view carries: overload, evoke, dash, spectacle, escape. */
@@ -88,6 +90,8 @@ export function alternativeLogWords(kind: NamedAlternative): string {
   if (kind === 'morph' || kind === 'disguise') return 'face down';
   // CR 118.9: the life is the spell's mana value, which the cast event does not carry: the log says how the cost was paid.
   if (kind === 'lifeForMana') return 'by paying life rather than mana';
+  // CR 118.9: the mana is what a permanent names, which the cast event does not carry.
+  if (kind === 'manaGrant') return 'for a granted mana cost';
   return `for its ${kind} cost`;
 }
 

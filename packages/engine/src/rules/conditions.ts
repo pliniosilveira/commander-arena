@@ -258,6 +258,16 @@ export function evaluateCondition(
         source?.stack?.beheld === true
       );
     }
+    case 'revealedOrControlledAsCast': {
+      // CR 603.4, 113.7a (Orator of Ojutai): the reveal of the optional cost or the permanent controlled as it became cast, on the spell or the permanent it became.
+      const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      return (
+        source !== null &&
+        (source.stack?.beheld === true ||
+          source.stack?.controlledAsCast === true ||
+          source.revealedOrControlled === true)
+      );
+    }
     case 'sacrificedAsCost': {
       // CR 118.8, 603.4 (D-491): "if you sacrificed one or more creatures to cast it": the spell carries the sacrificed permanents on the stack, or its last-known information
       // does once it has left (CR 113.7a). D-584 (CR 602.2b): an activated ability reads what its own cost sacrificed from its resolution.

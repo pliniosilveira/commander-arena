@@ -741,7 +741,8 @@ export function checkCostIncrease(
   out: Out,
 ): void {
   const { targetsObject, ...spell } = (s.spells ?? {}) as ObjectFilter;
-  checkFilter(spell, `${path}.spells`, out);
+  // A member of a disjunction may read what the spell targets ("that target you or a permanent you control"): the filter describes a spell being cast.
+  checkFilter(spell, `${path}.spells`, out, undefined, undefined, { onStack: true });
   checkCostTargets((s.spells ?? {}) as ObjectFilter, path, out);
   if (targetsObject !== undefined) {
     checkFilter(targetsObject, `${path}.spells.targetsObject`, out, undefined, undefined, {

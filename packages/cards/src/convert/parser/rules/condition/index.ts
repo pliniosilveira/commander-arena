@@ -22,7 +22,11 @@ import type { IrAmount, IrCondition, IrFilter, IrNoun, Span } from '../../ir/typ
 import { quantity } from '../amount/index';
 import { permanentPhrase, withColorPrefix, withoutZone } from '../noun/phrases';
 import { defineRule, spanned } from '../registry';
-import { CONDITION_ADDITIONAL_COST_PAID, CONDITION_BEHELD } from './additional-cost-paid';
+import {
+  CONDITION_ADDITIONAL_COST_PAID,
+  CONDITION_BEHELD,
+  CONDITION_REVEALED_OR_CONTROLLED,
+} from './additional-cost-paid';
 import { AHOY_G8_CONDITION_RULES } from './ahoy-g8';
 import { AHOY_G10_CONDITION_RULES } from './ahoy-g10';
 import { AMOUNT_GREATER_CONDITION_RULES } from './amount-greater';
@@ -929,6 +933,7 @@ export const CONDITION_RULES = [
   CONDITION_CAST_IN_OWN_MAIN_PHASE,
   CONDITION_ADDITIONAL_COST_PAID,
   CONDITION_BEHELD,
+  CONDITION_REVEALED_OR_CONTROLLED,
   CONDITION_EVIDENCE_COLLECTED,
   CONDITION_MADNESS_COST_PAID,
   CONDITION_PROWL_COST_PAID,

@@ -1127,6 +1127,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:costReduction', 'ability:commanderCostReduction'];
     case 'energyAlternative':
       return ['static:grantEnergyAlternative'];
+    case 'manaAlternativeGrant':
+      return ['static:grantManaAlternative', 'castAlternative:manaGrant'];
     case 'castOnceEachTurn':
       return ['static:castOnceEachTurn', `castAlternative:${effect.alternative}`];
     case 'spellKeyword':
@@ -2099,6 +2101,16 @@ function lowerOptionStatic(ability: Static, ctx: LowerContext): LowerResult<read
   if (option === undefined || statement.condition !== undefined || statement.also !== undefined) {
     return failure(ability);
   }
+  // Monastery Siege (CR 601.2f, 607.2d): a cost increase that works only for the option chosen.
+  const [first] = statement.effects;
+  if (first !== undefined && isCostIncrease(first) && statement.effects.length === 1) {
+    const blocked = missingFeatures(['ability:staticCondition', 'condition:chosenOption']);
+    if (blocked.length > 0) return failure(ability, blocked);
+    const taxed = lowerCostIncrease(ability);
+    if (!taxed.ok) return taxed;
+    const chosenOption: Condition = { kind: 'chosenOption', option };
+    return { ...taxed, value: taxed.value.map((a) => ({ ...a, condition: chosenOption })) };
+  }
   if (!statement.effects.every((e) => e.kind === 'pt' || e.kind === 'grantKeyword')) {
     return failure(ability);
   }
@@ -2310,6 +2322,37 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   }
   // Issue 145 (CR 702.144a, 702.51a, 613.1f): "Creature spells you cast have demonstrate."
   if (isSpellKeywordStatic(first)) return lowerSpellKeywordStatic(ability);
+  // Fist of Suns (CR 118.9): "You may pay {W}{U}{B}{R}{G} rather than pay the mana cost for spells you cast."
+  if (first.kind === 'manaAlternativeGrant') {
+    if (
+      more.length > 0 ||
+      ability.statement.condition !== undefined ||
+      ability.statement.also !== undefined ||
+      ability.statement.functionsIn !== undefined
+    ) {
+      return failure(ability);
+    }
+    const blocked = missingFeatures([
+      'ability:static',
+      'static:grantManaAlternative',
+      'castAlternative:manaGrant',
+    ]);
+    if (blocked.length > 0) return failure(ability, blocked);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'static',
+          static: {
+            kind: 'grantManaAlternative',
+            what: { controller: 'you' },
+            symbols: [...first.symbols],
+          },
+        },
+      ],
+      rule: ability.rule,
+    };
+  }
   // Issue 105 (Nissa, Worldsoul Speaker, CR 118.9, 107.14): "You may pay eight {E} rather than pay the mana cost for permanent spells you cast."
   if (first.kind === 'energyAlternative') {
     if (

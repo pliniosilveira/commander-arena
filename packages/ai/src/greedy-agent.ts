@@ -63,6 +63,7 @@ const castAction = (p: Play): Action => ({
   ...(p.free === true ? { alternative: 'free' as const } : {}),
   ...(p.alt === undefined ? {} : { alternative: p.alt }),
   ...(p.lifeForMana === true ? { alternative: 'lifeForMana' as const } : {}),
+  ...(p.manaGrant === true ? { alternative: 'manaGrant' as const } : {}),
   ...withFace(p.face),
   ...withType(p),
 });

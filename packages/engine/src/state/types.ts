@@ -361,6 +361,8 @@ export interface GameObject {
    * last-known information once the permanent has left. Absent otherwise; a permanent that was not cast never has it.
    */
   readonly offspringPaid?: true;
+  /** True for a permanent from a spell whose caster revealed a card for its optional reveal cost or controlled a matching permanent as it was cast (`revealedOrControlledAsCast`). */
+  readonly revealedOrControlled?: true;
   /** How many times the squad cost of the spell this permanent came from was paid (CR 702.157a); at least 1 when present. Absent for a permanent that was not cast with it. */
   readonly squads?: number;
   /**
@@ -714,6 +716,10 @@ export interface StackData {
   readonly lifeForMana?: true;
   /** The energy counters paid when the spell was cast by paying energy rather than its mana cost, which a static ability of a permanent allowed (`grantEnergyAlternative`, issue 105, CR 118.9, 107.14). */
   readonly energyGrant?: number;
+  /** The mana paid rather than the mana cost, which a static ability of a permanent allowed (`grantManaAlternative`, CR 118.9): kept on the spell, so it stays when the permanent leaves. */
+  readonly manaGrant?: readonly string[];
+  /** True when the caster controlled a permanent matching the filter of the face's optional reveal cost as the spell became cast (CR 601.2i; `revealedOrControlledAsCast`). */
+  readonly controlledAsCast?: true;
   /** The permanent whose "once each turn" alternative cost the spell was cast for (`grantEnergyAlternative` with `oncePerTurn`), recorded in the turn log as the spell is cast. */
   readonly energyGrantOnce?: ObjectId;
   /**

@@ -1194,6 +1194,8 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
     'As an additional cost to cast ~, tap an untapped creature you control.',
     // CR 701.20a (Thunderherd Migration): a card of a kind revealed from the hand, or {1}.
     'As an additional cost to cast ~, reveal a Dinosaur card from your hand or pay {1}.',
+    // CR 701.20a (Orator of Ojutai): the optional reveal of a spell's additional cost.
+    'As an additional cost to cast ~, you may reveal a Dragon card from your hand.',
     // A choice of three ways (CR 118.8, 601.2b).
     'As an additional cost to cast ~, sacrifice a creature, discard a card, or pay 4 life.',
     'As an additional cost to cast ~, discard a card, pay 3 life, or pay {2}.',
@@ -1215,6 +1217,8 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
     'As an additional cost to cast ~, you may behold a Dragon',
     'As an additional cost to cast ~, you may behold a Dragon and discard a card.',
     'As an additional cost to cast ~, you may behold a Dragon or pay {1}.',
+    'As an additional cost to cast ~, you may reveal a Dragon card from your hand or pay {1}.',
+    'As an additional cost to cast ~, you may reveal a Dragon card from your hand and discard a card.',
     'As an additional cost to cast ~, sacrifice a creature and discard a card or pay {2}.',
     'As an additional cost to cast ~, sacrifice a creature or discard a card or pay {2}.',
     'As an additional cost to cast ~, sacrifice a creature, discard a card, or pay 4 life, or pay {2}.',
@@ -1248,7 +1252,9 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
       !/^you may exile an? /u.test(ctx.text.slice(optionalAt)) &&
       !ctx.text.startsWith('you may waterbend ', optionalAt) &&
       !ctx.text.startsWith('you may collect evidence ', optionalAt) &&
-      !ctx.text.startsWith('you may behold ', optionalAt)
+      !ctx.text.startsWith('you may behold ', optionalAt) &&
+      // Orator of Ojutai (CR 701.20a): "you may reveal a Dragon card from your hand".
+      !ctx.text.startsWith('you may reveal a ', optionalAt)
     ) {
       return fail(ctx, optionalAt);
     }

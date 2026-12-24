@@ -38,7 +38,7 @@ import type {
   LifeColorReduction,
   StackData,
 } from '../state/types';
-import { grantedBlitzOf, grantedEnergyOf, grantedEvokeOf } from './alt-cost-grant';
+import { grantedBlitzOf, grantedEnergyOf, grantedEvokeOf, grantedManaOf } from './alt-cost-grant';
 import {
   altExileOf,
   alternativeOf,
@@ -243,6 +243,7 @@ export function alternativeOfStack(
   if (stack?.free === true) return 'free';
   if (stack?.lifeForMana === true) return 'lifeForMana';
   if (stack?.energyGrant !== undefined) return 'energyGrant';
+  if (stack?.manaGrant !== undefined) return 'manaGrant';
   return stack?.alt;
 }
 
@@ -677,24 +678,27 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
         payInstead === undefined
         ? []
         : manaSymbolsOf(payInstead)
-      : flashback !== null
-        ? // CR 107.3a: a cost equal to the mana cost has the X of it; a printed flashback cost is paid with its own {X}, if it has one (Devil's Play), as announced.
-          withX(manaSymbolsOf(flashback), x)
-        : requestDownBy !== null && named !== null
-          ? // CR 702.37a, 702.37c, 702.168a: a card cast face down pays {3} rather than its mana cost; the morph or disguise cost on the card is what turns it face up.
-            ['3']
-          : named !== null
-            ? // D-274: the X of a miracle cost is the announced one (every other named alternative has none).
-              // CR 118.7a, 107.3a: a miracle cost "equal to its mana cost reduced by {4}" takes the generic mana off the cost with its X announced.
-              miracleGrant !== null
-              ? miracleGrant.cost !== undefined
-                ? // CR 118.9, 202.1: a miracle cost of its own is paid as it is; {0} is nothing to pay (as a free cast's), not a symbol to spend mana on.
-                  manaSymbolsOf(named).filter((s) => s !== '0')
-                : reduceGeneric(withX(manaSymbolsOf(named), x), miracleGrant.reduce)
-              : withX(manaSymbolsOf(named), x)
-            : fromGraveyard !== null
-              ? manaSymbolsOf(fromGraveyard)
-              : withX(face?.manaCost ?? [], x);
+      : alternative === 'manaGrant'
+        ? // CR 118.9, 107.3b (Fist of Suns): the mana the permanent names, with no {X}.
+          [...(grantedManaOf(state, seat, spell, zone) ?? [])]
+        : flashback !== null
+          ? // CR 107.3a: a cost equal to the mana cost has the X of it; a printed flashback cost is paid with its own {X}, if it has one (Devil's Play), as announced.
+            withX(manaSymbolsOf(flashback), x)
+          : requestDownBy !== null && named !== null
+            ? // CR 702.37a, 702.37c, 702.168a: a card cast face down pays {3} rather than its mana cost; the morph or disguise cost on the card is what turns it face up.
+              ['3']
+            : named !== null
+              ? // D-274: the X of a miracle cost is the announced one (every other named alternative has none).
+                // CR 118.7a, 107.3a: a miracle cost "equal to its mana cost reduced by {4}" takes the generic mana off the cost with its X announced.
+                miracleGrant !== null
+                ? miracleGrant.cost !== undefined
+                  ? // CR 118.9, 202.1: a miracle cost of its own is paid as it is; {0} is nothing to pay (as a free cast's), not a symbol to spend mana on.
+                    manaSymbolsOf(named).filter((s) => s !== '0')
+                  : reduceGeneric(withX(manaSymbolsOf(named), x), miracleGrant.reduce)
+                : withX(manaSymbolsOf(named), x)
+              : fromGraveyard !== null
+                ? manaSymbolsOf(fromGraveyard)
+                : withX(face?.manaCost ?? [], x);
   // CR 118.6, 118.6a: the cost is the mana cost (no alternative cost was applied) and the card has none: an unpayable cost, which no increase or additional cost makes payable.
   const unpayable =
     face !== null &&
@@ -702,6 +706,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     alternative !== 'free' &&
     alternative !== 'lifeForMana' &&
     alternative !== 'energyGrant' &&
+    alternative !== 'manaGrant' &&
     flashback === null &&
     named === null &&
     fromGraveyard === null;
