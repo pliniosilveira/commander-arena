@@ -32,6 +32,7 @@ import { landCardsToGraveyard } from './graveyard-lands';
 import { discardOne } from './madness';
 import { manaValueOfCost } from './mana-value';
 import { asControlled, librarySearchRules } from './player-control';
+import { cantSearchLibraries } from './search-lock';
 import { describeSearch } from './search-prompt';
 import { manaValueLimitOf, matchesFilter } from './select';
 import { sourceInfo } from './source-info';
@@ -202,12 +203,27 @@ export function runSearch(
   const maxFound = instruction.maxBySeat?.[libraryOf] ?? search.max;
   const seat = search.byController === true ? res.controller : instruction.seat;
   const shuffle: Instruction[] = search.shuffle ? [{ kind: 'shuffle', seat: libraryOf }] : [];
+  // CR 701.23, 101.2 (`cantSearchLibraries`, Leonin Arbiter): a player who can't search looks in the other zones of the search, if any; with none, finds nothing.
+  const zones = search.zones ?? ['library'];
+  const locked = zones.includes('library') && cantSearchLibraries(state, seat);
+  if (locked && zones.length > 1) {
+    const open = zones.filter((z) => z !== 'library');
+    return runSearch(state, res, { ...instruction, search: { ...search, zones: open } });
+  }
   // CR 701.23i, 101.4 (`together`): what this player decided is held until the last player has; then the cards of every player who searched move and their libraries are shuffled, in
   // the order the players decided.
   const group = instruction.together;
-  const hold = (accepted: boolean, cards: readonly ObjectId[]): StepOutcome => {
+  const hold = (accepted: boolean, cards: readonly ObjectId[], unsearched = false): StepOutcome => {
     if (group === undefined) throw new Error('A search with no group cannot be held');
-    const held = [...group.held, { seat: libraryOf, accepted, chosen: cards }];
+    const held = [
+      ...group.held,
+      {
+        seat: libraryOf,
+        accepted,
+        chosen: cards,
+        ...(unsearched ? { unsearched: true as const } : {}),
+      },
+    ];
     const next = group.later[0];
     if (next !== undefined) {
       return done(
@@ -230,11 +246,23 @@ export function runSearch(
       [],
       held
         .filter((h) => h.accepted)
-        .map((h) => ({ ...single, seat: h.seat, accepted: true, chosen: h.chosen })),
+        .map((h) => ({
+          ...single,
+          seat: h.seat,
+          accepted: true,
+          chosen: h.chosen,
+          ...(h.unsearched === true ? { unsearched: true as const } : {}),
+        })),
     );
   };
   // A "may" search this player declined (only a player of a group stays at the head with `accepted` false).
   if (group !== undefined && instruction.accepted === false) return hold(false, []);
+  // A player who can't search can't choose to ("may search ... then shuffle": nothing happens); one who must still shuffles.
+  if (locked && instruction.chosen === null) {
+    const optional = instruction.accepted === null;
+    if (group !== undefined) return hold(!optional, [], true);
+    return { ...done(state, [], optional ? [] : shuffle), thisWay: {} };
+  }
   if (instruction.accepted === null) {
     const info = sourceInfo(state, res.source);
     return {
@@ -328,7 +356,7 @@ export function runSearch(
   if (group !== undefined) return hold(true, instruction.chosen);
   const found = instruction.chosen;
   // CR 701.23a: "found" counts the cards of the library alone for the event of a library search.
-  const searched = searchedLibrary(state, search, found);
+  const searched = instruction.unsearched !== true && searchedLibrary(state, search, found);
   // `put` is set once the search and the reveal have been done and the question of `mayPut` came after them: nothing is announced twice.
   const announced = instruction.put !== undefined;
   const events: GameEvent[] =

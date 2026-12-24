@@ -25,6 +25,7 @@ import { derive } from './derive';
 import { foretellBoostSources, foretellFreeSources, plotReductionSources } from './derive-statics';
 import { faceOf, hasSorceryTiming, timingAllows } from './legality';
 import { planFor } from './mana-engine';
+import { searchLockCost } from './search-lock';
 import { splitSecondOnStack } from './split-second';
 import { controlsStatic } from './statics';
 import { withX } from './x-value';
@@ -237,6 +238,22 @@ export function plotOptions(state: GameState, seat: SeatId): PlotOption[] {
     if (canPlot(state, seat, obj, true)) out.push({ object: top, byManaCost: true });
   }
   return out;
+}
+
+/** The mana of the special action that ignores the search lock of `object` (CR 116.2d), or null when `seat` has nothing to ignore there. */
+export function ignoreLockSymbols(
+  state: GameState,
+  seat: SeatId,
+  object: ObjectId,
+): readonly string[] | null {
+  const cost = searchLockCost(state, seat, object);
+  return cost === null ? null : manaSymbolsOf(cost).filter((s) => s !== '0');
+}
+
+/** CR 116.2d: whether `seat`, with priority, may pay now to ignore the lock of `object`. */
+export function canIgnoreSearchLock(state: GameState, seat: SeatId, object: ObjectId): boolean {
+  const symbols = ignoreLockSymbols(state, seat, object);
+  return symbols !== null && canPay(state, seat, symbols);
 }
 
 /** The mana of the special action (CR 702.139a). */

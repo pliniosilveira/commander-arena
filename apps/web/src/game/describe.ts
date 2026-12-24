@@ -2236,6 +2236,15 @@ export function describeEvent(
         [event.object],
         'CR 702.170a',
       );
+    case 'searchLockIgnored':
+      // CR 116.2d: the special action is public, and names the permanent.
+      return line(
+        'major',
+        `${who(event.seat)} ${verb(event.seat, 'pay', 'pays')} to ignore ${name(event.object)} until end of turn.`,
+        event.seat,
+        [event.object],
+        'CR 116.2d',
+      );
     case 'companionBrought':
       // CR 116.2g, 702.139a: the companion is public, so the card is named.
       return line(

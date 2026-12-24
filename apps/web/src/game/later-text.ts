@@ -344,3 +344,7 @@ export function laterFacts(o: ObjectView, viewer: number, seatCount = 2): readon
   }
   return facts;
 }
+
+/** The action and payment prompt of paying to ignore "players can't search libraries" (CR 116.2d). */
+export const ignoreLockPrompt = (cost: readonly string[], name: string): string =>
+  `Pay ${manaText(cost)} to ignore ${name} until end of turn`;

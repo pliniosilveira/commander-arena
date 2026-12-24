@@ -11,6 +11,7 @@
  *   Its upkeep and cast abilities are found from there (`rules/later-triggers.ts`).
  * - Foretell: the card goes to exile face down, and remembers the turn it was foretold in (`GameObject.foretoldTurn`):
  *   it may be cast from there for its foretell cost in a later turn. The `foretold` event says nothing about the card.
+ * - Ignoring a search lock (CR 116.2d, Leonin Arbiter): nothing moves; the turn log remembers who ignores which permanent until end of turn (`searchLockIgnored` event).
  * - Plot: the card goes to exile face up, and remembers the turn it was plotted in (`GameObject.plottedTurn`): it may be cast from there for free, at sorcery timing, in a later turn.
  */
 import type { ObjectId, SeatId } from '../ids';
@@ -26,24 +27,28 @@ import { fail, ok, type Result } from './result';
 import { setPending } from './set-pending';
 import {
   canForetell,
+  canIgnoreSearchLock,
   canPlot,
   canSuspend,
   foretellActionCost,
+  ignoreLockSymbols,
   plotSymbols,
   suspendOf,
   suspendSymbols,
 } from './special-legality';
 import { moveObject } from './zones';
 
-export type SpecialKind = 'suspend' | 'foretell' | 'plot';
+export type SpecialKind = 'suspend' | 'foretell' | 'plot' | 'ignoreSearchLock';
 
-/** The mana of the action: the suspend cost of the card, or {2} (CR 702.143a). */
+/** The mana of the action: the suspend cost of the card, {2} (CR 702.143a), or what a search lock asks (CR 116.2d). */
 function costOf(
   state: GameState,
+  seat: SeatId,
   kind: SpecialKind,
   object: ObjectId,
   byManaCost: boolean,
 ): readonly string[] {
+  if (kind === 'ignoreSearchLock') return ignoreLockSymbols(state, seat, object) ?? [];
   if (kind === 'foretell') return foretellActionCost(state, getObject(state, object).owner);
   if (kind === 'plot') return plotSymbols(state, getObject(state, object), byManaCost) ?? [];
   return suspendSymbols(state, getObject(state, object)) ?? [];
@@ -56,6 +61,7 @@ function allowed(
   object: ObjectId,
   byManaCost: boolean,
 ): boolean {
+  if (kind === 'ignoreSearchLock') return canIgnoreSearchLock(state, seat, object);
   const obj = state.objects[object];
   if (obj === undefined) return false;
   if (kind === 'plot') return canPlot(state, seat, obj, byManaCost);
@@ -76,14 +82,16 @@ export function beginSpecialAction(
 ): Result {
   if (!allowed(state, seat, kind, object, byManaCost)) {
     return fail(
-      kind === 'suspend'
-        ? 'That card cannot be suspended now'
-        : kind === 'plot'
-          ? 'That card cannot be plotted now'
-          : 'That card cannot be foretold now',
+      kind === 'ignoreSearchLock'
+        ? 'You cannot pay to ignore that now'
+        : kind === 'suspend'
+          ? 'That card cannot be suspended now'
+          : kind === 'plot'
+            ? 'That card cannot be plotted now'
+            : 'That card cannot be foretold now',
     );
   }
-  const symbols = costOf(state, kind, object, byManaCost);
+  const symbols = costOf(state, seat, kind, object, byManaCost);
   if (symbols.length === 0)
     return takeSpecialAction({ ...state, pending: null }, seat, kind, object, []);
   const decision: Omit<PayManaDecision, 'id'> = {
@@ -104,7 +112,7 @@ export function beginSpecialAction(
 export function answerSpecialPayment(
   state: GameState,
   seat: SeatId,
-  d: PayManaDecision & { readonly purpose: 'suspend' | 'foretell' | 'plot' },
+  d: PayManaDecision & { readonly purpose: SpecialKind },
   action:
     | { readonly kind: 'cancel' }
     | { readonly kind: 'payAuto' }
@@ -145,6 +153,7 @@ function takeSpecialAction(
   object: ObjectId,
   paidEvents: readonly GameEvent[],
 ): Result {
+  if (kind === 'ignoreSearchLock') return ignoreSearchLock(state, seat, object, paidEvents);
   const moved = moveObject(state, { object, to: 'exile' });
   if (moved.kind !== 'done' || moved.newObject === null)
     return fail('The card could not be exiled');
@@ -171,6 +180,27 @@ function takeSpecialAction(
   }
   // CR 116.1: it does not use the stack; the same player has priority again.
   next = { ...next, pending: null, turn: { ...next.turn, passedInSuccession: [] } };
+  const granted = grantPriority(next, seat, events);
+  return ok(granted.state, [...events, ...granted.events]);
+}
+
+/** The cost is paid: `seat` ignores the lock of `object` until end of turn (CR 116.2d), and gets priority again (CR 116.1). */
+function ignoreSearchLock(
+  state: GameState,
+  seat: SeatId,
+  object: ObjectId,
+  paidEvents: readonly GameEvent[],
+): Result {
+  const events: GameEvent[] = [...paidEvents, { kind: 'searchLockIgnored', seat, object }];
+  const next: GameState = {
+    ...state,
+    turnLog: {
+      ...state.turnLog,
+      searchLockIgnored: [...(state.turnLog.searchLockIgnored ?? []), { seat, object }],
+    },
+    pending: null,
+    turn: { ...state.turn, passedInSuccession: [] },
+  };
   const granted = grantPriority(next, seat, events);
   return ok(granted.state, [...events, ...granted.events]);
 }

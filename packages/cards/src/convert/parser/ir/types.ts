@@ -3818,6 +3818,8 @@ export type IrStaticEffect =
   | { readonly kind: 'instantSpeedLoyalty'; readonly subtype?: string }
   /** "If an opponent would search a library, that player searches the top four cards of that library instead." (Aven Mindcensor, CR 701.23): the number of cards. */
   | { readonly kind: 'opponentSearchTopOnly'; readonly count: number }
+  /** "Players can't search libraries. Any player may pay {2} for that player to ignore this effect until end of turn." (Leonin Arbiter, CR 116.2d): `ignore` is the mana symbols, absent with no such sentence. */
+  | { readonly kind: 'cantSearchLibraries'; readonly ignore?: readonly string[] }
   /** "You control your opponents while they're searching their libraries." (Opposition Agent, CR 723.2, 723.5). */
   | { readonly kind: 'controlOpponentsSearching' }
   /** "While an opponent is searching their library, they exile each card they find. You may play those cards for as long as they remain exiled, and you may spend mana as though it were mana of any color to cast them." (Opposition Agent, CR 701.23, 609.4b). */

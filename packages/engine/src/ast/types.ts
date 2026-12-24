@@ -16188,6 +16188,13 @@ export type StaticEffect =
    */
   | { readonly kind: 'opponentSearchTopOnly'; readonly count: number }
   /**
+   * "Players can't search libraries." (Mindlock Orb, CR 701.23, 101.2, 604.1): while the permanent has the ability no player can search a library (`rules/search-lock.ts`): a search of
+   * the library finds nothing (other zones of the search are still searched), the library is still shuffled where the effect says so, and a "may search" is not offered. With `ignore`
+   * ("Any player may pay {2} for that player to ignore this effect until end of turn.", Leonin Arbiter) each player may take the special action of paying it (CR 116.2d) to ignore this
+   * ability of this permanent until end of turn; each permanent is paid for separately. `ignore` is mana costs only. No condition.
+   */
+  | { readonly kind: 'cantSearchLibraries'; readonly ignore?: readonly Cost[] }
+  /**
    * "You control your opponents while they're searching their libraries." (Opposition Agent, CR 723.2, 723.5, 604.1): while an opponent of the permanent's controller searches their
    * own library, its controller makes the choices of the search (which cards are found); the searcher keeps the "may search" question asked before the search begins. Only that
    * scope of CR 723 is built (`rules/player-control.ts`). With several such permanents the latest timestamp controls. No condition.

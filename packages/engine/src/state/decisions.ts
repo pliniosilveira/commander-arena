@@ -136,6 +136,8 @@ export type PriorityOption =
   | { readonly kind: 'foretell'; readonly object: ObjectId }
   /** Bring your companion into your hand (CR 116.2g, 702.139a): a special action, see the `bringCompanion` action. */
   | { readonly kind: 'bringCompanion' }
+  /** Pay to ignore "players can't search libraries" of `object` until end of turn (CR 116.2d): a special action, see the `ignoreSearchLock` action. */
+  | { readonly kind: 'ignoreSearchLock'; readonly object: ObjectId }
   /** Plot a card from the hand or the top of the library (CR 702.170a, 702.170f): a special action, see the `plot` action. */
   | { readonly kind: 'plot'; readonly object: ObjectId; readonly byManaCost?: true }
   /** Turn a face-down permanent face up (CR 116.2b, 701.40b, D-310): a special action, see the `turnFaceUp` action. */
@@ -371,7 +373,8 @@ export interface PayManaDecision extends DecisionBase {
     | 'foretell'
     | 'plot'
     | 'turnFaceUp'
-    | 'unlockDoor';
+    | 'unlockDoor'
+    | 'ignoreSearchLock';
   /** For purpose `'unlockDoor'` (CR 709.5e): the half of the Room `source` that is unlocked once the cost is paid (0 the left half, 1 the right half). */
   readonly door?: number;
   /** For purpose `'turnFaceUp'` with an {X} in the morph cost (CR 702.37e): the X announced, already in `totalCost`; the permanent remembers it once it is turned face up. Absent for X = 0 or a cost without {X}. */

@@ -36,10 +36,12 @@ import {
 import { canActivateManaAbility, manaAbilitiesOf } from './mana-engine';
 import { representativeCombinations } from './mana-outcomes';
 import { activatablePlayerMana, PLAYER_MANA_ABILITY } from './player-mana';
+import { ignorableSearchLocks } from './search-lock';
 import { setPending } from './set-pending';
 import { settle } from './settle';
 import {
   canBringCompanion,
+  canIgnoreSearchLock,
   foretellableObjects,
   plotOptions,
   suspendableObjects,
@@ -133,6 +135,11 @@ export function priorityOptions(state: GameState, seat: SeatId): PriorityOption[
   for (const object of foretellableObjects(state, seat)) options.push({ kind: 'foretell', object });
   // CR 116.2g, 702.139a: the companion, a special action in the owner's main phase with the stack empty.
   if (canBringCompanion(state, seat)) options.push({ kind: 'bringCompanion' });
+  // CR 116.2d (Leonin Arbiter): pay to ignore a search lock, any time with priority.
+  for (const object of ignorableSearchLocks(state, seat)) {
+    if (canIgnoreSearchLock(state, seat, object))
+      options.push({ kind: 'ignoreSearchLock', object });
+  }
   // CR 702.170a-b: Plot, a special action in the owner's main phase with the stack empty.
   for (const o of plotOptions(state, seat)) options.push({ kind: 'plot', ...o });
   // CR 116.2b, 701.40b (D-310): turning a face-down permanent face up is a special action too, with priority and no other timing.

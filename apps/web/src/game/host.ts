@@ -911,13 +911,19 @@ export class GameHost implements GameClient {
     // cancelling it changes nothing, and paying it is not a step to take back (the card was exiled).
     if (
       asked?.kind === 'payMana' &&
-      (asked.purpose === 'suspend' || asked.purpose === 'foretell' || asked.purpose === 'plot')
+      (asked.purpose === 'suspend' ||
+        asked.purpose === 'foretell' ||
+        asked.purpose === 'plot' ||
+        asked.purpose === 'ignoreSearchLock')
     ) {
       if (action.kind !== 'cancel') this.undoStack = [];
       return;
     }
     if (
-      (action.kind === 'suspend' || action.kind === 'foretell' || action.kind === 'plot') &&
+      (action.kind === 'suspend' ||
+        action.kind === 'foretell' ||
+        action.kind === 'plot' ||
+        action.kind === 'ignoreSearchLock') &&
       events.length === 0
     )
       return;

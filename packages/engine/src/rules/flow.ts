@@ -796,6 +796,11 @@ export function afterDiscard(input: GameState, prior: readonly GameEvent[] = [])
   }
   const expired = expireEndOfTurnEffects(state);
   state = expired.state;
+  // CR 514.2, 116.2d: "until end of turn" a player ignores a search lock they paid for.
+  if (state.turnLog.searchLockIgnored !== undefined) {
+    const { searchLockIgnored: _paid, ...turnLog } = state.turnLog;
+    state = { ...state, turnLog };
+  }
   // CR 514.2, 603.7 (D-336): a delayed triggered ability of "this turn" ("when you next cast an instant or sorcery spell this turn") ends with the turn.
   if (state.delayedTriggers.some((d) => d.untilEndOfTurn === true)) {
     state = {

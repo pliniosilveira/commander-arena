@@ -3058,6 +3058,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'damageAsThoughWither',
     // CR 701.23, 614.1a: "If an opponent would search a library, that player searches the top four cards of that library instead."
     'opponentSearchTopOnly',
+    // CR 701.23, 116.2d (Leonin Arbiter): "Players can't search libraries", with the special action that ignores it.
+    'cantSearchLibraries',
     // CR 723.2, 723.5, 701.23, 609.4b (Opposition Agent): control of an opponent while they search, and the cards they find are exiled.
     'controlOpponentsSearching',
     'opponentSearchExiles',
@@ -5436,6 +5438,8 @@ export const STATIC_KINDS = [
   'damageAsThoughWither',
   /** "If an opponent would search a library, that player searches the top four cards of that library instead" (Aven Mindcensor, CR 701.23): the engine's `opponentSearchTopOnly`. */
   'opponentSearchTopOnly',
+  /** "Players can't search libraries. Any player may pay {2} for that player to ignore this effect until end of turn" (Leonin Arbiter, CR 701.23, 116.2d): the engine's `cantSearchLibraries`. */
+  'cantSearchLibraries',
   /** "You control your opponents while they're searching their libraries" (Opposition Agent, CR 723.2, 723.5): the engine's `controlOpponentsSearching`. */
   'controlOpponentsSearching',
   /** "While an opponent is searching their library, they exile each card they find. You may play those cards ..." (Opposition Agent, CR 701.23, 609.4b): the engine's `opponentSearchExiles`. */

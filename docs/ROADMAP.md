@@ -453,6 +453,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - The Phyrexian symbol is read only as `{B/P}` in an ordinary activated ability's cost: `{W/U/P}`, a Phyrexian symbol beside a hybrid, X or snow symbol, `{P}`, and a mana ability's, keyword's or additional cost stay unread.
 - Automatic payment keeps 1 life, so a player at 2 life is not offered a cost paid with 2 life (CR 119.4 allows it).
 - Life for {B} (`payLifeForColoredMana`, K'rrik) is not used for the activation cost of a mana ability ("{B}, {T}: Add ..."), which only the pool pays.
+- "Whenever ~ deals damage" triggers once for each recipient.
 - The trigger "a source deals damage to ~" reads no source filter except "a creature" ("a source you control" is not read).
 - `exileRandomFromHand` names one player; "each opponent exiles a card from their hand at random" is not built, and the grammar reads only the subjects "that source's controller" and "that player".
 - "Put it onto the battlefield" and "cast it without paying its mana cost" are read only for the card `exile-random-from-hand` exiled; tapped, attacking, with counters, "under its owner's control" and another card are not read.
