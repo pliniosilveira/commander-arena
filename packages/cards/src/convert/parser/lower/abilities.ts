@@ -502,8 +502,9 @@ function lowerCostedKeyword(
           : name === 'ward'
             ? ['mana', 'payLife', 'sacrifice', 'discard', 'blight']
             : // CR 702.33a, 118.8, 701.21a: "Kicker—Sacrifice a creature." is paid after the mana, as an additional cost's sacrifice is.
+              // Or "Kicker—Tap an untapped Vampire you control." (CR 118.3, 701.26a), tapped after the mana.
               name === 'kicker'
-              ? ['mana', 'payLife', 'sacrifice']
+              ? ['mana', 'payLife', 'sacrifice', 'tapPermanents']
               : ['mana', 'payLife'];
   if (!kinds.includes(only.kind)) return failure(ability);
   // "Kicker {X}. X can't be 0." (Thieving Skydiver, CR 702.33a, 107.3a): only the kicker keyword, and only with that sentence.
@@ -518,6 +519,7 @@ function lowerCostedKeyword(
         ? { ward: true }
         : (name === 'replicate' && only.kind === 'tapPermanents') ||
             name === 'escalate' ||
+            (name === 'kicker' && only.kind === 'tapPermanents') ||
             (name === 'unearth' && only.kind === 'energy')
           ? { ordinary: true }
           : {},
@@ -541,6 +543,9 @@ function lowerCostedKeyword(
     ...(ability.xNotZero === true ? (['ability:kickerX'] as const) : []),
     ...(name === 'kicker' && cost.value.kind === 'sacrifice'
       ? (['ability:kickerSacrifice'] as const)
+      : []),
+    ...(name === 'kicker' && cost.value.kind === 'tapPermanents'
+      ? (['ability:kickerTap'] as const)
       : []),
   ]);
   if (blocked !== null) return blocked;

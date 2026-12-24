@@ -1011,11 +1011,11 @@ function nestedLists(effect: Effect): readonly (readonly Effect[])[] {
 /**
  * CR 702.101a: "you gain life equal to the total life lost this way" reads what the `loseLife` before it in
  * the same sequence lost, which is how the engine's `lifeLostThisWay` works (`validateCard` refuses it
- * elsewhere). True when every such amount has a `loseLife` earlier in its own list of effects; a compound
- * effect is a list of its own, so a loss outside of it does not count inside it.
+ * elsewhere). True when every such amount has a `loseLife` earlier in its own list of effects, or, inside a
+ * conditional, before the condition; any other compound effect is a list of its own.
  */
-function lossReadsAreOrdered(effects: readonly Effect[]): boolean {
-  let lost = false;
+function lossReadsAreOrdered(effects: readonly Effect[], before = false): boolean {
+  let lost = before;
   for (const effect of effects) {
     if (effect.kind === 'loseLife') lost = true;
     // Blood Tyrant (CR 608.2c): "put a +1/+1 counter on ~ for each 1 life lost this way" reads it as a count of counters.
@@ -1028,7 +1028,9 @@ function lossReadsAreOrdered(effects: readonly Effect[]): boolean {
     if (typeof amount === 'object' && amount !== null && amount.kind === 'lifeLostThisWay') {
       if (!lost) return false;
     }
-    if (!nestedLists(effect).every(lossReadsAreOrdered)) return false;
+    // A conditional instruction runs in the same resolution ("If ~ was kicked, you gain life equal to the life lost this way"), so it reads the loss before it; other lists are of their own.
+    const inherited = effect.kind === 'conditional' && lost;
+    if (!nestedLists(effect).every((list) => lossReadsAreOrdered(list, inherited))) return false;
   }
   return true;
 }

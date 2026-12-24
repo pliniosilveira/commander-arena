@@ -191,6 +191,10 @@ function lowerAdditional(
   const needs = lowered.filter((c) => c.kind !== 'behold').map((c): FeatureRef => `cost:${c.kind}`);
   // "Pay X life": the caster announces X as the spell is cast (CR 107.3a, D-103).
   if (lowered.some((c) => c.kind === 'payXLife')) needs.push('ability:xCost');
+  // "Exile X cards from your graveyard" (CR 107.3a): the X announced for the spell.
+  if (lowered.some((c) => c.kind === 'exileFromGraveyard' && c.countX === true)) {
+    needs.push('ability:xCost');
+  }
   // "Discard X cards" (D-386): X is announced the same way, and the engine pays it as the one discard cost of the spell.
   if (lowered.some((c) => c.kind === 'discardX')) needs.push('ability:xCost');
   // "Sacrifice two creatures" (CR 118.8, 701.21a): a count of permanents, chosen as the cost is paid.
