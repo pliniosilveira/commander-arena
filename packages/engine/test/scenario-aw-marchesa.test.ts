@@ -2,7 +2,7 @@
 // triggers separately; no trigger against a player with less life than another), CR 603.7 (a delayed triggered ability at the next end step), CR 400.7 (the
 // card that returns is the one that died). The cards are SYNTHETIC, defined here with the abilities the parser reads from the real text.
 import { describe, test } from 'vitest';
-import { scenario } from '../src/testing/index';
+import { type PermanentOptions, scenario } from '../src/testing/index';
 import { singleFaceCard } from './dsl-helpers';
 
 const ROSE = 'SYNTHETIC Black Rose';
@@ -116,21 +116,20 @@ describe('other creatures you control have dethrone (CR 702.105a)', () => {
   });
 });
 
-/** Seat 0 has Marchesa and a Bolt; `label` is the creature the Bolt kills. */
-function boltGame(
-  target: string,
-  options: Parameters<ReturnType<typeof scenario>['battlefield']>[1],
-) {
+/** Seat 0 has Marchesa and a Bolt; the options are those of the creature the Bolt is to kill. */
+function boltGame(target: string, options: PermanentOptions) {
+  const mine = target === ROSE ? { ...options, damage: 1 } : {};
+  const theirs = target === ROSE ? {} : options;
   return scenario({ seats: 3 })
     .define(rose)
     .seat(0)
     .library(...LIBRARY)
     .hand(BOLT)
     .battlefield('Mountain', 'Mountain')
-    .battlefield(ROSE, target === ROSE ? { ...(options as object), damage: 1 } : {})
+    .battlefield(ROSE, mine)
     .seat(1)
     .library(...LIBRARY)
-    .battlefield(BEARS, target === ROSE ? {} : (options as object))
+    .battlefield(BEARS, theirs)
     .seat(2)
     .library(...LIBRARY)
     .build();

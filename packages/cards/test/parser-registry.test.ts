@@ -1789,6 +1789,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `At the beginning of combat on your turn, ${e}\n• Target player draws a card and loses 1 life.\n• Target player creates a 2/1 white and black Inkling creature token with flying.`,
   ),
+  'modal.choose-more-different': permanent(
+    (e) =>
+      `When ~ dies, ${e}\n• Target opponent discards two cards.\n• Target opponent loses 5 life.`,
+  ),
   'noun.each-permanent-they-control': spell((e) => `Target player puts a +1/+1 counter on ${e}.`),
   'noun.a-permanent-they-control': permanent(
     (e) => `At the beginning of your end step, each player may put two +1/+1 counters on ${e}.`,
@@ -3229,6 +3233,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `{1}: If ${e}, flip a coin. If you win the flip, you gain 1 life.`,
   ),
   'condition.it-on-battlefield': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
+  'condition.this-in-command-or-battlefield': permanent(
+    (e) => `Whenever another creature you control enters, if ${e}, you gain 1 life.`,
+  ),
   // Grand Larceny deck, group D1 (Smirking Spelljacker).
   'condition.a-card-exiled-with-self': permanent(
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
