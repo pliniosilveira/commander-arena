@@ -521,6 +521,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'reflexiveCarriesTarget',
     // CR 118.3, 608.2c (Timothar, Baron of Bats): "You may pay {1} and exile it. If you do, ..." (`mayPay` with `exiling`).
     'mayPayExiling',
+    // CR 107.3f, 118.3 (Taj-Nar Swordsmith): paying {X} with X 0 is paying (`payAnyAmount` with `zeroPays`).
+    'payZeroPays',
     // Issue 89: "Create a token. When you do, return ... attached to that token", "Return this card to the battlefield attached to that creature at the beginning of the next end step".
     'reflexiveMoved',
     // Espers to Magicite: "Exile each opponent's graveyard. When you do, ..." (a `reflexive` effect with `ifMoved`).
@@ -753,6 +755,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // "Until your next turn, creatures can't attack you." (CR 508.1a, 611.2a, Chronomantic Escape).
     'creaturesCantAttackYou',
     'attackOnlyNearestOpponent',
+    // CR 509.1b (Mirri, Weatherlight Duelist): "each opponent can't block with more than one creature this combat"; CR 509.1c (Grappling Hook): "block it this turn if able".
+    'limitBlockers',
+    'requireBlockOf',
     // War Cadence (CR 509.1d, 611.2c): "This turn, creatures can't block unless their controller pays {X} for each blocking creature they control".
     'blockTaxThisTurn',
     'rememberDirection',
@@ -3041,6 +3046,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'zeroLoyaltyKept',
     // CR 606.3, 114.4 (Teferi, Temporal Archmage's emblem): "You may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant."
     'instantSpeedLoyalty',
+    // CR 702.6a, 602.5d (Leonin Shikari): "You may activate equip abilities any time you could cast an instant."
+    'instantSpeedEquip',
     // CR 614.10, 500.7 (Trouble in Pairs): "If an opponent would begin an extra turn, that player skips that turn instead."
     'opponentsSkipExtraTurns',
     // CR 614.10, 500.7 (Gerrard's Hourglass Pendant): "If a player would begin an extra turn, that player skips that turn instead."
@@ -3058,6 +3065,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'damageAsThoughWither',
     // CR 701.23, 614.1a: "If an opponent would search a library, that player searches the top four cards of that library instead."
     'opponentSearchTopOnly',
+    // CR 701.23, 116.2d (Leonin Arbiter): "Players can't search libraries", with the special action that ignores it.
+    'cantSearchLibraries',
     // CR 723.2, 723.5, 701.23, 609.4b (Opposition Agent): control of an opponent while they search, and the cards they find are exiled.
     'controlOpponentsSearching',
     'opponentSearchExiles',
@@ -4119,6 +4128,8 @@ export const ABILITY_FEATURES = [
   'reflexiveCarriesTarget',
   /** "You may pay {1} and exile it. If you do, ..." (CR 118.3, 608.2c, 400.7, Timothar, Baron of Bats): a `mayPay` with `exiling`, offered only when the card can be exiled. */
   'mayPayExiling',
+  /** "You may pay {X}. If you do, search ... mana value X or less" (CR 107.3f, 118.3): a `payAnyAmount` with `zeroPays`, offered inside a `may`. */
+  'payZeroPays',
   /** "Create a 2/1 token. When you do, ... attached to that token" (CR 603.12, 400.7j, issue 89): a `reflexive` effect with `carriesMoved` after a `createToken`. */
   'reflexiveMoved',
   /** "Exile each opponent's graveyard. When you do, ..." (CR 603.12, 400.7j, Espers to Magicite): a `reflexive` effect with `ifMoved` and `carriesMoved` after an effect that moves objects. */
@@ -5419,6 +5430,8 @@ export const STATIC_KINDS = [
   'zeroLoyaltyKept',
   /** "You may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant" (CR 606.3, 114.4): the engine's `instantSpeedLoyalty`. */
   'instantSpeedLoyalty',
+  /** "You may activate equip abilities any time you could cast an instant" (CR 702.6a, 602.5d): the engine's `instantSpeedEquip`. */
+  'instantSpeedEquip',
   /** "If an opponent would begin an extra turn, that player skips that turn instead" (CR 614.10, 500.7): the engine's `opponentsSkipExtraTurns`. */
   'opponentsSkipExtraTurns',
   /** "If a player would begin an extra turn, that player skips that turn instead" (CR 614.10, 500.7): the engine's `playersSkipExtraTurns`. */
@@ -5436,6 +5449,8 @@ export const STATIC_KINDS = [
   'damageAsThoughWither',
   /** "If an opponent would search a library, that player searches the top four cards of that library instead" (Aven Mindcensor, CR 701.23): the engine's `opponentSearchTopOnly`. */
   'opponentSearchTopOnly',
+  /** "Players can't search libraries. Any player may pay {2} for that player to ignore this effect until end of turn" (Leonin Arbiter, CR 701.23, 116.2d): the engine's `cantSearchLibraries`. */
+  'cantSearchLibraries',
   /** "You control your opponents while they're searching their libraries" (Opposition Agent, CR 723.2, 723.5): the engine's `controlOpponentsSearching`. */
   'controlOpponentsSearching',
   /** "While an opponent is searching their library, they exile each card they find. You may play those cards ..." (Opposition Agent, CR 701.23, 609.4b): the engine's `opponentSearchExiles`. */
@@ -6170,6 +6185,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   reflexivePaid: true,
   reflexiveCarriesTarget: true,
   mayPayExiling: true,
+  payZeroPays: true,
   reflexiveMoved: true,
   reflexiveIfMoved: true,
   reflexiveMovedFrom: true,
@@ -6313,6 +6329,8 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   requireObjectsAttackPlayer: true,
   creaturesCantAttackYou: true,
   attackOnlyNearestOpponent: true,
+  limitBlockers: true,
+  requireBlockOf: true,
   blockTaxThisTurn: true,
   rememberDirection: true,
   restrictGroup: true,

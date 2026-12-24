@@ -5786,6 +5786,11 @@ export type Effect =
        */
       readonly plus?: readonly string[];
       readonly atMost?: Amount;
+      /**
+       * "You may pay {X}. If you do, search ... for a card with mana value X or less" (Taj-Nar Swordsmith; CR 107.3f, 118.3): paying {0} is paying, so `ifPaid` also runs with X 0, when 0 is chosen or
+       * nothing can be paid. The offer is then a question of its own: the effect stands inside a `may`, whose "no" is the one way to decline. Only with `ifPaid`.
+       */
+      readonly zeroPays?: true;
       readonly reflexive?: {
         readonly targets?: readonly TargetSpec[];
         readonly effect: Effect;
@@ -8476,6 +8481,27 @@ export type Effect =
       readonly awayFromYou?: true;
     }
   /**
+   * "Each opponent can't block with more than one creature this combat." (CR 509.1b, 611.2a; Mirri, Weatherlight Duelist): each player `players` names as the effect runs can declare
+   * no more than `max` of the creatures they control as blockers in this combat. A restriction of the rules (CR 613.11), ending as the end of combat step ends.
+   */
+  | {
+      readonly kind: 'limitBlockers';
+      readonly players: PlayerSelector;
+      readonly max: number;
+      readonly duration: 'thisCombat';
+    }
+  /**
+   * "Target creature block it this turn if able." (CR 509.1c, 611.2a; Grappling Hook): each creature `objects` names is required to block the creature `attacker` names (read as the
+   * effect runs: it keeps that creature whatever happens to what named it) at each declare blockers step this turn. A requirement, obeyed as far as CR 509.1c allows; it does nothing
+   * for a creature that can't block the attacker.
+   */
+  | {
+      readonly kind: 'requireBlockOf';
+      readonly objects: ObjectSelector;
+      readonly attacker: ObjectRef;
+      readonly duration: 'untilEndOfTurn';
+    }
+  /**
    * "Until your next turn, creatures can't attack you." (CR 508.1a, 611.2a, 611.2c, 500.1, Chronomantic Escape): a restriction on a group of creatures that is not a set fixed as the effect
    * resolved: whenever attackers are declared, no creature `creatures` matches then (read for the controller of the effect as "you") can be declared attacking the controller of the effect
    * as a player; a planeswalker they control and another player stay open to it. It lasts until the next turn of the controller begins (the turn it resolves in not counted); `duration`
@@ -9867,8 +9893,9 @@ export type Effect =
    * (CR 303.4a), an Equipment only to a creature other than itself (CR 301.5). Moving it from
    * another permanent unattaches it first. `to` may be the permanent the trigger is about (`triggerSubject`, D-406, CR 303.4j): "Whenever a creature
    * enters, you may attach this Aura to that creature". An Aura is attached only if it could legally enchant that permanent; otherwise it stays where it is.
+   * `object` may be `each` of battlefield permanents ("Attach all Equipment you control to ~"): each that can be attached moves, those already on `to` do nothing.
    */
-  | { readonly kind: 'attach'; readonly object: ObjectRef; readonly to: ObjectRef }
+  | { readonly kind: 'attach'; readonly object: ObjectSelector; readonly to: ObjectRef }
   /**
    * "Attach any number of Equipment that were attached to it to that creature." (Cass, Hand of Vengeance; CR 701.3, 701.3b, 608.2d, 113.7a): the controller chooses none to all of the permanents
    * on the battlefield that `filter` matches (an Equipment that was attached to the permanent the trigger is about: `attachedTo` `triggerSubject`) and that could be attached to the permanent
@@ -15886,6 +15913,11 @@ export type StaticEffect =
    */
   | { readonly kind: 'instantSpeedLoyalty'; readonly planeswalkers: ObjectFilter }
   /**
+   * "You may activate equip abilities any time you could cast an instant." (CR 702.6a, 602.5d, 307.5): the controller of the permanent (or emblem) may activate equip
+   * abilities whenever they have priority. Only the timing changes.
+   */
+  | { readonly kind: 'instantSpeedEquip' }
+  /**
    * "As long as there are fewer than eight cards in your graveyard, ~ isn't a creature" (D-229, CR 613.1d, 205.1a): in layer 4 the subject loses these card types
    * (with the permanent's timestamp). The subtypes correlated with a type that is removed go with it unless the object still has another type they belong to
    * (CR 205.1a: a creature that stops being a creature is no longer a God). Only the permanent itself (`this`).
@@ -16160,12 +16192,14 @@ export type StaticEffect =
    * permanent that has the ability, not those attacking a player or another permanent; it is a limit of its own (`attackLimitsAgainst`), several on one permanent give the least.
    * With `against: 'yourPlaneswalkers'` (`Planeswalkers you control have "No more than one creature can attack this planeswalker each combat."`, Tomik, Orzhov Lawmage) every planeswalker the
    * controller of the permanent controls has that limit of its own, as the planeswalkers are now (a planeswalker that is not one any more, or that changes controller, is not limited).
+   * With `against: 'you'` ("no more than one creature can attack you each combat", `what` is `attack`) the limit counts only the creatures attacking the controller of the permanent as a
+   * player, not their planeswalkers or battles; the ability may have a condition ("As long as ~ is tapped"), read when the attackers are declared.
    */
   | {
       readonly kind: 'combatCreatureLimit';
       readonly what: 'attack' | 'block';
       readonly max: number;
-      readonly against?: 'this' | 'yourPlaneswalkers';
+      readonly against?: 'this' | 'you' | 'yourPlaneswalkers';
     }
   | { readonly kind: 'drawLimit'; readonly who: 'opponents' | 'players'; readonly max: number }
   /**
@@ -16187,6 +16221,13 @@ export type StaticEffect =
    * the abilities of the permanents on the battlefield after the layers (`rules/global-statics.ts`); with several, the smallest number applies. No condition.
    */
   | { readonly kind: 'opponentSearchTopOnly'; readonly count: number }
+  /**
+   * "Players can't search libraries." (Mindlock Orb, CR 701.23, 101.2, 604.1): while the permanent has the ability no player can search a library (`rules/search-lock.ts`): a search of
+   * the library finds nothing (other zones of the search are still searched), the library is still shuffled where the effect says so, and a "may search" is not offered. With `ignore`
+   * ("Any player may pay {2} for that player to ignore this effect until end of turn.", Leonin Arbiter) each player may take the special action of paying it (CR 116.2d) to ignore this
+   * ability of this permanent until end of turn; each permanent is paid for separately. `ignore` is mana costs only. No condition.
+   */
+  | { readonly kind: 'cantSearchLibraries'; readonly ignore?: readonly Cost[] }
   /**
    * "You control your opponents while they're searching their libraries." (Opposition Agent, CR 723.2, 723.5, 604.1): while an opponent of the permanent's controller searches their
    * own library, its controller makes the choices of the search (which cards are found); the searcher keeps the "may search" question asked before the search begins. Only that

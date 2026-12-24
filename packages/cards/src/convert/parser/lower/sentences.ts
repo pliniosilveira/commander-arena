@@ -462,13 +462,13 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
       only.objects.filter.zone === 'graveyard'
         ? only
         : null;
-    // Curse of Verbosity: the clause before "does the same" was one plain draw by the controller.
-    ctx.drewCards =
-      only?.kind === 'draw' &&
-      only.player.kind === 'you' &&
-      only.upTo === undefined &&
-      only.reveal === undefined
-        ? only
+    // Curse of Verbosity, Curse of Vitality: the clause before "does the same" was one plain draw or life gain by the controller.
+    ctx.didForYou =
+      (only?.kind === 'draw' && only.upTo === undefined && only.reveal === undefined) ||
+      only?.kind === 'gainLife'
+        ? only.player.kind === 'you'
+          ? only
+          : null
         : null;
     // Issue 159: "a creature card put into a graveyard this way": the clause before it was a destroy.
     ctx.destroyed = lowered.value.length === 1 && lowered.value[0]?.kind === 'destroy';
@@ -1347,9 +1347,35 @@ function lowerMayPay(
       : null;
   if (delayedBody !== null && !delayedBody.ok) return delayedBody;
   if (next.delayed !== undefined && delayedBody === null) return refuse(next);
+  // Arahbo (CR 107.3c, 608.2c, 608.2h): "it ... gets +X/+X until end of turn, where X is its power": the X of the sentence the payment buys, worked out as it resolves, after the payment.
+  const whereAmount = next.where;
+  if (whereAmount !== undefined && (delayedBody !== null || tail.length > 0)) return refuse(next);
+  const defined =
+    whereAmount === undefined
+      ? null
+      : {
+          amount: whereAmount,
+          used: false,
+          lower: () => {
+            const outerWhere = ctx.xIs;
+            ctx.xIs = null;
+            try {
+              return lowerAmount(whereAmount, ctx, 'body.sentence');
+            } finally {
+              ctx.xIs = outerWhere;
+            }
+          },
+        };
+  const outerX = ctx.xIs;
+  if (defined !== null) ctx.xIs = defined;
   const inner =
     delayedBody ?? lowerClauses([...next.clauses, ...tail.flatMap((t) => t.clauses)], ctx);
+  ctx.xIs = outerX;
   if (!inner.ok) return inner;
+  if (defined !== null) {
+    if (!defined.used) return refuse(next);
+    ctx.xDefined = true;
+  }
   if (!lossReadsAreOrdered(inner.value)) return refuse(next);
   return {
     ok: true,
@@ -1664,22 +1690,49 @@ function lowerPayXIfYouDo(
   if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
   // The X of the follow-up is the number paid, which this effect defines: the text of the ability has no X of its own to announce (CR 107.3f).
   // The X of the instruction after the offer is the number paid, whatever X the trigger itself could carry (the X announced for the cycling cost of "When you cycle this card").
+  // Nor is it the X of the spell the permanent came from in its own enters trigger (Taj-Nar Swordsmith), and "with mana value X or less" reads it too.
   const usedX = ctx.usesX;
   const cycleX = ctx.cycleTriggerX;
+  const enteredX = ctx.entersX;
+  const outerIs = ctx.xIs;
   ctx.usesX = false;
   ctx.cycleTriggerX = false;
+  ctx.entersX = false;
+  ctx.xPaid = true;
+  ctx.xIs = {
+    amount: { kind: 'x', span: next.span },
+    used: false,
+    lower: () => {
+      ctx.usesX = true;
+      return { ok: true, value: { kind: 'x' }, rule: clause.rule };
+    },
+  };
   const after = lowerClauses(next.clauses, ctx);
   const readX = ctx.usesX;
   ctx.usesX = usedX;
   ctx.cycleTriggerX = cycleX;
+  ctx.entersX = enteredX;
+  ctx.xPaid = false;
+  ctx.xIs = outerIs;
   if (!after.ok) return after;
   if (!readX) return refuse(next);
+  // CR 107.3f, 118.3: paying {X} with X 0 is paying, and a search for "mana value 0 or less" then still finds: the offer is its own question (`may`) and 0 is a payment.
+  const searches = after.value.some((e) => e.kind === 'search');
+  if (searches) {
+    const missing = missingFeatures(['effect:may', 'ability:payZeroPays']);
+    if (missing.length > 0) return { ...refuse(sentence), needs: missing };
+  }
   const effect: Effect = {
     kind: 'payAnyAmount',
     symbol: '1',
+    ...(searches ? { zeroPays: true as const } : {}),
     ifPaid: oneEffect(after.value),
   };
-  return { ok: true, value: [effect], rule: clause.rule };
+  return {
+    ok: true,
+    value: [searches ? { kind: 'may', effect } : effect],
+    rule: clause.rule,
+  };
 }
 
 /**
@@ -6676,6 +6729,7 @@ function lowerStep(
     steps.push({ effects: offered.value, replaceable: false });
     return {
       last: afterReflexive.length > 0 ? sentences.length - 1 : i + 1 + tail.length,
+      ...(sentences[i + 1]?.where !== undefined ? { whereRead: true as const } : {}),
     };
   }
   // "You may discard a card. If you do, draw a card." and "You may exile it. When you do, ..." (stage P30, D-135, CR 608.2c, 603.12).

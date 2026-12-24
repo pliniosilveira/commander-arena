@@ -8,7 +8,13 @@ const id = (n: number) => `o${n}` as ObjectId;
 
 function decision(
   attackers: readonly { id: number; must?: true; lure?: true; min?: number; max?: number }[],
-  candidates: readonly { blocker: number; canBlock: readonly number[]; must?: true }[],
+  candidates: readonly {
+    blocker: number;
+    canBlock: readonly number[];
+    must?: true;
+    mustBlockAttackers?: readonly number[];
+  }[],
+  room?: number,
 ): DeclareBlockersDecision {
   return {
     kind: 'declareBlockers',
@@ -25,7 +31,11 @@ function decision(
       blocker: id(c.blocker),
       canBlock: c.canBlock.map(id),
       ...(c.must === true ? { mustBlock: true as const } : {}),
+      ...(c.mustBlockAttackers === undefined
+        ? {}
+        : { mustBlockAttackers: c.mustBlockAttackers.map(id) }),
     })),
+    ...(room === undefined ? {} : { maxBlockers: room }),
   } as unknown as DeclareBlockersDecision;
 }
 
@@ -230,6 +240,32 @@ describe('the requirements as far as the limits and costs let them be (CR 509.1c
     ).toEqual([
       { blocker: id(2), attacker: id(1) },
       { blocker: id(3), attacker: id(4) },
+    ]);
+  });
+});
+
+describe('"block it this turn if able" and a limit on blockers (CR 509.1b, 509.1c)', () => {
+  test('the bound creature is moved to the attacker it must block', () => {
+    const d = decision(
+      [{ id: 1 }, { id: 3 }],
+      [{ blocker: 2, canBlock: [1, 3], mustBlockAttackers: [1] }],
+    );
+    expect(withinBlockBudget(d, [{ blocker: id(2), attacker: id(3) }])).toEqual([
+      { blocker: id(2), attacker: id(1) },
+    ]);
+  });
+
+  test('with room for one blocker the required one blocks, not the one the agent chose', () => {
+    const d = decision(
+      [{ id: 1 }, { id: 3 }],
+      [
+        { blocker: 2, canBlock: [1], mustBlockAttackers: [1] },
+        { blocker: 4, canBlock: [3] },
+      ],
+      1,
+    );
+    expect(withinBlockBudget(d, [{ blocker: id(4), attacker: id(3) }])).toEqual([
+      { blocker: id(2), attacker: id(1) },
     ]);
   });
 });

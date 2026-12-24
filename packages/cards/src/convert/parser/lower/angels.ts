@@ -82,7 +82,9 @@ export type AngelStaticEffect = Extract<
       | 'loyaltyCostIncrease'
       | 'zeroLoyaltyKept'
       | 'instantSpeedLoyalty'
+      | 'instantSpeedEquip'
       | 'opponentSearchTopOnly'
+      | 'cantSearchLibraries'
       | 'controlOpponentsSearching'
       | 'opponentSearchExiles'
       | 'preventDamageToThis'
@@ -115,7 +117,9 @@ export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffe
     effect.kind === 'loyaltyCostIncrease' ||
     effect.kind === 'zeroLoyaltyKept' ||
     effect.kind === 'instantSpeedLoyalty' ||
+    effect.kind === 'instantSpeedEquip' ||
     effect.kind === 'opponentSearchTopOnly' ||
+    effect.kind === 'cantSearchLibraries' ||
     effect.kind === 'controlOpponentsSearching' ||
     effect.kind === 'opponentSearchExiles' ||
     effect.kind === 'preventDamageToThis' ||
@@ -281,6 +285,44 @@ function lowerConditionalPrevention(
   };
 }
 
+/**
+ * "As long as ~ is tapped, no more than one creature can attack you each combat." (Mirri, Weatherlight Duelist; CR 508.1c, 604.2): the engine's `combatCreatureLimit` with the condition it
+ * reads as attackers are declared. Only the conditions `staticConditionHolds` reads there that a printed limit uses: a state of this permanent.
+ */
+function lowerConditionalCombatLimit(
+  ability: Static,
+  effect: Extract<IrStaticEffect, { kind: 'combatCreatureLimit' }>,
+  condition: IrCondition,
+  ctx: LowerContext,
+): LowerResult<readonly Ability[]> {
+  if (ability.statement.subject.det !== 'self') return failure(ability);
+  const blocked = missingFeatures([
+    'ability:static',
+    'ability:staticCondition',
+    'static:combatCreatureLimit',
+  ]);
+  if (blocked.length > 0) return failure(ability, blocked);
+  const lowered = lowerCondition(condition, true, ctx);
+  if (!lowered.ok) return lowered;
+  if (lowered.value.kind !== 'thisMatches') return failure(ability);
+  return {
+    ok: true,
+    value: [
+      {
+        kind: 'static',
+        static: {
+          kind: 'combatCreatureLimit',
+          what: effect.what,
+          max: effect.max,
+          ...(effect.against === undefined ? {} : { against: effect.against }),
+        },
+        condition: lowered.value,
+      },
+    ],
+    rule: ability.rule,
+  };
+}
+
 /** One static ability of this slice, or the failure that says what the engine lacks. */
 export function lowerAngelStatic(
   ability: Static,
@@ -309,6 +351,9 @@ export function lowerAngelStatic(
         value: [{ kind: 'static', static: { kind: 'damageNoLifeLoss' }, condition: lowered.value }],
         rule: ability.rule,
       };
+    }
+    if (first.kind === 'combatCreatureLimit' && effects.length === 1) {
+      return lowerConditionalCombatLimit(ability, first, statement.condition, ctx);
     }
     return first.kind === 'preventDamageToThis' && effects.length === 1
       ? lowerConditionalPrevention(ability, first, statement.condition, ctx)
@@ -355,6 +400,22 @@ export function lowerAngelStatic(
         abilities.push({
           kind: 'static',
           static: { kind: 'opponentSearchTopOnly', count: effect.count },
+        });
+        break;
+      }
+      case 'cantSearchLibraries': {
+        // CR 701.23, 116.2d: a rule of the game about every player; the line is its own statement.
+        if (effects.length !== 1) return failure(ability);
+        const blocked = missingFeatures(['ability:static', 'static:cantSearchLibraries']);
+        if (blocked.length > 0) return failure(ability, blocked);
+        abilities.push({
+          kind: 'static',
+          static: {
+            kind: 'cantSearchLibraries',
+            ...(effect.ignore === undefined
+              ? {}
+              : { ignore: [{ kind: 'mana', symbols: effect.ignore }] }),
+          },
         });
         break;
       }
@@ -413,6 +474,14 @@ export function lowerAngelStatic(
             },
           },
         });
+        break;
+      }
+      case 'instantSpeedEquip': {
+        // CR 702.6a, 602.5d (Leonin Shikari): a permission of the controller of the object; the line is its own statement.
+        if (effects.length !== 1) return failure(ability);
+        const blocked = missingFeatures(['ability:static', 'static:instantSpeedEquip']);
+        if (blocked.length > 0) return failure(ability, blocked);
+        abilities.push({ kind: 'static', static: { kind: 'instantSpeedEquip' } });
         break;
       }
       case 'preventDamageToThis': {
@@ -709,7 +778,9 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:loyaltyCostIncrease',
   'static:zeroLoyaltyKept',
   'static:instantSpeedLoyalty',
+  'static:instantSpeedEquip',
   'static:opponentSearchTopOnly',
+  'static:cantSearchLibraries',
   'static:controlOpponentsSearching',
   'static:opponentSearchExiles',
   'static:preventDamageToThis',

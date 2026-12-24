@@ -60,6 +60,9 @@ export const EFFECT_ATTACH = defineRule<Clauses>({
     'attach it to ~',
     // Goblin Plate Mail (CR 701.47a): the Army the amass before it chose.
     'attach ~ to the amassed Army',
+    // Balan, Wandering Knight (CR 701.3a): every Equipment the player controls.
+    'attach all Equipment you control to ~',
+    'attach all Equipment you control to target creature',
   ],
   rejects: [
     'attach ~ to ~',
@@ -68,7 +71,7 @@ export const EFFECT_ATTACH = defineRule<Clauses>({
     'attach ~',
     'attach ~ to each creature you control',
     'attach ~ to two target creatures',
-    'attach all Equipment you control to target creature',
+    'attach all Equipment you control to each creature',
     'attach ~ to target creature you control or',
     'attach ~ to its',
     'attach ~ to them',
@@ -92,6 +95,8 @@ export const EFFECT_ATTACH = defineRule<Clauses>({
             'noun.that-object',
             'noun.target-permanent',
             'noun.any-number-targets',
+            // Balan, Wandering Knight: "attach all Equipment you control to ~".
+            'noun.all-permanents',
           ],
         }),
         literal(' to '),

@@ -1213,8 +1213,12 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:zeroLoyaltyKept'];
     case 'instantSpeedLoyalty':
       return ['static:instantSpeedLoyalty'];
+    case 'instantSpeedEquip':
+      return ['static:instantSpeedEquip'];
     case 'opponentSearchTopOnly':
       return ['static:opponentSearchTopOnly'];
+    case 'cantSearchLibraries':
+      return ['static:cantSearchLibraries'];
     case 'controlOpponentsSearching':
       return ['static:controlOpponentsSearching'];
     case 'opponentSearchExiles':

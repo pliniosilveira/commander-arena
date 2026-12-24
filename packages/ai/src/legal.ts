@@ -156,13 +156,23 @@ export function withRequiredBlocks(
   const lures = new Set(
     d.attackers.filter((a) => a.mustBeBlockedByAll === true).map((a) => a.attacker),
   );
-  if (lures.size === 0) return kept.blocks;
+  // The same for a creature required to block one attacker (`requireBlockOf`), and, under a limit on blockers, for any choice that leaves no room for the required ones.
+  const bound = d.candidates.filter((c) => c.mustBlockAttackers !== undefined);
+  if (lures.size === 0 && bound.length === 0 && d.maxBlockers === undefined) return kept.blocks;
   const ableToBlockLure = new Set(
     d.candidates.filter((c) => c.canBlock.some((a) => lures.has(a))).map((c) => c.blocker),
   );
+  const elsewhere = (b: { blocker: ObjectId; attacker: ObjectId }) =>
+    bound.some(
+      (c) => c.blocker === b.blocker && c.mustBlockAttackers?.includes(b.attacker) === false,
+    );
   const moved = completeRequiredBlocks(
     d,
-    blocks.filter((b) => lures.has(b.attacker) || !ableToBlockLure.has(b.blocker)),
+    d.maxBlockers === undefined
+      ? blocks.filter(
+          (b) => (lures.has(b.attacker) || !ableToBlockLure.has(b.blocker)) && !elsewhere(b),
+        )
+      : [],
   );
   return moved.score > kept.score ? moved.blocks : kept.blocks;
 }
@@ -186,7 +196,7 @@ function completeRequiredBlocks(
   if (
     d.candidates.length === 0 ||
     (!d.attackers.some((a) => a.mustBeBlocked === true || a.mustBeBlockedByAll === true) &&
-      !d.candidates.some((c) => c.mustBlock === true))
+      !d.candidates.some((c) => c.mustBlock === true || c.mustBlockAttackers !== undefined))
   ) {
     return { blocks: [...blocks], score: 0 };
   }
@@ -202,6 +212,14 @@ function completeRequiredBlocks(
     (n, c) => n + c.canBlock.filter((a) => lures.has(a)).length,
     0,
   );
+  // CR 509.1c (`requireBlockOf`): each required block of one attacker by one creature is a requirement of its own.
+  const specific = (b: { blocker: ObjectId; attacker: ObjectId }) =>
+    d.candidates
+      .find((c) => c.blocker === b.blocker)
+      ?.mustBlockAttackers?.filter((a) => a === b.attacker).length ?? 0;
+  const specificMet = (assignment: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
+    assignment.reduce((n, b) => n + specific(b), 0);
+  const specificTotal = d.candidates.reduce((n, c) => n + (c.mustBlockAttackers?.length ?? 0), 0);
   const score = (assignment: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
     requiredAttackers.filter(
       (a) => assignment.filter((b) => b.attacker === a.attacker).length >= a.minBlockers,
@@ -209,8 +227,10 @@ function completeRequiredBlocks(
     requiredBlockers.filter(
       (c) => c.mustBlock === true && assignment.some((b) => b.blocker === c.blocker),
     ).length +
-    assignment.filter((b) => lures.has(b.attacker)).length;
+    assignment.filter((b) => lures.has(b.attacker)).length +
+    specificMet(assignment);
   const valid = (assignment: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
+    new Set(assignment.map((b) => b.blocker)).size <= (d.maxBlockers ?? Number.POSITIVE_INFINITY) &&
     d.attackers.every((a) => {
       const count = assignment.filter((b) => b.attacker === a.attacker).length;
       return (
@@ -218,7 +238,8 @@ function completeRequiredBlocks(
         (count >= a.minBlockers && (a.maxBlockers === undefined || count <= a.maxBlockers))
       );
     });
-  const total = requiredAttackers.length + requiredBlockers.length + lureRequirements;
+  const total =
+    requiredAttackers.length + requiredBlockers.length + lureRequirements + specificTotal;
   const fixedCounts = new Map<ObjectId, number>();
   for (const block of fixed)
     fixedCounts.set(block.attacker, (fixedCounts.get(block.attacker) ?? 0) + 1);
@@ -237,6 +258,7 @@ function completeRequiredBlocks(
     (c) =>
       !used.has(c.blocker) &&
       (c.mustBlock === true ||
+        c.mustBlockAttackers !== undefined ||
         c.canBlock.some(
           (attacker) =>
             requiredAttackers.some((a) => a.attacker === attacker) ||
@@ -256,7 +278,7 @@ function completeRequiredBlocks(
       .map((attacker) => assignment.filter((b) => b.attacker === attacker).length)
       .join(
         ',',
-      )}|${requiredBlockers.filter((c) => assignment.some((b) => b.blocker === c.blocker)).length}`;
+      )}|${requiredBlockers.filter((c) => assignment.some((b) => b.blocker === c.blocker)).length}|${specificMet(assignment)}|${assignment.length}`;
     if (visited.has(key)) return;
     visited.add(key);
     if (index === free.length) {

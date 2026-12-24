@@ -94,6 +94,11 @@ export type Action =
    */
   | { readonly kind: 'bringCompanion' }
   /**
+   * Pay the cost of "Any player may pay {2} for that player to ignore this effect until end of turn" (CR 116.2d, Leonin Arbiter), for the permanent `object`: with priority, any time.
+   * It does not use the stack (CR 116.1); the engine asks for the payment with a `payMana` decision of purpose `ignoreSearchLock`.
+   */
+  | { readonly kind: 'ignoreSearchLock'; readonly object: ObjectId }
+  /**
    * Plot a card from the hand (CR 702.170a-b, 116.2k): during your main phase with the stack empty, pay its plot cost and exile it; it becomes plotted. A special action. Paid with a
    * `payMana` decision. Also the top card of the library when a permanent allows it (CR 702.170f). `byManaCost`: with the plot whose cost is the card's mana cost (Fblthp, Lost on the
    * Range: "The top card of your library has plot. The plot cost is equal to its mana cost.") rather than the plot the card prints.

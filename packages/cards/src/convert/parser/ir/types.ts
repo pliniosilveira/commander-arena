@@ -3816,8 +3816,12 @@ export type IrStaticEffect =
    * planeswalkers of the controller of the object, of the planeswalker type `subtype` when the line names one.
    */
   | { readonly kind: 'instantSpeedLoyalty'; readonly subtype?: string }
+  /** "You may activate equip abilities any time you could cast an instant." (Leonin Shikari, CR 702.6a, 602.5d). */
+  | { readonly kind: 'instantSpeedEquip' }
   /** "If an opponent would search a library, that player searches the top four cards of that library instead." (Aven Mindcensor, CR 701.23): the number of cards. */
   | { readonly kind: 'opponentSearchTopOnly'; readonly count: number }
+  /** "Players can't search libraries. Any player may pay {2} for that player to ignore this effect until end of turn." (Leonin Arbiter, CR 116.2d): `ignore` is the mana symbols, absent with no such sentence. */
+  | { readonly kind: 'cantSearchLibraries'; readonly ignore?: readonly string[] }
   /** "You control your opponents while they're searching their libraries." (Opposition Agent, CR 723.2, 723.5). */
   | { readonly kind: 'controlOpponentsSearching' }
   /** "While an opponent is searching their library, they exile each card they find. You may play those cards for as long as they remain exiled, and you may spend mana as though it were mana of any color to cast them." (Opposition Agent, CR 701.23, 609.4b). */
@@ -3898,8 +3902,8 @@ export type IrStaticEffect =
       readonly kind: 'combatCreatureLimit';
       readonly what: 'attack' | 'block';
       readonly max: number;
-      /** "No more than one creature can attack ~ each combat" (The Eternal Wanderer): only the attackers of this permanent count. */
-      readonly against?: 'this' | 'yourPlaneswalkers';
+      /** "No more than one creature can attack ~ each combat" (The Eternal Wanderer): only the attackers of this permanent count; "... attack you ..." (Mirri), only those of the controller. */
+      readonly against?: 'this' | 'you' | 'yourPlaneswalkers';
     }
   | { readonly kind: 'drawLimit'; readonly who: 'opponents' | 'players'; readonly max: number }
   /**

@@ -577,6 +577,8 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
     "As long as you've cast a spell this turn, you may play cards from the top of your library.",
     // Dog Umbra (CR 611.3a, 702.89a): what applies while the condition does not hold, after "Otherwise,".
     "As long as another player controls enchanted creature, it can't attack or block. Otherwise, ~ has umbra armor.",
+    // Mirri, Weatherlight Duelist (CR 508.1c): a limit on attackers while the permanent is tapped.
+    'As long as ~ is tapped, no more than one creature can attack you each combat.',
     // Archelos, Lagoon Mystic (CR 614.12): a replacement effect of the permanent while it is tapped or untapped.
     'As long as ~ is tapped, other permanents enter tapped.',
     'As long as ~ is untapped, other permanents enter untapped.',
@@ -689,6 +691,21 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
       }
     }
     if (tildeGrave) return fail(ctx, at);
+    // Mirri, Weatherlight Duelist (CR 508.1c, 604.2): "As long as ~ is tapped, no more than one creature can attack you each combat."
+    const limit = family<IrStatic>('static', { only: ['static.combat-creature-limit'] })(ctx, at);
+    if (limit.ok) {
+      if (condition === undefined) return fail(ctx, at);
+      return {
+        ok: true,
+        value: {
+          ...limit.value,
+          condition,
+          span: { start: pos, end: limit.pos },
+          rule: 'static.conditional-prefix',
+        },
+        pos: limit.pos,
+      };
+    }
     const tax = family<IrStatic>('static', { only: ['static.attack-tax'] })(ctx, at);
     if (tax.ok) {
       if (condition === undefined) return fail(ctx, at);
@@ -790,6 +807,18 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
 });
 
 /**
+ * Balan, Wandering Knight: after "~ has double strike as long as two or more Equipment are attached to it", "it" is ~, not what an attachment is attached to.
+ */
+function ofSubject(condition: IrCondition, part: StaticUnit): IrCondition {
+  const test = condition.test;
+  if (part.noun.det !== 'self' || test.kind !== 'attachedCount' || test.onHost !== true) {
+    return condition;
+  }
+  const { onHost: _, ...own } = test;
+  return { ...condition, test: own };
+}
+
+/**
  * `static.conditional-suffix`: "~ gets +3/+3 as long as you have 30 or more life.", "~ has hexproof as long as it's
  * untapped.", "Dragons you control have flying as long as you control a Dragon.", "You may cast this card from your
  * graveyard as long as you control a Zombie." (CR 611.3a, 113.6b): one statement and its condition after it.
@@ -817,6 +846,7 @@ export const STATIC_CONDITIONAL_SUFFIX = defineRule<IrStatic>({
     '~ has flying if you control an artifact.',
     // Tromokratis (CR 506.4, 611.3a): "unless" is "as long as" negated.
     "~ has hexproof unless it's attacking or blocking.",
+    '~ has double strike as long as two or more Equipment are attached to it.',
   ],
   rejects: [
     '~ gets +3/+3 if you control a banana.',
@@ -867,7 +897,9 @@ export const STATIC_CONDITIONAL_SUFFIX = defineRule<IrStatic>({
             rule: 'static.conditional-suffix',
           }
         : read_condition;
-    const value = build('static.conditional-suffix', pos, end.pos, condition, [part]);
+    const value = build('static.conditional-suffix', pos, end.pos, ofSubject(condition, part), [
+      part,
+    ]);
     return value === null ? fail(ctx, pos) : { ok: true, value, pos: end.pos };
   },
 });

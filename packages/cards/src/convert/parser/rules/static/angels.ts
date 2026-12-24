@@ -4,7 +4,7 @@
  * damage that would be dealt to ~.", CR 615.1) and a card that can't be cast early ("You can't cast ~ during your first, second, or third
  * turns of the game.", CR 101.2). Each is one whole line (the rest of the slice is in `angels-play.ts`).
  */
-import { fail, literal, type Parser, pattern, sequence } from '../../combinators';
+import { choice, fail, literal, type Parser, pattern, sequence } from '../../combinators';
 import type { IrStatic } from '../../ir/types';
 import { defineRule, quietly, spanned } from '../registry';
 import { staticOf, subjectNoun } from './angels-words';
@@ -441,7 +441,7 @@ export const STATIC_PREVENT_HALF = defineRule<IrStatic>({
 
 /**
  * `static.combat-creature-limit`: "No more than one creature can attack each combat." and "No more than one creature can block each combat." (Silent Arbiter; CR 508.1c, 509.1b, 604.1): a
- * restriction on how many creatures are declared as attackers or as blockers, or ("can attack ~ each combat", The Eternal Wanderer) as attackers of this permanent. The engine's `combatCreatureLimit`. Only "creature" and "each combat" and a number of one to three, in
+ * restriction on how many creatures are declared as attackers or as blockers, or ("can attack ~ each combat", The Eternal Wanderer; "attack you", Mirri) as attackers of this permanent or of its controller. The engine's `combatCreatureLimit`. Only "creature" and "each combat" and a number of one to three, in
  * words or digits. Not read: another span ("each turn"), "creatures you control", "no more than zero", a condition.
  */
 export const STATIC_COMBAT_CREATURE_LIMIT = defineRule<IrStatic>({
@@ -459,8 +459,13 @@ export const STATIC_COMBAT_CREATURE_LIMIT = defineRule<IrStatic>({
     'No more than two creatures can attack each combat.',
     'No more than 1 creature can block each combat.',
     'No more than one creature can attack ~ each combat.',
+    'No more than one creature can attack you each combat.',
+    'No more than two creatures can attack you each combat.',
   ],
   rejects: [
+    'No more than one creature can block you each combat.',
+    'No more than one creature can attack you or planeswalkers you control each combat.',
+    'No more than one creature can attack them each combat.',
     'No more than one creature can attack each combat',
     'No more than one creature can attack each turn.',
     'No more than one creature you control can attack each combat.',
@@ -474,7 +479,7 @@ export const STATIC_COMBAT_CREATURE_LIMIT = defineRule<IrStatic>({
     const r = sequence(
       spanned(
         pattern(
-          /no more than (one|two|three|1|2|3) (creature|creatures) can (attack|block)( ~)? each combat(?![\p{L}\p{N}])/iu,
+          /no more than (one|two|three|1|2|3) (creature|creatures) can (attack|block)( ~| you)? each combat(?![\p{L}\p{N}])/iu,
         ),
       ),
       PERIOD,
@@ -486,8 +491,9 @@ export const STATIC_COMBAT_CREATURE_LIMIT = defineRule<IrStatic>({
     if ((max === 1) !== ((found.value[2] ?? '').toLowerCase() === 'creature'))
       return fail(ctx, pos);
     const what = (found.value[3] ?? '').toLowerCase() === 'attack' ? 'attack' : 'block';
-    const against = found.value[4] !== undefined && found.value[4] !== '';
-    if (against && what !== 'attack') return fail(ctx, pos);
+    const word4 = (found.value[4] ?? '').trim().toLowerCase();
+    const against = word4 === '~' ? 'this' : word4 === 'you' ? 'you' : undefined;
+    if (against !== undefined && what !== 'attack') return fail(ctx, pos);
     return {
       ok: true,
       value: staticOf(
@@ -498,7 +504,7 @@ export const STATIC_COMBAT_CREATURE_LIMIT = defineRule<IrStatic>({
             kind: 'combatCreatureLimit',
             what,
             max,
-            ...(against ? { against: 'this' as const } : {}),
+            ...(against === undefined ? {} : { against }),
           },
         ],
         pos,
@@ -610,9 +616,10 @@ export const STATIC_DRAW_LIMIT = defineRule<IrStatic>({
 });
 
 /**
- * `static.prevent-damage-to-self-remove-counter`: "If ~ would be dealt damage, prevent that damage and remove a +1/+1 counter from it."
- * (issue 159, Unbreathing Horde; CR 615.1, 615.6, 122.1): a static ability of the permanent that prevents all the damage dealt to it and
- * removes one counter for each damage event it prevents. Only a power and toughness counter, one of them, from the permanent itself.
+ * `static.prevent-damage-to-self-remove-counter`: "If ~ would be dealt damage, prevent that damage and remove a +1/+1 counter from it." (issue 159, Unbreathing Horde) and the
+ * two-sentence wording of the Phantom creatures, "If damage would be dealt to ~, prevent that damage. Remove a +1/+1 counter from ~." (CR 615.1, 615.5, 615.6, 122.1): a static
+ * ability of the permanent that prevents all the damage dealt to it and removes one counter each time it prevents damage (one for all the sources that would deal damage at the same
+ * time, CR 510.2). Only a power and toughness counter, one of them, from the permanent itself.
  */
 export const STATIC_PREVENT_DAMAGE_TO_SELF_REMOVE_COUNTER = defineRule<IrStatic>({
   id: 'static.prevent-damage-to-self-remove-counter',
@@ -620,6 +627,7 @@ export const STATIC_PREVENT_DAMAGE_TO_SELF_REMOVE_COUNTER = defineRule<IrStatic>
   leading: ['if'],
   cites: [
     'CR 615.1 (Prevention Effects)',
+    'CR 615.5 (Prevention Effects)',
     'CR 615.6 (Prevention Effects)',
     'CR 122.1 (Counters)',
     'CR 604.1 (Handling Static Abilities)',
@@ -627,6 +635,7 @@ export const STATIC_PREVENT_DAMAGE_TO_SELF_REMOVE_COUNTER = defineRule<IrStatic>
   examples: [
     'If ~ would be dealt damage, prevent that damage and remove a +1/+1 counter from it.',
     'If ~ would be dealt damage, prevent that damage and remove a -1/-1 counter from it.',
+    'If damage would be dealt to ~, prevent that damage. Remove a +1/+1 counter from ~.',
   ],
   rejects: [
     'If ~ would be dealt damage, prevent that damage and remove a +1/+1 counter from it',
@@ -636,17 +645,31 @@ export const STATIC_PREVENT_DAMAGE_TO_SELF_REMOVE_COUNTER = defineRule<IrStatic>
     'If ~ would be dealt combat damage, prevent that damage and remove a +1/+1 counter from it.',
     'If you would be dealt damage, prevent that damage and remove a +1/+1 counter from it.',
     'If ~ would be dealt damage, prevent that damage and remove a +1/+1 counter from it and draw a card.',
+    'If damage would be dealt to ~, prevent that damage. Remove two +1/+1 counters from ~.',
+    'If damage would be dealt to ~, prevent that damage. Remove a charge counter from ~.',
+    'If damage would be dealt to you, prevent that damage. Remove a +1/+1 counter from ~.',
+    'If damage would be dealt to ~, prevent that damage. Remove a +1/+1 counter from another creature.',
   ],
   parse: (ctx, pos) => {
     const r = sequence(
-      literal('if '),
-      spanned(literal('~')),
-      literal(' would be dealt damage, prevent that damage and remove a '),
-      pattern(/([+-]1\/[+-]1) counter from it/iu),
+      choice(
+        sequence(
+          literal('if '),
+          spanned(literal('~')),
+          literal(' would be dealt damage, prevent that damage and remove a '),
+          pattern(/([+-]1\/[+-]1) counter from it/iu),
+        ),
+        sequence(
+          literal('if damage would be dealt to '),
+          spanned(literal('~')),
+          literal(', prevent that damage. remove a '),
+          pattern(/([+-]1\/[+-]1) counter from ~/iu),
+        ),
+      ),
       PERIOD,
     )(ctx, pos);
     if (!r.ok) return r;
-    const [, self, , counter] = r.value;
+    const [[, self, , counter]] = r.value;
     return {
       ok: true,
       value: staticOf(

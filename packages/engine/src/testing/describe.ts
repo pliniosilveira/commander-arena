@@ -54,6 +54,8 @@ export function describeAction(state: GameState, action: Action): string {
       return `castSpell ${named(action.object)}${action.alternative ? ` (${action.alternative})` : ''}${action.face ? ` (face ${action.face})` : ''}${action.fused ? ' (fused)' : ''}`;
     case 'bringCompanion':
       return 'bringCompanion';
+    case 'ignoreSearchLock':
+      return `ignoreSearchLock ${named(action.object)}`;
     case 'suspend':
     case 'foretell':
     case 'turnFaceUp':

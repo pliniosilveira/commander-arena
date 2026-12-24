@@ -57,6 +57,7 @@ import { PAY_LIFE_ABOVE } from './casual-permanents';
 import { grantsLandDrops } from './casual-play-rules';
 import { isPreventionSpell, preventionKey, worthCastingPrevention } from './casual-prevention';
 import { chooseUnlockDoor } from './casual-rooms';
+import { chooseIgnoreSearchLock } from './casual-search-lock';
 import { chooseSecretReveal } from './casual-secret-player';
 import { chooseTapForMana } from './casual-tap-mana';
 import {
@@ -447,6 +448,10 @@ export function choosePriorityAction(
   // 0b. The player a permanent of ours chose secretly has a creature attacking us: reveal it and exile that creature (`casual-secret-player.ts`).
   const secret = chooseSecretReveal(view, d);
   if (secret !== null) return secret;
+
+  // 0c. Our own search is waiting and "players can't search libraries" is in play: pay to ignore it (`casual-search-lock.ts`).
+  const unlockSearch = chooseIgnoreSearchLock(view, d);
+  if (unlockSearch !== null) return unlockSearch;
 
   // 1. A land, if one is playable.
   const land = chooseLand(landPlays(view, d), draw);

@@ -229,13 +229,13 @@ const RETURN_FROM_DESTROYED: Lowering<IrClause, Effects> = {
 const ATTACKERS_DO_SAME: Lowering<IrClause, Effects> = {
   head: 'attackersDoSame',
   id: 'lower.attackers-do-same',
-  needs: ['effect:createToken', 'effect:draw'],
+  needs: ['effect:createToken', 'effect:draw', 'effect:gainLife'],
   lower(clause, ctx) {
-    const drew = ctx.drewCards;
-    if (drew !== null) {
+    const done = ctx.didForYou;
+    if (done !== null) {
       return {
         ok: true,
-        value: [{ ...drew, player: { kind: 'opponentsAttackingTriggerPlayer' } }],
+        value: [{ ...done, player: { kind: 'opponentsAttackingTriggerPlayer' } }],
         rule: clause.rule,
       };
     }

@@ -1624,6 +1624,8 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       // CR 608.2c (D-135): "You may discard a card", "You may exile it".
       const inner = effectText(effect.effect, ability, self, defs);
       if (inner === '') return '';
+      // CR 118.3 (Taj-Nar Swordsmith): a payment of {0} is a question of its own, and the payment's words already say "may".
+      if (effect.effect.kind === 'payAnyAmount') return inner;
       return inner.startsWith('You ') ? `You may ${inner.slice(4)}` : `You may ${lower(inner)}`;
     }
     case 'reflexive': {
@@ -2011,6 +2013,12 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
           : "That player can't attack you this combat";
       }
       return "Until your next turn, creatures can't attack you";
+    case 'limitBlockers':
+      // Mirri, Weatherlight Duelist (CR 509.1b).
+      return `Each opponent can't block with more than ${effect.max === 1 ? 'one creature' : `${effect.max} creatures`} this combat`;
+    case 'requireBlockOf':
+      // Grappling Hook (CR 509.1c).
+      return 'The target creature blocks that attacker this turn if able';
     case 'restrictGroup': {
       // Abzan Armor group A (CR 609.4, 611.2c): "Creatures you control with defender can attack this turn as though they didn't have defender".
       const group = groupPhrase(effect.creatures);

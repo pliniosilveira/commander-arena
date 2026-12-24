@@ -16489,6 +16489,27 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.awayFromYou`, 'awayFromYou is true when present');
       }
       break;
+    case 'limitBlockers':
+      checkPlayerSelector(e.players, `${path}.players`, scope, out);
+      if (typeof e.max !== 'number' || !Number.isInteger(e.max) || e.max < 1) {
+        issue(out, `${path}.max`, 'the limit is a positive number of creatures');
+      }
+      if (e.duration !== 'thisCombat') {
+        issue(out, `${path}.duration`, 'a blocker limit lasts for this combat');
+      }
+      break;
+    case 'requireBlockOf':
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      // CR 603.10a: "it" is the creature the trigger is about (Grappling Hook), or a creature named.
+      if (e.attacker?.kind === 'triggerSubject') {
+        checkSubjectRef(e.attacker, 'permanent', `${path}.attacker`, scope, out);
+      } else {
+        checkRef(e.attacker, 'object', `${path}.attacker`, scope, out);
+      }
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(out, `${path}.duration`, 'a block requirement lasts until end of turn');
+      }
+      break;
     case 'blockTaxThisTurn':
       // CR 509.1d (War Cadence): a mana cost, its {X} that of the ability.
       checkCosts(e.cost, `${path}.cost`, out);
@@ -16641,11 +16662,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'attach':
-      // CR 701.3: both are single objects named by reference ("this", a target, "this spell").
+      // CR 701.3: `to` is one object named by reference; `object` is one, or `each` of the permanents a filter describes.
       // D-660 (Ajani's Chosen): "If that enchantment is an Aura, you may attach it to the token": the Aura or Equipment the trigger is about.
       if (kindOf(e.object) === 'triggerSubject')
-        checkSubjectRef(e.object, 'permanent', `${path}.object`, scope, out);
-      else checkRef(e.object, 'object', `${path}.object`, scope, out);
+        checkSubjectRef(e.object as ObjectRef, 'permanent', `${path}.object`, scope, out);
+      else if (kindOf(e.object) === 'each') {
+        checkObjectSelector(e.object, `${path}.object`, scope, out);
+        const zone = (e.object as { filter?: ObjectFilter }).filter?.zone;
+        if (zone !== undefined && zone !== 'battlefield')
+          issue(out, `${path}.object`, 'attach moves permanents on the battlefield');
+      } else checkRef(e.object as ObjectRef, 'object', `${path}.object`, scope, out);
       // D-406: "Whenever a creature enters, you may attach this Aura to that creature": the permanent the trigger is about.
       if (kindOf(e.to) === 'triggerSubject')
         checkSubjectRef(e.to, 'permanent', `${path}.to`, scope, out);
@@ -16700,7 +16726,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           (child) =>
             child.kind === 'setTypes' || child.kind === 'setPt' || child.kind === 'grantKeyword',
         );
-      if (!continuousOffer && !isOneOf(kindOf(e.effect), MAY_EFFECT_KINDS)) {
+      // CR 107.3f, 118.3 (Taj-Nar Swordsmith): "you may pay {X}. If you do, ..." with a payment of {0} is a question of its own, before the number (no "if you do" reads this offer).
+      const zeroPayOffer =
+        e.effect?.kind === 'payAnyAmount' && (e.effect as { zeroPays?: unknown }).zeroPays === true;
+      // "You may have target creature block it this turn if able" (Grappling Hook, CR 608.2d): the offer is one requirement on a block; nothing is "done" for an "if you do" to read.
+      const requirementOffer = e.effect?.kind === 'requireBlockOf';
+      if (
+        !continuousOffer &&
+        !zeroPayOffer &&
+        !requirementOffer &&
+        !isOneOf(kindOf(e.effect), MAY_EFFECT_KINDS)
+      ) {
         issue(
           out,
           `${path}.effect`,

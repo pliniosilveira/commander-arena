@@ -252,6 +252,7 @@ export function staticPreventions(
   to: DamageRecipient,
   combat: boolean,
   source?: ObjectId,
+  countersTaken?: ReadonlySet<string>,
 ): readonly StaticPrevention[] {
   const around = aroundPreventions(state, to, combat, source);
   if (to.kind !== 'object') return around;
@@ -329,7 +330,11 @@ export function staticPreventions(
   // CR 122.1c (Shield counters): one or more shield counters make one prevention effect, "If damage would be dealt to this permanent, prevent that damage and
   // remove a shield counter from it". It is a prevention effect of the permanent, not an ability (so losing all abilities does not turn it off), and it is listed
   // last so the default order spends the counter only when nothing else prevents the damage.
-  if ((obj.counters.shield ?? 0) >= 1) {
+  // A shield counter already taken by damage of the same batch (CR 510.2) still protects from the rest of it.
+  if (
+    (obj.counters.shield ?? 0) >= 1 ||
+    countersTaken?.has(`${obj.id}:${SHIELD_COUNTER_INDEX}`) === true
+  ) {
     found.push({
       object: obj.id,
       index: SHIELD_COUNTER_INDEX,
