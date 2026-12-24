@@ -702,6 +702,7 @@ describe('unmatched abilities', () => {
       'trigger.combat-damage-batch-subtypes',
       'trigger.enters',
       'trigger.permanent-put-into-graveyard',
+      'trigger.permanent-put-into-opponents-graveyard',
       'trigger.dies',
       'trigger.attacks-you',
       'trigger.attacks-alone',

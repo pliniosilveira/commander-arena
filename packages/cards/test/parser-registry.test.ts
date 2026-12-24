@@ -424,6 +424,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P51 (D-209): the energy cost is the payment of an "unless you pay" of a spell.
   // The Aetherdrift energy deck (issue 105).
   'trigger.permanent-put-into-graveyard': permanent((e) => `Whenever ${e}, you gain 1 life.`),
+  'trigger.permanent-put-into-opponents-graveyard': permanent(
+    (e) => `Whenever ${e}, that player loses 1 life.`,
+  ),
   'cost.pay-energy-amount': permanent(
     (e) => `At the beginning of your upkeep, you may ${e}. If you do, draw a card.`,
   ),
