@@ -2195,9 +2195,9 @@ export function declareTargets(
           p,
           'X targets have no min, max, divide, onePerOpponent, upToThatMany, anyNumber or kicker or gift condition',
         );
-      } else if (what?.kind !== 'object' && !(what?.kind === 'anyTarget' && spec.min === 0)) {
-        // Crackle with Power (CR 115.1, 601.2c): "each of up to X targets" may be any target, a player too, but only as "up to" (`min` 0); "X target ..." is of objects.
-        issue(out, `${p}.what`, 'X targets are objects (cards or permanents), not players');
+      } else if (what?.kind !== 'object' && what?.kind !== 'anyTarget') {
+        // Crackle with Power and Meteor Blast (CR 115.1, 601.2c): "each of up to X targets" (`min` 0) and "each of X targets" (no `min`) may be any target, a player too.
+        issue(out, `${p}.what`, 'X targets are objects or any target, not another kind');
       }
     }
     if (spec.countKicks !== undefined) {

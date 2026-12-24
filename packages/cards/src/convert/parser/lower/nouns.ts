@@ -1366,12 +1366,15 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
     noun.rule === 'noun.each-of-up-to-x-targets' &&
     noun.upTo === true &&
     ctx.owner === 'spell';
+  // Meteor Blast (CR 115.1, 107.3a, 601.2b-c): "each of X targets" in a spell with an X of its own is the engine's `countX` with no `min`: exactly X targets of any kind.
+  const eachOfX =
+    countX && noun.rule === 'noun.each-of-x-targets' && ctx.owner === 'spell' && ctx.xIs === null;
   if (countX) {
     if (
       // Issue 345 (Magus of the Candelabra, CR 602.2b): an activated ability announces its X before the targets too; a triggered ability has no X to announce.
       (ctx.owner !== 'spell' && (ctx.owner !== 'ability' || ctx.triggeredBody)) ||
       noun.filter.player !== undefined ||
-      (noun.filter.anyTarget === true && !eachOfUpToX) ||
+      (noun.filter.anyTarget === true && !eachOfUpToX && !eachOfX) ||
       noun.orCard !== undefined ||
       noun.minTargets !== undefined ||
       anyNumberTarget ||
@@ -1449,7 +1452,7 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         const blocked = missingFeatures(['selector:countKicks']);
         if (blocked.length > 0) return failure(noun, blocked);
       }
-      if (eachOfUpToX) {
+      if (eachOfUpToX || eachOfX) {
         const blocked = missingFeatures(['selector:countX', 'selector:countXAnyTarget']);
         if (blocked.length > 0) return failure(noun, blocked);
         // The X is read by the spell: the face announces it (`SpellText.x`).
@@ -1473,9 +1476,11 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
             ? { countKicks: true as const }
             : eachOfUpToX
               ? { countX: true as const, min: 0 }
-              : anyUpToAmount === undefined
-                ? boundsOf(noun)
-                : { upToAmount: anyUpToAmount }),
+              : eachOfX
+                ? { countX: true as const }
+                : anyUpToAmount === undefined
+                  ? boundsOf(noun)
+                  : { upToAmount: anyUpToAmount }),
         ...(differentFrom === undefined ? {} : { differentFrom }),
         ...(noun.chosenByOpponent === true ? { chosenBy: 'opponent' as const } : {}),
       };
