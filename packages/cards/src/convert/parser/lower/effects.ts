@@ -339,6 +339,7 @@ import { PRISMARI_G2_LOWERINGS } from './prismari-g2';
 import { PRISMARI_G3_LOWERINGS } from './prismari-g3';
 import { PROTECTION_FROM_PLAYER_LOWERINGS } from './protection-from-player';
 import { PUT_ALL_LINKED_EXILED_LOWERINGS } from './put-all-linked-exiled';
+import { PUT_END_STEP_LOWERINGS } from './put-end-step';
 import { PUT_MILLED_LOWERINGS } from './put-milled';
 import { QUANDRIX_LOWERINGS } from './quandrix';
 import { QUANDRIX_D1_LOWERINGS } from './quandrix-d1';
@@ -3438,6 +3439,23 @@ const LOOK_TAKE_ONE_BOTTOM: Lowering<IrClause, Effects> = {
   },
 };
 
+/** The sacrifice of the permanent an instruction before it put onto the battlefield (`moved`); null when "it" is not that permanent. */
+function lowerSacrificeReturned(
+  clause: IrClause,
+  what: IrNoun,
+  ctx: LowerContext,
+): LowerResult<Effects> | null {
+  if (what.det !== 'anaphor' || what.ref === undefined || what.ref !== ctx.movedOnto) return null;
+  if (arg(clause, 'player') !== undefined) return null;
+  const blocked = missingFeatures(['selector:moved']);
+  if (blocked.length > 0) return failure(clause, blocked);
+  return {
+    ok: true,
+    value: [{ kind: 'sacrifice', objects: { kind: 'moved' } }],
+    rule: clause.rule,
+  };
+}
+
 /** "Sacrifice ~" or "sacrifice another permanent / a creature" (CR 701.21). */
 const SACRIFICE: Lowering<IrClause, Effects> = {
   head: 'sacrifice',
@@ -3469,6 +3487,9 @@ const SACRIFICE: Lowering<IrClause, Effects> = {
         rule: clause.rule,
       };
     }
+    // "At the beginning of the next end step, sacrifice it" after an instruction put it onto the battlefield (CR 400.7, 603.7c, 701.21a): "it" is the new permanent, the engine's `moved`.
+    const returned = lowerSacrificeReturned(clause, what, ctx);
+    if (returned !== null) return returned;
     // The permanent itself is sacrificed by its controller, never by "each player".
     if (arg(clause, 'player') !== undefined && what.det !== 'a') return failure(clause);
     // "Sacrifice it" (stage P23) is the permanent itself only when the binding pass made "it" `~`; "it" as a
@@ -5110,6 +5131,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...COPY_CAST_PAYING_LOWERINGS,
   // Prismari deck, group 3 (issue 87): spells cast from among exiled cards, piles of exiled cards, and the instructions that exile them.
   ...PRISMARI_G3_LOWERINGS,
+  ...PUT_END_STEP_LOWERINGS,
   ...BARD_MISC_LOWERINGS,
   ...GUFF_LOWERINGS,
   ...COPY_LOYALTY_LOWERINGS,
