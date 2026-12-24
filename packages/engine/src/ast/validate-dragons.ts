@@ -1133,7 +1133,7 @@ export function checkDragonsEffect(
 function checkWatchingTrigger(
   a: Extract<Ability, { kind: 'triggered' }>,
   path: string,
-  zone: 'graveyard' | 'exile',
+  zone: 'graveyard' | 'exile' | 'command zone',
   out: AstIssue[],
 ): void {
   const trigger = a.trigger;
@@ -1258,6 +1258,27 @@ export function checkGraveyardAbility(a: Ability, path: string, out: AstIssue[])
       'only a static, a replacement or a triggered ability works from the graveyard here',
     );
   }
+}
+
+/**
+ * CR 113.6b (Eminence): a triggered ability that also works from the command zone reacts to something else (a card there is on no battlefield), and says it with the intervening
+ * "if" about where its source is.
+ */
+export function checkCommandZoneAbility(a: Ability, path: string, out: AstIssue[]): void {
+  const flag = (a as { alsoFunctionsInCommandZone?: unknown }).alsoFunctionsInCommandZone;
+  if (flag === undefined) return;
+  if (flag !== true || a.kind !== 'triggered' || a.functionsIn !== undefined) {
+    issue(
+      out,
+      `${path}.alsoFunctionsInCommandZone`,
+      'only a triggered ability without functionsIn also works from the command zone, and the flag is true',
+    );
+    return;
+  }
+  if (!JSON.stringify(a.interveningIf ?? null).includes('"thisInCommandOrBattlefield"')) {
+    issue(out, `${path}.interveningIf`, 'it needs the intervening if thisInCommandOrBattlefield');
+  }
+  checkWatchingTrigger(a, path, 'command zone', out);
 }
 
 const MANA_COLORS = ['W', 'U', 'B', 'R', 'G', 'C'];

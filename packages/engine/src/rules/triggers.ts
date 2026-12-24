@@ -1315,13 +1315,15 @@ function isSelfGraveyardEntry(trigger: Trigger): boolean {
 
 function triggeredOf(
   abilities: readonly Ability[],
-  where?: 'graveyard' | 'exile',
+  where?: 'graveyard' | 'exile' | 'command',
 ): Candidate['triggered'] {
   const inGraveyard = where === 'graveyard';
   // CR 113.6b (D-151): an ability that works from the graveyard works only there; the others work where the object is checked from.
   // CR 702.29c (D-179): "when you cycle this card" works from whatever zone the card winds up in, so it is found wherever the card is.
   return abilities.flatMap((ability, index) =>
     ability.kind === 'triggered' &&
+    // CR 113.6b (Eminence): from the command zone only an ability that says it works there.
+    (where !== 'command' || ability.alsoFunctionsInCommandZone === true) &&
     // CR 113.6b, 702.62b (Nihilith): an ability that works from exile works only there.
     (((ability.functionsIn === 'graveyard') === inGraveyard &&
       (ability.functionsIn === 'exile') === (where === 'exile')) ||
@@ -1370,6 +1372,18 @@ function graveyardTriggerCards(state: GameState): ObjectId[] {
       out.push(id);
     }
   }
+  // CR 113.6b (Eminence): the cards of the command zones with a triggered ability that also works there.
+  for (const seat of state.seats) {
+    for (const id of seat.command) {
+      const card = state.objects[id]?.card;
+      const definition = card === null || card === undefined ? undefined : state.cards[card];
+      const face =
+        definition === undefined ? undefined : state.definitions[definition.definition]?.faces[0];
+      if (face?.abilities.some((a) => a.kind === 'triggered' && a.alsoFunctionsInCommandZone)) {
+        out.push(id);
+      }
+    }
+  }
   // CR 114.4 (D-201): the triggered abilities of an emblem work from the command zone.
   out.push(...emblemsOf(state));
   return out;
@@ -1385,7 +1399,13 @@ function candidateFor(state: GameState, id: ObjectId): Candidate | null {
       ...(live.attachedToPlayer === undefined ? {} : { attachedToPlayer: live.attachedToPlayer }),
       triggered: triggeredOf(
         derive(state, live).abilities,
-        live.zone === 'graveyard' ? 'graveyard' : live.zone === 'exile' ? 'exile' : undefined,
+        live.zone === 'graveyard'
+          ? 'graveyard'
+          : live.zone === 'exile'
+            ? 'exile'
+            : live.zone === 'command' && live.emblem !== true
+              ? 'command'
+              : undefined,
       ),
     };
   }

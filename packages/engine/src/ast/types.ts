@@ -13723,6 +13723,12 @@ export type Condition =
    */
   | { readonly kind: 'thisInYourGraveyard' }
   /**
+   * "If ~ is in the command zone or on the battlefield" (Eminence; CR 113.6b, 603.4, 400.7): the source of the ability is, right now, an object of the command zone or of the
+   * battlefield. Read from the object itself (once it changes zones it is a new object and the condition is false), as the event happens and again as the ability resolves. Only for a
+   * triggered ability with `alsoFunctionsInCommandZone`.
+   */
+  | { readonly kind: 'thisInCommandOrBattlefield' }
+  /**
    * "If this card is suspended" (CR 702.62b, 603.4): the card the condition belongs to is in exile, has a Suspend ability and has a time counter on it. Read from the object itself
    * (once the card leaves exile it is a new object, CR 400.7), as the event happens and again as the ability resolves. Only for an ability that works from exile (`functionsIn: 'exile'`).
    */
@@ -16927,6 +16933,11 @@ export type Ability =
        * ability triggers while its card is in exile (checked by the intervening `thisSuspended`), where "this" is that card and the controller of the ability is its owner (CR 108.4).
        */
       readonly functionsIn?: 'graveyard' | 'exile';
+      /**
+       * Eminence (CR 113.6b, 903.3): the ability also works while its card is in the command zone, besides the battlefield ("if ~ is in the command zone or on the battlefield", its
+       * intervening "if", `thisInCommandOrBattlefield`); "you" is the owner of the card there. Its trigger is about other things, never `this` or `attached`. Not with `functionsIn`.
+       */
+      readonly alsoFunctionsInCommandZone?: true;
     }
   | {
       readonly kind: 'activated';

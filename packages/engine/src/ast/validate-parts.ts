@@ -7608,6 +7608,9 @@ export function checkCondition(
     case 'thisExiled':
       // CR 113.6b: no parameters; where it may stand is checked with the trigger (validate.ts).
       break;
+    case 'thisInCommandOrBattlefield':
+      // CR 113.6b (Eminence): no parameters; where it may stand is checked with the trigger (validate.ts).
+      break;
     case 'thisOnBattlefield':
       // CR 603.4 (Animate Dead): no parameters; the permanent the ability belongs to.
       break;

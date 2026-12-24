@@ -182,6 +182,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'functionsInGraveyard',
     // CR 113.6b, 702.62b (Nihilith): "Whenever ..., if this card is suspended, ..." (`functionsIn: 'exile'`).
     'functionsInExile',
+    // CR 113.6b (Eminence): a triggered ability of a card that also works from the command zone.
+    'alsoFunctionsInCommandZone',
     // D-256: "Do this only once each turn." (`TriggeredAbility.doOnlyOnceEachTurn`, CR 603.2h)
     'doOnlyOnceEachTurn',
     // CR 305.1, 603.2c (Deep Gnome Terramancer): "Whenever one or more lands enter under an opponent's control without being played" (`entersBatch.notPlayed`).
@@ -2848,6 +2850,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'thisInYourGraveyard',
     // CR 603.4 (Animate Dead): "if it's on the battlefield".
     'thisOnBattlefield',
+    // CR 113.6b (Eminence): "if ~ is in the command zone or on the battlefield".
+    'thisInCommandOrBattlefield',
     // CR 702.62b, 603.4 (Nihilith): "if this card is suspended".
     'thisSuspended',
     // CR 113.6b, 603.4 (Cosima): "if ~ is exiled".
@@ -3545,6 +3549,8 @@ export const GRANTABLE_KEYWORDS: readonly Keyword['kind'][] = [
   'fabricate',
   // CR 702.116a, 702.116b (Myriad): given to a creature by a static ability or an effect ("Creatures you control have myriad"); each instance is its own triggered ability.
   'myriad',
+  // CR 702.105a, 702.105b (Dethrone): "Other creatures you control have dethrone"; each instance granted is a triggered ability of its own.
+  'dethrone',
   // CR 702.121a, 702.121b (Melee): given to a creature by a static ability ("Each artifact creature you control has melee"); each instance is its own triggered ability.
   'melee',
   // CR 702.149a, 702.149b (Training): given to a creature by a static ability ("Creature tokens you control have training"); each instance is its own triggered ability.
@@ -3759,6 +3765,8 @@ export const ABILITY_FEATURES = [
   'functionsInGraveyard',
   /** A triggered ability that works while its card is in exile (CR 113.6b, 702.62b, Nihilith): `functionsIn: 'exile'`. */
   'functionsInExile',
+  /** An Eminence triggered ability (CR 113.6b): `alsoFunctionsInCommandZone`. */
+  'alsoFunctionsInCommandZone',
   /** "Do this only once each turn" (D-256): the engine's `doOnlyOnceEachTurn` of a triggered ability (CR 603.2h). */
   'doOnlyOnceEachTurn',
   /** "Whenever one or more lands enter under an opponent's control without being played" (Deep Gnome Terramancer, CR 305.1, 603.2c): the engine's `entersBatch` with `notPlayed`. */
@@ -5178,6 +5186,8 @@ export const CONDITION_KINDS = [
   'thisInYourGraveyard',
   /** "If it's on the battlefield" (CR 603.4, 400.7, Animate Dead): the engine's `thisOnBattlefield`. */
   'thisOnBattlefield',
+  /** "If ~ is in the command zone or on the battlefield" (CR 113.6b, 603.4): the engine's `thisInCommandOrBattlefield`. */
+  'thisInCommandOrBattlefield',
   /** "If this card is suspended" (CR 702.62b, 603.4, Nihilith): the engine's `thisSuspended`. */
   'thisSuspended',
   /** "If ~ is exiled" (CR 113.6b, 603.4, 400.7, Cosima): the engine's `thisExiled`. */
@@ -5967,6 +5977,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   removeCountersX: true,
   functionsInGraveyard: true,
   functionsInExile: true,
+  alsoFunctionsInCommandZone: true,
   doOnlyOnceEachTurn: true,
   entersNotPlayed: true,
   manaSpentRider: true,

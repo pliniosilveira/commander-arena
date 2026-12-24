@@ -835,6 +835,7 @@ describe('unmatched abilities', () => {
       'condition.this-suspended',
       'condition.this-exiled',
       'condition.it-on-battlefield',
+      'condition.this-in-command-or-battlefield',
       'condition.self-on-battlefield',
       'condition.you-win-all-the-flips',
       'condition.you-won-n-flips',
@@ -3236,6 +3237,7 @@ describe('unmatched abilities', () => {
       'modal.tiered',
       'modal.spree',
       'modal.choose-may-different',
+      'modal.choose-more-different',
       'modal.choose-up-to-modes-chosen',
     ]);
   });

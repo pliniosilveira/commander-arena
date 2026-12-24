@@ -1225,7 +1225,7 @@ export const TOKEN_COPY = defineRule<IrToken>({
 });
 
 /**
- * `token.copy-that-creature`: "a token that's a copy of that creature" (issue 145, Bramble Sovereign; CR 707.2, 111.4): the copy of the permanent the event of the trigger is about,
+ * `token.copy-that-creature`: "a token that's a copy of that creature" (issue 145, Bramble Sovereign; CR 707.2, 111.4), or "that Wizard" by its creature type (Inalla): the copy of the permanent the event of the trigger is about,
  * which the binding pass resolves as it does "it" (`token.copy`). One token, and nothing after the creature: "..., except it has haste" and the other exceptions belong to
  * the rules that read them (`token.copy-except` and the effects of the cards that name the creature), which a copy of "that creature" must leave alone. Not read: several tokens,
  * "that creature's controller", an exception, another permanent.
@@ -1235,12 +1235,20 @@ export const TOKEN_COPY_THAT_CREATURE = defineRule<IrToken>({
   family: 'token',
   leading: [],
   cites: ['CR 707.2 (Copying Objects)', 'CR 111.4 (Tokens)'],
-  examples: ["a token that's a copy of that creature", 'a token that’s a copy of that creature'],
+  examples: [
+    "a token that's a copy of that creature",
+    'a token that’s a copy of that creature',
+    // Inalla: the creature of the trigger said by its creature type (CR 205.3m).
+    "a token that's a copy of that Wizard",
+  ],
   rejects: [
     "a token that's a copy of that creature, except it has haste",
     "a token that's a copy of that creature's controller",
     'two tokens that are copies of that creature',
     "a token that's a copy of that permanent",
+    "a token that's a copy of that Equipment",
+    "a token that's a copy of that wizard",
+    "a token that's a copy of that Wizard, except it has haste",
     "a token that's a copy of that creatures",
     "one token that's a copy of that creature",
     "a token that's a copy of that creature and",
@@ -1251,9 +1259,11 @@ export const TOKEN_COPY_THAT_CREATURE = defineRule<IrToken>({
       sequence(
         map(spanned(article), ({ value, span }): IrAmount => ({ kind: 'number', value, span })),
         pattern(/ token that['’]s a copy of /i),
-        satisfy(family<IrNoun>('noun', { only: ['noun.that-object'] }), (noun) =>
-          /^that creature$/iu.test(noun.filter.raw.trim()),
-        ),
+        satisfy(family<IrNoun>('noun', { only: ['noun.that-object'] }), (noun) => {
+          const raw = noun.filter.raw.trim();
+          // The noun rule reads a creature type only with its capital; "that Equipment" is no creature.
+          return /^that creature$/iu.test(raw) || /^[Tt]hat (?!Equipment$)\p{Lu}/u.test(raw);
+        }),
         pattern(/(?!,? except)(?! and)/iu),
       ),
       ([count, , copyOf]): Bare => ({ kind: 'token', copyOf, count }),
