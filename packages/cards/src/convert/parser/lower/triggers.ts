@@ -625,11 +625,14 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     case 'mutates': {
       const what = whatOf(t, ctx);
       if (!what.ok) return what;
-      return ok({
-        kind: TRIGGER_KIND[t.event],
-        what: what.value,
-        ...(t.event === 'dies' && t.by === 'you' ? { graveyardOwner: 'you' as const } : {}),
-      });
+      if (t.event === 'dies' && t.by === 'opponent') {
+        const blocked = missingFeatures(['trigger:diesToOpponentsGraveyard']);
+        if (blocked.length > 0) return failure(t, blocked);
+      }
+      if (t.event === 'dies' && (t.by === 'you' || t.by === 'opponent')) {
+        return ok({ kind: 'dies', what: what.value, graveyardOwner: t.by });
+      }
+      return ok({ kind: TRIGGER_KIND[t.event], what: what.value });
     }
     case 'leavesBattlefield': {
       const what = whatOf(t, ctx);
@@ -1654,6 +1657,13 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
     only.opponentGraveyard === true &&
     only.actor === undefined
   ) {
+    return {
+      selector: { kind: 'ownerOf', of: { kind: 'triggerSubject' } },
+      needs: ['selector:ownerOf', 'selector:triggerSubject'],
+    };
+  }
+  // Patron of the Nezumi (CR 404.1, 700.4): "a permanent is put into an opponent's graveyard, that player": the graveyard is its owner's, whoever controlled the permanent.
+  if (only.event === 'dies' && only.by === 'opponent') {
     return {
       selector: { kind: 'ownerOf', of: { kind: 'triggerSubject' } },
       needs: ['selector:ownerOf', 'selector:triggerSubject'],

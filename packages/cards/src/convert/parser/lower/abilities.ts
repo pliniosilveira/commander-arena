@@ -839,7 +839,7 @@ function lowerAffinity(ability: IrKeyword): LowerResult<readonly Ability[]> {
   };
 }
 
-/** "Artifact offering" (CR 702.48a): the keyword with the card type of the quality of the permanent that may be sacrificed. */
+/** "Artifact offering", "Rat offering" (CR 702.48a): the keyword with the card type or creature type of the quality of the permanent that may be sacrificed. */
 function lowerOffering(ability: IrKeyword): LowerResult<readonly Ability[]> {
   if (ability.quality === undefined || ability.params.length > 0 || ability.cost !== undefined) {
     return failure(ability);
@@ -851,7 +851,13 @@ function lowerOffering(ability: IrKeyword): LowerResult<readonly Ability[]> {
     value: [
       {
         kind: 'keyword',
-        keyword: { kind: 'offering', filter: { types: [ability.quality as CardType] } },
+        keyword: {
+          kind: 'offering',
+          // A card type is read in lower case, a creature type as printed (`keyword.offering`).
+          filter: CREATURE_TYPES.has(ability.quality)
+            ? { subtypes: [ability.quality] }
+            : { types: [ability.quality as CardType] },
+        },
       },
     ],
     rule: 'keyword.line',

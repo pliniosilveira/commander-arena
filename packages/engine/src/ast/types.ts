@@ -10150,7 +10150,15 @@ export type Trigger =
        */
       readonly fromYourHand?: true;
     }
-  | { readonly kind: 'dies'; readonly what: TriggerSubject; readonly graveyardOwner?: 'you' }
+  /**
+   * `graveyardOwner` (CR 404.1, 700.4): only a permanent whose owner is the controller of this ability (`you`), or another player (`opponent`, any of them: "a permanent is put into an
+   * opponent's graveyard", tokens included); left out, any.
+   */
+  | {
+      readonly kind: 'dies';
+      readonly what: TriggerSubject;
+      readonly graveyardOwner?: 'you' | 'opponent';
+    }
   /**
    * "When you cycle this card" (CR 702.29c, 702.29f, D-179): the ability of a card that was just cycled, that is, discarded to pay an activation cost of a
    * cycling ability (Cycling or typecycling; a card discarded any other way is not cycled). It triggers from whatever zone the card winds up in
@@ -12202,7 +12210,7 @@ export type Keyword =
    * (`rules/offering.ts`): the permanent is chosen as the spell is cast (CR 702.48b, 601.2b, before X and the targets: `StackData.offeringSacrifice`) and sacrificed as the total cost is
    * paid (CR 601.2h); its mana cost comes off the total cost, generic mana from generic mana and each colored or colorless symbol from a symbol of the same type, any excess from generic
    * mana (CR 702.48c, 118.7). `filter` describes the quality ("artifact" is `{ types: ['artifact'] }`, "Goblin" is `{ subtypes: ['Goblin'] }`): permanents the caster controls, on the
-   * battlefield. A permanent whose mana cost has a hybrid or Phyrexian symbol is not offered (a known limit). When the spell could not be cast now without it, the choice is not optional.
+   * battlefield. A permanent whose mana cost has a hybrid or Phyrexian symbol is not offered (a known limit). When the spell could not be cast now without it, or its cost could not be paid without it, the choice is not optional.
    */
   | { readonly kind: 'offering'; readonly filter: ObjectFilter }
   /**

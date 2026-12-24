@@ -2011,6 +2011,13 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     }
   }
   // CR 603.6a, 404.1: "enters from your graveyard" is an enters trigger from a graveyard.
+  if (
+    t?.kind === 'dies' &&
+    t.graveyardOwner !== undefined &&
+    !['you', 'opponent'].includes(t.graveyardOwner)
+  ) {
+    issue(out, `${path}.graveyardOwner`, "graveyardOwner is 'you' or 'opponent'");
+  }
   if (t?.kind === 'entersBattlefield' && t.graveyardOwner !== undefined) {
     if (t.graveyardOwner !== 'you') issue(out, `${path}.graveyardOwner`, "graveyardOwner is 'you'");
     if (t.fromGraveyard !== true) {
