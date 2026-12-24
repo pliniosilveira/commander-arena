@@ -2579,6 +2579,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.play-not-owned-exiled-with-counters': asIs,
   'static.play-linked-exile-any-color': asIs,
   'static.each-player-play-exiled-by-them': asIs,
+  'static.look-and-play-linked-exile': asIs,
   'replacement.as-enters-get-emblem': asIs,
   'replacement.as-enters-exile-from-graveyard': asIs,
   'replacement.as-enters-turn-face-down': asIs,

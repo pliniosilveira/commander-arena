@@ -13966,7 +13966,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             sel.eachGraveyard !== undefined ||
             sel.fromHandOf !== undefined ||
             sel.alsoGraveyard !== undefined ||
-            e.linked !== undefined
+            (e.linked !== undefined && !handToExile)
           ) {
             issue(
               out,
@@ -14300,6 +14300,23 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         }
       }
       // CR 708.2, 708.3: "return it to the battlefield face down ... It's a Forest land": the one kind of face-down permanent a card can put onto the battlefield this way.
+      // CR 406.3 (Kheru Mind-Eater): a card chosen and exiled face down.
+      if (e.faceDown !== undefined) {
+        if (
+          e.faceDown !== true ||
+          e.to !== 'exile' ||
+          e.objects.kind !== 'choose' ||
+          e.objects.players !== undefined ||
+          e.until !== undefined ||
+          e.untilSourceLeaves !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.faceDown`,
+            'faceDown is true, with to exile and a choice of cards, and no players or until',
+          );
+        }
+      }
       if (e.faceDownAs !== undefined) {
         if (
           e.faceDownAs !== 'forestLand' &&

@@ -2438,6 +2438,8 @@ export type Instruction =
       readonly filter: ObjectFilter;
       readonly count: number;
       readonly to: 'hand' | 'graveyard' | 'library' | 'battlefield' | 'exile' | 'command';
+      /** `moveToZone.faceDown` (Kheru Mind-Eater, CR 406.3): the cards are exiled face down. */
+      readonly faceDown?: true;
       /** `eachOpponentChoosesGraveyardCard` with `own`: the cards are in the graveyard of whoever chooses (`seat`), not in one fixed graveyard. */
       readonly ownGraveyard?: true;
       /** The player who chooses among the cards they own (`exileOwnGraveyardCard`, D-231): the controller of the effect when left out. */
@@ -3447,6 +3449,8 @@ export type Instruction =
        * down and look at it").
        */
       readonly lookBy?: SeatId;
+      /** With `faceDown` and `linkTo` (Kheru Mind-Eater, CR 406.3): the player who controls `linkTo` may look at the card if `linkTo` has a `playFromLinkedExile` with `mayLook`. */
+      readonly linkedLook?: true;
       /** With `faceDown` and `linkTo` (Wall of Mourning, CR 406.3, 607.2a): nobody looked at the card and nobody may; it is only `exiledFaceDown` (not Hideaway's). */
       readonly unseen?: true;
       /** With `faceDown` and `linkTo` and no `lookBy` (Hideaway, CR 702.75a, 406.3): the player who looked at the card before exiling it, who may go on looking at it (`lookers`). */

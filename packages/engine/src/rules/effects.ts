@@ -188,7 +188,7 @@ import { landCardsToGraveyard } from './graveyard-lands';
 import { runGraveyardPair, startGraveyardPair } from './graveyard-pair';
 import { runHandCards, startHandCards } from './hand-cards';
 import { runHeldByCounter } from './held-by-counter';
-import { hideawayFields } from './hideaway-look';
+import { hideawayFields, mayLookAtExiled } from './hideaway-look';
 import { bakeStillExiled, runExileTop, runMayPlay } from './impulse';
 import { takeInitiative } from './initiative';
 import { runGrantInstantSpeedLoyalty } from './instant-loyalty';
@@ -1173,11 +1173,18 @@ export function runInstruction(
               patchObject(
                 acc,
                 id,
-                instruction.lookBy !== undefined
-                  ? { exiledFaceDown: true as const, lookers: [instruction.lookBy] }
-                  : instruction.linkTo !== undefined && instruction.unseen !== true
-                    ? hideawayFields(linked, instruction.linkTo, instruction.lookedBy)
-                    : { exiledFaceDown: true as const },
+                instruction.linkedLook === true && instruction.linkTo !== undefined
+                  ? {
+                      exiledFaceDown: true as const,
+                      ...(mayLookAtExiled(linked, instruction.linkTo)
+                        ? hideawayFields(linked, instruction.linkTo, undefined)
+                        : {}),
+                    }
+                  : instruction.lookBy !== undefined
+                    ? { exiledFaceDown: true as const, lookers: [instruction.lookBy] }
+                    : instruction.linkTo !== undefined && instruction.unseen !== true
+                      ? hideawayFields(linked, instruction.linkTo, instruction.lookedBy)
+                      : { exiledFaceDown: true as const },
               ),
             linked,
           )
@@ -2499,6 +2506,7 @@ function runEffect(
                     return owner === undefined ? { among: [] } : { graveyardOf: owner };
                   })()),
               ...(effect.linked === true && res.source !== null ? { linkTo: res.source } : {}),
+              ...(effect.faceDown === true ? { faceDown: true as const } : {}),
               ...(effect.untilSourceLeaves === true && res.source !== null
                 ? { untilLeaves: res.source }
                 : {}),

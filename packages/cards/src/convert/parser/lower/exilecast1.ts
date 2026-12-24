@@ -3,7 +3,7 @@
  * and the `exileTop` of the library of the owner of the permanent the trigger is about. The permission after each (`mayPlay` of `moved`, `lower.may-play`) names the cards they exile.
  */
 import type { IrClause } from '../ir/types';
-import { type Effects, failure, operand } from './clauses';
+import { arg, type Effects, failure, operand } from './clauses';
 import { playerSelectorOf } from './nouns';
 import type { Lowering } from './types';
 
@@ -33,6 +33,7 @@ export const EXILE_CARD_FROM_THEIR_HAND: Lowering<IrClause, Effects> = {
           },
           player: player.value,
           to: 'exile',
+          ...(arg(clause, 'faceDown')?.kind === 'flag' ? { faceDown: true as const } : {}),
         },
       ],
       rule: clause.rule,
