@@ -2555,6 +2555,8 @@ export type Instruction =
       readonly controlSeat?: SeatId;
       /** `search.mayPut` (CR 608.2d): the answer of the searching player to "put that card onto the battlefield?": absent until the card is found, `null` once the search and the reveal have happened and the question is pending (or being asked), the answer after it. */
       readonly put?: boolean | null;
+      /** A player who couldn't search (`cantSearchLibraries`) and was held in a group search: the library is not counted as searched (CR 701.23). */
+      readonly unsearched?: true;
       /**
        * CR 701.23i, 101.4: with several players, each looks at their library, then they decide in APNAP order which cards to find, and only then do the cards move and the libraries
        * get shuffled. This instruction is the one of the first player; `later` are the players who decide after, `held` what each did so far (`accepted` false: a "may" search they
@@ -2566,6 +2568,7 @@ export type Instruction =
           readonly seat: SeatId;
           readonly accepted: boolean;
           readonly chosen: readonly ObjectId[];
+          readonly unsearched?: true;
         }[];
       };
     }
@@ -4568,6 +4571,10 @@ export interface TurnLog {
    * reads it. A card an effect made foretold (CR 702.143d) is not one they foretold (CR 702.143c). Absent when none.
    */
   readonly foretold?: readonly SeatId[];
+  /**
+   * The permanents whose "players can't search libraries" each player paid to ignore until end of turn (CR 116.2d, 514.2), one entry for each player and permanent. Absent when none.
+   */
+  readonly searchLockIgnored?: readonly { readonly seat: SeatId; readonly object: ObjectId }[];
   /**
    * The player who declares the blockers this turn (Berserker's Frenzy, `controlBlocks`, CR 509.1): they answer the declare blockers decision of every defending player, the latest effect
    * deciding. Absent unless an effect set it, so the state of a game without one hashes as before. The turn log starts afresh each turn, which ends the effect.

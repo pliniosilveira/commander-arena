@@ -991,6 +991,14 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
     case 'controlOpponentsSearching':
     case 'opponentSearchExiles':
       return true;
+    case 'cantSearchLibraries':
+      if (
+        s.ignore !== undefined &&
+        (s.ignore.length === 0 || s.ignore.some((c) => c.kind !== 'mana'))
+      ) {
+        issue(out, `${path}.ignore`, 'the cost to ignore the effect is one or more mana costs');
+      }
+      return true;
     case 'opponentSearchTopOnly':
       if (!isCount(s.count) || s.count < 1) {
         issue(

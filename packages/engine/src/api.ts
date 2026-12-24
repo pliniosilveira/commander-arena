@@ -297,6 +297,9 @@ function isOffered(options: readonly PriorityOption[], action: Action): boolean 
       return action.kind === o.kind && action.object === o.object;
     }
     if (o.kind === 'bringCompanion') return action.kind === 'bringCompanion';
+    if (o.kind === 'ignoreSearchLock') {
+      return action.kind === 'ignoreSearchLock' && action.object === o.object;
+    }
     if (o.kind === 'unlockDoor') {
       return action.kind === 'unlockDoor' && action.object === o.object && action.door === o.door;
     }
@@ -1273,6 +1276,9 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
         case 'bringCompanion':
           // CR 116.2g, 702.139a: a special action; it pays {3} and puts the companion into the hand at once.
           return bringCompanion(state, seat);
+        case 'ignoreSearchLock':
+          // CR 116.2d: a special action; it asks for its payment, then the player ignores the lock until end of turn.
+          return beginSpecialAction(state, seat, 'ignoreSearchLock', action.object);
         case 'turnFaceUp':
           // CR 116.2b, 701.40b (D-310): a special action; it asks for its payment, then turns the permanent face up.
           return beginTurnFaceUp(state, seat, action.object);
@@ -1386,7 +1392,12 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
         return answerBlockPayment(state, seat, d.blocks, action);
       }
       // CR 702.62a, 702.143a (D-128): the cost of a special action, paid before the card is exiled.
-      if (d.purpose === 'suspend' || d.purpose === 'foretell' || d.purpose === 'plot') {
+      if (
+        d.purpose === 'suspend' ||
+        d.purpose === 'foretell' ||
+        d.purpose === 'plot' ||
+        d.purpose === 'ignoreSearchLock'
+      ) {
         if (action.kind !== 'payAuto' && action.kind !== 'payManual' && action.kind !== 'cancel') {
           return fail('Pay the cost or cancel');
         }

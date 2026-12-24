@@ -84,6 +84,7 @@ export type AngelStaticEffect = Extract<
       | 'instantSpeedLoyalty'
       | 'instantSpeedEquip'
       | 'opponentSearchTopOnly'
+      | 'cantSearchLibraries'
       | 'controlOpponentsSearching'
       | 'opponentSearchExiles'
       | 'preventDamageToThis'
@@ -118,6 +119,7 @@ export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffe
     effect.kind === 'instantSpeedLoyalty' ||
     effect.kind === 'instantSpeedEquip' ||
     effect.kind === 'opponentSearchTopOnly' ||
+    effect.kind === 'cantSearchLibraries' ||
     effect.kind === 'controlOpponentsSearching' ||
     effect.kind === 'opponentSearchExiles' ||
     effect.kind === 'preventDamageToThis' ||
@@ -398,6 +400,22 @@ export function lowerAngelStatic(
         abilities.push({
           kind: 'static',
           static: { kind: 'opponentSearchTopOnly', count: effect.count },
+        });
+        break;
+      }
+      case 'cantSearchLibraries': {
+        // CR 701.23, 116.2d: a rule of the game about every player; the line is its own statement.
+        if (effects.length !== 1) return failure(ability);
+        const blocked = missingFeatures(['ability:static', 'static:cantSearchLibraries']);
+        if (blocked.length > 0) return failure(ability, blocked);
+        abilities.push({
+          kind: 'static',
+          static: {
+            kind: 'cantSearchLibraries',
+            ...(effect.ignore === undefined
+              ? {}
+              : { ignore: [{ kind: 'mana', symbols: effect.ignore }] }),
+          },
         });
         break;
       }
@@ -762,6 +780,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:instantSpeedLoyalty',
   'static:instantSpeedEquip',
   'static:opponentSearchTopOnly',
+  'static:cantSearchLibraries',
   'static:controlOpponentsSearching',
   'static:opponentSearchExiles',
   'static:preventDamageToThis',

@@ -1217,6 +1217,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:instantSpeedEquip'];
     case 'opponentSearchTopOnly':
       return ['static:opponentSearchTopOnly'];
+    case 'cantSearchLibraries':
+      return ['static:cantSearchLibraries'];
     case 'controlOpponentsSearching':
       return ['static:controlOpponentsSearching'];
     case 'opponentSearchExiles':

@@ -1,7 +1,7 @@
 /** Manual mana payment (CR 601.2g-h): the order in which the player taps sources. */
 import type { ManaColor, ObjectId, ObjectView, PayManaDecision } from '@commander-arena/engine';
 import { turnUpPayPrompt } from '../../game/face-down-text';
-import { SPECIAL_CANCEL, specialPayPrompt } from '../../game/later-text';
+import { ignoreLockPrompt, SPECIAL_CANCEL, specialPayPrompt } from '../../game/later-text';
 import { unlockPayPrompt } from '../../game/room-text';
 import { ATTACK_TAX_CANCEL, attackTaxPrompt } from './attack-tax';
 import { BLOCK_TAX_CANCEL, blockTaxPrompt } from './block-tax';
@@ -315,6 +315,10 @@ export function payBarPrompt(d: PayManaDecision, index: Index, seatCount = 2): s
     );
     return `${prompt}: tap your mana sources.`;
   }
+  // Ignoring a search lock (CR 116.2d): the player pays to search this turn.
+  if (d.purpose === 'ignoreSearchLock') {
+    return `${ignoreLockPrompt(d.totalCost, nameOf(index, d.source))}: tap your mana sources.`;
+  }
   if (d.purpose === undefined) {
     const life = d.lifePaid === undefined ? '' : ` (${d.lifePaid} life paid)`;
     return `Pay for ${nameOf(index, d.source)}${life}: tap your mana sources.`;
@@ -364,7 +368,8 @@ export function payCancelLabel(d: Pick<PayManaDecision, 'purpose' | 'upkeep'>): 
     d.purpose === 'foretell' ||
     d.purpose === 'plot' ||
     d.purpose === 'turnFaceUp' ||
-    d.purpose === 'unlockDoor'
+    d.purpose === 'unlockDoor' ||
+    d.purpose === 'ignoreSearchLock'
   ) {
     return SPECIAL_CANCEL;
   }
