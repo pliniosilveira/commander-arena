@@ -3182,6 +3182,7 @@ describe('unmatched abilities', () => {
       'static.prevent-damage-to-your-group',
       'static.prevent-to-other-put-counters',
       'static.prevent-to-attached-put-counters',
+      'static.prevent-spell-damage-create-tokens',
       'static.prevent-damage-to-self-give-control',
       'static.prevent-n-from-opponent-source',
       'static.prevent-damage-to-self-by-sources',

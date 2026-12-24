@@ -1160,6 +1160,15 @@ export function lowerAmount(
       }
       return { ok: true, value: { kind: 'commanderCasts' }, rule };
     }
+    case 'greatestLifeTotal': {
+      const blocked = needs('greatestLifeTotal');
+      if (blocked !== null) return blocked;
+      return {
+        ok: true,
+        value: { kind: 'greatestLifeTotal', players: { kind: 'eachPlayer' } },
+        rule,
+      };
+    }
     case 'lifeTotalOf': {
       const blocked = needs('lifeTotalOf');
       if (blocked !== null) return blocked;
@@ -2248,6 +2257,7 @@ export const AMOUNT_NEEDS = [
   'amount:commanderManaValue',
   'amount:commanderCasts',
   'amount:lifeTotalOf',
+  'amount:greatestLifeTotal',
   'amount:cardsInLibraryOf',
   'amount:damageDealtToThisTurn',
   'amount:damageToThisThisTurn',

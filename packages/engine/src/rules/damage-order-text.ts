@@ -61,6 +61,9 @@ export function modifierText(
       const by = host === null ? 'the permanent it is attached to' : nameOf(state, host);
       return `Prevent all ${SCOPE_WORDS[prevention.scope]} that would be dealt by ${by} (${nameOf(state, prevention.object)})`;
     }
+    if (prevention.around === 'dealtByYourSpellsToOpponents') {
+      return `Prevent all ${SCOPE_WORDS[prevention.scope]} that a spell its controller controls would deal to an opponent, and create a token for each 1 damage prevented (${nameOf(state, prevention.object)})`;
+    }
     if (prevention.around === 'dealtByThis') {
       return `Prevent all ${SCOPE_WORDS[prevention.scope]} that would be dealt by ${nameOf(state, prevention.object)}`;
     }

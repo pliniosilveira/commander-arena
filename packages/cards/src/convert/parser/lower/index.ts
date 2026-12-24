@@ -34,7 +34,7 @@ import { COUNTER_INTELLIGENCE_G3_NEEDS } from './counter-intelligence-g3';
 import { DESTINY_NEEDS } from './destiny';
 import { DIFFERENT_POWERS_NEEDS } from './different-powers';
 import { DRAGON_NEEDS } from './dragons';
-import { EFFECT_LOWERINGS } from './effects';
+import { EFFECT_LOWERINGS, lowerPerPreventedToken } from './effects';
 import { SEARCH_NEEDS } from './effects-more';
 import { ELVEN_COUNCIL_REVEAL_NEEDS } from './elven-council-reveal';
 import { ENTERS_EMBLEM_NEEDS } from './enters-emblem';
@@ -90,6 +90,7 @@ registerLateLowerers({
   activated: lowerActivated,
   static: lowerStatic,
   replacement: lowerReplacement,
+  preventedToken: lowerPerPreventedToken,
 });
 
 export type { FeatureRef } from './features';

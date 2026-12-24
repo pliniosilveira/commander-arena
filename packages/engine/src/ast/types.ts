@@ -531,6 +531,8 @@ export type Amount =
    * below 0; none or one player is 0. Read when the containing instruction resolves.
    */
   | { readonly kind: 'lifeTotalDifference'; readonly players: PlayerSelector }
+  /** "The highest life total among all players" (CR 119.1): the largest life total of the players `players` names, read as the amount is. */
+  | { readonly kind: 'greatestLifeTotal'; readonly players: PlayerSelector }
   /**
    * "Mill half their library, rounded down" (Singularity Rupture, CR 401.1, 701.17a, 107.1a): the number of cards in the library of the player a selector names, read as the amount is.
    * Several players only where the amount is read for each affected player of a `mill` (the same selector as the `mill`'s `player`, a `half` of it as well): each mills a share of their
@@ -11513,6 +11515,8 @@ export type Trigger =
  * - `cantBeCopied`: a spell that can't be copied (CR 707.10 (unverified: the rule for "can't be copied"); Display of Power: "This spell can't be copied."): no effect puts a copy of it on the stack;
  * - `cantActivateAbilities`: its activated abilities, mana abilities and loyalty abilities included, can't be activated (CR 602.5, 605.1a; Galadriel group 3:
  *   "Its activated abilities can't be activated this turn"; as a static ability of an Aura, Arrest: "Enchanted creature can't attack or block, and its activated abilities can't be activated").
+ * - `cantActivateNonManaAbilities`: its activated abilities, loyalty abilities included, can't be activated, but mana abilities still can (CR 602.5, 605.1a: "can't be activated unless
+ *   they're mana abilities").
  * An object gets one from a static ability (`StaticEffect` `restriction`, which "loses all abilities"
  * removes) or from a continuous effect (`restrict`, which it does not, CR 613.11).
  */
@@ -11543,7 +11547,8 @@ export type Restriction =
   | 'doesntUntap'
   | 'cantBeCountered'
   | 'cantBeCopied'
-  | 'cantActivateAbilities';
+  | 'cantActivateAbilities'
+  | 'cantActivateNonManaAbilities';
 
 // ---- Keywords (CR 702). Parameters where the keyword takes them.
 
@@ -16261,7 +16266,12 @@ export type StaticEffect =
         | 'dealtToYouAndYourPermanents'
         | 'dealtToYourOther'
         | 'dealtToYour'
-        | 'dealtToYouOnly';
+        | 'dealtToYouOnly'
+        /**
+         * "If a spell you control would deal damage to an opponent, prevent that damage." (CR 615.1, 109.4, 102.2): every event whose source is a spell on the stack that the controller of the
+         * permanent with the ability controls and whose recipient is a player other than that controller (not a planeswalker or a battle).
+         */
+        | 'dealtByYourSpellsToOpponents';
       /**
        * `dealtToYouOnly` ("If a source an opponent controls would deal damage to you, prevent 1 of that damage", Heart-Shaped Herb, CR 615.1, 120.3): the recipient is the controller of the
        * permanent with the ability as a player, and no permanent.
@@ -16301,6 +16311,14 @@ export type StaticEffect =
        * `keep` or `half`, is not prevented). Only with `dealtToYourOther` or `dealtToYour`, where the recipient is a permanent.
        */
       readonly countersPrevented?: string;
+      /**
+       * "Create a 3/1 red Elemental Shaman creature token with haste for each 1 damage prevented this way." (CR 615.5, 111.2): the additional effect of the prevention: the controller of the
+       * permanent with the ability creates one `token` (a preset or a custom token without `ptAmount`) for each point of damage it prevents, with the replacement effects of token creation
+       * (CR 614.1). Not with `countersPrevented`.
+       */
+      readonly perPrevented?: {
+        readonly token: Extract<TokenSpec, { readonly kind: 'preset' | 'custom' }>;
+      };
     }
   /**
    * "Damage isn't removed from this creature during cleanup steps." (CR 514.2, 113.6, D-192): a static ability of a permanent: at the cleanup

@@ -559,6 +559,10 @@ function staticRider(
   prevention: StaticPrevention,
   prevented: number,
 ): readonly Rider[] {
+  const made = prevention.perPrevented;
+  if (made !== undefined && prevented > 0) {
+    return [...current.riders, { ...made, count: prevented }];
+  }
   const counters = prevention.countersPrevented;
   if (counters === undefined || prevented <= 0 || current.to.kind !== 'object') {
     return current.riders;
@@ -656,8 +660,19 @@ interface Outcome {
   readonly counters: number;
   /** The cards the replacements by milling applied so far make the player mill: fewer is better for the player. */
   readonly milled: number;
+  /** The tokens the preventions applied so far make (CR 615.5), counted as good when the affected player gets them and bad when another does. */
+  readonly tokens: number;
   readonly key: string;
 }
+
+/** The tokens for the affected player less those for others: see `Outcome.tokens`. */
+const tokenBalance = (current: Settling): number => {
+  const affected = affectedSeat(current.state, current.to);
+  return current.riders.reduce(
+    (n, r) => ('definition' in r ? n + (r.controller === affected ? r.count : -r.count) : n),
+    0,
+  );
+};
 
 function summarize(current: Settling, members: readonly Member[]): Outcome {
   const left = new Map<string, number[]>();
@@ -671,13 +686,14 @@ function summarize(current: Settling, members: readonly Member[]): Outcome {
   for (const list of left.values()) list.sort((a, b) => b - a);
   const counters = current.riders.reduce((n, r) => ('counter' in r ? n + r.count : n), 0);
   const milled = milledBy(current);
-  const key = `${current.amount}|${counters}|${milled}|${current.amount > 0 ? recipientKey(current.to) : '-'}|${[
+  const tokens = tokenBalance(current);
+  const key = `${current.amount}|${counters}|${milled}|${tokens}|${current.amount > 0 ? recipientKey(current.to) : '-'}|${[
     ...left,
   ]
     .map(([g, l]) => `${g}=${l.join(',')}`)
     .sort()
     .join(';')}`;
-  return { amount: current.amount, to: current.to, left, counters, milled, key };
+  return { amount: current.amount, to: current.to, left, counters, milled, tokens, key };
 }
 
 /**
@@ -688,6 +704,7 @@ function summarize(current: Settling, members: readonly Member[]): Outcome {
  */
 function dominates(a: Outcome, b: Outcome): boolean {
   if (a.amount > b.amount || a.counters < b.counters || a.milled > b.milled) return false;
+  if (a.tokens < b.tokens) return false;
   if (a.amount > 0 && recipientKey(a.to) !== recipientKey(b.to)) return false;
   for (const [group, theirs] of b.left) {
     const mine = a.left.get(group) ?? [];

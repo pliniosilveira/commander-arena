@@ -768,7 +768,7 @@ export const STATIC_ATTACHED = defineRule<IrStatic>({
     'Enchanted creature is an Angel in addition to its other types and gets +1/+1.',
     'Enchanted creature has flying, first strike and vigilance.',
     "Enchanted creature can't attack or block alone.",
-    "Enchanted creature can't attack or block, and its activated abilities can't be activated unless they're mana abilities.",
+    "Enchanted creature can't attack or block, and its activated abilities can't be activated unless they're loyalty abilities.",
     "Enchanted creature can't attack you or planeswalkers.",
     "Enchanted creature gets +2/+2, has vigilance, and can't attack your opponents.",
     'Enchanted creature gets +2/+2, has vigilance, and can block an additional creature.',

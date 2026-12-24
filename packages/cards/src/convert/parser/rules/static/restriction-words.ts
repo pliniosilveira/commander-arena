@@ -308,6 +308,11 @@ export function restrictionPhrase(subject: RestrictionSubject): Parser<IrStaticE
       ...common,
       phrase("doesn['’]t untap during its controller['’]s untap step", 'doesntUntap'),
       // CR 602.5, 605.1a (Arrest, Petrify): "its activated abilities can't be activated", said of the permanent an Aura is attached to; mana abilities are activated abilities too.
+      // Faith's Fetters (CR 605.1a): mana abilities still work.
+      phrase(
+        "its activated abilities can['’]t be activated unless they['’]re mana abilities",
+        'cantActivateNonManaAbilities',
+      ),
       phrase("its activated abilities can['’]t be activated", 'cantActivateAbilities'),
       // CR 701.21a, 101.2 (Assault Suit): "can't be sacrificed", said of the permanent an Aura or Equipment is attached to.
       map(

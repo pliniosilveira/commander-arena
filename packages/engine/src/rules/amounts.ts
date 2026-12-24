@@ -603,6 +603,13 @@ export function amountOf(
     );
     return lives.length < 2 ? 0 : Math.max(...lives) - Math.min(...lives);
   }
+  // CR 119.1: "the highest life total among all players".
+  if (amount.kind === 'greatestLifeTotal') {
+    const lives = resolvePlayers(state, amount.players, ctx, targets).map(
+      (seat) => getSeat(state, seat).life,
+    );
+    return lives.length === 0 ? 0 : Math.max(...lives);
+  }
   if (amount.kind === 'lifeTotalOf') {
     const seat = resolvePlayers(state, amount.player, ctx, targets)[0];
     return seat === undefined ? 0 : getSeat(state, seat).life;

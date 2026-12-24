@@ -824,6 +824,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
           'dealtToYourOther',
           'dealtToYour',
           'dealtToYouOnly',
+          'dealtByYourSpellsToOpponents',
         ])
       ) {
         issue(out, `${path}.events`, `unknown events ${JSON.stringify(s.events)}`);
@@ -868,6 +869,16 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
         }
       }
       if (s.sources !== undefined) checkPreventionSources(s.sources, `${path}.sources`, out);
+      if (s.perPrevented !== undefined) {
+        // CR 615.5: one token of a plain kind for each 1 damage prevented.
+        checkReplacementToken(s.perPrevented.token, `${path}.perPrevented.token`, out);
+        if (s.perPrevented.token.kind === 'custom' && s.perPrevented.token.ptAmount !== undefined) {
+          issue(out, `${path}.perPrevented.token.ptAmount`, 'the token has no computed size');
+        }
+        if (s.countersPrevented !== undefined) {
+          issue(out, `${path}.perPrevented`, 'name one additional effect for the prevented damage');
+        }
+      }
       if (s.countersPrevented !== undefined) {
         if (!isOneOf(s.countersPrevented, ['+1/+1', '-1/-1'])) {
           issue(

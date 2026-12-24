@@ -1036,6 +1036,8 @@ export type IrAmount =
     }
   // "your life total" or the life total of the player this effect names (CR 119.1)
   | { readonly kind: 'lifeTotalOf'; readonly of: IrNoun; readonly span: Span }
+  // "the highest life total among all players" (Arbiter of Knollridge, CR 119.1)
+  | { readonly kind: 'greatestLifeTotal'; readonly span: Span }
   // "half their library, rounded down" (Singularity Rupture, CR 401.1, 701.17a): the number of cards in the library of the player this effect names
   | { readonly kind: 'cardsInLibraryOf'; readonly of: IrNoun; readonly span: Span }
   // "the damage dealt to target opponent this turn" (CR 120.3): all the damage dealt to the player so far this turn
@@ -2982,6 +2984,8 @@ export type IrRestrictionKind =
   | 'doesntUntap'
   // "Enchanted creature's ... its activated abilities can't be activated" (Arrest, CR 602.5, 605.1a): only of the permanent an Aura is attached to.
   | 'cantActivateAbilities'
+  // "... can't be activated unless they're mana abilities" (Faith's Fetters, CR 605.1a).
+  | 'cantActivateNonManaAbilities'
   | 'cantBeCountered'
   // "This spell can't be copied" (Display of Power): the spell's own ability, like cantBeCountered.
   | 'cantBeCopied'
@@ -3851,7 +3855,10 @@ export type IrStaticEffect =
         | 'dealtToYouAndYourPermanents'
         | 'dealtToYourOther'
         | 'dealtToYour'
-        | 'dealtToYouOnly';
+        | 'dealtToYouOnly'
+        | 'dealtByYourSpellsToOpponents';
+      /** "Create a ... token for each 1 damage prevented this way" (Hostility): the token made for each point. */
+      readonly perPrevented?: IrToken;
       /** `dealtToYour` (Losheel, "attacking artifact creatures you control": this permanent too) and `dealtToYourOther` (Temple Altisaur, "another Dinosaur you control"): what the other permanent is, with no zone, controller or owner. */
       readonly recipients?: IrFilter;
       /** "Prevent all but 1 of that damage" (Ajani Steadfast's emblem): the damage left. */
@@ -4337,6 +4344,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'counterKindsAmong',
   'greatestSharedCreatureType',
   'differentNamesAmong',
+  'greatestLifeTotal',
   'differentPowersAmong',
   'timesKicked',
   'timesMutated',
