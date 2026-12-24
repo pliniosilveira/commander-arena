@@ -122,6 +122,58 @@ export const EFFECT_BECOMES_CREATURE_TYPE_PERMANENTLY = defineRule<Clauses>({
   ),
 });
 
+const ARTIFACT_ID = 'effect.becomes-artifact-permanently';
+
+/**
+ * `effect.becomes-artifact-permanently`: "target permanent becomes an artifact in addition to its other types" (Memnarch; CR 205.1b, 611.2a, 613.1d: it keeps every type it had and is an
+ * artifact too; an effect of a resolving ability with no duration lasts for the rest of the game, in layer 4; CR 611.2c: the permanent is the one named as the effect resolves). One
+ * target permanent, "it" or "that creature" (the permanent the sentence before named). The engine's `setTypes` of the card type artifact, additive, with the duration `permanent`. Not read:
+ * a duration (`effect.becomes`), no "in addition to", a colorless artifact, another card type, a creature type, several permanents, a trailing clause.
+ */
+export const EFFECT_BECOMES_ARTIFACT_PERMANENTLY = defineRule<Clauses>({
+  id: ARTIFACT_ID,
+  family: 'effect',
+  leading: ['target', 'it', 'that'],
+  cites: [
+    'CR 205.1b (Type Line)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 613.1d (Interaction of Continuous Effects)',
+    'CR 611.2c (Continuous Effects)',
+  ],
+  examples: [
+    'target permanent becomes an artifact in addition to its other types',
+    'target creature becomes an artifact in addition to its other types',
+    'it becomes an artifact in addition to its other types',
+    'that creature becomes an artifact in addition to its other types',
+  ],
+  rejects: [
+    'target permanent becomes an artifact in addition to its other types until end of turn',
+    'target permanent becomes an artifact',
+    'target creature becomes a colorless artifact in addition to its other types',
+    'target creature becomes an artifact creature in addition to its other types',
+    'target creature becomes an artifact in addition to its other types and gains flying',
+    'target creature becomes an artifact in addition to its other types for as long as you control ~',
+    'target creatures become artifacts in addition to their other types',
+    'target creature become an artifact in addition to its other types',
+    'target creature becomes an enchantment in addition to its other types',
+  ],
+  parse: single(
+    ARTIFACT_ID,
+    sequence(
+      family<IrNoun>('noun', {
+        only: ['noun.target-permanent', 'noun.it', 'noun.that-object'],
+      }),
+      pattern(
+        new RegExp(
+          ` becomes an artifact in addition to (?:its|his|her|their) other types${BOUNDARY}(?! (?:until|and|for|with))`,
+          'iu',
+        ),
+      ),
+    ),
+    ([objects]) => ({ verb: 'becomesArtifactPermanently', args: { objects } }),
+  ),
+});
+
 const HAVE_ID = 'effect.have-become-artifact-creature-permanently';
 
 /**
@@ -269,5 +321,6 @@ export const BECOMES_PERMANENTLY_EFFECT_RULES = [
   EFFECT_BECOMES_ARTIFACT_CREATURE_PERMANENTLY,
   EFFECT_HAVE_BECOME_ARTIFACT_CREATURE_PERMANENTLY,
   EFFECT_BECOMES_CREATURE_TYPE_PERMANENTLY,
+  EFFECT_BECOMES_ARTIFACT_PERMANENTLY,
   EFFECT_BECOMES_CREATURE_TYPE_AND_GAINS_PERMANENTLY,
 ];

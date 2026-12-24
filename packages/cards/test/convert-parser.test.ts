@@ -2092,6 +2092,7 @@ describe('unmatched abilities', () => {
       'effect.becomes-artifact-creature-permanently',
       'effect.have-become-artifact-creature-permanently',
       'effect.becomes-creature-type-permanently',
+      'effect.becomes-artifact-permanently',
       'effect.becomes-creature-type-and-gains-permanently',
       'effect.reveal-top-may-put',
       'effect.defending-player-exiles-permanents',
