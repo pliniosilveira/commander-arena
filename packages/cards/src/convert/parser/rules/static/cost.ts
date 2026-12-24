@@ -544,6 +544,28 @@ export function spellSubject(
     const anyOf = r.value[0].map((t): IrFilter => ({ subtypes: [t], raw: t }));
     return { ok: true, value: { anyOf, raw: ctx.text.slice(pos, r.pos) }, pos: r.pos };
   };
+  // "Instant, sorcery, and Dragon spells" (Taigam, CR 205.2a, 205.3): card types and subtypes in one list, joined by commas and "and"; a list of one kind is the two above.
+  const mixedList: Parser<IrFilter> = (ctx, pos) => {
+    const r = sequence(
+      typeChoice(`${CARD_TYPES}|${SUBTYPE_WORD}`, true, 'and'),
+      literal(' '),
+      word,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const items = r.value[0].map((t): IrFilter | null => {
+      const type = t.toLowerCase();
+      if (new RegExp(`^(?:${CARD_TYPES})$`, 'u').test(type)) return { types: [type], raw: t };
+      return isSpellSubtype(t) ? { subtypes: [t], raw: t } : null;
+    });
+    const anyOf = items.filter((item): item is IrFilter => item !== null);
+    if (
+      anyOf.length !== items.length ||
+      !anyOf.some((item) => item.types !== undefined) ||
+      !anyOf.some((item) => item.subtypes !== undefined)
+    )
+      return fail(ctx, pos);
+    return { ok: true, value: { anyOf, raw: ctx.text.slice(pos, r.pos) }, pos: r.pos };
+  };
   const plain: Parser<IrFilter> = (ctx, pos) => {
     const r = sequence(
       modifiers,
@@ -639,7 +661,7 @@ export function spellSubject(
       pos: items.pos,
     };
   };
-  return choice(typeList, subtypeList, repeated, plain, subtype);
+  return choice(typeList, subtypeList, mixedList, repeated, plain, subtype);
 }
 
 /**

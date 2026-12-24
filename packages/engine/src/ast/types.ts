@@ -4055,14 +4055,16 @@ export type ControlDuration =
  * begun) and (D-187) `whileExiled` ("for as long as they remain exiled": no end of its own; a card that leaves exile is a new object, CR 400.7,
  * so the permission is gone with it) and `untilSourceExilesAnother` ("You may play that card until you exile another card with this enchantment", Furious Rise, CR 607.2a,
  * 611.2a: the card is one the ability of a permanent exiled with `exileTop` `linked`; the permission has no end of its own but the card leaving exile, and it also ends as that
- * permanent exiles its next card that way, which `exileTop` `linked` does as it exiles).
+ * permanent exiles its next card that way, which `exileTop` `linked` does as it exiles) and `whileSourceRemains` ("for as long as ~ remains on the battlefield", Intet, CR 611.2b: the
+ * permission ends for good as the permanent with the ability leaves the battlefield, and is never given when it has left already).
  */
 export type PlayUntil =
   | 'endOfTurn'
   | 'endOfYourNextTurn'
   | 'yourNextEndStep'
   | 'whileExiled'
-  | 'untilSourceExilesAnother';
+  | 'untilSourceExilesAnother'
+  | 'whileSourceRemains';
 
 /**
  * What a `sacrifice` effect sacrifices (CR 701.21). Only permanents the effect's controller
@@ -6871,13 +6873,16 @@ export type Effect =
    * "Whenever you cast an artifact creature spell, it gains sunburst." (CR 702.44a, 702.44d, 400.7, 611.2): the spell `spell` names, a spell on the stack (the `triggerSubject` of a cast
    * trigger or of a `delayedCast`), gains the keyword for as long as it is a spell: it is kept in its stack data (`StackData.gainedKeywords`), and the permanent the spell becomes reads it as
    * it enters (a new object, CR 400.7, so no continuous effect of the stack lasts, but Sunburst works as the object enters). Only Sunburst and Bloodthirst (CR 702.54a: "Whenever you cast a Vampire creature spell, it gains bloodthirst 3"), the keywords that put counters on the permanent as it
-   * enters, read from the spell it came from; each time it is gained is one more instance (CR 702.44d). Does nothing when the spell is no longer on the stack as this resolves, and for a copy of a
+   * enters, read from the spell it came from, and Rebound (CR 702.88a, Taigam), read as the spell resolves; each time it is gained is one more instance (CR 702.44d). Does nothing when the spell is no longer on the stack as this resolves, and for a copy of a
    * spell or an ability (CR 707.10: not cast, so no mana was spent).
    */
   | {
       readonly kind: 'spellGainsKeyword';
       readonly spell: ObjectRef;
-      readonly keyword: Extract<Keyword, { readonly kind: 'sunburst' | 'bloodthirst' }>;
+      readonly keyword: Extract<
+        Keyword,
+        { readonly kind: 'sunburst' | 'bloodthirst' | 'rebound' }
+      >;
     }
   /**
    * CR 702.62a (Suspend, D-128): "remove a time counter from it", where "it" is the source: a card in exile that is

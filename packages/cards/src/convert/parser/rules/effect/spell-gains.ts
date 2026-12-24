@@ -13,7 +13,10 @@ import { type Clauses, makeClause } from './operands';
 const THE_SPELL = node<RegExpExecArray, IrNoun>(
   'effect.spell-gains-sunburst',
   pattern(
-    new RegExp(`(?:that spell|it)(?= gains (?:sunburst|bloodthirst [1-9]\\d*)${BOUNDARY})`, 'iu'),
+    new RegExp(
+      `(?:that spell|it)(?= gains (?:sunburst|rebound|bloodthirst [1-9]\\d*)${BOUNDARY})`,
+      'iu',
+    ),
   ),
   (m) => ({
     kind: 'noun',
@@ -26,7 +29,7 @@ const THE_SPELL = node<RegExpExecArray, IrNoun>(
 );
 
 /**
- * `effect.spell-gains-sunburst`: "it gains sunburst", "that spell gains sunburst", "it gains bloodthirst 3" (CR 702.44a, 702.44d, 702.54a, 400.7): no duration, because the keyword matters only as the permanent enters
+ * `effect.spell-gains-sunburst`: "it gains sunburst", "that spell gains sunburst", "it gains bloodthirst 3", "that spell gains rebound" (CR 702.44a, 702.44d, 702.54a, 702.88a, 400.7): no duration, because the keyword matters only as the spell resolves or the permanent enters
  * (a spell and the permanent it becomes are different objects). The engine's `spellGainsKeyword` of the spell of the trigger. Not read: another keyword, a duration, another
  * subject (a creature, "this spell"), "gain" in the plural, more in the same sentence.
  */
@@ -38,6 +41,7 @@ export const EFFECT_SPELL_GAINS_SUNBURST = defineRule<Clauses>({
     'CR 702.44a (Sunburst)',
     'CR 702.44d (Sunburst)',
     'CR 702.54a (Bloodthirst)',
+    'CR 702.88a (Rebound)',
     'CR 400.7 (General)',
     'CR 601.2i (Casting Spells)',
   ],
@@ -47,9 +51,12 @@ export const EFFECT_SPELL_GAINS_SUNBURST = defineRule<Clauses>({
     'It gains sunburst',
     'it gains bloodthirst 3',
     'that spell gains bloodthirst 2',
+    'that spell gains rebound',
   ],
   rejects: [
     'it gains sunburst until end of turn',
+    'that spell gains rebound until end of turn',
+    'that creature gains rebound',
     'it gains flying',
     'that spell gains flying',
     'that spells gain sunburst',
@@ -67,10 +74,9 @@ export const EFFECT_SPELL_GAINS_SUNBURST = defineRule<Clauses>({
   parse: (ctx, pos) => {
     const spell = THE_SPELL(ctx, pos);
     if (!spell.ok) return spell;
-    const after = pattern(/ gains (sunburst|bloodthirst [1-9]\d*)(?![\p{L}\p{N}])(?=\.|$)/iu)(
-      ctx,
-      spell.pos,
-    );
+    const after = pattern(
+      / gains (sunburst|rebound|bloodthirst [1-9]\d*)(?![\p{L}\p{N}])(?=\.|$)/iu,
+    )(ctx, spell.pos);
     if (!after.ok) return after;
     const name = (after.value[1] ?? '').toLowerCase();
     return {
@@ -99,7 +105,7 @@ export const EFFECT_SPELL_GAINS_SUNBURST = defineRule<Clauses>({
 /** "that spell", the spell of a cast trigger, before " gains" and a keyword other than sunburst and bloodthirst (those are `effect.spell-gains-sunburst`'s). */
 const THAT_SPELL = node<RegExpExecArray, IrNoun>(
   'effect.spell-gains-keywords',
-  pattern(/that spell(?= gains (?!sunburst|bloodthirst))/iu),
+  pattern(/that spell(?= gains (?!sunburst|rebound|bloodthirst))/iu),
   (m) => ({
     kind: 'noun',
     det: 'anaphor',

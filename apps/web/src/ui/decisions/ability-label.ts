@@ -2192,7 +2192,7 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'spellGainsKeyword': {
       // CR 702.44a, 702.44d: "It gains sunburst" / "That spell gains sunburst", said of the spell of the cast trigger.
       const spell = object(effect.spell);
-      return spell === UNSAID ? UNSAID : `${capital(spell)} gains sunburst`;
+      return spell === UNSAID ? UNSAID : `${capital(spell)} gains ${effect.keyword.kind}`;
     }
     case 'copyStackObjects':
       // Ulalek, Fused Atrocity (CR 707.10, 707.10c): the controller's spells, or other abilities, on the stack.

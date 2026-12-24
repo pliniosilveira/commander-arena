@@ -139,6 +139,8 @@ const PLAY_UNTIL: Readonly<Record<string, PlayUntil>> = {
   untilYourNextEndStep: 'yourNextEndStep',
   whileExiled: 'whileExiled',
   untilYouExileAnotherWithSelf: 'untilSourceExilesAnother',
+  // Intet (CR 611.2b): "for as long as ~ remains on the battlefield", said by the ability of a permanent only.
+  whileSelfRemains: 'whileSourceRemains',
 };
 
 /**
@@ -191,6 +193,8 @@ export const MAY_PLAY: Lowering<IrClause, Effects> = {
     ) {
       return failure(clause);
     }
+    // CR 611.2b: only a permanent's ability has a "~" that stays on the battlefield.
+    if (lasts === 'whileSourceRemains' && ctx.owner !== 'ability') return failure(clause);
     // Lorehold group 1: the card an `exile` of the text exiled is face up where it was and nobody looks at it: "look at" is never read of it (CR 406.3 asks cards exiled face down).
     // Hostage Taker (CR 609.4b, 611.2b), Savvy Trader: "you may play that card for as long as it remains exiled": a card exiled face up where it was stays playable for as long as it
     // stays in exile (a card that leaves exile is a new object, CR 400.7).

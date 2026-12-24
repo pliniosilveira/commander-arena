@@ -57,7 +57,7 @@ describe('"it gains sunburst" in a cast trigger', () => {
   test('only Sunburst and Bloodthirst can be gained by a spell', () => {
     expect(
       messages(withAbility(castTrigger(gains({ kind: 'triggerSubject' }, { kind: 'flying' })))),
-    ).toContain('only sunburst or bloodthirst can be gained by a spell');
+    ).toContain('only sunburst, bloodthirst or rebound can be gained by a spell');
   });
 
   test('Bloodthirst N (CR 702.54a) is gained with a positive whole number', () => {
