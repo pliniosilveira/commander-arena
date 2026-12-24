@@ -677,8 +677,10 @@ export function evaluateCondition(
           controller: ctx.controller,
           source: ctx.source,
           ...(ctx.chosenPlayer === undefined ? {} : { chosenPlayer: ctx.chosenPlayer }),
+          // CR 608.2h (Nezumi Graverobber): the owner of a targeted card, for "that graveyard".
+          ...(ctx.targets === undefined ? {} : { targets: ctx.targets }),
         },
-        [],
+        ctx.targets ?? [],
       );
       if (condition.compare.cmp === 'atLeast') return n >= condition.compare.value;
       if (condition.compare.cmp === 'atMost') return n <= condition.compare.value;

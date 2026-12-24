@@ -979,6 +979,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.opponent-cards-in-graveyard': permanent(
     (e) => `When ~ enters, if ${e}, you gain 1 life.`,
   ),
+  // Nezumi Graverobber: "that graveyard" is that of the card the sentence before exiled.
+  'condition.no-cards-in-that-graveyard': permanent(
+    (e) => `{1}: Exile target card from an opponent's graveyard. If ${e}, draw a card.`,
+  ),
   'condition.total-stat': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'condition.counters-among': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   // Selvala: the creature the trigger is about, against every other creature, at the end of a sentence.

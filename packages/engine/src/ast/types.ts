@@ -4100,7 +4100,8 @@ export interface ChooseSelector {
   /**
    * "A creature with the greatest power among creatures they control" (D-135): the choice is limited to the permanents the
    * filter matches that have the greatest value of this stat among them (the player chooses among the tied ones). Read as
-   * the choice is made, with the stat as `derive` gives it. Only for `sacrifice`, and for a `moveToZone` choice with `players` (Dispersal) or `player`.
+   * the choice is made, with the stat as `derive` gives it. Only for `sacrifice`, a `moveToZone` choice with `players` (Dispersal) or `player`, and a choice among the
+   * controller's own graveyard cards (Desecrator Hag: "the creature card in your graveyard with the greatest power").
    */
   readonly greatest?: 'power' | 'toughness' | 'manaValue';
   /**
