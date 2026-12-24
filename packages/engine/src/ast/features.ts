@@ -3545,6 +3545,8 @@ export const GRANTABLE_KEYWORDS: readonly Keyword['kind'][] = [
   'fabricate',
   // CR 702.116a, 702.116b (Myriad): given to a creature by a static ability or an effect ("Creatures you control have myriad"); each instance is its own triggered ability.
   'myriad',
+  // CR 702.105a, 702.105b (Dethrone): "Other creatures you control have dethrone"; each instance granted is a triggered ability of its own.
+  'dethrone',
   // CR 702.121a, 702.121b (Melee): given to a creature by a static ability ("Each artifact creature you control has melee"); each instance is its own triggered ability.
   'melee',
   // CR 702.149a, 702.149b (Training): given to a creature by a static ability ("Creature tokens you control have training"); each instance is its own triggered ability.
