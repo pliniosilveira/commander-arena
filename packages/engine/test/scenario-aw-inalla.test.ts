@@ -189,6 +189,52 @@ describe('Eminence: a Wizard you control enters', () => {
   });
 });
 
+describe('only the eminence ability works from the command zone (CR 113.6b)', () => {
+  test('another triggered ability of the same card does not', () => {
+    const extra = 'SYNTHETIC Two-Ability Ritualist';
+    const face = inalla.faces[0];
+    if (face === undefined) throw new Error('no face');
+    const card = {
+      ...inalla,
+      name: extra,
+      faces: [
+        {
+          ...face,
+          name: extra,
+          abilities: [
+            ...face.abilities,
+            {
+              kind: 'triggered' as const,
+              trigger: {
+                kind: 'entersBattlefield' as const,
+                what: { types: ['creature' as const], controller: 'you' as const },
+              },
+              effect: { kind: 'gainLife' as const, player: { kind: 'you' as const }, amount: 1 },
+            },
+          ],
+        },
+      ],
+    };
+    const g = scenario()
+      .define(card)
+      .define(adept)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(ADEPT)
+      .commander(extra)
+      .battlefield('Island', 'Island')
+      .seat(1)
+      .library(...LIBRARY)
+      .build();
+    g.act(0).cast(ADEPT, { pay: true });
+    g.passAll();
+    // only the eminence question is asked: the life gain trigger is not there to be ordered with it
+    g.act(0).decline();
+    g.passAll();
+    g.expect.life(0, 40);
+  });
+});
+
 describe('tap five untapped Wizards you control: target player loses 7 life', () => {
   function wizards(count: number) {
     let b = scenario({ seats: 3 })
