@@ -1537,6 +1537,7 @@ describe('unmatched abilities', () => {
       'effect.search-reveal-may-put-else-hand',
       'effect.search-reveal-put-else-hand',
       'effect.search-reveal-put-if-type-else-hand',
+      'effect.search-reveal-put-if-named-else-hand',
       'effect.repeat-each-opponent-unless',
       'effect.may-pay-if-attached-copy-else-token',
       'effect.search-instead-if-evidence-collected',

@@ -60,6 +60,11 @@ function costOf(effect: PayAnyAmount, times: number): Cost[] {
   ];
 }
 
+/** CR 107.3f, 118.3: a payment of {0} has no mana to tap, so the follow-up runs at once with X 0. */
+function paidNothing(state: GameState, ins: PayAmount): StepOutcome {
+  return done(state, [], [{ kind: 'effect', effect: { ...ins.effect, paid: 0 } }]);
+}
+
 export function runPayAmount(
   state: GameState,
   res: ResolutionContext,
@@ -85,8 +90,8 @@ export function runPayAmount(
             [],
           );
     const max = Math.min(payable, cap);
-    // CR 118.3: what cannot be paid is not paid, so nobody is asked.
-    if (max === 0) return done(state);
+    // CR 118.3: what cannot be paid is not paid, so nobody is asked; a payment of {0} (`zeroPays`) still can be made.
+    if (max === 0) return ins.effect.zeroPays === true ? paidNothing(state, ins) : done(state);
     const info = sourceInfo(state, res.source);
     return {
       state,
@@ -106,7 +111,9 @@ export function runPayAmount(
       },
     };
   }
-  if (ins.amount <= 0) return done(state);
+  if (ins.amount <= 0) {
+    return ins.effect.zeroPays === true ? paidNothing(state, ins) : done(state);
+  }
   if (ins.effect.symbol === 'E') {
     // CR 107.14, 118.3 (issue 105): energy needs no choice of how to pay, so it is paid here, at once, and the follow-up runs with the number paid.
     const had = getSeat(state, ins.seat).energy ?? 0;

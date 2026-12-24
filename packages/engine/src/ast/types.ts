@@ -5786,6 +5786,11 @@ export type Effect =
        */
       readonly plus?: readonly string[];
       readonly atMost?: Amount;
+      /**
+       * "You may pay {X}. If you do, search ... for a card with mana value X or less" (Taj-Nar Swordsmith; CR 107.3f, 118.3): paying {0} is paying, so `ifPaid` also runs with X 0, when 0 is chosen or
+       * nothing can be paid. The offer is then a question of its own: the effect stands inside a `may`, whose "no" is the one way to decline. Only with `ifPaid`.
+       */
+      readonly zeroPays?: true;
       readonly reflexive?: {
         readonly targets?: readonly TargetSpec[];
         readonly effect: Effect;

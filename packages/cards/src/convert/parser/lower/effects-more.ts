@@ -162,6 +162,14 @@ export const SEARCH: Lowering<IrClause, Effects> = {
         return failure(clause);
       }
       limit = amount.value;
+    } else if (atMostX === true && ctx.xPaid) {
+      // Taj-Nar Swordsmith (CR 107.3f): the X paid for the "If you do" the search is in (`lowerPayXIfYouDo`).
+      const missing = missingFeatures(['selector:manaValueAtMost']);
+      if (missing.length > 0)
+        return { ok: false, needs: missing, at: cards.span, rule: cards.rule };
+      const amount = lowerAmount({ kind: 'x', span: cards.span }, ctx, clause.rule);
+      if (!amount.ok) return amount;
+      limit = amount.value;
     } else if (atMostX === true) {
       if (ctx.owner !== 'spell' || ctx.xIs !== null || totalMV !== undefined) {
         return failure(clause);

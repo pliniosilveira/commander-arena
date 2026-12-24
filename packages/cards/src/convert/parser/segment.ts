@@ -27,6 +27,7 @@ import { CAST_ELSEWHERE_PAIR_JOINS, CAST_ELSEWHERE_QUAD_JOINS } from './segment-
 import { COUNTER_BLITZ_C_JOINS } from './segment-counter-blitz-c';
 import {
   COUNTER_BLITZ_E_SEARCH_JOIN,
+  SEARCH_PUT_IF_NAMED_OTHERWISE_HAND_JOIN,
   SEARCH_PUT_IF_TYPE_OTHERWISE_HAND_JOIN,
   SEARCH_PUT_OTHERWISE_HAND_JOIN,
 } from './segment-counter-blitz-e';
@@ -2909,6 +2910,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         COUNTER_BLITZ_E_SEARCH_JOIN,
         SEARCH_PUT_OTHERWISE_HAND_JOIN,
         SEARCH_PUT_IF_TYPE_OTHERWISE_HAND_JOIN,
+        SEARCH_PUT_IF_NAMED_OTHERWISE_HAND_JOIN,
       ].some(
         ([first, second, third, fourth]) =>
           said(a, first) && said(b, second) && said(c, third) && said(d, fourth),

@@ -16700,7 +16700,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           (child) =>
             child.kind === 'setTypes' || child.kind === 'setPt' || child.kind === 'grantKeyword',
         );
-      if (!continuousOffer && !isOneOf(kindOf(e.effect), MAY_EFFECT_KINDS)) {
+      // CR 107.3f, 118.3 (Taj-Nar Swordsmith): "you may pay {X}. If you do, ..." with a payment of {0} is a question of its own, before the number (no "if you do" reads this offer).
+      const zeroPayOffer =
+        e.effect?.kind === 'payAnyAmount' && (e.effect as { zeroPays?: unknown }).zeroPays === true;
+      if (!continuousOffer && !zeroPayOffer && !isOneOf(kindOf(e.effect), MAY_EFFECT_KINDS)) {
         issue(
           out,
           `${path}.effect`,

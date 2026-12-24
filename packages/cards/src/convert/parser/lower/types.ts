@@ -27,6 +27,8 @@ export interface LowerContext {
   readonly targets: TargetSpec[];
   /** True when an amount was X (the spell then needs {X} in its cost, CR 107.3). */
   usesX: boolean;
+  /** True inside the "If you do" of "you may pay {X}" (Taj-Nar Swordsmith, CR 107.3f): X is the number paid, which a search's "mana value X or less" reads. */
+  xPaid: boolean;
   /**
    * True in the body of "When ~ enters, ..." (every event of the trigger is the permanent itself entering, Hylda group 3, CR 107.3m): an X there is the X of the spell the
    * permanent came from (the engine's `enteredX`), which `validateCard` checks against the {X} of the card's mana cost; it does not make the ability read an announced X.
@@ -807,6 +809,7 @@ export function newContext(
     faceSubtypes,
     targets: [],
     usesX: false,
+    xPaid: false,
     entersX: false,
     monstrousX: false,
     turnedUpX: false,
