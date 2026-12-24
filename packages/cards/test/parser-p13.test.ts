@@ -137,9 +137,9 @@ describe('static.additional-cost: "As an additional cost to cast ~, ..." (CR 118
       { stoppedAt: '{2}.', closestRule: 'cost.pay-life', reason: 'unrecognised' },
     ],
     [
-      // A fixed count of cards of a kind in the graveyard is read now (CR 118.8); a variable one is not.
-      'As an additional cost to cast this spell, exile X cards from your graveyard.',
-      // Read, but the engine runs only a fixed count: the card stays unsupported (never half run).
+      // A fixed count of cards, or X cards of any kind, is read (CR 118.8, 107.3a); X cards of a kind are not.
+      'As an additional cost to cast this spell, exile X creature cards from your graveyard.',
+      // Read, but the engine runs X only for any cards: the card stays unsupported (never half run).
       { closestRule: 'cost.exile-graveyard-cards', reason: 'notRunnable' },
     ],
   ] as const)('stays unread: %s', (text, expected) => {

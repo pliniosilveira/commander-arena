@@ -43,8 +43,8 @@ describe('"As an additional cost to cast ~, exile three creature cards from your
   });
 
   test.each([
-    // X is announced for an ability's cost only.
-    'As an additional cost to cast ~, exile X cards from your graveyard.',
+    // X cards are read for any cards only, not for a kind of card.
+    'As an additional cost to cast ~, exile X creature cards from your graveyard.',
     'As an additional cost to cast ~, exile three creature cards from an opponent’s graveyard.',
     'As an additional cost to cast ~, you may exile three creature cards from your graveyard.',
     'As an additional cost to cast ~, exile three creature cards from your graveyard or pay {3}.',
