@@ -275,6 +275,23 @@ describe('damage a spell you control would deal to an opponent is prevented (CR 
     expect(shamans(g)).toHaveLength(0);
   });
 
+  test("an opponent's spell at another opponent is not prevented: it is not a spell you control (CR 109.4)", () => {
+    const g = scenario({ seats: 3 })
+      .define(PEACEMAKER)
+      .seat(0)
+      .battlefield('SYNTHETIC Peacemaker')
+      .seat(1)
+      .battlefield('Mountain')
+      .hand(BOLT)
+      .seat(2)
+      .at('precombatMain', { active: 1 })
+      .build();
+    g.act(1).cast(BOLT, { targets: [{ player: 2 }], pay: true });
+    g.passAll();
+    g.expect.life(2, 37);
+    expect(shamans(g)).toHaveLength(0);
+  });
+
   test("damage that can't be prevented is dealt and makes no token (CR 615.12)", () => {
     const g = scenario()
       .define(PEACEMAKER)
