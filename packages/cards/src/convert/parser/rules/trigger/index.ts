@@ -141,6 +141,7 @@ import { UNBOUND_I_TRIGGER_RULES } from './unbound-i';
 import { VIRTUE_AURA_TRIGGER_RULES } from './virtue-auras';
 import { VOTING_TRIGGER_RULES } from './voting';
 import { VRASKA_TRIGGER_RULES } from './vraska';
+import { WHILE_IN_GRAVEYARD_TRIGGER_RULES } from './while-in-graveyard';
 import { YOU_OR_PERMANENT_TARGETED_TRIGGER_RULES } from './you-or-permanent-targeted';
 
 type EventName =
@@ -2511,6 +2512,8 @@ export const TRIGGER_RULES = [
   ...ATTACHED_OR_ANOTHER_TRIGGER_RULES,
   TRIGGER_SELF_DIES_OR_ANOTHER,
   TRIGGER_BECOMES_TARGET,
+  // Boneyard Scourge: "a Dragon you control dies while this card is in your graveyard", of which `trigger.dies` is a prefix.
+  ...WHILE_IN_GRAVEYARD_TRIGGER_RULES,
   // Azula deck (issue 597): "you cast a spell while ~ is attacking", of which "you cast a spell" is a prefix.
   ...CAST_WHILE_TRIGGER_RULES,
   TRIGGER_CAST,

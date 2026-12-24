@@ -1249,6 +1249,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.pt-amount': asIs,
   'trigger.attacks-while': whenever,
   'trigger.cast-while': whenever,
+  'trigger.dies-while-in-graveyard': permanent(
+    (e) =>
+      `Whenever ${e}, you may pay {1}. If you do, return ~ from your graveyard to the battlefield.`,
+  ),
   'trigger.cast-self-while': permanent((e) => `When ${e}, you gain 1 life.`),
   'condition.dont-control-a': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'condition.object-has-keyword': spell(
@@ -2651,6 +2655,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Eldrazi Monument: the rider of a sacrifice the controller may be unable to make.
   'condition.if-you-cant': permanent(
     (e) => `At the beginning of your upkeep, sacrifice a creature. If ${e}, sacrifice ~.`,
+  ),
+  'condition.if-the-player-cant': permanent(
+    (e) =>
+      `Whenever ~ deals combat damage to a player, that player sacrifices a creature of their choice. If ${e}, you gain 1 life.`,
   ),
   'condition.control-or-returned': spell(
     (e) =>

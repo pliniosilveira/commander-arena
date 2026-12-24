@@ -3421,6 +3421,8 @@ function lowerTriggeredAbility(
       return failure(ability);
     }
   }
+  // Boneyard Scourge (CR 113.6b): "... while this card is in your graveyard" says so itself, besides what the body does to the card.
+  if (ability.trigger.whileInGraveyard === true) ctx.usedGraveyardSource = true;
   if (ctx.usedGraveyardSource) {
     const blockedGraveyard = missingFeatures(['ability:functionsInGraveyard']);
     if (blockedGraveyard.length > 0) return failure(ability, blockedGraveyard);

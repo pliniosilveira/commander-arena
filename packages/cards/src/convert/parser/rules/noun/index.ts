@@ -627,6 +627,8 @@ export const NOUN_TARGET_GRAVEYARD_CARD = defineRule<IrNoun>({
   cites: ['CR 404.1 (Graveyard)', 'CR 115.1 (Targets)'],
   examples: [
     'target card from a graveyard',
+    // Bladewing the Risen (CR 205.3m): a permanent card that has the creature type.
+    'target Dragon permanent card from your graveyard',
     'target creature card from your graveyard',
     // Ruxa, Patient Professor (CR 113.12): a card with no rules text at all.
     'target creature card with no abilities from your graveyard',
@@ -683,6 +685,8 @@ export const NOUN_TARGET_GRAVEYARD_CARD = defineRule<IrNoun>({
     'target instant or sorcery card with mana value less than or equal to his power from your graveyard',
   ],
   rejects: [
+    'target Dragon permanent from your graveyard',
+    'target Saga permanent card from your graveyard',
     "target creature card with power less than ~'s",
     'target creature card with lesser power',
     'target creature card with greater power from your graveyard',
