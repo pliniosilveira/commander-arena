@@ -77,4 +77,3 @@ Mainboard
 1x Yavimaya Elder
 8x Forest
 8x Island
-
