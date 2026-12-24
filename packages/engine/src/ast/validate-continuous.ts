@@ -81,6 +81,9 @@ function checkGrantAbility(
   scope: Scope,
   out: AstIssue[],
 ): void {
+  if (e.whileHasCounter !== undefined && e.duration !== 'permanent') {
+    issue(out, `${path}.duration`, 'whileHasCounter goes with the duration permanent');
+  }
   if (e.duration === 'untilEndOfTurn' || e.duration === 'untilYourNextTurn') {
     if (!Array.isArray(e.abilities) || e.abilities.length === 0) {
       issue(out, `${path}.abilities`, 'a grant gives at least one ability');
@@ -153,6 +156,9 @@ function checkGrantAbility(
   if (!Array.isArray(e.abilities) || e.abilities.length === 0) {
     issue(out, `${path}.abilities`, 'a grant gives at least one ability');
     return;
+  }
+  if (e.whileHasCounter !== undefined) {
+    checkWhileHasCounter(e.whileHasCounter, e.duration, path, out);
   }
   e.abilities.forEach((a, i) => {
     // CR 613.1f, 605.1a, 611.2a: "becomes a Treasure artifact with \"{T}, Sacrifice this artifact: Add one mana of any color\"": a mana ability given for good.

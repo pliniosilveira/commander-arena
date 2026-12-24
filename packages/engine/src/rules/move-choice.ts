@@ -333,6 +333,16 @@ export function runChooseMove(
         instruction.withCounters,
       ).map((i) => {
         if (i.kind !== 'move') return i;
+        // CR 406.3 (Kheru Mind-Eater): a card exiled face down from a choice; its linked permanent may let its controller look.
+        if (instruction.faceDown === true && instruction.to === 'exile') {
+          return {
+            ...i,
+            faceDown: true as const,
+            ...(instruction.linkTo === undefined
+              ? {}
+              : { linkTo: instruction.linkTo, linkedLook: true as const }),
+          };
+        }
         // CR 400.7: "put onto the battlefield with this ability": the permanent remembers the source.
         if (instruction.putWith !== undefined) return { ...i, putWith: instruction.putWith };
         // CR 607.2a: "exiled with this Saga": the permanent remembers the card.

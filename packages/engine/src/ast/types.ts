@@ -7141,6 +7141,12 @@ export type Effect =
        */
       readonly to: 'hand' | 'graveyard' | 'library' | 'battlefield' | 'exile' | 'command';
       /**
+       * "That player exiles a card from their hand face down" (Kheru Mind-Eater, CR 406.3): the card is exiled face down and nobody may look at it, except that with `linked` the player who
+       * controls the permanent may look at it (and goes on being allowed, CR 406.3) when the permanent has a `playFromLinkedExile` with `mayLook`. Only with `to` `exile` and a choice of
+       * cards, with no `players` and no `until`.
+       */
+      readonly faceDown?: true;
+      /**
        * "Exile a creature or planeswalker card from each graveyard ... cards exiled with this Saga" (King Narfi's Betrayal, CR 607.2a): the cards exiled are remembered by the permanent the ability
        * belongs to, as `exile.linked` does, for `linkedExile`. Only with `to` `exile` and a `choose` selector, in an ability of a permanent.
        */
@@ -8030,6 +8036,11 @@ export type Effect =
        * `cantBeSacrificed` only, which lasts through the end of the next turn of the controller of the effect that comes after this moment (as `gainControl`'s duration of that name).
        */
       readonly duration: 'untilEndOfTurn' | 'untilYourNextTurn' | 'untilEndOfYourNextTurn' | 'permanent';
+      /**
+       * "For as long as that creature has a bounty counter on it, it has \"...\"" (Mathas, Fiend Seeker, CR 611.2b, 122.1, 613.1f): each permanent with a counter of this kind as the effect
+       * begins has the abilities only while it is on the battlefield with such a counter, and for good no longer once it stops; a permanent with none gets nothing. With `duration` `permanent`.
+       */
+      readonly whileHasCounter?: string;
     }
   /**
    * "Target creature gains flying until end of turn": layer 6 (CR 613.1f), a keyword without parameters. D-451 (CR 702.16): or a protection, from named colors
@@ -16611,6 +16622,11 @@ export type StaticEffect =
    */
   | {
       readonly kind: 'playFromLinkedExile';
+      /**
+       * "You may look at cards exiled with this creature" (Kheru Mind-Eater, CR 406.3, 607.2a): the controller of the permanent may look at the cards it exiles face down as they are exiled,
+       * and a player who later takes control of it may look at them too.
+       */
+      readonly mayLook?: true;
       /**
        * "You may play cards exiled with ~, and you may spend mana as though it were mana of any color to cast those spells." (the emblem of Tibalt, Cosmic Impostor, CR 609.4b): the mana
        * to cast a spell with this permission (not used up, unlike `turnPlayer`) may be spent as though it were mana of any color.

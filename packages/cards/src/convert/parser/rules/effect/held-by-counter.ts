@@ -5,6 +5,7 @@
 import { fail, literal, pattern, sequence } from '../../combinators';
 import type { IrArg, IrNameArg, IrNoun } from '../../ir/types';
 import { defineRule, family } from '../registry';
+import { readQuotedAbility } from '../static/quoted';
 import { type Clauses, makeClause } from './operands';
 
 const ID = 'effect.held-by-counter';
@@ -92,4 +93,66 @@ export const EFFECT_HELD_BY_COUNTER = defineRule<Clauses>({
   },
 });
 
-export const HELD_BY_COUNTER_EFFECT_RULES = [EFFECT_HELD_BY_COUNTER];
+const ABILITY_ID = 'effect.ability-while-counter';
+
+/**
+ * `effect.ability-while-counter`: "For as long as that creature has a bounty counter on it, it has \"When this creature dies, each opponent draws a card and gains 2 life.\""
+ * (Mathas, Fiend Seeker; CR 611.2b, 122.1, 613.1f): the creature an instruction before it named has the quoted ability only while it has a counter of the kind. The engine's `grantAbility`
+ * with `whileHasCounter`. Not read: another subject than "that creature", "a" counter of no kind, "gains" for "has", a keyword, a quoted ability that is not triggered or activated.
+ */
+export const EFFECT_ABILITY_WHILE_COUNTER = defineRule<Clauses>({
+  id: ABILITY_ID,
+  family: 'effect',
+  leading: ['for'],
+  cites: [
+    'CR 611.2b (Continuous Effects)',
+    'CR 122.1 (Counters)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+  ],
+  examples: [
+    'For as long as that creature has a bounty counter on it, it has "When ~ dies, each opponent draws a card and gains 2 life."',
+  ],
+  rejects: [
+    'For as long as target creature has a bounty counter on it, it has "When ~ dies, draw a card."',
+    'For as long as that creature has a counter on it, it has "When ~ dies, draw a card."',
+    'For as long as that creature has a bounty counter on it, it gains "When ~ dies, draw a card."',
+    'For as long as that creature has a bounty counter on it, it has flying',
+    'For as long as that creature has a bounty counter on it, it has "Flying."',
+    'as long as that creature has a bounty counter on it, it has "When ~ dies, draw a card."',
+  ],
+  parse: (ctx, pos) => {
+    const head = sequence(
+      literal('for as long as '),
+      family<IrNoun>('noun', { only: ['noun.that-object'] }),
+      pattern(/ has an? ([a-z]+) counter on it, it has /iu),
+    )(ctx, pos);
+    if (!head.ok) return head;
+    const [, subject, counter] = head.value;
+    if (!/^that creature$/iu.test(subject.filter.raw)) return fail(ctx, pos);
+    const quoted = readQuotedAbility(ctx, head.pos, { mana: false });
+    if (!quoted.ok) return quoted;
+    const kind = quoted.value.ability.kind;
+    if (kind !== 'triggered' && kind !== 'activated') return fail(ctx, pos);
+    const span = { start: pos, end: quoted.pos };
+    const named: IrNameArg = {
+      kind: 'name',
+      name: (counter[1] ?? '').toLowerCase(),
+      span,
+      rule: ABILITY_ID,
+    };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          ABILITY_ID,
+          'grantAbilityWhileCounter',
+          { objects: subject, counter: named, ability: quoted.value },
+          span,
+        ),
+      ],
+      pos: quoted.pos,
+    };
+  },
+});
+
+export const HELD_BY_COUNTER_EFFECT_RULES = [EFFECT_HELD_BY_COUNTER, EFFECT_ABILITY_WHILE_COUNTER];

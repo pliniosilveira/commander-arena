@@ -954,6 +954,11 @@ export const EFFECT_FOR_EACH_CREATE = defineRule<Clauses>({
       /for each [a-z]+ you control, create a token that['’]s a copy of it(?:\.|$)/iu,
     )(ctx, pos);
     if (itself.ok) return fail(ctx, pos);
+    // Kindred Charge: "for each creature you control of the chosen type, create a token that's a copy of that creature" is `effect.copy-each-creature-of-chosen-type`'s.
+    const chosenType = pattern(
+      /for each creature you control of the chosen type, create a token that['’]s a copy of that creature/iu,
+    )(ctx, pos);
+    if (chosenType.ok) return fail(ctx, pos);
     const r = sequence(
       // Quiet: "For each 1 damage prevented this way, create ..." stops where the older rules stop (at "For each").
       quiet(family<IrAmount>('amount', { only: FOR_EACH_AMOUNTS })),

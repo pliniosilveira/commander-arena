@@ -1476,6 +1476,9 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
       if (s.anyManaColor !== undefined && s.anyManaColor !== true) {
         issue(out, `${path}.anyManaColor`, 'anyManaColor must be true when present');
       }
+      if (s.mayLook !== undefined && s.mayLook !== true) {
+        issue(out, `${path}.mayLook`, 'mayLook must be true when present');
+      }
       if (s.turnPlayer !== undefined) {
         const tp = s.turnPlayer as { anyManaColor?: unknown };
         if (typeof tp !== 'object' || tp === null) {
