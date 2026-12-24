@@ -668,6 +668,13 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'energyPaidOrLostThisTurn' }, rule };
     }
+    case 'revealedCard': {
+      // CR 608.2h, 701.20a (Disaster Radius): only a spell's own text has the card its additional cost revealed; `validateCard` checks the face lists that cost.
+      if (ctx.owner !== 'spell') return { ok: false, needs: [], at: amount.span, rule };
+      const blocked = needs('revealedCard');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'revealedCard', stat: amount.stat }, rule };
+    }
     case 'greatestNoted':
       // Only a defined power or toughness reads the notes (`lowerDefinedPt`); anywhere else it is not lowered.
       return { ok: false, needs: [], at: amount.span, rule };
@@ -1153,6 +1160,15 @@ export function lowerAmount(
         return { ok: true, value: { kind: 'commanderCasts', player: player.value }, rule };
       }
       return { ok: true, value: { kind: 'commanderCasts' }, rule };
+    }
+    case 'greatestLifeTotal': {
+      const blocked = needs('greatestLifeTotal');
+      if (blocked !== null) return blocked;
+      return {
+        ok: true,
+        value: { kind: 'greatestLifeTotal', players: { kind: 'eachPlayer' } },
+        rule,
+      };
     }
     case 'lifeTotalOf': {
       const blocked = needs('lifeTotalOf');
@@ -2220,6 +2236,7 @@ export const AMOUNT_NEEDS = [
   'amount:creaturesDealtCombatDamageThisTurn',
   'amount:opponentsAttackedThisTurn',
   'amount:energyPaidOrLostThisTurn',
+  'amount:revealedCard',
   'amount:experienceCounters',
   'amount:radCounters',
   'amount:energyCounters',
@@ -2241,6 +2258,7 @@ export const AMOUNT_NEEDS = [
   'amount:commanderManaValue',
   'amount:commanderCasts',
   'amount:lifeTotalOf',
+  'amount:greatestLifeTotal',
   'amount:cardsInLibraryOf',
   'amount:damageDealtToThisTurn',
   'amount:damageToThisThisTurn',

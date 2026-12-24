@@ -355,6 +355,7 @@ export const EFFECT_LIFE_TOTAL_BECOMES = defineRule<Clauses>({
     "target player's life total becomes 1",
     "target opponent's life total becomes 1",
     "target player's life total becomes 10",
+    "each player's life total becomes the highest life total among all players",
     'target player\u2019s life total becomes 1',
   ],
   rejects: [
@@ -373,7 +374,13 @@ export const EFFECT_LIFE_TOTAL_BECOMES = defineRule<Clauses>({
       sequence(
         family<IrNoun>('noun', { only: ['noun.player'] }),
         pattern(/['\u2019]s life total becomes /iu),
-        NUMBER,
+        choice(
+          NUMBER,
+          map(
+            spanned(pattern(/the highest life total among all players(?![\p{L}\p{N}])/iu)),
+            ({ span }): IrAmount => ({ kind: 'greatestLifeTotal', span }),
+          ),
+        ),
       ),
       ([player, , amount]) => ({ player, amount }),
     ),

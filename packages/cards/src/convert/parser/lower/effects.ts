@@ -18,6 +18,7 @@ import type {
   PlayerSelector,
   TargetSpec,
   TokenDefinition,
+  TokenSpec,
 } from '@commander-arena/engine';
 import type { IrClause, IrManaSpec, IrNoun, IrToken, IrZoneSpec } from '../ir/types';
 import { keywordKind, landwalkOf, plainKeyword } from '../rules/keyword/vocabulary';
@@ -2390,31 +2391,44 @@ const PREVENT_DAMAGE_PER_PREVENTED: Lowering<IrClause, Effects> = {
     if (prevented?.kind !== 'preventDamage' || others.length > 0) return failure(clause);
     const { duration: _duration, ...tokenClause } = clause;
     void _duration;
-    const made = lowerCreateToken({ ...tokenClause, verb: 'createToken', args: { token } }, ctx);
-    if (!made.ok) return made;
-    const [created, ...more] = made.value;
-    if (
-      created?.kind !== 'createToken' ||
-      more.length > 0 ||
-      created.count !== 1 ||
-      created.controller !== undefined ||
-      created.tapped !== undefined ||
-      created.attacking !== undefined ||
-      created.forEachOpponent !== undefined ||
-      (created.token.kind !== 'custom' && created.token.kind !== 'preset') ||
-      (created.token.kind === 'custom' && created.token.ptAmount !== undefined)
-    ) {
-      return failure(clause);
-    }
-    const blocked = missingFeatures(['effect:createToken']);
-    if (blocked.length > 0) return failure(clause, blocked);
+    const created = lowerPerPreventedToken(
+      { ...tokenClause, verb: 'createToken', args: { token } },
+      ctx,
+    );
+    if (!created.ok) return created;
     return {
       ok: true,
-      value: [{ ...prevented, perPrevented: { token: created.token } }],
+      value: [{ ...prevented, perPrevented: { token: created.value } }],
       rule: clause.rule,
     };
   },
 };
+
+/** The one token a `createToken` clause makes for each 1 damage prevented (CR 615.5, 111.2): a predefined or described kind with no count, controller or entry condition of its own. */
+export function lowerPerPreventedToken(
+  clause: IrClause,
+  ctx: LowerContext,
+): LowerResult<Extract<TokenSpec, { kind: 'preset' | 'custom' }>> {
+  const made = lowerCreateToken(clause, ctx);
+  if (!made.ok) return made;
+  const [created, ...more] = made.value;
+  if (
+    created?.kind !== 'createToken' ||
+    more.length > 0 ||
+    created.count !== 1 ||
+    created.controller !== undefined ||
+    created.tapped !== undefined ||
+    created.attacking !== undefined ||
+    created.forEachOpponent !== undefined ||
+    (created.token.kind !== 'custom' && created.token.kind !== 'preset') ||
+    (created.token.kind === 'custom' && created.token.ptAmount !== undefined)
+  ) {
+    return failure(clause);
+  }
+  const blocked = missingFeatures(['effect:createToken']);
+  if (blocked.length > 0) return failure(clause, blocked);
+  return { ok: true, value: created.token, rule: clause.rule };
+}
 
 /**
  * "Prevent all damage that would be dealt by creatures this turn. You gain life equal to the damage prevented this way." (issue 1052, Chant of Vitu-Ghazi; CR 615.5, 119.9): the shield

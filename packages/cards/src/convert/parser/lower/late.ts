@@ -3,8 +3,8 @@
  * one read their bodies with the clause lowerings (`effects.ts`), and the clause that creates a token with an ability in quotes lowers that ability
  * with them. The boundary rules forbid the cycle, so `index.ts`, which sits above all of them, registers the two as the module is loaded.
  */
-import type { Ability } from '@commander-arena/engine';
-import type { IrAbility } from '../ir/types';
+import type { Ability, TokenSpec } from '@commander-arena/engine';
+import type { IrAbility, IrClause } from '../ir/types';
 import type { LowerContext, LowerResult } from './types';
 
 export interface LateLowerers {
@@ -20,6 +20,11 @@ export interface LateLowerers {
   readonly replacement: (
     ability: Extract<IrAbility, { kind: 'replacement' }>,
   ) => LowerResult<readonly Ability[]>;
+  /** The token a static prevention makes for each 1 damage it prevents (CR 615.5), read as a `createToken` clause is. */
+  readonly preventedToken: (
+    clause: IrClause,
+    ctx: LowerContext,
+  ) => LowerResult<Extract<TokenSpec, { readonly kind: 'preset' | 'custom' }>>;
   /** The static ability of an emblem (stage P47, D-201). */
   readonly static: (
     ability: Extract<IrAbility, { kind: 'static' }>,

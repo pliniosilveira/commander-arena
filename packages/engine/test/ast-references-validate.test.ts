@@ -115,6 +115,7 @@ describe('amounts that read an object', () => {
       'lifeTotalOf',
       // CR 119.7: the difference between two players' life totals (Profane Transfusion).
       'lifeTotalDifference',
+      'greatestLifeTotal',
       'cardsInLibraryOf',
       'damageDealtToThisTurn',
       'greatestCountOfAnOpponent',

@@ -62,6 +62,7 @@ import { PLAYERS_WITH_COUNT_AMOUNT_RULES } from './players-with-count';
 import { POISON_COUNTERS_AMOUNT_RULES } from './poison-counters';
 import { QUANDRIX_G_AMOUNT_RULES } from './quandrix-g';
 import { RAD_AMOUNT_RULES } from './rad';
+import { REVEALED_CARD_AMOUNT_RULES } from './revealed-card';
 import { SPELLS_CAST_EACH_AMOUNT_RULES } from './spells-cast-each';
 import { THAT_NUMBER_AMOUNT_RULES } from './that-number';
 import { THOSE_CARDS_VALUE_AMOUNT_RULES } from './those-cards-value';
@@ -664,6 +665,7 @@ export const AMOUNT_RULES = [
   ...DAMAGE_TO_OPPONENTS_AMOUNT_RULES,
   // Mariposa Military Base, Vault 12: The Necropolis (CR 122.1i, 728.1).
   ...RAD_AMOUNT_RULES,
+  ...REVEALED_CARD_AMOUNT_RULES,
   // Lumbering Megasloth: "for each counter among players and permanents".
   ...COUNTERS_EVERYWHERE_AMOUNT_RULES,
   // Party (CR 700.8): "for each creature in your party".
