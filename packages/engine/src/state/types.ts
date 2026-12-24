@@ -1851,6 +1851,8 @@ export type Instruction =
       readonly asVoter?: { readonly first: boolean };
       /** `chooseObjects.perPlayer` (CR 101.4): `seat` chooses, the filter is read for the controller, and the choice joins what `id` already names (`first` starts it afresh). */
       readonly joined?: { readonly first: boolean };
+      /** `chooseObjects.unchosen` (CR 608.2c): what `id` already names is no candidate, unless this choice is the `first`. */
+      readonly unchosen?: true;
       /** `chooseObjects.perChoice` (CR 101.4): the candidates are the permanents of `seat` the filter matches, `seat` is not the chooser, and the choice joins what `id` already names (`first` starts it afresh). */
       readonly ofPlayer?: { readonly seat: SeatId; readonly first: boolean };
       /** `chooseObjects.fromChosen` (Benthic Anomaly): the candidates are only the objects remembered under this id. */
@@ -2937,6 +2939,8 @@ export type Instruction =
       readonly leave?: number;
       /** "Discards their hand" (`discard.hand`, CR 701.9a): the whole hand of `seat` as the instruction comes up; `count` is unread. */
       readonly hand?: true;
+      /** `discard.revealsHand` (CR 701.20a): the hand is revealed as the cards are discarded. */
+      readonly revealsHand?: true;
       /** The creature that connives (CR 701.50a, 701.50d, D-209): each nonland card discarded puts a +1/+1 counter on it, if it is still on the battlefield. */
       readonly conniver?: ObjectId;
       readonly chosen: readonly ObjectId[] | null;

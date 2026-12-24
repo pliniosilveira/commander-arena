@@ -39,6 +39,7 @@ import {
   WHEN_THAT_CREATURE_DIES_RETURN_TAPPED,
 } from './segment-counter-group-a';
 import { DAMAGE_MULTIPLIER_SPELL } from './segment-damage-multiplier';
+import { SEARCH_BECOME_COPY_TRIPLE_JOINS, SPARE_ONE_DESTROY_REST_JOIN } from './segment-draconic-d';
 import {
   EXILE_INSTEAD_RETURN_PAIR_JOINS,
   EXILE_INSTEAD_RETURN_SPELL,
@@ -2939,6 +2940,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         ...ASSIMILATE_TRIPLE_JOINS,
         ...SEARCH_INSTEAD_TRIPLE_JOINS,
         ...SEARCH_COUNTED_SPLIT_TRIPLE_JOINS,
+        ...SEARCH_BECOME_COPY_TRIPLE_JOINS,
         ...REVEAL_UNTIL_TRIPLE_JOINS,
         ...PAY_IF_ATTACHED_TRIPLE_JOINS,
         ...LOOK_PAY_LIFE_TRIPLE_JOINS,
@@ -3418,6 +3420,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...KEYWORD_CARDS_PAIR_JOINS,
           ...KEYWORD_GAIN_PAIR_JOINS,
           ...UNTAP_ANIMATE_PAIR_JOINS,
+          SPARE_ONE_DESTROY_REST_JOIN,
           ...FORETELL_PAIR_JOINS,
           ...UNDEAD_UNLEASHED_F_JOINS,
           ...CAST_ELSEWHERE_PAIR_JOINS,
