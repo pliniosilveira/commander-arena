@@ -133,7 +133,7 @@ Everything here is read and refused, or unread, so the card stays unsupported an
 
 ## Design-only items
 
-Designs for unbuilt alternative costs and keyword actions: old decision log D-117 (see `AGENTS.md`, "Documentation duties").
+Unbuilt alternative cost and keyword action designs: decision log D-117.
 
 ## Unread wordings and small limits
 
