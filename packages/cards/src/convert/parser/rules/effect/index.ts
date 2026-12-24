@@ -174,6 +174,7 @@ import { DIVIDED_INSTEAD_EFFECT_RULES } from './divided-instead';
 import { DO_ALL_ABOVE_EFFECT_RULES } from './do-all-above';
 import { EFFECT_DO_THE_SAME_FOR } from './do-the-same-for';
 import { DOD_STATICS_EFFECT_RULES } from './dod-statics';
+import { DRACONIC_D_EFFECT_RULES } from './draconic-d';
 import { DRAGON_EFFECT_RULES } from './dragons';
 import { DRAGON_LIBRARY_EFFECT_RULES } from './dragons-more';
 import { DRAW_COMMANDER_CASTS_EFFECT_RULES } from './draw-commander-casts';
@@ -2372,6 +2373,8 @@ export const EFFECT_RULES = [
   ...LOOK_PUT_BACK_EFFECT_RULES,
   EFFECT_REVEAL_HAND_CHOOSE_DISCARD,
   ...VALKI_EFFECT_RULES,
+  // Draconic Domination group D: the discard of the chosen color, the spared permanents and the search that copies; they start like other rules and are tried first.
+  ...DRACONIC_D_EFFECT_RULES,
   // Ahoy Mateys deck, group 10: "each creature that convoked ~ connives" and the reveal of each player's top card with a token for each nonland card; they start like other rules on "each" and are tried first.
   ...AHOY_G10_EFFECT_RULES,
   // The keyword action recruit (The Queen of Dale): "you recruit" starts like the plain "you ..." rules and is tried first.

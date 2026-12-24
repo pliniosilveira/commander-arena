@@ -2519,6 +2519,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'discardTogether',
     // CR 701.9 (Cathartic Pyre): "discard up to two cards" (`discard.upTo`).
     'discardUpTo',
+    // CR 701.20a, 701.9 (Crosis): "reveals their hand and discards all cards of that color" (`discard.revealsHand`, `discard.cards` with `hand`).
+    'discardRevealsHand',
+    // CR 608.2c (Fortunate Few): "that hasn't been chosen this way" (`chooseObjects.unchosen`).
+    'chooseObjectsUnchosen',
     // D-139: "two or more colors" (`ObjectFilter.colorCount`).
     'colorCount',
     // Zimone's Hypothesis: "power of the chosen quality" (`ObjectFilter.powerParity`).
@@ -4840,6 +4844,10 @@ export const SELECTOR_KINDS = [
   'discardTogether',
   /** "Discard up to two cards" (CR 701.9, 107.1c, Cathartic Pyre): the player chooses none to N, the engine's `discard.upTo`. */
   'discardUpTo',
+  /** "Reveals their hand and discards all cards of that color" (CR 701.20a, 701.9): the engine's `discard.revealsHand` with `cards`. */
+  'discardRevealsHand',
+  /** "That hasn't been chosen this way" (CR 608.2c): the engine's `chooseObjects.unchosen`. */
+  'chooseObjectsUnchosen',
   /** "Permanents that are two or more colors", "monocolored" (CR 105.2, D-139): the engine's `ObjectFilter.colorCount`. */
   'colorCount',
   /** "Each creature with an odd power" (Zimone's Hypothesis): the engine's `ObjectFilter.powerParity`. */

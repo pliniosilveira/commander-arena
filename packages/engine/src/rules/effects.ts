@@ -554,6 +554,12 @@ export function runInstruction(
       .filter(
         (id) =>
           (among === null || among.has(id)) &&
+          // CR 608.2c (Fortunate Few): "that hasn't been chosen this way".
+          !(
+            instruction.unchosen === true &&
+            instruction.joined?.first !== true &&
+            res.chosenObjects?.[instruction.id]?.includes(id) === true
+          ) &&
           matchesFilter(
             state,
             getObject(state, id),
@@ -1663,8 +1669,18 @@ function runEffect(
           (seat) => !getSeat(state, seat).hasLost,
         );
         // CR 101.4 (The Horus Heresy): "starting with you" puts the controller first; otherwise the next opponent is first and the controller last.
+        // CR 101.4 (Fortunate Few): "you choose, then each other player": the others follow in APNAP order, the active player first.
         const starting =
-          effect.startingWithYou === true ? order : [...order.slice(1), ...order.slice(0, 1)];
+          effect.unchosen === true
+            ? [
+                ctx.controller,
+                ...seatsInOrder(state, state.turn.activeSeat).filter(
+                  (seat) => seat !== ctx.controller && !getSeat(state, seat).hasLost,
+                ),
+              ]
+            : effect.startingWithYou === true
+              ? order
+              : [...order.slice(1), ...order.slice(0, 1)];
         return done(
           state,
           [],
@@ -1675,6 +1691,8 @@ function runEffect(
             count: effect.count,
             ...(effect.exactly === true ? { exactly: true as const } : {}),
             seat,
+            ...(effect.byChoosingPlayer === true ? { asChooser: true as const } : {}),
+            ...(effect.unchosen === true ? { unchosen: true as const } : {}),
             joined: { first: i === 0 },
             chosen: null,
           })),
@@ -6525,6 +6543,7 @@ function runEffect(
           ...(effect.upTo === true ? { upTo: true as const } : {}),
           ...(wholeHand ? { hand: true as const } : {}),
           ...(effect.random === true ? { random: true as const } : {}),
+          ...(effect.revealsHand === true ? { revealsHand: true as const } : {}),
           ...(effect.unless === undefined ? {} : { unless: effect.unless }),
           ...(group === undefined ? {} : { together: group }),
           chosen: null,

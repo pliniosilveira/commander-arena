@@ -12,6 +12,7 @@
  *   discarding player chooses which.
  */
 import type { ObjectFilter } from '../ast/types';
+import type { Color } from '../characteristics';
 import { LAND_TYPES } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
 import { shuffle } from '../rng';
@@ -485,7 +486,14 @@ export function runDiscard(
               state,
               card,
               { ...instruction.cards, zone: 'hand' },
-              { controller: seat, source: res.source },
+              {
+                controller: seat,
+                source: res.source,
+                // CR 608.2d (Crosis): "of that color", the color "choose a color" chose as this resolves.
+                ...(res.chosenColor === undefined
+                  ? {}
+                  : { sourceChosen: { color: res.chosenColor as Color } }),
+              },
             )
           );
         });
@@ -596,6 +604,22 @@ export function runDiscard(
   }
   let next = random === null ? state : { ...state, rng: random.rng };
   const events: GameEvent[] = [];
+  // CR 701.20a (Crosis): "reveals their hand", shown before any card leaves it.
+  if (instruction.revealsHand === true) {
+    const shown = hand.flatMap((id) => {
+      const card = state.objects[id];
+      return card?.card == null ? [] : [{ card: card.card, name: derive(state, card).name }];
+    });
+    if (shown.length > 0) {
+      events.push({
+        kind: 'cardsRevealed',
+        seat,
+        cards: shown.map((c) => c.card),
+        names: shown.map((c) => c.name),
+        from: 'hand',
+      });
+    }
+  }
   let discardedCards = 0;
   let discardedCreatures = 0;
   let discardedSpells = 0;
@@ -741,7 +765,10 @@ export function runDiscard(
       // Issue 279: this player's own number; the resolution keeps the greatest of them (`stack.ts`).
       discardedMost: discardedCards,
       ...(discardedCards > 0 ? { discardedBy: [seat] } : {}),
-      ...(instruction.hand === true ? { discardedHandBy: [seat] } : {}),
+      // "Discarded their hand" is not a discard of only some cards of it (`cards`).
+      ...(instruction.hand === true && instruction.cards === undefined
+        ? { discardedHandBy: [seat] }
+        : {}),
     },
   };
 }
