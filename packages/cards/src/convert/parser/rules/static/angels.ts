@@ -4,7 +4,7 @@
  * damage that would be dealt to ~.", CR 615.1) and a card that can't be cast early ("You can't cast ~ during your first, second, or third
  * turns of the game.", CR 101.2). Each is one whole line (the rest of the slice is in `angels-play.ts`).
  */
-import { fail, literal, type Parser, pattern, sequence } from '../../combinators';
+import { choice, fail, literal, type Parser, pattern, sequence } from '../../combinators';
 import type { IrStatic } from '../../ir/types';
 import { defineRule, quietly, spanned } from '../registry';
 import { staticOf, subjectNoun } from './angels-words';
@@ -610,9 +610,10 @@ export const STATIC_DRAW_LIMIT = defineRule<IrStatic>({
 });
 
 /**
- * `static.prevent-damage-to-self-remove-counter`: "If ~ would be dealt damage, prevent that damage and remove a +1/+1 counter from it."
- * (issue 159, Unbreathing Horde; CR 615.1, 615.6, 122.1): a static ability of the permanent that prevents all the damage dealt to it and
- * removes one counter for each damage event it prevents. Only a power and toughness counter, one of them, from the permanent itself.
+ * `static.prevent-damage-to-self-remove-counter`: "If ~ would be dealt damage, prevent that damage and remove a +1/+1 counter from it." (issue 159, Unbreathing Horde) and the
+ * two-sentence wording of the Phantom creatures, "If damage would be dealt to ~, prevent that damage. Remove a +1/+1 counter from ~." (CR 615.1, 615.5, 615.6, 122.1): a static
+ * ability of the permanent that prevents all the damage dealt to it and removes one counter each time it prevents damage (one for all the sources that would deal damage at the same
+ * time, CR 510.2). Only a power and toughness counter, one of them, from the permanent itself.
  */
 export const STATIC_PREVENT_DAMAGE_TO_SELF_REMOVE_COUNTER = defineRule<IrStatic>({
   id: 'static.prevent-damage-to-self-remove-counter',
@@ -620,6 +621,7 @@ export const STATIC_PREVENT_DAMAGE_TO_SELF_REMOVE_COUNTER = defineRule<IrStatic>
   leading: ['if'],
   cites: [
     'CR 615.1 (Prevention Effects)',
+    'CR 615.5 (Prevention Effects)',
     'CR 615.6 (Prevention Effects)',
     'CR 122.1 (Counters)',
     'CR 604.1 (Handling Static Abilities)',
@@ -627,6 +629,7 @@ export const STATIC_PREVENT_DAMAGE_TO_SELF_REMOVE_COUNTER = defineRule<IrStatic>
   examples: [
     'If ~ would be dealt damage, prevent that damage and remove a +1/+1 counter from it.',
     'If ~ would be dealt damage, prevent that damage and remove a -1/-1 counter from it.',
+    'If damage would be dealt to ~, prevent that damage. Remove a +1/+1 counter from ~.',
   ],
   rejects: [
     'If ~ would be dealt damage, prevent that damage and remove a +1/+1 counter from it',
@@ -636,17 +639,31 @@ export const STATIC_PREVENT_DAMAGE_TO_SELF_REMOVE_COUNTER = defineRule<IrStatic>
     'If ~ would be dealt combat damage, prevent that damage and remove a +1/+1 counter from it.',
     'If you would be dealt damage, prevent that damage and remove a +1/+1 counter from it.',
     'If ~ would be dealt damage, prevent that damage and remove a +1/+1 counter from it and draw a card.',
+    'If damage would be dealt to ~, prevent that damage. Remove two +1/+1 counters from ~.',
+    'If damage would be dealt to ~, prevent that damage. Remove a charge counter from ~.',
+    'If damage would be dealt to you, prevent that damage. Remove a +1/+1 counter from ~.',
+    'If damage would be dealt to ~, prevent that damage. Remove a +1/+1 counter from another creature.',
   ],
   parse: (ctx, pos) => {
     const r = sequence(
-      literal('if '),
-      spanned(literal('~')),
-      literal(' would be dealt damage, prevent that damage and remove a '),
-      pattern(/([+-]1\/[+-]1) counter from it/iu),
+      choice(
+        sequence(
+          literal('if '),
+          spanned(literal('~')),
+          literal(' would be dealt damage, prevent that damage and remove a '),
+          pattern(/([+-]1\/[+-]1) counter from it/iu),
+        ),
+        sequence(
+          literal('if damage would be dealt to '),
+          spanned(literal('~')),
+          literal(', prevent that damage. remove a '),
+          pattern(/([+-]1\/[+-]1) counter from ~/iu),
+        ),
+      ),
       PERIOD,
     )(ctx, pos);
     if (!r.ok) return r;
-    const [, self, , counter] = r.value;
+    const [[, self, , counter]] = r.value;
     return {
       ok: true,
       value: staticOf(
