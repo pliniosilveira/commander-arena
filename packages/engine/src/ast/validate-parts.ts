@@ -16489,6 +16489,27 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.awayFromYou`, 'awayFromYou is true when present');
       }
       break;
+    case 'limitBlockers':
+      checkPlayerSelector(e.players, `${path}.players`, scope, out);
+      if (typeof e.max !== 'number' || !Number.isInteger(e.max) || e.max < 1) {
+        issue(out, `${path}.max`, 'the limit is a positive number of creatures');
+      }
+      if (e.duration !== 'thisCombat') {
+        issue(out, `${path}.duration`, 'a blocker limit lasts for this combat');
+      }
+      break;
+    case 'requireBlockOf':
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      // CR 603.10a: "it" is the creature the trigger is about (Grappling Hook), or a creature named.
+      if (e.attacker?.kind === 'triggerSubject') {
+        checkSubjectRef(e.attacker, 'permanent', `${path}.attacker`, scope, out);
+      } else {
+        checkRef(e.attacker, 'object', `${path}.attacker`, scope, out);
+      }
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(out, `${path}.duration`, 'a block requirement lasts until end of turn');
+      }
+      break;
     case 'blockTaxThisTurn':
       // CR 509.1d (War Cadence): a mana cost, its {X} that of the ability.
       checkCosts(e.cost, `${path}.cost`, out);
@@ -16700,7 +16721,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           (child) =>
             child.kind === 'setTypes' || child.kind === 'setPt' || child.kind === 'grantKeyword',
         );
-      if (!continuousOffer && !isOneOf(kindOf(e.effect), MAY_EFFECT_KINDS)) {
+      // "You may have target creature block it this turn if able" (Grappling Hook, CR 608.2d): the offer is one requirement on a block; nothing is "done" for an "if you do" to read.
+      const requirementOffer = e.effect?.kind === 'requireBlockOf';
+      if (!continuousOffer && !requirementOffer && !isOneOf(kindOf(e.effect), MAY_EFFECT_KINDS)) {
         issue(
           out,
           `${path}.effect`,

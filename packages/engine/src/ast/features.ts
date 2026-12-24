@@ -753,6 +753,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // "Until your next turn, creatures can't attack you." (CR 508.1a, 611.2a, Chronomantic Escape).
     'creaturesCantAttackYou',
     'attackOnlyNearestOpponent',
+    // CR 509.1b (Mirri, Weatherlight Duelist): "each opponent can't block with more than one creature this combat"; CR 509.1c (Grappling Hook): "block it this turn if able".
+    'limitBlockers',
+    'requireBlockOf',
     // War Cadence (CR 509.1d, 611.2c): "This turn, creatures can't block unless their controller pays {X} for each blocking creature they control".
     'blockTaxThisTurn',
     'rememberDirection',
@@ -6313,6 +6316,8 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   requireObjectsAttackPlayer: true,
   creaturesCantAttackYou: true,
   attackOnlyNearestOpponent: true,
+  limitBlockers: true,
+  requireBlockOf: true,
   blockTaxThisTurn: true,
   rememberDirection: true,
   restrictGroup: true,

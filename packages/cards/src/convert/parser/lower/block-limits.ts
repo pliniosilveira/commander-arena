@@ -1,0 +1,61 @@
+/** Lowering of the block effects: "each opponent can't block with more than one creature this combat" (CR 509.1b) and "have target creature block it this turn if able" (CR 509.1c). */
+import type { IrClause } from '../ir/types';
+import { arg, type Effects, failure } from './clauses';
+import { missingFeatures } from './features';
+import { objectRefOf } from './nouns';
+import type { Lowering } from './types';
+
+const LIMIT_BLOCKERS: Lowering<IrClause, Effects> = {
+  head: 'limitBlockers',
+  id: 'lower.limit-blockers',
+  needs: ['effect:limitBlockers', 'selector:eachOpponent'],
+  lower(clause) {
+    const missing = missingFeatures(['effect:limitBlockers', 'selector:eachOpponent']);
+    if (missing.length > 0) return failure(clause, missing);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'limitBlockers',
+          players: { kind: 'eachOpponent' },
+          max: 1,
+          duration: 'thisCombat',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+const REQUIRE_BLOCK_OF: Lowering<IrClause, Effects> = {
+  head: 'requireBlockOf',
+  id: 'lower.require-block-of',
+  needs: ['effect:requireBlockOf', 'selector:triggerSubject'],
+  lower(clause, ctx) {
+    const objects = arg(clause, 'objects');
+    // "It" is the creature the trigger is about: the creature an Equipment or Aura is on, in a trigger about that creature (CR 603.10a).
+    if (objects?.kind !== 'noun' || !ctx.attachedTrigger) return failure(clause);
+    const missing = missingFeatures(['effect:requireBlockOf', 'selector:triggerSubject']);
+    if (missing.length > 0) return failure(clause, missing);
+    const blockers = objectRefOf(objects, ctx, {});
+    if (!blockers.ok) return blockers;
+    if (blockers.value.kind !== 'target') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'requireBlockOf',
+          objects: blockers.value,
+          attacker: { kind: 'triggerSubject' },
+          duration: 'untilEndOfTurn',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+export const BLOCK_LIMIT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  LIMIT_BLOCKERS,
+  REQUIRE_BLOCK_OF,
+];

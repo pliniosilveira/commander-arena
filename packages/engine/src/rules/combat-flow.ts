@@ -21,6 +21,7 @@ import {
   firstTaxSource,
   withAttackersTapped,
 } from './attack-tax';
+import { requiredAttackersOf } from './block-requirements';
 import { blockCostFor, blockTaxes, blockTaxSymbols } from './block-tax';
 import {
   beginFirstStrikeStep,
@@ -124,10 +125,7 @@ function attackersQuestion(state: GameState, seat: SeatId): AttackersDecision | 
     ...(limitsAgainst.length === 0
       ? {}
       : {
-          attackLimits: limitsAgainst.map((l) => ({
-            target: { kind: 'permanent' as const, object: l.permanent },
-            max: l.max,
-          })),
+          attackLimits: limitsAgainst,
         }),
     ...(attackCosts.length === 0 ? {} : { attackCosts }),
   };
@@ -249,6 +247,15 @@ function afterDeclaration(
   return ok(next.state, [...lead, ...next.events]);
 }
 
+/** CR 509.1c (`requireBlockOf`): the attackers `c` can block that it is required to block, when there is one. */
+function specificBlockRequirement(
+  state: GameState,
+  c: { blocker: ObjectId; canBlock: readonly ObjectId[] },
+): { mustBlockAttackers?: ObjectId[] } {
+  const required = requiredAttackersOf(state, c.blocker).filter((a) => c.canBlock.includes(a));
+  return required.length === 0 ? {} : { mustBlockAttackers: required };
+}
+
 function blockCandidatesWithRules(state: GameState, defender: SeatId) {
   const taxes = blockTaxes(state);
   return blockCandidates(state, defender).map((c) => ({
@@ -257,6 +264,9 @@ function blockCandidatesWithRules(state: GameState, defender: SeatId) {
     ...(hasRestriction(state, getObject(state, c.blocker), 'mustBlock') &&
     (!taxes.any || taxes.costOf(c.blocker).length === 0)
       ? { mustBlock: true as const }
+      : {}),
+    ...(!taxes.any || taxes.costOf(c.blocker).length === 0
+      ? specificBlockRequirement(state, c)
       : {}),
     // CR 509.1a: a creature that can block more than one attacker says how many (absent for the usual one).
     ...(blockLimitOf(state, getObject(state, c.blocker)) > 1
@@ -313,7 +323,9 @@ function blockDecision(
     ...(asked === defender ? {} : { defender }),
     attackers,
     candidates,
-    ...(blockersLeft(state) === null ? {} : { maxBlockers: blockersLeft(state) as number }),
+    ...(blockersLeft(state, defender) === null
+      ? {}
+      : { maxBlockers: blockersLeft(state, defender) as number }),
     ...(blockCost === null ? {} : { blockCost }),
   };
 }

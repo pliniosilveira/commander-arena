@@ -462,13 +462,13 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
       only.objects.filter.zone === 'graveyard'
         ? only
         : null;
-    // Curse of Verbosity: the clause before "does the same" was one plain draw by the controller.
-    ctx.drewCards =
-      only?.kind === 'draw' &&
-      only.player.kind === 'you' &&
-      only.upTo === undefined &&
-      only.reveal === undefined
-        ? only
+    // Curse of Verbosity, Curse of Vitality: the clause before "does the same" was one plain draw or life gain by the controller.
+    ctx.didForYou =
+      (only?.kind === 'draw' && only.upTo === undefined && only.reveal === undefined) ||
+      only?.kind === 'gainLife'
+        ? only.player.kind === 'you'
+          ? only
+          : null
         : null;
     // Issue 159: "a creature card put into a graveyard this way": the clause before it was a destroy.
     ctx.destroyed = lowered.value.length === 1 && lowered.value[0]?.kind === 'destroy';

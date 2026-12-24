@@ -651,6 +651,12 @@ export function checkStaticCondition(
     checkCondition(condition, `${path}.condition`, out);
     return;
   }
+  // CR 604.2, 508.1c (Mirri, Weatherlight Duelist): "As long as ~ is tapped, no more than one creature can attack you each combat": read as attackers and blockers are declared
+  // (`rules/combat-limits.ts`, with `staticConditionHolds`).
+  if (s?.kind === 'combatCreatureLimit') {
+    checkCondition(condition, `${path}.condition`, out);
+    return;
+  }
   if (!CONDITIONAL_STATICS.includes(s?.kind)) {
     issue(
       out,

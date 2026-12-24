@@ -69,6 +69,7 @@ import { BERSERKER_EFFECT_RULES } from './berserker';
 import { BITE_RULES, DAMAGE_AMOUNT } from './bite';
 import { BLACK_GATE_EFFECT_RULES } from './black-gate';
 import { BLIGHT_EFFECT_RULES } from './blight';
+import { BLOCK_LIMIT_EFFECT_RULES } from './block-limits';
 import { BOLSTER_EFFECT_RULES } from './bolster';
 import { BOTTOM_GRAVEYARD_EFFECT_RULES } from './bottom-graveyard';
 import { BRAINSTEALER_G9_EFFECT_RULES } from './brainstealer-g9';
@@ -2891,6 +2892,7 @@ export const EFFECT_RULES = [
   ...COUNTER_CHOICE_RULES,
   ...SEARCH_PAIR_RULES,
   ...ENCHANTED_PLAYER_EFFECT_RULES,
+  ...BLOCK_LIMIT_EFFECT_RULES,
   // Issue 160 (D-628): "Each player gains control of all creatures they own."
   ...RETURN_CONTROL_EFFECT_RULES,
   ...CONTROL_EFFECT_RULES,

@@ -2011,6 +2011,12 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
           : "That player can't attack you this combat";
       }
       return "Until your next turn, creatures can't attack you";
+    case 'limitBlockers':
+      // Mirri, Weatherlight Duelist (CR 509.1b).
+      return `Each opponent can't block with more than ${effect.max === 1 ? 'one creature' : `${effect.max} creatures`} this combat`;
+    case 'requireBlockOf':
+      // Grappling Hook (CR 509.1c).
+      return 'The target creature blocks that attacker this turn if able';
     case 'restrictGroup': {
       // Abzan Armor group A (CR 609.4, 611.2c): "Creatures you control with defender can attack this turn as though they didn't have defender".
       const group = groupPhrase(effect.creatures);

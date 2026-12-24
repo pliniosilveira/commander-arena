@@ -92,9 +92,11 @@ import {
   runCreaturesCantAttackYou,
   runDoubleTokens,
   runEntersTappedGroup,
+  runLimitBlockers,
   runRedirectOpponentTokens,
   runRequireAttack,
   runRequireAttackSource,
+  runRequireBlockOf,
   runRequireObjectsAttackPlayer,
   runRequireObjectsAttackSource,
   runRestrictGroup,
@@ -8156,6 +8158,10 @@ function runEffect(
       // CR 508.1a, 611.2a (Teyo, Geometric Tactician): a restriction on every creature, read when attackers are declared.
       return runAttackOnlyNearest(state, effect, ctx);
 
+    case 'limitBlockers':
+      return runLimitBlockers(state, effect, ctx, targets);
+    case 'requireBlockOf':
+      return runRequireBlockOf(state, effect, ctx, targets);
     case 'blockTaxThisTurn':
       // CR 509.1d, 611.2c (War Cadence): a tax on every blocker declared for the rest of the turn, read when blockers are declared.
       return runBlockTaxThisTurn(state, effect, ctx, targets);

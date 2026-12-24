@@ -932,7 +932,8 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       }
       if (
         s.against !== undefined &&
-        ((s.against !== 'this' && s.against !== 'yourPlaneswalkers') || s.what !== 'attack')
+        ((s.against !== 'this' && s.against !== 'you' && s.against !== 'yourPlaneswalkers') ||
+          s.what !== 'attack')
       ) {
         issue(
           out,

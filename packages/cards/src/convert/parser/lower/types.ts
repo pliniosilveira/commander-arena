@@ -629,10 +629,10 @@ export interface LowerContext {
    */
   returnedAllFromGraveyard: Extract<Effect, { kind: 'moveToZone' }> | null;
   /**
-   * The plain `draw` the clause before it lowered to, when it was the only effect and drew for the controller (Curse of Verbosity): "Each opponent attacking that player does the
-   * same" makes the other players draw. Null after any other clause.
+   * The plain `draw` or `gainLife` of the controller the clause before it lowered to, when it was the only effect (Curse of Verbosity, Curse of Vitality): "Each opponent attacking
+   * that player does the same" does it for the other players. Null after any other clause.
    */
-  drewCards: Extract<Effect, { kind: 'draw' }> | null;
+  didForYou: Extract<Effect, { kind: 'draw' | 'gainLife' }> | null;
   /**
    * True right after a clause that was one `moveToZone` to the hand (D-412, CR 400.7j): "If you put a Town card into your hand this way" asks about the card that move put there,
    * and "onto the battlefield this way" about a card put there; the condition is read only after the move it says (a card put into the hand is not "put onto the battlefield").
@@ -902,7 +902,7 @@ export function newContext(
     destroyed: false,
     createdToken: null,
     returnedAllFromGraveyard: null,
-    drewCards: null,
+    didForYou: null,
     movedToHand: false,
     surveiled: false,
     exiledAnyCardTypes: false,
