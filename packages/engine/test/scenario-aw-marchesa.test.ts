@@ -28,7 +28,11 @@ const rose = singleFaceCard({
       kind: 'static',
       static: {
         kind: 'grantKeyword',
-        subject: { kind: 'filter', filter: { types: ['creature'], controller: 'you' }, other: true },
+        subject: {
+          kind: 'filter',
+          filter: { types: ['creature'], controller: 'you' },
+          other: true,
+        },
         keyword: { kind: 'dethrone' },
       },
     },
@@ -73,8 +77,14 @@ function table(mine: readonly string[], lives: readonly [number, number, number]
     .life(lives[0])
     .library(...LIBRARY)
     .battlefield(ROSE, ...mine);
-  b = b.seat(1).life(lives[1]).library(...LIBRARY);
-  b = b.seat(2).life(lives[2]).library(...LIBRARY);
+  b = b
+    .seat(1)
+    .life(lives[1])
+    .library(...LIBRARY);
+  b = b
+    .seat(2)
+    .life(lives[2])
+    .library(...LIBRARY);
   const g = b.build();
   g.advanceTo('declareAttackers', { attack: false });
   return g;
@@ -107,7 +117,10 @@ describe('other creatures you control have dethrone (CR 702.105a)', () => {
 });
 
 /** Seat 0 has Marchesa and a Bolt; `label` is the creature the Bolt kills. */
-function boltGame(target: string, options: Parameters<ReturnType<typeof scenario>['battlefield']>[1]) {
+function boltGame(
+  target: string,
+  options: Parameters<ReturnType<typeof scenario>['battlefield']>[1],
+) {
   return scenario({ seats: 3 })
     .define(rose)
     .seat(0)

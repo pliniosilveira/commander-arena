@@ -54,6 +54,9 @@ export const EFFECT_MADE_TOKENS_GAIN_KEYWORDS = defineRule<Clauses>({
     // Helm of the Host (Family Matters deck, group C): "That token gains haste." with no duration.
     'that token gains haste',
     'That token gains haste',
+    // Inalla (CR 111.2, 400.7j): "The token gains haste." with no duration, the one token just made.
+    'the token gains haste',
+    'The token gains haste',
     'The token created this way gains haste',
     'they gain haste',
     'They gain haste',
@@ -80,13 +83,16 @@ export const EFFECT_MADE_TOKENS_GAIN_KEYWORDS = defineRule<Clauses>({
     'those token gain haste',
     // "That token gains haste until end of turn" is `effect.gain-keyword`'s, which also reads what the token must do.
     'that token gains haste until end of turn',
+    // "The token gains haste until end of turn" is `effect.gain-keyword-the-token`'s.
+    'the token gains haste until end of turn',
+    'the token gain haste',
     'that token gain haste',
     'that tokens gain haste',
   ],
   parse: (ctx, pos) => {
     const id = 'effect.made-tokens-gain-keywords';
     const head = pattern(
-      /(?:the token created this way (gains)|(?:they|those tokens) (gain)|(that token) gains) /iu,
+      /(?:the token created this way (gains)|(?:they|those tokens) (gain)|((?:that|the) token) gains) /iu,
     )(ctx, pos);
     if (!head.ok) return head;
     const gains = spanned(KEYWORD_WORDS)(ctx, head.pos);
@@ -102,7 +108,7 @@ export const EFFECT_MADE_TOKENS_GAIN_KEYWORDS = defineRule<Clauses>({
     if (!until.ok) return until;
     const end = until.value === null ? gains.pos : until.pos;
     if (!endsSentence(ctx, end)) return fail(ctx, pos);
-    // "That token gains ..." with a duration is `effect.gain-keyword`'s.
+    // "That token gains ..." and "the token gains ..." with a duration are `effect.gain-keyword`'s and `effect.gain-keyword-the-token`'s.
     if (head.value[3] !== undefined && until.value !== null) return fail(ctx, pos);
     const duration = until.value === null ? undefined : until.value[1];
     const words = gains.value.value;

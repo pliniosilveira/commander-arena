@@ -1485,6 +1485,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'thisExiled' }
     // Issue 89 (CR 603.4, Animate Dead): "it's on the battlefield": the permanent the trigger is about, which is the source, is still on the battlefield
     | { readonly kind: 'thisOnBattlefield' }
+    // Eminence (CR 113.6b): "~ is in the command zone or on the battlefield".
+    | { readonly kind: 'thisInCommandOrBattlefield' }
     // CR 400.7 (Frenetic Sliver): "~ is on the battlefield" read as a leading condition of an effect
     | { readonly kind: 'selfOnBattlefield' }
     // Valakut Exploration (CR 603.4, 607.2a): "there are cards exiled with ~": at least one card the permanent exiled with its linked ability is still in exile

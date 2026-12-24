@@ -6597,7 +6597,9 @@ function lowerStep(
           ((verb === 'becomesInAddition' || verb === 'grantAbilityPermanently') &&
             tail.length === 0 &&
             j === i + 2) ||
-          (makes && (verb === 'grantKeywordToMade' || verb === 'sacrificeAtEndStepMade'))
+          (makes && (verb === 'grantKeywordToMade' || verb === 'sacrificeAtEndStepMade')) ||
+          // Inalla (CR 608.2c, 603.7c): "... The token gains haste. Exile it at the beginning of the next end step.": "it" is the token the gain before it was about.
+          (verb === 'exileAtEndStep' && tail.at(-1)?.clauses[0]?.verb === 'grantKeywordToMade')
         )
       ) {
         break;

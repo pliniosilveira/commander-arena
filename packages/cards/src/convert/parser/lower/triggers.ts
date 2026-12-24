@@ -3485,6 +3485,21 @@ function lowerTriggeredAbility(
   ) {
     return failure(ability);
   }
+  // CR 113.6b (Eminence): "if ~ is in the command zone or on the battlefield" makes an ability that also works from the command zone; its trigger is about other things.
+  const eminence = JSON.stringify(interveningIf ?? null).includes('"thisInCommandOrBattlefield"');
+  if (eminence) {
+    const blockedEminence = missingFeatures(['ability:alsoFunctionsInCommandZone']);
+    if (blockedEminence.length > 0) return failure(ability, blockedEminence);
+    const self = triggers.some(
+      (t) =>
+        'what' in t &&
+        typeof t.what === 'object' &&
+        t.what !== null &&
+        'kind' in t.what &&
+        (t.what.kind === 'this' || t.what.kind === 'attached'),
+    );
+    if (self || ctx.usedGraveyardSource || fromExile) return failure(ability);
+  }
   const targets = ctx.targets.length > 0 ? { targets: [...ctx.targets] } : {};
   return {
     ok: true,
@@ -3500,6 +3515,7 @@ function lowerTriggeredAbility(
       ...(doOnce ? { doOnlyOnceEachTurn: true as const } : {}),
       ...(ctx.usedGraveyardSource ? { functionsIn: 'graveyard' as const } : {}),
       ...(fromExile ? { functionsIn: 'exile' as const } : {}),
+      ...(eminence ? { alsoFunctionsInCommandZone: true as const } : {}),
     })),
     rule: ability.trigger.rule,
   };
