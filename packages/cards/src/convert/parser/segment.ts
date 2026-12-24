@@ -730,6 +730,8 @@ const EXILE_COUNTERED_THEN_CAST =
  */
 const EXILE_COUNTERED_INSTEAD =
   /^if that spell is countered this way, exile it instead of putting it into its owner['’]s graveyard\.$/i;
+const BOTTOM_COUNTERED_INSTEAD =
+  /^if that spell is countered this way, put it on the bottom of its owner['’]s library instead of into that player['’]s graveyard\.$/i;
 const MAY_CAST_FREE_WHILE_EXILED =
   /^you may cast that card without paying its mana cost for as long as it remains exiled\.$/i;
 const CAST_FROM_AMONG_FREE = /^you may cast [^.]* from among them without paying its mana cost\.$/i;
@@ -837,6 +839,14 @@ const IF_OPPONENTS_HIGHEST_CANT_ATTACK =
 const FLIP_COIN_FOR_EACH_OPPONENT = /(?:^|, )flip a coin for each opponent you have\.$/i;
 const FOR_EACH_FLIP_YOU_WIN = /^for each flip you win, [^.]*\.$/i;
 const FOR_EACH_FLIP_YOU_LOSE = /^for each flip you lose, [^.]*\.$/i;
+/**
+ * "Return to your hand the creature card in your graveyard with the greatest power. If two or more cards are tied for greatest power, you choose one of them." (Desecrator Hag,
+ * CR 608.2d): the second sentence says how the card the first one names is chosen, one instruction (`effect.return-greatest-power-card-to-hand`).
+ */
+const RETURN_GREATEST_POWER =
+  /(?:^|, )return to your hand the creature card in your graveyard with the greatest power\.$/i;
+const TIED_FOR_GREATEST_POWER =
+  /^if two or more cards are tied for greatest power, you choose one of them\.$/i;
 const CANT_CHOOSE_TAP_IT = /^if you can['’]t choose an opponent this way, tap ~\.$/i;
 /**
  * "Mill a card and choose an opponent at random. ~ attacks that player this combat if able." (Ursine Monstrosity, CR 508.1d): the choice may follow a comma, "and" or nothing, and
@@ -3458,6 +3468,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, COUNTER_TARGET_SPELL) &&
           said(b, EXILE_COUNTERED_INSTEAD) &&
           !(c !== undefined && said(c, MAY_CAST_FREE_WHILE_EXILED))) ||
+        (said(a, COUNTER_TARGET_SPELL) && said(b, BOTTOM_COUNTERED_INSTEAD)) ||
         (said(a, SHUFFLE_THEN_REVEAL_UNTIL) && said(b, EXILE_THAT_CARD_REST_BOTTOM)) ||
         (said(a, WHENEVER_COPY_EXILED_CARD) && said(b, MAY_CAST_THE_COPY)) ||
         (said(a, MAY_CAST_IN_A_GRAVEYARD) && said(b, WHEN_CAST_IT_GAINS_ABILITIES)) ||
@@ -3601,6 +3612,14 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       b !== undefined &&
       said(a, LOOK_AT_TOP) &&
       said(b, SPLIT_THE_TOP)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+    } else if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, RETURN_GREATEST_POWER) &&
+      said(b, TIED_FOR_GREATEST_POWER)
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;

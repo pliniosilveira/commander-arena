@@ -161,6 +161,7 @@ import { SYNTHETIC_HYLDA_G2_LIST } from './synthetic-hylda-g2';
 import { SYNTHETIC_HYLDA_G3_LIST } from './synthetic-hylda-g3';
 import { SYNTHETIC_INITIATIVE_LIST } from './synthetic-initiative';
 import { SYNTHETIC_JESKAI_FLASHBACK_LIST } from './synthetic-jeskai-flashback';
+import { SYNTHETIC_JOIN_FORCES_LIST } from './synthetic-join-forces';
 import { SYNTHETIC_JUMP_START_LIST } from './synthetic-jump-start';
 import { SYNTHETIC_KEYWORD_BATCH_LIST } from './synthetic-keyword-batch';
 import { SYNTHETIC_KEYWORD_LIST } from './synthetic-keywords';
@@ -652,6 +653,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_DANITHA_G6_LIST,
   ...SYNTHETIC_DANITHA_G7_LIST,
   ...SYNTHETIC_ENERGY_LIST,
+  ...SYNTHETIC_JOIN_FORCES_LIST,
   ...SYNTHETIC_FEATHER_G2_LIST,
   ...SYNTHETIC_PARTY_LIST,
   ...SYNTHETIC_GISA_G5_LIST,

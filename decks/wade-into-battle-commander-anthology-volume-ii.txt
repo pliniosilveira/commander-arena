@@ -1,0 +1,80 @@
+Commander
+1x Kalemne, Disciple of Iroas
+
+Mainboard
+11x Plains
+14x Mountain
+1x Ancient Amphitheater
+1x Angel of Serenity
+1x Anya, Merciless Angel
+1x Arbiter of Knollridge
+1x Banishing Light
+1x Basalt Monolith
+1x Blade of Selves
+1x Blasted Landscape
+1x Borderland Behemoth
+1x Boros Cluestone
+1x Boros Garrison
+1x Boros Guildgate
+1x Boros Signet
+1x Breath of Darigaaz
+1x Coldsteel Heart
+1x Command Tower
+1x Crib Swap
+1x Curse of the Nightly Hunt
+1x Darksteel Ingot
+1x Dawnbreak Reclaimer
+1x Dawnglare Invoker
+1x Desolation Giant
+1x Disaster Radius
+1x Dream Pillager
+1x Dreamstone Hedron
+1x Drifting Meadow
+1x Earthquake
+1x Evolving Wilds
+1x Faith's Fetters
+1x Fall of the Hammer
+1x Fellwar Stone
+1x Fiery Confluence
+1x Forgotten Cave
+1x Fumiko the Lowblood
+1x Gisela, Blade of Goldnight
+1x Hamletback Goliath
+1x Hammerfist Giant
+1x Herald of the Host
+1x Hostility
+1x Hunted Dragon
+1x Inferno Titan
+1x Jareth, Leonine Titan
+1x Kalemne's Captain
+1x Lightning Greaves
+1x Loxodon Warhammer
+1x Magma Giant
+1x Magus of the Wheel
+1x Meteor Blast
+1x Mind Stone
+1x Oreskos Explorer
+1x Orim's Thunder
+1x Rite of the Raging Storm
+1x Sandstone Oracle
+1x Secluded Steppe
+1x Seer's Sundial
+1x Smoldering Crater
+1x Sol Ring
+1x Staff of Nin
+1x Stinkdrinker Daredevil
+1x Stoneshock Giant
+1x Sun Titan
+1x Sunrise Sovereign
+1x Taurean Mauler
+1x Terramorphic Expanse
+1x Thought Vessel
+1x Thundercloud Shaman
+1x Urza's Incubator
+1x Victory's Herald
+1x Vivid Crag
+1x Vivid Meadow
+1x Warchief Giant
+1x Warstorm Surge
+1x Wind-Scarred Crag
+1x Worn Powerstone

@@ -1794,6 +1794,51 @@ function lowerPayXPlus(
  * as a reflexive ability of its own with `triggerDamage` ("that much") the number paid ("When you do"). It is the last offer of the text. Null when the sentence is not such an
  * offer; one that does not fit is refused, never guessed.
  */
+function lowerPayTogether(
+  sentence: IrSentence,
+  sentences: readonly IrSentence[],
+  i: number,
+  ctx: LowerContext,
+): LowerResult<Effects> | null {
+  const [clause, ...more] = sentence.clauses;
+  if (clause?.verb !== 'payTogether') return null;
+  // Join forces (CR 207.2c, 608.2c): the offer and the one sentence after it that says what the total buys ("where X is the total amount of mana paid this way").
+  const next = sentences[i + 1];
+  if (
+    more.length > 0 ||
+    clause.optional ||
+    clause.condition !== undefined ||
+    clause.duration !== undefined ||
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    next?.where?.kind !== 'x' ||
+    next.condition !== undefined ||
+    next.instead === true ||
+    next.reflexive === true ||
+    next.delayed !== undefined ||
+    next.clauses.some((c) => c.optional) ||
+    i + 2 < sentences.length
+  ) {
+    return refuse(sentence);
+  }
+  const blocked = missingFeatures(['effect:payTogether', 'amount:x']);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  // The X of the sentence is the total paid, which the effect defines: the spell has no X of its own to announce (CR 107.3f).
+  const usedX = ctx.usesX;
+  ctx.usesX = false;
+  const after = lowerClauses(next.clauses, ctx);
+  const readX = ctx.usesX;
+  ctx.usesX = usedX;
+  if (!after.ok) return after;
+  if (!readX) return refuse(next);
+  return {
+    ok: true,
+    value: [{ kind: 'payTogether', after: oneEffect(after.value) }],
+    rule: clause.rule,
+  };
+}
+
 function lowerPayEnergyAny(
   sentence: IrSentence,
   sentences: readonly IrSentence[],
@@ -6357,6 +6402,13 @@ function lowerStep(
     if (!payXCapped.ok) return stop(payXCapped);
     steps.push({ effects: payXCapped.value, replaceable: false });
     return { last: i + 2 };
+  }
+  const payTogether = lowerPayTogether(sentence, sentences, i, ctx);
+  if (payTogether !== null) {
+    if (!payTogether.ok) return stop(payTogether);
+    steps.push({ effects: payTogether.value, replaceable: false });
+    // Its "where X is the total ..." is read here: the X is the one the payment makes.
+    return { last: i + 1, whereRead: true };
   }
   const payXIfYouDo = lowerPayXIfYouDo(sentence, sentences, i, ctx);
   if (payXIfYouDo !== null) {

@@ -335,6 +335,7 @@ export type EffectInstruction = Exclude<
   | { kind: 'unlessPays' }
   | { kind: 'cascade' }
   | { kind: 'payAmount' }
+  | { kind: 'payTogether' }
   | { kind: 'castExiled' }
   | { kind: 'copySpell' }
   | { kind: 'changeTarget' }
@@ -1444,6 +1445,7 @@ function destroyedLandsByPlayer(
 
 function abilityXOf(state: GameState, res: ResolutionContext): number {
   const own = state.objects[res.object]?.stack;
+  if (res.definedX !== undefined) return res.definedX;
   if (own?.x !== undefined && own.x !== null) return own.x;
   if (own?.kind !== 'ability' || res.source === null) return 0;
   const source = state.objects[res.source] ?? state.lki[res.source]?.object;
@@ -2780,6 +2782,10 @@ function runEffect(
       // CR 701.6a, 614.1a: "exile it instead of putting it into its owner's graveyard": the card exiled is `moved` for the instructions after this one.
       if (effect.exileInstead === true) {
         return { ...done(state, events, moveInstructions(ids, 'exile')), lastMoved: [] };
+      }
+      // CR 701.6a, 614.1a: "put it on the bottom of its owner's library instead of into that player's graveyard".
+      if (effect.bottomInstead === true) {
+        return done(state, events, moveInstructions(ids, 'library', 'bottom'));
       }
       // CR 113.7a, 701.6a (Green Slime): "If a permanent's ability is countered this way, destroy that permanent": the permanents on the battlefield that were the sources of the abilities
       // countered are what `moved` names afterwards. A countered spell names nothing (it is a card that goes to a graveyard, and no instruction reads it).
@@ -7842,6 +7848,23 @@ function runEffect(
       return effect.paid === undefined
         ? done(state, [], [{ kind: 'payAmount', seat: res.controller, effect, amount: null }])
         : runPaidReflexive(state, res, effect);
+
+    case 'payTogether':
+      // Join forces: every player is asked in turn and pays, then `after` runs with the total as X (rules/pay-together.ts).
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'payTogether',
+            effect,
+            // Starting with the controller, in turn order; a player who has left pays nothing (CR 800.4a).
+            payers: seatsInOrder(state, res.controller).filter((s) => !getSeat(state, s).hasLost),
+            total: 0,
+            amount: null,
+          },
+        ],
+      );
 
     case 'behold':
       // CR 701.4 (D-151): reveal a card from the hand or choose a permanent that matches (rules/behold.ts).

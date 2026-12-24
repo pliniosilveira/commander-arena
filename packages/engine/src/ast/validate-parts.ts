@@ -5236,12 +5236,15 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.filter`, 'countOf needs a filter');
       } else if (
         a.filter.owner !== undefined &&
-        (kindOf(a.filter.owner) === 'target' || kindOf(a.filter.owner) === 'defendingPlayer') &&
+        (kindOf(a.filter.owner) === 'target' ||
+          kindOf(a.filter.owner) === 'defendingPlayer' ||
+          kindOf(a.filter.owner) === 'triggerPlayer') &&
         a.filter.zone !== undefined &&
         a.filter.zone !== 'battlefield'
       ) {
         // D-649 (CR 108.3, 400.1, 608.2c): "for each card in target opponent's hand": the cards of a zone outside the battlefield that a player the effect targets owns, counted as
         // the amount is read, with the targets. CR 508.5 (Guiltfeeder): "defending player loses 1 life for each card in their graveyard": the one player the attacking source attacks.
+        // CR 603.2, 402.1 (Dreamborn Muse): "that player mills X cards, where X is the number of cards in their hand": the player the trigger is about.
         const { owner, ...rest } = a.filter;
         checkPlayerSelector(owner, `${path}.filter.owner`, scope, out);
         if (rest.controller !== undefined || rest.controlledBy !== undefined) {
@@ -5258,7 +5261,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         issue(
           out,
           `${path}.filter.owner`,
-          "owner is only read in an effect's each selector, except for a target mana-value limit and the cards of a zone outside the battlefield that a target player or the defending player owns",
+          "owner is only read in an effect's each selector, except for a target mana-value limit and the cards of a zone outside the battlefield that a target player, the trigger's player or the defending player owns",
         );
         if (rest.controlledBy !== undefined) {
           issue(out, `${path}.filter.controlledBy`, 'owner and controlledBy cannot both be set');
@@ -8198,7 +8201,11 @@ function checkChooseMove(
     }
   }
   if (
-    (!perPlayer && sel.players === undefined && sel.greatest !== undefined) ||
+    // CR 608.2d, 208.1 (Desecrator Hag): "the creature card in your graveyard with the greatest power": the controller chooses among the cards tied for it.
+    (!perPlayer &&
+      sel.players === undefined &&
+      sel.greatest !== undefined &&
+      !(sel.filter?.zone === 'graveyard' && sel.filter.controller === 'you')) ||
     (!perPlayer && sel.least !== undefined) ||
     sel.dealtCombatDamageToYou !== undefined ||
     sel.fractionOfOwn !== undefined ||
@@ -9543,7 +9550,31 @@ export const MAY_EFFECT_KINDS = [
  * object a reference names, `didPrevious`: the `may` before it was done) are checked here, where the scope knows the targets and
  * what was moved; the rest are the plain conditions of `checkCondition`.
  */
+/**
+ * CR 108.3, 608.2h: "no cards are in that graveyard" (Nezumi Graverobber): a count of the cards of a zone that the owner of a targeted card owns, which only the targets of the
+ * effect say. False when the condition is not one.
+ */
+function checkOwnerOfTargetCount(c: Condition, path: string, scope: Scope, out: Out): boolean {
+  if (c.kind !== 'amountIs' || typeof c.amount !== 'object' || c.amount.kind !== 'countOf') {
+    return false;
+  }
+  const { owner, ...rest } = c.amount.filter;
+  if (owner === undefined || owner.kind !== 'ownerOf' || owner.of.kind !== 'target') return false;
+  checkRef(owner.of, 'object', `${path}.amount.filter.owner.of`, scope, out);
+  if (
+    rest.zone !== 'graveyard' ||
+    rest.controller !== undefined ||
+    rest.controlledBy !== undefined
+  ) {
+    issue(out, `${path}.amount.filter`, "a count of a target's owner's cards is of a graveyard");
+  }
+  checkFilter(rest, `${path}.amount.filter`, out);
+  checkCondition({ ...c, amount: { kind: 'countOf', filter: rest } }, path, out);
+  return true;
+}
+
 function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out): void {
+  if (checkOwnerOfTargetCount(c, path, scope, out)) return;
   switch (c?.kind) {
     case 'objectMatches': {
       const ofKind = kindOf(c.of);
@@ -13724,6 +13755,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         checkSubjectRef(e.objects as ObjectRef, 'stack', `${path}.objects`, scope, out);
       } else {
         checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      }
+      if (
+        e.bottomInstead !== undefined &&
+        (e.bottomInstead !== true || e.exileInstead !== undefined)
+      ) {
+        issue(out, `${path}.bottomInstead`, 'bottomInstead is true, and not with exileInstead');
       }
       break;
     case 'turnFaceDown':

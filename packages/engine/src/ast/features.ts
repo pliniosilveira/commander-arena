@@ -1146,6 +1146,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'behold',
     // D-151: "you may pay any amount of {R}. When you do, ..." (CR 603.12).
     'payAnyAmount',
+    // Join forces: "Starting with you, each player may pay any amount of mana. ..." (`payTogether`).
+    'payTogether',
   ],
   triggerKinds: [
     'entersBattlefield',
@@ -1370,6 +1372,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'sacrificedSelf',
     // Desert Warfare: "a Desert card is put into your graveyard from your hand or library" (`putIntoGraveyard` with `from` `handOrLibrary`).
     'putIntoGraveyardFromHand',
+    // "A permanent is put into an opponent's graveyard" (CR 404.1, 700.4): `dies` with `graveyardOwner: 'opponent'`.
+    'diesToOpponentsGraveyard',
     // D-510: "Whenever you tap an untapped creature an opponent controls" (`becomesTapped` with `by`), "if it isn't being declared as an attacker"
     // (`notAsAttacker`) and "Whenever you tap one or more untapped creatures" (`batch`).
     'tappedBy',
@@ -3119,6 +3123,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'spellsCantBeCountered',
     // D-192: "Damage isn't removed from this creature during cleanup steps."
     'keepsDamage',
+    // Skullbriar, the Walking Grave (CR 122.1): "Counters remain on ~ as it moves to any zone other than a player's hand or library."
+    'keepsCounters',
     // Dennick, Pious Apprentice (CR 115.1): "Cards in graveyards can't be the targets of spells or abilities."
     'graveyardCardsCantBeTargeted',
     // Shielding Plax (CR 115.1, 303.4b): "Enchanted creature can't be the target of spells or abilities your opponents control."
@@ -4175,6 +4181,8 @@ export const TRIGGER_FEATURES = [
   'sacrificedSelf',
   /** "Whenever a Desert card is put into your graveyard from your hand or library" (CR 603.2, Desert Warfare): `putIntoGraveyard` with `from` `handOrLibrary`. */
   'putIntoGraveyardFromHand',
+  /** "A permanent is put into an opponent's graveyard" (CR 404.1, 700.4): `dies` with `graveyardOwner: 'opponent'`. */
+  'diesToOpponentsGraveyard',
   /** "Whenever this creature or another permanent enters from a graveyard" (issue 102, CR 603.6a): `entersBattlefield` with `fromGraveyard`. */
   'entersBattlefieldFromGraveyard',
   /** "Whenever this creature or another creature enters from your graveyard" (CR 603.6a, 404.1): `entersBattlefield` with `fromGraveyard` and `graveyardOwner: 'you'`. */
@@ -5482,6 +5490,8 @@ export const STATIC_KINDS = [
   'boastActivationLimit',
   /** "Damage isn't removed from this creature during cleanup steps" (CR 514.2, D-192): the engine's `keepsDamage`. */
   'keepsDamage',
+  /** "Counters remain on ~ as it moves to any zone other than a player's hand or library" (CR 122.1, Skullbriar): the engine's `keepsCounters`. */
+  'keepsCounters',
   /** "Cards in graveyards can't be the targets of spells or abilities" (CR 115.1, Dennick, Pious Apprentice): the engine's `graveyardCardsCantBeTargeted`. */
   'graveyardCardsCantBeTargeted',
   /** "Enchanted creature can't be the target of spells or abilities your opponents control" (CR 115.1, 303.4b, Shielding Plax): the engine's `attachedCantBeTargetedByOpponents`. */
@@ -6491,6 +6501,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   becomeAura: true,
   behold: true,
   payAnyAmount: true,
+  payTogether: true,
 };
 const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   entersBattlefield: true,
@@ -6610,6 +6621,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   leavesWithoutDying: true,
   sacrificedDuringYourTurn: true,
   putIntoGraveyardFromHand: true,
+  diesToOpponentsGraveyard: true,
   entersBattlefieldFromGraveyard: true,
   entersBattlefieldFromYourGraveyard: true,
   entersBattlefieldFromExile: true,

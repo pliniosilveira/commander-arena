@@ -1669,6 +1669,8 @@ export interface IrCondition extends IrNode {
       }
     // Sarevok's Tome (CR 309.7, 701.49c): "you've completed a dungeon"
     | { readonly kind: 'completedDungeon'; readonly who: IrNoun }
+    // Nezumi Graverobber (CR 404.1): "no cards are in that graveyard", the graveyard the earlier sentence exiled a card from
+    | { readonly kind: 'noCardsInThatGraveyard' }
     // Stage P31 (D-140): "you control the artifact with the greatest mana value or tied for the greatest mana value" (CR 603.4): one of
     // the permanents of the kind, whoever controls them, with the greatest value of the stat, a tie counting for each tied one
     | {
@@ -4102,6 +4104,8 @@ export type IrStaticEffect =
    * subject is `~`.
    */
   | { readonly kind: 'keepsDamage' }
+  /** "Counters remain on ~ as it moves to any zone other than a player's hand or library." (Skullbriar, CR 122.1): the subject is `~`. */
+  | { readonly kind: 'keepsCounters' }
   /**
    * "Cards in graveyards can't be the targets of spells or abilities." (Dennick, Pious Apprentice; CR 115.1, 604.1): no card in any graveyard can be targeted while the permanent has the
    * ability. The subject is a placeholder (`~`); the engine's `graveyardCardsCantBeTargeted`.

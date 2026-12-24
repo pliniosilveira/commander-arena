@@ -644,6 +644,7 @@ describe('supported feature gate', () => {
       'sacrificedSelf',
       // Desert Warfare: "a Desert card is put into your graveyard from your hand or library".
       'putIntoGraveyardFromHand',
+      'diesToOpponentsGraveyard',
       // D-510: "Whenever you tap an untapped creature an opponent controls", "if it isn't being declared as an attacker", "one or more".
       'tappedBy',
       'notAsAttacker',

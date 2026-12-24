@@ -265,6 +265,7 @@ import { GRAVECAST_EFFECT_RULES } from './gravecast';
 import { GRAVEYARD_CAST_EFFECT_RULES } from './graveyard-cast';
 import { GRAVEYARD_CHOICE_RULES } from './graveyard-choice';
 import { GRAVEYARD_COPY_EFFECT_RULES } from './graveyard-copy';
+import { EFFECT_RETURN_GREATEST_POWER_CARD_TO_HAND } from './graveyard-greatest';
 import { GRAVEYARD_TOP_EFFECT_RULES } from './graveyard-top';
 import { GRAVEYARDS_EXILE_COPY_RANDOM_EFFECT_RULES } from './graveyards-exile-copy-random';
 import { GRELL_EFFECT_RULES } from './grell';
@@ -297,6 +298,7 @@ import { IRMA_EFFECT_RULES } from './irma';
 import { IXHEL_EFFECT_RULES } from './ixhel';
 import { JESKAI_CASTFREE_EFFECT_RULES } from './jeskai-castfree';
 import { JESKAI_FLASHBACK_EFFECT_RULES } from './jeskai-flashback';
+import { JOIN_FORCES_EFFECT_RULES } from './join-forces';
 import { JUDITH_MANA_EFFECT_RULES } from './judith-mana';
 import { JUDITH_REANIMATE_EFFECT_RULES } from './judith-reanimate';
 import { KAMIZ_EFFECT_RULES } from './kamiz';
@@ -2998,6 +3000,7 @@ export const EFFECT_RULES = [
   ...X_AT_MOST_EFFECT_RULES,
   // Rose Room Treasurer: "pay {X}", the offer whose "When you do, ..." reads X.
   ...PAY_X_REFLEXIVE_EFFECT_RULES,
+  ...JOIN_FORCES_EFFECT_RULES,
   // Flameblast Dragon: "pay {X}{R}", the offer whose "If you do, ..." reads X.
   ...PAY_X_PLUS_EFFECT_RULES,
   // D-270: "return the exiled cards to their owners' hands" (Angel of Serenity).
@@ -3041,6 +3044,7 @@ export const EFFECT_RULES = [
   ...DANITHA_G1B_EFFECT_RULES,
   // Death Toll deck, group B: "choose a card at random in your graveyard", "return two creature cards at random from your graveyard to the battlefield".
   ...DEATH_TOLL_B_EFFECT_RULES,
+  EFFECT_RETURN_GREATEST_POWER_CARD_TO_HAND,
   // Issue 26 (D-411): "you may put a land card from among them into your hand" after a mill.
   ...DANITHA_G2_EFFECT_RULES,
   // Undead Unleashed deck, groups 7 and 8: "exile up to two creature cards put into graveyards this way" after a mill by each player.

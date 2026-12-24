@@ -509,6 +509,36 @@ export const CONDITION_OPPONENT_CARDS_IN_GRAVEYARD = defineRule<IrCondition>({
 });
 
 /**
+ * `condition.no-cards-in-that-graveyard`: "no cards are in that graveyard" (Nezumi Graverobber; CR 404.1, 608.2c): the graveyard of the owner of the card an earlier sentence exiled
+ * from it. Lowered only after the exile of the one targeted graveyard card. Not read: a kind of card, a count, another graveyard, "there are".
+ */
+export const CONDITION_NO_CARDS_IN_THAT_GRAVEYARD = defineRule<IrCondition>({
+  id: 'condition.no-cards-in-that-graveyard',
+  family: 'condition',
+  leading: ['no'],
+  cites: ['CR 404.1 (Graveyard)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: ['no cards are in that graveyard'],
+  rejects: [
+    'no creature cards are in that graveyard',
+    'no cards are in your graveyard',
+    'no cards are in that library',
+    'there are no cards in that graveyard',
+    'no cards are in that graveyard.',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/no cards are in that graveyard(?![\p{L}\p{N}])/iu)(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: condition('condition.no-cards-in-that-graveyard', pos, r.pos, {
+        kind: 'noCardsInThatGraveyard',
+      }),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `condition.completed-dungeon`: "you've completed a dungeon", "you have completed a dungeon" (CR 309.7, 701.49c): the player has completed a dungeon at some time in the game. The
  * engine's `completedDungeon`. Not read: another player, "a dungeon" counted ("two dungeons"), a named dungeon, "this turn".
  */
@@ -618,6 +648,7 @@ export const GAME_STATE_CONDITION_RULES = [
   CONDITION_AMOUNT_COUNT_ARE,
   CONDITION_AMOUNT_COUNT_BATTLEFIELD,
   CONDITION_OPPONENT_CARDS_IN_GRAVEYARD,
+  CONDITION_NO_CARDS_IN_THAT_GRAVEYARD,
   CONDITION_TOTAL_STAT,
   CONDITION_COUNTERS_AMONG,
   CONDITION_OPPONENT_HAS_MORE,

@@ -44,7 +44,12 @@ export function modifierText(
   }
   if (origin.kind === 'mill') {
     // CR 614.1a, 701.17a: "instead that player mills that many cards".
-    return `Mill that many cards instead (${nameOf(state, origin.mill.object)})`;
+    const fed =
+      origin.mill.counters === undefined ? '' : `put ${origin.mill.counters} counters and `;
+    const who = nameOf(state, origin.mill.object);
+    return fed === ''
+      ? `Mill that many cards instead (${who})`
+      : `Instead, ${fed}mill that many cards (${who})`;
   }
   if (origin.kind === 'redirect') {
     // CR 614.9 (D-192): the same damage is dealt to the creature with the effect instead.

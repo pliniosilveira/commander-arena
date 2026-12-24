@@ -4102,7 +4102,8 @@ export interface ChooseSelector {
   /**
    * "A creature with the greatest power among creatures they control" (D-135): the choice is limited to the permanents the
    * filter matches that have the greatest value of this stat among them (the player chooses among the tied ones). Read as
-   * the choice is made, with the stat as `derive` gives it. Only for `sacrifice`, and for a `moveToZone` choice with `players` (Dispersal) or `player`.
+   * the choice is made, with the stat as `derive` gives it. Only for `sacrifice`, a `moveToZone` choice with `players` (Dispersal) or `player`, and a choice among the
+   * controller's own graveyard cards (Desecrator Hag: "the creature card in your graveyard with the greatest power").
    */
   readonly greatest?: 'power' | 'toughness' | 'manaValue';
   /**
@@ -5780,6 +5781,12 @@ export type Effect =
       readonly paid?: number;
     }
   /**
+   * "Starting with you, each player may pay any amount of mana. [after]" (join forces, an ability word, CR 207.2c; Minds Aglow, Shared Trauma): every player still in the game, in turn
+   * order from the controller, is asked how much generic mana to pay (a `chooseX` decision of purpose 'payAnyAmount', not asked when they could pay none) and pays it
+   * (`payMana`, `cancel` means paying nothing). Then `after` is the next instruction of this resolution, run once, with `{ kind: 'x' }` the total all players paid (CR 608.2c).
+   */
+  | { readonly kind: 'payTogether'; readonly after: Effect }
+  /**
    * "Behold a Dragon" (CR 701.4, D-151): the controller reveals a card from their hand that `filter` matches or chooses a permanent they control on the
    * battlefield that it matches, in one question (a `chooseCards` decision of purpose 'behold' whose `legal` cards are in the hand or on the battlefield).
    * A card of the hand is revealed (`cardsRevealed`). It is what "If you do" after a `may` effect reads: it was done when a card or permanent was
@@ -7273,7 +7280,16 @@ export type Effect =
    * countered is exiled, not put into its owner's graveyard; the card exiled is what `moved` names afterwards ("then you may cast it without paying its mana cost"), and `moved`
    * is empty when nothing was countered (a spell that can't be countered stays on the stack).
    */
-  | { readonly kind: 'counter'; readonly objects: ObjectSelector; readonly exileInstead?: true }
+  | {
+      readonly kind: 'counter';
+      readonly objects: ObjectSelector;
+      readonly exileInstead?: true;
+      /**
+       * "If that spell is countered this way, put it on the bottom of its owner's library instead of into that player's graveyard" (Spell Crumple, CR 701.6a, 614.1a): each spell countered goes there.
+       * Never with `exileInstead`.
+       */
+      readonly bottomInstead?: true;
+    }
   /**
    * "Counter [it] unless its controller pays [cost]" (CR 702.21a Ward, 701.6): the controller of
    * each spell or ability named is asked, as this resolves, whether to pay; if they decline, or
@@ -10152,7 +10168,15 @@ export type Trigger =
        */
       readonly fromYourHand?: true;
     }
-  | { readonly kind: 'dies'; readonly what: TriggerSubject; readonly graveyardOwner?: 'you' }
+  /**
+   * `graveyardOwner` (CR 404.1, 700.4): only a permanent whose owner is the controller of this ability (`you`), or another player (`opponent`, any of them: "a permanent is put into an
+   * opponent's graveyard", tokens included); left out, any.
+   */
+  | {
+      readonly kind: 'dies';
+      readonly what: TriggerSubject;
+      readonly graveyardOwner?: 'you' | 'opponent';
+    }
   /**
    * "When you cycle this card" (CR 702.29c, 702.29f, D-179): the ability of a card that was just cycled, that is, discarded to pay an activation cost of a
    * cycling ability (Cycling or typecycling; a card discarded any other way is not cycled). It triggers from whatever zone the card winds up in
@@ -12207,7 +12231,7 @@ export type Keyword =
    * (`rules/offering.ts`): the permanent is chosen as the spell is cast (CR 702.48b, 601.2b, before X and the targets: `StackData.offeringSacrifice`) and sacrificed as the total cost is
    * paid (CR 601.2h); its mana cost comes off the total cost, generic mana from generic mana and each colored or colorless symbol from a symbol of the same type, any excess from generic
    * mana (CR 702.48c, 118.7). `filter` describes the quality ("artifact" is `{ types: ['artifact'] }`, "Goblin" is `{ subtypes: ['Goblin'] }`): permanents the caster controls, on the
-   * battlefield. A permanent whose mana cost has a hybrid or Phyrexian symbol is not offered (a known limit). When the spell could not be cast now without it, the choice is not optional.
+   * battlefield. A permanent whose mana cost has a hybrid or Phyrexian symbol is not offered (a known limit). When the spell could not be cast now without it, or its cost could not be paid without it, the choice is not optional.
    */
   | { readonly kind: 'offering'; readonly filter: ObjectFilter }
   /**
@@ -14690,6 +14714,16 @@ export type Replacement =
       readonly kind: 'damageMill';
       readonly sources: ObjectFilter;
       readonly combatOnly?: true;
+      /**
+       * "If ~ would deal combat damage to a player, ..." (Szadek, Lord of Secrets): only the damage of the permanent with the ability itself (`sources` is then `controller: 'you'`,
+       * which the source always matches).
+       */
+      readonly itself?: true;
+      /**
+       * "... instead put that many +1/+1 counters on ~ and that player mills that many cards": besides the milling, the permanent gets that many counters (CR 122.6, put by the
+       * replacement effect, so effects that change how many counters are put apply).
+       */
+      readonly counters?: '+1/+1';
     }
   /**
    * "If you would draw a card, skip that draw instead." (D-332, CR 614.1a, 614.11, 121.6): a replacement effect of a permanent on the battlefield
@@ -16327,6 +16361,12 @@ export type StaticEffect =
    * as any other does (CR 704.5g); regeneration and leaving the battlefield still clear the damage.
    */
   | { readonly kind: 'keepsDamage'; readonly subject: { readonly kind: 'this' } }
+  /**
+   * "Counters remain on ~ as it moves to any zone other than a player's hand or library." (Skullbriar, the Walking Grave; CR 122.1, 604.1): as the object with the ability moves to
+   * another zone, every counter on it goes with it, unless it goes to a hand or a library (`rules/zones.ts`). Read from the abilities it has in the zone it leaves, so an object that
+   * lost its abilities keeps none (CR 613.1f). The counters are not put on it again: no replacement effect changes them and nothing triggers on them. It works in any zone.
+   */
+  | { readonly kind: 'keepsCounters'; readonly subject: { readonly kind: 'this' } }
   /**
    * "Cards in graveyards can't be the targets of spells or abilities." (Dennick, Pious Apprentice; CR 115.1, 604.1): while a permanent with this static ability is on the battlefield, no
    * card in any graveyard can be chosen as a target of any spell or ability, whoever controls it (targets already chosen stay, and an ability that needs one has none to choose). It

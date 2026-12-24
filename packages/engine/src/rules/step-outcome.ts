@@ -21,6 +21,8 @@ export interface StepOutcome {
   readonly lastMovedFrom?: readonly ObjectId[];
   /** The tokens made so far by this resolution, which become `ResolutionContext.createdTokens` (CR 111.2, 400.7j). */
   readonly createdTokens?: readonly ObjectId[];
+  /** The total mana paid to a `payTogether` once the last player has paid, which becomes `ResolutionContext.definedX`. */
+  readonly definedX?: number;
   /** The cards a `mill` instruction milled, which become `ResolutionContext.milledCards` (CR 701.17a). */
   readonly milledCards?: readonly ObjectId[];
   /** Every card a `revealUntil` instruction revealed, added to `ResolutionContext.revealedCards` for `bottomRevealed` (CR 701.20a). */

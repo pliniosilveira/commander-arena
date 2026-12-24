@@ -152,6 +152,7 @@ import { countMatching } from './select';
 import { shuffleLibrary } from './shuffle-library';
 import { sourceInfo } from './source-info';
 import { controlEffectsFor } from './spell-control';
+import { keepsCounters } from './statics';
 import { createTokens } from './tokens';
 import { returnDelayedFor, turnExileReplacementFor } from './turn-exile-replacement';
 import { turnFaceDownAll } from './turn-face-down';
@@ -1181,6 +1182,14 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   const nextBefore = withoutRun(next, request.alongside);
   let tapped = request.tapped ?? false;
   let counters: Record<string, number> = {};
+  // CR 122.1 (Skullbriar): counters that remain on the object as it moves. Not put again: added after every effect that changes counters entering, and no event.
+  const retained: Readonly<Record<string, number>> =
+    to !== 'hand' &&
+    to !== 'library' &&
+    Object.keys(old.counters).length > 0 &&
+    keepsCounters(state, old)
+      ? old.counters
+      : {};
   const printed = printedCard(old);
   if (to === 'battlefield' && printed !== null && !entersDown) {
     // CR 614.1c / 614.12: replacement effects of the entering object itself.
@@ -1465,7 +1474,8 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     // CR 701.42a, 712.4a (D-277): the second card of the melded permanent.
     ...(partner?.card != null ? { meldedWith: partner.card } : {}),
     tapped,
-    counters,
+    // A permanent gets the retained counters once the ones it enters with are settled (below), so no effect changes them.
+    counters: to === 'battlefield' ? counters : addCounterMaps(counters, retained),
     damage: 0,
     damagedByDeathtouch: false,
     timestamp,
@@ -1770,7 +1780,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       addCounterMaps(entering.counters, added),
       enterController,
     );
-    next = setObject(next, { ...entering, counters: finalCounters });
+    next = setObject(next, { ...entering, counters: addCounterMaps(finalCounters, retained) });
     counters = entryCounters(beforeEntry, entering, counters, enterController);
     // CR 614.1c, 205.1b (Master Biomancer): "... and as a Mutant in addition to its other types".
     next = addEntrySubtypes(

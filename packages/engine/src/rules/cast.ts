@@ -1984,7 +1984,7 @@ function toEmerge(state: GameState, events: GameEvent[]): Result {
 /**
  * CR 702.48a, 702.48b, 601.2b (Offering): a spell with offering asks which permanent of its quality the caster sacrifices, if any, as the cost is announced (after the choices of
  * additional costs and before X, so the X offered counts the reduction). A permanent is offered only if the cast can be paid with its mana cost off the total. When the spell could not
- * be cast now without the offering the choice is not optional. With nothing to offer nothing is asked.
+ * be cast now without the offering, or its cost could not be paid without it, the choice is not optional. With nothing to offer nothing is asked.
  */
 function toOffering(state: GameState, events: GameEvent[]): Result {
   const casting = state.casting;
@@ -2010,7 +2010,6 @@ function toOffering(state: GameState, events: GameEvent[]): Result {
     ...(stack.squads === undefined ? {} : { squads: stack.squads }),
     ...(stack.costOption === undefined ? {} : { costOption: stack.costOption }),
   } as const;
-  const required = offeringRequired(before, casting.seat, request.spell);
   const legal = offeringCandidates(
     state,
     casting.seat,
@@ -2019,10 +2018,13 @@ function toOffering(state: GameState, events: GameEvent[]): Result {
   ).filter((id) =>
     canPayRequest(before, casting.seat, request.spell, { ...request, offeringSacrifice: id }),
   );
+  // Not optional when the cast needs it: to be cast at this time (CR 702.48a), or because the total cost cannot be paid without the reduction (CR 601.2h).
+  const timingRequires = offeringRequired(before, casting.seat, request.spell);
   if (legal.length === 0) {
-    if (required) return fail('No permanent can be sacrificed for the offering');
+    if (timingRequires) return fail('No permanent can be sacrificed for the offering');
     return toX({ ...state, casting: { ...casting, offeringAsked: true, stage: 'x' } }, events);
   }
+  const required = timingRequires || !canPayRequest(before, casting.seat, request.spell, request);
   if (required && legal.length === 1 && legal[0] !== undefined) {
     return offeringChosen(state, events, legal[0], true);
   }

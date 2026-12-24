@@ -1108,6 +1108,32 @@ export function lowerCondition(
       if (!player.ok) return player;
       return ok({ kind: 'playerHasRadCounters', player: player.value });
     }
+    case 'noCardsInThatGraveyard': {
+      // CR 404.1, 608.2c, 608.2h (Nezumi Graverobber): the one targeted graveyard card was exiled by the sentence before, so "that graveyard" is its owner's.
+      const blocked = missingFeatures(['condition:amountIs', 'amount:countOf']);
+      if (blocked.length > 0) return failure(c, blocked);
+      const targets = ctx?.targets ?? [];
+      const only = targets[0];
+      if (
+        ctx?.lastEffectKind !== 'exile' ||
+        targets.length !== 1 ||
+        only?.what.kind !== 'object' ||
+        only.what.filter.zone !== 'graveyard'
+      ) {
+        return failure(c, []);
+      }
+      return ok({
+        kind: 'amountIs',
+        amount: {
+          kind: 'countOf',
+          filter: {
+            zone: 'graveyard',
+            owner: { kind: 'ownerOf', of: { kind: 'target', id: only.id } },
+          },
+        },
+        compare: { cmp: 'atMost', value: 0 },
+      });
+    }
     case 'completedDungeon': {
       // CR 309.7, 701.49c (Sarevok's Tome): the player has completed a dungeon at some time.
       const blocked = missingFeatures(['condition:completedDungeon']);
