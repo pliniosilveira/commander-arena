@@ -513,6 +513,7 @@ describe('the dimensions', () => {
       'spellsCantBeCountered',
       // D-192: "Damage isn't removed from this creature during cleanup steps."
       'keepsDamage',
+      'keepsCounters',
       'graveyardCardsCantBeTargeted',
       'attachedCantBeTargetedByOpponents',
       'cantBeTargetedBySources',

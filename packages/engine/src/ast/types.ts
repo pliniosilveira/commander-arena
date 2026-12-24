@@ -14685,6 +14685,16 @@ export type Replacement =
       readonly kind: 'damageMill';
       readonly sources: ObjectFilter;
       readonly combatOnly?: true;
+      /**
+       * "If ~ would deal combat damage to a player, ..." (Szadek, Lord of Secrets): only the damage of the permanent with the ability itself (`sources` is then `controller: 'you'`,
+       * which the source always matches).
+       */
+      readonly itself?: true;
+      /**
+       * "... instead put that many +1/+1 counters on ~ and that player mills that many cards": besides the milling, the permanent gets that many counters (CR 122.6, put by the
+       * replacement effect, so effects that change how many counters are put apply).
+       */
+      readonly counters?: '+1/+1';
     }
   /**
    * "If you would draw a card, skip that draw instead." (D-332, CR 614.1a, 614.11, 121.6): a replacement effect of a permanent on the battlefield
@@ -16309,6 +16319,12 @@ export type StaticEffect =
    * as any other does (CR 704.5g); regeneration and leaving the battlefield still clear the damage.
    */
   | { readonly kind: 'keepsDamage'; readonly subject: { readonly kind: 'this' } }
+  /**
+   * "Counters remain on ~ as it moves to any zone other than a player's hand or library." (Skullbriar, the Walking Grave; CR 122.1, 604.1): as the object with the ability moves to
+   * another zone, every counter on it goes with it, unless it goes to a hand or a library (`rules/zones.ts`). Read from the abilities it has in the zone it leaves, so an object that
+   * lost its abilities keeps none (CR 613.1f). The counters are not put on it again: no replacement effect changes them and nothing triggers on them. It works in any zone.
+   */
+  | { readonly kind: 'keepsCounters'; readonly subject: { readonly kind: 'this' } }
   /**
    * "Cards in graveyards can't be the targets of spells or abilities." (Dennick, Pious Apprentice; CR 115.1, 604.1): while a permanent with this static ability is on the battlefield, no
    * card in any graveyard can be chosen as a target of any spell or ability, whoever controls it (targets already chosen stay, and an ability that needs one has none to choose). It

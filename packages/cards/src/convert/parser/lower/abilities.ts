@@ -1343,9 +1343,22 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
   if (event.verb === 'damageMill') {
     // CR 614.1a, 120.3, 701.17a (Undead Alchemist): the combat damage a source the controller controls would deal to a player is replaced by that player milling that many cards.
     const sources = event.args.sources;
-    if (sources?.kind !== 'noun' || event.condition !== undefined) return failure(ability);
+    const itself = event.args.itself?.kind === 'flag';
+    if (event.condition !== undefined) return failure(ability);
+    if (!itself && sources?.kind !== 'noun') return failure(ability);
     const blocked = gate(ability, ['ability:replacement', 'replacement:damageMill']);
     if (blocked !== null) return blocked;
+    // Szadek, Lord of Secrets (CR 614.1a, 122.6): the permanent itself, which gets the counters too.
+    if (itself) {
+      return built({
+        kind: 'damageMill',
+        sources: { controller: 'you' },
+        combatOnly: true,
+        itself: true,
+        counters: '+1/+1',
+      });
+    }
+    if (sources?.kind !== 'noun') return failure(ability);
     const lowered = lowerFilter(sources);
     if (!lowered.ok) return lowered;
     const { zone, ...filter } = lowered.value;

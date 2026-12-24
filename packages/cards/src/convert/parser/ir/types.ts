@@ -4093,6 +4093,8 @@ export type IrStaticEffect =
    * subject is `~`.
    */
   | { readonly kind: 'keepsDamage' }
+  /** "Counters remain on ~ as it moves to any zone other than a player's hand or library." (Skullbriar, CR 122.1): the subject is `~`. */
+  | { readonly kind: 'keepsCounters' }
   /**
    * "Cards in graveyards can't be the targets of spells or abilities." (Dennick, Pious Apprentice; CR 115.1, 604.1): no card in any graveyard can be targeted while the permanent has the
    * ability. The subject is a placeholder (`~`); the engine's `graveyardCardsCantBeTargeted`.
