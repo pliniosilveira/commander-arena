@@ -424,6 +424,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P51 (D-209): the energy cost is the payment of an "unless you pay" of a spell.
   // The Aetherdrift energy deck (issue 105).
   'trigger.permanent-put-into-graveyard': permanent((e) => `Whenever ${e}, you gain 1 life.`),
+  'trigger.permanent-put-into-opponents-graveyard': permanent(
+    (e) => `Whenever ${e}, that player loses 1 life.`,
+  ),
   'cost.pay-energy-amount': permanent(
     (e) => `At the beginning of your upkeep, you may ${e}. If you do, draw a card.`,
   ),
@@ -979,6 +982,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.opponent-cards-in-graveyard': permanent(
     (e) => `When ~ enters, if ${e}, you gain 1 life.`,
   ),
+  // Nezumi Graverobber: "that graveyard" is that of the card the sentence before exiled.
+  'condition.no-cards-in-that-graveyard': permanent(
+    (e) => `{1}: Exile target card from an opponent's graveyard. If ${e}, draw a card.`,
+  ),
   'condition.total-stat': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'condition.counters-among': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   // Selvala: the creature the trigger is about, against every other creature, at the end of a sentence.
@@ -1531,6 +1538,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.redirect-damage': asIs,
   'replacement.damage-bonus': asIs,
   'replacement.damage-mill': asIs,
+  'replacement.damage-mill-self': asIs,
   // Harsh Judgment (CR 614.9): damage a spell would deal to you is dealt to its controller.
   'replacement.redirect-damage-to-source-controller': asIs,
   // Saving Grace (CR 614.9): the effect of an Aura's enters trigger.
@@ -1906,6 +1914,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.spells-cant-be-countered': asIs,
   // Stage P43 (D-193): the damage that stays and the redirection of Ancient Adamantoise, lines of their own.
   'static.keeps-damage': asIs,
+  'static.keeps-counters': asIs,
   'static.graveyard-cards-cant-be-targeted': asIs,
   'static.attached-cant-be-targeted-by-opponents': asIs,
   'static.cant-be-targeted-by-sources': asIs,
@@ -2938,6 +2947,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.where-x-energy-paid': permanent(
     (e) =>
       `At the beginning of your upkeep, you may pay one or more {E}. If you do, create an X/X colorless Construct artifact creature token, ${e}.`,
+  ),
+  'amount.where-x-mana-paid': spell(
+    (e) =>
+      `Starting with you, each player may pay any amount of mana. Each player draws X cards, ${e}.`,
   ),
   'effect.pay-any-number-of-times': permanent(
     (e) => `When ~ enters, you may ${e}. When you pay this cost one or more times, draw a card.`,

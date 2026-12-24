@@ -151,6 +151,23 @@ describe('the prompts', () => {
   });
 });
 
+describe('the offering question (CR 702.48a)', () => {
+  const spell = (oracleText: string) =>
+    new Map([['p1', { id: 'p1', name: 'Patron', zone: 'stack', oracleText }]]) as never;
+  const ask = (min: number, text: string) =>
+    choosePermanentPrompt(
+      { purpose: 'sacrifice', min, max: 1, source: 'p1', forCost: true, legal: [] } as never,
+      spell(text),
+    );
+
+  test('names the quality and says when none may be chosen', () => {
+    expect(ask(0, 'Rat offering (You may cast this spell ...)')).toBe(
+      'Sacrifice a Rat for the offering of Patron (you may choose none).',
+    );
+    expect(ask(1, 'Artifact offering')).toBe('Sacrifice an artifact for the offering of Patron.');
+  });
+});
+
 describe('the X question of "Sacrifice X creatures"', () => {
   const decision: Pick<ChooseXDecision, 'sourceName' | 'purpose' | 'perX' | 'max' | 'cost'> = {
     sourceName: 'Demon',

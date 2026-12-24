@@ -236,6 +236,8 @@ export interface MillRider {
   /** The permanent with the replacement and the source of the damage, for the log. */
   readonly source: ObjectId;
   readonly combat: boolean;
+  /** "... put that many +1/+1 counters on ~" (Szadek): the permanent with the replacement gets as many counters as cards are milled. */
+  readonly counters?: { readonly object: ObjectId; readonly kind: '+1/+1' };
 }
 
 /** "You gain life equal to the damage prevented this way" (CR 615.5, 119.9, Chant of Vitu-Ghazi): right after the prevention, `seat` gains `count` life; `origin` made the shield. */
@@ -394,6 +396,9 @@ export function applyModifier(
                 count: current.amount,
                 source: current.event.source,
                 combat: current.event.combat,
+                ...(origin.mill.counters === undefined
+                  ? {}
+                  : { counters: { object: origin.mill.object, kind: origin.mill.counters } }),
               },
             ]
           : current.riders,
@@ -656,6 +661,8 @@ interface Outcome {
   readonly counters: number;
   /** The cards the replacements by milling applied so far make the player mill: fewer is better for the player. */
   readonly milled: number;
+  /** The counters those replacements put on the permanents that have them (Szadek): fewer is better for the player dealt the damage. */
+  readonly fed: number;
   readonly key: string;
 }
 
@@ -671,13 +678,17 @@ function summarize(current: Settling, members: readonly Member[]): Outcome {
   for (const list of left.values()) list.sort((a, b) => b - a);
   const counters = current.riders.reduce((n, r) => ('counter' in r ? n + r.count : n), 0);
   const milled = milledBy(current);
-  const key = `${current.amount}|${counters}|${milled}|${current.amount > 0 ? recipientKey(current.to) : '-'}|${[
+  const fed = current.riders.reduce(
+    (n, r) => ('mill' in r && r.counters !== undefined ? n + r.count : n),
+    0,
+  );
+  const key = `${current.amount}|${counters}|${milled}|${fed}|${current.amount > 0 ? recipientKey(current.to) : '-'}|${[
     ...left,
   ]
     .map(([g, l]) => `${g}=${l.join(',')}`)
     .sort()
     .join(';')}`;
-  return { amount: current.amount, to: current.to, left, counters, milled, key };
+  return { amount: current.amount, to: current.to, left, counters, milled, fed, key };
 }
 
 /**
@@ -687,7 +698,9 @@ function summarize(current: Settling, members: readonly Member[]): Outcome {
  * results that each keep something the other loses do not dominate each other, and ask.
  */
 function dominates(a: Outcome, b: Outcome): boolean {
-  if (a.amount > b.amount || a.counters < b.counters || a.milled > b.milled) return false;
+  if (a.amount > b.amount || a.counters < b.counters || a.milled > b.milled || a.fed > b.fed) {
+    return false;
+  }
   if (a.amount > 0 && recipientKey(a.to) !== recipientKey(b.to)) return false;
   for (const [group, theirs] of b.left) {
     const mine = a.left.get(group) ?? [];

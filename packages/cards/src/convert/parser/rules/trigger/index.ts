@@ -451,6 +451,45 @@ export const TRIGGER_PERMANENT_PUT_INTO_GRAVEYARD = defineRule<IrTrigger>({
   },
 });
 
+/**
+ * `trigger.permanent-put-into-opponents-graveyard`: "a permanent is put into an opponent's graveyard" (Patron of the Nezumi; CR 700.4, 404.1, 603.10a): any permanent, a token
+ * included, that dies and is owned by another player than the controller of the ability. A card put there from another zone is not a permanent and does not count.
+ */
+export const TRIGGER_PERMANENT_PUT_INTO_OPPONENTS_GRAVEYARD = defineRule<IrTrigger>({
+  id: 'trigger.permanent-put-into-opponents-graveyard',
+  family: 'trigger',
+  leading: ['a'],
+  cites: [
+    'CR 700.4 (General)',
+    'CR 404.1 (Graveyard)',
+    'CR 603.10a (Handling Triggered Abilities)',
+  ],
+  examples: ["a permanent is put into an opponent's graveyard"],
+  rejects: [
+    "a card is put into an opponent's graveyard",
+    "a permanent is put into an opponent's graveyard from anywhere",
+    'a permanent is put into a graveyard',
+    'a permanent is put into your graveyard',
+    "a creature is put into an opponent's graveyard",
+    "permanents are put into an opponent's graveyard",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/a permanent is put into an opponent['’]s graveyard(?![\p{L}\p{N}]| from)/iu)(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const rule = 'trigger.permanent-put-into-opponents-graveyard';
+    const subject = makeNoun(rule, span, 'a', { raw: 'permanent' });
+    return {
+      ok: true,
+      value: { ...trigger(rule, span, 'dies', { subject }), by: 'opponent' },
+      pos: r.pos,
+    };
+  },
+});
+
 /** `trigger.dies`: "~ dies", "a creature you control dies" (CR 700.4, 603.6c, 603.10a). */
 export const TRIGGER_DIES = singleEvent('trigger.dies', 'dies', {
   cites: [
@@ -2554,6 +2593,7 @@ export const TRIGGER_RULES = [
   ...DAMAGE_BATCH_SUBTYPES_TRIGGER_RULES,
   TRIGGER_ENTERS,
   TRIGGER_PERMANENT_PUT_INTO_GRAVEYARD,
+  TRIGGER_PERMANENT_PUT_INTO_OPPONENTS_GRAVEYARD,
   TRIGGER_DIES,
   // Before the plain event: "attacks" is a prefix of "attacks alone" and of "attacks you or a planeswalker you control"
   // (stage P29), and the first rule that reads a prefix wins.

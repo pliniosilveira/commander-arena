@@ -27,6 +27,13 @@ export function keepsDamage(state: GameState, obj: GameObject): boolean {
   );
 }
 
+/** "Counters remain on ~ as it moves" (`keepsCounters`): the abilities it has now, in the zone it is in, so one that lost its abilities keeps nothing (CR 613.1f). */
+export function keepsCounters(state: GameState, obj: GameObject): boolean {
+  return derive(state, obj).abilities.some(
+    (a) => a.kind === 'static' && a.static.kind === 'keepsCounters',
+  );
+}
+
 /**
  * The maximum hand size of `seat` (CR 402.2), or null when they have none, so they discard nothing as cleanup begins (CR 514.1). It is seven
  * (`settings.maxHandSize`, or the seat's own `handSizeMax`) unless an effect changes it: "You have no maximum hand size" and "Your maximum hand size is

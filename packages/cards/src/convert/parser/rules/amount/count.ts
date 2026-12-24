@@ -522,6 +522,8 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
       controller: 'you' as const,
     })),
     map(literal(' in all graveyards'), () => ({ zone: 'graveyard' as const })),
+    // Avatar of Woe: "ten or more creature cards total in all graveyards": the same cards, counted together.
+    map(literal(' total in all graveyards'), () => ({ zone: 'graveyard' as const })),
     // Rite of Flame (CR 404.1): "in each graveyard", the graveyards of every player, as "in all graveyards".
     map(literal(' in each graveyard'), () => ({ zone: 'graveyard' as const })),
     // Sewer Nemesis (CR 607.2d, 108.3): "the number of cards in the chosen player's graveyard": the cards the player this permanent chose as it entered owns.

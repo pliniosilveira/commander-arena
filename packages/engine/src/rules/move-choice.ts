@@ -456,27 +456,31 @@ export function runChooseMove(
     fromCards && instruction.filter.other === true && res.source !== null
       ? successorsOf(state, res.source, () => true)
       : [];
-  const legal = (
-    extreme === undefined || fromCards || legalAll.length === 0
-      ? legalAll
-      : greatestAmong(state, legalAll, extreme.stat, extreme.which)
-  )
-    .filter((id) => !chosenBefore.includes(id) && !becameSource.includes(id))
-    .filter((id) => {
-      // CR 208.1 (Moorland Rescuer): a card with more power than the whole limit can never be among the cards chosen.
-      if (instruction.totalPowerAtMost === undefined) return true;
-      const obj = state.objects[id];
-      return obj === undefined || (derive(state, obj).power ?? 0) <= instruction.totalPowerAtMost;
-    })
-    .filter((id) => {
-      // CR 303.4f, 303.4g (Liberated Livestock): an Aura that cannot be attached to the permanent the card enters attached to is not offered ("it stays where it is"); CR 303.4i:
-      // nor when that permanent is gone (`attachGone`).
-      if (instruction.attachTo === undefined && instruction.attachGone !== true) return true;
-      const host =
-        instruction.attachTo === undefined ? undefined : state.objects[instruction.attachTo];
-      const card = state.objects[id];
-      return card === undefined || entryAttachment(state, card, host, chooser) !== 'stay';
-    });
+  const legal =
+    // CR 208.1: a choice among graveyard cards (Desecrator Hag) or permanents is of the tied ones only.
+    (
+      extreme === undefined ||
+      (fromCards && instruction.filter.zone !== 'graveyard') ||
+      legalAll.length === 0
+        ? legalAll
+        : greatestAmong(state, legalAll, extreme.stat, extreme.which)
+    )
+      .filter((id) => !chosenBefore.includes(id) && !becameSource.includes(id))
+      .filter((id) => {
+        // CR 208.1 (Moorland Rescuer): a card with more power than the whole limit can never be among the cards chosen.
+        if (instruction.totalPowerAtMost === undefined) return true;
+        const obj = state.objects[id];
+        return obj === undefined || (derive(state, obj).power ?? 0) <= instruction.totalPowerAtMost;
+      })
+      .filter((id) => {
+        // CR 303.4f, 303.4g (Liberated Livestock): an Aura that cannot be attached to the permanent the card enters attached to is not offered ("it stays where it is"); CR 303.4i:
+        // nor when that permanent is gone (`attachGone`).
+        if (instruction.attachTo === undefined && instruction.attachGone !== true) return true;
+        const host =
+          instruction.attachTo === undefined ? undefined : state.objects[instruction.attachTo];
+        const card = state.objects[id];
+        return card === undefined || entryAttachment(state, card, host, chooser) !== 'stay';
+      });
   // CR 402.3 (hands): "look at defending player's hand ... you may put a creature card from it": the whole hand is looked at, so with cards in it the controller is
   // shown it even when none can be chosen; an empty hand shows nothing.
   const looked =

@@ -1861,7 +1861,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'becomeCopy':
       return becomeCopyText(effect, ability, self);
     case 'counter':
-      return `Counter ${object(effect.objects)}`;
+      return effect.bottomInstead === true
+        ? `Counter ${object(effect.objects)} and put it on the bottom of its owner's library`
+        : `Counter ${object(effect.objects)}`;
     case 'addCounters':
       return `Put ${quantity(effect.count, defs, counters(effect.counter))} on ${object(effect.objects)}`;
     case 'grantKeyword':
@@ -2106,6 +2108,13 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'behold':
       // D-151 (CR 701.4a): "Behold a Dragon".
       return beholdText(effect) ?? UNSAID;
+    case 'payTogether': {
+      // Join forces (CR 207.2c): every player pays, then the effect runs with the total as X.
+      const bought = effectText(effect.after, ability, self, defs);
+      return bought === ''
+        ? UNSAID
+        : `Each player may pay any amount of mana, then ${lower(bought)}, where X is the total paid`;
+    }
     case 'payAnyAmount': {
       // D-257 (CR 608.2c): "You may pay {X}, up to that much. If you do, draw X cards": no reflexive ability, the follow-up runs at once.
       if (effect.ifPaid !== undefined) {

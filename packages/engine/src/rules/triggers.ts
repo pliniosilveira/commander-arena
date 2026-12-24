@@ -1613,6 +1613,10 @@ function matches(
       return !(trigger.another === true && subject !== null && subject.id === candidate.id);
     case 'dies':
       if (trigger.graveyardOwner === 'you' && subject?.owner !== candidate.controller) return false;
+      // CR 404.1, 700.4: a graveyard is its owner's, so "into an opponent's graveyard" is a permanent owned by another player.
+      if (trigger.graveyardOwner === 'opponent' && subject?.owner === candidate.controller) {
+        return false;
+      }
       return matchesWhat(state, trigger.what, subject, candidate);
     case 'becomesAttached': {
       // CR 701.3, 303.4f (Siona): both permanents are read as they are now, on the battlefield, relative to the controller of this ability.

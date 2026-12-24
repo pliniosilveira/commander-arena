@@ -839,7 +839,7 @@ function lowerAffinity(ability: IrKeyword): LowerResult<readonly Ability[]> {
   };
 }
 
-/** "Artifact offering" (CR 702.48a): the keyword with the card type of the quality of the permanent that may be sacrificed. */
+/** "Artifact offering", "Rat offering" (CR 702.48a): the keyword with the card type or creature type of the quality of the permanent that may be sacrificed. */
 function lowerOffering(ability: IrKeyword): LowerResult<readonly Ability[]> {
   if (ability.quality === undefined || ability.params.length > 0 || ability.cost !== undefined) {
     return failure(ability);
@@ -851,7 +851,13 @@ function lowerOffering(ability: IrKeyword): LowerResult<readonly Ability[]> {
     value: [
       {
         kind: 'keyword',
-        keyword: { kind: 'offering', filter: { types: [ability.quality as CardType] } },
+        keyword: {
+          kind: 'offering',
+          // A card type is read in lower case, a creature type as printed (`keyword.offering`).
+          filter: CREATURE_TYPES.has(ability.quality)
+            ? { subtypes: [ability.quality] }
+            : { types: [ability.quality as CardType] },
+        },
       },
     ],
     rule: 'keyword.line',
@@ -1343,9 +1349,22 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
   if (event.verb === 'damageMill') {
     // CR 614.1a, 120.3, 701.17a (Undead Alchemist): the combat damage a source the controller controls would deal to a player is replaced by that player milling that many cards.
     const sources = event.args.sources;
-    if (sources?.kind !== 'noun' || event.condition !== undefined) return failure(ability);
+    const itself = event.args.itself?.kind === 'flag';
+    if (event.condition !== undefined) return failure(ability);
+    if (!itself && sources?.kind !== 'noun') return failure(ability);
     const blocked = gate(ability, ['ability:replacement', 'replacement:damageMill']);
     if (blocked !== null) return blocked;
+    // Szadek, Lord of Secrets (CR 614.1a, 122.6): the permanent itself, which gets the counters too.
+    if (itself) {
+      return built({
+        kind: 'damageMill',
+        sources: { controller: 'you' },
+        combatOnly: true,
+        itself: true,
+        counters: '+1/+1',
+      });
+    }
+    if (sources?.kind !== 'noun') return failure(ability);
     const lowered = lowerFilter(sources);
     if (!lowered.ok) return lowered;
     const { zone, ...filter } = lowered.value;

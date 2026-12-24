@@ -337,6 +337,23 @@ export function dealDamageAsking(
       continue;
     }
     if ('mill' in rider) {
+      // CR 614.1a, 122.6 (Szadek): "put that many +1/+1 counters on ~": the permanent with the replacement, if it is still there.
+      if (rider.counters !== undefined) {
+        const fed = made.state.objects[rider.counters.object];
+        if (fed?.zone === 'battlefield') {
+          const put = putCountersOn(
+            made.state,
+            made.state,
+            fed.id,
+            rider.counters.kind,
+            rider.count,
+            controllerOf(made.state, fed),
+            counterBlockers(made.state),
+            counterBonuses(made.state),
+          );
+          made = { state: put.state, events: [...made.events, ...put.events] };
+        }
+      }
       // CR 614.1a, 701.17a, 120.3 (Undead Alchemist): the damage is not dealt; its amount is milled from the top of the damaged player's library instead.
       const milled = millCards(made.state, rider.seat, rider.count);
       made = {
