@@ -13,6 +13,9 @@
  * "Enters tapped" is read from the text, except a land whose text says "unless" or "if" (a check land, a
  * shock land), which is counted as untapped.
  *
+ * A land that would be sacrificed as it enters is never played (issue 1230): "sacrifice it unless you return an
+ * untapped Plains you control to its owner's hand" with no such land on the battlefield costs the card and the drop.
+ *
  * Holding the land drop (PRIOR_ART heuristic 6): in the first main phase the land is NOT played when it
  * adds nothing the hand can spend this turn, a creature of the agent can attack, and no permanent of
  * the agent cares about a land entering (landfall); it is played in the second main phase instead, with
@@ -41,6 +44,24 @@ const LANDFALL = /\blandfall\b|whenever a land (?:you control )?enters/i;
 /** Whether a land card reads as entering tapped (see the module comment). */
 export const entersTapped = (o: ObjectView): boolean =>
   TAPPED.test(o.oracleText) && !CONDITIONAL.test(o.oracleText);
+
+/** "sacrifice it unless you return an untapped Plains you control to its owner's hand": the land it asks for. */
+const RETURN_OR_LOSE =
+  /sacrifice it unless you return an? (untapped )?(?:(non-)?(\w+) )?(?:land )?you control to its owner['’]s hand/i;
+
+/** Whether a land would be sacrificed as it enters: no other land of the agent is what its text asks to return. */
+function lostOnEntering(view: GameView, land: ObjectView): boolean {
+  const asked = RETURN_OR_LOSE.exec(land.oracleText);
+  if (asked === null) return false;
+  const [, untapped, non, word] = asked;
+  const type = word?.toLowerCase();
+  return !view.battlefield.some((o) => {
+    if (o.controller !== view.viewer || !isLand(o)) return false;
+    if (untapped !== undefined && o.tapped) return false;
+    if (type === undefined || type === 'land') return true;
+    return o.subtypes.some((t) => t.toLowerCase() === type) === (non === undefined);
+  });
+}
 
 /** The spells of the hand and command zone that the agent could cast at sorcery timing and would want to. */
 export function plannedSpells(view: GameView, weights: AgentWeights): ObjectView[] {
@@ -96,7 +117,7 @@ export function planLand(
   d: PriorityDecision,
   weights: AgentWeights,
 ): LandPlan | null {
-  const lands = landPlays(view, d);
+  const lands = landPlays(view, d).filter((play) => !lostOnEntering(view, play.obj));
   if (lands.length === 0) return null;
   const hand = plannedSpells(view, weights);
   const units = ownUnits(view);
