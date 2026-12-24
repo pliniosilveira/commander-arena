@@ -1393,7 +1393,9 @@ function prepare(
       // Issue 114 (Sphinx of the Revelation, CR 107.3a): "Pay X {E}".
       (c.kind === 'energy' && c.countX === true) ||
       // Belisarius Cawl (CR 107.3a): "Tap X untapped creatures you control".
-      (c.kind === 'tapPermanents' && c.countX === true),
+      (c.kind === 'tapPermanents' && c.countX === true) ||
+      // Taigam, Sidisi's Hand (CR 107.3a): "Exile X cards from your graveyard" with no {X} in the mana cost.
+      (c.kind === 'exileFromGraveyard' && c.countX === true),
   );
   // CR 606.2 (stage P47, D-202): a loyalty symbol is the cost of an ability of a planeswalker, once, and nothing else is paid with it
   // that the rules of 606 do not know (a loyalty ability has no "Activate only" restriction of its own, CR 606.3).

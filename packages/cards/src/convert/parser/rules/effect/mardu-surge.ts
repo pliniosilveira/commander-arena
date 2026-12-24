@@ -230,16 +230,17 @@ export const EFFECT_EXILE_TOP_OF_TARGET_LIBRARY = defineRule<Clauses>({
 /**
  * `effect.may-play-lands-cast-spells-free`: "You may play lands and cast spells from among cards exiled this way without paying their mana costs." (Gix, Yawgmoth Praetor; CR 601.2,
  * 305.1, 118.9, 611.2a): the cards an earlier instruction of the text exiled may be played as lands and cast for no mana cost for as long as they stay in exile. The engine's `mayPlay`
- * with `free`. Not read: another length, only lands or only spells, "those cards", paying costs, a trailing instruction.
+ * with `free`. Since Magus of the Mind, "Until end of turn, " before it limits the permission to that turn. Not read: another length, only lands or only spells, "those cards", paying costs, a trailing instruction.
  */
 export const EFFECT_MAY_PLAY_LANDS_CAST_SPELLS_FREE = defineRule<Clauses>({
   id: 'effect.may-play-lands-cast-spells-free',
   family: 'effect',
-  leading: ['you'],
+  leading: ['you', 'until'],
   cites: ['CR 601.2 (Casting Spells)', 'CR 305.1 (Lands)', 'CR 118.9 (Alternative Costs)'],
   examples: [
     'you may play lands and cast spells from among cards exiled this way without paying their mana costs',
     'You may play lands and cast spells from among cards exiled this way without paying their mana costs',
+    'Until end of turn, you may play lands and cast spells from among cards exiled this way without paying their mana costs',
   ],
   rejects: [
     'you may play lands from among cards exiled this way',
@@ -255,7 +256,7 @@ export const EFFECT_MAY_PLAY_LANDS_CAST_SPELLS_FREE = defineRule<Clauses>({
     const r = spanned(
       pattern(
         new RegExp(
-          `you may play lands and cast spells from among cards exiled this way without paying their mana costs${BOUNDARY}(?!,| and\\b| then\\b| this turn)`,
+          `(until end of turn, )?you may play lands and cast spells from among cards exiled this way without paying their mana costs${BOUNDARY}(?!,| and\\b| then\\b| this turn)`,
           'iu',
         ),
       ),
@@ -264,7 +265,8 @@ export const EFFECT_MAY_PLAY_LANDS_CAST_SPELLS_FREE = defineRule<Clauses>({
     const flag: IrFlag = { kind: 'flag', value: true, span: r.value.span, rule: id };
     const duration: IrDuration = {
       kind: 'duration',
-      scope: 'whileExiled',
+      // Magus of the Mind (CR 611.2a): "Until end of turn, you may ..." lasts that long; without it, for as long as the cards stay exiled.
+      scope: /^until/iu.test(r.value.value[0]) ? 'untilEndOfTurn' : 'whileExiled',
       span: r.value.span,
       rule: id,
     };

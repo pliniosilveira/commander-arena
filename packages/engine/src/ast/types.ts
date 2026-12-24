@@ -871,6 +871,10 @@ export type Amount =
        * caster's hand (a graveyard, exile, the command zone, a library, outside the game). The spell that is resolving counts itself when it was cast that way.
        */
       readonly notFromHand?: true;
+      /**
+       * "The number of spells cast this turn" (Magus of the Mind; CR 601.2i, 707.10): the spells of every player, not only of the controller. Only with `ofTypes` or alone.
+       */
+      readonly everySeat?: true;
     }
   /**
    * "The greatest mana value among instant and sorcery spells you've cast this turn" (Prismari deck, group 2, D-646, CR 202.3, 202.3e, 601.2i, 707.10): the largest mana value

@@ -118,6 +118,9 @@ function bestSweepNumber(view: GameView, d: ChooseXDecision): number {
   return best;
 }
 
+/** "Target creature gets -X/-X": one creature shrinks, by as much as is paid. */
+const SHRINK_TARGET = /target creature gets -X\/-X/i;
+
 /** "All creatures get -X/-X until end of turn": the text of a card whose X shrinks everything (Bane of the Living, "Morph {X}{B}{B}"). */
 const SHRINK_X = /get -X\/-X/i;
 
@@ -214,6 +217,12 @@ export function chooseXAnswer(view: GameView, d: ChooseXDecision): Action {
       (o) => o.controller === view.viewer && o.isToken && o.id !== source?.abilitySource,
     ).length;
     want = Math.min(want, Math.floor(tokens / perSacrifice));
+  }
+  // CR 107.3a (Taigam, Sidisi's Hand): "Exile X cards from your graveyard ... gets -X/-X": no more cards than the weakest kill it can make needs.
+  const perExile = d.perX.exile ?? 0;
+  if (perExile > 0 && SHRINK_TARGET.test(text)) {
+    const kill = killableCreature(view, d.max);
+    want = kill === undefined ? d.min : Math.min(want, needed(kill));
   }
   // CR 107.3a (Belisarius Cawl): "Tap X untapped creatures you control" taps creatures that could attack or block, so only half of the ones the engine offered are given up.
   const perTap = d.perX.tap ?? 0;
