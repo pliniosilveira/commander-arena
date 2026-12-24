@@ -35,6 +35,8 @@ const STATIC_CONDITIONS = [
   // Galactus (CR 201.2): "you control a creature named X".
   'condition.control-named',
   'condition.control-your-commander',
+  // Blood Baron of Vizkopa: both halves of one condition, before the single one, whose words are its start.
+  'condition.life-totals-both',
   'condition.life-total',
   // Blame Game deck, counting group (Anya, Merciless Angel).
   'condition.life-below-half-starting',
@@ -550,6 +552,7 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
     'As long as you control a Zombie, other Zombies you control get +1/+1.',
     "As long as ~ is untapped, creatures can't attack you or planeswalkers you control unless their controller pays {2} for each of those creatures.",
     'As long as you have 30 or more life, ~ gets +3/+3 and has flying.',
+    'As long as you have 30 or more life and an opponent has 10 or less life, ~ gets +6/+6 and has flying.',
     // Stage P34 (D-152): the ability of a card in its owner's graveyard, and what ~ is while permanents entered this turn.
     'As long as this card is in your graveyard and you control a Mountain, creatures you control have haste.',
     'As long as this card is in your graveyard, creatures you control get +1/+0.',

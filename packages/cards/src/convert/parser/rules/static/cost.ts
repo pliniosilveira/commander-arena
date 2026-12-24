@@ -112,6 +112,8 @@ function reduction(): Parser<IrAmount> {
           'amount.for-each-basic-land-type',
           // Bloodsoaked Insight (issue 685): "costs {1} less to cast for each 1 life your opponents have lost this turn".
           'amount.for-each-opponents-life-lost',
+          // Licia, Sanguine Tribune: "costs {1} less to cast for each 1 life you gained this turn".
+          'amount.for-each-life-gained',
           // Rowdy Research (issue 111): "costs {1} less to cast for each creature that attacked this turn".
           'amount.for-each-creature-attacked',
           // Fast Forward (CR 508.1b, 508.6): "costs {1} less to cast for each opponent you attacked this turn".
