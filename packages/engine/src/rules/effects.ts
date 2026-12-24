@@ -3949,7 +3949,15 @@ function runEffect(
       }
       // CR 603.7c, 122.6 (Foe-Razer Regent): "put two +1/+1 counters on it at the beginning of the next end step", about the permanent the trigger is about, bound as it is now
       // (once it has left the battlefield it is a new object and nothing happens, CR 400.7).
-      if (effect.effect.kind === 'addCounters' && effect.effect.objects.kind === 'triggerSubject') {
+      // Wicker Warcrawler, Clockwork Beetle, Mardu Blazebringer (CR 603.7c, 400.7): the same for the permanent with the ability ("put a -1/-1 counter on it", "remove a +1/+1 counter from it",
+      // "sacrifice it" at end of combat): bound as it is now, a new object (and nothing) once it has left the battlefield.
+      if (
+        (effect.effect.kind === 'addCounters' &&
+          (effect.effect.objects.kind === 'triggerSubject' ||
+            effect.effect.objects.kind === 'this')) ||
+        ((effect.effect.kind === 'removeCounters' || effect.effect.kind === 'sacrifice') &&
+          effect.effect.objects.kind === 'this')
+      ) {
         const ids = resolveObjects(state, effect.effect.objects, ctx, targets).filter(
           (id) => state.objects[id]?.zone === 'battlefield',
         );

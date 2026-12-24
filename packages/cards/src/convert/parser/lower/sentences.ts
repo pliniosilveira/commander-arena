@@ -6628,7 +6628,14 @@ function lowerStep(
   }
   // "Whenever ~ blocks or becomes blocked by a nonblack creature, destroy that creature at end of combat." (Gorgon Recluse, CR 603.7, 603.7c, 701.8, 511.1).
   // "When ~ blocks, return it to its owner's hand at end of combat." (Wall of Junk): the same, for a return.
-  if (first.verb === 'destroyAtEndOfCombat' || first.verb === 'returnAtEndOfCombat') {
+  // "When ~ attacks or blocks, sacrifice it at end of combat." (Mardu Blazebringer), "... remove a +1/+1 counter from it at end of combat." (Clockwork Beetle): the same, for the permanent itself.
+  if (
+    first.verb === 'destroyAtEndOfCombat' ||
+    first.verb === 'returnAtEndOfCombat' ||
+    first.verb === 'sacrificeAtEndOfCombat' ||
+    first.verb === 'removeCountersSelfAtEndOfCombat' ||
+    first.verb === 'addCountersAtEndOfCombat'
+  ) {
     const delayed = lowerDestroyAtEndOfCombat(sentence, ctx);
     if (!delayed.ok) return stop(delayed);
     steps.push({ effects: delayed.value, replaceable: false });

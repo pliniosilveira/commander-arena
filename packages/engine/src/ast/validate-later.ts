@@ -208,11 +208,13 @@ export function checkDelayedTrigger(
     // Depthshaker Titan (CR 603.7c): "Sacrifice them at the beginning of the next end step" after "any number of target ... become ...": the targets of the spell or ability (the slot is
     // checked where the effect is, as any `target` selector is).
     const ofTarget = kindOf(sacrifice.objects) === 'target';
-    if (!ofTarget && (!exiledAvailable || kindOf(sacrifice.objects) !== 'moved')) {
+    // Mardu Blazebringer (CR 603.7c, 701.21a): "When ~ attacks or blocks, sacrifice it at end of combat", about the permanent with the ability, bound as the ability is created.
+    const ofThis = kindOf(sacrifice.objects) === 'this';
+    if (!ofTarget && !ofThis && (!exiledAvailable || kindOf(sacrifice.objects) !== 'moved')) {
       issue(
         out,
         `${path}.effect.objects`,
-        "a delayed sacrifice names the objects an effect before it made: 'moved' after a token is created, or the targets of the ability",
+        "a delayed sacrifice names the objects an effect before it made: 'moved' after a token is created, the targets of the ability, or the permanent with the ability (this)",
       );
     }
     if (sacrifice.byController !== undefined || sacrifice.player !== undefined) {
@@ -224,8 +226,9 @@ export function checkDelayedTrigger(
   // permanent the trigger is about (`triggerSubject`), bound as the ability is created (the trigger's own scope checks that the subject exists).
   if (kind === 'addCounters') {
     const add = inner as Extract<Effect, { kind: 'addCounters' }>;
+    // Wicker Warcrawler (CR 603.7c, 122.1): "put a -1/-1 counter on it at end of combat", about the permanent with the ability (`this`), bound as the ability is created.
     if (
-      kindOf(add.objects) !== 'triggerSubject' ||
+      (kindOf(add.objects) !== 'triggerSubject' && kindOf(add.objects) !== 'this') ||
       typeof add.counter !== 'string' ||
       add.counter === '' ||
       !isCount(add.count) ||
@@ -236,7 +239,26 @@ export function checkDelayedTrigger(
       issue(
         out,
         `${path}.effect`,
-        'a delayed counter effect puts a fixed number of counters on the permanent the trigger is about (triggerSubject)',
+        'a delayed counter effect puts a fixed number of counters on the permanent the trigger is about (triggerSubject) or the permanent with the ability (this)',
+      );
+    }
+    return;
+  }
+  // Clockwork Beetle (CR 603.7c, 122.1): "remove a +1/+1 counter from it at end of combat", a fixed number of counters of one kind from the permanent with the ability (`this`), bound as the
+  // ability is created.
+  if (kind === 'removeCounters') {
+    const remove = inner as Extract<Effect, { kind: 'removeCounters' }>;
+    if (
+      kindOf(remove.objects) !== 'this' ||
+      typeof remove.counter !== 'string' ||
+      remove.counter === '' ||
+      !isCount(remove.count) ||
+      remove.counterKind !== undefined
+    ) {
+      issue(
+        out,
+        `${path}.effect`,
+        'a delayed counter removal takes a fixed number of counters of one kind from the permanent with the ability (this)',
       );
     }
     return;
