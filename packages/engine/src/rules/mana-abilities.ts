@@ -35,6 +35,7 @@ import { hasRestriction } from './restrictions';
 import { sacrificeCandidates, sacrificePermanent, tapCandidates } from './sacrifice';
 import { cantBeSacrificed } from './sacrifice-prevention';
 import { matchesFilter } from './select';
+import { activationLockedByType } from './typed-activation-lock';
 import { moveObject } from './zones';
 
 export function manaAbilitiesOf(
@@ -440,6 +441,10 @@ export function physicalRefusal(
   }
   // CR 602.5, 605.1a, 607.2d (Phyrexian Revoker): "Activated abilities of sources with the chosen name can't be activated" includes the mana abilities.
   if (activationLockedByName(state, obj)) {
+    return `${name}'s activated abilities cannot be activated`;
+  }
+  // CR 602.5, 605.1a, 109.2 (Null Rod, Linvala, Keeper of Silence): "Activated abilities of artifacts can't be activated" includes the mana abilities.
+  if (activationLockedByType(state, obj)) {
     return `${name}'s activated abilities cannot be activated`;
   }
   // CR 101.2, 605.1a (Grand Abolisher): the opponents of the active player can't activate abilities of artifacts, creatures or enchantments, mana abilities included.

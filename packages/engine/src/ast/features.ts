@@ -3017,6 +3017,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'damageNoLifeLoss',
     // CR 606.1, 101.2 (The Immortal Sun): "Players can't activate planeswalkers' loyalty abilities."
     'cantActivateLoyaltyAbilities',
+    // CR 602.5, 605.1a, 109.2 (Null Rod, Linvala, Keeper of Silence): "Activated abilities of artifacts can't be activated."
+    'cantActivateTypedAbilities',
     // CR 606.4, 606.5 (Carth the Lion): "Planeswalkers' loyalty abilities you activate cost an additional [+1] to activate."
     'loyaltyCostIncrease',
     // CR 704.5i (Sanctum Lurker): "Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty."
@@ -5372,6 +5374,8 @@ export const STATIC_KINDS = [
   'damageNoLifeLoss',
   /** "Players can't activate planeswalkers' loyalty abilities" (CR 606.1, 101.2): the engine's `cantActivateLoyaltyAbilities`. */
   'cantActivateLoyaltyAbilities',
+  /** "Activated abilities of artifacts can't be activated" (CR 602.5, 605.1a, Null Rod): the engine's `cantActivateTypedAbilities`. */
+  'cantActivateTypedAbilities',
   /** "Planeswalkers' loyalty abilities you activate cost an additional [+1] to activate" (CR 606.4, 606.5, 601.2f): the engine's `loyaltyCostIncrease`. */
   'loyaltyCostIncrease',
   /** "Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty" (CR 704.5i): the engine's `zeroLoyaltyKept`. */

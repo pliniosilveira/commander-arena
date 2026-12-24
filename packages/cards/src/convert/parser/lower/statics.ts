@@ -63,9 +63,11 @@ import {
   isAttachedUntargetable,
   isGraveyardUntargetable,
   isSourceUntargetable,
+  isTypedActivationLock,
   lowerAttachedUntargetable,
   lowerGraveyardUntargetable,
   lowerSourceUntargetable,
+  lowerTypedActivationLock,
 } from './graveyard-untargetable';
 import { isGraveyardPlayStatic, lowerGraveyardPlayStatic } from './hofri';
 import { isGraveyardFlashbackStatic, lowerGraveyardFlashbackStatic } from './jeskai-flashback';
@@ -1299,6 +1301,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:attachedCantBeTargetedByOpponents'];
     case 'cantBeTargetedBySources':
       return ['static:cantBeTargetedBySources'];
+    case 'cantActivateTypedAbilities':
+      return ['static:cantActivateTypedAbilities'];
     case 'raw':
       return [];
   }
@@ -2268,6 +2272,7 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   if (isGraveyardUntargetable(first)) return lowerGraveyardUntargetable(ability);
   if (isAttachedUntargetable(first)) return lowerAttachedUntargetable(ability);
   if (isSourceUntargetable(first)) return lowerSourceUntargetable(ability);
+  if (isTypedActivationLock(first)) return lowerTypedActivationLock(ability);
   // Issue 104 (CR 702.29a, 613.1f): "Each creature card in your hand has cycling {1}{U}."
   if (isHandCyclingStatic(first)) return lowerHandCyclingStatic(ability);
   // Issue 134 (CR 613.1d, 613.1f, 702.6a): a group that is Equipment as well, with a quoted "+N/+N" and equip abilities.

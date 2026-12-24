@@ -15769,6 +15769,17 @@ export type StaticEffect =
    */
   | { readonly kind: 'cantActivateLoyaltyAbilities' }
   /**
+   * "Activated abilities of artifacts can't be activated." (Null Rod, Stony Silence; "... of creatures your opponents control ..." Linvala, Keeper of Silence; CR 602.5, 605.1a, 109.2, 101.2):
+   * while the permanent has the ability, no activated ability of a permanent on the battlefield that has one of `types` as the layers leave it can be activated, mana abilities and loyalty
+   * abilities included. With `opponentsOnly` only the permanents the opponents of the controller of this permanent control are stopped. Abilities that are not activated (triggered, static) are
+   * not affected, and neither is an object in another zone (CR 109.2). A permanent that lost all its abilities locks nothing.
+   */
+  | {
+      readonly kind: 'cantActivateTypedAbilities';
+      readonly types: readonly CardType[];
+      readonly opponentsOnly?: true;
+    }
+  /**
    * "Planeswalkers' loyalty abilities you activate cost an additional [+1] to activate." (Carth the Lion; CR 606.4, 606.5, 606.6, 601.2f, 602.2b): while the permanent has the ability, each loyalty
    * ability of a planeswalker (as the layers leave it) that the controller of the permanent activates costs an additional [+`amount`]: the total loyalty cost is worked out before any counter is put
    * on or removed and paid as one cost (a [+1] puts two counters on, a [0] one, a [-3] removes two, CR 606.5), and the 606.6 test reads that total. Every instance adds (two such permanents add
