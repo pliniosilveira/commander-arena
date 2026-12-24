@@ -73,12 +73,18 @@ export function searchCandidates(
   source: ObjectId | null,
   filter: ObjectFilter,
   zones: readonly SearchZone[] = ['library'],
+  /** The spell or ability on the stack that is searching: it holds the X of an ability, which the permanent that has the ability does not (CR 602.2b, 107.3f). */
+  stackObject?: ObjectId,
 ): ObjectId[] {
   const found: { id: ObjectId; name: string }[] = [];
   const limit =
     filter.manaValueAtMost === undefined
       ? undefined
-      : manaValueLimitOf(state, filter.manaValueAtMost, { controller: seat, source });
+      : manaValueLimitOf(state, filter.manaValueAtMost, {
+          controller: seat,
+          source,
+          ...(stackObject === undefined ? {} : { stackObject }),
+        });
   // CR 701.23, 614.1a (Aven Mindcensor): an opponent of the controller of such a permanent searches only the top cards of the library.
   const topOnly = searchTopLimit(state, seat);
   // CR 701.23a: the cards of every zone searched ("your graveyard, hand, and/or library") that match, in one list.
@@ -92,6 +98,7 @@ export function searchCandidates(
         matchesFilter(state, obj, scoped, {
           controller: seat,
           source,
+          ...(stackObject === undefined ? {} : { stackObject }),
           // CR 202.3, 702.53a (Transmute): "with the same mana value as this card" is worked out as the search begins.
           ...(limit === undefined ? {} : { manaValueLimit: limit }),
         })
@@ -252,7 +259,14 @@ export function runSearch(
     };
   }
   if (instruction.chosen === null) {
-    const legal = searchCandidates(state, libraryOf, res.source, search.filter, search.zones);
+    const legal = searchCandidates(
+      state,
+      libraryOf,
+      res.source,
+      search.filter,
+      search.zones,
+      res.object,
+    );
     // CR 701.23c: with nothing to find the player still searched (and shuffles if told to).
     if (legal.length === 0 || maxFound <= 0) {
       // CR 701.23c: in a group the player who searched and found nothing is held as one who found no card, and shuffles with the others.

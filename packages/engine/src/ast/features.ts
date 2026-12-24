@@ -521,6 +521,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'reflexiveCarriesTarget',
     // CR 118.3, 608.2c (Timothar, Baron of Bats): "You may pay {1} and exile it. If you do, ..." (`mayPay` with `exiling`).
     'mayPayExiling',
+    // CR 107.3f, 118.3 (Taj-Nar Swordsmith): paying {X} with X 0 is paying (`payAnyAmount` with `zeroPays`).
+    'payZeroPays',
     // Issue 89: "Create a token. When you do, return ... attached to that token", "Return this card to the battlefield attached to that creature at the beginning of the next end step".
     'reflexiveMoved',
     // Espers to Magicite: "Exile each opponent's graveyard. When you do, ..." (a `reflexive` effect with `ifMoved`).
@@ -4119,6 +4121,8 @@ export const ABILITY_FEATURES = [
   'reflexiveCarriesTarget',
   /** "You may pay {1} and exile it. If you do, ..." (CR 118.3, 608.2c, 400.7, Timothar, Baron of Bats): a `mayPay` with `exiling`, offered only when the card can be exiled. */
   'mayPayExiling',
+  /** "You may pay {X}. If you do, search ... mana value X or less" (CR 107.3f, 118.3): a `payAnyAmount` with `zeroPays`, offered inside a `may`. */
+  'payZeroPays',
   /** "Create a 2/1 token. When you do, ... attached to that token" (CR 603.12, 400.7j, issue 89): a `reflexive` effect with `carriesMoved` after a `createToken`. */
   'reflexiveMoved',
   /** "Exile each opponent's graveyard. When you do, ..." (CR 603.12, 400.7j, Espers to Magicite): a `reflexive` effect with `ifMoved` and `carriesMoved` after an effect that moves objects. */
@@ -6170,6 +6174,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   reflexivePaid: true,
   reflexiveCarriesTarget: true,
   mayPayExiling: true,
+  payZeroPays: true,
   reflexiveMoved: true,
   reflexiveIfMoved: true,
   reflexiveMovedFrom: true,

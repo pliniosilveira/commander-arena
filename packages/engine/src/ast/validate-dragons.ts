@@ -869,6 +869,9 @@ export function checkDragonsEffect(
           'the mana paid once besides X is numbers and colors, and goes with a generic {1} symbol',
         );
       }
+      if (e.zeroPays !== undefined && (e.zeroPays !== true || e.ifPaid === undefined)) {
+        issue(out, `${path}.zeroPays`, 'zeroPays is true and goes with ifPaid');
+      }
       if (e.paid !== undefined) {
         issue(out, `${path}.paid`, "paid is the engine's own and is never written in a card");
       }

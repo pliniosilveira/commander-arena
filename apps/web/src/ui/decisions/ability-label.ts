@@ -1624,6 +1624,8 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       // CR 608.2c (D-135): "You may discard a card", "You may exile it".
       const inner = effectText(effect.effect, ability, self, defs);
       if (inner === '') return '';
+      // CR 118.3 (Taj-Nar Swordsmith): a payment of {0} is a question of its own, and the payment's words already say "may".
+      if (effect.effect.kind === 'payAnyAmount') return inner;
       return inner.startsWith('You ') ? `You may ${inner.slice(4)}` : `You may ${lower(inner)}`;
     }
     case 'reflexive': {
