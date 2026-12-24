@@ -81,15 +81,17 @@ describe('whole games on the mana lands', () => {
   const LIMITS = { maxTurns: 150, maxActions: 5000 };
   const GAMES = 30;
 
-  test(`${GAMES} games each of random vs random and casual vs casual: no rejection, sound states, and the shock questions are asked and answered`, async () => {
-    let questions = 0;
-    let payments = 0;
-    let manualTaps = 0;
-    for (const kinds of ['random', 'casual'] as const) {
+  // One test per agent: together they came within seconds of one time limit on a slow CI runner.
+  test.each(['random', 'casual'] as const)(
+    `${GAMES} games of %s vs itself: no rejection, sound states, and the shock questions are asked and answered`,
+    async (kind) => {
+      let questions = 0;
+      let payments = 0;
+      let manualTaps = 0;
       for (let g = 1; g <= GAMES; g += 1) {
         const config = smallGameConfig(g, ['mana', 'mana']);
         const make = (seed: number) =>
-          kinds === 'casual' ? new CasualAgent({ seed }) : new RandomLegalAgent({ seed });
+          kind === 'casual' ? new CasualAgent({ seed }) : new RandomLegalAgent({ seed });
         const agents = [make(7000 + 2 * g), make(7001 + 2 * g)] as const;
         const result = await stepGame(config, agents, LIMITS, (step) => {
           const d = step.before.pending;
@@ -98,16 +100,17 @@ describe('whole games on the mana lands', () => {
             if (step.action.kind === 'acceptOptional') payments += 1;
           }
           if (step.action.kind === 'activateAbility') manualTaps += 1;
-          expect(checkInvariants(step.after), `${kinds} game ${g} step ${step.index}`).toEqual([]);
+          expect(checkInvariants(step.after), `${kind} game ${g} step ${step.index}`).toEqual([]);
         });
-        expect(result.capped, `${kinds} game ${g}`).toBe(false);
-        for (const agent of agents) expect(agent.fallbacks, `${kinds} game ${g}`).toHaveLength(0);
+        expect(result.capped, `${kind} game ${g}`).toBe(false);
+        for (const agent of agents) expect(agent.fallbacks, `${kind} game ${g}`).toHaveLength(0);
       }
-    }
-    console.log(
-      `mana games: ${questions} shock questions, ${payments} paid, ${manualTaps} hand taps`,
-    );
-    expect(questions).toBeGreaterThan(0);
-    expect(payments).toBeGreaterThan(0);
-  }, 120_000);
+      console.log(
+        `mana games, ${kind}: ${questions} shock questions, ${payments} paid, ${manualTaps} hand taps`,
+      );
+      expect(questions).toBeGreaterThan(0);
+      expect(payments).toBeGreaterThan(0);
+    },
+    120_000,
+  );
 });
