@@ -4778,7 +4778,8 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           key !== 'kind' &&
           key !== 'ofTypes' &&
           key !== 'otherThanThis' &&
-          !(key === 'notFromHand' && a.kind === 'spellsCastThisTurn')
+          !(key === 'notFromHand' && a.kind === 'spellsCastThisTurn') &&
+          !(key === 'everySeat' && a.kind === 'spellsCastThisTurn')
         ) {
           issue(
             out,
@@ -4790,6 +4791,12 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       // CR 601.2a (Surge of Brilliance): "from anywhere other than your hand" is a flag.
       if ('notFromHand' in a && a.notFromHand !== true) {
         issue(out, `${path}.notFromHand`, 'notFromHand is true or absent');
+      }
+      if ('everySeat' in a) {
+        if (a.everySeat !== true) issue(out, `${path}.everySeat`, 'everySeat is true or absent');
+        if ('otherThanThis' in a || 'notFromHand' in a) {
+          issue(out, `${path}.everySeat`, 'everySeat is read only with the card types');
+        }
       }
       break;
     case 'lifeGainedThisTurn':
@@ -7608,6 +7615,9 @@ export function checkCondition(
       break;
     case 'thisExiled':
       // CR 113.6b: no parameters; where it may stand is checked with the trigger (validate.ts).
+      break;
+    case 'thisInCommandOrBattlefield':
+      // CR 113.6b (Eminence): no parameters; where it may stand is checked with the trigger (validate.ts).
       break;
     case 'thisOnBattlefield':
       // CR 603.4 (Animate Dead): no parameters; the permanent the ability belongs to.
@@ -14026,11 +14036,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             'a card chosen from the hand or the command zone is put onto the battlefield (CR 903.8)',
           );
         }
-        if ((e.objects as ChooseSelector).alsoGraveyard === true && e.to !== 'battlefield') {
+        if (
+          (e.objects as ChooseSelector).alsoGraveyard === true &&
+          e.to !== 'battlefield' &&
+          e.to !== 'exile'
+        ) {
           issue(
             out,
             `${path}.to`,
-            'a card chosen from the hand or the graveyard is put onto the battlefield (D-544)',
+            'a card chosen from the hand or the graveyard is put onto the battlefield or exiled (D-544)',
           );
         }
         // King Narfi's Betrayal (CR 608.2d, 607.2a): "you may exile a creature or planeswalker card from each graveyard", the cards exiled with this permanent.

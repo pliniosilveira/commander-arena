@@ -173,6 +173,7 @@ export const SIMPLE_KEYWORDS: readonly (readonly [string, SimpleKeyword])[] = [
   ['paradigm', 'paradigm'],
   // Keyword batch 4 (D-151; stage P34): printed abilities, never granted (the engine's `GRANTABLE_KEYWORDS` has none of them).
   ['read ahead', 'readAhead'],
+  // CR 702.105a, 702.105b: Dethrone is printed and also granted by a static ability ("Other creatures you control have dethrone"; the engine lists it in its GRANTABLE_KEYWORDS).
   ['dethrone', 'dethrone'],
   // CR 702.115a (Ingest): a printed ability, never granted.
   ['ingest', 'ingest'],

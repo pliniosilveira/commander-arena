@@ -47,6 +47,7 @@ import {
   outlivesLossOfAbilities,
   topCardOf,
 } from './derive-group-types';
+import { expandKeywords } from './derive-keywords';
 import { equipmentCounterPtBonus, type StaticGrant } from './derive-layers';
 import { typeViewOf } from './derive-view';
 import { emblemsOf } from './emblem';
@@ -568,6 +569,16 @@ const cache = new WeakMap<object, BoardIndex>();
 export function printedAbilities(state: GameState, obj: GameObject): readonly Ability[] {
   if (obj.card === null && obj.token === null && obj.copyOf === undefined) return [];
   return textValuesOf(state, obj).abilities;
+}
+
+/** CR 602.5b (Mairsil): the ability of one card, activated once each turn and told apart from the same ability of another card (`instance`). */
+function onceEachTurn(
+  ability: Extract<Ability, { kind: 'activated' | 'mana' }>,
+  card: ObjectId,
+): Ability {
+  if (ability.kind === 'mana') return { ...ability, oncePerTurn: true, instance: card };
+  const { timesPerTurn: _times, ...rest } = ability;
+  return { ...rest, oncePerTurn: true, instance: card };
 }
 
 function isModifier(a: Ability): a is Extract<Ability, { kind: 'static' }> & { static: Modifier } {
@@ -2010,19 +2021,28 @@ export function staticEffectsOn(
         mod.yourGraveyard === true || mod.allGraveyards === true
           ? graveyardCardsOf(state, source.object, mod.from, mod.allGraveyards === true)
           : mod.withCounter !== undefined
-            ? exiledWithCounterCardsOf(state, source.object, mod.withCounter, mod.from)
+            ? exiledWithCounterCardsOf(
+                state,
+                source.object,
+                mod.withCounter,
+                mod.from,
+                mod.youOwn === true,
+              )
             : linkedCardsOf(state, source.object, mod.from);
       for (const card of cards) {
         // CR 305.6: a basic land type is the ability "{T}: Add {C}", which the card has too.
         const printed = copiableValues(state, card).characteristics;
+        // CR 602.1, 702: a keyword that is an activated ability (equip, crew) is one of them.
         const abilities = [
-          ...printedAbilities(state, card),
+          ...expandKeywords(printedAbilities(state, card)),
           ...intrinsicManaAbilities(printed.types, printed.subtypes),
         ];
         for (const ability of abilities) {
-          if (ability.kind === 'activated' || ability.kind === 'mana') {
-            grants.push({ ability, timestamp: source.object.timestamp });
-          }
+          if (ability.kind !== 'activated' && ability.kind !== 'mana') continue;
+          grants.push({
+            ability: mod.oncePerTurnEach === true ? onceEachTurn(ability, card.id) : ability,
+            timestamp: source.object.timestamp,
+          });
         }
       }
     } else if (mod.kind === 'grantKeywordsOfCards') {

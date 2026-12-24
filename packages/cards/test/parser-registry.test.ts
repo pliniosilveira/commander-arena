@@ -1531,6 +1531,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-as-copy-graveyard': asIs,
   // Issue 77 (Voq, Torchbearer).
   'replacement.enters-as-copy-graveyard-except': asIs,
+  'replacement.enters-as-copy-graveyard-plain': asIs,
   'replacement.enters-as-copy-exile-two': asIs,
   // Counter Intelligence deck, group 3 (Phyrexian Metamorph).
   'replacement.enters-as-copy-except-types': asIs,
@@ -1790,6 +1791,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'modal.choose-may-different': permanent(
     (e) =>
       `At the beginning of combat on your turn, ${e}\n• Target player draws a card and loses 1 life.\n• Target player creates a 2/1 white and black Inkling creature token with flying.`,
+  ),
+  'modal.choose-more-different': permanent(
+    (e) =>
+      `When ~ dies, ${e}\n• Target opponent discards two cards.\n• Target opponent loses 5 life.`,
   ),
   'noun.each-permanent-they-control': spell((e) => `Target player puts a +1/+1 counter on ${e}.`),
   'noun.a-permanent-they-control': permanent(
@@ -2922,6 +2927,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of each combat, ${e}.`,
   ),
   'static.self-counter-exile-abilities': asIs,
+  'static.self-owned-counter-exile-abilities': asIs,
   'static.self-battlefield-abilities': asIs,
   'static.self-abilities-any-color': asIs,
   'static.pay-life-for-colored-mana': asIs,
@@ -3231,6 +3237,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `{1}: If ${e}, flip a coin. If you win the flip, you gain 1 life.`,
   ),
   'condition.it-on-battlefield': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
+  'condition.this-in-command-or-battlefield': permanent(
+    (e) => `Whenever another creature you control enters, if ${e}, you gain 1 life.`,
+  ),
   // Grand Larceny deck, group D1 (Smirking Spelljacker).
   'condition.a-card-exiled-with-self': permanent(
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,

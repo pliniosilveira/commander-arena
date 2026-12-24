@@ -161,7 +161,7 @@ export function validatePlacement(p: Placement, def: CardDefinition, seatCount =
     o.face !== undefined ||
     o.tapped !== undefined ||
     o.damage !== undefined ||
-    o.counters !== undefined ||
+    (o.counters !== undefined && p.zone !== 'exile') ||
     o.fresh !== undefined ||
     o.controller !== undefined ||
     o.protector !== undefined ||

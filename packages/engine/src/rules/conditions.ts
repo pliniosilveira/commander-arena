@@ -1244,6 +1244,11 @@ export function evaluateCondition(
       const card = ctx.source === null ? undefined : state.objects[ctx.source];
       return card !== undefined && card.zone === 'exile' && card.owner === ctx.controller;
     }
+    case 'thisInCommandOrBattlefield': {
+      // CR 113.6b, 603.4, 400.7 (Eminence): the live object, in the command zone or on the battlefield; one that changed zones is a new object elsewhere.
+      const self = ctx.source === null ? undefined : state.objects[ctx.source];
+      return self?.zone === 'command' || self?.zone === 'battlefield';
+    }
     case 'thisOnBattlefield': {
       // CR 603.4, 400.7 (Animate Dead): "if it's on the battlefield": the live object, which is a new one elsewhere once it has left.
       const from = ctx.source === null ? undefined : state.objects[ctx.source];

@@ -205,6 +205,7 @@ import { EXCESS_TREASURE_EFFECT_RULES } from './excess-treasure';
 import { EXCHANGE_HAND_LIBRARY_EFFECT_RULES } from './exchange-hand-library';
 import { EXCHANGE_SPELL_EFFECT_RULES } from './exchange-spell';
 import { EFFECT_EXILE_ALL_AND_GRAVEYARDS } from './exile-all-graveyards';
+import { EXILE_CARD_WITH_COUNTER_EFFECT_RULES } from './exile-card-with-counter';
 import { EXILE_COUNTERS_EFFECT_RULES } from './exile-counters';
 import { EXILE_GROUP_SEARCH_THAT_MANY_EFFECT_RULES } from './exile-group-search-that-many';
 import { EXILE_INSTEAD_THIS_TURN_RULES } from './exile-instead-this-turn';
@@ -448,6 +449,7 @@ import { PUMP_UNBLOCKABLE_EFFECT_RULES } from './pump-unblockable';
 import { PUT_RULES } from './put';
 import { PUT_ALL_LINKED_EXILED_EFFECT_RULES } from './put-all-linked-exiled';
 import { PUT_ANY_GRAVEYARD_RULES } from './put-any-graveyard';
+import { PUT_END_STEP_EFFECT_RULES } from './put-end-step';
 import { PUT_FROM_AMONG_EXILED_EFFECT_RULES } from './put-from-among-exiled';
 import { PUT_MILLED_EFFECT_RULES } from './put-milled';
 import { PUT_THAT_CARD_EFFECT_RULES } from './put-that-card';
@@ -2446,6 +2448,7 @@ export const EFFECT_RULES = [
   // V.A.T.S.: "Choose any number of target creatures with equal toughness. Destroy the chosen creatures." starts like `effect.choose-any-number-target`, and is tried first.
   ...VATS_EFFECT_RULES,
   ...PRISMARI_G1_EFFECT_RULES,
+  ...PUT_END_STEP_EFFECT_RULES,
   ...HATE_MIRAGE_EFFECT_RULES,
   ...SAHEELI_GIFTED_EFFECT_RULES,
   ...WILD_RICOCHET_EFFECT_RULES,
@@ -2660,6 +2663,7 @@ export const EFFECT_RULES = [
   // Crystalline Resonance (CR 707.9b): "have ~ become a copy of another target permanent until your next turn, except it has this ability".
   ...BECOME_COPY_WITH_THIS_ABILITY_EFFECT_RULES,
   ...BECOMES_COPY_EXCEPT_TYPES_EFFECT_RULES,
+  ...EXILE_CARD_WITH_COUNTER_EFFECT_RULES,
   // Curie, Emergent Intelligence: "~ becomes a copy of the exiled creature, except it has ..." starts like the plain `~` rules.
   ...BECOMES_COPY_EXILED_EFFECT_RULES,
   ...OBSCURA_G2_EFFECT_RULES,

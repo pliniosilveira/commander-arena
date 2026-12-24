@@ -951,6 +951,8 @@ export type IrAmount =
       readonly otherThanThis?: true;
       // "for each spell you've cast this turn from anywhere other than your hand" (Surge of Brilliance, CR 601.2a): only the spells cast from another zone.
       readonly notFromHand?: true;
+      // "the number of spells cast this turn" (Magus of the Mind): every player's spells.
+      readonly everySeat?: true;
       readonly span: Span;
     }
   // "the greatest mana value among instant and sorcery spells you've cast this turn" (Prismari deck group 2, D-646, CR 202.3, 601.2i): the largest mana value of the spells the controller
@@ -1489,6 +1491,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'thisExiled' }
     // Issue 89 (CR 603.4, Animate Dead): "it's on the battlefield": the permanent the trigger is about, which is the source, is still on the battlefield
     | { readonly kind: 'thisOnBattlefield' }
+    // Eminence (CR 113.6b): "~ is in the command zone or on the battlefield".
+    | { readonly kind: 'thisInCommandOrBattlefield' }
     // CR 400.7 (Frenetic Sliver): "~ is on the battlefield" read as a leading condition of an effect
     | { readonly kind: 'selfOnBattlefield' }
     // Valakut Exploration (CR 603.4, 607.2a): "there are cards exiled with ~": at least one card the permanent exiled with its linked ability is still in exile
@@ -3521,6 +3525,10 @@ export type IrStaticEffect =
       readonly allGraveyards?: true;
       /** Rex, Cyber-Hound: every card in exile with a counter of this kind on it (the name of the counter as the engine writes it). */
       readonly withCounter?: string;
+      /** Mairsil: only the cards you own (CR 108.3). */
+      readonly youOwn?: true;
+      /** Mairsil: each of those abilities once each turn (CR 602.5b). */
+      readonly oncePerTurnEach?: true;
       /** Manascape Refractor: "~ has all activated abilities of all lands on the battlefield": the permanents on the battlefield that `from` matches (CR 613.1f). */
       readonly onBattlefield?: true;
     }

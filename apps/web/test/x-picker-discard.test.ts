@@ -46,3 +46,9 @@ test('the additional cost reads as printed', () => {
     'Pay X life, discard X cards',
   );
 });
+
+test('graveyard cards exiled for X (Taigam) are said, with their number', () => {
+  const exile = { perX: { mana: 0, life: 0, exile: 1 } };
+  expect(perXText(exile)).toBe('Each X costs an exiled graveyard card');
+  expect(xCostAt(exile, 2)).toBe('exile 2 cards from your graveyard');
+});

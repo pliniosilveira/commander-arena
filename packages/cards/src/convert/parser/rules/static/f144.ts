@@ -387,6 +387,73 @@ export const STATIC_SELF_COUNTER_EXILE_ABILITIES = defineRule<IrStatic>({
 });
 
 /**
+ * `static.self-owned-counter-exile-abilities`: "~ has all activated abilities of all cards you own in exile with cage counters on them. You may activate each of those abilities only
+ * once each turn." (Mairsil, the Pretender; CR 613.1f, 108.3, 122.1, 602.5b). The engine's `grantActivatedAbilitiesOfLinkedExile` with `withCounter`, `youOwn` and
+ * `oncePerTurnEach`. Not read: either sentence alone, another subject, "all cards in exile" without "you own" (that is `static.self-counter-exile-abilities`), another limit.
+ */
+export const STATIC_SELF_OWNED_COUNTER_EXILE_ABILITIES = defineRule<IrStatic>({
+  id: 'static.self-owned-counter-exile-abilities',
+  family: 'static',
+  leading: ['~'],
+  cites: [
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 108.3 (General)',
+    'CR 122.1 (Counters)',
+    'CR 602.5b (Activating Activated Abilities)',
+  ],
+  examples: [
+    '~ has all activated abilities of all cards you own in exile with cage counters on them. You may activate each of those abilities only once each turn.',
+  ],
+  rejects: [
+    '~ has all activated abilities of all cards you own in exile with cage counters on them.',
+    '~ has all activated abilities of all cards you own in exile with cage counters on them. You may activate each of those abilities only twice each turn.',
+    '~ has all activated abilities of all cards in exile with cage counters on them. You may activate each of those abilities only once each turn.',
+    '~ has all abilities of all cards you own in exile with cage counters on them. You may activate each of those abilities only once each turn.',
+    'Creatures you control have all activated abilities of all cards you own in exile with cage counters on them. You may activate each of those abilities only once each turn.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.self-owned-counter-exile-abilities';
+    const r = sequence(
+      spanned(literal('~')),
+      pattern(
+        / has all activated abilities of all cards you own in exile with ([a-z]+) counters on them\. You may activate each of those abilities only once each turn\./u,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [who, tail] = r.value;
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'self',
+      filter: { raw: '~' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: who.span,
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [
+          {
+            kind: 'grantActivatedAbilitiesOfLinkedExile',
+            from: { raw: 'cards' },
+            withCounter: tail[1] ?? '',
+            youOwn: true,
+            oncePerTurnEach: true,
+          },
+        ],
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `static.self-battlefield-abilities`: "~ has all activated abilities of all lands on the battlefield." (Manascape Refractor; CR 613.1f, 305.6, 113.6: the activated and mana abilities of
  * the lands on the battlefield, the intrinsic mana ability of a basic land type among them, are given to the permanent in layer 6). The engine's `grantActivatedAbilitiesOfLinkedExile`
  * with `onBattlefield`. Not read: another subject, "all abilities", another kind of permanent than "lands", another zone, "lands you control", "that land", a rider after it.
@@ -517,6 +584,7 @@ export const F144_STATIC_RULES = [
   STATIC_SELF_LINKED_EXILE_ABILITIES,
   STATIC_SELF_GRAVEYARD_ABILITIES,
   STATIC_SELF_COUNTER_EXILE_ABILITIES,
+  STATIC_SELF_OWNED_COUNTER_EXILE_ABILITIES,
   STATIC_SELF_BATTLEFIELD_ABILITIES,
   STATIC_SELF_ABILITIES_ANY_COLOR,
 ].map(quietly);

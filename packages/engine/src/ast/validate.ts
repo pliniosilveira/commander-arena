@@ -62,6 +62,7 @@ import {
 import { checkCrossZoneSlots } from './validate-cross-zone';
 import { checkDinosaursFace, checkDinosaursStatic } from './validate-dinosaurs';
 import {
+  checkCommandZoneAbility,
   checkDragonsEffect,
   checkDragonsFace,
   checkDragonsReplacement,
@@ -3528,6 +3529,8 @@ function hasXCost(
       (c.kind === 'energy' && (c as { countX?: unknown }).countX === true) ||
       // Belisarius Cawl: "Tap X untapped creatures you control" announces X as the ability is activated.
       (c.kind === 'tapPermanents' && (c as { countX?: unknown }).countX === true) ||
+      // "Exile X cards from your graveyard" announces X as the ability is activated.
+      (c.kind === 'exileFromGraveyard' && (c as { countX?: unknown }).countX === true) ||
       (c.kind === 'mana' && (c.symbols ?? []).includes('X')) ||
       // D-200: the X of "[-X]".
       (c.kind === 'loyalty' && c.change === 'x'),
@@ -3690,6 +3693,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
     case 'replacement':
       checkReplacement(a.replacement, `${path}.replacement`, out);
       checkGraveyardAbility(a, path, out);
+      checkCommandZoneAbility(a, path, out);
       checkReplacementCondition(a, path, out);
       break;
     case 'level':
@@ -4340,6 +4344,18 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           "thisInYourGraveyard needs functionsIn: 'graveyard': an ability that works on the battlefield has its card there",
         );
       }
+      // CR 113.6b (Eminence): the command zone condition belongs to an ability that says it works there.
+      if (
+        (conditionHas(a.interveningIf, 'thisInCommandOrBattlefield') ||
+          conditionHas(a.triggerCondition, 'thisInCommandOrBattlefield')) &&
+        a.alsoFunctionsInCommandZone !== true
+      ) {
+        issue(
+          out,
+          `${path}.interveningIf`,
+          'thisInCommandOrBattlefield needs alsoFunctionsInCommandZone',
+        );
+      }
       // CR 702.62b: "if this card is suspended" is true only for a card in exile, which the ability must say it works from (CR 113.6b).
       if (
         (conditionHas(a.interveningIf, 'thisSuspended') ||
@@ -4548,6 +4564,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
             'xFromLinkedExile and xNotZero are two X rules: one of them',
           );
         }
+      }
+      if (a.instance !== undefined) {
+        issue(out, `${path}.instance`, 'instance is written by the engine, never by a card');
       }
       // D-425: the engine writes it as it expands an Equip keyword; card data says "equip {N}" with the keyword.
       if (a.equip !== undefined) {

@@ -873,6 +873,10 @@ export type Amount =
        * caster's hand (a graveyard, exile, the command zone, a library, outside the game). The spell that is resolving counts itself when it was cast that way.
        */
       readonly notFromHand?: true;
+      /**
+       * "The number of spells cast this turn" (Magus of the Mind; CR 601.2i, 707.10): the spells of every player, not only of the controller. Only with `ofTypes` or alone.
+       */
+      readonly everySeat?: true;
     }
   /**
    * "The greatest mana value among instant and sorcery spells you've cast this turn" (Prismari deck, group 2, D-646, CR 202.3, 202.3e, 601.2i, 707.10): the largest mana value
@@ -4173,7 +4177,8 @@ export interface ChooseSelector {
   readonly fromAnyGraveyard?: true;
   /**
    * "Put a land card from your hand or graveyard onto the battlefield" (Galadriel deck, group 2, D-544, CR 608.2d, 110.2a): the candidates are the matching cards of the
-   * controller's hand and of their graveyard together (the filter's `zone` is `hand`, the graveyard is the one added). Only for `moveToZone` onto the battlefield, with
+   * controller's hand and of their graveyard together (the filter's `zone` is `hand`, the graveyard is the one added). Only for `moveToZone` onto the battlefield or into exile ("exile
+   * an artifact or creature card from your hand or graveyard", Mairsil, the Pretender), with
    * `filter.zone` `hand` and no `fromMoved`. The question is the `chooseCards` of purpose `move`, which lists both places.
    */
   readonly alsoGraveyard?: true;
@@ -13728,6 +13733,12 @@ export type Condition =
    */
   | { readonly kind: 'thisInYourGraveyard' }
   /**
+   * "If ~ is in the command zone or on the battlefield" (Eminence; CR 113.6b, 603.4, 400.7): the source of the ability is, right now, an object of the command zone or of the
+   * battlefield. Read from the object itself (once it changes zones it is a new object and the condition is false), as the event happens and again as the ability resolves. Only for a
+   * triggered ability with `alsoFunctionsInCommandZone`.
+   */
+  | { readonly kind: 'thisInCommandOrBattlefield' }
+  /**
    * "If this card is suspended" (CR 702.62b, 603.4): the card the condition belongs to is in exile, has a Suspend ability and has a time counter on it. Read from the object itself
    * (once the card leaves exile it is a new object, CR 400.7), as the event happens and again as the ability resolves. Only for an ability that works from exile (`functionsIn: 'exile'`).
    */
@@ -15957,6 +15968,15 @@ export type StaticEffect =
        */
       readonly withCounter?: string;
       /**
+       * "~ has all activated abilities of all cards you own in exile with cage counters on them" (Mairsil, the Pretender; CR 613.1f, 108.3, 122.1): of the cards `withCounter` names, only
+       * those the controller of the permanent with the ability owns. Only with `withCounter`.
+       */
+      readonly youOwn?: true;
+      /**
+       * "You may activate each of those abilities only once each turn" (CR 602.5b): each ability given is its own, one for each card that has it, and may be activated once each turn.
+       */
+      readonly oncePerTurnEach?: true;
+      /**
        * "~ has all activated abilities of all lands on the battlefield" (Manascape Refractor, CR 613.1f, 305.6, 113.6): the cards are the permanents on the battlefield (of every player)
        * that `from` matches as they are now (their types after layer 4), other than the permanent itself; it has the activated and mana abilities each of them has after layer 6 (the
        * intrinsic mana ability of a basic land type included), read each time its abilities are looked at, so a land that leaves the battlefield takes its abilities with it. Not
@@ -16945,6 +16965,11 @@ export type Ability =
        * ability triggers while its card is in exile (checked by the intervening `thisSuspended`), where "this" is that card and the controller of the ability is its owner (CR 108.4).
        */
       readonly functionsIn?: 'graveyard' | 'exile';
+      /**
+       * Eminence (CR 113.6b, 903.3): the ability also works while its card is in the command zone, besides the battlefield ("if ~ is in the command zone or on the battlefield", its
+       * intervening "if", `thisInCommandOrBattlefield`); "you" is the owner of the card there. Its trigger is about other things, never `this` or `attached`. Not with `functionsIn`.
+       */
+      readonly alsoFunctionsInCommandZone?: true;
     }
   | {
       readonly kind: 'activated';
@@ -17071,6 +17096,11 @@ export type Ability =
        * once-a-turn limit the keyword adds; it changes nothing else about the ability.
        */
       readonly boast?: true;
+      /**
+       * Which of several alike abilities this one is (CR 602.5b): the card whose ability a static ability with `oncePerTurnEach` gave, so that the same ability of two cards is two
+       * abilities, each with its own limit. The engine writes it; a card never does (`validateCard` refuses it).
+       */
+      readonly instance?: string;
     }
   /** A mana ability (CR 605.1a): no target, produces mana, not a loyalty ability. */
   | ManaAbility;
@@ -17119,6 +17149,8 @@ export interface ManaAbility {
    * cost, it cannot be activated again until the next turn begins. The object's own count, as `ActivatedAbility.oncePerTurn` has it.
    */
   readonly oncePerTurn?: true;
+  /** As `ActivatedAbility.instance`; the engine writes it. */
+  readonly instance?: string;
   /**
    * "Spend this mana only to cast an Angel spell." (CR 106.6, D-149): the mana the ability adds can be spent only on a spell (never on an
    * ability's cost) that is of one of `types` (when given) and of one of `subtypes` (when given); until then it stays in the pool as

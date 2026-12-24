@@ -4086,7 +4086,14 @@ function runEffect(
                     ...(inExile ? { zone: 'exile' as const } : {}),
                   },
                 }
-              : { kind: effect.effect.kind, objects: { kind: 'boundObjects', ids } },
+              : {
+                  kind: effect.effect.kind,
+                  objects: { kind: 'boundObjects', ids },
+                  // Cauldron Dance (CR 701.21a): "its controller sacrifices it" stays with whoever controls it then.
+                  ...(effect.effect.kind === 'sacrifice' && effect.effect.byController === true
+                    ? { byController: true as const }
+                    : {}),
+                },
         };
         return done({
           ...state,
