@@ -663,7 +663,8 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Evoke: there is no "if it was evoked" condition, so a card that asks it stays unsupported.
 - Can't be countered: "can't be countered by [quality] spells" and abilities that can't be countered are not built.
 - Equip commander: a token that copies a commander cannot be the target; a granted list mixing a keyword and protection is not read.
-- AI, pay any amount: the agent always pays the most it can for a "pay any amount" question.
+- AI, pay any amount: the agent pays the most it can, and nothing into another player's join forces.
+- Join forces: one player pays at most 40 mana, and only generic.
 - Look and take: a filtered take ("two creature cards from among them"), a number that is not fixed, X and another player's library are not read.
 - Look at the top cards and take one: only the Diabolic Vision and Sleight of Hand wordings are read.
 - Aftermath: casting an Aftermath half as the effect of another card, and Aftermath granted or copied by an effect, are not built.

@@ -5779,6 +5779,12 @@ export type Effect =
       readonly paid?: number;
     }
   /**
+   * "Starting with you, each player may pay any amount of mana. [after]" (join forces, an ability word, CR 207.2c; Minds Aglow, Shared Trauma): every player still in the game, in turn
+   * order from the controller, is asked how much generic mana to pay (a `chooseX` decision of purpose 'payAnyAmount', not asked when they could pay none) and pays it
+   * (`payMana`, `cancel` means paying nothing). Then `after` is the next instruction of this resolution, run once, with `{ kind: 'x' }` the total all players paid (CR 608.2c).
+   */
+  | { readonly kind: 'payTogether'; readonly after: Effect }
+  /**
    * "Behold a Dragon" (CR 701.4, D-151): the controller reveals a card from their hand that `filter` matches or chooses a permanent they control on the
    * battlefield that it matches, in one question (a `chooseCards` decision of purpose 'behold' whose `legal` cards are in the hand or on the battlefield).
    * A card of the hand is revealed (`cardsRevealed`). It is what "If you do" after a `may` effect reads: it was done when a card or permanent was
@@ -7272,7 +7278,16 @@ export type Effect =
    * countered is exiled, not put into its owner's graveyard; the card exiled is what `moved` names afterwards ("then you may cast it without paying its mana cost"), and `moved`
    * is empty when nothing was countered (a spell that can't be countered stays on the stack).
    */
-  | { readonly kind: 'counter'; readonly objects: ObjectSelector; readonly exileInstead?: true }
+  | {
+      readonly kind: 'counter';
+      readonly objects: ObjectSelector;
+      readonly exileInstead?: true;
+      /**
+       * "If that spell is countered this way, put it on the bottom of its owner's library instead of into that player's graveyard" (Spell Crumple, CR 701.6a, 614.1a): each spell countered goes there.
+       * Never with `exileInstead`.
+       */
+      readonly bottomInstead?: true;
+    }
   /**
    * "Counter [it] unless its controller pays [cost]" (CR 702.21a Ward, 701.6): the controller of
    * each spell or ability named is asked, as this resolves, whether to pay; if they decline, or

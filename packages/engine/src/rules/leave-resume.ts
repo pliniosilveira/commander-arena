@@ -49,7 +49,10 @@ export function goOnAfterLeaving(
   if (
     res !== null &&
     state.objects[res.object]?.zone === 'stack' &&
-    (head?.kind === 'unlessPays' || head?.kind === 'counterUnlessPays')
+    (head?.kind === 'unlessPays' ||
+      head?.kind === 'counterUnlessPays' ||
+      // Join forces: a player who left is skipped and the others still pay.
+      (head?.kind === 'payTogether' && !getSeat(state, res.controller).hasLost))
   ) {
     return goOn(state);
   }

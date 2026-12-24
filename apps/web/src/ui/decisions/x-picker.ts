@@ -295,7 +295,13 @@ export function payAmountSymbols(d: Pick<ChooseXDecision, 'cost'>): readonly str
 }
 
 /** "Pay any amount of {R} for SYNTHETIC Ember Tyrant's ability. You can pay up to 3." (D-151, CR 118.1). */
-export function payAmountPrompt(d: Pick<ChooseXDecision, 'cost' | 'max' | 'sourceName'>): string {
+export function payAmountPrompt(
+  d: Pick<ChooseXDecision, 'cost' | 'max' | 'sourceName' | 'sharedBy'>,
+): string {
+  // Join forces: every player is asked to pay mana into the same effect.
+  if (d.sharedBy !== undefined) {
+    return `Join forces: pay any amount of mana for ${d.sourceName}. You can pay up to ${d.max}.`;
+  }
   const symbols = payAmountSymbols(d)
     .map((s) => `{${s}}`)
     .join('');

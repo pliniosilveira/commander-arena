@@ -817,6 +817,10 @@ export function checkDragonsEffect(
         );
       }
       return true;
+    case 'payTogether':
+      // Join forces (CR 608.2c): `after` runs with the total paid as its X.
+      checkEffect(e.after, `${path}.after`, { ...scope, xAllowed: true }, out);
+      return true;
     case 'payAnyAmount': {
       // CR 603.12 (D-151): one kind of mana, and a reflexive ability of its own whose "that much" is what was paid.
       // D-257: or a generic {1} paid X times, a most (`atMost`), and an "If you do" instruction (`ifPaid`) in place of the reflexive ability, whose X is the number paid.

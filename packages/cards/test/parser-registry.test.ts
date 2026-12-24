@@ -2945,6 +2945,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `At the beginning of your upkeep, you may pay one or more {E}. If you do, create an X/X colorless Construct artifact creature token, ${e}.`,
   ),
+  'amount.where-x-mana-paid': spell(
+    (e) =>
+      `Starting with you, each player may pay any amount of mana. Each player draws X cards, ${e}.`,
+  ),
   'effect.pay-any-number-of-times': permanent(
     (e) => `When ~ enters, you may ${e}. When you pay this cost one or more times, draw a card.`,
   ),

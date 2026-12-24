@@ -174,7 +174,11 @@ export function chooseXAnswer(view: GameView, d: ChooseXDecision): Action {
   // removes the fewest that leave the spell castable (the engine's `min`, 0 when it can pay the whole cost) and keeps the rest.
   if (d.purpose === 'removeCountersReduction') return { kind: 'chooseX', value: d.min };
   // D-151: "pay any amount of {R}. When you do, it deals that much damage": all it can pay, the damage goes to the opponent or a creature it kills.
-  if (d.purpose === 'payAnyAmount') return { kind: 'chooseX', value: d.max };
+  // Join forces: every player gets the same, so it pays all it can for its own spell and nothing into another player's.
+  if (d.purpose === 'payAnyAmount') {
+    const theirs = d.sharedBy !== undefined && d.sharedBy !== d.seat;
+    return { kind: 'chooseX', value: theirs ? 0 : d.max };
+  }
   // D-217: "may draw up to two cards": drawing is a gain, so as many as it may.
   if (d.purpose === 'drawUpTo') return { kind: 'chooseX', value: d.max };
   // CR 608.2d (Expel the Interlopers): "choose a number between 0 and 10": the number that destroys the most of what the opponents have and the least of its own.

@@ -53,6 +53,7 @@ import { mutateTargetOf } from './mutate-target';
 import { paradigmCard, paradigms, paradigmTrigger } from './paradigm';
 import { runPayAmount } from './pay-amount';
 import type { ManualTap } from './pay-manual';
+import { runPayTogether } from './pay-together';
 import {
   acceptUnless,
   blightUnless,
@@ -363,25 +364,27 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
     const out =
       head.kind === 'counterUnlessPays' || head.kind === 'unlessPays'
         ? runCounterUnlessPays(state, res, head)
-        : head.kind === 'payAmount'
-          ? runPayAmount(state, res, head) // D-151: "pay any amount of {R}" asks the mana engine, which this module may import
-          : head.kind === 'cascade'
-            ? runCascade(state, res, head)
-            : head.kind === 'castExiled'
-              ? runCastExiled(state, res, head)
-              : head.kind === 'copySpell'
-                ? runCopySpell(state, res, head)
-                : head.kind === 'changeTarget'
-                  ? runChangeTarget(state, res, head)
-                  : head.kind === 'chooseNewTargets'
-                    ? runChooseNewTargets(state, res, head)
-                    : head.kind === 'castFree'
-                      ? runCastFree(state, res, head)
-                      : head.kind === 'castCard'
-                        ? runCastCard(state, res, head)
-                        : head.kind === 'chooseStandIn'
-                          ? runChooseStandIn(state, res, head)
-                          : runInstruction(state, res, head, res.legalTargets);
+        : head.kind === 'payTogether'
+          ? runPayTogether(state, res, head)
+          : head.kind === 'payAmount'
+            ? runPayAmount(state, res, head) // D-151: "pay any amount of {R}" asks the mana engine, which this module may import
+            : head.kind === 'cascade'
+              ? runCascade(state, res, head)
+              : head.kind === 'castExiled'
+                ? runCastExiled(state, res, head)
+                : head.kind === 'copySpell'
+                  ? runCopySpell(state, res, head)
+                  : head.kind === 'changeTarget'
+                    ? runChangeTarget(state, res, head)
+                    : head.kind === 'chooseNewTargets'
+                      ? runChooseNewTargets(state, res, head)
+                      : head.kind === 'castFree'
+                        ? runCastFree(state, res, head)
+                        : head.kind === 'castCard'
+                          ? runCastCard(state, res, head)
+                          : head.kind === 'chooseStandIn'
+                            ? runChooseStandIn(state, res, head)
+                            : runInstruction(state, res, head, res.legalTargets);
     if (out.needs) {
       // CR 800.4g: a choice asked of a player who has left the game is made by another player, whom the controller chooses first (rules/stand-in.ts).
       const handed = handOn(state, res, out.needs);
@@ -411,6 +414,7 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
           ? {}
           : { revealedCards: [...(res.revealedCards ?? []), ...out.revealedCards] }),
         ...(out.createdTokens === undefined ? {} : { createdTokens: out.createdTokens }),
+        ...(out.definedX === undefined ? {} : { definedX: out.definedX }),
         // D-177: the permanents sacrificed, for "that creature's power" in the same resolution and in a reflexive ability.
         ...(out.sacrificed === undefined
           ? {}
@@ -1491,7 +1495,10 @@ export function answerResolutionPayAmount(state: GameState, amount: number): Res
   const head = res?.queue[0];
   if (
     !res ||
-    (head?.kind !== 'payAmount' && head?.kind !== 'drawUpTo' && head?.kind !== 'chooseNumber')
+    (head?.kind !== 'payAmount' &&
+      head?.kind !== 'payTogether' &&
+      head?.kind !== 'drawUpTo' &&
+      head?.kind !== 'chooseNumber')
   )
     return null;
   const updated: Instruction = { ...head, amount };
