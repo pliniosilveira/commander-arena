@@ -70,7 +70,7 @@ function statement(
 const SPELLS_ID = 'static.spells-cost-increase-targeting-kind';
 
 /**
- * `static.spells-cost-increase-targeting-kind`: "Spells your opponents cast that target a Merfolk you control cost {2} more to cast." A static ability of a permanent: each spell an
+ * `static.spells-cost-increase-targeting-kind`: "Spells your opponents cast that target a Merfolk you control cost {2} more to cast." (or "... you or a permanent you control") A static ability of a permanent: each spell an
  * opponent of its controller casts that targets a permanent of that kind its controller has costs generic mana more (the engine's `costIncrease` with `targetsObject`, CR 601.2c: the
  * targets are chosen before the cost is determined). Not read: "you cast" or no caster, "that target ~" (`static.spells-cost-increase-targeting-self`), a target the caster controls or of
  * no controller, a word that is no creature type, a cost that is not generic mana, "less", "to activate" and a missing period.
@@ -90,9 +90,12 @@ export const STATIC_SPELLS_COST_INCREASE_TARGETING_KIND = defineRule<IrStatic>({
     'Spells your opponents cast that target an Elf you control cost {1} more to cast.',
     'Spells your opponents cast that target a creature you control cost {3} more to cast.',
     'Spells your opponents cast that target a creature or planeswalker you control cost {2} more to cast.',
+    'Spells your opponents cast that target you or a permanent you control cost {2} more to cast.',
   ],
   rejects: [
     'Spells your opponents cast that target a Merfolk you control cost {2} more to cast',
+    'Spells your opponents cast that target you cost {2} more to cast.',
+    'Spells your opponents cast that target you or a creature you control cost {2} more to cast.',
     'Spells you cast that target a Merfolk you control cost {2} more to cast.',
     'Spells your opponents cast that target a Merfolk cost {2} more to cast.',
     'Spells your opponents cast that target a Merfolk you control cost {2} less to cast.',
@@ -109,18 +112,19 @@ export const STATIC_SPELLS_COST_INCREASE_TARGETING_KIND = defineRule<IrStatic>({
   parse: (ctx, pos) => {
     const head = literal('Spells your opponents cast that target ')(ctx, pos);
     if (!head.ok) return head;
-    const kind = KIND_YOU_CONTROL(ctx, head.pos);
+    // Monastery Siege (CR 601.2f): "you or a permanent you control", the player or a permanent of theirs.
+    const yours = literal('you or a permanent you control')(ctx, head.pos);
+    const kind = yours.ok ? { ...yours, value: undefined } : KIND_YOU_CONTROL(ctx, head.pos);
     if (!kind.ok) return kind;
     const r = sequence(COST, literal('cast.'))(ctx, kind.pos);
     if (!r.ok) return r;
     const subject: IrNoun = {
       kind: 'noun',
       det: 'each',
-      filter: {
-        controller: 'opponent',
-        castTargets: kind.value,
-        raw: 'Spells',
-      },
+      filter:
+        kind.value === undefined
+          ? { controller: 'opponent', castTargetsYouOrYours: true, raw: 'Spells' }
+          : { controller: 'opponent', castTargets: kind.value, raw: 'Spells' },
       upTo: false,
       plural: true,
       other: false,

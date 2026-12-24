@@ -6289,9 +6289,6 @@ export function checkCost(
       if (cost.optional !== undefined && cost.optional !== true) {
         issue(out, `${path}.optional`, 'optional must be true when present');
       }
-      if (cost.optional === true && cost.handOnly === true) {
-        issue(out, path, 'an optional behold is not a reveal from the hand only');
-      }
       // CR 701.4 (D-151): the filter is a quality shared by hand cards and permanents, not a zone or controller restriction.
       checkFilter(cost.filter, `${path}.filter`, out);
       if (
@@ -6807,6 +6804,9 @@ export function checkCondition(
 ): void {
   const positive = (n: unknown): boolean => isCount(n) && n >= 1;
   switch (c?.kind) {
+    case 'revealedOrControlledAsCast': // the face must list the same optional reveal (`checkRevealedOrControlled`)
+      checkFilter(c.filter, `${path}.filter`, out);
+      break;
     case 'controlsAtLeast':
       checkFilter(c.filter, `${path}.filter`, out);
       // "You control" counts the condition's controller's battlefield permanents.

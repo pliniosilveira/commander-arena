@@ -149,7 +149,8 @@ function lowerAdditional(
     if (only.kind === 'behold') {
       const beheld = lowerCost(only, { additional: true });
       if (!beheld.ok) return beheld;
-      if (beheld.value.kind !== 'behold' || beheld.value.handOnly === true) return failure(ability);
+      // Orator of Ojutai (CR 701.20a): "you may reveal a Dragon card from your hand" is the same optional cost, the card from the hand only.
+      if (beheld.value.kind !== 'behold') return failure(ability);
       return {
         ok: true,
         value: { ...NONE, additionalCosts: [{ ...beheld.value, optional: true }] },

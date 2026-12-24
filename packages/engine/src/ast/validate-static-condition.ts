@@ -638,6 +638,19 @@ export function checkStaticCondition(
     checkCondition(condition, `${path}.condition`, out);
     return;
   }
+  // CR 601.2f, 607.2d (Monastery Siege): a tax on spells linked to the option the permanent chose; read as the total cost is determined (`rules/cost-increase.ts`).
+  if (s?.kind === 'costIncrease') {
+    if (kindOf(condition) !== 'chosenOption') {
+      issue(
+        out,
+        `${path}.condition`,
+        'a costIncrease static ability takes only the condition chosenOption',
+      );
+      return;
+    }
+    checkCondition(condition, `${path}.condition`, out);
+    return;
+  }
   if (!CONDITIONAL_STATICS.includes(s?.kind)) {
     issue(
       out,

@@ -1138,6 +1138,34 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         );
       }
       break;
+    case 'grantManaAlternative':
+      // CR 118.9 (Fist of Suns): plain mana symbols, paid rather than the mana cost, for the spells of the controller.
+      if (
+        !Array.isArray(s.symbols) ||
+        s.symbols.length === 0 ||
+        !s.symbols.every((m) => /^(?:[WUBRGC]|[1-9]\d*)$/u.test(m))
+      ) {
+        issue(out, `${path}.symbols`, 'the mana paid is one or more plain mana symbols');
+      }
+      checkFilter(s.what, `${path}.what`, out);
+      if (
+        s.what?.controller !== 'you' ||
+        filterSome(
+          s.what,
+          (f) =>
+            f.zone !== undefined ||
+            f.owner !== undefined ||
+            f.stackKind !== undefined ||
+            readsCombatOrSource(f),
+        )
+      ) {
+        issue(
+          out,
+          `${path}.what`,
+          "the spells are the ones you cast: controller is 'you', no zone",
+        );
+      }
+      break;
     case 'grantEnergyAlternative':
       // CR 118.9, 107.14 (issue 105): "You may pay eight {E} rather than pay the mana cost for permanent spells you cast": a whole number of one or more, for the spells of the controller.
       if (!isCount(s.energy)) {
@@ -3372,7 +3400,7 @@ function checkSacrificedAsCost(face: CardFace, path: string, out: AstIssue[]): v
 function checkRevealedCard(face: CardFace, path: string, out: AstIssue[]): void {
   const reads = (node: unknown) => effectHas(node, 'revealedCard');
   const lists = (face.additionalCosts ?? []).some(
-    (c) => c?.kind === 'behold' && c.handOnly === true,
+    (c) => c?.kind === 'behold' && c.handOnly === true && c.optional !== true,
   );
   if (!reads(face.spell) && !face.abilities.some(reads)) return;
   if (!lists) {
@@ -3387,6 +3415,34 @@ function checkRevealedCard(face: CardFace, path: string, out: AstIssue[]): void 
       issue(out, `${path}.abilities[${i}]`, 'revealedCard is read by the text of the spell only');
     }
   });
+}
+
+/**
+ * CR 118.8, 601.2b: the condition `revealedOrControlledAsCast` reads the optional reveal of the face's additional cost and what the caster controlled as the spell became cast, so the
+ * face lists an optional `behold` cost with `handOnly` and the same filter.
+ */
+function checkRevealedOrControlled(face: CardFace, path: string, out: AstIssue[]): void {
+  const filters: unknown[] = [];
+  const walk = (node: unknown): void => {
+    if (typeof node !== 'object' || node === null) return;
+    if ('kind' in node && node.kind === 'revealedOrControlledAsCast' && 'filter' in node) {
+      filters.push(node.filter);
+    }
+    Object.values(node).forEach(walk);
+  };
+  walk(face.spell);
+  walk(face.abilities);
+  const listed = (face.additionalCosts ?? []).find(
+    (c) => c?.kind === 'behold' && c.handOnly === true && c.optional === true,
+  );
+  const key = listed?.kind === 'behold' ? JSON.stringify(listed.filter) : undefined;
+  if (filters.some((f) => JSON.stringify(f) !== key)) {
+    issue(
+      out,
+      path,
+      'revealedOrControlledAsCast needs an optional reveal from the hand with the same filter as an additional cost',
+    );
+  }
 }
 
 /**
@@ -5150,6 +5206,7 @@ function checkFace(
   }
   checkSacrificedAsCost(face, path, out);
   checkRevealedCard(face, path, out);
+  checkRevealedOrControlled(face, path, out);
   checkDiscardedAsCost(face, path, out);
   checkSacrificedAsCostMatches(face, path, out);
   checkReturnedAsCost(face, path, out);

@@ -208,6 +208,8 @@ export interface Play {
    * mana is spent), and used only for a card with no ordinary cast, while the life left stays above `PAY_LIFE_ABOVE`.
    */
   readonly lifeForMana?: true;
+  /** True for the cast that pays the mana a permanent names rather than the mana cost (`alternative: 'manaGrant'`, Fist of Suns). */
+  readonly manaGrant?: true;
   /** CR 702.102a (Fuse): the play that casts both halves of a split card as one spell (the engine's option has `fused` and no face). */
   readonly fused?: true;
   /** The named alternative cost the play pays (Overload, Evoke, Dash, Spectacle: `casual-alt-costs.ts`, D-121, D-124). */
@@ -338,12 +340,14 @@ export function spellPlays(
     if (base === undefined) continue;
     const life = o.alternative === 'lifeForMana';
     const free = o.alternative === 'free' || life;
-    const alt = o.alternative === undefined || free ? undefined : o.alternative;
+    const granted = o.alternative === 'manaGrant';
+    const alt = o.alternative === undefined || free || granted ? undefined : o.alternative;
     const play: Play = {
       obj: asFace(base, o.face),
       face: o.face,
       ...(free ? { free: true } : {}),
       ...(life ? { lifeForMana: true as const } : {}),
+      ...(granted ? { manaGrant: true as const } : {}),
       ...(alt === undefined ? {} : { alt }),
       ...(o.permanentType === undefined ? {} : { permanentType: o.permanentType }),
       ...(o.fused === true ? { fused: true as const } : {}),
@@ -358,7 +362,7 @@ export function spellPlays(
     // instant or sorcery with an {X} worth nothing; and a paid one is cast only with some X to spend. D-237: the same
     // for a creature that enters with X +1/+1 counters and dies on arrival at X = 0 (issue 131).
     if (needsPaidX(play.obj)) {
-      if (free || alt !== undefined || !xSpellHasRoom(view, play.obj)) continue;
+      if (free || granted || alt !== undefined || !xSpellHasRoom(view, play.obj)) continue;
     }
     // D-110: a Multikicker spell is cast only with mana to kick it at least once.
     if (
@@ -377,9 +381,14 @@ export function spellPlays(
     const perFace = new Map<number | undefined, Play>();
     const named = new Map<number | undefined, Map<NamedAlternativeKind, Play>>();
     const paidWithLife = new Map<number | undefined, Play>();
+    const paidWithGrant = new Map<number | undefined, Play>();
     for (const p of plays) {
       if (p.lifeForMana === true) {
         paidWithLife.set(p.face, p);
+        continue;
+      }
+      if (p.manaGrant === true) {
+        paidWithGrant.set(p.face, p);
         continue;
       }
       if (p.alt !== undefined) {
@@ -404,15 +413,26 @@ export function spellPlays(
       const chosen = kind === undefined ? undefined : offered.get(kind);
       if (chosen !== undefined) perFace.set(face, chosen);
     }
+    // A granted mana cost is paid only for a face the mana cost cannot pay.
+    for (const [face, p] of paidWithGrant) if (!perFace.has(face)) perFace.set(face, p);
     // Life is paid only for a face the mana cannot cast.
     for (const [face, p] of paidWithLife) if (!perFace.has(face)) perFace.set(face, p);
     return pickFace([...perFace.values()]) ?? [];
   });
 }
 
+/** The mana a granted alternative cost spends (Fist of Suns names five). */
+const GRANTED_MANA_SPEND = 5;
+
 /** The cost a play spends: nothing for a free cast, the alternative cost it pays, else what the view says it costs now. */
 export const spendOf = (p: Play): number =>
-  p.free === true ? 0 : p.alt === undefined ? effectiveCost(p.obj) : alternativeSpend(p.obj, p.alt);
+  p.free === true
+    ? 0
+    : p.manaGrant === true
+      ? GRANTED_MANA_SPEND
+      : p.alt === undefined
+        ? effectiveCost(p.obj)
+        : alternativeSpend(p.obj, p.alt);
 
 export function choosePriorityAction(
   view: GameView,
@@ -460,6 +480,7 @@ export function choosePriorityAction(
         ...(chosen.free === true ? { alternative: 'free' as const } : {}),
         ...(chosen.alt === undefined ? {} : { alternative: chosen.alt }),
         ...(chosen.lifeForMana === true ? { alternative: 'lifeForMana' as const } : {}),
+        ...(chosen.manaGrant === true ? { alternative: 'manaGrant' as const } : {}),
         ...withFace(chosen.face),
         ...withType(chosen),
       };

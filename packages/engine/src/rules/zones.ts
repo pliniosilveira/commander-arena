@@ -1522,6 +1522,10 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     ...(to === 'battlefield' && old.stack?.offspringPaid === true
       ? { offspringPaid: true as const }
       : {}),
+    // CR 603.4 (Orator of Ojutai): "if you revealed a Dragon card or controlled a Dragon as you cast this spell".
+    ...(to === 'battlefield' && (old.stack?.beheld === true || old.stack?.controlledAsCast === true)
+      ? { revealedOrControlled: true as const }
+      : {}),
     // CR 702.175a, 613.1f: the offspring cost was one a static ability gave the spell, so the permanent's face has no trigger for it.
     ...(to === 'battlefield' && old.stack?.offspringGranted === true
       ? { offspringGranted: true as const }

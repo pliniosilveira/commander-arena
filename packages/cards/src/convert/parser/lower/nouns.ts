@@ -950,6 +950,20 @@ function lowerFilterAt(
     if (anyOf !== undefined && !onlyPermanentTypes) return bad([]);
     anyOfFinal = [{ types: ['artifact'] }, { supertypes: ['legendary'] }, { subtypes: ['Saga'] }];
   }
+  // Monastery Siege (CR 601.2c, 601.2f): "that target you or a permanent you control": one of two members of a choice, on the spell a cost increase is about.
+  if (filter.castTargetsYouOrYours === true) {
+    if (inner || targetsObject !== undefined || anyOfFinal !== undefined) return bad([]);
+    const missing = missingFeatures([
+      'selector:anyOf',
+      'selector:targetsYou',
+      'selector:targetsObject',
+    ]);
+    if (missing.length > 0) return bad(missing);
+    anyOfFinal = [
+      { targetsPlayer: 'you' },
+      { targetsObject: { zone: 'battlefield', controller: 'you' } },
+    ];
+  }
   const value: ObjectFilter = {
     // A member of anyOf says what the object is, not where to look (CR 115.1, 601.2c).
     ...(filter.zone !== undefined && !inner ? { zone: filter.zone } : {}),

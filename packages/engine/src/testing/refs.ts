@@ -382,7 +382,7 @@ export function castAction(
       : alternative === 'blitz'
         ? ['hand', 'command', 'graveyard']
         : // CR 118.9, 601.2a: an energy grant (`grantEnergyAlternative`) applies to a spell cast from any zone the player may cast it from, a graveyard with a permission too.
-          alternative === 'energyGrant'
+          alternative === 'energyGrant' || alternative === 'manaGrant'
           ? ['hand', 'command', 'exile', 'graveyard']
           : ['hand', 'command', 'exile'];
   let obj: GameObject;

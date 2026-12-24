@@ -189,6 +189,12 @@ export function lowerCondition(
       if (ctx?.owner !== 'spell') return failure(c, []);
       return ok({ kind: 'additionalCostPaid' });
     }
+    case 'revealedOrControlledAsCast': {
+      // CR 118.8, 601.2b, 603.4 (Orator of Ojutai): `validateCard` checks the face has the optional reveal of the same kind.
+      const blocked = missingFeatures(['condition:revealedOrControlledAsCast']);
+      if (blocked.length > 0) return failure(c, blocked);
+      return ok({ kind: 'revealedOrControlledAsCast', filter: { subtypes: [test.subtype] } });
+    }
     case 'manaColorSpent': {
       // CR 601.2h, 400.7d (Patagia Viper): the engine reads it from the spell the source is or the permanent it became (or its last-known information), so "it" is the source
       // only when the ability is about the source itself.
@@ -2122,6 +2128,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:kicked',
   'condition:castInOwnMainPhase',
   'condition:additionalCostPaid',
+  'condition:revealedOrControlledAsCast',
   'condition:xAtLeast',
   'condition:controlCommander',
   'condition:lifeTotal',

@@ -48,6 +48,7 @@ import { EACH_SPELL_COST_STATIC_RULES } from './each-spell-cost';
 import { EDHREC_STATIC_RULES } from './edhrec';
 import { EMINENCE_STATIC_RULES } from './eminence';
 import {
+  STATIC_GRANT_MANA_ALT_COST,
   STATIC_PAY_ENERGY_ALT_COST,
   STATIC_PAY_ZERO_ALT_COST_COLORLESS_FROM_HAND,
   STATIC_PAY_ZERO_ALT_COST_FROM_EXILE,
@@ -273,6 +274,7 @@ export const STATIC_RULES = [
   // Stage P67 (D-220): "If a triggered ability of a Shaman or another Wizard you control triggers, that ability triggers an additional time."
   ...EDHREC_STATIC_RULES,
   // Aetherdrift energy deck (issue 105): "You may pay eight {E} rather than pay the mana cost for permanent spells you cast."
+  STATIC_GRANT_MANA_ALT_COST,
   STATIC_PAY_ENERGY_ALT_COST,
   STATIC_PAY_ZERO_ALT_COST_FROM_EXILE,
   STATIC_PAY_ZERO_ALT_COST_COLORLESS_FROM_HAND,

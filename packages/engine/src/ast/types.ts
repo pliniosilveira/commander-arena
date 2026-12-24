@@ -3404,8 +3404,8 @@ export type Cost =
       /**
        * "As an additional cost to cast this spell, you may behold a Dragon" (Dispelling Exhale; CR 701.4, 118.8, 601.2b): once the mana is paid the caster chooses a matching card of their
        * hand or permanent they control, or none (an empty answer to the `chooseCards` of purpose `behold`; with nothing that matches nothing is asked and nothing is beheld). When one is
-       * beheld the spell remembers it (`StackData.beheld`), which the condition `additionalCostPaid` reads ("if a Dragon was beheld"). Only in `CardFace.additionalCosts`, not with
-       * `handOnly` and not as one way of `additionalCostChoice`.
+       * beheld the spell remembers it (`StackData.beheld`), which the condition `additionalCostPaid` reads ("if a Dragon was beheld"). Only in `CardFace.additionalCosts`, not as one way
+       * of `additionalCostChoice`; with `handOnly` it is "you may reveal a Dragon card from your hand" (Orator of Ojutai) and no `revealedCard` is remembered.
        */
       readonly optional?: true;
     }
@@ -12686,6 +12686,12 @@ export type Condition =
    */
   | { readonly kind: 'additionalCostPaid' }
   /**
+   * "If you revealed a Dragon card or controlled a Dragon as you cast this spell" (Orator of Ojutai; CR 118.8, 601.2b, 603.4, 608.2c): the face lists an optional `behold` cost with
+   * `handOnly` and this same `filter` (`validateCard`), and either it was paid, or the caster controlled a permanent `filter` matches as the spell became cast (CR 601.2i). Read from
+   * the spell, or the permanent it became (`GameObject.revealedOrControlled`), or either's last-known information. A copy keeps the reveal, not the control (it was not cast).
+   */
+  | { readonly kind: 'revealedOrControlledAsCast'; readonly filter: ObjectFilter }
+  /**
    * "If you sacrificed one or more creatures to cast it" (CR 118.8, 701.21a, D-491): the spell was cast with at least one permanent sacrificed for its additional cost
    * (`Cost` `sacrifice` with `anyNumber`). Read from the spell, or from its last-known information once it has left (CR 113.7a). The intervening "if" of the spell's own
    * "When you cast this spell" ability (CR 603.4).
@@ -15035,6 +15041,17 @@ export type StaticEffect =
         // from the command zone as from the hand, CR 903.8), unless the card has a blitz cost of its own. The spell is cast as one with a printed blitz cost is (`CastAlternative` `blitz`
         // with no discard); the permanent it becomes has the blitzed permanent's haste, dies trigger and sacrifice (`StackData.blitzGrant`, `GameObject.blitzGranted`). `what` is a creature filter.
         | { readonly kind: 'blitz'; readonly manaCost: true };
+    }
+  /**
+   * "You may pay {W}{U}{B}{R}{G} rather than pay the mana cost for spells you cast." (Fist of Suns; CR 118.9, 118.9a, 118.9d, 601.2b, 613.1f): a static ability of a permanent on
+   * the battlefield that gives each spell its controller casts that `what` matches, from whatever zone they may cast it, the alternative cost of `symbols` mana (`CastAlternative`
+   * `manaGrant`). The cost has no {X}, so X is 0 (CR 107.3b); a card with no mana cost may be cast for it (CR 118.6a). The symbols are kept on the spell (`StackData.manaGrant`).
+   * `what` is a filter of the spell as it is on the stack, `controller: 'you'`, no zone, owner, stack kind or combat. A permanent that lost all its abilities gives nothing.
+   */
+  | {
+      readonly kind: 'grantManaAlternative';
+      readonly what: ObjectFilter;
+      readonly symbols: readonly string[];
     }
   /**
    * "You may pay eight {E} rather than pay the mana cost for permanent spells you cast." (Nissa, Worldsoul Speaker, issue 105; CR 118.9, 601.2b, 107.14, 613.1f): a static ability of a
