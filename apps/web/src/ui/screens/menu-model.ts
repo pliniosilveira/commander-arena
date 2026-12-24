@@ -177,3 +177,18 @@ export function matchesColorFilter(
   const want = selected.filter((c) => c !== 'C');
   return colors.length === want.length && want.every((c) => colors.includes(c));
 }
+
+/**
+ * The deck search: the words typed, ignoring case, anywhere in the deck's name, its commander or
+ * the set the precon was sold in, so "warhammer" finds every deck of that set.
+ */
+export function matchesDeckSearch(
+  deck: { readonly name: string; readonly commander: string; readonly set?: string },
+  query: string,
+): boolean {
+  const needle = query.trim().toLowerCase();
+  if (needle === '') return true;
+  return [deck.name, deck.commander, deck.set ?? ''].some((field) =>
+    field.toLowerCase().includes(needle),
+  );
+}
