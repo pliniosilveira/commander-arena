@@ -248,6 +248,54 @@ export const NOUN_EACH_OF_UP_TO_X_TARGETS = defineRule<IrNoun>({
 });
 
 /**
+ * `noun.each-of-x-targets`: "each of X targets", the recipients of "~ deals 4 damage to each of X targets" (Meteor Blast, CR 115.1, 115.3, 115.4, 601.2c, 107.3a): one slot of exactly X targets
+ * of any kind, X being the X announced for the spell. The lowering reads it only in a spell's own text. Not read: "up to" (`noun.each-of-up-to-x-targets`), a number instead of X, "other", a
+ * kind, a controller, "target" in the singular.
+ */
+export const NOUN_EACH_OF_X_TARGETS = defineRule<IrNoun>({
+  id: 'noun.each-of-x-targets',
+  family: 'noun',
+  leading: ['each'],
+  cites: [
+    'CR 115.1 (Targets)',
+    'CR 115.4 (Targets)',
+    'CR 107.3a (Numbers and Symbols)',
+    'CR 601.2c (Casting Spells)',
+  ],
+  examples: ['each of X targets', 'Each of X targets'],
+  rejects: [
+    'each of up to X targets',
+    'each of three targets',
+    'each of X other targets',
+    'each of X target',
+    'each of X creatures',
+    'each of X targets you control',
+    'X targets',
+    'each of x targets',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(pattern(new RegExp(`[Ee]ach of X targets${END}`, 'u')))(ctx, pos);
+    if (!r.ok) return r;
+    const xAt = pos + 'each of '.length;
+    return {
+      ok: true,
+      value: {
+        kind: 'noun',
+        det: 'target',
+        filter: { anyTarget: true, raw: 'any target' },
+        count: { kind: 'x', span: { start: xAt, end: xAt + 1 } },
+        upTo: false,
+        plural: true,
+        other: false,
+        span: r.value.span,
+        rule: 'noun.each-of-x-targets',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `noun.each-of-up-to-n-targets`: "each of up to three targets", the recipients of "~ deals X damage to each of up to three targets" (Jaya's Immolating Inferno, CR 115.1, 115.4, 601.2c):
  * one slot of any target (a creature, player, planeswalker or battle) with none to that many targets, each dealt the damage; a target is chosen once (CR 115.3). Two to twenty. Not read: "up to
  * one" (the singular), "other" (`noun.other-targets`), a kind ("creatures"), a controller, "target" in the singular, X (`noun.each-of-up-to-x-targets`).
@@ -307,5 +355,6 @@ export const ONE_OR_TWO_NOUN_RULES = [
   NOUN_ONE_TWO_OR_THREE_TARGETS_BARE,
   NOUN_UP_TO_N_TARGETS_BARE,
   NOUN_EACH_OF_UP_TO_X_TARGETS,
+  NOUN_EACH_OF_X_TARGETS,
   NOUN_EACH_OF_UP_TO_N_TARGETS,
 ].map(quietly);

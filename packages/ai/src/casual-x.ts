@@ -41,6 +41,8 @@ import {
 
 const DAMAGE_X = /deals X damage/i;
 const DRAW_X = /draw X cards?/i;
+/** "deals 4 damage to each of X targets" (Meteor Blast): exactly X targets, so no more than it has things to hurt. */
+const EACH_OF_X = /to each of X targets/i;
 const CAN_HIT_PLAYER = /any target|target (player|opponent)/i;
 const CAN_HIT_CREATURE = /any target|target creature/i;
 
@@ -192,7 +194,11 @@ export function chooseXAnswer(view: GameView, d: ChooseXDecision): Action {
   const text = source?.oracleText ?? '';
   let want = d.max;
   if (DAMAGE_X.test(text)) want = damageX(view, text, d.max);
-  else if (DRAW_X.test(text)) {
+  else if (EACH_OF_X.test(text)) {
+    // CR 601.2c: exactly X targets, so a larger X would aim at its own permanents or itself.
+    const players = view.seats.filter((s) => s.id !== view.viewer && !s.hasLost).length;
+    want = Math.min(want, players + opposingCreatures(view).length);
+  } else if (DRAW_X.test(text)) {
     const library = view.seats.find((s) => s.id === view.viewer)?.libraryCount ?? 0;
     want = Math.min(want, Math.max(0, library - 1));
   }

@@ -4,7 +4,12 @@
 // for "draw X cards" everything but the last card of its library; for "pay X life" no more than leaves
 // it above 10 life; otherwise everything. It never casts an instant or sorcery with an {X} for X = 0, and
 // the targets of an X damage spell follow the announced X. Every answer is one the engine lists.
-import { type Action, applyAction, getLegalActions } from '@commander-arena/engine';
+import {
+  type Action,
+  applyAction,
+  type CardDefinition,
+  getLegalActions,
+} from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { CasualAgent, GreedyAgent, HeuristicAgent } from '../src/index';
@@ -239,5 +244,62 @@ describe('a creature that X sizes (issue 131)', () => {
   test('a creature with a body that survives X = 0 is still cast', async () => {
     const g = scenario().seat(0).hand(HYDRA).battlefield('Forest').seat(1).build();
     expect(await decide(new CasualAgent({ seed: 1 }), g)).toMatchObject({ kind: 'castSpell' });
+  });
+});
+
+describe('"to each of X targets" (exactly X targets, CR 601.2c)', () => {
+  const volley: CardDefinition = {
+    oracleId: 'synthetic-x-volley',
+    name: 'SYNTHETIC X Volley',
+    layout: 'normal',
+    support: 'supported',
+    colorIdentity: ['R'],
+    faces: [
+      {
+        name: 'SYNTHETIC X Volley',
+        manaCost: ['X', 'R'],
+        supertypes: [],
+        types: ['sorcery'],
+        subtypes: [],
+        colors: ['R'],
+        power: null,
+        toughness: null,
+        loyalty: null,
+        defense: null,
+        oracleText: 'SYNTHETIC: deals 4 damage to each of X targets.',
+        abilities: [],
+        spell: {
+          x: true,
+          targets: [{ id: 't1', what: { kind: 'anyTarget' }, countX: true }],
+          effect: { kind: 'dealDamage', amount: 4, to: { kind: 'target', id: 't1' } },
+        },
+      },
+    ],
+  };
+
+  test('no larger X than it has opponents and their creatures to aim at, and it aims at them', async () => {
+    const g = scenario({ seats: 3 })
+      .define(volley)
+      .seat(0)
+      .hand(volley.name)
+      .battlefield('Mountain', { count: 8 })
+      .battlefield('Grizzly Bears', { label: 'mine' })
+      .seat(1)
+      .battlefield('Giant Spider')
+      .seat(2)
+      .build();
+    g.act(0).cast(volley.name);
+    // Two opponents and one opposing creature.
+    expect(await answer(g)).toEqual({ kind: 'chooseX', value: 3 });
+    g.act(0).chooseX(3);
+    const chosen = await answer(g);
+    g.choose(chosen);
+    g.act(0).payAuto();
+    g.passAll();
+    g.expect.life(1, 36);
+    g.expect.life(2, 36);
+    g.expect.life(0, 40);
+    g.expect.zone('Giant Spider', 'graveyard', { seat: 1 });
+    g.expect.zone('Grizzly Bears', 'battlefield', { seat: 0 });
   });
 });

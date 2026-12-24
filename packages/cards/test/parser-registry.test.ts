@@ -596,6 +596,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.combat-damage-batch-subtypes': whenever,
   'replacement.damage-double-counters': asIs,
   'static.prevent-to-other-put-counters': asIs,
+  'static.prevent-spell-damage-create-tokens': asIs,
   'static.prevent-to-attached-put-counters': asIs,
   'static.prevent-n-from-opponent-source': asIs,
   'static.prevent-damage-to-self-by-sources': asIs,
@@ -1741,6 +1742,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
       `When ~ enters, it deals damage equal to its power to ${e}, where X is the number of times it was kicked.`,
   ),
   // Jaya's Immolating Inferno (issue 193): the recipients of damage "to each of up to three targets".
+  'noun.each-of-x-targets': spell((e) => `~ deals 2 damage to ${e}.`),
   'noun.each-of-up-to-n-targets': spell((e) => `~ deals 2 damage to ${e}.`),
   'noun.up-to-n-targets-bare': spell((e) => `~ deals 8 damage divided as you choose among ${e}.`),
   'condition.that-spells-stat': permanent(
@@ -3312,6 +3314,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Put target creature on the bottom of its owner's library. ${cap(e)}.`,
   ),
   'amount.where-x-exiled-creatures': spell((e) => `Exile all creatures. Incubate X, ${e}.`),
+  'amount.where-x-revealed-card': spell(
+    (e) => `~ deals X damage to each creature your opponents control, ${e}.`,
+  ),
   'amount.where-x-destroyed-creatures': spell(
     (e) =>
       `Destroy all creatures, then create an X/X colorless Phyrexian Horror artifact creature token, ${e}.`,

@@ -152,7 +152,12 @@ export function activationRefusal(
   if (obj.zone !== zone) return `That ability works only from the ${zone}`;
   // CR 602.5 (Galadriel group 3): "Its activated abilities can't be activated this turn": a permanent such an effect named has none to activate (a mana ability, a loyalty ability and
   // the abilities of a keyword included, CR 605.1a, 606.1).
-  if (zone === 'battlefield' && hasRestriction(state, obj, 'cantActivateAbilities')) {
+  // The abilities activated here are never mana abilities, so "unless they're mana abilities" (CR 605.1a) stops them too.
+  if (
+    zone === 'battlefield' &&
+    (hasRestriction(state, obj, 'cantActivateAbilities') ||
+      hasRestriction(state, obj, 'cantActivateNonManaAbilities'))
+  ) {
     return 'The activated abilities of that permanent cannot be activated';
   }
   // CR 602.5, 607.2d (Phyrexian Revoker): "Activated abilities of sources with the chosen name can't be activated": wherever the source is.

@@ -5488,8 +5488,9 @@ function runEffect(
 
     case 'setLifeTotal': {
       // CR 119.5 (D-201): the player gains or loses the life that takes their life total to the number; a player who has it already does neither.
+      // CR 119.5: the totals change at once, so the amount is read once, before any of them changes.
+      const amount = amountOf(state, effect.amount, ctx, targets);
       for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
-        const amount = amountOf(next, effect.amount, ctx, targets);
         const delta = amount - getSeat(next, seat).life;
         if (delta === 0) continue;
         const r =

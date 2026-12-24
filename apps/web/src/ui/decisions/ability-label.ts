@@ -781,6 +781,7 @@ const RESTRICTION_EFFECT: Readonly<Record<Restriction, string>> = {
   assignsDamageByToughness: 'assigns combat damage equal to its toughness rather than its power',
   mayAssignDamageAsUnblocked: "may assign its combat damage as though it weren't blocked",
   cantActivateAbilities: "can't have its activated abilities activated",
+  cantActivateNonManaAbilities: "can't have its non-mana abilities activated",
 };
 
 const lower = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);

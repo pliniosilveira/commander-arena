@@ -399,6 +399,10 @@ const RESTRICTIONS: Readonly<Record<Restriction, readonly [short: string, full: 
   ],
   // Galadriel group 3: "Its activated abilities can't be activated this turn" (CR 602.5).
   cantActivateAbilities: ['NoAct', "Its activated abilities can't be activated"],
+  cantActivateNonManaAbilities: [
+    'NoAct',
+    "Its activated abilities can't be activated unless they're mana abilities",
+  ],
 };
 
 /** "Islandwalk" for a landwalk of Island, "Nonbasic landwalk" for the nonbasic one (CR 702.14). */

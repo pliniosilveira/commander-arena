@@ -6785,7 +6785,10 @@ function lowerStep(
       ),
     );
   ctx.sentenceNamesNoObject = namesNoObject;
-  let condition = lowerCondition(sentence.condition, namesOnlySelf, ctx);
+  // Desolation Giant (CR 702.33d, 614.1a): in the body of an enters trigger of the permanent itself, "if it was kicked" is about that permanent, whatever the instruction before it destroyed.
+  const kickedItself =
+    sentence.condition.test.kind === 'kicked' && ctx.itIsSelf && ctx.entersTrigger;
+  let condition = lowerCondition(sentence.condition, namesOnlySelf || kickedItself, ctx);
   ctx.sentenceNamesNoObject = false;
   // Deathbringer Liege (CR 608.2c): "destroy target creature if it's tapped": "it" is the target the clause itself names, which exists only once the clause is lowered.
   const lateTest =
