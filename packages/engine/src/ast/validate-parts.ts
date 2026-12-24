@@ -12853,8 +12853,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         if (!Number.isInteger(e.keyword.count) || e.keyword.count < 1) {
           issue(out, `${path}.keyword.count`, 'bloodthirst needs a positive integer');
         }
-      } else if (e.keyword?.kind !== 'sunburst') {
-        issue(out, `${path}.keyword`, 'only sunburst or bloodthirst can be gained by a spell');
+      } else if (e.keyword?.kind !== 'sunburst' && e.keyword?.kind !== 'rebound') {
+        issue(
+          out,
+          `${path}.keyword`,
+          'only sunburst, bloodthirst or rebound can be gained by a spell',
+        );
       }
       break;
     case 'spellGainsAbility':

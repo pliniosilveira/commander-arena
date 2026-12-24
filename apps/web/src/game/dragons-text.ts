@@ -52,6 +52,7 @@ const PLAY_UNTIL: Readonly<Record<PlayUntil, string>> = {
   yourNextEndStep: 'until your next end step',
   whileExiled: 'for as long as they remain exiled',
   untilSourceExilesAnother: 'until you exile another card with this permanent',
+  whileSourceRemains: 'for as long as this permanent remains on the battlefield',
 };
 
 /**

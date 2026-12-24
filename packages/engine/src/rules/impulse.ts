@@ -44,7 +44,13 @@ export function playEnd(state: GameState, seat: SeatId, until: PlayUntil): Effec
   if (until === 'endOfTurn') return 'endOfTurn';
   // D-187: "for as long as they remain exiled": nothing ends it but the card leaving exile, which makes it a new object (CR 400.7).
   // Furious Rise: no end of its own either; the next card the source exiles with `exileTop` `linked` ends it (`runExileTop`).
-  if (until === 'whileExiled' || until === 'untilSourceExilesAnother') return 'permanent';
+  // "While the source remains" is given its end by `runMayPlay`, which knows the source.
+  if (
+    until === 'whileExiled' ||
+    until === 'untilSourceExilesAnother' ||
+    until === 'whileSourceRemains'
+  )
+    return 'permanent';
   const taken = getSeat(state, seat).turnsTaken;
   // CR 500.1: "the end of your next turn" is the turn of the controller that comes after this moment: this turn is not it, even when it is theirs.
   if (until === 'endOfYourNextTurn') return { kind: 'turnEnd', seat, turnsTaken: taken + 1 };
@@ -179,7 +185,15 @@ export function runMayPlay(
       )
     );
   });
-  const until = playEnd(state, res.controller, effect.lasts);
+  // CR 611.2b (Intet): "for as long as ~ remains on the battlefield": the permanent with the ability must still be there as the effect resolves, or no permission is given (looking is).
+  const source = res.source;
+  if (effect.lasts === 'whileSourceRemains') {
+    if (source === null || state.objects[source]?.zone !== 'battlefield') cards.length = 0;
+  }
+  const until: EffectEnd =
+    effect.lasts === 'whileSourceRemains' && source !== null
+      ? { kind: 'whileOnBattlefield', source }
+      : playEnd(state, res.controller, effect.lasts);
   let next = state;
   const created: ContinuousEffect[] = [];
   // Nashi, Moon Sage's Scion: "you may play one of those cards": the permissions of this effect share a key, which the card played ends the others by.

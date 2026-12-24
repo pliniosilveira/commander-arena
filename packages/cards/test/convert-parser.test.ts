@@ -1739,6 +1739,7 @@ describe('unmatched abilities', () => {
       'effect.counter-bottom-instead',
       'effect.counter-exile-cast-while-exiled',
       'effect.counter-exile-instead',
+      'effect.exile-face-down-play-while-remains',
       'effect.exile-top-own-face-down',
       'effect.players-secretly-choose-numbers',
       'effect.exile-top',

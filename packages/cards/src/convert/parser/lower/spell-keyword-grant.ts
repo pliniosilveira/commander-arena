@@ -207,7 +207,7 @@ export function lowerSpellKeywordStatic(ability: Static): LowerResult<readonly A
 }
 
 /**
- * "it gains sunburst", "that spell gains sunburst" (CR 702.44a, 702.44d): the engine's `spellGainsKeyword` of the spell whose casting caused the trigger (`triggerSubject`, which the
+ * "it gains sunburst", "that spell gains sunburst" (CR 702.44a, 702.44d), "that spell gains rebound" (CR 702.88a): the engine's `spellGainsKeyword` of the spell whose casting caused the trigger (`triggerSubject`, which the
  * binding pass makes of the pronoun in a cast trigger or a "when you next cast" sentence); bound to anything else the pronoun is no spell and nothing is read.
  */
 export const SPELL_GAINS_KEYWORD: Lowering<IrClause, Effects> = {
@@ -217,13 +217,13 @@ export const SPELL_GAINS_KEYWORD: Lowering<IrClause, Effects> = {
   lower(clause) {
     const noun = arg(clause, 'spell');
     if (noun?.kind !== 'noun' || noun.det !== 'triggerSubject') return failure(clause);
-    // CR 702.44a, 702.54a: the keyword the spell gains, only one of the two the engine reads as the permanent enters.
+    // CR 702.44a, 702.54a, 702.88a: the keyword the spell gains, only one the engine reads from the stack data.
     const word = arg(clause, 'keyword');
     if (word?.kind !== 'keywordName') return failure(clause);
     const bloodthirst = BLOODTHIRST_WORD.exec(word.name);
     const keyword: Extract<Effect, { kind: 'spellGainsKeyword' }>['keyword'] | undefined =
-      word.name === 'sunburst'
-        ? { kind: 'sunburst' }
+      word.name === 'sunburst' || word.name === 'rebound'
+        ? { kind: word.name }
         : bloodthirst?.[1] === undefined
           ? undefined
           : { kind: 'bloodthirst', count: Number(bloodthirst[1]) };

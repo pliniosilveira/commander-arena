@@ -207,6 +207,7 @@ import { EXCHANGE_SPELL_EFFECT_RULES } from './exchange-spell';
 import { EFFECT_EXILE_ALL_AND_GRAVEYARDS } from './exile-all-graveyards';
 import { EXILE_CARD_WITH_COUNTER_EFFECT_RULES } from './exile-card-with-counter';
 import { EXILE_COUNTERS_EFFECT_RULES } from './exile-counters';
+import { EXILE_FACE_DOWN_PLAY_WHILE_REMAINS_RULES } from './exile-face-down-play-while-remains';
 import { EXILE_GROUP_SEARCH_THAT_MANY_EFFECT_RULES } from './exile-group-search-that-many';
 import { EXILE_INSTEAD_THIS_TURN_RULES } from './exile-instead-this-turn';
 import { EXILE_MANIFEST_PILE_EFFECT_RULES } from './exile-manifest-pile';
@@ -2728,6 +2729,8 @@ export const EFFECT_RULES = [
   ...COUNTER_EXILE_CAST_WHILE_EXILED_EFFECT_RULES,
   // Stage P34 (D-152): the top cards exiled and played, an extra combat, Discover, revealing the top card, Behold and the rider of mana.
   // Expert-Level Safe: 'exile the top two cards of your library face down' starts like `effect.exile-top`, and 'you and target opponent each secretly choose 1, 2, or 3' like the plain player rules.
+  // Before `effect.exile-top-own-face-down`, which reads the first of its three sentences.
+  ...EXILE_FACE_DOWN_PLAY_WHILE_REMAINS_RULES,
   ...SECRET_NUMBERS_EFFECT_RULES,
   ...DRAGON_EFFECT_RULES,
   ...DRAGON_LIBRARY_EFFECT_RULES,

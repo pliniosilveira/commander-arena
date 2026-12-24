@@ -302,6 +302,12 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
         ? damaged.to
         : null;
     ctx.lastEffectKind = lowered.value[lowered.value.length - 1]?.kind ?? ctx.lastEffectKind;
+    for (const e of lowered.value) {
+      if (e.kind !== 'discard') continue;
+      const oneCard =
+        e.player.kind === 'you' && e.count === 1 && e.random !== true && e.unless === undefined;
+      ctx.discards = ctx.discards === 'none' && oneCard ? 'oneCard' : 'other';
+    }
     {
       const last = lowered.value[lowered.value.length - 1];
       if (last !== undefined) {
