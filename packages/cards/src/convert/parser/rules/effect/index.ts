@@ -448,6 +448,7 @@ import { PUMP_UNBLOCKABLE_EFFECT_RULES } from './pump-unblockable';
 import { PUT_RULES } from './put';
 import { PUT_ALL_LINKED_EXILED_EFFECT_RULES } from './put-all-linked-exiled';
 import { PUT_ANY_GRAVEYARD_RULES } from './put-any-graveyard';
+import { PUT_END_STEP_EFFECT_RULES } from './put-end-step';
 import { PUT_FROM_AMONG_EXILED_EFFECT_RULES } from './put-from-among-exiled';
 import { PUT_MILLED_EFFECT_RULES } from './put-milled';
 import { PUT_THAT_CARD_EFFECT_RULES } from './put-that-card';
@@ -2446,6 +2447,7 @@ export const EFFECT_RULES = [
   // V.A.T.S.: "Choose any number of target creatures with equal toughness. Destroy the chosen creatures." starts like `effect.choose-any-number-target`, and is tried first.
   ...VATS_EFFECT_RULES,
   ...PRISMARI_G1_EFFECT_RULES,
+  ...PUT_END_STEP_EFFECT_RULES,
   ...HATE_MIRAGE_EFFECT_RULES,
   ...SAHEELI_GIFTED_EFFECT_RULES,
   ...WILD_RICOCHET_EFFECT_RULES,

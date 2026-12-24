@@ -215,7 +215,9 @@ export function checkDelayedTrigger(
         "a delayed sacrifice names the objects an effect before it made: 'moved' after a token is created, or the targets of the ability",
       );
     }
-    if (sacrifice.byController !== undefined || sacrifice.player !== undefined) {
+    // Cauldron Dance (CR 603.7c, 701.21a): "Its controller sacrifices it at the beginning of the next end step": `byController` of what was put (`moved`).
+    const theirs = sacrifice.byController === true && kindOf(sacrifice.objects) === 'moved';
+    if ((sacrifice.byController !== undefined && !theirs) || sacrifice.player !== undefined) {
       issue(out, `${path}.effect`, 'a delayed sacrifice is a plain sacrifice of those objects');
     }
     return;

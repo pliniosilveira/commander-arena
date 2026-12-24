@@ -25,6 +25,7 @@ import { lowerAuraPerToken } from './aura-per-token';
 import { lowerChooseColorMana } from './chosen-color-mana';
 import { amountArg, arg, type Effects, failure, operand } from './clauses';
 import { lowerCondition } from './conditions';
+import { DELAYED_RETURN } from './continuous';
 import { lowerCost } from './costs';
 import { lowerDestroyAtEndOfCombat } from './destroy-at-end-of-combat';
 import { lowerClause } from './effects';
@@ -3456,6 +3457,37 @@ function lowerOfferedReturnElse(
   };
 }
 
+/** The one-clause "return it" of the card the exile before it moved, at the next end step, as `DELAYED_RETURN` lowers it; null for anything else (the general path reads it). */
+function returnOfExiled(
+  sentence: IrSentence,
+  step: string,
+  whose: string,
+  ctx: LowerContext,
+): LowerResult<Effects> | null {
+  const [only, ...rest] = sentence.clauses;
+  if (step !== 'endStep' || whose !== 'each' || only?.verb !== 'return' || rest.length > 0) {
+    return null;
+  }
+  const what = only.args.objects;
+  const to = only.args.to;
+  if (
+    what?.kind !== 'noun' ||
+    what.det !== 'anaphor' ||
+    what.ref === undefined ||
+    what.ref !== ctx.exiledRef ||
+    to?.kind !== 'zoneSpec' ||
+    to.zone !== 'battlefield' ||
+    to.whose === undefined ||
+    // Any other word of the destination (counters, face down, attacking) is not dropped: left to the general path, which refuses it.
+    Object.keys(to).some((k) => !['kind', 'zone', 'whose', 'tapped', 'span', 'rule'].includes(k))
+  ) {
+    return null;
+  }
+  const blocked = missingFeatures(['effect:delayedTrigger', 'effect:moveToZone', 'selector:moved']);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  return DELAYED_RETURN.lower({ ...only, verb: 'delayedReturn' }, ctx);
+}
+
 /**
  * "You may put a land card from among them into your hand. If you don't, put a +1/+1 counter on this creature." (Ainok Wayfarer, Blanchwood Prowler, Airlift Chaplain; D-411, CR 608.2c,
  * 608.2d): the sentence after a choice from among the cards a mill moved says what is done when no card was put into the hand: the player declined, no card matched or nothing was
@@ -6337,6 +6369,14 @@ function lowerStep(
       sentence.clauses.some((c) => c.optional)
     ) {
       return stop(refuse(sentence));
+    }
+    // "At the beginning of the next end step, return it to the battlefield tapped under its owner's control." (Mystifying Maze, CR 603.7, 603.7c, 400.7): the card the exile before it moved,
+    // which `effect.return-delayed` reads in the other word order.
+    const back = returnOfExiled(sentence, step, whose, ctx);
+    if (back !== null) {
+      if (!back.ok) return stop(back);
+      steps.push({ effects: back.value, replaceable: false });
+      return { last: i };
     }
     const inner = lowerClauses(sentence.clauses, ctx);
     if (!inner.ok) return stop(inner);
