@@ -487,6 +487,10 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
     // Avengers Tower: "or to activate", with the infinitive marker.
     'spend this mana only to cast a Hero spell or to activate an ability of a Hero source',
     'spend this mana only to cast Hero spells or to activate abilities of Hero sources',
+    // CR 106.6: card types, then any ability, in either order.
+    'spend this mana only to cast an artifact spell or activate an ability',
+    'spend this mana only to cast artifact spells or to activate an ability',
+    'spend this mana only to activate an ability or cast an artifact spell',
   ],
   rejects: [
     'spend this mana only to cast Vampire, Cleric and/or Demon spells',
@@ -517,6 +521,9 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
     'spend this mana only to cast Dragon spells or activate abilities of Elves',
     'spend this mana only to cast Dragon spells or activate abilities of Dragon creatures',
     'spend this mana only to cast Dragon spells or activate abilities',
+    'spend this mana only to activate an ability or cast a Dragon spell',
+    'spend this mana only to activate an ability or cast spells',
+    'spend this mana only to cast an artifact spell or activate an ability you control',
     'spend this mana only to cast Dragon spells or activate abilities of Dragons you control',
     'spend this mana only to cast creature spells or activate abilities of Dragons',
     'spend this mana only to cast a creature spell of the chosen type or activate an ability of a creature source of a chosen type',
@@ -535,8 +542,13 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
   ],
   parse: (ctx, pos) => {
     const id = 'effect.spend-only';
-    const head = literal('spend this mana only to cast ')(ctx, pos);
+    const forward = literal('spend this mana only to cast ')(ctx, pos);
+    // CR 106.6: "activate an ability or cast an artifact spell", the same restriction in the other order.
+    const head = forward.ok
+      ? forward
+      : literal('spend this mana only to activate an ability or cast ')(ctx, pos);
     if (!head.ok) return head;
+    const reversed = !forward.ok;
     const article = pattern(/an? /iu)(ctx, head.pos);
     // D-329: "instant and sorcery spells": a list of card types joined by "and", read as the choice "instant or sorcery".
     const andList = article.ok ? null : spanned(spellTypesAndPhrase())(ctx, head.pos);
@@ -646,6 +658,42 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
           ),
         ],
         pos: sourcesEnd,
+      };
+    }
+    // CR 106.6: "an artifact spell or activate an ability": card types alone, then any ability (not "an ability of <something>", read above).
+    const typesOnly =
+      filter.types !== undefined &&
+      filter.subtypes === undefined &&
+      filter.anyOf === undefined &&
+      filter.chosen === undefined &&
+      filter.outlaw !== true;
+    const anyAbility = reversed
+      ? ({ ok: true, pos: phrase.pos } as const)
+      : pattern(/ or (?:to )?activate an ability(?! of )(?![\p{L}\p{N}])/iu)(ctx, phrase.pos);
+    if (reversed && !typesOnly) return fail(ctx, pos);
+    if (typesOnly && anyAbility.ok) {
+      const end = anyAbility.pos;
+      const noun: IrNoun = {
+        kind: 'noun',
+        det: 'each',
+        filter,
+        upTo: false,
+        plural: true,
+        other: false,
+        span: phrase.value.span,
+        rule: id,
+      };
+      return {
+        ok: true,
+        value: [
+          makeClause(
+            id,
+            'spendOnly',
+            { spells: noun, alsoAnyAbility: flag(id, { start: phrase.pos, end }) },
+            { start: pos, end },
+          ),
+        ],
+        pos: end,
       };
     }
     const abilities = optional(

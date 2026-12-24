@@ -42,6 +42,7 @@ if (!Number.isInteger(samples) || samples < 1) fail('--samples must be a whole n
 if (!Number.isInteger(turns) || turns < 1) fail('--turns must be a whole number >= 1');
 
 const { reportOfBody, replayReport } = await import('./report-replay.ts');
+const { scryfallLookup } = await import('./report-cards.ts');
 const { applyAction, createRng, determinize, getLegalActions, getView } = await import(
   '@commander-arena/engine'
 );
@@ -50,7 +51,7 @@ const { DEFAULT_BUDGET_MS, HeuristicAgent, evaluate, summarizeAction } = await i
 );
 
 const report = reportOfBody(await readFile(path.resolve(values.body as string), 'utf8'));
-const replay = await replayReport(report);
+const replay = await replayReport(report, scryfallLookup);
 if (!replay.ok) {
   process.stdout.write(`The report does not replay: ${replay.reason}\n`);
   process.exit(1);

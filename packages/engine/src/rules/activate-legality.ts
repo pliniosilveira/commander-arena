@@ -28,6 +28,7 @@ import { legalTargets } from './select';
 import { splitSecondOnStack } from './split-second';
 import { sameControllerFillable } from './target-choice';
 import { targetSlotsFillable } from './target-distinct';
+import { activationLockedByType } from './typed-activation-lock';
 
 /** Whether `obj`, a card in a graveyard, has an Encore ability that a permanent gave it: its derived abilities hold an activated one that works from the graveyard. */
 function encoreGrantedTo(state: GameState, obj: GameObject): boolean {
@@ -157,6 +158,10 @@ export function activationRefusal(
   // CR 602.5, 607.2d (Phyrexian Revoker): "Activated abilities of sources with the chosen name can't be activated": wherever the source is.
   if (activationLockedByName(state, obj)) {
     return 'The activated abilities of a source with the chosen name cannot be activated';
+  }
+  // CR 602.5, 605.1a, 109.2 (Null Rod, Linvala, Keeper of Silence): "Activated abilities of artifacts can't be activated."
+  if (activationLockedByType(state, obj)) {
+    return 'An ability of a permanent stops the activated abilities of that kind of permanent';
   }
   // CR 101.2, 602.5 (Grand Abolisher): "During your turn, your opponents can't ... activate abilities of artifacts, creatures, or enchantments."
   if (activationLockedByOpponentsPermanent(state, seat, obj)) {

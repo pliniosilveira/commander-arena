@@ -10,6 +10,7 @@ import {
   aiReportBlock,
   aiReportText,
   type GameRecord,
+  lightDeck,
   reportComment,
 } from '@commander-arena/cards';
 import {
@@ -55,7 +56,7 @@ export function dumbMoveTitle(summary: string): string {
   return `Dumb move: ${cut === '' ? 'an AI decision' : cut}`;
 }
 
-/** The replay record of the report: the game up to and including the reported action. */
+/** The replay record of the report: the game up to and including the reported action, its decks by name so that it fits in a link. */
 export function dumbMoveRecord(input: DumbMoveInput): AiReport {
   const { record, reported } = input;
   const step = record.actions[reported];
@@ -72,7 +73,7 @@ export function dumbMoveRecord(input: DumbMoveInput): AiReport {
     seed: record.seed,
     freeMulligan: record.freeMulligan,
     ai: record.ai,
-    decks: record.decks,
+    decks: record.decks.map(lightDeck),
     emblems: record.emblems,
     actions: record.actions.slice(0, reported + 1),
   };

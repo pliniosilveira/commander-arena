@@ -73,8 +73,34 @@ export const HAVE_BECOME_ARTIFACT_CREATURE_PERMANENTLY: Lowering<IrClause, Effec
   },
 };
 
+/**
+ * "Target creature becomes an artifact in addition to its other types." (Memnarch; CR 205.1b, 611.2a, 613.1d): the engine's additive `setTypes` of the card type artifact, with the duration
+ * `permanent`.
+ */
+export const BECOMES_ARTIFACT_PERMANENTLY: Lowering<IrClause, Effects> = {
+  head: 'becomesArtifactPermanently',
+  id: 'lower.becomes-artifact-permanently',
+  needs: ['effect:setTypes'],
+  lower(clause, ctx) {
+    const made = eachObject(
+      clause,
+      ctx,
+      (objects) => ({
+        kind: 'setTypes',
+        objects,
+        types: ['artifact'],
+        additive: true,
+        duration: 'permanent',
+      }),
+      'objects',
+    );
+    return made.ok && made.value.length === 1 ? made : failure(clause);
+  },
+};
+
 export const BECOMES_PERMANENTLY_LOWERINGS = [
   HAVE_BECOME_ARTIFACT_CREATURE_PERMANENTLY,
   BECOMES_ARTIFACT_CREATURE_PERMANENTLY,
   BECOMES_CREATURE_TYPE_PERMANENTLY,
+  BECOMES_ARTIFACT_PERMANENTLY,
 ];

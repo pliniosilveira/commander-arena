@@ -436,6 +436,7 @@ describe('the dimensions', () => {
       'cantGainLife',
       'damageNoLifeLoss',
       'cantActivateLoyaltyAbilities',
+      'cantActivateTypedAbilities',
       // CR 606.4, 606.5 (Carth the Lion): an additional [+1] to loyalty abilities.
       'loyaltyCostIncrease',
       // CR 704.5i (Sanctum Lurker): planeswalkers kept at 0 loyalty.
@@ -514,6 +515,7 @@ describe('the dimensions', () => {
       'keepsDamage',
       'graveyardCardsCantBeTargeted',
       'attachedCantBeTargetedByOpponents',
+      'cantBeTargetedBySources',
       // "The \"legend rule\" doesn't apply to Slivers you control." (CR 704.5j).
       'legendRuleDoesntApply',
       'spaceSculptor',

@@ -1352,6 +1352,35 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'graveyardCardsCantBeTargeted':
     case 'attachedCantBeTargetedByOpponents':
       break;
+    // CR 115.1, 105.2: "can't be the target of nongreen spells or abilities from nongreen sources".
+    // CR 602.5, 605.1a: "Activated abilities of artifacts can't be activated".
+    case 'cantActivateTypedAbilities': {
+      if (s.types.length === 0)
+        issue(out, `${path}.types`, 'cantActivateTypedAbilities names a card type');
+      checkEnumList(out, `${path}.types`, s.types, CARD_TYPES, 'card type');
+      if (s.opponentsOnly !== undefined && s.opponentsOnly !== true) {
+        issue(out, `${path}.opponentsOnly`, 'opponentsOnly must be true when present');
+      }
+      break;
+    }
+    case 'cantBeTargetedBySources': {
+      if (s.spells === undefined && s.abilities === undefined) {
+        issue(out, path, 'cantBeTargetedBySources names spells, abilities or both');
+      }
+      if (s.opponentsOnly !== undefined && s.opponentsOnly !== true) {
+        issue(out, `${path}.opponentsOnly`, 'opponentsOnly must be true when present');
+      }
+      for (const [name, quality] of [
+        ['spells', s.spells],
+        ['abilities', s.abilities],
+      ] as const) {
+        if (quality === undefined) continue;
+        checkEnumList(out, `${path}.${name}.colors`, quality.colors, COLORS, 'color');
+        checkEnumList(out, `${path}.${name}.notColors`, quality.notColors, COLORS, 'color');
+        checkEnumList(out, `${path}.${name}.types`, quality.types, CARD_TYPES, 'card type');
+      }
+      break;
+    }
     case 'devotionBonus':
       // CR 700.5: a whole number of devotion, at least 1.
       if (!isCount(s.amount) || s.amount < 1) {

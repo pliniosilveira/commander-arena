@@ -225,7 +225,7 @@ No list? With an Anthropic API key (the one the Claude opponent uses, see below)
 - **Ctrl+Z** takes back a small action, such as tapping a land for mana.
 - **F** turns Full Control on or off. With it on, the game stops at every step so you can respond. With it off, the game also answers for you the two questions of "Partner with" when the partner is your commander and in plain sight: it cannot be in your library, so nobody searches.
 
-If the opponent makes a move you think is a mistake, press **That was a dumb move** in the log: it opens a GitHub issue with a replay of the game for you to submit, so the AI can learn from it.
+If the opponent makes a move you think is a mistake, press **That was a dumb move** in the log: it opens a GitHub issue with a replay of the game for you to submit, so the AI can learn from it. **Report issue**, for anything else that looks wrong, does the same with your words and the data of the whole game.
 
 Every finished game is kept on your device only, in this browser (the last 200 games, up to 10 MB).
 

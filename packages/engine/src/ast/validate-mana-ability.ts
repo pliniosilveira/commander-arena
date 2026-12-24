@@ -885,6 +885,23 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
       if (only.alsoAbilities !== undefined && only.alsoAbilities !== true) {
         issue(out, `${path}.spendOnly.alsoAbilities`, 'alsoAbilities must be true when present');
       }
+      // CR 106.6: "... or activate an ability": any ability, with card types alone.
+      if (only.alsoAnyAbility !== undefined) {
+        const others = Object.keys(only).filter((k) => k !== 'alsoAnyAbility' && k !== 'types');
+        if (only.alsoAnyAbility !== true) {
+          issue(
+            out,
+            `${path}.spendOnly.alsoAnyAbility`,
+            'alsoAnyAbility must be true when present',
+          );
+        } else if (only.types === undefined || others.length > 0) {
+          issue(
+            out,
+            `${path}.spendOnly.alsoAnyAbility`,
+            'alsoAnyAbility needs types and goes with nothing else',
+          );
+        }
+      }
       // Issue 115 (CR 109.2): "abilities of colorless Eldrazi" are the abilities of permanents, said only with `alsoAbilities`.
       if (only.abilitiesOfPermanents !== undefined) {
         if (only.abilitiesOfPermanents !== true) {

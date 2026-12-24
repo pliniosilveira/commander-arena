@@ -15769,6 +15769,17 @@ export type StaticEffect =
    */
   | { readonly kind: 'cantActivateLoyaltyAbilities' }
   /**
+   * "Activated abilities of artifacts can't be activated." (Null Rod, Stony Silence; "... of creatures your opponents control ..." Linvala, Keeper of Silence; CR 602.5, 605.1a, 109.2, 101.2):
+   * while the permanent has the ability, no activated ability of a permanent on the battlefield that has one of `types` as the layers leave it can be activated, mana abilities and loyalty
+   * abilities included. With `opponentsOnly` only the permanents the opponents of the controller of this permanent control are stopped. Abilities that are not activated (triggered, static) are
+   * not affected, and neither is an object in another zone (CR 109.2). A permanent that lost all its abilities locks nothing.
+   */
+  | {
+      readonly kind: 'cantActivateTypedAbilities';
+      readonly types: readonly CardType[];
+      readonly opponentsOnly?: true;
+    }
+  /**
    * "Planeswalkers' loyalty abilities you activate cost an additional [+1] to activate." (Carth the Lion; CR 606.4, 606.5, 606.6, 601.2f, 602.2b): while the permanent has the ability, each loyalty
    * ability of a planeswalker (as the layers leave it) that the controller of the permanent activates costs an additional [+`amount`]: the total loyalty cost is worked out before any counter is put
    * on or removed and paid as one cost (a [+1] puts two counters on, a [0] one, a [-3] removes two, CR 606.5), and the 606.6 test reads that total. Every instance adds (two such permanents add
@@ -16310,6 +16321,17 @@ export type StaticEffect =
    * can't target that permanent (targets already chosen are checked again on resolution, CR 608.2b).
    */
   | { readonly kind: 'attachedCantBeTargetedByOpponents' }
+  /**
+   * "~ can't be the target of nongreen spells or abilities from nongreen sources." (Gaea's Revenge; CR 115.1, 105.2, 604.1): a static ability of the permanent itself. A spell (`spells`) or
+   * an ability (`abilities`) whose source has the quality can't target it; with `opponentsOnly`, only those controlled by an opponent of the permanent's controller are stopped ("black or
+   * red spells your opponents control"). A part left out stops nothing of its kind. Needs at least one part.
+   */
+  | {
+      readonly kind: 'cantBeTargetedBySources';
+      readonly spells?: SourceQuality;
+      readonly abilities?: SourceQuality;
+      readonly opponentsOnly?: true;
+    }
   /**
    * "You may cast creature spells with power 4 or greater from the top of your library. If you cast a creature spell this way, it gains haste until
    * end of turn." (CR 601.3, 601.2a, 702.10, D-151): while the permanent has the ability, its controller may cast the top card of their library if it
@@ -17076,6 +17098,11 @@ export interface ManaAbility {
      */
     readonly alsoAbilities?: true;
     /**
+     * "Spend this mana only to cast an artifact spell or activate an ability." (CR 106.6): besides the spells `types` names, the mana pays any activated ability, whatever
+     * permanent it is of. Needs `types` (card types alone, no `subtypes`) and goes with no other field.
+     */
+    readonly alsoAnyAbility?: true;
+    /**
      * "Spend this mana only to cast a creature spell of the chosen type." (CR 106.6, 614.12, 607.2d; issue 199): the spell must have the creature type the permanent
      * chose as it entered (`GameObject.chosen.creatureType`, `asEntersChoose` of `creatureType`), read as the mana is made. With no type chosen the mana can be spent
      * on no spell. Replaces `subtypes`: a card gives one or the other, never both.
@@ -17342,4 +17369,14 @@ export interface SpellMode {
   readonly cost?: readonly Cost[];
   readonly targets?: readonly TargetSpec[];
   readonly effect: Effect;
+}
+
+/**
+ * What a source must be for `cantBeTargetedBySources` to stop it (CR 105.2, 205.2): of one of `colors`, of none of `notColors` ("nongreen": a colorless source counts), of one of `types`.
+ * Every part given must hold; none given means any source.
+ */
+export interface SourceQuality {
+  readonly colors?: readonly Color[];
+  readonly notColors?: readonly Color[];
+  readonly types?: readonly CardType[];
 }

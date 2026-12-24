@@ -305,6 +305,7 @@ function slotNoun(filter: ObjectFilter): string | null {
 function spendOnWords(spend: {
   readonly types?: readonly string[];
   readonly subtypes?: readonly string[];
+  readonly alsoAnyAbility?: true;
 }): string | null {
   const types = spend.types ?? [];
   const subtypes = spend.subtypes ?? [];
@@ -316,7 +317,9 @@ function spendOnWords(spend: {
     ...[types.join(' or ')].filter((t) => t !== ''),
   ];
   const phrase = `${nouns.join(' ')} spell`;
-  return `${/^[aeiou]/i.test(phrase) ? 'an' : 'a'} ${phrase}`;
+  const spells = `${/^[aeiou]/i.test(phrase) ? 'an' : 'a'} ${phrase}`;
+  // CR 106.6: "... or activate an ability".
+  return spend.alsoAnyAbility === true ? `${spells} or activate an ability` : spells;
 }
 
 /**

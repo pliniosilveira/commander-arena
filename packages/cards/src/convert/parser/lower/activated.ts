@@ -226,10 +226,13 @@ function spendOnlyOf(clause: IrClause): ManaAbility['spendOnly'] | null {
   // Issue 151 (Secluded Courtyard): "or activate an ability of a creature source of the chosen type": the abilities of the creatures of the chosen type.
   // Issue 115 (Eldrazi Temple, CR 109.2): "or activate abilities of colorless Eldrazi": of colorless permanents on the battlefield.
   const permanents = clause.args.abilitiesOfPermanents;
+  // CR 106.6: "... or activate an ability": any activated ability.
+  const anyAbility = clause.args.alsoAnyAbility;
   return {
     ...kinds,
     ...(colorlessSpells === true ? { colorless: true as const } : {}),
     ...(abilities?.kind === 'flag' && abilities.value ? { alsoAbilities: true as const } : {}),
+    ...(anyAbility?.kind === 'flag' && anyAbility.value ? { alsoAnyAbility: true as const } : {}),
     ...(permanents?.kind === 'flag' && permanents.value
       ? { abilitiesOfPermanents: true as const }
       : {}),
