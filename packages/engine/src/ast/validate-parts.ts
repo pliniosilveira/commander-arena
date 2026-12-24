@@ -13724,6 +13724,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       } else {
         checkObjectSelector(e.objects, `${path}.objects`, scope, out);
       }
+      if (
+        e.bottomInstead !== undefined &&
+        (e.bottomInstead !== true || e.exileInstead !== undefined)
+      ) {
+        issue(out, `${path}.bottomInstead`, 'bottomInstead is true, and not with exileInstead');
+      }
       break;
     case 'turnFaceDown':
     case 'reselectAttack':

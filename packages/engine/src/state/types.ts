@@ -2791,6 +2791,17 @@ export type Instruction =
       readonly amount: number | null;
     }
   /**
+   * `payTogether` (join forces): `payers` are the players still to be asked, the first one being asked now; `total` is the mana paid so far; `amount` is how much that player
+   * chose, null until they have answered the `chooseX` decision. See rules/pay-together.ts.
+   */
+  | {
+      readonly kind: 'payTogether';
+      readonly effect: Extract<Effect, { kind: 'payTogether' }>;
+      readonly payers: readonly SeatId[];
+      readonly total: number;
+      readonly amount: number | null;
+    }
+  /**
    * "Its controller may draw up to two cards" (`draw` with `upTo`, D-217): `amount` is how many cards `seat` draws, null until they have answered the `chooseX`
    * decision (purpose 'drawUpTo') whose most is `max`. See rules/draw-up-to.ts.
    */
@@ -3509,6 +3520,8 @@ export interface ResolutionContext {
   readonly chosenValue?: number;
   /** The number a resolving `chooseNumber` effect had its controller choose (CR 608.2d), what `powerAtLeastChosenNumber` reads. */
   readonly chosenNumber?: number;
+  /** The X this resolution itself defined: the total mana paid to a `payTogether` (CR 608.2c, 107.3f); what `{ kind: 'x' }` reads from then on. */
+  readonly definedX?: number;
   /** The player a `choosePlayer` instruction of this resolution chose, which the selector `chosenPlayer` ("that player") reads. */
   readonly chosenPlayer?: SeatId;
   /**

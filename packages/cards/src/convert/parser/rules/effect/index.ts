@@ -297,6 +297,7 @@ import { IRMA_EFFECT_RULES } from './irma';
 import { IXHEL_EFFECT_RULES } from './ixhel';
 import { JESKAI_CASTFREE_EFFECT_RULES } from './jeskai-castfree';
 import { JESKAI_FLASHBACK_EFFECT_RULES } from './jeskai-flashback';
+import { JOIN_FORCES_EFFECT_RULES } from './join-forces';
 import { JUDITH_MANA_EFFECT_RULES } from './judith-mana';
 import { JUDITH_REANIMATE_EFFECT_RULES } from './judith-reanimate';
 import { KAMIZ_EFFECT_RULES } from './kamiz';
@@ -2998,6 +2999,7 @@ export const EFFECT_RULES = [
   ...X_AT_MOST_EFFECT_RULES,
   // Rose Room Treasurer: "pay {X}", the offer whose "When you do, ..." reads X.
   ...PAY_X_REFLEXIVE_EFFECT_RULES,
+  ...JOIN_FORCES_EFFECT_RULES,
   // Flameblast Dragon: "pay {X}{R}", the offer whose "If you do, ..." reads X.
   ...PAY_X_PLUS_EFFECT_RULES,
   // D-270: "return the exiled cards to their owners' hands" (Angel of Serenity).

@@ -270,6 +270,9 @@ function walkEffect(
         walkEffect(effect.ifPaid, `${path}.then`, out, targets, moved, subject);
       }
       return;
+    case 'payTogether':
+      walkEffect(effect.after, `${path}.after`, out, targets, moved, subject);
+      return;
     case 'mayPay':
       // CR 702.101a (D-120): paid as Ward's cost is (rules/pay-unless.ts): mana, life and (Lorehold group 1, "you may pay {1} and discard a card") discarding cards, no X.
       // D-364: the life may be an amount, worked out as the instruction resolves (`rules/life-amounts.ts`).

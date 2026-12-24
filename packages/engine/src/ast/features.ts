@@ -1146,6 +1146,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'behold',
     // D-151: "you may pay any amount of {R}. When you do, ..." (CR 603.12).
     'payAnyAmount',
+    // Join forces: "Starting with you, each player may pay any amount of mana. ..." (`payTogether`).
+    'payTogether',
   ],
   triggerKinds: [
     'entersBattlefield',
@@ -6486,6 +6488,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   becomeAura: true,
   behold: true,
   payAnyAmount: true,
+  payTogether: true,
 };
 const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   entersBattlefield: true,
