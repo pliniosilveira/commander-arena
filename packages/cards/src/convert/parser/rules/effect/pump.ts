@@ -103,7 +103,7 @@ const UNTIL_YOUR_NEXT_TURN = map(
 );
 
 /** `PUMP_TAIL` with the duration "until your next turn" too: the pump of one object (Jace, Telepath Unbound: "Up to one target creature gets -2/-0 until your next turn"). */
-const SINGLE_PUMP_TAIL = satisfy(
+export const SINGLE_PUMP_TAIL = satisfy(
   sequence(
     PT_CHANGE,
     literal(' '),
