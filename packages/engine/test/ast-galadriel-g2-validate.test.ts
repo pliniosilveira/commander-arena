@@ -77,10 +77,7 @@ describe('a choice from the hand or the graveyard (D-544, CR 608.2d)', () => {
   });
 
   test('the destination is the battlefield or exile', () => {
-    has(
-      full(creature([putFromHand({ alsoGraveyard: true }, 'hand')])),
-      'put onto the battlefield',
-    );
+    has(full(creature([putFromHand({ alsoGraveyard: true }, 'hand')])), 'put onto the battlefield');
     expect(full(creature([putFromHand({ alsoGraveyard: true }, 'battlefield')]))).toEqual([]);
     expect(full(creature([putFromHand({ alsoGraveyard: true }, 'exile')]))).toEqual([]);
   });

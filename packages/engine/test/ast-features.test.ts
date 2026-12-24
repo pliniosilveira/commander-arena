@@ -321,6 +321,8 @@ describe('the dimensions', () => {
       // CR 107.3: "If X is 10 or more".
       'thisInYourGraveyard',
       'thisOnBattlefield',
+      // CR 113.6b (Eminence): "if ~ is in the command zone or on the battlefield".
+      'thisInCommandOrBattlefield',
       'thisSuspended',
       'thisExiled',
       'thisSolved',
