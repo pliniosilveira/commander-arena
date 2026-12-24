@@ -367,6 +367,7 @@ export const EFFECT_LEAD_LOSES_ABILITIES = defineRule<Clauses>({
     // Snakeform (CR 205.1a, 613.1d, 613.1e, 613.4b): a color, a creature type and base power and toughness.
     'Until end of turn, target creature loses all abilities and becomes a green Snake with base power and toughness 1/1',
     'Until end of turn, target creature loses all abilities and becomes a Frog',
+    'Until end of turn, each creature target player controls loses all abilities and becomes a blue Frog with base power and toughness 1/1',
   ],
   rejects: [
     'Until end of turn, target creature loses all abilities until end of turn',
@@ -387,7 +388,10 @@ export const EFFECT_LEAD_LOSES_ABILITIES = defineRule<Clauses>({
     const r = sequence(
       family<IrDuration>('duration'),
       literal(', '),
-      family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+      // Polymorphist's Jest (CR 611.2c): "each creature target player controls": the creatures fixed as it resolves.
+      family<IrNoun>('noun', {
+        only: ['noun.target-permanent', 'noun.each-permanent-of-target-player'],
+      }),
       LOSES,
       optional(
         choice(

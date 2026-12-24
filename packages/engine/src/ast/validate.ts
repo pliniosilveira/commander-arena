@@ -4549,6 +4549,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           );
         }
       }
+      if (a.instance !== undefined) {
+        issue(out, `${path}.instance`, 'instance is written by the engine, never by a card');
+      }
       // D-425: the engine writes it as it expands an Equip keyword; card data says "equip {N}" with the keyword.
       if (a.equip !== undefined) {
         issue(

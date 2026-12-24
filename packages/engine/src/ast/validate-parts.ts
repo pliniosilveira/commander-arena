@@ -14025,11 +14025,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             'a card chosen from the hand or the command zone is put onto the battlefield (CR 903.8)',
           );
         }
-        if ((e.objects as ChooseSelector).alsoGraveyard === true && e.to !== 'battlefield') {
+        if (
+          (e.objects as ChooseSelector).alsoGraveyard === true &&
+          e.to !== 'battlefield' &&
+          e.to !== 'exile'
+        ) {
           issue(
             out,
             `${path}.to`,
-            'a card chosen from the hand or the graveyard is put onto the battlefield (D-544)',
+            'a card chosen from the hand or the graveyard is put onto the battlefield or exiled (D-544)',
           );
         }
         // King Narfi's Betrayal (CR 608.2d, 607.2a): "you may exile a creature or planeswalker card from each graveyard", the cards exiled with this permanent.

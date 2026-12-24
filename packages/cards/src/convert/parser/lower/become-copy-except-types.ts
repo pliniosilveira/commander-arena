@@ -1,7 +1,7 @@
 /**
  * Lowering of "~ becomes a copy of target creature you control until end of turn, except it isn't legendary and it's a Robot artifact in addition to its other types" (Shore
  * Leave Planet; CR 707.2, 707.9b, 205.4a): the engine's `becomeCopy` of this permanent, of the target, for the turn, without the supertype legendary, with the creature type and the
- * card type of the exception.
+ * card type of the exception; or (Mirror of the Forebears) with the card type artifact alone.
  */
 import type { CardType, Subtype } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
@@ -21,7 +21,6 @@ const BECOME_COPY_EXCEPT_TYPES: Lowering<IrClause, Effects> = {
     if (
       objects?.kind !== 'noun' ||
       of?.kind !== 'noun' ||
-      clause.args.removeLegendary?.kind !== 'flag' ||
       types?.kind !== 'typeList' ||
       clause.duration?.scope !== 'untilEndOfTurn'
     ) {
@@ -40,8 +39,10 @@ const BECOME_COPY_EXCEPT_TYPES: Lowering<IrClause, Effects> = {
           objects: { kind: 'this' },
           of: source.value,
           duration: 'untilEndOfTurn',
-          removeSupertypes: ['legendary'],
-          addSubtypes: types.subtypes as Subtype[],
+          ...(clause.args.removeLegendary?.kind === 'flag'
+            ? { removeSupertypes: ['legendary' as const] }
+            : {}),
+          ...(types.subtypes.length === 0 ? {} : { addSubtypes: types.subtypes as Subtype[] }),
           addTypes: (types.cardTypes ?? []) as CardType[],
         },
       ],

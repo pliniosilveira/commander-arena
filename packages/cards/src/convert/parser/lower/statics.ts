@@ -557,6 +557,8 @@ function effectOf(
         ...(effect.yourGraveyard === true ? { yourGraveyard: true as const } : {}),
         ...(effect.allGraveyards === true ? { allGraveyards: true as const } : {}),
         ...(effect.withCounter === undefined ? {} : { withCounter: effect.withCounter }),
+        ...(effect.youOwn === true ? { youOwn: true as const } : {}),
+        ...(effect.oncePerTurnEach === true ? { oncePerTurnEach: true as const } : {}),
         ...(effect.onBattlefield === true ? { onBattlefield: true as const } : {}),
       });
     }

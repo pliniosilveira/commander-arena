@@ -3515,6 +3515,10 @@ export type IrStaticEffect =
       readonly allGraveyards?: true;
       /** Rex, Cyber-Hound: every card in exile with a counter of this kind on it (the name of the counter as the engine writes it). */
       readonly withCounter?: string;
+      /** Mairsil: only the cards you own (CR 108.3). */
+      readonly youOwn?: true;
+      /** Mairsil: each of those abilities once each turn (CR 602.5b). */
+      readonly oncePerTurnEach?: true;
       /** Manascape Refractor: "~ has all activated abilities of all lands on the battlefield": the permanents on the battlefield that `from` matches (CR 613.1f). */
       readonly onBattlefield?: true;
     }

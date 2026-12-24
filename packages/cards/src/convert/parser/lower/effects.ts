@@ -182,6 +182,7 @@ import { ENDURING_LOWERINGS } from './enduring';
 import { ENDURING_SAGAS_LOWERINGS } from './enduring-sagas';
 import { EXCHANGE_HAND_LIBRARY_LOWERINGS } from './exchange-hand-library';
 import { EXCHANGE_SPELL_LOWERINGS } from './exchange-spell';
+import { EXILE_CARD_WITH_COUNTER_LOWERINGS } from './exile-card-with-counter';
 import { EXILE_COUNTERS_LOWERINGS } from './exile-counters';
 import { EXILE_GROUP_SEARCH_THAT_MANY_LOWERINGS } from './exile-group-search-that-many';
 import { EXILE_INSTEAD_THIS_TURN_RETURN } from './exile-instead-this-turn';
@@ -5114,6 +5115,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...COPY_LOYALTY_LOWERINGS,
   ...GROUP_BECOMES_COPY_LOWERINGS,
   ...BECOME_COPY_EXCEPT_TYPES_LOWERINGS,
+  ...EXILE_CARD_WITH_COUNTER_LOWERINGS,
   ...BECOME_COPY_EXILED_LOWERINGS,
   ...OBSCURA_G2_LOWERINGS,
   ...VRONOS_LOWERINGS,
