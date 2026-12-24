@@ -1500,6 +1500,9 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
     'enchanted player casts a noncreature spell',
     'enchanted player casts a spell',
     'you cast a creature spell',
+    // Edgar Markov (CR 601.2i, 603.2): "another" leaves out the object of the ability.
+    'you cast another Vampire spell',
+    'you cast another creature spell',
     'you cast a noncreature spell',
     'you cast an instant or sorcery spell',
     'you cast an artifact spell',
@@ -1583,6 +1586,11 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
     "you cast a spell you don't own or",
     "you cast a spell you don't owns",
     'you cast your commander spell',
+    'an opponent casts another Vampire spell',
+    'a player casts another spell',
+    'you cast another spell that targets a creature',
+    'you cast another creature spell or a Dragon spell',
+    'you cast another commander spell',
     'you cast your commanders',
     'you cast commander',
     'an opponent casts your commander',
@@ -1683,8 +1691,12 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
       ),
       choice(
         // The Defiler cycle (CR 110.4b): "a blue permanent spell".
+        // Edgar Markov (CR 601.2i): "another Vampire spell", a spell other than the object of this ability; the leading word says so below.
         spanned(
-          sequence(pattern(/an? /i), map(spellPhrase(false, { permanentWord: true }), withoutZone)),
+          sequence(
+            pattern(/(?:another|an?) /i),
+            map(spellPhrase(false, { permanentWord: true }), withoutZone),
+          ),
         ),
         COMMANDER_SPELL,
         MODAL_SPELL,
@@ -1719,10 +1731,16 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
     )(ctx, pos);
     if (!r.ok) return r;
     const [actor, spell, below, unowned, colored, shares, aimed, alternative, otherKind] = r.value;
+    // "another <kind> spell" is read for the controller's own spells, with one plain kind of spell.
+    const another = spell.value[0][0].trim().toLowerCase() === 'another';
+    if (another && (actor.det !== 'you' || aimed !== null || alternative !== null)) {
+      return fail(ctx, pos);
+    }
     if (otherKind !== null) {
       // Two plain descriptions only: no other words after either, no choice of its own in either (the engine's disjunction is one level).
       const first = spell.value[1];
       if (
+        another ||
         below !== null ||
         unowned !== null ||
         colored !== null ||
@@ -1828,7 +1846,7 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
     } else {
       filter = { ...base, targets: aimedFilter(aimed) };
     }
-    const subject = makeNoun('trigger.cast', spell.span, 'a', filter);
+    const subject = makeNoun('trigger.cast', spell.span, 'a', filter, another);
     return {
       ok: true,
       value: trigger('trigger.cast', { start: pos, end: r.pos }, 'cast', { subject, actor }),
