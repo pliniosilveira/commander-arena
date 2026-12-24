@@ -82,6 +82,7 @@ export type AngelStaticEffect = Extract<
       | 'loyaltyCostIncrease'
       | 'zeroLoyaltyKept'
       | 'instantSpeedLoyalty'
+      | 'instantSpeedEquip'
       | 'opponentSearchTopOnly'
       | 'controlOpponentsSearching'
       | 'opponentSearchExiles'
@@ -115,6 +116,7 @@ export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffe
     effect.kind === 'loyaltyCostIncrease' ||
     effect.kind === 'zeroLoyaltyKept' ||
     effect.kind === 'instantSpeedLoyalty' ||
+    effect.kind === 'instantSpeedEquip' ||
     effect.kind === 'opponentSearchTopOnly' ||
     effect.kind === 'controlOpponentsSearching' ||
     effect.kind === 'opponentSearchExiles' ||
@@ -456,6 +458,14 @@ export function lowerAngelStatic(
         });
         break;
       }
+      case 'instantSpeedEquip': {
+        // CR 702.6a, 602.5d (Leonin Shikari): a permission of the controller of the object; the line is its own statement.
+        if (effects.length !== 1) return failure(ability);
+        const blocked = missingFeatures(['ability:static', 'static:instantSpeedEquip']);
+        if (blocked.length > 0) return failure(ability, blocked);
+        abilities.push({ kind: 'static', static: { kind: 'instantSpeedEquip' } });
+        break;
+      }
       case 'preventDamageToThis': {
         const attached = subject.det === 'enchanted' || subject.det === 'equipped';
         if (subject.det !== 'self' && !attached) return failure(ability);
@@ -750,6 +760,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:loyaltyCostIncrease',
   'static:zeroLoyaltyKept',
   'static:instantSpeedLoyalty',
+  'static:instantSpeedEquip',
   'static:opponentSearchTopOnly',
   'static:controlOpponentsSearching',
   'static:opponentSearchExiles',

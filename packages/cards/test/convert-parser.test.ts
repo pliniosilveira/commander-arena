@@ -3167,6 +3167,7 @@ describe('unmatched abilities', () => {
       'static.control-opponents-searching',
       'static.opponent-search-exiles',
       'static.activate-loyalty-at-instant-speed',
+      'static.activate-equip-at-instant-speed',
       'static.room-abilities-trigger-again',
       'static.group-loses-abilities-base-pt',
       'static.group-base-pt-loses-creature-types',

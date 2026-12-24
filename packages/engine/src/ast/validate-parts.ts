@@ -16662,11 +16662,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'attach':
-      // CR 701.3: both are single objects named by reference ("this", a target, "this spell").
+      // CR 701.3: `to` is one object named by reference; `object` is one, or `each` of the permanents a filter describes.
       // D-660 (Ajani's Chosen): "If that enchantment is an Aura, you may attach it to the token": the Aura or Equipment the trigger is about.
       if (kindOf(e.object) === 'triggerSubject')
-        checkSubjectRef(e.object, 'permanent', `${path}.object`, scope, out);
-      else checkRef(e.object, 'object', `${path}.object`, scope, out);
+        checkSubjectRef(e.object as ObjectRef, 'permanent', `${path}.object`, scope, out);
+      else if (kindOf(e.object) === 'each') {
+        checkObjectSelector(e.object, `${path}.object`, scope, out);
+        const zone = (e.object as { filter?: ObjectFilter }).filter?.zone;
+        if (zone !== undefined && zone !== 'battlefield')
+          issue(out, `${path}.object`, 'attach moves permanents on the battlefield');
+      } else checkRef(e.object as ObjectRef, 'object', `${path}.object`, scope, out);
       // D-406: "Whenever a creature enters, you may attach this Aura to that creature": the permanent the trigger is about.
       if (kindOf(e.to) === 'triggerSubject')
         checkSubjectRef(e.to, 'permanent', `${path}.to`, scope, out);

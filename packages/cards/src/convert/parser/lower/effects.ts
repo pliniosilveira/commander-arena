@@ -3692,7 +3692,12 @@ const ATTACH: Lowering<IrClause, Effects> = {
     // Grip of Phyresis (CR 701.3, 608.2c): "Gain control of target Equipment, then create a ... token and attach that Equipment to it": "that Equipment" is the target an
     // earlier instruction of the same spell named, so a spell may attach it (the engine's `attach` of `target`).
     const attachesNamedTarget = object.det === 'anaphor' && object.ref !== undefined;
-    if (ctx.selfGone || (ctx.owner === 'spell' && !attachesTargets && !attachesNamedTarget)) {
+    // Balan, Wandering Knight (CR 701.3a): "attach all Equipment you control to ~", every permanent the filter describes.
+    const attachesAll = object.det === 'each';
+    if (
+      ctx.selfGone ||
+      (ctx.owner === 'spell' && !attachesTargets && !attachesNamedTarget && !attachesAll)
+    ) {
       return failure(clause);
     }
     // Codsworth, Handy Helper (CR 701.3): "attach target Aura or Equipment you control to target creature you control": the union of subtypes is the filter's `anyOf`; every branch
@@ -3701,16 +3706,19 @@ const ATTACH: Lowering<IrClause, Effects> = {
       filter.anyOf === undefined
         ? (filter.subtypes ?? []).some((t) => ATTACHABLE_SUBTYPES.includes(t))
         : filter.anyOf.every(attachable);
-    if (attachesTargets && !attachable(object.filter)) {
+    if ((attachesTargets || attachesAll) && !attachable(object.filter)) {
       return failure(clause);
     }
     if (to.plural || (to.count?.kind === 'number' && to.count.value !== 1)) {
       return failure(clause);
     }
     // D-660 (Ajani's Chosen): "If that enchantment is an Aura, you may attach it to the token": the Aura the trigger is about, read for a trigger of an enchantment entering.
-    const what = objectRefOf(object, ctx, { triggerSubject: true });
+    const what = attachesAll
+      ? objectSelectorOf(object, ctx)
+      : objectRefOf(object, ctx, { triggerSubject: true });
     if (!what.ok) return what;
     if (
+      what.value.kind !== 'each' &&
       what.value.kind !== 'this' &&
       what.value.kind !== 'triggerSubject' &&
       what.value.kind !== 'target'

@@ -3816,6 +3816,8 @@ export type IrStaticEffect =
    * planeswalkers of the controller of the object, of the planeswalker type `subtype` when the line names one.
    */
   | { readonly kind: 'instantSpeedLoyalty'; readonly subtype?: string }
+  /** "You may activate equip abilities any time you could cast an instant." (Leonin Shikari, CR 702.6a, 602.5d). */
+  | { readonly kind: 'instantSpeedEquip' }
   /** "If an opponent would search a library, that player searches the top four cards of that library instead." (Aven Mindcensor, CR 701.23): the number of cards. */
   | { readonly kind: 'opponentSearchTopOnly'; readonly count: number }
   /** "You control your opponents while they're searching their libraries." (Opposition Agent, CR 723.2, 723.5). */

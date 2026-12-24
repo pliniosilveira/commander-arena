@@ -9893,8 +9893,9 @@ export type Effect =
    * (CR 303.4a), an Equipment only to a creature other than itself (CR 301.5). Moving it from
    * another permanent unattaches it first. `to` may be the permanent the trigger is about (`triggerSubject`, D-406, CR 303.4j): "Whenever a creature
    * enters, you may attach this Aura to that creature". An Aura is attached only if it could legally enchant that permanent; otherwise it stays where it is.
+   * `object` may be `each` of battlefield permanents ("Attach all Equipment you control to ~"): each that can be attached moves, those already on `to` do nothing.
    */
-  | { readonly kind: 'attach'; readonly object: ObjectRef; readonly to: ObjectRef }
+  | { readonly kind: 'attach'; readonly object: ObjectSelector; readonly to: ObjectRef }
   /**
    * "Attach any number of Equipment that were attached to it to that creature." (Cass, Hand of Vengeance; CR 701.3, 701.3b, 608.2d, 113.7a): the controller chooses none to all of the permanents
    * on the battlefield that `filter` matches (an Equipment that was attached to the permanent the trigger is about: `attachedTo` `triggerSubject`) and that could be attached to the permanent
@@ -15911,6 +15912,11 @@ export type StaticEffect =
    * permanent a turn still holds (CR 606.3), and an effect that forbids the activation still wins (CR 101.2).
    */
   | { readonly kind: 'instantSpeedLoyalty'; readonly planeswalkers: ObjectFilter }
+  /**
+   * "You may activate equip abilities any time you could cast an instant." (CR 702.6a, 602.5d, 307.5): the controller of the permanent (or emblem) may activate equip
+   * abilities whenever they have priority. Only the timing changes.
+   */
+  | { readonly kind: 'instantSpeedEquip' }
   /**
    * "As long as there are fewer than eight cards in your graveyard, ~ isn't a creature" (D-229, CR 613.1d, 205.1a): in layer 4 the subject loses these card types
    * (with the permanent's timestamp). The subtypes correlated with a type that is removed go with it unless the object still has another type they belong to

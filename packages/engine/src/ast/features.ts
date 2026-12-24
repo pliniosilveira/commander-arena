@@ -3046,6 +3046,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'zeroLoyaltyKept',
     // CR 606.3, 114.4 (Teferi, Temporal Archmage's emblem): "You may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant."
     'instantSpeedLoyalty',
+    // CR 702.6a, 602.5d (Leonin Shikari): "You may activate equip abilities any time you could cast an instant."
+    'instantSpeedEquip',
     // CR 614.10, 500.7 (Trouble in Pairs): "If an opponent would begin an extra turn, that player skips that turn instead."
     'opponentsSkipExtraTurns',
     // CR 614.10, 500.7 (Gerrard's Hourglass Pendant): "If a player would begin an extra turn, that player skips that turn instead."
@@ -5426,6 +5428,8 @@ export const STATIC_KINDS = [
   'zeroLoyaltyKept',
   /** "You may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant" (CR 606.3, 114.4): the engine's `instantSpeedLoyalty`. */
   'instantSpeedLoyalty',
+  /** "You may activate equip abilities any time you could cast an instant" (CR 702.6a, 602.5d): the engine's `instantSpeedEquip`. */
+  'instantSpeedEquip',
   /** "If an opponent would begin an extra turn, that player skips that turn instead" (CR 614.10, 500.7): the engine's `opponentsSkipExtraTurns`. */
   'opponentsSkipExtraTurns',
   /** "If a player would begin an extra turn, that player skips that turn instead" (CR 614.10, 500.7): the engine's `playersSkipExtraTurns`. */
