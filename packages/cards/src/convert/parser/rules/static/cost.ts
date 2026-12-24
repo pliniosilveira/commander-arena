@@ -265,6 +265,16 @@ const REDUCTION_IF: Parser<IrCondition> = map(
   ([, condition]) => condition,
 );
 
+/** "If there are ten or more creature cards total in all graveyards, ~ costs {6} less to cast." (Avatar of Woe): the condition first, the reduction after it (CR 601.2f). */
+const LEADING_REDUCTION_IF: Parser<IrCondition> = map(
+  sequence(
+    literal('if '),
+    family<IrCondition>('condition', { only: REDUCTION_CONDITIONS }),
+    literal(', '),
+  ),
+  ([, condition]) => condition,
+);
+
 /** " This effect can't reduce the amount of mana this spell costs by more than {5}." (CR 118.7a): the most the reduction takes off, a generic number. */
 const REDUCTION_CAP: Parser<IrAmount> = map(
   spanned(
@@ -289,13 +299,14 @@ const REDUCTION_CAP: Parser<IrAmount> = map(
 export const STATIC_SELF_COST_REDUCTION = defineRule<IrStatic>({
   id: 'static.self-cost-reduction',
   family: 'static',
-  leading: ['~'],
+  leading: ['~', 'if'],
   cites: [
     'CR 118.7a (Costs)',
     'CR 113.6d (Abilities That Function in Zones Other Than the Battlefield)',
     'CR 601.2f (Casting Spells)',
   ],
   examples: [
+    'If there are ten or more creature cards total in all graveyards, ~ costs {6} less to cast.',
     '~ costs {2} less to cast if you gained life this turn.',
     '~ costs {1} less to cast for each creature on the battlefield.',
     '~ costs {2} less to cast.',
@@ -362,6 +373,9 @@ export const STATIC_SELF_COST_REDUCTION = defineRule<IrStatic>({
     '~ costs {3} less to cast if you control a creature with power 4 or greater if you control a Dragon.',
     '~ costs {1} more to cast.',
     '~ costs {1} less to activate.',
+    'If there are ten or more creature cards total in all graveyards, ~ costs {6} less to cast if you control a Dragon.',
+    'If there are ten or more creature cards in all graveyards, ~ costs {6} less to cast',
+    'If an opponent attacked you during their last turn, ~ costs {6} less to cast.',
     '~ costs {1} less to cast for each creature.',
     '~ costs {1} less to cast for each creature on the battlefield and each land you control.',
     '~ costs {2}{R} more to cast for each target beyond the first.',
@@ -369,6 +383,7 @@ export const STATIC_SELF_COST_REDUCTION = defineRule<IrStatic>({
   ],
   parse: (ctx, pos) => {
     const r = sequence(
+      optional(LEADING_REDUCTION_IF, undefined),
       literal('~ costs '),
       reduction(),
       optional(REDUCTION_IF, undefined),
@@ -376,14 +391,16 @@ export const STATIC_SELF_COST_REDUCTION = defineRule<IrStatic>({
       optional(REDUCTION_CAP, undefined),
     )(ctx, pos);
     if (!r.ok) return r;
+    const [leading, , less, trailing, , cap] = r.value;
+    // One condition, before or after the reduction.
+    if (leading !== undefined && trailing !== undefined) return fail(ctx, pos);
     // CR 118.7a, 601.2f (Valiant Changeling): "This effect can't reduce the amount of mana this spell costs by more than {5}": the lesser of the count and the cap.
-    const cap = r.value[4];
     const amount: IrAmount =
       cap === undefined
-        ? r.value[1]
-        : { kind: 'extreme', pick: 'lesser', of: [r.value[1], cap], span: r.value[1].span };
+        ? less
+        : { kind: 'extreme', pick: 'lesser', of: [less, cap], span: less.span };
     const effect = { kind: 'costReduction' as const, amount };
-    const condition = r.value[2];
+    const condition = leading ?? trailing;
     const read = statement(
       'static.self-cost-reduction',
       selfNoun('static.self-cost-reduction', pos),

@@ -236,6 +236,7 @@ import { GRAVECAST_LOWERINGS } from './gravecast';
 import { GRAVEYARD_CAST_LOWERINGS } from './graveyard-cast';
 import { GRAVEYARD_CHOICE_LOWERINGS } from './graveyard-choice';
 import { GRAVEYARD_COPY_LOWERINGS } from './graveyard-copy';
+import { GRAVEYARD_GREATEST_LOWERINGS } from './graveyard-greatest';
 import { GROUP_BECOMES_COPY_LOWERINGS } from './group-becomes-copy';
 import { GUFF_LOWERINGS } from './guff';
 import { GYCAST_LOWERINGS } from './gycast';
@@ -2786,7 +2787,8 @@ function playerVerb(
       }
       // "for each card in their graveyard" of a loss of life: "their" is the one player who loses the life (a target, the defending player or the player of the trigger).
       const oneBy = ['target', 'defendingPlayer', 'triggerPlayer'].includes(player.value.kind);
-      ctx.theirPlayer = verb === 'loseLife' && oneBy ? player.value : null;
+      // Dreamborn Muse (CR 701.17a, 108.3): "that player mills X cards, where X is the number of cards in their hand": the same for a mill.
+      ctx.theirPlayer = (verb === 'loseLife' || verb === 'mill') && oneBy ? player.value : null;
       const amount = amountArg(clause, 'amount', ctx);
       ctx.theirPlayer = null;
       if (!amount.ok) return amount;
@@ -5004,6 +5006,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...EXILECAST1_LOWERINGS,
   ...DANITHA_G1B_LOWERINGS,
   ...DEATH_TOLL_B_LOWERINGS,
+  ...GRAVEYARD_GREATEST_LOWERINGS,
   ...RANDOM_TAKEOVER_LOWERINGS,
   ...VOTE_CREATURE_OR_DRAW_LOWERINGS,
   ...ROLL_DICE_COUNT_LOWERINGS,
@@ -5480,6 +5483,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'unlessReturn' ||
         kind === 'unlessDealsDamage' ||
         kind === 'diesThisWay' ||
+        kind === 'noCardsInThatGraveyard' ||
         kind === 'thePlayerIs' ||
         kind === 'hasRadCounter' ||
         kind === 'cardsExiledWithSelf' ||
