@@ -355,4 +355,41 @@ describe('Licia, Sanguine Tribune', () => {
       else g.expect.illegal(0, { cast: licia.name });
     }
   });
+
+  /** Licia on the battlefield, seat 0 at `life`, in the turn of `active`. */
+  function onTable(life: number, active: 0 | 1) {
+    return scenario({ seats: 3 })
+      .define(licia)
+      .seat(0)
+      .life(life)
+      .library(...LIBRARY)
+      .battlefield(licia.name)
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active })
+      .build();
+  }
+
+  test('pays 5 life for three +1/+1 counters, once in the turn', () => {
+    const g = onTable(40, 0);
+    g.act(0).activate(licia.name);
+    g.passAll();
+    expect(g.state.seats[0]?.life).toBe(35);
+    expect(g.object({ name: licia.name }).counters['+1/+1']).toBe(3);
+    g.expect.illegal(0, { activate: licia.name });
+  });
+
+  test("not in an opponent's turn", () => {
+    const g = onTable(40, 1);
+    g.act(1).pass();
+    g.act(2).pass();
+    g.expect.illegal(0, { activate: licia.name });
+  });
+
+  test('not with less than 5 life', () => {
+    onTable(4, 0).expect.illegal(0, { activate: licia.name });
+    onTable(5, 0).expect.legal(0, { activate: licia.name });
+  });
 });
