@@ -4777,7 +4777,8 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           key !== 'kind' &&
           key !== 'ofTypes' &&
           key !== 'otherThanThis' &&
-          !(key === 'notFromHand' && a.kind === 'spellsCastThisTurn')
+          !(key === 'notFromHand' && a.kind === 'spellsCastThisTurn') &&
+          !(key === 'everySeat' && a.kind === 'spellsCastThisTurn')
         ) {
           issue(
             out,
@@ -4789,6 +4790,12 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       // CR 601.2a (Surge of Brilliance): "from anywhere other than your hand" is a flag.
       if ('notFromHand' in a && a.notFromHand !== true) {
         issue(out, `${path}.notFromHand`, 'notFromHand is true or absent');
+      }
+      if ('everySeat' in a) {
+        if (a.everySeat !== true) issue(out, `${path}.everySeat`, 'everySeat is true or absent');
+        if ('otherThanThis' in a || 'notFromHand' in a) {
+          issue(out, `${path}.everySeat`, 'everySeat is read only with the card types');
+        }
       }
       break;
     case 'lifeGainedThisTurn':

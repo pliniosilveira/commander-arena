@@ -1804,6 +1804,8 @@ export interface ChooseXDecision extends DecisionBase {
     readonly removeCounters?: number;
     /** Permanents tapped for each point of X ("Tap X untapped creatures you control", CR 107.3a, 602.2b); absent for none. */
     readonly tap?: number;
+    /** Cards of the graveyard exiled for each point of X ("Exile X cards from your graveyard", CR 107.3a); absent for none. */
+    readonly exile?: number;
   };
   /** For `multikicker`, `replicate` and `squad`: the cost paid each time. Absent for X. */
   readonly cost?: readonly Cost[];

@@ -187,6 +187,8 @@ export const NOUN_TARGET_PERMANENT_OF_THAT_PLAYER = defineRule<IrNoun>({
     // Persistent Constrictor: "they" is the player of the event, as "that player" is.
     'up to one target creature they control',
     'target creature they control',
+    // Magus of the Abyss: the player of the event also chooses the target (`TargetSpec.chosenBy`).
+    'target nonartifact creature that player controls of their choice',
   ],
   rejects: [
     'up to two target artifacts that player controls',
@@ -206,16 +208,26 @@ export const NOUN_TARGET_PERMANENT_OF_THAT_PLAYER = defineRule<IrNoun>({
     'target creature an opponent controls that player controls',
     "target creature that player's",
     'target card that player controls',
+    'up to one target creature that player controls of their choice',
+    'target creature that player controls of your choice',
+    'target creature of their choice',
   ],
   parse: (ctx, pos) => {
     const r = sequence(
       choice(literal('up to one target '), literal('target ')),
       permanentPhrase(false, 'all'),
       // Persistent Constrictor: "up to one target creature they control", the same player said as "they".
-      spanned(pattern(new RegExp(` (?:that player controls|they control)${BOUNDARY}`, 'iu'))),
+      spanned(
+        pattern(
+          new RegExp(` (?:that player controls|they control)( of their choice)?${BOUNDARY}`, 'iu'),
+        ),
+      ),
     )(ctx, pos);
     if (!r.ok) return r;
     const [lead, filter, suffix] = r.value;
+    // "of their choice" (CR 115.1, 603.3d): that player chooses the target as the ability goes on the stack; only a single target.
+    const chosen = suffix.value[1] !== undefined;
+    if (chosen && lead.toLowerCase().startsWith('up to')) return fail(ctx, pos);
     const said = /they control/iu.test(suffix.value[0] ?? '') ? 'they' : 'that player';
     if (filter.controller !== undefined) return fail(ctx, pos);
     const upTo = lead.toLowerCase().startsWith('up to');
@@ -246,6 +258,7 @@ export const NOUN_TARGET_PERMANENT_OF_THAT_PLAYER = defineRule<IrNoun>({
       upTo,
       plural: false,
       other: false,
+      ...(chosen ? { chosenByTriggerPlayer: true as const } : {}),
       span: { start: pos, end: r.pos },
       rule: 'noun.target-permanent-of-that-player',
     };

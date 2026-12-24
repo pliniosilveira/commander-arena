@@ -122,6 +122,19 @@ export const HISTORY_VALUE: Parser<IrAmount> = (ctx, pos) => {
       pos: spells.pos,
     };
   }
+  // Magus of the Mind (CR 601.2i): the spells every player has cast this turn.
+  const everyCast = pattern(/the number of spells cast this turn(?![\p{L}\p{N}])/iu)(ctx, pos);
+  if (everyCast.ok) {
+    return {
+      ok: true,
+      value: {
+        kind: 'spellsCastThisTurn',
+        everySeat: true,
+        span: { start: pos, end: everyCast.pos },
+      },
+      pos: everyCast.pos,
+    };
+  }
   // Issue 102 (Welcome the Dead, CR 404.1): the cards put into the controller's graveyard this turn from the hand and/or the library.
   const toGraveyard = pattern(
     /the number of cards that were put into your graveyard from your (hand or library|library or hand|hand|library) this turn(?![\p{L}\p{N}])/iu,
