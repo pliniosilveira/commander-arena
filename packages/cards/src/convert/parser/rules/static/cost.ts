@@ -382,6 +382,8 @@ export const STATIC_SELF_COST_REDUCTION = defineRule<IrStatic>({
     "~ can't block.",
   ],
   parse: (ctx, pos) => {
+    // A sentence that starts with "If" is this rule's only when it goes on to reduce the cost: any other stops where it did before.
+    if (!/^(?:~ costs |if [^.]*, ~ costs )/iu.test(ctx.text.slice(pos))) return fail(ctx, pos);
     const r = sequence(
       optional(LEADING_REDUCTION_IF, undefined),
       literal('~ costs '),
