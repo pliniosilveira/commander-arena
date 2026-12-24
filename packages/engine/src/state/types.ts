@@ -4307,6 +4307,10 @@ export type ContinuousChange =
    * (read as the blocks are declared, `canBlockAttacker`).
    */
   | { readonly kind: 'cantBlockControlledBy'; readonly seat: SeatId }
+  /** "Can't block with more than `max` creatures this combat" (`limitBlockers`, CR 509.1b): no fixed set (`objects` is empty): read where the blocks of `seat` are declared. */
+  | { readonly kind: 'blockerLimit'; readonly seat: SeatId; readonly max: number }
+  /** "Block it this turn if able" (`requireBlockOf`, CR 509.1c): each of the effect's `objects` is required to block `attacker` if able. */
+  | { readonly kind: 'mustBlockAttacker'; readonly attacker: ObjectId }
   | {
       readonly kind: 'cantAttackPlayer';
       readonly seat: SeatId;

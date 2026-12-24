@@ -633,6 +633,51 @@ export function runAttackOnlyNearest(
   return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, created] });
 }
 
+/** "Each opponent can't block with more than one creature this combat" (CR 509.1b, 611.2a): one rules effect for each player named, until the combat ends (CR 511.3). */
+export function runLimitBlockers(
+  state: GameState,
+  node: Extract<Effect, { kind: 'limitBlockers' }>,
+  ctx: SelectContext,
+  targets: readonly ChosenTarget[],
+): StepOutcome {
+  let next = state;
+  for (const seat of resolvePlayers(state, node.players, ctx, targets)) {
+    const [timestamp, stamped] = allocateTimestamp(next);
+    const created: ContinuousEffect = {
+      id: `ce${timestamp}`,
+      timestamp,
+      objects: [],
+      until: 'endOfCombat',
+      change: { kind: 'blockerLimit', seat, max: node.max },
+    };
+    next = { ...stamped, continuousEffects: [...stamped.continuousEffects, created] };
+  }
+  return done(next);
+}
+
+/** "Target creature block it this turn if able" (CR 509.1c, 611.2a): the creatures named must block the one attacker; nothing when either is gone. */
+export function runRequireBlockOf(
+  state: GameState,
+  node: Extract<Effect, { kind: 'requireBlockOf' }>,
+  ctx: SelectContext,
+  targets: readonly ChosenTarget[],
+): StepOutcome {
+  const [attacker] = resolveObjects(state, node.attacker, ctx, targets);
+  const blockers = resolveObjects(state, node.objects, ctx, targets).filter(
+    (id) => state.objects[id]?.zone === 'battlefield',
+  );
+  if (attacker === undefined || blockers.length === 0) return done(state);
+  const [timestamp, stamped] = allocateTimestamp(state);
+  const created: ContinuousEffect = {
+    id: `ce${timestamp}`,
+    timestamp,
+    objects: blockers,
+    until: 'endOfTurn',
+    change: { kind: 'mustBlockAttacker', attacker },
+  };
+  return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, created] });
+}
+
 /**
  * "This turn, creatures can't block unless their controller pays {X} for each blocking creature they control" (War Cadence; CR 509.1d, 611.2a, 611.2c): one continuous effect with no set of
  * objects, read where blockers are declared (`rules/block-tax.ts`). The {X} of the cost is the X of the ability, fixed now. It ends with the turn.

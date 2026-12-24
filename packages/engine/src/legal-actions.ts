@@ -117,11 +117,23 @@ function requiredBlockDeclaration(
     (n, c) => n + c.canBlock.filter((a) => lures.has(a)).length,
     0,
   );
+  // CR 509.1c (`requireBlockOf`): each required block of one attacker by one creature is a requirement of its own.
+  const specificMet = (blocks: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
+    blocks.reduce(
+      (n, b) =>
+        n +
+        (d.candidates
+          .find((c) => c.blocker === b.blocker)
+          ?.mustBlockAttackers?.filter((a) => a === b.attacker).length ?? 0),
+      0,
+    );
+  const specificTotal = d.candidates.reduce((n, c) => n + (c.mustBlockAttackers?.length ?? 0), 0);
   const targetsForRequiredBlockers = new Set(requiredBlockers.flatMap((c) => c.canBlock));
   const candidates = d.candidates
     .filter(
       (c) =>
         c.mustBlock === true ||
+        c.mustBlockAttackers !== undefined ||
         c.canBlock.some(
           (attacker) =>
             requiredAttackers.some((a) => a.attacker === attacker) ||
@@ -135,7 +147,8 @@ function requiredBlockDeclaration(
       (a) => blocks.filter((b) => b.attacker === a.attacker).length >= a.minBlockers,
     ).length +
     requiredBlockers.filter((c) => blocks.some((b) => b.blocker === c.blocker)).length +
-    blocks.filter((b) => lures.has(b.attacker)).length;
+    blocks.filter((b) => lures.has(b.attacker)).length +
+    specificMet(blocks);
   // CR 509.1b: "No more than one creature can block each combat": a declaration with more blockers is not one of the legal ones.
   const room = d.maxBlockers ?? Number.POSITIVE_INFINITY;
   const valid = (blocks: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
@@ -147,7 +160,8 @@ function requiredBlockDeclaration(
         (count >= a.minBlockers && (a.maxBlockers === undefined || count <= a.maxBlockers))
       );
     });
-  const total = requiredAttackers.length + requiredBlockers.length + lureRequirements;
+  const total =
+    requiredAttackers.length + requiredBlockers.length + lureRequirements + specificTotal;
   let best: { blocker: ObjectId; attacker: ObjectId }[] = [];
   let bestScore = 0;
   let complete = total === 0;
@@ -159,7 +173,7 @@ function requiredBlockDeclaration(
       .map((a) => assignment.filter((b) => b.attacker === a.attacker).length)
       .join(
         ',',
-      )}|${requiredBlockers.filter((c) => assignment.some((b) => b.blocker === c.blocker)).length}`;
+      )}|${requiredBlockers.filter((c) => assignment.some((b) => b.blocker === c.blocker)).length}|${specificMet(assignment)}`;
     if (visited.has(key)) return;
     visited.add(key);
     if (index === candidates.length) {
@@ -734,7 +748,8 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
       const required = freeD.candidates.filter((c) => c.mustBlock === true);
       const requiredAttackers =
         freeD.candidates.length > 0 &&
-        d.attackers.some((a) => a.mustBeBlocked === true || a.mustBeBlockedByAll === true);
+        (d.attackers.some((a) => a.mustBeBlocked === true || a.mustBeBlockedByAll === true) ||
+          freeD.candidates.some((c) => c.mustBlockAttackers !== undefined));
       if (required.length > 0 || requiredAttackers) {
         return [
           { kind: 'declareBlockers', blocks: requiredBlockDeclaration(freeD) },

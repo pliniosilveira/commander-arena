@@ -8481,6 +8481,27 @@ export type Effect =
       readonly awayFromYou?: true;
     }
   /**
+   * "Each opponent can't block with more than one creature this combat." (CR 509.1b, 611.2a; Mirri, Weatherlight Duelist): each player `players` names as the effect runs can declare
+   * no more than `max` of the creatures they control as blockers in this combat. A restriction of the rules (CR 613.11), ending as the end of combat step ends.
+   */
+  | {
+      readonly kind: 'limitBlockers';
+      readonly players: PlayerSelector;
+      readonly max: number;
+      readonly duration: 'thisCombat';
+    }
+  /**
+   * "Target creature block it this turn if able." (CR 509.1c, 611.2a; Grappling Hook): each creature `objects` names is required to block the creature `attacker` names (read as the
+   * effect runs: it keeps that creature whatever happens to what named it) at each declare blockers step this turn. A requirement, obeyed as far as CR 509.1c allows; it does nothing
+   * for a creature that can't block the attacker.
+   */
+  | {
+      readonly kind: 'requireBlockOf';
+      readonly objects: ObjectSelector;
+      readonly attacker: ObjectRef;
+      readonly duration: 'untilEndOfTurn';
+    }
+  /**
    * "Until your next turn, creatures can't attack you." (CR 508.1a, 611.2a, 611.2c, 500.1, Chronomantic Escape): a restriction on a group of creatures that is not a set fixed as the effect
    * resolved: whenever attackers are declared, no creature `creatures` matches then (read for the controller of the effect as "you") can be declared attacking the controller of the effect
    * as a player; a planeswalker they control and another player stay open to it. It lasts until the next turn of the controller begins (the turn it resolves in not counted); `duration`
@@ -16165,12 +16186,14 @@ export type StaticEffect =
    * permanent that has the ability, not those attacking a player or another permanent; it is a limit of its own (`attackLimitsAgainst`), several on one permanent give the least.
    * With `against: 'yourPlaneswalkers'` (`Planeswalkers you control have "No more than one creature can attack this planeswalker each combat."`, Tomik, Orzhov Lawmage) every planeswalker the
    * controller of the permanent controls has that limit of its own, as the planeswalkers are now (a planeswalker that is not one any more, or that changes controller, is not limited).
+   * With `against: 'you'` ("no more than one creature can attack you each combat", `what` is `attack`) the limit counts only the creatures attacking the controller of the permanent as a
+   * player, not their planeswalkers or battles; the ability may have a condition ("As long as ~ is tapped"), read when the attackers are declared.
    */
   | {
       readonly kind: 'combatCreatureLimit';
       readonly what: 'attack' | 'block';
       readonly max: number;
-      readonly against?: 'this' | 'yourPlaneswalkers';
+      readonly against?: 'this' | 'you' | 'yourPlaneswalkers';
     }
   | { readonly kind: 'drawLimit'; readonly who: 'opponents' | 'players'; readonly max: number }
   /**

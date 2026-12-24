@@ -1940,8 +1940,26 @@ export function resolvePlayers(
     case 'opponentsAttackingTriggerPlayer': {
       // CR 508.6 (issue 159): the player who declared the attackers of the trigger's declaration (`triggerPlayer` of an `attackBatch` trigger), when they are an opponent of the
       // controller of the ability and still in the game: an opponent "attacking that player". The controller attacking the enchanted player is not an opponent.
+      // Still "attacking that player" as the effect resolves (Curse of Vitality 2017 ruling): the player the Aura with the ability enchants, as it was if it has left.
       const attacker = ctx.triggerPlayer;
+      const aura =
+        ctx.source === null
+          ? undefined
+          : (state.objects[ctx.source] ?? state.lki[ctx.source]?.object);
+      const about = aura?.attachedToPlayer;
+      const stillAttacking =
+        about === undefined ||
+        (state.combat?.attackers ?? []).some((a) => {
+          const creature = state.objects[a.object];
+          return (
+            a.target.kind === 'player' &&
+            a.target.seat === about &&
+            creature?.zone === 'battlefield' &&
+            controllerOf(state, creature) === attacker
+          );
+        });
       return attacker !== undefined &&
+        stillAttacking &&
         !getSeat(state, attacker).hasLost &&
         opponentsOf(state, ctx.controller).includes(attacker)
         ? [attacker]

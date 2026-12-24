@@ -530,6 +530,8 @@ export interface DeclareBlockersDecision extends DecisionBase {
     readonly canBlock: readonly ObjectId[];
     /** This creature must block this turn if able (D-572). */
     readonly mustBlock?: true;
+    /** CR 509.1c (`requireBlockOf`): the attackers among `canBlock` this creature is required to block if able, one entry for each requirement. */
+    readonly mustBlockAttackers?: readonly ObjectId[];
     /** CR 509.1a ("can block an additional creature each combat"): the most attackers this creature may block, when more than one. Absent for the usual one. */
     readonly maxBlocks?: number;
   }[];

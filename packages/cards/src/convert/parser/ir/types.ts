@@ -3898,8 +3898,8 @@ export type IrStaticEffect =
       readonly kind: 'combatCreatureLimit';
       readonly what: 'attack' | 'block';
       readonly max: number;
-      /** "No more than one creature can attack ~ each combat" (The Eternal Wanderer): only the attackers of this permanent count. */
-      readonly against?: 'this' | 'yourPlaneswalkers';
+      /** "No more than one creature can attack ~ each combat" (The Eternal Wanderer): only the attackers of this permanent count; "... attack you ..." (Mirri), only those of the controller. */
+      readonly against?: 'this' | 'you' | 'yourPlaneswalkers';
     }
   | { readonly kind: 'drawLimit'; readonly who: 'opponents' | 'players'; readonly max: number }
   /**

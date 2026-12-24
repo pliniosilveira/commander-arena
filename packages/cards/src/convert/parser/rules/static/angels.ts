@@ -441,7 +441,7 @@ export const STATIC_PREVENT_HALF = defineRule<IrStatic>({
 
 /**
  * `static.combat-creature-limit`: "No more than one creature can attack each combat." and "No more than one creature can block each combat." (Silent Arbiter; CR 508.1c, 509.1b, 604.1): a
- * restriction on how many creatures are declared as attackers or as blockers, or ("can attack ~ each combat", The Eternal Wanderer) as attackers of this permanent. The engine's `combatCreatureLimit`. Only "creature" and "each combat" and a number of one to three, in
+ * restriction on how many creatures are declared as attackers or as blockers, or ("can attack ~ each combat", The Eternal Wanderer; "attack you", Mirri) as attackers of this permanent or of its controller. The engine's `combatCreatureLimit`. Only "creature" and "each combat" and a number of one to three, in
  * words or digits. Not read: another span ("each turn"), "creatures you control", "no more than zero", a condition.
  */
 export const STATIC_COMBAT_CREATURE_LIMIT = defineRule<IrStatic>({
@@ -459,8 +459,13 @@ export const STATIC_COMBAT_CREATURE_LIMIT = defineRule<IrStatic>({
     'No more than two creatures can attack each combat.',
     'No more than 1 creature can block each combat.',
     'No more than one creature can attack ~ each combat.',
+    'No more than one creature can attack you each combat.',
+    'No more than two creatures can attack you each combat.',
   ],
   rejects: [
+    'No more than one creature can block you each combat.',
+    'No more than one creature can attack you or planeswalkers you control each combat.',
+    'No more than one creature can attack them each combat.',
     'No more than one creature can attack each combat',
     'No more than one creature can attack each turn.',
     'No more than one creature you control can attack each combat.',
@@ -474,7 +479,7 @@ export const STATIC_COMBAT_CREATURE_LIMIT = defineRule<IrStatic>({
     const r = sequence(
       spanned(
         pattern(
-          /no more than (one|two|three|1|2|3) (creature|creatures) can (attack|block)( ~)? each combat(?![\p{L}\p{N}])/iu,
+          /no more than (one|two|three|1|2|3) (creature|creatures) can (attack|block)( ~| you)? each combat(?![\p{L}\p{N}])/iu,
         ),
       ),
       PERIOD,
@@ -486,8 +491,9 @@ export const STATIC_COMBAT_CREATURE_LIMIT = defineRule<IrStatic>({
     if ((max === 1) !== ((found.value[2] ?? '').toLowerCase() === 'creature'))
       return fail(ctx, pos);
     const what = (found.value[3] ?? '').toLowerCase() === 'attack' ? 'attack' : 'block';
-    const against = found.value[4] !== undefined && found.value[4] !== '';
-    if (against && what !== 'attack') return fail(ctx, pos);
+    const word4 = (found.value[4] ?? '').trim().toLowerCase();
+    const against = word4 === '~' ? 'this' : word4 === 'you' ? 'you' : undefined;
+    if (against !== undefined && what !== 'attack') return fail(ctx, pos);
     return {
       ok: true,
       value: staticOf(
@@ -498,7 +504,7 @@ export const STATIC_COMBAT_CREATURE_LIMIT = defineRule<IrStatic>({
             kind: 'combatCreatureLimit',
             what,
             max,
-            ...(against ? { against: 'this' as const } : {}),
+            ...(against === undefined ? {} : { against }),
           },
         ],
         pos,

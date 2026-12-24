@@ -281,6 +281,44 @@ function lowerConditionalPrevention(
   };
 }
 
+/**
+ * "As long as ~ is tapped, no more than one creature can attack you each combat." (Mirri, Weatherlight Duelist; CR 508.1c, 604.2): the engine's `combatCreatureLimit` with the condition it
+ * reads as attackers are declared. Only the conditions `staticConditionHolds` reads there that a printed limit uses: a state of this permanent.
+ */
+function lowerConditionalCombatLimit(
+  ability: Static,
+  effect: Extract<IrStaticEffect, { kind: 'combatCreatureLimit' }>,
+  condition: IrCondition,
+  ctx: LowerContext,
+): LowerResult<readonly Ability[]> {
+  if (ability.statement.subject.det !== 'self') return failure(ability);
+  const blocked = missingFeatures([
+    'ability:static',
+    'ability:staticCondition',
+    'static:combatCreatureLimit',
+  ]);
+  if (blocked.length > 0) return failure(ability, blocked);
+  const lowered = lowerCondition(condition, true, ctx);
+  if (!lowered.ok) return lowered;
+  if (lowered.value.kind !== 'thisMatches') return failure(ability);
+  return {
+    ok: true,
+    value: [
+      {
+        kind: 'static',
+        static: {
+          kind: 'combatCreatureLimit',
+          what: effect.what,
+          max: effect.max,
+          ...(effect.against === undefined ? {} : { against: effect.against }),
+        },
+        condition: lowered.value,
+      },
+    ],
+    rule: ability.rule,
+  };
+}
+
 /** One static ability of this slice, or the failure that says what the engine lacks. */
 export function lowerAngelStatic(
   ability: Static,
@@ -309,6 +347,9 @@ export function lowerAngelStatic(
         value: [{ kind: 'static', static: { kind: 'damageNoLifeLoss' }, condition: lowered.value }],
         rule: ability.rule,
       };
+    }
+    if (first.kind === 'combatCreatureLimit' && effects.length === 1) {
+      return lowerConditionalCombatLimit(ability, first, statement.condition, ctx);
     }
     return first.kind === 'preventDamageToThis' && effects.length === 1
       ? lowerConditionalPrevention(ability, first, statement.condition, ctx)
