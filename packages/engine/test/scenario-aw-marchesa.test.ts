@@ -1,7 +1,7 @@
 // Marchesa, the Black Rose's two abilities for other creatures. Pins: CR 702.105a, 702.105b (Dethrone: given to a group by a static ability, each instance
 // triggers separately; no trigger against a player with less life than another), CR 603.7 (a delayed triggered ability at the next end step), CR 400.7 (the
 // card that returns is the one that died). The cards are SYNTHETIC, defined here with the abilities the parser reads from the real text.
-import { describe, expect, test } from 'vitest';
+import { describe, test } from 'vitest';
 import { scenario } from '../src/testing/index';
 import { singleFaceCard } from './dsl-helpers';
 
