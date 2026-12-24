@@ -22,7 +22,7 @@ import type {
   ObjectFilter,
   ObjectView,
 } from '@commander-arena/engine';
-import { permanentValue } from './casual-permanents';
+import { permanentValue, surplusLands } from './casual-permanents';
 import { effectiveCost, findObject, isCreature, isLand } from './casual-view';
 
 /** Permanents worth this much or less are given up for a card (`permanentValue`: a token, a Treasure, a surplus land). */
@@ -95,12 +95,17 @@ export function giftAnswer(view: GameView, d: ConfirmOptionalDecision): Action |
 
 /**
  * "Sacrifice any number of other permanents" (a `choosePermanent` that may be answered with none): the ones the agent would
- * give up for a card. A decision with a minimum is answered by the ordinary sacrifice choice.
+ * give up for a card. A decision with a minimum is answered by the ordinary sacrifice choice. `permanentValue` calls every
+ * land surplus as soon as there is one too many, so only as many lands go as there are beyond the need (issue 1095).
  */
 export function chooseAnyNumberToSacrifice(view: GameView, d: ChoosePermanentDecision): Action {
+  let spareLands = surplusLands(view);
   const chosen = d.legal.filter((id) => {
     const o = findObject(view, id);
-    return o !== undefined && permanentValue(view, o) <= SACRIFICE_FOR_CARD_AT_MOST;
+    if (o === undefined || permanentValue(view, o) > SACRIFICE_FOR_CARD_AT_MOST) return false;
+    if (o.isToken || !isLand(o)) return true;
+    spareLands -= 1;
+    return spareLands >= 0;
   });
   return { kind: 'choosePermanents', objects: chosen.slice(0, d.max) };
 }
