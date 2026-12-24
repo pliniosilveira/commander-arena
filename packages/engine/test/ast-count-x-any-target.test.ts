@@ -1,5 +1,5 @@
-// "Each of up to X targets" of a spell with an X (Crackle with Power, CR 115.1, 601.2b-c): the target slot `countX` with `min` 0 may be any target, a player too; "X target ..." with no
-// `min` stays a slot of objects. The base card is the engine fixture SYNTHETIC Dream Burn, its slot replaced.
+// "Each of up to X targets" (Crackle with Power, CR 115.1, 601.2b-c) and "each of X targets" (Meteor Blast) of a spell with an X: the target slot `countX` may be any target, a player too,
+// with `min` 0 (up to X) or with no `min` (exactly X). The base card is the engine fixture SYNTHETIC Dream Burn, its slot replaced.
 import { describe, expect, test } from 'vitest';
 import { isFeatureSupported, syntheticCard, validateCard } from '../src/index';
 
@@ -23,8 +23,11 @@ describe('countX of any target (up to X)', () => {
     expect(validateCard(withSlot({ countX: true, min: 0 }))).toEqual([]);
   });
 
+  test('no min (exactly X) allows any target', () => {
+    expect(validateCard(withSlot({ countX: true }))).toEqual([]);
+  });
+
   test.each([
-    ['no min (exactly X)', { countX: true }],
     ['a min above 0', { countX: true, min: 1 }],
     ['a max', { countX: true, min: 0, max: 2 }],
     ['any number', { countX: true, min: 0, anyNumber: true }],

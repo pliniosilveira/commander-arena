@@ -3112,7 +3112,7 @@ export interface TargetSpec {
    * ability or a trigger), of a face whose costs have an X; `min`, `max`, `anyNumber`, `divide`, `onePerOpponent` and `upToThatMany` are left out.
    * A copy of the spell keeps the X (CR 707.10) and so the count.
    * With `min: 0` the slot takes up to X targets (Crackle with Power, "each of up to X targets", CR 115.1, 601.2b-c): any number from none to X, and X is not limited by the targets
-   * there are; only then may `what` be `anyTarget` (a player too), otherwise it is an `object` filter.
+   * there are. `what` is an `object` filter or `anyTarget` (a player too): "each of X targets" (Meteor Blast) is `anyTarget` with no `min`, exactly X, so X is limited by the legal targets.
    */
   readonly countX?: true;
   /**
