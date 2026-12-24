@@ -133,7 +133,7 @@ Everything here is read and refused, or unread, so the card stays unsupported an
 
 ## Design-only items
 
-The designs for the alternative costs not yet built (Plot and others; Bestow is built; Miracle and Encore are built) and the keyword actions were in the old decision log, entry D-117 (read it as `AGENTS.md`, "Documentation duties", says).
+Designs for unbuilt alternative costs and keyword actions: old decision log D-117 (see `AGENTS.md`, "Documentation duties").
 
 ## Unread wordings and small limits
 
@@ -279,6 +279,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - A land on top of the library (`playLandsFromTopOfLibrary`) is playable unseen, but the web shows no top card then and the agents never play it.
 - "Target spell or creature" is plain text in the web.
 - Graveyard permissions never use an alternative cost; a modal double-faced card counts by its front face.
+- Effects casting a card for its mana cost offer no granted alternative (Fist of Suns).
 - "If this spell was kicked, choose any number instead" is read as all modes: choosing none is not offered.
 - The HeuristicAgent holds protection mana only when it costs no mana the turn would spend and a commander or creature worth saving is out; a counterspell is cast by mana value.
 - The HeuristicAgent reads an opponent's wipe on the stack from its face's spell, so an overloaded one goes unanswered; a protective ability's targets and color choice are the casual handlers'.
