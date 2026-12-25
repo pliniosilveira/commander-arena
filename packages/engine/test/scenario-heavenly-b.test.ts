@@ -158,3 +158,31 @@ describe('each opponent sacrifices a creature for each card discarded this way (
     expect([bears(g, 1), bears(g, 2), bears(g, 3)]).toEqual([3, 1, 2]);
   });
 });
+
+describe('join forces in a triggered ability: +X/+0 with the total paid (CR 608.2c)', () => {
+  const FLAME = 'SYNTHETIC Pooled Flame';
+
+  test('every player, from the controller in turn order, pays and the creature gets the total', () => {
+    const g = scenario({ seats: 3 })
+      .seat(0)
+      .battlefield(FLAME, 'Mountain')
+      .seat(1)
+      .battlefield('Mountain', 'Mountain')
+      .seat(2)
+      .battlefield('Mountain')
+      .build();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).attack({ attacker: FLAME, target: { player: 1 } });
+    g.passAll();
+    for (const [seat, amount] of [
+      [0, 1],
+      [1, 2],
+      [2, 1],
+    ] as const) {
+      expect(g.state.pending).toMatchObject({ kind: 'chooseX', seat, sharedBy: 0 });
+      g.act(seat).chooseX(amount);
+      g.act(seat).payAuto();
+    }
+    g.expect.pt(FLAME, 9, 5);
+  });
+});

@@ -61,6 +61,32 @@ export const SYNTHETIC_HEAVENLY_B_LIST: readonly CardDefinition[] = [
     ],
   }),
   singleFace({
+    name: 'SYNTHETIC Pooled Flame',
+    manaCost: ['R'],
+    types: ['creature'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    power: 5,
+    toughness: 5,
+    oracleText: 'Join forces: whenever it attacks, each player may pay mana; +X/+0, the total paid.',
+    abilities: [
+      {
+        kind: 'triggered',
+        trigger: { kind: 'attacks', what: { kind: 'this' } },
+        effect: {
+          kind: 'payTogether',
+          after: {
+            kind: 'modifyPt',
+            objects: { kind: 'this' },
+            power: { kind: 'x' },
+            toughness: 0,
+            duration: 'untilEndOfTurn',
+          },
+        },
+      },
+    ],
+  }),
+  singleFace({
     name: 'SYNTHETIC Gift of Wings',
     manaCost: ['R'],
     types: ['sorcery'],
