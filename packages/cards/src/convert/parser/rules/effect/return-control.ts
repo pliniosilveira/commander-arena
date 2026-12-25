@@ -17,10 +17,15 @@ export const EFFECT_EACH_PLAYER_GAINS_CONTROL_OF_OWNED = defineRule<Clauses>({
     'CR 613.7b (Interaction of Continuous Effects)',
     'CR 611.2a (Continuous Effects)',
   ],
-  examples: ['each player gains control of all creatures they own'],
+  // Brooding Saurian (CR 111.1): "all nontoken permanents they own".
+  examples: [
+    'each player gains control of all creatures they own',
+    'each player gains control of all nontoken permanents they own',
+  ],
   rejects: [
     'each player gains control of all creatures',
     'each player gains control of all permanents they own',
+    'each player gains control of all nontoken creatures they own',
     'each player gains control of all creatures they control',
     'each player gain control of all creatures they own',
     'each opponent gains control of all creatures they own',
@@ -29,8 +34,16 @@ export const EFFECT_EACH_PLAYER_GAINS_CONTROL_OF_OWNED = defineRule<Clauses>({
   ],
   parse: single(
     ID,
-    pattern(/each player gains control of all creatures they own(?![\p{L}\p{N}])(?! until)/iu),
-    () => ({ verb: 'returnControlToOwners', args: {} }),
+    pattern(
+      /each player gains control of all (creatures|nontoken permanents) they own(?![\p{L}\p{N}])(?! until)/iu,
+    ),
+    (m) => ({
+      verb:
+        m[1]?.toLowerCase() === 'creatures'
+          ? 'returnControlToOwners'
+          : 'returnNontokenPermanentsToOwners',
+      args: {},
+    }),
   ),
 });
 

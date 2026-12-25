@@ -1297,6 +1297,8 @@ export const NOUN_ALL_GRAVEYARD_CARDS = defineRule<IrNoun>({
     // Revivify (CR 404.1, 700.4): "in your graveyard", and the cards that went there from the battlefield this turn.
     'all creature cards in your graveyard',
     'all creature cards in your graveyard that were put there from the battlefield this turn',
+    // Fell Shepherd (CR 700.4): the same cards, said as "put into your graveyard".
+    'all creature cards that were put into your graveyard from the battlefield this turn',
     // Issue 77 (The Promise of Kahless): two creature types, and "other" after a sacrifice.
     'all Klingon and Warrior creature cards from your graveyard',
     'all other Klingon and Warrior creature cards from your graveyard',
@@ -1313,6 +1315,7 @@ export const NOUN_ALL_GRAVEYARD_CARDS = defineRule<IrNoun>({
     "all creature cards from target player's",
     'all creature card in your graveyard',
     'all creature cards in your graveyard that was put there from the battlefield',
+    'all creature cards that were put into your graveyard this turn',
   ],
   parse: (ctx, pos) => {
     const own = node<IrFilter, IrNoun>(
@@ -1348,6 +1351,13 @@ export const NOUN_ALL_GRAVEYARD_CARDS = defineRule<IrNoun>({
       (filter) => bare('each', filter, { plural: true }),
     )(ctx, pos);
     if (inOwn.ok) return inOwn;
+    // Fell Shepherd (CR 700.4, 404.1): the cards of your graveyard that went there from the battlefield this turn.
+    const putThere = node<IrFilter, IrNoun>(
+      ID.allGraveyard,
+      map(sequence(literal('all '), graveyardPhrase(true, 'putIntoYours')), ([, filter]) => filter),
+      (filter) => bare('each', { ...filter, putFromBattlefieldThisTurn: true }, { plural: true }),
+    )(ctx, pos);
+    if (putThere.ok) return putThere;
     // Issue 114 (Hourglass of the Lost): "each nonland permanent card with mana value X from your graveyard": the singular phrase, the controller's own graveyard only.
     const each = node<IrFilter, IrNoun>(
       ID.allGraveyard,

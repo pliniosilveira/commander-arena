@@ -2103,6 +2103,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.scry': whenever,
   // Galadriel deck, group 1 (issue 43): "you scry or surveil" follows "Whenever"; the conditions follow a trigger's comma or a sentence of its body.
   'trigger.scry-or-surveil': whenever,
+  'trigger.own-shuffle': whenever,
   // Galadriel deck, group 3 (issue 43): "you roll a die's highest natural result" follows "Whenever"; the copy is the token of an enters trigger; "up to one target spell" is the noun of a counter.
   'trigger.roll-highest': whenever,
   // Vrondiss, Barbarian Class (CR 706.1): "you roll one or more dice" follows "Whenever".
