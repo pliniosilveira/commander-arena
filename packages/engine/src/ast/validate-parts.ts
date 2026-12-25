@@ -1367,6 +1367,12 @@ export function checkFilter(
     if (f[key] !== undefined && f[key] !== true)
       issue(out, `${path}.${key}`, `${key} must be true`);
   }
+  if (
+    f.controllerChose !== undefined &&
+    (typeof f.controllerChose !== 'string' || f.controllerChose === '')
+  ) {
+    issue(out, `${path}.controllerChose`, 'controllerChose is the name a player chose');
+  }
   if (f.anyOf !== undefined) {
     if (!Array.isArray(f.anyOf) || f.anyOf.length === 0) {
       // An empty disjunction matches nothing, so a target slot that uses it could never be filled.
@@ -9804,7 +9810,11 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
       break;
     case 'abilityActivatedTimes':
       if (scope.activatedAbility !== true) {
-        issue(out, path, 'abilityActivatedTimes is only valid in the effect of an activated ability');
+        issue(
+          out,
+          path,
+          'abilityActivatedTimes is only valid in the effect of an activated ability',
+        );
       }
       if (!isCount(c.atLeast) || c.atLeast < 1) {
         issue(out, `${path}.atLeast`, 'atLeast is a whole number from 1');

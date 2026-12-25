@@ -72,6 +72,7 @@ import { HASHATON_G8_NOUN_RULES } from './hashaton-g8';
 import { HASHATON_G9_NOUN_RULES } from './hashaton-g9';
 import { HASHATON_GROUP_4_NOUN_RULES } from './hashaton-group-4';
 import { HASHATON_G10_NOUN_RULES } from './hashaton-group-10';
+import { HEAVENLY_B_NOUN_RULES } from './heavenly-b';
 import { HOFRI_NOUN_RULES } from './hofri';
 import { HOSTS_CONTROL_NOUN_RULES } from './hosts-control';
 import {
@@ -1985,6 +1986,7 @@ export const NOUN_RULES = [
   ...PRISMARI_G2_NOUN_RULES,
   // Blame Game deck (Rite of the Raging Storm): "creatures named Lightning Rager", before `noun.plain-permanents`.
   ...CREATURES_NAMED_NOUN_RULES,
+  ...HEAVENLY_B_NOUN_RULES,
   // Legate Lanius: "a tenth of the creatures they control of their choice, rounded up".
   ...FRACTION_OF_OWN_NOUN_RULES,
   // Ravenous Rotbelly: "up to three Zombies" and "that many creatures" as what a player sacrifices.

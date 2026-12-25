@@ -35,6 +35,7 @@ import type {
   StackAbility,
 } from '../state/types';
 import { pushAbilityObject } from './ability-object';
+import { readsActivationCount, resolutionKey } from './action-taken';
 import { abilityManaCost, settledAbility, workedOutAbility } from './activate-adjust';
 import { answerBlightCost, payBlight } from './activate-blight';
 import { answerBounceCommander, answerBounceCost, payBounce } from './activate-bounce';
@@ -45,7 +46,6 @@ import {
   payImmediateCosts,
   sacrificeGroups,
 } from './activate-costs';
-import { readsActivationCount, resolutionKey } from './action-taken';
 import { activatedAbilitiesOf, activationRefusal, limitKeyOf } from './activate-legality';
 import {
   answerRemoveCountersCost,

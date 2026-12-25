@@ -2301,6 +2301,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'notChosenType',
     'chosenColor',
     'chosenPlaneswalkerType',
+    // CR 607.2d (Archangel of Strife): `ObjectFilter.controllerChose` and `asEntersChoose` of `eachPlayerOption`.
+    'controllerChose',
     // CR 205.2a, 607.2d (Cloud Key): `ObjectFilter.chosenCardType` and `asEntersChoose` of `cardType` among listed `options`.
     'chosenCardType',
     // CR 201.4, 608.2d (Predict, Conundrum Sphinx): `ObjectFilter.chosenName`, the card name the player chose while the effect resolves.
@@ -4630,6 +4632,8 @@ export const SELECTOR_KINDS = [
   'notChosenType',
   'chosenColor',
   'chosenPlaneswalkerType',
+  /** "Creatures controlled by players who chose war" (CR 607.2d, Archangel of Strife): the engine's `ObjectFilter.controllerChose` and the per-player choice. */
+  'controllerChose',
   /** "Spells you cast of the chosen type" (CR 205.2a, 607.2d, Cloud Key): the engine's `ObjectFilter.chosenCardType`, and a choice among some card types. */
   'chosenCardType',
   /** "A card with the chosen name" (CR 201.4, 608.2d, Predict, Conundrum Sphinx): the engine's `ObjectFilter.chosenName`. */

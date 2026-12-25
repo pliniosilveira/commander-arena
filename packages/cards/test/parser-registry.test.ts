@@ -1016,6 +1016,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.each-of-your-opponents': spell((e) => `${cap(e)} draws a card.`),
   'noun.defending-player': spell((e) => `${cap(e)} draws a card.`),
   // Federation Fleet deck, group B: "each player other than its controller" after a target ("Exile target nonland permanent. ...").
+  'noun.each-player-other-than-target-player': spell(
+    (e) => `${cap(e)} creates a 5/5 red Dragon creature token with flying.`,
+  ),
   'noun.each-player-other-than-its-controller': spell(
     (e) => `Exile target nonland permanent. ${cap(e)} creates a Treasure token.`,
   ),
@@ -1273,6 +1276,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.each-of-any-number-targets': spell((e) => `Put a +1/+1 counter on ${e}.`),
   // Prismari deck, group 2 (D-656, D-657): "creatures named ~" is the group of a restriction, "any number of targets" the targets of a divided damage.
   // Rite of the Raging Storm: a static ability of a group named by name (a card name cannot be the tilde here).
+  'noun.creatures-of-players-who-chose': permanent((e) => `${cap(e)} get +3/+0.`),
   'noun.creatures-named': permanent(
     (e) => `${cap(e)} can't attack you or planeswalkers you control.`,
   ),
@@ -2172,6 +2176,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.subtype-cards-have-retrace': asIs,
   'static.nonland-permanent-cards-have-retrace': asIs,
   'static.subtype-cards-have-madness': asIs,
+  'condition.activated-times': permanent(
+    (e) =>
+      `{R}: ~ gets +1/+0 until end of turn. If ${e}, sacrifice ~ at the beginning of the next end step.`,
+  ),
   'condition.resolved-times': permanent(
     (e) => `Whenever a creature you control enters, scry 1. If ${e}, you gain 1 life.`,
   ),

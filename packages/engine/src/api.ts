@@ -85,6 +85,7 @@ import { controllerOf } from './rules/control';
 import { answerCopyTargets } from './rules/copy-spell-answer';
 import { answerDestruction } from './rules/destroy-replacement';
 import { parseDrawPlan } from './rules/draw-order';
+import { withPlayerOption } from './rules/each-player-choice';
 import {
   answerTurnFaceUpPayment,
   answerTurnFaceUpX,
@@ -205,7 +206,7 @@ import { answerUnlockDoorPayment, beginUnlockDoor } from './rules/unlock-actions
 import { answerResolutionVote } from './rules/vote-answer';
 import { moveObject } from './rules/zones';
 import type { Action } from './state/actions';
-import type { PendingDecision, PriorityOption } from './state/decisions';
+import type { ChooseOptionDecision, PendingDecision, PriorityOption } from './state/decisions';
 import type { GameEvent } from './state/events';
 import { getObject, getSeat, patchSeat } from './state/ops';
 import type { ChosenValues, GameState } from './state/types';
@@ -671,6 +672,18 @@ function answerMeldOrder(
   return resumeAfterSbaDecision(next);
 }
 
+/** What the players asked before chose ("each player chooses war or peace"): kept on the token about to be made, on the resolution, or on the question about a land. */
+function priorChoices(state: GameState, d: ChooseOptionDecision): ChosenValues | null {
+  const res = state.resolution;
+  if (res === null) {
+    const playerOptions = d.entersSoFar?.playerOptions;
+    return playerOptions === undefined ? null : { playerOptions };
+  }
+  const head = res.queue[0];
+  if (head?.kind === 'enterToken') return head.chosen;
+  return res.entersChosen ?? null;
+}
+
 function answerChooseOption(
   state: GameState,
   seat: SeatId,
@@ -866,16 +879,23 @@ function answerChooseOption(
   if (chosen === null || (d.purpose !== 'cardName' && !d.options.includes(option))) {
     return fail('That is not one of the options');
   }
+  // "Each player chooses war or peace": this answer is added to those of the players asked before.
+  const answeredSoFar =
+    d.purpose === 'eachPlayerOption'
+      ? withPlayerOption(priorChoices(state, d), d.seat, option)
+      : chosen;
   if (state.resolution !== null) {
-    return finishResolutionAnswer(answerResolutionEntersChosen(state, option, chosen));
+    return finishResolutionAnswer(answerResolutionEntersChosen(state, option, answeredSoFar));
   }
+  // The player of the land: with "each player chooses", the one asked is not the one playing it (CR 305.1: the active player).
+  const lander = d.purpose === 'eachPlayerOption' ? state.turn.activeSeat : seat;
   const played = playLand(
     { ...state, pending: null },
-    seat,
+    lander,
     d.source,
     d.entersSoFar?.paid ?? null,
     d.face ?? 0,
-    chosen,
+    answeredSoFar,
     [],
     d.entersSoFar?.revealed,
     undefined,

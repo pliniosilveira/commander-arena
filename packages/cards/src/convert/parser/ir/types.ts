@@ -413,6 +413,8 @@ export interface IrFilter {
    * creature type or the color that the source of the ability chose as it entered.
    */
   readonly chosen?: 'type' | 'color';
+  /** "Controlled by players who chose war" (CR 607.2d, Archangel of Strife). */
+  readonly controllerChose?: string;
   /** "aren't of the chosen type" after a resolving creature-type choice (D-566). */
   readonly notChosenType?: true;
   readonly stackKind?:
@@ -2420,6 +2422,7 @@ export interface IrChoiceArg extends IrNode {
     | 'creatureType'
     | 'color'
     | 'option'
+    | 'eachPlayerOption'
     | 'cardType'
     | 'planeswalkerType'
     | 'lifePaid'

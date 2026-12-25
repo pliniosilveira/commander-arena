@@ -76,9 +76,7 @@ describe('activated four or more times this turn: timing and identity', () => {
 
 describe('each player other than target player creates a token (CR 102.1, 115.1)', () => {
   const GIFT = 'SYNTHETIC Gift of Wings';
-  const WYRM = 'SYNTHETIC Wyrmling';
-  const gift = () =>
-    scenario({ seats: 4 }).seat(0).hand(GIFT).battlefield('Mountain').build();
+  const gift = () => scenario({ seats: 4 }).seat(0).hand(GIFT).battlefield('Mountain').build();
   const wyrmsOf = (g: ReturnType<typeof gift>) =>
     Object.values(g.state.objects)
       .filter((o) => o.zone === 'battlefield' && o.token !== null)
@@ -87,21 +85,27 @@ describe('each player other than target player creates a token (CR 102.1, 115.1)
 
   test('every other player gets one, the target none', () => {
     const g = gift();
-    g.act(0).cast(GIFT, { targets: [{ player: 2 }] }).pay();
+    g.act(0)
+      .cast(GIFT, { targets: [{ player: 2 }] })
+      .pay();
     g.passAll();
     expect(wyrmsOf(g)).toEqual([0, 1, 3]);
   });
 
   test('targeting yourself gives each opponent one', () => {
     const g = gift();
-    g.act(0).cast(GIFT, { targets: [{ player: 0 }] }).pay();
+    g.act(0)
+      .cast(GIFT, { targets: [{ player: 0 }] })
+      .pay();
     g.passAll();
     expect(wyrmsOf(g)).toEqual([1, 2, 3]);
   });
 
   test('if the target is illegal as it resolves, nobody gets a token', () => {
     const g = gift();
-    g.act(0).cast(GIFT, { targets: [{ player: 2 }] }).pay();
+    g.act(0)
+      .cast(GIFT, { targets: [{ player: 2 }] })
+      .pay();
     g.act(0).pass();
     g.act(1).pass();
     g.act(2).concede();
@@ -172,7 +176,7 @@ describe('join forces in a triggered ability: +X/+0 with the total paid (CR 608.
       .battlefield('Mountain')
       .build();
     g.advanceTo('declareAttackers', { attack: false });
-    g.act(0).attack({ attacker: FLAME, target: { player: 1 } });
+    g.act(0).attack(FLAME, { player: 1 });
     g.passAll();
     for (const [seat, amount] of [
       [0, 1],
@@ -184,5 +188,146 @@ describe('join forces in a triggered ability: +X/+0 with the total paid (CR 608.
       g.act(seat).payAuto();
     }
     g.expect.pt(FLAME, 9, 5);
+  });
+});
+
+describe('each player chooses as it enters, and the bonus follows each choice (CR 101.4, 614.12a, 607.2d)', () => {
+  const HERALD = 'SYNTHETIC Herald of Two Banners';
+  const BEARS = 'Grizzly Bears';
+  const table = () =>
+    scenario({ seats: 3 })
+      .seat(0)
+      .hand(HERALD, HERALD)
+      .battlefield('Plains', 'Plains', BEARS)
+      .seat(1)
+      .battlefield(BEARS)
+      .seat(2)
+      .battlefield(BEARS)
+      .build();
+  const answer = (g: ReturnType<typeof table>, choices: readonly string[]) => {
+    for (const [seat, option] of choices.entries()) {
+      expect(g.state.pending).toMatchObject({
+        kind: 'chooseOption',
+        purpose: 'eachPlayerOption',
+        seat,
+        options: ['red', 'blue'],
+      });
+      g.act(seat as 0 | 1 | 2).chooseOption(option);
+    }
+  };
+  const bear = (seat: 0 | 1 | 2) => ({ name: BEARS, seat });
+
+  test('the active player chooses first, then the others; the bonus applies at once', () => {
+    const g = table();
+    g.act(0).cast({ name: HERALD, zone: 'hand', nth: 0 }).pay();
+    g.passAll();
+    answer(g, ['red', 'blue', 'red']);
+    g.expect.pt({ name: HERALD, zone: 'battlefield' }, 9, 6);
+    g.expect.pt(bear(0), 5, 2);
+    g.expect.pt(bear(1), 2, 5);
+    g.expect.pt(bear(2), 5, 2);
+  });
+
+  test('two of them: each counts its own answers', () => {
+    const g = table();
+    g.act(0).cast({ name: HERALD, zone: 'hand', nth: 0 }).pay();
+    g.passAll();
+    answer(g, ['red', 'red', 'red']);
+    g.act(0).cast({ name: HERALD, zone: 'hand', nth: 0 }).pay();
+    g.passAll();
+    answer(g, ['blue', 'red', 'blue']);
+    g.expect.pt(bear(0), 5, 5);
+    g.expect.pt(bear(1), 8, 2);
+    g.expect.pt(bear(2), 5, 5);
+  });
+
+  test('a player who has left the game is not asked', () => {
+    const g = table();
+    g.act(0).cast({ name: HERALD, zone: 'hand', nth: 0 }).pay();
+    g.act(0).pass();
+    g.act(1).concede();
+    g.passAll();
+    g.act(0).chooseOption('red');
+    expect(g.state.pending).toMatchObject({ kind: 'chooseOption', seat: 2 });
+    g.act(2).chooseOption('blue');
+    g.expect.pt(bear(2), 2, 5);
+  });
+
+  test('the bonus ends when it leaves the battlefield', () => {
+    const g = scenario({ seats: 3 })
+      .seat(0)
+      .battlefield(HERALD, { chosen: { playerOptions: { 0: 'red', 1: 'red', 2: 'blue' } } })
+      .battlefield(BEARS)
+      .hand('Murder')
+      .battlefield('Swamp', 'Swamp', 'Swamp')
+      .build();
+    g.expect.pt(bear(0), 5, 2);
+    g.act(0).cast('Murder', { targets: [HERALD], pay: true });
+    g.passAll();
+    g.expect.pt(bear(0), 2, 2);
+  });
+});
+
+describe('a token that asks every player as it is created', () => {
+  test('each player is asked before the token exists, and it keeps their answers', () => {
+    const g = scenario({ seats: 3 })
+      .seat(0)
+      .hand('SYNTHETIC Banner Summons')
+      .battlefield('Plains')
+      .build();
+    g.act(0).cast('SYNTHETIC Banner Summons').pay();
+    g.passAll();
+    g.act(0).chooseOption('red');
+    g.act(1).chooseOption('blue');
+    g.act(2).chooseOption('blue');
+    const token = Object.values(g.state.objects).find((o) => o.token !== null);
+    expect(token?.chosen?.playerOptions).toEqual({ 0: 'red', 1: 'blue', 2: 'blue' });
+  });
+});
+
+describe('asked as a land is played and as a card is returned', () => {
+  const asked = (g: { state: { pending: unknown } }) => g.state.pending;
+
+  test('a land: every player is asked before it enters', () => {
+    const g = scenario({ seats: 3 }).seat(0).hand('SYNTHETIC Contested Field').build();
+    g.act(0).playLand('SYNTHETIC Contested Field');
+    g.act(0).chooseOption('blue');
+    g.act(1).chooseOption('red');
+    g.act(2).chooseOption('blue');
+    const field = Object.values(g.state.objects).find((o) => o.zone === 'battlefield');
+    expect(field?.chosen?.playerOptions).toEqual({ 0: 'blue', 1: 'red', 2: 'blue' });
+    expect(asked(g)).toMatchObject({ kind: 'priority' });
+  });
+
+  test('the active player is asked first, whatever their seat (CR 101.4)', () => {
+    const g = scenario({ seats: 4 })
+      .seat(2)
+      .hand('SYNTHETIC Contested Field')
+      .at('precombatMain', { active: 2 })
+      .build();
+    g.act(2).playLand('SYNTHETIC Contested Field');
+    for (const seat of [2, 3, 0, 1] as const) {
+      expect(asked(g)).toMatchObject({ kind: 'chooseOption', seat });
+      g.act(seat).chooseOption('red');
+    }
+    expect(asked(g)).toMatchObject({ kind: 'priority' });
+  });
+
+  test('a card returned from a graveyard: every player is asked again', () => {
+    const g = scenario({ seats: 3 })
+      .seat(0)
+      .graveyard('SYNTHETIC Herald of Two Banners')
+      .hand('SYNTHETIC Raise Dead')
+      .battlefield('Swamp', 'Swamp', 'Swamp', 'Swamp')
+      .build();
+    g.act(0).cast('SYNTHETIC Raise Dead', {
+      targets: ['SYNTHETIC Herald of Two Banners'],
+      pay: true,
+    });
+    g.passAll();
+    g.act(0).chooseOption('blue');
+    g.act(1).chooseOption('red');
+    g.act(2).chooseOption('red');
+    g.expect.pt('SYNTHETIC Herald of Two Banners', 6, 9);
   });
 });

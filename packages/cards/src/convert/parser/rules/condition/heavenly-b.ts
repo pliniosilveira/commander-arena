@@ -17,7 +17,10 @@ export const CONDITION_ACTIVATED_TIMES = defineRule<IrCondition>({
   id: 'condition.activated-times',
   family: 'condition',
   leading: ['this'],
-  cites: ['CR 602.2 (Activating Activated Abilities)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  cites: [
+    'CR 602.2 (Activating Activated Abilities)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
   examples: [
     'this ability has been activated four or more times this turn',
     'This ability has been activated two or more times this turn',

@@ -1163,6 +1163,13 @@ export function matchesFilterWith(
   if (filter.sector !== undefined && obj.sector !== filter.sector) return false;
   // D-100, CR 607.2d: "of the chosen type" / "of the chosen color" is what the source chose as it entered.
   // CR 101.4 (Harsh Mercy): "each player chooses a creature type" chose several; "of a type chosen this way" is any of them, "aren't of a type chosen this way" none.
+  // "Controlled by players who chose war" (CR 607.2d): the controller's own answer to the source's "each player chooses".
+  if (
+    filter.controllerChose !== undefined &&
+    ctx.sourceChosen?.playerOptions?.[controllerOf(state, obj)] !== filter.controllerChose
+  ) {
+    return false;
+  }
   if (filter.chosenType === true) {
     const types = chosenCreatureTypes(ctx.sourceChosen);
     if (types === undefined || !d.subtypes.some((s) => types.some((t) => sameCreatureType(s, t))))

@@ -68,7 +68,8 @@ export const SYNTHETIC_HEAVENLY_B_LIST: readonly CardDefinition[] = [
     colorIdentity: ['R'],
     power: 5,
     toughness: 5,
-    oracleText: 'Join forces: whenever it attacks, each player may pay mana; +X/+0, the total paid.',
+    oracleText:
+      'Join forces: whenever it attacks, each player may pay mana; +X/+0, the total paid.',
     abilities: [
       {
         kind: 'triggered',
@@ -83,6 +84,85 @@ export const SYNTHETIC_HEAVENLY_B_LIST: readonly CardDefinition[] = [
             duration: 'untilEndOfTurn',
           },
         },
+      },
+    ],
+  }),
+  singleFace({
+    name: 'SYNTHETIC Herald of Two Banners',
+    manaCost: ['W'],
+    types: ['creature'],
+    colors: ['W'],
+    colorIdentity: ['W'],
+    power: 6,
+    toughness: 6,
+    oracleText:
+      'As it enters, each player chooses red or blue. Creatures of red players get +3/+0; of blue players, +0/+3.',
+    abilities: [
+      {
+        kind: 'replacement',
+        replacement: { kind: 'asEntersChoose', what: 'eachPlayerOption', options: ['red', 'blue'] },
+      },
+      {
+        kind: 'static',
+        static: {
+          kind: 'modifyPt',
+          subject: { kind: 'filter', filter: { types: ['creature'], controllerChose: 'red' } },
+          power: 3,
+          toughness: 0,
+        },
+      },
+      {
+        kind: 'static',
+        static: {
+          kind: 'modifyPt',
+          subject: { kind: 'filter', filter: { types: ['creature'], controllerChose: 'blue' } },
+          power: 0,
+          toughness: 3,
+        },
+      },
+    ],
+  }),
+  singleFace({
+    name: 'SYNTHETIC Banner Summons',
+    manaCost: ['W'],
+    types: ['sorcery'],
+    colors: ['W'],
+    colorIdentity: ['W'],
+    oracleText: 'Create a token that asks each player to choose red or blue as it enters.',
+    spell: {
+      effect: {
+        kind: 'createToken',
+        count: 1,
+        token: {
+          kind: 'custom',
+          definition: {
+            ...DRAGON,
+            abilities: [
+              {
+                kind: 'replacement',
+                replacement: {
+                  kind: 'asEntersChoose',
+                  what: 'eachPlayerOption',
+                  options: ['red', 'blue'],
+                },
+              },
+            ],
+          },
+        },
+      },
+    },
+  }),
+  singleFace({
+    name: 'SYNTHETIC Contested Field',
+    manaCost: null,
+    colors: [],
+    colorIdentity: [],
+    types: ['land'],
+    oracleText: 'As it enters, each player chooses red or blue.',
+    abilities: [
+      {
+        kind: 'replacement',
+        replacement: { kind: 'asEntersChoose', what: 'eachPlayerOption', options: ['red', 'blue'] },
       },
     ],
   }),

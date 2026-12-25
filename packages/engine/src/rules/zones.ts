@@ -73,6 +73,7 @@ import { permanentAlternative } from './derive-alt';
 import { characteristicPtOf, commandersCastCount } from './derive-count';
 import { typeViewOf } from './derive-view';
 import { dieReplacementFor } from './die-replacement';
+import { nextPlayerToChoose } from './each-player-choice';
 import { createEmblem } from './emblem';
 import {
   entersAsSaga,
@@ -966,13 +967,26 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   // CR 614.12a: a choice that a replacement effect of the entering permanent needs is made before it
   // enters. Nothing has moved yet, so the object the question is about is still where it was.
   const choice = entering === null ? null : entersChoice(entering.abilities);
-  if (choice !== null && (request.entersChosen ?? null) === null) {
+  // "Each player chooses war or peace" (CR 614.12a, 101.4): one question for each player, in turn order from the active player, before anything moves.
+  const chooser =
+    choice === 'eachPlayerOption' ? nextPlayerToChoose(before, request.entersChosen) : undefined;
+  if (
+    choice !== null &&
+    (choice === 'eachPlayerOption'
+      ? chooser !== undefined
+      : (request.entersChosen ?? null) === null)
+  ) {
+    const asked = chooser ?? enterController;
+    const gathered =
+      request.entersChosen?.playerOptions === undefined
+        ? soFar
+        : { ...soFar, playerOptions: request.entersChosen.playerOptions };
     const info = sourceInfo(state, old.id);
     return {
       kind: 'needsDecision',
       decision: {
         kind: 'chooseOption',
-        seat: enterController,
+        seat: asked,
         purpose: choice,
         options: optionsFor(
           choice,
@@ -980,12 +994,12 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
           entering === null ? undefined : entersColorExcept(entering.abilities),
           // CR 119.4, 119.8: a player whose life total cannot change can pay only 0.
           lifeTotalIsLocked(before, enterController) ? 0 : getSeat(before, enterController).life,
-          { state: before, seat: enterController },
+          { state: before, seat: asked },
         ),
         source: old.id,
         sourceName: info?.name ?? '',
         sourceOracleText: info?.oracleText ?? '',
-        ...(soFar === undefined ? {} : { entersSoFar: soFar }),
+        ...(gathered === undefined ? {} : { entersSoFar: gathered }),
       },
     };
   }

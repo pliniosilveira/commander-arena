@@ -179,6 +179,9 @@ export function namedOptionPrompt(
   if (isPlayerChoice(d)) return `As ${d.sourceName} enters, choose a player.`;
   // CR 614.12a (Sower of Discord): one answer for each pair of different players.
   if (d.purpose === 'twoPlayers') return `As ${d.sourceName} enters, choose two players.`;
+  // CR 101.4 (Archangel of Strife): every player answers, one after another.
+  if (d.purpose === 'eachPlayerOption')
+    return `As ${d.sourceName} enters, each player chooses. Your choice: ${optionList(d.options)}.`;
   // CR 105.1, 608.2d (Oona): asked as the ability resolves, so there is no "enters".
   if (isResolvingColorChoice(d)) return `Choose a color for ${d.sourceName}.`;
   // CR 903.3, 608.2d (Stinging Study): asked as the spell resolves.
@@ -468,6 +471,9 @@ export function namedOptionRows(
   }
   if (isCounterPickChoice(d)) {
     return d.options.map((option) => ({ option, label: option, detail: null }));
+  }
+  if (d.purpose === 'eachPlayerOption') {
+    return d.options.map((option) => ({ option, label: capitalised(option), detail: null }));
   }
   // CR 614.12a (Bitter Feud): "Player 1 and player 3".
   if (d.purpose === 'twoPlayers') {

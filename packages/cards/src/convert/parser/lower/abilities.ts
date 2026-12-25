@@ -1820,6 +1820,12 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (what?.kind !== 'choiceKind') return failure(ability);
     const blocked = gate(ability, ['ability:replacement', 'replacement:asEntersChoose']);
     if (blocked !== null) return blocked;
+    // "As ~ enters, each player chooses war or peace" (CR 101.4, 614.12a, 607.2d, Archangel of Strife).
+    if (what.what === 'eachPlayerOption') {
+      return what.options === undefined || what.options.length < 2
+        ? failure(ability)
+        : built({ kind: 'asEntersChoose', what: 'eachPlayerOption', options: [...what.options] });
+    }
     // "As ~ enters, choose Khans or Dragons" (stage P34, D-152, CR 614.12, 607.2d): the names are the card's own.
     if (what.what === 'option') {
       if (what.options === undefined || what.options.length < 2) return failure(ability);

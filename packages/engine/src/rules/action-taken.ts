@@ -57,7 +57,9 @@ export function resolutionKey(ability: {
 /** Whether an activated ability reads how often it has been activated this turn (the condition `abilityActivatedTimes`, Dragon Whelp). */
 export function readsActivationCount(ability: StackAbility): boolean {
   if (ability.kind !== 'activated') return false;
-  return JSON.stringify([ability.effect, ability.modes ?? null]).includes('"abilityActivatedTimes"');
+  return JSON.stringify([ability.effect, ability.modes ?? null]).includes(
+    '"abilityActivatedTimes"',
+  );
 }
 
 /** How many times the activated ability resolving as `object` was activated this turn by its source, this activation included (0 for anything else). CR 602.2, 608.2c. */
