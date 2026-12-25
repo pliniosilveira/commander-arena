@@ -24,6 +24,26 @@ export const RETURN_CONTROL_TO_OWNERS: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Each player gains control of all nontoken permanents they own." (Brooding Saurian, CR 111.1, 613.1b). */
+export const RETURN_NONTOKEN_PERMANENTS_TO_OWNERS: Lowering<IrClause, Effects> = {
+  head: 'returnNontokenPermanentsToOwners',
+  id: 'lower.return-nontoken-permanents-to-owners',
+  needs: ['effect:returnControlToOwners', 'selector:each', 'selector:token'],
+  lower(clause) {
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'returnControlToOwners',
+          objects: { kind: 'each', filter: { token: false, zone: 'battlefield' } },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const RETURN_CONTROL_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   RETURN_CONTROL_TO_OWNERS,
+  RETURN_NONTOKEN_PERMANENTS_TO_OWNERS,
 ];

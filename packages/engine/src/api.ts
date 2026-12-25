@@ -1161,6 +1161,13 @@ function validCardsChoice(
   }
   // CR 205.3i (D-262): "that share a land type": two or more cards need a land type that all of them have.
   if (d.shareLandType !== undefined && !sharesLandType(chosen, d.shareLandType)) return false;
+  // CR 404.1: "from a single graveyard": the cards chosen are all in the same player's graveyard.
+  if (
+    d.sameGraveyard !== undefined &&
+    new Set(chosen.map((id) => d.sameGraveyard?.[id])).size > 1
+  ) {
+    return false;
+  }
   // CR 205.2a: "with four or more card types among them": the cards chosen together have that many different card types, or none are chosen.
   if (d.minCardTypes !== undefined && !coversCardTypes(chosen, d.minCardTypes)) return false;
   // CR 205.2a (Grime Gorger): "up to one card of each card type": no two cards chosen share a card type.

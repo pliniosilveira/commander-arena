@@ -130,7 +130,8 @@ export const COST_EXILE_THIS_FROM_HAND = defineRule<IrCost>({
 
 /**
  * `cost.exile-graveyard-cards`: "Exile two creature cards from your graveyard" (CR 118.1, 406.1, 701.13a: the player exiles that many cards of the kind from their own
- * graveyard as a cost; the cards are chosen as the ability is activated). The engine's `exileFromGraveyard` cost, of an ordinary activated ability. Not read: another zone
+ * graveyard as a cost; the cards are chosen as the ability is activated). The engine's `exileFromGraveyard` cost, of an ordinary activated ability; "from a single graveyard"
+ * (Night Soil, CR 404.1) its `singleGraveyard`. Not read: another zone
  * or player, "this card" (`cost.exile-this`), no count, a count of zero, a card that is not of a type ("Exile a card from your graveyard" is read: any card).
  */
 export const COST_EXILE_GRAVEYARD_CARDS = defineRule<IrCost>({
@@ -150,6 +151,8 @@ export const COST_EXILE_GRAVEYARD_CARDS = defineRule<IrCost>({
     'exile a creature card with mana value x from your graveyard',
     // Tawnos, Solemn Survivor (CR 205.2a): a card of either of two types.
     'Exile an artifact or creature card from your graveyard',
+    // Night Soil (CR 404.1): two or more cards of any one player's graveyard.
+    'Exile two creature cards from a single graveyard',
   ],
   rejects: [
     'Exile two creature cards from an opponent’s graveyard',
@@ -164,12 +167,16 @@ export const COST_EXILE_GRAVEYARD_CARDS = defineRule<IrCost>({
     'Exile an artifact card with mana value 3 from your graveyard',
     'Exile an artifact or creature or land card from your graveyard',
     'Exile an artifact or card from your graveyard',
+    'Exile a creature card from a single graveyard',
+    'Exile X cards from a single graveyard',
+    'Exile two creature cards from a single graveyard and',
+    'Exile two creature cards from graveyards',
   ],
   parse: (ctx, pos) => {
     // One pattern, so that a line that is not this cost ("Exile a card from your hand") records nothing of it.
     const r = spanned(
       pattern(
-        /exile (an?|one|two|three|four|five|six|seven|eight|nine|x|[1-9]\d*) ((?:artifact |creature |land |enchantment |planeswalker |instant |sorcery |battle )(?:or (?:artifact |creature |land |enchantment |planeswalker |instant |sorcery |battle ))?)?cards?( with mana value x)? from your graveyard(?![\p{L}\p{N}'’])(?!\s+and)/iu,
+        /exile (an?|one|two|three|four|five|six|seven|eight|nine|x|[1-9]\d*) ((?:artifact |creature |land |enchantment |planeswalker |instant |sorcery |battle )(?:or (?:artifact |creature |land |enchantment |planeswalker |instant |sorcery |battle ))?)?cards?( with mana value x)? from (your|a single) graveyard(?![\p{L}\p{N}'’])(?!\s+and)/iu,
       ),
     )(ctx, pos);
     if (!r.ok) return r;
@@ -201,6 +208,9 @@ export const COST_EXILE_GRAVEYARD_CARDS = defineRule<IrCost>({
     // "with mana value X" reads the X announced for the ability: one card, so not with "X cards" (CR 107.3a, 202.3).
     const valueIsX = r.value.value[3] !== undefined;
     if (valueIsX && (isX || value !== 1)) return fail(ctx, pos);
+    // "from a single graveyard" (Night Soil, CR 404.1): a fixed number of two or more cards, of any one player's graveyard.
+    const single = (r.value.value[4] ?? '').toLowerCase() === 'a single';
+    if (single && (isX || valueIsX || value < 2)) return fail(ctx, pos);
     const count: IrAmount = isX
       ? { kind: 'x', span: r.value.span }
       : { kind: 'number', value, span: r.value.span };
@@ -222,7 +232,13 @@ export const COST_EXILE_GRAVEYARD_CARDS = defineRule<IrCost>({
     };
     return {
       ok: true,
-      value: { kind: 'exile', what, span: r.value.span, rule: 'cost.exile-graveyard-cards' },
+      value: {
+        kind: 'exile',
+        what,
+        ...(single ? { singleGraveyard: true as const } : {}),
+        span: r.value.span,
+        rule: 'cost.exile-graveyard-cards',
+      },
       pos: r.pos,
     };
   },

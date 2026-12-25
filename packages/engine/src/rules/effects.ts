@@ -1998,7 +1998,21 @@ function runEffect(
 
     case 'destroy': {
       // CR 701.8 (Destroy): indestructible permanents are not destroyed (CR 702.12b).
-      const ids = resolveObjects(state, effect.objects, ctx, targets).filter((id) => {
+      let named = resolveObjects(state, effect.objects, ctx, targets);
+      if (effect.oneAtRandomWith !== undefined) {
+        // Capricious Efreet (CR 608.2b): one of the targets still legal is picked before anything else is looked at.
+        const pool = [
+          ...new Set([
+            ...named,
+            ...effect.oneAtRandomWith.flatMap((ref) => resolveObjects(state, ref, ctx, targets)),
+          ]),
+        ].filter((id) => state.objects[id]?.zone === 'battlefield');
+        const [order, rng] = shuffle(pool, state.rng);
+        // Only `next` advances: a question below runs the instruction again from `state`, and picks the same one.
+        next = { ...next, rng };
+        named = order.slice(0, 1);
+      }
+      const ids = named.filter((id) => {
         const obj = state.objects[id];
         if (obj?.zone !== 'battlefield') return false;
         return !derive(state, obj).abilities.some(
@@ -7583,7 +7597,12 @@ function runEffect(
     case 'putFromHandOnTop': {
       const count = amountOf(state, effect.count, ctx, targets);
       if (count <= 0) return done(state);
-      return done(state, [], [{ kind: 'putOnTop', seat: res.controller, count, chosen: null }]);
+      const [seat] =
+        effect.player === undefined
+          ? [res.controller]
+          : resolvePlayers(state, effect.player, ctx, targets);
+      if (seat === undefined) return done(state);
+      return done(state, [], [{ kind: 'putOnTop', seat, count, chosen: null }]);
     }
 
     case 'putFromGraveyardOnTop': {

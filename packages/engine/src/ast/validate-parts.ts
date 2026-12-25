@@ -2212,7 +2212,9 @@ export function declareTargets(
           typeof spec.upToAmount === 'object' &&
           READS_NO_OBJECT.has(spec.upToAmount.kind) &&
           !(upToEntersX && spec.upToAmount.kind === 'enteredX') &&
-          !(upToMonstrousX && spec.upToAmount.kind === 'monstrousX')
+          !(upToMonstrousX && spec.upToAmount.kind === 'monstrousX') &&
+          // CR 602.2b, 113.7a (Vile Requiem): the counters on the source, read as the ability is activated, before its costs are paid.
+          !(spec.upToAmount.kind === 'countersOn' && spec.upToAmount.of.kind === 'this')
         ) {
           issue(out, `${p}.upToAmount`, 'the number of targets reads the game, not an object');
         }
@@ -6587,6 +6589,22 @@ export function checkCost(
       // CR 607.2a (Ludevic, Necrogenius): the cards exiled are remembered by the permanent the ability belongs to.
       if (cost.linked !== undefined && cost.linked !== true) {
         issue(out, `${path}.linked`, 'linked must be true when present');
+      }
+      // CR 118.3, 404.1: "from a single graveyard" is a fixed number of two or more cards of one graveyard.
+      if (
+        cost.singleGraveyard !== undefined &&
+        (cost.singleGraveyard !== true ||
+          cost.countX !== undefined ||
+          cost.linked !== undefined ||
+          cost.optional !== undefined ||
+          costX !== undefined ||
+          cost.count < 2)
+      ) {
+        issue(
+          out,
+          `${path}.singleGraveyard`,
+          'singleGraveyard is true, with a fixed count of 2 or more and nothing else',
+        );
       }
       break;
     }
@@ -12230,6 +12248,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // D-120: "It can't be regenerated" is a flag (CR 701.19c).
       if (e.cantBeRegenerated !== undefined && e.cantBeRegenerated !== true) {
         issue(out, `${path}.cantBeRegenerated`, 'cantBeRegenerated must be true when present');
+      }
+      if (e.oneAtRandomWith !== undefined) {
+        if (!Array.isArray(e.oneAtRandomWith) || e.oneAtRandomWith.length === 0) {
+          issue(out, `${path}.oneAtRandomWith`, 'oneAtRandomWith is a non-empty list of targets');
+        } else {
+          e.oneAtRandomWith.forEach((ref: ObjectRef, i: number) => {
+            checkRef(ref, 'object', `${path}.oneAtRandomWith[${i}]`, scope, out);
+          });
+        }
       }
       break;
     case 'attackRandomOpponent':
@@ -18104,6 +18131,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.from !== undefined) checkPlayerSelector(e.from, `${path}.from`, scope, out);
       break;
     case 'putFromHandOnTop':
+      checkAmount(e.count, `${path}.count`, scope, out);
+      if (e.player !== undefined) checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      break;
     case 'putFromGraveyardOnTop':
       checkAmount(e.count, `${path}.count`, scope, out);
       break;

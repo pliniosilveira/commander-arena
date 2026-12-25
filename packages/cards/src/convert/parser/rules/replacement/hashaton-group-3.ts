@@ -99,7 +99,8 @@ export function everyToken(span: { start: number; end: number }, rule: string): 
  * would create one or more tokens under your control, it creates twice that many of those tokens instead." (CR 614.1a, 111.2, 614.5: every creation of tokens under
  * the control of the controller of the permanent makes twice as many of the same tokens; each such effect replaces a creation once, so two of them make four times as
  * many). The engine's `tokensInstead` in `double` mode: the tokens are the ones the creation describes, there is no token of its own. Every creation of tokens goes through
- * it, whether an effect or a trigger or another replacement makes them, so the second wording is read as the first is. Not read: a kind of token ("creature tokens",
+ * it, whether an effect or a trigger or another replacement makes them, so the second wording is read as the first is. With no "under your control" it is every player's
+ * (Primal Vigor, `everyPlayer`). Not read: a kind of token ("creature tokens",
  * "artifact tokens": the engine's doubling names every token), another player, another number ("three times"), counters ("twice that many counters"), a
  * missing period or "instead".
  */
@@ -116,6 +117,8 @@ export const REPLACEMENT_TOKENS_DOUBLE = defineRule<IrAbility>({
   examples: [
     'If one or more tokens would be created under your control, twice that many of those tokens are created instead.',
     'If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead.',
+    // Primal Vigor: every player's tokens.
+    'If one or more tokens would be created, twice that many of those tokens are created instead.',
   ],
   rejects: [
     'If one or more tokens would be created under your control, twice that many of those tokens are created instead',
@@ -124,7 +127,7 @@ export const REPLACEMENT_TOKENS_DOUBLE = defineRule<IrAbility>({
     'If one or more tokens would be created under your control, that many of those tokens are created instead.',
     'If one or more creature tokens would be created under your control, twice that many of those tokens are created instead.',
     'If one or more tokens would be created under an opponent’s control, twice that many of those tokens are created instead.',
-    'If one or more tokens would be created, twice that many of those tokens are created instead.',
+    'If one or more creature tokens would be created, twice that many of those tokens are created instead.',
     'If one or more tokens would be created under your control, twice that many of those tokens are created instead. Draw a card.',
     'If an effect would create one or more creature tokens under your control, it creates twice that many of those tokens instead.',
     'If an effect would create one or more tokens under your control, it creates twice that many of those tokens.',
@@ -137,14 +140,20 @@ export const REPLACEMENT_TOKENS_DOUBLE = defineRule<IrAbility>({
         literal(
           'if one or more tokens would be created under your control, twice that many of those tokens are created instead.',
         ),
-        () => null,
+        () => 'own' as const,
+      ),
+      map(
+        literal(
+          'if one or more tokens would be created, twice that many of those tokens are created instead.',
+        ),
+        () => 'every' as const,
       ),
       map(
         sequence(
           literal('if an effect would create one or more tokens under your control, '),
           pattern(/it creates twice that many of those tokens instead\./iu),
         ),
-        () => null,
+        () => 'own' as const,
       ),
     )(ctx, pos);
     if (!r.ok) return r;
@@ -155,6 +164,9 @@ export const REPLACEMENT_TOKENS_DOUBLE = defineRule<IrAbility>({
       args: {
         what: everyToken(span, id),
         double: { kind: 'flag', value: true, span, rule: id },
+        ...(r.value === 'every'
+          ? { everyPlayer: { kind: 'flag' as const, value: true, span, rule: id } }
+          : {}),
       },
       optional: false,
       span,

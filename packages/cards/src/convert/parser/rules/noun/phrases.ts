@@ -805,13 +805,15 @@ export function permanentPhrase(
       optional(quiet(comparisonSuffix(['power', 'toughness'])), undefined),
       // "creature or planeswalker with mana value 3 or less" (Obscura Charm, CR 202.3): every type has a mana value, so it is said of the whole phrase, not of the last member.
       optional(quiet(comparisonSuffix(['manaValue'])), undefined),
+      // "artifact or creature with mana value X" (Deepfire Elemental, CR 107.3a, 202.3): the X announced for the ability, said of every type of the phrase.
+      optional(quiet(MANA_VALUE_X), false),
       // "artifact, enchantment, or creature with flying" (Galadriel deck, group 1, Shower of Arrows): a keyword belongs to the creature among the types too, said of the last one only.
       optional(quiet(KEYWORD_SUFFIX), undefined),
       // Kogla, the Titan Ape (CR 508.5): "artifact or enchantment defending player controls": the players of an event too, as a single type reads them.
       optional(EVENT_CONTROL_SUFFIX, undefined),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [types, compared, manaValue, keyword, controller] = r.value;
+    const [types, compared, manaValue, manaValueX, keyword, controller] = r.value;
     const last = types[types.length - 1];
     if (compared !== undefined && (types.length < 2 || last !== 'creature')) return fail(ctx, pos);
     if (
@@ -837,7 +839,11 @@ export function permanentPhrase(
     if (manaValue !== undefined && (types.length < 2 || compared !== undefined)) {
       return fail(ctx, pos);
     }
-    const whole = manaValue === undefined ? base : withComparison(base, manaValue);
+    if (manaValueX && (types.length < 2 || compared !== undefined || manaValue !== undefined)) {
+      return fail(ctx, pos);
+    }
+    const compare = manaValue === undefined ? base : withComparison(base, manaValue);
+    const whole = manaValueX ? { ...compare, manaValueX: true as const } : compare;
     return { ok: true, value: { ...whole, anyOf }, pos: r.pos };
   };
   // CR 700.12, 700.12a ("outlaws you control", "an outlaw you control"): the noun alone, the permanents that have at least one of the five outlaw creature types.
@@ -1834,7 +1840,9 @@ export function graveyardPhrase(
     | 'fromTheirs'
     | 'fromPlayers'
     | 'single'
-    | 'sharedZone' = 'from',
+    | 'sharedZone'
+    // Fell Shepherd: "all creature cards that were put into your graveyard from the battlefield this turn".
+    | 'putIntoYours' = 'from',
   // Puca's Covenant: "target permanent card with mana value less than or equal to the number of counters on that creature from your graveyard": the amount a caller reads after the
   // " with mana value less than or equal to " words, which the filter keeps as `manaValueAtMostAmount` for the lowering.
   amountLimit?: Parser<IrAmount>,
@@ -1852,68 +1860,81 @@ export function graveyardPhrase(
   allowTotalManaValue = false,
 ): Parser<IrFilter> {
   const owner: Parser<'you' | 'opponent' | 'defendingPlayer' | 'triggerPlayer' | undefined> =
-    preposition === 'single'
-      ? // Waste Management (CR 115.1, 404.1): "up to two target cards from a single graveyard": any one graveyard, so no owner; the noun says it is one.
-        map(literal(' from a single graveyard'), () => undefined)
-      : preposition === 'sharedZone'
-        ? // Thwart the Grave: "Return target creature card and up to one target Cleric creature card from your graveyard": the first card has no zone words of its own, the last
-          // one's "from ..." says where both lie. The caller gives the first the owner of the last.
-          map(literal(''), () => undefined)
-        : preposition === 'fromTheirs'
-          ? // "each player exiles all creature cards from their graveyard" (CR 404.1, 101.4): the graveyard of each player the subject names; with every player named that is every
-            // graveyard, so no owner. The caller reads it only after "each player".
-            map(literal(' from their graveyard'), () => undefined)
-          : preposition === 'fromPlayers'
-            ? // Crypt Incursion, "all creature cards from target player's graveyard": the owner is the player the words after "from " name, which the caller reads (`noun.all-graveyard-cards`).
-              map(
-                pattern(/ from (?=(?:target|each) (?:player|opponent)['’]s graveyard)/i),
-                () => undefined,
-              )
-            : preposition === 'fromThatGraveyard'
-              ? map(literal(' from that graveyard'), () => undefined)
-              : preposition === 'fromTriggerPlayer'
-                ? map(
-                    pattern(/ from (?:that player['’]s|their) graveyard/i),
-                    () => 'triggerPlayer' as const,
-                  )
-                : preposition === 'fromThatPlayer'
-                  ? // "for each opponent, ... target instant or sorcery card from that player's graveyard" (the Diluvian Primordial group): the graveyard of the opponent the slot is for.
-                    map(pattern(/ from that player['’]s graveyard/i), () => 'opponent' as const)
-                  : preposition === 'inAny'
-                    ? // Issue 159 (Havengul Lich): "target creature card in a graveyard": any player's graveyard, so no owner.
-                      map(literal(' in a graveyard'), () => undefined)
-                    : preposition === 'inGraveyards'
-                      ? map(literal(' in graveyards'), () => undefined)
-                      : preposition === 'inOpponents'
-                        ? // Captain N'ghathrod: "target artifact or creature card in an opponent's graveyard": the graveyard of any opponent.
-                          map(pattern(/ in an opponent['’]s graveyard/i), () => 'opponent' as const)
-                        : preposition === 'in'
-                          ? map(literal(' in your graveyard'), () => 'you' as const)
-                          : choice(
-                              map(literal(' from your graveyard'), () => 'you' as const),
-                              map(literal(' from a graveyard'), () => undefined),
-                              map(
-                                pattern(/ from an opponent['’]s graveyard/i),
-                                () => 'opponent' as const,
-                              ),
-                              // Blue Mage's Cane (CR 508.5, 404.1): "from defending player's graveyard", in the ability of a creature that attacks: the cards the player it attacks owns.
-                              map(
-                                pattern(/ from defending player['’]s graveyard/i),
-                                () => 'defendingPlayer' as const,
-                              ),
-                              // "all creature cards from all graveyards" (stage P15): every graveyard, so no owner.
-                              ...(plural
-                                ? [map(literal(' from all graveyards'), () => undefined)]
-                                : []),
-                              // Thrilling Encore (issue 138): "all creature cards in all graveyards", said with "in".
-                              ...(plural
-                                ? [map(literal(' in all graveyards'), () => undefined)]
-                                : []),
-                              // "one, two, or three target creature cards from graveyards" (Aberrant Return): any player's graveyards, so no owner.
-                              ...(plural
-                                ? [map(literal(' from graveyards'), () => undefined)]
-                                : []),
-                            );
+    preposition === 'putIntoYours'
+      ? map(
+          pattern(
+            new RegExp(
+              ` that were put into your graveyard from the battlefield this turn${BOUNDARY}`,
+              'iu',
+            ),
+          ),
+          () => 'you' as const,
+        )
+      : preposition === 'single'
+        ? // Waste Management (CR 115.1, 404.1): "up to two target cards from a single graveyard": any one graveyard, so no owner; the noun says it is one.
+          map(literal(' from a single graveyard'), () => undefined)
+        : preposition === 'sharedZone'
+          ? // Thwart the Grave: "Return target creature card and up to one target Cleric creature card from your graveyard": the first card has no zone words of its own, the last
+            // one's "from ..." says where both lie. The caller gives the first the owner of the last.
+            map(literal(''), () => undefined)
+          : preposition === 'fromTheirs'
+            ? // "each player exiles all creature cards from their graveyard" (CR 404.1, 101.4): the graveyard of each player the subject names; with every player named that is every
+              // graveyard, so no owner. The caller reads it only after "each player".
+              map(literal(' from their graveyard'), () => undefined)
+            : preposition === 'fromPlayers'
+              ? // Crypt Incursion, "all creature cards from target player's graveyard": the owner is the player the words after "from " name, which the caller reads (`noun.all-graveyard-cards`).
+                map(
+                  pattern(/ from (?=(?:target|each) (?:player|opponent)['’]s graveyard)/i),
+                  () => undefined,
+                )
+              : preposition === 'fromThatGraveyard'
+                ? map(literal(' from that graveyard'), () => undefined)
+                : preposition === 'fromTriggerPlayer'
+                  ? map(
+                      pattern(/ from (?:that player['’]s|their) graveyard/i),
+                      () => 'triggerPlayer' as const,
+                    )
+                  : preposition === 'fromThatPlayer'
+                    ? // "for each opponent, ... target instant or sorcery card from that player's graveyard" (the Diluvian Primordial group): the graveyard of the opponent the slot is for.
+                      map(pattern(/ from that player['’]s graveyard/i), () => 'opponent' as const)
+                    : preposition === 'inAny'
+                      ? // Issue 159 (Havengul Lich): "target creature card in a graveyard": any player's graveyard, so no owner.
+                        map(literal(' in a graveyard'), () => undefined)
+                      : preposition === 'inGraveyards'
+                        ? map(literal(' in graveyards'), () => undefined)
+                        : preposition === 'inOpponents'
+                          ? // Captain N'ghathrod: "target artifact or creature card in an opponent's graveyard": the graveyard of any opponent.
+                            map(
+                              pattern(/ in an opponent['’]s graveyard/i),
+                              () => 'opponent' as const,
+                            )
+                          : preposition === 'in'
+                            ? map(literal(' in your graveyard'), () => 'you' as const)
+                            : choice(
+                                map(literal(' from your graveyard'), () => 'you' as const),
+                                map(literal(' from a graveyard'), () => undefined),
+                                map(
+                                  pattern(/ from an opponent['’]s graveyard/i),
+                                  () => 'opponent' as const,
+                                ),
+                                // Blue Mage's Cane (CR 508.5, 404.1): "from defending player's graveyard", in the ability of a creature that attacks: the cards the player it attacks owns.
+                                map(
+                                  pattern(/ from defending player['’]s graveyard/i),
+                                  () => 'defendingPlayer' as const,
+                                ),
+                                // "all creature cards from all graveyards" (stage P15): every graveyard, so no owner.
+                                ...(plural
+                                  ? [map(literal(' from all graveyards'), () => undefined)]
+                                  : []),
+                                // Thrilling Encore (issue 138): "all creature cards in all graveyards", said with "in".
+                                ...(plural
+                                  ? [map(literal(' in all graveyards'), () => undefined)]
+                                  : []),
+                                // "one, two, or three target creature cards from graveyards" (Aberrant Return): any player's graveyards, so no owner.
+                                ...(plural
+                                  ? [map(literal(' from graveyards'), () => undefined)]
+                                  : []),
+                              );
   const choiceOfTypes: Parser<CardWords> = map(
     sequence(
       choice(

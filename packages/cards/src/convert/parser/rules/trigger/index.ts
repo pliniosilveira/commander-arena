@@ -110,6 +110,7 @@ import { PARTY_TIME_LIBRARY_TRIGGER_RULES } from './party-time-library';
 import { PLAYER_ATTACKS_TRIGGER_RULES } from './player-attacks';
 import { PLAYER_DEALT_DAMAGE_TRIGGER_RULES } from './player-dealt-damage';
 import { PLURAL_SELF_TAP_TRIGGER_RULES } from './plural-self-tap';
+import { POWER_HUNGRY_TRIGGER_RULES } from './power-hungry';
 import { PRISMARI_G1_TRIGGER_RULES } from './prismari-g1';
 import { PUT_WITH_TRIGGER_RULES } from './put-with';
 import { QUANDRIX_E_TRIGGER_RULES } from './quandrix-e';
@@ -2729,6 +2730,7 @@ export const TRIGGER_RULES = [
   ...HYLDA_G1_TRIGGER_RULES,
   // Galadriel deck, group 1 (issue 43): "you scry or surveil", "you surveil".
   ...GALADRIEL_G1_TRIGGER_RULES,
+  ...POWER_HUNGRY_TRIGGER_RULES,
   // Galadriel deck, group 3 (issue 43): "you roll a die's highest natural result".
   ...GALADRIEL_G3_TRIGGER_RULES,
   // Mr. House: "you roll a 4 or higher".

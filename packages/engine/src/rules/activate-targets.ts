@@ -15,7 +15,10 @@ import type {
 } from '../state/types';
 import { abilityAdjusters, abilityManaCost } from './activate-adjust';
 import { costRefusal } from './activate-costs';
+import { derive } from './derive';
+import { manaValueOfCost } from './mana-value';
 import { chosenModeSpecs, legalModeSets, modalOfAbility, specModes } from './modes';
+import { legalTargets } from './select';
 import { openSlots } from './target-choice';
 import { affordableSlots, someTargetsPayable } from './target-classes';
 import { payableXs } from './target-discount';
@@ -52,6 +55,12 @@ export function activationCostRefusal(
   openFilter = false,
 ): string | null {
   const { state, seat, source, ability } = check;
+  // CR 107.3a, 202.3, 602.2b (Deepfire Elemental): "destroy target ... with mana value X": the ability is offered only when some X leaves a target and a cost that can be paid.
+  if (x === undefined && readsManaValueX(ability.targets ?? [])) {
+    return manaValueXValues(check, ability.targets ?? [], openFilter).length === 0
+      ? 'no X leaves a legal target and a cost you can pay'
+      : null;
+  }
   const adjusters = abilityAdjusters(state, seat, source, ability);
   if (adjusters.length === 0) return refusalWith(check, [], x, openFilter);
   const ctx = { controller: seat, source: source.id, xUnannounced: true as const };
@@ -86,6 +95,40 @@ export function activationCostRefusal(
   return payable ? null : (refusal ?? 'none of its targets leaves a cost you can pay');
 }
 
+/** Whether a slot reads the mana value X announced for the ability (`ObjectFilter.manaValueX`). */
+function readsManaValueX(specs: readonly TargetSpec[]): boolean {
+  return specs.some((spec) => spec.what.kind === 'object' && spec.what.filter.manaValueX === true);
+}
+
+/** The values of X, smallest first, that leave each slot a legal target and a cost the player can pay. Only the mana values of possible targets can be one. */
+function manaValueXValues(
+  check: ActivationCheck,
+  specs: readonly TargetSpec[],
+  openFilter: boolean,
+): number[] {
+  const { state, seat, source, ability } = check;
+  const ctx = { controller: seat, source: source.id };
+  const least = ability.xNotZero === true ? 1 : 0;
+  const found = new Set<number>();
+  for (const spec of specs) {
+    if (spec.what.kind !== 'object' || spec.what.filter.manaValueX !== true) continue;
+    for (const target of legalTargets(state, spec, { ...ctx, xUnannounced: true })) {
+      if (target.kind !== 'object') continue;
+      const object = state.objects[target.id];
+      if (object === undefined) continue;
+      found.add(manaValueOfCost(derive(state, object).manaCost, object));
+    }
+  }
+  return [...found]
+    .filter((x) => x >= least)
+    .sort((a, b) => a - b)
+    .filter(
+      (x) =>
+        specs.every((spec) => legalTargets(state, spec, { ...ctx, x }).length >= 1) &&
+        activationCostRefusal(check, x, undefined, openFilter) === null,
+    );
+}
+
 /** The values of X the player can announce for "X target creatures" when the cost reads the targets (`payableXs`), or null when the largest one says it all. */
 export function payableActivationX(
   check: ActivationCheck,
@@ -93,6 +136,7 @@ export function payableActivationX(
   openFilter = false,
 ): IterableIterator<number> | null {
   const { state, seat, source, ability } = check;
+  if (readsManaValueX(specs)) return manaValueXValues(check, specs, openFilter).values();
   const ctx = { controller: seat, source: source.id };
   const reads = abilityAdjusters(state, seat, source, ability).length > 0;
   const least = ability.xNotZero === true ? 1 : 0;

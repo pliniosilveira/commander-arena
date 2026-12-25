@@ -1956,7 +1956,8 @@ export type IrCost = IrNode &
         // Kozilek, the Great Distortion (CR 202.3, 602.2b): "Discard a card with mana value X": the mana value of the spell the first target of the ability chose (the engine's `manaValueOfTarget`).
         readonly manaValueOfTarget?: true;
       }
-    | { readonly kind: 'exile'; readonly what: IrNoun }
+    // "Exile two creature cards from a single graveyard" (Night Soil, CR 404.1): the cards of any one player's graveyard.
+    | { readonly kind: 'exile'; readonly what: IrNoun; readonly singleGraveyard?: true }
     // "Put a creature card exiled with ~ into its owner's graveyard" (Shelob, Dread Weaver, CR 607.2a, 118.3): one card of the kind `what` names that the permanent exiled with its linked ability
     | { readonly kind: 'putLinkedExile'; readonly what: IrNoun }
     // "Put a card an opponent owns from exile into that player's graveyard" (Void Attendant, CR 108.3, 118.3): one face-up card in exile of the kind `what` names that an opponent owns

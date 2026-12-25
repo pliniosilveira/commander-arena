@@ -360,6 +360,11 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...during,
       });
     }
+    case 'ownShuffle': {
+      // Widespread Panic (CR 701.24): any player whose own spell or ability shuffles their library.
+      const blocked = missingFeatures(['trigger:ownShuffle']);
+      return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'ownShuffle' });
+    }
     case 'scries': {
       // "Whenever you scry" (Hylda deck, D-513, CR 701.22): the player is relative to the controller of the ability.
       const who = whoOf(t.actor);
@@ -1690,6 +1695,10 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
     return { selector: { kind: 'triggerPlayer' }, needs: ['selector:triggerPlayer'] };
   }
   if (more.length > 0) return null;
+  // Widespread Panic: the player who shuffled.
+  if (only.event === 'ownShuffle') {
+    return { selector: { kind: 'triggerPlayer' }, needs: ['selector:triggerPlayer'] };
+  }
   // CR 303.4m, 603.2b (Overencumbered): "that player" of "the beginning of combat on enchanted opponent's turn" is the player whose turn it is, the engine's trigger player.
   if (only.event === 'step' && only.enchantedPlayerTurn === true) {
     return { selector: { kind: 'triggerPlayer' }, needs: ['selector:triggerPlayer'] };
@@ -1804,6 +1813,7 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
       'activatesAbility',
       'tokenCreated',
       'scries',
+      'ownShuffle',
       'surveils',
       'milled',
       'rollsHighest',
@@ -3876,6 +3886,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:entersBattlefieldFromGraveyard',
   'trigger:entersBattlefieldFromYourGraveyard',
   'trigger:scries',
+  'trigger:ownShuffle',
   'trigger:surveils',
   'trigger:surveilsFirstEachTurn',
   'trigger:removesCounterWhileExiled',

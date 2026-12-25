@@ -62,6 +62,7 @@ import {
   PEACE_OFFERING_QUAD_JOINS,
   PEACE_OFFERING_TRIPLE_JOINS,
 } from './segment-peace-offering';
+import { POWER_HUNGRY_PAIR_JOINS } from './segment-power-hungry';
 import {
   CHOOSE_REDIRECT_DAMAGE_SPELL,
   PREVENT_REFLECT_PAIR_JOINS,
@@ -3469,6 +3470,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...SEIZE_CONTROL_PAIR_JOINS,
           ...SECRET_NUMBERS_PAIR_JOINS,
           ...REVEAL_UNTIL_PAIR_JOINS,
+          ...POWER_HUNGRY_PAIR_JOINS,
           ...AURA_TOKENS_EACH_PAIR_JOINS,
           ...REPEAT_UNLESS_PAIR_JOINS,
           ...KEYWORD_CARDS_PAIR_JOINS,
@@ -3485,6 +3487,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, EXILE_AT_RANDOM) && said(b, PLAY_THE_EXILED_CARD)) ||
         (said(a, CHOOSE_EXILED_WITH) && said(b, MAY_CAST_THAT_FREE)) ||
         (said(a, CHOOSE_GRAVEYARD_CARD_SENTENCE) && said(b, MAY_CAST_IT_THIS_TURN)) ||
+        // Jar of Eyeballs (CR 107.3c): the count "X, where X is ..." of the first sentence, the rest on the bottom in an order the player chooses.
+        (said(a, LOOK_TOP_X_WHERE) && said(b, PUT_HAND_REST_BOTTOM)) ||
         (said(a, LOOK_AT_TOP) &&
           (said(b, PUT_HAND_REST_BOTTOM) ||
             said(b, PUT_HAND_REST_TOP) ||

@@ -327,6 +327,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'morphReturn',
     // Issue 103: "Reveal cards from the top of your library until you reveal a creature card for each wild vote ... then shuffle the rest into your library" (`revealUntil` with `count` and `rest`).
     'revealUntilCount',
+    // Capricious Efreet: "Destroy one of them at random" (`destroy.oneAtRandomWith`).
+    'destroyOneAtRandom',
+    // Widespread Panic: "that player puts a card from their hand on top of their library" (`putFromHandOnTop.player`).
+    'putOnTopByPlayer',
     // "Reveal cards from the top of your library until you reveal X creature cards. Put all creature cards revealed this way into your graveyard, then put the rest on the bottom" (`revealUntil` with `put: 'graveyard'`).
     'revealUntilGraveyard',
     // Treasure Hunt (CR 701.20a, 608.2c): "Reveal cards ... until you reveal a nonland card, then put all cards revealed this way into your hand" (`revealUntil` with `rest: 'hand'`).
@@ -506,6 +510,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileFromGraveyardX',
     // CR 107.3a, 202.3 (Osgir, the Reconstructor): "{X}, {T}, Exile an artifact card with mana value X from your graveyard: ..." (`Cost` `exileFromGraveyard` whose filter says `manaValueX`, the card named by `moved` in the effect).
     'exileFromGraveyardManaValueX',
+    // Night Soil (CR 118.3, 404.1): "Exile two creature cards from a single graveyard" (`Cost` `exileFromGraveyard` with `singleGraveyard`).
+    'exileFromSingleGraveyard',
+    // Primal Vigor (CR 614.1a, 111.2): a doubling of the tokens every player would create (`tokensInstead` with `everyPlayer`).
+    'tokensInsteadEveryPlayer',
     // Issue 114 (Sphinx of the Revelation): "{W}{U}{U}, {T}, Pay X {E}: ..." (`Cost` `energy` with `countX`, CR 107.3a, 107.14, 602.2b).
     'energyCostX',
     // Issue 101: "{4}{B}{B}{B}, Discard X cards: ..." (`Cost` `discard` with `countX`, CR 107.3a, 602.2b).
@@ -1350,6 +1358,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'entersCausesTrigger',
     // D-513: "Whenever you scry" (CR 701.22).
     'scries',
+    // Widespread Panic (CR 701.24): a spell or ability making its controller shuffle.
+    'ownShuffle',
     // Galadriel group 1: "Whenever you surveil" (CR 701.25).
     'surveils',
     // CR 701.17a: "Whenever a player mills one or more creature cards".
@@ -4028,6 +4038,10 @@ export const ABILITY_FEATURES = [
   'morphReturn',
   /** "Reveal cards until you reveal a creature card for each wild vote. Put those creature cards onto the battlefield, then shuffle the rest into your library" (issue 103, CR 701.20, 701.24): the engine's `revealUntil` with `count` and `rest`. */
   'revealUntilCount',
+  /** "Destroy one of them at random" (Capricious Efreet, CR 701.8): the engine's `destroy` with `oneAtRandomWith`. */
+  'destroyOneAtRandom',
+  /** "That player puts a card from their hand on top of their library" (Widespread Panic, CR 401.4): the engine's `putFromHandOnTop` with `player`. */
+  'putOnTopByPlayer',
   /** "Reveal cards until you reveal X creature cards. Put all creature cards revealed this way into your graveyard, then put the rest on the bottom of your library in a random order" (Death Toll deck group B, CR 701.20, 401.4): the engine's `revealUntil` with `put: 'graveyard'`. */
   'revealUntilGraveyard',
   /** "Reveal cards from the top of your library until you reveal a nonland card, then put all cards revealed this way into your hand" (Treasure Hunt, CR 701.20a, 608.2c): the engine's `revealUntil` with `put: 'hand'` and `rest: 'hand'`. */
@@ -4208,6 +4222,10 @@ export const ABILITY_FEATURES = [
   'exileFromGraveyardX',
   /** "Exile an artifact card with mana value X from your graveyard" in the cost of an activated ability (Osgir, CR 107.3a, 202.3, 602.2b): an `exileFromGraveyard` cost whose filter says `manaValueX`. */
   'exileFromGraveyardManaValueX',
+  /** "Exile two creature cards from a single graveyard" in the cost of an activated ability (Night Soil, CR 118.3, 404.1): an `exileFromGraveyard` cost with `singleGraveyard`. */
+  'exileFromSingleGraveyard',
+  /** "If one or more tokens would be created, twice that many ... are created instead" (Primal Vigor, CR 614.1a, 111.2): `tokensInstead` in `double` mode with `everyPlayer`. */
+  'tokensInsteadEveryPlayer',
   /** "Pay X {E}" in the cost of an activated ability (issue 114, CR 107.3a, 107.14, 118.3, 602.2b): an `energy` cost with `countX`. */
   'energyCostX',
   /** "Discard X cards" in the cost of an activated ability (issue 101, CR 107.3a, 602.2b): a `discard` cost with `countX`. */
@@ -6247,6 +6265,8 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   morphSacrifice: true,
   morphReturn: true,
   revealUntilCount: true,
+  destroyOneAtRandom: true,
+  putOnTopByPlayer: true,
   revealUntilGraveyard: true,
   revealUntilRestHand: true,
   revealUntilEachPlayer: true,
@@ -6337,6 +6357,8 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   tapCostX: true,
   exileFromGraveyardX: true,
   exileFromGraveyardManaValueX: true,
+  exileFromSingleGraveyard: true,
+  tokensInsteadEveryPlayer: true,
   energyCostX: true,
   discardCostX: true,
   discardManaValueOfTarget: true,
@@ -6821,6 +6843,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   activatesAbility: true,
   entersCausesTrigger: true,
   scries: true,
+  ownShuffle: true,
   surveils: true,
   milled: true,
   rollsHighest: true,

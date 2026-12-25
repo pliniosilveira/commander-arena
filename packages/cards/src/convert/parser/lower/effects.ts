@@ -350,6 +350,7 @@ import { PLAYER_PUTS_GRAVEYARD_CARD_LOWERINGS } from './player-puts-graveyard-ca
 import { PLAYERS_PUT_FROM_HAND_LOWERINGS } from './players-put-from-hand';
 import { PLOTTED_LOWERINGS } from './plotted';
 import { POPULATE_LOWERINGS } from './populate';
+import { POWER_HUNGRY_LOWERINGS } from './power-hungry';
 import { PREPARE_LOWERINGS } from './prepare';
 import { PREVENT_DAMAGE } from './prevent';
 import { PREVENT_REFLECT_LOWERINGS } from './prevent-reflect';
@@ -5506,6 +5507,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...ENCHANTED_PLAYER_LOWERINGS,
   ...BLOCK_LIMIT_LOWERINGS,
   ...RETURN_CONTROL_LOWERINGS,
+  ...POWER_HUNGRY_LOWERINGS,
   ...PLANESWALKER_LOWERINGS,
   ...NATURE_BEAST_LOWERINGS,
   ...GUIDED_NATURE_LOWERINGS,

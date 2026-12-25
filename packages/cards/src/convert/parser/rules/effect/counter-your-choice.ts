@@ -141,7 +141,69 @@ export const EFFECT_THAT_PLAYER_MAY_PUT_OR_REMOVE_COUNTER = defineRule({
   },
 });
 
+/**
+ * `effect.put-or-remove-counter`: "put a plague counter on ~ or remove a plague counter from it" (Plague Boiler; CR 122.1, 608.2d): the controller chooses, as the effect resolves, to
+ * put one counter on the permanent with the ability or to remove one of the same kind from it; with none on it only the first can be chosen (an impossible option is not offered).
+ * Not read: a subject ("that player may", `effect.that-player-may-put-or-remove-counter`), "may", two kinds, a number other than one, another permanent, a trailing clause.
+ */
+const OR_ID = 'effect.put-or-remove-counter';
+export const EFFECT_PUT_OR_REMOVE_COUNTER = defineRule({
+  id: OR_ID,
+  family: 'effect',
+  leading: ['put'],
+  cites: ['CR 122.1 (Counters)', 'CR 608.2d (Resolving Spells and Abilities)'],
+  examples: [
+    'put a plague counter on ~ or remove a plague counter from it',
+    'put a charge counter on ~ or remove a charge counter from ~',
+  ],
+  rejects: [
+    'put a plague counter on ~',
+    'you may put a plague counter on ~ or remove a plague counter from it',
+    'put a plague counter on ~ or remove a charge counter from it',
+    'put two plague counters on ~ or remove a plague counter from it',
+    'put a plague counter on target creature or remove a plague counter from it',
+    'put a plague counter on ~ or remove a plague counter from target creature',
+    'put a plague counter on ~ or remove a plague counter from it and draw a card',
+    'put a plague counter on ~ and remove a plague counter from it',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      sequence(
+        pattern(/put an? ([a-z]+) counter on /iu),
+        operands(['noun.self'], OR_ID),
+        pattern(/ or remove an? ([a-z]+) counter from /iu),
+        operands(['noun.self', 'noun.it'], OR_ID),
+        pattern(/(?=\.|$)/u),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [put, onto, remove, from] = r.value.value;
+    const kind = (put[1] ?? '').toLowerCase();
+    if (kind === '' || kind !== (remove[1] ?? '').toLowerCase()) return fail(ctx, pos);
+    const span = r.value.span;
+    const counter: IrCounterSpec = { kind: 'counterSpec', name: kind, span, rule: OR_ID };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          OR_ID,
+          'putOrRemoveCounter',
+          {
+            counter,
+            count: { kind: 'number', value: 1, span },
+            objects: onto as IrNoun,
+            from: from as IrNoun,
+          },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const COUNTER_YOUR_CHOICE_EFFECT_RULES = [
+  EFFECT_PUT_OR_REMOVE_COUNTER,
   EFFECT_PUT_YOUR_CHOICE_OF_COUNTER,
   EFFECT_THAT_PLAYER_MAY_PUT_OR_REMOVE_COUNTER,
 ];

@@ -239,7 +239,7 @@ describe('"If one or more tokens would be created under your control, twice that
     // a kind of token: the engine's doubling names every token
     'If one or more creature tokens would be created under your control, twice that many of those tokens are created instead.',
     'If one or more tokens would be created under an opponent’s control, twice that many of those tokens are created instead.',
-    'If one or more tokens would be created, twice that many of those tokens are created instead.',
+    'If one or more creature tokens would be created, twice that many of those tokens are created instead.',
     'If an effect would create one or more creature tokens under your control, it creates twice that many of those tokens instead.',
   ])('is not read: %s', (text) => {
     expect(dropped(text, 'creature')).toMatchObject({ reason: 'unrecognised' });

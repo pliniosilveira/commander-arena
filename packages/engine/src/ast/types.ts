@@ -3547,6 +3547,11 @@ export type Cost =
        */
       readonly linked?: true;
       /**
+       * "{1}, Exile two creature cards from a single graveyard: ..." (Night Soil; CR 118.3, 404.1, 602.2b): the cards are those of any one player's graveyard, not only the
+       * activator's, all of the same one (`chooseCards.sameGraveyard`). Only in the cost of an activated ability that is no mana ability, with a fixed `count` of 2 or more.
+       */
+      readonly singleGraveyard?: true;
+      /**
        * "As an additional cost to cast this spell, you may exile a creature card from your graveyard" (Redemptor Dreadnought; CR 118.8, 601.2b, 601.2h): the caster may exile `count` (1)
        * cards of the kind `filter` names from their graveyard as the cost is paid, or none: the spell is castable without. Only an additional cost of a spell, with a `count` of 1. With
        * `linked` the card is exiled with the permanent the spell becomes (CR 607.2a: "a card exiled with it").
@@ -5044,6 +5049,11 @@ export type Effect =
       readonly kind: 'destroy';
       readonly objects: ObjectSelector;
       readonly cantBeRegenerated?: true;
+      /**
+       * "Destroy one of them at random" (Capricious Efreet; CR 608.2b, 701.8): `objects` and these name a pool (the targets still legal), of which one, picked by the seeded
+       * generator of the game, is destroyed. An indestructible one may be picked and then nothing is destroyed.
+       */
+      readonly oneAtRandomWith?: readonly ObjectRef[];
     }
   /**
    * CR 701.19a (Regenerate), D-120: "Regenerate [permanent]" creates a regeneration shield for each permanent
@@ -9874,7 +9884,12 @@ export type Effect =
    * controller chooses `count` cards from their hand (all of it when it holds fewer) and puts them on
    * top of their library in the order they choose, the first chosen on top.
    */
-  | { readonly kind: 'putFromHandOnTop'; readonly count: Amount }
+  | {
+      readonly kind: 'putFromHandOnTop';
+      readonly count: Amount;
+      /** "That player puts a card from their hand on top of their library" (Widespread Panic): the one player who chooses, instead of the controller. */
+      readonly player?: PlayerSelector;
+    }
   /**
    * "Put five cards from your graveyard on top of your library in any order" (Stillness in Motion, CR 401.4, 608.2d, 404.1): the controller chooses `count` cards of their own graveyard (all
    * of it when it holds fewer) and puts them on top of their library in the order they choose, the first chosen on top. The cards are public in the graveyard, the order is not.
@@ -11127,6 +11142,11 @@ export type Trigger =
    * the bottom, so at most the cards the library held), which `TargetSpec.upToTriggerAmount` and "that many" read.
    */
   | { readonly kind: 'scries'; readonly who: 'you' | 'opponent' | 'any' }
+  /**
+   * "Whenever a spell or ability causes its controller to shuffle their library" (Widespread Panic; CR 603.2, 701.24): any player whose own spell or ability makes them shuffle
+   * their library; "that player" is the one who shuffled. A shuffle another player's spell or ability makes them do does not count.
+   */
+  | { readonly kind: 'ownShuffle' }
   /**
    * "Whenever you give a gift" (CR 702.174c, 603.2; Jolly Gerbils): once each time the player `who` names (relative to the controller of this ability) gives a gift: an instant
    * or sorcery spell they control whose gift cost was paid resolves, or the gift triggered ability of a permanent they control resolves (the event `giftGiven`). What the gift
@@ -14620,7 +14640,13 @@ export type Replacement =
       readonly mode: 'thatMany' | 'plus' | 'plusOne' | 'plusThatMany' | 'swap';
       readonly token: Extract<TokenSpec, { readonly kind: 'preset' | 'custom' }>;
     }
-  | { readonly kind: 'tokensInstead'; readonly what: ObjectFilter; readonly mode: 'double' }
+  /** `everyPlayer` (Primal Vigor, "If one or more tokens would be created, ..."): the tokens any player would create, not only those of the permanent's controller (CR 614.1a, 111.2). */
+  | {
+      readonly kind: 'tokensInstead';
+      readonly what: ObjectFilter;
+      readonly mode: 'double';
+      readonly everyPlayer?: true;
+    }
   /**
    * "If one or more creature tokens would be created under your control, three times that many of those tokens are created instead." (Ojer Taq, Deepest Foundation; CR 614.1a, 614.5,
    * 111.2): as `double`, with three times as many: the tokens `what` matches stay what they are and are made three times over, there is no `token`. Applied once to one event (CR 614.5), so

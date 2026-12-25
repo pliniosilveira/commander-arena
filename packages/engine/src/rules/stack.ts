@@ -1172,7 +1172,8 @@ function finish(
         });
       }
       if (omen) {
-        const shuffled = shuffleLibrary(next, obj.owner);
+        // The spell shuffles its owner's library: its controller caused it (CR 112.2).
+        const shuffled = shuffleLibrary(next, obj.owner, [], controllerOf(next, obj));
         next = shuffled.state;
         events.push(...shuffled.events);
       }

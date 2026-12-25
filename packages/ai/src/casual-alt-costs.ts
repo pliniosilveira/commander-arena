@@ -31,6 +31,7 @@ import {
   type GameView,
   manaValue,
   type NamedAlternativeKind,
+  type ObjectId,
   type ObjectView,
 } from '@commander-arena/engine';
 import { PAY_LIFE_ABOVE } from './casual-permanents';
@@ -162,6 +163,29 @@ function graveyardKeepValue(o: ObjectView): number {
 }
 
 /**
+ * "Exile two creature cards from a single graveyard" (CR 404.1): the cards of one graveyard, an opponent's before the agent's own (those cards are lost to them), and of those the one
+ * whose cards the agent would keep least.
+ */
+function oneGraveyardToExile(view: GameView, d: ChooseCardsDecision): readonly ObjectId[] {
+  const owners = d.sameGraveyard ?? {};
+  const worth = (ids: readonly ObjectId[]): number =>
+    ids
+      .map((id) => {
+        const o = findObject(view, id);
+        return o === undefined ? 0 : graveyardKeepValue(o);
+      })
+      .sort((a, b) => a - b)
+      .slice(0, d.min)
+      .reduce((sum, v) => sum + v, 0);
+  const groups = [...new Set(d.legal.map((id) => owners[id]))].map((owner) => ({
+    mine: owner === view.viewer,
+    ids: d.legal.filter((id) => owners[id] === owner),
+  }));
+  groups.sort((a, b) => Number(a.mine) - Number(b.mine) || worth(a.ids) - worth(b.ids));
+  return groups[0]?.ids ?? [];
+}
+
+/**
  * The other cards an escape cost exiles (`chooseCards`, purpose 'exile', D-124): the `min` cards the agent wants
  * least, in the order the engine lists them when equal.
  */
@@ -178,7 +202,8 @@ export function chooseEscapeExile(view: GameView, d: ChooseCardsDecision): Actio
       .map((c) => c.id);
     return { kind: 'chooseCards', objects: d.legal.filter((id) => best.includes(id)) };
   }
-  const ranked = d.legal
+  const legal = d.sameGraveyard === undefined ? d.legal : oneGraveyardToExile(view, d);
+  const ranked = legal
     .map((id, index) => {
       const o = findObject(view, id);
       return {
