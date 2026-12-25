@@ -2,7 +2,7 @@
  * Conditions of stage P37 (D-180): "If you put a Cave onto the battlefield this way" (CR 608.2c: what an earlier instruction of the same text put
  * onto the battlefield was).
  */
-import { pattern, sequence } from '../../combinators';
+import { fail, pattern, sequence } from '../../combinators';
 import type { IrCondition } from '../../ir/types';
 import { defineRule, spanned } from '../registry';
 import { WHAT_IT_IS } from './recursion';
@@ -30,6 +30,8 @@ export const CONDITION_PUT_THIS_WAY = defineRule<IrCondition>({
     // D-412 (Danitha deck group 2, Town Greeter): the card went to the hand.
     'you put a Town card into your hand this way',
     'you put a land card into your hand this way',
+    // Vengeful Rebirth: "return ... to your hand".
+    'you return a nonland card to your hand this way',
     // Chandra, Chill of Compliance (CR 701.25a): the card went to the graveyard, after a surveil.
     'you put a noncreature, nonland card into your graveyard this way',
     'you put a Cave into your graveyard this way',
@@ -41,6 +43,9 @@ export const CONDITION_PUT_THIS_WAY = defineRule<IrCondition>({
     'you put a Banana onto the battlefield this way',
     'you put Caves onto the battlefield this way',
     'you put a Cave into their graveyard this way',
+    'you put a Cave to your hand this way',
+    'you return a Cave into your hand this way',
+    'you return a Cave to the battlefield this way',
     'you put a Cave into your hand',
     'you put a Cave into your hand this way.',
     'you put a Cave into their hand this way',
@@ -51,19 +56,22 @@ export const CONDITION_PUT_THIS_WAY = defineRule<IrCondition>({
   parse: (ctx, pos) => {
     const r = spanned(
       sequence(
-        pattern(/you put (?:a|an) /iu),
+        pattern(/you (put|return) (?:a|an) /iu),
         WHAT_IT_IS,
         // D-412: "into your hand this way" says where the card went (the lowering reads the card there, `objectMatches` with `inZone`).
         pattern(
-          / (onto the battlefield|into your hand|into your graveyard) this way(?![\p{L}\p{N}])/iu,
+          / (onto the battlefield|into your hand|into your graveyard|to your hand) this way(?![\p{L}\p{N}])/iu,
         ),
       ),
     )(ctx, pos);
     if (!r.ok) return r;
     const what = r.value.value[1];
+    const verb = r.value.value[0][1]?.toLowerCase();
     const where = r.value.value[2][1]?.toLowerCase();
+    // "Return" goes "to your hand" (Vengeful Rebirth) and "put" goes "into" or "onto"; the other pairs are no wording of this rule.
+    if ((verb === 'return') !== (where === 'to your hand')) return fail(ctx, pos);
     const zone =
-      where === 'into your hand'
+      where === 'into your hand' || where === 'to your hand'
         ? { zone: 'hand' as const }
         : where === 'into your graveyard'
           ? { zone: 'graveyard' as const }

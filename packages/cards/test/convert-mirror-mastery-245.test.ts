@@ -1,5 +1,5 @@
-// Avatar of Fury and Magus of the Vineyard (issue 245, Mirror Mastery). The REAL Oracle texts (the golden corpus's golden.jsonl) go through the grammar with no override and are
-// played at a table of three seats. Pins: CR 601.2f, 118.7a, 505.1, 603.2.
+// Avatar of Fury, Magus of the Vineyard and Vengeful Rebirth (issue 245, Mirror Mastery). The REAL Oracle texts (the golden corpus's golden.jsonl) go through the grammar with no override and are
+// played at a table of three seats. Pins: CR 601.2f, 118.7a, 505.1, 603.2, 608.2b, 608.2c.
 import { readFileSync } from 'node:fs';
 import type { CardDefinition } from '@commander-arena/engine';
 import { validateCard } from '@commander-arena/engine';
@@ -70,5 +70,38 @@ describe('Magus of the Vineyard', () => {
     g.passAll();
     expect(g.state.seats[1]?.manaPool.map((m) => m.color)).toEqual(['G', 'G']);
     expect(g.state.seats[0]?.manaPool).toEqual([]);
+  });
+});
+
+describe('Vengeful Rebirth', () => {
+  const game = (inGraveyard: string) => {
+    const card = real('Vengeful Rebirth');
+    return scenario({ seats: 3 })
+      .define(card)
+      .seat(0)
+      .hand(card.name)
+      .graveyard(inGraveyard)
+      .battlefield('Mountain', 'Mountain', 'Mountain', 'Forest', 'Forest', 'Forest')
+      .seat(1)
+      .battlefield('Grizzly Bears')
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+  };
+  test('returns a nonland card and deals its mana value in damage, then exiles itself', () => {
+    const g = game('Grizzly Bears');
+    g.act(0).cast('Vengeful Rebirth', { targets: ['Grizzly Bears[0]', { player: 2 }], pay: true });
+    g.passAll();
+    expect(g.state.seats[0]?.hand.length).toBe(1);
+    g.expect.life(2, 38);
+    g.expect.zone('Vengeful Rebirth', 'exile');
+  });
+
+  test('a land card is returned and deals no damage', () => {
+    const g = game('Island');
+    g.act(0).cast('Vengeful Rebirth', { targets: ['Island', { player: 2 }], pay: true });
+    g.passAll();
+    g.expect.life(2, 40);
+    g.expect.zone('Vengeful Rebirth', 'exile');
+    expect(g.state.seats[0]?.hand.length).toBe(1);
   });
 });
