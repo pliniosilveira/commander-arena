@@ -48,7 +48,11 @@ export function specMessage(spec: DeckSpec): string {
     'Build a deck for a story battle in the campaign mode. Nobody will read your reply or answer questions: decide everything yourself, then call finish.',
     `The deck: ${spec.description.trim()}`,
   ];
-  if (spec.commander !== undefined) lines.push(`Commander: ${spec.commander}`);
+  if (spec.commander !== undefined) {
+    lines.push(
+      `Commander: ${spec.commander}. If it cannot be a commander (most planeswalkers cannot) or the game does not support it, choose a supported legendary creature of the same colors that fits the story, and put ${spec.commander} among the other cards if it is supported.`,
+    );
+  }
   lines.push(
     spec.boss === true
       ? `A boss battle: a strong, focused deck, with at most ${count(limits.maxGameChangers, 'Game Changer')} and ${count(limits.maxTutors, 'tutor')} (none is fine).`
@@ -66,6 +70,25 @@ export function specMessage(spec: DeckSpec): string {
 }
 
 const NUDGE = 'Nobody can answer you. Make the deck ready with what you have and call finish now.';
+
+/**
+ * Why a finished deck cannot be played: empty when it can. Stricter than legality (support and the caps count too), but not
+ * `report.ready`: a deck short of a job (9 ramp cards of 10) is weaker, not unplayable, and `finish` allows it.
+ */
+function playProblems(report: DeckReport): string[] {
+  const problems = report.issues.filter((i) => i.severity === 'error').map((i) => i.message);
+  if (report.unsupported.length > 0) {
+    problems.push(`the game cannot play ${report.unsupported.map((c) => c.name).join(', ')}.`);
+  }
+  if (report.tooManyGameChangers) {
+    problems.push(`too many Game Changers: ${report.gameChangers.join(', ')}.`);
+  }
+  if (report.tooManyTutors) problems.push(`too many tutors: ${report.tutors.join(', ')}.`);
+  return problems;
+}
+
+const repairMessage = (problems: readonly string[]) =>
+  `The deck you finished cannot be played: ${problems.join(' ')} Fix this (choose another commander if the commander is the problem), then call finish again.`;
 
 export async function buildDeckFromSpec(options: {
   readonly api: BuilderApi;
@@ -89,12 +112,22 @@ export async function buildDeckFromSpec(options: {
   let result = await turn(specMessage(options.spec));
   // Claude stopped without finishing (it asked something, or ran out of steps): one nudge, then give up.
   if (result.finished === null && result.problem === null) result = await turn(NUDGE);
+  // Finished, but unplayable: Claude hears why, once.
+  const wrong = options.session.current;
+  if (result.finished !== null && result.problem === null && wrong !== null) {
+    const problems = playProblems(wrong.report);
+    if (problems.length > 0) result = await turn(repairMessage(problems));
+  }
   const current = options.session.current;
   if (result.finished === null || current === null) {
     return { ok: false, problem: result.problem ?? 'Claude did not finish the deck.' };
   }
-  if (!current.report.ready) {
-    return { ok: false, problem: 'The deck Claude finished is not ready to play.' };
+  const problems = playProblems(current.report);
+  if (problems.length > 0) {
+    return {
+      ok: false,
+      problem: `The deck Claude finished cannot be played: ${problems.join(' ')}`,
+    };
   }
   return {
     ok: true,

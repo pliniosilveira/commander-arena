@@ -5,7 +5,7 @@
  */
 import type { ScryfallClient } from '@commander-arena/cards';
 import { useEffect, useRef, useState } from 'react';
-import { commanderNamesOf } from '../../campaign/deck';
+import { commanderNamesOf, sameCard } from '../../campaign/deck';
 import { dollars } from '../../campaign/estimate';
 import type { PendingBattle } from '../../campaign/schema';
 import { awaitsBossChoice } from '../../campaign/world';
@@ -70,9 +70,12 @@ export function BattleCard({
       <p className="cmp-battle-kind">{spec.boss ? 'Boss battle' : 'Battle'}</p>
       <h3 id="cmp-battle-h">{spec.title}</h3>
       <p>{spec.enemy}</p>
-      {spec.commander !== null && (
-        <p className="cmp-help">The enemy's commander: {spec.commander}</p>
-      )}
+      {/* The builder replaces a commander the rules or the engine refuse: then the built deck shows the real one. */}
+      {spec.commander !== null &&
+        (pending.deck === null ||
+          commanders.some((name) => sameCard(spec.commander ?? '', name))) && (
+          <p className="cmp-help">The enemy's commander: {spec.commander}</p>
+        )}
 
       {pending.deck === null &&
         (busy || (canPrepare && prepared.current !== pending.scene) ? (

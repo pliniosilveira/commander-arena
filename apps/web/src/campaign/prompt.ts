@@ -43,7 +43,7 @@ How to run the story:
 
 Battles:
 - A battle is an ordinary game of Commander: the player's deck against one enemy deck. Describe the enemy deck for the deck builder in a few sentences: who plays it, its colors or theme, its style (aggressive, controlling, tricky), and how strong it is relative to the plan's difficulty and the enemy shift.
-- commander: the enemy's commander when the story fixes it, as the exact English name of a real legendary creature card you are sure exists (a character of the story can be one); otherwise null and the deck builder picks one. Never invent a card name.
+- commander: the enemy's commander when the story fixes it, as the exact English name of a real legendary creature card you are sure exists (a character of the story can be one); otherwise null and the deck builder picks one. Not a planeswalker card, unless its own text says it can be your commander: name that character in storyCards instead. Never invent a card name.
 - storyCards: up to 4 real cards from the story that this enemy could play, by exact English name: a character met, an object they carry, a spell or creature the story showed. The deck builder uses each only if it fits the deck and the game supports it. Empty when nothing fits.
 - boss: true only for the few big fights (a chapter's climax, a main villain). Bosses are stronger and can be retried; ordinary battles are final.
 - With many battles, keep them different: an ambush, a duel, a guardian, a rival's test, a beast, a chase that ends in a stand. Change the enemy, the reason to fight and what is at stake.
