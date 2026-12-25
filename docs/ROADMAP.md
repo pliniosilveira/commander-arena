@@ -529,7 +529,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Ward costs with three parts, or a sacrifice or a discard beside a mana cost, are not read.
 - `noun.subtype-pair` reads two creature types in the plural joined by "and" with "you control" for both; "other", a third type and another controller are not read.
 - Afflict is the only keyword with a number that can be granted besides landwalk: `toxic`, `annihilator`, `bushido` and the other keywords with a parameter are refused in a grant.
-- Setting a land to a basic land type runs as an effect only: the static ("Each land is a Swamp in addition to its other land types") is refused; "in addition to its other land types" is not read.
+- Setting a basic land type runs as an effect or an Aura's colorless-land static only: group statics ("Each land is a Swamp") are refused; "in addition to its other land types" is not read.
 - Other land types (a Desert, a Gate) cannot be set, and the dependencies of CR 613.8 between layer 4 effects (Blood Moon with Urborg) are not modelled.
 - `combatDamagedBy` reads the source's card types, subtypes and controller only: "by a nontoken creature", "by a creature with power 4 or greater", "by a white creature" and "an opponent was dealt combat damage by ..." are not read.
 - The log has no amount of damage by kind.

@@ -5,7 +5,7 @@
  */
 
 import type { CardFace } from '../cards/definition';
-import { CARD_TYPES, COLORS, SUPERTYPES } from '../characteristics';
+import { BASIC_LAND_TYPES, CARD_TYPES, COLORS, SUPERTYPES } from '../characteristics';
 import { GRANTABLE_KEYWORDS } from './features';
 import type { ObjectFilter, StaticEffect } from './types';
 import { checkStaticSubject } from './validate-attach';
@@ -654,6 +654,24 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
             'supertypes are added: the static is additive (CR 205.4a)',
           );
         }
+      }
+      // CR 305.7: a static that replaces the land types with basic ones is run only for the permanent an Aura is attached to, made a land and nothing else.
+      if (
+        s.additive !== true &&
+        Array.isArray(s.subtypes) &&
+        s.subtypes.some((t) => Object.hasOwn(BASIC_LAND_TYPES, t)) &&
+        !(
+          (s.subject as { kind?: unknown } | undefined)?.kind === 'attached' &&
+          s.subtypes.every((t) => Object.hasOwn(BASIC_LAND_TYPES, t)) &&
+          s.types?.length === 1 &&
+          s.types[0] === 'land'
+        )
+      ) {
+        issue(
+          out,
+          `${path}.subtypes`,
+          'basic land types replace the land types only for an attached permanent that becomes a land (CR 305.7)',
+        );
       }
       if (s.subtypes !== undefined) {
         if (!Array.isArray(s.subtypes) || s.subtypes.length === 0) {
