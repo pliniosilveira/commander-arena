@@ -36,6 +36,8 @@ import {
   opponentsOf,
   patchObject,
   patchSeat,
+  playerToLeftOf,
+  playerToRightOf,
   seatsInOrder,
   setSeat,
   turnOrderRank,
@@ -7923,11 +7925,14 @@ function runEffect(
 
     case 'eachPlayerChoosesFromNext': {
       // CR 101.4, 608.2d, 613.1b (Order of Succession): from the controller around the table in the chosen direction, the next seats for `left`, the previous ones for `right`.
-      const n = state.seats.length;
-      const step = effect.direction === 'left' ? 1 : -1;
-      const seats = Array.from({ length: n }, (_, i) => (res.controller + step * i + n) % n).filter(
-        (seat) => state.seats[seat]?.hasLost === false,
-      );
+      // Physical seats (CR 803.1b): a reversed turn order does not change who is to the left.
+      const next = effect.direction === 'left' ? playerToLeftOf : playerToRightOf;
+      const seats = [res.controller];
+      let seat = next(state, res.controller);
+      while (seat !== null && !seats.includes(seat)) {
+        seats.push(seat);
+        seat = next(state, seat);
+      }
       return done(
         state,
         [],
