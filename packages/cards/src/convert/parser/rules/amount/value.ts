@@ -1556,6 +1556,7 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the number of cards put into their graveyard from anywhere this turn',
     // CR 120.2a: the opponents a source dealt combat damage to this turn.
     'where X is the number of your opponents who were dealt combat damage by ~ or a Dragon this turn',
+    'where X is the number of opponents that were dealt combat damage this turn',
     'where X is the number of players who control more lands than you',
     'where X is the number of players who control at least two more lands than you',
     // Priest of the Blessed Graf (CR 102.2): the other players, who are opponents.
@@ -1629,6 +1630,7 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the mana spent to cast it',
     'where X is your life',
     'where X is the amount of life you gain',
+    'where X is the number of opponents that were dealt damage this turn',
     'where X is the number of your opponents who was dealt combat damage by ~ this turn',
     'where X is the number of your opponents who were dealt combat damage by ~ or a Dragon',
     'where X is the number of creatures who lost life this turn',

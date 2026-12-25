@@ -3975,6 +3975,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'creaturesAttackedThisTurn':
     case 'creaturesDealtCombatDamageThisTurn':
     case 'opponentsAttackedThisTurn':
+    case 'opponentsCombatDamagedThisTurn':
     case 'energyPaidOrLostThisTurn':
     case 'lifeGainedThisTurn':
     case 'controllerLifeLostThisTurn':
@@ -5019,6 +5020,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
     case 'creaturesAttackedThisTurn':
     case 'creaturesDealtCombatDamageThisTurn':
     case 'opponentsAttackedThisTurn':
+    case 'opponentsCombatDamagedThisTurn':
     case 'energyPaidOrLostThisTurn':
       break;
     case 'damageToThisThisTurn':
@@ -17740,6 +17742,30 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         }
       }
       break;
+    case 'exileThenControllersRevealUntil': {
+      // CR 701.13, 701.20a (Divergent Transformations): the permanents exiled, and the cards revealed from a library (no zone, controller or owner).
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      checkFilter(e.reveal, `${path}.reveal`, out);
+      if (
+        filterSome(
+          e.reveal,
+          (g) =>
+            g.zone !== undefined ||
+            g.controller !== undefined ||
+            g.owner !== undefined ||
+            g.stackKind !== undefined ||
+            g.other !== undefined ||
+            readsCombatOrSource(g),
+        )
+      ) {
+        issue(
+          out,
+          `${path}.reveal`,
+          'no zone, controller, owner, stackKind, other, or anything read from the game',
+        );
+      }
+      break;
+    }
     case 'shuffleOwnedRevealUntil': {
       // CR 701.24, 701.20a, 110.2a (Collision of Realms): the players, the permanents they own that are shuffled in (`what`, `ifShuffled`: filters of the battlefield, whose owner is the
       // player; no zone, controller or owner of their own) and the cards revealed from a library (no zone, controller or owner either).

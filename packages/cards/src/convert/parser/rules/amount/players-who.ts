@@ -82,7 +82,28 @@ const NUMBER_OF_PLAYERS_WHO_CONTROL_MORE: Parser<IrAmount> = (ctx, pos) => {
   };
 };
 
+/**
+ * "the number of opponents that were dealt combat damage this turn" (Tymna the Weaver; CR 510.2, 120.2a): the opponents dealt combat damage by any source, one who has left the game too, so
+ * it is not the `playerCount` of the selector (which names players still in the game). "that" or "who". Not read: "by ..." a source, "your opponents" (that wording is the selector's).
+ */
+const NUMBER_OF_OPPONENTS_DAMAGED: Parser<IrAmount> = (ctx, pos) => {
+  const r = pattern(
+    new RegExp(
+      `the number of opponents (?:that|who) were dealt combat damage this turn${BOUNDARY}`,
+      'iu',
+    ),
+  )(ctx, pos);
+  return r.ok
+    ? {
+        ok: true,
+        value: { kind: 'opponentsCombatDamagedThisTurn', span: { start: pos, end: r.pos } },
+        pos: r.pos,
+      }
+    : r;
+};
+
 export const NUMBER_OF_PLAYERS_WHO: Parser<IrAmount> = choice(
+  NUMBER_OF_OPPONENTS_DAMAGED,
   NUMBER_OF_PLAYERS_WHO_LOST_OR_DAMAGED,
   NUMBER_OF_PLAYERS_WHO_CONTROL_MORE,
 );
