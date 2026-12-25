@@ -6,7 +6,7 @@
 import type { Action, ChooseOptionDecision, GameView } from '@commander-arena/engine';
 
 /** The nearest seat still in the game from `seat`, one step at a time by `step` (+1 left, -1 right), or null when no other is left. */
-function nearest(view: GameView, seat: number, step: 1 | -1): number | null {
+export function nearestSeat(view: GameView, seat: number, step: 1 | -1): number | null {
   const n = view.seats.length;
   for (let i = 1; i < n; i += 1) {
     const id = (((seat + step * i) % n) + n) % n;
@@ -19,7 +19,7 @@ export function chooseDirection(view: GameView, d: ChooseOptionDecision): Action
   let best: string | undefined;
   let bestLife = Number.POSITIVE_INFINITY;
   for (const option of d.options) {
-    const seat = nearest(view, d.seat, option === 'left' ? 1 : -1);
+    const seat = nearestSeat(view, d.seat, option === 'left' ? 1 : -1);
     const life = seat === null ? Number.POSITIVE_INFINITY : (view.seats[seat]?.life ?? 0);
     if (best === undefined || life < bestLife) {
       best = option;

@@ -28,6 +28,7 @@ import { chooseProtectionCardType, chooseProtectionColor } from './casual-protec
 import { choosePumpChange } from './casual-pump-choice';
 import { chooseResolvingCardType } from './casual-resolving-type';
 import { chooseReturnUnlessDraw } from './casual-return-unless-draw';
+import { chooseSuccessionDirection } from './casual-succession';
 import { chooseTwoColors } from './casual-two-colors';
 import { chooseTwoPlayers, drainsOtherChosenPlayer } from './casual-two-players';
 import { isLand, ownCommandZone, ownHand } from './casual-view';
@@ -233,7 +234,12 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   if (d.purpose === 'dungeon') return chooseDungeon(d);
   if (d.purpose === 'attackTarget') return chooseAttackTargetAnswer(view, d);
   // CR 608.2d: "+2/-2 or -2/+2" (casual-pump-choice.ts).
-  if (d.purpose === 'effect') return choosePumpChange(view, d) ?? chooseOfferedInstruction(d);
+  if (d.purpose === 'effect')
+    return (
+      chooseSuccessionDirection(view, d) ?? // Order of Succession (casual-succession.ts)
+      choosePumpChange(view, d) ??
+      chooseOfferedInstruction(d)
+    );
   // CR 122.1, 122.5, 608.2d: the counter to remove or move next (casual-counter-pick.ts).
   if (d.purpose === 'counterPick') return chooseCounterPick(view, d);
   // CR 702.136a (D-185): the counter or haste of riot.

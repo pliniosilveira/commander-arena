@@ -787,6 +787,7 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
             f.attackingOrBlocking !== undefined ||
             f.blocking !== undefined ||
             f.blockingAttached !== undefined ||
+            f.blockedBySource !== undefined ||
             f.unblocked !== undefined,
         )
       ) {

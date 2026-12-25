@@ -2399,6 +2399,8 @@ export type Instruction =
        * `takes` keeps each choice with the player it is for, and once none is left they are all given at once.
        */
       readonly fromRight?: true;
+      /** With `fromRight` (`eachPlayerChoosesFromNext`): each player of `seats` chooses their own, from the next player this way. */
+      readonly fromNext?: 'left' | 'right';
       readonly takes?: readonly { readonly taker: SeatId; readonly object: ObjectId }[];
       /** `chooseOnePerOpponentDestroy` with `greatest`: the choice for each opponent is limited to their permanents with the greatest value of this stat among the candidates. */
       readonly greatest?: 'power' | 'toughness' | 'manaValue';
@@ -3027,9 +3029,11 @@ export type Instruction =
    */
   | {
       readonly kind: 'arrange';
-      readonly purpose: 'scry' | 'surveil' | 'reorder' | 'bottom';
+      readonly purpose: 'scry' | 'surveil' | 'reorder' | 'bottom' | 'redraw';
       readonly seat: SeatId;
       readonly count: number;
+      /** `redraw` (`lookPayLifeRedraw`): the life each new look costs. */
+      readonly life?: number;
       readonly libraryOf?: SeatId;
       readonly cards?: readonly ObjectId[];
       readonly arranged: {

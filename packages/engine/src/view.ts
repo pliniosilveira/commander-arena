@@ -743,6 +743,7 @@ export interface GameView {
       | 'surveil'
       | 'reorder'
       | 'bottom'
+      | 'redraw'
       | 'splice';
     readonly sourceName: string;
   };

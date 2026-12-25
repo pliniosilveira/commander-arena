@@ -460,6 +460,8 @@ export interface IrFilter {
   readonly blocking?: true;
   /** "creature that's blocking equipped creature" (Plasma Caster, CR 509.1g, 301.5): a creature blocking the creature the source Equipment or Aura is attached to. */
   readonly blockingAttached?: true;
+  /** "target creature it's blocking" (Serene Master, CR 509.1g): a creature the source is declared as a blocker of. */
+  readonly blockedBySource?: true;
   /** "unblocked creatures" (Inkfathom Witch, CR 509.1h): attackers no creature blocked, once the blockers are declared. */
   readonly unblocked?: true;
   /**
@@ -1565,6 +1567,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'thatPlayerControlsAtLeast'; readonly of: IrNoun; readonly count: number }
     // "defending player controls more lands than you" (Aerial Surveyor, CR 508.5, 603.4): the defending player of the attacking creature the ability belongs to
     | { readonly kind: 'defendingPlayerHasMore'; readonly stat: 'lands' | 'creatures' }
+    // CR 508.5 (Hooded Horror): "defending player controls the most creatures or is tied for the most".
+    | { readonly kind: 'defendingPlayerControlsMostCreatures' }
     // "it isn't that player's turn" (Tataru Taru, CR 603.4, 500.1): the player the event of a trigger is about is (or, negated, is not) the active player
     | { readonly kind: 'thatPlayersTurn'; readonly negated: boolean }
     // "that player attacked you during their last turn" (O-Kagachi, CR 508.6, 603.4): the player the event of a trigger is about declared attackers at the controller in their last turn

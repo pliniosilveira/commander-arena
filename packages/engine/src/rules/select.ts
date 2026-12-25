@@ -429,6 +429,14 @@ export function matchesFilter(
     ...(filter.blocking === true || (filter.anyOf?.some((m) => m.blocking === true) ?? false)
       ? { blockers: (state.combat?.blocks ?? []).map((b) => b.blocker) }
       : {}),
+    ...(filter.blockedBySource === true ||
+    (filter.anyOf?.some((m) => m.blockedBySource === true) ?? false)
+      ? {
+          attackersBlockedBySource: (state.combat?.blocks ?? [])
+            .filter((b) => b.blocker === ctx.source)
+            .map((b) => b.attacker),
+        }
+      : {}),
     ...(filter.blockingAttached === true ||
     (filter.anyOf?.some((m) => m.blockingAttached === true) ?? false)
       ? { blockersOfAttached: blockersOfAttached(state, ctx.source) }
@@ -633,6 +641,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.notAttacking === true ||
     f.blocking === true ||
     f.blockingAttached === true ||
+    f.blockedBySource === true ||
     f.unblocked === true ||
     f.attackingYou !== undefined ||
     f.attackingOpponents !== undefined ||

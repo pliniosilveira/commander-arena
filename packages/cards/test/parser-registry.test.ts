@@ -338,6 +338,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Plasma Caster: the creature blocking the creature the Equipment is attached to.
   'noun.target-creature-blocking-attached': permanent((e) => `Pay {E}{E}: Choose ${e}. Exile it.`),
+  // Serene Master: the creature the source is blocking, read by the exchange of power.
+  'noun.target-creature-it-blocks': permanent(
+    (e) => `Whenever ~ blocks, exchange its power and the power of ${e} until end of combat.`,
+  ),
   'noun.enchanted-opponent': permanent((e) => `When ~ enters, ${e} creates a Junk token.`),
   'effect.player-creates-three-tokens': permanent((e) => `When ~ enters, ${e}.`),
   'noun.the-chosen-creature': permanent((e) => `Pay {E}{E}: Choose target creature. Exile ${e}.`),
@@ -2891,6 +2895,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.opponents-control-at-least': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.defending-player-more': permanent(
     (e) => `Whenever ~ attacks, if ${e}, you gain 1 life.`,
+  ),
+  // Hooded Horror: an "as long as" of the attacker itself.
+  'condition.defending-player-most-creatures': permanent(
+    (e) => `~ can't be blocked as long as ${e}.`,
   ),
   'condition.that-player-more-lands': permanent(
     (e) => `Whenever a land an opponent controls enters, if ${e}, you gain 1 life.`,

@@ -451,3 +451,19 @@ describe('waiting messages', () => {
     expect(waitingText(viewOf(null))).toBeNull();
   });
 });
+
+describe('a redraw (Lim-Dûl’s Vault)', () => {
+  const decision = { purpose: 'redraw', piles: ['top', 'bottom'] } as const;
+  const [a, b, c]: [ObjectId, ObjectId, ObjectId] = ['o1', 'o2', 'o3'];
+
+  test('the cards are never split: moving one moves them all, in their order', () => {
+    const start: Arrangement = { top: [a, b, c], other: [] };
+    const moved = placeCard(start, decision, b, 'other', 0);
+    expect(moved).toEqual({ top: [], other: [a, b, c] });
+    expect(placeCard(moved, decision, a, 'top', 0)).toEqual(start);
+  });
+
+  test('with no life to pay there is no second pile', () => {
+    expect(hasOtherPile({ purpose: 'redraw', piles: ['top'] })).toBe(false);
+  });
+});

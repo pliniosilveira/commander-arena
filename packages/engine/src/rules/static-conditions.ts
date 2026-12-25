@@ -10,7 +10,7 @@
  */
 import type { Condition, PlayerSelector } from '../ast/types';
 import type { SeatId } from '../ids';
-import { getSeat, opponentsOf, seatsInOrder } from '../state/ops';
+import { getSeat, objectsInZone, opponentsOf, seatsInOrder } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import {
   attachedControlledByAnother,
@@ -73,6 +73,24 @@ function playersOf(state: GameState, selector: PlayerSelector, source: GameObjec
     default:
       return [];
   }
+}
+
+/**
+ * CR 508.5, 509.1b (Hooded Horror): no player in the game controls more creatures than the player `source` is attacking. Creatures are counted by their types (layers 1, 4 and 5) and
+ * controllers (layer 2), so no layer 7 effect changes the answer (CR 613.8).
+ */
+export function defendingPlayerHasMostCreatures(state: GameState, source: GameObject): boolean {
+  const [defending] = playersOf(state, { kind: 'defendingPlayer' }, source);
+  if (defending === undefined) return false;
+  const counts = new Map<SeatId, number>();
+  for (const id of objectsInZone(state, 'battlefield')) {
+    const obj = state.objects[id];
+    if (obj === undefined || !typeViewOf(state, obj).types.includes('creature')) continue;
+    const seat = controllerOf(state, obj);
+    counts.set(seat, (counts.get(seat) ?? 0) + 1);
+  }
+  const mine = counts.get(defending) ?? 0;
+  return [...counts.values()].every((n) => n <= mine);
 }
 
 /** Whether `condition` holds for `source`, the permanent whose static ability it conditions. */
@@ -180,6 +198,8 @@ export function staticConditionHolds(
       return blockingOrBlockedByHolds(state, condition, source);
     case 'attackingAlone': // CR 506.5 (Security Bypass): the combat in progress, which no layer changes
       return attackingAloneHolds(state, condition, source);
+    case 'defendingPlayerControlsMostCreatures':
+      return defendingPlayerHasMostCreatures(state, source);
     case 'attachedControlledByAnother': // CR 303.4e, 613.1b (Dog Umbra): the controllers of the source and its host, after layer 2
       return attachedControlledByAnother(state, source);
     case 'spellsCastThisTurn': // CR 601.2i (Lyse Hext): the turn log, which no layer changes

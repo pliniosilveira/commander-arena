@@ -9,7 +9,8 @@
  * `other` (a scry's bottom pile, the last card becomes the bottom card; a surveil's graveyard; a
  * reorder has none). The one pile of a reorder, and of the `bottom` purpose (D-324, "the rest on
  * the bottom of your library in any order", CR 401.4), is kept in `top` here; `arrangeAction` sends
- * the cards of the bottom one to `other`, where the engine wants them.
+ * the cards of the bottom one to `other`, where the engine wants them. A `redraw` (Lim-Dûl's Vault) has
+ * two piles that are never split: moving one card moves them all.
  */
 import type { Action, ArrangeCardsDecision, ObjectId } from '@commander-arena/engine';
 import { ordinal } from './cards-picker';
@@ -26,6 +27,11 @@ export interface Arrangement {
 
 type Looked = Pick<ArrangeCardsDecision, 'cards' | 'purpose' | 'libraryOf'>;
 
+/** The purpose, with the piles on offer when the caller has them (a redraw loses its second pile when no life can be paid). */
+type Purposed = Pick<ArrangeCardsDecision, 'purpose'> & {
+  readonly piles?: ArrangeCardsDecision['piles'];
+};
+
 export const NO_ARRANGEMENT: Arrangement = { top: [], other: [] };
 
 /** Everything stays on top, in the order it was looked at. */
@@ -33,8 +39,9 @@ export function defaultArrangement(decision: Pick<ArrangeCardsDecision, 'cards'>
   return { top: decision.cards, other: [] };
 }
 
-/** True when the decision has a second pile (a scry or a surveil; a reorder and the bottom have one pile only). */
-export function hasOtherPile(decision: Pick<ArrangeCardsDecision, 'purpose'>): boolean {
+/** True when the decision has a second pile (a scry, a surveil or a redraw; a reorder and the bottom have one pile only). */
+export function hasOtherPile(decision: Purposed): boolean {
+  if (decision.purpose === 'redraw') return decision.piles?.includes('bottom') ?? true;
   return decision.purpose === 'scry' || decision.purpose === 'surveil';
 }
 
@@ -57,7 +64,9 @@ export function pileHint(decision: Pick<ArrangeCardsDecision, 'purpose'>, pile: 
   }
   return decision.purpose === 'surveil'
     ? 'They enter your graveyard in this order; the last one ends on top.'
-    : 'The last card is the bottom card of your library.';
+    : decision.purpose === 'redraw'
+      ? 'Pay 1 life: all go to the bottom, then you look at the next cards.'
+      : 'The last card is the bottom card of your library.';
 }
 
 const piles = (a: Arrangement, pile: Pile): readonly ObjectId[] =>
@@ -96,13 +105,17 @@ export function moveWithin(a: Arrangement, id: ObjectId, step: -1 | 1): Arrangem
 /** Puts a card into `pile` at `index` (clamped); the card leaves the pile it was in. */
 export function placeCard(
   a: Arrangement,
-  decision: Pick<ArrangeCardsDecision, 'purpose'>,
+  decision: Purposed,
   id: ObjectId,
   pile: Pile,
   index: number,
 ): Arrangement {
   const at = locate(a, id);
   if (at === null || (pile === 'other' && !hasOtherPile(decision))) return a;
+  // A redraw keeps the cards together: all of them change pile, in the order they are in.
+  if (decision.purpose === 'redraw' && at.pile !== pile) {
+    return withPile(withPile(NO_ARRANGEMENT, pile, piles(a, at.pile)), at.pile, []);
+  }
   const without: Arrangement = {
     top: a.top.filter((c) => c !== id),
     other: a.other.filter((c) => c !== id),
@@ -119,7 +132,7 @@ export function placeCard(
  */
 export function dropCard(
   a: Arrangement,
-  decision: Pick<ArrangeCardsDecision, 'purpose'>,
+  decision: Purposed,
   id: ObjectId,
   pile: Pile,
   at: number,
@@ -191,6 +204,8 @@ export function arrangePrompt(decision: Looked): string {
       return decision.libraryOf === undefined
         ? `Look at the top ${plural(n, 'card')}: put them back in any order.`
         : `Look at the top ${plural(n, 'card')} of that player's library: put them back in any order.`;
+    case 'redraw':
+      return `Look at the top ${plural(n, 'card')}: keep them all on top in any order, or put them all on the bottom for 1 life.`;
     case 'bottom':
       return n === 1
         ? 'Put the card on the bottom of your library.'
