@@ -182,6 +182,7 @@ import {
   answerResolutionProtectionCardType,
   answerResolutionProtectionColor,
   answerResolutionProtector,
+  answerResolutionRedistribute,
   answerResolutionRemoveCounters,
   answerResolutionReplacement,
   answerResolutionReselect,
@@ -818,6 +819,11 @@ function answerChooseOption(
     // Issue 81 (Dack Fayden): the opponent the controller chose for a permanent.
     if (!d.options.includes(option)) return fail('That is not one of the options');
     return finishResolutionAnswer(answerResolutionAssign(state, option));
+  }
+  if (d.purpose === 'redistributeLife') {
+    // Reverse the Sands: the life total the controller chose for a player.
+    if (!d.options.includes(option)) return fail('That is not one of the options');
+    return finishResolutionAnswer(answerResolutionRedistribute(state, option));
   }
   if (d.purpose === 'effect') {
     // CR 608.2d (D-175): the instruction of a resolving effect that the controller chose among the ones it offered.

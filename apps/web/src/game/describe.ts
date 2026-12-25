@@ -1336,6 +1336,18 @@ export function describeEvent(
           'CR 613.1b',
         );
       }
+      if (event.purpose === 'redistributeLife') {
+        // Reverse the Sands (CR 119.5): "You give Opponent 30 life (Reverse the Sands)."
+        const seat = asked?.kind === 'chooseOption' ? asked.lifeFor : undefined;
+        const target = seat === undefined ? 'a player' : seat === viewer ? 'yourself' : who(seat);
+        return line(
+          'major',
+          `${who(event.seat)} ${verb(event.seat, 'give', 'gives')} ${target} ${event.option.slice('life:'.length)} life (${label(event.source)}).`,
+          event.seat,
+          [],
+          'CR 119.5',
+        );
+      }
       if (event.purpose === 'attackTarget') {
         // CR 508.7 (D-139): "You choose that Grizzly Bears attacks Opponent (SYNTHETIC Crooked Signpost)."
         const attacker = asked?.kind === 'chooseOption' ? asked.attacker : undefined;

@@ -16570,6 +16570,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         );
       }
       break;
+    case 'redistributeLifeTotals':
+      // Reverse the Sands: the controller chooses as it resolves; there is nothing to name.
+      break;
     case 'redirectOpponentTokens':
       // Crafty Cutpurse: a replacement effect of the game with nothing to name (every token an opponent would create, until the turn ends).
       break;

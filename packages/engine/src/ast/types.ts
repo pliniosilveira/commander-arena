@@ -7588,6 +7588,11 @@ export type Effect =
    * completed (fewer than two players are still in the game) nothing happens (CR 701.12a).
    */
   | { readonly kind: 'exchangeLifeTotals'; readonly players: PlayerSelector }
+  /**
+   * "Redistribute any number of players' life totals." (Reverse the Sands, CR 119.5, 119.7, 119.8): as it resolves, the controller of the effect chooses which of the life totals of
+   * the players in the game each of them receives, a player kept at their own total being one it does not change; nobody is given a total more than once. `rules/redistribute-life.ts`.
+   */
+  | { readonly kind: 'redistributeLifeTotals' }
   | {
       readonly kind: 'exchangeLifeWithPt';
       readonly player: PlayerSelector;

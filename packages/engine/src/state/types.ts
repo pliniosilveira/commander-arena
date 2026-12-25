@@ -2170,6 +2170,17 @@ export type Instruction =
       readonly chosen: string | null;
     }
   /**
+   * "Redistribute any number of players' life totals." (`redistributeLifeTotals`, Reverse the Sands): `waiting` are the players still to be given a total, in turn order from the
+   * controller, `totals` the totals not yet taken and `pairs` the choices made so far. `chosen` is the option answered (`life:<total>`), null until then. See rules/redistribute-life.ts.
+   */
+  | {
+      readonly kind: 'redistributeLife';
+      readonly waiting: readonly SeatId[];
+      readonly totals: readonly number[];
+      readonly pairs: readonly (readonly [SeatId, number])[];
+      readonly chosen: string | null;
+    }
+  /**
    * "The Ring tempts you" (`ringTempts`, CR 701.54a, D-196): the controller of the effect gets the emblem if they have none (CR 701.54c), the
    * Ring has tempted them one more time, and they choose a creature they control to be their Ring-bearer (a `choosePermanent` decision of
    * purpose 'ringBearer', unless they control no creature or just one). `chosen` is the answer, null until then and until the emblem is

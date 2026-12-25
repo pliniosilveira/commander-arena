@@ -268,6 +268,7 @@ import {
 import { runProtectionFromPlayer } from './protection-from-player';
 import { gainRadCounters, loseRadCounters, radiate, radOf } from './rad';
 import { runRedirectDamageTo } from './redirect-effect';
+import { runRedistributeLife, startRedistribute } from './redistribute-life';
 import { runRegenerate } from './regenerate';
 import { runRemoveFromCombat } from './remove-from-combat';
 import { runReplaceEnchant } from './replace-enchant';
@@ -719,6 +720,9 @@ export function runInstruction(
   if (instruction.kind === 'auraEntry') return runAuraEntry(state, res, instruction);
   if (instruction.kind === 'reselectAttack') return runReselectAttack(state, res, instruction);
   if (instruction.kind === 'assignControl') return runAssignControl(state, res, instruction);
+  if (instruction.kind === 'redistributeLife') {
+    return runRedistributeLife(state, res, instruction, flow);
+  }
   if (instruction.kind === 'clash') return runClash(state, res, instruction);
   if (instruction.kind === 'returnUnlessDraw') return runReturnUnlessDraw(state, res, instruction);
   if (instruction.kind === 'chooseOne') return runChooseOne(state, res, instruction);
@@ -5607,6 +5611,10 @@ function runEffect(
       }
       return done(next, events);
     }
+
+    case 'redistributeLifeTotals':
+      // CR 119.5, 119.7, 119.8 (Reverse the Sands): the controller chooses who gets which total (`rules/redistribute-life.ts`).
+      return done(state, [], [startRedistribute(state, res.controller)]);
 
     case 'setLifeTotal': {
       // CR 119.5 (D-201): the player gains or loses the life that takes their life total to the number; a player who has it already does neither.
