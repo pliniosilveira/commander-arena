@@ -17,17 +17,29 @@ export type Difficulty = (typeof DIFFICULTIES)[number];
 
 export const ATTITUDES = ['hostile', 'wary', 'neutral', 'friendly', 'ally'] as const;
 
-/** Each length as a starting point: about this many battles within this many scenes. The player's words may change it. */
-export const LENGTH_PRESETS: Readonly<
-  Record<CampaignLength, { battles: string; scenes: number; label: string }>
-> = {
-  short: { battles: 'about 3', scenes: 30, label: 'Short' },
-  medium: { battles: '5 to 10', scenes: 100, label: 'Medium' },
-  long: { battles: '10 to 20', scenes: 250, label: 'Long' },
+/** Each length as a starting point: about this many scenes. The player's words may change it. */
+export const LENGTH_PRESETS: Readonly<Record<CampaignLength, { scenes: number; label: string }>> = {
+  short: { scenes: 30, label: 'Short' },
+  medium: { scenes: 100, label: 'Medium' },
+  long: { scenes: 250, label: 'Long' },
+};
+
+/** How often the story fights, chosen apart from its length (`pacing.ts`). */
+export const FREQUENCIES = ['few', 'normal', 'many'] as const;
+export type Frequency = (typeof FREQUENCIES)[number];
+
+/** One battle about every this many scenes. */
+export const SCENES_PER_BATTLE: Readonly<Record<Frequency, number>> = {
+  few: 10,
+  normal: 5,
+  many: 3,
 };
 
 /** Scenes in one campaign across all its chapters (`worker/campaigns/rules.ts` holds the same cap). */
 export const SCENE_CAP = 500;
+
+/** The most battles a plan may hold: the densest frequency over the longest campaign. */
+const BATTLE_CAP = Math.ceil(SCENE_CAP / SCENES_PER_BATTLE.many);
 
 const line = (max: number) => z.string().trim().min(1).max(max);
 
@@ -111,7 +123,7 @@ export const planReplySchema = z.object({
   tone: line(200),
   difficulty: z.enum(DIFFICULTIES),
   /** How many battles the DM plans. */
-  battles: z.number().int().min(1).max(25),
+  battles: z.number().int().min(1).max(BATTLE_CAP),
   /** How many scenes the DM plans: the scene budget it is told about as the story goes. */
   scenes: z.number().int().min(5).max(SCENE_CAP),
   /** Twists, secrets, who the traitor is: never shown to the player. */
@@ -170,6 +182,8 @@ export const campaignStateSchema = z.object({
   /** planning: agreeing on the plan. playing: scenes. finished: a read-only story that may get a new chapter. */
   phase: z.enum(['planning', 'playing', 'finished']),
   length: z.enum(LENGTHS),
+  /** How often the story fights. A campaign saved before the choice existed is normal; its agreed plan stays as it is. */
+  frequency: z.enum(FREQUENCIES).default('normal'),
   /** The player's description of the adventure they want. */
   request: z.string().max(4000),
   /** The proposal on the table while planning; the agreed plan after. */
@@ -181,6 +195,11 @@ export const campaignStateSchema = z.object({
   chapter: z.number().int().min(1),
   /** The scene the current chapter starts after: its scene budget counts from here. */
   chapterStart: z.number().int().min(0),
+  /**
+   * The scenes of the current chapter that started a battle, oldest first. Null in a campaign saved before they were counted, until
+   * opening it counts them from the journal.
+   */
+  battleScenes: z.array(z.number().int().min(1)).max(SCENE_CAP).nullable().default(null),
   /** The story of the scenes up to `foldedThrough`, in a few paragraphs. */
   summary: z.string().max(8000),
   foldedThrough: z.number().int().min(0),
@@ -246,17 +265,23 @@ export const sceneRecordSchema = z.object({
 export type SceneRecord = z.infer<typeof sceneRecordSchema>;
 
 /** A new campaign's state: planning, with the player's request. */
-export function newCampaignState(length: CampaignLength, request: string): CampaignState {
+export function newCampaignState(
+  length: CampaignLength,
+  request: string,
+  frequency: Frequency = 'normal',
+): CampaignState {
   return {
     v: 1,
     phase: 'planning',
     length,
+    frequency,
     request,
     plan: null,
     talk: [],
     carriedNotes: '',
     chapter: 1,
     chapterStart: 0,
+    battleScenes: [],
     summary: '',
     foldedThrough: 0,
     characters: [],

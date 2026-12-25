@@ -25,6 +25,7 @@ import {
   type CampaignLength,
   type CampaignState,
   campaignStateSchema,
+  type Frequency,
   newCampaignState,
   SCENE_CAP,
   type SceneRecord,
@@ -73,6 +74,7 @@ export interface NewCampaign {
   /** The decklist, copied into the campaign; the DM is told its commander (`commanderOf`). */
   readonly deck: string;
   readonly length: CampaignLength;
+  readonly frequency: Frequency;
   readonly request: string;
 }
 
@@ -142,7 +144,7 @@ export class CampaignSession {
 
   /** A new campaign, saved, waiting for its plan. Null when the player already has the most campaigns. */
   static async create(deps: SessionDeps, input: NewCampaign): Promise<CampaignSession | null> {
-    const state = newCampaignState(input.length, input.request);
+    const state = newCampaignState(input.length, input.request, input.frequency);
     const summary = await deps.campaigns.create({
       title: 'New campaign',
       deck: input.deck,
@@ -171,7 +173,32 @@ export class CampaignSession {
     if (from < first) {
       session.scenes = [...(await session.scenesBetween(from, first - 1)), ...session.scenes];
     }
+    await session.countBattles();
     return session;
+  }
+
+  /**
+   * Counts the chapter's battles from the journal, for a campaign saved before the state held them; saved with the next step. If
+   * the journal cannot be read now, the DM is told no count, and the next opening tries again.
+   */
+  private async countBattles(): Promise<void> {
+    const { battleScenes, chapterStart } = this.stateNow;
+    if (battleScenes !== null) return;
+    const found: number[] = [];
+    try {
+      let before = this.row.sceneCount + 1;
+      while (before > chapterStart + 1) {
+        const page = await readScenes(await this.deps.campaigns.scenes(this.row.id, before));
+        const first = page[0];
+        if (first === undefined) break;
+        const inChapter = page.filter((s) => s.seq > chapterStart && s.scene.battle !== null);
+        found.unshift(...inChapter.map((s) => s.seq));
+        before = first.seq;
+      }
+    } catch {
+      return;
+    }
+    this.stateNow = { ...this.stateNow, battleScenes: found };
   }
 
   get id(): string {
@@ -336,6 +363,7 @@ export class CampaignSession {
         state,
         recent,
         scenesLeft: scenesLeft(state, this.row.sceneCount),
+        seq: this.row.sceneCount + 1,
         input,
         commander: this.commander,
         ...(report === undefined ? {} : { report }),

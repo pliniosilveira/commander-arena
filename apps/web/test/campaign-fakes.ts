@@ -113,7 +113,7 @@ export async function playing(dm: RecordedDm, extra: Partial<SessionDeps> = {}, 
   const { campaigns, d1 } = await backend();
   const session = await CampaignSession.create(
     { dm, campaigns, ...extra },
-    { deck, length: 'short', request: 'A sea mystery' },
+    { deck, length: 'short', frequency: 'normal', request: 'A sea mystery' },
   );
   if (session === null) throw new Error('no session');
   dm.queue(PLAN);

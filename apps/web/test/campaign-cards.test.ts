@@ -320,7 +320,7 @@ describe('the world’s cards', () => {
     });
     const text = [
       campaignBlock(state, 'Synthetic Wanderer'),
-      sceneBlock({ state, recent: [], scenesLeft: 5, input: 'Look around' }),
+      sceneBlock({ state, recent: [], scenesLeft: 5, seq: 1, input: 'Look around' }),
     ].join('\n');
     expect(text).toContain("- The player's inventory: Synthetic Lantern");
     expect(text).toContain('- Quest card Synthetic Elf Scout: Guide her. (not in the deck yet)');
