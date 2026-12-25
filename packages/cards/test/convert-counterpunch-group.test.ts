@@ -226,10 +226,10 @@ describe('Vish Kal', () => {
 });
 
 describe('Nemesis Trap', () => {
-  const start = (attacker: string) =>
+  const start = (attacker: string, ...idle: string[]) =>
     game()
       .seat(1)
-      .battlefield(attacker, ELF.name)
+      .battlefield(attacker, ELF.name, ...idle)
       .seat(0)
       .hand(TRAP.name)
       .battlefield('Swamp', 'Swamp')
@@ -260,8 +260,8 @@ describe('Nemesis Trap', () => {
     expect(creatures(g, 0)).toHaveLength(0);
   });
 
-  test('not offered for a nonwhite attacker', () => {
-    const g = start(SPOOK.name);
+  test('not offered for a nonwhite attacker, with a white creature standing by', () => {
+    const g = start(SPOOK.name, KNIGHT.name);
     g.advanceTo('declareAttackers', { attack: false });
     g.act(1).attack([SPOOK.name], { player: 0 });
     g.act(1).pass();

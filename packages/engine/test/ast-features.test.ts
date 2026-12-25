@@ -521,6 +521,7 @@ describe('the dimensions', () => {
       'colorCostReduction',
       // The Defiler cycle (CR 118.8, 601.2b, 601.2f): an optional additional cost of life and the colored reduction it brings.
       'payLifeColorReduction',
+      'payAnyManaForCounters',
       // CR 606.3: "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once."
       'loyaltyActivationLimit',
       // CR 702.142a, 602.5b (Birgi, God of Storytelling): "Creatures you control can boast twice during each of your turns rather than once."
