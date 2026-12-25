@@ -73,7 +73,7 @@ describe('opponentGainsLife', () => {
           opponentGainsLife: 3,
         },
       ],
-    } as Parameters<typeof singleFace>[0]);
+    } as unknown as Parameters<typeof singleFace>[0]);
     expect(validateCard(bad).map((i) => i.path)).toEqual([
       'faces[0].alternativeCosts[0].opponentGainsLife',
     ]);

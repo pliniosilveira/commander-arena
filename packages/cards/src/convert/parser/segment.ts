@@ -31,7 +31,6 @@ import {
   SEARCH_PUT_IF_TYPE_OTHERWISE_HAND_JOIN,
   SEARCH_PUT_OTHERWISE_HAND_JOIN,
 } from './segment-counter-blitz-e';
-import { SEARCH_SET_PT_PAIR_JOINS } from './segment-search-set-pt';
 import {
   CHOOSE_ANOTHER_ARTIFACT_CREATURE,
   CHOOSE_LAND_YOU_CONTROL,
@@ -75,6 +74,7 @@ import { REVEAL_UNTIL_PAIR_JOINS, REVEAL_UNTIL_TRIPLE_JOINS } from './segment-re
 import { SEARCH_INSTEAD_TRIPLE_JOINS } from './segment-search-instead';
 import { SEARCH_OPPONENT_PAIR_JOINS } from './segment-search-opponent';
 import { SEARCH_COUNTED_SPLIT_TRIPLE_JOINS, SEARCH_SPLIT_REST_JOIN } from './segment-search-rest';
+import { SEARCH_SET_PT_PAIR_JOINS } from './segment-search-set-pt';
 import { SECRET_NUMBERS_PAIR_JOINS } from './segment-secret-numbers';
 import { SEIZE_CONTROL_PAIR_JOINS } from './segment-seize-control';
 import { SUSPEND_GRANT_PAIR_JOINS, SUSPEND_GRANT_TRIPLE_JOINS } from './segment-suspend-grant';

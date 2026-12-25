@@ -113,13 +113,12 @@ import {
   SET_PT,
 } from './continuous';
 import {
+  DELAYED_TAP_ON_CONTROL_LOST,
   ENTER_ATTACKING_THIS,
   EXCHANGE_CONTROL_OF_ALL,
-  DELAYED_TAP_ON_CONTROL_LOST,
   GAIN_CONTROL,
   GAIN_CONTROL_WHILE_COUNTER,
 } from './control';
-import { SEARCH_EXILE_SET_PT } from './search-set-pt';
 import { CONTROLLER_DAMAGE_LOWERINGS } from './controller-damage';
 import { CONTROLLERS_MAY_EXILE_LOWERINGS } from './controllers-may-exile';
 import { lowerCopyToken } from './copies';
@@ -404,6 +403,7 @@ import { SAME_COUNTERS_LOWERINGS } from './same-counters';
 import { SEARCH_INSTEAD_EVIDENCE_LOWERINGS } from './search-instead-evidence';
 import { SEARCH_OPPONENT_LIBRARY_LOWERINGS } from './search-opponent-library';
 import { SEARCH_PAIR_LOWERINGS } from './search-pair';
+import { SEARCH_EXILE_SET_PT } from './search-set-pt';
 import { SECRET_CHOICES_LOWERINGS } from './secret-choices';
 import { SECRET_PLAYER_LOWERINGS } from './secret-player';
 import { SECRET_VOTES_LOWERINGS } from './secret-votes';

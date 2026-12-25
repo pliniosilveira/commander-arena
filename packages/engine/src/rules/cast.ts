@@ -105,8 +105,8 @@ import {
   exilableFor,
   isNamedAlternative,
   largestSpellX,
-  replicateCostFor,
   opponentsWhoCanGain,
+  replicateCostFor,
   spellCost,
   spellXCostOf,
   splicedRequest,
@@ -163,6 +163,7 @@ import {
   targetSpecsOf,
   targetsPossible,
 } from './legality';
+import { gainLife } from './life-gain';
 import {
   linkedExileCounterCost,
   linkedExileTurnUse,
@@ -208,7 +209,6 @@ import { becomeUnprepared } from './prepare';
 import { grantPriority } from './priority';
 import { fail, ok, type Result } from './result';
 import { sacrificeCandidates, tapCandidates } from './sacrifice';
-import { gainLife } from './life-gain';
 import { matchesFilter, type SelectContext } from './select';
 import { setPending } from './set-pending';
 import { SNEAK_RETURN_FILTER } from './sneak';
