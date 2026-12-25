@@ -14148,14 +14148,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         e.ownersArrange !== undefined &&
         (e.ownersArrange !== true ||
           e.to !== 'library' ||
-          e.position !== 'bottom' ||
+          (e.position !== 'bottom' && e.position !== 'top') ||
           e.random !== undefined ||
           e.objects.kind === 'choose')
       ) {
         issue(
           out,
           `${path}.ownersArrange`,
-          "ownersArrange is true, with to 'library', position 'bottom', no random and no choose selector",
+          "ownersArrange is true, with to 'library', position 'top' or 'bottom', no random and no choose selector",
         );
       }
       // CR 610.3 (Foreboding Steamboat): "exile them until ~ leaves the battlefield": the permanent chosen by each player, exiled by an ability of a permanent.

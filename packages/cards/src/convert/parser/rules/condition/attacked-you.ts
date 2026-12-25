@@ -116,8 +116,68 @@ export const CONDITION_CREATURE_ATTACKING_YOU = defineRule<IrCondition>({
   },
 });
 
+const COLOR_ATTACKING = 'condition.color-creature-attacking';
+/**
+ * `condition.color-creature-attacking`: "a white creature is attacking" (Nemesis Trap, CR 506.4, 508.1k, 105.2): a creature of that color, of any player, is an attacking creature now,
+ * whatever it attacks. The engine's `amountIs` of the attacking creatures of the color being at least one, read as the spell is cast.
+ */
+export const CONDITION_COLOR_CREATURE_ATTACKING = defineRule<IrCondition>({
+  id: COLOR_ATTACKING,
+  family: 'condition',
+  leading: ['a'],
+  cites: ['CR 506.4 (Combat Phase)', 'CR 508.1k (Declare Attackers Step)', 'CR 105.2 (Colors)'],
+  examples: ['a white creature is attacking', 'a red creature is attacking'],
+  rejects: [
+    'a creature is attacking',
+    'a white creature is attacking you',
+    'a white creature you control is attacking',
+    'a white creature is blocking',
+    'a white creature is not attacking',
+    'a nonwhite creature is attacking',
+    'two white creatures are attacking',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      new RegExp(
+        `a (white|blue|black|red|green) creature is attacking(?! (?:you|a|an|or|and)\\b)${BOUNDARY}`,
+        'iu',
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const creatures: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: {
+        zone: 'battlefield',
+        types: ['creature'],
+        colors: [(r.value[1] ?? '').toLowerCase()],
+        attacking: true,
+        raw: 'attacking creatures',
+      },
+      upTo: false,
+      plural: true,
+      other: false,
+      span,
+      rule: COLOR_ATTACKING,
+    };
+    const amount: IrAmount = { kind: 'countOf', of: creatures, span };
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'amountIs', amount, compare: { cmp: 'atLeast', value: 1 } },
+        span,
+        rule: COLOR_ATTACKING,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 /** Quiet: both start like other conditions ("a"), and must leave the diagnostics of the lines they do not read where they were. */
 export const ATTACKED_YOU_CONDITION_RULES = [
   CONDITION_PLAYER_ATTACKED_YOU_LAST_TURN,
   CONDITION_CREATURE_ATTACKING_YOU,
+  CONDITION_COLOR_CREATURE_ATTACKING,
 ].map(quietly);

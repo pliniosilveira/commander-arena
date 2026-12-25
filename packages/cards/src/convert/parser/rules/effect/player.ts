@@ -1049,6 +1049,7 @@ export const PLAYER_SUBJECTS = [
   // Witch Hunt (CR 115.1, 603.3d): "target opponent chosen at random gains control of ~", before `noun.player` would stop at "target opponent".
   'noun.target-opponent-at-random',
   'noun.player',
+  'noun.its-controller-or-that-player',
   'noun.its-controller',
   // Oft-Nabbed Goat: "its owner draws that many cards".
   'noun.its-owner',

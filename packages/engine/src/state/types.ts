@@ -3052,9 +3052,10 @@ export type Instruction =
     }
   /**
    * "Put all creatures on the bottom of their owners' libraries" (`moveToZone.ownersArrange`, CR 401.4): after the moves, each owner of two or more of the cards the moves
-   * put into a library (`ResolutionContext.lastMoved`) arranges theirs on the bottom, an `arrange` of purpose `bottom` for each, in turn order. See rules/arrange.ts.
+   * put into a library (`ResolutionContext.lastMoved`) arranges theirs on the bottom, an `arrange` of purpose `bottom` for each, in turn order. With `position` `top` (Footbottom
+   * Feast) they went on top, and each owner orders them there with an `arrange` of purpose `reorder`. See rules/arrange.ts.
    */
-  | { readonly kind: 'arrangeMoved' }
+  | { readonly kind: 'arrangeMoved'; readonly position?: 'top' }
   /**
    * After "its owner puts it on their choice of the top or bottom of their library" (`ownerPutsOnLibrary`, CR 401.4): each owner of two or more of `cards` (the cards the effect moved, by
    * card, since a zone change gives a new object) that now sit together on top of, or at the bottom of, their library arranges each group in any order. See rules/owner-library-choice.ts.
