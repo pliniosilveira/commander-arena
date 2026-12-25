@@ -620,6 +620,16 @@ export function checkCostReduction(
   if (s.inCommandZone !== undefined && (s.inCommandZone !== true || kindOf(s.spells) === 'this')) {
     issue(out, `${path}.inCommandZone`, 'inCommandZone is true, and only on a reduction by filter');
   }
+  if (
+    s.perChosenColor !== undefined &&
+    (s.perChosenColor !== true || kindOf(s.spells) === 'this' || typeof s.amount !== 'number')
+  ) {
+    issue(
+      out,
+      `${path}.perChosenColor`,
+      'perChosenColor is true, on a reduction by filter of a whole number for each color',
+    );
+  }
   if (kindOf(s.spells) !== 'this') {
     const filter = s.spells as ObjectFilter;
     // D-424 (CR 601.2c, 601.2f): "Aura spells you cast that target enchanted creature cost {3} less": the targets are chosen before the cost is determined, so the outer

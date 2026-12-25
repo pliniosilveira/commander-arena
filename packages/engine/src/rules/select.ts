@@ -443,6 +443,10 @@ export function matchesFilter(
     ...(filter.manaValueAtMost !== undefined
       ? { manaValueLimit: manaValueLimitOf(state, filter.manaValueAtMost, ctx) }
       : {}),
+    // CR 202.3, 122.1: "with mana value greater than ...": the number the mana value has to exceed.
+    ...(filter.manaValueAbove !== undefined
+      ? { manaValueFloor: manaValueLimitOf(state, filter.manaValueAbove, ctx) }
+      : {}),
     // CR 400.7, 603.10a: the card the permanent the trigger is about became, which "another target ... card" leaves out.
     ...(filter.notTriggerCard === true && ctx.triggerSubject !== undefined
       ? { excludedCards: successorsOf(state, ctx.triggerSubject, () => true) }
@@ -635,6 +639,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.attackingOrBlocking === true ||
     f.manaValueAtMost !== undefined ||
     f.manaValueBelow !== undefined ||
+    f.manaValueAbove !== undefined ||
     f.sameNameAsSource === true ||
     f.powerLessThanSource === true ||
     f.powerGreaterThanSource === true ||
@@ -797,6 +802,9 @@ export function manaValueLimitOf(
 ): number {
   if (typeof amount === 'number') return amount;
   if (amount.kind === 'triggerDamage') return ctx.triggerDamage ?? 0;
+  // CR 122.1: the experience counters the controller of the ability has now.
+  if (amount.kind === 'experienceCounters')
+    return getSeat(state, ctx.controller).experience ?? 0;
   // CR 119.3, 202.3: "mana value X or less, where X is the amount of life you gained this turn" (Moseo), read from the turn log of the ability's controller.
   if (amount.kind === 'lifeGainedThisTurn')
     return state.turnLog.lifeGainedTotal[ctx.controller] ?? 0;

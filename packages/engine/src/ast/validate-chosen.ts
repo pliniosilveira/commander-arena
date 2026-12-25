@@ -21,6 +21,7 @@ type Choice =
   | 'player'
   | 'cardName'
   | 'twoPlayers'
+  | 'twoColors'
   | 'eachPlayerOption'
   // Stalking Leonin: the player a `choosePlayer` with `secret` chose (not an entry-time choice: `GameObject.secretChoice`).
   | 'secretPlayer';
@@ -92,6 +93,8 @@ function referencedChoices(value: unknown, found: Set<Choice>): void {
   // CR 614.12a, 607.2d (Sower of Discord): "one of the chosen players" and "the other chosen player" read the two players the permanent chose.
   if (o.kind === 'otherEnteredChosenPlayer') found.add('twoPlayers');
   if (o.kind === 'dealtDamageToPlayer' && o.who === 'enteredChosenPlayers') found.add('twoPlayers');
+  // CR 105.2, 607.2d (Seal of the Guildpact): "each of the chosen colors" reads the two colors the permanent chose.
+  if (o.kind === 'costReduction' && o.perChosenColor === true) found.add('twoColors');
   for (const [key, v] of Object.entries(o)) {
     if (key === 'definition' && o.kind === 'custom') continue;
     referencedChoices(v, found);
@@ -198,6 +201,7 @@ export function chosenIssues(
         a.replacement.what === 'player' ||
         a.replacement.what === 'cardName' ||
         a.replacement.what === 'twoPlayers' ||
+        a.replacement.what === 'twoColors' ||
         a.replacement.what === 'eachPlayerOption'
       ) {
         asked.push(a.replacement.what);
@@ -378,7 +382,9 @@ export function chosenIssues(
                       ? 'it refers to the chosen player but does not choose one as it enters (CR 607.2d)'
                       : choice === 'twoPlayers'
                         ? 'it refers to the two chosen players but does not choose them as it enters (CR 607.2d)'
-                        : choice === 'eachPlayerOption'
+                        : choice === 'twoColors'
+                          ? 'it refers to the two chosen colors but does not choose them as it enters (CR 607.2d)'
+                          : choice === 'eachPlayerOption'
                           ? 'it refers to what each player chose but no player chooses as it enters (CR 607.2d)'
                           : choice === 'cardName'
                             ? 'it refers to the chosen name but does not choose one as it enters (CR 607.2d)'

@@ -733,6 +733,7 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
           'opponentControl',
           'direction',
           'twoPlayers',
+          'twoColors',
           'eachPlayerOption',
         ])
       ) {
