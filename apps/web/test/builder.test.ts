@@ -96,6 +96,8 @@ function library(): StoredCard[] {
       4,
     ),
     { ...stored('Synthetic Elf Changer', 'Creature — Elf', '', ['G'], 5), gameChanger: true },
+    stored('Synthetic Walker', 'Legendary Planeswalker — Elf', '+1: You gain 1 life.', ['G'], 600),
+    stored('Synthetic Broken Queen', 'Legendary Creature — Elf', 'Unplayable.', ['G'], 601),
   ];
   for (let i = 1; i <= 15; i += 1)
     cards.push(stored(`Synthetic Rock ${i}`, 'Artifact', '{T}: Add {C}.', [], 10 + i));
@@ -232,7 +234,9 @@ describe('BuilderSession', () => {
   test('refuses a commander that cannot be one', async () => {
     const { session } = fakes();
     const result = await session.buildDeck({ commanders: ['Synthetic Theme Elf'] });
-    expect(result).toEqual({ error: 'Synthetic Theme Elf cannot be a commander' });
+    expect(result).toEqual({
+      error: expect.stringContaining('Synthetic Theme Elf cannot be a commander'),
+    });
   });
 });
 
@@ -462,6 +466,62 @@ describe('buildDeckFromSpec', () => {
     if (!boss.ok) throw new Error(boss.problem);
     expect(boss.text).toContain('1 Synthetic Elf Tutor');
     expect(boss.text).toContain('1 Synthetic Elf Changer');
+  });
+
+  const buildWith = (input: Record<string, unknown>) =>
+    answer([{ type: 'tool_use', id: 'w', name: 'build_deck', input }], 'tool_use');
+
+  test('a legal, supported deck short of a job is played, with no extra call', async () => {
+    const api = scripted([
+      buildWith({ commanders: ['Synthetic Elf Lord'], targets: { wipe: 8 } }),
+      finish,
+      done,
+    ]);
+    const { session } = fakes();
+    const result = await buildDeckFromSpec({ api, session, spec: { description: 'Elves.' } });
+    if (!result.ok) throw new Error(result.problem);
+    expect(result.report.ready).toBe(false);
+    expect(result.report.short.map((s) => s.role)).toEqual(['wipe']);
+    expect(api.calls).toHaveLength(3);
+  });
+
+  test('a deck that cannot be played goes back to Claude once, with what is wrong', async () => {
+    const broken = buildWith({ commanders: ['Synthetic Broken Queen'] });
+    const api = scripted([broken, finish, done, build, finish, done]);
+    const fixed = await buildDeckFromSpec({
+      api,
+      session: fakes().session,
+      spec: { description: 'Elves.' },
+    });
+    if (!fixed.ok) throw new Error(fixed.problem);
+    expect(fixed.text).toContain('Commander\n1 Synthetic Elf Lord');
+    expect(JSON.stringify(api.calls[3]?.messages)).toContain(
+      'the game cannot play Synthetic Broken Queen',
+    );
+    const failed = await buildDeckFromSpec({
+      api: scripted([broken, finish, done, finish, done]),
+      session: fakes().session,
+      spec: { description: 'Elves.' },
+    });
+    expect(failed).toEqual({
+      ok: false,
+      problem:
+        'The deck Claude finished cannot be played: the game cannot play Synthetic Broken Queen.',
+    });
+  });
+
+  test('a planeswalker cannot lead a deck, alone or beside a creature', async () => {
+    for (const commanders of [['Synthetic Walker'], ['Synthetic Walker', 'Synthetic Elf Lord']]) {
+      const { session } = fakes();
+      const result = await session.buildDeck({ commanders });
+      expect(result).toEqual({
+        error: expect.stringContaining('Synthetic Walker cannot be a commander'),
+      });
+      expect(session.current).toBeNull();
+    }
+    expect(specMessage({ description: 'x', commander: 'Synthetic Walker' })).toContain(
+      'put Synthetic Walker among the other cards',
+    );
   });
 
   test('a refusal is reported, not retried', async () => {

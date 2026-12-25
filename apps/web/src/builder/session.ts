@@ -14,7 +14,6 @@ import {
   checkDeck,
   type DeckReport,
   type DeckTargets,
-  eligibleCommanders,
   fillDeck,
   identityOf,
   isBasicLand,
@@ -23,6 +22,7 @@ import {
   type SkippedCard,
   type StoredCard,
   type SupportReport,
+  validateDeck,
 } from '@commander-arena/cards';
 
 export interface BuilderDeps {
@@ -258,12 +258,12 @@ export class BuilderSession {
     if (missing.length > 0 || commanders.length !== request.commanders.length) {
       return { error: 'a commander was not found', notFound: missing };
     }
-    const ineligible = commanders.filter(
-      (c) => eligibleCommanders([c.stored]).length === 0 && commanders.length === 1,
-    );
-    if (ineligible.length > 0) {
-      return { error: `${ineligible.map((c) => c.stored.name).join(', ')} cannot be a commander` };
-    }
+    // Alone or as a pair (CR 903.3, 702.124); the rest of the deck is checked once it is filled.
+    const refused = validateDeck({
+      commanders: commanders.map((c) => c.stored),
+      main: [],
+    }).issues.filter((issue) => issue.code === 'commander' || issue.code === 'partner');
+    if (refused.length > 0) return { error: refused.map((issue) => issue.message).join(' ') };
     this.commanderCards = commanders;
     const identity = identityOf(commanders.map((c) => c.stored));
     await this.loadStaples(identity);
