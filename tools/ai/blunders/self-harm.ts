@@ -31,8 +31,10 @@ export interface HarmFinding {
    * carried through.
    */
   readonly kind: 'pass' | 'fine' | 'self-harm' | 'wasted' | 'undecided';
-  /** For 'self-harm': what the agent lost, in words. */
+  /** For 'self-harm' and 'wasted': what the agent lost, in words. */
   readonly lost?: readonly string[];
+  /** For 'undecided': what stopped the proof, in words. */
+  readonly why?: string;
 }
 
 /** The answers of the agent in one play before the detector gives up. */

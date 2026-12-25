@@ -13,8 +13,8 @@
 // blocks, one blocker of each kind and, of the blockers with no abilities, only those no other one beats in both
 // power and toughness (the worst case for the attacker). One block that tells the two lines apart shows the play
 // counted, and it is 'fine'. When none does, every declaration is tried if the board is small, and only then is the
-// play 'wasted'; on a larger board it is 'undecided'. Any other real choice of another seat (an optional trigger) is
-// 'undecided' as well. When the line without the
+// play 'wasted'; on a larger board it is 'undecided'. Any other real choice of another seat (an optional trigger,
+// where its commander goes) is tried each way as well, the same question answered the same way in both lines. When the line without the
 // play cannot be played to the end of the turn, it is 'undecided' too. Any difference between the two
 // end positions that is not a plain loss of the agent counts as an effect. Which target would have been BEST is a
 // judgment and is not made here: a spell that does something lasting to a poor target is not found.
@@ -99,30 +99,68 @@ interface BlockAt {
   readonly d: DeclareBlockersDecision;
 }
 
+/** What the other seats were asked in one line, and what stopped it. */
+interface Others {
+  at?: BlockAt;
+  why?: string;
+  /** Their real choices other than the block, in order: the kind of decision and how many answers it had. */
+  readonly asked: { kind: string; answers: number }[];
+}
+
+const others = (): Others => ({ asked: [] });
+
 /**
- * Another seat's decision. It passes at priority and takes the only answer of a forced decision. Its first block
- * decision of the turn is answered with `blocks` and reported through `seen`; null when it has any other choice, or
- * the engine refuses the block.
+ * Another seat's decision. It passes at priority. Its first block decision of the turn is answered with `blocks`.
+ * Its n-th other choice is answered with the answer `script[n]` of the engine's list (the first when the script is
+ * shorter). Null when the engine refuses, with the reason in `log.why`.
  */
 function otherSeat(
   state: GameState,
   budget: Budget,
   blocks: readonly Block[],
-  seen: { at?: BlockAt },
+  script: readonly number[],
+  log: Others,
 ): GameState | null {
   const d = state.pending;
   if (d === null) return null;
+  const because = (why: string, next: GameState | null): GameState | null => {
+    if (next === null) log.why = budget.cut === true ? 'the step limit' : why;
+    return next;
+  };
+  if (d.kind === 'priority') return because('a pass the engine refuses', quietStep(state, budget));
   if (d.kind === 'declareBlockers') {
-    if (seen.at !== undefined) return null;
-    seen.at = { state, d };
-    return step(state, d.seat, { kind: 'declareBlockers', blocks: [...blocks] }, budget);
+    if (log.at !== undefined) return because('a second block decision in the turn', null);
+    log.at = { state, d };
+    return because(
+      'a block the engine refuses',
+      step(state, d.seat, { kind: 'declareBlockers', blocks: [...blocks] }, budget),
+    );
   }
-  if (d.kind !== 'priority') {
-    const answers = legalActionsForDecision(d).filter((a) => a.kind !== 'concede');
-    if (answers.length > 1) return null;
+  const answers = legalActionsForDecision(d).filter((a) => a.kind !== 'concede');
+  if (answers.length <= 1) {
+    return because(`an opponent's ${d.kind} decision with no answer`, quietStep(state, budget));
   }
-  return quietStep(state, budget);
+  const pick = Math.min(script[log.asked.length] ?? 0, answers.length - 1);
+  log.asked.push({ kind: d.kind, answers: answers.length });
+  const answer = answers[pick];
+  return because(
+    `an opponent's ${d.kind} answer the engine refuses`,
+    answer === undefined ? null : step(state, d.seat, answer, budget),
+  );
 }
+
+/** The scripts over `asked`: every way to answer each choice, or null when there are more than `limit`. */
+function scriptsOf(asked: Others['asked'], limit: number): number[][] | null {
+  let all: number[][] = [[]];
+  for (const choice of asked) {
+    all = all.flatMap((s) => Array.from({ length: choice.answers }, (_, k) => [...s, k]));
+    if (all.length > limit) return null;
+  }
+  return all;
+}
+
+/** The most ways the other seats' choices are tried in. */
+const MAX_SCRIPTS = 16;
 
 /**
  * Judges what the agent does at a priority decision of `seat` with an empty stack: 'self-harm' when the play only cost
@@ -139,23 +177,27 @@ export async function wastedPlay(
     throw new Error(`seat ${seat} is not at priority with an empty stack`);
   const budget: Budget = { steps };
   const turn = state.turn.number;
-  const undecided = (played: Action | null): Found => ({ kind: 'undecided', played });
+  const undecided = (played: Action | null, why: string): Found => ({
+    kind: 'undecided',
+    played,
+    why: budget.cut === true ? 'the step limit' : why,
+  });
 
   // With the play and no block: the agent's own line to the end of the turn. `all` is everything it answered,
   // `later` what it did once the play had resolved.
   const all: Action[] = [];
   const later: Action[] = [];
-  const seen: { at?: BlockAt } = {};
+  const seen = others();
   let played: Action | null = null;
   let resolved = false;
   let withPlay: GameState = state;
   for (let i = 0; !over(withPlay, turn); i += 1) {
-    if (i >= MAX_TURN_ACTIONS) return undecided(played);
+    if (i >= MAX_TURN_ACTIONS) return undecided(played, 'a turn too long to follow');
     const d = withPlay.pending;
-    if (d === null) return undecided(played);
+    if (d === null) return undecided(played, 'no decision pending');
     let next: GameState | null;
     if (d.seat !== seat) {
-      next = otherSeat(withPlay, budget, [], seen);
+      next = otherSeat(withPlay, budget, [], [], seen);
     } else {
       const idle = d.kind === 'priority' && withPlay.stack.length === 0;
       if (idle && played !== null && !resolved) {
@@ -172,26 +214,31 @@ export async function wastedPlay(
       if (resolved) later.push(action);
       next = step(withPlay, seat, action, budget);
     }
-    if (next === null) return undecided(played);
+    if (next === null)
+      return undecided(played, seen.why ?? 'an answer of the agent the engine refuses');
     withPlay = next;
   }
-  if (played === null) return undecided(null);
+  if (played === null) return undecided(null, 'the turn ended before a play');
   // A play that ends the game, or the turn, is not compared.
   if (withPlay.result !== null || !resolved) return { kind: 'fine', played };
   const done = played;
 
   /** The line with the play when the opponent blocks with `blocks`: the agent's recorded answers, then its own. */
-  const lineWith = async (blocks: readonly Block[]): Promise<GameState | null> => {
+  let lineWhy = '';
+  const lineWith = async (
+    blocks: readonly Block[],
+    script: readonly number[],
+  ): Promise<GameState | null> => {
     let at: GameState = state;
     let used = 0;
     let recorded = true;
-    const once: { at?: BlockAt } = {};
+    const once = others();
     for (let i = 0; !over(at, turn); i += 1) {
       const d = at.pending;
       if (d === null || i >= MAX_TURN_ACTIONS) return null;
       let next: GameState | null;
       if (d.seat !== seat) {
-        next = otherSeat(at, budget, blocks, once);
+        next = otherSeat(at, budget, blocks, script, once);
       } else {
         const answer = recorded ? all[used] : undefined;
         next = answer === undefined ? null : step(at, seat, answer, budget);
@@ -203,26 +250,34 @@ export async function wastedPlay(
           next = step(at, seat, await decide(at, seat), budget);
         }
       }
-      if (next === null) return null;
+      if (next === null) {
+        lineWhy = once.why ?? 'with the play: an answer the engine refuses';
+        return null;
+      }
       at = next;
     }
+    if (at.result !== null) lineWhy = 'with the play: the game ends';
     return at.result === null ? at : null;
   };
 
   /**
    * The line without the play when the opponent blocks with `blocks`. Any legal line of the agent will do here (it
-   * only has to end no worse), so where a recorded decision does not fit, the agent stays quiet instead.
+   * only has to end no worse), so where a recorded decision does not fit, the agent stays quiet instead: it passes,
+   * attacks with nothing, and takes the first answer of any other decision.
    */
-  const lineWithout = (blocks: readonly Block[]): GameState | null => {
+  const lineWithout = (
+    blocks: readonly Block[],
+    script: readonly number[],
+    once: Others = others(),
+  ): GameState | null => {
     let at: GameState = state;
     let used = 0;
-    const once: { at?: BlockAt } = {};
     for (let i = 0; !over(at, turn); i += 1) {
       const d = at.pending;
       if (d === null || i >= MAX_TURN_ACTIONS) return null;
       let next: GameState | null;
       if (d.seat !== seat) {
-        next = otherSeat(at, budget, blocks, once);
+        next = otherSeat(at, budget, blocks, script, once);
       } else {
         const answer = later[used];
         next = answer === undefined ? null : step(at, seat, answer, budget);
@@ -231,41 +286,74 @@ export async function wastedPlay(
         else if (d.kind === 'priority') next = step(at, seat, { kind: 'pass' }, budget);
         else if (d.kind === 'declareAttackers')
           next = step(at, seat, { kind: 'declareAttackers', attacks: [] }, budget);
+        // Anything else it is asked only here (a discard at the end of the turn): the first answer the engine takes.
+        else next = quietStep(at, budget);
       }
-      if (next === null) return null;
+      if (next === null) {
+        lineWhy = once.why ?? 'without the play: an answer the engine refuses';
+        return null;
+      }
       at = next;
     }
+    if (at.result !== null) lineWhy = 'without the play: the game ends';
     return at.result === null ? at : null;
   };
 
-  /** What the play cost when the two lines end the same under `blocks`; null when they differ; 'unknown' when a line fails. */
-  const compare = async (blocks: readonly Block[]): Promise<string[] | null | 'unknown'> => {
-    const withIt = blocks.length === 0 ? withPlay : await lineWith(blocks);
-    const withoutIt = lineWithout(blocks);
+  /** What the play cost when the two lines end the same under `blocks` and `script`; null when they differ; 'unknown' when a line fails. */
+  const compare = async (
+    blocks: readonly Block[],
+    script: readonly number[],
+  ): Promise<string[] | null | 'unknown'> => {
+    const base = blocks.length === 0 && script.every((k) => k === 0);
+    const withIt = base ? withPlay : await lineWith(blocks, script);
+    const withoutIt = lineWithout(blocks, script);
     if (withIt === null || withoutIt === null) return 'unknown';
     return onlyCost(withoutIt, withIt, seat);
   };
 
-  const unblocked = await compare([]);
-  if (unblocked === 'unknown') return undecided(done);
+  // The other seats answer their choices the first way and do not block.
+  const quiet = others();
+  const quietEnd = lineWithout([], [], quiet);
+  if (quietEnd === null) return undecided(done, lineWhy);
+  const unblocked = onlyCost(quietEnd, withPlay, seat);
   if (unblocked === null) return { kind: 'fine', played: done };
-  if (seen.at === undefined) return { kind: 'wasted', lost: unblocked, played: done };
+  if (seen.at === undefined && seen.asked.length === 0 && quiet.asked.length === 0)
+    return { kind: 'wasted', lost: unblocked, played: done };
 
-  // The opponent may block. One block that tells the lines apart is enough to show the play counted.
-  let complete = true;
-  for (const block of singleBlocks(seen.at.state, seen.at.d)) {
-    const found = await compare([block]);
-    if (found === null) return { kind: 'fine', played: done };
-    if (found === 'unknown') complete = false;
+  // The other seats have choices. One way of answering and blocking that tells the lines apart is enough to show
+  // the play counted.
+  const scripts = scriptsOf(seen.asked, MAX_SCRIPTS);
+  const singles = seen.at === undefined ? [] : singleBlocks(seen.at.state, seen.at.d);
+  let failed = '';
+  for (const script of scripts ?? [[]]) {
+    for (const blocks of [[], ...singles.map((b) => [b])]) {
+      if (blocks.length === 0 && script.every((k) => k === 0)) continue;
+      const found = await compare(blocks, script);
+      if (found === null) return { kind: 'fine', played: done };
+      if (found === 'unknown') failed = lineWhy;
+    }
   }
-  // No single block does: the play is wasted only when no declaration at all does, which a small board can show.
-  const every = blockDeclarations(seen.at.state, seen.at.d);
-  if (!complete || !every.complete || (every.count ?? SMALL + 1) > SMALL) return undecided(done);
-  for (const action of every.actions) {
-    if (action.kind !== 'declareBlockers' || action.blocks.length < 2) continue;
-    const found = await compare(action.blocks);
-    if (found === null) return { kind: 'fine', played: done };
-    if (found === 'unknown') return undecided(done);
+  // None does: the play is wasted only when no way at all does, which few choices and a small board can show. The
+  // same question is given the same answer in both lines, so the lines must ask the same questions.
+  if (failed !== '') return undecided(done, failed);
+  if (scripts === null) return undecided(done, 'too many choices of the opponents to try them all');
+  if (JSON.stringify(seen.asked) !== JSON.stringify(quiet.asked))
+    return undecided(
+      done,
+      'an opponent has a choice in one line only, and no answer makes the play count',
+    );
+  if (seen.at !== undefined) {
+    const every = blockDeclarations(seen.at.state, seen.at.d);
+    if (!every.complete || (every.count ?? SMALL + 1) * scripts.length > SMALL)
+      return undecided(done, 'no single block counts, and the board is too large to try them all');
+    for (const script of scripts) {
+      for (const action of blockDeclarations(seen.at.state, seen.at.d).actions) {
+        if (action.kind !== 'declareBlockers' || action.blocks.length < 2) continue;
+        const found = await compare(action.blocks, script);
+        if (found === null) return { kind: 'fine', played: done };
+        if (found === 'unknown') return undecided(done, `a block of several: ${lineWhy}`);
+      }
+    }
   }
   return { kind: 'wasted', lost: unblocked, played: done };
 }

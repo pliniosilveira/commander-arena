@@ -284,6 +284,8 @@ export interface PlayRow {
   readonly harm: HarmFinding['kind'] | 'error';
   /** For a blunder: what the play cost, in words. */
   readonly proof?: string;
+  /** For 'undecided': what stopped the proof. */
+  readonly why?: string;
 }
 
 /** A new agent is asked the play position and plays on until its play has resolved. */
@@ -310,6 +312,7 @@ export async function judgePlayWith(
       summary,
       harm: found.kind,
       ...(found.lost === undefined ? {} : { proof: `only cost: ${found.lost.join(', ')}` }),
+      ...(found.why === undefined ? {} : { why: found.why }),
     };
   } catch (error) {
     return { summary: `threw: ${String(error)}`, harm: 'error' };
@@ -323,6 +326,14 @@ export function formatPlays(
 ): string {
   const count = (rows: readonly PlayRow[], ...kinds: string[]) =>
     rows.filter((r) => kinds.includes(r.harm)).length;
+  // What stopped the proofs, most common first.
+  const whys = rowsByAgent.flatMap((rows) =>
+    rows.flatMap((r) => (r.harm === 'undecided' && r.why !== undefined ? [r.why] : [])),
+  );
+  const reasons = [...new Set(whys)].sort(
+    (x, y) =>
+      whys.filter((w) => w === y).length - whys.filter((w) => w === x).length || (x < y ? -1 : 1),
+  );
   const lines: [string, number[]][] = [
     ['Play that did nothing for the agent', []],
     [
@@ -332,6 +343,10 @@ export function formatPlays(
     ['  ONLY COST SOMETHING', rowsByAgent.map((r) => count(r, 'self-harm'))],
     ['  WASTED BY THE END OF THE TURN', rowsByAgent.map((r) => count(r, 'wasted'))],
     ['  undecided (no proof either way)', rowsByAgent.map((r) => count(r, 'undecided'))],
+    ...reasons.map((why): [string, number[]] => [
+      `    ${why}`,
+      rowsByAgent.map((rows) => rows.filter((r) => r.harm === 'undecided' && r.why === why).length),
+    ]),
     ['  agent errors', rowsByAgent.map((r) => count(r, 'error'))],
   ];
   const width = Math.max(...lines.map(([name]) => name.length)) + 2;
