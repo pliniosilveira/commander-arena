@@ -1629,6 +1629,8 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
     : prepared.value.costs;
   const previousHandSource = ctx.usedHandSource;
   ctx.usedHandSource = false;
+  const previousCommandSource = ctx.usedCommandSource;
+  ctx.usedCommandSource = false;
   const previousGraveyardSource = ctx.usedGraveyardSource;
   if (ability.costs.some((cost) => cost.kind === 'exileThisFromGraveyard')) {
     ctx.usedGraveyardSource = true;
@@ -1651,6 +1653,8 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
   const functionsInGraveyard = ctx.usedGraveyardSource;
   const functionsInHand = ctx.usedHandSource;
   ctx.usedHandSource = previousHandSource;
+  const functionsInCommand = ctx.usedCommandSource;
+  ctx.usedCommandSource = previousCommandSource;
   ctx.usedGraveyardSource = previousGraveyardSource;
   if (!sentenced.ok) return sentenced;
   // An ability that works from the graveyard is one sentence and costs only mana or exiles itself: nothing of the
@@ -1678,6 +1682,13 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
   // "{4}: Put this card from your hand onto the battlefield." (CR 113.6b, 602.2): works from the hand, one sentence, paid with mana only (nothing of the battlefield can be paid from there).
   if (
     functionsInHand &&
+    (ability.body.sentences.length !== 1 || !costs.every((c) => c.kind === 'mana'))
+  ) {
+    return failure(ability);
+  }
+  // CR 113.6b (Derevi): an ability that works from the command zone is one sentence and costs only mana.
+  if (
+    functionsInCommand &&
     (ability.body.sentences.length !== 1 || !costs.every((c) => c.kind === 'mana'))
   ) {
     return failure(ability);
@@ -1717,15 +1728,18 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
     cost: [...costs],
     ...(ctx.targets.length > 0 ? { targets: [...ctx.targets] } : {}),
     effect,
-    ...(JSON.stringify(restrictions.activateOnlyIf ?? null).includes('"thisSuspended"')
-      ? // CR 113.6b, 702.62b (Greater Gargadon): "Activate only if this card is suspended": the card is in exile, so that is where the ability works from.
-        { functionsIn: 'exile' as const }
-      : functionsInGraveyard
-        ? { functionsIn: 'graveyard' as const }
-        : // CR 113.6b (stage P68, D-229): "Discard this card" is paid from the hand, so the ability works from there; so does one that puts the card itself onto the battlefield from there.
-          functionsInHand || costs.some((c) => c.kind === 'discardThis' || c.kind === 'revealThis')
-          ? { functionsIn: 'hand' as const }
-          : {}),
+    ...(functionsInCommand
+      ? { functionsIn: 'command' as const }
+      : JSON.stringify(restrictions.activateOnlyIf ?? null).includes('"thisSuspended"')
+        ? // CR 113.6b, 702.62b (Greater Gargadon): "Activate only if this card is suspended": the card is in exile, so that is where the ability works from.
+          { functionsIn: 'exile' as const }
+        : functionsInGraveyard
+          ? { functionsIn: 'graveyard' as const }
+          : // CR 113.6b (stage P68, D-229): "Discard this card" is paid from the hand, so the ability works from there; so does one that puts the card itself onto the battlefield from there.
+            functionsInHand ||
+              costs.some((c) => c.kind === 'discardThis' || c.kind === 'revealThis')
+            ? { functionsIn: 'hand' as const }
+            : {}),
     ...restrictionFields(restrictions),
     ...(xFromLinkedExile ? { xFromLinkedExile: true as const } : {}),
   };

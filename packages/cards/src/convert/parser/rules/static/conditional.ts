@@ -116,6 +116,8 @@ const STATIC_CONDITIONS = [
   'condition.life-gained-this-turn',
   // Agent Frank Horrigan (CR 508.1): "it attacked this turn".
   'condition.self-attacked-this-turn',
+  // Sword of the Paruns (CR 301.5a, 701.26): "As long as equipped creature is tapped, ...", a read of the permanent the source is attached to.
+  'condition.host-is-tapped',
   // Beast, Erudite Aerialist (CR 122.6, 611.3a): "you've put one or more +1/+1 counters on ~ this turn", a read of the turn log.
   'condition.you-put-counters-on-self-this-turn',
 ] as const;

@@ -1057,6 +1057,15 @@ function moveText(
   if (objects.kind === 'this' && self === 'card' && effect.to === 'hand') {
     return 'Return this card from your graveyard to your hand';
   }
+  // CR 113.6b (Derevi): a card that puts itself onto the battlefield from the command zone says where it comes from.
+  if (
+    objects.kind === 'this' &&
+    effect.to === 'battlefield' &&
+    'functionsIn' in ability &&
+    ability.functionsIn === 'command'
+  ) {
+    return `Put this ${self} onto the battlefield from the command zone`;
+  }
   // D-460 (CR 607.2a, 110.2a, 122.6): "Put each creature card exiled with this artifact onto the battlefield under your control with a flying counter on it".
   if (
     objects.kind === 'linkedExile' &&

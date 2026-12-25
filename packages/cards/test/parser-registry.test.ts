@@ -1981,6 +1981,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.permanent-enters-and-room': whenever,
   // Sauron deck (March from the Black Gate): one ability that two events cause.
   'trigger.enters-and-attacks': permanent((e) => `When ${e}, you gain 1 life.`),
+  'trigger.enters-and-combat-damage': permanent((e) => `When ${e}, you gain 1 life.`),
   'trigger.enters-and-first-main': permanent((e) => `When ${e}, you gain 1 life.`),
   // Carth the Lion: ~ entering or another permanent of a kind dying, in one ability.
   'trigger.enters-or-dies': whenever,

@@ -182,6 +182,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'functionsInGraveyard',
     // CR 113.6b, 702.62b (Nihilith): "Whenever ..., if this card is suspended, ..." (`functionsIn: 'exile'`).
     'functionsInExile',
+    // CR 113.6b (Derevi): "{1}{G}{W}{U}: Put ~ onto the battlefield from the command zone." (`functionsIn: 'command'`).
+    'functionsInCommandZone',
     // CR 113.6b (Eminence): a triggered ability of a card that also works from the command zone.
     'alsoFunctionsInCommandZone',
     // D-256: "Do this only once each turn." (`TriggeredAbility.doOnlyOnceEachTurn`, CR 603.2h)
@@ -3789,6 +3791,8 @@ export const ABILITY_FEATURES = [
   'functionsInGraveyard',
   /** A triggered ability that works while its card is in exile (CR 113.6b, 702.62b, Nihilith): `functionsIn: 'exile'`. */
   'functionsInExile',
+  /** An activated ability that works while its card is in the command zone (CR 113.6b, Derevi): `functionsIn: 'command'`. */
+  'functionsInCommandZone',
   /** An Eminence triggered ability (CR 113.6b): `alsoFunctionsInCommandZone`. */
   'alsoFunctionsInCommandZone',
   /** "Do this only once each turn" (D-256): the engine's `doOnlyOnceEachTurn` of a triggered ability (CR 603.2h). */
@@ -6021,6 +6025,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   removeCountersX: true,
   functionsInGraveyard: true,
   functionsInExile: true,
+  functionsInCommandZone: true,
   alsoFunctionsInCommandZone: true,
   doOnlyOnceEachTurn: true,
   entersNotPlayed: true,

@@ -84,6 +84,7 @@ import { amountArg, arg, type Effects, eachObject, failure, operand } from './cl
 import { CLOAK_LOWERINGS } from './cloak';
 import { COIN_COUNT_LOWERINGS } from './coin-counts';
 import { COLOR_COUNTERS_LOWERINGS } from './color-counters';
+import { COMMAND_ZONE_LOWERINGS } from './command-zone';
 import { lowerCondition } from './conditions';
 import {
   BECOMES,
@@ -5098,6 +5099,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...ELDRAZI_INCURSION_D_LOWERINGS,
   // D-459, D-460: "It gains haste.", "Exile it at the beginning of the next end step.", "If it would leave the battlefield, exile it instead ...", "Put each creature card exiled with ~ onto the battlefield ...".
   ...GISA_G4_LOWERINGS,
+  ...COMMAND_ZONE_LOWERINGS,
   // Landing Party deck, group D: "Put it on the bottom of your library."
   ...LANDING_PARTY_D_LOWERINGS,
   ...VELOCI_B_LOWERINGS,
