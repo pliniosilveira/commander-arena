@@ -4055,7 +4055,7 @@ const KIND_KEYS: ReadonlySet<string> = new Set([
   'token',
   'colors',
 ]);
-const namesKindOnly = (filter: object): boolean =>
+export const namesKindOnly = (filter: object): boolean =>
   Object.keys(filter).every((key) => KIND_KEYS.has(key));
 
 /**

@@ -35,7 +35,14 @@ const WIPE = parsed('SYNTHETIC Parsed Wipe', 'Sorcery', 'Destroy target enchantm
   manaCost: '{B}',
 });
 
-const DEFINED = [HUSSAR, BOND, BEAR, RELIC, ARTIFACT_BEAR, AURA, SLAY, WIPE];
+const INSURRECT = parsed(
+  'SYNTHETIC Parsed Insurrection',
+  'Sorcery',
+  'Untap all creatures and gain control of them until end of turn. They gain haste until end of turn.',
+  { manaCost: '{R}' },
+);
+
+const DEFINED = [INSURRECT, HUSSAR, BOND, BEAR, RELIC, ARTIFACT_BEAR, AURA, SLAY, WIPE];
 const LIBRARY = ['Island', 'Forest', 'Plains', 'Swamp', 'Mountain'] as const;
 
 /** The names of the cards in a seat's graveyard. */
@@ -129,5 +136,28 @@ describe("Martyr's Bond", () => {
 
   test('a land of yours going to the graveyard is not one of its events', () => {
     expect(JSON.stringify(BOND.faces[0]?.abilities)).toContain('"notTypes":["land"]');
+  });
+});
+
+describe('Insurrection', () => {
+  test('all creatures are untapped, taken and given haste until end of turn, with three seats', () => {
+    const g = game(3)
+      .seat(0)
+      .hand(INSURRECT.name)
+      .battlefield(BEAR.name, 'Mountain')
+      .seat(1)
+      .battlefield(BEAR.name, { tapped: true })
+      .seat(2)
+      .battlefield(ARTIFACT_BEAR.name)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(INSURRECT.name, { pay: true });
+    g.passAll();
+    g.expect.zone(BEAR.name, 'battlefield', { seat: 0, count: 2 });
+    g.expect.zone(ARTIFACT_BEAR.name, 'battlefield', { seat: 0 });
+    for (const card of [`${BEAR.name}[0]`, `${BEAR.name}[1]`, ARTIFACT_BEAR.name]) {
+      g.expect.tapped(card, false);
+      g.expect.derived(card, { keywords: ['haste'] });
+    }
   });
 });

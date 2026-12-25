@@ -71,6 +71,8 @@ const GAIN_CONTROL_OBJECT = // One permanent: a target, or "that artifact" and "
         'noun.target-permanent-power-at-most-amassed',
         'noun.that-object',
         'noun.it',
+        // Insurrection (CR 608.2c): "gain control of them", the group the instruction before it named.
+        'noun.them',
         'noun.self',
         // Frenzied Fugue (CR 303.4b): "gain control of enchanted permanent", what the Aura with the ability is attached to.
         'noun.attached-permanent',
@@ -81,6 +83,7 @@ const GAIN_CONTROL_OBJECT = // One permanent: a target, or "that artifact" and "
         n.rule === 'noun.all-permanents-of-that-player' ||
         n.rule === 'noun.all-permanents-of-target-player' ||
         n.rule === 'noun.each-permanent' ||
+        n.rule === 'noun.them' ||
         (n.rule === 'noun.all-permanents' &&
           // Mob Rule (CR 208.1, 613.1b): "all creatures with power 4 or greater", a group the comparison names, whoever controls it.
           (n.filter.goadedOrSuspected === true ||
@@ -134,6 +137,7 @@ export const EFFECT_GAIN_CONTROL = defineRule<Clauses>({
     'gain control of that artifact until the end of your next turn',
     'gain control of that creature until end of turn',
     'gain control of it until end of turn',
+    'gain control of them until end of turn',
     'gain control of target creature for as long as you control ~',
     'gain control of target creature for as long as you control ~ and ~ remains tapped',
     // Pyreswipe Hawk (CR 601.2c, 611.2b): one target, or none.
