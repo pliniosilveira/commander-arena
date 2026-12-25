@@ -42,7 +42,14 @@ const INSURRECT = parsed(
   { manaCost: '{R}' },
 );
 
-const DEFINED = [INSURRECT, HUSSAR, BOND, BEAR, RELIC, ARTIFACT_BEAR, AURA, SLAY, WIPE];
+const CRESCENDO = parsed(
+  'SYNTHETIC Parsed Crescendo',
+  'Enchantment',
+  'At the beginning of each upkeep, put a strife counter on ~.\nAttacking creatures get +1/+0 for each strife counter on ~.\nBlocking creatures you control get +1/+0 for each strife counter on ~.',
+  { manaCost: '{3}{W}' },
+);
+
+const DEFINED = [CRESCENDO, INSURRECT, HUSSAR, BOND, BEAR, RELIC, ARTIFACT_BEAR, AURA, SLAY, WIPE];
 const LIBRARY = ['Island', 'Forest', 'Plains', 'Swamp', 'Mountain'] as const;
 
 /** The names of the cards in a seat's graveyard. */
@@ -159,5 +166,53 @@ describe('Insurrection', () => {
       g.expect.tapped(card, false);
       g.expect.derived(card, { keywords: ['haste'] });
     }
+  });
+});
+
+describe('Crescendo of War', () => {
+  const game3 = () =>
+    game(3)
+      .seat(0)
+      .battlefield(CRESCENDO.name, { counters: { strife: 2 } })
+      .battlefield(BEAR.name, { label: 'mine' })
+      .seat(1)
+      .battlefield(BEAR.name, { label: 'theirs' })
+      .seat(2)
+      .battlefield(BEAR.name);
+
+  test('every upkeep puts a counter on it, whoever the turn belongs to', () => {
+    const g = game3().at('end', { active: 0 }).build();
+    g.advanceTo('upkeep', { active: 1 });
+    g.passAll();
+    g.expect.counters(CRESCENDO.name, { strife: 3 });
+  });
+
+  test('attackers of any player get the bonus', () => {
+    const g = game3().at('precombatMain', { active: 1 }).build();
+    g.playCombat({
+      attack: [{ attacker: 'theirs', target: { player: 2 } }],
+      until: 'declareBlockers',
+    });
+    g.expect.pt('theirs', 4, 2);
+    g.expect.pt('mine', 2, 2);
+  });
+
+  test('only the creatures you control get the bonus as blockers', () => {
+    const g = game3().at('precombatMain', { active: 1 }).build();
+    g.playCombat({
+      attack: [{ attacker: 'theirs', target: { player: 0 } }],
+      block: [{ blocker: 'mine', attacker: 'theirs' }],
+      until: 'declareBlockers',
+    });
+    g.expect.pt('mine', 4, 2);
+
+    const other = game3().at('precombatMain', { active: 0 }).build();
+    other.playCombat({
+      attack: [{ attacker: 'mine', target: { player: 1 } }],
+      block: [{ blocker: 'theirs', attacker: 'mine' }],
+      until: 'declareBlockers',
+    });
+    other.expect.pt('theirs', 2, 2);
+    other.expect.pt('mine', 4, 2);
   });
 });
