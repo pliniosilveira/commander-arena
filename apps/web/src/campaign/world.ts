@@ -87,6 +87,10 @@ export function applyScene(state: CampaignState, reply: SceneReply, seq: number)
     factions: upsert(state.factions, reply.factions, MAX_FACTIONS),
     flags: flags.slice(Math.max(0, flags.length - MAX_FLAGS)),
     enemyShift: reply.enemyShift,
+    battleScenes:
+      reply.battle === null || state.battleScenes === null
+        ? state.battleScenes
+        : [...state.battleScenes, seq],
     pending:
       reply.battle === null
         ? state.pending
@@ -177,6 +181,7 @@ export function newChapter(state: CampaignState, request: string): CampaignState
     talk: [],
     carriedNotes: state.plan?.secretNotes ?? '',
     pending: null,
+    battleScenes: [],
     enemyShift: 0,
   };
 }
