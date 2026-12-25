@@ -153,6 +153,11 @@
   column-gap: var(--col-gap);
   margin-top: auto;
 }
+/* While the graveyard and the exile are both empty they are low boxes with their count: the column is
+   what keeps an early mat tall, and there is no card to show in them yet. */
+:root .u-mat .board-pile-pair:not(:has(.board-pile:not(.is-empty))) .board-pile {
+  height: calc(56px * var(--text-scale, 1));
+}
 :root .u-mat .board-command.board-zone,
 :root .u-mat .board-pile-zone,
 :root .u-mat .board-strip .board-zone-name {

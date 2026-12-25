@@ -57,7 +57,7 @@ async function show(
     content: `${script}\nTableEntry.mount(${opponents}, ${JSON.stringify(conceded)}, ${JSON.stringify(combat)});`,
   });
   expect(errors).toEqual([]);
-  await expect(page.getByTestId('game-table-board')).toBeVisible();
+  await expect(page.getByTestId(opponents > 1 ? 'game-table-board' : 'game')).toBeVisible();
 }
 
 for (const opponents of [2, 3]) {
@@ -394,6 +394,48 @@ test('the cards of each line are centred on it', async ({ page }) => {
   });
   expect(off.length).toBeGreaterThan(0);
   for (const o of off) expect(o).toBeLessThan(0.05);
+});
+
+test('a zone empty on a whole row of mats is low, one with a card is a card tall on every mat of the row', async ({
+  page,
+}) => {
+  await show(page, 3);
+  // Only you have an artifact: the row above has none, and the mat beside yours keeps your height.
+  const zones = await page.evaluate(() =>
+    [0, 1, 2, 3].map((seat) => {
+      const height = (zone: string) =>
+        document.querySelector<HTMLElement>(`.u-mat[data-mat-seat="${seat}"] ${zone}`)
+          ?.offsetHeight ?? 0;
+      return {
+        others: height('.board-back-others'),
+        lands: height('.board-back-lands'),
+        graveyard: height('.board-pile-pair .board-pile'),
+        library: height('.board-pile'),
+      };
+    }),
+  );
+  const [me, first, second, third] = zones;
+  if (!me || !first || !second || !third) throw new Error('missing mats');
+  expect(first.others).toBe(second.others);
+  expect(first.others).toBeLessThan(first.lands * 0.7);
+  // A card's own room makes its zone a little taller than the floor the other mat has.
+  expect(Math.abs(me.others - third.others)).toBeLessThanOrEqual(12);
+  expect(me.others).toBeGreaterThan(first.others * 1.5);
+  // The graveyard and the exile are empty: low boxes.
+  for (const z of zones) expect(z.graveyard).toBeLessThan(z.library / 2);
+});
+
+test('the cards of a big board widen the table of a duel past its narrow start', async ({
+  page,
+}) => {
+  await show(page, 1, 1710, 1000, [], 'big');
+  await wholeTable(page);
+  const view = await page.locator('.u-view').boundingBox();
+  const mat = await myMat(page).boundingBox();
+  if (view === null || mat === null) throw new Error('no boxes');
+  expect(mat.width / view.width).toBeGreaterThan(0.75);
+  expect(mat.width).toBeLessThanOrEqual(view.width);
+  await page.screenshot({ path: 'test-results/table-duel-big.png' });
 });
 
 test('a declared block on the table board draws one block arrow between the tiles', async ({

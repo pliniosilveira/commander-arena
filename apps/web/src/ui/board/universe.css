@@ -83,6 +83,19 @@
   flex-wrap: wrap-reverse;
 }
 
+/* Creatures or other permanents on any mat of a row: that zone is a card tall on every mat of the row,
+   so the zones of neighbouring mats line up (issue 786). Empty on the whole row, it stays low (board.css). */
+.u-ground:has(.u-row-1 .board-zone-creatures > .board-row:not(.is-empty))
+  .u-row-1
+  .board-zone-creatures,
+.u-ground:has(.u-row-1 .board-back-others > .board-row:not(.is-empty)) .u-row-1 .board-back-others,
+.u-ground:has(.u-row-2 .board-zone-creatures > .board-row:not(.is-empty))
+  .u-row-2
+  .board-zone-creatures,
+.u-ground:has(.u-row-2 .board-back-others > .board-row:not(.is-empty)) .u-row-2 .board-back-others {
+  min-height: calc(280px * var(--text-scale, 1));
+}
+
 /* Who attacks whom: a red arrow from each attacker to the life of the player it attacks
    (`AttackArrows.tsx`), faint once the attacker is blocked, and a red ring around the attacked mat. */
 /* Doubled class: `.pnl-arrows` (z-index 60, panels.css) may come later in the built stylesheet. */
