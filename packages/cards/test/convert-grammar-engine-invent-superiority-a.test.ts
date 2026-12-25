@@ -49,7 +49,7 @@ test('the real cards are valid', () => {
 test('a trigger about the enchanted player needs an Aura that enchants a player', () => {
   const faces = curse.faces.map((f) => ({
     ...f,
-    abilities: f.abilities.filter((a) => !(a.kind === 'keyword' && a.keyword.kind === 'enchant')),
+    abilities: f.abilities.filter((a) => a.kind === 'triggered' && a.trigger.kind === 'losesGame'),
   }));
   expect(validateCard({ ...curse, faces } as CardDefinition).map((i) => i.message)).toContainEqual(
     expect.stringContaining('enchants a player'),
@@ -71,6 +71,8 @@ describe(CURSE, () => {
       .battlefield('Mountain', 'Mountain')
       .seat(2)
       .library('Plains', { count: 8 })
+      .hand('Lightning Bolt')
+      .battlefield('Mountain')
       .at('precombatMain', { active: 0, turn: 3 })
       .build();
     g.act(0).cast(CURSE, { targets: [{ player: enchanted }], pay: true });
@@ -112,11 +114,17 @@ describe(CURSE, () => {
     g.expect.handSize(0, hand + 1);
     g.expect.invariants();
     const other = board(2);
+    // The enchanted player 2 casts a spell, so the Aura holds a counter; player 1 leaving must not give anything.
+    other.act(0).pass();
+    other.act(1).pass();
+    other.act(2).cast({ name: 'Lightning Bolt', seat: 2 }, { targets: [{ player: 0 }], pay: true });
+    other.passAll();
+    expect(spite(other)).toBe(1);
     const before = other.state.seats[0]?.hand.length ?? 0;
     other.act(0).pass();
     other.act(1).concede();
     other.passAll();
-    other.expect.life(0, 40);
+    other.expect.life(0, 37);
     other.expect.handSize(0, before);
   });
 });
