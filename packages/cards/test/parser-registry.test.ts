@@ -452,6 +452,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.each-player-may-choose': permanent(
     (e) => `When ~ enters, ${e}. Destroy each permanent chosen this way.`,
   ),
+  'effect.each-player-chooses-and-counters': permanent((e) => `When ~ enters, ${e}.`),
+  'effect.cast-instant-or-sorcery-from-linked': permanent((e) => `Whenever ~ attacks, ${e}.`),
   'effect.destroy-chosen-this-way': permanent(
     (e) =>
       `When ~ enters, starting with you, each player may choose an artifact you don't control. ${cap(e)}.`,
@@ -1141,6 +1143,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P30 (D-135, D-136): the recursion slice. "Gift a card" is a line of its own; the conditions begin a sentence or follow the
   // trigger; "enters untapped" and "dies or is put into exile" are triggers; the reduction of a cost ends an activated ability.
   'keyword.gift': asIs,
+  'keyword.split-second-if-kicked': asIs,
   // Pyroblast (CR 608.2c): the color of the target of an instruction before it.
   'condition.it-is-color': spell((e) => `Counter target spell if ${e}.`),
   'condition.it-matches': spell(
@@ -1394,6 +1397,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.players-cant-cast-during-combat': asIs,
   'static.opponents-cant-search': asIs,
   'static.self-protection-chosen-color': asIs,
+  'static.self-protection-chosen-player': asIs,
   // Hashaton deck, group 6 (D-377): the statement is a line of its own.
   'static.you-and-creatures-protection-chosen-type': asIs,
   'static.you-planeswalkers-creatures-hexproof': asIs,

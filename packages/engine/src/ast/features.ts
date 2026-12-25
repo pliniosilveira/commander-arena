@@ -118,6 +118,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'costReducedByTargetPower',
     // D-139: "Activate only once each turn."
     'oncePerTurn',
+    // CR 702.57: a forecast ability, activated from the hand, revealing its card (`revealThis.forecast`, `GameObject.shownInHand`).
+    'forecast',
     // CR 602.5b: "Activate no more than twice each turn." (`ActivatedAbility.timesPerTurn`).
     'timesPerTurn',
     // CR 107.3a, 602.2b: "X can't be 0" on an activated ability (`ActivatedAbility.xNotZero`).
@@ -1128,6 +1130,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'proliferate',
     // Issue 105: "Starting with you, each player may choose an artifact or enchantment you don't control. Destroy each permanent chosen this way."
     'eachPlayerChoosesDestroy',
+    // Eye of Doom (CR 101.4): each player chooses a permanent and puts a counter on it.
+    'eachPlayerChoosesCounter',
     // Inniaz, the Gale Force: "Each player gains control of a nonland permanent of your choice controlled by the player to their right."
     'eachPlayerGainsChosenFromRight',
     // Ultimate Magic: Meteor: "For each opponent, choose an artifact or land that player controls. Destroy the chosen permanents."
@@ -3008,6 +3012,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // "Once during each of your turns, you may cast a spell from your hand by paying life equal to its mana value rather than paying its mana cost." (CR 118.9, 601.2b).
     'castOnceEachTurn',
     'noMaximumHandSize',
+    // Price of Knowledge: "Players have no maximum hand size." (`noMaximumHandSize.everyPlayer`, CR 402.2).
+    'noMaximumHandSizeEveryPlayer',
     // Altar of the Pantheon: "Your devotion to each color and each combination of colors is increased by one." (CR 700.5).
     'devotionBonus',
     // Twenty-Toed Toad: "Your maximum hand size is twenty." (CR 402.2, 613.11).
@@ -3811,6 +3817,8 @@ export const ABILITY_FEATURES = [
   /** Belt of Giant Strength (CR 601.2c, 602.2b): `ActivatedAbility.costReducedByTargetPower`, a reduction by the power of the target. */
   'costReducedByTargetPower',
   'oncePerTurn',
+  /** CR 702.57: a forecast ability: during the owner's upkeep, once each turn, the card revealed in hand until the upkeep ends. */
+  'forecast',
   /** "Activate no more than twice each turn." (CR 602.5b): `ActivatedAbility.timesPerTurn`. */
   'timesPerTurn',
   /** "{X}{G}: ... X can't be 0." (CR 107.3a, 602.2b): `ActivatedAbility.xNotZero`. */
@@ -5432,6 +5440,8 @@ export const STATIC_KINDS = [
   /** "~ can't block", "can't be blocked", "attacks each combat if able", "doesn't untap", "can't be countered" (D-094): the engine's `restriction`. */
   'restriction',
   'noMaximumHandSize',
+  /** "Players have no maximum hand size." (CR 402.2): `noMaximumHandSize.everyPlayer`. */
+  'noMaximumHandSizeEveryPlayer',
   /** "Your devotion to each color and each combination of colors is increased by one" (CR 700.5): the engine's static `devotionBonus`. */
   'devotionBonus',
   /** "Your maximum hand size is twenty." (CR 402.2, 613.11): the engine's static `maximumHandSize`. */
@@ -6131,6 +6141,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   costReducedIfTargets: true,
   costReducedByTargetPower: true,
   oncePerTurn: true,
+  forecast: true,
   timesPerTurn: true,
   activatedXNotZero: true,
   activatedXFromLinkedExile: true,
@@ -6686,6 +6697,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   exileYourCardsInsteadOfGraveyardThisTurn: true,
   proliferate: true,
   eachPlayerChoosesDestroy: true,
+  eachPlayerChoosesCounter: true,
   eachPlayerGainsChosenFromRight: true,
   chooseOnePerOpponentDestroy: true,
   shuffleOwnedRevealPut: true,

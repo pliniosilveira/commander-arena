@@ -12,7 +12,7 @@ const ID = 'effect.copy-spell-twice';
 /**
  * `effect.copy-spell-twice`: "copy target instant or sorcery spell an opponent controls twice. You may choose new targets for the copies." (CR 707.10, 707.10c: two copies of a spell
  * the caster does not control, each a spell its copier controls, and the copier may choose new targets for each). The engine's `copySpell` with a `count` of two and `newTargets`
- * `may`; the permission to choose new targets for the copies is part of the instruction. Not read: another number of copies, a spell you control, "the copy", no permission.
+ * `may`; the permission to choose new targets for the copies is part of the instruction. Echo Mage: "copy target instant or sorcery spell twice" names any spell. Not read: another number of copies, a spell you control, "the copy", no permission.
  */
 export const EFFECT_COPY_SPELL_TWICE = defineRule<Clauses>({
   id: ID,
@@ -26,6 +26,7 @@ export const EFFECT_COPY_SPELL_TWICE = defineRule<Clauses>({
   examples: [
     'copy target instant or sorcery spell an opponent controls twice. you may choose new targets for the copies',
     'copy target spell an opponent controls twice. you may choose new targets for the copies',
+    'copy target instant or sorcery spell twice. you may choose new targets for the copies',
   ],
   rejects: [
     'copy target instant or sorcery spell an opponent controls twice',
@@ -34,14 +35,13 @@ export const EFFECT_COPY_SPELL_TWICE = defineRule<Clauses>({
     'copy target instant or sorcery spell you control twice. you may choose new targets for the copies',
     'copy target instant or sorcery spell an opponent controls twice. you may choose new targets for the copy',
     'copy target instant or sorcery spell an opponent controls twice and draw a card',
-    'copy target instant or sorcery spell twice. you may choose new targets for the copies',
     'copy target creature an opponent controls twice. you may choose new targets for the copies',
   ],
   parse: (ctx, pos) => {
     const r = sequence(
       literal('copy target '),
       spanned(spellPhrase()),
-      pattern(new RegExp(` an opponent controls twice${BOUNDARY}`, 'iu')),
+      pattern(new RegExp(`( an opponent controls)? twice${BOUNDARY}`, 'iu')),
       quiet(
         pattern(
           /\. you may choose new targets for the copies(?![\p{L}\p{N}])(?!,| and\b| then\b)/iu,
@@ -54,7 +54,7 @@ export const EFFECT_COPY_SPELL_TWICE = defineRule<Clauses>({
     const spell: IrNoun = {
       kind: 'noun',
       det: 'target',
-      filter: { ...filter.value, controller: 'opponent' },
+      filter: r.value[2][1] ? { ...filter.value, controller: 'opponent' } : filter.value,
       upTo: false,
       plural: false,
       other: false,

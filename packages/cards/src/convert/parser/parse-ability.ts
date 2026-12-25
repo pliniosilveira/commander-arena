@@ -623,6 +623,7 @@ function readActivated(sk: AbilitySkeleton, rules: RuleLookup): ParseOutcome {
     ...(modal === undefined ? {} : { modal }),
     restrictions,
     ...(sk.boast === true ? { boast: true as const } : {}),
+    ...(sk.forecast === true ? { forecast: true as const } : {}),
     span: { start: first.start, end: body.value.span.end },
     rule: 'ability.activated',
   };

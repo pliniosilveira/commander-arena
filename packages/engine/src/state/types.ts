@@ -356,6 +356,8 @@ export interface GameObject {
    * when mana of at least one color was spent; absent for a permanent that was not cast, for one that came from a copy of a spell (CR 707.10) and for a token.
    */
   readonly castManaColors?: readonly Color[];
+  /** CR 400.7d, 601.2h (Jeleva): the amount of mana spent on the spell this permanent came from; absent when none was (also when it was not cast). */
+  readonly castManaSpent?: number;
   /**
    * The opponent a spell's gift was promised to (CR 702.174a, D-135), kept by the permanent the spell became: "when it enters,
    * if its gift cost was paid, they draw a card" and "if the gift was promised" read it. Absent when no gift was promised.
@@ -444,6 +446,11 @@ export interface GameObject {
    * as that ability resolves. It is the hand object's own: a new object after any zone change (CR 400.7) has none. Absent otherwise, and for a card that prints miracle.
    */
   readonly miracleGrant?: { readonly reduce: number; readonly cost?: readonly string[] };
+  /**
+   * A card in a hand that its owner plays with revealed: the card of a forecast ability they activated (CR 702.57b), until a step or phase that is not an upkeep step begins. It is the
+   * hand object's own: a new object after any zone change (CR 400.7) has none.
+   */
+  readonly shownInHand?: true;
   /**
    * Present on a card in exile that its owner plotted (CR 702.170a-d): the number of the turn in which it became plotted. Its owner may cast it from exile without paying its mana cost
    * during their main phase while the stack is empty, in any turn after that one. The card is face up. It is the exile object's own: a new object after any zone change (CR 400.7)
@@ -2399,6 +2406,8 @@ export type Instruction =
        * `takes` keeps each choice with the player it is for, and once none is left they are all given at once.
        */
       readonly fromRight?: true;
+      /** `eachPlayerChoosesCounter` (Eye of Doom): each player chooses one permanent, `takes` keeps who chose it, and each then puts this counter on it, all together. */
+      readonly counter?: string;
       /** With `fromRight` (`eachPlayerChoosesFromNext`): each player of `seats` chooses their own, from the next player this way. */
       readonly fromNext?: 'left' | 'right';
       readonly takes?: readonly { readonly taker: SeatId; readonly object: ObjectId }[];

@@ -3496,7 +3496,14 @@ export type Cost =
    * the ability can be activated again. Only valid on an ability that functions in the hand (Tetzimoc, Primal Death). The event `cardsRevealed` tells the table what the
    * card is.
    */
-  | { readonly kind: 'revealThis' }
+  | {
+      readonly kind: 'revealThis';
+      /**
+       * A forecast ability (CR 702.57b): the card stays revealed in its owner's hand until it leaves the hand or a step or phase that is not an upkeep step begins
+       * (`GameObject.shownInHand`), not only for the event.
+       */
+      readonly forecast?: true;
+    }
   /**
    * "Reveal the player you chose" (Stalking Leonin; CR 701.20a, 118.1, 602.2b): the player the permanent's controller chose secretly as it entered (`choosePlayer.secret`) is shown to every
    * player as the cost is paid. It can be paid only by the player who chose, while the permanent is on the battlefield: with no choice (a copy of the permanent, a permanent another player took
@@ -9443,6 +9450,16 @@ export type Effect =
    */
   | { readonly kind: 'eachPlayerChoosesDestroy'; readonly filter: ObjectFilter }
   /**
+   * "Each player chooses a nonland permanent and puts a doom counter on it." (Eye of Doom; CR 101.4, 608.2d, 122.1): each player still in the game, in turn order starting with the active
+   * player, chooses one permanent `filter` matches (a `choosePermanent` decision, none asked when there is none), knowing the choices before; then each puts one `counter` on the permanent
+   * they chose, all together. A permanent chosen by several players gets a counter from each. Nothing is targeted. `filter.controller` is read from the controller of the effect. See rules/choose-each.ts.
+   */
+  | {
+      readonly kind: 'eachPlayerChoosesCounter';
+      readonly filter: ObjectFilter;
+      readonly counter: string;
+    }
+  /**
    * "Each player gains control of a nonland permanent of your choice controlled by the player to their right." (Inniaz, the Gale Force; CR 101.4, 608.2d, 613.1b, 611.2a): for each
    * player still in the game, in turn order starting with the controller of the effect, the controller of the effect chooses one permanent `filter` matches that the player to that
    * player's right (the one whose turn came just before) controls; nothing is asked for a player whose neighbour has none. When every choice is made, each chosen permanent goes at once
@@ -12215,9 +12232,10 @@ export type Keyword =
    */
   | { readonly kind: 'protection'; readonly from: 'cardTypeOfChoice' }
   /**
-   * "You and target permanent you control each gain protection from the chosen player until end of turn" (CR 702.16k, 607.2d; Guardian Archon): protection from the player the permanent
-   * with the ability chose secretly (`GameObject.secretChoice`), read as the effect resolves, from last-known information when the permanent is gone (CR 113.7a); nothing is given when it chose none.
-   * Only a `grantKeyword` effect may carry it, and it is replaced by `from: 'player'` before the continuous effect is made.
+   * "You and target permanent you control each gain protection from the chosen player until end of turn" (CR 702.16k, 607.2d; Guardian Archon), in a `grantKeyword` effect: protection from
+   * the player the permanent with the ability chose secretly (`GameObject.secretChoice`), read as the effect resolves, from last-known information when the permanent is gone (CR 113.7a); nothing
+   * is given when it chose none, and it is replaced by `from: 'player'` before the continuous effect is made. In a static `grantKeyword` ("This creature has protection from the chosen player.",
+   * True-Name Nemesis): the player the permanent that gives it chose as it entered (needs `asEntersChoose` of `player`); with none chosen nothing is given.
    */
   | { readonly kind: 'protection'; readonly from: 'chosenPlayer' }
   /** What `from: 'chosenPlayer'` becomes once applied (CR 702.16k), never written in a card: protection from each object `player` controls, and each object they own that nobody else controls. */
@@ -12473,7 +12491,11 @@ export type Keyword =
    * activate abilities that aren't mana abilities; mana abilities, special actions and triggered
    * abilities go on as normal (CR 702.61b).
    */
-  | { readonly kind: 'splitSecond' }
+  | {
+      readonly kind: 'splitSecond';
+      /** "If this spell was kicked, it has split second" (Molten Disaster, CR 702.61a, 702.33d): the spell has it only when it was kicked. */
+      readonly onlyKicked?: true;
+    }
   /**
    * CR 702.29e (Typecycling): "[Type]cycling [cost]" means "[Cost], Discard this card: Search your library
    * for a [type] card, reveal it, and put it into your hand. Then shuffle your library." `filter` is the
@@ -15480,6 +15502,8 @@ export type StaticEffect =
   | {
       /** CR 402.2: "You have no maximum hand size." */
       readonly kind: 'noMaximumHandSize';
+      /** "Players have no maximum hand size." (Price of Knowledge; CR 402.2): every player of the game, whoever controls the permanent. */
+      readonly everyPlayer?: true;
     }
   /**
    * "Your devotion to each color and each combination of colors is increased by one." (Altar of the Pantheon; CR 700.5, 700.5a): the controller's devotion to any color or group of

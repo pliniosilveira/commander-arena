@@ -39,7 +39,7 @@ What exists today:
 - **The record of each deck.** The deck lists show the games and wins of each of your decks; **Record** adds the average length, your most common way of losing, and the same numbers for each version of the deck, with the cards that changed. A game you concede in your first three turns is not counted. The record stays in your browser, or, if you sign in, is kept with your account.
 - **Optional sign-in.** Sign in with Google, Discord or GitHub to keep your saved decks and their records on all your devices; your name then shows on your side of the table. Nothing else changes, and the game works the same without an account. The [privacy page](https://commander-arena.party/privacy.html) says what is stored and how to delete it.
 - **Play with friends.** Signed in, make a table and send its link; friends need no account. Up to four players, with or without AI players. The lobby shows who is connected and lets you set the turn order, remove a player and play again with the same friends after a game. A player whose page reloads or loses its connection gets their seat back, the host included.
-- **One hundred and sixty-three ready-made decks**, listed below. You can switch off the ones you don't want offered.
+- **One hundred and sixty-four ready-made decks**, listed below. You can switch off the ones you don't want offered.
 
 What does not exist yet: games with more than four players, an opponent that plans several turns ahead, and animation beyond combat damage, deaths and dice rolls. `docs/ROADMAP.md` has the full list.
 
@@ -219,6 +219,7 @@ The ready-made decks work without any setup:
 | Peer Through Time | A Commander precon led by Teferi, Temporal Archmage. |
 | Sworn to Darkness | A Commander precon led by Ob Nixilis of the Black Oath. |
 | Eternal Bargain | A Commander precon led by Oloro, Ageless Ascetic. |
+| Mind Seize | A Commander precon led by Jeleva, Nephalia's Scourge. |
 
 ## Playing with your own deck
 

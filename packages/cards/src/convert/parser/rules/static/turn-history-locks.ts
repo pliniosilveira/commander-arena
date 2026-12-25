@@ -170,10 +170,34 @@ export const STATIC_SELF_PROTECTION_CHOSEN_COLOR = line(
   },
 );
 
+/**
+ * `static.self-protection-chosen-player`: "~ has protection from the chosen player." (True-Name Nemesis; CR 702.16k, 607.2d): the player is the one the permanent chose as it entered
+ * ("As ~ enters, choose a player", its own replacement). Not read: another subject, an opponent, a duration or a condition.
+ */
+export const STATIC_SELF_PROTECTION_CHOSEN_PLAYER = line(
+  'static.self-protection-chosen-player',
+  '~',
+  /~ has protection from the chosen player\./iu,
+  'self',
+  { kind: 'grantProtection', chosenPlayer: true },
+  {
+    cites: ['CR 702.16k (Protection)', 'CR 607.2d (Linked Abilities)'],
+    examples: ['~ has protection from the chosen player.'],
+    rejects: [
+      '~ has protection from the chosen player',
+      '~ has protection from the chosen players.',
+      '~ has protection from your opponents.',
+      '~ has protection from the chosen player until end of turn.',
+      'It has protection from the chosen player.',
+    ],
+  },
+);
+
 export const TURN_HISTORY_LOCK_STATIC_RULES = [
   STATIC_OPPONENTS_WHO_CAST_CANT_ATTACK,
   STATIC_OPPONENTS_WHO_ATTACKED_CANT_CAST,
   STATIC_PLAYERS_CANT_CAST_DURING_COMBAT,
   STATIC_OPPONENTS_CANT_SEARCH,
   STATIC_SELF_PROTECTION_CHOSEN_COLOR,
+  STATIC_SELF_PROTECTION_CHOSEN_PLAYER,
 ].map(quietly);

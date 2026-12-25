@@ -17,7 +17,11 @@ export function splitSecondOnStack(state: GameState): boolean {
     const obj = state.objects[id];
     if (obj?.stack?.kind !== 'spell') return false;
     return derive(state, obj).abilities.some(
-      (a) => a.kind === 'keyword' && a.keyword.kind === 'splitSecond',
+      (a) =>
+        a.kind === 'keyword' &&
+        a.keyword.kind === 'splitSecond' &&
+        // Molten Disaster (CR 702.33d): only a kicked spell has it; a copy of a kicked spell is kicked (CR 707.10).
+        (a.keyword.onlyKicked !== true || obj.stack?.kicked === true),
     );
   });
 }

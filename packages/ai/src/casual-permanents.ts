@@ -302,6 +302,26 @@ export function chooseSparedPermanent(view: GameView, d: ChoosePermanentDecision
 }
 
 /**
+ * The permanent a player puts a counter on (`eachPlayerChoosesCounter`, Eye of Doom; a `choosePermanent` with `counter`): a +1/+1 or a shield counter goes on the agent's own
+ * most valuable permanent; any other counter is taken as harmful and goes on the most valuable permanent of an opponent, or else on the agent's least valuable one.
+ */
+export function chooseCounterHost(view: GameView, d: ChoosePermanentDecision): Action {
+  const good = d.counter === '+1/+1' || d.counter === 'shield';
+  const ranked = d.legal
+    .map((id, index) => {
+      const o = findObject(view, id);
+      const mine = o?.controller === view.viewer;
+      const value = o === undefined ? 0 : permanentValue(view, o);
+      // Wanted: the right side's permanents first; among them the most valuable for the other side or for a good counter, else the least valuable of its own.
+      const wanted = mine === good ? 1 : 0;
+      return { id, index, wanted, score: mine === good || good ? value : -value };
+    })
+    .sort((a, b) => b.wanted - a.wanted || b.score - a.score || a.index - b.index);
+  const first = ranked[0];
+  return { kind: 'choosePermanents', objects: first === undefined ? [] : [first.id] };
+}
+
+/**
  * "Return a land you control to its owner's hand" (a `choosePermanent` with `purpose: 'effect'`): the
  * agent returns a tapped permanent first, since its mana is already spent this turn and it can be
  * played again, then the one it wants least (`permanentValue`, so a surplus land before a needed

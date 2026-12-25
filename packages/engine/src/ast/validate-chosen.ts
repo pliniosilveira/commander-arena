@@ -80,6 +80,9 @@ function referencedChoices(value: unknown, found: Set<Choice>): void {
   if (o.from === 'chosenCreatureType') found.add('creatureType');
   // CR 205.2a, 607.2d (Cloud Key): "spells you cast of the chosen type" reads the card type the permanent chose.
   if (o.chosenCardType === true) found.add('cardType');
+  // CR 702.16k (True-Name Nemesis): a static "protection from the chosen player" reads the player the permanent chose as it entered; Guardian Archon's effect reads its secret choice.
+  const staticKeyword = o.kind === 'static' ? (o.static as { keyword?: { from?: unknown } }) : null;
+  if (staticKeyword?.keyword?.from === 'chosenPlayer') found.add('player');
   // D-652: "protection from the chosen color" reads the color the permanent chose.
   if (o.from === 'chosenColor') found.add('color');
   // D-151: "Khans — ..." reads the option the permanent chose.

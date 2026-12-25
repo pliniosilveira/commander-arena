@@ -371,6 +371,7 @@ import { MAY_PLAY_ANY_TYPE_EFFECT_RULES } from './may-play-any-type';
 import { MAY_PLAY_THIS_WAY_FREE_EFFECT_RULES } from './may-play-this-way-free';
 import { MELD_EFFECT_RULES } from './meld';
 import { MEREN_2_EFFECT_RULES } from './meren-2';
+import { MIND_SEIZE_B_EFFECT_RULES } from './mind-seize-b';
 import { MINDLEECHER_EFFECT_RULES } from './mindleecher';
 import { MISC1_EFFECT_RULES } from './misc1';
 import { MISHRA_E2_EFFECT_RULES } from './mishra-e2';
@@ -795,6 +796,8 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
     // Stage P52 (D-210): the total mana value of the cards a mill before it milled.
     '~ deals damage to target opponent equal to the total mana value of those cards',
     '~ deals damage to that player equal to the total mana value of those cards',
+    // Price of Knowledge (CR 402.1): each recipient's own hand.
+    '~ deals damage to that player equal to the number of cards in that player’s hand',
     // Lorehold Spirit deck, group 2 (issue 86, Fateful Tempest): every opponent, for the total mana value of the cards a mill before it milled (one number, counted once).
     '~ deals damage to each opponent equal to the total mana value of cards milled this way',
     '~ deals damage to each opponent equal to the total mana value of those cards',
@@ -805,6 +808,7 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
   ],
   rejects: [
     '~ deals damage to that creature equal to the total mana value of those cards',
+    '~ deals damage to target player equal to the number of cards in that player’s hand',
     '~ deals damage to target player equal to the total mana value of the cards',
     '~ deals damage to target player equal to the number of creatures',
     '~ deals damage to each creature equal to the number of lands you control',
@@ -849,10 +853,13 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
             'amount.cards-revealed-this-way',
             // Refuse (CR 202.3, 608.2h): "equal to that spell's mana value", the target spell whose controller is dealt the damage.
             'amount.mana-value-of',
+            // Price of Knowledge (CR 402.1): the hand of "that player" the damage is dealt to.
+            'amount.cards-in-hand-of-that-player',
           ],
         }),
       ),
       ([, to, , amount]) =>
+        (amount.kind !== 'cardsInHandOfAffected' || to.rule === 'noun.that-player') &&
         (to.det !== 'eachOpponent' ||
           (amount.kind === 'thisWay' && amount.what === 'milledValue')) &&
         // The mana value is that of the target spell of "target spell's controller", and only that recipient reads it.
@@ -2963,6 +2970,8 @@ export const EFFECT_RULES = [
   ...DAMAGE_SELF_INSTEAD_EFFECT_RULES,
   // Aetherdrift energy deck (issue 105): "destroy each permanent chosen this way", whose first words are those of `effect.destroy`.
   ...EACH_PLAYER_CHOOSES_RULES,
+  // Mind Seize deck, group B (Eye of Doom, Jeleva).
+  ...MIND_SEIZE_B_EFFECT_RULES,
   EFFECT_DESTROY,
   // Stage P70 (D-278): "exile them, then meld them into X" starts like a plain exile and is tried before it.
   ...MELD_EFFECT_RULES,

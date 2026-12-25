@@ -15,7 +15,10 @@ export function manaSpentOf(
   colors = false,
 ): number {
   const spent = obj?.stack?.manaSpent;
-  if (spent === undefined) return 0;
+  if (spent === undefined) {
+    // CR 400.7d (Jeleva): a permanent that came from a spell keeps the total; the sources, snow mana and colors are not kept.
+    return fromType === undefined && !snow && !colors ? (obj?.castManaSpent ?? 0) : 0;
+  }
   // Converge (issue 310, CR 105.1): the number of different colors among the mana spent.
   if (colors) return spent.colors?.length ?? 0;
   if (snow) return spent.snow ?? 0;

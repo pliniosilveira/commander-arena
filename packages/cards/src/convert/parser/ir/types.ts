@@ -3164,6 +3164,8 @@ export type IrStaticEffect =
       readonly exceptSource?: true;
       /** "This effect doesn't remove Auras and Equipment you control that are already attached to it." (Benevolent Blessing, issue 1129, CR 702.16c, 702.16d). */
       readonly keepsAttachedYouControl?: true;
+      /** "protection from the chosen player" (True-Name Nemesis, CR 702.16k, 607.2d): the player the source chose as it entered. */
+      readonly chosenPlayer?: true;
       /** "protection from everything" (Vexilus Praetor, CR 702.16j): protection from each object. */
       readonly everything?: true;
     }
@@ -4292,6 +4294,8 @@ export interface IrKeyword extends IrNode {
   readonly gift?: 'card' | 'food' | 'tappedFish' | 'extraTurn' | 'octopus';
   /** The cost of a keyword that has one: "Cycling {2}" (CR 702.29a). */
   readonly cost?: readonly IrCost[];
+  /** "If ~ was kicked, it has split second." (Molten Disaster, CR 702.61a, 702.33d). */
+  readonly onlyKicked?: true;
   /** "Cumulative upkeep—Flip a coin." (Karplusan Minotaur, CR 702.24a): the engine's `flipCoin` of the keyword; `cost` is empty. */
   readonly flipCoin?: true;
   /** "Kicker {X}. X can't be 0." (Thieving Skydiver, CR 702.33a, 107.3a): the kicker cost is {X}, announced as at least 1. */
@@ -4406,6 +4410,8 @@ export type IrAbility =
       readonly restrictions: readonly IrRestriction[];
       /** "Boast — {cost}: ..." (CR 702.142a): activate only if this creature attacked this turn, and only once each turn. */
       readonly boast?: true;
+      /** "Forecast — {cost}, Reveal this card from your hand: ..." (CR 702.57b): only during your upkeep and only once each turn; the card stays revealed. */
+      readonly forecast?: true;
       /** "{2}, {T}: Choose one —" and its bullets (stage P19, CR 700.2a). */
       readonly modal?: IrModes;
     })
