@@ -812,6 +812,11 @@ export type Amount =
    */
   | { readonly kind: 'opponentsAttackedThisTurn' }
   /**
+   * "The number of opponents that were dealt combat damage this turn" (Tymna the Weaver; CR 510.2, 120.2a): the different opponents of the controller dealt combat damage this turn by any
+   * source (`TurnLog.combatDamaged`); one who has since left the game still counts (ruling of 2020-11-10). Read as the amount is evaluated. Not for a static ability's power or toughness.
+   */
+  | { readonly kind: 'opponentsCombatDamagedThisTurn' }
+  /**
    * "For each {E} you've paid or lost this turn" (Blaster Hulk, Izzet Generatorium; CR 107.14, 601.2f): the energy counters the controller of the spell or ability (the caster, for a
    * cost reduction) paid or otherwise lost this turn, on any player's turn (`TurnLog.energyPaidOrLost`): a cost paid with {E}, a "you may pay {E}" and counters an effect removes all
    * count. Read as the amount is evaluated (a cost reduction reads it as the cost is determined, so no energy paid while casting the spell counts). Not for a static ability's power or
@@ -9370,6 +9375,18 @@ export type Effect =
       readonly players: PlayerSelector;
       readonly what: ObjectFilter;
       readonly ifShuffled: ObjectFilter;
+      readonly reveal: ObjectFilter;
+    }
+  /**
+   * "Exile two target creatures. For each of those creatures, its controller reveals cards from the top of their library until they reveal a creature card, puts that card onto the
+   * battlefield, then shuffles the rest into their library." (Divergent Transformations; CR 701.13, 701.20a, 701.24, 101.4, 608.2b, 608.2c): every permanent `objects` names (the
+   * legal targets) is exiled together, its controller remembered as it was. Then, in turn order from the active player, each of those controllers does, once for each of their
+   * permanents exiled: reveals from the top of their library until one card `reveal` matches (a filter for cards in a library: no zone, controller or owner), puts it onto the
+   * battlefield under their control, and shuffles; with none, the whole library was revealed and is shuffled. See rules/exile-reveal-until.ts.
+   */
+  | {
+      readonly kind: 'exileThenControllersRevealUntil';
+      readonly objects: ObjectSelector;
       readonly reveal: ObjectFilter;
     }
   /**

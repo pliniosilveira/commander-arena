@@ -2090,6 +2090,7 @@ describe('unmatched abilities', () => {
       'effect.exile-chosen-graveyard-cards',
       'effect.exile-spell',
       'effect.exile-until-target-leaves',
+      'effect.exile-targets-controllers-reveal-until',
       'effect.exile-owner-may-cast',
       'effect.phase-out-any-number-of-them',
       'effect.exile-all-and-graveyards',

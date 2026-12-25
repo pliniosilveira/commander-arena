@@ -13,7 +13,7 @@ import {
   satisfy,
   sequence,
 } from '../../combinators';
-import type { IrArg, IrClause, IrDuration, IrNameArg, IrNoun } from '../../ir/types';
+import type { IrArg, IrClause, IrDuration, IrKeywordArg, IrNameArg, IrNoun } from '../../ir/types';
 import { BOUNDARY, permanentPhrase } from '../noun/phrases';
 import { defineRule, family, quietly, spanned } from '../registry';
 import { perOpponentNoun } from './angels';
@@ -218,6 +218,7 @@ export const EFFECT_LEAD_GAIN_CONTROL = defineRule<Clauses>({
     'until end of turn, gain control of target creature',
     'Until end of turn, gain control of target creature an opponent controls',
     "until end of turn, gain control of target nonlegendary creature an opponent controls with power less than or equal to the amassed Army's power",
+    'Until end of turn, you gain control of target creature and it gains haste',
   ],
   rejects: [
     'until end of turn, gain control of target creature until end of turn',
@@ -229,24 +230,49 @@ export const EFFECT_LEAD_GAIN_CONTROL = defineRule<Clauses>({
     'until end of turn, gains control of target creature',
     'until end of turn, gain control of target player',
     'until end of turn, gain control of target creature and untap it',
+    'until end of turn, you gain control of target creature and it gains flying',
+    'until end of turn, gain control of target creature and it gains haste and trample',
+    'until end of turn, gain control of target creature and you gain haste',
+    'until end of turn, they gain control of target creature',
   ],
-  parse: single(
-    'effect.lead-gain-control',
-    sequence(
+  parse: (ctx, pos) => {
+    const id = 'effect.lead-gain-control';
+    const r = sequence(
       spanned(literal('until end of turn, ')),
+      optional(literal('you '), null),
       literal('gain control of '),
       GAIN_CONTROL_OBJECT,
-    ),
-    ([lead, , objects]) => {
-      const duration: IrDuration = {
-        kind: 'duration',
-        scope: 'untilEndOfTurn',
-        span: lead.span,
-        rule: 'effect.lead-gain-control',
+      optional(spanned(literal(' and it gains haste')), null),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [lead, , , objects, haste] = r.value;
+    const duration: IrDuration = {
+      kind: 'duration',
+      scope: 'untilEndOfTurn',
+      span: lead.span,
+      rule: id,
+    };
+    const span = { start: pos, end: r.pos };
+    const control: IrClause = {
+      ...makeClause(id, 'gainControl', { objects }, span),
+      duration,
+      ...(haste === null ? {} : { connector: 'and' as const }),
+    };
+    const value: IrClause[] = [control];
+    if (haste !== null) {
+      const keyword: IrKeywordArg = {
+        kind: 'keywordName',
+        name: 'haste',
+        span: haste.span,
+        rule: id,
       };
-      return { verb: 'gainControl', args: { objects }, duration };
-    },
-  ),
+      value.push({
+        ...makeClause(id, 'grantKeyword', { objects, keyword }, haste.span),
+        duration,
+      });
+    }
+    return { ok: true, value, pos: r.pos };
+  },
 });
 
 /**

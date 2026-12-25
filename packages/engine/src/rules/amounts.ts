@@ -77,6 +77,7 @@ type StateAmount = Extract<
       | 'creaturesAttackedThisTurn'
       | 'creaturesDealtCombatDamageThisTurn'
       | 'opponentsAttackedThisTurn'
+      | 'opponentsCombatDamagedThisTurn'
       | 'energyPaidOrLostThisTurn'
       | 'experienceCounters'
       | 'countersOnPlayers'
@@ -182,6 +183,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'creaturesAttackedThisTurn' ||
     amount.kind === 'creaturesDealtCombatDamageThisTurn' ||
     amount.kind === 'opponentsAttackedThisTurn' ||
+    amount.kind === 'opponentsCombatDamagedThisTurn' ||
     amount.kind === 'energyPaidOrLostThisTurn' ||
     amount.kind === 'experienceCounters' ||
     amount.kind === 'countersOnPlayers' ||
@@ -1110,6 +1112,11 @@ export function stateAmountOf(
         state.turnLog.combatDamaged
           .filter((d) => d.controller === ctx.controller && d.types.includes('creature'))
           .map((d) => d.source),
+      ).size;
+    case 'opponentsCombatDamagedThisTurn':
+      // CR 510.2, 120.2a (Tymna the Weaver): the different players other than the controller dealt combat damage this turn, those who have since left the game too.
+      return new Set(
+        state.turnLog.combatDamaged.filter((d) => d.player !== ctx.controller).map((d) => d.player),
       ).size;
     case 'opponentsAttackedThisTurn': {
       // CR 508.1b, 508.6 (Korok, Liberated Rage): the different players other than the controller that creatures the controller declared as attackers attacked as players this turn.

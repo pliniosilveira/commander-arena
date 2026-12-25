@@ -384,6 +384,7 @@ import { NIV_GROUP_3_C_EFFECT_RULES } from './niv-group-3-c';
 import { OBSCURA_G2_EFFECT_RULES, OBSCURA_G2_LATE_EFFECT_RULES } from './obscura-g2';
 import { OBSCURA_G3_EFFECT_RULES } from './obscura-g3';
 import { OMENKEEL_EFFECT_RULES } from './omenkeel';
+import { OPEN_HOSTILITY_B_EFFECT_RULES } from './open-hostility-b';
 import {
   type Clauses,
   DAMAGE_RECIPIENTS,
@@ -2959,6 +2960,8 @@ export const EFFECT_RULES = [
   // Smirking Spelljacker: "exile target creature spell an opponent controls" starts like `effect.exile`, which would read "exile target creature" and stop, so it is tried first.
   ...EXILE_SPELL_RULES,
   ...EXILE_UNTIL_TARGET_RULES,
+  // Divergent Transformations: "exile two target creatures. For each of those creatures, ..." starts like the plain exile, and is tried first.
+  ...OPEN_HOSTILITY_B_EFFECT_RULES,
   // Aerial Extortionist (issue 128): before `effect.exile`, which would read only its first sentence.
   ...EXILE_OWNER_CAST_EFFECT_RULES,
   // Change of Plans: "you may have any number of them phase out", before `effect.player` reads "you".

@@ -172,6 +172,7 @@ import { runExilePileManifest } from './exile-pile-manifest';
 import { runExilePileShuffleBack } from './exile-pile-shuffle';
 import { runExilePiles, startExilePiles } from './exile-piles';
 import { runExileRandomFromHand } from './exile-random-hand';
+import { startExileThenReveal } from './exile-reveal-until';
 import { runExileUntilFound } from './exile-until-found';
 import { markExiledBy } from './exiled-by';
 import { runExplore } from './explore';
@@ -7881,6 +7882,10 @@ function runEffect(
     case 'shuffleOwnedRevealPut':
       // CR 701.24, 701.20a (Warp World): every permanent a player owns goes into their library, then the rest in stages (rules/shuffle-owned.ts).
       return startShuffleOwned(state, effect, ctx, targets);
+
+    case 'exileThenControllersRevealUntil':
+      // CR 701.13, 701.20a, 701.24 (Divergent Transformations): exile the targets, then their controllers replace them (rules/exile-reveal-until.ts).
+      return startExileThenReveal(state, effect, ctx, targets);
 
     case 'shuffleOwnedRevealUntil':
       // CR 701.24, 701.20a (Collision of Realms): the creatures each player owns go into their library, then each who shuffled a nontoken one reveals until a creature (rules/shuffle-owned-until.ts).

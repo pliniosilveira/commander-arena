@@ -1114,6 +1114,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'shuffleOwnedRevealPut',
     // Collision of Realms: "Each player shuffles all creatures they own into their library. Each player who shuffled a nontoken creature ... reveals cards ... until ..."
     'shuffleOwnedRevealUntil',
+    // Divergent Transformations: "For each of those creatures, its controller reveals cards from the top of their library until they reveal a creature card, ..."
+    'exileThenControllersRevealUntil',
     // Disorienting Choice: "For each permanent chosen this way, its controller may exile it."
     'controllersMayExile',
     // D-151: "exile the top card of your library. You may play that card this turn" (CR 701.13, 601.2, 305.1).
@@ -3414,6 +3416,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'greatestDamageThisTurn',
     'creaturesAttackedThisTurn',
     'creaturesDealtCombatDamageThisTurn',
+    'opponentsCombatDamagedThisTurn',
     'opponentsAttackedThisTurn',
     // CR 107.14: "for each {E} you've paid or lost this turn" (Blaster Hulk).
     'energyPaidOrLostThisTurn',
@@ -5870,6 +5873,8 @@ export const AMOUNT_KINDS = [
   'creaturesAttackedThisTurn',
   /** "For each creature you controlled that dealt combat damage to a player this turn" (CR 510.2, Excess): the engine's `creaturesDealtCombatDamageThisTurn`. */
   'creaturesDealtCombatDamageThisTurn',
+  /** "The number of opponents that were dealt combat damage this turn" (Tymna the Weaver, CR 510.2): `opponentsCombatDamagedThisTurn`. */
+  'opponentsCombatDamagedThisTurn',
   /** "The number of opponents you attacked this turn" (CR 508.1b, 508.6, Korok, Liberated Rage): the engine's `opponentsAttackedThisTurn`. */
   'opponentsAttackedThisTurn',
   /** "For each {E} you've paid or lost this turn" (CR 107.14, Blaster Hulk): the engine's `energyPaidOrLostThisTurn`. */
@@ -6585,6 +6590,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   chooseOnePerOpponentDestroy: true,
   shuffleOwnedRevealPut: true,
   shuffleOwnedRevealUntil: true,
+  exileThenControllersRevealUntil: true,
   controllersMayExile: true,
   exileTop: true,
   mayPlay: true,
