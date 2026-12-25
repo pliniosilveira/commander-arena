@@ -29,10 +29,10 @@ export const TRIGGER_CAST_ABOVE_EXPERIENCE = defineRule<IrTrigger>({
   parse: (ctx, pos) => {
     const cast = family<IrTrigger>('trigger', { only: ['trigger.cast'] })(ctx, pos);
     if (!cast.ok) return cast;
-    const test = sequence(
-      literal(' with mana value greater than '),
-      EXPERIENCE_YOU_HAVE,
-    )(ctx, cast.pos);
+    const test = sequence(literal(' with mana value greater than '), EXPERIENCE_YOU_HAVE)(
+      ctx,
+      cast.pos,
+    );
     if (!test.ok) return fail(ctx, cast.pos);
     return {
       ok: true,

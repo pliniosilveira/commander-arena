@@ -53,8 +53,15 @@ const LIBRARY = Array.from({ length: 8 }, () => 'Island');
 
 const base = (experience = 0) => {
   let s = scenario({ seats: 3 });
-  for (const card of [FORESIGHT, PLASM, MIZZIX, SEAL, AUGURY, IZZET, THREE, ONE]) s = s.define(card);
-  return s.seat(1).library(...LIBRARY).seat(2).library(...LIBRARY).seat(0).experience(experience);
+  for (const card of [FORESIGHT, PLASM, MIZZIX, SEAL, AUGURY, IZZET, THREE, ONE])
+    s = s.define(card);
+  return s
+    .seat(1)
+    .library(...LIBRARY)
+    .seat(2)
+    .library(...LIBRARY)
+    .seat(0)
+    .experience(experience);
 };
 
 describe('the Seize Control cards', () => {

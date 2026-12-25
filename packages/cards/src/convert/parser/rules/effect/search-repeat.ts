@@ -39,11 +39,16 @@ export const EFFECT_SEARCH_REPEAT_MANA_VALUES = defineRule<Clauses>({
   parse: (ctx, pos) => {
     const head = literal('search your library for ')(ctx, pos);
     if (!head.ok) return head;
-    const noun = family<IrNoun>('noun', { only: ['noun.library-card-mana-value-n'] })(ctx, head.pos);
+    const noun = family<IrNoun>('noun', { only: ['noun.library-card-mana-value-n'] })(
+      ctx,
+      head.pos,
+    );
     if (!noun.ok) return noun;
     const rest = sequence(
       literal(', reveal it, and put it into your hand. then repeat this process for '),
-      pattern(/(instant|sorcery|creature|artifact|enchantment) cards with mana values (\d+) and (\d+)/iu),
+      pattern(
+        /(instant|sorcery|creature|artifact|enchantment) cards with mana values (\d+) and (\d+)/iu,
+      ),
       literal('. then shuffle'),
     )(ctx, noun.pos);
     if (!rest.ok) return rest;

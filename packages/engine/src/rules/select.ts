@@ -803,8 +803,7 @@ export function manaValueLimitOf(
   if (typeof amount === 'number') return amount;
   if (amount.kind === 'triggerDamage') return ctx.triggerDamage ?? 0;
   // CR 122.1: the experience counters the controller of the ability has now.
-  if (amount.kind === 'experienceCounters')
-    return getSeat(state, ctx.controller).experience ?? 0;
+  if (amount.kind === 'experienceCounters') return getSeat(state, ctx.controller).experience ?? 0;
   // CR 119.3, 202.3: "mana value X or less, where X is the amount of life you gained this turn" (Moseo), read from the turn log of the ability's controller.
   if (amount.kind === 'lifeGainedThisTurn')
     return state.turnLog.lifeGainedTotal[ctx.controller] ?? 0;

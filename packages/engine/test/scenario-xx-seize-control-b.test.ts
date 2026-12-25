@@ -87,7 +87,11 @@ const MIZZIX = singleFace({
       trigger: {
         kind: 'castSpell',
         by: 'you',
-        filter: { stackKind: 'spell', ...INSTANT_OR_SORCERY, manaValueAbove: { kind: 'experienceCounters' } },
+        filter: {
+          stackKind: 'spell',
+          ...INSTANT_OR_SORCERY,
+          manaValueAbove: { kind: 'experienceCounters' },
+        },
       },
       effect: { kind: 'gainExperience', player: { kind: 'you' }, amount: 1 },
     },

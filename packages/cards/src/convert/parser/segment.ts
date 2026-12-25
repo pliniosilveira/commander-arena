@@ -1642,7 +1642,8 @@ const REVEAL_AND_SEPARATE_OWN =
 const SEARCH_WITH_MANA_VALUE =
   /^search your library for an? \w+ card with mana value \d+, reveal it, and put it into your hand\.$/i;
 /** Firemind's Foresight (CR 701.23): the repeats and the one shuffle are sentences of the same instruction. */
-const REPEAT_FOR_MANA_VALUES = /^then repeat this process for \w+ cards with mana values \d+ and \d+\.$/i;
+const REPEAT_FOR_MANA_VALUES =
+  /^then repeat this process for \w+ cards with mana values \d+ and \d+\.$/i;
 const THEN_SHUFFLE_ONLY = /^then shuffle\.$/i;
 const PUT_THAT_PILE_HAND_OTHER_GRAVEYARD =
   /^put that pile into your hand and the other into your graveyard\.$/i;
@@ -3122,9 +3123,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     } else if (
       a !== undefined &&
       c !== undefined &&
-      ((said(a, REVEAL_THE_TOP) &&
-        said(b, SEPARATES_INTO_PILES) &&
-        said(c, PUT_ONE_PILE)) ||
+      ((said(a, REVEAL_THE_TOP) && said(b, SEPARATES_INTO_PILES) && said(c, PUT_ONE_PILE)) ||
         (said(a, REVEAL_AND_SEPARATE_OWN) &&
           said(b, OPPONENT_CHOOSES_ONE_PILE) &&
           said(c, PUT_THAT_PILE_HAND_OTHER_GRAVEYARD)) ||

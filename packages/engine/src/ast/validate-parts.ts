@@ -1352,9 +1352,15 @@ export function checkFilter(
   const above = f.manaValueAbove as { kind?: string; factor?: unknown } | number | undefined;
   if (
     above !== undefined &&
-    !(typeof above === 'number' ? Number.isSafeInteger(above) && above >= 0 : above.kind === 'experienceCounters' && above.factor === undefined)
+    !(typeof above === 'number'
+      ? Number.isSafeInteger(above) && above >= 0
+      : above.kind === 'experienceCounters' && above.factor === undefined)
   ) {
-    issue(out, `${path}.manaValueAbove`, 'manaValueAbove is a whole number or the experience counters of the controller');
+    issue(
+      out,
+      `${path}.manaValueAbove`,
+      'manaValueAbove is a whole number or the experience counters of the controller',
+    );
   }
   if (f.manaValueExact === true && f.manaValueAtMost === undefined) {
     issue(out, `${path}.manaValueExact`, 'manaValueExact needs the manaValueAtMost it makes exact');

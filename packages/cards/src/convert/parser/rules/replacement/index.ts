@@ -346,7 +346,7 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
                                   ? 'twoPlayers'
                                   : kind === 'two colors'
                                     ? 'twoColors'
-                                  : 'creatureType',
+                                    : 'creatureType',
                 ...(excluded === undefined ? {} : { except: excluded }),
                 span,
                 rule: id,

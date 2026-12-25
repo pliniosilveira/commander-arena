@@ -385,12 +385,12 @@ export function chosenIssues(
                         : choice === 'twoColors'
                           ? 'it refers to the two chosen colors but does not choose them as it enters (CR 607.2d)'
                           : choice === 'eachPlayerOption'
-                          ? 'it refers to what each player chose but no player chooses as it enters (CR 607.2d)'
-                          : choice === 'cardName'
-                            ? 'it refers to the chosen name but does not choose one as it enters (CR 607.2d)'
-                            : choice === 'option'
-                              ? 'it refers to the chosen option but does not choose one as it enters (CR 607.2d)'
-                              : 'it refers to the chosen color but does not choose one as it enters (CR 607.2d)',
+                            ? 'it refers to what each player chose but no player chooses as it enters (CR 607.2d)'
+                            : choice === 'cardName'
+                              ? 'it refers to the chosen name but does not choose one as it enters (CR 607.2d)'
+                              : choice === 'option'
+                                ? 'it refers to the chosen option but does not choose one as it enters (CR 607.2d)'
+                                : 'it refers to the chosen color but does not choose one as it enters (CR 607.2d)',
       });
     }
   }
