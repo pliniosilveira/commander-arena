@@ -124,6 +124,11 @@ function onlyCardTypesTest(f: ObjectFilter | undefined): boolean {
   return Object.keys(f).every((k) => k === 'types' || k === 'controller' || k === 'raw');
 }
 
+/** Whether a filter asks whether the permanent is attacking and nothing else (`raw` is the words the grammar keeps). */
+function onlyAttacking(f: ObjectFilter | undefined): boolean {
+  return f?.attacking === true && Object.keys(f).every((k) => k === 'attacking' || k === 'raw');
+}
+
 /** Whether a filter asks for attacking creatures of the card types and subtypes it names, and for nothing else of the combat or the source (`raw` is the words the grammar keeps). */
 function onlyAttackingTest(f: ObjectFilter | undefined): boolean {
   if (f === undefined || f.attacking !== true) return false;
@@ -504,6 +509,17 @@ export function checkStaticCondition(
   // CR 702.187b (Mayhem): "As long as you discarded this card this turn, you may cast it from your graveyard": the card's own permission, read as the spell is cast (`rules/legality.ts`,
   // with `evaluateCondition`) from the turn log, which no layer changes.
   if (s?.kind === 'castFromGraveyard' && condition?.kind === 'thisDiscardedThisTurn') {
+    checkCondition(condition, `${path}.condition`, out);
+    return;
+  }
+  // Siege Behemoth (CR 506.4, 510.1c): "as long as ~ is attacking", a rule read as combat damage is assigned, after the layers: the condition tests only whether the permanent is
+  // attacking. Any other static ability may not read the combat (CR 613.8).
+  if (
+    s?.kind === 'restriction' &&
+    s.restriction === 'mayAssignDamageAsUnblocked' &&
+    condition?.kind === 'thisMatches' &&
+    onlyAttacking(condition.filter)
+  ) {
     checkCondition(condition, `${path}.condition`, out);
     return;
   }

@@ -38,6 +38,7 @@ import {
   isAura,
   isEnchanted,
 } from './casual-attachments';
+import { championWorthCasting } from './casual-champion';
 import { chooseBringCompanion } from './casual-companion';
 import { copiesTargetSpell, copyWorthCasting, hasStorm } from './casual-copies';
 import {
@@ -142,7 +143,7 @@ export function worthCasting(view: GameView, spell: ObjectView): boolean {
       auraHasHost(view, spell) && (!flashesForCommander(spell) || commanderAuraWorthCasting(view))
     );
   }
-  if (!isNonPermanentSpell(spell)) return true;
+  if (!isNonPermanentSpell(spell)) return championWorthCasting(view, spell);
   if (isPreventionSpell(spell)) return worthCastingPrevention(view, spell);
   // A modal spell (D-114): worth casting when some mode is worth choosing now; the other modes' targets
   // do not matter (the engine offers it only when a legal set of modes exists).

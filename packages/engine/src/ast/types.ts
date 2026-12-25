@@ -12651,6 +12651,12 @@ export type Keyword =
    */
   | { readonly kind: 'exploit' }
   /**
+   * CR 702.72a (Champion): "When this permanent enters, sacrifice it unless you exile another [object] you control" and "When this permanent leaves the battlefield, return the
+   * exiled card to the battlefield under its owner's control", two linked abilities (CR 702.72b, 607.2k) the engine expands (`rules/derive-keywords.ts`). `filter` names the
+   * [object] by creature types ("an Elf", "a Goblin or Shaman") or by `types: ['creature']` ("a creature"), with no controller, zone or `other` (the abilities add them).
+   */
+  | { readonly kind: 'champion'; readonly filter: ObjectFilter }
+  /**
    * CR 702.156a (Ravenous; the number was not checked against the repository's CR text, which was not available): "This permanent enters with X +1/+1 counters on it. When this
    * permanent enters, if X is 5 or more, draw a card." The X is the one of the spell it came from (CR 107.3m; 0 for a permanent that was not cast). `entersWithCounters` reads
    * the keyword for the counters and the engine expands it into the triggered ability (`rules/derive-keywords.ts`). Only on a card whose mana cost has an {X} (`validateCard`).

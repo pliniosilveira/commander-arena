@@ -430,6 +430,22 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
     case 'readAhead':
       // CR 702.155 (D-151): no parameter; the face is checked as a whole (`checkReadAheadFace`).
       return true;
+    case 'champion': {
+      // CR 702.72a: the object is named by creature types or as "a creature"; the abilities add "another" and "you control".
+      const keys = k.filter === undefined ? [] : Object.keys(k.filter);
+      if (keys.length !== 1 || (keys[0] !== 'subtypes' && keys[0] !== 'types')) {
+        issue(
+          out,
+          `${path}.filter`,
+          'champion names creature types or a creature, and nothing else',
+        );
+      } else if (keys[0] === 'types' && k.filter.types?.join() !== 'creature') {
+        issue(out, `${path}.filter.types`, 'champion names a creature when it names a card type');
+      } else {
+        checkFilter(k.filter, `${path}.filter`, out);
+      }
+      return true;
+    }
     case 'hideaway':
       // CR 702.75a (D-145): N is the number of cards looked at, a positive whole number.
       if (!Number.isSafeInteger(k.count) || k.count < 1) {

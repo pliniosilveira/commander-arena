@@ -114,6 +114,7 @@ const EXECUTABLE_KEYWORDS = [
   'retrace', // scenario-xx-prismari-g3-retrace (D-667)
   'jumpStart', // scenario-xx-jump-start
   'exploit', // scenario-xx-exploit
+  'champion', // scenario-xx-champion
   'ravenous', // scenario-xx-family-matters-a
   'plot', // scenario-xx-plot
   'compleated', // convert-grammar-engine-blight-curse-oneoffs-b
@@ -293,6 +294,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   retrace: { kind: 'retrace' },
   jumpStart: { kind: 'jumpStart' },
   exploit: { kind: 'exploit' },
+  champion: { kind: 'champion', filter: { subtypes: ['Elf'] } },
   ravenous: { kind: 'ravenous' },
   plot: { kind: 'plot', cost: [{ kind: 'mana', symbols: ['2', 'U'] }] },
   compleated: { kind: 'compleated' },

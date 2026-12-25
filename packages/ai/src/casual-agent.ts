@@ -21,6 +21,7 @@ import { affordableAnswer } from './affordable-targets';
 import type { Agent, DecideContext, FallbackRecord } from './agent';
 import { chooseAmassArmy } from './casual-amass';
 import { chooseBolsterCreature } from './casual-bolster';
+import { chooseChampion } from './casual-champion';
 import { chooseCardsToLose, chooseMulligan, chooseTargets } from './casual-choices';
 import { chooseForController } from './casual-chooser';
 import { chooseAttackers, chooseBlockers } from './casual-combat';
@@ -195,7 +196,8 @@ export function createCasualHandlers(
                                           : d.purpose === 'spare'
                                             ? chooseSparedPermanent(view, d) // D-231: the permanents Tragic Arrogance keeps
                                             : d.purpose === 'effect'
-                                              ? (chooseSparedUnchosen(view, d) ??
+                                              ? (chooseChampion(view, d) ?? // CR 702.72a: the permanent exiled to keep the creature
+                                                chooseSparedUnchosen(view, d) ??
                                                 choosePermanentToReturn(view, d))
                                               : d.purpose === 'enlist'
                                                 ? chooseEnlistCreature(view, d) // CR 702.154a: the creature tapped for the attacker's +X/+0

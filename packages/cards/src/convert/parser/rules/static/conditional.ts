@@ -13,6 +13,7 @@ import { spellPhrase } from '../noun/phrases';
 import { defineRule, family } from '../registry';
 import { OTHER_PERMANENTS_ENTER_UNIT } from './archelos';
 import { SELF_BECOMES_UNIT } from './dragons';
+import { FOR_EACH_ASSIGN_AS_UNBLOCKED_UNIT } from './for-each-unblocked';
 import { endsInQuote, predicate, type StaticUnit, unit } from './grants';
 import { DAMAGE_NO_LIFE_LOSS_UNIT } from './hashaton-group-2';
 import { SELF_ISNT_CREATURE_UNIT } from './hofri';
@@ -47,6 +48,8 @@ const STATIC_CONDITIONS = [
   // Guul Draz Specter (CR 402.1, 102.2, 611.3a): "an opponent has no cards in hand", some opponent's hand, counted on its own.
   'condition.opponent-has-cards-in-hand',
   'condition.this-tapped',
+  // Siege Behemoth (CR 506.4): "~ is attacking".
+  'condition.this-attacking',
   // Tromokratis (CR 506.4): "it's attacking or blocking".
   'condition.this-attacking-or-blocking',
   // Sanwell, Avenger Ace (CR 506.4, 615.1): "an artifact creature you control is attacking", read where the damage would be dealt.
@@ -307,6 +310,8 @@ const ANY_UNIT: Parser<StaticUnit> = choice(
   SELF_UNIT,
   GROUP_UNIT,
   EACH_UNIT,
+  // Siege Behemoth (CR 510.1c): "for each creature you control, you may have that creature assign its combat damage as though it weren't blocked".
+  FOR_EACH_ASSIGN_AS_UNBLOCKED_UNIT,
   PAIR_UNIT,
   PAIR_PLURAL_UNIT,
   // Stage P37 (D-180): "your opponents can't cast spells during your turn".
@@ -593,6 +598,8 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
     // Pristine Angel (CR 702.16g, 702.16h): "it" is ~ after a condition about its tapped status; two protections.
     'As long as ~ is untapped, it has protection from artifacts and from each color.',
     'As long as ~ is tapped, it has flying.',
+    // Siege Behemoth (CR 506.4, 510.1c): while ~ is attacking, the permission of each creature its controller controls.
+    "As long as ~ is attacking, for each creature you control, you may have that creature assign its combat damage as though it weren't blocked.",
   ],
   rejects: [
     'As long as this card is in your graveyard and you control a Mountain, ~ gets +2/+2',
