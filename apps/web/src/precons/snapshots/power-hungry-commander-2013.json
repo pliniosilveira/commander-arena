@@ -3,7 +3,7 @@
   "name": "Power Hungry",
   "blurb": "A Commander precon led by Prossh, Skyraider of Kher.",
   "source": "oracle_cards-2026-11-24T22-02-02-009-00-00.jsonl.gz",
-  "decklist": "Commander\n1x Prossh, Skyraider of Kher\n\nMainboard\n1x Akoum Refuge\n1x Armillary Sphere\n1x Blood Rites\n1x Brooding Saurian\n1x Capricious Efreet\n1x Carnage Altar\n1x Charnelhoard Wurm\n1x Command Tower\n1x Curse of Chaos\n1x Curse of Predation\n1x Curse of Shallow Graves\n1x Deathbringer Thoctar\n1x Deepfire Elemental\n1x Dirge of Dread\n1x Elvish Skysweeper\n1x Endless Cockroaches\n1x Endrek Sahr, Master Breeder\n1x Evolving Wilds\n1x Fecundity\n1x Fell Shepherd\n1x Foster\n1x Furnace Celebration\n1x Goblin Bombardment\n1x Goblin Sharpshooter\n1x Golgari Guildgate\n1x Golgari Guildmage\n1x Golgari Rot Farm\n1x Grim Backwoods\n1x Gruul Guildgate\n1x Hooded Horror\n1x Hua Tuo, Honored Physician\n1x Hunted Troll\n1x Inferno Titan\n1x Jade Mage\n1x Jar of Eyeballs\n1x Jund Charm\n1x Jund Panorama\n1x Kazandu Refuge\n1x Khalni Garden\n1x Kher Keep\n1x Llanowar Reborn\n1x Mass Mutiny\n1x Night Soil\n1x Obelisk of Jund\n1x Opal Palace\n1x Ophiomancer\n1x Plague Boiler\n1x Primal Vigor\n1x Quagmire Druid\n1x Rakdos Guildgate\n1x Reincarnation\n1x Restore\n1x Rough // Tumble\n1x Rupture Spire\n1x Sakura-Tribe Elder\n1x Savage Lands\n1x Scarland Thrinax\n1x Sek'Kuar, Deathkeeper\n1x Shattergang Brothers\n1x Silklash Spider\n1x Sol Ring\n1x Spine of Ish Sah\n1x Spoils of Victory\n1x Sprouting Thrinax\n1x Stalking Vengeance\n1x Stronghold Assassin\n1x Sudden Demise\n1x Swiftfoot Boots\n1x Temple of the False God\n1x Tempt with Vengeance\n1x Terra Ravager\n1x Terramorphic Expanse\n1x Tooth and Claw\n1x Vile Requiem\n1x Viscera Seer\n1x Vivid Grove\n1x Walker of the Grove\n1x Widespread Panic\n1x Wight of Precinct Six\n6x Swamp\n7x Forest\n7x Mountain\n",
+  "decklist": "Commander\n1x Prossh, Skyraider of Kher (c13) 204\n\nMainboard\n1x Akoum Refuge (c13) 272\n1x Armillary Sphere (c13) 235\n1x Blood Rites (c13) 101\n1x Brooding Saurian (c13) 138\n1x Capricious Efreet (c13) 102\n1x Carnage Altar (c13) 238\n1x Charnelhoard Wurm (c13) 180\n1x Command Tower (c13) 281\n1x Curse of Chaos (c13) 105\n1x Curse of Predation (c13) 140\n1x Curse of Shallow Graves (c13) 71\n1x Deathbringer Thoctar (c13) 184\n1x Deepfire Elemental (c13) 185\n1x Dirge of Dread (c13) 73\n1x Elvish Skysweeper (c13) 143\n1x Endless Cockroaches (c13) 75\n1x Endrek Sahr, Master Breeder (c13) 76\n1x Evolving Wilds (c13) 287\n1x Fecundity (c13) 145\n1x Fell Shepherd (c13) 78\n1x Foster (c13) 146\n1x Furnace Celebration (c13) 109\n1x Goblin Bombardment (c13) 110\n1x Goblin Sharpshooter (c13) 111\n1x Golgari Guildgate (c13) 290\n1x Golgari Guildmage (c13) 229\n1x Golgari Rot Farm (c13) 291\n1x Grim Backwoods (c13) 292\n1x Gruul Guildgate (c13) 294\n1x Hooded Horror (c13) 80\n1x Hua Tuo, Honored Physician (c13) 149\n1x Hunted Troll (c13) 150\n1x Inferno Titan (c13) 114\n1x Jade Mage (c13) 151\n1x Jar of Eyeballs (c13) 244\n1x Jund Charm (c13) 195\n1x Jund Panorama (c13) 298\n1x Kazandu Refuge (c13) 301\n1x Khalni Garden (c13) 302\n1x Kher Keep (c13) 303\n1x Llanowar Reborn (c13) 304\n1x Mass Mutiny (c13) 116\n1x Night Soil (c13) 158\n1x Obelisk of Jund (c13) 252\n1x Opal Palace (c13) 310\n1x Ophiomancer (c13) 84\n1x Plague Boiler (c13) 254\n1x Primal Vigor (c13) 162\n1x Quagmire Druid (c13) 90\n1x Rakdos Guildgate (c13) 314\n1x Reincarnation (c13) 166\n1x Restore (c13) 167\n1x Rough // Tumble (c13) 118\n1x Rupture Spire (c13) 315\n1x Sakura-Tribe Elder (c13) 168\n1x Savage Lands (c13) 317\n1x Scarland Thrinax (c13) 209\n1x Sek'Kuar, Deathkeeper (c13) 210\n1x Shattergang Brothers (c13) 213\n1x Silklash Spider (c13) 169\n1x Sol Ring (c13) 259\n1x Spine of Ish Sah (c13) 260\n1x Spoils of Victory (c13) 172\n1x Sprouting Thrinax (c13) 219\n1x Stalking Vengeance (c13) 121\n1x Stronghold Assassin (c13) 93\n1x Sudden Demise (c13) 124\n1x Swiftfoot Boots (c13) 263\n1x Temple of the False God (c13) 327\n1x Tempt with Vengeance (c13) 125\n1x Terra Ravager (c13) 126\n1x Terramorphic Expanse (c13) 328\n1x Tooth and Claw (c13) 127\n1x Vile Requiem (c13) 98\n1x Viscera Seer (c13) 99\n1x Vivid Grove (c13) 335\n1x Walker of the Grove (c13) 175\n1x Widespread Panic (c13) 131\n1x Wight of Precinct Six (c13) 100\n6x Swamp (c13) 347\n7x Forest (c13) 355\n7x Mountain (c13) 352",
   "set": "Commander 2013",
   "year": 2013,
   "cards": [
@@ -3297,5 +3297,422 @@
       "gameChanger": false,
       "relatedParts": []
     }
-  ]
+  ],
+  "printingArt": {
+    "c13/100": {
+      "name": "Wight of Precinct Six",
+      "normal": "https://cards.scryfall.io/normal/front/b/d/bdec147c-7b46-40d6-9269-528b4cc8f643.jpg?1783939671",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/d/bdec147c-7b46-40d6-9269-528b4cc8f643.jpg?1783939671"
+    },
+    "c13/101": {
+      "name": "Blood Rites",
+      "normal": "https://cards.scryfall.io/normal/front/8/9/89d77b63-eeee-4d8a-9622-b1ea36dc70de.jpg?1783939670",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/9/89d77b63-eeee-4d8a-9622-b1ea36dc70de.jpg?1783939670"
+    },
+    "c13/102": {
+      "name": "Capricious Efreet",
+      "normal": "https://cards.scryfall.io/normal/front/4/8/48d3c44d-1a2f-4e2a-8d5a-592719cb92f4.jpg?1783939670",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/8/48d3c44d-1a2f-4e2a-8d5a-592719cb92f4.jpg?1783939670"
+    },
+    "c13/105": {
+      "name": "Curse of Chaos",
+      "normal": "https://cards.scryfall.io/normal/front/f/d/fd95b9aa-1abb-4a10-a622-51a2bb578d17.jpg?1783939670",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/d/fd95b9aa-1abb-4a10-a622-51a2bb578d17.jpg?1783939670"
+    },
+    "c13/109": {
+      "name": "Furnace Celebration",
+      "normal": "https://cards.scryfall.io/normal/front/9/d/9d90b132-f668-47e1-b89c-7aa569525117.jpg?1783939669",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/d/9d90b132-f668-47e1-b89c-7aa569525117.jpg?1783939669"
+    },
+    "c13/110": {
+      "name": "Goblin Bombardment",
+      "normal": "https://cards.scryfall.io/normal/front/c/e/cef7d5ac-d7a4-45a8-b780-6f19e2adc4c6.jpg?1783939669",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/e/cef7d5ac-d7a4-45a8-b780-6f19e2adc4c6.jpg?1783939669"
+    },
+    "c13/111": {
+      "name": "Goblin Sharpshooter",
+      "normal": "https://cards.scryfall.io/normal/front/4/f/4f72e9e2-ed47-40ff-bc2e-8446ef545022.jpg?1783939668",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/f/4f72e9e2-ed47-40ff-bc2e-8446ef545022.jpg?1783939668"
+    },
+    "c13/114": {
+      "name": "Inferno Titan",
+      "normal": "https://cards.scryfall.io/normal/front/4/4/446a99f8-29e9-41c8-bf68-c50a2c21e056.jpg?1783939667",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/4/446a99f8-29e9-41c8-bf68-c50a2c21e056.jpg?1783939667"
+    },
+    "c13/116": {
+      "name": "Mass Mutiny",
+      "normal": "https://cards.scryfall.io/normal/front/9/6/9607cb06-e788-4480-ba42-088beb19ad3b.jpg?1783939667",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/6/9607cb06-e788-4480-ba42-088beb19ad3b.jpg?1783939667"
+    },
+    "c13/118": {
+      "name": "Rough",
+      "normal": "https://cards.scryfall.io/normal/front/8/6/86ffb576-e33a-40c5-b83e-602cf62a2311.jpg?1783939667",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/6/86ffb576-e33a-40c5-b83e-602cf62a2311.jpg?1783939667"
+    },
+    "c13/121": {
+      "name": "Stalking Vengeance",
+      "normal": "https://cards.scryfall.io/normal/front/a/d/ad0a5f5b-14c8-4c72-a521-7d015b060ca4.jpg?1783939666",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/d/ad0a5f5b-14c8-4c72-a521-7d015b060ca4.jpg?1783939666"
+    },
+    "c13/124": {
+      "name": "Sudden Demise",
+      "normal": "https://cards.scryfall.io/normal/front/7/2/7217afaa-00e1-45a7-bb7f-66a770487b77.jpg?1783939666",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/2/7217afaa-00e1-45a7-bb7f-66a770487b77.jpg?1783939666"
+    },
+    "c13/125": {
+      "name": "Tempt with Vengeance",
+      "normal": "https://cards.scryfall.io/normal/front/4/8/48ad7c26-edb5-4354-9872-87c667183be7.jpg?1783939666",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/8/48ad7c26-edb5-4354-9872-87c667183be7.jpg?1783939666"
+    },
+    "c13/126": {
+      "name": "Terra Ravager",
+      "normal": "https://cards.scryfall.io/normal/front/1/2/124dd668-ad84-45b9-9e04-1ea7cd2d7024.jpg?1783939665",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/2/124dd668-ad84-45b9-9e04-1ea7cd2d7024.jpg?1783939665"
+    },
+    "c13/127": {
+      "name": "Tooth and Claw",
+      "normal": "https://cards.scryfall.io/normal/front/c/a/ca3d7a67-5652-4811-a2f8-0dd82c1d56e8.jpg?1783939665",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/a/ca3d7a67-5652-4811-a2f8-0dd82c1d56e8.jpg?1783939665"
+    },
+    "c13/131": {
+      "name": "Widespread Panic",
+      "normal": "https://cards.scryfall.io/normal/front/d/9/d9e1b37f-8168-4dc0-858f-434ee96ff748.jpg?1783939664",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/9/d9e1b37f-8168-4dc0-858f-434ee96ff748.jpg?1783939664"
+    },
+    "c13/138": {
+      "name": "Brooding Saurian",
+      "normal": "https://cards.scryfall.io/normal/front/b/3/b3ec586d-14c7-4d3a-9bb5-f6afdf87657c.jpg?1783939662",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/3/b3ec586d-14c7-4d3a-9bb5-f6afdf87657c.jpg?1783939662"
+    },
+    "c13/140": {
+      "name": "Curse of Predation",
+      "normal": "https://cards.scryfall.io/normal/front/d/2/d28f824e-8cd4-4915-a46f-6e3c646c6378.jpg?1783939662",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/2/d28f824e-8cd4-4915-a46f-6e3c646c6378.jpg?1783939662"
+    },
+    "c13/143": {
+      "name": "Elvish Skysweeper",
+      "normal": "https://cards.scryfall.io/normal/front/f/f/ff4b950c-bd01-45e0-bd60-5b55640a50a8.jpg?1783939661",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/f/ff4b950c-bd01-45e0-bd60-5b55640a50a8.jpg?1783939661"
+    },
+    "c13/145": {
+      "name": "Fecundity",
+      "normal": "https://cards.scryfall.io/normal/front/4/b/4b67a55e-58fe-4ebe-abed-027bb523a280.jpg?1783939661",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/b/4b67a55e-58fe-4ebe-abed-027bb523a280.jpg?1783939661"
+    },
+    "c13/146": {
+      "name": "Foster",
+      "normal": "https://cards.scryfall.io/normal/front/0/0/00f86a0b-0f46-4ce1-bbeb-7f46881e1627.jpg?1783939660",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/0/00f86a0b-0f46-4ce1-bbeb-7f46881e1627.jpg?1783939660"
+    },
+    "c13/149": {
+      "name": "Hua Tuo, Honored Physician",
+      "normal": "https://cards.scryfall.io/normal/front/8/b/8bbdc7c5-71a1-4db8-98b2-8883bf648dca.jpg?1783939660",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/b/8bbdc7c5-71a1-4db8-98b2-8883bf648dca.jpg?1783939660"
+    },
+    "c13/150": {
+      "name": "Hunted Troll",
+      "normal": "https://cards.scryfall.io/normal/front/c/f/cfe19e16-33f6-4594-9dd3-2699a66ba0e8.jpg?1783939659",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/f/cfe19e16-33f6-4594-9dd3-2699a66ba0e8.jpg?1783939659"
+    },
+    "c13/151": {
+      "name": "Jade Mage",
+      "normal": "https://cards.scryfall.io/normal/front/3/d/3d57bc86-7625-4669-9d33-b662263bd5bf.jpg?1783939660",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/d/3d57bc86-7625-4669-9d33-b662263bd5bf.jpg?1783939660"
+    },
+    "c13/158": {
+      "name": "Night Soil",
+      "normal": "https://cards.scryfall.io/normal/front/5/2/52a0eca1-f936-4f5a-820b-fa12542c593d.jpg?1783939659",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/2/52a0eca1-f936-4f5a-820b-fa12542c593d.jpg?1783939659"
+    },
+    "c13/162": {
+      "name": "Primal Vigor",
+      "normal": "https://cards.scryfall.io/normal/front/d/a/dafea0d1-6986-46b3-affc-1337ef564947.jpg?1783939657",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/a/dafea0d1-6986-46b3-affc-1337ef564947.jpg?1783939657"
+    },
+    "c13/166": {
+      "name": "Reincarnation",
+      "normal": "https://cards.scryfall.io/normal/front/7/e/7ee379cd-b3fb-487b-846c-eab02902de79.jpg?1783939655",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/e/7ee379cd-b3fb-487b-846c-eab02902de79.jpg?1783939655"
+    },
+    "c13/167": {
+      "name": "Restore",
+      "normal": "https://cards.scryfall.io/normal/front/a/8/a8664e35-a0bf-4df7-8530-91d2f7dfcc0a.jpg?1783939656",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/8/a8664e35-a0bf-4df7-8530-91d2f7dfcc0a.jpg?1783939656"
+    },
+    "c13/168": {
+      "name": "Sakura-Tribe Elder",
+      "normal": "https://cards.scryfall.io/normal/front/6/6/662af92a-d931-4028-8a80-3ae21e137647.jpg?1783939656",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/6/662af92a-d931-4028-8a80-3ae21e137647.jpg?1783939656"
+    },
+    "c13/169": {
+      "name": "Silklash Spider",
+      "normal": "https://cards.scryfall.io/normal/front/f/1/f15c3d37-82e2-461a-8a1f-d92854e3bf3a.jpg?1783939656",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/1/f15c3d37-82e2-461a-8a1f-d92854e3bf3a.jpg?1783939656"
+    },
+    "c13/172": {
+      "name": "Spoils of Victory",
+      "normal": "https://cards.scryfall.io/normal/front/8/a/8a7ee186-b25f-4185-830d-e8e7cf23d4e5.jpg?1783939655",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/a/8a7ee186-b25f-4185-830d-e8e7cf23d4e5.jpg?1783939655"
+    },
+    "c13/175": {
+      "name": "Walker of the Grove",
+      "normal": "https://cards.scryfall.io/normal/front/3/a/3a4e30fa-c49a-4992-b029-5234a3063aee.jpg?1783939654",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/a/3a4e30fa-c49a-4992-b029-5234a3063aee.jpg?1783939654"
+    },
+    "c13/180": {
+      "name": "Charnelhoard Wurm",
+      "normal": "https://cards.scryfall.io/normal/front/1/c/1c0ec55e-88df-40f8-b08d-6185cdb4a3cc.jpg?1783939652",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/c/1c0ec55e-88df-40f8-b08d-6185cdb4a3cc.jpg?1783939652"
+    },
+    "c13/184": {
+      "name": "Deathbringer Thoctar",
+      "normal": "https://cards.scryfall.io/normal/front/f/d/fdffa46e-8802-4479-a669-d33618f75d4f.jpg?1783939652",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/d/fdffa46e-8802-4479-a669-d33618f75d4f.jpg?1783939652"
+    },
+    "c13/185": {
+      "name": "Deepfire Elemental",
+      "normal": "https://cards.scryfall.io/normal/front/d/8/d81fc89c-6eb8-4b75-bbaf-a7eb9679bab2.jpg?1783939652",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/8/d81fc89c-6eb8-4b75-bbaf-a7eb9679bab2.jpg?1783939652"
+    },
+    "c13/195": {
+      "name": "Jund Charm",
+      "normal": "https://cards.scryfall.io/normal/front/d/f/df91979c-fb60-433b-8780-366ce1effd9c.jpg?1783939649",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/f/df91979c-fb60-433b-8780-366ce1effd9c.jpg?1783939649"
+    },
+    "c13/204": {
+      "name": "Prossh, Skyraider of Kher",
+      "normal": "https://cards.scryfall.io/normal/front/f/c/fc411c52-3ee2-4fe4-983d-3fa43b516237.jpg?1783939648",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/c/fc411c52-3ee2-4fe4-983d-3fa43b516237.jpg?1783939648"
+    },
+    "c13/209": {
+      "name": "Scarland Thrinax",
+      "normal": "https://cards.scryfall.io/normal/front/8/f/8fb20f32-cdfa-43e3-8dbe-339bb03c0a00.jpg?1783939647",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/f/8fb20f32-cdfa-43e3-8dbe-339bb03c0a00.jpg?1783939647"
+    },
+    "c13/210": {
+      "name": "Sek'Kuar, Deathkeeper",
+      "normal": "https://cards.scryfall.io/normal/front/0/a/0a521587-8304-45da-9b65-6b4e2e29e5c2.jpg?1783939647",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/a/0a521587-8304-45da-9b65-6b4e2e29e5c2.jpg?1783939647"
+    },
+    "c13/213": {
+      "name": "Shattergang Brothers",
+      "normal": "https://cards.scryfall.io/normal/front/a/1/a1b922ce-c398-43d4-9f79-2d15f28eae2f.jpg?1783939645",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/1/a1b922ce-c398-43d4-9f79-2d15f28eae2f.jpg?1783939645"
+    },
+    "c13/219": {
+      "name": "Sprouting Thrinax",
+      "normal": "https://cards.scryfall.io/normal/front/f/9/f9a7cf01-23d1-4006-8a71-e1e8e57e20bf.jpg?1783939644",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/9/f9a7cf01-23d1-4006-8a71-e1e8e57e20bf.jpg?1783939644"
+    },
+    "c13/229": {
+      "name": "Golgari Guildmage",
+      "normal": "https://cards.scryfall.io/normal/front/8/9/890faae2-cf6a-400a-9f17-8772991b0eef.jpg?1783939641",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/9/890faae2-cf6a-400a-9f17-8772991b0eef.jpg?1783939641"
+    },
+    "c13/235": {
+      "name": "Armillary Sphere",
+      "normal": "https://cards.scryfall.io/normal/front/a/8/a87dd615-565d-4b79-a346-f8c6bb0a8340.jpg?1783939641",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/8/a87dd615-565d-4b79-a346-f8c6bb0a8340.jpg?1783939641"
+    },
+    "c13/238": {
+      "name": "Carnage Altar",
+      "normal": "https://cards.scryfall.io/normal/front/c/0/c08486d3-3d94-49c7-b8c9-61eb8a3e6428.jpg?1783939640",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/0/c08486d3-3d94-49c7-b8c9-61eb8a3e6428.jpg?1783939640"
+    },
+    "c13/244": {
+      "name": "Jar of Eyeballs",
+      "normal": "https://cards.scryfall.io/normal/front/7/2/72da56bd-dd1c-4b3c-a655-afa31e9adca0.jpg?1783939639",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/2/72da56bd-dd1c-4b3c-a655-afa31e9adca0.jpg?1783939639"
+    },
+    "c13/252": {
+      "name": "Obelisk of Jund",
+      "normal": "https://cards.scryfall.io/normal/front/1/f/1fe43306-f48f-4812-8d40-1903cc6f19d2.jpg?1783939637",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/f/1fe43306-f48f-4812-8d40-1903cc6f19d2.jpg?1783939637"
+    },
+    "c13/254": {
+      "name": "Plague Boiler",
+      "normal": "https://cards.scryfall.io/normal/front/8/6/869e27e3-1707-4e1d-b04a-8309da2e41b4.jpg?1783939636",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/6/869e27e3-1707-4e1d-b04a-8309da2e41b4.jpg?1783939636"
+    },
+    "c13/259": {
+      "name": "Sol Ring",
+      "normal": "https://cards.scryfall.io/normal/front/1/b/1b59533a-3e38-495d-873e-2f89fbd08494.jpg?1783939636",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/b/1b59533a-3e38-495d-873e-2f89fbd08494.jpg?1783939636"
+    },
+    "c13/260": {
+      "name": "Spine of Ish Sah",
+      "normal": "https://cards.scryfall.io/normal/front/8/6/86cd428e-b60e-481c-8cdb-8e57f8cc59e3.jpg?1783939635",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/6/86cd428e-b60e-481c-8cdb-8e57f8cc59e3.jpg?1783939635"
+    },
+    "c13/263": {
+      "name": "Swiftfoot Boots",
+      "normal": "https://cards.scryfall.io/normal/front/d/a/da8ac93d-3377-4768-8152-d988a090de2a.jpg?1783939634",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/a/da8ac93d-3377-4768-8152-d988a090de2a.jpg?1783939634"
+    },
+    "c13/272": {
+      "name": "Akoum Refuge",
+      "normal": "https://cards.scryfall.io/normal/front/0/b/0b32023d-454a-456c-92fa-ebd591d2b854.jpg?1783939633",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/b/0b32023d-454a-456c-92fa-ebd591d2b854.jpg?1783939633"
+    },
+    "c13/281": {
+      "name": "Command Tower",
+      "normal": "https://cards.scryfall.io/normal/front/7/b/7b2de1d7-0b13-423b-b0ca-31eb38b5b81f.jpg?1783939630",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/b/7b2de1d7-0b13-423b-b0ca-31eb38b5b81f.jpg?1783939630"
+    },
+    "c13/287": {
+      "name": "Evolving Wilds",
+      "normal": "https://cards.scryfall.io/normal/front/f/0/f0244872-9cd7-4a23-87a5-7658fd4a8c2e.jpg?1783939629",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/0/f0244872-9cd7-4a23-87a5-7658fd4a8c2e.jpg?1783939629"
+    },
+    "c13/290": {
+      "name": "Golgari Guildgate",
+      "normal": "https://cards.scryfall.io/normal/front/8/0/80658042-3998-49ca-88ef-f87320a5bd43.jpg?1783939628",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/0/80658042-3998-49ca-88ef-f87320a5bd43.jpg?1783939628"
+    },
+    "c13/291": {
+      "name": "Golgari Rot Farm",
+      "normal": "https://cards.scryfall.io/normal/front/5/c/5cd0bb20-669a-47ad-9fd7-f44aa48c8ce2.jpg?1783939628",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/c/5cd0bb20-669a-47ad-9fd7-f44aa48c8ce2.jpg?1783939628"
+    },
+    "c13/292": {
+      "name": "Grim Backwoods",
+      "normal": "https://cards.scryfall.io/normal/front/7/5/7586de16-1341-4c6c-a30c-a3a8f4655411.jpg?1783939629",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/5/7586de16-1341-4c6c-a30c-a3a8f4655411.jpg?1783939629"
+    },
+    "c13/294": {
+      "name": "Gruul Guildgate",
+      "normal": "https://cards.scryfall.io/normal/front/d/5/d5d7efbc-0863-4993-a6e9-58818378e8af.jpg?1783939627",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/5/d5d7efbc-0863-4993-a6e9-58818378e8af.jpg?1783939627"
+    },
+    "c13/298": {
+      "name": "Jund Panorama",
+      "normal": "https://cards.scryfall.io/normal/front/d/4/d4219a68-9962-43d7-a12b-be6f09deb03a.jpg?1783939626",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/4/d4219a68-9962-43d7-a12b-be6f09deb03a.jpg?1783939626"
+    },
+    "c13/301": {
+      "name": "Kazandu Refuge",
+      "normal": "https://cards.scryfall.io/normal/front/9/4/94d5eb61-4f38-42a0-92b2-1f25019bd436.jpg?1783939626",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/4/94d5eb61-4f38-42a0-92b2-1f25019bd436.jpg?1783939626"
+    },
+    "c13/302": {
+      "name": "Khalni Garden",
+      "normal": "https://cards.scryfall.io/normal/front/5/5/55d17634-db36-47e3-855f-7c3a8419cce7.jpg?1783939625",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/5/55d17634-db36-47e3-855f-7c3a8419cce7.jpg?1783939625"
+    },
+    "c13/303": {
+      "name": "Kher Keep",
+      "normal": "https://cards.scryfall.io/normal/front/e/e/ee9b8031-3681-46ba-955a-ae54fc0bbe8b.jpg?1783939625",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/e/ee9b8031-3681-46ba-955a-ae54fc0bbe8b.jpg?1783939625"
+    },
+    "c13/304": {
+      "name": "Llanowar Reborn",
+      "normal": "https://cards.scryfall.io/normal/front/2/0/20311caa-0ab7-4273-98a6-5e7dd1b7ab38.jpg?1783939625",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/0/20311caa-0ab7-4273-98a6-5e7dd1b7ab38.jpg?1783939625"
+    },
+    "c13/310": {
+      "name": "Opal Palace",
+      "normal": "https://cards.scryfall.io/normal/front/e/8/e8b912d9-5682-4462-954a-b4c2eb1aebbb.jpg?1783939624",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/8/e8b912d9-5682-4462-954a-b4c2eb1aebbb.jpg?1783939624"
+    },
+    "c13/314": {
+      "name": "Rakdos Guildgate",
+      "normal": "https://cards.scryfall.io/normal/front/e/7/e7c71a39-42a5-4a77-99fa-b7b59339818a.jpg?1783939623",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/7/e7c71a39-42a5-4a77-99fa-b7b59339818a.jpg?1783939623"
+    },
+    "c13/315": {
+      "name": "Rupture Spire",
+      "normal": "https://cards.scryfall.io/normal/front/6/2/622087fc-4e34-43cd-a46f-fd2c339b3905.jpg?1783939622",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/2/622087fc-4e34-43cd-a46f-fd2c339b3905.jpg?1783939622"
+    },
+    "c13/317": {
+      "name": "Savage Lands",
+      "normal": "https://cards.scryfall.io/normal/front/3/4/34138230-30f6-4a5b-9ef6-16e51b8374f6.jpg?1783939622",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/4/34138230-30f6-4a5b-9ef6-16e51b8374f6.jpg?1783939622"
+    },
+    "c13/327": {
+      "name": "Temple of the False God",
+      "normal": "https://cards.scryfall.io/normal/front/5/b/5b25c648-34a7-4293-8f91-1295bcdeceb0.jpg?1783939620",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/b/5b25c648-34a7-4293-8f91-1295bcdeceb0.jpg?1783939620"
+    },
+    "c13/328": {
+      "name": "Terramorphic Expanse",
+      "normal": "https://cards.scryfall.io/normal/front/d/9/d90bcb66-4c48-4bec-a55c-30e243872903.jpg?1783939620",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/9/d90bcb66-4c48-4bec-a55c-30e243872903.jpg?1783939620"
+    },
+    "c13/335": {
+      "name": "Vivid Grove",
+      "normal": "https://cards.scryfall.io/normal/front/d/5/d5ffbf08-d9b4-4087-83ea-f50ac3385065.jpg?1783939618",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/5/d5ffbf08-d9b4-4087-83ea-f50ac3385065.jpg?1783939618"
+    },
+    "c13/347": {
+      "name": "Swamp",
+      "normal": "https://cards.scryfall.io/normal/front/9/f/9f9b566c-afaa-45ae-bca8-d39b642ea4d9.jpg?1783939614",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/f/9f9b566c-afaa-45ae-bca8-d39b642ea4d9.jpg?1783939614"
+    },
+    "c13/352": {
+      "name": "Mountain",
+      "normal": "https://cards.scryfall.io/normal/front/6/6/66377ecf-30f2-44a4-a10e-1a6b7cf6e541.jpg?1783939611",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/6/66377ecf-30f2-44a4-a10e-1a6b7cf6e541.jpg?1783939611"
+    },
+    "c13/355": {
+      "name": "Forest",
+      "normal": "https://cards.scryfall.io/normal/front/d/a/da47f722-61dd-4120-b14e-f88b2e601f1f.jpg?1783939610",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/a/da47f722-61dd-4120-b14e-f88b2e601f1f.jpg?1783939610"
+    },
+    "c13/71": {
+      "name": "Curse of Shallow Graves",
+      "normal": "https://cards.scryfall.io/normal/front/8/4/849996e2-fb62-428f-88f1-4ac419617395.jpg?1783939678",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/4/849996e2-fb62-428f-88f1-4ac419617395.jpg?1783939678"
+    },
+    "c13/73": {
+      "name": "Dirge of Dread",
+      "normal": "https://cards.scryfall.io/normal/front/a/9/a938b00e-a829-4860-a53a-83110493d0bd.jpg?1783939676",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/9/a938b00e-a829-4860-a53a-83110493d0bd.jpg?1783939676"
+    },
+    "c13/75": {
+      "name": "Endless Cockroaches",
+      "normal": "https://cards.scryfall.io/normal/front/d/e/de7f26a4-da23-4508-b8b4-817a66d7852a.jpg?1783939676",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/e/de7f26a4-da23-4508-b8b4-817a66d7852a.jpg?1783939676"
+    },
+    "c13/76": {
+      "name": "Endrek Sahr, Master Breeder",
+      "normal": "https://cards.scryfall.io/normal/front/4/8/48eac047-f888-49c7-aa7e-339f900f558f.jpg?1783939676",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/8/48eac047-f888-49c7-aa7e-339f900f558f.jpg?1783939676"
+    },
+    "c13/78": {
+      "name": "Fell Shepherd",
+      "normal": "https://cards.scryfall.io/normal/front/a/f/afd27b8d-3c1f-401b-aad1-268a7aa79f0f.jpg?1783939676",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/f/afd27b8d-3c1f-401b-aad1-268a7aa79f0f.jpg?1783939676"
+    },
+    "c13/80": {
+      "name": "Hooded Horror",
+      "normal": "https://cards.scryfall.io/normal/front/1/5/15414338-506b-458f-a067-1a2053373594.jpg?1783939675",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/5/15414338-506b-458f-a067-1a2053373594.jpg?1783939675"
+    },
+    "c13/84": {
+      "name": "Ophiomancer",
+      "normal": "https://cards.scryfall.io/normal/front/6/6/66d80dd1-b944-4cb2-8578-b4dbcabbbc1e.jpg?1783939675",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/6/66d80dd1-b944-4cb2-8578-b4dbcabbbc1e.jpg?1783939675"
+    },
+    "c13/90": {
+      "name": "Quagmire Druid",
+      "normal": "https://cards.scryfall.io/normal/front/c/c/ccb57a8b-1b2e-4119-a90e-b2b3de79e791.jpg?1783939674",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/c/ccb57a8b-1b2e-4119-a90e-b2b3de79e791.jpg?1783939674"
+    },
+    "c13/93": {
+      "name": "Stronghold Assassin",
+      "normal": "https://cards.scryfall.io/normal/front/1/d/1de806b5-2263-42b4-a187-0cf8c9e15072.jpg?1783939672",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/d/1de806b5-2263-42b4-a187-0cf8c9e15072.jpg?1783939672"
+    },
+    "c13/98": {
+      "name": "Vile Requiem",
+      "normal": "https://cards.scryfall.io/normal/front/9/2/923972d3-d838-43f8-800a-904489c5791a.jpg?1783939671",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/2/923972d3-d838-43f8-800a-904489c5791a.jpg?1783939671"
+    },
+    "c13/99": {
+      "name": "Viscera Seer",
+      "normal": "https://cards.scryfall.io/normal/front/5/3/535d8c19-c108-4fca-9918-2fcfc32e673d.jpg?1783939671",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/3/535d8c19-c108-4fca-9918-2fcfc32e673d.jpg?1783939671"
+    }
+  }
 }
