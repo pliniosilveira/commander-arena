@@ -10315,6 +10315,23 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.count`, 'chooseObjects count must be positive');
       if (e.exactly !== undefined && e.exactly !== true)
         issue(out, `${path}.exactly`, 'exactly must be true when present');
+      if (
+        e.hostsSource !== undefined &&
+        (e.hostsSource !== true ||
+          (e.filter?.zone !== undefined && e.filter.zone !== 'battlefield') ||
+          e.chooser !== undefined ||
+          e.perVote !== undefined ||
+          e.perChoice !== undefined ||
+          e.perPlayer !== undefined ||
+          e.perOpponent !== undefined ||
+          e.anyNumber !== undefined ||
+          e.damageSource !== undefined)
+      )
+        issue(
+          out,
+          `${path}.hostsSource`,
+          'hostsSource is true, for one choice of the controller among permanents on the battlefield',
+        );
       // CR 608.2d (Kathril, Aspect Warper): the engine makes a choice that has no alternative; a plain "choose exactly this many".
       if (e.automatic !== undefined) {
         if (
@@ -16775,6 +16792,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'cantBlock',
           // Overencumbered (CR 508.1a, 611.2c): "Creatures can't attack this combat."
           'cantAttack',
+          // Brutal Hordechief (CR 509.1c, 611.2c): "Creatures your opponents control block this turn if able."
+          'mustBlock',
         ])
       ) {
         issue(
@@ -17666,6 +17685,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 509.1 (Berserker's Frenzy, Odric): the controller of the effect declares the blockers of the turn, or of this combat with `duration` `combat`.
       if (e.duration !== undefined && e.duration !== 'combat') {
         issue(out, `${path}.duration`, "controlBlocks duration can only be 'combat'");
+      }
+      if (e.defenders !== undefined && (e.defenders !== 'opponents' || e.duration !== undefined)) {
+        issue(out, `${path}.defenders`, "defenders can only be 'opponents', for the whole turn");
       }
       break;
     case 'pickDieResult':

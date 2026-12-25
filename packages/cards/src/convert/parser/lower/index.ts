@@ -55,6 +55,7 @@ import { MELD_NEEDS } from './meld';
 import { MODAL_NEEDS, MODE_CHOICE_NEEDS, MODE_COST_NEEDS } from './modal';
 import { NATURE_BEAST_NEEDS } from './nature-beast';
 import { NOUN_EXTRA_NEEDS, SELECTOR_NEEDS } from './nouns';
+import { OPEN_HOSTILITY_A_NEEDS } from './open-hostility-a';
 import { PHASE_OUT_SOME_NEEDS } from './phase-out-some';
 import { PLANESWALKER_NEEDS } from './planeswalker';
 import { PLAYER_CHOICES_NEEDS } from './player-choices';
@@ -243,6 +244,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     ...COUNTER_INTELLIGENCE_G2_NEEDS,
     ...COUNTER_INTELLIGENCE_G3_NEEDS,
     ...BERSERKER_NEEDS,
+    ...OPEN_HOSTILITY_A_NEEDS,
     ...DIFFERENT_POWERS_NEEDS,
     ...VEHICLE_ANIMATE_NEEDS,
     ...DRAGON_NEEDS,

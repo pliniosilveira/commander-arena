@@ -384,6 +384,7 @@ import { NIV_GROUP_3_C_EFFECT_RULES } from './niv-group-3-c';
 import { OBSCURA_G2_EFFECT_RULES, OBSCURA_G2_LATE_EFFECT_RULES } from './obscura-g2';
 import { OBSCURA_G3_EFFECT_RULES } from './obscura-g3';
 import { OMENKEEL_EFFECT_RULES } from './omenkeel';
+import { OPEN_HOSTILITY_A_EFFECT_RULES } from './open-hostility-a';
 import { OPEN_HOSTILITY_B_EFFECT_RULES } from './open-hostility-b';
 import {
   type Clauses,
@@ -3045,6 +3046,8 @@ export const EFFECT_RULES = [
   ...DICE_TABLE_EFFECT_RULES,
   // Berserker's Frenzy (CR 509.1): the rows of its table.
   ...BERSERKER_EFFECT_RULES,
+  // Open Hostility deck: Brutal Hordechief and Breath of Fury.
+  ...OPEN_HOSTILITY_A_EFFECT_RULES,
   ...VEHICLE_ANIMATE_EFFECT_RULES,
   ...CLASH_DEFENDING_EFFECT_RULES,
   // Locke, Treasure Hunter (issue 97): "you may cast a spell from among those cards".

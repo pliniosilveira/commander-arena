@@ -59,7 +59,7 @@ import { runAssignControl } from './assign-control';
 import { runAssimilate } from './assimilate';
 import { attachEntered, attachObject, attachToPlayer, canEnchantPlayer, unattach } from './attach';
 import { attachInstructions, runAttachNow } from './attach-as-choose';
-import { runChooseAttach } from './attach-choice';
+import { couldHost, runChooseAttach } from './attach-choice';
 import { pickRandom, runAttackRandomOpponent } from './attack-random-opponent';
 import { entryAttachment, runAuraEntry, withAsAuraEntries, withAuraEntries } from './aura-entry';
 import { runBecomeAura } from './become-aura';
@@ -102,6 +102,7 @@ import {
   runRestrictGroup,
 } from './continuous';
 import { controllerOf } from './control';
+import { runControlBlocks } from './control-blocks';
 import {
   runExchangeControl,
   runExchangeControlOfAll,
@@ -585,7 +586,8 @@ export function runInstruction(
           ) &&
           // CR 101.4 (`perChoice`): only what the player who chose controls.
           (instruction.ofPlayer === undefined ||
-            controllerOf(state, getObject(state, id)) === instruction.ofPlayer.seat),
+            controllerOf(state, getObject(state, id)) === instruction.ofPlayer.seat) &&
+          (instruction.hostsSource !== true || couldHost(state, res.source, id)),
       );
     if (candidates.length === 0) return { ...done(state), front: [{ ...instruction, chosen: [] }] };
     // CR 701.13 (The Nipton Lottery): "choose a creature at random": the game's seeded generator picks, nobody is asked and nothing is targeted.
@@ -641,6 +643,8 @@ export function runInstruction(
         seat: instruction.seat ?? res.controller,
         source: res.object,
         purpose: 'effect',
+        // The permanent being attached, for the players and the agent to read (CR 701.3).
+        ...(instruction.hostsSource === true && res.source !== null ? { subject: res.source } : {}),
         min: instruction.exactly === true ? max : 0,
         max,
         legal: candidates,
@@ -1818,6 +1822,7 @@ function runEffect(
             filter,
             count: effect.count,
             ...(effect.exactly === true ? { exactly: true as const } : {}),
+            ...(effect.hostsSource === true ? { hostsSource: true as const } : {}),
             ...(effect.automatic === true ? { automatic: true as const } : {}),
             ...(chooser === undefined ? {} : { seat: chooser }),
             ...(effect.anyNumber === true ? { anyNumber: true as const } : {}),
@@ -6374,17 +6379,7 @@ function runEffect(
     case 'controlBlocks':
       // CR 509.1 (Berserker's Frenzy): this turn the controller of the effect declares the blockers (`turnLog.blocksChosenBy`, read as the declare blockers step asks).
       // Odric (`duration` `combat`): the choice is kept in the combat in progress and ends with it.
-      if (effect.duration === 'combat') {
-        return done(
-          next.combat === null
-            ? next
-            : { ...next, combat: { ...next.combat, blocksChosenBy: res.controller } },
-        );
-      }
-      return done({
-        ...next,
-        turnLog: { ...next.turnLog, blocksChosenBy: res.controller },
-      });
+      return done(runControlBlocks(next, res.controller, effect));
 
     case 'eachPlayerRollsBarHighest':
       // CR 706.1, 706.2, 508.1a (`rules/roll-off.ts`): everyone rolls; the creature can't attack the opponents with the highest result this combat.

@@ -4426,6 +4426,11 @@ export type Effect =
       /** "Put two +1/+1 counters on a creature you control" (D-653): the controller must choose `count` permanents (or all there are when fewer), not up to that many. */
       readonly exactly?: true;
       /**
+       * "Attach this Aura to a creature you control" (Breath of Fury, CR 701.3, 701.3b, 608.2d): only the permanents the permanent with the ability could be attached to are offered (its
+       * enchant ability and protection allow it), since one it could not be attached to does not move. Valid only for permanents on the battlefield, one choice by the controller.
+       */
+      readonly hostsSource?: true;
+      /**
        * "Put a flying counter on any creature you control" once for each of several keywords (Kathril, Aspect Warper; CR 608.2d): when the player has no more candidates than the `count`
        * they must choose, there is no choice to make, so the engine chooses them without a question (and says so, a `permanentsChosen` event with `automatic`). Only with `exactly`, and
        * not with `chooser`, `perVote`, `perChoice`, `perPlayer`, `perOpponent`, `anyNumber`, `differentNames`, `differentPowers`, `fromMoved`, `fromChosen`, `fromTarget`, `damageSource` or `atRandom`.
@@ -8673,7 +8678,9 @@ export type Effect =
         | 'canAttackAsThoughNoDefender'
         | 'assignsDamageByToughness'
         | 'cantBlock'
-        | 'cantAttack';
+        | 'cantAttack'
+        /** "Creatures your opponents control block this turn if able" (Brutal Hordechief, CR 509.1c): a creature that matches later is required too. */
+        | 'mustBlock';
       /** `thisCombat` (Overencumbered, "creatures can't attack this combat", CR 508.1a, 511.3): the rule change ends as the end of combat step ends. */
       readonly duration: 'untilEndOfTurn' | 'thisCombat';
     }
@@ -9116,6 +9123,12 @@ export type Effect =
        * (the chosen player is kept in the combat state, so an additional combat starts without it); absent, it lasts the turn.
        */
       readonly duration?: 'combat';
+      /**
+       * "Creatures your opponents control block this turn if able, and you choose how those creatures block." (Brutal Hordechief, CR 509.1a): only the blocks of the defending players who
+       * are opponents of the controller are theirs; the controller still declares their own. Each opponent's latest such effect decides, so a second player's effect leaves the first
+       * one's choice for that second player's own creatures. Not with `duration` `combat`.
+       */
+      readonly defenders?: 'opponents';
     }
   /**
    * "Each player rolls a d20. If one or more opponents had the highest result, this creature can't attack those players or planeswalkers they control this combat." (CR 706.1, 706.2,
