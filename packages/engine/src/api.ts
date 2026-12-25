@@ -90,6 +90,7 @@ import {
   answerTurnFaceUpPayment,
   answerTurnFaceUpX,
   answerTurnUpChoice,
+  answerTurnUpReturnCommander,
   beginTurnFaceUp,
 } from './rules/face-down-actions';
 import {
@@ -511,6 +512,11 @@ function answerCommanderZone(
         ? answerCastReturnCommander(state, d.object, move)
         : answerReturnCommander(state, d.object, move);
     if (paid !== null) return paid;
+  }
+  // A commander that turning a permanent face up returns to its owner's hand (CR 702.37e, 903.9b).
+  if (state.turnUpReturn !== undefined) {
+    const turned = answerTurnUpReturnCommander(state, d.object, move);
+    if (turned !== null) return turned;
   }
   // A decision raised in the middle of a resolution (CR 903.9b) resumes that resolution.
   const resumed = answerResolutionCommanderChoice(state, d.object, move);
@@ -1518,7 +1524,7 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
       }
       // CR 116.2b, 702.37e: the permanent a morph cost sacrifices, and the creature an Aura is attached to as it is turned face up (Gift of Doom); no spell or ability is involved.
       if (d.turnUp === true) {
-        if (action.kind === 'cancel' && d.purpose === 'sacrifice') {
+        if (action.kind === 'cancel' && (d.purpose === 'sacrifice' || d.purpose === 'bounce')) {
           return answerTurnUpChoice(state, seat, d, action);
         }
         if (action.kind !== 'choosePermanents') return fail('Choose permanents');

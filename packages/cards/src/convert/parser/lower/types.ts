@@ -239,6 +239,11 @@ export interface LowerContext {
    */
   graveyardIt: boolean;
   /**
+   * Whether "it" of the body of the triggered ability being lowered is the card itself while suspended, which its intervening "if this card is suspended" says (Deep-Sea Kraken: "remove a
+   * time counter from it", CR 702.62b).
+   */
+  suspendedIt: boolean;
+  /**
    * True while the body of an ordinary activated ability is lowered (Demolition Field, CR 608.2d): an activated ability has no "you may" of its own, so a lone optional
    * search is the engine's `search` with `optional`, asked where it comes up.
    */
@@ -406,6 +411,8 @@ export interface LowerContext {
   blockerTrigger: boolean;
   /** True in the body of a trigger whose every event is a permanent entering (Tiller Engine, CR 603.6a): "that land" is the permanent that entered, which is still on the battlefield. */
   entersTrigger: boolean;
+  /** Every event of the trigger is "~ enters attached to a creature" (Infinite Reflection): "that creature" is the one it entered attached to, the engine's `triggerHost`. */
+  entersAttachedCreature?: boolean | undefined;
   /** True in the body of a trigger whose every event is a permanent becoming tapped (Captain America, Living Legend, CR 701.26a): "untap it" is the permanent that became tapped, still on the battlefield. */
   tapsTrigger: boolean;
   /**
@@ -949,6 +956,7 @@ export function newContext(
     graveyardSource: false,
     exileSource: false,
     graveyardIt: false,
+    suspendedIt: false,
     activatedBody: false,
     costExiles: false,
     usedGraveyardSource: false,

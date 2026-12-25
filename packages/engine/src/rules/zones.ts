@@ -97,6 +97,7 @@ import {
   copyCandidates,
   copyPairOthers,
 } from './enters-copy';
+import { attachedCopySources, COPY_OF_ATTACHED } from './enters-copy-attached';
 import { entersDiscardCandidates, entersDiscardDecision, entersDiscardOf } from './enters-discard';
 import { entersExileCandidates, entersExileDecision, entersExileOf } from './enters-exile';
 import {
@@ -783,8 +784,50 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   // CR 707.9, 614.12 (D-151): "As this enters, you may have it become a copy of any creature on the battlefield". Nothing has moved yet. It is asked first: what the permanent
   // is as it enters decides what else it asks (CR 614.12a, 707.9: "as this enters" and "enters with" abilities of what it copies work).
   const soFar = enteredSoFar(request);
-  const copyRule = ownEntering === null ? null : entersCopyOf(ownEntering.abilities);
-  if (copyRule !== null && request.entersCopy === undefined) {
+  const ownRule = ownEntering === null ? null : entersCopyOf(ownEntering.abilities);
+  // CR 614.12, 616.1c (Infinite Reflection): an Aura on the battlefield may have the permanent enter as a copy of the creature it enchants, instead of any copy of its own.
+  let attachedSources: ObjectId[] = [];
+  if (ownEntering !== null) {
+    const asEntering: GameObject = {
+      ...old,
+      zone: 'battlefield',
+      zoneOwner: null,
+      controller: enterController,
+      face: faceIndex,
+    };
+    attachedSources = attachedCopySources(before, asEntering);
+    // CR 616.1: a permanent that is no creature itself may become one with its own copy effect, which that of the Aura then replaces.
+    const chosen =
+      attachedSources.length > 0 || ownRule === null || request.entersCopy == null
+        ? undefined
+        : state.objects[request.entersCopy];
+    if (chosen !== undefined) {
+      const types = valuesToCopy(state, chosen).characteristics.types;
+      attachedSources = attachedCopySources(before, asEntering, types);
+    }
+  }
+  const copyRule = attachedSources.length > 0 ? COPY_OF_ATTACHED : ownRule;
+  // With one such creature nothing is asked; with several, the controller of the permanent chooses whose copy applies last.
+  const [onlySource, ...moreSources] = attachedSources;
+  let entersCopy = request.entersCopy;
+  if (onlySource !== undefined && moreSources.length === 0) entersCopy = onlySource;
+  else if (onlySource !== undefined && !attachedSources.some((id) => id === entersCopy)) {
+    return {
+      kind: 'needsDecision',
+      decision: {
+        kind: 'choosePermanent',
+        seat: enterController,
+        source: old.id,
+        subject: old.id,
+        purpose: 'entersCopy',
+        min: 1,
+        max: 1,
+        legal: attachedSources,
+        ...(soFar === undefined ? {} : { entersSoFar: soFar }),
+      },
+    };
+  }
+  if (copyRule !== null && entersCopy === undefined) {
     const legal = copyCandidates(before, enterController, copyRule, old.id);
     if (legal.length > 0) {
       return {
@@ -804,8 +847,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     }
   }
   // The permanent it copies (still where it was), and what it is as it enters: the copiable values of it with the abilities the exception adds (CR 707.9b).
-  const copiedNow =
-    copyRule === null || request.entersCopy == null ? undefined : state.objects[request.entersCopy];
+  const copiedNow = copyRule === null || entersCopy == null ? undefined : state.objects[entersCopy];
   const copiedEntry =
     copyRule !== null &&
     copiedNow?.zone === (copiesFromGraveyard(copyRule) ? 'graveyard' : 'battlefield')
@@ -837,10 +879,10 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
         controller: enterController,
         face: faceIndex,
       },
-      ...(copyRule === null || copiedEntry === null || request.entersCopy == null
+      ...(copyRule === null || copiedEntry === null || entersCopy == null
         ? {}
         : {
-            copy: { rule: copyRule, copied: request.entersCopy, controller: enterController },
+            copy: { rule: copyRule, copied: entersCopy, controller: enterController },
           }),
       ...(request.asCreature === undefined ? {} : { asCreature: request.asCreature }),
     })
@@ -851,11 +893,11 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   // CR 303.4f, 303.4g (Mirrormade): a permanent that enters as a copy of an Aura chooses what it enchants as it enters; with nothing to enchant it does not enter (a spell is put
   // into its owner's graveyard). An Aura card is not asked here: its spell had a target, or an effect gave the host (`aura-entry.ts`).
   const copyHosts =
-    copyRule !== null && copiedEntry !== null && request.entersCopy != null && ownEntering !== null
+    copyRule !== null && copiedEntry !== null && entersCopy != null && ownEntering !== null
       ? auraTargetSpec(
           definitionOf(state, printedCard(old) ?? ('' as never)).faces[faceIndex] ?? null,
         ) === null
-        ? copyAuraHosts(state, old.id, copyRule, request.entersCopy, enterController)
+        ? copyAuraHosts(state, old.id, copyRule, entersCopy, enterController)
         : null
       : null;
   if (copyHosts !== null) {
@@ -1047,10 +1089,10 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   // whose power gives the counters. Asked only when more than one card is left to choose (with one left it is that one). Nothing has moved yet.
   if (
     copyRule?.exileTwoFromGraveyards !== undefined &&
-    request.entersCopy != null &&
+    entersCopy != null &&
     request.entersCopyOther === undefined
   ) {
-    const others = copyPairOthers(before, enterController, copyRule, request.entersCopy, old.id);
+    const others = copyPairOthers(before, enterController, copyRule, entersCopy, old.id);
     if (others.length > 1) {
       return {
         kind: 'needsDecision',
@@ -1740,7 +1782,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   // CR 707.9, 614.12 (D-151): "As this enters, you may have it become a copy of any creature ... except it has haste": it enters as a copy, so the
   // abilities that trigger as it enters see the copy. The values are the original's as they are now (CR 707.2), with what the exception adds.
   const copiedObject =
-    copyRule === null || request.entersCopy == null ? undefined : next.objects[request.entersCopy];
+    copyRule === null || entersCopy == null ? undefined : next.objects[entersCopy];
   if (
     to === 'battlefield' &&
     copyRule !== null &&

@@ -336,6 +336,7 @@ const OBJECT_VIEW_FIELDS: Readonly<Record<keyof ObjectView, FieldClass>> = {
   hiddenFace: 'controllerOnly',
   turnFaceUpCost: 'controllerOnly',
   turnFaceUpSacrifice: 'controllerOnly',
+  turnFaceUpReturn: 'controllerOnly',
   ifFaceUp: 'controllerOnly',
   foretold: 'public',
   foretoldTurn: 'public',
@@ -555,6 +556,7 @@ describe('the classification of the view fields and the event kinds', () => {
         'hiddenFace',
         'turnFaceUpCost',
         'turnFaceUpSacrifice',
+        'turnFaceUpReturn',
         'ifFaceUp',
         'tokenDefinition',
       ]) {

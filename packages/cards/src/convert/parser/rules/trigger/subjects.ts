@@ -118,6 +118,8 @@ export function stepOwner(bare: boolean): Parser<'you' | 'eachPlayer' | 'eachOpp
   return choice(
     map(literal('your '), () => 'you' as const),
     map(pattern(/each opponent['’]s /i), () => 'eachOpponent' as const),
+    // CR 102.2, 102.3: in a game without teams, each other player is an opponent (Well of Ideas).
+    map(pattern(/each other player['’]s /i), () => 'eachOpponent' as const),
     map(pattern(/each player['’]s /i), () => 'eachPlayer' as const),
     map(literal('each '), () => 'eachPlayer' as const),
     ...(bare ? [map(literal('the '), () => 'eachPlayer' as const)] : []),

@@ -29,6 +29,8 @@ import {
   canTurnFaceUp,
   largestTurnUpX,
   turnUpCostSymbols,
+  turnUpReturnChoices,
+  turnUpReturnOf,
   turnUpSacrificeChoices,
   turnUpSacrificeOf,
   turnUpSymbols,
@@ -39,9 +41,11 @@ import { grantPriority, priorityOptions } from './priority';
 import { fail, ok, type Result } from './result';
 import { sacrificePermanent } from './sacrifice';
 import { setPending } from './set-pending';
+import { collectTriggers } from './triggers';
 import { attachAsTurnedUp, turnUpAttachChoices } from './turn-up-attach';
 import { applyTurnUpCopy, turnUpCopyChoices } from './turn-up-copy';
 import { markTurnedUp, putTurnedUpCounters, turnedUpXPatch } from './turn-up-counters';
+import { returnForTurnUp } from './turn-up-return';
 import { withX, xSymbolCount } from './x-value';
 
 /**
@@ -65,6 +69,24 @@ export function beginTurnFaceUp(state: GameState, seat: SeatId, object: ObjectId
         min: 1,
         max: 1,
         legal: turnUpSacrificeChoices(state, seat, obj),
+        forCost: true,
+        turnUp: true,
+      }),
+      [],
+    );
+  }
+  // CR 702.37e, 118.3 ("Morph—Return two Islands you control to their owner's hand."): the permanents returned are chosen first; `cancel` takes the special action back.
+  const returned = turnUpReturnOf(state, obj);
+  if (returned !== null) {
+    return ok(
+      setPending(state, {
+        kind: 'choosePermanent',
+        seat,
+        source: object,
+        purpose: 'bounce',
+        min: returned.count,
+        max: returned.count,
+        legal: turnUpReturnChoices(state, seat, obj),
         forCost: true,
         turnUp: true,
       }),
@@ -328,6 +350,22 @@ export function answerTurnUpChoice(
       [],
     );
   }
+  if (d.purpose === 'bounce') {
+    const source = state.objects[d.source];
+    if (source === undefined || !canTurnFaceUp(state, seat, source)) {
+      return fail('That permanent cannot be turned face up now');
+    }
+    const open = { ...state, pending: null };
+    const chosenEvent: GameEvent = {
+      kind: 'permanentsChosen',
+      seat,
+      source: d.source,
+      objects: action.objects,
+      purpose: 'bounce',
+      automatic: false,
+    };
+    return finishReturnForTurnUp(open, seat, d.source, action.objects, null, [chosenEvent]);
+  }
   const obj = state.objects[d.source];
   const [chosen] = action.objects;
   if (obj === undefined || chosen === undefined || !canTurnFaceUp(state, seat, obj)) {
@@ -337,4 +375,43 @@ export function answerTurnUpChoice(
   const sacrificed = sacrificePermanent({ ...state, pending: null }, chosen, seat);
   if (sacrificed === null) return fail('That permanent cannot be sacrificed');
   return takeTurnFaceUp(sacrificed.state, seat, d.source, [], sacrificed.events, 0);
+}
+
+/** Pays the return cost of turning `object` face up (`turnUpReturn`) and turns it up, or stops at the question of a returned commander (CR 903.9b). `events` are emitted before the moves. */
+function finishReturnForTurnUp(
+  state: GameState,
+  seat: SeatId,
+  object: ObjectId,
+  queue: readonly ObjectId[],
+  answer: boolean | null,
+  events: readonly GameEvent[],
+): Result {
+  const paid = returnForTurnUp(state, seat, object, queue, answer);
+  if (paid.kind === 'illegal') return fail("That permanent cannot be returned to its owner's hand");
+  const all = [...events, ...paid.events];
+  if (paid.kind === 'paused') {
+    return ok(setPending(collectTriggers(paid.state, all), paid.decision), all);
+  }
+  return takeTurnFaceUp(paid.state, seat, object, [], all, 0);
+}
+
+/**
+ * The owner's answer to CR 903.9b for a commander that turning a permanent face up returns: the first of the permanents still to return is that commander; the rest follow. Null when no such
+ * question is pending.
+ */
+export function answerTurnUpReturnCommander(
+  state: GameState,
+  object: ObjectId,
+  toCommandZone: boolean,
+): Result | null {
+  const waiting = state.turnUpReturn;
+  if (waiting === undefined || waiting.queue[0] !== object) return null;
+  return finishReturnForTurnUp(
+    { ...state, pending: null },
+    waiting.seat,
+    waiting.source,
+    waiting.queue,
+    toCommandZone,
+    [],
+  );
 }

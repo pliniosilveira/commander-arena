@@ -80,6 +80,59 @@ export const PUMP: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Target creature gets +2/-2 or -2/+2 until end of turn" (CR 608.2d, 611.2a, 613.4c): one object, whose change the controller chooses as the effect resolves: the engine's `chooseOne` of the
+ * two changes. Both are numbers.
+ */
+export const PUMP_EITHER: Lowering<IrClause, Effects> = {
+  head: 'modifyPtEither',
+  id: 'lower.pump-either',
+  needs: ['effect:modifyPt', 'effect:chooseOne', 'duration:untilEndOfTurn'],
+  takesDuration: true,
+  lower(clause, ctx) {
+    const first = arg(clause, 'pt');
+    const second = arg(clause, 'other');
+    if (
+      first?.kind !== 'ptChange' ||
+      second?.kind !== 'ptChange' ||
+      clause.duration?.scope !== 'untilEndOfTurn'
+    ) {
+      return failure(clause);
+    }
+    const changes: { power: number; toughness: number }[] = [];
+    for (const pt of [first, second]) {
+      const power = lowerPtTerm(pt.power, pt.span, ctx, pt.rule);
+      if (!power.ok) return power;
+      const toughness = lowerPtTerm(pt.toughness, pt.span, ctx, pt.rule);
+      if (!toughness.ok) return toughness;
+      if (typeof power.value !== 'number' || typeof toughness.value !== 'number') {
+        return failure(clause);
+      }
+      changes.push({ power: power.value, toughness: toughness.value });
+    }
+    const signed = (n: number) => (n < 0 ? `${n}` : `+${n}`);
+    return eachObject(
+      clause,
+      ctx,
+      (objects) => ({
+        kind: 'chooseOne',
+        options: changes.map(({ power, toughness }) => ({
+          label: `${signed(power)}/${signed(toughness)}`,
+          effect: {
+            kind: 'modifyPt' as const,
+            objects,
+            power,
+            toughness,
+            duration: 'untilEndOfTurn' as const,
+          },
+        })),
+      }),
+      'objects',
+      { triggerSubject: true },
+    );
+  },
+};
+
+/**
  * "Search your library for ..." (CR 701.23): the searcher is you, or the player the clause names
  * ("Its controller may search their library ...": `player` and a `may` flag, CR 701.23a, 608.2d; "Each player searches their library ..." has the flag false),
  * the filter is the noun

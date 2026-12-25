@@ -282,6 +282,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Morph (CR 702.37) is a line of its own.
   'keyword.morph': asIs,
   'keyword.morph-sacrifice': asIs,
+  'keyword.morph-return': asIs,
   'keyword.megamorph': asIs,
   'keyword.disguise': asIs,
   // Stage P27: Storm and Replicate are lines of their own.
@@ -417,6 +418,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P20: power and toughness from a count; the statements are lines of their own.
   'static.pt-count': asIs,
   'static.defines-pt': asIs,
+  // Phyrexian Ingester: the value reads the cards a linked ability of the permanent exiles (CR 607.2a).
+  'static.pt-exiled-creature-card': permanent((e) => e),
+  'static.enter-as-copy-of-enchanted': permanent((e) => e),
   'static.self-and-enchanted-pt-count': asIs,
   'static.self-and-enchanted-pt-amount': asIs,
   'cost.discard-mana-value-x': permanent((e) => `${e}: Counter target spell with mana value X.`),
@@ -729,6 +733,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.self-dies-or-another': whenever,
   'trigger.enters-from-graveyard': whenever,
   'trigger.enters-from-your-hand': whenever,
+  // Infinite Reflection: "that creature" of the body is the one the Aura entered attached to.
+  'trigger.enters-attached': whenever,
   'trigger.cast': whenever,
   'trigger.becomes-target': whenever,
   'trigger.upkeep': atStep,

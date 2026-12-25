@@ -460,6 +460,8 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
       return 'the discarded card';
     case 'attached':
       return attachedText(self);
+    case 'triggerHost':
+      return 'that creature';
     case 'linkedExile':
       // D-145: the card this permanent exiled with a linked ability (Hideaway).
       return 'the exiled card';
@@ -726,6 +728,7 @@ function recipientText(
     case 'sacrificed':
     case 'attached':
     case 'linkedExile':
+    case 'triggerHost':
     case 'putWithThis':
     case 'assimilatedWithThis':
     case 'createdWithThis':
@@ -1370,6 +1373,11 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'reverseTurnOrder':
       // Aeon Engine (rulings of 2019-08-23): the order of turns goes the other way, or back when it already was reversed.
       return "Reverse the game's turn order";
+    case 'skipNextUntapStep': {
+      // CR 614.10: "each opponent skips their next untap step".
+      const own = effect.player.kind === 'you' ? 'your' : 'their';
+      return `${playerVerb(effect.player, ability, 'skip')} ${own} next untap step`;
+    }
     case 'skipTurns': {
       // CR 614.10: "you skip your next two turns", "target player skips their next turn".
       const own = effect.player.kind === 'you' ? 'your' : 'their';

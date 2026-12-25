@@ -65,7 +65,12 @@ import { hasOptionalUntap, hasRestriction } from './restrictions';
 import { addLoreCounters } from './saga';
 import { setPending } from './set-pending';
 import { settle } from './settle';
-import { drawStepIsSkipped, extraTurnIsSkipped, skipTurnIfOwed } from './skip-turns';
+import {
+  drawStepIsSkipped,
+  extraTurnIsSkipped,
+  skipTurnIfOwed,
+  skipUntapStepIfOwed,
+} from './skip-turns';
 import { resolveTop } from './stack';
 import { keepsDamage, maximumHandSizeOf } from './statics';
 import { collectTriggers } from './triggers';
@@ -221,6 +226,13 @@ export function beginStep(input: GameState, step: StepId): Outcome {
   // CR 500.10, 500.11 (Obeka): the draw step of an added upkeep step's beginning phase is skipped, the same way.
   if (step === 'draw' && (input.turn.upkeepOnly === true || drawStepIsSkipped(input, active))) {
     return endStep({ ...input, turn: { ...input.turn, step, phase: PHASE_OF[step] } });
+  }
+  // CR 614.10, 614.10a, 500.11 (Brine Elemental): a skipped untap step does not begin at all; the turn goes on as if it had ended.
+  if (step === 'untap') {
+    const owed = skipUntapStepIfOwed(input, active);
+    if (owed.skipped) {
+      return endStep({ ...owed.state, turn: { ...owed.state.turn, step, phase: PHASE_OF[step] } });
+    }
   }
   // CR 614.10, 500.2 (Fatespinner): a main phase, or a combat phase with all its steps, that an effect made this turn skip does not begin; the turn goes on as if it had ended.
   const skips = input.turn.skips;

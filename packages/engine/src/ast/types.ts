@@ -1197,7 +1197,13 @@ export type StaticPtAmount =
    * linked ability that are still in exile, 0 with none. The power read is the printed one, or what the card's own characteristic-defining ability gives a `*` (CR 604.3): never a
    * layer 7 result, so it cannot loop (CR 613.8). Plain (+X/+X) only.
    */
-  | { readonly kind: 'linkedExilePower' }
+  | {
+      readonly kind: 'linkedExilePower';
+      /** "... and Y is its toughness" (Phyrexian Ingester): the toughness of the cards instead of their power. */
+      readonly stat?: 'toughness';
+      /** "The exiled creature card's power" (Phyrexian Ingester; CR 208.1): a card that is not a creature card counts nothing. */
+      readonly creatureCards?: true;
+    }
   /**
    * "~'s power and toughness are each equal to the exiled card's mana value" (Living Lore, CR 607.2a, 202.3, 604.3, 613.4a): the total mana value of the cards the source permanent exiled
    * with its linked ability (`asEntersExile`, `exile.linked`) that are still in exile, 0 with none (the permanent is in another zone, or the card left exile: the link is lost, CR 400.7). A
@@ -2334,6 +2340,8 @@ export type PlayerFilter =
   | 'opponentWhoseTurn'
   /** "Another target player" of a trigger about a player (The Lord of Pain; CR 115.1, 603.2): any player but the one the event is about (`triggerPlayer`). With no such player nothing is a legal target. */
   | 'otherThanTriggerPlayer'
+  /** "Target player other than ~'s owner" (Crown of Doom; CR 108.3, 115.1): any player but the owner of the source. */
+  | 'otherThanSourceOwner'
   /**
    * "Target player who ... is their opponent" (Oath of Druids; CR 102.2, 115.1): an opponent of the player the event is about, not of the controller of the ability (hexproof and protection
    * are still read for that controller). With no such player nothing is a legal target.
@@ -2380,6 +2388,11 @@ export type ObjectRef =
    * cost exiled, by the id it had on the battlefield, so the copy has what it was copying (its last-known information).
    */
   | { readonly kind: 'movedFrom' }
+  /**
+   * "That creature" of "When this Aura enters attached to a creature, ... a copy of that creature" (Infinite Reflection; CR 603.6a, 608.2h): the permanent the trigger's `attachedToCreature`
+   * recorded, by the id it had then, whether or not it is still on the battlefield (a `becomeCopy` reads its last-known information). Only in an ability with such a trigger.
+   */
+  | { readonly kind: 'triggerHost' }
   /**
    * "Remove all attacking creatures from combat and untap them" (Illusionist's Gambit, CR 506.4, 608.2c): the creatures the `removeFromCombat` effects earlier in the same resolution
    * really took out of combat (each was attacking or blocking as it was removed), each once, by their ids; one that has left the battlefield since is a new object (CR 400.7) and is
@@ -3875,6 +3888,12 @@ export type AlternativeCost =
        * morph cost with mana and a sacrifice both is not built. Not with `megamorph`.
        */
       readonly turnUpSacrifice?: ObjectFilter;
+      /**
+       * `morph` only ("Morph—Return two Islands you control to their owner's hand.", CR 702.37e, 118.3): turning the permanent face up returns `count` permanents its controller controls
+       * that match the filter to their owners' hands, chosen as the special action is taken (a `choosePermanent` of purpose `bounce` and `forCost`, `cancel` takes the action back); the
+       * face-down permanent itself is never one of them. The cost can be paid only while the player controls that many. The morph `cost` is then {0}; not with `turnUpSacrifice` or `megamorph`.
+       */
+      readonly turnUpReturn?: { readonly filter: ObjectFilter; readonly count: number };
       readonly condition?: Condition;
     }
   | {
@@ -7103,6 +7122,12 @@ export type Effect =
       readonly player: PlayerSelector;
       readonly count?: Amount;
     }
+  /**
+   * "Each opponent skips their next untap step" (CR 614.10, 614.10a, 500.11): each player the selector names skips the next untap step that would begin; effects that do the same add up,
+   * one step each. A skipped step does nothing at all: nothing phases in, no day and night check, nothing untaps, and "doesn't untap during its controller's next untap step" waits for
+   * the next step that happens. See `rules/skip-turns.ts`.
+   */
+  | { readonly kind: 'skipNextUntapStep'; readonly player: PlayerSelector }
   /**
    * "Each player who owns a spell you cast this way loses life equal to its mana value" (Kefka, Dancing Mad, issue 97; CR 202.3, 119.3, 101.4): of the objects `spells` names (`moved`) only those that are
    * spells on the stack count (the ones a `castFree` with `remember` cast: they are still there while the ability resolves, CR 608.2g); for each, in APNAP order of their owners, its owner loses life equal to
@@ -10397,6 +10422,11 @@ export type Trigger =
        * `fromExile` or `notFromYourHand`.
        */
       readonly fromYourHand?: true;
+      /**
+       * "When this Aura enters attached to a creature" (Infinite Reflection; CR 303.4, 603.6a): only the permanent itself (`what` `this`) that entered attached to a creature. That
+       * creature is the ability's `triggerHost` from then on, even if the Aura moves or leaves before it resolves.
+       */
+      readonly attachedToCreature?: true;
     }
   /**
    * `graveyardOwner` (CR 404.1, 700.4): only a permanent whose owner is the controller of this ability (`you`), or another player (`opponent`, any of them: "a permanent is put into an
@@ -14550,6 +14580,15 @@ export type Replacement =
       readonly what: ObjectFilter;
       readonly mode: 'eachOf';
       readonly tokens: readonly TokenPreset[];
+    }
+  /**
+   * "Nontoken creatures you control enter as a copy of enchanted creature." (Infinite Reflection; CR 614.1c, 614.12, 616.1c, 707.2): a replacement effect of an Aura on the
+   * battlefield. A permanent that `what` matches, as it would be on the battlefield (the player of `what` is the controller of the Aura), enters as a copy of the permanent the
+   * Aura enchants, in place of any "enter as a copy" of its own; with several, its controller chooses which applies last. Tokens and face-down permanents are not copied onto.
+   */
+  | {
+      readonly kind: 'othersEnterAsCopyOfAttached';
+      readonly what: ObjectFilter;
     }
   /**
    * "As this artifact enters, you may have it become a copy of any creature on the battlefield until end of turn, except it has haste." (CR 707.9,

@@ -1915,6 +1915,7 @@ export function declareTargets(
             'opponent',
             'opponentWhoseTurn',
             'otherThanTriggerPlayer',
+            'otherThanSourceOwner',
             'opponentOfTriggerPlayer',
           ])
         ) {
@@ -2825,6 +2826,12 @@ export function checkRef(
           path,
           "'removedFromCombat' needs a removeFromCombat effect before it in the sequence",
         );
+      }
+      break;
+    case 'triggerHost':
+      // The trigger's `attachedToCreature` is checked with the triggered ability (validate.ts).
+      if (scope.owner === 'spell') {
+        issue(out, path, "'triggerHost' is only valid in an ability");
       }
       break;
     case 'tappedThisWay':
@@ -5625,6 +5632,13 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
   }
   // CR 607.2a, 613.4c (Drach'Nyen): "the exiled card's power": plain (+X/+X) only.
   if (amount?.kind === 'linkedExilePower') {
+    const { stat, creatureCards } = amount as { stat?: unknown; creatureCards?: unknown };
+    if (stat !== undefined && stat !== 'toughness') {
+      issue(out, `${path}.stat`, "stat is 'toughness' or absent");
+    }
+    if (creatureCards !== undefined && creatureCards !== true) {
+      issue(out, `${path}.creatureCards`, 'creatureCards must be true when present');
+    }
     if (!plain) {
       issue(
         out,
@@ -8918,6 +8932,9 @@ function checkCopySource(ref: ObjectRef, path: string, scope: Scope, out: Out): 
           "'movedFrom' needs an exile, destroy or moveToZone effect, or an exile cost, before it",
         );
       }
+      break;
+    case 'triggerHost':
+      // CR 603.6a, 608.2h (Infinite Reflection): the creature the source entered attached to; its trigger is checked with the ability (validate.ts).
       break;
     case 'linkedExile':
       // CR 707.2, 607.2a (Phantom Steed): "create a token that's a copy of the exiled card": the card the permanent exiled with its linked ability; the face's check that such an
@@ -13104,8 +13121,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.part`, 'part is drawStep, mainPhases or combatPhase');
       }
       break;
+    case 'skipNextUntapStep':
     case 'skipTurns':
-      // CR 614.10: each player the selector names skips their next turns.
+      // CR 614.10: each player the selector names skips their next turns, or their next untap step.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       break;
     case 'controlNextTurn':

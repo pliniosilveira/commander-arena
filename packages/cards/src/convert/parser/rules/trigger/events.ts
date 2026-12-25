@@ -77,6 +77,8 @@ export const TRIGGER_STEP = defineRule<IrTrigger>({
   examples: [
     'the beginning of your draw step',
     "the beginning of each opponent's draw step",
+    // Well of Ideas (CR 102.2, 603.2b).
+    "the beginning of each other player's draw step",
     "the beginning of each player's draw step",
     'the beginning of each draw step',
     'the beginning of your precombat main phase',

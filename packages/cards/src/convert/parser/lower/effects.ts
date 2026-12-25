@@ -183,7 +183,7 @@ import { EACH_SIDE_TARGET_LOWERINGS } from './each-side-targets';
 import { EARTHBEND_LOWERINGS } from './earthbend';
 import { EDHREC_LOWERINGS } from './edhrec';
 import { EERIE_ULTIMATUM_LOWERINGS } from './eerie-ultimatum';
-import { PUMP, SEARCH } from './effects-more';
+import { PUMP, PUMP_EITHER, SEARCH } from './effects-more';
 import { ELDRAZI_INCURSION_D_LOWERINGS } from './eldrazi-incursion-d';
 import { ELVEN_COUNCIL_LOWERINGS } from './elven-council';
 import { ELVEN_COUNCIL_REVEAL_LOWERINGS } from './elven-council-reveal';
@@ -265,6 +265,7 @@ import { HOFRI_LOWERINGS } from './hofri';
 import { HYLDA_G2_LOWERINGS } from './hylda-g2';
 import { HYLDA_G3_LOWERINGS } from './hylda-g3';
 import { IMPULSE_EXILE_LOWERINGS } from './impulse-exile';
+import { EACH_OTHER_NONTOKEN_BECOMES_COPY_OF_HOST } from './infinite-reflection';
 import { JESKAI_CASTFREE_LOWERINGS } from './jeskai-castfree';
 import { JESKAI_FLASHBACK_LOWERINGS } from './jeskai-flashback';
 import { JUDITH_MANA_LOWERINGS } from './judith-mana';
@@ -3100,6 +3101,24 @@ const EXTRA_TURN: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Each opponent skips their next untap step" (CR 614.10, 614.10a): the engine's `skipNextUntapStep` for the players named. */
+const SKIP_UNTAP_STEP: Lowering<IrClause, Effects> = {
+  head: 'skipUntapStep',
+  id: 'lower.skipUntapStep',
+  needs: ['effect:skipNextUntapStep'],
+  lower(clause, ctx) {
+    const who = arg(clause, 'player');
+    if (who?.kind !== 'noun') return failure(clause);
+    const player = playerSelectorOf(who, ctx);
+    if (!player.ok) return player;
+    return {
+      ok: true,
+      value: [{ kind: 'skipNextUntapStep', player: player.value }],
+      rule: clause.rule,
+    };
+  },
+};
+
 /** "You skip your next two turns", "target player skips their next turn" (CR 614.10): the engine's `skipTurns` for the player named, for the one turn or the number the text gives. */
 const SKIP_TURNS: Lowering<IrClause, Effects> = {
   head: 'skipTurns',
@@ -5009,6 +5028,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   VENTURE,
   EXTRA_TURN,
   SKIP_TURNS,
+  SKIP_UNTAP_STEP,
   DELAYED_DRAW,
   DELAYED_TRANSFORM,
   UNATTACH,
@@ -5047,6 +5067,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   LOOK_TAKE_ONE_TOP,
   LOOK_TAKE_ONE_BOTTOM,
   PUMP,
+  PUMP_EITHER,
   GRANT_KEYWORD,
   GRANT_ABILITY,
   GRANT_MANA_ABILITY,
@@ -5214,6 +5235,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...AHOY_G8_LOWERINGS,
   ...THE_TOKEN_LOWERINGS,
   ...PRISMARI_G1_LOWERINGS,
+  EACH_OTHER_NONTOKEN_BECOMES_COPY_OF_HOST,
   ...HATE_MIRAGE_LOWERINGS,
   ...HEAVENLY_B_LOWERINGS,
   ...WILD_RICOCHET_LOWERINGS,

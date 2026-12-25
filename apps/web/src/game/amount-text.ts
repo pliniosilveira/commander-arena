@@ -88,6 +88,9 @@ function possessive(ref: ObjectRef, ctx: AmountContext): string {
     case 'attached':
       // D-139: the permanent an Aura or Equipment is attached to.
       return `${attachedText(ctx.self)}'s`;
+    case 'triggerHost':
+      // CR 603.6a (Infinite Reflection): the creature the Aura entered attached to.
+      return "that creature's";
     case 'linkedExile':
       // D-145: the card a permanent exiled with a linked ability (Hideaway).
       return "the exiled card's";
@@ -152,6 +155,7 @@ function objectPronoun(ref: ObjectRef, ctx: AmountContext): string {
     case 'discardedCost':
       return 'the discarded card';
     case 'movedFrom':
+    case 'triggerHost':
       return 'that creature';
     case 'attached':
       return attachedText(ctx.self);

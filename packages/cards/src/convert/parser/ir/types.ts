@@ -600,7 +600,12 @@ export interface IrFilter {
    */
   readonly anyOf?: readonly IrFilter[];
   /** The noun names a player, not an object: "target player", "target opponent". */
-  readonly player?: 'any' | 'opponent' | 'opponentWhoseTurn' | 'otherThanTriggerPlayer';
+  readonly player?:
+    | 'any'
+    | 'opponent'
+    | 'opponentWhoseTurn'
+    | 'otherThanTriggerPlayer'
+    | 'otherThanSourceOwner';
   /** "the chosen player casts a spell" (Sewer Nemesis, CR 607.2d): the player noun of a cast trigger is the player the permanent chose as it entered (the engine's `by: 'chosenPlayer'`). */
   readonly chosenPlayer?: true;
   /** "enchanted player casts a noncreature spell" (Maddening Hex, CR 303.4m): the player noun of a cast trigger is the player the Aura is attached to (the engine's `by: 'enchantedPlayer'`). */
@@ -2856,6 +2861,8 @@ export interface IrTrigger extends IrNode {
   readonly notFromYourHand?: true;
   /** 'enters' (Thousand-Faced Shadow, CR 603.6a): "enters from your hand", the permanent came from the hand of the controller of the ability. */
   readonly fromYourHand?: true;
+  /** 'enters' (Infinite Reflection, CR 303.4, 603.6a): "~ enters attached to a creature"; "that creature" is the one it entered attached to. */
+  readonly attachedToCreature?: true;
   /** 'playsCard' (Shanid, Sleepers' Scourge, CR 205.4a): "you play a legendary land or cast a legendary spell", only a card that is legendary as it is played or cast. */
   readonly legendary?: true;
   /**
@@ -3614,6 +3621,10 @@ export type IrStaticEffect =
       readonly toughness: boolean;
       readonly amount: IrAmount;
     }
+  /** "~ gets +X/+Y, where X is the exiled creature card's power and Y is its toughness." (Phyrexian Ingester, CR 607.2a, 613.4c). */
+  | { readonly kind: 'ptExiledCreatureCard' }
+  /** "Nontoken creatures you control enter as a copy of enchanted creature." (Infinite Reflection, CR 614.12): the subject is the group that enters. */
+  | { readonly kind: 'entersAsCopyOfEnchanted' }
   /** "Enchanted creature loses all abilities" (stage P32, D-147, CR 613.1f). The subject is the attached permanent. */
   | { readonly kind: 'loseAllAbilities' }
   /** "Nonlegendary creatures enchanted player controls ... lose all creature types" (Curse of Conformity, CR 205.3m, 613.1d): the group loses every creature type. */

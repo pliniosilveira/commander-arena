@@ -431,6 +431,8 @@ export const NOUN_PLAYER = defineRule<IrNoun>({
     'each opponent',
     // The Lord of Pain: any player but the one the trigger is about.
     'another target player',
+    // Crown of Doom: any player but the owner of the permanent.
+    "target player other than ~'s owner",
   ],
   rejects: [
     'your',
@@ -442,16 +444,26 @@ export const NOUN_PLAYER = defineRule<IrNoun>({
     'another target opponent',
   ],
   parse: node<
-    { det: IrNoun['det']; raw: string; player?: 'any' | 'opponent' | 'otherThanTriggerPlayer' },
+    {
+      det: IrNoun['det'];
+      raw: string;
+      player?: 'any' | 'opponent' | 'otherThanTriggerPlayer' | 'otherThanSourceOwner';
+    },
     IrNoun
   >(
     ID.player,
     choice<{
       det: IrNoun['det'];
       raw: string;
-      player?: 'any' | 'opponent' | 'otherThanTriggerPlayer';
+      player?: 'any' | 'opponent' | 'otherThanTriggerPlayer' | 'otherThanSourceOwner';
     }>(
       map(player('you'), (raw) => ({ det: 'you' as const, raw })),
+      // Before "target player", which is its start.
+      map(player("target player other than ~['’]s owner"), (raw) => ({
+        det: 'target' as const,
+        raw,
+        player: 'otherThanSourceOwner' as const,
+      })),
       map(player('target player'), (raw) => ({
         det: 'target' as const,
         raw,

@@ -407,18 +407,25 @@ function greatestPrintedPowerFor(
 
 /**
  * CR 607.2a, 208.1 (Drach'Nyen): "the exiled card's power": the total printed power of the cards the permanent `source` exiled with its linked ability that are still in exile (the
- * total when a copied ability exiled several). A card with no power counts 0; a `*` is what the card's own characteristic-defining ability gives (CR 604.3).
+ * total when a copied ability exiled several). A card with no power counts 0; a `*` is what the card's own characteristic-defining ability gives (CR 604.3). `stat` reads the
+ * toughness instead, and `creatureCards` leaves out a card that is not a creature card (Phyrexian Ingester).
  */
-function linkedExilePowerFor(state: GameState, source: GameObject): number {
+function linkedExilePowerFor(
+  state: GameState,
+  source: GameObject,
+  stat: 'power' | 'toughness' = 'power',
+  creatureCards = false,
+): number {
   let total = 0;
   for (const id of source.linkedExile ?? []) {
     const obj = state.objects[id];
     if (obj === undefined || obj.zone !== 'exile') continue;
     const values = textValuesOf(state, obj);
-    const printed = values.characteristics.power;
+    if (creatureCards && !values.characteristics.types.includes('creature')) continue;
+    const printed = values.characteristics[stat];
     total +=
       printed === '*'
-        ? (characteristicPtOf(state, obj, values.abilities)?.power ?? 0)
+        ? (characteristicPtOf(state, obj, values.abilities)?.[stat] ?? 0)
         : (printed ?? 0);
   }
   return total;
@@ -687,7 +694,8 @@ export function staticAmountOf(
     return countersAmongForSource(state, amount.filter, amount.counter, source);
   if (amount.kind === 'greatestPowerAmong')
     return greatestPrintedPowerFor(state, amount.filter, source);
-  if (amount.kind === 'linkedExilePower') return linkedExilePowerFor(state, source);
+  if (amount.kind === 'linkedExilePower')
+    return linkedExilePowerFor(state, source, amount.stat, amount.creatureCards === true);
   if (amount.kind === 'linkedExileNameCount')
     return linkedExileNameCountFor(state, source, amount.cardType);
   if (amount.kind === 'linkedExileManaValue') return linkedExileManaValueFor(state, source);

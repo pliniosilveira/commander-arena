@@ -25,7 +25,12 @@ import { copiableValues, isCopying } from './rules/copiable';
 import { derive, oracleTextOf } from './rules/derive';
 import { DUNGEONS, roomData } from './rules/dungeon-data';
 import { faceDownBy, faceDownLabel, withoutFaceDown } from './rules/face-down';
-import { turnUpCostSymbols, turnUpSacrificeOf, turnUpSymbols } from './rules/face-down-legality';
+import {
+  turnUpCostSymbols,
+  turnUpReturnOf,
+  turnUpSacrificeOf,
+  turnUpSymbols,
+} from './rules/face-down-legality';
 import { isFlipped } from './rules/flip';
 import { goadersOf } from './rules/goad';
 import { INHERENT_TEXT, inherentName } from './rules/inherent';
@@ -363,6 +368,8 @@ export interface ObjectView {
   readonly turnFaceUpCost?: readonly string[];
   /** Only with `turnFaceUpCost`: turning it face up also sacrifices a permanent its controller chooses (CR 702.37e, 118.3: "Morph—Sacrifice another creature."). */
   readonly turnFaceUpSacrifice?: true;
+  /** Only with `turnFaceUpCost`: turning it face up also returns that many permanents its controller chooses to their owners' hands (CR 702.37e, 118.3). */
+  readonly turnFaceUpReturn?: number;
   /**
    * Only in the view of the player who controls a face-down permanent that can be turned face up: what it would be the moment it was turned face up now, with everything that
    * applies to it as it is (counters, effects, other permanents' abilities): its power and toughness and its keyword abilities. For deciding whether to turn it up (the AI reads
@@ -1094,6 +1101,9 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
     ...(turnUp === null || turnUpSacrificeOf(state, obj) === null
       ? {}
       : { turnFaceUpSacrifice: true as const }),
+    ...(turnUp === null || turnUpReturnOf(state, obj) === null
+      ? {}
+      : { turnFaceUpReturn: turnUpReturnOf(state, obj)?.count ?? 0 }),
     ...(upNow === null || upDerived === null
       ? {}
       : {

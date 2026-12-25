@@ -119,9 +119,9 @@ export const REMOVE_COUNTERS_SELF: Lowering<IrClause, Effects> = {
     if (counter?.kind !== 'counterSpec' || from?.kind !== 'noun' || count?.kind !== 'number') {
       return failure(clause);
     }
-    // "this card" is the source itself, which a card in exile (a suspended card, CR 702.62b) is as much as a permanent.
+    // "this card" (and "it" after "if this card is suspended") is the source itself, which a card in exile (a suspended card, CR 702.62b) is as much as a permanent.
     const objects =
-      from.det === 'thisCard'
+      from.det === 'thisCard' || (from.rule === 'noun.it' && ctx.suspendedIt)
         ? ({ ok: true, value: { kind: 'this' } } as const)
         : objectSelectorOf(from, ctx);
     if (!objects.ok) return objects;
