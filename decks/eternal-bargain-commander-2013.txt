@@ -1,0 +1,82 @@
+Commander
+1x Oloro, Ageless Ascetic
+
+Mainboard
+1x Act of Authority
+1x Ajani's Pridemate
+1x Arcane Sanctum
+1x Augury Adept
+1x Azorius Chancery
+1x Azorius Guildgate
+1x Azorius Herald
+1x Barren Moor
+1x Brilliant Plan
+1x Command Tower
+1x Cradle of Vitality
+1x Crawlspace
+1x Curse of Inertia
+1x Curse of Shallow Graves
+1x Curse of the Forsaken
+1x Darksteel Mutation
+1x Death Grasp
+1x Deep Analysis
+1x Dimir Guildgate
+1x Disciple of Griselbrand
+1x Diviner Spirit
+1x Divinity of Pride
+1x Dromar's Charm
+1x Esper Panorama
+1x Evolving Wilds
+1x Famine
+1x Filigree Angel
+1x Greed
+1x Hooded Horror
+1x Jwar Isle Refuge
+1x Kongming, "Sleeping Dragon"
+1x Lim-Dûl's Vault
+1x Lonely Sandbar
+1x Marrow Bats
+1x Myr Battlesphere
+1x Nevinyrral's Disk
+1x Nihil Spellbomb
+1x Obelisk of Esper
+1x Opal Palace
+1x Order of Succession
+1x Orzhov Basilica
+1x Orzhov Guildgate
+1x Phyrexian Delver
+1x Phyrexian Gargantua
+1x Phyrexian Reclamation
+1x Pristine Talisman
+1x Raven Familiar
+1x Razor Hippogriff
+1x Reckless Spite
+1x Rupture Spire
+1x Sanguine Bond
+1x Serene Master
+1x Serra Avatar
+1x Sharding Sphinx
+1x Sharuum the Hegemon
+1x Sol Ring
+1x Sphinx of the Steel Wind
+1x Spinal Embrace
+1x Springjack Pasture
+1x Stormscape Battlemage
+1x Sun Droplet
+1x Survival Cache
+1x Swiftfoot Boots
+1x Sydri, Galvanic Genius
+1x Temple of the False God
+1x Tempt with Immortality
+1x Thopter Foundry
+1x Tidal Force
+1x Tidehollow Strix
+1x Tower Gargoyle
+1x Toxic Deluge
+1x Transguild Promenade
+1x Vizkopa Guildmage
+1x Wall of Reverence
+1x Well of Lost Dreams
+6x Island
+9x Plains
+9x Swamp
