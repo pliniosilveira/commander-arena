@@ -45,6 +45,7 @@ import { modalOfObject } from './rules/modes';
 import { isPaired, partnerOf } from './rules/pairing';
 import { allCombatDamagePrevented } from './rules/prevention';
 import { regenerationShieldsOn } from './rules/regenerate';
+import { canBeCountered } from './rules/restrictions';
 import { ringBearerSeat } from './rules/ring-bearer';
 import { finalChapterOf, isSaga } from './rules/saga';
 import { objectOrLki, sourceInfo } from './rules/source-info';
@@ -835,6 +836,21 @@ function castCostFields(
  * What a viewer who may not look at a face-down foretold card (CR 702.143a: only its owner may) is shown of it:
  * that a card is in exile and whose it is, and nothing else.
  */
+/**
+ * `ObjectView.restrictions`, as a field to spread. A spell on the stack is also `cantBeCountered` when something other
+ * than its own text says so (CR 101.2): a permanent, an effect of this turn or the mana spent on it.
+ */
+function restrictionsOf(
+  state: GameState,
+  obj: GameObject,
+  own: readonly Restriction[],
+): { restrictions?: readonly Restriction[] } {
+  const protectedSpell =
+    obj.zone === 'stack' && !own.includes('cantBeCountered') && !canBeCountered(state, obj.id);
+  const all: readonly Restriction[] = protectedSpell ? [...own, 'cantBeCountered'] : own;
+  return all.length === 0 ? {} : { restrictions: all };
+}
+
 function controlEndsOf(state: GameState, obj: GameObject): { controlEnds?: ControlEnd } {
   const ends = controlEndOf(state, obj);
   return ends === undefined ? {} : { controlEnds: ends };
@@ -1079,7 +1095,7 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
       ? { permanentCopy: true as const }
       : {}),
     keywords: keywordsOf(state, obj),
-    ...(d.restrictions.length === 0 ? {} : { restrictions: d.restrictions }),
+    ...restrictionsOf(state, obj, d.restrictions),
     ...(landwalks.length === 0 ? {} : { landwalks }),
     protector: obj.protector,
     // D-277: a melded permanent is unsupported when either of its two cards is.

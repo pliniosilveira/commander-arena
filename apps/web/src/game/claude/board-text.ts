@@ -193,7 +193,7 @@ export function boardText(
       'Stack, bottom first',
       s.stack.map(
         (o) =>
-          `- ${o.id} ${o.name}${o.ability ? ' (ability)' : ''}, seat ${o.controller}${o.targets.length === 0 ? '' : `, targets ${o.targets.join(', ')}`}: ${oneLine(o.text)}`,
+          `- ${o.id} ${o.name}${o.ability ? ' (ability)' : ''}${o.cantBeCountered ? " (can't be countered)" : ''}, seat ${o.controller}${o.targets.length === 0 ? '' : `, targets ${o.targets.join(', ')}`}: ${oneLine(o.text)}`,
       ),
     ),
     section(

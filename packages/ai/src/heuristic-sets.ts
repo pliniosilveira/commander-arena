@@ -26,6 +26,10 @@ export const isInstantSpeed = (o: ObjectView): boolean =>
 export const isCounter = (o: ObjectView): boolean =>
   isInstantSpeed(o) && TARGETS_SPELL.test(withoutReminder(o.oracleText));
 
+/** CR 101.2: a counter aimed at a spell that can't be countered does not counter it. */
+export const wastedCounter = (card: ObjectView, target: ObjectView): boolean =>
+  isCounter(card) && target.restrictions?.includes('cantBeCountered') === true;
+
 export const castAction = (p: Play): Action => ({
   kind: 'castSpell',
   object: p.obj.id,

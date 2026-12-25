@@ -204,6 +204,43 @@ describe('following a plan', () => {
     });
   });
 
+  test("a planned counter is held against a spell that can't be countered (CR 101.2)", async () => {
+    const g = scenario()
+      .seat(0)
+      .hand('Counterspell')
+      .battlefield('Island', 'Island')
+      .library('Island', { count: 10 })
+      .seat(1)
+      .hand(BEARS)
+      .battlefield('Forest', 'Forest', 'SYNTHETIC Rhythm of the Wild')
+      .library('Island', { count: 10 })
+      .at('precombatMain', { active: 1 })
+      .build();
+    const counter = g.id('Counterspell');
+    const advisor = new FakeAdvisor([
+      planned(
+        plan({
+          responses: [
+            {
+              when: 'opponentCastsSpell',
+              about: null,
+              textContains: null,
+              action: 'cast',
+              object: counter,
+              ability: null,
+              targets: [{ object: 'trigger', player: null }],
+            },
+          ],
+        }),
+      ),
+    ]);
+    const agent = new PlannedAgent({ executor: new StubExecutor(), advisor });
+    g.choose(1, { kind: 'castSpell', object: g.id(BEARS) });
+    g.choose(1, { kind: 'payAuto' });
+    g.choose(1, { kind: 'pass' });
+    expect(await agent.decide(g.view(0), pending(g, 0), CTX)).toEqual({ kind: 'pass' });
+  });
+
   test('decisions the plan does not cover go to the executor', async () => {
     const g = mainBoard();
     const executor = new StubExecutor();

@@ -78,6 +78,7 @@ import {
   isInstantSpeed,
   mainPlays,
   order,
+  wastedCounter,
   withCommanderRule,
 } from './heuristic-sets';
 import { bestRemovalTarget, isRemovalSpell } from './heuristic-targets';
@@ -251,7 +252,7 @@ function windowPlay(
   // In response to an opponent's spell: a counterspell for a spell worth it.
   if (top !== undefined && top.controller !== me && !top.abilitySource) {
     const counter = plays
-      .filter((p) => isCounter(p.obj))
+      .filter((p) => isCounter(p.obj) && !wastedCounter(p.obj, top))
       .sort((a, b) => spendOf(a) - spendOf(b))[0];
     if (counter !== undefined && manaValueOf(top) >= weights.main.counterMinValue) {
       // With a sample: the counterspell is held when playing the turn on without it scores better (a bigger spell may follow).
