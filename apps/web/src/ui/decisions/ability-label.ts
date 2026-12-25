@@ -1971,6 +1971,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'returnControlToOwners':
       // D-628 (CR 613.1b): "Each player gains control of all creatures they own".
       return `Each player gains control of ${object(effect.objects)} they own`;
+    case 'flickerWithAuras':
+      // CR 603.7c (Flickerform): the cards come back at the next end step, so the label says both halves.
+      return 'Exile the enchanted creature and its Auras until the next end step';
     case 'exchangeControl':
       // Galadriel group 3 (CR 701.12): "Exchange control of this enchantment and target nonland permanent".
       return effect.second === undefined
