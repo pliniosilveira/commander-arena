@@ -1130,6 +1130,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'proliferate',
     // Issue 105: "Starting with you, each player may choose an artifact or enchantment you don't control. Destroy each permanent chosen this way."
     'eachPlayerChoosesDestroy',
+    // Eye of Doom (CR 101.4): each player chooses a permanent and puts a counter on it.
+    'eachPlayerChoosesCounter',
     // Inniaz, the Gale Force: "Each player gains control of a nonland permanent of your choice controlled by the player to their right."
     'eachPlayerGainsChosenFromRight',
     // Ultimate Magic: Meteor: "For each opponent, choose an artifact or land that player controls. Destroy the chosen permanents."
@@ -6695,6 +6697,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   exileYourCardsInsteadOfGraveyardThisTurn: true,
   proliferate: true,
   eachPlayerChoosesDestroy: true,
+  eachPlayerChoosesCounter: true,
   eachPlayerGainsChosenFromRight: true,
   chooseOnePerOpponentDestroy: true,
   shuffleOwnedRevealPut: true,

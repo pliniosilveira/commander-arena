@@ -47,6 +47,7 @@ import { choosePartyAnswer } from './casual-party';
 import { choosePayOptionsAnswer } from './casual-pay-options';
 import {
   chooseBlightCreature,
+  chooseCounterHost,
   chooseCreaturesToKeep,
   chooseDifferentPowers,
   chooseEnlistCreature,
@@ -202,10 +203,12 @@ export function createCasualHandlers(
                                               ? // CR 701.3 (Breath of Fury): a host for the Aura the decision is about (`subject`).
                                                 d.subject !== undefined
                                                 ? chooseAuraHost(view, d)
-                                                : (chooseChampion(view, d) ?? // CR 702.72a: the permanent exiled to keep the creature
-                                                  chooseSparedUnchosen(view, d) ??
-                                                  chooseSuccessionCreature(view, d) ?? // Order of Succession: the creature it gains
-                                                  choosePermanentToReturn(view, d))
+                                                : d.counter !== undefined
+                                                  ? chooseCounterHost(view, d) // CR 122.1 (Eye of Doom): the permanent that gets the counter
+                                                  : (chooseChampion(view, d) ?? // CR 702.72a: the permanent exiled to keep the creature
+                                                    chooseSparedUnchosen(view, d) ??
+                                                    chooseSuccessionCreature(view, d) ?? // Order of Succession: the creature it gains
+                                                    choosePermanentToReturn(view, d))
                                               : d.purpose === 'enlist'
                                                 ? chooseEnlistCreature(view, d) // CR 702.154a: the creature tapped for the attacker's +X/+0
                                                 : d.purpose === 'tap'

@@ -5127,7 +5127,17 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
             'the spell is a target of the ability or the spell that was cast',
           );
         } else checkRef(a.of, 'object', `${path}.of`, scope, out);
-      } else if (scope.selfCast !== true && scope.owner !== 'spell') {
+      } else if (
+        scope.selfCast !== true &&
+        scope.owner !== 'spell' &&
+        // CR 400.7d, 601.2h (Jeleva): the permanent's own enters trigger reads the total spent on the spell it came from; only the total is kept.
+        !(
+          scope.entersX === true &&
+          a.fromType === undefined &&
+          a.snow === undefined &&
+          a.colors === undefined
+        )
+      ) {
         // D-260: the effect of the spell itself reads what was spent to cast it ("You gain 1 life for each {S} spent to cast this spell").
         issue(
           out,
@@ -17875,6 +17885,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       checkFilter(e.filter, `${path}.filter`, out);
       if (e.filter?.zone !== undefined && e.filter.zone !== 'battlefield') {
         issue(out, `${path}.filter.zone`, 'the permanents are on the battlefield');
+      }
+      break;
+    case 'eachPlayerChoosesCounter':
+      // CR 101.4, 122.1 (Eye of Doom): the permanents are on the battlefield and the counter has a name.
+      checkFilter(e.filter, `${path}.filter`, out);
+      if (e.filter?.zone !== undefined && e.filter.zone !== 'battlefield') {
+        issue(out, `${path}.filter.zone`, 'the permanents are on the battlefield');
+      }
+      if (typeof e.counter !== 'string' || e.counter === '') {
+        issue(out, `${path}.counter`, 'the counter needs a name');
       }
       break;
     case 'eachPlayerChoosesFromNext':

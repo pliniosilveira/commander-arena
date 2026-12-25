@@ -444,6 +444,14 @@ function effectOf(
           },
         });
       }
+      // CR 702.16k, 607.2d (True-Name Nemesis): the player the permanent chose as it entered.
+      if (effect.chosenPlayer === true) {
+        return ok({
+          kind: 'grantKeyword',
+          subject,
+          keyword: { kind: 'protection', from: 'chosenPlayer' },
+        });
+      }
       // CR 702.16j (Vexilus Praetor): "protection from everything".
       if (effect.everything === true) {
         return ok({

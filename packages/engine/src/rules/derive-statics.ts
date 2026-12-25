@@ -1944,6 +1944,11 @@ export function staticEffectsOn(
               }
             : {}),
         };
+      } else if (keyword.kind === 'protection' && keyword.from === 'chosenPlayer') {
+        // CR 702.16k, 607.2d (True-Name Nemesis): the player the permanent that gives the keyword chose as it entered; none chosen: nothing to give.
+        const chosen = source.object.chosen?.player;
+        if (chosen === undefined) return true;
+        keyword = { kind: 'protection', from: 'player', player: chosen };
       } else if (keyword.kind === 'protection' && keyword.from === 'chosenCreatureType') {
         // CR 702.16a, 205.3m, 607.2d (Riders of Gavony): "the chosen type" is the choice of the permanent that gives the keyword; it chose none: nothing to give.
         const chosen = source.object.chosen?.creatureType;

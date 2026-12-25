@@ -706,6 +706,8 @@ export interface ChoosePermanentDecision extends DecisionBase {
    * Absent for every other purpose.
    */
   readonly subject?: ObjectId;
+  /** For `'effect'` of `eachPlayerChoosesCounter` (Eye of Doom): the counter `seat` puts on the permanent they choose. Absent otherwise. */
+  readonly counter?: string;
   /**
    * For `'spare'` (D-231, "For each player, you choose from among the permanents that player controls an artifact, a creature, ..."): `seat` (the controller of
    * the effect) chooses which of `legal` (the permanents of that card type `player` controls) is not sacrificed; exactly one (`min` = `max` = 1); with `own` (D-484) `seat` is `player`. Absent otherwise.

@@ -25,6 +25,7 @@ import { LATER_KEYWORD_RULES } from './later';
 import { LEVEL_UP_KEYWORD_RULES } from './level-up';
 import { LIVING_WEAPON_KEYWORD_RULES } from './living-weapon';
 import { MIND_FLAYARRRS_G8_KEYWORD_RULES } from './mind-flayarrrs-g8';
+import { MIND_SEIZE_B_KEYWORD_RULES } from './mind-seize-b';
 import { NINJUTSU_KEYWORD_RULES } from './ninjutsu';
 import { numberedKeyword } from './numbered';
 import { OBSCURA_G2_KEYWORD_RULES } from './obscura-g2';
@@ -558,4 +559,6 @@ export const KEYWORD_RULES = [
   ...REINFORCE_KEYWORD_RULES,
   // CR 702.179a (Start your engines!), issue 144.
   ...SPEED_KEYWORD_RULES,
+  // CR 702.61a, 702.33d (Molten Disaster).
+  ...MIND_SEIZE_B_KEYWORD_RULES,
 ];

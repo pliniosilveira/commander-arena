@@ -371,6 +371,7 @@ import { MAY_PLAY_ANY_TYPE_EFFECT_RULES } from './may-play-any-type';
 import { MAY_PLAY_THIS_WAY_FREE_EFFECT_RULES } from './may-play-this-way-free';
 import { MELD_EFFECT_RULES } from './meld';
 import { MEREN_2_EFFECT_RULES } from './meren-2';
+import { MIND_SEIZE_B_EFFECT_RULES } from './mind-seize-b';
 import { MINDLEECHER_EFFECT_RULES } from './mindleecher';
 import { MISC1_EFFECT_RULES } from './misc1';
 import { MISHRA_E2_EFFECT_RULES } from './mishra-e2';
@@ -2969,6 +2970,8 @@ export const EFFECT_RULES = [
   ...DAMAGE_SELF_INSTEAD_EFFECT_RULES,
   // Aetherdrift energy deck (issue 105): "destroy each permanent chosen this way", whose first words are those of `effect.destroy`.
   ...EACH_PLAYER_CHOOSES_RULES,
+  // Mind Seize deck, group B (Eye of Doom, Jeleva).
+  ...MIND_SEIZE_B_EFFECT_RULES,
   EFFECT_DESTROY,
   // Stage P70 (D-278): "exile them, then meld them into X" starts like a plain exile and is tried before it.
   ...MELD_EFFECT_RULES,

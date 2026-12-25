@@ -438,10 +438,19 @@ export function choosePermanentPrompt(
     ChoosePermanentDecision,
     'purpose' | 'min' | 'max' | 'source' | 'forCost' | 'legal' | 'minTotalPower' | 'subject'
   > &
-    Partial<Pick<ChoosePermanentDecision, 'seat' | 'spare' | 'devourQuality' | 'maxTotalPower'>>,
+    Partial<
+      Pick<
+        ChoosePermanentDecision,
+        'seat' | 'spare' | 'devourQuality' | 'maxTotalPower' | 'counter'
+      >
+    >,
   index: Index,
 ): string {
   if (isFight(decision)) return fightPrompt(decision, index);
+  // Eye of Doom (CR 122.1): the permanent the player puts the counter on.
+  if (decision.counter !== undefined) {
+    return `Choose a permanent to put a ${decision.counter} counter on (${nameOf(index, decision.source)}).`;
+  }
   // Cass, Hand of Vengeance (CR 701.3, 608.2d): the Equipment that were attached to the creature that died, moved to the creature the Auras went to.
   if (decision.purpose === 'attach') {
     const host = decision.subject === undefined ? 'that creature' : nameOf(index, decision.subject);

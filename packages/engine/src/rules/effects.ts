@@ -7927,6 +7927,24 @@ function runEffect(
         ],
       );
 
+    case 'eachPlayerChoosesCounter':
+      // CR 101.4 (Eye of Doom): the players choose in turn order starting with the active player (rules/choose-each.ts).
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'chooseEach',
+            filter: effect.filter,
+            counter: effect.counter,
+            takes: [],
+            seats: seatsInOrder(state, state.turn.activeSeat),
+            picked: [],
+            chosen: null,
+          },
+        ],
+      );
+
     case 'eachPlayerGainsChosenFromRight':
       // CR 101.4, 608.2d (Inniaz): the controller chooses for each player, in turn order from the controller (rules/choose-each.ts).
       return done(
