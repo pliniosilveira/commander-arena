@@ -148,6 +148,41 @@ export function grantedEnergyOf(
   return energyGrantFor(state, seat, spell, zone)?.count ?? null;
 }
 
+/**
+ * The mana a static ability of a permanent lets `seat` pay rather than the mana cost of `spell` (`grantManaAlternative`, Fist of Suns, CR 118.9), or null. A spell on the stack has the one it
+ * was cast with (`StackData.manaGrant`); a copy is not cast (CR 707.10). Permanents give the same kind of cost: the first one, in battlefield order, decides.
+ */
+export function grantedManaOf(
+  state: GameState,
+  seat: SeatId,
+  spell: GameObject,
+  zone: GameObject['zone'] | undefined,
+): readonly string[] | null {
+  if (spell.stack !== null) return spell.stack.manaGrant ?? null;
+  if (zone === undefined || spell.copyOf !== undefined) return null;
+  for (const source of altCostGrantSources(state)) {
+    if (source.alt.kind !== 'mana') continue;
+    if (controllerOf(state, source.object) !== seat) continue;
+    if (
+      source.condition !== undefined &&
+      !staticConditionHolds(state, source.condition, source.object)
+    ) {
+      continue;
+    }
+    if (
+      matchesFilter(
+        state,
+        spell,
+        { ...source.what, zone: 'stack' },
+        { controller: seat, source: source.object.id },
+      )
+    ) {
+      return source.alt.symbols;
+    }
+  }
+  return null;
+}
+
 /** The `StackData.evokeGrant` of a card cast for an evoke cost a static ability gave its spell: nothing for a card with a printed evoke cost. */
 export function evokeGrantData(
   state: GameState,

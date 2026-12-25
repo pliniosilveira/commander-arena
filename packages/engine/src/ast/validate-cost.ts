@@ -157,8 +157,14 @@ export function checkAdditionalCosts(costs: readonly Cost[], path: string, out: 
       case 'exileFromGraveyard':
         graveyardExiles += 1;
         // CR 118.8, 601.2b (Skaab Ruinator): "exile three creature cards from your graveyard" is a fixed number of cards chosen as the cost is paid; X is a cost of an ability.
-        if (cost.countX !== undefined) {
-          issue(out, `${p}.countX`, 'an additional cost exiles a fixed number of graveyard cards');
+        // CR 107.3a (Skeletal Scrying): "exile X cards from your graveyard" counts any cards, as many as the X announced for the spell.
+        if (
+          cost.countX !== undefined &&
+          (cost.countX !== true ||
+            cost.optional !== undefined ||
+            Object.keys(cost.filter ?? {}).length > 0)
+        ) {
+          issue(out, `${p}.countX`, 'an additional cost exiles X graveyard cards of any kind');
         }
         // CR 607.2a (Redemptor Dreadnought): the card an optional cost exiles is exiled with the permanent the spell becomes; no other additional cost links.
         if (cost.linked !== undefined && cost.optional !== true) {
@@ -535,6 +541,40 @@ export function checkAlternativeCosts(
         }
       }
     }
+    // CR 702.37e, 118.3 ("Morph—Return two Islands you control to their owner's hand."): the permanents returned as the permanent is turned face up.
+    const returned = (alt as { readonly turnUpReturn?: { filter: ObjectFilter; count: number } })
+      .turnUpReturn;
+    if (returned !== undefined) {
+      const at = `${p}.turnUpReturn`;
+      if (alt.kind !== 'morph') {
+        issue(
+          out,
+          at,
+          `only a morph cost returns permanents as it is turned face up (${alt.kind} has none)`,
+        );
+      } else {
+        checkFilter(returned.filter, `${at}.filter`, out);
+        if (!Number.isSafeInteger(returned.count) || returned.count < 1) {
+          issue(out, `${at}.count`, 'a morph cost returns a positive whole number of permanents');
+        }
+        const onlyZero =
+          alt.cost.length === 1 &&
+          alt.cost[0]?.kind === 'mana' &&
+          alt.cost[0].symbols.length === 1 &&
+          alt.cost[0].symbols[0] === '0';
+        if (
+          !onlyZero ||
+          sacrifice !== undefined ||
+          ('megamorph' in alt && alt.megamorph === true)
+        ) {
+          issue(
+            out,
+            at,
+            'a morph cost that returns permanents has {0} for its mana, no sacrifice and is not a megamorph cost',
+          );
+        }
+      }
+    }
     if (alt.condition !== undefined) checkCondition(alt.condition, `${p}.condition`, out);
   });
 }
@@ -613,6 +653,16 @@ export function checkCostReduction(
   // CR 113.6 (issue 81, Eminence): "in the command zone" is for a reduction of other spells, not the spell's own `this` ability.
   if (s.inCommandZone !== undefined && (s.inCommandZone !== true || kindOf(s.spells) === 'this')) {
     issue(out, `${path}.inCommandZone`, 'inCommandZone is true, and only on a reduction by filter');
+  }
+  if (
+    s.perChosenColor !== undefined &&
+    (s.perChosenColor !== true || kindOf(s.spells) === 'this' || typeof s.amount !== 'number')
+  ) {
+    issue(
+      out,
+      `${path}.perChosenColor`,
+      'perChosenColor is true, on a reduction by filter of a whole number for each color',
+    );
   }
   if (kindOf(s.spells) !== 'this') {
     const filter = s.spells as ObjectFilter;
@@ -741,7 +791,8 @@ export function checkCostIncrease(
   out: Out,
 ): void {
   const { targetsObject, ...spell } = (s.spells ?? {}) as ObjectFilter;
-  checkFilter(spell, `${path}.spells`, out);
+  // A member of a disjunction may read what the spell targets ("that target you or a permanent you control"): the filter describes a spell being cast.
+  checkFilter(spell, `${path}.spells`, out, undefined, undefined, { onStack: true });
   checkCostTargets((s.spells ?? {}) as ObjectFilter, path, out);
   if (targetsObject !== undefined) {
     checkFilter(targetsObject, `${path}.spells.targetsObject`, out, undefined, undefined, {

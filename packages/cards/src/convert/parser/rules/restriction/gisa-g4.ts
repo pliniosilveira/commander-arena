@@ -145,8 +145,46 @@ export const RESTRICTION_IF_AND_DURING_YOUR_TURN = defineRule<IrRestriction>({
   },
 });
 
+/**
+ * `restriction.during-your-turn-once-each-turn`: "Activate only during your turn and only once each turn." (Licia, Sanguine Tribune; CR 602.5b): the ability is
+ * activated on the controller's turn, at most once that turn. One node with the test `yourTurn` and the count 1. Not read: another order, another turn, another count.
+ */
+export const RESTRICTION_DURING_YOUR_TURN_ONCE = defineRule<IrRestriction>({
+  id: 'restriction.during-your-turn-once-each-turn',
+  family: 'restriction',
+  leading: ['activate'],
+  cites: ['CR 602.5b (Activating Activated Abilities)'],
+  examples: [
+    'Activate only during your turn and only once each turn.',
+    'activate only during your turn and only once each turn.',
+  ],
+  rejects: [
+    'Activate only during your turn and only once each turn',
+    'Activate only during your turn and only twice each turn.',
+    'Activate only once each turn and only during your turn.',
+    'Activate only during an opponent’s turn and only once each turn.',
+    'Activate only during your turn and only once.',
+    'Activate only during your turn.',
+  ],
+  parse: (ctx, pos) => {
+    const r = literal('activate only during your turn and only once each turn.')(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const id = 'restriction.during-your-turn-once-each-turn';
+    const restriction: IrRestriction = {
+      kind: 'restriction',
+      perTurn: 1,
+      condition: { kind: 'condition', test: { kind: 'yourTurn' }, span, rule: id },
+      span,
+      rule: id,
+    };
+    return { ok: true, value: restriction, pos: r.pos };
+  },
+});
+
 export const GISA_G4_RESTRICTION_RULES = [
   RESTRICTION_DURING_YOUR_TURN,
+  RESTRICTION_DURING_YOUR_TURN_ONCE,
   RESTRICTION_DURING_YOUR_TURN_AND_IF,
   RESTRICTION_IF_AND_DURING_YOUR_TURN,
 ];

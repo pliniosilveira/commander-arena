@@ -24,6 +24,7 @@ import { EQUAL_AMOUNTS, FOR_EACH_TAIL as FOR_EACH, scaled } from '../amount/scal
 import { CARD_TYPES, typeWords } from '../noun/phrases';
 import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
 import { defineRule, family, spanned } from '../registry';
+import { makeNoun } from '../trigger/subjects';
 import { type Clauses, connectorOf, listWithJoins, makeClause, VERB_LIST_JOIN } from './operands';
 import {
   exileGraveyardCardsAction,
@@ -269,7 +270,7 @@ const discardUpToAction: Action = (subject, you, rule) =>
       ),
   );
 
-const discardAction: Action = (subject, you, rule) =>
+export const discardAction: Action = (subject, you, rule) =>
   choice(
     discardHandAction(subject, you, rule),
     discardUpToAction(subject, you, rule),
@@ -773,12 +774,23 @@ const sacrificeAction: Action = (subject, you, rule) =>
               }),
               // Nobody chooses when every permanent of the kind goes ("all ... they control").
               optional(literal(' of their choice'), null),
+              // CR 608.2c (Malfegor): "for each card discarded this way": that many times as many as named.
+              optional(FOR_EACH, null),
             ),
             ([, noun, choosing]) => choosing === null || noun.det !== 'each',
           ),
         ),
         ({ value, span }) =>
-          actionClause(rule, 'sacrifice', { player: subject, objects: value[1] }, span),
+          actionClause(
+            rule,
+            'sacrifice',
+            {
+              player: subject,
+              objects: value[1],
+              ...(value[3] === null ? {} : { forEach: value[3] }),
+            },
+            span,
+          ),
       );
 
 /**
@@ -876,14 +888,34 @@ const skipTurnsAction: Action = (subject, you, rule) => {
 };
 
 /**
+ * "skips their next untap step", "skip your next untap step" (CR 614.10, 614.10a, 500.11): the player the subject names skips the next untap step they would begin. The possessive is the
+ * subject's own ("your" for "you", "their" for the others). Not read: another step or a phase, a number of steps, "that untap step".
+ */
+const skipUntapAction: Action = (subject, you, rule) => {
+  const own = subject.det === 'you' ? 'your' : 'their';
+  return map(
+    spanned(
+      sequence(
+        verbWord('skip', you),
+        pattern(new RegExp(`${own} next untap step(?![\\p{L}\\p{N}])`, 'iu')),
+      ),
+    ),
+    ({ span }) => actionClause(rule, 'skipUntapStep', { player: subject }, span),
+  );
+};
+
+/**
  * "gains control of ~" said of "that player" (CR 613.1b, 611.2a, 110.2: a control-changing effect with no duration lasts until the game ends or another effect changes it; the player
  * who gains control is the one the subject names): the player the event of a trigger is about, taking the permanent with the ability ("that player draws three cards and gains
- * control of ~"), or the one player a target names ("target opponent gains control of ~", Humble Defector). The engine's `gainControl` of `this` for that player. Not read: any other subject,
+ * control of ~"), the one player a target names ("target opponent gains control of ~", Humble Defector), or the controller of an earlier object ("its controller gains control of ~", Act of
+ * Authority). The engine's `gainControl` of `this` for that player. Not read: any other subject,
  * another object ("gains control of target creature"), a duration.
  */
 const gainControlOfSelfAction: Action = (subject, you, rule) =>
   you ||
   (subject.det === 'playerToRight' ||
+  // Act of Authority (CR 109.4, 608.2h): "its controller", the controller of an object an earlier instruction of the text acted on.
+  subject.det === 'controllerOf' ||
   // Riders of Rohan deck, group B (Humble Defector): "Target opponent gains control of ~." (CR 115.1, 613.1b): one chosen player takes the permanent with the ability.
   (subject.det === 'target' && subject.anyNumber !== true && !subject.upTo)
     ? false
@@ -891,7 +923,15 @@ const gainControlOfSelfAction: Action = (subject, you, rule) =>
     ? (ctx, pos) => fail(ctx, pos)
     : map(
         spanned(
-          sequence(literal('gains control of '), family<IrNoun>('noun', { only: ['noun.self'] })),
+          sequence(
+            literal('gains control of '),
+            // Crown of Doom: after "other than ~'s owner", the only object named is the permanent itself, so "it" is it.
+            subject.filter.player === 'otherThanSourceOwner'
+              ? map(spanned(literal('it')), ({ span }) =>
+                  makeNoun(rule, span, 'self', { raw: '~' }),
+                )
+              : family<IrNoun>('noun', { only: ['noun.self'] }),
+          ),
         ),
         ({ value, span }) =>
           actionClause(rule, 'gainControl', { player: subject, objects: value[1] }, span),
@@ -1001,6 +1041,7 @@ export const PLAYER_SUBJECTS = [
   'noun.each-of-your-opponents',
   // Fractured Identity: "each player other than its controller creates a token that's a copy of it".
   'noun.each-player-other-than-its-controller',
+  'noun.each-player-other-than-target-player',
   // Bounty Board: "each of its controller's opponents draws a card and gains 2 life".
   'noun.each-of-its-controllers-opponents',
   'noun.defending-player',
@@ -1489,6 +1530,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
         alone('effect.player.extra-turn', extraTurnAction),
         // CR 614.10: "you skip your next two turns".
         alone('effect.player.skip-turns', skipTurnsAction),
+        alone('effect.player.skip-untap', skipUntapAction),
         alone('effect.player.lose-game', loseGameAction),
         // Sword of Feast and Famine (CR 701.26a): "you untap all lands you control".
         alone('effect.player.untap', untapAction),

@@ -2,7 +2,8 @@
  * Linked abilities of a permanent that creates tokens (Arcane Artisan; CR 607.1, 607.2a, 400.7): "{2}{U}, {T}: ... that player creates a token that's a copy of that card. When this creature
  * leaves the battlefield, exile all tokens created with it at the beginning of the next end step." The second ability reads the tokens the first created, so each token the first creates is
  * marked `linked` (the engine's `GameObject.createdWith`). Like `linkExile` and `linkPutWith`, it links only when exactly one ability of the face creates tokens; otherwise the readers are
- * refused (their index in `refused`), never guessed.
+ * refused (their index in `refused`), never guessed. An ability that both makes a token and reads the others it made ("Then exile all other tokens created with ~", Faerie Artisans:
+ * `otherThanMoved`) is the maker itself.
  */
 import type { Ability, Effect } from '@commander-arena/engine';
 
@@ -12,6 +13,15 @@ function reads(node: unknown): boolean {
   if (node === null || typeof node !== 'object') return false;
   const record = node as Record<string, unknown>;
   return record.kind === 'createdWithThis' || Object.values(record).some(reads);
+}
+
+/** Whether every read in a tree is of the other tokens (`otherThanMoved`), which only the ability that makes the tokens can say. */
+function readsOnlyOthers(node: unknown): boolean {
+  if (Array.isArray(node)) return node.every(readsOnlyOthers);
+  if (node === null || typeof node !== 'object') return true;
+  const record = node as Record<string, unknown>;
+  if (record.kind === 'createdWithThis' && record.otherThanMoved !== true) return false;
+  return Object.values(record).every(readsOnlyOthers);
 }
 
 /** The `createToken` effects of a tree. */
@@ -43,7 +53,8 @@ export function linkCreatedTokens(abilities: readonly Ability[]): {
   const readers = abilities.flatMap((a, i) => (reads(a) ? [i] : []));
   if (readers.length === 0) return { abilities: [...abilities], refused: [] };
   const makers = abilities.flatMap((a, i) => {
-    if ((a.kind !== 'triggered' && a.kind !== 'activated') || readers.includes(i)) return [];
+    if (a.kind !== 'triggered' && a.kind !== 'activated') return [];
+    if (readers.includes(i) && !readsOnlyOthers(a)) return [];
     const tokens: Record<string, unknown>[] = [];
     creations(a.effect, tokens);
     return tokens.length === 0 ? [] : [{ index: i, tokens }];

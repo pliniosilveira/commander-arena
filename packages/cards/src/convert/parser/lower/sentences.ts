@@ -25,6 +25,7 @@ import { lowerAuraPerToken } from './aura-per-token';
 import { lowerChooseColorMana } from './chosen-color-mana';
 import { amountArg, arg, type Effects, failure, operand } from './clauses';
 import { lowerCondition } from './conditions';
+import { DELAYED_RETURN } from './continuous';
 import { lowerCost } from './costs';
 import { lowerDestroyAtEndOfCombat } from './destroy-at-end-of-combat';
 import { lowerClause } from './effects';
@@ -301,6 +302,12 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
         ? damaged.to
         : null;
     ctx.lastEffectKind = lowered.value[lowered.value.length - 1]?.kind ?? ctx.lastEffectKind;
+    for (const e of lowered.value) {
+      if (e.kind !== 'discard') continue;
+      const oneCard =
+        e.player.kind === 'you' && e.count === 1 && e.random !== true && e.unless === undefined;
+      ctx.discards = ctx.discards === 'none' && oneCard ? 'oneCard' : 'other';
+    }
     {
       const last = lowered.value[lowered.value.length - 1];
       if (last !== undefined) {
@@ -455,13 +462,13 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
       only.objects.filter.zone === 'graveyard'
         ? only
         : null;
-    // Curse of Verbosity: the clause before "does the same" was one plain draw by the controller.
-    ctx.drewCards =
-      only?.kind === 'draw' &&
-      only.player.kind === 'you' &&
-      only.upTo === undefined &&
-      only.reveal === undefined
-        ? only
+    // Curse of Verbosity, Curse of Vitality: the clause before "does the same" was one plain draw or life gain by the controller.
+    ctx.didForYou =
+      (only?.kind === 'draw' && only.upTo === undefined && only.reveal === undefined) ||
+      only?.kind === 'gainLife'
+        ? only.player.kind === 'you'
+          ? only
+          : null
         : null;
     // Issue 159: "a creature card put into a graveyard this way": the clause before it was a destroy.
     ctx.destroyed = lowered.value.length === 1 && lowered.value[0]?.kind === 'destroy';
@@ -1004,11 +1011,11 @@ function nestedLists(effect: Effect): readonly (readonly Effect[])[] {
 /**
  * CR 702.101a: "you gain life equal to the total life lost this way" reads what the `loseLife` before it in
  * the same sequence lost, which is how the engine's `lifeLostThisWay` works (`validateCard` refuses it
- * elsewhere). True when every such amount has a `loseLife` earlier in its own list of effects; a compound
- * effect is a list of its own, so a loss outside of it does not count inside it.
+ * elsewhere). True when every such amount has a `loseLife` earlier in its own list of effects, or, inside a
+ * conditional, before the condition; any other compound effect is a list of its own.
  */
-function lossReadsAreOrdered(effects: readonly Effect[]): boolean {
-  let lost = false;
+function lossReadsAreOrdered(effects: readonly Effect[], before = false): boolean {
+  let lost = before;
   for (const effect of effects) {
     if (effect.kind === 'loseLife') lost = true;
     // Blood Tyrant (CR 608.2c): "put a +1/+1 counter on ~ for each 1 life lost this way" reads it as a count of counters.
@@ -1021,7 +1028,9 @@ function lossReadsAreOrdered(effects: readonly Effect[]): boolean {
     if (typeof amount === 'object' && amount !== null && amount.kind === 'lifeLostThisWay') {
       if (!lost) return false;
     }
-    if (!nestedLists(effect).every(lossReadsAreOrdered)) return false;
+    // A conditional instruction runs in the same resolution ("If ~ was kicked, you gain life equal to the life lost this way"), so it reads the loss before it; other lists are of their own.
+    const inherited = effect.kind === 'conditional' && lost;
+    if (!nestedLists(effect).every((list) => lossReadsAreOrdered(list, inherited))) return false;
   }
   return true;
 }
@@ -1340,9 +1349,35 @@ function lowerMayPay(
       : null;
   if (delayedBody !== null && !delayedBody.ok) return delayedBody;
   if (next.delayed !== undefined && delayedBody === null) return refuse(next);
+  // Arahbo (CR 107.3c, 608.2c, 608.2h): "it ... gets +X/+X until end of turn, where X is its power": the X of the sentence the payment buys, worked out as it resolves, after the payment.
+  const whereAmount = next.where;
+  if (whereAmount !== undefined && (delayedBody !== null || tail.length > 0)) return refuse(next);
+  const defined =
+    whereAmount === undefined
+      ? null
+      : {
+          amount: whereAmount,
+          used: false,
+          lower: () => {
+            const outerWhere = ctx.xIs;
+            ctx.xIs = null;
+            try {
+              return lowerAmount(whereAmount, ctx, 'body.sentence');
+            } finally {
+              ctx.xIs = outerWhere;
+            }
+          },
+        };
+  const outerX = ctx.xIs;
+  if (defined !== null) ctx.xIs = defined;
   const inner =
     delayedBody ?? lowerClauses([...next.clauses, ...tail.flatMap((t) => t.clauses)], ctx);
+  ctx.xIs = outerX;
   if (!inner.ok) return inner;
+  if (defined !== null) {
+    if (!defined.used) return refuse(next);
+    ctx.xDefined = true;
+  }
   if (!lossReadsAreOrdered(inner.value)) return refuse(next);
   return {
     ok: true,
@@ -1657,22 +1692,49 @@ function lowerPayXIfYouDo(
   if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
   // The X of the follow-up is the number paid, which this effect defines: the text of the ability has no X of its own to announce (CR 107.3f).
   // The X of the instruction after the offer is the number paid, whatever X the trigger itself could carry (the X announced for the cycling cost of "When you cycle this card").
+  // Nor is it the X of the spell the permanent came from in its own enters trigger (Taj-Nar Swordsmith), and "with mana value X or less" reads it too.
   const usedX = ctx.usesX;
   const cycleX = ctx.cycleTriggerX;
+  const enteredX = ctx.entersX;
+  const outerIs = ctx.xIs;
   ctx.usesX = false;
   ctx.cycleTriggerX = false;
+  ctx.entersX = false;
+  ctx.xPaid = true;
+  ctx.xIs = {
+    amount: { kind: 'x', span: next.span },
+    used: false,
+    lower: () => {
+      ctx.usesX = true;
+      return { ok: true, value: { kind: 'x' }, rule: clause.rule };
+    },
+  };
   const after = lowerClauses(next.clauses, ctx);
   const readX = ctx.usesX;
   ctx.usesX = usedX;
   ctx.cycleTriggerX = cycleX;
+  ctx.entersX = enteredX;
+  ctx.xPaid = false;
+  ctx.xIs = outerIs;
   if (!after.ok) return after;
   if (!readX) return refuse(next);
+  // CR 107.3f, 118.3: paying {X} with X 0 is paying, and a search for "mana value 0 or less" then still finds: the offer is its own question (`may`) and 0 is a payment.
+  const searches = after.value.some((e) => e.kind === 'search');
+  if (searches) {
+    const missing = missingFeatures(['effect:may', 'ability:payZeroPays']);
+    if (missing.length > 0) return { ...refuse(sentence), needs: missing };
+  }
   const effect: Effect = {
     kind: 'payAnyAmount',
     symbol: '1',
+    ...(searches ? { zeroPays: true as const } : {}),
     ifPaid: oneEffect(after.value),
   };
-  return { ok: true, value: [effect], rule: clause.rule };
+  return {
+    ok: true,
+    value: [searches ? { kind: 'may', effect } : effect],
+    rule: clause.rule,
+  };
 }
 
 /**
@@ -1794,6 +1856,57 @@ function lowerPayXPlus(
  * as a reflexive ability of its own with `triggerDamage` ("that much") the number paid ("When you do"). It is the last offer of the text. Null when the sentence is not such an
  * offer; one that does not fit is refused, never guessed.
  */
+function lowerPayTogether(
+  sentence: IrSentence,
+  sentences: readonly IrSentence[],
+  i: number,
+  ctx: LowerContext,
+): LowerResult<Effects> | null {
+  const [clause, ...more] = sentence.clauses;
+  if (clause?.verb !== 'payTogether') return null;
+  // Join forces (CR 207.2c, 608.2c): the offer and the one sentence after it that says what the total buys ("where X is the total amount of mana paid this way").
+  const next = sentences[i + 1];
+  if (
+    more.length > 0 ||
+    clause.optional ||
+    clause.condition !== undefined ||
+    clause.duration !== undefined ||
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    next === undefined ||
+    // Collective Voyage: the definition of X is read inside the search ("... for up to X basic land cards, where X is the total amount of mana paid this way, puts them ...").
+    (next.where?.kind !== 'x' &&
+      !next.clauses.some((c) => c.verb === 'search' && c.args.paidX !== undefined)) ||
+    next.condition !== undefined ||
+    next.instead === true ||
+    next.reflexive === true ||
+    next.delayed !== undefined ||
+    next.clauses.some((c) => c.optional) ||
+    i + 2 < sentences.length
+  ) {
+    return refuse(sentence);
+  }
+  const blocked = missingFeatures(['effect:payTogether', 'amount:x']);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  // The X of the sentence is the total paid, which the effect defines: the spell has no X of its own to announce (CR 107.3f).
+  const usedX = ctx.usesX;
+  ctx.usesX = false;
+  const wasPaid = ctx.paidTogether;
+  ctx.paidTogether = true;
+  const after = lowerClauses(next.clauses, ctx);
+  ctx.paidTogether = wasPaid;
+  const readX = ctx.usesX;
+  ctx.usesX = usedX;
+  if (!after.ok) return after;
+  if (!readX) return refuse(next);
+  return {
+    ok: true,
+    value: [{ kind: 'payTogether', after: oneEffect(after.value) }],
+    rule: clause.rule,
+  };
+}
+
 function lowerPayEnergyAny(
   sentence: IrSentence,
   sentences: readonly IrSentence[],
@@ -3411,6 +3524,37 @@ function lowerOfferedReturnElse(
   };
 }
 
+/** The one-clause "return it" of the card the exile before it moved, at the next end step, as `DELAYED_RETURN` lowers it; null for anything else (the general path reads it). */
+function returnOfExiled(
+  sentence: IrSentence,
+  step: string,
+  whose: string,
+  ctx: LowerContext,
+): LowerResult<Effects> | null {
+  const [only, ...rest] = sentence.clauses;
+  if (step !== 'endStep' || whose !== 'each' || only?.verb !== 'return' || rest.length > 0) {
+    return null;
+  }
+  const what = only.args.objects;
+  const to = only.args.to;
+  if (
+    what?.kind !== 'noun' ||
+    what.det !== 'anaphor' ||
+    what.ref === undefined ||
+    what.ref !== ctx.exiledRef ||
+    to?.kind !== 'zoneSpec' ||
+    to.zone !== 'battlefield' ||
+    to.whose === undefined ||
+    // Any other word of the destination (counters, face down, attacking) is not dropped: left to the general path, which refuses it.
+    Object.keys(to).some((k) => !['kind', 'zone', 'whose', 'tapped', 'span', 'rule'].includes(k))
+  ) {
+    return null;
+  }
+  const blocked = missingFeatures(['effect:delayedTrigger', 'effect:moveToZone', 'selector:moved']);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  return DELAYED_RETURN.lower({ ...only, verb: 'delayedReturn' }, ctx);
+}
+
 /**
  * "You may put a land card from among them into your hand. If you don't, put a +1/+1 counter on this creature." (Ainok Wayfarer, Blanchwood Prowler, Airlift Chaplain; D-411, CR 608.2c,
  * 608.2d): the sentence after a choice from among the cards a mill moved says what is done when no card was put into the hand: the player declined, no card matched or nothing was
@@ -3424,6 +3568,8 @@ function lowerYouDont(
 ): LowerResult<Effects> | null {
   const test = sentence.condition?.test.kind;
   if (test !== 'youDont' && test !== 'youCant') return null;
+  // "If the player can't" is of a sacrifice another player makes: `lowerYouCant`'s.
+  if (saidOfThePlayer(sentence)) return null;
   const last = previous?.effects[previous.effects.length - 1];
   // "If you don't" follows an offer ("you may put ..."), "If you can't" a mandatory choice ("put ..."): declining an offer is not being unable (CR 608.2d), so each reads only its own.
   const afterChoice =
@@ -3513,7 +3659,13 @@ function lowerYouCantAfterReturn(
   ctx: LowerContext,
 ): { readonly rewritten: Step; readonly result: LowerResult<Effects> } | null {
   const previous = steps[steps.length - 1];
-  if (sentence.condition?.test.kind !== 'youCant' || previous === undefined) return null;
+  if (
+    sentence.condition?.test.kind !== 'youCant' ||
+    saidOfThePlayer(sentence) ||
+    previous === undefined
+  ) {
+    return null;
+  }
   const last = previous.effects[previous.effects.length - 1];
   if (
     last?.kind !== 'moveToZone' ||
@@ -3568,24 +3720,45 @@ function lowerYouCantAfterReturn(
   };
 }
 
+/** "If the player can't, ..." (Wasitora), as against "If you can't, ...". */
+function saidOfThePlayer(sentence: IrSentence): boolean {
+  const test = sentence.condition?.test;
+  return test?.kind === 'youCant' && test.thePlayer === true;
+}
+
 /**
  * "Sacrifice a creature. If you can't, sacrifice ~." (Eldrazi Monument, CR 608.2c, 701.21a): the sentence after a sacrifice the controller chooses says what is done when that
  * sacrifice sacrificed nothing: they controlled no such permanent, or an effect forbids sacrificing it (CR 701.21a, 101.2). It is a `conditional` on "not at least one permanent
- * sacrificed this way" (`thisWayAtLeast`), read when the instruction runs. Null when the sentence is not "If you can't"; one that does not follow such a sacrifice is refused,
- * never guessed.
+ * sacrificed this way" (`thisWayAtLeast`), read when the instruction runs. "That player sacrifices a creature of their choice. If the player can't, ..." (Wasitora, Nekoru Queen)
+ * is the same about the one player the sacrifice asks (the player of the trigger's event or a target). Null when the sentence is neither; one that does not follow such a
+ * sacrifice is refused, never guessed.
  */
 function lowerYouCant(
   sentence: IrSentence,
   previous: Step | undefined,
   ctx: LowerContext,
 ): LowerResult<Effects> | null {
-  if (sentence.condition?.test.kind !== 'youCant') return null;
-  const last = previous?.effects[previous.effects.length - 1];
+  const test = sentence.condition?.test;
+  if (test?.kind !== 'youCant') return null;
+  // "If you can't sacrifice a creature, ..." (Xathrid Demon, CR 608.2c) names the sacrifice, so it may follow a sentence that goes on after it ("sacrifice a creature, then
+  // each opponent loses ..."): the one sacrifice of that sentence, of a creature.
+  const named = test.creature === true;
+  const sacrifices = previous?.effects.filter((e) => e.kind === 'sacrifice') ?? [];
+  const last = named ? sacrifices[0] : previous?.effects[previous.effects.length - 1];
   const afterSacrifice =
-    previous?.effects.length === 1 &&
+    (named
+      ? sacrifices.length === 1 &&
+        previous?.effects[0] === last &&
+        last?.kind === 'sacrifice' &&
+        last.objects.kind === 'choose' &&
+        last.objects.filter.types?.length === 1 &&
+        last.objects.filter.types[0] === 'creature'
+      : previous?.effects.length === 1) &&
     last?.kind === 'sacrifice' &&
     last.objects.kind === 'choose' &&
-    last.player === undefined &&
+    (saidOfThePlayer(sentence)
+      ? last.player?.kind === 'triggerPlayer' || last.player?.kind === 'target'
+      : last.player === undefined) &&
     last.exploit === undefined;
   if (
     !afterSacrifice ||
@@ -4744,7 +4917,20 @@ function ellipticalDamage(
   if (missing.length > 0) return { ...refuse(sentence), needs: missing };
   const amount = amountArg(clause, 'amount', ctx);
   if (!amount.ok) return amount;
-  return { ok: true, value: [{ ...base, amount: amount.value }], rule: clause.rule };
+  const unpreventable = arg(clause, 'unpreventable') !== undefined;
+  if (unpreventable) {
+    // CR 615.12 (Urza's Rage): "... to that permanent or player": the one target the damage before was dealt to.
+    if (base.to.kind !== 'target') return refuse(sentence);
+    const blocked = missingFeatures(['ability:dealDamageUnpreventable']);
+    if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  }
+  return {
+    ok: true,
+    value: [
+      { ...base, amount: amount.value, ...(unpreventable ? { unpreventable: true as const } : {}) },
+    ],
+    rule: clause.rule,
+  };
 }
 
 /**
@@ -5437,6 +5623,45 @@ function lowerPermanentEnters(
     filter: battlefield,
     effect: oneEffect(inner.value),
   };
+  steps.push({ effects: [effect], replaceable: false });
+  return { last: i };
+}
+
+/** What "Whenever you gain life this turn, ..." needs of the engine (Vizkopa Guildmage). */
+export const LIFE_GAIN_TURN_NEEDS: readonly FeatureRef[] = ['effect:delayedLifeGainTurn'];
+
+/**
+ * "Whenever you gain life this turn, each opponent loses that much life." (Vizkopa Guildmage, CR 603.7, 119.9): the sentence is what a delayed triggered ability does, for the turn
+ * (`delayedLifeGainTurn`); "that much" is the life gained, so the instructions are lowered as the body of a life gain trigger. It names no target of its own, and a test, a
+ * "you may" or a "where X" in it is not read inside it.
+ */
+function lowerLifeGainTurn(
+  sentence: IrSentence,
+  i: number,
+  steps: Step[],
+  ctx: LowerContext,
+): StepResult {
+  const stop = (failed: LowerFailure): StepResult => ({ stopped: failed });
+  const blocked = missingFeatures(LIFE_GAIN_TURN_NEEDS);
+  if (blocked.length > 0) return stop({ ...refuse(sentence), needs: blocked });
+  if (
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    sentence.instead === true ||
+    sentence.clauses.some((c) => c.optional || c.condition !== undefined)
+  ) {
+    return stop(refuse(sentence));
+  }
+  const before = ctx.targets.length;
+  const wasLifeGain = ctx.lifeGainTrigger;
+  ctx.lifeGainTrigger = true;
+  const inner = lowerClauses(sentence.clauses, ctx);
+  ctx.lifeGainTrigger = wasLifeGain;
+  if (!inner.ok) return stop(inner);
+  // What the ability does reads nothing the spell chose (CR 603.7c): no target of its own.
+  if (ctx.targets.length !== before) return stop(refuse(sentence));
+  const effect: Effect = { kind: 'delayedLifeGainTurn', effect: oneEffect(inner.value) };
   steps.push({ effects: [effect], replaceable: false });
   return { last: i };
 }
@@ -6230,6 +6455,7 @@ function lowerStep(
     if (step === 'fightersDie') return lowerFightersDie(sentence, i, steps, ctx);
     if (step === 'damagedDie') return lowerDamagedDie(sentence, i, steps, ctx);
     if (step === 'permanentEnters') return lowerPermanentEnters(sentence, i, steps, ctx);
+    if (step === 'lifeGainThisTurn') return lowerLifeGainTurn(sentence, i, steps, ctx);
     if (step === 'creatureBlocks') return lowerCreatureBlocks(sentence, i, steps, ctx);
     if (step === 'combatDamageToYouTurn')
       return lowerCombatDamageToYouTurn(sentence, i, steps, ctx);
@@ -6292,6 +6518,14 @@ function lowerStep(
       sentence.clauses.some((c) => c.optional)
     ) {
       return stop(refuse(sentence));
+    }
+    // "At the beginning of the next end step, return it to the battlefield tapped under its owner's control." (Mystifying Maze, CR 603.7, 603.7c, 400.7): the card the exile before it moved,
+    // which `effect.return-delayed` reads in the other word order.
+    const back = returnOfExiled(sentence, step, whose, ctx);
+    if (back !== null) {
+      if (!back.ok) return stop(back);
+      steps.push({ effects: back.value, replaceable: false });
+      return { last: i };
     }
     const inner = lowerClauses(sentence.clauses, ctx);
     if (!inner.ok) return stop(inner);
@@ -6357,6 +6591,13 @@ function lowerStep(
     if (!payXCapped.ok) return stop(payXCapped);
     steps.push({ effects: payXCapped.value, replaceable: false });
     return { last: i + 2 };
+  }
+  const payTogether = lowerPayTogether(sentence, sentences, i, ctx);
+  if (payTogether !== null) {
+    if (!payTogether.ok) return stop(payTogether);
+    steps.push({ effects: payTogether.value, replaceable: false });
+    // Its "where X is the total ..." is read here: the X is the one the payment makes.
+    return { last: i + 1, whereRead: true };
   }
   const payXIfYouDo = lowerPayXIfYouDo(sentence, sentences, i, ctx);
   if (payXIfYouDo !== null) {
@@ -6545,7 +6786,9 @@ function lowerStep(
           ((verb === 'becomesInAddition' || verb === 'grantAbilityPermanently') &&
             tail.length === 0 &&
             j === i + 2) ||
-          (makes && (verb === 'grantKeywordToMade' || verb === 'sacrificeAtEndStepMade'))
+          (makes && (verb === 'grantKeywordToMade' || verb === 'sacrificeAtEndStepMade')) ||
+          // Inalla (CR 608.2c, 603.7c): "... The token gains haste. Exile it at the beginning of the next end step.": "it" is the token the gain before it was about.
+          (verb === 'exileAtEndStep' && tail.at(-1)?.clauses[0]?.verb === 'grantKeywordToMade')
         )
       ) {
         break;
@@ -6559,6 +6802,7 @@ function lowerStep(
     steps.push({ effects: offered.value, replaceable: false });
     return {
       last: afterReflexive.length > 0 ? sentences.length - 1 : i + 1 + tail.length,
+      ...(sentences[i + 1]?.where !== undefined ? { whereRead: true as const } : {}),
     };
   }
   // "You may discard a card. If you do, draw a card." and "You may exile it. When you do, ..." (stage P30, D-135, CR 608.2c, 603.12).
@@ -6740,7 +6984,10 @@ function lowerStep(
       ),
     );
   ctx.sentenceNamesNoObject = namesNoObject;
-  let condition = lowerCondition(sentence.condition, namesOnlySelf, ctx);
+  // Desolation Giant (CR 702.33d, 614.1a): in the body of an enters trigger of the permanent itself, "if it was kicked" is about that permanent, whatever the instruction before it destroyed.
+  const kickedItself =
+    sentence.condition.test.kind === 'kicked' && ctx.itIsSelf && ctx.entersTrigger;
+  let condition = lowerCondition(sentence.condition, namesOnlySelf || kickedItself, ctx);
   ctx.sentenceNamesNoObject = false;
   // Deathbringer Liege (CR 608.2c): "destroy target creature if it's tapped": "it" is the target the clause itself names, which exists only once the clause is lowered.
   const lateTest =
@@ -6971,7 +7218,12 @@ function lowerPlayersMay(
     ];
     const start = Math.min(...spans.map((n) => n.span.start));
     const end = Math.max(...spans.map((n) => n.span.end));
-    if (ctx.text === '' || CONTROLLER_WORD.test(ctx.text.slice(start, end))) {
+    // Ludevic, Necro-Alchemist: the test at the end of the sentence is read by the controller, outside what the asked player does, so its "you" is the controller's.
+    const acted =
+      trailing === undefined
+        ? ctx.text.slice(start, end)
+        : ctx.text.slice(start, trailing.span.start) + ctx.text.slice(trailing.span.end, end);
+    if (ctx.text === '' || CONTROLLER_WORD.test(acted)) {
       return refused(refuse(sentence));
     }
     // D-287: the same for a word relative to the controller that is not "you": "each opponent may draw a card for each creature an opponent controls" counts the creatures of the

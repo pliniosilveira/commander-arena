@@ -264,23 +264,36 @@ export function runContinuous(
                 : ('permanent' as const);
   if (until === null) return done(state);
   // CR 613.1f, 702.165a (D-230): Backup's grant: one effect for each ability, in the order they are written (one timestamp each).
+  // CR 611.2b, 122.1 (Mathas, Fiend Seeker): "for as long as that creature has a bounty counter on it": one group of effects for each object that has the counter now.
   if (node.kind === 'grantAbility') {
     let next = state;
     const made: ContinuousEffect[] = [];
-    for (const ability of node.abilities) {
-      const [timestamp, stamped] = allocateTimestamp(next);
-      next = stamped;
-      made.push({
-        id: `ce${timestamp}`,
-        timestamp,
-        objects: affected,
-        until,
-        change: {
-          kind: 'grantAbility',
-          // CR 400.7, 608.2c (Timothar): "the exiled card" in the ability is the card this resolution exiled.
-          ability: boundToExiled(withSpellCaster(state, ability, ctx), ctx.exiled ?? []),
-        },
-      });
+    const counter = node.whileHasCounter;
+    const groups =
+      counter === undefined
+        ? [{ objects: affected, until }]
+        : affected
+            .filter((id) => (state.objects[id]?.counters[counter] ?? 0) > 0)
+            .map((id) => ({
+              objects: [id],
+              until: { kind: 'whileHasCounter' as const, object: id, counter },
+            }));
+    for (const group of groups) {
+      for (const ability of node.abilities) {
+        const [timestamp, stamped] = allocateTimestamp(next);
+        next = stamped;
+        made.push({
+          id: `ce${timestamp}`,
+          timestamp,
+          objects: group.objects,
+          until: group.until,
+          change: {
+            kind: 'grantAbility',
+            // CR 400.7, 608.2c (Timothar): "the exiled card" in the ability is the card this resolution exiled.
+            ability: boundToExiled(withSpellCaster(state, ability, ctx), ctx.exiled ?? []),
+          },
+        });
+      }
     }
     return done({ ...next, continuousEffects: [...next.continuousEffects, ...made] });
   }
@@ -629,6 +642,51 @@ export function runAttackOnlyNearest(
     objects: [],
     until: { kind: 'turnStart', seat: ctx.controller, turnsTaken: taken + 1 },
     change: { kind: 'attackOnlyNearest', direction: node.direction },
+  };
+  return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, created] });
+}
+
+/** "Each opponent can't block with more than one creature this combat" (CR 509.1b, 611.2a): one rules effect for each player named, until the combat ends (CR 511.3). */
+export function runLimitBlockers(
+  state: GameState,
+  node: Extract<Effect, { kind: 'limitBlockers' }>,
+  ctx: SelectContext,
+  targets: readonly ChosenTarget[],
+): StepOutcome {
+  let next = state;
+  for (const seat of resolvePlayers(state, node.players, ctx, targets)) {
+    const [timestamp, stamped] = allocateTimestamp(next);
+    const created: ContinuousEffect = {
+      id: `ce${timestamp}`,
+      timestamp,
+      objects: [],
+      until: 'endOfCombat',
+      change: { kind: 'blockerLimit', seat, max: node.max },
+    };
+    next = { ...stamped, continuousEffects: [...stamped.continuousEffects, created] };
+  }
+  return done(next);
+}
+
+/** "Target creature block it this turn if able" (CR 509.1c, 611.2a): the creatures named must block the one attacker; nothing when either is gone. */
+export function runRequireBlockOf(
+  state: GameState,
+  node: Extract<Effect, { kind: 'requireBlockOf' }>,
+  ctx: SelectContext,
+  targets: readonly ChosenTarget[],
+): StepOutcome {
+  const [attacker] = resolveObjects(state, node.attacker, ctx, targets);
+  const blockers = resolveObjects(state, node.objects, ctx, targets).filter(
+    (id) => state.objects[id]?.zone === 'battlefield',
+  );
+  if (attacker === undefined || blockers.length === 0) return done(state);
+  const [timestamp, stamped] = allocateTimestamp(state);
+  const created: ContinuousEffect = {
+    id: `ce${timestamp}`,
+    timestamp,
+    objects: blockers,
+    until: 'endOfTurn',
+    change: { kind: 'mustBlockAttacker', attacker },
   };
   return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, created] });
 }

@@ -406,6 +406,53 @@ export const EFFECT_GAIN_KEYWORD_ALL = defineRule<Clauses>({
 });
 
 /**
+ * `effect.choose-color-gain-protection`: "choose a color. Target creature and each other creature that shares a color with it gain protection from the chosen color until end of turn"
+ * (Bathe in Light; CR 105.1, 608.2d, 702.16a, 611.2c): the color is chosen as the spell resolves, so it reads as "the color of your choice" of a gain (`grantKeyword` of
+ * `colorOfChoice`). Also for a group of permanents. Not read: a choice the gain does not use, "the chosen color" with no "choose a color" before it, no duration, "gains" of one.
+ */
+export const EFFECT_CHOOSE_COLOR_GAIN_PROTECTION = defineRule<Clauses>({
+  id: 'effect.choose-color-gain-protection',
+  family: 'effect',
+  leading: ['choose'],
+  cites: [
+    'CR 105.1 (Color)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 702.16a (Protection)',
+    'CR 611.2c (Continuous Effects)',
+  ],
+  examples: [
+    'choose a color. target creature and each other creature that shares a color with it gain protection from the chosen color until end of turn',
+    'Choose a color. Creatures you control gain protection from the chosen color until end of turn',
+  ],
+  rejects: [
+    'choose a color. target creature and each other creature that shares a color with it gain protection from the chosen color',
+    'target creature and each other creature that shares a color with it gain protection from the chosen color until end of turn',
+    'choose a color. creatures you control gain protection from the color of your choice until end of turn',
+    'choose a color. target creature gain protection from the chosen color until end of turn',
+    'choose a creature type. creatures you control gain protection from the chosen color until end of turn',
+    'choose a color. creatures you control gain flying until end of turn',
+  ],
+  parse: map(
+    sequence(
+      pattern(/choose a color\. /iu),
+      family<IrNoun>('noun', {
+        only: ['noun.target-and-color-sharers', 'noun.plain-permanents'],
+      }),
+      spanned(pattern(/ gain protection from the chosen color /iu)),
+      family<IrDuration>('duration'),
+    ),
+    ([, subject, gains, duration]): Clauses =>
+      clausesOf('effect.choose-color-gain-protection', {
+        subject,
+        pt: null,
+        keywords: [PROTECTION_OF_CHOICE],
+        gains: gains.span,
+        duration,
+      }),
+  ),
+});
+
+/**
  * `effect.gain-keyword-those`: "those creatures gain vigilance until end of turn" (issue 160, D-627, CR 611.2a, 611.2c, 613.1f): the group an instruction before it named ("Put a
  * +1/+1 counter on each creature you control. Those creatures gain vigilance until end of turn."), gaining keywords. The group is the one the text named, as the lowering reads it.
  */

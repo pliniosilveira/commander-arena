@@ -7,7 +7,7 @@ import { isPermanentType } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
 import { getObject, getSeat, objectsInZone, opponentsOf } from '../state/ops';
 import type { ChosenTarget, CoinTally, GameState, ThisWayCounts } from '../state/types';
-import { resolutionCount } from './action-taken';
+import { activationCount, resolutionCount } from './action-taken';
 import { amountOf, playerStatOf, statOf, thisWayCount } from './amounts';
 import {
   attachedControlledByAnother,
@@ -46,6 +46,7 @@ import { secretChoiceOf } from './secret-choice';
 import { matchesFilter, resolveObjects, resolvePlayers, sameTarget, targetsRead } from './select';
 import { soulbondReadyHolds } from './soulbond';
 import { objectOrLki } from './source-info';
+import { defendingPlayerHasMostCreatures } from './static-conditions';
 import { TIME_COUNTER } from './time-counter';
 
 /** CR 702.105a (D-151): `source` is attacking a player with the most life or tied for the most among the players still in the game. */
@@ -258,6 +259,16 @@ export function evaluateCondition(
         source?.stack?.beheld === true
       );
     }
+    case 'revealedOrControlledAsCast': {
+      // CR 603.4, 113.7a (Orator of Ojutai): the reveal of the optional cost or the permanent controlled as it became cast, on the spell or the permanent it became.
+      const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      return (
+        source !== null &&
+        (source.stack?.beheld === true ||
+          source.stack?.controlledAsCast === true ||
+          source.revealedOrControlled === true)
+      );
+    }
     case 'sacrificedAsCost': {
       // CR 118.8, 603.4 (D-491): "if you sacrificed one or more creatures to cast it": the spell carries the sacrificed permanents on the stack, or its last-known information
       // does once it has left (CR 113.7a). D-584 (CR 602.2b): an activated ability reads what its own cost sacrificed from its resolution.
@@ -353,6 +364,11 @@ export function evaluateCondition(
         )
       );
     }
+    case 'abilityActivatedTimes':
+      // Dragon Whelp (CR 602.2, 608.2c): the activations of this ability by this permanent this turn (`TurnLog.activated.counted`).
+      return state.resolution === null
+        ? false
+        : activationCount(state, state.resolution.object) >= condition.atLeast;
     case 'abilityResolvedTimes':
       // CR 608.2c (Galadriel group 1): how often this triggered ability has begun to resolve this turn, this resolution included (`TurnLog.resolved`).
       return state.resolution === null
@@ -677,8 +693,10 @@ export function evaluateCondition(
           controller: ctx.controller,
           source: ctx.source,
           ...(ctx.chosenPlayer === undefined ? {} : { chosenPlayer: ctx.chosenPlayer }),
+          // CR 608.2h (Nezumi Graverobber): the owner of a targeted card, for "that graveyard".
+          ...(ctx.targets === undefined ? {} : { targets: ctx.targets }),
         },
-        [],
+        ctx.targets ?? [],
       );
       if (condition.compare.cmp === 'atLeast') return n >= condition.compare.value;
       if (condition.compare.cmp === 'atMost') return n <= condition.compare.value;
@@ -1105,6 +1123,11 @@ export function evaluateCondition(
     case 'thisAttackedThisTurn':
       // CR 702.142a (Boast): the source itself was declared as an attacker this turn (any combat phase).
       return ctx.source !== null && state.turnLog.attacked.includes(ctx.source);
+    case 'defendingPlayerControlsMostCreatures': {
+      // CR 508.5 (Hooded Horror): as a static ability reads it.
+      const source = ctx.source === null ? undefined : state.objects[ctx.source];
+      return source !== undefined && defendingPlayerHasMostCreatures(state, source);
+    }
     case 'blockingOrBlockedBy': {
       // CR 506.4, 509.1g: read from the combat in progress for the source of the ability, as a static ability reads it.
       const source = ctx.source === null ? undefined : state.objects[ctx.source];
@@ -1241,6 +1264,16 @@ export function evaluateCondition(
       // CR 113.6b, 603.4, 400.7 (Cosima): the card itself is in exile and its owner is the controller of the ability; read live, a card that left exile is another object.
       const card = ctx.source === null ? undefined : state.objects[ctx.source];
       return card !== undefined && card.zone === 'exile' && card.owner === ctx.controller;
+    }
+    case 'thisInCommandOrBattlefield': {
+      // CR 113.6b, 603.4, 400.7 (Eminence): the live object, in the command zone or on the battlefield; one that changed zones is a new object elsewhere.
+      const self = ctx.source === null ? undefined : state.objects[ctx.source];
+      return self?.zone === 'command' || self?.zone === 'battlefield';
+    }
+    case 'thisInCommandZone': {
+      // CR 113.6b, 603.4, 400.7: the live object in the command zone; a commander that was cast is a new object elsewhere.
+      const self = ctx.source === null ? undefined : state.objects[ctx.source];
+      return self?.zone === 'command';
     }
     case 'thisOnBattlefield': {
       // CR 603.4, 400.7 (Animate Dead): "if it's on the battlefield": the live object, which is a new one elsewhere once it has left.

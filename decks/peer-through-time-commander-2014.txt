@@ -1,0 +1,73 @@
+Commander
+1x Teferi, Temporal Archmage
+
+Mainboard
+1x Aether Gale
+1x Artisan of Kozilek
+1x Assault Suit
+1x Azure Mage
+1x Breaching Leviathan
+1x Brine Elemental
+1x Cackling Counterpart
+1x Call to Mind
+1x Commander's Sphere
+1x Compulsive Research
+1x Concentrate
+1x Coral Atoll
+1x Crown of Doom
+1x Cyclonic Rift
+1x Deep-Sea Kraken
+1x Dismiss
+1x Distorting Wake
+1x Domineering Will
+1x Dreamstone Hedron
+1x Dulcet Sirens
+1x Everflowing Chalice
+1x Exclude
+1x Fathom Seer
+1x Fog Bank
+1x Fool's Demise
+1x Frost Titan
+1x Ghost Quarter
+1x Hoverguard Sweepers
+1x Infinite Reflection
+1x Intellectual Offering
+1x Into the Roil
+1x Ixidron
+1x Lonely Sandbar
+1x Lorthos, the Tidemaker
+1x Mind Stone
+1x Mulldrifter
+1x Myriad Landscape
+1x Nevinyrral's Disk
+1x Phyrexian Ingester
+1x Pongify
+1x Reef Worm
+1x Remote Isle
+1x Riptide Survivor
+1x Rite of Replication
+1x Rush of Knowledge
+1x Sapphire Medallion
+1x Sea Gate Oracle
+1x Shaper Parasite
+1x Sky Diamond
+1x Sol Ring
+1x Sphinx of Jwar Isle
+1x Sphinx of Magosi
+1x Sphinx of Uthuun
+1x Steel Hellkite
+1x Stitcher Geralf
+1x Stormsurge Kraken
+1x Stroke of Genius
+1x Swiftfoot Boots
+1x Tectonic Edge
+1x Thran Dynamo
+1x Tormod's Crypt
+1x Turn to Frog
+1x Unstable Obelisk
+1x Ur-Golem's Eye
+1x Well of Ideas
+1x Willbender
+1x Worn Powerstone
+1x Zoetic Cavern
+31x Island

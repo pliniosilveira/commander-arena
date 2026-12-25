@@ -29,17 +29,21 @@ import {
   exileCostOf,
   manaExileCandidates,
   manaSacrificeCandidates,
+  manaSacrificeXCandidates,
   manaTapCandidates,
   removableCounters,
+  sacrificeXFilterOf,
   tapXFilterOf,
 } from './mana-abilities';
 import { canActivateManaAbility, manaAbilitiesOf } from './mana-engine';
 import { representativeCombinations } from './mana-outcomes';
 import { activatablePlayerMana, PLAYER_MANA_ABILITY } from './player-mana';
+import { ignorableSearchLocks } from './search-lock';
 import { setPending } from './set-pending';
 import { settle } from './settle';
 import {
   canBringCompanion,
+  canIgnoreSearchLock,
   foretellableObjects,
   plotOptions,
   suspendableObjects,
@@ -76,6 +80,8 @@ const ALTERNATIVES = [
   'lifeForMana',
   // Issue 105: `grantEnergyAlternative`, listed beside the ordinary cast when a permanent gives it.
   'energyGrant',
+  // Fist of Suns: `grantManaAlternative`, listed beside the ordinary cast when a permanent gives it.
+  'manaGrant',
 ] as const;
 
 export function priorityOptions(state: GameState, seat: SeatId): PriorityOption[] {
@@ -131,6 +137,11 @@ export function priorityOptions(state: GameState, seat: SeatId): PriorityOption[
   for (const object of foretellableObjects(state, seat)) options.push({ kind: 'foretell', object });
   // CR 116.2g, 702.139a: the companion, a special action in the owner's main phase with the stack empty.
   if (canBringCompanion(state, seat)) options.push({ kind: 'bringCompanion' });
+  // CR 116.2d (Leonin Arbiter): pay to ignore a search lock, any time with priority.
+  for (const object of ignorableSearchLocks(state, seat)) {
+    if (canIgnoreSearchLock(state, seat, object))
+      options.push({ kind: 'ignoreSearchLock', object });
+  }
   // CR 702.170a-b: Plot, a special action in the owner's main phase with the stack empty.
   for (const o of plotOptions(state, seat)) options.push({ kind: 'plot', ...o });
   // CR 116.2b, 701.40b (D-310): turning a face-down permanent face up is a special action too, with priority and no other timing.
@@ -155,6 +166,22 @@ export function priorityOptions(state: GameState, seat: SeatId): PriorityOption[
       const taps = manaTapCandidates(state, seat, id, ability);
       // CR 107.3, 605.3b (Hazel of the Rootbloom): "Tap X untapped tokens you control: Add X mana in any combination of colors" has a play for every X, set of permanents and
       // combination, far too many to list: the options hold the plays that tap all of them, with the representative combinations, and `activateManaAbility` takes any other.
+      if (sacrificeXFilterOf(ability) !== null) {
+        // CR 107.3 (Springjack Pasture): for each X from 1 up, the permanents given up first and each color; any other set, and X of 0, is taken by `activateManaAbility`.
+        const give = manaSacrificeXCandidates(state, seat, id, ability);
+        for (let x = 1; x <= give.length; x += 1) {
+          for (const color of ['W', 'U', 'B', 'R', 'G'] as const) {
+            options.push({
+              kind: 'activateAbility',
+              source: id,
+              abilityIndex,
+              color,
+              sacrificedMany: give.slice(0, x),
+            });
+          }
+        }
+        continue;
+      }
       if (tapXFilterOf(ability) !== null) {
         if (taps.length === 0) continue;
         for (const combination of representativeCombinations(taps.length)) {

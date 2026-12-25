@@ -5,6 +5,7 @@
  * - `playerShroud` ("You have shroud", CR 702.18b): no spell or ability can target the player, their own included;
  * - `cantLoseGame` ("You can't lose the game", CR 104.3): the state-based actions that make a player lose do not (`rules/sba.ts`).
  * - `opponentsCantWin` ("Your opponents can't win the game", CR 104.2b): an effect that makes a player win does nothing (`cannotWinGame`); CR 104.2a, a player whose opponents have all left, overrides it.
+ * - `cantWinGame` and `opponentsCantLose` ("You can't win the game and your opponents can't lose the game", CR 104.2b, 104.3): the mirror image, read by `cannotWinGame` and `cannotLoseGame`.
  * - `playerProtection` ("You have protection from the chosen card type", CR 702.16, D-376): spells and abilities from a source of the type can't target
  *   the player (CR 702.16b) and damage from such a source to the player is prevented (CR 702.16e).
  * - `damageNoLifeLoss` ("Damage doesn't cause you to lose life", CR 120.3a): damage to the controller loses them no life (`rules/damage.ts`).
@@ -126,29 +127,39 @@ export function playerCanBeTargetedBy(
   );
 }
 
-/** CR 104.3: whether the state-based actions leave the player in the game whatever their life total and counters. */
-export function cannotLoseGame(state: GameState, seat: SeatId): boolean {
-  return hasStaticOf(state, seat, 'cantLoseGame');
-}
-
-/**
- * CR 104.2b, 101.2: whether an effect says the player `seat` can't win the game: a permanent an opponent of `seat` controls has `opponentsCantWin` ("Your opponents can't win the
- * game"). `rules/win-game.ts` reads it, so an effect that says `seat` wins does nothing. The last player in the game still wins by CR 104.2a, which overrides it (`evaluateGameEnd`).
- */
-export function cannotWinGame(state: GameState, seat: SeatId): boolean {
+/** Whether a permanent controlled by an opponent of `seat` (anyone else: there are no teams) has a static ability of the kind. */
+function opponentHasStaticOf(state: GameState, seat: SeatId, kind: StaticEffect['kind']): boolean {
   for (const id of state.battlefield) {
     const obj = state.objects[id];
     if (obj === undefined || controllerOf(state, obj) === seat) continue;
-    if (!mayHaveStatic(state, obj, 'opponentsCantWin')) continue;
-    if (
-      derive(state, obj).abilities.some(
-        (a) => a.kind === 'static' && a.static.kind === 'opponentsCantWin',
-      )
-    ) {
+    if (!mayHaveStatic(state, obj, kind)) continue;
+    if (derive(state, obj).abilities.some((a) => a.kind === 'static' && a.static.kind === kind)) {
       return true;
     }
   }
   return false;
+}
+
+/**
+ * CR 104.3, 101.2: whether the state-based actions and effects leave the player in the game whatever their life total and counters: their own `cantLoseGame`, or
+ * an opponent's `opponentsCantLose` ("Your opponents can't lose the game").
+ */
+export function cannotLoseGame(state: GameState, seat: SeatId): boolean {
+  return (
+    hasStaticOf(state, seat, 'cantLoseGame') ||
+    opponentHasStaticOf(state, seat, 'opponentsCantLose')
+  );
+}
+
+/**
+ * CR 104.2b, 101.2: whether an effect says the player `seat` can't win the game: a permanent an opponent of `seat` controls has `opponentsCantWin` ("Your opponents can't win the
+ * game"), or one of their own has `cantWinGame` ("You can't win the game"). `rules/win-game.ts` reads it, so an effect that says `seat` wins does nothing. The last player in the
+ * game still wins by CR 104.2a, which overrides it (`evaluateGameEnd`).
+ */
+export function cannotWinGame(state: GameState, seat: SeatId): boolean {
+  return (
+    opponentHasStaticOf(state, seat, 'opponentsCantWin') || hasStaticOf(state, seat, 'cantWinGame')
+  );
 }
 
 /**

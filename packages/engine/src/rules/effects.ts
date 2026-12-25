@@ -36,6 +36,8 @@ import {
   opponentsOf,
   patchObject,
   patchSeat,
+  playerToLeftOf,
+  playerToRightOf,
   seatsInOrder,
   setSeat,
   turnOrderRank,
@@ -59,7 +61,7 @@ import { runAssignControl } from './assign-control';
 import { runAssimilate } from './assimilate';
 import { attachEntered, attachObject, attachToPlayer, canEnchantPlayer, unattach } from './attach';
 import { attachInstructions, runAttachNow } from './attach-as-choose';
-import { runChooseAttach } from './attach-choice';
+import { couldHost, runChooseAttach } from './attach-choice';
 import { pickRandom, runAttackRandomOpponent } from './attack-random-opponent';
 import { entryAttachment, runAuraEntry, withAsAuraEntries, withAuraEntries } from './aura-entry';
 import { runBecomeAura } from './become-aura';
@@ -92,14 +94,17 @@ import {
   runCreaturesCantAttackYou,
   runDoubleTokens,
   runEntersTappedGroup,
+  runLimitBlockers,
   runRedirectOpponentTokens,
   runRequireAttack,
   runRequireAttackSource,
+  runRequireBlockOf,
   runRequireObjectsAttackPlayer,
   runRequireObjectsAttackSource,
   runRestrictGroup,
 } from './continuous';
 import { controllerOf } from './control';
+import { runControlBlocks } from './control-blocks';
 import {
   runExchangeControl,
   runExchangeControlOfAll,
@@ -164,12 +169,14 @@ import { auraTokenCanEnterAttached, runEnterToken } from './enter-token';
 import { runGrantEntersWithCounters } from './enters-group';
 import { runGainEscape, runGainEscapeFromManaCost } from './escape-grant';
 import { runExchangeLifeWithPt } from './exchange-life';
+import { runExchangePower } from './exchange-power';
 import { runExileAnyNumber } from './exile-any-number';
 import { markExileOnResolve } from './exile-on-resolve';
 import { runExilePileManifest } from './exile-pile-manifest';
 import { runExilePileShuffleBack } from './exile-pile-shuffle';
 import { runExilePiles, startExilePiles } from './exile-piles';
 import { runExileRandomFromHand } from './exile-random-hand';
+import { startExileThenReveal } from './exile-reveal-until';
 import { runExileUntilFound } from './exile-until-found';
 import { markExiledBy } from './exiled-by';
 import { runExplore } from './explore';
@@ -179,6 +186,7 @@ import {
   runGainFlashbackToTarget,
   runGainUnearth,
 } from './flashback-grant';
+import { runFlickerWithAuras } from './flicker-auras';
 import { runFlip } from './flip-effect';
 import { runMayCastEachType } from './free-cast-effect';
 import { runEndGoad, runGoad } from './goad';
@@ -186,7 +194,7 @@ import { landCardsToGraveyard } from './graveyard-lands';
 import { runGraveyardPair, startGraveyardPair } from './graveyard-pair';
 import { runHandCards, startHandCards } from './hand-cards';
 import { runHeldByCounter } from './held-by-counter';
-import { hideawayFields } from './hideaway-look';
+import { hideawayFields, mayLookAtExiled } from './hideaway-look';
 import { bakeStillExiled, runExileTop, runMayPlay } from './impulse';
 import { takeInitiative } from './initiative';
 import { runGrantInstantSpeedLoyalty } from './instant-loyalty';
@@ -231,6 +239,7 @@ import { runOpponentsChoose, startOpponentsChoose } from './opponents-choose';
 import { runArrangeOwnerPlaced, runOwnerLibraryChoice } from './owner-library-choice';
 import { partyInstruction, runChooseParty } from './party-choice';
 import { runPayLifeOrPutOnTop } from './pay-or-top';
+import { runPermanentPiles, startPermanentPiles } from './permanent-piles';
 import { phaseOut } from './phasing';
 import { runPileSeparate, startMovedPileSeparate, startPileSeparate } from './pile-separate';
 import { runYouCantAttackPlayers, runYouCantSacrifice } from './player-bans';
@@ -262,6 +271,7 @@ import {
 import { runProtectionFromPlayer } from './protection-from-player';
 import { gainRadCounters, loseRadCounters, radiate, radOf } from './rad';
 import { runRedirectDamageTo } from './redirect-effect';
+import { runRedistributeLife, startRedistribute } from './redistribute-life';
 import { runRegenerate } from './regenerate';
 import { runRemoveFromCombat } from './remove-from-combat';
 import { runReplaceEnchant } from './replace-enchant';
@@ -315,6 +325,7 @@ import { TIME_COUNTER } from './time-counter';
 import { makeSettled } from './token-batch';
 import type { TokenBatch } from './token-replacement';
 import { runTransform } from './transform';
+import { addTurnControl } from './turn-control';
 import { runTurnFaceDown } from './turn-face-down';
 import { runTurnFaceUp } from './turn-face-up';
 import { reverseTurnOrder } from './turn-order';
@@ -328,6 +339,15 @@ import { moveObject } from './zones';
 /** The counter Cumulative upkeep puts on the permanent (CR 702.24a). */
 export const AGE_COUNTER = 'age';
 
+/** The instruction offered by a `playersMay` whose effect is "do this, and if you did, ...": the first of the two, null for any other shape. */
+function offerThenIfDone(effect: Effect): Effect | null {
+  if (effect.kind !== 'sequence' || effect.effects.length !== 2) return null;
+  const [first, second] = effect.effects;
+  return second?.kind === 'conditional' && second.condition.kind === 'didPrevious'
+    ? (first ?? null)
+    : null;
+}
+
 /** Every instruction but the "unless pays" ones, Cascade, castExiled, copySpell and changeTarget, which the stack runs (rules/stack.ts). */
 export type EffectInstruction = Exclude<
   Instruction,
@@ -335,6 +355,7 @@ export type EffectInstruction = Exclude<
   | { kind: 'unlessPays' }
   | { kind: 'cascade' }
   | { kind: 'payAmount' }
+  | { kind: 'payTogether' }
   | { kind: 'castExiled' }
   | { kind: 'copySpell' }
   | { kind: 'changeTarget' }
@@ -553,6 +574,12 @@ export function runInstruction(
       .filter(
         (id) =>
           (among === null || among.has(id)) &&
+          // CR 608.2c (Fortunate Few): "that hasn't been chosen this way".
+          !(
+            instruction.unchosen === true &&
+            instruction.joined?.first !== true &&
+            res.chosenObjects?.[instruction.id]?.includes(id) === true
+          ) &&
           matchesFilter(
             state,
             getObject(state, id),
@@ -563,7 +590,8 @@ export function runInstruction(
           ) &&
           // CR 101.4 (`perChoice`): only what the player who chose controls.
           (instruction.ofPlayer === undefined ||
-            controllerOf(state, getObject(state, id)) === instruction.ofPlayer.seat),
+            controllerOf(state, getObject(state, id)) === instruction.ofPlayer.seat) &&
+          (instruction.hostsSource !== true || couldHost(state, res.source, id)),
       );
     if (candidates.length === 0) return { ...done(state), front: [{ ...instruction, chosen: [] }] };
     // CR 701.13 (The Nipton Lottery): "choose a creature at random": the game's seeded generator picks, nobody is asked and nothing is targeted.
@@ -619,6 +647,8 @@ export function runInstruction(
         seat: instruction.seat ?? res.controller,
         source: res.object,
         purpose: 'effect',
+        // The permanent being attached, for the players and the agent to read (CR 701.3).
+        ...(instruction.hostsSource === true && res.source !== null ? { subject: res.source } : {}),
         min: instruction.exactly === true ? max : 0,
         max,
         legal: candidates,
@@ -664,6 +694,10 @@ export function runInstruction(
           thisWay: {
             sacrificed: 1,
             sacrificedOwn: (instruction.seat ?? res.controller) === res.controller ? 1 : 0,
+            // CR 701.21a, 113.7a: the land is what it was as it was sacrificed (its last-known information), counted for the player who sacrificed it.
+            ...(sacrificedLand(state, r.state, instruction.object)
+              ? { sacrificedLandsBy: { [instruction.seat ?? res.controller]: 1 } }
+              : {}),
             // CR 701.21, 608.2c (Eumidian Wastewaker): "for each land card put into a graveyard this way".
             ...(landCardsToGraveyard(r.state, r.events) > 0 ? { landCardsToGraveyard: 1 } : {}),
           },
@@ -689,6 +723,9 @@ export function runInstruction(
   if (instruction.kind === 'auraEntry') return runAuraEntry(state, res, instruction);
   if (instruction.kind === 'reselectAttack') return runReselectAttack(state, res, instruction);
   if (instruction.kind === 'assignControl') return runAssignControl(state, res, instruction);
+  if (instruction.kind === 'redistributeLife') {
+    return runRedistributeLife(state, res, instruction, flow);
+  }
   if (instruction.kind === 'clash') return runClash(state, res, instruction);
   if (instruction.kind === 'returnUnlessDraw') return runReturnUnlessDraw(state, res, instruction);
   if (instruction.kind === 'chooseOne') return runChooseOne(state, res, instruction);
@@ -732,6 +769,7 @@ export function runInstruction(
   if (instruction.kind === 'pileSeparate') return runPileSeparate(state, res, instruction);
   if (instruction.kind === 'exilePiles') return runExilePiles(state, res, instruction);
   if (instruction.kind === 'creaturePiles') return runCreaturePiles(state, res, instruction);
+  if (instruction.kind === 'permanentPiles') return runPermanentPiles(state, res, instruction);
   if (instruction.kind === 'exileAnyNumber') return runExileAnyNumber(state, res, instruction);
   if (instruction.kind === 'opponentsChoose') return runOpponentsChoose(state, res, instruction);
   if (instruction.kind === 'opponentChoosesCard') {
@@ -826,15 +864,17 @@ export function runInstruction(
         if (group !== undefined) return hold(true);
         return done(state, [], [{ ...instruction, answer: true }]);
       }
+      // Chain of Vapor (CR 608.2d): "may sacrifice a land. If the player does, they may copy ...": with no permanent to sacrifice the offer cannot be taken, so nobody is asked.
+      const first = offerThenIfDone(offered) ?? offered;
       if (
-        (offered.kind === 'sacrifice' &&
-          offered.objects.kind === 'choose' &&
-          offered.player === undefined &&
+        (first.kind === 'sacrifice' &&
+          first.objects.kind === 'choose' &&
+          first.player === undefined &&
           sacrificeCandidates(
             state,
             player,
             res.source,
-            offered.objects.filter,
+            first.objects.filter,
             res.sacrificed,
             res.legalTargets,
           ).length === 0) ||
@@ -881,6 +921,8 @@ export function runInstruction(
     if (chosen === undefined) return { ...done(state), ...accepted };
     const as = instruction.answer ? instruction.as : undefined;
     return {
+      // CR 608.2c: "if the player does" after the offer reads only what the accepted effect did, not what the spell did before it (the return of Chain of Vapor).
+      ...(instruction.answer && offerThenIfDone(chosen) !== null ? { resetPerformed: true } : {}),
       ...done(
         state,
         [],
@@ -1018,6 +1060,7 @@ export function runInstruction(
       entersPaid: res.entersPaid ?? null,
       entersChosen: res.entersChosen ?? null,
       ...(res.entersCopy === undefined ? {} : { entersCopy: res.entersCopy }),
+      ...(instruction.asCreature === undefined ? {} : { asCreature: instruction.asCreature }),
       ...(res.entersCopyOther === undefined ? {} : { entersCopyOther: res.entersCopyOther }),
       ...(res.entersAuraHost === undefined ? {} : { entersAuraHost: res.entersAuraHost }),
       ...(res.entersProtector === undefined ? {} : { entersProtector: res.entersProtector }),
@@ -1100,11 +1143,21 @@ export function runInstruction(
       ...attached.events,
     ];
     // CR 701.8a, 614.1 (Cobra Trap): a permanent a spell or ability destroyed is logged as it really dies, as it last existed on the battlefield.
-    const destroyLogged =
-      instruction.destroyedBy !== undefined &&
-      moveEvents.some((e) => e.kind === 'died' && e.object === subject.id)
-        ? logDestroyed(attached.state, state, subject.id, instruction.destroyedBy)
-        : attached.state;
+    const destroyer = instruction.destroyedBy;
+    const destroyed =
+      destroyer !== undefined &&
+      moveEvents.some((e) => e.kind === 'died' && e.object === subject.id);
+    const destroyLogged = destroyed
+      ? logDestroyed(attached.state, state, subject.id, destroyer)
+      : attached.state;
+    // The move carries who destroyed, for "whenever a spell or ability an opponent controls destroys ..." (`destroyedByEffect`).
+    const announced = destroyed
+      ? moveEvents.map((e) =>
+          e.kind === 'zoneChanged' && e.from === subject.id && e.toZone === 'graveyard'
+            ? { ...e, destroyedBy: destroyer }
+            : e,
+        )
+      : moveEvents;
     const created =
       instruction.alt === 'unearth' && result.newObject !== null
         ? {
@@ -1164,11 +1217,18 @@ export function runInstruction(
               patchObject(
                 acc,
                 id,
-                instruction.lookBy !== undefined
-                  ? { exiledFaceDown: true as const, lookers: [instruction.lookBy] }
-                  : instruction.linkTo !== undefined && instruction.unseen !== true
-                    ? hideawayFields(linked, instruction.linkTo, instruction.lookedBy)
-                    : { exiledFaceDown: true as const },
+                instruction.linkedLook === true && instruction.linkTo !== undefined
+                  ? {
+                      exiledFaceDown: true as const,
+                      ...(mayLookAtExiled(linked, instruction.linkTo)
+                        ? hideawayFields(linked, instruction.linkTo, undefined)
+                        : {}),
+                    }
+                  : instruction.lookBy !== undefined
+                    ? { exiledFaceDown: true as const, lookers: [instruction.lookBy] }
+                    : instruction.linkTo !== undefined && instruction.unseen !== true
+                      ? hideawayFields(linked, instruction.linkTo, instruction.lookedBy)
+                      : { exiledFaceDown: true as const },
               ),
             linked,
           )
@@ -1180,7 +1240,7 @@ export function runInstruction(
       });
       return {
         ...done(played, [
-          ...moveEvents,
+          ...announced,
           {
             kind: 'landPlayed',
             seat: res.controller,
@@ -1249,7 +1309,7 @@ export function runInstruction(
         : hidden;
     // D-135: an object that moved is something done, for "if you do".
     return {
-      ...done(granted, moveEvents),
+      ...done(granted, announced),
       lastMoved,
       lastMovedFrom,
       performed: 1,
@@ -1361,6 +1421,8 @@ export function runImmediateEffects(
   controller: SeatId,
   source: ObjectId,
   effects: readonly Effect[],
+  /** The permanents a cost of the mana ability sacrificed (`sacrificedAsCost`, "you gain X life"). */
+  costSacrificed?: readonly ObjectId[],
 ): { state: GameState; events: GameEvent[] } {
   const res: ResolutionContext = {
     object: source,
@@ -1368,6 +1430,7 @@ export function runImmediateEffects(
     controller,
     queue: [],
     legalTargets: [],
+    ...(costSacrificed === undefined ? {} : { costSacrificed }),
   };
   let next = state;
   const events: GameEvent[] = [];
@@ -1427,6 +1490,13 @@ function destroyedCreaturesByPlayer(
   return Object.keys(by).length === 0 ? {} : { destroyedCreaturesBy: by };
 }
 
+/** Whether the permanent `id` sacrificed between `before` and `after` was a land (CR 113.7a: as it last was). */
+function sacrificedLand(before: GameState, after: GameState, id: ObjectId): boolean {
+  const obj = before.objects[id];
+  if (obj === undefined) return false;
+  return (after.lki[id]?.characteristics.types ?? derive(before, obj).types).includes('land');
+}
+
 /** CR 608.2h (From the Ashes): the lands each player controlled among `ids`, read before they moved: `{ destroyedLandsBy: { seat: count } }`, or nothing when there were none. */
 function destroyedLandsByPlayer(
   state: GameState,
@@ -1444,6 +1514,7 @@ function destroyedLandsByPlayer(
 
 function abilityXOf(state: GameState, res: ResolutionContext): number {
   const own = state.objects[res.object]?.stack;
+  if (res.definedX !== undefined) return res.definedX;
   if (own?.x !== undefined && own.x !== null) return own.x;
   if (own?.kind !== 'ability' || res.source === null) return 0;
   const source = state.objects[res.source] ?? state.lki[res.source]?.object;
@@ -1452,9 +1523,11 @@ function abilityXOf(state: GameState, res: ResolutionContext): number {
 
 /** The context the selectors and amounts of a resolving spell or ability read: "this" is the spell, or for an ability the permanent it belongs to (which may be gone). */
 function contextOf(state: GameState, res: ResolutionContext): SelectContext {
+  const resolving = state.objects[res.object];
   return {
     controller: res.controller,
     source: res.source,
+    ...(resolving === undefined ? {} : { resolvingSince: resolving.timestamp }),
     ...(res.chosenCreatureType === undefined &&
     res.chosenColor === undefined &&
     res.chosenCardType === undefined
@@ -1533,7 +1606,12 @@ function searchInstructions(
   targets: readonly ChosenTarget[],
 ): Instruction[] {
   // From the Ashes (CR 608.2c, 101.4): only the players who controlled a land destroyed this way search, each for up to that many cards.
-  const landsBy = effect.perDestroyedLand === true ? (ctx.thisWay?.destroyedLandsBy ?? {}) : null;
+  const landsBy =
+    effect.perDestroyedLand === true
+      ? (ctx.thisWay?.destroyedLandsBy ?? {})
+      : effect.perSacrificedLand === true
+        ? (ctx.thisWay?.sacrificedLandsBy ?? {})
+        : null;
   const seats = resolvePlayers(state, effect.player, ctx, targets).filter(
     (seat) => landsBy === null || (landsBy[seat] ?? 0) > 0,
   );
@@ -1661,8 +1739,18 @@ function runEffect(
           (seat) => !getSeat(state, seat).hasLost,
         );
         // CR 101.4 (The Horus Heresy): "starting with you" puts the controller first; otherwise the next opponent is first and the controller last.
+        // CR 101.4 (Fortunate Few): "you choose, then each other player": the others follow in APNAP order, the active player first.
         const starting =
-          effect.startingWithYou === true ? order : [...order.slice(1), ...order.slice(0, 1)];
+          effect.unchosen === true
+            ? [
+                ctx.controller,
+                ...seatsInOrder(state, state.turn.activeSeat).filter(
+                  (seat) => seat !== ctx.controller && !getSeat(state, seat).hasLost,
+                ),
+              ]
+            : effect.startingWithYou === true
+              ? order
+              : [...order.slice(1), ...order.slice(0, 1)];
         return done(
           state,
           [],
@@ -1673,6 +1761,8 @@ function runEffect(
             count: effect.count,
             ...(effect.exactly === true ? { exactly: true as const } : {}),
             seat,
+            ...(effect.byChoosingPlayer === true ? { asChooser: true as const } : {}),
+            ...(effect.unchosen === true ? { unchosen: true as const } : {}),
             joined: { first: i === 0 },
             chosen: null,
           })),
@@ -1753,6 +1843,7 @@ function runEffect(
             filter,
             count: effect.count,
             ...(effect.exactly === true ? { exactly: true as const } : {}),
+            ...(effect.hostsSource === true ? { hostsSource: true as const } : {}),
             ...(effect.automatic === true ? { automatic: true as const } : {}),
             ...(chooser === undefined ? {} : { seat: chooser }),
             ...(effect.anyNumber === true ? { anyNumber: true as const } : {}),
@@ -1907,7 +1998,21 @@ function runEffect(
 
     case 'destroy': {
       // CR 701.8 (Destroy): indestructible permanents are not destroyed (CR 702.12b).
-      const ids = resolveObjects(state, effect.objects, ctx, targets).filter((id) => {
+      let named = resolveObjects(state, effect.objects, ctx, targets);
+      if (effect.oneAtRandomWith !== undefined) {
+        // Capricious Efreet (CR 608.2b): one of the targets still legal is picked before anything else is looked at.
+        const pool = [
+          ...new Set([
+            ...named,
+            ...effect.oneAtRandomWith.flatMap((ref) => resolveObjects(state, ref, ctx, targets)),
+          ]),
+        ].filter((id) => state.objects[id]?.zone === 'battlefield');
+        const [order, rng] = shuffle(pool, state.rng);
+        // Only `next` advances: a question below runs the instruction again from `state`, and picks the same one.
+        next = { ...next, rng };
+        named = order.slice(0, 1);
+      }
+      const ids = named.filter((id) => {
         const obj = state.objects[id];
         if (obj?.zone !== 'battlefield') return false;
         return !derive(state, obj).abilities.some(
@@ -2477,6 +2582,7 @@ function runEffect(
                     return owner === undefined ? { among: [] } : { graveyardOf: owner };
                   })()),
               ...(effect.linked === true && res.source !== null ? { linkTo: res.source } : {}),
+              ...(effect.faceDown === true ? { faceDown: true as const } : {}),
               ...(effect.untilSourceLeaves === true && res.source !== null
                 ? { untilLeaves: res.source }
                 : {}),
@@ -2780,6 +2886,10 @@ function runEffect(
       // CR 701.6a, 614.1a: "exile it instead of putting it into its owner's graveyard": the card exiled is `moved` for the instructions after this one.
       if (effect.exileInstead === true) {
         return { ...done(state, events, moveInstructions(ids, 'exile')), lastMoved: [] };
+      }
+      // CR 701.6a, 614.1a: "put it on the bottom of its owner's library instead of into that player's graveyard".
+      if (effect.bottomInstead === true) {
+        return done(state, events, moveInstructions(ids, 'library', 'bottom'));
       }
       // CR 113.7a, 701.6a (Green Slime): "If a permanent's ability is countered this way, destroy that permanent": the permanents on the battlefield that were the sources of the abilities
       // countered are what `moved` names afterwards. A countered spell names nothing (it is a card that goes to a graveyard, and no instruction reads it).
@@ -3727,6 +3837,25 @@ function runEffect(
           },
         ],
       });
+    case 'delayedLifeGainTurn':
+      // CR 603.7, 603.7b, 119.9, 514.2 (Vizkopa Guildmage): a delayed ability of the controller that triggers once for each life gain of theirs until the end of the turn.
+      return done({
+        ...state,
+        delayedTriggers: [
+          ...state.delayedTriggers,
+          {
+            source: res.source,
+            controller: res.controller,
+            repeat: true as const,
+            untilEndOfTurn: true as const,
+            ability: {
+              kind: 'triggered' as const,
+              trigger: { kind: 'lifeGained' as const, who: 'you' as const },
+              effect: effect.effect,
+            },
+          },
+        ],
+      });
     case 'delayedEntersTurn':
       // CR 603.7, 603.7c, 603.6a, 514.2 (Theoretical Duplication): "Whenever a nontoken creature an opponent controls enters this turn, ...": a delayed ability of the controller, made as
       // the effect resolves, that triggers each time a permanent the filter names enters until the end of the turn, once for each one; the permanent is its `triggerSubject`.
@@ -3919,6 +4048,25 @@ function runEffect(
           ],
         });
       }
+      // Dragon Whelp (CR 603.7c, 701.21a, 400.7): "sacrifice this creature at the beginning of the next end step": the permanent as it is now; one that has left the
+      // battlefield by then is a new object and nothing happens to it.
+      if (effect.effect.kind === 'sacrifice' && effect.effect.objects.kind === 'this') {
+        if (res.source === null || state.objects[res.source]?.zone !== 'battlefield') {
+          return done(state);
+        }
+        const ability: TriggeredAbility = {
+          kind: 'triggered',
+          trigger,
+          effect: { ...effect.effect, objects: { kind: 'boundObjects', ids: [res.source] } },
+        };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            { source: res.source, controller: res.controller, ability },
+          ],
+        });
+      }
       // CR 603.7, 603.7c, 603.7e, 701.8 (Gorgon Recluse): "Whenever ~ blocks or becomes blocked by a nonblack creature, destroy that creature at end of combat": one delayed ability about
       // the creature the trigger names (`triggerSources`: the other creature of the combat; `triggerSubject`: the permanent the event is about), bound as it is now (`boundObjects`: one
       // that has left the battlefield since is a new object and is not destroyed, CR 400.7). It is the ability of the source whatever becomes of it (CR 603.7e) and does not look at the
@@ -4088,7 +4236,14 @@ function runEffect(
                     ...(inExile ? { zone: 'exile' as const } : {}),
                   },
                 }
-              : { kind: effect.effect.kind, objects: { kind: 'boundObjects', ids } },
+              : {
+                  kind: effect.effect.kind,
+                  objects: { kind: 'boundObjects', ids },
+                  // Cauldron Dance (CR 701.21a): "its controller sacrifices it" stays with whoever controls it then.
+                  ...(effect.effect.kind === 'sacrifice' && effect.effect.byController === true
+                    ? { byController: true as const }
+                    : {}),
+                },
         };
         return done({
           ...state,
@@ -4839,6 +4994,20 @@ function runEffect(
       return done(next);
     }
 
+    case 'exileYourCardsInsteadOfGraveyardThisTurn':
+      // CR 614.1a, 611.2a: for the rest of this turn, whatever made the effect has become (`rules/zones.ts`).
+      return done(
+        state.turn.exileCardsFor?.includes(res.controller) === true
+          ? state
+          : {
+              ...state,
+              turn: {
+                ...state.turn,
+                exileCardsFor: [...(state.turn.exileCardsFor ?? []), res.controller],
+              },
+            },
+      );
+
     case 'exileInsteadOfGraveyardThisTurn':
       // CR 614.1a, 611.2a (Cosmic Intervention): for the rest of this turn the permanents the filter names are exiled instead of dying (`rules/turn-exile-replacement.ts`).
       return done({
@@ -4936,6 +5105,32 @@ function runEffect(
       const skips = state.turn.skips ?? [];
       if (skips.includes(effect.part)) return done(state);
       return done({ ...state, turn: { ...state.turn, skips: [...skips, effect.part] } });
+    }
+
+    case 'controlNextTurn': {
+      // CR 723.1: only the decisions of the turn change hands (CR 723.3); a player who has left the game neither controls nor is controlled (CR 800.4a).
+      const [seat] = resolvePlayers(state, effect.player, ctx, targets);
+      const [by] =
+        effect.by === undefined ? [ctx.controller] : resolvePlayers(state, effect.by, ctx, targets);
+      if (seat === undefined || by === undefined) return done(state);
+      if (getSeat(state, seat).hasLost || getSeat(state, by).hasLost) return done(state);
+      return done(addTurnControl(state, seat, by), [{ kind: 'turnControlSet', seat, by }]);
+    }
+
+    case 'sacrificeRandomPile':
+      return startPermanentPiles(state, ctx.controller, effect.piles);
+
+    case 'skipNextUntapStep': {
+      // CR 614.10, 614.10a: one more untap step of each named player is skipped (`rules/flow.ts`); a player who has left the game has none.
+      const named = resolvePlayers(state, effect.player, ctx, targets);
+      let next = state;
+      for (const seat of seatsInOrder(state, state.turn.activeSeat)) {
+        if (!named.includes(seat)) continue;
+        next = patchSeat(next, seat, {
+          untapStepsToSkip: (getSeat(next, seat).untapStepsToSkip ?? 0) + 1,
+        });
+      }
+      return done(next);
     }
 
     case 'skipTurns': {
@@ -5488,10 +5683,15 @@ function runEffect(
       return done(next, events);
     }
 
+    case 'redistributeLifeTotals':
+      // CR 119.5, 119.7, 119.8 (Reverse the Sands): the controller chooses who gets which total (`rules/redistribute-life.ts`).
+      return done(state, [], [startRedistribute(state, res.controller)]);
+
     case 'setLifeTotal': {
       // CR 119.5 (D-201): the player gains or loses the life that takes their life total to the number; a player who has it already does neither.
+      // CR 119.5: the totals change at once, so the amount is read once, before any of them changes.
+      const amount = amountOf(state, effect.amount, ctx, targets);
       for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
-        const amount = amountOf(next, effect.amount, ctx, targets);
         const delta = amount - getSeat(next, seat).life;
         if (delta === 0) continue;
         const r =
@@ -6258,17 +6458,7 @@ function runEffect(
     case 'controlBlocks':
       // CR 509.1 (Berserker's Frenzy): this turn the controller of the effect declares the blockers (`turnLog.blocksChosenBy`, read as the declare blockers step asks).
       // Odric (`duration` `combat`): the choice is kept in the combat in progress and ends with it.
-      if (effect.duration === 'combat') {
-        return done(
-          next.combat === null
-            ? next
-            : { ...next, combat: { ...next.combat, blocksChosenBy: res.controller } },
-        );
-      }
-      return done({
-        ...next,
-        turnLog: { ...next.turnLog, blocksChosenBy: res.controller },
-      });
+      return done(runControlBlocks(next, res.controller, effect));
 
     case 'eachPlayerRollsBarHighest':
       // CR 706.1, 706.2, 508.1a (`rules/roll-off.ts`): everyone rolls; the creature can't attack the opponents with the highest result this combat.
@@ -6519,6 +6709,7 @@ function runEffect(
           ...(effect.upTo === true ? { upTo: true as const } : {}),
           ...(wholeHand ? { hand: true as const } : {}),
           ...(effect.random === true ? { random: true as const } : {}),
+          ...(effect.revealsHand === true ? { revealsHand: true as const } : {}),
           ...(effect.unless === undefined ? {} : { unless: effect.unless }),
           ...(group === undefined ? {} : { together: group }),
           chosen: null,
@@ -6643,7 +6834,12 @@ function runEffect(
 
     case 'chooseRandomFromGraveyard': {
       // CR 608.2c, 400.7 (Death Toll deck group B): `count` cards of the controller's graveyard that match, picked by the game's random number generator; they are what `moved` names.
-      const candidates = getSeat(state, res.controller).graveyard.filter((id) => {
+      const [owner] =
+        effect.player === undefined
+          ? [res.controller]
+          : resolvePlayers(state, effect.player, ctx, targets);
+      if (owner === undefined) return { ...done(state), lastMoved: [] };
+      const candidates = getSeat(state, owner).graveyard.filter((id) => {
         const card = state.objects[id];
         return (
           card !== undefined &&
@@ -6920,6 +7116,7 @@ function runEffect(
     case 'eachPlayerMayPutFromHand': {
       // CR 101.4, 608.2d, 603.6a (Kynaios and Tiro of Meletis): each player named, in order, may choose a matching card of their own hand (nothing is asked of a player with none), and all
       // the cards chosen enter together, each under its owner's control, once the last has chosen (rules/move-choice.ts, `together` with `distinct`); the players whose card entered are kept.
+      // A graveyard filter (Tempt with Immortality) offers the cards of each player's own graveyard, which everyone may see: each choice is announced as it is made.
       const [first, ...later] = resolvePlayers(state, effect.players, ctx, targets);
       if (first === undefined) return done(state);
       const { controller: _own, ...described } = effect.filter;
@@ -6937,6 +7134,32 @@ function runEffect(
             optional: true as const,
             seat: first,
             together: { distinct: true as const, recordBy: true as const, later, held: [] },
+            chosen: null,
+          },
+        ],
+      );
+    }
+
+    case 'eachPlayerReturnsFromGraveyard': {
+      // CR 101.4, 608.2d (Grave Sifter): each player named, in order, chooses any number of cards of their own graveyard of the type they chose; all of them return together once the
+      // last has chosen (rules/move-choice.ts, `together` with `distinct`).
+      const [first, ...later] = resolvePlayers(state, effect.players, ctx, targets);
+      if (first === undefined) return done(state);
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'chooseMove' as const,
+            filter: effect.filter,
+            count: 1,
+            to: 'hand' as const,
+            position: 'top' as const,
+            tapped: false,
+            anyNumber: true as const,
+            ownChosenType: true as const,
+            seat: first,
+            together: { distinct: true as const, later, held: [] },
             chosen: null,
           },
         ],
@@ -7382,7 +7605,12 @@ function runEffect(
     case 'putFromHandOnTop': {
       const count = amountOf(state, effect.count, ctx, targets);
       if (count <= 0) return done(state);
-      return done(state, [], [{ kind: 'putOnTop', seat: res.controller, count, chosen: null }]);
+      const [seat] =
+        effect.player === undefined
+          ? [res.controller]
+          : resolvePlayers(state, effect.player, ctx, targets);
+      if (seat === undefined) return done(state);
+      return done(state, [], [{ kind: 'putOnTop', seat, count, chosen: null }]);
     }
 
     case 'putFromGraveyardOnTop': {
@@ -7414,6 +7642,19 @@ function runEffect(
                 anyNumber: true,
               },
             ],
+          ),
+          lastMoved: [],
+        };
+      }
+      // CR 401.4 (Arjun): "the cards in your hand": every card, in the order the controller chooses; the cards put are what "that many" counts.
+      if (effect.all === true) {
+        const held = getSeat(state, res.controller).hand.length;
+        if (held === 0) return { ...done(state), lastMoved: [] };
+        return {
+          ...done(
+            state,
+            [],
+            [{ kind: 'putOnTop', seat: res.controller, count: held, chosen: null, toBottom: true }],
           ),
           lastMoved: [],
         };
@@ -7713,6 +7954,24 @@ function runEffect(
         ],
       );
 
+    case 'eachPlayerChoosesCounter':
+      // CR 101.4 (Eye of Doom): the players choose in turn order starting with the active player (rules/choose-each.ts).
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'chooseEach',
+            filter: effect.filter,
+            counter: effect.counter,
+            takes: [],
+            seats: seatsInOrder(state, state.turn.activeSeat),
+            picked: [],
+            chosen: null,
+          },
+        ],
+      );
+
     case 'eachPlayerGainsChosenFromRight':
       // CR 101.4, 608.2d (Inniaz): the controller chooses for each player, in turn order from the controller (rules/choose-each.ts).
       return done(
@@ -7731,9 +7990,60 @@ function runEffect(
         ],
       );
 
+    case 'eachPlayerChoosesFromNext': {
+      // CR 101.4, 608.2d, 613.1b (Order of Succession): from the controller around the table in the chosen direction, the next seats for `left`, the previous ones for `right`.
+      // Physical seats (CR 803.1b): a reversed turn order does not change who is to the left.
+      const next = effect.direction === 'left' ? playerToLeftOf : playerToRightOf;
+      const seats = [res.controller];
+      let seat = next(state, res.controller);
+      while (seat !== null && !seats.includes(seat)) {
+        seats.push(seat);
+        seat = next(state, seat);
+      }
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'chooseEach',
+            filter: effect.filter,
+            fromRight: true,
+            fromNext: effect.direction,
+            takes: [],
+            seats,
+            picked: [],
+            chosen: null,
+          },
+        ],
+      );
+    }
+
+    case 'lookPayLifeRedraw':
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'arrange',
+            purpose: 'redraw',
+            seat: res.controller,
+            count: effect.count,
+            life: effect.life,
+            arranged: null,
+          },
+        ],
+      );
+
+    case 'exchangePower':
+      return runExchangePower(state, effect, ctx, targets);
+
     case 'shuffleOwnedRevealPut':
       // CR 701.24, 701.20a (Warp World): every permanent a player owns goes into their library, then the rest in stages (rules/shuffle-owned.ts).
       return startShuffleOwned(state, effect, ctx, targets);
+
+    case 'exileThenControllersRevealUntil':
+      // CR 701.13, 701.20a, 701.24 (Divergent Transformations): exile the targets, then their controllers replace them (rules/exile-reveal-until.ts).
+      return startExileThenReveal(state, effect, ctx, targets);
 
     case 'shuffleOwnedRevealUntil':
       // CR 701.24, 701.20a (Collision of Realms): the creatures each player owns go into their library, then each who shuffled a nontoken one reveals until a creature (rules/shuffle-owned-until.ts).
@@ -7849,6 +8159,23 @@ function runEffect(
       return effect.paid === undefined
         ? done(state, [], [{ kind: 'payAmount', seat: res.controller, effect, amount: null }])
         : runPaidReflexive(state, res, effect);
+
+    case 'payTogether':
+      // Join forces: every player is asked in turn and pays, then `after` runs with the total as X (rules/pay-together.ts).
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'payTogether',
+            effect,
+            // Starting with the controller, in turn order; a player who has left pays nothing (CR 800.4a).
+            payers: seatsInOrder(state, res.controller).filter((s) => !getSeat(state, s).hasLost),
+            total: 0,
+            amount: null,
+          },
+        ],
+      );
 
     case 'behold':
       // CR 701.4 (D-151): reveal a card from the hand or choose a permanent that matches (rules/behold.ts).
@@ -8114,6 +8441,10 @@ function runEffect(
       // CR 508.1a, 611.2a (Teyo, Geometric Tactician): a restriction on every creature, read when attackers are declared.
       return runAttackOnlyNearest(state, effect, ctx);
 
+    case 'limitBlockers':
+      return runLimitBlockers(state, effect, ctx, targets);
+    case 'requireBlockOf':
+      return runRequireBlockOf(state, effect, ctx, targets);
     case 'blockTaxThisTurn':
       // CR 509.1d, 611.2c (War Cadence): a tax on every blocker declared for the rest of the turn, read when blockers are declared.
       return runBlockTaxThisTurn(state, effect, ctx, targets);
@@ -8233,6 +8564,10 @@ function runEffect(
     case 'returnControlToOwners':
       // CR 613.1b, 611.2a (D-628): one layer 2 effect for each owner (`rules/control-effects.ts`).
       return runReturnControl(state, effect, ctx, targets);
+
+    case 'flickerWithAuras':
+      // CR 603.7c, 303.4f (Flickerform): exile the permanent with its Auras, then one delayed ability to return them (`rules/flicker-auras.ts`).
+      return runFlickerWithAuras(state, res, effect, ctx, targets);
 
     case 'exchangeControl':
       // CR 701.12a, 701.12b (Galadriel group 3): two layer 2 effects made together, or nothing (`rules/control-effects.ts`).

@@ -76,12 +76,10 @@ describe('a choice from the hand or the graveyard (D-544, CR 608.2d)', () => {
     has(found, 'alsoGraveyard');
   });
 
-  test('the destination is the battlefield', () => {
-    has(
-      full(creature([putFromHand({ alsoGraveyard: true }, 'exile')])),
-      'put onto the battlefield',
-    );
+  test('the destination is the battlefield or exile', () => {
+    has(full(creature([putFromHand({ alsoGraveyard: true }, 'hand')])), 'put onto the battlefield');
     expect(full(creature([putFromHand({ alsoGraveyard: true }, 'battlefield')]))).toEqual([]);
+    expect(full(creature([putFromHand({ alsoGraveyard: true }, 'exile')]))).toEqual([]);
   });
 
   test('it is not a choice among the cards an earlier effect moved, and the flag is true when present', () => {

@@ -20,6 +20,8 @@ import type { FeatureRef } from './features';
 export interface LowerContext {
   /** 'spell' for the text of an instant or sorcery (`thisSpell`), 'ability' otherwise (`this`). */
   readonly owner: 'ability' | 'spell';
+  /** The sentence that says what the mana of a join forces buys is being lowered (`payTogether`): "where X is the total amount of mana paid this way" is that total. */
+  paidTogether?: boolean | undefined;
   readonly faceTypes: readonly string[];
   /** The face's subtypes ("Aura", "Equipment", "Elf"): what an attached static ability needs. */
   readonly faceSubtypes: readonly string[];
@@ -27,6 +29,8 @@ export interface LowerContext {
   readonly targets: TargetSpec[];
   /** True when an amount was X (the spell then needs {X} in its cost, CR 107.3). */
   usesX: boolean;
+  /** True inside the "If you do" of "you may pay {X}" (Taj-Nar Swordsmith, CR 107.3f): X is the number paid, which a search's "mana value X or less" reads. */
+  xPaid: boolean;
   /**
    * True in the body of "When ~ enters, ..." (every event of the trigger is the permanent itself entering, Hylda group 3, CR 107.3m): an X there is the X of the spell the
    * permanent came from (the engine's `enteredX`), which `validateCard` checks against the {X} of the card's mana cost; it does not make the ability read an announced X.
@@ -235,6 +239,11 @@ export interface LowerContext {
    */
   graveyardIt: boolean;
   /**
+   * Whether "it" of the body of the triggered ability being lowered is the card itself while suspended, which its intervening "if this card is suspended" says (Deep-Sea Kraken: "remove a
+   * time counter from it", CR 702.62b).
+   */
+  suspendedIt: boolean;
+  /**
    * True while the body of an ordinary activated ability is lowered (Demolition Field, CR 608.2d): an activated ability has no "you may" of its own, so a lone optional
    * search is the engine's `search` with `optional`, asked where it comes up.
    */
@@ -248,6 +257,8 @@ export interface LowerContext {
   usedGraveyardSource: boolean;
   /** Set when a lowering used the card itself in the hand ("Put this card from your hand onto the battlefield", CR 113.6b): the ability functions from the hand. */
   usedHandSource: boolean;
+  /** Set when a lowering used the card itself in the command zone ("Put ~ onto the battlefield from the command zone", CR 113.6b): the ability functions from there. */
+  usedCommandSource: boolean;
   /**
    * The number of sides of the die the text rolled before this point (D-271, CR 706.2): the instruction "roll a four-sided die" sets it, and "the result is 1"
    * reads it. Null before any roll; a second roll in one text is refused.
@@ -400,6 +411,8 @@ export interface LowerContext {
   blockerTrigger: boolean;
   /** True in the body of a trigger whose every event is a permanent entering (Tiller Engine, CR 603.6a): "that land" is the permanent that entered, which is still on the battlefield. */
   entersTrigger: boolean;
+  /** Every event of the trigger is "~ enters attached to a creature" (Infinite Reflection): "that creature" is the one it entered attached to, the engine's `triggerHost`. */
+  entersAttachedCreature?: boolean | undefined;
   /** True in the body of a trigger whose every event is a permanent becoming tapped (Captain America, Living Legend, CR 701.26a): "untap it" is the permanent that became tapped, still on the battlefield. */
   tapsTrigger: boolean;
   /**
@@ -479,6 +492,8 @@ export interface LowerContext {
   couldntAfter: 'sacrifice' | 'discard' | null;
   /** True while the reflexive ability of "When you discard a card this way" is lowered (Summon: Kujata): "that card's mana value" is the mana value of the card the discard before it discarded. */
   discardedCardValue: boolean;
+  /** What the discards of the text so far were: none, the one card the controller discarded ("the discarded card", Spellbound Dragon), or anything else. */
+  discards: 'none' | 'oneCard' | 'other';
   /** True while the reflexive ability of "When that permanent enters, ..." is lowered (Jailbreak): "equal or lesser mana value" compares with the permanent the instruction before it put onto the battlefield. */
   afterMoved: boolean;
   /** True while the sentences of a text whose later instruction compares the cards discarded this way (Scythe Specter: "the greatest mana value among cards discarded this way") are lowered: each player chooses in turn, and the chosen cards are discarded together (CR 101.4). */
@@ -627,10 +642,10 @@ export interface LowerContext {
    */
   returnedAllFromGraveyard: Extract<Effect, { kind: 'moveToZone' }> | null;
   /**
-   * The plain `draw` the clause before it lowered to, when it was the only effect and drew for the controller (Curse of Verbosity): "Each opponent attacking that player does the
-   * same" makes the other players draw. Null after any other clause.
+   * The plain `draw` or `gainLife` of the controller the clause before it lowered to, when it was the only effect (Curse of Verbosity, Curse of Vitality): "Each opponent attacking
+   * that player does the same" does it for the other players. Null after any other clause.
    */
-  drewCards: Extract<Effect, { kind: 'draw' }> | null;
+  didForYou: Extract<Effect, { kind: 'draw' | 'gainLife' }> | null;
   /**
    * True right after a clause that was one `moveToZone` to the hand (D-412, CR 400.7j): "If you put a Town card into your hand this way" asks about the card that move put there,
    * and "onto the battlefield this way" about a card put there; the condition is read only after the move it says (a card put into the hand is not "put onto the battlefield").
@@ -805,6 +820,7 @@ export function newContext(
     faceSubtypes,
     targets: [],
     usesX: false,
+    xPaid: false,
     entersX: false,
     monstrousX: false,
     turnedUpX: false,
@@ -851,6 +867,7 @@ export function newContext(
     thisWay: 'sacrificed',
     couldntAfter: null,
     discardedCardValue: false,
+    discards: 'none',
     afterMoved: false,
     discardTogether: false,
     lifeGainTrigger: false,
@@ -899,7 +916,7 @@ export function newContext(
     destroyed: false,
     createdToken: null,
     returnedAllFromGraveyard: null,
-    drewCards: null,
+    didForYou: null,
     movedToHand: false,
     surveiled: false,
     exiledAnyCardTypes: false,
@@ -939,10 +956,12 @@ export function newContext(
     graveyardSource: false,
     exileSource: false,
     graveyardIt: false,
+    suspendedIt: false,
     activatedBody: false,
     costExiles: false,
     usedGraveyardSource: false,
     usedHandSource: false,
+    usedCommandSource: false,
     dieSides: null,
     twoDice: false,
     dieModified: false,

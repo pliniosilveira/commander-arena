@@ -84,4 +84,70 @@ export const EFFECT_BECOMES_COPY_EXCEPT_TYPES = defineRule<Clauses>({
   },
 });
 
-export const BECOMES_COPY_EXCEPT_TYPES_EFFECT_RULES = [EFFECT_BECOMES_COPY_EXCEPT_TYPES];
+const LEAD_ID = 'effect.lead-becomes-copy-except-artifact';
+
+/**
+ * `effect.lead-becomes-copy-except-artifact`: "Until end of turn, ~ becomes a copy of target creature you control of the chosen type, except it's an artifact in addition to its
+ * other types." (Mirror of the Forebears; CR 707.2, 707.9b, 611.2a, 613.2a). The engine's `becomeCopy` with `addTypes`; "of the chosen type" is the filter of the target. Only `~`
+ * itself, a target, the duration first, the one exception. Not read: the duration after, another exception or card type, another subject, "any" creature.
+ */
+export const EFFECT_LEAD_BECOMES_COPY_EXCEPT_ARTIFACT = defineRule<Clauses>({
+  id: LEAD_ID,
+  family: 'effect',
+  leading: ['until'],
+  cites: [
+    'CR 707.2 (Copying Objects)',
+    'CR 707.9b (Copying Objects)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 613.2a (Interaction of Continuous Effects)',
+  ],
+  examples: [
+    "Until end of turn, ~ becomes a copy of target creature you control of the chosen type, except it's an artifact in addition to its other types",
+    'Until end of turn, ~ becomes a copy of target creature you control, except it’s an artifact in addition to its other types',
+  ],
+  rejects: [
+    'Until end of turn, ~ becomes a copy of target creature you control of the chosen type',
+    "Until your next turn, ~ becomes a copy of target creature you control, except it's an artifact in addition to its other types",
+    "Until end of turn, ~ becomes a copy of any creature, except it's an artifact in addition to its other types",
+    "Until end of turn, ~ becomes a copy of target creature you control, except it's an enchantment in addition to its other types",
+    "Until end of turn, it becomes a copy of target creature you control, except it's an artifact in addition to its other types",
+    "Until end of turn, ~ becomes a copy of target creature you control, except it's an artifact",
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      family<IrDuration>('duration'),
+      literal(', '),
+      family<IrNoun>('noun', { only: ['noun.self'] }),
+      literal(' becomes a copy of '),
+      family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+      spanned(pattern(/, except it['’]s an artifact in addition to its other types/iu)),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [duration, , objects, , of, except] = r.value;
+    if (duration.scope !== 'untilEndOfTurn' || of.det !== 'target') return fail(ctx, pos);
+    const span = { start: pos, end: r.pos };
+    const clause = makeClause(
+      LEAD_ID,
+      'becomeCopyExceptTypes',
+      {
+        objects,
+        of,
+        exceptTypes: {
+          kind: 'typeList',
+          subtypes: [],
+          cardTypes: ['artifact'],
+          additive: true,
+          span: except.span,
+          rule: LEAD_ID,
+        },
+      },
+      span,
+    );
+    return { ok: true, value: [{ ...clause, duration }], pos: r.pos };
+  },
+});
+
+export const BECOMES_COPY_EXCEPT_TYPES_EFFECT_RULES = [
+  EFFECT_BECOMES_COPY_EXCEPT_TYPES,
+  EFFECT_LEAD_BECOMES_COPY_EXCEPT_ARTIFACT,
+];

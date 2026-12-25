@@ -8,10 +8,14 @@
 import type { ObjectFilter } from '../ast/types';
 import type { ObjectId } from '../ids';
 import { nextInt } from '../rng';
-import { objectsInZone, playerToRightOf } from '../state/ops';
+import type { GameEvent } from '../state/events';
+import { objectsInZone, playerToLeftOf, playerToRightOf } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import { controllerOf } from './control';
 import { gainControlOfEach } from './control-effects';
+import { counterBonuses } from './counter-bonus';
+import { counterBlockers } from './counter-prevention';
+import { putCountersOn } from './counter-put';
 import { hasKeyword } from './keywords';
 import { greatestAmong } from './sacrifice-choice';
 import { matchesFilter } from './select';
@@ -75,7 +79,8 @@ function finish(
 /**
  * `eachPlayerGainsChosenFromRight` (Inniaz, the Gale Force; CR 101.4, 608.2d, 613.1b): for each player of `seats`, in turn, the controller of the effect chooses one permanent the
  * filter matches that the player to that player's right controls (a `choosePermanent` decision, none asked when there is none); then every choice is given to the player it was chosen
- * for at once, so the permanents are the ones controlled when the choices were made.
+ * for at once, so the permanents are the ones controlled when the choices were made. `eachPlayerChoosesFromNext` (Order of Succession) is the same with `fromNext`: each player
+ * of `seats` chooses their own, from the next player that way.
  */
 function runTakeFromRight(
   state: GameState,
@@ -96,12 +101,13 @@ function runTakeFromRight(
     );
     return done(changed.state, changed.events);
   }
-  const right = playerToRightOf(state, asked);
+  const neighbour =
+    ins.fromNext === 'left' ? playerToLeftOf(state, asked) : playerToRightOf(state, asked);
   const legal = chooseEachCandidates(state, res, ins.filter).filter((id) => {
     const obj = state.objects[id];
-    return obj !== undefined && right !== null && controllerOf(state, obj) === right;
+    return obj !== undefined && neighbour !== null && controllerOf(state, obj) === neighbour;
   });
-  if (asked === right || legal.length === 0) {
+  if (asked === neighbour || legal.length === 0) {
     return done(state, [], [{ ...ins, seats: ins.seats.slice(1) }]);
   }
   return {
@@ -110,7 +116,7 @@ function runTakeFromRight(
     front: [],
     needs: {
       kind: 'choosePermanent',
-      seat: res.controller,
+      seat: ins.fromNext === undefined ? res.controller : asked,
       source: res.object,
       purpose: 'effect',
       min: 1,
@@ -120,12 +126,61 @@ function runTakeFromRight(
   };
 }
 
+/**
+ * `eachPlayerChoosesCounter` (Eye of Doom; CR 101.4, 608.2d, 122.1): each player of `seats`, in turn, chooses one permanent the filter matches (none asked when there is none), knowing
+ * the choices before; then each puts one `counter` on the permanent they chose, the counters going on together, so a permanent chosen by several players gets one from each.
+ */
+function runChooseCounter(
+  state: GameState,
+  res: ResolutionContext,
+  ins: ChooseEachInstruction,
+  counter: string,
+): StepOutcome {
+  const takes = ins.takes ?? [];
+  const [asked] = ins.seats;
+  if (ins.chosen !== null && asked !== undefined) {
+    const [object] = ins.chosen;
+    const next = object === undefined ? takes : [...takes, { taker: asked, object }];
+    return done(state, [], [{ ...ins, seats: ins.seats.slice(1), takes: next, chosen: null }]);
+  }
+  const legal = asked === undefined ? [] : chooseEachCandidates(state, res, ins.filter);
+  if (asked !== undefined && legal.length > 0) {
+    return {
+      state,
+      events: [],
+      front: [],
+      needs: {
+        kind: 'choosePermanent',
+        seat: asked,
+        source: res.object,
+        purpose: 'effect',
+        min: 1,
+        max: 1,
+        legal,
+        counter,
+      },
+    };
+  }
+  // CR 122.6: the replacements and prohibitions are read before any counter goes on.
+  const blockers = counterBlockers(state);
+  const bonuses = counterBonuses(state);
+  let next = state;
+  const events: GameEvent[] = [];
+  for (const { taker, object } of takes) {
+    const put = putCountersOn(state, next, object, counter, 1, taker, blockers, bonuses);
+    next = put.state;
+    events.push(...put.events);
+  }
+  return done(next, events);
+}
+
 export function runChooseEach(
   state: GameState,
   res: ResolutionContext,
   ins: ChooseEachInstruction,
 ): StepOutcome {
   if (ins.fromRight === true) return runTakeFromRight(state, res, ins);
+  if (ins.counter !== undefined) return runChooseCounter(state, res, ins, ins.counter);
   // An answer is in: it joins the choices (a permanent chosen twice counts once), and the next player is asked.
   if (ins.chosen !== null) {
     const picked = [...ins.picked, ...ins.chosen.filter((id) => !ins.picked.includes(id))];

@@ -6,6 +6,7 @@
  * UI and AI each implement a Record<DecisionKind, Handler>; the mapped type fails to compile when
  * a kind has no handler.
  */
+
 import type { CastAlternativeKind } from '../ast/features';
 import type { Cost, Keyword, TargetSpec, Trigger } from '../ast/types';
 import type { CardType, Color, PartyType } from '../characteristics';
@@ -22,6 +23,8 @@ export interface EntersSoFar {
   readonly paid?: boolean;
   readonly revealed?: ObjectId;
   readonly copy?: ObjectId | null;
+  /** What the players asked so far chose ("each player chooses war or peace"). */
+  readonly playerOptions?: Readonly<Record<SeatId, string>>;
 }
 
 interface DecisionBase {
@@ -35,9 +38,9 @@ interface DecisionBase {
   readonly onBehalfOf?: SeatId;
   /**
    * CR 723.2, 723.5 (Opposition Agent): `seat` controls `onBehalfOf` while that player searches their library and makes this choice for them. Absent for a stand-in (CR 800.4g)
-   * and for every decision a player makes themselves.
+   * and for every decision a player makes themselves. `'turn'` (CR 723.1): `seat` controls `onBehalfOf` during that player's turn.
    */
-  readonly control?: 'search';
+  readonly control?: 'search' | 'turn';
 }
 
 /** What a seat holding priority may do (CR 117.1). */
@@ -114,6 +117,11 @@ export type PriorityOption =
        */
       readonly tappedMany?: readonly ObjectId[];
       /**
+       * For a mana ability whose cost sacrifices X permanents ("{T}, Sacrifice X Goats: Add X mana of any one color.", CR 107.3, 605.3b): the permanents the option sacrifices. The options
+       * hold, for each X from 1 up, the ones given up first, one per color; the engine accepts any other list that `Action.sacrificedMany` names (none included).
+       */
+      readonly sacrificedMany?: readonly ObjectId[];
+      /**
        * For a mana ability that gives its mana to a player of the controller's choice ("{T}: A player of your choice adds {C}.", "{T}: Choose a player. That player adds one mana of any color
        * they choose.", CR 605.1a, 106.4, 608.2d): one option for each other player still in the game (`Action.forPlayer`). Absent when the mana is the activator's own.
        */
@@ -136,6 +144,8 @@ export type PriorityOption =
   | { readonly kind: 'foretell'; readonly object: ObjectId }
   /** Bring your companion into your hand (CR 116.2g, 702.139a): a special action, see the `bringCompanion` action. */
   | { readonly kind: 'bringCompanion' }
+  /** Pay to ignore "players can't search libraries" of `object` until end of turn (CR 116.2d): a special action, see the `ignoreSearchLock` action. */
+  | { readonly kind: 'ignoreSearchLock'; readonly object: ObjectId }
   /** Plot a card from the hand or the top of the library (CR 702.170a, 702.170f): a special action, see the `plot` action. */
   | { readonly kind: 'plot'; readonly object: ObjectId; readonly byManaCost?: true }
   /** Turn a face-down permanent face up (CR 116.2b, 701.40b, D-310): a special action, see the `turnFaceUp` action. */
@@ -371,11 +381,14 @@ export interface PayManaDecision extends DecisionBase {
     | 'foretell'
     | 'plot'
     | 'turnFaceUp'
-    | 'unlockDoor';
+    | 'unlockDoor'
+    | 'ignoreSearchLock';
   /** For purpose `'unlockDoor'` (CR 709.5e): the half of the Room `source` that is unlocked once the cost is paid (0 the left half, 1 the right half). */
   readonly door?: number;
   /** For purpose `'turnFaceUp'` with an {X} in the morph cost (CR 702.37e): the X announced, already in `totalCost`; the permanent remembers it once it is turned face up. Absent for X = 0 or a cost without {X}. */
   readonly turnUpX?: number;
+  /** Purpose `suspend`: the X chosen for "Suspend X" (CR 107.3d), which is the number of time counters the card gets. Absent for a printed number. */
+  readonly suspendX?: number;
   readonly subject?: ObjectId;
   /**
    * For purpose `'unlessPays'` when the payment is the one of an upkeep keyword (D-127): `'echo'` (CR 702.30a:
@@ -530,6 +543,8 @@ export interface DeclareBlockersDecision extends DecisionBase {
     readonly canBlock: readonly ObjectId[];
     /** This creature must block this turn if able (D-572). */
     readonly mustBlock?: true;
+    /** CR 509.1c (`requireBlockOf`): the attackers among `canBlock` this creature is required to block if able, one entry for each requirement. */
+    readonly mustBlockAttackers?: readonly ObjectId[];
     /** CR 509.1a ("can block an additional creature each combat"): the most attackers this creature may block, when more than one. Absent for the usual one. */
     readonly maxBlocks?: number;
   }[];
@@ -691,6 +706,8 @@ export interface ChoosePermanentDecision extends DecisionBase {
    * Absent for every other purpose.
    */
   readonly subject?: ObjectId;
+  /** For `'effect'` of `eachPlayerChoosesCounter` (Eye of Doom): the counter `seat` puts on the permanent they choose. Absent otherwise. */
+  readonly counter?: string;
   /**
    * For `'spare'` (D-231, "For each player, you choose from among the permanents that player controls an artifact, a creature, ..."): `seat` (the controller of
    * the effect) chooses which of `legal` (the permanents of that card type `player` controls) is not sacrificed; exactly one (`min` = `max` = 1); with `own` (D-484) `seat` is `player`. Absent otherwise.
@@ -869,6 +886,13 @@ export interface ChooseCardsDecision extends DecisionBase {
   readonly max: number;
   readonly reveal: boolean;
   readonly prompt: string;
+  /** With `separate` of permanents: the piles not yet made, this one included (the last is what is left); the permanents of `legal` are split among them. */
+  readonly pilesLeft?: number;
+  /**
+   * For the cost "Exile two creature cards from a single graveyard" (CR 118.3, 404.1): whose graveyard each card of `legal` is in; the cards chosen together are all in one graveyard.
+   * Absent for every other question.
+   */
+  readonly sameGraveyard?: Readonly<Record<ObjectId, SeatId>>;
   /**
    * For a discard "unless you discard an artifact card" (D-139): the cards of `legal` that alone are a legal answer. The answer is either
    * exactly `max` cards, or one single card of this list (`min` is 1: the fewest cards an answer has). Absent for every other question.
@@ -1012,7 +1036,8 @@ export interface ArrangeCardsDecision extends DecisionBase {
   readonly kind: 'arrangeCards';
   /** The spell or ability on the stack that is resolving. */
   readonly source: ObjectId;
-  readonly purpose: 'scry' | 'surveil' | 'reorder' | 'bottom';
+  /** `redraw` (Lim-Dûl's Vault): every card goes to one pile: `top` keeps them on top, `other` pays life, sends them to the bottom and looks at the next ones. */
+  readonly purpose: 'scry' | 'surveil' | 'reorder' | 'bottom' | 'redraw';
   readonly cards: readonly ObjectId[];
   readonly piles: readonly ('top' | 'bottom' | 'graveyard')[];
   /** For `'reorder'` of another player's library (CR 401.2, "the top three cards of target player's library"): the player whose library the cards are in. Absent when it is `seat`'s own. */
@@ -1265,11 +1290,14 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'direction'
     // CR 614.12a (Bitter Feud): "As this enters, choose two players": the options are `seat:<a>+seat:<b>`, each pair of players still in the game once.
     | 'twoPlayers'
+    | 'twoColors'
+    | 'eachPlayerOption'
     // CR 106.1b, 605.1a (Spectral Searchlight): the player a mana ability gives its mana to chooses its color: the options are `W`, `U`, `B`, `R`, `G`; `source` is the permanent with the ability, whose controller has priority again after.
     | 'manaColor'
     | 'option'
     | 'attackTarget'
     | 'assignOpponent'
+    | 'redistributeLife'
     | 'effect'
     | 'riot'
     // CR 702.98a (Unleash): the counter or none, as the permanent enters; the answers share `riotSoFar` with riot's.
@@ -1397,6 +1425,8 @@ export interface ChooseOptionDecision extends DecisionBase {
   readonly attacker?: ObjectId;
   /** For purpose `'assignOpponent'` (issue 81, Dack Fayden): the permanent an opponent is being chosen for; `options` are `seat:<n>` for the opponents not yet chosen. */
   readonly assignFor?: ObjectId;
+  /** For purpose `'redistributeLife'` (Reverse the Sands): the player a life total is being chosen for; `options` are `life:<total>`. */
+  readonly lifeFor?: SeatId;
   readonly attackTargets?: readonly AttackTarget[];
   /**
    * For purpose `'meldOrder'` (D-279, CR 712.21a, 712.21b, 730.3a, 730.3b): a melded or merged permanent left the battlefield for a graveyard, a library or exile, and `seat`
@@ -1780,9 +1810,13 @@ export interface ChooseXDecision extends DecisionBase {
     | 'chooseNumber'
     // CR 702.37e, 107.3: the X of a morph cost with an {X} ("Morph {X}{B}{B}"), announced before the cost is paid as a face-down permanent is turned face up; `source` is the permanent
     // (`sourceName` and `sourceOracleText` are those of its card, which only its controller sees), `perX.mana` the generic mana one X costs. `cancel` is legal and takes the special action back.
-    | 'turnFaceUp';
+    | 'turnFaceUp'
+    // CR 107.3d: the X of "Suspend X—{X}..." (at least 1), announced before the suspend cost is paid; `source` is the card in the hand. `cancel` is legal and takes the special action back.
+    | 'suspend';
   readonly min: number;
   readonly max: number;
+  /** `payAnyAmount` of a `payTogether` (join forces): the controller of the spell or ability whose effect every player pays into. Absent for any other question. */
+  readonly sharedBy?: SeatId;
   /** `chooseNumber` of `addManaCombination` (CR 106.1b): the color of the mana being counted, "how many {W}". Absent for any other number. */
   readonly manaColor?: ManaColor;
   /**
@@ -1802,6 +1836,8 @@ export interface ChooseXDecision extends DecisionBase {
     readonly removeCounters?: number;
     /** Permanents tapped for each point of X ("Tap X untapped creatures you control", CR 107.3a, 602.2b); absent for none. */
     readonly tap?: number;
+    /** Cards of the graveyard exiled for each point of X ("Exile X cards from your graveyard", CR 107.3a); absent for none. */
+    readonly exile?: number;
   };
   /** For `multikicker`, `replicate` and `squad`: the cost paid each time. Absent for X. */
   readonly cost?: readonly Cost[];

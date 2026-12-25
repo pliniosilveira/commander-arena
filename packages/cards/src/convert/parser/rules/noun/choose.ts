@@ -24,6 +24,7 @@ import {
   PLURAL_TYPE_UNION,
   permanentPhrase,
   SUBTYPE_WORD,
+  typeChoice,
   withColorPrefix,
   withoutZone,
 } from './phrases';
@@ -89,6 +90,7 @@ export const NOUN_A_PERMANENT = defineRule<IrNoun>({
   cites: ['CR 701.21a (Sacrifice)', 'CR 608.2d (Resolving Spells and Abilities)'],
   examples: [
     'another permanent',
+    'a creature other than ~',
     'a creature',
     'a nontoken creature',
     'an artifact',
@@ -144,7 +146,18 @@ export const NOUN_A_PERMANENT = defineRule<IrNoun>({
       map(sequence(literal('another '), chosenPhrase(false)), ([, filter]) =>
         bare('a', filter, { other: true }),
       ),
-      map(sequence(pattern(/an? /i), chosenPhrase(false)), ([, filter]) => bare('a', filter)),
+      // Xathrid Demon (CR 109.1): "a creature other than ~" is "another creature", said after the noun.
+      map(
+        sequence(
+          pattern(/an? /i),
+          chosenPhrase(false),
+          optional(
+            map(literal(' other than ~'), () => true),
+            false,
+          ),
+        ),
+        ([, filter, other]) => bare('a', filter, { other }),
+      ),
     ),
     (b) => b,
   ),
@@ -449,6 +462,33 @@ const COLOR_COUNT_SUFFIX: Parser<IrComparison> = choice(
 );
 
 /**
+ * "artifacts, enchantments, and nonbasic lands" (Wave of Vitriol, CR 205.4a): a list of plural card types one of which is "nonbasic lands"; a permanent that is any of them.
+ */
+const NONBASIC_LAND_UNION: Parser<IrFilter> = (ctx, pos) => {
+  const r = typeChoice(
+    '(?:nonbasic lands|artifacts|creatures|enchantments|planeswalkers)',
+    false,
+    'and',
+  )(ctx, pos);
+  if (!r.ok) return r;
+  if (r.value.length < 2 || !r.value.includes('nonbasic lands')) return fail(ctx, pos);
+  return {
+    ok: true,
+    value: {
+      zone: 'battlefield',
+      raw: ctx.text.slice(pos, r.pos),
+      anyOf: r.value.map((word): IrFilter => {
+        if (word === 'nonbasic lands') {
+          return { types: ['land'], notSupertypes: ['basic'], raw: word };
+        }
+        return { types: [word.slice(0, -1)], raw: word.slice(0, -1) };
+      }),
+    },
+    pos: r.pos,
+  };
+};
+
+/**
  * `noun.all-they-control`: "all permanents they control that are one or more colors", "all creatures they control", "all artifacts and
  * enchantments they control" (stage P31, D-140, CR 701.21a): every permanent of the kind that each player the sentence names controls,
  * as the object of "each player sacrifices": nobody chooses, each permanent goes with its own controller. The kind names no controller
@@ -465,6 +505,7 @@ export const NOUN_ALL_THEY_CONTROL = defineRule<IrNoun>({
     'all permanents they control that are exactly one color',
     'all creatures they control',
     'all artifacts and enchantments they control',
+    'all artifacts, enchantments, and nonbasic lands they control',
   ],
   rejects: [
     'all creatures you control they control',
@@ -479,7 +520,7 @@ export const NOUN_ALL_THEY_CONTROL = defineRule<IrNoun>({
       const r = sequence(
         literal('all '),
         satisfy(
-          choice(PLURAL_TYPE_UNION, permanentPhrase(true, 'all')),
+          choice(NONBASIC_LAND_UNION, PLURAL_TYPE_UNION, permanentPhrase(true, 'all')),
           (filter) =>
             filter.controller === undefined &&
             !(filter.notTypes?.includes('land') && filter.raw === 'nonland permanents'),

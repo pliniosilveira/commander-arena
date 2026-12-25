@@ -1,0 +1,82 @@
+Commander
+1x Kaalia of the Vast
+
+Mainboard
+1x Akoum Refuge
+1x Akroma's Vengeance
+1x Akroma, Angel of Fury
+1x Angel of Despair
+1x Angelic Arbiter
+1x Anger
+1x Archangel of Strife
+1x Armillary Sphere
+1x Avatar of Slaughter
+1x Barren Moor
+1x Basandra, Battle Seraph
+1x Bathe in Light
+1x Bladewing the Risen
+1x Bojuka Bog
+1x Boros Garrison
+1x Boros Guildmage
+1x Boros Signet
+1x Cleansing Beam
+1x Comet Storm
+1x Command Tower
+1x Congregate
+1x Darksteel Ingot
+1x Death by Dragons
+1x Diabolic Tutor
+1x Dragon Whelp
+1x Dread Cacodemon
+1x Duergar Hedge-Mage
+1x Earthquake
+1x Evincar's Justice
+1x Evolving Wilds
+1x Fallen Angel
+1x Forgotten Cave
+1x Furnace Whelp
+1x Gwyllion Hedge-Mage
+1x Lightkeeper of Emeria
+1x Lightning Greaves
+1x Malfegor
+1x Mana-Charged Dragon
+1x Master Warcraft
+1x Molten Slagheap
+1x Mortify
+1x Mother of Runes
+1x Oni of Wild Places
+1x Orim's Thunder
+1x Oros, the Avenger
+1x Orzhov Basilica
+1x Orzhov Guildmage
+1x Orzhov Signet
+1x Path to Exile
+1x Pyrohemia
+1x Rakdos Carnarium
+1x Rakdos Signet
+1x Razorjaw Oni
+1x Reiver Demon
+1x Return to Dust
+1x Righteous Cause
+1x Rupture Spire
+1x Secluded Steppe
+1x Serra Angel
+1x Shattered Angel
+1x Sol Ring
+1x Soul Snare
+1x Stranglehold
+1x Sulfurous Blast
+1x Syphon Flesh
+1x Syphon Mind
+1x Tariel, Reckoner of Souls
+1x Terminate
+1x Vivid Meadow
+1x Voice of All
+1x Vow of Duty
+1x Vow of Lightning
+1x Vow of Malice
+1x Wrecking Ball
+1x Zoetic Cavern
+8x Mountain
+8x Plains
+8x Swamp

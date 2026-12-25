@@ -46,6 +46,7 @@ import {
   setObject,
 } from '../state/ops';
 import type {
+  AsCreature,
   ChosenValues,
   FaceDownBy,
   GameObject,
@@ -73,6 +74,7 @@ import { permanentAlternative } from './derive-alt';
 import { characteristicPtOf, commandersCastCount } from './derive-count';
 import { typeViewOf } from './derive-view';
 import { dieReplacementFor } from './die-replacement';
+import { nextPlayerToChoose } from './each-player-choice';
 import { createEmblem } from './emblem';
 import {
   entersAsSaga,
@@ -95,6 +97,7 @@ import {
   copyCandidates,
   copyPairOthers,
 } from './enters-copy';
+import { attachedCopySources, COPY_OF_ATTACHED } from './enters-copy-attached';
 import { entersDiscardCandidates, entersDiscardDecision, entersDiscardOf } from './enters-discard';
 import { entersExileCandidates, entersExileDecision, entersExileOf } from './enters-exile';
 import {
@@ -152,9 +155,11 @@ import { countMatching } from './select';
 import { shuffleLibrary } from './shuffle-library';
 import { sourceInfo } from './source-info';
 import { controlEffectsFor } from './spell-control';
+import { keepsCounters } from './statics';
 import { createTokens } from './tokens';
 import { returnDelayedFor, turnExileReplacementFor } from './turn-exile-replacement';
 import { turnFaceDownAll } from './turn-face-down';
+import { exiledForNotBeingCast } from './uncast-entry';
 import { xSymbolCount } from './x-value';
 
 export interface MoveRequest {
@@ -190,6 +195,8 @@ export interface MoveRequest {
    * copies, or null for none. Absent means "not asked yet". Ignored for a permanent that asks nothing.
    */
   readonly entersCopy?: ObjectId | null;
+  /** `moveToZone.asCreature` (CR 205.1b): what the permanent is made besides its types as it is put there, read by the replacement that asks whether a creature would enter (CR 614.12). */
+  readonly asCreature?: AsCreature;
   /** The answer to the second question of `entersAsCopy.exileTwoFromGraveyards` (The Mimeoplasm): the other card exiled, whose power is the number of counters. Absent means "not asked yet". */
   readonly entersCopyOther?: ObjectId;
   /** The permanent that enters as a copy of an Aura (Mirrormade, CR 303.4f) chose to enchant, once asked. Absent means "not asked yet". */
@@ -710,6 +717,15 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     to = 'exile';
     toSeat = null;
   }
+  // CR 614.1a, 611.2a, 111.1: "If a card would be put into your graveyard from anywhere this turn, exile that card instead": a card (never a token) of a player an effect of this turn covers.
+  if (
+    to === 'graveyard' &&
+    old.token === null &&
+    state.turn.exileCardsFor?.includes(old.owner) === true
+  ) {
+    to = 'exile';
+    toSeat = null;
+  }
   // CR 614.1a, 702.29c (Abandoned Sarcophagus): a card with a cycling ability that would go to its owner's graveyard and was not cycled is exiled instead.
   if (to === 'graveyard' && exilesUncycledCyclingCard(state, old, request.cycled === true)) {
     to = 'exile';
@@ -768,8 +784,50 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   // CR 707.9, 614.12 (D-151): "As this enters, you may have it become a copy of any creature on the battlefield". Nothing has moved yet. It is asked first: what the permanent
   // is as it enters decides what else it asks (CR 614.12a, 707.9: "as this enters" and "enters with" abilities of what it copies work).
   const soFar = enteredSoFar(request);
-  const copyRule = ownEntering === null ? null : entersCopyOf(ownEntering.abilities);
-  if (copyRule !== null && request.entersCopy === undefined) {
+  const ownRule = ownEntering === null ? null : entersCopyOf(ownEntering.abilities);
+  // CR 614.12, 616.1c (Infinite Reflection): an Aura on the battlefield may have the permanent enter as a copy of the creature it enchants, instead of any copy of its own.
+  let attachedSources: ObjectId[] = [];
+  if (ownEntering !== null) {
+    const asEntering: GameObject = {
+      ...old,
+      zone: 'battlefield',
+      zoneOwner: null,
+      controller: enterController,
+      face: faceIndex,
+    };
+    attachedSources = attachedCopySources(before, asEntering);
+    // CR 616.1: a permanent that is no creature itself may become one with its own copy effect, which that of the Aura then replaces.
+    const chosen =
+      attachedSources.length > 0 || ownRule === null || request.entersCopy == null
+        ? undefined
+        : state.objects[request.entersCopy];
+    if (chosen !== undefined) {
+      const types = valuesToCopy(state, chosen).characteristics.types;
+      attachedSources = attachedCopySources(before, asEntering, types);
+    }
+  }
+  const copyRule = attachedSources.length > 0 ? COPY_OF_ATTACHED : ownRule;
+  // With one such creature nothing is asked; with several, the controller of the permanent chooses whose copy applies last.
+  const [onlySource, ...moreSources] = attachedSources;
+  let entersCopy = request.entersCopy;
+  if (onlySource !== undefined && moreSources.length === 0) entersCopy = onlySource;
+  else if (onlySource !== undefined && !attachedSources.some((id) => id === entersCopy)) {
+    return {
+      kind: 'needsDecision',
+      decision: {
+        kind: 'choosePermanent',
+        seat: enterController,
+        source: old.id,
+        subject: old.id,
+        purpose: 'entersCopy',
+        min: 1,
+        max: 1,
+        legal: attachedSources,
+        ...(soFar === undefined ? {} : { entersSoFar: soFar }),
+      },
+    };
+  }
+  if (copyRule !== null && entersCopy === undefined) {
     const legal = copyCandidates(before, enterController, copyRule, old.id);
     if (legal.length > 0) {
       return {
@@ -789,8 +847,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     }
   }
   // The permanent it copies (still where it was), and what it is as it enters: the copiable values of it with the abilities the exception adds (CR 707.9b).
-  const copiedNow =
-    copyRule === null || request.entersCopy == null ? undefined : state.objects[request.entersCopy];
+  const copiedNow = copyRule === null || entersCopy == null ? undefined : state.objects[entersCopy];
   const copiedEntry =
     copyRule !== null &&
     copiedNow?.zone === (copiesFromGraveyard(copyRule) ? 'graveyard' : 'battlefield')
@@ -807,14 +864,40 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
           ...(copyRule.addTriggered ?? []),
         ];
   const entering = copyAbilities === null ? ownEntering : { abilities: copyAbilities };
+  // CR 614.1a, 614.12, 616.1c (Containment Priest): "If a nontoken creature would enter and it wasn't cast, exile it instead", once what it enters as is known.
+  if (
+    to === 'battlefield' &&
+    old.card !== null &&
+    old.copyOf === undefined &&
+    !(old.zone === 'stack' && old.stack?.kind === 'spell') &&
+    exiledForNotBeingCast(before, {
+      entering: {
+        ...old,
+        ...downEntry,
+        zone: 'battlefield',
+        zoneOwner: null,
+        controller: enterController,
+        face: faceIndex,
+      },
+      ...(copyRule === null || copiedEntry === null || entersCopy == null
+        ? {}
+        : {
+            copy: { rule: copyRule, copied: entersCopy, controller: enterController },
+          }),
+      ...(request.asCreature === undefined ? {} : { asCreature: request.asCreature }),
+    })
+  ) {
+    // A card already in exile that would leave it becomes a new exiled object (CR 406.7).
+    return moveOne(state, { object: old.id, to: 'exile' });
+  }
   // CR 303.4f, 303.4g (Mirrormade): a permanent that enters as a copy of an Aura chooses what it enchants as it enters; with nothing to enchant it does not enter (a spell is put
   // into its owner's graveyard). An Aura card is not asked here: its spell had a target, or an effect gave the host (`aura-entry.ts`).
   const copyHosts =
-    copyRule !== null && copiedEntry !== null && request.entersCopy != null && ownEntering !== null
+    copyRule !== null && copiedEntry !== null && entersCopy != null && ownEntering !== null
       ? auraTargetSpec(
           definitionOf(state, printedCard(old) ?? ('' as never)).faces[faceIndex] ?? null,
         ) === null
-        ? copyAuraHosts(state, old.id, copyRule, request.entersCopy, enterController)
+        ? copyAuraHosts(state, old.id, copyRule, entersCopy, enterController)
         : null
       : null;
   if (copyHosts !== null) {
@@ -965,13 +1048,26 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   // CR 614.12a: a choice that a replacement effect of the entering permanent needs is made before it
   // enters. Nothing has moved yet, so the object the question is about is still where it was.
   const choice = entering === null ? null : entersChoice(entering.abilities);
-  if (choice !== null && (request.entersChosen ?? null) === null) {
+  // "Each player chooses war or peace" (CR 614.12a, 101.4): one question for each player, in turn order from the active player, before anything moves.
+  const chooser =
+    choice === 'eachPlayerOption' ? nextPlayerToChoose(before, request.entersChosen) : undefined;
+  if (
+    choice !== null &&
+    (choice === 'eachPlayerOption'
+      ? chooser !== undefined
+      : (request.entersChosen ?? null) === null)
+  ) {
+    const asked = chooser ?? enterController;
+    const gathered =
+      request.entersChosen?.playerOptions === undefined
+        ? soFar
+        : { ...soFar, playerOptions: request.entersChosen.playerOptions };
     const info = sourceInfo(state, old.id);
     return {
       kind: 'needsDecision',
       decision: {
         kind: 'chooseOption',
-        seat: enterController,
+        seat: asked,
         purpose: choice,
         options: optionsFor(
           choice,
@@ -979,12 +1075,12 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
           entering === null ? undefined : entersColorExcept(entering.abilities),
           // CR 119.4, 119.8: a player whose life total cannot change can pay only 0.
           lifeTotalIsLocked(before, enterController) ? 0 : getSeat(before, enterController).life,
-          { state: before, seat: enterController },
+          { state: before, seat: asked },
         ),
         source: old.id,
         sourceName: info?.name ?? '',
         sourceOracleText: info?.oracleText ?? '',
-        ...(soFar === undefined ? {} : { entersSoFar: soFar }),
+        ...(gathered === undefined ? {} : { entersSoFar: gathered }),
       },
     };
   }
@@ -993,10 +1089,10 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   // whose power gives the counters. Asked only when more than one card is left to choose (with one left it is that one). Nothing has moved yet.
   if (
     copyRule?.exileTwoFromGraveyards !== undefined &&
-    request.entersCopy != null &&
+    entersCopy != null &&
     request.entersCopyOther === undefined
   ) {
-    const others = copyPairOthers(before, enterController, copyRule, request.entersCopy, old.id);
+    const others = copyPairOthers(before, enterController, copyRule, entersCopy, old.id);
     if (others.length > 1) {
       return {
         kind: 'needsDecision',
@@ -1181,6 +1277,14 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   const nextBefore = withoutRun(next, request.alongside);
   let tapped = request.tapped ?? false;
   let counters: Record<string, number> = {};
+  // CR 122.1 (Skullbriar): counters that remain on the object as it moves. Not put again: added after every effect that changes counters entering, and no event.
+  const retained: Readonly<Record<string, number>> =
+    to !== 'hand' &&
+    to !== 'library' &&
+    Object.keys(old.counters).length > 0 &&
+    keepsCounters(state, old)
+      ? old.counters
+      : {};
   const printed = printedCard(old);
   if (to === 'battlefield' && printed !== null && !entersDown) {
     // CR 614.1c / 614.12: replacement effects of the entering object itself.
@@ -1465,7 +1569,8 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     // CR 701.42a, 712.4a (D-277): the second card of the melded permanent.
     ...(partner?.card != null ? { meldedWith: partner.card } : {}),
     tapped,
-    counters,
+    // A permanent gets the retained counters once the ones it enters with are settled (below), so no effect changes them.
+    counters: to === 'battlefield' ? counters : addCounterMaps(counters, retained),
     damage: 0,
     damagedByDeathtouch: false,
     timestamp,
@@ -1500,6 +1605,10 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     (old.stack.manaSpent?.colors?.length ?? 0) > 0
       ? { castManaColors: old.stack.manaSpent?.colors ?? [] }
       : {}),
+    // CR 400.7d, 601.2h (Jeleva): "where X is the amount of mana spent to cast it": the total of the spell the permanent came from.
+    ...(to === 'battlefield' && old.stack?.kind === 'spell' && (old.stack.manaSpent?.total ?? 0) > 0
+      ? { castManaSpent: old.stack.manaSpent?.total ?? 0 }
+      : {}),
     // CR 601.2a, 603.4: "if you cast it": a permanent remembers that it was cast, and from where.
     ...(to === 'battlefield' && old.stack?.kind === 'spell' && old.stack.castFrom !== undefined
       ? { castFrom: old.stack.castFrom }
@@ -1511,6 +1620,10 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     // CR 702.175a: a permanent that came from a spell whose offspring cost was paid remembers it ("if its offspring cost was paid").
     ...(to === 'battlefield' && old.stack?.offspringPaid === true
       ? { offspringPaid: true as const }
+      : {}),
+    // CR 603.4 (Orator of Ojutai): "if you revealed a Dragon card or controlled a Dragon as you cast this spell".
+    ...(to === 'battlefield' && (old.stack?.beheld === true || old.stack?.controlledAsCast === true)
+      ? { revealedOrControlled: true as const }
       : {}),
     // CR 702.175a, 613.1f: the offspring cost was one a static ability gave the spell, so the permanent's face has no trigger for it.
     ...(to === 'battlefield' && old.stack?.offspringGranted === true
@@ -1673,7 +1786,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   // CR 707.9, 614.12 (D-151): "As this enters, you may have it become a copy of any creature ... except it has haste": it enters as a copy, so the
   // abilities that trigger as it enters see the copy. The values are the original's as they are now (CR 707.2), with what the exception adds.
   const copiedObject =
-    copyRule === null || request.entersCopy == null ? undefined : next.objects[request.entersCopy];
+    copyRule === null || entersCopy == null ? undefined : next.objects[entersCopy];
   if (
     to === 'battlefield' &&
     copyRule !== null &&
@@ -1770,7 +1883,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       addCounterMaps(entering.counters, added),
       enterController,
     );
-    next = setObject(next, { ...entering, counters: finalCounters });
+    next = setObject(next, { ...entering, counters: addCounterMaps(finalCounters, retained) });
     counters = entryCounters(beforeEntry, entering, counters, enterController);
     // CR 614.1c, 205.1b (Master Biomancer): "... and as a Mutant in addition to its other types".
     next = addEntrySubtypes(
@@ -2199,7 +2312,8 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   }
   // CR 701.24a (Blightsteel Colossus): the library the card was put into is shuffled, with the card in it.
   if (shuffleAfter && to === 'library' && toSeat !== null) {
-    const shuffled = shuffleLibrary(next, toSeat);
+    // The shuffle is the doing of the object's own replacement ability, so of its controller (CR 614.1a).
+    const shuffled = shuffleLibrary(next, toSeat, [], controllerOf(state, old));
     next = shuffled.state;
     events.push(...shuffled.events);
   }

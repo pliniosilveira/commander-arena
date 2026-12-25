@@ -74,6 +74,9 @@ function keepers(cards: readonly Looked[], board: Board): Set<ObjectId> {
   return keep;
 }
 
+/** At this life or below, Lim-Dûl's Vault is not paid for again. */
+const REDRAW_LIFE_FLOOR = 10;
+
 /** The order the kept cards go back on top: a land first while one is wanted, then cheap spells. */
 function inOrderWanted(cards: readonly Looked[], board: Board): ObjectId[] {
   const needLand = board.lands < LANDS_WANTED && board.handLands === 0;
@@ -90,6 +93,16 @@ export function chooseArrangement(view: GameView, d: ArrangeCardsDecision): Acti
   const board = boardOf(view);
   // CR 401.4 (D-324): "the rest on the bottom of your library in any order": all of them go there; the ones it would want first if the library comes round to them lead.
   if (d.purpose === 'bottom') {
+    return { kind: 'arrangeCards', top: [], other: inOrderWanted(cards, board) };
+  }
+  // Lim-Dûl's Vault (CR 119.4): all the cards go to the same pile. It keeps them when a land it needs or a spell it can soon cast is among them, or when life is short;
+  // otherwise it pays for the next cards.
+  if (d.purpose === 'redraw') {
+    const life = view.seats.find((s) => s.id === view.viewer)?.life ?? 0;
+    const keeping = !d.piles.includes('bottom') || life <= REDRAW_LIFE_FLOOR;
+    if (keeping || keepers(cards, board).size >= 2) {
+      return { kind: 'arrangeCards', top: inOrderWanted(cards, board), other: [] };
+    }
     return { kind: 'arrangeCards', top: [], other: inOrderWanted(cards, board) };
   }
   if (d.purpose === 'reorder' || d.piles.length < 2) {

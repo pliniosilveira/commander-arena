@@ -32,6 +32,7 @@ import { faceDownPermanents } from './rules/face-down';
 import { isCommanderCardId } from './rules/melded';
 import { foretellCostOf } from './rules/special-legality';
 import { topCardVisibleTo } from './rules/statics';
+import { controlledBySeat } from './rules/turn-control';
 import { definitionOf, getObject, getSeat, opponentsOf } from './state/ops';
 import type { GameObject, GameState, SeatState } from './state/types';
 import { isFaceDownTo } from './view';
@@ -49,6 +50,13 @@ function whatViewerKnows(
     if (top === null) continue;
     known.add(top);
     placed.add(top);
+  }
+  // CR 723.4: the controller of a player knows the cards of that player's hand.
+  const other = controlledBySeat(state, viewer);
+  if (other !== null) for (const id of getSeat(state, other).hand) known.add(id);
+  // CR 702.57b: the cards a player plays with revealed are known to everyone.
+  for (const seat of state.seats) {
+    for (const id of seat.hand) if (getObject(state, id).shownInHand === true) known.add(id);
   }
   const d = state.pending;
   if (d !== null && d.seat === viewer) {
@@ -86,17 +94,23 @@ function redealCards(
   };
   const hiddenExile = state.exile.filter((id) => {
     const obj = getObject(state, id);
-    return obj.owner === seat.id && isFaceDownTo(state, obj, viewer) && hidden(id);
+    return (
+      obj.owner === seat.id &&
+      isFaceDownTo(state, obj, viewer) &&
+      (controlledBySeat(state, viewer) === null ||
+        isFaceDownTo(state, obj, controlledBySeat(state, viewer) as SeatId)) &&
+      hidden(id)
+    );
   });
   // CR 708.5 (D-312): a face-down permanent that another player controls is a card the viewer may not look at, whoever owns it: it is a hidden slot of its owner's cards.
   const hiddenDown = faceDownPermanents(state).filter((id) => {
     const obj = getObject(state, id);
-    return (
-      obj.owner === seat.id &&
-      (obj.zone === 'phased'
+    const by =
+      obj.zone === 'phased'
         ? controllerOf(state, { ...obj, zone: 'battlefield' })
-        : controllerOf(state, obj)) !== viewer &&
-      hidden(id)
+        : controllerOf(state, obj);
+    return (
+      obj.owner === seat.id && by !== viewer && by !== controlledBySeat(state, viewer) && hidden(id)
     );
   });
   const slots = [

@@ -65,3 +65,20 @@ export function skipTurnIfOwed(
     skipped: true,
   };
 }
+
+/**
+ * CR 614.10, 614.10a, 500.11 (Brine Elemental's "skips their next untap step"): the active player `seat` is about to begin their untap step. When they still have one to skip, one is
+ * counted off and the step does not happen: returns the new state and whether it was skipped.
+ */
+export function skipUntapStepIfOwed(
+  state: GameState,
+  seat: SeatId,
+): { readonly state: GameState; readonly skipped: boolean } {
+  const owed = getSeat(state, seat).untapStepsToSkip ?? 0;
+  if (owed <= 0) return { state, skipped: false };
+  const { untapStepsToSkip: _owed, ...rest } = getSeat(state, seat);
+  return {
+    state: setSeat(state, owed === 1 ? rest : { ...rest, untapStepsToSkip: owed - 1 }),
+    skipped: true,
+  };
+}

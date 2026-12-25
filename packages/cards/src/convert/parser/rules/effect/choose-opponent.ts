@@ -67,7 +67,8 @@ const GIVE_ID = 'effect.an-opponent-gains-control-of-self';
 /**
  * `effect.an-opponent-gains-control-of-self`: "An opponent gains control of ~." (Wishclaw Talisman; CR 608.2d: the controller of the effect chooses one of their opponents as it resolves, not
  * a target; CR 613.1b, 611.2a: a control-changing effect with no duration). Read as "choose an opponent. That player gains control of ~.": the engine's `choosePlayer` among the opponents,
- * then `gainControl` of `this` for the chosen player. Not read: another object, a duration, "each opponent", more words after it.
+ * then `gainControl` of `this` for the chosen player. Akroan Horse says "When ~ enters, an opponent gains control of it.": "it" is read as `noun.it`, which the binding pass
+ * finds. Not read: another object, a duration, "each opponent", more words after it.
  */
 export const EFFECT_AN_OPPONENT_GAINS_CONTROL_OF_SELF = defineRule<Clauses>({
   id: GIVE_ID,
@@ -79,23 +80,30 @@ export const EFFECT_AN_OPPONENT_GAINS_CONTROL_OF_SELF = defineRule<Clauses>({
     'CR 613.1b (Interaction of Continuous Effects)',
     'CR 611.2a (Continuous Effects)',
   ],
-  examples: ['an opponent gains control of ~', 'An opponent gains control of ~'],
+  examples: [
+    'an opponent gains control of ~',
+    'An opponent gains control of ~',
+    'an opponent gains control of it',
+  ],
   rejects: [
     'an opponent gains control of target creature',
     'an opponent gains control of ~ until end of turn',
     'each opponent gains control of ~',
     'an opponent gain control of ~',
     'an opponent gains control of ~ and draws a card',
+    'an opponent gains control of it until end of turn',
+    'an opponent gains control of them',
   ],
   parse: (ctx, pos) => {
-    const r = spanned(pattern(/an opponent gains control of ~(?![\p{L}\p{N}]| until| and)/iu))(
+    const r = spanned(pattern(/an opponent gains control of (~|it)(?![\p{L}\p{N}]| until| and)/iu))(
       ctx,
       pos,
     );
     if (!r.ok) return r;
     const { span } = r.value;
+    const it = r.value.value[1]?.toLowerCase() === 'it';
     const who = { start: span.start, end: span.start + 'an opponent'.length };
-    const selfAt = span.end - 1;
+    const selfAt = span.end - (it ? 2 : 1);
     const player: IrNoun = {
       kind: 'noun',
       det: 'anaphor',
@@ -108,8 +116,8 @@ export const EFFECT_AN_OPPONENT_GAINS_CONTROL_OF_SELF = defineRule<Clauses>({
     };
     const objects: IrNoun = {
       kind: 'noun',
-      det: 'self',
-      filter: { raw: '~' },
+      det: it ? 'anaphor' : 'self',
+      filter: { raw: it ? 'it' : '~' },
       upTo: false,
       plural: false,
       other: false,

@@ -16,6 +16,8 @@ export function shuffleLibrary(
   state: GameState,
   seat: SeatId,
   keep: readonly ObjectId[] = [],
+  // CR 701.24: who caused the shuffle, when it is not the controller of the spell or ability that is resolving.
+  by: SeatId | undefined = state.resolution?.controller,
 ): { state: GameState; events: GameEvent[] } {
   const library = zoneList(state, 'library', seat);
   const kept = keep.filter((id) => library.includes(id));
@@ -25,6 +27,6 @@ export function shuffleLibrary(
   );
   return {
     state: patchSeat({ ...state, rng }, seat, { library: [...kept, ...shuffled] }),
-    events: [{ kind: 'libraryShuffled', seat }],
+    events: [{ kind: 'libraryShuffled', seat, ...(by === undefined ? {} : { by }) }],
   };
 }

@@ -200,6 +200,17 @@ function inCombatWindow(view: GameView): boolean {
   return view.step === 'declareAttackers' && view.activeSeat !== view.viewer;
 }
 
+/** The text of an instruction that searches a library (CR 701.23). */
+const SEARCHES = /\bsearch(?:es)? (?:your|their|a|its|that|target)[^.]*\blibrar/i;
+
+/** The viewer's own spell or ability that searches, while a permanent offers to be paid to be ignored (CR 116.2d, "players can't search libraries"): the last chance to pay. */
+function mayUnlockSearch(decision: PriorityDecision, top: ObjectView): boolean {
+  if (!decision.options.some((o) => o.kind === 'ignoreSearchLock')) return false;
+  return top.ability === undefined
+    ? SEARCHES.test(top.oracleText)
+    : JSON.stringify(top.ability).includes('"kind":"search"');
+}
+
 /** True when the UI should wait for the human; false when it may send `pass` for them. */
 export function shouldStop(view: GameView, settings: StopSettings): boolean {
   const decision = view.pending;
@@ -208,6 +219,8 @@ export function shouldStop(view: GameView, settings: StopSettings): boolean {
   // (choosePermanent, orderTriggers, confirmOptional): only the player can answer them, whatever
   // the stop settings or Full Control say, and the store's autopilot never sends them.
   if (decision.kind !== 'priority') return true;
+  // CR 723.5: a priority of a player the viewer controls is never passed for them.
+  if (decision.onBehalfOf !== undefined) return true;
   if (settings.fullControl) return true;
 
   const relevant = hasRelevantAction(view, decision);
@@ -215,7 +228,9 @@ export function shouldStop(view: GameView, settings: StopSettings): boolean {
   if (top !== undefined) {
     // Something is on the stack: stop to respond to someone else's object, or to look at their spell.
     // Resolving your own spell (and everything else) is passed through without a click.
-    if (top.controller === view.viewer) return answersOwnSpell(view, decision, top);
+    if (top.controller === view.viewer) {
+      return mayUnlockSearch(decision, top) || answersOwnSpell(view, decision, top);
+    }
     if (relevant) return true;
     // Issue 105: an opponent's spell is always shown to the player before it resolves. An ability
     // has `ability` or `abilitySource` in its view; a spell, a copy of one and a permanent spell do not.

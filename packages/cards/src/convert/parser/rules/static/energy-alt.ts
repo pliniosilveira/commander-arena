@@ -255,3 +255,49 @@ export const STATIC_PAY_ZERO_ALT_COST_TYPED_CREATURES = defineRule<IrStatic>({
     };
   },
 });
+
+/**
+ * `static.grant-mana-alt-cost`: "You may pay {W}{U}{B}{R}{G} rather than pay the mana cost for spells you cast." (Fist of Suns; CR 118.9: an alternative cost, chosen as the spell is
+ * cast, CR 118.9a, 613.1f: a static ability of a permanent gives it to the spells). Plain mana symbols only. Not read: another player's spells, a kind of spell ("for creature spells"),
+ * a zone, "once each turn", {X}, hybrid or Phyrexian mana, {0}.
+ */
+export const STATIC_GRANT_MANA_ALT_COST = defineRule<IrStatic>({
+  id: 'static.grant-mana-alt-cost',
+  family: 'static',
+  leading: ['you'],
+  cites: [
+    'CR 118.9 (Alternative Costs)',
+    'CR 601.2b (Casting Spells)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+  ],
+  examples: ['You may pay {W}{U}{B}{R}{G} rather than pay the mana cost for spells you cast.'],
+  rejects: [
+    'You may pay {W}{U}{B}{R}{G} rather than pay the mana cost for spells you cast',
+    'You may pay {W}{U}{B}{R}{G} rather than pay the mana cost for creature spells you cast.',
+    'You may pay {W}{U}{B}{R}{G} rather than pay the mana cost for spells your opponents cast.',
+    'You may pay {W}{U}{B}{R}{G} rather than pay the mana cost for spells you cast from exile.',
+    'You may pay {X} rather than pay the mana cost for spells you cast.',
+    'You may pay {W/U} rather than pay the mana cost for spells you cast.',
+    'You may pay {0} rather than pay the mana cost for spells you cast.',
+    'Once each turn, you may pay {W}{U}{B}{R}{G} rather than pay the mana cost for spells you cast.',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /you may pay ((?:\{(?:[1-9]\d*|[WUBRGC])\})+) rather than pay the mana cost for spells you cast\.(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const id = 'static.grant-mana-alt-cost';
+    const symbols = [...(r.value[1] ?? '').matchAll(/\{([^}]+)\}/gu)].map((m) => m[1] ?? '');
+    return {
+      ok: true,
+      value: staticOf(
+        id,
+        subjectNoun('you', 'you', { start: pos, end: r.pos }, id),
+        [{ kind: 'manaAlternativeGrant', symbols }],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});

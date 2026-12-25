@@ -820,11 +820,51 @@ export const KEYWORD_MORPH_SACRIFICE = defineRule<readonly IrKeyword[]>({
   ),
 });
 
+/**
+ * `keyword.morph-return`: "Morph—Return two Islands you control to their owner's hand." (Fathom Seer; CR 702.37a, 702.37e, 118.3: the permanent is turned face up for the morph cost, here
+ * the return of permanents to their owners' hands). The cost is the cost of `cost.return-to-hand`. The line ends with a period. Not read: a cost with mana besides, Megamorph or Disguise with it.
+ */
+export const KEYWORD_MORPH_RETURN = defineRule<readonly IrKeyword[]>({
+  id: 'keyword.morph-return',
+  family: 'keyword',
+  leading: ['morph', 'morph—'],
+  cites: ['CR 702.37a (Morph)', 'CR 702.37e (Morph)', 'CR 118.3 (Costs)'],
+  examples: [
+    "Morph—Return two Islands you control to their owner's hand.",
+    'morph—return two Forests you control to their owners’ hands.',
+    "Morph—Return a creature you control to its owner's hand.",
+  ],
+  rejects: [
+    "Morph—Return two Islands you control to their owner's hand",
+    "Morph—{1}, Return a land you control to its owner's hand.",
+    "Morph—Return two Islands to their owner's hand.",
+    "Megamorph—Return two Islands you control to their owner's hand.",
+    'Morph—Return two Islands you control to the battlefield.',
+    'Morph—Sacrifice another creature.',
+  ],
+  parse: map(
+    node<IrCost, IrKeyword>(
+      'keyword.morph-return',
+      map(
+        sequence(
+          literal('morph—'),
+          family<IrCost>('cost', { only: ['cost.return-to-hand'] }),
+          literal('.'),
+        ),
+        ([, cost]) => cost,
+      ),
+      (cost) => ({ kind: 'keyword', name: 'morph', params: [], cost: [cost] }),
+    ),
+    (keyword): readonly IrKeyword[] => [keyword],
+  ),
+});
+
 export const ALT_COST_KEYWORD_RULES = [
   KEYWORD_OVERLOAD,
   KEYWORD_EVOKE,
   KEYWORD_EVOKE_EXILE,
   KEYWORD_MORPH_SACRIFICE,
+  KEYWORD_MORPH_RETURN,
   KEYWORD_DASH,
   KEYWORD_BESTOW,
   KEYWORD_MUTATE,

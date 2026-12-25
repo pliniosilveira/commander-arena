@@ -43,6 +43,23 @@ export type GameEvent =
       readonly seat: SeatId;
       readonly turn: number;
       readonly extra?: true;
+      /** CR 723.1: the player who controls this turn's active player. */
+      readonly controlledBy?: SeatId;
+    }
+  /** CR 723.1: `by` will control `seat` during `seat`'s next turn. */
+  | { readonly kind: 'turnControlSet'; readonly seat: SeatId; readonly by: SeatId }
+  /** CR 700.3: `seat` separated the permanents they control into `piles` (names, in order); a pile may be empty. */
+  | {
+      readonly kind: 'permanentPilesSeparated';
+      readonly seat: SeatId;
+      readonly piles: readonly (readonly string[])[];
+    }
+  /** The pile (1 based) of `seat` chosen at random, whose permanents (`names`) are sacrificed. */
+  | {
+      readonly kind: 'randomPileChosen';
+      readonly seat: SeatId;
+      readonly pile: number;
+      readonly names: readonly string[];
     }
   /** An effect gave `seat` an extra turn after the current one (CR 500.7). */
   | { readonly kind: 'extraTurnAdded'; readonly seat: SeatId }
@@ -76,6 +93,11 @@ export type GameEvent =
        * permanents from the battlefield"; Hero of Bretagard, Ranar the Ever-Watchful). Only on that move; absent for an exile that is a cost, a rule or a replacement effect.
        */
       readonly causedBy?: SeatId;
+      /**
+       * CR 701.8a, 614.1: the controller of the spell or ability that destroyed the permanent, on its own move to the graveyard. Absent for a sacrifice, a state-based action and a
+       * move that is no destruction.
+       */
+      readonly destroyedBy?: SeatId;
     }
   /**
    * CR 603.6c, 800.4a: a phased-in permanent left the game because its owner (`owner`) left the game. It moved to no zone and became no new object, but a leaves-the-battlefield
@@ -208,7 +230,8 @@ export type GameEvent =
       readonly source: ObjectId;
       readonly card?: ObjectId;
     }
-  | { readonly kind: 'libraryShuffled'; readonly seat: SeatId }
+  /** CR 701.24. `by`: the controller of the spell or ability that caused the shuffle (Widespread Panic); absent when none did. */
+  | { readonly kind: 'libraryShuffled'; readonly seat: SeatId; readonly by?: SeatId }
   /**
    * CR 706.1, 706.2 (D-271): `seat` rolled a die of `sides` sides; `result` is the natural result, drawn from the seeded generator of the game, and `modifier` (Danse Macabre) the
    * number the roll added to it, when it did (the result the abilities read is the sum). A random event: the host does not let the player undo past it, as for a draw or a shuffle.
@@ -965,9 +988,12 @@ export type GameEvent =
         | 'opponentControl'
         | 'direction'
         | 'twoPlayers'
+        | 'twoColors'
+        | 'eachPlayerOption'
         | 'option'
         | 'attackTarget'
         | 'assignOpponent'
+        | 'redistributeLife'
         | 'effect'
         | 'riot'
         | 'unleash'
@@ -1074,6 +1100,8 @@ export type GameEvent =
   | { readonly kind: 'foretold'; readonly seat: SeatId; readonly object: ObjectId }
   /** The companion was brought (CR 116.2g, 702.139a): `seat` paid {3} and put it into its hand; `object` is the new object there (CR 400.7). Public. */
   | { readonly kind: 'companionBrought'; readonly seat: SeatId; readonly object: ObjectId }
+  /** `seat` paid to ignore "players can't search libraries" of `object` until end of turn (CR 116.2d). Public. */
+  | { readonly kind: 'searchLockIgnored'; readonly seat: SeatId; readonly object: ObjectId }
   /** A card was plotted (CR 702.170a): `seat` paid its plot cost and exiled it from their hand, face up. `object` is the card in exile (public). */
   | { readonly kind: 'plotted'; readonly seat: SeatId; readonly object: ObjectId }
   /** CR 701.3 (Attach): an Aura or Equipment became attached to a permanent. */

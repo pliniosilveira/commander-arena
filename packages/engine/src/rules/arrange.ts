@@ -22,6 +22,9 @@ import type { ArrangeCardsDecision, ChooseCardsDecision } from '../state/decisio
 import type { GameEvent } from '../state/events';
 import { getSeat, patchSeat, seatsInOrder } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
+import { loseLifeOf } from './effect-support';
+import { lifeTotalIsLocked } from './player-lock';
+import { shuffleLibrary } from './shuffle-library';
 import { surveilExtraLook } from './statics';
 import { done, type StepOutcome } from './step-outcome';
 import { moveObject } from './zones';
@@ -33,6 +36,8 @@ const PILES: Readonly<Record<ArrangeInstruction['purpose'], ArrangeCardsDecision
   scry: ['top', 'bottom'],
   surveil: ['top', 'graveyard'],
   reorder: ['top'],
+  // Lim-Dûl's Vault: keep (every card `top`) or pay life and look again (every card `other`); without the life to pay only `top` is offered (`redrawPiles`).
+  redraw: ['top', 'bottom'],
   // CR 401.4 (D-324): the cards go to the bottom of the library in the order their owner chooses.
   bottom: ['bottom'],
 };
@@ -46,7 +51,10 @@ export function isArrangement(
   piles: ArrangeCardsDecision['piles'],
   top: readonly ObjectId[],
   other: readonly ObjectId[],
+  /** `redraw`: the cards all go to the same pile. */
+  onePile = false,
 ): boolean {
+  if (onePile && top.length > 0 && other.length > 0) return false;
   // A pile the decision lacks takes no card: a reorder has only `top`, the bottom arrangement (D-324) only `other`.
   if (!piles.includes('top') && top.length > 0) return false;
   if (!piles.some((p) => p !== 'top') && other.length > 0) return false;
@@ -85,10 +93,16 @@ export function runArrange(
         );
   const rest = library.filter((id) => !looked.includes(id));
   const answer = instruction.arranged;
+  const piles = purpose === 'redraw' ? redrawPiles(state, instruction) : PILES[purpose];
 
   if (answer === null) {
     // CR 701.22d, 701.25d: the event happens even though there was nothing to look at.
     if (looked.length === 0) {
+      // Lim-Dûl's Vault (CR 701.24): an empty library is still shuffled.
+      if (purpose === 'redraw') {
+        const shuffled = shuffleLibrary(state, seat);
+        return done(shuffled.state, shuffled.events);
+      }
       // CR 701.25d: a surveil of an empty library is still a surveil, which "for the first time each turn" and "When you do" count.
       if (purpose === 'surveil') {
         // CR 608.2c (Enlightened Confidant): nothing was put into the graveyard "this way".
@@ -115,17 +129,18 @@ export function runArrange(
       source: res.object,
       purpose,
       cards: looked,
-      piles: PILES[purpose],
+      piles,
       ...(owner === seat ? {} : { libraryOf: owner }),
     };
     return { state, events: [], front: [], needs: decision };
   }
 
-  if (!isArrangement(looked, PILES[purpose], answer.top, answer.other)) {
+  if (!isArrangement(looked, piles, answer.top, answer.other, purpose === 'redraw')) {
     throw new Error('The arrangement does not place the cards that were looked at');
   }
   const { top, other } = answer;
   if (purpose === 'bottom') return done(...putOnBottom(state, seat, rest, other));
+  if (purpose === 'redraw') return redraw(state, instruction, rest, top, other);
   if (purpose === 'scry') {
     // CR 701.22a: the cards for the bottom go there in the order given; the last is the bottom card.
     const next = patchSeat(state, seat, { library: [...top, ...rest, ...other] });
@@ -182,6 +197,38 @@ export function runArrange(
     lastMoved: [...(res.lastMoved ?? []), ...surveiledIn],
     lastMovedFrom: [...(res.lastMovedFrom ?? []), ...surveiledFrom],
   };
+}
+
+/** CR 119.4: only a player with at least that much life (and a life total that can change) may pay it. */
+function redrawPiles(
+  state: GameState,
+  instruction: ArrangeInstruction,
+): ArrangeCardsDecision['piles'] {
+  const cost = instruction.life ?? 0;
+  const canPay =
+    getSeat(state, instruction.seat).life >= cost && !lifeTotalIsLocked(state, instruction.seat);
+  return canPay ? PILES.redraw : ['top'];
+}
+
+/**
+ * Lim-Dûl's Vault, the answer (CR 119.4, 701.24, 401.4): all of the cards on the bottom pays the life, puts them there in that order and looks at the next ones; all on top shuffles the
+ * rest of the library and puts them on top in the order given.
+ */
+function redraw(
+  state: GameState,
+  instruction: ArrangeInstruction,
+  rest: readonly ObjectId[],
+  top: readonly ObjectId[],
+  other: readonly ObjectId[],
+): StepOutcome {
+  const { seat } = instruction;
+  if (other.length === 0) {
+    const shuffled = shuffleLibrary(state, seat, top);
+    return done(shuffled.state, shuffled.events);
+  }
+  const paid = loseLifeOf(state, seat, instruction.life ?? 0);
+  const next = patchSeat(paid.state, seat, { library: [...rest, ...other] });
+  return done(next, paid.events, [{ ...instruction, arranged: null }]);
 }
 
 /**

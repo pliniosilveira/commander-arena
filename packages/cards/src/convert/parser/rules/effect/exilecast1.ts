@@ -11,7 +11,7 @@ import { type Clauses, makeClause, single } from './operands';
 
 /**
  * `effect.exile-card-from-their-hand`: "that player exiles a card from their hand" (CR 701.13, 402.3, 608.2d, 400.7: the player the trigger is about chooses one card of their own hand
- * and exiles it, face up; it is a new object, "that card" of the next sentence). The engine's `moveToZone` of a `choose` made by that player. Not read: "at random"
+ * and exiles it, face up, or face down when the words say so (Kheru Mind-Eater, CR 406.3); it is a new object, "that card" of the next sentence). The engine's `moveToZone` of a `choose` made by that player. Not read: "at random"
  * (`effect.exile-random-from-hand`), another number of cards, a hand that is not their own, several players, a trailing instruction.
  */
 export const EFFECT_EXILE_CARD_FROM_THEIR_HAND = defineRule<Clauses>({
@@ -19,8 +19,13 @@ export const EFFECT_EXILE_CARD_FROM_THEIR_HAND = defineRule<Clauses>({
   family: 'effect',
   leading: ['that'],
   cites: ['CR 701.13 (Exile)', 'CR 402.3 (Hand)', 'CR 608.2d (Resolving Spells and Abilities)'],
-  examples: ['that player exiles a card from their hand'],
+  examples: [
+    'that player exiles a card from their hand',
+    'that player exiles a card from their hand face down',
+  ],
   rejects: [
+    'that player exiles a card from their hand face up',
+    'that player exiles a card from their hand face down at random',
     'that player exiles a card from their hand at random',
     'that player exiles two cards from their hand',
     'that player exiles a card from your hand',
@@ -33,11 +38,27 @@ export const EFFECT_EXILE_CARD_FROM_THEIR_HAND = defineRule<Clauses>({
     'effect.exile-card-from-their-hand',
     sequence(
       family<IrNoun>('noun', { only: ['noun.that-player'] }),
-      pattern(
-        / exiles a card from their hand(?![\p{L}\p{N}])(?! at random)(?!\s+(?:and|then)(?![\p{L}\p{N}]))/iu,
+      spanned(
+        pattern(
+          / exiles a card from their hand(?: (face down))?(?![\p{L}\p{N}])(?! at random| face)(?!\s+(?:and|then)(?![\p{L}\p{N}]))/iu,
+        ),
       ),
     ),
-    ([player]) => ({ verb: 'exileCardFromTheirHand', args: { player } }),
+    ([player, words]) => ({
+      verb: 'exileCardFromTheirHand',
+      args:
+        words.value[1] === undefined
+          ? { player }
+          : {
+              player,
+              faceDown: {
+                kind: 'flag' as const,
+                value: true,
+                span: words.span,
+                rule: 'effect.exile-card-from-their-hand',
+              },
+            },
+    }),
   ),
 });
 

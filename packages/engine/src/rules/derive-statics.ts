@@ -47,6 +47,7 @@ import {
   outlivesLossOfAbilities,
   topCardOf,
 } from './derive-group-types';
+import { expandKeywords } from './derive-keywords';
 import { equipmentCounterPtBonus, type StaticGrant } from './derive-layers';
 import { typeViewOf } from './derive-view';
 import { emblemsOf } from './emblem';
@@ -179,6 +180,8 @@ export interface CostReductionSource {
   readonly condition?: Condition;
   /** A `costReduction` that reduces only the cast for the named alternative cost (`forAlternative`, CR 702.152a: "Blitz costs you pay cost {1} less ..."). */
   readonly forAlternative?: 'blitz';
+  /** `costReduction.perChosenColor`: `amount` once for each of the permanent's chosen colors the spell has. */
+  readonly perChosenColor?: true;
 }
 
 /**
@@ -469,6 +472,8 @@ export interface AltCostGrantSource {
     | { readonly kind: 'evoke'; readonly cost: readonly Cost[] }
     // Henzie "Toolbox" Torre: a blitz cost equal to the spell's mana cost (CR 702.152a).
     | { readonly kind: 'blitz' }
+    // Fist of Suns (`grantManaAlternative`): mana rather than the mana cost.
+    | { readonly kind: 'mana'; readonly symbols: readonly string[] }
     // Issue 105: energy counters rather than the mana cost.
     | {
         readonly kind: 'energy';
@@ -568,6 +573,16 @@ const cache = new WeakMap<object, BoardIndex>();
 export function printedAbilities(state: GameState, obj: GameObject): readonly Ability[] {
   if (obj.card === null && obj.token === null && obj.copyOf === undefined) return [];
   return textValuesOf(state, obj).abilities;
+}
+
+/** CR 602.5b (Mairsil): the ability of one card, activated once each turn and told apart from the same ability of another card (`instance`). */
+function onceEachTurn(
+  ability: Extract<Ability, { kind: 'activated' | 'mana' }>,
+  card: ObjectId,
+): Ability {
+  if (ability.kind === 'mana') return { ...ability, oncePerTurn: true, instance: card };
+  const { timesPerTurn: _times, ...rest } = ability;
+  return { ...rest, oncePerTurn: true, instance: card };
 }
 
 function isModifier(a: Ability): a is Extract<Ability, { kind: 'static' }> & { static: Modifier } {
@@ -712,6 +727,7 @@ function costReductionsOf(
       amount: a.static.amount,
       ...(a.condition === undefined ? {} : { condition: a.condition }),
       ...(a.static.forAlternative === 'blitz' ? { forAlternative: 'blitz' as const } : {}),
+      ...(a.static.perChosenColor === true ? { perChosenColor: true as const } : {}),
     });
   }
   return out;
@@ -1013,6 +1029,20 @@ function altCostGrantsOf(object: GameObject, abilities: readonly Ability[]): Alt
         object,
         what: a.static.what,
         alt: a.static.alt,
+        ...(a.condition === undefined ? {} : { condition: a.condition }),
+      });
+    }
+  }
+  for (const a of abilities) {
+    if (
+      a.kind === 'static' &&
+      a.static.kind === 'grantManaAlternative' &&
+      (a.functionsIn ?? 'battlefield') === 'battlefield'
+    ) {
+      out.push({
+        object,
+        what: a.static.what,
+        alt: { kind: 'mana', symbols: a.static.symbols },
         ...(a.condition === undefined ? {} : { condition: a.condition }),
       });
     }
@@ -1914,6 +1944,11 @@ export function staticEffectsOn(
               }
             : {}),
         };
+      } else if (keyword.kind === 'protection' && keyword.from === 'chosenPlayer') {
+        // CR 702.16k, 607.2d (True-Name Nemesis): the player the permanent that gives the keyword chose as it entered; none chosen: nothing to give.
+        const chosen = source.object.chosen?.player;
+        if (chosen === undefined) return true;
+        keyword = { kind: 'protection', from: 'player', player: chosen };
       } else if (keyword.kind === 'protection' && keyword.from === 'chosenCreatureType') {
         // CR 702.16a, 205.3m, 607.2d (Riders of Gavony): "the chosen type" is the choice of the permanent that gives the keyword; it chose none: nothing to give.
         const chosen = source.object.chosen?.creatureType;
@@ -2010,19 +2045,28 @@ export function staticEffectsOn(
         mod.yourGraveyard === true || mod.allGraveyards === true
           ? graveyardCardsOf(state, source.object, mod.from, mod.allGraveyards === true)
           : mod.withCounter !== undefined
-            ? exiledWithCounterCardsOf(state, source.object, mod.withCounter, mod.from)
+            ? exiledWithCounterCardsOf(
+                state,
+                source.object,
+                mod.withCounter,
+                mod.from,
+                mod.youOwn === true,
+              )
             : linkedCardsOf(state, source.object, mod.from);
       for (const card of cards) {
         // CR 305.6: a basic land type is the ability "{T}: Add {C}", which the card has too.
         const printed = copiableValues(state, card).characteristics;
+        // CR 602.1, 702: a keyword that is an activated ability (equip, crew) is one of them.
         const abilities = [
-          ...printedAbilities(state, card),
+          ...expandKeywords(printedAbilities(state, card)),
           ...intrinsicManaAbilities(printed.types, printed.subtypes),
         ];
         for (const ability of abilities) {
-          if (ability.kind === 'activated' || ability.kind === 'mana') {
-            grants.push({ ability, timestamp: source.object.timestamp });
-          }
+          if (ability.kind !== 'activated' && ability.kind !== 'mana') continue;
+          grants.push({
+            ability: mod.oncePerTurnEach === true ? onceEachTurn(ability, card.id) : ability,
+            timestamp: source.object.timestamp,
+          });
         }
       }
     } else if (mod.kind === 'grantKeywordsOfCards') {

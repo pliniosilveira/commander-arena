@@ -112,6 +112,8 @@ export const GRAVEYARD_OPERANDS = [
 
 /** The nouns an instruction that deals damage can name as the recipient: a target, any target, a player, a group. */
 export const DAMAGE_RECIPIENTS = [
+  // Radiance (Cleansing Beam), before `noun.any-target` and the plain targets, which would stop at "target creature".
+  'noun.target-and-color-sharers',
   'noun.any-target',
   // Special Move (CR 115.3): "any other target", not the target of the slot before it.
   'noun.any-other-target',
@@ -121,6 +123,8 @@ export const DAMAGE_RECIPIENTS = [
   'noun.one-or-two-targets',
   // Batroc the Leaper (CR 107.3c, 603.3d): "each of up to X targets, where X is ...".
   'noun.each-of-up-to-x-targets',
+  // Meteor Blast (CR 115.1, 601.2c): "each of X targets".
+  'noun.each-of-x-targets',
   // Jaya's Immolating Inferno (CR 115.1, 601.2c): "each of up to three targets".
   'noun.each-of-up-to-n-targets',
   'noun.player',

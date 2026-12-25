@@ -83,10 +83,12 @@ export function landTypeAbilities(
   printed: { readonly types: readonly CardType[]; readonly subtypes: readonly Subtype[] },
   now: { readonly types: readonly CardType[]; readonly subtypes: readonly Subtype[] },
   setsTypes: boolean,
+  madeLand = false,
 ): LandTypeAbilities {
   // CR 305.6: the land card type is needed, as it is now (an effect can take it away too).
   if (!now.types.includes('land')) return NOTHING;
-  if (setsTypes && printed.types.includes('land')) {
+  // CR 305.7: an Aura that makes a permanent a land of a basic land type (`madeLand`) sets the subtype too, whatever the permanent printed.
+  if (madeLand || (setsTypes && printed.types.includes('land'))) {
     return { dropsRulesText: true, gained: intrinsicManaAbilities(now.types, now.subtypes) };
   }
   const added = now.subtypes.filter((s) => !printed.subtypes.includes(s));

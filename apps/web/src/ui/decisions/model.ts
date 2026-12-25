@@ -275,9 +275,22 @@ function priorityButtons(
         }),
       ]
     : [];
-  if (passTurnIsPrimary(view)) return [passTurnSpec(true), ...companion];
+  // CR 116.2d: paying to ignore "players can't search libraries", one button for each permanent the engine offers.
+  const special = [
+    ...companion,
+    ...decision.options.flatMap((o) => {
+      if (o.kind !== 'ignoreSearchLock') return [];
+      const name = view.battlefield.find((c) => c.id === o.object)?.name ?? 'it';
+      return [
+        button(`ignoreSearchLock-${o.object}`, `Pay to ignore ${name}`, () =>
+          ctl.act({ kind: 'ignoreSearchLock', object: o.object }),
+        ),
+      ];
+    }),
+  ];
+  if (passTurnIsPrimary(view)) return [passTurnSpec(true), ...special];
   const one = button('pass', passLabel(view), () => ctl.act({ kind: 'pass' }), { primary: true });
-  return canPassTurn(view) ? [one, passTurnSpec(false), ...companion] : [one, ...companion];
+  return canPassTurn(view) ? [one, passTurnSpec(false), ...special] : [one, ...special];
 }
 
 const bar = (
@@ -310,6 +323,13 @@ export function buildModel(
         ...model.bar,
         prompt: `For ${other}, whom you control while they search: ${model.bar.prompt}`,
       },
+    };
+  }
+  // CR 723.1: the player controls the one whose turn it is.
+  if (pending.control === 'turn') {
+    return {
+      ...model,
+      bar: { ...model.bar, prompt: `For ${other}, whose turn you control: ${model.bar.prompt}` },
     };
   }
   // CR 800.4g: the player makes this choice for a player who has left the game, as the controller of the spell or ability chose.
@@ -549,7 +569,7 @@ function handlers(
                 { primary: true },
               ),
             ],
-            { detail: proliferateDetail(ui.permanents.length, ui.players.length), inOverlay: true },
+            { detail: proliferateDetail(ui.permanents.length, ui.players.length) },
           ),
         };
       }

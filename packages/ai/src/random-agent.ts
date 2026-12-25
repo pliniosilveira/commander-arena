@@ -220,6 +220,7 @@ export function createRandomHandlers(draw: (n: number) => number): DecisionHandl
       if (
         d.orSingle !== undefined ||
         d.shareLandType !== undefined ||
+        d.sameGraveyard !== undefined ||
         d.minCardTypes !== undefined ||
         d.minTotalManaValue !== undefined ||
         d.maxTotalManaValue !== undefined ||

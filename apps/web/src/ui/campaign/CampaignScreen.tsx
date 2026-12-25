@@ -315,6 +315,7 @@ function Campaigns({ deps }: { deps: CampaignDeps }) {
       const created = await CampaignSession.create(deps, {
         deck,
         length: input.length,
+        frequency: input.frequency,
         request: input.request,
       });
       if (created === null) {

@@ -93,8 +93,8 @@ describe('the attached lock (CR 602.5, 605.1a)', () => {
 
 describe('the wordings that stay unread', () => {
   test.each([
-    // "unless they're mana abilities" is a different restriction: a mana ability stays legal
-    "Enchanted creature can't attack or block, and its activated abilities can't be activated unless they're mana abilities.",
+    // another exception than the mana abilities is not read
+    "Enchanted creature can't attack or block, and its activated abilities can't be activated unless they're loyalty abilities.",
     "Enchanted creature can't attack or block, and its triggered abilities can't be activated.",
     "Enchanted creature can't attack or block, and its activated abilities can be activated.",
     "Enchanted creature can't attack or block and its activated abilities can't be activated this turn.",

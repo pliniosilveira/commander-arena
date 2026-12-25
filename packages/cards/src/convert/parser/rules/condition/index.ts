@@ -22,7 +22,11 @@ import type { IrAmount, IrCondition, IrFilter, IrNoun, Span } from '../../ir/typ
 import { quantity } from '../amount/index';
 import { permanentPhrase, withColorPrefix, withoutZone } from '../noun/phrases';
 import { defineRule, spanned } from '../registry';
-import { CONDITION_ADDITIONAL_COST_PAID, CONDITION_BEHELD } from './additional-cost-paid';
+import {
+  CONDITION_ADDITIONAL_COST_PAID,
+  CONDITION_BEHELD,
+  CONDITION_REVEALED_OR_CONTROLLED,
+} from './additional-cost-paid';
 import { AHOY_G8_CONDITION_RULES } from './ahoy-g8';
 import { AHOY_G10_CONDITION_RULES } from './ahoy-g10';
 import { AMOUNT_GREATER_CONDITION_RULES } from './amount-greater';
@@ -82,6 +86,7 @@ import { GRAVEYARD_MANA_VALUES_CONDITION_RULES } from './graveyard-mana-values';
 import { HAD_KEYWORD_CONDITION_RULES } from './had-keyword';
 import { HAND_SIZE_CONDITION_RULES } from './hand-size';
 import { HAPPILY_EVER_AFTER_CONDITION_RULES } from './happily-ever-after';
+import { HEAVENLY_B_CONDITION_RULES } from './heavenly-b';
 import { HOFRI_CONDITION_RULES } from './hofri';
 import { HYLDA_G1_CONDITION_RULES } from './hylda-g1';
 import { HYLDA_G2_CONDITION_RULES } from './hylda-g2';
@@ -422,6 +427,88 @@ export const CONDITION_CONTROL_NONE = defineRule<IrCondition>({
       noun: permanents(id, span, filter, other, true),
     });
     return { ok: true, value: condition(id, span, { kind: 'not', term: inner }), pos: r.pos };
+  },
+});
+
+/**
+ * `condition.none-on-battlefield`: "no creatures are on the battlefield" (Pyrohemia; CR 603.4 (intervening "if"), 109.1): the permanents of every player that match are zero, the engine's
+ * `amountIs` of their `countOf`. A plural phrase only, with no controller ("no creatures you control are on the battlefield" is not read).
+ */
+export const CONDITION_NONE_ON_BATTLEFIELD = defineRule<IrCondition>({
+  id: 'condition.none-on-battlefield',
+  family: 'condition',
+  leading: ['no'],
+  cites: ['CR 603.4 (Handling Triggered Abilities)', 'CR 109.1 (Objects)'],
+  examples: ['no creatures are on the battlefield', 'no artifacts are on the battlefield'],
+  rejects: [
+    'no creature is on the battlefield',
+    'no creatures are on the battlefield.',
+    'no creatures you control are on the battlefield',
+    'no creatures are in a graveyard',
+    'no creatures were on the battlefield',
+    'no other creatures are on the battlefield',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('no '),
+      satisfy(
+        map(permanentPhrase(true, 'notBasicLand'), withoutZone),
+        (filter) => filter.controller === undefined,
+      ),
+      pattern(/ are on the battlefield(?![\p{L}\p{N}.])/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, filter] = r.value;
+    const span = { start: pos, end: r.pos };
+    const id = 'condition.none-on-battlefield';
+    const amount: IrAmount = {
+      kind: 'countOf',
+      of: permanents(id, span, filter, false, true),
+      span,
+    };
+    return {
+      ok: true,
+      value: condition(id, span, {
+        kind: 'amountIs',
+        amount,
+        compare: { cmp: 'atMost', value: 0 },
+      }),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `condition.no-creatures-attacked`: "no creatures attacked this turn" (Charging Cinderhorn; CR 508.1, 508.4, 603.4): no creature of any player was declared as an attacker this turn, the
+ * engine's `amountIs` of `creaturesAttackedThisTurn`. A creature put onto the battlefield attacking never attacked. Not read: "you attacked", a controller, "this combat".
+ */
+export const CONDITION_NO_CREATURES_ATTACKED = defineRule<IrCondition>({
+  id: 'condition.no-creatures-attacked',
+  family: 'condition',
+  leading: ['no'],
+  cites: ['CR 508.1 (Declare Attackers Step)', 'CR 603.4 (Handling Triggered Abilities)'],
+  examples: ['no creatures attacked this turn'],
+  rejects: [
+    'no creature attacked this turn',
+    'no creatures attacked you this turn',
+    'no creatures you control attacked this turn',
+    'no creatures attacked this combat',
+    'no creatures attacked this turn and',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/no creatures attacked this turn(?![\p{L}\p{N}]| and)/iu)(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const id = 'condition.no-creatures-attacked';
+    return {
+      ok: true,
+      value: condition(id, span, {
+        kind: 'amountIs',
+        amount: { kind: 'creaturesAttackedThisTurn', span },
+        compare: { cmp: 'atMost', value: 0 },
+      }),
+      pos: r.pos,
+    };
   },
 });
 
@@ -766,6 +853,8 @@ export const CONDITION_RULES = [
   CONDITION_CONTROL_A,
   CONDITION_CONTROL_AT_MOST,
   CONDITION_CONTROL_NONE,
+  CONDITION_NONE_ON_BATTLEFIELD,
+  CONDITION_NO_CREATURES_ATTACKED,
   CONDITION_CONTROL_LAND_TYPE,
   CONDITION_OPPONENT_POISON_AT_LEAST,
   CONDITION_CREATURE_DIED_THIS_TURN,
@@ -921,6 +1010,7 @@ export const CONDITION_RULES = [
   ...THE_PLAYER_CONDITION_RULES,
   // Galadriel deck, group 1 (issue 43): "this is the second time this ability has resolved this turn", "you chose a creature other than ~ as your Ring-bearer".
   ...GALADRIEL_G1_CONDITION_RULES,
+  ...HEAVENLY_B_CONDITION_RULES,
   CONDITION_KICKED,
   CONDITION_FORETOLD,
   ...GRAND_LARCENY_C_CONDITION_RULES,
@@ -929,6 +1019,7 @@ export const CONDITION_RULES = [
   CONDITION_CAST_IN_OWN_MAIN_PHASE,
   CONDITION_ADDITIONAL_COST_PAID,
   CONDITION_BEHELD,
+  CONDITION_REVEALED_OR_CONTROLLED,
   CONDITION_EVIDENCE_COLLECTED,
   CONDITION_MADNESS_COST_PAID,
   CONDITION_PROWL_COST_PAID,

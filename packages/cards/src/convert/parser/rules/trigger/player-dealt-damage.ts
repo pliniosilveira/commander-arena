@@ -135,7 +135,53 @@ export const TRIGGER_DAMAGE_DEALT_TO_CHOSEN_PLAYER = quietly(
   }),
 );
 
+/**
+ * `trigger.source-deals-damage-to-you`: "a source an opponent controls deals damage to you" (Awaken the Sky Tyrant, CR 120.3, 603.2c, 113.7a): once for each source an opponent controls
+ * that damages you. Not read: a source you control, a source of a kind, combat damage only, another player.
+ */
+export const TRIGGER_SOURCE_DEALS_DAMAGE_TO_YOU = quietly(
+  defineRule<IrTrigger>({
+    id: 'trigger.source-deals-damage-to-you',
+    family: 'trigger',
+    leading: ['a'],
+    cites: [
+      'CR 120.3 (Damage)',
+      'CR 603.2c (Handling Triggered Abilities)',
+      'CR 113.7a (Abilities)',
+    ],
+    examples: ['a source an opponent controls deals damage to you'],
+    rejects: [
+      'a source deals damage to you',
+      'a source you control deals damage to you',
+      'a source an opponent controls deals combat damage to you',
+      'a source an opponent controls deals damage to you or a planeswalker you control',
+      'a source an opponent controls deals damage to ~',
+    ],
+    parse: (ctx, pos) => {
+      const id = 'trigger.source-deals-damage-to-you';
+      const r = pattern(
+        /a source an opponent controls deals damage to you(?![\p{L}\p{N}'’]| or\b| and\b)/iu,
+      )(ctx, pos);
+      if (!r.ok) return r;
+      return {
+        ok: true,
+        value: {
+          kind: 'trigger',
+          event: 'playerDealtDamage',
+          damaged: 'you',
+          opponentSource: true,
+          args: {},
+          span: { start: pos, end: r.pos },
+          rule: id,
+        },
+        pos: r.pos,
+      };
+    },
+  }),
+);
+
 export const PLAYER_DEALT_DAMAGE_TRIGGER_RULES = [
+  TRIGGER_SOURCE_DEALS_DAMAGE_TO_YOU,
   TRIGGER_PLAYER_DEALT_DAMAGE,
   TRIGGER_DAMAGE_DEALT_TO_CHOSEN_PLAYER,
 ];

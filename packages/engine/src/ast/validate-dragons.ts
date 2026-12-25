@@ -202,9 +202,18 @@ export function checkDragonsEffect(
           'yourNextEndStep',
           'whileExiled',
           'untilSourceExilesAnother',
+          'whileSourceRemains',
         ])
       ) {
         issue(out, `${path}.lasts`, `unknown end ${JSON.stringify(e.lasts)}`);
+      }
+      // CR 611.2b: "for as long as ~ remains on the battlefield" is said of the permanent whose ability it is.
+      if (e.lasts === 'whileSourceRemains' && scope.owner !== 'ability') {
+        issue(
+          out,
+          `${path}.lasts`,
+          'whileSourceRemains is the permission of an ability of a permanent',
+        );
       }
       if (e.lookAt !== undefined && e.lookAt !== true) {
         issue(out, `${path}.lookAt`, 'lookAt must be true when present');
@@ -518,6 +527,19 @@ export function checkDragonsEffect(
           'a spell is given storm, cascade or undaunted only: the keywords that work as it is cast',
         );
       }
+      // Yidris (CR 702.85a, 702.85c): an effect that is not used up only gives a keyword; a reduction, a flash or a free cast of "every spell" is not a shape of this node.
+      if (
+        e.every !== undefined &&
+        (e.every !== true ||
+          e.grants === undefined ||
+          e.lessGeneric !== undefined ||
+          e.affinity !== undefined ||
+          e.flash !== undefined ||
+          e.uncounterable !== undefined ||
+          e.free !== undefined)
+      ) {
+        issue(out, `${path}.every`, 'every is true and only gives a keyword to the spells');
+      }
       return true;
     }
     case 'exileUntilCast':
@@ -781,12 +803,14 @@ export function checkDragonsEffect(
       }
       if (
         e.otherwiseTo !== undefined &&
-        (!isOneOf(e.otherwiseTo, ['hand', 'bottom', 'graveyard']) || e.to === undefined)
+        (!isOneOf(e.otherwiseTo, ['hand', 'bottom', 'graveyard', 'draw']) ||
+          e.to === undefined ||
+          (e.otherwiseTo === 'draw' && (e.otherwiseOptional ?? e.optional) !== undefined))
       ) {
         issue(
           out,
           `${path}.otherwiseTo`,
-          'otherwiseTo is "hand", "bottom" or "graveyard", and only with `to` (a card that matches onMatch stays on top)',
+          'otherwiseTo is "hand", "bottom", "graveyard" or "draw" (never optional), and only with `to` (a card that matches onMatch stays on top)',
         );
       }
       if (
@@ -816,6 +840,10 @@ export function checkDragonsEffect(
           'tapped is true, and only for a card put onto the battlefield',
         );
       }
+      return true;
+    case 'payTogether':
+      // Join forces (CR 608.2c): `after` runs with the total paid as its X.
+      checkEffect(e.after, `${path}.after`, { ...scope, xAllowed: true }, out);
       return true;
     case 'payAnyAmount': {
       // CR 603.12 (D-151): one kind of mana, and a reflexive ability of its own whose "that much" is what was paid.
@@ -855,6 +883,9 @@ export function checkDragonsEffect(
           `${path}.plus`,
           'the mana paid once besides X is numbers and colors, and goes with a generic {1} symbol',
         );
+      }
+      if (e.zeroPays !== undefined && (e.zeroPays !== true || e.ifPaid === undefined)) {
+        issue(out, `${path}.zeroPays`, 'zeroPays is true and goes with ifPaid');
       }
       if (e.paid !== undefined) {
         issue(out, `${path}.paid`, "paid is the engine's own and is never written in a card");
@@ -1084,6 +1115,20 @@ export function checkDragonsEffect(
       ) {
         issue(out, `${path}.thatPlayerOrTheirPlaneswalkers`, 'it is true or left out');
       }
+      if (e.attacked !== undefined) {
+        if (
+          e.attacked !== 'triggerAttackedPlayer' ||
+          e.amongAttacked !== undefined ||
+          e.thatPlayerOrTheirPlaneswalkers !== undefined ||
+          scope.triggerAttackedSingle !== true
+        ) {
+          issue(
+            out,
+            `${path}.attacked`,
+            "'triggerAttackedPlayer' alone, in a triggered ability about one attacked player",
+          );
+        }
+      }
       if (e.asReturned !== undefined) {
         // Ninjutsu (CR 702.49a, unverified): the engine writes it into the keyword's expansion, which is never read from a card.
         issue(out, `${path}.asReturned`, 'asReturned is written by the engine for Ninjutsu');
@@ -1129,7 +1174,7 @@ export function checkDragonsEffect(
 function checkWatchingTrigger(
   a: Extract<Ability, { kind: 'triggered' }>,
   path: string,
-  zone: 'graveyard' | 'exile',
+  zone: 'graveyard' | 'exile' | 'command zone',
   out: AstIssue[],
 ): void {
   const trigger = a.trigger;
@@ -1204,13 +1249,27 @@ export function checkGraveyardAbility(a: Ability, path: string, out: AstIssue[])
         "a triggered ability that works from exile needs the intervening if 'thisSuspended' or 'thisExiled'",
       );
     }
-    if (a.trigger?.kind !== 'putIntoGraveyard' || a.trigger.self === true) {
+    // Deep-Sea Kraken (CR 113.6b, 603.2): or for a spell another player casts, never one about the card itself.
+    const trigger = a.trigger;
+    if (
+      (trigger?.kind !== 'putIntoGraveyard' && trigger?.kind !== 'castSpell') ||
+      trigger.self === true
+    ) {
       issue(
         out,
         `${path}.trigger`,
-        'a trigger that works from exile is read for a card put into a graveyard only (the engine finds its card in exile for no other event)',
+        'a trigger that works from exile is read for a card put into a graveyard or a spell cast only, never about the card itself',
       );
     }
+    return;
+  }
+  if (where === 'command' && a.kind === 'activated') return;
+  if (where === 'command' && a.kind === 'triggered') {
+    // CR 113.6b, 603.4: a triggered ability that works only from the command zone says so with its intervening "if" and watches other things.
+    if (!JSON.stringify(a.interveningIf ?? null).includes('"thisInCommandZone"')) {
+      issue(out, `${path}.interveningIf`, 'it needs the intervening if thisInCommandZone');
+    }
+    checkWatchingTrigger(a, path, 'command zone', out);
     return;
   }
   if (where !== 'graveyard') {
@@ -1254,6 +1313,27 @@ export function checkGraveyardAbility(a: Ability, path: string, out: AstIssue[])
       'only a static, a replacement or a triggered ability works from the graveyard here',
     );
   }
+}
+
+/**
+ * CR 113.6b (Eminence): a triggered ability that also works from the command zone reacts to something else (a card there is on no battlefield), and says it with the intervening
+ * "if" about where its source is.
+ */
+export function checkCommandZoneAbility(a: Ability, path: string, out: AstIssue[]): void {
+  const flag = (a as { alsoFunctionsInCommandZone?: unknown }).alsoFunctionsInCommandZone;
+  if (flag === undefined) return;
+  if (flag !== true || a.kind !== 'triggered' || a.functionsIn !== undefined) {
+    issue(
+      out,
+      `${path}.alsoFunctionsInCommandZone`,
+      'only a triggered ability without functionsIn also works from the command zone, and the flag is true',
+    );
+    return;
+  }
+  if (!JSON.stringify(a.interveningIf ?? null).includes('"thisInCommandOrBattlefield"')) {
+    issue(out, `${path}.interveningIf`, 'it needs the intervening if thisInCommandOrBattlefield');
+  }
+  checkWatchingTrigger(a, path, 'command zone', out);
 }
 
 const MANA_COLORS = ['W', 'U', 'B', 'R', 'G', 'C'];
@@ -1438,6 +1518,9 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
       // The emblem of Tibalt, Cosmic Impostor (CR 609.4b): `anyManaColor`, for the permission of its controller, which is not used up.
       if (s.anyManaColor !== undefined && s.anyManaColor !== true) {
         issue(out, `${path}.anyManaColor`, 'anyManaColor must be true when present');
+      }
+      if (s.mayLook !== undefined && s.mayLook !== true) {
+        issue(out, `${path}.mayLook`, 'mayLook must be true when present');
       }
       if (s.turnPlayer !== undefined) {
         const tp = s.turnPlayer as { anyManaColor?: unknown };

@@ -138,6 +138,8 @@ describe('the dimensions', () => {
       'conspirePaid',
       // CR 118.8, 701.68a: "if this spell's additional cost was paid" (the optional blight).
       'additionalCostPaid',
+      // Orator of Ojutai: a card revealed or a permanent controlled as the spell was cast.
+      'revealedOrControlledAsCast',
       'sacrificedAsCost',
       'controlCommander',
       'sourceHasCounter',
@@ -156,6 +158,8 @@ describe('the dimensions', () => {
       'putCountersThisTurn',
       'triggerPlayerHasMore',
       'defendingPlayerHasMore',
+      // CR 508.5 (Hooded Horror): the defending player has the most creatures or ties for it.
+      'defendingPlayerControlsMostCreatures',
       'triggerPlayerTurn',
       'triggerPlayerAttackedYouLastTurn',
       'triggerPlayerIsOpponent',
@@ -262,6 +266,7 @@ describe('the dimensions', () => {
       'attackedPlayerHasDesignation',
       // Galadriel group 1: "if this is the second time this ability has resolved this turn", "if you chose a creature other than ~ as your Ring-bearer".
       'abilityResolvedTimes',
+      'abilityActivatedTimes',
       'ringBearerChosen',
       'ownTurnNumber',
       'sameNameAtLeast',
@@ -321,6 +326,10 @@ describe('the dimensions', () => {
       // CR 107.3: "If X is 10 or more".
       'thisInYourGraveyard',
       'thisOnBattlefield',
+      // CR 113.6b (Eminence): "if ~ is in the command zone or on the battlefield".
+      'thisInCommandOrBattlefield',
+      // CR 113.6b (Oloro): a card that works only from the command zone.
+      'thisInCommandZone',
       'thisSuspended',
       'thisExiled',
       'thisSolved',
@@ -354,9 +363,13 @@ describe('the dimensions', () => {
       'grantAlternativeCostToSpells',
       // Issue 105: "You may pay eight {E} rather than pay the mana cost for permanent spells you cast."
       'grantEnergyAlternative',
+      // Fist of Suns: a mana cost rather than the mana cost of spells.
+      'grantManaAlternative',
       // "Once during each of your turns, you may cast a spell ... for an alternative cost" (CR 118.9, 601.2b).
       'castOnceEachTurn',
       'noMaximumHandSize',
+      // Price of Knowledge (CR 402.2): every player has none.
+      'noMaximumHandSizeEveryPlayer',
       // Altar of the Pantheon: "Your devotion to each color and each combination of colors is increased by one." (CR 700.5).
       'devotionBonus',
       // Twenty-Toed Toad: "Your maximum hand size is twenty." (CR 402.2, 613.11).
@@ -386,6 +399,7 @@ describe('the dimensions', () => {
       'grantAbility',
       'restriction',
       'costReduction',
+      'costReductionPerChosenColor',
       'costIncrease',
       // D-641 (CR 601.2f): strive, "costs {2}{R} more to cast for each target beyond the first".
       'costPerExtraTarget',
@@ -431,6 +445,9 @@ describe('the dimensions', () => {
       'playerShroud',
       'cantLoseGame',
       'opponentsCantWin',
+      // CR 104.2b, 104.3 (Abyssal Persecutor).
+      'cantWinGame',
+      'opponentsCantLose',
       'opponentsMustAttack',
       'cantAttackItsOwner',
       'cantGainLife',
@@ -443,6 +460,8 @@ describe('the dimensions', () => {
       'zeroLoyaltyKept',
       // CR 606.3, 114.4 (Teferi, Temporal Archmage's emblem): loyalty abilities at instant speed.
       'instantSpeedLoyalty',
+      // Leonin Shikari (CR 602.5d): equip abilities at instant speed.
+      'instantSpeedEquip',
       // CR 614.10: "If an opponent would begin an extra turn, that player skips that turn instead."
       'opponentsSkipExtraTurns',
       // CR 614.10 (Gerrard's Hourglass Pendant): "If a player would begin an extra turn, that player skips that turn instead."
@@ -453,7 +472,10 @@ describe('the dimensions', () => {
       'combatCreatureLimit',
       'damageCantBePrevented',
       'damageAsThoughWither',
+      // Hushwing Gryff (CR 603.6a): creatures entering cause no ability to trigger.
+      'entersDontTrigger',
       'opponentSearchTopOnly',
+      'cantSearchLibraries',
       'controlOpponentsSearching',
       'opponentSearchExiles',
       'playerProtection',
@@ -506,6 +528,7 @@ describe('the dimensions', () => {
       // D-179: "Your opponents can't cast spells during your turn."
       'opponentsCantCastOnYourTurn',
       // D-282: "Your opponents can't cast spells with mana value 3 or less."
+      'opponentsCantAttack',
       'opponentsCantCastSpells',
       'playersCantCastSpells',
       'castLimitPerTurn',
@@ -513,6 +536,7 @@ describe('the dimensions', () => {
       'spellsCantBeCountered',
       // D-192: "Damage isn't removed from this creature during cleanup steps."
       'keepsDamage',
+      'keepsCounters',
       'graveyardCardsCantBeTargeted',
       'attachedCantBeTargetedByOpponents',
       'cantBeTargetedBySources',

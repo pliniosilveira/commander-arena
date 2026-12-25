@@ -70,6 +70,7 @@ function possessive(ref: ObjectRef, ctx: AmountContext): string {
     case 'triggerAttackers':
     case 'convokers':
     case 'removedFromCombat':
+    case 'combatPartners':
       return 'their';
     case 'sacrificedCost':
     case 'sacrificedCostCard':
@@ -87,6 +88,9 @@ function possessive(ref: ObjectRef, ctx: AmountContext): string {
     case 'attached':
       // D-139: the permanent an Aura or Equipment is attached to.
       return `${attachedText(ctx.self)}'s`;
+    case 'triggerHost':
+      // CR 603.6a (Infinite Reflection): the creature the Aura entered attached to.
+      return "that creature's";
     case 'linkedExile':
       // D-145: the card a permanent exiled with a linked ability (Hideaway).
       return "the exiled card's";
@@ -140,6 +144,7 @@ function objectPronoun(ref: ObjectRef, ctx: AmountContext): string {
     case 'triggerSources':
     case 'triggerAttackers':
     case 'removedFromCombat':
+    case 'combatPartners':
       return 'those creatures';
     case 'convokers':
       return 'each creature that convoked this spell';
@@ -150,6 +155,7 @@ function objectPronoun(ref: ObjectRef, ctx: AmountContext): string {
     case 'discardedCost':
       return 'the discarded card';
     case 'movedFrom':
+    case 'triggerHost':
       return 'that creature';
     case 'attached':
       return attachedText(ctx.self);
@@ -580,6 +586,9 @@ export function amountPhrase(amount: Amount, ctx: AmountContext = {}): string {
     case 'creaturesDealtCombatDamageThisTurn':
       // CR 510.2 (Excess): "for each creature you controlled that dealt combat damage to a player this turn".
       return 'the number of creatures you controlled that dealt combat damage to a player this turn';
+    case 'opponentsCombatDamagedThisTurn':
+      // CR 510.2 (Tymna the Weaver).
+      return 'the number of opponents that were dealt combat damage this turn';
     case 'opponentsAttackedThisTurn':
       // CR 508.6 (Korok, Liberated Rage): "the number of opponents you attacked this turn".
       return 'the number of opponents you attacked this turn';

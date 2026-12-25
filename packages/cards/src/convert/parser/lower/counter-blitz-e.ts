@@ -29,8 +29,15 @@ const SEARCH_MAY_PUT: Lowering<IrClause, Effects> = {
     const tapped = arg(clause, 'tapped');
     // Archdruid's Charm (CR 608.2c): "if it's a land card": a card type of the card found, in place of the condition about the opponents.
     const foundType = arg(clause, 'foundIs');
+    // Nazahn (CR 201.2, 608.2c): "if you reveal a card named X this way": a name in place of a card type; `~` in it is the card's own name (the short name the text used).
+    const foundName = arg(clause, 'foundName');
+    if (foundName !== undefined && foundName.kind !== 'name') return failure(clause);
     if (cards?.kind !== 'noun' || tapped?.kind !== 'flag') return failure(clause);
-    if (more === undefined ? foundType?.kind !== 'typeList' : more.kind !== 'opponentsWithMore') {
+    if (
+      more === undefined
+        ? foundType?.kind !== 'typeList' && foundName === undefined
+        : more.kind !== 'opponentsWithMore'
+    ) {
       return failure(clause);
     }
     const opponentsMore = more?.kind === 'opponentsWithMore' ? more : undefined;
@@ -57,12 +64,19 @@ const SEARCH_MAY_PUT: Lowering<IrClause, Effects> = {
     const amount =
       opponentsMore === undefined ? undefined : lowerAmount(opponentsMore, ctx, clause.rule);
     if (amount !== undefined && !amount.ok) return amount;
+    let named: string | undefined;
+    if (foundName !== undefined) {
+      if (foundName.name.includes('~') && ctx.selfName === '') return failure(clause);
+      named = foundName.name.replaceAll('~', ctx.selfName);
+    }
     const mandatory = arg(clause, 'mandatory');
     const isMandatory = mandatory?.kind === 'flag' && mandatory.value;
     const missing = missingFeatures([
       'selector:searchMayPut',
       ...(isMandatory ? (['selector:searchMandatoryPut'] as const) : []),
-      ...(foundType === undefined ? [] : (['selector:searchFoundIsPut'] as const)),
+      ...(foundType === undefined && named === undefined
+        ? []
+        : (['selector:searchFoundIsPut'] as const)),
     ]);
     if (missing.length > 0)
       return { ok: false, needs: missing, at: clause.span, rule: clause.rule };
@@ -86,6 +100,7 @@ const SEARCH_MAY_PUT: Lowering<IrClause, Effects> = {
               },
             }),
         ...(foundTypes.length === 0 ? {} : { foundIs: { types: foundTypes as CardType[] } }),
+        ...(named === undefined ? {} : { foundIs: { named } }),
         ...(tapped.value ? { tapped: true as const } : {}),
         ...(isMandatory ? { mandatory: true as const } : {}),
       },

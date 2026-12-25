@@ -57,6 +57,12 @@ function checkDamageBonus(
   if (r.kind === 'damageMill' && r.combatOnly !== undefined && r.combatOnly !== true) {
     issue(out, `${path}.combatOnly`, 'combatOnly must be true when present');
   }
+  if (r.kind === 'damageMill' && r.itself !== undefined && r.itself !== true) {
+    issue(out, `${path}.itself`, 'itself must be true when present');
+  }
+  if (r.kind === 'damageMill' && r.counters !== undefined && r.counters !== '+1/+1') {
+    issue(out, `${path}.counters`, 'counters is "+1/+1" when present');
+  }
   checkFilter(r.sources, `${path}.sources`, out);
   if (r.kind === 'damageDouble' && r.recipients !== undefined) {
     if (
@@ -238,11 +244,11 @@ export function checkRedirectReplacement(r: Replacement, path: string, out: AstI
   return true;
 }
 
-/** The static kind D-192 adds. True when `s` is it (it was checked here). */
+/** The static kinds D-192 (`keepsDamage`) and Skullbriar (`keepsCounters`) add, both about the permanent itself. True when `s` is one of them (it was checked here). */
 export function checkRedirectStatic(s: StaticEffect, path: string, out: AstIssue[]): boolean {
-  if (s?.kind !== 'keepsDamage') return false;
+  if (s?.kind !== 'keepsDamage' && s?.kind !== 'keepsCounters') return false;
   if (kindOf(s.subject) !== 'this') {
-    issue(out, `${path}.subject`, 'keepsDamage is about the permanent itself ("this")');
+    issue(out, `${path}.subject`, `${s.kind} is about the permanent itself ("this")`);
   }
   return true;
 }

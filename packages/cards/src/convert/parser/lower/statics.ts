@@ -33,7 +33,12 @@ import {
 } from '../rules/keyword/vocabulary';
 import { CREATURE_TYPES } from '../rules/noun/creature-types';
 import { lowerGrantedMana } from './activated';
-import { isKeepsDamage, lowerKeepsDamage } from './adamantoise';
+import {
+  isKeepsCounters,
+  isKeepsDamage,
+  lowerKeepsCounters,
+  lowerKeepsDamage,
+} from './adamantoise';
 import { lowerAmount, lowerDefinedPt, lowerStaticAmount, lowerStaticPtStep } from './amounts';
 import { isAngelStatic, lowerAngelStatic } from './angels';
 import { isAnimateStatic, lowerAnimateStatic } from './animate';
@@ -70,6 +75,7 @@ import {
   lowerTypedActivationLock,
 } from './graveyard-untargetable';
 import { isGraveyardPlayStatic, lowerGraveyardPlayStatic } from './hofri';
+import { isEnterAsCopyOfEnchanted, lowerEnterAsCopyOfEnchanted } from './infinite-reflection';
 import { isGraveyardFlashbackStatic, lowerGraveyardFlashbackStatic } from './jeskai-flashback';
 import { isKorvoldStatic, lowerKorvoldStatic } from './korvold';
 import {
@@ -438,6 +444,14 @@ function effectOf(
           },
         });
       }
+      // CR 702.16k, 607.2d (True-Name Nemesis): the player the permanent chose as it entered.
+      if (effect.chosenPlayer === true) {
+        return ok({
+          kind: 'grantKeyword',
+          subject,
+          keyword: { kind: 'protection', from: 'chosenPlayer' },
+        });
+      }
       // CR 702.16j (Vexilus Praetor): "protection from everything".
       if (effect.everything === true) {
         return ok({
@@ -552,6 +566,8 @@ function effectOf(
         ...(effect.yourGraveyard === true ? { yourGraveyard: true as const } : {}),
         ...(effect.allGraveyards === true ? { allGraveyards: true as const } : {}),
         ...(effect.withCounter === undefined ? {} : { withCounter: effect.withCounter }),
+        ...(effect.youOwn === true ? { youOwn: true as const } : {}),
+        ...(effect.oncePerTurnEach === true ? { oncePerTurnEach: true as const } : {}),
         ...(effect.onBattlefield === true ? { onBattlefield: true as const } : {}),
       });
     }
@@ -746,6 +762,22 @@ function effectOf(
         power: effect.power ? { kind: 'timesAttacked' } : 0,
         toughness: effect.toughness ? { kind: 'timesAttacked' } : 0,
       });
+    case 'ptExiledCreatureCard': {
+      // Phyrexian Ingester (CR 607.2a, 208.1, 613.4c): the cards the permanent exiled with its linked ability; the face's pass (`linkExile`) links the exile or refuses this.
+      if (subject.kind !== 'this') return failure(at);
+      const blocked = missingFeatures([
+        'static:modifyPt',
+        'amount:linkedExilePower',
+        'amount:linkedExileCreaturePt',
+      ]);
+      if (blocked.length > 0) return failure(at, blocked);
+      return ok({
+        kind: 'modifyPt',
+        subject,
+        power: { kind: 'linkedExilePower', creatureCards: true },
+        toughness: { kind: 'linkedExilePower', stat: 'toughness', creatureCards: true },
+      });
+    }
     case 'ptAmount': {
       // Hancock, Ghoulish Mayor (CR 122.1, 613.4c): "+X/+X, where X is the number of counters on ~": the counters on the permanent with the ability, as `ptCountersOnSource` reads them.
       if (
@@ -926,11 +958,13 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
           ? 'amount:lifeTotalOf'
           : effect.count.kind === 'partySize'
             ? 'amount:partySize'
-            : effect.count.kind === 'greatestNoted'
-              ? 'amount:greatestNoted'
-              : effect.count.kind === 'cardTypesAmong'
-                ? 'amount:cardTypesAmong'
-                : 'amount:countOf',
+            : effect.count.kind === 'experienceCounters'
+              ? 'amount:experienceCounters'
+              : effect.count.kind === 'greatestNoted'
+                ? 'amount:greatestNoted'
+                : effect.count.kind === 'cardTypesAmong'
+                  ? 'amount:cardTypesAmong'
+                  : 'amount:countOf',
       ];
     case 'grantKeyword':
       // D-186: riot is read by the engine from the group's static ability as a permanent enters, and listed as a keyword of its own.
@@ -1016,6 +1050,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:castAsThoughFlash', 'ability:flashManaCost'];
     case 'opponentsCantCastSpells':
       return ['static:opponentsCantCastSpells'];
+    case 'opponentsCantAttack':
+      return ['static:opponentsCantAttack'];
     case 'castLimitPerTurn':
       return ['static:castLimitPerTurn'];
     case 'playersCantCastSpells':
@@ -1074,6 +1110,10 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:restrictionUnless'];
     case 'ptAmount':
       return ['static:modifyPt', 'amount:commanderManaValue', 'amount:linkedExilePower'];
+    case 'ptExiledCreatureCard':
+      return ['static:modifyPt', 'amount:linkedExilePower', 'amount:linkedExileCreaturePt'];
+    case 'entersAsCopyOfEnchanted':
+      return ['replacement:othersEnterAsCopyOfAttached'];
     case 'ptTimesAttacked':
       return ['static:modifyPt', 'amount:timesAttacked'];
     case 'ptSharedCreatureTypes':
@@ -1120,6 +1160,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:costReduction', 'ability:commanderCostReduction'];
     case 'energyAlternative':
       return ['static:grantEnergyAlternative'];
+    case 'manaAlternativeGrant':
+      return ['static:grantManaAlternative', 'castAlternative:manaGrant'];
     case 'castOnceEachTurn':
       return ['static:castOnceEachTurn', `castAlternative:${effect.alternative}`];
     case 'spellKeyword':
@@ -1174,6 +1216,10 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:cantLoseGame'];
     case 'opponentsCantWin':
       return ['static:opponentsCantWin'];
+    case 'cantWinGame':
+      return ['static:cantWinGame'];
+    case 'opponentsCantLose':
+      return ['static:opponentsCantLose'];
     case 'opponentsMustAttack':
       return ['static:opponentsMustAttack'];
     case 'opponentsSkipExtraTurns':
@@ -1192,6 +1238,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:roomAbilitiesTriggerAgain'];
     case 'damageAsThoughWither':
       return ['static:damageAsThoughWither'];
+    case 'creaturesEnteringDontTrigger':
+      return ['static:entersDontTrigger'];
     case 'damageNoLifeLoss':
       return ['static:damageNoLifeLoss'];
     case 'cantActivateChosenName':
@@ -1204,8 +1252,12 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:zeroLoyaltyKept'];
     case 'instantSpeedLoyalty':
       return ['static:instantSpeedLoyalty'];
+    case 'instantSpeedEquip':
+      return ['static:instantSpeedEquip'];
     case 'opponentSearchTopOnly':
       return ['static:opponentSearchTopOnly'];
+    case 'cantSearchLibraries':
+      return ['static:cantSearchLibraries'];
     case 'controlOpponentsSearching':
       return ['static:controlOpponentsSearching'];
     case 'opponentSearchExiles':
@@ -1295,6 +1347,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:spellsCantBeCountered'];
     case 'keepsDamage':
       return ['static:keepsDamage'];
+    case 'keepsCounters':
+      return ['static:keepsCounters'];
     case 'graveyardCardsCantBeTargeted':
       return ['static:graveyardCardsCantBeTargeted'];
     case 'attachedCantBeTargetedByOpponents':
@@ -1344,13 +1398,25 @@ function lowerMaximumHandSize(ability: Static, size: number): LowerResult<readon
   };
 }
 
-/** "You have no maximum hand size." (CR 402.2). */
-function lowerNoMaximum(ability: Static): LowerResult<readonly Ability[]> {
-  const missing = missingFeatures(['ability:static', 'static:noMaximumHandSize']);
+/** "You have no maximum hand size." (CR 402.2), and "Players have ..." of every player. */
+function lowerNoMaximum(ability: Static, everyPlayer: boolean): LowerResult<readonly Ability[]> {
+  const missing = missingFeatures([
+    'ability:static',
+    'static:noMaximumHandSize',
+    ...(everyPlayer ? (['static:noMaximumHandSizeEveryPlayer'] as const) : []),
+  ]);
   if (missing.length > 0) return failure(ability, missing);
   return {
     ok: true,
-    value: [{ kind: 'static', static: { kind: 'noMaximumHandSize' } }],
+    value: [
+      {
+        kind: 'static',
+        static: {
+          kind: 'noMaximumHandSize',
+          ...(everyPlayer ? { everyPlayer: true as const } : {}),
+        },
+      },
+    ],
     rule: ability.rule,
   };
 }
@@ -1367,9 +1433,14 @@ function lowerCostReduction(
   ctx: LowerContext,
   inCommandZone?: true,
   thisWay?: 'flashback',
+  perChosenColor?: true,
 ): LowerResult<readonly Ability[]> {
   const { subject } = ability.statement;
-  const missing = missingFeatures(['ability:static', 'static:costReduction']);
+  const missing = missingFeatures([
+    'ability:static',
+    'static:costReduction',
+    ...(perChosenColor === true ? (['static:costReductionPerChosenColor'] as const) : []),
+  ]);
   // Visions of Glory (CR 702.34a): "this way" is the spell's own reduction, for its flashback cost.
   if (thisWay !== undefined && subject.det !== 'self') return failure(subject);
   if (missing.length > 0) return failure(ability, missing);
@@ -1401,6 +1472,7 @@ function lowerCostReduction(
           // Eminence (issue 81, CR 113.6): the reduction works in the command zone too.
           ...(inCommandZone === true ? { inCommandZone: true as const } : {}),
           ...(thisWay === undefined ? {} : { forAlternative: thisWay }),
+          ...(perChosenColor === true ? { perChosenColor } : {}),
         },
       },
     ],
@@ -2090,6 +2162,16 @@ function lowerOptionStatic(ability: Static, ctx: LowerContext): LowerResult<read
   if (option === undefined || statement.condition !== undefined || statement.also !== undefined) {
     return failure(ability);
   }
+  // Monastery Siege (CR 601.2f, 607.2d): a cost increase that works only for the option chosen.
+  const [first] = statement.effects;
+  if (first !== undefined && isCostIncrease(first) && statement.effects.length === 1) {
+    const blocked = missingFeatures(['ability:staticCondition', 'condition:chosenOption']);
+    if (blocked.length > 0) return failure(ability, blocked);
+    const taxed = lowerCostIncrease(ability);
+    if (!taxed.ok) return taxed;
+    const chosenOption: Condition = { kind: 'chosenOption', option };
+    return { ...taxed, value: taxed.value.map((a) => ({ ...a, condition: chosenOption })) };
+  }
   if (!statement.effects.every((e) => e.kind === 'pt' || e.kind === 'grantKeyword')) {
     return failure(ability);
   }
@@ -2131,6 +2213,19 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
       return {
         ok: true,
         value: [{ kind: 'static', static: { kind: 'playFromLinkedExile', byExiler: true } }],
+        rule: ability.rule,
+      };
+    }
+    // Kheru Mind-Eater (CR 607.2a, 406.3): "You may look at cards exiled with ~, and you may play lands and cast spells from among those cards."
+    if (first.mayLook === true) {
+      if (more.length > 0 || statement.condition !== undefined || statement.also !== undefined) {
+        return failure(ability);
+      }
+      const missing = missingFeatures(['ability:static', 'static:playFromLinkedExile']);
+      if (missing.length > 0) return failure(ability, missing);
+      return {
+        ok: true,
+        value: [{ kind: 'static', static: { kind: 'playFromLinkedExile', mayLook: true } }],
         rule: ability.rule,
       };
     }
@@ -2266,8 +2361,11 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   if (isGraveyardPlayStatic(first)) return lowerGraveyardPlayStatic(ability, ctx);
   // Stage P37 (D-180): lands that enter untapped, opponents that can't cast spells during your turn (with a condition, perhaps).
   if (isKorvoldStatic(first)) return lowerKorvoldStatic(ability, ctx);
+  // Infinite Reflection (CR 614.12): the creatures that enter as a copy of the enchanted one.
+  if (isEnterAsCopyOfEnchanted(first)) return lowerEnterAsCopyOfEnchanted(ability, ctx);
   // Stage P43 (D-193): damage that stays through cleanup steps.
   if (isKeepsDamage(first)) return lowerKeepsDamage(ability);
+  if (isKeepsCounters(first)) return lowerKeepsCounters(ability);
   // Group E1 (Dennick, Pious Apprentice, CR 115.1): cards in graveyards can't be targeted.
   if (isGraveyardUntargetable(first)) return lowerGraveyardUntargetable(ability);
   if (isAttachedUntargetable(first)) return lowerAttachedUntargetable(ability);
@@ -2300,6 +2398,37 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   }
   // Issue 145 (CR 702.144a, 702.51a, 613.1f): "Creature spells you cast have demonstrate."
   if (isSpellKeywordStatic(first)) return lowerSpellKeywordStatic(ability);
+  // Fist of Suns (CR 118.9): "You may pay {W}{U}{B}{R}{G} rather than pay the mana cost for spells you cast."
+  if (first.kind === 'manaAlternativeGrant') {
+    if (
+      more.length > 0 ||
+      ability.statement.condition !== undefined ||
+      ability.statement.also !== undefined ||
+      ability.statement.functionsIn !== undefined
+    ) {
+      return failure(ability);
+    }
+    const blocked = missingFeatures([
+      'ability:static',
+      'static:grantManaAlternative',
+      'castAlternative:manaGrant',
+    ]);
+    if (blocked.length > 0) return failure(ability, blocked);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'static',
+          static: {
+            kind: 'grantManaAlternative',
+            what: { controller: 'you' },
+            symbols: [...first.symbols],
+          },
+        },
+      ],
+      rule: ability.rule,
+    };
+  }
   // Issue 105 (Nissa, Worldsoul Speaker, CR 118.9, 107.14): "You may pay eight {E} rather than pay the mana cost for permanent spells you cast."
   if (first.kind === 'energyAlternative') {
     if (
@@ -2833,7 +2962,14 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     if (first.colors !== undefined) {
       return lowerColorCostReduction(ability, first.colors, first.payLife);
     }
-    return lowerCostReduction(ability, first.amount, ctx, first.inCommandZone, first.thisWay);
+    return lowerCostReduction(
+      ability,
+      first.amount,
+      ctx,
+      first.inCommandZone,
+      first.thisWay,
+      first.perChosenColor,
+    );
   }
   // "Equip abilities you activate that target enchanted creature cost {3} less to activate." (Danitha group 3, D-428, CR 601.2f, 602.2b, 702.6a).
   if (first.kind === 'abilityCostReduction')
@@ -3075,6 +3211,7 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     first.kind === 'grantActivatedAbilitiesOfTopCard' ||
     first.kind === 'opponentsCantCastSpells' ||
     first.kind === 'playersCantCastSpells' ||
+    first.kind === 'opponentsCantAttack' ||
     first.kind === 'castLimitPerTurn'
   ) {
     if (more.length > 0) return failure(ability);
@@ -3131,8 +3268,9 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     };
   }
   if (first.kind === 'noMaxHandSize') {
-    if (more.length > 0 || statement.subject.det !== 'you') return failure(ability);
-    return lowerNoMaximum(ability);
+    const { det } = statement.subject;
+    if (more.length > 0 || (det !== 'you' && det !== 'eachPlayer')) return failure(ability);
+    return lowerNoMaximum(ability, det === 'eachPlayer');
   }
   if (first.kind === 'maxHandSize') {
     if (more.length > 0 || statement.subject.det !== 'you') return failure(ability);
@@ -3176,6 +3314,7 @@ function lowerOwnStatic(
         | 'grantActivatedAbilitiesOfTopCard'
         | 'opponentsCantCastSpells'
         | 'playersCantCastSpells'
+        | 'opponentsCantAttack'
         | 'castLimitPerTurn';
     }
   >,
@@ -3211,9 +3350,19 @@ function lowerOwnStatic(
             kind: 'opponentsCantCastSpells',
             spells: spells.value,
             ...(effect.during === undefined ? {} : { during: effect.during }),
+            ...(effect.casters === undefined ? {} : { casters: effect.casters }),
           },
         },
       ],
+      rule: ability.rule,
+    };
+  }
+  if (effect.kind === 'opponentsCantAttack') {
+    // CR 101.2, 508.1c (Angelic Arbiter): a rule of the game about the opponents of the controller.
+    if (subject.det !== 'you' || ability.statement.condition !== undefined) return failure(ability);
+    return {
+      ok: true,
+      value: [{ kind: 'static', static: { kind: 'opponentsCantAttack', who: effect.who } }],
       rule: ability.rule,
     };
   }
@@ -3227,7 +3376,10 @@ function lowerOwnStatic(
       value: [
         {
           kind: 'static',
-          static: { kind: 'playersCantCastSpells', spells: { chosenCardType: true } },
+          static:
+            'during' in effect
+              ? { kind: 'playersCantCastSpells', spells: {}, during: effect.during }
+              : { kind: 'playersCantCastSpells', spells: { chosenCardType: true } },
         },
       ],
       rule: ability.rule,
@@ -3476,6 +3628,7 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:setPt',
   'static:castAsThoughFlash',
   'static:opponentsCantCastSpells',
+  'static:opponentsCantAttack',
   'static:playersCantCastSpells',
   'static:castLimitPerTurn',
   'static:takeFromLinkedExile',

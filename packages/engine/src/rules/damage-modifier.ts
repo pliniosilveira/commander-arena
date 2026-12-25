@@ -4,6 +4,7 @@
  */
 import type { ObjectId } from '../ids';
 import type { DamageRecipient } from '../state/combat-types';
+import type { GameObject, GameState } from '../state/types';
 import type { DamageBonus } from './damage-bonus';
 import type { DamageMill } from './damage-mill';
 import type { Redirect } from './damage-redirect';
@@ -15,6 +16,10 @@ export interface DamageEvent {
   readonly to: DamageRecipient;
   readonly amount: number;
   readonly combat: boolean;
+  /** The preventions that have already taken their counter for the damage dealt at the same time as this (CR 510.2); absent when it is dealt alone. */
+  readonly countersTaken?: ReadonlySet<string>;
+  /** Whether the counter can't be removed (`counter-lock.ts`, handed in by the damage routine: importing it where the event is settled would be a cycle). */
+  readonly counterLocked?: (state: GameState, obj: GameObject, counter: string) => boolean;
 }
 
 /** An effect that applies to a damage event and can be chosen as the next one to apply (CR 616.1). */

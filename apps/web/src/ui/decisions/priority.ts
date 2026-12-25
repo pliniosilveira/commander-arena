@@ -126,11 +126,12 @@ export function clickOutcome(
     // A loyalty ability is asked about even when it is the only one (D-203): the menu shows its cost, "+1", "\u22122", "0", and what it does.
     const card = index?.get(id);
     const loyalty = isLoyaltyItem(card, only);
-    // #40: an ability of a card in the hand (cycling) or in the graveyard (Unearth, Eternalize) is
+    // #40: an ability of a card in the hand (cycling), in the graveyard (Unearth, Eternalize) or in the command zone (Derevi) is
     // asked about even when it is the only thing to do: it costs the card or its place, and a stray
     // tap, for example on the opponent's turn when the card cannot be cast, must not use it.
     const fromCardZone =
-      (only.action.kind === 'activate' && (card?.zone === 'hand' || card?.zone === 'graveyard')) ||
+      (only.action.kind === 'activate' &&
+        (card?.zone === 'hand' || card?.zone === 'graveyard' || card?.zone === 'command')) ||
       (only.action.kind === 'activateAbility' && card?.zone === 'hand');
     return more.length === 0 &&
       !namedAlternativeOnly(decision, id) &&
@@ -162,14 +163,15 @@ export function clickOutcome(
       color: o.color,
       ...(o.combination === undefined ? {} : { combination: o.combination }),
       ...(o.extraColors === undefined ? {} : { extraColors: o.extraColors }),
-      label: manaChoiceLabel(
+      // CR 107.3 (Springjack Pasture): the choices differ by how many permanents "Sacrifice X ..." gives up.
+      label: `${manaChoiceLabel(
         o.abilityIndex,
         o.color,
         o.combination,
         o.extraColors,
         o.removed,
         o.forPlayer,
-      ),
+      )}${o.sacrificedMany === undefined ? '' : `, sacrificing ${o.sacrificedMany.length}`}`,
       life: lifeCostOf(index?.get(id), o.color, o.combination),
       ...(o.sacrifice === undefined
         ? {}

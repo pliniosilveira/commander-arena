@@ -104,6 +104,8 @@ export interface PlaceOptions {
   readonly commander?: boolean;
   /** For a commander: how many times it was already cast from the command zone (CR 903.8). */
   readonly casts?: number;
+  /** Counters, for example { '+1/+1': 2 }: on a permanent, or on a card in exile. */
+  readonly counters?: Readonly<Record<string, number>>;
 }
 
 /** Extra options for permanents. */
@@ -119,8 +121,6 @@ export interface PermanentOptions extends PlaceOptions {
   readonly faceDown?: true | 'morph' | 'disguise';
   /** Damage marked on it (CR 120.3). */
   readonly damage?: number;
-  /** Counters, for example { '+1/+1': 2 }. */
-  readonly counters?: Readonly<Record<string, number>>;
   /**
    * It entered the battlefield this turn: summoning sick (CR 302.6) until its controller's next
    * turn begins. Default false: it has been under its controller's control since their turn began.

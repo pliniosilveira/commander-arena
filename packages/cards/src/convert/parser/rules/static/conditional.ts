@@ -13,10 +13,12 @@ import { spellPhrase } from '../noun/phrases';
 import { defineRule, family } from '../registry';
 import { OTHER_PERMANENTS_ENTER_UNIT } from './archelos';
 import { SELF_BECOMES_UNIT } from './dragons';
+import { FOR_EACH_ASSIGN_AS_UNBLOCKED_UNIT } from './for-each-unblocked';
 import { endsInQuote, predicate, type StaticUnit, unit } from './grants';
 import { DAMAGE_NO_LIFE_LOSS_UNIT } from './hashaton-group-2';
 import { SELF_ISNT_CREATURE_UNIT } from './hofri';
 import { OPPONENTS_CANT_CAST_UNIT } from './korvold';
+import { PREVENT_CREATURE_COMBAT_UNIT } from './prevent-n';
 
 /** The conditions a static ability reads: counts of permanents, a commander, the life total, this permanent's tapped status. */
 const STATIC_CONDITIONS = [
@@ -35,6 +37,8 @@ const STATIC_CONDITIONS = [
   // Galactus (CR 201.2): "you control a creature named X".
   'condition.control-named',
   'condition.control-your-commander',
+  // Blood Baron of Vizkopa: both halves of one condition, before the single one, whose words are its start.
+  'condition.life-totals-both',
   'condition.life-total',
   // Blame Game deck, counting group (Anya, Merciless Angel).
   'condition.life-below-half-starting',
@@ -44,6 +48,8 @@ const STATIC_CONDITIONS = [
   // Guul Draz Specter (CR 402.1, 102.2, 611.3a): "an opponent has no cards in hand", some opponent's hand, counted on its own.
   'condition.opponent-has-cards-in-hand',
   'condition.this-tapped',
+  // Siege Behemoth (CR 506.4): "~ is attacking".
+  'condition.this-attacking',
   // Tromokratis (CR 506.4): "it's attacking or blocking".
   'condition.this-attacking-or-blocking',
   // Sanwell, Avenger Ace (CR 506.4, 615.1): "an artifact creature you control is attacking", read where the damage would be dealt.
@@ -51,6 +57,8 @@ const STATIC_CONDITIONS = [
   'condition.designation',
   // Nightkin Ambusher (CR 122.1i, 728.1, 508.5): "~ can't be blocked as long as defending player has a rad counter".
   'condition.has-rad-counter',
+  // Hooded Horror (CR 508.5, 509.1b): "defending player controls the most creatures or is tied for the most".
+  'condition.defending-player-most-creatures',
   // Stage P34 (D-152): the permanents that entered this turn.
   'condition.entered-this-turn',
   // Stage P37 (D-180): "~ is attached to a creature".
@@ -114,6 +122,8 @@ const STATIC_CONDITIONS = [
   'condition.life-gained-this-turn',
   // Agent Frank Horrigan (CR 508.1): "it attacked this turn".
   'condition.self-attacked-this-turn',
+  // Sword of the Paruns (CR 301.5a, 701.26): "As long as equipped creature is tapped, ...", a read of the permanent the source is attached to.
+  'condition.host-is-tapped',
   // Beast, Erudite Aerialist (CR 122.6, 611.3a): "you've put one or more +1/+1 counters on ~ this turn", a read of the turn log.
   'condition.you-put-counters-on-self-this-turn',
 ] as const;
@@ -302,6 +312,8 @@ const ANY_UNIT: Parser<StaticUnit> = choice(
   SELF_UNIT,
   GROUP_UNIT,
   EACH_UNIT,
+  // Siege Behemoth (CR 510.1c): "for each creature you control, you may have that creature assign its combat damage as though it weren't blocked".
+  FOR_EACH_ASSIGN_AS_UNBLOCKED_UNIT,
   PAIR_UNIT,
   PAIR_PLURAL_UNIT,
   // Stage P37 (D-180): "your opponents can't cast spells during your turn".
@@ -315,6 +327,8 @@ const ANY_UNIT: Parser<StaticUnit> = choice(
   CYCLING_REPLACEMENT_UNIT,
   // Archelos, Lagoon Mystic (CR 614.12): "other permanents enter tapped".
   OTHER_PERMANENTS_ENTER_UNIT,
+  // Thunderstaff (CR 615.1): "if a creature would deal combat damage to you, prevent 1 of that damage".
+  PREVENT_CREATURE_COMBAT_UNIT,
 );
 
 /**
@@ -550,6 +564,7 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
     'As long as you control a Zombie, other Zombies you control get +1/+1.',
     "As long as ~ is untapped, creatures can't attack you or planeswalkers you control unless their controller pays {2} for each of those creatures.",
     'As long as you have 30 or more life, ~ gets +3/+3 and has flying.',
+    'As long as you have 30 or more life and an opponent has 10 or less life, ~ gets +6/+6 and has flying.',
     // Stage P34 (D-152): the ability of a card in its owner's graveyard, and what ~ is while permanents entered this turn.
     'As long as this card is in your graveyard and you control a Mountain, creatures you control have haste.',
     'As long as this card is in your graveyard, creatures you control get +1/+0.',
@@ -577,12 +592,16 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
     "As long as you've cast a spell this turn, you may play cards from the top of your library.",
     // Dog Umbra (CR 611.3a, 702.89a): what applies while the condition does not hold, after "Otherwise,".
     "As long as another player controls enchanted creature, it can't attack or block. Otherwise, ~ has umbra armor.",
+    // Mirri, Weatherlight Duelist (CR 508.1c): a limit on attackers while the permanent is tapped.
+    'As long as ~ is tapped, no more than one creature can attack you each combat.',
     // Archelos, Lagoon Mystic (CR 614.12): a replacement effect of the permanent while it is tapped or untapped.
     'As long as ~ is tapped, other permanents enter tapped.',
     'As long as ~ is untapped, other permanents enter untapped.',
     // Pristine Angel (CR 702.16g, 702.16h): "it" is ~ after a condition about its tapped status; two protections.
     'As long as ~ is untapped, it has protection from artifacts and from each color.',
     'As long as ~ is tapped, it has flying.',
+    // Siege Behemoth (CR 506.4, 510.1c): while ~ is attacking, the permission of each creature its controller controls.
+    "As long as ~ is attacking, for each creature you control, you may have that creature assign its combat damage as though it weren't blocked.",
   ],
   rejects: [
     'As long as this card is in your graveyard and you control a Mountain, ~ gets +2/+2',
@@ -689,6 +708,21 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
       }
     }
     if (tildeGrave) return fail(ctx, at);
+    // Mirri, Weatherlight Duelist (CR 508.1c, 604.2): "As long as ~ is tapped, no more than one creature can attack you each combat."
+    const limit = family<IrStatic>('static', { only: ['static.combat-creature-limit'] })(ctx, at);
+    if (limit.ok) {
+      if (condition === undefined) return fail(ctx, at);
+      return {
+        ok: true,
+        value: {
+          ...limit.value,
+          condition,
+          span: { start: pos, end: limit.pos },
+          rule: 'static.conditional-prefix',
+        },
+        pos: limit.pos,
+      };
+    }
     const tax = family<IrStatic>('static', { only: ['static.attack-tax'] })(ctx, at);
     if (tax.ok) {
       if (condition === undefined) return fail(ctx, at);
@@ -790,6 +824,18 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
 });
 
 /**
+ * Balan, Wandering Knight: after "~ has double strike as long as two or more Equipment are attached to it", "it" is ~, not what an attachment is attached to.
+ */
+function ofSubject(condition: IrCondition, part: StaticUnit): IrCondition {
+  const test = condition.test;
+  if (part.noun.det !== 'self' || test.kind !== 'attachedCount' || test.onHost !== true) {
+    return condition;
+  }
+  const { onHost: _, ...own } = test;
+  return { ...condition, test: own };
+}
+
+/**
  * `static.conditional-suffix`: "~ gets +3/+3 as long as you have 30 or more life.", "~ has hexproof as long as it's
  * untapped.", "Dragons you control have flying as long as you control a Dragon.", "You may cast this card from your
  * graveyard as long as you control a Zombie." (CR 611.3a, 113.6b): one statement and its condition after it.
@@ -817,6 +863,7 @@ export const STATIC_CONDITIONAL_SUFFIX = defineRule<IrStatic>({
     '~ has flying if you control an artifact.',
     // Tromokratis (CR 506.4, 611.3a): "unless" is "as long as" negated.
     "~ has hexproof unless it's attacking or blocking.",
+    '~ has double strike as long as two or more Equipment are attached to it.',
   ],
   rejects: [
     '~ gets +3/+3 if you control a banana.',
@@ -867,7 +914,9 @@ export const STATIC_CONDITIONAL_SUFFIX = defineRule<IrStatic>({
             rule: 'static.conditional-suffix',
           }
         : read_condition;
-    const value = build('static.conditional-suffix', pos, end.pos, condition, [part]);
+    const value = build('static.conditional-suffix', pos, end.pos, ofSubject(condition, part), [
+      part,
+    ]);
     return value === null ? fail(ctx, pos) : { ok: true, value, pos: end.pos };
   },
 });

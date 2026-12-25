@@ -44,6 +44,7 @@ import { AMOUNT_TIMES_KICKED } from './kicked';
 import { KORVOLD_AMOUNT_RULES } from './korvold';
 import { LIFE_LOST_EACH_AMOUNT_RULES } from './life-lost-each';
 import { LOREHOLD_G2_AMOUNT_RULES } from './lorehold-g2';
+import { AMOUNT_WHERE_X_MANA_PAID } from './mana-paid';
 import { AMOUNT_FOR_EACH_COLOR_SPENT, AMOUNT_FOR_EACH_MANA_SPENT } from './mana-spent';
 import { MANA_VALUE_OF_TARGET_AMOUNT_RULES } from './mana-value-of-target';
 import { MUTATED_AMOUNT_RULES } from './mutated';
@@ -61,6 +62,8 @@ import { PLAYERS_WITH_COUNT_AMOUNT_RULES } from './players-with-count';
 import { POISON_COUNTERS_AMOUNT_RULES } from './poison-counters';
 import { QUANDRIX_G_AMOUNT_RULES } from './quandrix-g';
 import { RAD_AMOUNT_RULES } from './rad';
+import { REVEALED_CARD_AMOUNT_RULES } from './revealed-card';
+import { SAME_NAME_AS_EXILED_AMOUNT_RULES } from './same-name-as-exiled';
 import { SPELLS_CAST_EACH_AMOUNT_RULES } from './spells-cast-each';
 import { THAT_NUMBER_AMOUNT_RULES } from './that-number';
 import { THOSE_CARDS_VALUE_AMOUNT_RULES } from './those-cards-value';
@@ -620,6 +623,7 @@ export const AMOUNT_RULES = [
   ...GOADED_COUNT_AMOUNT_RULES,
   // Aetherdrift energy deck (issue 105): "where X is the amount of {E} paid this way".
   ...ENERGY_PAID_AMOUNT_RULES,
+  AMOUNT_WHERE_X_MANA_PAID,
   ...MANA_VALUE_OF_TARGET_AMOUNT_RULES,
   // Quandrix Unlimited deck, group G: "equal to the damage dealt" of a combat damage batch trigger.
   ...QUANDRIX_G_AMOUNT_RULES,
@@ -641,6 +645,7 @@ export const AMOUNT_RULES = [
   ...PLAYERS_WITH_COUNT_AMOUNT_RULES,
   ...OPPONENTS_BELOW_HALF_LIFE_AMOUNT_RULES,
   ...PLAYERS_LOST_AMOUNT_RULES,
+  ...SAME_NAME_AS_EXILED_AMOUNT_RULES,
   // Master's Councillors (CR 404.1): "for each graveyard with seven or more cards in it".
   ...GRAVEYARDS_WITH_AMOUNT_RULES,
   // Dark Matter Manipulator (CR 107.1a): "for every seven cards in your graveyard".
@@ -662,6 +667,7 @@ export const AMOUNT_RULES = [
   ...DAMAGE_TO_OPPONENTS_AMOUNT_RULES,
   // Mariposa Military Base, Vault 12: The Necropolis (CR 122.1i, 728.1).
   ...RAD_AMOUNT_RULES,
+  ...REVEALED_CARD_AMOUNT_RULES,
   // Lumbering Megasloth: "for each counter among players and permanents".
   ...COUNTERS_EVERYWHERE_AMOUNT_RULES,
   // Party (CR 700.8): "for each creature in your party".

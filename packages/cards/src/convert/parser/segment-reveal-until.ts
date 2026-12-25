@@ -13,6 +13,12 @@
 
 /** Three sentences that are one instruction. */
 export const REVEAL_UNTIL_TRIPLE_JOINS: readonly (readonly [RegExp, RegExp, RegExp])[] = [
+  // Oath of Druids (CR 115.1, 701.20a): the second and third sentences are about the player the first names (`effect.opponent-ahead-on-creatures-reveals`).
+  [
+    /(?:^|, )that player chooses target player who controls more creatures than they do and is their opponent\.$/i,
+    /^the first player may reveal cards from the top of their library until they reveal a creature card\.$/i,
+    /^if the first player does, that player puts that card onto the battlefield and all other cards revealed this way into their graveyard\.$/i,
+  ],
   [
     /^that player reveals cards from the top of their library until they reveal an? [^.]+ card\.$/i,
     /^put that card onto the battlefield under your control\.$/i,
@@ -36,6 +42,11 @@ export const REVEAL_UNTIL_TRIPLE_JOINS: readonly (readonly [RegExp, RegExp, RegE
  * is about what the first shuffled, so the two are one instruction (`effect.each-player-shuffles-owned-reveals-until`).
  */
 export const REVEAL_UNTIL_PAIR_JOINS: readonly (readonly [RegExp, RegExp])[] = [
+  // Divergent Transformations (CR 701.13, 701.20a): "For each of those creatures" is about the creatures the first sentence exiles (`effect.exile-targets-controllers-reveal-until`).
+  [
+    /^exile two target creatures\.$/i,
+    /^for each of those creatures, its controller reveals cards from the top of their library until they reveal a creature card, puts that card onto the battlefield, then shuffles the rest into their library\.$/i,
+  ],
   [
     /(?:^|, )each player shuffles all [a-z]+s they own into their library\.$/i,
     /^each player who shuffled an? nontoken [a-z]+ into their library this way reveals cards from the top of their library until they reveal an? [a-z]+ card, then puts that card onto the battlefield and the rest on the bottom of their library in a random order\.$/i,

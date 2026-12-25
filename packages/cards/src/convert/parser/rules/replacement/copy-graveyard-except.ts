@@ -114,6 +114,72 @@ export const REPLACEMENT_ENTERS_AS_COPY_GRAVEYARD_EXCEPT = defineRule<IrAbility>
   },
 });
 
+/**
+ * `replacement.enters-as-copy-graveyard-plain`: "You may have ~ enter as a copy of any creature card in a graveyard." (Body Double; CR 614.12, 707.2, 404.1): the plain form of the rule
+ * above, with no exception. "in a graveyard" is any player's graveyard, "in your graveyard" the controller's; the copy lasts for good.
+ */
+export const REPLACEMENT_ENTERS_AS_COPY_GRAVEYARD = defineRule<IrAbility>({
+  id: 'replacement.enters-as-copy-graveyard-plain',
+  family: 'replacement',
+  leading: ['you'],
+  cites: ['CR 614.12 (Replacement Effects)', 'CR 707.2 (Copying Objects)', 'CR 404.1 (Graveyard)'],
+  examples: [
+    'You may have ~ enter as a copy of any creature card in a graveyard.',
+    'You may have ~ enter as a copy of a creature card in a graveyard.',
+    'You may have ~ enter as a copy of any creature card in your graveyard.',
+  ],
+  rejects: [
+    'You may have ~ enter as a copy of any creature card in a graveyard',
+    "You may have ~ enter as a copy of any creature card in an opponent's graveyard.",
+    'You may have ~ enter as a copy of any creature card in a graveyard that was put there from the battlefield this turn.',
+    'You may have ~ enter as a copy of any creature card in a graveyard until end of turn.',
+    'You may have ~ enter as a copy of any creature card in a graveyard. Draw a card.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'replacement.enters-as-copy-graveyard-plain';
+    const head = pattern(/you may have ~ enter as a copy of (?:any|a) /iu)(ctx, pos);
+    if (!head.ok) return head;
+    const kind = spanned(choice(graveyardPhrase(false, 'inAny'), graveyardPhrase(false, 'in')))(
+      ctx,
+      head.pos,
+    );
+    if (!kind.ok) return kind;
+    const owner = kind.value.value.controller;
+    if (owner !== undefined && owner !== 'you') return fail(ctx, pos);
+    // "... that was put there from the battlefield this turn" is read only with the exception of `replacement.enters-as-copy-graveyard`.
+    if (kind.value.value.putFromBattlefieldThisTurn !== undefined) return fail(ctx, pos);
+    const end = literal('.')(ctx, kind.pos);
+    if (!end.ok) return end;
+    const span = { start: pos, end: end.pos };
+    const what: IrNoun = {
+      kind: 'noun',
+      det: 'a',
+      filter: kind.value.value,
+      upTo: false,
+      plural: false,
+      other: false,
+      span: kind.value.span,
+      rule: id,
+    };
+    const flag = { kind: 'flag' as const, value: true, span, rule: id };
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'entersAsCopy',
+      args: {
+        what,
+        duration: { kind: 'flag', value: false, span, rule: id },
+        fromGraveyard: flag,
+        ...(owner === undefined ? { anyGraveyard: flag } : {}),
+      },
+      optional: true,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: end.pos };
+  },
+});
+
 export const COPY_GRAVEYARD_EXCEPT_REPLACEMENT_RULES = [
   REPLACEMENT_ENTERS_AS_COPY_GRAVEYARD_EXCEPT,
+  REPLACEMENT_ENTERS_AS_COPY_GRAVEYARD,
 ].map(quietly);

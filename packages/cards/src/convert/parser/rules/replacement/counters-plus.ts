@@ -99,7 +99,7 @@ export const REPLACEMENT_COUNTERS_PLUS = defineRule<IrAbility>({
 /**
  * `replacement.counters-double`: "If one or more +1/+1 counters would be put on a creature you control, twice that many +1/+1 counters are put on that creature instead." (CR 614.1a,
  * 122.6, 614.5: each such effect applies once to one putting of counters, so two make four times as many). The permanents are the controller's own, as in
- * `replacement.counters-plus`. Not read: another kind of counter, another player's permanents, a group ("creatures you control"), "three times", another number ("that many plus
+ * `replacement.counters-plus`, or with no controller named every player's ("on a creature", Primal Vigor). Not read: another kind of counter, an opponent's permanents, a group ("creatures you control"), "three times", another number ("that many plus
  * one"), a missing "instead", a missing period, a condition, or more after the sentence.
  */
 export const REPLACEMENT_COUNTERS_DOUBLE = defineRule<IrAbility>({
@@ -117,6 +117,8 @@ export const REPLACEMENT_COUNTERS_DOUBLE = defineRule<IrAbility>({
     'If one or more +1/+1 counters would be put on a creature you control, twice that many +1/+1 counters are put on it instead.',
     'If one or more +1/+1 counters would be put on another creature you control, twice that many +1/+1 counters are put on that creature instead.',
     'If one or more +1/+1 counters would be put on a permanent you control, twice that many +1/+1 counters are put on that permanent instead.',
+    // Primal Vigor: no controller, so every player's.
+    'If one or more +1/+1 counters would be put on a creature, twice that many +1/+1 counters are put on that creature instead.',
   ],
   rejects: [
     'If one or more +1/+1 counters would be put on a creature you control, twice that many +1/+1 counters are put on that creature instead',
@@ -124,7 +126,7 @@ export const REPLACEMENT_COUNTERS_DOUBLE = defineRule<IrAbility>({
     'If one or more charge counters would be put on a creature you control, twice that many charge counters are put on that creature instead.',
     'If one or more counters would be put on a creature you control, twice that many counters are put on that creature instead.',
     'If one or more +1/+1 counters would be put on a creature an opponent controls, twice that many +1/+1 counters are put on that creature instead.',
-    'If one or more +1/+1 counters would be put on a creature, twice that many +1/+1 counters are put on that creature instead.',
+    'If one or more +1/+1 counters would be put on another creature, twice that many +1/+1 counters are put on that creature instead.',
     'If one or more +1/+1 counters would be put on creatures you control, twice that many +1/+1 counters are put on them instead.',
     'If one or more +1/+1 counters would be put on a creature you control, three times that many +1/+1 counters are put on that creature instead.',
     'If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead.',
@@ -145,8 +147,13 @@ export const REPLACEMENT_COUNTERS_DOUBLE = defineRule<IrAbility>({
     )(ctx, pos);
     if (!r.ok) return r;
     const [, what] = r.value;
-    // The permanents are the controller's own and one at a time: "a creature you control", not "a creature" or a count.
-    if (what.filter.controller !== 'you' || what.count !== undefined || what.plural) {
+    // One permanent at a time, the controller's own ("a creature you control") or any player's ("a creature", Primal Vigor), not a count or an opponent's.
+    const controller = what.filter.controller;
+    if (
+      (controller !== 'you' && (controller !== undefined || what.other)) ||
+      what.count !== undefined ||
+      what.plural
+    ) {
       return fail(ctx, pos);
     }
     const span = { start: pos, end: r.pos };

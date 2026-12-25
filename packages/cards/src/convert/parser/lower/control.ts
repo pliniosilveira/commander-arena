@@ -24,6 +24,7 @@ function durationOf(clause: IrClause): ControlDuration | null {
     case 'untilEndOfNextTurn':
       return 'untilEndOfYourNextTurn';
     case 'whileYouControlSelf':
+    case 'whileYouControlSelfAndTapped':
       return 'forAsLongAsYouControlThis';
     case 'whileSelfRemains':
       return 'forAsLongAsThisRemains';
@@ -52,6 +53,13 @@ export const GAIN_CONTROL: Lowering<IrClause, Effects> = {
       if (blocked.length > 0)
         return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
     }
+    const tapped = clause.duration?.scope === 'whileYouControlSelfAndTapped';
+    if (tapped) {
+      // CR 611.2b (Rubinia Soulsinger): "... and ~ remains tapped".
+      const blocked = missingFeatures(['ability:gainControlWhileTapped']);
+      if (blocked.length > 0)
+        return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
+    }
     const playerArg = clause.args.player;
     const player =
       playerArg === undefined
@@ -68,6 +76,7 @@ export const GAIN_CONTROL: Lowering<IrClause, Effects> = {
         objects,
         ...(player === undefined ? {} : { player: player.value }),
         duration,
+        ...(tapped ? { whileTapped: true as const } : {}),
       }),
       'objects',
       TRIGGER_SUBJECT,

@@ -3,17 +3,36 @@
  * static abilities on the battlefield. The abilities are read from the derived abilities of the permanents (CR 604.1), so a permanent that lost its abilities restricts nothing; the
  * creatures are matched as filters of the battlefield read for the controller of the permanent as "you", with the permanent as the source (CR 109.4).
  */
-import type { ObjectId } from '../ids';
+import type { ObjectId, SeatId } from '../ids';
 import type { AttackTarget } from '../state/combat-types';
-import { getObject, playerToLeftOf, playerToRightOf } from '../state/ops';
+import { getObject, getSeat, playerToLeftOf, playerToRightOf } from '../state/ops';
 import type { GameState } from '../state/types';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { defenderOf } from './defending';
 import { derive } from './derive';
+import { mayHaveStatic } from './printed-statics';
 import { hasRestriction } from './restrictions';
 import { matchesFilter } from './select';
 import { staticConditionHolds } from './static-conditions';
+
+/**
+ * CR 101.2, 508.1c (Angelic Arbiter, `opponentsCantAttack`): whether a permanent an opponent of `seat` controls stops every creature of `seat` from being declared as an
+ * attacker, because `seat` has cast a spell this turn (`spellsCastThisTurn`, countered ones too). A permanent that lost its abilities stops nobody (`derive`).
+ */
+export function attackForbiddenByOpponents(state: GameState, seat: SeatId): boolean {
+  if (getSeat(state, seat).spellsCastThisTurn === 0) return false;
+  for (const id of state.battlefield) {
+    const source = getObject(state, id);
+    if (controllerOf(state, source) === seat) continue;
+    if (!mayHaveStatic(state, source, 'opponentsCantAttack')) continue;
+    const bans = derive(state, source).abilities.some(
+      (a) => a.kind === 'static' && a.static.kind === 'opponentsCantAttack',
+    );
+    if (bans) return true;
+  }
+  return false;
+}
 
 /** The attack targets that `attacker` may not be declared attacking, among `targets`: the players and the planeswalkers of the controllers of the permanents that keep it off. */
 export function withoutBannedTargets(

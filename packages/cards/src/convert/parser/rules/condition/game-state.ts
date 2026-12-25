@@ -458,6 +458,42 @@ export const CONDITION_OPPONENT_HAS_MORE = defineRule<IrCondition>({
 });
 
 /**
+ * `condition.you-have-more-life`: "you have more life than an opponent" (Survival Cache; CR 102.2, 119.1): at least one opponent still in the game has less life than the controller of
+ * the ability, now. The engine's `amountIs` of `opponentsWithMore` life with `fewer`, at least 1.
+ */
+export const CONDITION_YOU_HAVE_MORE_LIFE = defineRule<IrCondition>({
+  id: 'condition.you-have-more-life',
+  family: 'condition',
+  leading: ['you'],
+  cites: ['CR 102.2 (Players)', 'CR 119.1 (Life)'],
+  examples: ['you have more life than an opponent'],
+  rejects: [
+    'you have more life than each opponent',
+    'you have more life than an opponent does',
+    'you have more life than a player',
+    'you have more cards in hand than an opponent',
+    'you have less life than an opponent',
+    'you have more life',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(pattern(/you have more life than an opponent(?![\p{L}\p{N}])(?!\s+does)/iu))(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: condition('condition.you-have-more-life', pos, r.pos, {
+        kind: 'amountIs',
+        amount: { kind: 'opponentsWithMore', stat: 'life', fewer: true, span: r.value.span },
+        compare: { cmp: 'atLeast', value: 1 },
+      }),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `condition.opponent-cards-in-graveyard`: "an opponent has seven or more cards in their graveyard" (Into the Story; CR 404.1, 102.2, 603.4): some opponent's graveyard holds that
  * many cards, each opponent's own graveyard counted on its own, now. The engine's `cardsInGraveyard` of `player: 'anOpponent'`. Not read: a kind of card ("creature cards"), "each
  * opponent", "your opponents have", the sum of the graveyards, "a player", a count of one or none, a trailing period.
@@ -502,6 +538,36 @@ export const CONDITION_OPPONENT_CARDS_IN_GRAVEYARD = defineRule<IrCondition>({
         kind: 'cardsInGraveyard',
         compare: r.value[1],
         player: 'anOpponent',
+      }),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `condition.no-cards-in-that-graveyard`: "no cards are in that graveyard" (Nezumi Graverobber; CR 404.1, 608.2c): the graveyard of the owner of the card an earlier sentence exiled
+ * from it. Lowered only after the exile of the one targeted graveyard card. Not read: a kind of card, a count, another graveyard, "there are".
+ */
+export const CONDITION_NO_CARDS_IN_THAT_GRAVEYARD = defineRule<IrCondition>({
+  id: 'condition.no-cards-in-that-graveyard',
+  family: 'condition',
+  leading: ['no'],
+  cites: ['CR 404.1 (Graveyard)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: ['no cards are in that graveyard'],
+  rejects: [
+    'no creature cards are in that graveyard',
+    'no cards are in your graveyard',
+    'no cards are in that library',
+    'there are no cards in that graveyard',
+    'no cards are in that graveyard.',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/no cards are in that graveyard(?![\p{L}\p{N}])/iu)(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: condition('condition.no-cards-in-that-graveyard', pos, r.pos, {
+        kind: 'noCardsInThatGraveyard',
       }),
       pos: r.pos,
     };
@@ -618,9 +684,11 @@ export const GAME_STATE_CONDITION_RULES = [
   CONDITION_AMOUNT_COUNT_ARE,
   CONDITION_AMOUNT_COUNT_BATTLEFIELD,
   CONDITION_OPPONENT_CARDS_IN_GRAVEYARD,
+  CONDITION_NO_CARDS_IN_THAT_GRAVEYARD,
   CONDITION_TOTAL_STAT,
   CONDITION_COUNTERS_AMONG,
   CONDITION_OPPONENT_HAS_MORE,
+  CONDITION_YOU_HAVE_MORE_LIFE,
 ];
 
 /** The conditions a sentence of a body may start with: "If you're the monarch, ..." (CR 608.2c). */

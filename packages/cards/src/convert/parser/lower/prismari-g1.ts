@@ -116,6 +116,33 @@ function atEndStep(action: 'sacrifice' | 'exile'): Lowering<IrClause, Effects> {
   };
 }
 
+/**
+ * "Sacrifice those creatures at the beginning of the next end step" (Wake the Dead, CR 603.7c): the delayed ability is about the creature cards the return just before put
+ * onto the battlefield (`moved`), so it is read only when that return was of target creature cards.
+ */
+const SACRIFICE_RETURNED_AT_END_STEP: Lowering<IrClause, Effects> = {
+  head: 'sacrificeReturnedAtEndStep',
+  id: 'lower.sacrifice-returned-at-end-step',
+  needs: ['effect:delayedTrigger', 'effect:sacrifice', 'selector:moved'],
+  lower(clause, ctx) {
+    const what = ctx.targets.find((t) => t.id === ctx.movedOnto)?.what;
+    if (ctx.tokensMade || what?.kind !== 'object' || what.filter.types?.[0] !== 'creature') {
+      return failure(clause);
+    }
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'delayedTrigger',
+          at: { step: 'endStep', whose: 'each' },
+          effect: { kind: 'sacrifice', objects: MOVED },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 /** "sacrifice those tokens": the tokens made, in the delayed sentence that waits for the end step. */
 function leave(action: 'sacrifice' | 'exile'): Lowering<IrClause, Effects> {
   return {
@@ -317,6 +344,7 @@ export const PRISMARI_G1_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EXILE_MADE_UNLESS_RING_BEARER,
   GRANT_TO_MADE,
   atEndStep('sacrifice'),
+  SACRIFICE_RETURNED_AT_END_STEP,
   atEndStep('exile'),
   leave('sacrifice'),
   leave('exile'),

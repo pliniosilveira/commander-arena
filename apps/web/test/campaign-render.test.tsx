@@ -156,7 +156,7 @@ describe('the list', () => {
 });
 
 describe('a new campaign', () => {
-  test('the deck, the three lengths and the request', () => {
+  test('the deck, the three lengths, how often it fights and the request', () => {
     const decks = [
       { id: 'saved:1', name: 'Sea Deck', commander: 'Synthetic Wanderer' },
     ] as unknown as DeckChoice[];
@@ -166,8 +166,12 @@ describe('a new campaign', () => {
     expect(out).not.toContain('Sea Deck');
     expect(out).toContain('never changes your deck');
     expect(out).toContain('<strong>Short</strong>');
-    expect(out).toContain('5 to 10 battles, about 100 scenes');
-    expect(out).toContain('10 to 20 battles, about 250 scenes');
+    expect(out).toContain('about 100 scenes');
+    expect(out).toContain('about 250 scenes');
+    // The battles of the length picked, short at first.
+    expect(out).toContain('every 10 scenes, about 3 in all');
+    expect(out).toContain('every 5 scenes, about 6 in all');
+    expect(out).toContain('every 3 scenes, about 10 in all');
     // Nothing to send before the player writes their request.
     expect(out).toMatch(/disabled=""[^>]*>Ask Claude for a plan/);
   });
@@ -183,6 +187,7 @@ describe('the plan', () => {
     expect(out).toContain('<p>A bell rings under the sea.</p><p>The city above goes quiet.</p>');
     expect(out).toContain('3 battles in about 30 scenes');
     expect(out).toContain('about 83¢ for 30 scenes');
+    expect(out).toContain('building 3 enemy decks');
     expect(out).toContain('Accept this plan and begin');
     expect(out).not.toContain('harbor master');
   });

@@ -270,6 +270,9 @@ function walkEffect(
         walkEffect(effect.ifPaid, `${path}.then`, out, targets, moved, subject);
       }
       return;
+    case 'payTogether':
+      walkEffect(effect.after, `${path}.after`, out, targets, moved, subject);
+      return;
     case 'mayPay':
       // CR 702.101a (D-120): paid as Ward's cost is (rules/pay-unless.ts): mana, life and (Lorehold group 1, "you may pay {1} and discard a card") discarding cards, no X.
       // D-364: the life may be an amount, worked out as the instruction resolves (`rules/life-amounts.ts`).
@@ -856,6 +859,7 @@ function triggerSubjectFilter(t: Trigger): ObjectFilter | null {
   switch (t.kind) {
     case 'entersBattlefield':
     case 'dies':
+    case 'destroyedByEffect':
     case 'attacks':
     case 'becomesTapped':
     case 'becomesUntapped':
@@ -1192,7 +1196,10 @@ function walkAbility(
           `${path}.keyword.cost`,
           out,
           // CR 702.33a, 118.8, 701.21a: a plain kicker may sacrifice one permanent ("Kicker—Sacrifice a creature."), chosen as the cost is paid.
-          a.keyword.kind === 'kicker' ? ['mana', 'payLife', 'sacrifice'] : ['mana', 'payLife'],
+          // CR 702.33a, 118.3, 701.26a: or tap an untapped permanent ("Kicker—Tap an untapped Vampire you control.").
+          a.keyword.kind === 'kicker'
+            ? ['mana', 'payLife', 'sacrifice', 'tapPermanents']
+            : ['mana', 'payLife'],
           a.keyword.kind === 'kicker' && a.keyword.xNotZero === true,
         );
       } else if (a.keyword.kind === 'kickerAndOr') {
@@ -1203,6 +1210,9 @@ function walkAbility(
       } else if (a.keyword.kind === 'outlast') {
         // CR 702.107a: the mana part of the cost; the {T} is the engine's own.
         activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
+      } else if (a.keyword.kind === 'reinforce') {
+        // CR 702.77a: paid like any activation cost; only mana and life are run, as for Cycling.
+        activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana', 'payLife']);
       } else if (a.keyword.kind === 'typecycling' || a.keyword.kind === 'transmute') {
         // CR 702.29e, 702.53a: paid like any activation cost, as for Cycling.
         activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana', 'payLife']);
@@ -1265,8 +1275,14 @@ function walkAbility(
         // CR 702.27a: the buyback cost, an additional cost paid as the spell is cast; mana only, no X (Galadriel group 3).
         activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
       } else if (a.keyword.kind === 'suspend') {
-        // CR 702.62a: paid as the special action is taken (rules/special-actions.ts); mana only, no X (D-128).
-        activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
+        // CR 702.62a: paid as the special action is taken (rules/special-actions.ts); mana only (D-128). CR 107.3d: "Suspend X" announces the {X} then.
+        activationCostIssues(
+          a.keyword.cost,
+          `${path}.keyword.cost`,
+          out,
+          ['mana'],
+          a.keyword.count === 'X',
+        );
       } else if (a.keyword.kind === 'encore') {
         // CR 702.141a: paid like any activation cost from the graveyard; mana only (D-185).
         activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
@@ -1495,6 +1511,22 @@ export function unsupportedFeatureIssues(def: CardDefinition): AstIssue[] {
       out.push({
         path: `${base}.abilities`,
         message: 'more than one kicker or multikicker ability is not implemented by the engine yet',
+      });
+    }
+    // CR 118.3: one tap of permanents is paid per cast, so a kicker that taps is not run beside another tap cost of the spell.
+    const kickerTaps = kickers.some(
+      (a) =>
+        a.kind === 'keyword' &&
+        a.keyword.kind === 'kicker' &&
+        a.keyword.cost.some((c) => c.kind === 'tapPermanents'),
+    );
+    const otherTap = [...(face.additionalCosts ?? []), ...(face.alternativeCosts ?? [])].some(
+      (c) => c.kind === 'tapPermanents',
+    );
+    if (kickerTaps && otherTap) {
+      out.push({
+        path: `${base}.abilities`,
+        message: 'a kicker that taps beside another tap cost of the spell is not implemented yet',
       });
     }
     // CR 702.27a (Galadriel group 3): one buyback question and cost: one instance is run.

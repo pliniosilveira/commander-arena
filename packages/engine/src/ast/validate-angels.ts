@@ -363,6 +363,7 @@ export function checkAngelsTrigger(t: Trigger, path: string, out: AstIssue[]): b
               f.attackingOrBlocking !== undefined ||
               f.blocking !== undefined ||
               f.blockingAttached !== undefined ||
+              f.blockedBySource !== undefined ||
               f.unblocked !== undefined,
           )
         ) {
@@ -547,6 +548,13 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
       } else {
         checkReplacementToken(r.token, `${path}.token`, out);
       }
+      // CR 614.1a, 111.2: only a doubling replaces the creation of every player's tokens.
+      {
+        const every: unknown = (r as { everyPlayer?: unknown }).everyPlayer;
+        if (every !== undefined && (every !== true || r.mode !== 'double')) {
+          issue(out, `${path}.everyPlayer`, 'everyPlayer is true, for a doubling');
+        }
+      }
       return true;
     case 'othersEnterWithCounters':
       checkEnteringFilter(r.what, `${path}.what`, out);
@@ -664,6 +672,10 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
           "the order of the cards put on the bottom is 'random' or absent",
         );
       }
+      return true;
+    case 'othersEnterAsCopyOfAttached':
+      // CR 614.12 (Infinite Reflection): the permanent that enters is read as it would be on the battlefield.
+      checkEnteringFilter(r.what, `${path}.what`, out);
       return true;
     case 'groupEntersUntapped':
     case 'groupEntersTapped':
@@ -824,6 +836,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
           'dealtToYourOther',
           'dealtToYour',
           'dealtToYouOnly',
+          'dealtByYourSpellsToOpponents',
         ])
       ) {
         issue(out, `${path}.events`, `unknown events ${JSON.stringify(s.events)}`);
@@ -868,6 +881,16 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
         }
       }
       if (s.sources !== undefined) checkPreventionSources(s.sources, `${path}.sources`, out);
+      if (s.perPrevented !== undefined) {
+        // CR 615.5: one token of a plain kind for each 1 damage prevented.
+        checkReplacementToken(s.perPrevented.token, `${path}.perPrevented.token`, out);
+        if (s.perPrevented.token.kind === 'custom' && s.perPrevented.token.ptAmount !== undefined) {
+          issue(out, `${path}.perPrevented.token.ptAmount`, 'the token has no computed size');
+        }
+        if (s.countersPrevented !== undefined) {
+          issue(out, `${path}.perPrevented`, 'name one additional effect for the prevented damage');
+        }
+      }
       if (s.countersPrevented !== undefined) {
         if (!isOneOf(s.countersPrevented, ['+1/+1', '-1/-1'])) {
           issue(
@@ -896,6 +919,8 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
     case 'cantLoseGame':
     case 'opponentsMustAttack':
     case 'opponentsCantWin':
+    case 'cantWinGame': // CR 104.2b: no field
+    case 'opponentsCantLose': // CR 104.3: no field
     case 'opponentsSkipExtraTurns': // CR 614.10: no field
     case 'playersSkipExtraTurns': // CR 614.10: no field
     case 'skipsDrawStep': // CR 614.10, 504.1: no field
@@ -921,7 +946,8 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       }
       if (
         s.against !== undefined &&
-        ((s.against !== 'this' && s.against !== 'yourPlaneswalkers') || s.what !== 'attack')
+        ((s.against !== 'this' && s.against !== 'you' && s.against !== 'yourPlaneswalkers') ||
+          s.what !== 'attack')
       ) {
         issue(
           out,
@@ -972,11 +998,30 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       }
       return true;
     case 'cantActivateLoyaltyAbilities':
+    case 'instantSpeedEquip':
     case 'damageCantBePrevented':
     case 'damageAsThoughWither':
     case 'damageNoLifeLoss':
     case 'controlOpponentsSearching':
     case 'opponentSearchExiles':
+      return true;
+    case 'entersDontTrigger':
+      checkFilter(s.filter, `${path}.filter`, out);
+      if (filterSome(s.filter, (f) => f.zone !== undefined || f.stackKind !== undefined)) {
+        issue(
+          out,
+          `${path}.filter`,
+          'the permanents are battlefield permanents: no zone or stackKind',
+        );
+      }
+      return true;
+    case 'cantSearchLibraries':
+      if (
+        s.ignore !== undefined &&
+        (s.ignore.length === 0 || s.ignore.some((c) => c.kind !== 'mana'))
+      ) {
+        issue(out, `${path}.ignore`, 'the cost to ignore the effect is one or more mana costs');
+      }
       return true;
     case 'opponentSearchTopOnly':
       if (!isCount(s.count) || s.count < 1) {

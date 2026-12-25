@@ -19,6 +19,7 @@
  *   and gives the opponent the card for nothing otherwise. The question that follows (cast it for the miracle cost?) is answered as
  *   Madness's is: yes when the card is worth casting.
  */
+
 import {
   type Action,
   type ConfirmOptionalDecision,
@@ -27,6 +28,7 @@ import {
   type ObjectView,
   type PriorityDecision,
 } from '@commander-arena/engine';
+import { SUSPEND_X_WANTED } from './casual-suspend-x';
 import { findObject, manaValueOf } from './casual-view';
 
 /** Whether the card has madness (its rules text says so). */
@@ -137,7 +139,12 @@ export function chooseSpecialAction(
       // Permanents first, then the fewest time counters, then the biggest card.
       candidates.push({
         action: { kind: 'suspend', object: o.object },
-        rank: [permanent ? 0 : 1, special?.counters ?? 99, -manaValueOf(card)],
+        rank: [
+          permanent ? 0 : 1,
+          // "Suspend X" ranks as the X this agent announces (`casual-x.ts`).
+          special?.counters === 'X' ? SUSPEND_X_WANTED : (special?.counters ?? 99),
+          -manaValueOf(card),
+        ],
       });
     } else if (o.kind === 'plot' && card.zone === 'library') {
       // CR 702.170f (Fblthp, Lost on the Range): plotting the top card of the library is a card more, cast free from a later turn; the cheaper of its plot costs first, after the

@@ -27,6 +27,13 @@ export function keepsDamage(state: GameState, obj: GameObject): boolean {
   );
 }
 
+/** "Counters remain on ~ as it moves" (`keepsCounters`): the abilities it has now, in the zone it is in, so one that lost its abilities keeps nothing (CR 613.1f). */
+export function keepsCounters(state: GameState, obj: GameObject): boolean {
+  return derive(state, obj).abilities.some(
+    (a) => a.kind === 'static' && a.static.kind === 'keepsCounters',
+  );
+}
+
 /**
  * The maximum hand size of `seat` (CR 402.2), or null when they have none, so they discard nothing as cleanup begins (CR 514.1). It is seven
  * (`settings.maxHandSize`, or the seat's own `handSizeMax`) unless an effect changes it: "You have no maximum hand size" and "Your maximum hand size is
@@ -54,15 +61,17 @@ export function maximumHandSizeOf(state: GameState, seat: SeatId): number | null
   const granted = anyGrantsStatic(state, 'noMaximumHandSize');
   for (const id of state.battlefield) {
     const obj = getObject(state, id);
-    if (controllerOf(state, obj) !== seat) continue;
+    const theirs = controllerOf(state, obj) === seat;
     const none = mayHaveStatic(state, obj, 'noMaximumHandSize') || granted;
-    const sized = mayHaveStatic(state, obj, 'maximumHandSize');
+    const sized = theirs && mayHaveStatic(state, obj, 'maximumHandSize');
     if (!none && !sized) continue;
     if (latest !== null && obj.timestamp < latest.at) continue;
     for (const a of derive(state, obj).abilities) {
       if (a.kind !== 'static') continue;
-      if (a.static.kind === 'noMaximumHandSize') latest = { at: obj.timestamp, size: null };
-      else if (a.static.kind === 'maximumHandSize') {
+      // "Players have no maximum hand size" (CR 402.2) is every player's; "You ..." and "Your maximum hand size is ..." are the controller's.
+      if (a.static.kind === 'noMaximumHandSize' && (theirs || a.static.everyPlayer === true))
+        latest = { at: obj.timestamp, size: null };
+      else if (theirs && a.static.kind === 'maximumHandSize') {
         latest = { at: obj.timestamp, size: a.static.size };
       }
     }

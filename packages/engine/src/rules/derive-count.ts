@@ -16,7 +16,7 @@
  * It must not import `derive`: `derive` depends on this file.
  */
 import type { Ability, DefinedPtAmount, Keyword, ObjectFilter, StaticPtAmount } from '../ast/types';
-import { type Color, isPermanentType } from '../characteristics';
+import { type CardType, type Color, isPermanentType } from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
 import { manaValue } from '../mana';
 import { definitionOf, getSeat, objectsInZone, opponentsOf } from '../state/ops';
@@ -407,21 +407,51 @@ function greatestPrintedPowerFor(
 
 /**
  * CR 607.2a, 208.1 (Drach'Nyen): "the exiled card's power": the total printed power of the cards the permanent `source` exiled with its linked ability that are still in exile (the
- * total when a copied ability exiled several). A card with no power counts 0; a `*` is what the card's own characteristic-defining ability gives (CR 604.3).
+ * total when a copied ability exiled several). A card with no power counts 0; a `*` is what the card's own characteristic-defining ability gives (CR 604.3). `stat` reads the
+ * toughness instead, and `creatureCards` leaves out a card that is not a creature card (Phyrexian Ingester).
  */
-function linkedExilePowerFor(state: GameState, source: GameObject): number {
+function linkedExilePowerFor(
+  state: GameState,
+  source: GameObject,
+  stat: 'power' | 'toughness' = 'power',
+  creatureCards = false,
+): number {
   let total = 0;
   for (const id of source.linkedExile ?? []) {
     const obj = state.objects[id];
     if (obj === undefined || obj.zone !== 'exile') continue;
     const values = textValuesOf(state, obj);
-    const printed = values.characteristics.power;
+    if (creatureCards && !values.characteristics.types.includes('creature')) continue;
+    const printed = values.characteristics[stat];
     total +=
       printed === '*'
-        ? (characteristicPtOf(state, obj, values.abilities)?.power ?? 0)
+        ? (characteristicPtOf(state, obj, values.abilities)?.[stat] ?? 0)
         : (printed ?? 0);
   }
   return total;
+}
+
+/**
+ * CR 201.2, 607.2a (Strata Scythe): the permanents of `cardType` named as a card the permanent `source` exiled with its linked ability that is still in exile, 0 with none. The name is the
+ * copiable one (layers 1 and 3, never layer 7), so it cannot loop (CR 613.8); a face-down permanent has no name.
+ */
+function linkedExileNameCountFor(state: GameState, source: GameObject, cardType: CardType): number {
+  const names = new Set<string>();
+  for (const id of source.linkedExile ?? []) {
+    const obj = state.objects[id];
+    if (obj === undefined || obj.zone !== 'exile') continue;
+    const name = textValuesOf(state, obj).characteristics.name;
+    if (name !== '') names.add(name);
+  }
+  if (names.size === 0) return 0;
+  return state.battlefield.filter((id) => {
+    const obj = state.objects[id];
+    return (
+      obj !== undefined &&
+      names.has(textValuesOf(state, obj).characteristics.name) &&
+      typeViewOf(state, obj).types.includes(cardType)
+    );
+  }).length;
 }
 
 /**
@@ -664,7 +694,10 @@ export function staticAmountOf(
     return countersAmongForSource(state, amount.filter, amount.counter, source);
   if (amount.kind === 'greatestPowerAmong')
     return greatestPrintedPowerFor(state, amount.filter, source);
-  if (amount.kind === 'linkedExilePower') return linkedExilePowerFor(state, source);
+  if (amount.kind === 'linkedExilePower')
+    return linkedExilePowerFor(state, source, amount.stat, amount.creatureCards === true);
+  if (amount.kind === 'linkedExileNameCount')
+    return linkedExileNameCountFor(state, source, amount.cardType);
   if (amount.kind === 'linkedExileManaValue') return linkedExileManaValueFor(state, source);
   if (amount.kind === 'greatestManaValueAmong')
     return greatestManaValueAmongForSource(state, amount.filter, source, amount.also);

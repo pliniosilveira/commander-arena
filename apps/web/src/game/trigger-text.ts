@@ -481,6 +481,18 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       const what = subjectPhrase(trigger.what, ctx);
       return what === null ? null : `Whenever ${what} dies`;
     }
+    case 'destroyedByEffect': {
+      // CR 701.8a: the spell or ability of that player destroyed it.
+      const what = subjectPhrase(trigger.what, ctx);
+      if (what === null) return null;
+      const whose =
+        trigger.by === 'you'
+          ? 'a spell or ability you control'
+          : trigger.by === 'opponent'
+            ? 'a spell or ability an opponent controls'
+            : 'a spell or ability';
+      return `Whenever ${whose} destroys ${what}`;
+    }
     case 'attacks': {
       const what = subjectPhrase(trigger.what, ctx);
       if (what === null) return null;
@@ -580,12 +592,17 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'scries':
       // D-513 (CR 701.22): once each time the player scries.
       return `Whenever ${trigger.who === 'you' ? 'you scry' : `${BY_WORDS[trigger.who]} scries`}`;
+    case 'ownShuffle':
+      // CR 701.24 (Widespread Panic).
+      return 'Whenever a spell or ability causes its controller to shuffle their library';
     case 'surveils':
       // CR 701.25 (Galadriel group 1): once each time the player surveils.
       return `Whenever ${trigger.who === 'you' ? 'you surveil' : `${BY_WORDS[trigger.who]} surveils`}${trigger.firstEachTurn === true ? ' for the first time each turn' : ''}`;
     case 'removesCounterWhileExiled':
       // CR 122.1, 702.62a (Watcher of Hours): the card's own ability, from exile.
-      return `Whenever you remove a ${trigger.counter} counter from this card while it's exiled`;
+      return trigger.byAnyone === true
+        ? `Whenever a ${trigger.counter} counter is removed from this card while it's exiled`
+        : `Whenever you remove a ${trigger.counter} counter from this card while it's exiled`;
     case 'votingFinished':
       // CR 701.38a (Erestor of the Council): once each time every player has voted in a vote.
       return 'Whenever players finish voting';
@@ -950,12 +967,14 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
             : 'you play';
       const from =
         trigger.fromLinkedExile === true ? ' from among the cards exiled with this permanent' : '';
+      if (trigger.landsOnly === true) return `Whenever ${who} a land${from}`;
       return trigger.minCardTypes === undefined || trigger.minCardTypes <= 1
         ? `Whenever ${who} a card${from}`
         : `Whenever ${who} a card with ${trigger.minCardTypes} or more card types${from}`;
     }
     case 'losesGame':
       // CR 104.3 (Share the Spoils): once each time the player loses the game.
+      if (trigger.who === 'enchantedPlayer') return 'When enchanted player loses the game';
       return `Whenever ${trigger.who === 'you' ? 'you lose' : `${BY_WORDS[trigger.who]} loses`} the game`;
     case 'cycled':
       // D-179 (CR 702.29c): the card that was cycled.

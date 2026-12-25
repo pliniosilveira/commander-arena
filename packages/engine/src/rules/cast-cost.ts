@@ -38,7 +38,7 @@ import type {
   LifeColorReduction,
   StackData,
 } from '../state/types';
-import { grantedBlitzOf, grantedEnergyOf, grantedEvokeOf } from './alt-cost-grant';
+import { grantedBlitzOf, grantedEnergyOf, grantedEvokeOf, grantedManaOf } from './alt-cost-grant';
 import {
   altExileOf,
   alternativeOf,
@@ -243,6 +243,7 @@ export function alternativeOfStack(
   if (stack?.free === true) return 'free';
   if (stack?.lifeForMana === true) return 'lifeForMana';
   if (stack?.energyGrant !== undefined) return 'energyGrant';
+  if (stack?.manaGrant !== undefined) return 'manaGrant';
   return stack?.alt;
 }
 
@@ -353,7 +354,14 @@ function reductionFor(
       ...(assumed === undefined ? {} : { spellTargetsAssumed: assumed }),
     };
     if (!matchesFilter(state, spell, { ...source.spells, zone: 'stack' }, ctx)) continue;
-    total += amountOf(state, source.amount, ctx, []);
+    // CR 105.2, 607.2d: "for each of the chosen colors it is": the colors the spell has among those the permanent chose.
+    const times =
+      source.perChosenColor === true
+        ? (source.object.chosen?.colors ?? []).filter((c) =>
+            matchesFilter(state, spell, { zone: 'stack', colors: [c] }, ctx),
+          ).length
+        : 1;
+    total += times * amountOf(state, source.amount, ctx, []);
   }
   // Issue 121: "The next instant or sorcery spell you cast this turn costs {X} less to cast" (`nextSpellModifier`).
   total += nextSpellReduction(state, seat, spell);
@@ -677,24 +685,27 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
         payInstead === undefined
         ? []
         : manaSymbolsOf(payInstead)
-      : flashback !== null
-        ? // CR 107.3a: a cost equal to the mana cost has the X of it; a printed flashback cost is paid with its own {X}, if it has one (Devil's Play), as announced.
-          withX(manaSymbolsOf(flashback), x)
-        : requestDownBy !== null && named !== null
-          ? // CR 702.37a, 702.37c, 702.168a: a card cast face down pays {3} rather than its mana cost; the morph or disguise cost on the card is what turns it face up.
-            ['3']
-          : named !== null
-            ? // D-274: the X of a miracle cost is the announced one (every other named alternative has none).
-              // CR 118.7a, 107.3a: a miracle cost "equal to its mana cost reduced by {4}" takes the generic mana off the cost with its X announced.
-              miracleGrant !== null
-              ? miracleGrant.cost !== undefined
-                ? // CR 118.9, 202.1: a miracle cost of its own is paid as it is; {0} is nothing to pay (as a free cast's), not a symbol to spend mana on.
-                  manaSymbolsOf(named).filter((s) => s !== '0')
-                : reduceGeneric(withX(manaSymbolsOf(named), x), miracleGrant.reduce)
-              : withX(manaSymbolsOf(named), x)
-            : fromGraveyard !== null
-              ? manaSymbolsOf(fromGraveyard)
-              : withX(face?.manaCost ?? [], x);
+      : alternative === 'manaGrant'
+        ? // CR 118.9, 107.3b (Fist of Suns): the mana the permanent names, with no {X}.
+          [...(grantedManaOf(state, seat, spell, zone) ?? [])]
+        : flashback !== null
+          ? // CR 107.3a: a cost equal to the mana cost has the X of it; a printed flashback cost is paid with its own {X}, if it has one (Devil's Play), as announced.
+            withX(manaSymbolsOf(flashback), x)
+          : requestDownBy !== null && named !== null
+            ? // CR 702.37a, 702.37c, 702.168a: a card cast face down pays {3} rather than its mana cost; the morph or disguise cost on the card is what turns it face up.
+              ['3']
+            : named !== null
+              ? // D-274: the X of a miracle cost is the announced one (every other named alternative has none).
+                // CR 118.7a, 107.3a: a miracle cost "equal to its mana cost reduced by {4}" takes the generic mana off the cost with its X announced.
+                miracleGrant !== null
+                ? miracleGrant.cost !== undefined
+                  ? // CR 118.9, 202.1: a miracle cost of its own is paid as it is; {0} is nothing to pay (as a free cast's), not a symbol to spend mana on.
+                    manaSymbolsOf(named).filter((s) => s !== '0')
+                  : reduceGeneric(withX(manaSymbolsOf(named), x), miracleGrant.reduce)
+                : withX(manaSymbolsOf(named), x)
+              : fromGraveyard !== null
+                ? manaSymbolsOf(fromGraveyard)
+                : withX(face?.manaCost ?? [], x);
   // CR 118.6, 118.6a: the cost is the mana cost (no alternative cost was applied) and the card has none: an unpayable cost, which no increase or additional cost makes payable.
   const unpayable =
     face !== null &&
@@ -702,6 +713,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     alternative !== 'free' &&
     alternative !== 'lifeForMana' &&
     alternative !== 'energyGrant' &&
+    alternative !== 'manaGrant' &&
     flashback === null &&
     named === null &&
     fromGraveyard === null;
@@ -884,7 +896,8 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
         filter: c.filter,
         ...(c.linked === true ? { linked: true as const } : {}),
       };
-    } else if (c.kind === 'exileFromGraveyard') {
+    } else if (c.kind === 'exileFromGraveyard' && c.countX !== true) {
+      // "Exile X cards from your graveyard" (CR 107.3a) is counted with the other X cards below (`perX.exile`).
       exileGraveyard = {
         filter: c.filter,
         count: c.count,
@@ -1028,6 +1041,11 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   // CR 702.34a, 107.3a, 601.2b: "Flashback—..., Exile X cards from your graveyard" exiles the X announced, besides what an escape cost or a permission asks.
   const exile =
     (alternative === 'escape' ? (escapeCost?.exile ?? 0) : permissionExile) + (perX.exile ?? 0) * x;
+  // CR 702.33a, 118.3, 701.26a: "Kicker—Tap an untapped Vampire you control." taps them as an additional cost, chosen once the mana is paid.
+  const kickerTap = kicker?.find((c) => c.kind === 'tapPermanents') ?? null;
+  if (kickerTap?.kind === 'tapPermanents') {
+    additionalTap = { filter: kickerTap.filter, count: kickerTap.count };
+  }
   // D-149: a `tapPermanents` alternative cost also taps that many untapped permanents the caster controls.
   const tapAlt = alternative === 'tapPermanents' ? alternativeOf(face, 'tapPermanents') : null;
   // CR 702.120a, 118.3 (Collective Effort): "Escalate—Tap an untapped creature you control." taps that many permanents once for each mode chosen beyond the first.

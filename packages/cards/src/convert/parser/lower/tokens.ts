@@ -62,6 +62,24 @@ export function lowerTokenAbility(
   /** An Aura or Equipment token's own static ability about what it is attached to (Preston Garvey: an ability it gives, CR 303.4, 613.1f; Moira Brown: +N/+N, CR 301.5, 613.4c). */
   attachedStatics = false,
 ): LowerResult<Ability> {
+  const lowered = lowerTokenAbilities(quoted, types, subtypes, ctx, attachedStatics);
+  if (!lowered.ok) return lowered;
+  const [only, ...more] = lowered.value;
+  if (only === undefined || more.length > 0) return failure(quoted);
+  return { ok: true, value: only, rule: quoted.rule };
+}
+
+/**
+ * The abilities one quoted text makes for a token. More than one only for an attached static of an Equipment token that says two things ("Equipped creature gets +5/+5 and has double
+ * strike", Nahiri, the Lithomancer): each is one static ability about the creature it is attached to.
+ */
+export function lowerTokenAbilities(
+  quoted: IrQuotedAbility,
+  types: readonly string[],
+  subtypes: readonly string[],
+  ctx: LowerContext,
+  attachedStatics = false,
+): LowerResult<readonly Ability[]> {
   const inner = quoted.ability;
   if (
     inner.kind !== 'activated' &&
@@ -91,7 +109,16 @@ export function lowerTokenAbility(
   if (lowered === null) return failure(quoted);
   if (!lowered.ok) return failure(quoted, lowered.needs);
   const [only, ...more] = lowered.value;
-  if (only === undefined || more.length > 0) return failure(quoted);
+  if (only === undefined) return failure(quoted);
+  if (more.length > 0) {
+    const attached = (a: Ability): boolean =>
+      a.kind === 'static' &&
+      (a.static.kind === 'modifyPt' || a.static.kind === 'grantKeyword') &&
+      a.static.subject.kind === 'attached';
+    return attachedStatics && lowered.value.every(attached)
+      ? { ok: true, value: lowered.value, rule: quoted.rule }
+      : failure(quoted);
+  }
   // D-543 (CR 208.2a, 604.3): the static abilities a token reads are its own characteristic-defining ability of power and toughness; and (Galadriel group 3, CR 702.122a)
   // the bonus to the power it counts for a crew cost.
   if (only.kind === 'static') {
@@ -100,7 +127,7 @@ export function lowerTokenAbility(
       (only.static.kind === 'grantAbility' || only.static.kind === 'modifyPt') &&
       only.static.subject.kind === 'attached'
     ) {
-      return { ok: true, value: only, rule: quoted.rule };
+      return { ok: true, value: [only], rule: quoted.rule };
     }
     return only.static.kind === 'characteristicPt' ||
       only.static.kind === 'crewSaddleBonus' ||
@@ -112,17 +139,17 @@ export function lowerTokenAbility(
           only.static.restriction === 'cantBeBlocked' ||
           // CR 508.1d (Goblin Spymaster, Pursued Whale): the token's "Creatures you control attack each combat if able."
           only.static.restriction === 'attacksEachCombat'))
-      ? { ok: true, value: only, rule: quoted.rule }
+      ? { ok: true, value: [only], rule: quoted.rule }
       : failure(quoted);
   }
   // CR 614.1c, 122.6: the only replacement a token reads is the one that makes it enter with counters.
   if (only.kind === 'replacement') {
     return only.replacement.kind === 'entersWithCounters'
-      ? { ok: true, value: only, rule: quoted.rule }
+      ? { ok: true, value: [only], rule: quoted.rule }
       : failure(quoted);
   }
   if (only.kind !== 'activated' && only.kind !== 'triggered' && only.kind !== 'mana') {
     return failure(quoted);
   }
-  return { ok: true, value: only, rule: quoted.rule };
+  return { ok: true, value: [only], rule: quoted.rule };
 }

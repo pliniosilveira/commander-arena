@@ -354,6 +354,8 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
     'you may put a Dragon card from your hand onto the battlefield',
     // Stage P34 (D-152, CR 508.4): it enters attacking.
     'you may put a Dragon creature card from your hand onto the battlefield tapped and attacking',
+    // Kaalia of the Vast (CR 205.3m, 508.4).
+    'you may put an Angel, Demon, or Dragon creature card from your hand onto the battlefield tapped and attacking that opponent',
     // D-544: a card of the hand or of the graveyard.
     'you may put a land card from your hand or graveyard onto the battlefield',
     'put a creature card from your hand or graveyard onto the battlefield tapped',
@@ -391,6 +393,10 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
     'you may put an artifact card from your library onto the battlefield',
     'you may put target artifact card from your graveyard onto the battlefield',
     'you may put a creature card from your hand onto the battlefield attacking',
+    'you may put a creature card from your hand onto the battlefield tapped and attacking that player',
+    'you may put a creature card from your hand onto the battlefield tapped that opponent',
+    'you may put an Angel, Demon, or Dragon card from your hand onto the battlefield',
+    'you may put an Angel, Demon, and Dragon creature card from your hand onto the battlefield',
     'you may put a creature card from your hand onto the battlefield tapped and attacking and draw a card',
     'you may put a land card from your graveyard or hand onto the battlefield',
     'you may put a land card from your hand or library onto the battlefield',
@@ -433,6 +439,30 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
                 pattern(/an? /i),
                 // CR 205.4 (Supertypes): "a basic land card" (Terrain Generator), the supertype basic.
                 optional(literal('basic '), null),
+                // Kaalia of the Vast (CR 205.3m): "an Angel, Demon, or Dragon creature card", a card with one of three or more creature types (two are `eitherSubtypes`).
+                optional(
+                  map(
+                    sequence(
+                      satisfy(
+                        many(
+                          map(
+                            sequence(
+                              satisfy(SUBTYPE_WORD_NUMBERED, (w) => w.plural !== true),
+                              literal(', '),
+                            ),
+                            ([w]) => w.subtype,
+                          ),
+                        ),
+                        (list) => list.length >= 2,
+                      ),
+                      literal('or '),
+                      satisfy(SUBTYPE_WORD_NUMBERED, (w) => w.plural !== true),
+                      literal(' '),
+                    ),
+                    ([first, , last]) => [...first, last.subtype],
+                  ),
+                  null,
+                ),
                 many(
                   map(
                     sequence(
@@ -539,6 +569,14 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
           ),
         ),
         spanned(optional(choice(literal(' tapped and attacking'), literal(' tapped')), null)),
+        // Kaalia of the Vast (CR 508.4, 508.4a): "... tapped and attacking that opponent", the player the attack of the trigger was declared at.
+        optional(
+          map(
+            sequence(literal(' '), family<IrNoun>('noun', { only: ['noun.that-player'] })),
+            ([, whom]) => whom,
+          ),
+          null,
+        ),
         // Issue 103 (CR 701.38b, 608.2c): "... onto the battlefield for each free vote", up to that many cards (Selvala's Stampede).
         optional(
           map(
@@ -549,12 +587,24 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
         ),
       )(ctx, pos);
       if (!r.ok) return r;
-      const [[may, , card, onto], tapped, votes] = r.value;
+      const [[may, , card, onto], tapped, whom, votes] = r.value;
+      // Only "attacking that opponent" names a player; "that player" or a player after "tapped" alone is not read.
+      if (
+        whom !== null &&
+        (tapped.value?.toLowerCase() !== ' tapped and attacking' ||
+          whom.filter.raw !== 'that opponent')
+      ) {
+        return fail(ctx, pos);
+      }
       const where = {
         value: [null, tapped.value] as const,
         span: { start: onto.span.start, end: tapped.span.end },
       };
-      const [, basic, subtypes, typeWordsRead, , owned, limit, , zone] = card.value;
+      const [, basic, anyOfThree, subtypes, typeWordsRead, , owned, limit, , zone] = card.value;
+      // The list of three or more is only read before "creature".
+      if (anyOfThree !== null && (typeWordsRead.join() !== 'creature' || subtypes.length > 0)) {
+        return fail(ctx, pos);
+      }
       // No type word: only the subtypes that belong to no creature ("a Spacecraft card"); otherwise the card words stop where they did before.
       // Strefan, Maurer Progenitor (CR 205.3m, 608.2d): "a Vampire card", a card named by creature types alone, is a card of any permanent type with those types (a Kindred instant of the type
       // could not be put onto the battlefield, so it is never offered).
@@ -610,6 +660,9 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
             : {}),
           ...(types.length > 0 ? { types } : {}),
           ...(subtypes.length > 0 ? { subtypes } : {}),
+          ...(anyOfThree === null
+            ? {}
+            : { anyOf: anyOfThree.map((t): IrFilter => ({ subtypes: [t], raw: t })) }),
           ...(basic === null ? {} : { supertypes: ['basic'] }),
           ...(anyPermanent
             ? {
@@ -685,6 +738,7 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
           may: flag,
           both,
           votes,
+          attackedPlayer: whom,
           atMostX,
           subjectLimit,
           subjectBelow,
@@ -693,12 +747,24 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
         pos: r.pos,
       };
     },
-    ({ objects, to, may, both, votes, atMostX, subjectLimit, subjectBelow, command }) => ({
+    ({
+      objects,
+      to,
+      may,
+      both,
+      votes,
+      attackedPlayer,
+      atMostX,
+      subjectLimit,
+      subjectBelow,
+      command,
+    }) => ({
       verb: 'putFromZone',
       args: {
         objects,
         to,
         may,
+        ...(attackedPlayer === null ? {} : { attackedPlayer }),
         ...(both.value ? { alsoGraveyard: both } : {}),
         ...(atMostX === null ? {} : { manaValueAtMost: atMostX }),
         ...(subjectLimit.value ? { manaValueAtMostSubject: subjectLimit } : {}),

@@ -18,6 +18,7 @@
  * a fallback, like the CasualAgent, if a handler throws. It also records the reason of each decision
  * (`reasons.ts`).
  */
+
 import {
   type Action,
   createRng,
@@ -44,6 +45,7 @@ import {
   withType,
 } from './casual-priority';
 import { manaValueOf } from './casual-view';
+import { controlledTurn } from './controlled-turn';
 import { chooseForcedAttack } from './forced-attacks';
 import { chooseBlocksForDefender } from './forced-blocks';
 import { chooseGreedyAttack, chooseGreedyBlocks } from './greedy-combat';
@@ -63,6 +65,7 @@ const castAction = (p: Play): Action => ({
   ...(p.free === true ? { alternative: 'free' as const } : {}),
   ...(p.alt === undefined ? {} : { alternative: p.alt }),
   ...(p.lifeForMana === true ? { alternative: 'lifeForMana' as const } : {}),
+  ...(p.manaGrant === true ? { alternative: 'manaGrant' as const } : {}),
   ...withFace(p.face),
   ...withType(p),
 });
@@ -167,7 +170,13 @@ export class GreedyAgent implements ExplainingAgent {
     };
   }
 
-  decide(view: GameView, decision: PendingDecision, _ctx: DecideContext): Promise<Action> {
+  decide(view: GameView, decision: PendingDecision, ctx: DecideContext): Promise<Action> {
+    const held = controlledTurn(view, decision);
+    if (held !== null) {
+      return held.action === null
+        ? this.decide(held.view, held.decision, ctx)
+        : Promise.resolve(held.action);
+    }
     let reason: Reason = 'delegated';
     try {
       const action = handleDecision(

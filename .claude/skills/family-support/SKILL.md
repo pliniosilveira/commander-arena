@@ -41,7 +41,7 @@ It never merges: the owner merges. It is not scheduled yet; run it when asked.
 Long commands run past a foreground limit; start them in the background and wait for the notification.
 
 1. `pnpm format`, then `pnpm typecheck` (about 3 minutes), `pnpm lint`, `pnpm build`.
-2. `pnpm test:focus -- <your tests> tools/docs`, then `pnpm test:pr` (about 13 minutes) before the pull request. The golden files of the cards you changed are regenerated the way `docs/CARD_SUPPORT_PLAYBOOK.md` step 9 says, once, as the last commit, after merging `main` in.
+2. `pnpm test:focus -- <your tests> tools/docs` before the pull request. Not `pnpm test:pr`: the pull request's CI runs it. The golden files of the cards you changed are regenerated the way `docs/CARD_SUPPORT_PLAYBOOK.md` step 9 says, once, as the last commit, after merging `main` in.
 3. **Docs, only what `AGENTS.md` allows:** the status of a row of `docs/RULES_COVERAGE.md` (edit or merge into an existing row; it sits near its word ceiling, so trim a word elsewhere rather than raise it) and one line in `docs/ROADMAP.md` for a new known limit. `tools/docs/docs.test.ts` holds the ceilings; never raise one.
 
 ## Step 4: the pull request

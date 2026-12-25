@@ -5,7 +5,7 @@
  *   battlefield tapped. If you don't put the card onto the battlefield, put it into your hand. Then shuffle."
  */
 import { fail, literal, pattern, satisfy, sequence } from '../../combinators';
-import type { IrAmount, IrCondition, IrFlag, IrNoun, IrTypeList } from '../../ir/types';
+import type { IrAmount, IrCondition, IrFlag, IrNameArg, IrNoun, IrTypeList } from '../../ir/types';
 import { BOUNDARY } from '../noun/phrases';
 import { defineRule, family, spanned } from '../registry';
 import { type Clauses, single } from './operands';
@@ -237,8 +237,84 @@ export const EFFECT_SEARCH_REVEAL_PUT_IF_TYPE_ELSE_HAND = defineRule<Clauses>({
   ),
 });
 
+const NAMED_RULE = 'effect.search-reveal-put-if-named-else-hand';
+
+/**
+ * `effect.search-reveal-put-if-named-else-hand` (CR 701.23 Search, 701.20 Reveal, 201.2 Name, 608.2c, 701.24 Shuffle): "Search your library for an Equipment card and reveal it. If you reveal a
+ * card named Hammer of Nazahn this way, put it onto the battlefield. Otherwise, put that card into your hand. Then shuffle." (Nazahn). Four sentences that are one instruction, with no choice:
+ * the engine's `search` with a `mayPut` that is `mandatory` and reads `foundIs` by name. Not read: a plural or counted noun, another place for the card or for the "otherwise", no reveal, no
+ * shuffle, another player's library.
+ */
+export const EFFECT_SEARCH_REVEAL_PUT_IF_NAMED_ELSE_HAND = defineRule<Clauses>({
+  id: NAMED_RULE,
+  family: 'effect',
+  leading: ['search'],
+  cites: [
+    'CR 701.23a (Search)',
+    'CR 701.20a (Reveal)',
+    'CR 201.2 (Name)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 701.24a (Shuffle)',
+  ],
+  examples: [
+    'search your library for an Equipment card and reveal it. if you reveal a card named Hammer of ~ this way, put it onto the battlefield. otherwise, put that card into your hand. then shuffle',
+    'Search your library for an artifact card and reveal it. If you reveal a card named Sol Ring this way, put it onto the battlefield tapped. Otherwise, put it into your hand. Then shuffle',
+  ],
+  rejects: [
+    'search your library for an Equipment card and reveal it. if you reveal a card named Hammer of ~ this way, put it onto the battlefield. otherwise, put that card into your hand',
+    'search your library for an Equipment card. if you reveal a card named Hammer of ~ this way, put it onto the battlefield. otherwise, put that card into your hand. then shuffle',
+    'search your library for an Equipment card and reveal it. if you reveal a card named Hammer of ~ this way, put it into your graveyard. otherwise, put that card into your hand. then shuffle',
+    'search your library for an Equipment card and reveal it. if you reveal a card named Hammer of ~ this way, put it onto the battlefield. otherwise, put that card into your graveyard. then shuffle',
+    'search your library for two Equipment cards and reveal them. if you reveal a card named Hammer of ~ this way, put it onto the battlefield. otherwise, put that card into your hand. then shuffle',
+    'search their library for an Equipment card and reveal it. if you reveal a card named Hammer of ~ this way, put it onto the battlefield. otherwise, put that card into your hand. then shuffle',
+  ],
+  parse: single(
+    NAMED_RULE,
+    (ctx, pos) => {
+      const head = sequence(
+        literal('search your library for '),
+        satisfy(family<IrNoun>('noun', { only: ['noun.library-card'] }), (noun) => !noun.plural),
+        pattern(
+          / and reveal it\. if you reveal a card named ([^.,]+?) this way, put it onto the battlefield( tapped)?\. /iu,
+        ),
+      )(ctx, pos);
+      if (!head.ok) return head;
+      const [, cards, put] = head.value;
+      const tail = spanned(
+        pattern(
+          new RegExp(
+            `otherwise, put (?:that card|it) into your hand\\. then shuffle${BOUNDARY}`,
+            'iu',
+          ),
+        ),
+      )(ctx, head.pos);
+      if (!tail.ok) return tail;
+      const span = { start: pos, end: head.pos };
+      const tapped: IrFlag = { kind: 'flag', value: (put[2] ?? '') !== '', span, rule: NAMED_RULE };
+      const mandatory: IrFlag = { kind: 'flag', value: true, span, rule: NAMED_RULE };
+      const foundName: IrNameArg = { kind: 'name', name: put[1] ?? '', span, rule: NAMED_RULE };
+      return { ok: true, value: { cards, tapped, mandatory, foundName }, pos: tail.pos };
+    },
+    ({
+      cards,
+      tapped,
+      mandatory,
+      foundName,
+    }: {
+      cards: IrNoun;
+      tapped: IrFlag;
+      mandatory: IrFlag;
+      foundName: IrNameArg;
+    }) => ({
+      verb: 'searchMayPut',
+      args: { cards, foundName, tapped, mandatory },
+    }),
+  ),
+});
+
 export const COUNTER_BLITZ_E_EFFECT_RULES = [
   EFFECT_SEARCH_REVEAL_MAY_PUT_ELSE_HAND,
   EFFECT_SEARCH_REVEAL_PUT_ELSE_HAND,
   EFFECT_SEARCH_REVEAL_PUT_IF_TYPE_ELSE_HAND,
+  EFFECT_SEARCH_REVEAL_PUT_IF_NAMED_ELSE_HAND,
 ];

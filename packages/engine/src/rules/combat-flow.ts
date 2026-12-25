@@ -9,6 +9,7 @@
  * Skipping (CR 508.8): with no attackers declared, the declare blockers and combat damage steps are
  * skipped; the other combat steps still give priority (CR 508.2, 511.1).
  */
+
 import type { ObjectId, SeatId } from '../ids';
 import type { AttackTarget, DamageAssignment, DamageChoice } from '../state/combat-types';
 import type { DamageResume, NewDecision, PendingDecision } from '../state/decisions';
@@ -21,6 +22,7 @@ import {
   firstTaxSource,
   withAttackersTapped,
 } from './attack-tax';
+import { requiredAttackersOf } from './block-requirements';
 import { blockCostFor, blockTaxes, blockTaxSymbols } from './block-tax';
 import {
   beginFirstStrikeStep,
@@ -43,6 +45,7 @@ import {
   validateBlocks,
 } from './combat-legality';
 import { attackLimitsAgainst, blockersLeft, combatCreatureLimit } from './combat-limits';
+import { blocksChooserOf } from './control-blocks';
 import { askingFlow } from './damage-order';
 import { attackerDefender } from './defending';
 import { applyEnlists, enlistCandidates, hasEnlist, tapEnlisted } from './enlist';
@@ -124,10 +127,7 @@ function attackersQuestion(state: GameState, seat: SeatId): AttackersDecision | 
     ...(limitsAgainst.length === 0
       ? {}
       : {
-          attackLimits: limitsAgainst.map((l) => ({
-            target: { kind: 'permanent' as const, object: l.permanent },
-            max: l.max,
-          })),
+          attackLimits: limitsAgainst,
         }),
     ...(attackCosts.length === 0 ? {} : { attackCosts }),
   };
@@ -249,6 +249,15 @@ function afterDeclaration(
   return ok(next.state, [...lead, ...next.events]);
 }
 
+/** CR 509.1c (`requireBlockOf`): the attackers `c` can block that it is required to block, when there is one. */
+function specificBlockRequirement(
+  state: GameState,
+  c: { blocker: ObjectId; canBlock: readonly ObjectId[] },
+): { mustBlockAttackers?: ObjectId[] } {
+  const required = requiredAttackersOf(state, c.blocker).filter((a) => c.canBlock.includes(a));
+  return required.length === 0 ? {} : { mustBlockAttackers: required };
+}
+
 function blockCandidatesWithRules(state: GameState, defender: SeatId) {
   const taxes = blockTaxes(state);
   return blockCandidates(state, defender).map((c) => ({
@@ -257,6 +266,9 @@ function blockCandidatesWithRules(state: GameState, defender: SeatId) {
     ...(hasRestriction(state, getObject(state, c.blocker), 'mustBlock') &&
     (!taxes.any || taxes.costOf(c.blocker).length === 0)
       ? { mustBlock: true as const }
+      : {}),
+    ...(!taxes.any || taxes.costOf(c.blocker).length === 0
+      ? specificBlockRequirement(state, c)
       : {}),
     // CR 509.1a: a creature that can block more than one attacker says how many (absent for the usual one).
     ...(blockLimitOf(state, getObject(state, c.blocker)) > 1
@@ -304,7 +316,7 @@ function blockDecision(
     candidates.map((c) => c.blocker),
   );
   // CR 509.1a (Berserker's Frenzy, `controlBlocks`): another player chooses the blocks of this defender's creatures, so that player is the one asked.
-  const chooser = state.combat?.blocksChosenBy ?? state.turnLog.blocksChosenBy;
+  const chooser = blocksChooserOf(state, defender);
   const asked =
     chooser !== undefined && state.seats[chooser]?.hasLost !== true ? chooser : defender;
   return {
@@ -313,7 +325,9 @@ function blockDecision(
     ...(asked === defender ? {} : { defender }),
     attackers,
     candidates,
-    ...(blockersLeft(state) === null ? {} : { maxBlockers: blockersLeft(state) as number }),
+    ...(blockersLeft(state, defender) === null
+      ? {}
+      : { maxBlockers: blockersLeft(state, defender) as number }),
     ...(blockCost === null ? {} : { blockCost }),
   };
 }

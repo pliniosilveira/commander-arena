@@ -72,6 +72,7 @@ import { HASHATON_G8_NOUN_RULES } from './hashaton-g8';
 import { HASHATON_G9_NOUN_RULES } from './hashaton-g9';
 import { HASHATON_GROUP_4_NOUN_RULES } from './hashaton-group-4';
 import { HASHATON_G10_NOUN_RULES } from './hashaton-group-10';
+import { HEAVENLY_B_NOUN_RULES } from './heavenly-b';
 import { HOFRI_NOUN_RULES } from './hofri';
 import { HOSTS_CONTROL_NOUN_RULES } from './hosts-control';
 import {
@@ -130,6 +131,7 @@ import {
 import { QUANDRIX_NOUN_RULES } from './quandrix';
 import { QUANDRIX_D1_NOUN_RULES } from './quandrix-d1';
 import { QUANDRIX_G_NOUN_RULES, QUANDRIX_G_TARGET_NOUN_RULES } from './quandrix-g';
+import { RADIANCE_NOUN_RULES } from './radiance';
 import { RANDOM_OPPONENT_NOUN_RULES } from './random-opponent';
 import { SACRIFICE_COUNTED_NOUN_RULES } from './sacrifice-counted';
 import { SAME_CONTROLLER_TARGET_NOUN_RULES } from './same-controller-target';
@@ -429,6 +431,8 @@ export const NOUN_PLAYER = defineRule<IrNoun>({
     'each opponent',
     // The Lord of Pain: any player but the one the trigger is about.
     'another target player',
+    // Crown of Doom: any player but the owner of the permanent.
+    "target player other than ~'s owner",
   ],
   rejects: [
     'your',
@@ -440,16 +444,26 @@ export const NOUN_PLAYER = defineRule<IrNoun>({
     'another target opponent',
   ],
   parse: node<
-    { det: IrNoun['det']; raw: string; player?: 'any' | 'opponent' | 'otherThanTriggerPlayer' },
+    {
+      det: IrNoun['det'];
+      raw: string;
+      player?: 'any' | 'opponent' | 'otherThanTriggerPlayer' | 'otherThanSourceOwner';
+    },
     IrNoun
   >(
     ID.player,
     choice<{
       det: IrNoun['det'];
       raw: string;
-      player?: 'any' | 'opponent' | 'otherThanTriggerPlayer';
+      player?: 'any' | 'opponent' | 'otherThanTriggerPlayer' | 'otherThanSourceOwner';
     }>(
       map(player('you'), (raw) => ({ det: 'you' as const, raw })),
+      // Before "target player", which is its start.
+      map(player("target player other than ~['’]s owner"), (raw) => ({
+        det: 'target' as const,
+        raw,
+        player: 'otherThanSourceOwner' as const,
+      })),
       map(player('target player'), (raw) => ({
         det: 'target' as const,
         raw,
@@ -627,6 +641,8 @@ export const NOUN_TARGET_GRAVEYARD_CARD = defineRule<IrNoun>({
   cites: ['CR 404.1 (Graveyard)', 'CR 115.1 (Targets)'],
   examples: [
     'target card from a graveyard',
+    // Bladewing the Risen (CR 205.3m): a permanent card that has the creature type.
+    'target Dragon permanent card from your graveyard',
     'target creature card from your graveyard',
     // Ruxa, Patient Professor (CR 113.12): a card with no rules text at all.
     'target creature card with no abilities from your graveyard',
@@ -683,6 +699,8 @@ export const NOUN_TARGET_GRAVEYARD_CARD = defineRule<IrNoun>({
     'target instant or sorcery card with mana value less than or equal to his power from your graveyard',
   ],
   rejects: [
+    'target Dragon permanent from your graveyard',
+    'target Saga permanent card from your graveyard',
     "target creature card with power less than ~'s",
     'target creature card with lesser power',
     'target creature card with greater power from your graveyard',
@@ -1279,6 +1297,8 @@ export const NOUN_ALL_GRAVEYARD_CARDS = defineRule<IrNoun>({
     // Revivify (CR 404.1, 700.4): "in your graveyard", and the cards that went there from the battlefield this turn.
     'all creature cards in your graveyard',
     'all creature cards in your graveyard that were put there from the battlefield this turn',
+    // Fell Shepherd (CR 700.4): the same cards, said as "put into your graveyard".
+    'all creature cards that were put into your graveyard from the battlefield this turn',
     // Issue 77 (The Promise of Kahless): two creature types, and "other" after a sacrifice.
     'all Klingon and Warrior creature cards from your graveyard',
     'all other Klingon and Warrior creature cards from your graveyard',
@@ -1295,6 +1315,7 @@ export const NOUN_ALL_GRAVEYARD_CARDS = defineRule<IrNoun>({
     "all creature cards from target player's",
     'all creature card in your graveyard',
     'all creature cards in your graveyard that was put there from the battlefield',
+    'all creature cards that were put into your graveyard this turn',
   ],
   parse: (ctx, pos) => {
     const own = node<IrFilter, IrNoun>(
@@ -1330,6 +1351,13 @@ export const NOUN_ALL_GRAVEYARD_CARDS = defineRule<IrNoun>({
       (filter) => bare('each', filter, { plural: true }),
     )(ctx, pos);
     if (inOwn.ok) return inOwn;
+    // Fell Shepherd (CR 700.4, 404.1): the cards of your graveyard that went there from the battlefield this turn.
+    const putThere = node<IrFilter, IrNoun>(
+      ID.allGraveyard,
+      map(sequence(literal('all '), graveyardPhrase(true, 'putIntoYours')), ([, filter]) => filter),
+      (filter) => bare('each', { ...filter, putFromBattlefieldThisTurn: true }, { plural: true }),
+    )(ctx, pos);
+    if (putThere.ok) return putThere;
     // Issue 114 (Hourglass of the Lost): "each nonland permanent card with mana value X from your graveyard": the singular phrase, the controller's own graveyard only.
     const each = node<IrFilter, IrNoun>(
       ID.allGraveyard,
@@ -1981,6 +2009,7 @@ export const NOUN_RULES = [
   ...PRISMARI_G2_NOUN_RULES,
   // Blame Game deck (Rite of the Raging Storm): "creatures named Lightning Rager", before `noun.plain-permanents`.
   ...CREATURES_NAMED_NOUN_RULES,
+  ...HEAVENLY_B_NOUN_RULES,
   // Legate Lanius: "a tenth of the creatures they control of their choice, rounded up".
   ...FRACTION_OF_OWN_NOUN_RULES,
   // Ravenous Rotbelly: "up to three Zombies" and "that many creatures" as what a player sacrifices.
@@ -2055,6 +2084,8 @@ export const NOUN_RULES = [
   ...SAME_NAME_TOKENS_NOUN_RULES,
   // Hosts of Mordor deck, control group (Grishnákh): "target creature ... with power less than or equal to the amassed Army's power", which `noun.target-permanent` would stop in the middle of.
   ...HOSTS_CONTROL_NOUN_RULES,
+  // Radiance: "target creature and each other creature that shares a color with it", which `noun.target-permanent` would stop in the middle of.
+  ...RADIANCE_NOUN_RULES,
   NOUN_TARGET_PERMANENT,
   // D-426 (Danitha group 3): "all creatures that aren't enchanted", whose first words are those of `noun.all-permanents`.
   ...DANITHA_G3_NOUN_RULES,

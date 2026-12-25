@@ -466,6 +466,63 @@ export const STATIC_EACH_PLAYER_PLAY_EXILED_BY_THEM = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.look-and-play-linked-exile`: "You may look at cards exiled with ~, and you may play lands and cast spells from among those cards." (Kheru Mind-Eater; CR 607.2a, 406.3, 601.2a,
+ * 305.1, 604.1): the controller may look at the cards the permanent exiled with its linked ability, face down or not, and may play them. The engine's `playFromLinkedExile` with `mayLook`.
+ * Not read: a condition, another player, "cast" for "play", cards exiled with another permanent, a mana rider, a limit, only lands or only spells.
+ */
+export const STATIC_LOOK_AND_PLAY_LINKED_EXILE = defineRule<IrStatic>({
+  id: 'static.look-and-play-linked-exile',
+  family: 'static',
+  leading: ['you'],
+  cites: [
+    'CR 607.2a (Linked Abilities)',
+    'CR 406.3 (Exile)',
+    'CR 601.2a (Casting Spells)',
+    'CR 305.1 (Lands)',
+  ],
+  examples: [
+    'You may look at cards exiled with ~, and you may play lands and cast spells from among those cards.',
+  ],
+  rejects: [
+    'You may look at cards exiled with ~, and you may play lands and cast spells from among those cards',
+    'You may look at cards exiled with ~.',
+    'You may look at cards exiled with target creature, and you may play lands and cast spells from among those cards.',
+    'You may look at cards exiled with ~, and you may play lands from among those cards.',
+    'Each player may look at cards exiled with ~, and they may play lands and cast spells from among those cards.',
+    'You may look at cards exiled with ~, and you may play lands and cast spells from among those cards without paying their mana costs.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.look-and-play-linked-exile';
+    const r = literal(
+      'you may look at cards exiled with ~, and you may play lands and cast spells from among those cards.',
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'you',
+      filter: { raw: 'you' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span,
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [{ kind: 'linkedExilePlay', mayLook: true }],
+        span,
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 /** The number of counters of `static.cast-linked-exile-creatures-removing-counters`, as a word (Oracle text writes words here). */
 const COUNTER_WORDS: Readonly<Record<string, number>> = {
   one: 1,
@@ -556,6 +613,7 @@ export const STATIC_CAST_LINKED_EXILE_CREATURES_REMOVING_COUNTERS = defineRule<I
 
 export const LINKED_EXILE_PLAY_STATIC_RULES = [
   STATIC_EACH_PLAYER_PLAY_EXILED_BY_THEM,
+  STATIC_LOOK_AND_PLAY_LINKED_EXILE,
   STATIC_PLAY_LINKED_EXILE_LANDS,
   STATIC_PLAY_LINKED_EXILE_SPELLS,
   STATIC_PLAY_LINKED_EXILE_ANY_COLOR,

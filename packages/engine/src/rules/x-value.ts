@@ -33,7 +33,7 @@ export interface XCost {
   readonly sacrifice?: number;
   /** Counters removed for each point of X ("Remove X counters from an artifact or creature you control", CR 118.3, 122.1); absent for none. */
   readonly removeCounters?: number;
-  /** Cards of the graveyard exiled for each point of X ("Flashback—{3}{U}{R}, Exile X cards from your graveyard", CR 702.34a, 107.3a); absent for none. */
+  /** Cards of the graveyard exiled for each point of X ("Flashback—{3}{U}{R}, Exile X cards from your graveyard", CR 702.34a, 107.3a; or an ability's cost); absent for none. */
   readonly exile?: number;
   /** Energy counters paid for each point of X ("Pay X {E}", CR 107.14, 118.3); absent for none. */
   readonly energy?: number;
@@ -91,6 +91,7 @@ export function abilityXCost(costs: readonly Cost[]): XCost {
   let removeCounters = 0;
   let energy = 0;
   let tap = 0;
+  let exile = 0;
   for (const c of costs) {
     if (c.kind === 'mana') mana += xSymbolCount(c.symbols);
     else if (c.kind === 'payXLife') life += 1;
@@ -100,6 +101,7 @@ export function abilityXCost(costs: readonly Cost[]): XCost {
     else if (c.kind === 'removeCounters' && c.countX === true) removeCounters += 1;
     else if (c.kind === 'energy' && c.countX === true) energy += 1;
     else if (c.kind === 'tapPermanents' && c.countX === true) tap += 1;
+    else if (c.kind === 'exileFromGraveyard' && c.countX === true) exile += 1;
   }
   return {
     mana,
@@ -110,6 +112,7 @@ export function abilityXCost(costs: readonly Cost[]): XCost {
     ...(removeCounters === 0 ? {} : { removeCounters }),
     ...(energy === 0 ? {} : { energy }),
     ...(tap === 0 ? {} : { tap }),
+    ...(exile === 0 ? {} : { exile }),
   };
 }
 
@@ -151,7 +154,15 @@ function spellXCostOfMana(
   const sacrifice = (face.additionalCosts ?? []).filter(
     (c) => c.kind === 'sacrifice' && c.countX === true,
   ).length;
-  const extra = { ...(discard > 0 ? { discard } : {}), ...(sacrifice > 0 ? { sacrifice } : {}) };
+  // CR 107.3a, 601.2b: "exile X cards from your graveyard" as an additional cost (Skeletal Scrying).
+  const exile = (face.additionalCosts ?? []).filter(
+    (c) => c.kind === 'exileFromGraveyard' && c.countX === true,
+  ).length;
+  const extra = {
+    ...(discard > 0 ? { discard } : {}),
+    ...(sacrifice > 0 ? { sacrifice } : {}),
+    ...(exile > 0 ? { exile } : {}),
+  };
   if (alternative === 'miracle') {
     const printedMiracle = namedAlternativeCostOf(face, 'miracle');
     return {
@@ -197,7 +208,7 @@ function spellXCostOfMana(
     alternative === 'flashback' &&
     (flashbackCostOf(face) ?? []).some((c) => c.kind === 'exileFromGraveyard' && c.countX === true)
   ) {
-    return { mana: 0, life, ...extra, exile: 1 };
+    return { mana: 0, life, ...extra, exile: 1 + exile };
   }
   // CR 702.34a, 107.3a (Devil's Play, "Flashback {X}{R}{R}{R}"): a printed flashback cost with an {X} of its own: that X is announced and paid (the {X} of the mana cost is not).
   if (alternative === 'flashback') {

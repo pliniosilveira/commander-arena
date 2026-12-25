@@ -347,7 +347,11 @@ const COLORS = choice<string[]>(
 );
 
 /** Creature types as printed: capitalized words ("Soldier", "Elf Warrior"). */
-const SUBTYPES = map(pattern(/[A-Z][a-z]+(?: [A-Z][a-z]+)*/), (m) => m[0].split(' '));
+// CR 205.3m: a creature type may be hyphenated ("Assembly-Worker").
+const SUBTYPES = map(
+  pattern(/[A-Z][a-z]+(?:-[A-Z][a-z]+)?(?: [A-Z][a-z]+(?:-[A-Z][a-z]+)?)*/),
+  (m) => m[0].split(' '),
+);
 
 /**
  * " named Kobolds of Kher Keep" (stage P39, D-184, CR 111.4): the name a token is given, capitalized words that "of", "the" and the like may join, up to the
@@ -558,6 +562,8 @@ export const TOKEN_CUSTOM = defineRule<IrToken>({
     'a 3/3 green Forest Tentacle land creature token',
     'three 1/1 white and blue Spirit creature tokens',
     'a 3/3 green Beast creature token',
+    // Urza's Factory (CR 205.3m): a hyphenated creature type.
+    'a 2/2 colorless Assembly-Worker artifact creature token',
     'a 1/1 white Spirit creature token with flying',
     'two 1/1 colorless Thopter artifact creature tokens with flying',
     'a 1/1 black Snake creature token with deathtouch',
@@ -917,6 +923,8 @@ export const TOKEN_DEFINED_PT = defineRule<IrToken>({
     'a green Treefolk creature token with "~\'s power and toughness are each equal to the number of lands you control."',
     // Doomed Artisan (issue 205): an artifact creature token.
     'a colorless Sculpture artifact creature token with "~\'s power and toughness are each equal to the number of Sculptures you control."',
+    // Daxos the Returned: an enchantment creature token.
+    'a white and black Spirit enchantment creature token with "~\'s power and toughness are each equal to the number of experience counters you have."',
   ],
   rejects: [
     'a green Treefolk creature token',
@@ -939,9 +947,10 @@ export const TOKEN_DEFINED_PT = defineRule<IrToken>({
         COLORS,
         literal(' '),
         SUBTYPES,
-        // "a colorless Sculpture artifact creature token" (Doomed Artisan): an artifact creature, the type line's order (CR 205.2a).
+        // "a colorless Sculpture artifact creature token" (Doomed Artisan) and "a white and black Spirit enchantment creature token" (Daxos the Returned): an artifact or enchantment creature, the type line's order (CR 205.2a).
         choice(
           map(literal(' artifact creature'), () => ['artifact', 'creature']),
+          map(literal(' enchantment creature'), () => ['enchantment', 'creature']),
           map(literal(' creature'), () => ['creature']),
         ),
         satisfy(TOKEN_WORD, (plural) => !plural),
@@ -1225,7 +1234,7 @@ export const TOKEN_COPY = defineRule<IrToken>({
 });
 
 /**
- * `token.copy-that-creature`: "a token that's a copy of that creature" (issue 145, Bramble Sovereign; CR 707.2, 111.4): the copy of the permanent the event of the trigger is about,
+ * `token.copy-that-creature`: "a token that's a copy of that creature" (issue 145, Bramble Sovereign; CR 707.2, 111.4), or "that Wizard" by its creature type (Inalla): the copy of the permanent the event of the trigger is about,
  * which the binding pass resolves as it does "it" (`token.copy`). One token, and nothing after the creature: "..., except it has haste" and the other exceptions belong to
  * the rules that read them (`token.copy-except` and the effects of the cards that name the creature), which a copy of "that creature" must leave alone. Not read: several tokens,
  * "that creature's controller", an exception, another permanent.
@@ -1235,12 +1244,20 @@ export const TOKEN_COPY_THAT_CREATURE = defineRule<IrToken>({
   family: 'token',
   leading: [],
   cites: ['CR 707.2 (Copying Objects)', 'CR 111.4 (Tokens)'],
-  examples: ["a token that's a copy of that creature", 'a token that’s a copy of that creature'],
+  examples: [
+    "a token that's a copy of that creature",
+    'a token that’s a copy of that creature',
+    // Inalla: the creature of the trigger said by its creature type (CR 205.3m).
+    "a token that's a copy of that Wizard",
+  ],
   rejects: [
     "a token that's a copy of that creature, except it has haste",
     "a token that's a copy of that creature's controller",
     'two tokens that are copies of that creature',
     "a token that's a copy of that permanent",
+    "a token that's a copy of that Equipment",
+    "a token that's a copy of that wizard",
+    "a token that's a copy of that Wizard, except it has haste",
     "a token that's a copy of that creatures",
     "one token that's a copy of that creature",
     "a token that's a copy of that creature and",
@@ -1251,9 +1268,11 @@ export const TOKEN_COPY_THAT_CREATURE = defineRule<IrToken>({
       sequence(
         map(spanned(article), ({ value, span }): IrAmount => ({ kind: 'number', value, span })),
         pattern(/ token that['’]s a copy of /i),
-        satisfy(family<IrNoun>('noun', { only: ['noun.that-object'] }), (noun) =>
-          /^that creature$/iu.test(noun.filter.raw.trim()),
-        ),
+        satisfy(family<IrNoun>('noun', { only: ['noun.that-object'] }), (noun) => {
+          const raw = noun.filter.raw.trim();
+          // The noun rule reads a creature type only with its capital; "that Equipment" is no creature.
+          return /^that creature$/iu.test(raw) || /^[Tt]hat (?!Equipment$)\p{Lu}/u.test(raw);
+        }),
         pattern(/(?!,? except)(?! and)/iu),
       ),
       ([count, , copyOf]): Bare => ({ kind: 'token', copyOf, count }),

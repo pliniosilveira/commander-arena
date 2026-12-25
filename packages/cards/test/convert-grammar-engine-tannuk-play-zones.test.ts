@@ -87,8 +87,10 @@ describe('Rydia, Summoner of Mist: Saga card with mana value X from the graveyar
   test('only a Saga whose mana value is the X announced is a legal target', () => {
     const g = build();
     g.expect.legal(0, { activate: RYDIA.name, ability: 1 });
-    g.act(0).activate(RYDIA.name, { ability: 1, x: 1 });
-    expect(g.legalActions(0).some((a) => a.kind === 'chooseTargets')).toBe(false);
+    g.act(0).activate(RYDIA.name, { ability: 1 });
+    const d = g.state.pending;
+    expect(d?.kind === 'chooseX' ? d.values : null).toEqual([2, 3]);
+    expect(() => g.act(0).chooseX(1)).toThrow('No legal target has that mana value');
   });
 
   test('with no Saga in the graveyard it cannot be activated, and only at sorcery speed', () => {

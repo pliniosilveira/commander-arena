@@ -13,6 +13,7 @@ import {
   COLOR_FILTERS,
   type ColorFilter,
   matchesColorFilter,
+  matchesDeckSearch,
   pickRandomDeck,
   type RandomScope,
   toggleColorFilter,
@@ -75,11 +76,8 @@ export function DeckDialog({
   const inTab = decks
     .filter((deck) => deck.kind === tab && deck.enabled !== false)
     .sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
-  // The search matches the name and the commander, ignoring case.
   const shown = inTab.filter(
-    (deck) =>
-      matchesColorFilter(deck.colors, colorFilter) &&
-      (needle === '' || `${deck.name} ${deck.commander}`.toLowerCase().includes(needle)),
+    (deck) => matchesColorFilter(deck.colors, colorFilter) && matchesDeckSearch(deck, query),
   );
 
   const groups = tab === 'precon' ? groupBySet(shown) : [{ key: '', title: null, decks: shown }];
@@ -137,7 +135,7 @@ export function DeckDialog({
           <input
             type="search"
             className="scr-input scr-deck-search"
-            placeholder="Search decks by name or commander"
+            placeholder="Search decks by name, commander or set"
             aria-label="Search decks"
             value={query}
             onChange={(e) => setQuery(e.target.value)}

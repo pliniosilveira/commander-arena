@@ -768,7 +768,7 @@ export const STATIC_ATTACHED = defineRule<IrStatic>({
     'Enchanted creature is an Angel in addition to its other types and gets +1/+1.',
     'Enchanted creature has flying, first strike and vigilance.',
     "Enchanted creature can't attack or block alone.",
-    "Enchanted creature can't attack or block, and its activated abilities can't be activated unless they're mana abilities.",
+    "Enchanted creature can't attack or block, and its activated abilities can't be activated unless they're loyalty abilities.",
     "Enchanted creature can't attack you or planeswalkers.",
     "Enchanted creature gets +2/+2, has vigilance, and can't attack your opponents.",
     'Enchanted creature gets +2/+2, has vigilance, and can block an additional creature.',
@@ -953,6 +953,8 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
       [
         // Blame Game deck (Rite of the Raging Storm): before `noun.plain-permanents`, which would stop after "creatures".
         'noun.creatures-named',
+        // Archangel of Strife: "creatures controlled by players who chose war", before `noun.plain-permanents`, which would stop after "creatures".
+        'noun.creatures-of-players-who-chose',
         // Desert Bloom deck, group G5 (Dune Chanter): before `noun.plain-permanents`, which would stop after "lands you control".
         'noun.permanents-and-cards-off-battlefield',
         // Mishra's Burnished Banner deck, group D (Blast-Furnace Hellkite): before `noun.plain-permanents`, which would stop after "creatures".

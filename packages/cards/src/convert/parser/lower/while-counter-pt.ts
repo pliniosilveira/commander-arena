@@ -2,10 +2,11 @@
  * Lowerings of "that creature has base power and toughness 3/1 and has flying for as long as it has a feather counter on it" (issue 171, Aven Mimeomancer; CR 611.2b, 122.1, 613.4b,
  * 613.1f): the engine's `setPt` and `grantKeyword` of the creature an earlier instruction named (a target), each with `whileHasCounter`.
  */
-import type { IrClause } from '../ir/types';
+import type { IrClause, IrQuotedAbility } from '../ir/types';
 import { grantedKeyword } from '../rules/keyword/vocabulary';
 import { arg, type Effects, failure, operand } from './clauses';
 import { objectSelectorOf } from './nouns';
+import { lowerQuotedGrantedAbility } from './quoted-ability';
 import type { Lowering } from './types';
 
 const NEEDS = ['duration:whileHasCounter'] as const;
@@ -75,7 +76,41 @@ export const GRANT_KEYWORD_WHILE_COUNTER: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "For as long as that creature has a bounty counter on it, it has \"...\"" (Mathas, Fiend Seeker, CR 611.2b, 613.1f): the engine's `grantAbility` with `whileHasCounter`. */
+export const GRANT_ABILITY_WHILE_COUNTER: Lowering<IrClause, Effects> = {
+  head: 'grantAbilityWhileCounter',
+  id: 'lower.grant-ability-while-counter',
+  needs: ['effect:grantAbility', ...NEEDS],
+  lower(clause, ctx) {
+    const subject = operand(clause, 'objects');
+    const quoted = arg(clause, 'ability');
+    const counter = arg(clause, 'counter');
+    if (subject?.kind !== 'noun' || quoted?.kind !== 'quoted' || counter?.kind !== 'name') {
+      return failure(clause);
+    }
+    const objects = objectSelectorOf(subject, ctx);
+    if (!objects.ok) return objects;
+    if (objects.value.kind !== 'target') return failure(clause);
+    const ability = lowerQuotedGrantedAbility(quoted as IrQuotedAbility, clause, ctx, ['creature']);
+    if (!ability.ok) return ability;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'grantAbility',
+          objects: objects.value,
+          abilities: [ability.value],
+          whileHasCounter: counter.name,
+          duration: 'permanent',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const WHILE_COUNTER_PT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   SET_PT_WHILE_COUNTER,
   GRANT_KEYWORD_WHILE_COUNTER,
+  GRANT_ABILITY_WHILE_COUNTER,
 ];

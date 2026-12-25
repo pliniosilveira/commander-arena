@@ -169,6 +169,10 @@ const RESTRICTION_WORDS: Readonly<Record<Restriction, { one: string; many: strin
     one: "can't have its activated abilities activated",
     many: "can't have their activated abilities activated",
   },
+  cantActivateNonManaAbilities: {
+    one: "can't have its activated abilities activated unless they're mana abilities",
+    many: "can't have their activated abilities activated unless they're mana abilities",
+  },
 };
 
 /** "a, b and c": a list of group names, as a lord's subject names several. */
@@ -567,6 +571,11 @@ export function replacementWording(replacement: Replacement, noun = 'permanent')
   // Primeval Spawn (CR 614.1a, 601.2h): the permanent that would enter without mana spent on it.
   if (replacement.kind === 'exileUnlessCastWithMana') {
     return `If this ${noun} would enter and it wasn't cast or no mana was spent to cast it, exile it instead`;
+  }
+  // Containment Priest (CR 614.1a, 614.12): the permanent that would enter without being cast.
+  if (replacement.kind === 'exileUncastEnteringInstead') {
+    const what = filterPhrase(replacement.what, 'creature');
+    return what === null ? null : `If ${what} would enter and it wasn't cast, exile it instead`;
   }
   if (replacement.kind === 'asEntersChoose') {
     // CR 119.4, 614.12: "As this artifact enters, pay any amount of life".

@@ -204,8 +204,15 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
     'As ~ enters, choose left or right.',
     // Bitter Feud (CR 614.12a, 607.2d): two players.
     'As ~ enters, choose two players.',
+    // Seal of the Guildpact (CR 614.12a, 607.2d, 105.2): two colors.
+    'As ~ enters, choose two colors.',
+    // Archangel of Strife (CR 101.4, 614.12a).
+    'As ~ enters, each player chooses war or peace.',
   ],
   rejects: [
+    'As ~ enters, each player chooses a color.',
+    'As ~ enters, each player chooses war or war.',
+    'As ~ enters, each opponent chooses war or peace.',
     'As ~ enters, choose two opponents.',
     'As ~ enters, choose three players.',
     'As ~ enters, choose left or right',
@@ -222,7 +229,8 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
     'As ~ enters, choose a creature type',
     'As ~ enters, choose a color other than gold.',
     'As ~ enters, choose a color other than blue or red.',
-    'As ~ enters, choose two colors.',
+    'As ~ enters, choose two colors',
+    'As ~ enters, choose three colors.',
     'As ~ enters, choose a basic land type.',
     'As ~ enters, choose a card name.',
     'As ~ enters, choose a land card name.',
@@ -273,8 +281,12 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
         pattern(/, secretly choose an (opponent)\./i),
         // Pramikon, Sky Rampart (CR 614.12a, 101.4): "choose left or right", kept as the permanent's chosen direction.
         pattern(/, choose (left or right)\./i),
+        // Archangel of Strife (CR 101.4, 614.12a, 607.2d): every player chooses one of the card's two lowercase names.
+        pattern(/, (each player) chooses ([a-z]+ or [a-z]+)\./),
         // Bitter Feud (CR 614.12a, 607.2d): "choose two players", kept as the permanent's chosen players.
         pattern(/, choose (two players)\./i),
+        // Seal of the Guildpact (CR 614.12a, 105.2): "choose two colors", two different ones.
+        pattern(/, choose (two colors)\./i),
         // Stage P34 (D-152, CR 614.12, 607.2d): "As ~ enters, choose Khans or Dragons." The names are the card's own, capitalized.
         pattern(/, choose (\p{Lu}[^.,—•\n]*(?:(?:, or | or |, )\p{Lu}[^.,—•\n]*)+)\./u),
         // CR 205.2a (Cloud Key): "choose artifact, creature, enchantment, instant, or sorcery": some of the card types, in lowercase.
@@ -286,7 +298,11 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
     const span = { start: pos, end: r.pos };
     const id = 'replacement.as-enters-choose';
     const kind = (tail[1] ?? '').toLowerCase();
+    // "each player chooses war or peace": its two names are one capture.
+    const eachNames = kind === 'each player' ? (tail[2] ?? '').split(' or ') : null;
+    if (eachNames !== null && eachNames[0] === eachNames[1]) return fail(ctx, pos);
     const plain =
+      eachNames !== null ||
       kind === 'color' ||
       kind === 'creature type' ||
       kind === 'card type' ||
@@ -295,41 +311,47 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
       kind === 'opponent' ||
       kind === 'left or right' ||
       kind === 'two players' ||
+      kind === 'two colors' ||
       kind === 'nonland card name';
     // Cloud Key: a choice among card types listed in lowercase (the capitalized names of Khans or Dragons are the card's own).
     const types = plain ? null : cardTypeNames(tail[1] ?? '');
     const names = plain || types !== null ? null : optionNames(tail[1] ?? '');
     if (!plain && types === null && names === null) return fail(ctx, pos);
-    const excluded = EXCLUDED_COLORS[(tail[2] ?? '').toLowerCase()];
+    const excluded =
+      eachNames === null ? EXCLUDED_COLORS[(tail[2] ?? '').toLowerCase()] : undefined;
     const what: IrChoiceArg =
-      types !== null
-        ? { kind: 'choiceKind', what: 'cardType', options: types, span, rule: id }
-        : names === null
-          ? {
-              kind: 'choiceKind',
-              what:
-                kind === 'color'
-                  ? 'color'
-                  : kind === 'card type'
-                    ? 'cardType'
-                    : kind === 'planeswalker type'
-                      ? 'planeswalkerType'
-                      : kind === 'opponent'
-                        ? 'secretOpponent'
-                        : kind === 'player'
-                          ? 'player'
-                          : kind === 'nonland card name'
-                            ? 'cardName'
-                            : kind === 'left or right'
-                              ? 'direction'
-                              : kind === 'two players'
-                                ? 'twoPlayers'
-                                : 'creatureType',
-              ...(excluded === undefined ? {} : { except: excluded }),
-              span,
-              rule: id,
-            }
-          : { kind: 'choiceKind', what: 'option', options: names, span, rule: id };
+      eachNames !== null
+        ? { kind: 'choiceKind', what: 'eachPlayerOption', options: eachNames, span, rule: id }
+        : types !== null
+          ? { kind: 'choiceKind', what: 'cardType', options: types, span, rule: id }
+          : names === null
+            ? {
+                kind: 'choiceKind',
+                what:
+                  kind === 'color'
+                    ? 'color'
+                    : kind === 'card type'
+                      ? 'cardType'
+                      : kind === 'planeswalker type'
+                        ? 'planeswalkerType'
+                        : kind === 'opponent'
+                          ? 'secretOpponent'
+                          : kind === 'player'
+                            ? 'player'
+                            : kind === 'nonland card name'
+                              ? 'cardName'
+                              : kind === 'left or right'
+                                ? 'direction'
+                                : kind === 'two players'
+                                  ? 'twoPlayers'
+                                  : kind === 'two colors'
+                                    ? 'twoColors'
+                                    : 'creatureType',
+                ...(excluded === undefined ? {} : { except: excluded }),
+                span,
+                rule: id,
+              }
+            : { kind: 'choiceKind', what: 'option', options: names, span, rule: id };
     const event: IrClause = {
       kind: 'clause',
       verb: 'entersChoose',

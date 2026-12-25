@@ -499,7 +499,17 @@ function lowerManaAbility(
   if (spec?.kind === 'manaSpec' && spec.what.kind === 'anyCombinationRemoved' && !xFromRemoved) {
     return failure(ability);
   }
-  if (defines && whereOf === undefined && !xFromCost && !xFromRemoved) return failure(ability);
+  // CR 107.3, 605.3b (Springjack Pasture): "Sacrifice X Goats: Add X mana of any one color. You gain X life.": X is what the cost sacrifices, so no ", where X is" defines it.
+  const xSacrifice =
+    ability.costs.some(
+      (c) => c.kind === 'sacrifice' && c.what.kind === 'noun' && c.what.count?.kind === 'x',
+    ) &&
+    spec?.kind === 'manaSpec' &&
+    spec.what.kind === 'anyOneColorX' &&
+    whereOf === undefined;
+  if (defines && whereOf === undefined && !xFromCost && !xFromRemoved && !xSacrifice) {
+    return failure(ability);
+  }
   // Altar of the Pantheon (CR 605.1a, 608.2c): "{T}: Add one mana of any color. If you control a God, you gain 1 life.": a later sentence of one clause with its own condition is the
   // mana ability's extra effect made conditional (`manaAlso` `conditional`); only an instruction no sentence before it changes. Any other test on a sentence is not read.
   const conditionalSentences = new Map<IrClause, IrCondition>();
@@ -545,17 +555,36 @@ function lowerManaAbility(
     }
   }
   if (trial.targets.length > 0) return null;
+  if (xSacrifice) {
+    for (let i = 0; i < effects.length; i += 1) {
+      const effect = effects[i];
+      if (
+        effect?.kind === 'gainLife' &&
+        typeof effect.amount === 'object' &&
+        effect.amount.kind === 'x'
+      ) {
+        effects[i] = { ...effect, amount: { kind: 'sacrificedAsCost' } };
+        trial.usesX = false;
+      }
+    }
+  }
   // An X in a mana ability (CR 605.1a) has nothing to read it from: X is announced for a spell or
   // an activation on the stack (CR 107.3a), and a mana ability never uses the stack.
   if (trial.usesX) return failure(ability);
   const costs = lowerCosts(ability);
   if (!costs.ok) return costs;
+  // CR 605.3b: "Sacrifice X ..." in a mana ability is read only with "Add X mana of any one color".
+  if (!xSacrifice && costs.value.some((c) => c.kind === 'sacrifice' && c.countX === true)) {
+    return failure(ability);
+  }
   // "Activate only once each turn." (CR 602.5b) is the one timing a mana ability has (no "as a sorcery": CR 605.3a).
   const restrictions = restrictionsOf(ability, false, true);
   if (!restrictions.ok) return restrictions;
   // CR 106.1b, 605.3b: the count of mana of the one color chosen as the ability resolves, from the "for each" of the sentence or from the X its ", where X is" defines.
   let production: ManaProduction;
-  if (xFromCost) {
+  if (xSacrifice) {
+    production = { kind: 'anyOneColorSacrificed' };
+  } else if (xFromCost) {
     production = { kind: 'anyCombinationTapped' };
   } else if (xFromRemoved) {
     const removed = costs.value.find((c) => c.kind === 'removeCountersAnyNumber');
@@ -1185,6 +1214,22 @@ function restrictionsOf(
     activateOnlyIf = { kind: 'thisAttackedThisTurn' };
     oncePerTurn = true;
   }
+  // CR 702.57b (Forecast): activated only during the upkeep of the card's owner (who has it in hand) and only once each turn. A restriction of its own is not read, and neither
+  // is a mana ability.
+  if (ability.forecast === true) {
+    if (!allowTiming || ability.boast === true || ability.restrictions.length > 0) {
+      return failure(ability);
+    }
+    const blocked = gate(ability, [
+      'ability:forecast',
+      'ability:oncePerTurn',
+      'ability:activateOnlyIf',
+      'condition:yourUpkeep',
+    ]);
+    if (blocked !== null) return blocked;
+    activateOnlyIf = { kind: 'yourUpkeep' };
+    oncePerTurn = true;
+  }
   for (const restriction of ability.restrictions) {
     // "This ability costs {1} less to activate for each other artifact you control." (stage P31, D-140, CR 601.2f): an amount read as
     // the ability is activated, for its controller, off the generic part of an ordinary activation's mana cost.
@@ -1232,7 +1277,15 @@ function restrictionsOf(
     }
     if (restriction.perTurn !== undefined) {
       if (!allowOnce || oncePerTurn || restriction.perTurn !== 1) return failure(restriction);
-      if (restriction.condition !== undefined) return failure(restriction);
+      // Licia (CR 602.5b): "Activate only during your turn and only once each turn." carries the turn test too, on an ordinary activation only.
+      if (restriction.condition !== undefined) {
+        if (!allowTiming || activateOnlyIf !== undefined) return failure(restriction);
+        const testBlocked = gate(restriction, ['ability:activateOnlyIf']);
+        if (testBlocked !== null) return testBlocked;
+        const condition = lowerCondition(restriction.condition);
+        if (!condition.ok) return condition;
+        activateOnlyIf = condition.value;
+      }
       // Issue 345 (Invigorating Hot Spring): "Activate only as a sorcery and only once each turn." says both in one sentence.
       if (restriction.timing !== undefined) {
         if (!allowTiming || timing !== undefined) return failure(restriction);
@@ -1393,7 +1446,9 @@ function prepare(
       // Issue 114 (Sphinx of the Revelation, CR 107.3a): "Pay X {E}".
       (c.kind === 'energy' && c.countX === true) ||
       // Belisarius Cawl (CR 107.3a): "Tap X untapped creatures you control".
-      (c.kind === 'tapPermanents' && c.countX === true),
+      (c.kind === 'tapPermanents' && c.countX === true) ||
+      // Taigam, Sidisi's Hand (CR 107.3a): "Exile X cards from your graveyard" with no {X} in the mana cost.
+      (c.kind === 'exileFromGraveyard' && c.countX === true),
   );
   // CR 606.2 (stage P47, D-202): a loyalty symbol is the cost of an ability of a planeswalker, once, and nothing else is paid with it
   // that the rules of 606 do not know (a loyalty ability has no "Activate only" restriction of its own, CR 606.3).
@@ -1612,13 +1667,21 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
   if (onlyChosenColor && !prepared.value.costs.some((c) => c.kind === 'mana')) {
     return failure(written);
   }
-  const costs = onlyChosenColor
+  const printed = onlyChosenColor
     ? prepared.value.costs.map(
         (c): Cost => (c.kind === 'mana' ? { ...c, onlyChosenColor: true } : c),
       )
     : prepared.value.costs;
+  // CR 702.57a-b: a forecast ability is paid from the hand by revealing the card, which then stays revealed.
+  const forecast = ability.forecast === true;
+  if (forecast && !printed.some((c) => c.kind === 'revealThis')) return failure(ability);
+  const costs = forecast
+    ? printed.map((c): Cost => (c.kind === 'revealThis' ? { ...c, forecast: true } : c))
+    : printed;
   const previousHandSource = ctx.usedHandSource;
   ctx.usedHandSource = false;
+  const previousCommandSource = ctx.usedCommandSource;
+  ctx.usedCommandSource = false;
   const previousGraveyardSource = ctx.usedGraveyardSource;
   if (ability.costs.some((cost) => cost.kind === 'exileThisFromGraveyard')) {
     ctx.usedGraveyardSource = true;
@@ -1641,6 +1704,8 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
   const functionsInGraveyard = ctx.usedGraveyardSource;
   const functionsInHand = ctx.usedHandSource;
   ctx.usedHandSource = previousHandSource;
+  const functionsInCommand = ctx.usedCommandSource;
+  ctx.usedCommandSource = previousCommandSource;
   ctx.usedGraveyardSource = previousGraveyardSource;
   if (!sentenced.ok) return sentenced;
   // An ability that works from the graveyard is one sentence and costs only mana or exiles itself: nothing of the
@@ -1668,6 +1733,13 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
   // "{4}: Put this card from your hand onto the battlefield." (CR 113.6b, 602.2): works from the hand, one sentence, paid with mana only (nothing of the battlefield can be paid from there).
   if (
     functionsInHand &&
+    (ability.body.sentences.length !== 1 || !costs.every((c) => c.kind === 'mana'))
+  ) {
+    return failure(ability);
+  }
+  // CR 113.6b (Derevi): an ability that works from the command zone is one sentence and costs only mana.
+  if (
+    functionsInCommand &&
     (ability.body.sentences.length !== 1 || !costs.every((c) => c.kind === 'mana'))
   ) {
     return failure(ability);
@@ -1707,15 +1779,18 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
     cost: [...costs],
     ...(ctx.targets.length > 0 ? { targets: [...ctx.targets] } : {}),
     effect,
-    ...(JSON.stringify(restrictions.activateOnlyIf ?? null).includes('"thisSuspended"')
-      ? // CR 113.6b, 702.62b (Greater Gargadon): "Activate only if this card is suspended": the card is in exile, so that is where the ability works from.
-        { functionsIn: 'exile' as const }
-      : functionsInGraveyard
-        ? { functionsIn: 'graveyard' as const }
-        : // CR 113.6b (stage P68, D-229): "Discard this card" is paid from the hand, so the ability works from there; so does one that puts the card itself onto the battlefield from there.
-          functionsInHand || costs.some((c) => c.kind === 'discardThis' || c.kind === 'revealThis')
-          ? { functionsIn: 'hand' as const }
-          : {}),
+    ...(functionsInCommand
+      ? { functionsIn: 'command' as const }
+      : JSON.stringify(restrictions.activateOnlyIf ?? null).includes('"thisSuspended"')
+        ? // CR 113.6b, 702.62b (Greater Gargadon): "Activate only if this card is suspended": the card is in exile, so that is where the ability works from.
+          { functionsIn: 'exile' as const }
+        : functionsInGraveyard
+          ? { functionsIn: 'graveyard' as const }
+          : // CR 113.6b (stage P68, D-229): "Discard this card" is paid from the hand, so the ability works from there; so does one that puts the card itself onto the battlefield from there.
+            functionsInHand ||
+              costs.some((c) => c.kind === 'discardThis' || c.kind === 'revealThis')
+            ? { functionsIn: 'hand' as const }
+            : {}),
     ...restrictionFields(restrictions),
     ...(xFromLinkedExile ? { xFromLinkedExile: true as const } : {}),
   };
@@ -1733,6 +1808,8 @@ function lowerModalActivated(
   modal: IrModes,
   ctx: LowerContext,
 ): LowerResult<readonly Ability[]> {
+  // A modal forecast ability is not read.
+  if (ability.forecast === true) return failure(ability);
   const prepared = prepare(ability, ctx, MODAL_NEEDS);
   if (!prepared.ok) return prepared;
   const { costs, hasX, restrictions } = prepared.value;
@@ -1956,6 +2033,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'manaProduction:anyCombinationAmount',
   'manaProduction:anyCombinationTapped',
   'manaProduction:anyCombinationRemoved',
+  'manaProduction:anyOneColorSacrificed',
   'ability:activateOnlyIf',
   'ability:costReducedIf',
   'ability:costReducedBy',

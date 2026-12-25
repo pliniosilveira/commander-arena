@@ -7,6 +7,7 @@
  * - it has not been applied to this event already (CR 614.5), which is why `used` is passed;
  * - something is left of the event (damage of 0 is no event, and damage that is all prevented or already replaced is not replaced again: two Undead Alchemists mill once);
  * - the recipient is a player (any player, the controller's own included: "to a player");
+ * - the source is the permanent itself when the effect says "~ would deal" (`itself`);
  * - the damage is combat damage when the effect says so (`combatOnly`);
  * - the source matches the filter of the effect, read as the source is or as it last was (`damageSourceMatches`), for the controller of the permanent with the ability.
  *
@@ -25,6 +26,8 @@ import { damageSourceMatches } from './prevention';
 export interface DamageMill {
   readonly object: ObjectId;
   readonly index: number;
+  /** The permanent also gets that many counters of this kind (Szadek). */
+  readonly counters?: '+1/+1';
 }
 
 /** The stable key of a mill replacement: the answer to the question asks for it, so it must not change between a question and its replay. */
@@ -59,10 +62,18 @@ export function millsFor(
       if (a.kind !== 'replacement' || a.replacement.kind !== 'damageMill') return;
       const mill = { object: id, index };
       if (used.includes(millKey(mill))) return;
+      // "If ~ would deal combat damage": only the damage of the permanent with the ability.
+      if (a.replacement.itself === true && event.source !== id) return;
       // CR 120.2a: "combat damage" leaves out the damage of spells and abilities.
       if (a.replacement.combatOnly === true && !event.combat) return;
       if (!damageSourceMatches(state, event.source, a.replacement.sources, controller, id)) return;
-      found.push({ mill, timestamp: owner.timestamp });
+      found.push({
+        mill:
+          a.replacement.counters === undefined
+            ? mill
+            : { ...mill, counters: a.replacement.counters },
+        timestamp: owner.timestamp,
+      });
     });
   }
   // CR 613.7: oldest first; the same permanent's abilities in the order it has them.

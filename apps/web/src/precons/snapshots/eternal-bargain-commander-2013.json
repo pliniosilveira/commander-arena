@@ -1,0 +1,3488 @@
+{
+  "id": "eternal-bargain-commander-2013",
+  "name": "Eternal Bargain",
+  "blurb": "A Commander precon led by Oloro, Ageless Ascetic.",
+  "source": "oracle_cards-2026-11-24T22-02-02-009-00-00.jsonl.gz",
+  "decklist": "Commander\n1x Oloro, Ageless Ascetic (c13) 203\n\nMainboard\n1x Act of Authority (c13) 1\n1x Ajani's Pridemate (c13) 3\n1x Arcane Sanctum (c13) 273\n1x Augury Adept (c13) 227\n1x Azorius Chancery (c13) 274\n1x Azorius Guildgate (c13) 275\n1x Azorius Herald (c13) 6\n1x Barren Moor (c13) 277\n1x Brilliant Plan (c13) 34\n1x Command Tower (c13) 281\n1x Cradle of Vitality (c13) 7\n1x Crawlspace (c13) 240\n1x Curse of Inertia (c13) 36\n1x Curse of Shallow Graves (c13) 71\n1x Curse of the Forsaken (c13) 8\n1x Darksteel Mutation (c13) 9\n1x Death Grasp (c13) 183\n1x Deep Analysis (c13) 38\n1x Dimir Guildgate (c13) 284\n1x Disciple of Griselbrand (c13) 74\n1x Diviner Spirit (c13) 40\n1x Divinity of Pride (c13) 228\n1x Dromar's Charm (c13) 187\n1x Esper Panorama (c13) 286\n1x Evolving Wilds (c13) 287\n1x Famine (c13) 77\n1x Filigree Angel (c13) 189\n1x Greed (c13) 79\n1x Hooded Horror (c13) 80\n1x Jwar Isle Refuge (c13) 300\n1x Kongming, \"Sleeping Dragon\" (c13) 16\n1x Lim-Dûl's Vault (c13) 197\n1x Lonely Sandbar (c13) 305\n1x Marrow Bats (c13) 82\n1x Myr Battlesphere (c13) 247\n1x Nevinyrral's Disk (c13) 248\n1x Nihil Spellbomb (c13) 249\n1x Obelisk of Esper (c13) 250\n1x Opal Palace (c13) 310\n1x Order of Succession (c13) 52\n1x Orzhov Basilica (c13) 311\n1x Orzhov Guildgate (c13) 312\n1x Phyrexian Delver (c13) 86\n1x Phyrexian Gargantua (c13) 87\n1x Phyrexian Reclamation (c13) 88\n1x Pristine Talisman (c13) 255\n1x Raven Familiar (c13) 55\n1x Razor Hippogriff (c13) 19\n1x Reckless Spite (c13) 91\n1x Rupture Spire (c13) 315\n1x Sanguine Bond (c13) 92\n1x Serene Master (c13) 20\n1x Serra Avatar (c13) 21\n1x Sharding Sphinx (c13) 56\n1x Sharuum the Hegemon (c13) 212\n1x Sol Ring (c13) 259\n1x Sphinx of the Steel Wind (c13) 217\n1x Spinal Embrace (c13) 218\n1x Springjack Pasture (c13) 326\n1x Stormscape Battlemage (c13) 58\n1x Sun Droplet (c13) 261\n1x Survival Cache (c13) 23\n1x Swiftfoot Boots (c13) 263\n1x Sydri, Galvanic Genius (c13) 220\n1x Temple of the False God (c13) 327\n1x Tempt with Immortality (c13) 95\n1x Thopter Foundry (c13) 234\n1x Tidal Force (c13) 62\n1x Tidehollow Strix (c13) 222\n1x Tower Gargoyle (c13) 223\n1x Toxic Deluge (c13) 96\n1x Transguild Promenade (c13) 330\n1x Vizkopa Guildmage (c13) 225\n1x Wall of Reverence (c13) 26\n1x Well of Lost Dreams (c13) 271\n6x Island (c13) 342\n9x Plains (c13) 337\n9x Swamp (c13) 347",
+  "set": "Commander 2013",
+  "year": 2013,
+  "cards": [
+    {
+      "oracleId": "c12b8e31-5702-4d3c-80c9-56c87e50679d",
+      "scryfallId": "e107bd35-eddd-40f7-aea8-3a1eec3363c0",
+      "name": "Act of Authority",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Act of Authority",
+          "manaCost": "{1}{W}{W}",
+          "typeLine": "Enchantment",
+          "oracleText": "When this enchantment enters, you may exile target artifact or enchantment.\nAt the beginning of your upkeep, you may exile target artifact or enchantment. If you do, its controller gains control of this enchantment.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/e/1/e107bd35-eddd-40f7-aea8-3a1eec3363c0.jpg?1783939693",
+            "large": "https://cards.scryfall.io/large/front/e/1/e107bd35-eddd-40f7-aea8-3a1eec3363c0.jpg?1783939693",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/e/1/e107bd35-eddd-40f7-aea8-3a1eec3363c0.jpg?1783939693"
+          },
+          "artist": "Véronique Meignaud"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 14910,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "95e94dea-5ac0-4d6f-adec-ca147aee861f",
+      "scryfallId": "222c1a68-e34c-4103-b1be-17d4ceaef6ce",
+      "name": "Ajani's Pridemate",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Ajani's Pridemate",
+          "manaCost": "{1}{W}",
+          "typeLine": "Creature — Cat Soldier",
+          "oracleText": "Whenever you gain life, put a +1/+1 counter on this creature.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/2/222c1a68-e34c-4103-b1be-17d4ceaef6ce.jpg?1783909088",
+            "large": "https://cards.scryfall.io/large/front/2/2/222c1a68-e34c-4103-b1be-17d4ceaef6ce.jpg?1783909088",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/2/222c1a68-e34c-4103-b1be-17d4ceaef6ce.jpg?1783909088"
+          },
+          "artist": "Kevin Sidharta"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 2502,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "7d7cf15c-06b9-4062-a1eb-32614c458a3b",
+      "scryfallId": "23d77f67-11a3-49b1-9594-68461cd08b04",
+      "name": "Arcane Sanctum",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Arcane Sanctum",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\n{T}: Add {W}, {U}, or {B}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/3/23d77f67-11a3-49b1-9594-68461cd08b04.jpg?1793021244",
+            "large": "https://cards.scryfall.io/large/front/2/3/23d77f67-11a3-49b1-9594-68461cd08b04.jpg?1793021244",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/3/23d77f67-11a3-49b1-9594-68461cd08b04.jpg?1793021244"
+          },
+          "artist": "Bastien Grivet"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B",
+        "U",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 350,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "be5a65fd-0d06-4771-bee7-0e42cc9871da",
+      "scryfallId": "a9cf106f-f547-4323-b8bf-0340c6308007",
+      "name": "Augury Adept",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Augury Adept",
+          "manaCost": "{1}{W/U}{W/U}",
+          "typeLine": "Creature — Kithkin Wizard",
+          "oracleText": "Whenever this creature deals combat damage to a player, reveal the top card of your library and put that card into your hand. You gain life equal to its mana value.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U",
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/9/a9cf106f-f547-4323-b8bf-0340c6308007.jpg?1783939642",
+            "large": "https://cards.scryfall.io/large/front/a/9/a9cf106f-f547-4323-b8bf-0340c6308007.jpg?1783939642",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/9/a9cf106f-f547-4323-b8bf-0340c6308007.jpg?1783939642"
+          },
+          "artist": "Steve Prescott"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "U",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 19685,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "189fc8f4-17ac-4f1d-82c8-8401445bdaf4",
+      "scryfallId": "50ef0ac3-e911-4d67-a751-8d86160ae843",
+      "name": "Azorius Chancery",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Azorius Chancery",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {W}{U}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/0/50ef0ac3-e911-4d67-a751-8d86160ae843.jpg?1783909580",
+            "large": "https://cards.scryfall.io/large/front/5/0/50ef0ac3-e911-4d67-a751-8d86160ae843.jpg?1783909580",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/5/0/50ef0ac3-e911-4d67-a751-8d86160ae843.jpg?1783909580"
+          },
+          "artist": "John Avon"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "U",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 484,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "ad1712d8-809f-410c-8b91-ffe6fb8a69a1",
+      "scryfallId": "f98a7264-0a83-42c8-a94d-05ad4c234242",
+      "name": "Azorius Guildgate",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Azorius Guildgate",
+          "manaCost": "",
+          "typeLine": "Land — Gate",
+          "oracleText": "This land enters tapped.\n{T}: Add {W} or {U}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/9/f98a7264-0a83-42c8-a94d-05ad4c234242.jpg?1783908907",
+            "large": "https://cards.scryfall.io/large/front/f/9/f98a7264-0a83-42c8-a94d-05ad4c234242.jpg?1783908907",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/9/f98a7264-0a83-42c8-a94d-05ad4c234242.jpg?1783908907"
+          },
+          "artist": "Drew Baker"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "U",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 2137,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "a0476da9-51b1-4cd3-90c4-ad01d0e4c3d6",
+      "scryfallId": "813cea4e-1e87-4d2f-a580-16805ff53ff0",
+      "name": "Azorius Herald",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Azorius Herald",
+          "manaCost": "{2}{W}",
+          "typeLine": "Creature — Spirit",
+          "oracleText": "This creature can't be blocked.\nWhen this creature enters, you gain 4 life.\nWhen this creature enters, sacrifice it unless {U} was spent to cast it.",
+          "power": "2",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/1/813cea4e-1e87-4d2f-a580-16805ff53ff0.jpg?1783939691",
+            "large": "https://cards.scryfall.io/large/front/8/1/813cea4e-1e87-4d2f-a580-16805ff53ff0.jpg?1783939691",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/1/813cea4e-1e87-4d2f-a580-16805ff53ff0.jpg?1783939691"
+          },
+          "artist": "Justin Sweet"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "U",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 25281,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "326ba371-124c-4949-a048-3a0c8962e567",
+      "scryfallId": "380eb7fd-bc79-4cad-9c2b-9b2b10761a72",
+      "name": "Barren Moor",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Barren Moor",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\n{T}: Add {B}.\nCycling {B} ({B}, Discard this card: Draw a card.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/8/380eb7fd-bc79-4cad-9c2b-9b2b10761a72.jpg?1783909580",
+            "large": "https://cards.scryfall.io/large/front/3/8/380eb7fd-bc79-4cad-9c2b-9b2b10761a72.jpg?1783909580",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/8/380eb7fd-bc79-4cad-9c2b-9b2b10761a72.jpg?1783909580"
+          },
+          "artist": "Heather Hudson"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Cycling"
+      ],
+      "producedMana": [
+        "B"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 1070,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "d83e1a42-11d1-412a-b66c-850c7a528777",
+      "scryfallId": "115a5d53-8638-44a9-a889-f2d73a02e672",
+      "name": "Brilliant Plan",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Brilliant Plan",
+          "manaCost": "{4}{U}",
+          "typeLine": "Sorcery",
+          "oracleText": "Draw three cards.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/1/115a5d53-8638-44a9-a889-f2d73a02e672.jpg?1783934631",
+            "large": "https://cards.scryfall.io/large/front/1/1/115a5d53-8638-44a9-a889-f2d73a02e672.jpg?1783934631",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/1/115a5d53-8638-44a9-a889-f2d73a02e672.jpg?1783934631"
+          },
+          "artist": "Yutaka Li"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 21698,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+      "scryfallId": "a73297d2-580c-4174-a427-265f6916d09f",
+      "name": "Command Tower",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Command Tower",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{T}: Add one mana of any color in your commander's color identity.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/7/a73297d2-580c-4174-a427-265f6916d09f.jpg?1793021256",
+            "large": "https://cards.scryfall.io/large/front/a/7/a73297d2-580c-4174-a427-265f6916d09f.jpg?1793021256",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/7/a73297d2-580c-4174-a427-265f6916d09f.jpg?1793021256"
+          },
+          "artist": "Arthur Yuan"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 2,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Command Tower",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Tower Winder",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "956250da-532a-4457-8696-73915be56943",
+      "scryfallId": "4caae1f4-dfb0-466f-9fa6-eb014767e3c8",
+      "name": "Cradle of Vitality",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Cradle of Vitality",
+          "manaCost": "{3}{W}",
+          "typeLine": "Enchantment",
+          "oracleText": "Whenever you gain life, you may pay {1}{W}. If you do, put a +1/+1 counter on target creature for each 1 life you gained.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/c/4caae1f4-dfb0-466f-9fa6-eb014767e3c8.jpg?1783930477",
+            "large": "https://cards.scryfall.io/large/front/4/c/4caae1f4-dfb0-466f-9fa6-eb014767e3c8.jpg?1783930477",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/c/4caae1f4-dfb0-466f-9fa6-eb014767e3c8.jpg?1783930477"
+          },
+          "artist": "Trevor Hairsine"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 12694,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "2296370c-fe34-4df6-92a5-260f1634bede",
+      "scryfallId": "5b8e092a-610d-4cea-bb92-65e01954b5c4",
+      "name": "Crawlspace",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Crawlspace",
+          "manaCost": "{3}",
+          "typeLine": "Artifact",
+          "oracleText": "No more than two creatures can attack you each combat.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/b/5b8e092a-610d-4cea-bb92-65e01954b5c4.jpg?1783918417",
+            "large": "https://cards.scryfall.io/large/front/5/b/5b8e092a-610d-4cea-bb92-65e01954b5c4.jpg?1783918417",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/5/b/5b8e092a-610d-4cea-bb92-65e01954b5c4.jpg?1783918417"
+          },
+          "artist": "Zoltan Boros"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 1400,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0bbeb0ee-647b-43d3-91b3-6869d5ccb8b8",
+      "scryfallId": "32d0c2a7-4277-43eb-bb09-5ca0c27edee4",
+      "name": "Curse of Inertia",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Curse of Inertia",
+          "manaCost": "{2}{U}",
+          "typeLine": "Enchantment — Aura Curse",
+          "oracleText": "Enchant player\nWhenever a player attacks enchanted player with one or more creatures, that attacking player may tap or untap target permanent of their choice.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/2/32d0c2a7-4277-43eb-bb09-5ca0c27edee4.jpg?1783936300",
+            "large": "https://cards.scryfall.io/large/front/3/2/32d0c2a7-4277-43eb-bb09-5ca0c27edee4.jpg?1783936300",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/2/32d0c2a7-4277-43eb-bb09-5ca0c27edee4.jpg?1783936300"
+          },
+          "artist": "Jasper Sandner"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Enchant"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 15112,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "dc66dbed-f979-4ad1-b5f9-08538886167f",
+      "scryfallId": "849996e2-fb62-428f-88f1-4ac419617395",
+      "name": "Curse of Shallow Graves",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Curse of Shallow Graves",
+          "manaCost": "{2}{B}",
+          "typeLine": "Enchantment — Aura Curse",
+          "oracleText": "Enchant player\nWhenever a player attacks enchanted player with one or more creatures, that attacking player may create a tapped 2/2 black Zombie creature token.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/4/849996e2-fb62-428f-88f1-4ac419617395.jpg?1783939678",
+            "large": "https://cards.scryfall.io/large/front/8/4/849996e2-fb62-428f-88f1-4ac419617395.jpg?1783939678",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/4/849996e2-fb62-428f-88f1-4ac419617395.jpg?1783939678"
+          },
+          "artist": "Karla Ortiz"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Enchant"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 10884,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Curse of Shallow Graves",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Zombie",
+          "component": "token"
+        }
+      ]
+    },
+    {
+      "oracleId": "e00f8d6b-5bb1-4625-9fa4-114cdc381bd4",
+      "scryfallId": "9af69b5e-f713-4af6-9990-f99be7801f73",
+      "name": "Curse of the Forsaken",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Curse of the Forsaken",
+          "manaCost": "{2}{W}",
+          "typeLine": "Enchantment — Aura Curse",
+          "oracleText": "Enchant player\nWhenever a creature attacks enchanted player, its controller gains 1 life.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/a/9af69b5e-f713-4af6-9990-f99be7801f73.jpg?1783936309",
+            "large": "https://cards.scryfall.io/large/front/9/a/9af69b5e-f713-4af6-9990-f99be7801f73.jpg?1783936309",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/a/9af69b5e-f713-4af6-9990-f99be7801f73.jpg?1783936309"
+          },
+          "artist": "William Wu"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [
+        "Enchant"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 17288,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "05a4f8ff-49da-42af-add5-6248c4b0644b",
+      "scryfallId": "6e776a1e-266d-4b30-83da-be4721a55ed2",
+      "name": "Darksteel Mutation",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Darksteel Mutation",
+          "manaCost": "{1}{W}",
+          "typeLine": "Enchantment — Aura",
+          "oracleText": "Enchant creature\nEnchanted creature is an Insect artifact creature with base power and toughness 0/1 and has indestructible, and it loses all other abilities, card types, and creature types.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/6/e/6e776a1e-266d-4b30-83da-be4721a55ed2.jpg?1783903810",
+            "large": "https://cards.scryfall.io/large/front/6/e/6e776a1e-266d-4b30-83da-be4721a55ed2.jpg?1783903810",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/6/e/6e776a1e-266d-4b30-83da-be4721a55ed2.jpg?1783903810"
+          },
+          "artist": "Daniel Ljunggren"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [
+        "Enchant"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 588,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "a2335149-d2db-48c1-9699-0df8ce12d4dd",
+      "scryfallId": "7cd6f616-2b22-42ed-818d-02d4a474ca8f",
+      "name": "Death Grasp",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Death Grasp",
+          "manaCost": "{X}{W}{B}",
+          "typeLine": "Sorcery",
+          "oracleText": "Death Grasp deals X damage to any target. You gain X life.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/7/c/7cd6f616-2b22-42ed-818d-02d4a474ca8f.jpg?1783938059",
+            "large": "https://cards.scryfall.io/large/front/7/c/7cd6f616-2b22-42ed-818d-02d4a474ca8f.jpg?1783938059",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/7/c/7cd6f616-2b22-42ed-818d-02d4a474ca8f.jpg?1783938059"
+          },
+          "artist": "Raymond Swanland"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "B",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 15250,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "579cbd92-797f-4cdf-91ed-fca7a523eae5",
+      "scryfallId": "1a297bae-f259-4fc7-b76a-285f972d69e3",
+      "name": "Deep Analysis",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Deep Analysis",
+          "manaCost": "{3}{U}",
+          "typeLine": "Sorcery",
+          "oracleText": "Target player draws two cards.\nFlashback—{1}{U}, Pay 3 life. (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/a/1a297bae-f259-4fc7-b76a-285f972d69e3.jpg?1783903240",
+            "large": "https://cards.scryfall.io/large/front/1/a/1a297bae-f259-4fc7-b76a-285f972d69e3.jpg?1783903240",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/a/1a297bae-f259-4fc7-b76a-285f972d69e3.jpg?1783903240"
+          },
+          "artist": "Michael MacRae"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Flashback"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 1467,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "52d14717-0cbc-4d7e-b546-54ea91580338",
+      "scryfallId": "f9b8a159-5e58-4432-8ecd-62f39afa96da",
+      "name": "Dimir Guildgate",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Dimir Guildgate",
+          "manaCost": "",
+          "typeLine": "Land — Gate",
+          "oracleText": "This land enters tapped.\n{T}: Add {U} or {B}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/9/f9b8a159-5e58-4432-8ecd-62f39afa96da.jpg?1783908901",
+            "large": "https://cards.scryfall.io/large/front/f/9/f9b8a159-5e58-4432-8ecd-62f39afa96da.jpg?1783908901",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/9/f9b8a159-5e58-4432-8ecd-62f39afa96da.jpg?1783908901"
+          },
+          "artist": "Cliff Childs"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 1873,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "2d92a035-dd7a-4426-a8c0-f04e0b836dad",
+      "scryfallId": "30c9c0f0-2668-4163-8158-fada2d953cb3",
+      "name": "Disciple of Griselbrand",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Disciple of Griselbrand",
+          "manaCost": "{1}{B}",
+          "typeLine": "Creature — Human Cleric",
+          "oracleText": "{1}, Sacrifice a creature: You gain life equal to the sacrificed creature's toughness.",
+          "power": "1",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/0/30c9c0f0-2668-4163-8158-fada2d953cb3.jpg?1783939676",
+            "large": "https://cards.scryfall.io/large/front/3/0/30c9c0f0-2668-4163-8158-fada2d953cb3.jpg?1783939676",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/0/30c9c0f0-2668-4163-8158-fada2d953cb3.jpg?1783939676"
+          },
+          "artist": "Clint Cearley"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 12396,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "911b8849-dd0a-4383-8403-ea80227c5d7d",
+      "scryfallId": "e86df81e-83d6-4522-82ad-2b1f2d8de623",
+      "name": "Diviner Spirit",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Diviner Spirit",
+          "manaCost": "{4}{U}",
+          "typeLine": "Creature — Spirit",
+          "oracleText": "Whenever this creature deals combat damage to a player, you and that player each draw that many cards.",
+          "power": "2",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/e/8/e86df81e-83d6-4522-82ad-2b1f2d8de623.jpg?1783936295",
+            "large": "https://cards.scryfall.io/large/front/e/8/e86df81e-83d6-4522-82ad-2b1f2d8de623.jpg?1783936295",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/e/8/e86df81e-83d6-4522-82ad-2b1f2d8de623.jpg?1783936295"
+          },
+          "artist": "Yeong-Hao Han"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 23165,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "2c91c236-34d7-4454-a55a-784db7f68bde",
+      "scryfallId": "2e40c246-276b-45f1-ac86-f15c0df62a08",
+      "name": "Divinity of Pride",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Divinity of Pride",
+          "manaCost": "{W/B}{W/B}{W/B}{W/B}{W/B}",
+          "typeLine": "Creature — Spirit Avatar",
+          "oracleText": "Flying, lifelink\nThis creature gets +4/+4 as long as you have 25 or more life.",
+          "power": "4",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/e/2e40c246-276b-45f1-ac86-f15c0df62a08.jpg?1783939642",
+            "large": "https://cards.scryfall.io/large/front/2/e/2e40c246-276b-45f1-ac86-f15c0df62a08.jpg?1783939642",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/e/2e40c246-276b-45f1-ac86-f15c0df62a08.jpg?1783939642"
+          },
+          "artist": "Greg Staples"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "B",
+        "W"
+      ],
+      "keywords": [
+        "Flying",
+        "Lifelink"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 10697,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "e9950393-8458-4132-9dc7-01246282a41a",
+      "scryfallId": "69f752d3-3f42-4275-be09-d257c89da70d",
+      "name": "Dromar's Charm",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Dromar's Charm",
+          "manaCost": "{W}{U}{B}",
+          "typeLine": "Instant",
+          "oracleText": "Choose one —\n• You gain 5 life.\n• Counter target spell.\n• Target creature gets -2/-2 until end of turn.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "U",
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/6/9/69f752d3-3f42-4275-be09-d257c89da70d.jpg?1783939652",
+            "large": "https://cards.scryfall.io/large/front/6/9/69f752d3-3f42-4275-be09-d257c89da70d.jpg?1783939652",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/6/9/69f752d3-3f42-4275-be09-d257c89da70d.jpg?1783939652"
+          },
+          "artist": "Marco Nelor"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "B",
+        "U",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 15934,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "6b9cd3d0-4316-4945-b960-12f51052d260",
+      "scryfallId": "b89070ab-4fe6-4919-b160-b32100fb4930",
+      "name": "Esper Panorama",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Esper Panorama",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{T}: Add {C}.\n{1}, {T}, Sacrifice this land: Search your library for a basic Plains, Island, or Swamp card, put it onto the battlefield tapped, then shuffle.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/b/8/b89070ab-4fe6-4919-b160-b32100fb4930.jpg?1783923201",
+            "large": "https://cards.scryfall.io/large/front/b/8/b89070ab-4fe6-4919-b160-b32100fb4930.jpg?1783923201",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/b/8/b89070ab-4fe6-4919-b160-b32100fb4930.jpg?1783923201"
+          },
+          "artist": "Franz Vohwinkel"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "C"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 6434,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "a75445d3-1303-4bb5-89ad-26ea93fecd48",
+      "scryfallId": "6e01ec28-d815-47a8-ab0f-d383a4736ebe",
+      "name": "Evolving Wilds",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Evolving Wilds",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/6/e/6e01ec28-d815-47a8-ab0f-d383a4736ebe.jpg?1793021295",
+            "large": "https://cards.scryfall.io/large/front/6/e/6e01ec28-d815-47a8-ab0f-d383a4736ebe.jpg?1793021295",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/6/e/6e01ec28-d815-47a8-ab0f-d383a4736ebe.jpg?1793021295"
+          },
+          "artist": "Hector Ortiz"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 19,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "1f82fe6b-1ec7-400b-a80d-40921b359723",
+      "scryfallId": "9c489f6f-d661-4c3d-a733-0f1ce9ef0d0f",
+      "name": "Famine",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Famine",
+          "manaCost": "{3}{B}{B}",
+          "typeLine": "Sorcery",
+          "oracleText": "Famine deals 3 damage to each creature and each player.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/c/9c489f6f-d661-4c3d-a733-0f1ce9ef0d0f.jpg?1783939293",
+            "large": "https://cards.scryfall.io/large/front/9/c/9c489f6f-d661-4c3d-a733-0f1ce9ef0d0f.jpg?1783939293",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/c/9c489f6f-d661-4c3d-a733-0f1ce9ef0d0f.jpg?1783939293"
+          },
+          "artist": "Karla Ortiz"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 25731,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "4a261c42-825d-4965-8ea7-80d50c43474e",
+      "scryfallId": "afee5684-e9ff-4451-b3e9-184c2e83fb36",
+      "name": "Filigree Angel",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Filigree Angel",
+          "manaCost": "{5}{W}{W}{U}",
+          "typeLine": "Artifact Creature — Angel",
+          "oracleText": "Flying\nWhen this creature enters, you gain 3 life for each artifact you control.",
+          "power": "4",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U",
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/f/afee5684-e9ff-4451-b3e9-184c2e83fb36.jpg?1783937049",
+            "large": "https://cards.scryfall.io/large/front/a/f/afee5684-e9ff-4451-b3e9-184c2e83fb36.jpg?1783937049",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/f/afee5684-e9ff-4451-b3e9-184c2e83fb36.jpg?1783937049"
+          },
+          "artist": "Richard Whitters"
+        }
+      ],
+      "cmc": 8,
+      "colorIdentity": [
+        "U",
+        "W"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 15200,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "1ff62220-be95-4901-b8d8-812b9a1a1b0a",
+      "scryfallId": "851f8d1f-163c-4c4f-beee-431b64ec8a99",
+      "name": "Greed",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Greed",
+          "manaCost": "{3}{B}",
+          "typeLine": "Enchantment",
+          "oracleText": "{B}, Pay 2 life: Draw a card.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/5/851f8d1f-163c-4c4f-beee-431b64ec8a99.jpg?1783926785",
+            "large": "https://cards.scryfall.io/large/front/8/5/851f8d1f-163c-4c4f-beee-431b64ec8a99.jpg?1783926785",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/5/851f8d1f-163c-4c4f-beee-431b64ec8a99.jpg?1783926785"
+          },
+          "artist": "Izzy"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 2273,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "8267561e-bc25-4aaa-8242-f6d7ec88143e",
+      "scryfallId": "15414338-506b-458f-a067-1a2053373594",
+      "name": "Hooded Horror",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Hooded Horror",
+          "manaCost": "{4}{B}",
+          "typeLine": "Creature — Horror",
+          "oracleText": "This creature can't be blocked as long as defending player controls the most creatures or is tied for the most.",
+          "power": "4",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/5/15414338-506b-458f-a067-1a2053373594.jpg?1783939675",
+            "large": "https://cards.scryfall.io/large/front/1/5/15414338-506b-458f-a067-1a2053373594.jpg?1783939675",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/5/15414338-506b-458f-a067-1a2053373594.jpg?1783939675"
+          },
+          "artist": "Allen Williams"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 28334,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "b2c6aa39-2d2a-459c-a555-fb48ba993373",
+      "scryfallId": "1335d293-3dd2-4f13-bd2c-22181f4528ee",
+      "name": "Island",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Island",
+          "manaCost": "",
+          "typeLine": "Basic Land — Island",
+          "oracleText": "({T}: Add {U}.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/3/1335d293-3dd2-4f13-bd2c-22181f4528ee.jpg?1791578424",
+            "large": "https://cards.scryfall.io/large/front/1/3/1335d293-3dd2-4f13-bd2c-22181f4528ee.jpg?1791578424",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/3/1335d293-3dd2-4f13-bd2c-22181f4528ee.jpg?1791578424"
+          },
+          "artist": "Eren Arik"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": null,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "8b96f837-7c32-473a-b5ae-1d66527eaf7b",
+      "scryfallId": "6d103181-25a1-4928-ac37-adf11038d5b5",
+      "name": "Jwar Isle Refuge",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Jwar Isle Refuge",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\nWhen this land enters, you gain 1 life.\n{T}: Add {U} or {B}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/6/d/6d103181-25a1-4928-ac37-adf11038d5b5.jpg?1783929441",
+            "large": "https://cards.scryfall.io/large/front/6/d/6d103181-25a1-4928-ac37-adf11038d5b5.jpg?1783929441",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/6/d/6d103181-25a1-4928-ac37-adf11038d5b5.jpg?1783929441"
+          },
+          "artist": "Cyril Van Der Haegen"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 4797,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "21e9e1a9-5d6d-473e-adab-6a1e8e2b0ebd",
+      "scryfallId": "70c9e4fd-e987-4653-abb1-e32971745db2",
+      "name": "Kongming, \"Sleeping Dragon\"",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Kongming, \"Sleeping Dragon\"",
+          "manaCost": "{2}{W}{W}",
+          "typeLine": "Legendary Creature — Human Advisor",
+          "oracleText": "Other creatures you control get +1/+1.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/7/0/70c9e4fd-e987-4653-abb1-e32971745db2.jpg?1783935196",
+            "large": "https://cards.scryfall.io/large/front/7/0/70c9e4fd-e987-4653-abb1-e32971745db2.jpg?1783935196",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/7/0/70c9e4fd-e987-4653-abb1-e32971745db2.jpg?1783935196"
+          },
+          "artist": "Gao Yan"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 18305,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "3f8e7a45-4c6e-4ee6-93d0-b7de9715ec97",
+      "scryfallId": "cec89c38-0b72-44b0-ac6c-7eb9503e1256",
+      "name": "Lim-Dûl's Vault",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Lim-Dûl's Vault",
+          "manaCost": "{U}{B}",
+          "typeLine": "Instant",
+          "oracleText": "Look at the top five cards of your library. As many times as you choose, you may pay 1 life, put those cards on the bottom of your library in any order, then look at the top five cards of your library. Then shuffle and put the last cards you looked at this way on top in any order.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/c/e/cec89c38-0b72-44b0-ac6c-7eb9503e1256.jpg?1783939648",
+            "large": "https://cards.scryfall.io/large/front/c/e/cec89c38-0b72-44b0-ac6c-7eb9503e1256.jpg?1783939648",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/c/e/cec89c38-0b72-44b0-ac6c-7eb9503e1256.jpg?1783939648"
+          },
+          "artist": "Wayne England"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "B",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 2427,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "765863c8-1be0-4bb1-9e9c-db7701cffde3",
+      "scryfallId": "42f8591e-df30-49ec-962c-a75d32e6d9f5",
+      "name": "Lonely Sandbar",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Lonely Sandbar",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\n{T}: Add {U}.\nCycling {U} ({U}, Discard this card: Draw a card.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/2/42f8591e-df30-49ec-962c-a75d32e6d9f5.jpg?1783906010",
+            "large": "https://cards.scryfall.io/large/front/4/2/42f8591e-df30-49ec-962c-a75d32e6d9f5.jpg?1783906010",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/2/42f8591e-df30-49ec-962c-a75d32e6d9f5.jpg?1783906010"
+          },
+          "artist": "Heather Hudson"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Cycling"
+      ],
+      "producedMana": [
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 1150,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "f20d96cc-3949-4888-a909-c7d67c4d31c7",
+      "scryfallId": "a469e9a9-2498-4651-89fb-a86729d8c978",
+      "name": "Marrow Bats",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Marrow Bats",
+          "manaCost": "{4}{B}",
+          "typeLine": "Creature — Bat Skeleton",
+          "oracleText": "Flying\nPay 4 life: Regenerate this creature.",
+          "power": "4",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/4/a469e9a9-2498-4651-89fb-a86729d8c978.jpg?1783939674",
+            "large": "https://cards.scryfall.io/large/front/a/4/a469e9a9-2498-4651-89fb-a86729d8c978.jpg?1783939674",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/4/a469e9a9-2498-4651-89fb-a86729d8c978.jpg?1783939674"
+          },
+          "artist": "Jason A. Engle"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Flying",
+        "Regenerate"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 22289,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "c53ba31a-ba27-4e17-9a92-311acb1cab29",
+      "scryfallId": "71e7ef4a-2032-4571-afc6-5207d4b40c3d",
+      "name": "Myr Battlesphere",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Myr Battlesphere",
+          "manaCost": "{7}",
+          "typeLine": "Artifact Creature — Myr Construct",
+          "oracleText": "When this creature enters, create four 1/1 colorless Myr artifact creature tokens.\nWhenever this creature attacks, you may tap X untapped Myr you control. If you do, this creature gets +X/+0 until end of turn and deals X damage to the player or planeswalker it's attacking.",
+          "power": "4",
+          "toughness": "7",
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/7/1/71e7ef4a-2032-4571-afc6-5207d4b40c3d.jpg?1783907008",
+            "large": "https://cards.scryfall.io/large/front/7/1/71e7ef4a-2032-4571-afc6-5207d4b40c3d.jpg?1783907008",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/7/1/71e7ef4a-2032-4571-afc6-5207d4b40c3d.jpg?1783907008"
+          },
+          "artist": "Franz Vohwinkel"
+        }
+      ],
+      "cmc": 7,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 929,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Myr",
+          "component": "token"
+        },
+        {
+          "name": "Myr Battlesphere",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "96230edf-568a-47dd-b877-9d92aa58fac8",
+      "scryfallId": "36fb6ee3-bd54-4e5b-b055-c2c42515c162",
+      "name": "Nevinyrral's Disk",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Nevinyrral's Disk",
+          "manaCost": "{4}",
+          "typeLine": "Artifact",
+          "oracleText": "This artifact enters tapped.\n{1}, {T}: Destroy all artifacts, creatures, and enchantments.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/6/36fb6ee3-bd54-4e5b-b055-c2c42515c162.jpg?1783915401",
+            "large": "https://cards.scryfall.io/large/front/3/6/36fb6ee3-bd54-4e5b-b055-c2c42515c162.jpg?1783915401",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/6/36fb6ee3-bd54-4e5b-b055-c2c42515c162.jpg?1783915401"
+          },
+          "artist": "Steve Argyle"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 2043,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "b713e49f-1b13-42d1-91f2-cc7a579e7614",
+      "scryfallId": "e5892a23-efae-4731-9b8f-41c87960fe93",
+      "name": "Nihil Spellbomb",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Nihil Spellbomb",
+          "manaCost": "{1}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}, Sacrifice this artifact: Exile target player's graveyard.\nWhen this artifact is put into a graveyard from the battlefield, you may pay {B}. If you do, draw a card.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/e/5/e5892a23-efae-4731-9b8f-41c87960fe93.jpg?1783935110",
+            "large": "https://cards.scryfall.io/large/front/e/5/e5892a23-efae-4731-9b8f-41c87960fe93.jpg?1783935110",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/e/5/e5892a23-efae-4731-9b8f-41c87960fe93.jpg?1783935110"
+          },
+          "artist": "Franz Vohwinkel"
+        }
+      ],
+      "cmc": 1,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 5538,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "9da963f6-734b-4d3c-a3be-dd5cca2c7b19",
+      "scryfallId": "70b347b1-9277-4ad0-88c8-faacace08827",
+      "name": "Obelisk of Esper",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Obelisk of Esper",
+          "manaCost": "{3}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}: Add {W}, {U}, or {B}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/7/0/70b347b1-9277-4ad0-88c8-faacace08827.jpg?1783939637",
+            "large": "https://cards.scryfall.io/large/front/7/0/70b347b1-9277-4ad0-88c8-faacace08827.jpg?1783939637",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/7/0/70b347b1-9277-4ad0-88c8-faacace08827.jpg?1783939637"
+          },
+          "artist": "Francis Tsai"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "B",
+        "U",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 14008,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "620ff5f2-7d3f-467f-943d-3b62c2135023",
+      "scryfallId": "abf8df47-405c-42d8-be9e-0f0d0a49589b",
+      "name": "Oloro, Ageless Ascetic",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Oloro, Ageless Ascetic",
+          "manaCost": "{3}{W}{U}{B}",
+          "typeLine": "Legendary Creature — Giant Soldier",
+          "oracleText": "At the beginning of your upkeep, you gain 2 life.\nWhenever you gain life, you may pay {1}. If you do, draw a card and each opponent loses 1 life.\nAt the beginning of your upkeep, if Oloro is in the command zone, you gain 2 life.",
+          "power": "4",
+          "toughness": "5",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "U",
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/b/abf8df47-405c-42d8-be9e-0f0d0a49589b.jpg?1783939648",
+            "large": "https://cards.scryfall.io/large/front/a/b/abf8df47-405c-42d8-be9e-0f0d0a49589b.jpg?1783939648",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/b/abf8df47-405c-42d8-be9e-0f0d0a49589b.jpg?1783939648"
+          },
+          "artist": "Eric Deschamps"
+        }
+      ],
+      "cmc": 6,
+      "colorIdentity": [
+        "B",
+        "U",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 6435,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "aa6723a2-75da-49f5-a1ba-cbfa82c55301",
+      "scryfallId": "912553e7-1e67-4045-84fd-0a791754cf6c",
+      "name": "Opal Palace",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Opal Palace",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{T}: Add {C}.\n{1}, {T}: Add one mana of any color in your commander's color identity. If you spend this mana to cast your commander, it enters with a number of additional +1/+1 counters on it equal to the number of times it's been cast from the command zone this game.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/1/912553e7-1e67-4045-84fd-0a791754cf6c.jpg?1783903726",
+            "large": "https://cards.scryfall.io/large/front/9/1/912553e7-1e67-4045-84fd-0a791754cf6c.jpg?1783903726",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/1/912553e7-1e67-4045-84fd-0a791754cf6c.jpg?1783903726"
+          },
+          "artist": "John Avon"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "C",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 698,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "1b95970c-e7eb-41c4-a8d2-9889b64b3c63",
+      "scryfallId": "11f68867-a46c-447f-9061-2bc4dbdde206",
+      "name": "Order of Succession",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Order of Succession",
+          "manaCost": "{3}{U}",
+          "typeLine": "Sorcery",
+          "oracleText": "Choose left or right. Starting with you and proceeding in the chosen direction, each player chooses a creature controlled by the next player in that direction. Each player gains control of the creature they chose.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/1/11f68867-a46c-447f-9061-2bc4dbdde206.jpg?1783939681",
+            "large": "https://cards.scryfall.io/large/front/1/1/11f68867-a46c-447f-9061-2bc4dbdde206.jpg?1783939681",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/1/11f68867-a46c-447f-9061-2bc4dbdde206.jpg?1783939681"
+          },
+          "artist": "Magali Villeneuve"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 17160,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "aa00ae0b-7c0f-427e-8102-ce0e2a6af5df",
+      "scryfallId": "9c7c08fc-b6ee-498c-8ab6-fd6be27c9d97",
+      "name": "Orzhov Basilica",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Orzhov Basilica",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {W}{B}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/c/9c7c08fc-b6ee-498c-8ab6-fd6be27c9d97.jpg?1783909569",
+            "large": "https://cards.scryfall.io/large/front/9/c/9c7c08fc-b6ee-498c-8ab6-fd6be27c9d97.jpg?1783909569",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/c/9c7c08fc-b6ee-498c-8ab6-fd6be27c9d97.jpg?1783909569"
+          },
+          "artist": "John Avon"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 431,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "57b37df5-fee4-4720-931f-f0cb0a8b338c",
+      "scryfallId": "a917be03-0c17-4454-b044-c4375e5c8085",
+      "name": "Orzhov Guildgate",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Orzhov Guildgate",
+          "manaCost": "",
+          "typeLine": "Land — Gate",
+          "oracleText": "This land enters tapped.\n{T}: Add {W} or {B}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/9/a917be03-0c17-4454-b044-c4375e5c8085.jpg?1783908900",
+            "large": "https://cards.scryfall.io/large/front/a/9/a917be03-0c17-4454-b044-c4375e5c8085.jpg?1783908900",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/9/a917be03-0c17-4454-b044-c4375e5c8085.jpg?1783908900"
+          },
+          "artist": "John Avon"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 2029,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "a13cbac0-4c76-4970-b61e-5f4e020ee95c",
+      "scryfallId": "86f6f3e9-b594-49da-b0af-75a672590da1",
+      "name": "Phyrexian Delver",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Phyrexian Delver",
+          "manaCost": "{3}{B}{B}",
+          "typeLine": "Creature — Phyrexian Zombie",
+          "oracleText": "When this creature enters, return target creature card from your graveyard to the battlefield. You lose life equal to that card's mana value.",
+          "power": "3",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/6/86f6f3e9-b594-49da-b0af-75a672590da1.jpg?1783917153",
+            "large": "https://cards.scryfall.io/large/front/8/6/86f6f3e9-b594-49da-b0af-75a672590da1.jpg?1783917153",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/6/86f6f3e9-b594-49da-b0af-75a672590da1.jpg?1783917153"
+          },
+          "artist": "Igor Kieryluk"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 4120,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "a3925dfd-62b0-44ef-8545-7bee92cad5a2",
+      "scryfallId": "08648c0a-e075-45ac-ad8c-80c425d3487e",
+      "name": "Phyrexian Gargantua",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Phyrexian Gargantua",
+          "manaCost": "{4}{B}{B}",
+          "typeLine": "Creature — Phyrexian Horror",
+          "oracleText": "When this creature enters, you draw two cards and you lose 2 life.",
+          "power": "4",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/8/08648c0a-e075-45ac-ad8c-80c425d3487e.jpg?1783915669",
+            "large": "https://cards.scryfall.io/large/front/0/8/08648c0a-e075-45ac-ad8c-80c425d3487e.jpg?1783915669",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/8/08648c0a-e075-45ac-ad8c-80c425d3487e.jpg?1783915669"
+          },
+          "artist": "Igor Kieryluk"
+        }
+      ],
+      "cmc": 6,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 16182,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "647ca69e-cc01-4b2b-b376-bee2a98331e8",
+      "scryfallId": "10c09b68-1d92-42da-8d4d-0d60453a6aa7",
+      "name": "Phyrexian Reclamation",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Phyrexian Reclamation",
+          "manaCost": "{B}",
+          "typeLine": "Enchantment",
+          "oracleText": "{1}{B}, Pay 2 life: Return target creature card from your graveyard to your hand.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/0/10c09b68-1d92-42da-8d4d-0d60453a6aa7.jpg?1783907081",
+            "large": "https://cards.scryfall.io/large/front/1/0/10c09b68-1d92-42da-8d4d-0d60453a6aa7.jpg?1783907081",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/0/10c09b68-1d92-42da-8d4d-0d60453a6aa7.jpg?1783907081"
+          },
+          "artist": "rk post"
+        }
+      ],
+      "cmc": 1,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 961,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
+      "scryfallId": "09ac862f-0a51-44dd-b86f-9412b8218b13",
+      "name": "Plains",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Plains",
+          "manaCost": "",
+          "typeLine": "Basic Land — Plains",
+          "oracleText": "({T}: Add {W}.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/9/09ac862f-0a51-44dd-b86f-9412b8218b13.jpg?1791578423",
+            "large": "https://cards.scryfall.io/large/front/0/9/09ac862f-0a51-44dd-b86f-9412b8218b13.jpg?1791578423",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/9/09ac862f-0a51-44dd-b86f-9412b8218b13.jpg?1791578423"
+          },
+          "artist": "Shahab Alizadeh"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": null,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "1b3d7fce-e9fe-4176-9d9a-472415826cdd",
+      "scryfallId": "6b6307f3-bc63-463c-8ffc-a8b8b829e5d7",
+      "name": "Pristine Talisman",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Pristine Talisman",
+          "manaCost": "{3}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}: Add {C}. You gain 1 life.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/6/b/6b6307f3-bc63-463c-8ffc-a8b8b829e5d7.jpg?1783927507",
+            "large": "https://cards.scryfall.io/large/front/6/b/6b6307f3-bc63-463c-8ffc-a8b8b829e5d7.jpg?1783927507",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/6/b/6b6307f3-bc63-463c-8ffc-a8b8b829e5d7.jpg?1783927507"
+          },
+          "artist": "Matt Cavotta"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "C"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 1341,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "47aabd9d-0f68-490a-a2ae-5cd9ef689be6",
+      "scryfallId": "8b60227d-74de-4f2a-b281-3512dd77ffe8",
+      "name": "Raven Familiar",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Raven Familiar",
+          "manaCost": "{2}{U}",
+          "typeLine": "Creature — Bird",
+          "oracleText": "Flying\nEcho {2}{U} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)\nWhen this creature enters, look at the top three cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.",
+          "power": "1",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/b/8b60227d-74de-4f2a-b281-3512dd77ffe8.jpg?1783939681",
+            "large": "https://cards.scryfall.io/large/front/8/b/8b60227d-74de-4f2a-b281-3512dd77ffe8.jpg?1783939681",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/b/8b60227d-74de-4f2a-b281-3512dd77ffe8.jpg?1783939681"
+          },
+          "artist": "John Avon"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Echo",
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 24281,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "d121108e-f0bc-469b-bf94-e5e5308014a2",
+      "scryfallId": "3ed71d2e-dbf4-42e0-a70c-ab82b59bc048",
+      "name": "Razor Hippogriff",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Razor Hippogriff",
+          "manaCost": "{3}{W}{W}",
+          "typeLine": "Creature — Hippogriff",
+          "oracleText": "Flying\nWhen this creature enters, return target artifact card from your graveyard to your hand. You gain life equal to that card's mana value.",
+          "power": "3",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/e/3ed71d2e-dbf4-42e0-a70c-ab82b59bc048.jpg?1783939689",
+            "large": "https://cards.scryfall.io/large/front/3/e/3ed71d2e-dbf4-42e0-a70c-ab82b59bc048.jpg?1783939689",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/e/3ed71d2e-dbf4-42e0-a70c-ab82b59bc048.jpg?1783939689"
+          },
+          "artist": "David Rapoza"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 27777,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "a684df3a-5441-4daa-86d1-c47a91b35e6a",
+      "scryfallId": "2c39aec6-5186-4329-80a1-52778f1d4fea",
+      "name": "Reckless Spite",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Reckless Spite",
+          "manaCost": "{1}{B}{B}",
+          "typeLine": "Instant",
+          "oracleText": "Destroy two target nonblack creatures. You lose 5 life.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/c/2c39aec6-5186-4329-80a1-52778f1d4fea.jpg?1783927552",
+            "large": "https://cards.scryfall.io/large/front/2/c/2c39aec6-5186-4329-80a1-52778f1d4fea.jpg?1783927552",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/c/2c39aec6-5186-4329-80a1-52778f1d4fea.jpg?1783927552"
+          },
+          "artist": "Karl Kopinski"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 13864,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "7eadffcb-1e15-44c1-b1db-78c71b8ec1ce",
+      "scryfallId": "c7ef4b15-efab-4255-ac2d-7794f253aa52",
+      "name": "Rupture Spire",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Rupture Spire",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\nWhen this land enters, sacrifice it unless you pay {1}.\n{T}: Add one mana of any color.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/c/7/c7ef4b15-efab-4255-ac2d-7794f253aa52.jpg?1783928740",
+            "large": "https://cards.scryfall.io/large/front/c/7/c7ef4b15-efab-4255-ac2d-7794f253aa52.jpg?1783928740",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/c/7/c7ef4b15-efab-4255-ac2d-7794f253aa52.jpg?1783928740"
+          },
+          "artist": "Jaime Jones"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 6314,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "73089a39-a2f6-4aa2-a058-e6551475153d",
+      "scryfallId": "ad4de9f1-7a39-45af-828e-c59234d9e9b9",
+      "name": "Sanguine Bond",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sanguine Bond",
+          "manaCost": "{3}{B}{B}",
+          "typeLine": "Enchantment",
+          "oracleText": "Whenever you gain life, target opponent loses that much life.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/d/ad4de9f1-7a39-45af-828e-c59234d9e9b9.jpg?1783927550",
+            "large": "https://cards.scryfall.io/large/front/a/d/ad4de9f1-7a39-45af-828e-c59234d9e9b9.jpg?1783927550",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/d/ad4de9f1-7a39-45af-828e-c59234d9e9b9.jpg?1783927550"
+          },
+          "artist": "Jaime Jones"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 507,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Sanguine Soothsayer",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Sanguine Bond",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "2ce0d583-81ca-4dca-bde0-52f86b683afd",
+      "scryfallId": "06223a09-a32c-4c60-86a1-f8f7bf5a7cdd",
+      "name": "Serene Master",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Serene Master",
+          "manaCost": "{1}{W}",
+          "typeLine": "Creature — Human Monk",
+          "oracleText": "Whenever this creature blocks, exchange its power and the power of target creature it's blocking until end of combat.",
+          "power": "0",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/6/06223a09-a32c-4c60-86a1-f8f7bf5a7cdd.jpg?1783939689",
+            "large": "https://cards.scryfall.io/large/front/0/6/06223a09-a32c-4c60-86a1-f8f7bf5a7cdd.jpg?1783939689",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/6/06223a09-a32c-4c60-86a1-f8f7bf5a7cdd.jpg?1783939689"
+          },
+          "artist": "Mark Zug"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 19476,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "c363725f-15cf-4955-aaf1-536b1f8daaed",
+      "scryfallId": "5041dcfd-c1af-448c-91f7-75fd1d34e93e",
+      "name": "Serra Avatar",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Serra Avatar",
+          "manaCost": "{4}{W}{W}{W}",
+          "typeLine": "Creature — Avatar",
+          "oracleText": "Serra Avatar's power and toughness are each equal to your life total.\nWhen Serra Avatar is put into a graveyard from anywhere, shuffle it into its owner's library.",
+          "power": "*",
+          "toughness": "*",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/0/5041dcfd-c1af-448c-91f7-75fd1d34e93e.jpg?1783918508",
+            "large": "https://cards.scryfall.io/large/front/5/0/5041dcfd-c1af-448c-91f7-75fd1d34e93e.jpg?1783918508",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/5/0/5041dcfd-c1af-448c-91f7-75fd1d34e93e.jpg?1783918508"
+          },
+          "artist": "Victor Adame Minguez"
+        }
+      ],
+      "cmc": 7,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 7692,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "9ebc0144-fc45-4de7-b3d8-ef8cf2e211ae",
+      "scryfallId": "1d93d905-cc36-4a78-b07c-07f8bbf39a47",
+      "name": "Sharding Sphinx",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sharding Sphinx",
+          "manaCost": "{4}{U}{U}",
+          "typeLine": "Artifact Creature — Sphinx",
+          "oracleText": "Flying\nWhenever an artifact creature you control deals combat damage to a player, you may create a 1/1 blue Thopter artifact creature token with flying.",
+          "power": "4",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/d/1d93d905-cc36-4a78-b07c-07f8bbf39a47.jpg?1783917166",
+            "large": "https://cards.scryfall.io/large/front/1/d/1d93d905-cc36-4a78-b07c-07f8bbf39a47.jpg?1783917166",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/d/1d93d905-cc36-4a78-b07c-07f8bbf39a47.jpg?1783917166"
+          },
+          "artist": "Michael Bruinsma"
+        }
+      ],
+      "cmc": 6,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 3719,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Sharding Sphinx",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Thopter",
+          "component": "token"
+        }
+      ]
+    },
+    {
+      "oracleId": "037e7fc9-3aa6-484c-a2c8-43009e45f1d8",
+      "scryfallId": "af80ef38-ab95-476f-b0dd-b5ef3e9bceab",
+      "name": "Sharuum the Hegemon",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sharuum the Hegemon",
+          "manaCost": "{3}{W}{U}{B}",
+          "typeLine": "Legendary Artifact Creature — Sphinx",
+          "oracleText": "Flying\nWhen Sharuum enters, you may return target artifact card from your graveyard to the battlefield.",
+          "power": "5",
+          "toughness": "5",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "U",
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/f/af80ef38-ab95-476f-b0dd-b5ef3e9bceab.jpg?1783930126",
+            "large": "https://cards.scryfall.io/large/front/a/f/af80ef38-ab95-476f-b0dd-b5ef3e9bceab.jpg?1783930126",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/f/af80ef38-ab95-476f-b0dd-b5ef3e9bceab.jpg?1783930126"
+          },
+          "artist": "Izzy"
+        }
+      ],
+      "cmc": 6,
+      "colorIdentity": [
+        "B",
+        "U",
+        "W"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 6918,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "6ad8011d-3471-4369-9d68-b264cc027487",
+      "scryfallId": "fc817e07-c1f3-469f-9cf7-0945dea7400f",
+      "name": "Sol Ring",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sol Ring",
+          "manaCost": "{1}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}: Add {C}{C}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.jpg?1793021181",
+            "large": "https://cards.scryfall.io/large/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.jpg?1793021181",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.jpg?1793021181"
+          },
+          "artist": "Hector Ortiz"
+        }
+      ],
+      "cmc": 1,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "C"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 1,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "1c96772b-463c-4655-836b-cf6e9dc6319f",
+      "scryfallId": "9fc9b802-3381-4318-a352-d85451aba586",
+      "name": "Sphinx of the Steel Wind",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sphinx of the Steel Wind",
+          "manaCost": "{5}{W}{U}{B}",
+          "typeLine": "Artifact Creature — Sphinx",
+          "oracleText": "Flying, first strike, vigilance, lifelink, protection from red and from green",
+          "power": "6",
+          "toughness": "6",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "U",
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/f/9fc9b802-3381-4318-a352-d85451aba586.jpg?1783937550",
+            "large": "https://cards.scryfall.io/large/front/9/f/9fc9b802-3381-4318-a352-d85451aba586.jpg?1783937550",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/f/9fc9b802-3381-4318-a352-d85451aba586.jpg?1783937550"
+          },
+          "artist": "Kev Walker"
+        }
+      ],
+      "cmc": 8,
+      "colorIdentity": [
+        "B",
+        "U",
+        "W"
+      ],
+      "keywords": [
+        "Flying",
+        "Lifelink",
+        "Vigilance",
+        "First strike",
+        "Protection"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 12445,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "4cf3fb65-9107-428a-8853-029ec97112b5",
+      "scryfallId": "cd12b2d6-3940-4d47-8c76-ae73b8a14b15",
+      "name": "Spinal Embrace",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Spinal Embrace",
+          "manaCost": "{3}{U}{U}{B}",
+          "typeLine": "Instant",
+          "oracleText": "Cast this spell only during combat.\nUntap target creature you don't control and gain control of it. It gains haste until end of turn. At the beginning of the next end step, sacrifice it. If you do, you gain life equal to its toughness.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/c/d/cd12b2d6-3940-4d47-8c76-ae73b8a14b15.jpg?1783918427",
+            "large": "https://cards.scryfall.io/large/front/c/d/cd12b2d6-3940-4d47-8c76-ae73b8a14b15.jpg?1783918427",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/c/d/cd12b2d6-3940-4d47-8c76-ae73b8a14b15.jpg?1783918427"
+          },
+          "artist": "Donato Giancola"
+        }
+      ],
+      "cmc": 6,
+      "colorIdentity": [
+        "B",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 17304,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "9eaadbbc-818b-4c21-9d4b-1bba48504d38",
+      "scryfallId": "035438b1-f794-41e5-9e2b-bc5136766cd5",
+      "name": "Springjack Pasture",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Springjack Pasture",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{T}: Add {C}.\n{4}, {T}: Create a 0/1 white Goat creature token.\n{T}, Sacrifice X Goats: Add X mana of any one color. You gain X life.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/3/035438b1-f794-41e5-9e2b-bc5136766cd5.jpg?1783939621",
+            "large": "https://cards.scryfall.io/large/front/0/3/035438b1-f794-41e5-9e2b-bc5136766cd5.jpg?1783939621",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/3/035438b1-f794-41e5-9e2b-bc5136766cd5.jpg?1783939621"
+          },
+          "artist": "Terese Nielsen"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "C",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 12666,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Springjack Pasture",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Goat",
+          "component": "token"
+        }
+      ]
+    },
+    {
+      "oracleId": "38ee748d-adcd-41df-9b23-d2a34829784c",
+      "scryfallId": "e8bfb971-0ff4-4413-907f-047fb84dfba9",
+      "name": "Stormscape Battlemage",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Stormscape Battlemage",
+          "manaCost": "{2}{U}",
+          "typeLine": "Creature — Metathran Wizard",
+          "oracleText": "Kicker {W} and/or {2}{B} (You may pay an additional {W} and/or {2}{B} as you cast this spell.)\nWhen this creature enters, if it was kicked with its {W} kicker, you gain 3 life.\nWhen this creature enters, if it was kicked with its {2}{B} kicker, destroy target nonblack creature. That creature can't be regenerated.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/e/8/e8bfb971-0ff4-4413-907f-047fb84dfba9.jpg?1783939680",
+            "large": "https://cards.scryfall.io/large/front/e/8/e8bfb971-0ff4-4413-907f-047fb84dfba9.jpg?1783939680",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/e/8/e8bfb971-0ff4-4413-907f-047fb84dfba9.jpg?1783939680"
+          },
+          "artist": "Christopher Moeller"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "B",
+        "U",
+        "W"
+      ],
+      "keywords": [
+        "Kicker"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 30103,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "1820af5c-9cc2-4b77-b4ca-86084442f087",
+      "scryfallId": "466e2a5d-f230-4e32-a92c-15df9d220966",
+      "name": "Sun Droplet",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sun Droplet",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "oracleText": "Whenever you're dealt damage, put that many charge counters on this artifact.\nAt the beginning of each upkeep, you may remove a charge counter from this artifact. If you do, you gain 1 life.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/6/466e2a5d-f230-4e32-a92c-15df9d220966.jpg?1783927502",
+            "large": "https://cards.scryfall.io/large/front/4/6/466e2a5d-f230-4e32-a92c-15df9d220966.jpg?1783927502",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/6/466e2a5d-f230-4e32-a92c-15df9d220966.jpg?1783927502"
+          },
+          "artist": "Greg Hildebrandt"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 9789,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "5fb8be5a-3666-4680-84e2-341cb269df07",
+      "scryfallId": "2c7b8d1e-a144-432e-b3ac-63c37be55191",
+      "name": "Survival Cache",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Survival Cache",
+          "manaCost": "{2}{W}",
+          "typeLine": "Sorcery",
+          "oracleText": "You gain 2 life. Then if you have more life than an opponent, draw a card.\nRebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/c/2c7b8d1e-a144-432e-b3ac-63c37be55191.jpg?1783935553",
+            "large": "https://cards.scryfall.io/large/front/2/c/2c7b8d1e-a144-432e-b3ac-63c37be55191.jpg?1783935553",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/c/2c7b8d1e-a144-432e-b3ac-63c37be55191.jpg?1783935553"
+          },
+          "artist": "Scott Chou"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [
+        "Rebound"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 16908,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "56719f6a-1a6c-4c0a-8d21-18f7d7350b68",
+      "scryfallId": "b233b117-9369-45c1-80c5-cc857386b6be",
+      "name": "Swamp",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Swamp",
+          "manaCost": "",
+          "typeLine": "Basic Land — Swamp",
+          "oracleText": "({T}: Add {B}.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/b/2/b233b117-9369-45c1-80c5-cc857386b6be.jpg?1791578437",
+            "large": "https://cards.scryfall.io/large/front/b/2/b233b117-9369-45c1-80c5-cc857386b6be.jpg?1791578437",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/b/2/b233b117-9369-45c1-80c5-cc857386b6be.jpg?1791578437"
+          },
+          "artist": "Maojin Lee"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": null,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "c8b143ad-43ec-4e0d-a440-e348daa31391",
+      "scryfallId": "3b69b12e-ef29-455c-8939-eacf44c6c3f6",
+      "name": "Swiftfoot Boots",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Swiftfoot Boots",
+          "manaCost": "{2}",
+          "typeLine": "Artifact — Equipment",
+          "oracleText": "Equipped creature has hexproof and haste. (It can't be the target of spells or abilities your opponents control. It can attack and {T} no matter when it came under your control.)\nEquip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/b/3b69b12e-ef29-455c-8939-eacf44c6c3f6.jpg?1793021194",
+            "large": "https://cards.scryfall.io/large/front/3/b/3b69b12e-ef29-455c-8939-eacf44c6c3f6.jpg?1793021194",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/b/3b69b12e-ef29-455c-8939-eacf44c6c3f6.jpg?1793021194"
+          },
+          "artist": "Arthur Yuan"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [],
+      "keywords": [
+        "Equip"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 12,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "4e92d36b-1a35-4fa9-87ea-10eace5a3cc7",
+      "scryfallId": "7207c416-dc16-40ab-94a0-836ee0710e24",
+      "name": "Sydri, Galvanic Genius",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sydri, Galvanic Genius",
+          "manaCost": "{W}{U}{B}",
+          "typeLine": "Legendary Creature — Human Artificer",
+          "oracleText": "{U}: Target noncreature artifact becomes an artifact creature with power and toughness each equal to its mana value until end of turn.\n{W}{B}: Target artifact creature gains deathtouch and lifelink until end of turn.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "U",
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/7/2/7207c416-dc16-40ab-94a0-836ee0710e24.jpg?1783937043",
+            "large": "https://cards.scryfall.io/large/front/7/2/7207c416-dc16-40ab-94a0-836ee0710e24.jpg?1783937043",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/7/2/7207c416-dc16-40ab-94a0-836ee0710e24.jpg?1783937043"
+          },
+          "artist": "Terese Nielsen"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "B",
+        "U",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 15049,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "cfdd5dc6-593e-495a-8cfe-3a56b3c4c7df",
+      "scryfallId": "cd5e9799-00e1-41a9-b5b9-5d5164c71561",
+      "name": "Temple of the False God",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Temple of the False God",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{T}: Add {C}{C}. Activate only if you control five or more lands.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/c/d/cd5e9799-00e1-41a9-b5b9-5d5164c71561.jpg?1793281644",
+            "large": "https://cards.scryfall.io/large/front/c/d/cd5e9799-00e1-41a9-b5b9-5d5164c71561.jpg?1793281644",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/c/d/cd5e9799-00e1-41a9-b5b9-5d5164c71561.jpg?1793281644"
+          },
+          "artist": "Raphael Lacoste"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "C"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 85,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "06e1c0fa-767c-4204-972f-d98f770d85f3",
+      "scryfallId": "c87ff489-2d9c-4f04-a169-9eafb046dd7e",
+      "name": "Tempt with Immortality",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Tempt with Immortality",
+          "manaCost": "{4}{B}",
+          "typeLine": "Sorcery",
+          "oracleText": "Tempting offer — Return a creature card from your graveyard to the battlefield. Each opponent may return a creature card from their graveyard to the battlefield. For each opponent who does, return a creature card from your graveyard to the battlefield.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/c/8/c87ff489-2d9c-4f04-a169-9eafb046dd7e.jpg?1783939672",
+            "large": "https://cards.scryfall.io/large/front/c/8/c87ff489-2d9c-4f04-a169-9eafb046dd7e.jpg?1783939672",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/c/8/c87ff489-2d9c-4f04-a169-9eafb046dd7e.jpg?1783939672"
+          },
+          "artist": "Philip Straub"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Tempting offer"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 13676,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "88bef744-550e-4f33-b1ff-a8ee990ec754",
+      "scryfallId": "3d8dcd5e-d4d0-49ae-a591-78d80322105d",
+      "name": "Thopter Foundry",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Thopter Foundry",
+          "manaCost": "{W/B}{U}",
+          "typeLine": "Artifact",
+          "oracleText": "{1}, Sacrifice a nontoken artifact: Create a 1/1 blue Thopter artifact creature token with flying. You gain 1 life.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "U",
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/d/3d8dcd5e-d4d0-49ae-a591-78d80322105d.jpg?1783930124",
+            "large": "https://cards.scryfall.io/large/front/3/d/3d8dcd5e-d4d0-49ae-a591-78d80322105d.jpg?1783930124",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/d/3d8dcd5e-d4d0-49ae-a591-78d80322105d.jpg?1783930124"
+          },
+          "artist": "Ralph Horsley"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "B",
+        "U",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 8081,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Thopter Foundry",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Thopter",
+          "component": "token"
+        }
+      ]
+    },
+    {
+      "oracleId": "1b25e262-e2df-4768-b55e-1b7b8d3ee993",
+      "scryfallId": "13e2658d-28d7-4e22-ad44-03ab92ff666d",
+      "name": "Tidal Force",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Tidal Force",
+          "manaCost": "{5}{U}{U}{U}",
+          "typeLine": "Creature — Elemental",
+          "oracleText": "At the beginning of each upkeep, you may tap or untap target permanent.",
+          "power": "7",
+          "toughness": "7",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/3/13e2658d-28d7-4e22-ad44-03ab92ff666d.jpg?1783939679",
+            "large": "https://cards.scryfall.io/large/front/1/3/13e2658d-28d7-4e22-ad44-03ab92ff666d.jpg?1783939679",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/3/13e2658d-28d7-4e22-ad44-03ab92ff666d.jpg?1783939679"
+          },
+          "artist": "Phill Simmer"
+        }
+      ],
+      "cmc": 8,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 17105,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "19a39cc5-2134-4dee-932c-81389806c57b",
+      "scryfallId": "17be4a4e-5f11-4c3e-b447-9feb5ccbc448",
+      "name": "Tidehollow Strix",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Tidehollow Strix",
+          "manaCost": "{U}{B}",
+          "typeLine": "Artifact Creature — Bird",
+          "oracleText": "Flying\nDeathtouch (Any amount of damage this deals to a creature is enough to destroy it.)",
+          "power": "2",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/7/17be4a4e-5f11-4c3e-b447-9feb5ccbc448.jpg?1783939644",
+            "large": "https://cards.scryfall.io/large/front/1/7/17be4a4e-5f11-4c3e-b447-9feb5ccbc448.jpg?1783939644",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/7/17be4a4e-5f11-4c3e-b447-9feb5ccbc448.jpg?1783939644"
+          },
+          "artist": "Cyril Van Der Haegen"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "B",
+        "U"
+      ],
+      "keywords": [
+        "Deathtouch",
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 21162,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "681ca1eb-2ef5-4d60-b834-58bd9b5a47b8",
+      "scryfallId": "55aef108-6aaf-465d-b3f6-5ac1499f44a3",
+      "name": "Tower Gargoyle",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Tower Gargoyle",
+          "manaCost": "{1}{W}{U}{B}",
+          "typeLine": "Artifact Creature — Gargoyle",
+          "oracleText": "Flying",
+          "power": "4",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "U",
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/5/55aef108-6aaf-465d-b3f6-5ac1499f44a3.jpg?1783921800",
+            "large": "https://cards.scryfall.io/large/front/5/5/55aef108-6aaf-465d-b3f6-5ac1499f44a3.jpg?1783921800",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/5/5/55aef108-6aaf-465d-b3f6-5ac1499f44a3.jpg?1783921800"
+          },
+          "artist": "Matt Cavotta"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "B",
+        "U",
+        "W"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 28434,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "afaef788-34d1-460b-b884-9d7ae6ddeb18",
+      "scryfallId": "1df2c2a6-94a9-4365-9bd5-dd5f2854c562",
+      "name": "Toxic Deluge",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Toxic Deluge",
+          "manaCost": "{2}{B}",
+          "typeLine": "Sorcery",
+          "oracleText": "As an additional cost to cast this spell, pay X life.\nAll creatures get -X/-X until end of turn.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/d/1df2c2a6-94a9-4365-9bd5-dd5f2854c562.jpg?1793023039",
+            "large": "https://cards.scryfall.io/large/front/1/d/1df2c2a6-94a9-4365-9bd5-dd5f2854c562.jpg?1793023039",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/d/1df2c2a6-94a9-4365-9bd5-dd5f2854c562.jpg?1793023039"
+          },
+          "artist": "Brian Valenzuela"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 65,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "98334bfa-c516-4c20-bdc5-9e32e7127adc",
+      "scryfallId": "a0baaa39-7fce-4feb-9118-b1d6bc24f548",
+      "name": "Transguild Promenade",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Transguild Promenade",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\nWhen this land enters, sacrifice it unless you pay {1}.\n{T}: Add one mana of any color.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/0/a0baaa39-7fce-4feb-9118-b1d6bc24f548.jpg?1783928677",
+            "large": "https://cards.scryfall.io/large/front/a/0/a0baaa39-7fce-4feb-9118-b1d6bc24f548.jpg?1783928677",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/0/a0baaa39-7fce-4feb-9118-b1d6bc24f548.jpg?1783928677"
+          },
+          "artist": "Noah Bradley"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 8282,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "f19e7c5c-67fa-4ae4-89b8-afa0e08a6c48",
+      "scryfallId": "dfdce9d1-a163-40e1-a70a-1f09cf400a6c",
+      "name": "Vizkopa Guildmage",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Vizkopa Guildmage",
+          "manaCost": "{W}{B}",
+          "typeLine": "Creature — Human Wizard",
+          "oracleText": "{1}{W}{B}: Target creature gains lifelink until end of turn.\n{1}{W}{B}: Whenever you gain life this turn, each opponent loses that much life.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/d/f/dfdce9d1-a163-40e1-a70a-1f09cf400a6c.jpg?1783935509",
+            "large": "https://cards.scryfall.io/large/front/d/f/dfdce9d1-a163-40e1-a70a-1f09cf400a6c.jpg?1783935509",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/d/f/dfdce9d1-a163-40e1-a70a-1f09cf400a6c.jpg?1783935509"
+          },
+          "artist": "Tyler Jacobson"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "B",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 4559,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0810983f-818a-43e6-a7b5-ebe0bc8b9f6a",
+      "scryfallId": "f23e6f3f-4776-4015-8ee8-8e679ec7ce02",
+      "name": "Wall of Reverence",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Wall of Reverence",
+          "manaCost": "{3}{W}",
+          "typeLine": "Creature — Spirit Wall",
+          "oracleText": "Defender, flying\nAt the beginning of your end step, you may gain life equal to the power of target creature you control.",
+          "power": "1",
+          "toughness": "6",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/2/f23e6f3f-4776-4015-8ee8-8e679ec7ce02.jpg?1783907112",
+            "large": "https://cards.scryfall.io/large/front/f/2/f23e6f3f-4776-4015-8ee8-8e679ec7ce02.jpg?1783907112",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/2/f23e6f3f-4776-4015-8ee8-8e679ec7ce02.jpg?1783907112"
+          },
+          "artist": "Wayne Reynolds"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [
+        "Flying",
+        "Defender"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 4292,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "b0394cf2-12a0-4d4f-87e0-fe8937e6faff",
+      "scryfallId": "a8c10535-c77e-4a40-b19f-23f7cb691230",
+      "name": "Well of Lost Dreams",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Well of Lost Dreams",
+          "manaCost": "{4}",
+          "typeLine": "Artifact",
+          "oracleText": "Whenever you gain life, you may pay {X}, where X is less than or equal to the amount of life you gained. If you do, draw X cards.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/8/a8c10535-c77e-4a40-b19f-23f7cb691230.jpg?1783927500",
+            "large": "https://cards.scryfall.io/large/front/a/8/a8c10535-c77e-4a40-b19f-23f7cb691230.jpg?1783927500",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/8/a8c10535-c77e-4a40-b19f-23f7cb691230.jpg?1783927500"
+          },
+          "artist": "Jeff Miracola"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 1118,
+      "gameChanger": false,
+      "relatedParts": []
+    }
+  ],
+  "printingArt": {
+    "c13/1": {
+      "name": "Act of Authority",
+      "normal": "https://cards.scryfall.io/normal/front/e/1/e107bd35-eddd-40f7-aea8-3a1eec3363c0.jpg?1783939693",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/1/e107bd35-eddd-40f7-aea8-3a1eec3363c0.jpg?1783939693"
+    },
+    "c13/16": {
+      "name": "Kongming, \"Sleeping Dragon\"",
+      "normal": "https://cards.scryfall.io/normal/front/5/4/5432b863-21cc-4898-9463-29049f939e51.jpg?1783939690",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/4/5432b863-21cc-4898-9463-29049f939e51.jpg?1783939690"
+    },
+    "c13/183": {
+      "name": "Death Grasp",
+      "normal": "https://cards.scryfall.io/normal/front/2/1/21c10db9-f496-467b-b3ce-7ee5d0884ba0.jpg?1783939652",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/1/21c10db9-f496-467b-b3ce-7ee5d0884ba0.jpg?1783939652"
+    },
+    "c13/187": {
+      "name": "Dromar's Charm",
+      "normal": "https://cards.scryfall.io/normal/front/6/9/69f752d3-3f42-4275-be09-d257c89da70d.jpg?1783939652",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/9/69f752d3-3f42-4275-be09-d257c89da70d.jpg?1783939652"
+    },
+    "c13/189": {
+      "name": "Filigree Angel",
+      "normal": "https://cards.scryfall.io/normal/front/4/6/46c0b36c-d2b8-4ed0-b523-3068584c1e71.jpg?1783939651",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/6/46c0b36c-d2b8-4ed0-b523-3068584c1e71.jpg?1783939651"
+    },
+    "c13/19": {
+      "name": "Razor Hippogriff",
+      "normal": "https://cards.scryfall.io/normal/front/3/e/3ed71d2e-dbf4-42e0-a70c-ab82b59bc048.jpg?1783939689",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/e/3ed71d2e-dbf4-42e0-a70c-ab82b59bc048.jpg?1783939689"
+    },
+    "c13/197": {
+      "name": "Lim-Dûl's Vault",
+      "normal": "https://cards.scryfall.io/normal/front/c/e/cec89c38-0b72-44b0-ac6c-7eb9503e1256.jpg?1783939648",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/e/cec89c38-0b72-44b0-ac6c-7eb9503e1256.jpg?1783939648"
+    },
+    "c13/20": {
+      "name": "Serene Master",
+      "normal": "https://cards.scryfall.io/normal/front/0/6/06223a09-a32c-4c60-86a1-f8f7bf5a7cdd.jpg?1783939689",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/6/06223a09-a32c-4c60-86a1-f8f7bf5a7cdd.jpg?1783939689"
+    },
+    "c13/203": {
+      "name": "Oloro, Ageless Ascetic",
+      "normal": "https://cards.scryfall.io/normal/front/a/b/abf8df47-405c-42d8-be9e-0f0d0a49589b.jpg?1783939648",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/b/abf8df47-405c-42d8-be9e-0f0d0a49589b.jpg?1783939648"
+    },
+    "c13/21": {
+      "name": "Serra Avatar",
+      "normal": "https://cards.scryfall.io/normal/front/1/a/1aa3550d-6a53-46d7-b62b-a952c9f95454.jpg?1783939688",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/a/1aa3550d-6a53-46d7-b62b-a952c9f95454.jpg?1783939688"
+    },
+    "c13/212": {
+      "name": "Sharuum the Hegemon",
+      "normal": "https://cards.scryfall.io/normal/front/6/7/67a492b5-a392-497c-907d-29d3ede7e486.jpg?1783939645",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/7/67a492b5-a392-497c-907d-29d3ede7e486.jpg?1783939645"
+    },
+    "c13/217": {
+      "name": "Sphinx of the Steel Wind",
+      "normal": "https://cards.scryfall.io/normal/front/c/1/c1abede4-8c45-4016-9a1d-89131c428263.jpg?1783939644",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/1/c1abede4-8c45-4016-9a1d-89131c428263.jpg?1783939644"
+    },
+    "c13/218": {
+      "name": "Spinal Embrace",
+      "normal": "https://cards.scryfall.io/normal/front/f/1/f1f40893-82b6-4849-a882-b5807dbb03ff.jpg?1783939645",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/1/f1f40893-82b6-4849-a882-b5807dbb03ff.jpg?1783939645"
+    },
+    "c13/220": {
+      "name": "Sydri, Galvanic Genius",
+      "normal": "https://cards.scryfall.io/normal/front/a/9/a979eee2-56f2-4d8f-946f-a2667bf99cb5.jpg?1783939644",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/9/a979eee2-56f2-4d8f-946f-a2667bf99cb5.jpg?1783939644"
+    },
+    "c13/222": {
+      "name": "Tidehollow Strix",
+      "normal": "https://cards.scryfall.io/normal/front/1/7/17be4a4e-5f11-4c3e-b447-9feb5ccbc448.jpg?1783939644",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/7/17be4a4e-5f11-4c3e-b447-9feb5ccbc448.jpg?1783939644"
+    },
+    "c13/223": {
+      "name": "Tower Gargoyle",
+      "normal": "https://cards.scryfall.io/normal/front/a/4/a49cbba1-09e9-4485-8dc8-1e3a786fa153.jpg?1783939644",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/4/a49cbba1-09e9-4485-8dc8-1e3a786fa153.jpg?1783939644"
+    },
+    "c13/225": {
+      "name": "Vizkopa Guildmage",
+      "normal": "https://cards.scryfall.io/normal/front/a/7/a74cdb16-c362-4313-85ef-d366e55c285e.jpg?1783939644",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/7/a74cdb16-c362-4313-85ef-d366e55c285e.jpg?1783939644"
+    },
+    "c13/227": {
+      "name": "Augury Adept",
+      "normal": "https://cards.scryfall.io/normal/front/a/9/a9cf106f-f547-4323-b8bf-0340c6308007.jpg?1783939642",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/9/a9cf106f-f547-4323-b8bf-0340c6308007.jpg?1783939642"
+    },
+    "c13/228": {
+      "name": "Divinity of Pride",
+      "normal": "https://cards.scryfall.io/normal/front/2/e/2e40c246-276b-45f1-ac86-f15c0df62a08.jpg?1783939642",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/e/2e40c246-276b-45f1-ac86-f15c0df62a08.jpg?1783939642"
+    },
+    "c13/23": {
+      "name": "Survival Cache",
+      "normal": "https://cards.scryfall.io/normal/front/1/f/1f98f6aa-d80b-426c-8160-6073af871fa8.jpg?1783939688",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/f/1f98f6aa-d80b-426c-8160-6073af871fa8.jpg?1783939688"
+    },
+    "c13/234": {
+      "name": "Thopter Foundry",
+      "normal": "https://cards.scryfall.io/normal/front/a/f/af28b798-949e-4bf9-985c-a6ef5ca4a3dc.jpg?1783939641",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/f/af28b798-949e-4bf9-985c-a6ef5ca4a3dc.jpg?1783939641"
+    },
+    "c13/240": {
+      "name": "Crawlspace",
+      "normal": "https://cards.scryfall.io/normal/front/9/7/97c8e1ed-b3ab-4a08-9336-e513f23d45b3.jpg?1783939640",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/7/97c8e1ed-b3ab-4a08-9336-e513f23d45b3.jpg?1783939640"
+    },
+    "c13/247": {
+      "name": "Myr Battlesphere",
+      "normal": "https://cards.scryfall.io/normal/front/0/5/05e8a4ea-8c0d-4284-ac23-80e19fdde11d.jpg?1783939637",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/5/05e8a4ea-8c0d-4284-ac23-80e19fdde11d.jpg?1783939637"
+    },
+    "c13/248": {
+      "name": "Nevinyrral's Disk",
+      "normal": "https://cards.scryfall.io/normal/front/d/3/d35c5690-427c-4f82-8489-c7a2a6ef355d.jpg?1783939637",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/3/d35c5690-427c-4f82-8489-c7a2a6ef355d.jpg?1783939637"
+    },
+    "c13/249": {
+      "name": "Nihil Spellbomb",
+      "normal": "https://cards.scryfall.io/normal/front/2/c/2cbaefb7-98d2-418c-926a-6c2c1cba79ba.jpg?1783939637",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/c/2cbaefb7-98d2-418c-926a-6c2c1cba79ba.jpg?1783939637"
+    },
+    "c13/250": {
+      "name": "Obelisk of Esper",
+      "normal": "https://cards.scryfall.io/normal/front/7/0/70b347b1-9277-4ad0-88c8-faacace08827.jpg?1783939637",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/0/70b347b1-9277-4ad0-88c8-faacace08827.jpg?1783939637"
+    },
+    "c13/255": {
+      "name": "Pristine Talisman",
+      "normal": "https://cards.scryfall.io/normal/front/e/e/ee345e13-cc0a-46ed-8379-61dabb6d3b5f.jpg?1783939637",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/e/ee345e13-cc0a-46ed-8379-61dabb6d3b5f.jpg?1783939637"
+    },
+    "c13/259": {
+      "name": "Sol Ring",
+      "normal": "https://cards.scryfall.io/normal/front/1/b/1b59533a-3e38-495d-873e-2f89fbd08494.jpg?1783939636",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/b/1b59533a-3e38-495d-873e-2f89fbd08494.jpg?1783939636"
+    },
+    "c13/26": {
+      "name": "Wall of Reverence",
+      "normal": "https://cards.scryfall.io/normal/front/d/b/db3784df-3f4b-4704-bc52-44a9e285e3a5.jpg?1783939687",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/b/db3784df-3f4b-4704-bc52-44a9e285e3a5.jpg?1783939687"
+    },
+    "c13/261": {
+      "name": "Sun Droplet",
+      "normal": "https://cards.scryfall.io/normal/front/6/5/65478c6a-05ba-461d-b1f0-c441d4922f34.jpg?1783939634",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/5/65478c6a-05ba-461d-b1f0-c441d4922f34.jpg?1783939634"
+    },
+    "c13/263": {
+      "name": "Swiftfoot Boots",
+      "normal": "https://cards.scryfall.io/normal/front/d/a/da8ac93d-3377-4768-8152-d988a090de2a.jpg?1783939634",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/a/da8ac93d-3377-4768-8152-d988a090de2a.jpg?1783939634"
+    },
+    "c13/271": {
+      "name": "Well of Lost Dreams",
+      "normal": "https://cards.scryfall.io/normal/front/3/6/36f43e97-c14b-48ca-92f9-49e07e80c12f.jpg?1783939633",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/6/36f43e97-c14b-48ca-92f9-49e07e80c12f.jpg?1783939633"
+    },
+    "c13/273": {
+      "name": "Arcane Sanctum",
+      "normal": "https://cards.scryfall.io/normal/front/9/e/9ec9245a-bfd4-4fbd-83da-28c89abad011.jpg?1783939633",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/e/9ec9245a-bfd4-4fbd-83da-28c89abad011.jpg?1783939633"
+    },
+    "c13/274": {
+      "name": "Azorius Chancery",
+      "normal": "https://cards.scryfall.io/normal/front/7/f/7f005c7d-d0c6-4ac7-824c-040916023b75.jpg?1783939632",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/f/7f005c7d-d0c6-4ac7-824c-040916023b75.jpg?1783939632"
+    },
+    "c13/275": {
+      "name": "Azorius Guildgate",
+      "normal": "https://cards.scryfall.io/normal/front/0/9/093bdc0f-bf04-48d3-91d1-28bc8a0f25be.jpg?1783939631",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/9/093bdc0f-bf04-48d3-91d1-28bc8a0f25be.jpg?1783939631"
+    },
+    "c13/277": {
+      "name": "Barren Moor",
+      "normal": "https://cards.scryfall.io/normal/front/8/0/80f4218e-b32e-415e-a240-79a466e04983.jpg?1783939631",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/0/80f4218e-b32e-415e-a240-79a466e04983.jpg?1783939631"
+    },
+    "c13/281": {
+      "name": "Command Tower",
+      "normal": "https://cards.scryfall.io/normal/front/7/b/7b2de1d7-0b13-423b-b0ca-31eb38b5b81f.jpg?1783939630",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/b/7b2de1d7-0b13-423b-b0ca-31eb38b5b81f.jpg?1783939630"
+    },
+    "c13/284": {
+      "name": "Dimir Guildgate",
+      "normal": "https://cards.scryfall.io/normal/front/d/e/deba1271-ca49-4318-b94a-7a6598807dc8.jpg?1783939630",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/e/deba1271-ca49-4318-b94a-7a6598807dc8.jpg?1783939630"
+    },
+    "c13/286": {
+      "name": "Esper Panorama",
+      "normal": "https://cards.scryfall.io/normal/front/b/e/be541a79-d118-4484-af86-e7f8e6063f6b.jpg?1783939629",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/e/be541a79-d118-4484-af86-e7f8e6063f6b.jpg?1783939629"
+    },
+    "c13/287": {
+      "name": "Evolving Wilds",
+      "normal": "https://cards.scryfall.io/normal/front/f/0/f0244872-9cd7-4a23-87a5-7658fd4a8c2e.jpg?1783939629",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/0/f0244872-9cd7-4a23-87a5-7658fd4a8c2e.jpg?1783939629"
+    },
+    "c13/3": {
+      "name": "Ajani's Pridemate",
+      "normal": "https://cards.scryfall.io/normal/front/2/4/24d4dbde-ff1f-4ffd-9fea-639b7a5bb50b.jpg?1783939692",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/4/24d4dbde-ff1f-4ffd-9fea-639b7a5bb50b.jpg?1783939692"
+    },
+    "c13/300": {
+      "name": "Jwar Isle Refuge",
+      "normal": "https://cards.scryfall.io/normal/front/d/7/d748fbf3-ece2-4f48-9a7e-701a327dd749.jpg?1783939626",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/7/d748fbf3-ece2-4f48-9a7e-701a327dd749.jpg?1783939626"
+    },
+    "c13/305": {
+      "name": "Lonely Sandbar",
+      "normal": "https://cards.scryfall.io/normal/front/a/5/a54cf217-263f-4872-91b2-d5fb808f64b7.jpg?1783939625",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/5/a54cf217-263f-4872-91b2-d5fb808f64b7.jpg?1783939625"
+    },
+    "c13/310": {
+      "name": "Opal Palace",
+      "normal": "https://cards.scryfall.io/normal/front/e/8/e8b912d9-5682-4462-954a-b4c2eb1aebbb.jpg?1783939624",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/8/e8b912d9-5682-4462-954a-b4c2eb1aebbb.jpg?1783939624"
+    },
+    "c13/311": {
+      "name": "Orzhov Basilica",
+      "normal": "https://cards.scryfall.io/normal/front/c/4/c42c3e02-9ef3-4a9d-905c-4385fea401ba.jpg?1783939623",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/4/c42c3e02-9ef3-4a9d-905c-4385fea401ba.jpg?1783939623"
+    },
+    "c13/312": {
+      "name": "Orzhov Guildgate",
+      "normal": "https://cards.scryfall.io/normal/front/1/d/1dd804d2-ae6c-4906-861b-16f6c976909f.jpg?1783939623",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/d/1dd804d2-ae6c-4906-861b-16f6c976909f.jpg?1783939623"
+    },
+    "c13/315": {
+      "name": "Rupture Spire",
+      "normal": "https://cards.scryfall.io/normal/front/6/2/622087fc-4e34-43cd-a46f-fd2c339b3905.jpg?1783939622",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/2/622087fc-4e34-43cd-a46f-fd2c339b3905.jpg?1783939622"
+    },
+    "c13/326": {
+      "name": "Springjack Pasture",
+      "normal": "https://cards.scryfall.io/normal/front/0/3/035438b1-f794-41e5-9e2b-bc5136766cd5.jpg?1783939621",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/3/035438b1-f794-41e5-9e2b-bc5136766cd5.jpg?1783939621"
+    },
+    "c13/327": {
+      "name": "Temple of the False God",
+      "normal": "https://cards.scryfall.io/normal/front/5/b/5b25c648-34a7-4293-8f91-1295bcdeceb0.jpg?1783939620",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/b/5b25c648-34a7-4293-8f91-1295bcdeceb0.jpg?1783939620"
+    },
+    "c13/330": {
+      "name": "Transguild Promenade",
+      "normal": "https://cards.scryfall.io/normal/front/9/f/9f325665-43cd-4b6d-8878-e42a39178e3f.jpg?1783939619",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/f/9f325665-43cd-4b6d-8878-e42a39178e3f.jpg?1783939619"
+    },
+    "c13/337": {
+      "name": "Plains",
+      "normal": "https://cards.scryfall.io/normal/front/5/0/503dfa54-a99e-40bc-a809-f1b7cb410eab.jpg?1783939618",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/0/503dfa54-a99e-40bc-a809-f1b7cb410eab.jpg?1783939618"
+    },
+    "c13/34": {
+      "name": "Brilliant Plan",
+      "normal": "https://cards.scryfall.io/normal/front/4/f/4fc6b5a0-9a0f-4934-8a43-a0e5364832ec.jpg?1783939687",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/f/4fc6b5a0-9a0f-4934-8a43-a0e5364832ec.jpg?1783939687"
+    },
+    "c13/342": {
+      "name": "Island",
+      "normal": "https://cards.scryfall.io/normal/front/9/5/950bb5f0-9aca-4e5c-8523-4ce25b3bb0ef.jpg?1783939615",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/5/950bb5f0-9aca-4e5c-8523-4ce25b3bb0ef.jpg?1783939615"
+    },
+    "c13/347": {
+      "name": "Swamp",
+      "normal": "https://cards.scryfall.io/normal/front/9/f/9f9b566c-afaa-45ae-bca8-d39b642ea4d9.jpg?1783939614",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/f/9f9b566c-afaa-45ae-bca8-d39b642ea4d9.jpg?1783939614"
+    },
+    "c13/36": {
+      "name": "Curse of Inertia",
+      "normal": "https://cards.scryfall.io/normal/front/5/f/5f6073c3-43aa-441f-98fe-0135f96ffa04.jpg?1783939685",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/f/5f6073c3-43aa-441f-98fe-0135f96ffa04.jpg?1783939685"
+    },
+    "c13/38": {
+      "name": "Deep Analysis",
+      "normal": "https://cards.scryfall.io/normal/front/9/5/952800af-f52c-44bf-a98b-51c5f8142dc9.jpg?1783939684",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/5/952800af-f52c-44bf-a98b-51c5f8142dc9.jpg?1783939684"
+    },
+    "c13/40": {
+      "name": "Diviner Spirit",
+      "normal": "https://cards.scryfall.io/normal/front/6/3/638d9c6b-d373-4b6d-afd6-7e8234e8f0a5.jpg?1783939684",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/3/638d9c6b-d373-4b6d-afd6-7e8234e8f0a5.jpg?1783939684"
+    },
+    "c13/52": {
+      "name": "Order of Succession",
+      "normal": "https://cards.scryfall.io/normal/front/1/1/11f68867-a46c-447f-9061-2bc4dbdde206.jpg?1783939681",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/1/11f68867-a46c-447f-9061-2bc4dbdde206.jpg?1783939681"
+    },
+    "c13/55": {
+      "name": "Raven Familiar",
+      "normal": "https://cards.scryfall.io/normal/front/8/b/8b60227d-74de-4f2a-b281-3512dd77ffe8.jpg?1783939681",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/b/8b60227d-74de-4f2a-b281-3512dd77ffe8.jpg?1783939681"
+    },
+    "c13/56": {
+      "name": "Sharding Sphinx",
+      "normal": "https://cards.scryfall.io/normal/front/3/b/3bd00a70-7f6d-4e66-b38d-f6284b9e1d0e.jpg?1783939680",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/b/3bd00a70-7f6d-4e66-b38d-f6284b9e1d0e.jpg?1783939680"
+    },
+    "c13/58": {
+      "name": "Stormscape Battlemage",
+      "normal": "https://cards.scryfall.io/normal/front/e/8/e8bfb971-0ff4-4413-907f-047fb84dfba9.jpg?1783939680",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/8/e8bfb971-0ff4-4413-907f-047fb84dfba9.jpg?1783939680"
+    },
+    "c13/6": {
+      "name": "Azorius Herald",
+      "normal": "https://cards.scryfall.io/normal/front/8/1/813cea4e-1e87-4d2f-a580-16805ff53ff0.jpg?1783939691",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/1/813cea4e-1e87-4d2f-a580-16805ff53ff0.jpg?1783939691"
+    },
+    "c13/62": {
+      "name": "Tidal Force",
+      "normal": "https://cards.scryfall.io/normal/front/1/3/13e2658d-28d7-4e22-ad44-03ab92ff666d.jpg?1783939679",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/3/13e2658d-28d7-4e22-ad44-03ab92ff666d.jpg?1783939679"
+    },
+    "c13/7": {
+      "name": "Cradle of Vitality",
+      "normal": "https://cards.scryfall.io/normal/front/e/1/e15d671d-a48c-4c37-b4d6-eecead82ffb6.jpg?1783939691",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/1/e15d671d-a48c-4c37-b4d6-eecead82ffb6.jpg?1783939691"
+    },
+    "c13/71": {
+      "name": "Curse of Shallow Graves",
+      "normal": "https://cards.scryfall.io/normal/front/8/4/849996e2-fb62-428f-88f1-4ac419617395.jpg?1783939678",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/4/849996e2-fb62-428f-88f1-4ac419617395.jpg?1783939678"
+    },
+    "c13/74": {
+      "name": "Disciple of Griselbrand",
+      "normal": "https://cards.scryfall.io/normal/front/3/0/30c9c0f0-2668-4163-8158-fada2d953cb3.jpg?1783939676",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/0/30c9c0f0-2668-4163-8158-fada2d953cb3.jpg?1783939676"
+    },
+    "c13/77": {
+      "name": "Famine",
+      "normal": "https://cards.scryfall.io/normal/front/a/5/a56410a7-6f99-4bdf-9385-f23571c263c3.jpg?1783939676",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/5/a56410a7-6f99-4bdf-9385-f23571c263c3.jpg?1783939676"
+    },
+    "c13/79": {
+      "name": "Greed",
+      "normal": "https://cards.scryfall.io/normal/front/c/3/c39d94fb-a092-4307-b99b-73fb97998cc2.jpg?1783939675",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/3/c39d94fb-a092-4307-b99b-73fb97998cc2.jpg?1783939675"
+    },
+    "c13/8": {
+      "name": "Curse of the Forsaken",
+      "normal": "https://cards.scryfall.io/normal/front/5/f/5f0ff150-e9cc-4e20-96e4-6d6bce8d83c3.jpg?1783939692",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/f/5f0ff150-e9cc-4e20-96e4-6d6bce8d83c3.jpg?1783939692"
+    },
+    "c13/80": {
+      "name": "Hooded Horror",
+      "normal": "https://cards.scryfall.io/normal/front/1/5/15414338-506b-458f-a067-1a2053373594.jpg?1783939675",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/5/15414338-506b-458f-a067-1a2053373594.jpg?1783939675"
+    },
+    "c13/82": {
+      "name": "Marrow Bats",
+      "normal": "https://cards.scryfall.io/normal/front/a/4/a469e9a9-2498-4651-89fb-a86729d8c978.jpg?1783939674",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/4/a469e9a9-2498-4651-89fb-a86729d8c978.jpg?1783939674"
+    },
+    "c13/86": {
+      "name": "Phyrexian Delver",
+      "normal": "https://cards.scryfall.io/normal/front/3/6/36cb477d-85b1-4cb4-a4b7-c700a3a0e148.jpg?1783939674",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/6/36cb477d-85b1-4cb4-a4b7-c700a3a0e148.jpg?1783939674"
+    },
+    "c13/87": {
+      "name": "Phyrexian Gargantua",
+      "normal": "https://cards.scryfall.io/normal/front/5/6/56ae94c2-8bbb-4807-b1e0-8ef178dd1697.jpg?1783939673",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/6/56ae94c2-8bbb-4807-b1e0-8ef178dd1697.jpg?1783939673"
+    },
+    "c13/88": {
+      "name": "Phyrexian Reclamation",
+      "normal": "https://cards.scryfall.io/normal/front/5/0/50186729-8ba7-47a5-8e82-2da78b9736f0.jpg?1783939673",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/0/50186729-8ba7-47a5-8e82-2da78b9736f0.jpg?1783939673"
+    },
+    "c13/9": {
+      "name": "Darksteel Mutation",
+      "normal": "https://cards.scryfall.io/normal/front/d/f/df7d800b-0120-4036-81d7-dec60ccc8057.jpg?1783939691",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/f/df7d800b-0120-4036-81d7-dec60ccc8057.jpg?1783939691"
+    },
+    "c13/91": {
+      "name": "Reckless Spite",
+      "normal": "https://cards.scryfall.io/normal/front/3/2/32bf8018-e5d8-4ddc-bf4f-26abe16de1d3.jpg?1783939673",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/2/32bf8018-e5d8-4ddc-bf4f-26abe16de1d3.jpg?1783939673"
+    },
+    "c13/92": {
+      "name": "Sanguine Bond",
+      "normal": "https://cards.scryfall.io/normal/front/6/2/6296e928-6995-469f-a5fb-acb3e0989659.jpg?1783939673",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/2/6296e928-6995-469f-a5fb-acb3e0989659.jpg?1783939673"
+    },
+    "c13/95": {
+      "name": "Tempt with Immortality",
+      "normal": "https://cards.scryfall.io/normal/front/c/8/c87ff489-2d9c-4f04-a169-9eafb046dd7e.jpg?1783939672",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/8/c87ff489-2d9c-4f04-a169-9eafb046dd7e.jpg?1783939672"
+    },
+    "c13/96": {
+      "name": "Toxic Deluge",
+      "normal": "https://cards.scryfall.io/normal/front/5/6/564caf57-4ba5-4993-a35e-945699c94eb7.jpg?1783939672",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/6/564caf57-4ba5-4993-a35e-945699c94eb7.jpg?1783939672"
+    }
+  }
+}

@@ -34,7 +34,7 @@ import { COUNTER_INTELLIGENCE_G3_NEEDS } from './counter-intelligence-g3';
 import { DESTINY_NEEDS } from './destiny';
 import { DIFFERENT_POWERS_NEEDS } from './different-powers';
 import { DRAGON_NEEDS } from './dragons';
-import { EFFECT_LOWERINGS } from './effects';
+import { EFFECT_LOWERINGS, lowerPerPreventedToken } from './effects';
 import { SEARCH_NEEDS } from './effects-more';
 import { ELVEN_COUNCIL_REVEAL_NEEDS } from './elven-council-reveal';
 import { ENTERS_EMBLEM_NEEDS } from './enters-emblem';
@@ -44,6 +44,7 @@ import { FINALE_NEEDS } from './finale';
 import { FRIEND_OR_FOE_NEEDS } from './friend-or-foe';
 import { GIDEON_NEEDS } from './gideon';
 import { GRAVEYARD_UNTARGETABLE_NEEDS } from './graveyard-untargetable';
+import { GUIDED_NATURE_NEEDS } from './guided-nature';
 import { KORVOLD_NEEDS } from './korvold';
 import { registerLateLowerers } from './late';
 import { LEAVES_RETURN_THIS_CARD_NEEDS } from './leaves-return-this-card';
@@ -54,6 +55,7 @@ import { MELD_NEEDS } from './meld';
 import { MODAL_NEEDS, MODE_CHOICE_NEEDS, MODE_COST_NEEDS } from './modal';
 import { NATURE_BEAST_NEEDS } from './nature-beast';
 import { NOUN_EXTRA_NEEDS, SELECTOR_NEEDS } from './nouns';
+import { OPEN_HOSTILITY_A_NEEDS } from './open-hostility-a';
 import { PHASE_OUT_SOME_NEEDS } from './phase-out-some';
 import { PLANESWALKER_NEEDS } from './planeswalker';
 import { PLAYER_CHOICES_NEEDS } from './player-choices';
@@ -90,6 +92,7 @@ registerLateLowerers({
   activated: lowerActivated,
   static: lowerStatic,
   replacement: lowerReplacement,
+  preventedToken: lowerPerPreventedToken,
 });
 
 export type { FeatureRef } from './features';
@@ -241,6 +244,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     ...COUNTER_INTELLIGENCE_G2_NEEDS,
     ...COUNTER_INTELLIGENCE_G3_NEEDS,
     ...BERSERKER_NEEDS,
+    ...OPEN_HOSTILITY_A_NEEDS,
     ...DIFFERENT_POWERS_NEEDS,
     ...VEHICLE_ANIMATE_NEEDS,
     ...DRAGON_NEEDS,
@@ -268,6 +272,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     ...ALEXANDER_NEEDS,
     ...PLANESWALKER_NEEDS,
     ...NATURE_BEAST_NEEDS,
+    ...GUIDED_NATURE_NEEDS,
     ...THEN_MAY_RETURN_NEEDS,
     ...DESTINY_NEEDS,
     ...WIN_GAME_NEEDS,

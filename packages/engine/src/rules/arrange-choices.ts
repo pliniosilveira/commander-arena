@@ -62,6 +62,13 @@ function action(top: readonly ObjectId[], other: readonly ObjectId[]): Action {
 export function arrangementActions(d: ArrangeCardsDecision): Action[] {
   const cards = d.cards;
   const hasOther = d.piles.length > 1;
+  // Lim-Dûl's Vault: all the cards go to one pile.
+  if (d.purpose === 'redraw') {
+    const orders =
+      cards.length <= EVERY_ARRANGEMENT_UP_TO ? permutations(cards) : [cards, [...cards].reverse()];
+    const keep = orders.map((o) => action(o, []));
+    return hasOther ? [...keep, ...orders.map((o) => action([], o))] : keep;
+  }
   // CR 401.4 (D-324): "the rest on the bottom in any order" has the bottom pile only: every card goes to `other`, in each order.
   if (!d.piles.includes('top')) {
     if (cards.length <= EVERY_ARRANGEMENT_UP_TO)

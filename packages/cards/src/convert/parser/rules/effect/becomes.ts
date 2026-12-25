@@ -207,6 +207,21 @@ function becoming(rule: string, withCardTypes = false, numbered = false): Parser
   const cardTypes = map(
     spanned(
       choice(
+        // "an artifact creature with power and toughness each equal to its mana value" (Sydri, CR 202.3, 613.4b): before the plain "an artifact creature".
+        map(
+          spanned(
+            pattern(
+              new RegExp(
+                `an artifact creature with power and toughness each equal to its mana value${BOUNDARY}`,
+                'iu',
+              ),
+            ),
+          ),
+          ({ span }): { types: readonly string[]; pt: IrBasePt | null } => ({
+            types: ['artifact', 'creature'],
+            pt: { kind: 'basePt', power: 0, toughness: 0, ownManaValue: true, span, rule },
+          }),
+        ),
         map(
           sequence(
             pattern(
@@ -270,6 +285,7 @@ function becomesClause(rule: string, subject: IrNoun, what: Becoming): IrClause 
 
 /** The verb with its leading space, so a subject with another verb fails where `effect.pump` fails. */
 const LOSES = spanned(literal(' loses all abilities'));
+const LOSE = spanned(literal(' lose all abilities'));
 
 /**
  * `effect.loses-abilities`: "target creature loses all abilities until end of turn" and, in the
@@ -367,8 +383,13 @@ export const EFFECT_LEAD_LOSES_ABILITIES = defineRule<Clauses>({
     // Snakeform (CR 205.1a, 613.1d, 613.1e, 613.4b): a color, a creature type and base power and toughness.
     'Until end of turn, target creature loses all abilities and becomes a green Snake with base power and toughness 1/1',
     'Until end of turn, target creature loses all abilities and becomes a Frog',
+    'Until end of turn, each creature target player controls loses all abilities and becomes a blue Frog with base power and toughness 1/1',
+    // Sudden Spoiling (CR 613.1f, 613.4b).
+    'Until end of turn, creatures target player controls lose all abilities and have base power and toughness 0/2',
   ],
   rejects: [
+    'Until end of turn, creatures target player controls loses all abilities and have base power and toughness 0/2',
+    'Until end of turn, creatures target player controls lose all abilities and has base power and toughness 0/2',
     'Until end of turn, target creature loses all abilities until end of turn',
     'Until end of turn, target creature loses all abilities and has base power and toughness 1/1 until end of turn',
     'Until end of turn, target creature loses all abilities and has flying',
@@ -384,27 +405,36 @@ export const EFFECT_LEAD_LOSES_ABILITIES = defineRule<Clauses>({
   ],
   parse: (ctx, pos) => {
     const rule = 'effect.lead-loses-abilities';
-    const r = sequence(
+    const hasBasePt = (verb: ' and has ' | ' and have ') =>
+      map(
+        sequence(literal(verb), BASE_PT(rule)),
+        ([, pt]): Becoming => ({ colors: null, types: null, basePt: pt, span: pt.span }),
+      );
+    const one = sequence(
       family<IrDuration>('duration'),
       literal(', '),
-      family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+      // Polymorphist's Jest (CR 611.2c): "each creature target player controls": the creatures fixed as it resolves.
+      family<IrNoun>('noun', {
+        only: ['noun.target-permanent', 'noun.each-permanent-of-target-player'],
+      }),
       LOSES,
       optional(
         choice(
           map(sequence(literal(' and becomes '), becoming(rule)), ([, what]) => what),
-          map(
-            sequence(literal(' and has '), BASE_PT(rule)),
-            ([, pt]): Becoming => ({
-              colors: null,
-              types: null,
-              basePt: pt,
-              span: pt.span,
-            }),
-          ),
+          hasBasePt(' and has '),
         ),
         null,
       ),
-    )(ctx, pos);
+    );
+    // Sudden Spoiling (CR 611.2c): "creatures target player controls lose all abilities and have base power and toughness 0/2", the plural of the same words.
+    const group = sequence(
+      family<IrDuration>('duration'),
+      literal(', '),
+      family<IrNoun>('noun', { only: ['noun.group-of-target-player'] }),
+      LOSE,
+      optional(hasBasePt(' and have '), null),
+    );
+    const r = choice(one, group)(ctx, pos);
     if (!r.ok) return r;
     const [duration, , subject, loses, also] = r.value;
     const lose = makeClause(rule, 'loseAllAbilities', { objects: subject }, loses.span);
@@ -446,6 +476,7 @@ export const EFFECT_BECOMES = defineRule<Clauses>({
     '~ becomes a blue Frog until end of turn',
     'it becomes a Frog until end of turn',
     'target creature becomes an artifact creature until end of turn',
+    'target noncreature artifact becomes an artifact creature with power and toughness each equal to its mana value until end of turn',
     // Peacewalker Colossus, Mobilizer Mech (CR 115.1, 109.1, 301.7): a target other than the source, or none or one such target.
     'another target Vehicle you control becomes an artifact creature until end of turn',
     'up to one other target Vehicle you control becomes an artifact creature until end of turn',
@@ -489,6 +520,9 @@ export const EFFECT_BECOMES = defineRule<Clauses>({
     'target creature becomes an artifact creature with base power and toughness 4/5',
     'target creature becomes an artifact creature with base power and toughness +4/+5 until end of turn',
     'target creature becomes an artifact creature with base power 4 until end of turn',
+    'target artifact becomes an artifact creature with power and toughness each equal to its mana value',
+    'target artifact becomes an artifact creature with power equal to its mana value until end of turn',
+    'target artifact becomes an artifact creature with power and toughness each equal to the number of cards in your hand until end of turn',
     'target creature becomes an artifact in addition to its other types with base power and toughness 4/5 until end of turn',
     'target creature becomes a blue Frog',
     'target creature becomes a Frog until your next turn',

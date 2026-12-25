@@ -166,6 +166,17 @@ function tokenEntersWith(text: string): string {
 }
 
 /**
+ * "Create a white and black Spirit enchantment creature token. It has \"This creature's power and toughness are each equal to ...\"" (Daxos the Returned; CR 111.4, 111.3, 208.2a):
+ * a token made with no numbers of power and toughness gets them from the ability of the next sentence, which is the same token as "... token with \"...\"" (`token.defined-pt`).
+ */
+const TOKEN_IT_HAS_PT =
+  /(\b[Cc]reate an? (?![^.\n"]*\d\/)[^.\n"]* creature token)\. It has (?="~'s power and toughness are each equal to )/gu;
+
+function tokenDefinedPtAfter(text: string): string {
+  return text.replace(TOKEN_IT_HAS_PT, '$1 with ');
+}
+
+/**
  * Whether the text puts the card's own name inside a quotation (stage P36, D-178): there `~` is the card, where a quoted ability otherwise says
  * "this creature" or "this artifact" of the permanent that has it, and both are `~` once normalized. An ability granted to a group is not read
  * from such a text, since `~` could be either.
@@ -473,7 +484,9 @@ export function normalizeOracleText(text: string, options: NormalizeOptions): st
     out = out.replace(re, '~');
   }
   out = out.replace(SELF_NOUN_RE, '~');
-  out = tokenSelfInQuotes(tokenEntersWith(commaOutsideQuote(chooseThenReturn(out))));
+  out = tokenDefinedPtAfter(
+    tokenSelfInQuotes(tokenEntersWith(commaOutsideQuote(chooseThenReturn(out)))),
+  );
   let spree = false;
   return out
     .split('\n')

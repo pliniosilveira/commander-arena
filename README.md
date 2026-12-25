@@ -39,7 +39,7 @@ What exists today:
 - **The record of each deck.** The deck lists show the games and wins of each of your decks; **Record** adds the average length, your most common way of losing, and the same numbers for each version of the deck, with the cards that changed. A game you concede in your first three turns is not counted. The record stays in your browser, or, if you sign in, is kept with your account.
 - **Optional sign-in.** Sign in with Google, Discord or GitHub to keep your saved decks and their records on all your devices; your name then shows on your side of the table. Nothing else changes, and the game works the same without an account. The [privacy page](https://commander-arena.party/privacy.html) says what is stored and how to delete it.
 - **Play with friends.** Signed in, make a table and send its link; friends need no account. Up to four players, with or without AI players. The lobby shows who is connected and lets you set the turn order, remove a player and play again with the same friends after a game. A player whose page reloads or loses its connection gets their seat back, the host included.
-- **One hundred and forty-four ready-made decks**, listed below. You can switch off the ones you don't want offered.
+- **One hundred and sixty-five ready-made decks**, listed below. You can switch off the ones you don't want offered.
 
 What does not exist yet: games with more than four players, an opponent that plans several turns ahead, and animation beyond combat damage, deaths and dice rolls. `docs/ROADMAP.md` has the full list.
 
@@ -200,6 +200,27 @@ The ready-made decks work without any setup:
 | Primal Genesis | A Commander precon led by Ghired, Conclave Exile. |
 | Subjective Reality | A Commander precon led by Aminatou, the Fateshifter. |
 | Nature's Vengeance | A Commander precon led by Lord Windgrace. |
+| Devour for Power | A Commander precon led by The Mimeoplasm. |
+| Wade into Battle | A Commander precon led by Kalemne, Disciple of Iroas. |
+| Arcane Wizardry | A Commander precon led by Inalla, Archmage Ritualist. |
+| Draconic Domination | A Commander precon led by The Ur-Dragon. |
+| Feline Ferocity | A Commander precon led by Arahbo, Roar of the World. |
+| Vampiric Bloodlust | A Commander precon led by Edgar Markov. |
+| Evasive Maneuvers | A Commander precon led by Derevi, Empyrial Tactician. |
+| Guided by Nature | A Commander precon led by Freyalise, Llanowar's Fury. |
+| Heavenly Inferno | A Commander precon led by Kaalia of the Vast. |
+| Entropic Uprising | A Commander precon led by Yidris, Maelstrom Wielder. |
+| Invent Superiority | A Commander precon led by Breya, Etherium Shaper. |
+| Open Hostility | A Commander precon led by Saskia the Unyielding. |
+| Stalwart Unity | A Commander precon led by Kynaios and Tiro of Meletis. |
+| Call the Spirits | A Commander precon led by Daxos the Returned. |
+| Seize Control | A Commander precon led by Mizzix of the Izmagnus. |
+| Forged in Stone | A Commander precon led by Nahiri, the Lithomancer. |
+| Peer Through Time | A Commander precon led by Teferi, Temporal Archmage. |
+| Sworn to Darkness | A Commander precon led by Ob Nixilis of the Black Oath. |
+| Eternal Bargain | A Commander precon led by Oloro, Ageless Ascetic. |
+| Mind Seize | A Commander precon led by Jeleva, Nephalia's Scourge. |
+| Power Hungry | A Commander precon led by Prossh, Skyraider of Kher. |
 
 ## Playing with your own deck
 
@@ -250,7 +271,7 @@ How it works: Claude plans each opponent's turn and the built-in AI carries the 
 
 On the live site, signed in and with an Anthropic API key saved, press **Campaigns** in the start screen's **Story campaign** card. Claude tells you a story as your Dungeon Master, and its battles are real games.
 
-1. Pick one of your decks (the campaign keeps its own copy), a length (short, medium or long) and describe the adventure you want. Claude proposes a plan; talk it over until you accept it. The plan screen shows a rough cost.
+1. Pick one of your decks (the campaign keeps its own copy), a length (short, medium or long) and how often it fights (a battle about every 10, 5 or 3 scenes), and describe the adventure you want. Claude proposes a plan; talk it over until you accept it. The plan screen shows a rough cost.
 2. Each scene ends with a few suggested actions, or write your own. The cost so far is always shown.
 3. When the story reaches a fight, Claude builds the enemy's deck from the story, and you play it. Ordinary battles are played by the built-in AI, once: win or lose, the story goes on from what happened. A boss can be played by Claude (it costs more) and fought again after a loss, or left behind.
 4. The story may give you cards. A found card waits in your inventory, and you can swap it into your deck between battles. A quest card must be in your deck until its quest ends. The game checks every card: it must be one it fully supports, in your commander's colors, and not one you already have.

@@ -255,6 +255,13 @@ export function lowerAmount(
         if (blockedValue !== null) return blockedValue;
         return { ok: true, value: { kind: 'thisWay', what: 'discardedValue' }, rule };
       }
+      // CR 701.9a, 608.2c (Spellbound Dragon): "Draw a card, then discard a card. ... where X is the discarded card's mana value": the card the instruction before discarded, which the
+      // engine's `thisWay` `discardedValue` counts; with no discard before it the words are about a cost (`discardedCost`, below).
+      if (amount.of.det === 'discardedCost' && ctx.discards === 'oneCard') {
+        const blockedValue = needs('thisWay');
+        if (blockedValue !== null) return blockedValue;
+        return { ok: true, value: { kind: 'thisWay', what: 'discardedValue' }, rule };
+      }
       const of = objectRefOf(amount.of, ctx, { triggerSubject: true, sacrificed: true });
       if (!of.ok) return of;
       const blocked = needs('manaValueOf');
@@ -501,7 +508,14 @@ export function lowerAmount(
       // D-260: the effect of a spell reads it too, of the spell itself ("... for each {S} spent to cast ~", the card's own name): the engine reads the stack data of
       // the spell that is resolving.
       const ofSpell = ctx.owner === 'spell' && amount.who === 'self';
-      if (!(ctx.selfCast || ofSpell) || (amount.who === 'it' && !ctx.itIsSelf)) {
+      // CR 400.7d, 601.2h (Jeleva): the permanent's own enters trigger reads the total spent on the spell it came from; only the total is kept.
+      const ofEntered =
+        ctx.entersX &&
+        amount.who === 'self' &&
+        amount.fromType === undefined &&
+        amount.snow === undefined &&
+        amount.colors === undefined;
+      if (!(ctx.selfCast || ofSpell || ofEntered) || (amount.who === 'it' && !ctx.itIsSelf)) {
         return { ok: false, needs: [], at: amount.span, rule };
       }
       return {
@@ -656,6 +670,12 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'creaturesDealtCombatDamageThisTurn' }, rule };
     }
+    case 'opponentsCombatDamagedThisTurn': {
+      // CR 510.2, 120.2a (Tymna the Weaver): the different opponents dealt combat damage this turn, read from the turn log.
+      const blocked = needs('opponentsCombatDamagedThisTurn');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'opponentsCombatDamagedThisTurn' }, rule };
+    }
     case 'opponentsAttackedThisTurn': {
       // CR 508.1b, 508.6 (Korok, Liberated Rage): the different opponents attacked as players this turn, counted as the ability resolves.
       const blocked = needs('opponentsAttackedThisTurn');
@@ -667,6 +687,13 @@ export function lowerAmount(
       const blocked = needs('energyPaidOrLostThisTurn');
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'energyPaidOrLostThisTurn' }, rule };
+    }
+    case 'revealedCard': {
+      // CR 608.2h, 701.20a (Disaster Radius): only a spell's own text has the card its additional cost revealed; `validateCard` checks the face lists that cost.
+      if (ctx.owner !== 'spell') return { ok: false, needs: [], at: amount.span, rule };
+      const blocked = needs('revealedCard');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'revealedCard', stat: amount.stat }, rule };
     }
     case 'greatestNoted':
       // Only a defined power or toughness reads the notes (`lowerDefinedPt`); anywhere else it is not lowered.
@@ -734,6 +761,7 @@ export function lowerAmount(
             : { ofTypes: amount.ofTypes as readonly CardType[] }),
           ...(amount.otherThanThis === true ? { otherThanThis: true as const } : {}),
           ...(amount.notFromHand === true ? { notFromHand: true as const } : {}),
+          ...(amount.everySeat === true ? { everySeat: true as const } : {}),
         },
         rule,
       };
@@ -1153,6 +1181,15 @@ export function lowerAmount(
       }
       return { ok: true, value: { kind: 'commanderCasts' }, rule };
     }
+    case 'greatestLifeTotal': {
+      const blocked = needs('greatestLifeTotal');
+      if (blocked !== null) return blocked;
+      return {
+        ok: true,
+        value: { kind: 'greatestLifeTotal', players: { kind: 'eachPlayer' } },
+        rule,
+      };
+    }
     case 'lifeTotalOf': {
       const blocked = needs('lifeTotalOf');
       if (blocked !== null) return blocked;
@@ -1320,6 +1357,7 @@ export function lowerAmount(
       // Read by a pump effect's count only (`lowerCountedPtStep`): as another instruction's amount it names no object the engine reads.
       return { ok: false, needs: [], at: amount.span, rule };
     case 'playersLost':
+    case 'linkedExileNameCount':
     case 'graveyardsWithAtLeast':
     case 'perEvery':
       // Read by a static ability's "+N/+N for each" only (`lowerStaticPtStep`): as an instruction's amount it is not a number the engine reads.
@@ -1664,6 +1702,7 @@ function staticCannotRead(f: IrNoun['filter'], keywords = false): boolean {
     f.attackingOrBlocking === true ||
     f.blocking === true ||
     f.blockingAttached === true ||
+    f.blockedBySource === true ||
     f.unblocked === true ||
     f.attacking === true ||
     f.manaValueX === true ||
@@ -1855,6 +1894,19 @@ export function lowerStaticPtStep(
       rule,
     };
   }
+  // CR 201.2, 607.2a (Strata Scythe): "+1/+1 for each land on the battlefield with the same name as the exiled card": the engine's `linkedExileNameCount`, one bonus of +1 (or none) per permanent.
+  if (count.kind === 'linkedExileNameCount') {
+    const missing = missingFeatures(['amount:linkedExileNameCount']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    if (step !== 1 && step !== 0) return { ok: false, needs: [], at: count.span, rule };
+    return step === 0
+      ? { ok: true, value: 0, rule }
+      : {
+          ok: true,
+          value: { kind: 'linkedExileNameCount', cardType: count.cardType },
+          rule,
+        };
+  }
   // CR 404.1, 613.4c (Master's Councillors): "+2/+0 for each graveyard with seven or more cards in it": the engine's `graveyardsWithAtLeast`; the step is the factor.
   if (count.kind === 'graveyardsWithAtLeast') {
     const missing = missingFeatures(['amount:graveyardsWithAtLeast']);
@@ -2032,6 +2084,12 @@ export function lowerDefinedPt(
       return { ok: false, needs: [], at: count.span, rule };
     }
     return { ok: true, value: { kind: 'lifeTotalOf', player: { kind: 'you' } }, rule };
+  }
+  // CR 122.1, 604.3 (Daxos the Returned): "equal to the number of experience counters you have", the controller's.
+  if (count.kind === 'experienceCounters') {
+    const missing = missingFeatures(['amount:experienceCounters']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    return { ok: true, value: { kind: 'experienceCounters' }, rule };
   }
   // CR 607.2a, 202.3, 604.3 (Living Lore): "equal to the exiled card's mana value": the card the permanent exiled with its linked ability, the engine's `linkedExileManaValue`. The
   // ability that exiles it is linked to this one by the face's pass (`linkExile`); a face with no such ability is refused there.
@@ -2217,8 +2275,10 @@ export const AMOUNT_NEEDS = [
   'amount:greatestDamageThisTurn',
   'amount:creaturesAttackedThisTurn',
   'amount:creaturesDealtCombatDamageThisTurn',
+  'amount:opponentsCombatDamagedThisTurn',
   'amount:opponentsAttackedThisTurn',
   'amount:energyPaidOrLostThisTurn',
+  'amount:revealedCard',
   'amount:experienceCounters',
   'amount:radCounters',
   'amount:energyCounters',
@@ -2240,6 +2300,7 @@ export const AMOUNT_NEEDS = [
   'amount:commanderManaValue',
   'amount:commanderCasts',
   'amount:lifeTotalOf',
+  'amount:greatestLifeTotal',
   'amount:cardsInLibraryOf',
   'amount:damageDealtToThisTurn',
   'amount:damageToThisThisTurn',
@@ -2247,6 +2308,7 @@ export const AMOUNT_NEEDS = [
   'amount:colorsAmong',
   'amount:greatestPowerAmong',
   'amount:linkedExilePower',
+  'amount:linkedExileNameCount',
   'amount:linkedExileManaValue',
   'amount:greatestManaValueAmong',
   'amount:cardTypesAmong',

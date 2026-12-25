@@ -254,6 +254,14 @@ export function turnUpSacrificeOfFace(face: CardFace | null): ObjectFilter | nul
   return morph !== undefined && 'turnUpSacrifice' in morph ? (morph.turnUpSacrifice ?? null) : null;
 }
 
+/** CR 702.37e, 118.3 ("Morph—Return two Islands you control to their owner's hand."): the permanents the face's morph cost returns as the permanent is turned face up, or null. */
+export function turnUpReturnOfFace(
+  face: CardFace | null,
+): { readonly filter: ObjectFilter; readonly count: number } | null {
+  const morph = face?.alternativeCosts?.find((a) => a.kind === 'morph');
+  return morph !== undefined && 'turnUpReturn' in morph ? (morph.turnUpReturn ?? null) : null;
+}
+
 /** The cost of the named alternative cost (overload, ...) the face lists, or null (D-121). */
 export function namedAlternativeCostOf(
   face: CardFace | null,

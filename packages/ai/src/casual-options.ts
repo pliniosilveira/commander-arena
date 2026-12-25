@@ -18,14 +18,18 @@ import {
 import { chooseCounterKindOption } from './casual-counter-kind';
 import { chooseCounterPick } from './casual-counter-pick';
 import { chooseDirection } from './casual-direction';
+import { chooseBouncedColor, chooseDiscardColor } from './casual-draconic';
 import { chooseNamedOption } from './casual-dragons';
 import { chooseDungeon, chooseDungeonRoom } from './casual-dungeon';
 import { chooseRiot, chooseUnleash } from './casual-keywords';
 import { chooseLifePaid } from './casual-life-paid';
 import { choosePile } from './casual-piles';
 import { chooseProtectionCardType, chooseProtectionColor } from './casual-protection';
+import { choosePumpChange } from './casual-pump-choice';
 import { chooseResolvingCardType } from './casual-resolving-type';
 import { chooseReturnUnlessDraw } from './casual-return-unless-draw';
+import { chooseSuccessionDirection } from './casual-succession';
+import { chooseTwoColors } from './casual-two-colors';
 import { chooseTwoPlayers, drainsOtherChosenPlayer } from './casual-two-players';
 import { isLand, ownCommandZone, ownHand } from './casual-view';
 import { chooseColorWord, chooseVote } from './casual-vote';
@@ -136,6 +140,15 @@ function chooseFirstReplacement(d: ChooseOptionDecision): Action {
   return { kind: 'chooseOption', option: first };
 }
 
+/** Reverse the Sands: the options are `life:<total>`; take the highest for the agent's own seat and the lowest for another player. */
+function chooseLifeTotal(view: GameView, d: ChooseOptionDecision): Action {
+  const total = (option: string) => Number(option.slice('life:'.length));
+  const sign = d.lifeFor === view.viewer ? -1 : 1;
+  const best = [...d.options].sort((a, b) => sign * (total(a) - total(b)))[0];
+  if (best === undefined) throw new Error('a choice with no options');
+  return { kind: 'chooseOption', option: best };
+}
+
 export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Action {
   if (d.purpose === 'replacement') return chooseFirstReplacement(d);
   // CR 712.21a, 712.21b (D-279): the order of the two cards a melded permanent became. Nothing in the game reads it for the agent's plans, so the first
@@ -143,10 +156,15 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   if (d.purpose === 'meldOrder') return chooseFirstReplacement(d);
   // CR 700.3 (D-303): which of two piles of revealed cards goes to the hand (casual-piles.ts).
   if (d.purpose === 'pile') return choosePile(view, d);
+  // Crosis (CR 105.1): the color an opponent's hand is discarded of (casual-draconic.ts).
+  const discardColor = chooseDiscardColor(view, d) ?? chooseBouncedColor(view, d);
+  if (discardColor !== null) return discardColor;
   // CR 701.38a (D-194): a vote, from the words and the votes so far.
   if (d.purpose === 'vote') return chooseColorWord(view, d) ?? chooseVote(d);
   // Issue 81 (Dack Fayden): which opponent gains control of a permanent. Nothing in the agent's plans reads it, so the first opponent left, deterministic and always legal.
   if (d.purpose === 'assignOpponent') return chooseFirstReplacement(d);
+  // Reverse the Sands (CR 119.5): the highest total for the agent, the lowest for every other player, the order the question comes in (the agent first) keeping both possible.
+  if (d.purpose === 'redistributeLife') return chooseLifeTotal(view, d);
   // CR 701.30b: "clash with an opponent": which opponent. Nothing in the agent's plans reads it, so the first, deterministic and always legal.
   if (d.purpose === 'clashOpponent') return chooseFirstReplacement(d);
   // CR 101.4, 608.2d (Decoy Gambit): "you draw a card" or the return of the agent's creature (casual-return-unless-draw.ts).
@@ -206,6 +224,8 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
     }
     return { kind: 'chooseOption', option: best ?? d.options[0] ?? '' };
   }
+  // CR 105.2, 614.12a (Seal of the Guildpact): the two colors its own cards have most of (casual-two-colors.ts).
+  if (d.purpose === 'twoColors') return chooseTwoColors(view, d);
   // CR 106.1b (Spectral Searchlight): the color of the one mana the agent gets; any of the five does.
   if (d.purpose === 'manaColor') return chooseFirstReplacement(d);
   // CR 701.49b, 309.5a: the room to move a venture marker into (casual-dungeon.ts).
@@ -213,7 +233,13 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   // CR 701.49a, 701.49c: the dungeon to enter (casual-dungeon.ts).
   if (d.purpose === 'dungeon') return chooseDungeon(d);
   if (d.purpose === 'attackTarget') return chooseAttackTargetAnswer(view, d);
-  if (d.purpose === 'effect') return chooseOfferedInstruction(d);
+  // CR 608.2d: "+2/-2 or -2/+2" (casual-pump-choice.ts).
+  if (d.purpose === 'effect')
+    return (
+      chooseSuccessionDirection(view, d) ?? // Order of Succession (casual-succession.ts)
+      choosePumpChange(view, d) ??
+      chooseOfferedInstruction(d)
+    );
   // CR 122.1, 122.5, 608.2d: the counter to remove or move next (casual-counter-pick.ts).
   if (d.purpose === 'counterPick') return chooseCounterPick(view, d);
   // CR 702.136a (D-185): the counter or haste of riot.
@@ -226,7 +252,8 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
     return { kind: 'chooseOption', option: lands < 5 ? 'land' : 'nonland' };
   }
   // D-151: a name from a list the card gives, the chapter of a Saga with read ahead (casual-dragons.ts).
-  if (d.purpose === 'option') return chooseNamedOption(d);
+  // "Each player chooses war or peace" (CR 101.4): the first name, as for any list the card gives; what the other players chose is not weighed.
+  if (d.purpose === 'option' || d.purpose === 'eachPlayerOption') return chooseNamedOption(d);
   // CR 119.4, 614.12: "As this artifact enters, pay any amount of life", a quarter of the life total while staying safe (casual-life-paid.ts).
   if (d.purpose === 'lifePaid') return chooseLifePaid(view, d);
   // D-376 (CR 614.12a): "choose a card type", the type the opponents' permanents have most of (casual-card-type.ts).

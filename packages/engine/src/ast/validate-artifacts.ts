@@ -5,7 +5,7 @@
  */
 
 import type { CardFace } from '../cards/definition';
-import { CARD_TYPES, COLORS, SUPERTYPES } from '../characteristics';
+import { BASIC_LAND_TYPES, CARD_TYPES, COLORS, SUPERTYPES } from '../characteristics';
 import { GRANTABLE_KEYWORDS } from './features';
 import type { ObjectFilter, StaticEffect } from './types';
 import { checkStaticSubject } from './validate-attach';
@@ -113,11 +113,23 @@ function readsLinkedExile(e: unknown): boolean {
 }
 
 /** Whether the effect is, or holds at any depth, an `exile` with `linked`. */
+/** The tree as text with the `linked` of `createToken` left out: that link is to the tokens made (`createdWithThis`), not to cards exiled. */
+function withoutTokenLinks(e: unknown): string {
+  return JSON.stringify(e ?? null, (_key, value: unknown) =>
+    (value as { kind?: unknown } | null)?.kind === 'createToken'
+      ? { ...(value as object), linked: undefined }
+      : value,
+  );
+}
+
 function hasLinkedExile(e: unknown): boolean {
   return (
     ((JSON.stringify(e ?? null).includes('"kind":"exile"') ||
       // CR 607.2a: "exile the top card of your library" whose card another ability of the face reads as "exiled with this enchantment".
       JSON.stringify(e ?? null).includes('"kind":"exileTop"')) &&
+      withoutTokenLinks(e).includes('"linked":true')) ||
+    // Strata Scythe (CR 607.2a, 701.23): a search whose found card is exiled and remembered.
+    (JSON.stringify(e ?? null).includes('"kind":"search"') &&
       JSON.stringify(e).includes('"linked":true')) ||
     // Urianger Augurelt (CR 607.2a, 406.3): "Look at the top card of your library. You may exile it face down.": a `lookAtTop` taking the card into exile face down remembers it, as Hideaway does.
     (JSON.stringify(e ?? null).includes('"kind":"lookAtTop"') &&
@@ -153,6 +165,9 @@ function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
           // Drach'Nyen (CR 607.2a): "Equipped creature gets +X/+0, where X is the exiled card's power" reads the cards the permanent exiled.
           (a.static?.kind === 'modifyPt' &&
             JSON.stringify(a.static).includes('"linkedExilePower"')) ||
+          // Strata Scythe (CR 607.2a, 201.2): "the same name as the exiled card".
+          (a.static?.kind === 'modifyPt' &&
+            JSON.stringify(a.static).includes('"linkedExileNameCount"')) ||
           // Living Lore (CR 607.2a, 604.3): "equal to the exiled card's mana value".
           (a.static?.kind === 'characteristicPt' &&
             JSON.stringify(a.static).includes('"linkedExileManaValue"')) ||
@@ -327,6 +342,13 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
           issue(out, `${path}.withCounter`, 'withCounter and yourGraveyard name different cards');
         }
       }
+      // Mairsil (CR 108.3, 602.5b): only the cards you own among those with the counter; each ability once each turn.
+      if (s.youOwn !== undefined && (s.youOwn !== true || s.withCounter === undefined)) {
+        issue(out, `${path}.youOwn`, 'youOwn is true, for the cards withCounter names');
+      }
+      if (s.oncePerTurnEach !== undefined && s.oncePerTurnEach !== true) {
+        issue(out, `${path}.oncePerTurnEach`, 'oncePerTurnEach must be true when present');
+      }
       // Necrotic Ooze: the cards of every graveyard instead of the controller's.
       if (
         s.allGraveyards !== undefined &&
@@ -476,6 +498,14 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
       if (s.during !== undefined && s.during !== 'combat') {
         issue(out, `${path}.during`, 'opponentsCantCastSpells during must be "combat"');
       }
+      if (s.casters !== undefined && s.casters !== 'attackedThisTurn') {
+        issue(out, `${path}.casters`, 'opponentsCantCastSpells casters must be "attackedThisTurn"');
+      }
+      return true;
+    case 'opponentsCantAttack':
+      if (s.who !== 'castSpellThisTurn') {
+        issue(out, `${path}.who`, 'opponentsCantAttack who must be "castSpellThisTurn"');
+      }
       return true;
     case 'playersCantCastSpells':
       // CR 101.2 (Archon of Valor's Reach): "Players can't cast spells of the chosen type": the filter describes the spell as it is on the stack.
@@ -483,6 +513,9 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
         issue(out, `${path}.spells`, 'playersCantCastSpells needs a filter of the spells');
       } else {
         checkDescribing(s.spells, `${path}.spells`, out);
+      }
+      if (s.during !== undefined && s.during !== 'combat') {
+        issue(out, `${path}.during`, 'playersCantCastSpells during must be "combat"');
       }
       return true;
     case 'castLimitPerTurn': {
@@ -647,6 +680,24 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
             'supertypes are added: the static is additive (CR 205.4a)',
           );
         }
+      }
+      // CR 305.7: a static that replaces the land types with basic ones is run only for the permanent an Aura is attached to, made a land and nothing else.
+      if (
+        s.additive !== true &&
+        Array.isArray(s.subtypes) &&
+        s.subtypes.some((t) => Object.hasOwn(BASIC_LAND_TYPES, t)) &&
+        !(
+          (s.subject as { kind?: unknown } | undefined)?.kind === 'attached' &&
+          s.subtypes.every((t) => Object.hasOwn(BASIC_LAND_TYPES, t)) &&
+          s.types?.length === 1 &&
+          s.types[0] === 'land'
+        )
+      ) {
+        issue(
+          out,
+          `${path}.subtypes`,
+          'basic land types replace the land types only for an attached permanent that becomes a land (CR 305.7)',
+        );
       }
       if (s.subtypes !== undefined) {
         if (!Array.isArray(s.subtypes) || s.subtypes.length === 0) {

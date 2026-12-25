@@ -88,9 +88,24 @@ const TAP_OR_UNTAP: Lowering<IrClause, Effects> = {
     const flag = arg(clause, 'optional');
     if (named?.kind !== 'noun' || flag?.kind !== 'flag') return failure(clause);
     if (named.det === 'self' && (ctx.owner === 'spell' || ctx.selfGone)) return failure(clause);
-    const objects = objectSelectorOf(named, ctx);
+    // "That attacking player may ... of their choice" (CR 603.3d, 608.2d): that player is the chooser of the target and of what is done.
+    const chooser = arg(clause, 'chooser');
+    let chosenBy: PlayerSelector | undefined;
+    if (chooser !== undefined) {
+      if (chooser.kind !== 'noun') return failure(clause);
+      const player = playerSelectorOf(chooser, ctx);
+      if (!player.ok) return player;
+      if (player.value.kind !== 'triggerPlayer') return failure(clause);
+      chosenBy = player.value;
+    }
+    const theirs = arg(clause, 'theirChoice');
+    const chooses = theirs?.kind === 'flag' && theirs.value;
+    const objects = objectSelectorOf(
+      chooses ? { ...named, chosenByTriggerPlayer: true as const } : named,
+      ctx,
+    );
     if (!objects.ok) return objects;
-    if (objects.value.kind !== 'this' && objects.value.kind !== 'target') return failure(clause);
+    if (!['this', 'target', 'attached'].includes(objects.value.kind)) return failure(clause);
     const choice: Effect = {
       kind: 'chooseOne',
       options: [
@@ -98,6 +113,7 @@ const TAP_OR_UNTAP: Lowering<IrClause, Effects> = {
         { label: 'Untap it', effect: { kind: 'untap', objects: objects.value } },
       ],
       ...(flag.value ? { optional: true as const } : {}),
+      ...(chosenBy === undefined ? {} : { chooser: chosenBy }),
     };
     return { ok: true, value: [choice], rule: clause.rule };
   },

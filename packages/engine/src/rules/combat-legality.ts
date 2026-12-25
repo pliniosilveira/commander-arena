@@ -14,7 +14,7 @@ import type { ObjectId, SeatId } from '../ids';
 import type { AttackTarget } from '../state/combat-types';
 import { getObject } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
-import { withoutBannedTargets } from './attack-bans';
+import { attackForbiddenByOpponents, withoutBannedTargets } from './attack-bans';
 import {
   maxObeyed,
   mustAttackWithOne,
@@ -23,8 +23,9 @@ import {
 } from './attack-requirements';
 import { attackTargets } from './attack-targets';
 import { payableAttackTax } from './attack-tax';
+import { requiredAttackersOf } from './block-requirements';
 import { blockTaxes, payableBlockTax } from './block-tax';
-import { attackLimitsAgainst, blockersLeft, combatCreatureLimit } from './combat-limits';
+import { attackLimitsAgainst, blockersLeft, combatCreatureLimit, targetKey } from './combat-limits';
 import { controllerOf } from './control';
 import { attackerDefender } from './defending';
 import { derive } from './derive';
@@ -49,6 +50,8 @@ export function canAttack(state: GameState, obj: GameObject, seat: SeatId): bool
   if (hasKeyword(state, obj, 'defender') && !mayAttackDespiteDefender(state, obj)) return false;
   // D-145: "can't attack" (a static ability, a `restrict` effect, "unless you control ...").
   if (hasRestriction(state, obj, 'cantAttack')) return false;
+  // CR 101.2 (Angelic Arbiter): "Each opponent who cast a spell this turn can't attack with creatures".
+  if (attackForbiddenByOpponents(state, seat)) return false;
   return !isSummoningSick(state, obj);
 }
 
@@ -133,11 +136,9 @@ export function validateAttacks(
   }
   // CR 508.1c, 604.1 (The Eternal Wanderer): "No more than one creature can attack ~ each combat" counts only the creatures attacking that permanent.
   for (const l of attackLimitsAgainst(state)) {
-    const atIt = attacks.filter(
-      (a) => a.target.kind === 'permanent' && a.target.object === l.permanent,
-    );
+    const atIt = attacks.filter((a) => targetKey(a.target) === targetKey(l.target));
     if (atIt.length > l.max) {
-      return `No more than ${l.max} creature${l.max === 1 ? '' : 's'} can attack that permanent each combat`;
+      return `No more than ${l.max} creature${l.max === 1 ? '' : 's'} can attack that ${l.target.kind} each combat`;
     }
   }
   // CR 508.1d: the declaration obeys as many requirements as any declaration could without disobeying a restriction (the limits above among them) and without
@@ -418,7 +419,25 @@ function unmetBlockRequirements(
     (n, c) => n + c.canBlock.filter((a) => lures.has(a)).length,
     0,
   );
-  if (required.length === 0 && requiredBlockers.length === 0 && lures.size === 0) return false;
+  // CR 509.1c (`requireBlockOf`): "block it this turn if able" is one requirement for each effect on a creature that can block that attacker.
+  const specific = new Map<string, number>();
+  for (const c of candidates) {
+    for (const a of requiredAttackersOf(state, c.blocker)) {
+      if (!c.canBlock.includes(a)) continue;
+      specific.set(`${c.blocker}|${a}`, (specific.get(`${c.blocker}|${a}`) ?? 0) + 1);
+    }
+  }
+  const specificTotal = [...specific.values()].reduce((n, v) => n + v, 0);
+  const specificMet = (assignment: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
+    assignment.reduce((n, b) => n + (specific.get(`${b.blocker}|${b.attacker}`) ?? 0), 0);
+  if (
+    required.length === 0 &&
+    requiredBlockers.length === 0 &&
+    lures.size === 0 &&
+    specificTotal === 0
+  ) {
+    return false;
+  }
   const need = (a: ObjectId) => minBlockersOf(state, getObject(state, a));
   const attackerRules = [...new Set(candidates.flatMap((c) => c.canBlock))].map((attacker) => ({
     attacker,
@@ -438,7 +457,8 @@ function unmetBlockRequirements(
       return exactlyOneBlocker(state, a) ? count === 1 : count >= need(a);
     }).length +
     requiredBlockers.filter((b) => assignment.some((entry) => entry.blocker === b)).length +
-    assignment.filter((entry) => lures.has(entry.attacker)).length;
+    assignment.filter((entry) => lures.has(entry.attacker)).length +
+    specificMet(assignment);
   const valid = (assignment: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
     (room === null || new Set(assignment.map((b) => b.blocker)).size <= room) &&
     [...new Set(assignment.map((b) => b.attacker))].every((attacker) => {
@@ -446,8 +466,9 @@ function unmetBlockRequirements(
       return count >= minFor(attacker) && count <= maxFor(attacker);
     });
   // An upper bound: a creature that can block two lures obeys one of its two requirements, so the search may not stop early on it.
-  const total = required.length + requiredBlockers.length + lureRequirements;
+  const total = required.length + requiredBlockers.length + lureRequirements + specificTotal;
   const requiredIds = new Set([...required, ...lures]);
+  const bound = new Set([...specific.keys()].map((k) => k.slice(0, k.indexOf('|'))));
   const supportingTargets = new Set(
     candidates.filter((c) => requiredBlockers.includes(c.blocker)).flatMap((c) => c.canBlock),
   );
@@ -455,6 +476,7 @@ function unmetBlockRequirements(
     .filter(
       (c) =>
         requiredBlockers.includes(c.blocker) ||
+        bound.has(c.blocker) ||
         c.canBlock.some((attacker) => requiredIds.has(attacker) || supportingTargets.has(attacker)),
     )
     .sort(
@@ -470,7 +492,7 @@ function unmetBlockRequirements(
       .map((a) => assignment.filter((b) => b.attacker === a.attacker).length)
       .join(
         ',',
-      )}|${requiredBlockers.filter((id) => assignment.some((b) => b.blocker === id)).length}`;
+      )}|${requiredBlockers.filter((id) => assignment.some((b) => b.blocker === id)).length}|${specificMet(assignment)}`;
     if (visited.has(key)) return;
     visited.add(key);
     if (index === relevant.length) {
@@ -535,7 +557,7 @@ export function validateBlocks(
     perAttacker.set(b.attacker, (perAttacker.get(b.attacker) ?? 0) + 1);
   }
   // CR 509.1b, 604.1 (Silent Arbiter): "No more than one creature can block each combat": the blockers of every defending player together.
-  const room = blockersLeft(state);
+  const room = blockersLeft(state, defender);
   if (room !== null && seen.size > room) return 'Too many creatures would block this combat';
   // CR 509.1b (D-133): "can't be blocked by more than one creature".
   for (const [attacker, count] of perAttacker) {
@@ -566,13 +588,15 @@ export function validateBlocks(
   if (needed) {
     return free.some((c) => hasRestriction(state, getObject(state, c.blocker), 'mustBlock'))
       ? 'A creature that must block if able must block'
-      : free.some((c) =>
-            c.canBlock.some((a) =>
-              hasRestriction(state, getObject(state, a), 'mustBeBlockedByAll'),
-            ),
-          )
-        ? 'Every creature able to block that attacker must block it'
-        : 'A creature that must be blocked if able must be blocked';
+      : free.some((c) => requiredAttackersOf(state, c.blocker).some((a) => c.canBlock.includes(a)))
+        ? 'A creature that must block that attacker if able must block it'
+        : free.some((c) =>
+              c.canBlock.some((a) =>
+                hasRestriction(state, getObject(state, a), 'mustBeBlockedByAll'),
+              ),
+            )
+          ? 'Every creature able to block that attacker must block it'
+          : 'A creature that must be blocked if able must be blocked';
   }
   // CR 509.1b, 509.1d (D-149): "creatures can't block unless their controller pays {1} for each of those creatures": the mana for the whole
   // declaration must be there (it is paid when the declaration is answered).

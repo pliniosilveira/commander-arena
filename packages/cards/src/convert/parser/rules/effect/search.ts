@@ -299,6 +299,30 @@ function tailFor(
           pos: after.ok ? after.pos : andCast.pos,
         };
       }
+      // Strata Scythe (CR 701.23, 607.2a): "search your library for a land card, exile it, then shuffle.": one card of yours, exiled and remembered for the ability that reads "the exiled card".
+      const andExile =
+        yours && !their && !plural && !reveal.ok
+          ? spanned(sequence(literal(', exile '), referTo(false)))(ctx, afterReveal)
+          : fail(ctx, afterReveal);
+      if (andExile.ok) {
+        const span = andExile.value.span;
+        const after = shuffledAfter(andExile.pos);
+        if (!after.ok) return placed;
+        return {
+          ok: true,
+          value: {
+            reveal: revealFlag,
+            destinations: {
+              kind: 'destinations',
+              items: [zone({ zone: 'exile' }, span, 1)],
+              span,
+              rule: RULE,
+            },
+            shuffle: flag(true, after.value.span),
+          },
+          pos: after.pos,
+        };
+      }
       // Lorehold group 1 (CR 701.23): "search your library for a Plains card and put it onto the battlefield tapped": one card put at once, with no reveal and no shuffle in the same
       // sentence (a shuffle after it is a sentence of its own: "If you search your library this way, shuffle.").
       const andPut =
@@ -389,6 +413,8 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
     'search your library for a number of Plains cards equal to the difference, reveal those cards, put one of them onto the battlefield tapped and the rest into your hand, then shuffle',
     // Celebrate the Harvest (CR 107.3c, 701.23): the put is a sentence of its own after the definition of X.
     'search your library for up to X basic land cards, where X is the number of different powers among creatures you control. Put those cards onto the battlefield tapped, then shuffle',
+    // Surveyor's Scope (CR 107.3c, 701.23): the players who control at least two more lands than you.
+    'search your library for up to X basic land cards, where X is the number of players who control at least two more lands than you. Put those cards onto the battlefield, then shuffle',
     // Oreskos Explorer (CR 107.3c, 701.23): the reveal is a sentence of its own after the definition of X.
     'search your library for up to X Plains cards, where X is the number of players who control more lands than you. Reveal those cards, put them into your hand, then shuffle',
     'search your library for up to X Plains cards, where X is the number of tapped creatures you control, reveal them, put them into your hand, then shuffle',
@@ -681,6 +707,8 @@ export const EFFECT_SEARCH_THEIR_LIBRARY = defineRule<Clauses>({
     'search their library for a basic land card, reveal it, put it into their hand, then shuffle',
     'search their library for a basic land card, put it onto the battlefield tapped, then shuffle',
     'search their library for a creature card, put that card into their hand, then shuffle',
+    // Veteran Explorer (CR 701.23b): up to two cards onto the battlefield, the same for every player asked.
+    'search their library for up to two basic land cards, put them onto the battlefield, then shuffle',
   ],
   rejects: [
     'search their library for a basic land card, reveal it, put it into your hand, then shuffle',
@@ -695,14 +723,21 @@ export const EFFECT_SEARCH_THEIR_LIBRARY = defineRule<Clauses>({
   parse: single(
     'effect.search-their-library',
     (ctx, pos) => {
+      // Veteran Explorer: several cards only as "up to N", and only onto the battlefield.
       const head = sequence(
         literal('search their library for '),
-        satisfy(family<IrNoun>('noun', { only: [NOUN] }), (noun) => !noun.plural),
+        satisfy(
+          family<IrNoun>('noun', { only: [NOUN] }),
+          (noun) => !noun.plural || noun.count?.kind === 'number',
+        ),
       )(ctx, pos);
       if (!head.ok) return head;
       const cards = head.value[1];
       const tail = tailFor(cards, true, false, true)(ctx, head.pos);
       if (!tail.ok) return tail;
+      if (cards.plural && tail.value.destinations.items.some((d) => d.zone !== 'battlefield')) {
+        return fail(ctx, pos);
+      }
       return {
         ok: true,
         value: { cards, their: flag(true, { start: pos, end: head.pos }), ...tail.value },

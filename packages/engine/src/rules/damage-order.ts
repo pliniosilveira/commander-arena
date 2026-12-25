@@ -87,7 +87,13 @@ function modifiersFor(
   if (event.amount <= 0) return [];
   const { source, to, combat } = event;
   // "Prevent all but 1 of that damage" leaves damage behind, so it is applied to the event once (CR 614.5, 615.1); a prevention of all of it leaves nothing to apply it to.
-  const statics: DamageModifier[] = staticPreventions(state, to, combat, source)
+  const statics: DamageModifier[] = staticPreventions(
+    state,
+    to,
+    combat,
+    source,
+    event.countersTaken,
+  )
     .filter(
       (prevention) =>
         (prevention.keep === undefined &&
@@ -151,6 +157,8 @@ function modifiersFor(
 export interface Settling {
   /** The event as it began: its source and whether it is combat damage stay the same through the process. */
   readonly event: DamageEvent;
+  /** The preventions (keys of `takenKey`) that took a counter off their permanent while this event was settled. */
+  readonly taken: readonly string[];
   readonly state: GameState;
   readonly to: DamageRecipient;
   readonly amount: number;
@@ -236,6 +244,8 @@ export interface MillRider {
   /** The permanent with the replacement and the source of the damage, for the log. */
   readonly source: ObjectId;
   readonly combat: boolean;
+  /** "... put that many +1/+1 counters on ~" (Szadek): the permanent with the replacement gets as many counters as cards are milled. */
+  readonly counters?: { readonly object: ObjectId; readonly kind: '+1/+1' };
 }
 
 /** "You gain life equal to the damage prevented this way" (CR 615.5, 119.9, Chant of Vitu-Ghazi): right after the prevention, `seat` gains `count` life; `origin` made the shield. */
@@ -282,6 +292,7 @@ export const beginSettling = (state: GameState, event: DamageEvent): Settling =>
   lane: { applied: 0, prevented: 0 },
   events: [],
   riders: [],
+  taken: [],
 });
 
 /** The event as it is at this point of the process: the recipient it would be dealt to now and what is left of it. */
@@ -313,6 +324,9 @@ const laneEvents = (current: Settling): readonly GameEvent[] =>
         },
       ];
 
+/** The mark of a prevention that has taken its counter for the batch of damage being dealt at the same time (CR 510.2). */
+const takenKey = (p: StaticPrevention): string => `${p.object}:${p.index}`;
+
 /** What a static prevention takes off the permanent as it prevents the event (issue 159), with the events of it; null when it removes none or the permanent has none. */
 function counterRemoval(
   current: Settling,
@@ -321,6 +335,7 @@ function counterRemoval(
   readonly state: GameState;
   readonly events: readonly GameEvent[];
   readonly riders: readonly Rider[];
+  readonly taken: readonly string[];
 } | null {
   const { removeCounter } = prevention;
   const obj = current.state.objects[prevention.object];
@@ -333,6 +348,7 @@ function counterRemoval(
     return {
       state: current.state,
       events: [],
+      taken: current.taken,
       riders: [
         {
           removeCounters: true,
@@ -346,8 +362,14 @@ function counterRemoval(
       ],
     };
   }
+  // CR 510.2, 615.1, 122.1c: several sources that would deal damage at the same time are prevented by one prevention, which takes one counter.
+  const key = takenKey(prevention);
+  if (current.event.countersTaken?.has(key) === true) return null;
+  // CR 122.1: a counter that can't be removed stays; the damage is prevented all the same.
+  if (current.event.counterLocked?.(current.state, obj, removeCounter) === true) return null;
   const { [removeCounter]: had = 0, ...others } = obj.counters;
   return {
+    taken: [...current.taken, key],
     state: patchObject(current.state, obj.id, {
       counters: had > 1 ? { ...others, [removeCounter]: had - 1 } : others,
     }),
@@ -394,6 +416,9 @@ export function applyModifier(
                 count: current.amount,
                 source: current.event.source,
                 combat: current.event.combat,
+                ...(origin.mill.counters === undefined
+                  ? {}
+                  : { counters: { object: origin.mill.object, kind: origin.mill.counters } }),
               },
             ]
           : current.riders,
@@ -454,6 +479,7 @@ export function applyModifier(
             state: removal.state,
             events: [...current.events, ...removal.events],
             riders: [...current.riders, ...removal.riders],
+            taken: removal.taken,
           }),
       // CR 615.12a, 615.5: the prevention does not prevent, but its additional effect still happens.
       ...(origin.kind === 'static' && origin.prevention.giveControl !== undefined
@@ -494,6 +520,7 @@ export function applyModifier(
         : {
             state: removal.state,
             events: [...current.events, ...removal.events],
+            taken: removal.taken,
           }),
       amount: kept,
       prevented: current.prevented + current.amount - kept,
@@ -559,6 +586,10 @@ function staticRider(
   prevention: StaticPrevention,
   prevented: number,
 ): readonly Rider[] {
+  const made = prevention.perPrevented;
+  if (made !== undefined && prevented > 0) {
+    return [...current.riders, { ...made, count: prevented }];
+  }
   const counters = prevention.countersPrevented;
   if (counters === undefined || prevented <= 0 || current.to.kind !== 'object') {
     return current.riders;
@@ -656,8 +687,21 @@ interface Outcome {
   readonly counters: number;
   /** The cards the replacements by milling applied so far make the player mill: fewer is better for the player. */
   readonly milled: number;
+  /** The tokens the preventions applied so far make (CR 615.5), counted as good when the affected player gets them and bad when another does. */
+  readonly tokens: number;
+  /** The counters those replacements put on the permanents that have them (Szadek): fewer is better for the player dealt the damage. */
+  readonly fed: number;
   readonly key: string;
 }
+
+/** The tokens for the affected player less those for others: see `Outcome.tokens`. */
+const tokenBalance = (current: Settling): number => {
+  const affected = affectedSeat(current.state, current.to);
+  return current.riders.reduce(
+    (n, r) => ('definition' in r ? n + (r.controller === affected ? r.count : -r.count) : n),
+    0,
+  );
+};
 
 function summarize(current: Settling, members: readonly Member[]): Outcome {
   const left = new Map<string, number[]>();
@@ -671,13 +715,18 @@ function summarize(current: Settling, members: readonly Member[]): Outcome {
   for (const list of left.values()) list.sort((a, b) => b - a);
   const counters = current.riders.reduce((n, r) => ('counter' in r ? n + r.count : n), 0);
   const milled = milledBy(current);
-  const key = `${current.amount}|${counters}|${milled}|${current.amount > 0 ? recipientKey(current.to) : '-'}|${[
+  const tokens = tokenBalance(current);
+  const fed = current.riders.reduce(
+    (n, r) => ('mill' in r && r.counters !== undefined ? n + r.count : n),
+    0,
+  );
+  const key = `${current.amount}|${counters}|${milled}|${tokens}|${fed}|${current.amount > 0 ? recipientKey(current.to) : '-'}|${[
     ...left,
   ]
     .map(([g, l]) => `${g}=${l.join(',')}`)
     .sort()
     .join(';')}`;
-  return { amount: current.amount, to: current.to, left, counters, milled, key };
+  return { amount: current.amount, to: current.to, left, counters, milled, tokens, fed, key };
 }
 
 /**
@@ -687,7 +736,10 @@ function summarize(current: Settling, members: readonly Member[]): Outcome {
  * results that each keep something the other loses do not dominate each other, and ask.
  */
 function dominates(a: Outcome, b: Outcome): boolean {
-  if (a.amount > b.amount || a.counters < b.counters || a.milled > b.milled) return false;
+  if (a.amount > b.amount || a.counters < b.counters || a.milled > b.milled || a.fed > b.fed) {
+    return false;
+  }
+  if (a.tokens < b.tokens) return false;
   if (a.amount > 0 && recipientKey(a.to) !== recipientKey(b.to)) return false;
   for (const [group, theirs] of b.left) {
     const mine = a.left.get(group) ?? [];
@@ -787,6 +839,8 @@ export interface Settled {
   readonly to: DamageRecipient;
   readonly remaining: number;
   readonly events: readonly GameEvent[];
+  /** The preventions that took a counter for this event, to be remembered for the rest of the batch. */
+  readonly countersTaken: readonly string[];
   /** The tokens to create for the damage the shields prevented (CR 615.5), in the order the shields were applied. */
   readonly riders: readonly Rider[];
 }
@@ -974,6 +1028,7 @@ export function settleDamage(
     to: current.to,
     remaining: current.amount,
     events: [...current.events, ...laneEvents(current)],
+    countersTaken: current.taken,
     riders: current.riders,
   };
 }

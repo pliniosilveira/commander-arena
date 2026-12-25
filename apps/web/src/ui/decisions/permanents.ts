@@ -438,10 +438,19 @@ export function choosePermanentPrompt(
     ChoosePermanentDecision,
     'purpose' | 'min' | 'max' | 'source' | 'forCost' | 'legal' | 'minTotalPower' | 'subject'
   > &
-    Partial<Pick<ChoosePermanentDecision, 'seat' | 'spare' | 'devourQuality' | 'maxTotalPower'>>,
+    Partial<
+      Pick<
+        ChoosePermanentDecision,
+        'seat' | 'spare' | 'devourQuality' | 'maxTotalPower' | 'counter'
+      >
+    >,
   index: Index,
 ): string {
   if (isFight(decision)) return fightPrompt(decision, index);
+  // Eye of Doom (CR 122.1): the permanent the player puts the counter on.
+  if (decision.counter !== undefined) {
+    return `Choose a permanent to put a ${decision.counter} counter on (${nameOf(index, decision.source)}).`;
+  }
   // Cass, Hand of Vengeance (CR 701.3, 608.2d): the Equipment that were attached to the creature that died, moved to the creature the Auras went to.
   if (decision.purpose === 'attach') {
     const host = decision.subject === undefined ? 'that creature' : nameOf(index, decision.subject);
@@ -493,6 +502,8 @@ export function choosePermanentPrompt(
   if (isBounceCost(decision)) return bouncePrompt(decision, index);
   if (isExileCost(decision)) return exileCostPrompt(decision, index);
   const source = nameOf(index, decision.source);
+  const offering = offeringPrompt(decision, index);
+  if (offering !== null) return offering;
   if (isSpellCost(decision, index)) {
     return `Sacrifice ${spellSacrificeWhat(decision, index)} as an additional cost to cast ${source}.`;
   }
@@ -512,6 +523,25 @@ export function choosePermanentPrompt(
     return `As the defending player, sacrifice ${permanentRange(decision.min, decision.max)} ${link} ${source}.`;
   }
   return `Sacrifice ${permanentRange(decision.min, decision.max)} ${link} ${source}.`;
+}
+
+/**
+ * CR 702.48a: "Rat offering": "Sacrifice a Rat for the offering of X (you may choose none)." The quality is read from the card's own line; null for any other sacrifice, a spell
+ * with an additional sacrifice cost of its own included.
+ */
+export function offeringPrompt(
+  decision: Pick<ChoosePermanentDecision, 'forCost' | 'purpose' | 'source' | 'min'>,
+  index: Index,
+): string | null {
+  if (!isSpellCost(decision, index)) return null;
+  const source = index.get(decision.source);
+  if (source?.additionalCosts?.some((c) => c.kind === 'sacrifice')) return null;
+  const quality = /^([A-Za-z]+) offering\b/imu.exec(source?.oracleText ?? '')?.[1];
+  if (quality === undefined) return null;
+  const word = /^[A-Z]/u.test(quality) && quality !== 'Artifact' ? quality : quality.toLowerCase();
+  const what = `${/^[aeiou]/iu.test(word) ? 'an' : 'a'} ${word}`;
+  const none = decision.min === 0 ? ' (you may choose none)' : '';
+  return `Sacrifice ${what} for the offering of ${nameOf(index, decision.source)}${none}.`;
 }
 
 /**

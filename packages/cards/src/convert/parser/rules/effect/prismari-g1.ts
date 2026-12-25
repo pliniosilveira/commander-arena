@@ -54,6 +54,9 @@ export const EFFECT_MADE_TOKENS_GAIN_KEYWORDS = defineRule<Clauses>({
     // Helm of the Host (Family Matters deck, group C): "That token gains haste." with no duration.
     'that token gains haste',
     'That token gains haste',
+    // Inalla (CR 111.2, 400.7j): "The token gains haste." with no duration, the one token just made.
+    'the token gains haste',
+    'The token gains haste',
     'The token created this way gains haste',
     'they gain haste',
     'They gain haste',
@@ -80,13 +83,16 @@ export const EFFECT_MADE_TOKENS_GAIN_KEYWORDS = defineRule<Clauses>({
     'those token gain haste',
     // "That token gains haste until end of turn" is `effect.gain-keyword`'s, which also reads what the token must do.
     'that token gains haste until end of turn',
+    // "The token gains haste until end of turn" is `effect.gain-keyword-the-token`'s.
+    'the token gains haste until end of turn',
+    'the token gain haste',
     'that token gain haste',
     'that tokens gain haste',
   ],
   parse: (ctx, pos) => {
     const id = 'effect.made-tokens-gain-keywords';
     const head = pattern(
-      /(?:the token created this way (gains)|(?:they|those tokens) (gain)|(that token) gains) /iu,
+      /(?:the token created this way (gains)|(?:they|those tokens) (gain)|((?:that|the) token) gains) /iu,
     )(ctx, pos);
     if (!head.ok) return head;
     const gains = spanned(KEYWORD_WORDS)(ctx, head.pos);
@@ -102,7 +108,7 @@ export const EFFECT_MADE_TOKENS_GAIN_KEYWORDS = defineRule<Clauses>({
     if (!until.ok) return until;
     const end = until.value === null ? gains.pos : until.pos;
     if (!endsSentence(ctx, end)) return fail(ctx, pos);
-    // "That token gains ..." with a duration is `effect.gain-keyword`'s.
+    // "That token gains ..." and "the token gains ..." with a duration are `effect.gain-keyword`'s and `effect.gain-keyword-the-token`'s.
     if (head.value[3] !== undefined && until.value !== null) return fail(ctx, pos);
     const duration = until.value === null ? undefined : until.value[1];
     const words = gains.value.value;
@@ -180,6 +186,52 @@ export const EFFECT_END_STEP_MADE_TOKENS = defineRule<Clauses>({
       ? 'sacrificeAtEndStepMade'
       : 'exileAtEndStepMade';
     return { ok: true, value: [makeClause(id, verb, {}, r.value.span)], pos: r.pos };
+  },
+});
+
+/**
+ * `effect.end-step-returned-creatures`: "Sacrifice those creatures at the beginning of the next end step." (Wake the Dead; CR 603.7, 603.7c, 701.21a): one delayed triggered ability about
+ * the creature cards the sentence before returned to the battlefield, and no others; one that has left the battlefield or changed controller is not sacrificed. The engine's
+ * `delayedTrigger` of a `sacrifice` of `moved`, which the lowering reads only right after such a return. Not read: "them", "it", "your next end step", another verb.
+ */
+export const EFFECT_END_STEP_RETURNED_CREATURES = defineRule<Clauses>({
+  id: 'effect.end-step-returned-creatures',
+  family: 'effect',
+  leading: ['sacrifice'],
+  cites: [
+    'CR 603.7 (Delayed Triggered Abilities)',
+    'CR 603.7c (Delayed Triggered Abilities)',
+    'CR 701.21a (Sacrifice)',
+  ],
+  examples: [
+    'sacrifice those creatures at the beginning of the next end step',
+    'Sacrifice those creatures at the beginning of the next end step',
+  ],
+  rejects: [
+    'sacrifice those creatures at the beginning of your next end step',
+    'sacrifice those creatures at end of combat',
+    'sacrifice those creatures at the beginning of the next end step and draw a card',
+    'exile those creatures at the beginning of the next end step',
+    'sacrifice those creatures',
+    'sacrifice that creature at the beginning of the next end step',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.end-step-returned-creatures';
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `sacrifice those creatures at the beginning of the next end step${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    if (!endsSentence(ctx, r.pos)) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: [makeClause(id, 'sacrificeReturnedAtEndStep', {}, r.value.span)],
+      pos: r.pos,
+    };
   },
 });
 
@@ -632,6 +684,7 @@ export const EFFECT_BECOMES_COPY_EXCEPT_KEYWORD = defineRule<Clauses>({
 export const PRISMARI_G1_EFFECT_RULES = [
   quietly(EFFECT_MADE_TOKENS_GAIN_KEYWORDS),
   quietly(EFFECT_END_STEP_MADE_TOKENS),
+  quietly(EFFECT_END_STEP_RETURNED_CREATURES),
   quietly(EFFECT_EXILE_MADE_TOKEN_UNLESS_RING_BEARER),
   quietly(EFFECT_LEAVE_MADE_TOKENS),
   quietly(EFFECT_CREATE_OF_THOSE_TOKENS),

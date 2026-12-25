@@ -1,0 +1,90 @@
+Commander
+1x The Ur-Dragon
+
+Mainboard
+1x Arcane Sanctum
+1x Armillary Sphere
+1x Atarka, World Render
+1x Bladewing the Risen
+1x Boneyard Scourge
+1x Broodmate Dragon
+1x Command Tower
+1x Commander's Sphere
+1x Crosis, the Purger
+1x Crucible of Fire
+1x Crucible of the Spirit Dragon
+1x Crumbling Necropolis
+1x Crux of Fate
+1x Cultivate
+1x Curse of Bounty
+1x Curse of Opulence
+1x Curse of Verbosity
+1x Darksteel Ingot
+1x Deathbringer Regent
+1x Dragon Tempest
+1x Dragonlord's Servant
+1x Dragonspeaker Shaman
+1x Dreamstone Hedron
+1x Dromoka, the Eternal
+1x Earthquake
+1x Elemental Bond
+1x Farseek
+1x Fist of Suns
+1x Fortunate Few
+1x Fractured Identity
+1x Frontier Bivouac
+1x Frontier Siege
+1x Haven of the Spirit Dragon
+1x Hellkite Charger
+1x Herald's Horn
+1x Intet, the Dreamer
+1x Jungle Shrine
+1x Kindred Discovery
+1x Kodama's Reach
+1x Kolaghan, the Storm's Fury
+1x Lightning Greaves
+1x Mirror of the Forebears
+1x Monastery Siege
+1x Mystic Monastery
+1x Nihil Spellbomb
+1x Niv-Mizzet, Dracogenius
+1x Nomad Outpost
+1x O-Kagachi, Vengeful Kami
+1x Ojutai, Soul of Winter
+1x Opulent Palace
+1x Orator of Ojutai
+1x Painful Truths
+1x Palace Siege
+1x Path of Ancestry
+1x Rain of Thorns
+1x Ramos, Dragon Engine
+1x Ryusei, the Falling Star
+1x Sandsteppe Citadel
+1x Savage Lands
+1x Savage Ventmaw
+1x Scalelord Reckoner
+1x Scion of the Ur-Dragon
+1x Scourge of Valkas
+1x Seaside Citadel
+1x Silumgar, the Drifting Death
+1x Sol Ring
+1x Spellbound Dragon
+1x Steel Hellkite
+1x Sunscorch Regent
+1x Taigam, Ojutai Master
+1x Teneb, the Harvester
+1x Territorial Hellkite
+1x Tyrant's Familiar
+1x Utvara Hellkite
+1x Vivid Crag
+1x Vivid Creek
+1x Vivid Grove
+1x Vivid Marsh
+1x Vivid Meadow
+1x Wasitora, Nekoru Queen
+1x Wayfarer's Bauble
+3x Forest
+3x Island
+3x Plains
+3x Swamp
+6x Mountain

@@ -86,10 +86,10 @@ function stateCondition(state: SelfState, span: { start: number; end: number }):
 }
 
 /**
- * `condition.this-enchanted-equipped-counter`: "~ is enchanted, equipped, and has a counter on it", "~ is enchanted and equipped" (CR 303.4, 301.5, 122.1: a permanent is enchanted
- * when an Aura is attached to it, equipped when an Equipment is, and has a counter when at least one of any kind is on it; the Auras and Equipment of any controller count). Two or three
+ * `condition.this-enchanted-equipped-counter`: "~ is equipped", "~ is enchanted, equipped, and has a counter on it", "~ is enchanted and equipped" (CR 303.4, 301.5, 122.1: a permanent is enchanted
+ * when an Aura is attached to it, equipped when an Equipment is, and has a counter when at least one of any kind is on it; the Auras and Equipment of any controller count). One "equipped", or two or three
  * of the states, each once, in the order the words give them, all of which must hold: the engine's `and` of `attachedCount` (the Auras, the Equipment) and `thisMatches` with `hasCounter`.
- * Not read: one state alone ("~ is enchanted by exactly one Aura" is its own rule, "~ is equipped with"), a state twice, "or", another permanent ("enchanted creature is equipped") and "it".
+ * Not read: "enchanted" or a counter alone ("~ is enchanted by exactly one Aura" is its own rule, "~ is equipped with"), a state twice, "or", another permanent ("enchanted creature is equipped") and "it".
  */
 export const CONDITION_THIS_ENCHANTED_EQUIPPED_COUNTER = defineRule<IrCondition>({
   id: 'condition.this-enchanted-equipped-counter',
@@ -106,6 +106,7 @@ export const CONDITION_THIS_ENCHANTED_EQUIPPED_COUNTER = defineRule<IrCondition>
     '~ is enchanted and equipped',
     '~ is equipped and has a counter on it',
     '~ is enchanted and has a counter on it',
+    '~ is equipped',
   ],
   rejects: [
     '~ is enchanted, equipped, and has a counter on it.',
@@ -136,7 +137,8 @@ export const CONDITION_THIS_ENCHANTED_EQUIPPED_COUNTER = defineRule<IrCondition>
     }
     // Two or three different states, in the order of the words ("enchanted", "equipped", "has a counter on it").
     const order: SelfState[] = ['enchanted', 'equipped', 'counter'];
-    if (states.length < 2) return fail(ctx, pos);
+    // "~ is equipped" alone is read too (Sunspear Shikari, Raksha Golden Cub); "enchanted" or a counter alone is not.
+    if (states.length < 2 && states[0] !== 'equipped') return fail(ctx, pos);
     const indexes = states.map((s) => order.indexOf(s));
     if (indexes.some((n, i) => i > 0 && n <= (indexes[i - 1] ?? 0))) return fail(ctx, pos);
     const span = { start: pos, end: at };
@@ -144,7 +146,10 @@ export const CONDITION_THIS_ENCHANTED_EQUIPPED_COUNTER = defineRule<IrCondition>
       ok: true,
       value: {
         kind: 'condition',
-        test: { kind: 'and', terms: states.map((s) => stateCondition(s, span)) },
+        test:
+          states.length === 1
+            ? stateCondition('equipped', span).test
+            : { kind: 'and', terms: states.map((s) => stateCondition(s, span)) },
         span,
         rule: 'condition.this-enchanted-equipped-counter',
       },

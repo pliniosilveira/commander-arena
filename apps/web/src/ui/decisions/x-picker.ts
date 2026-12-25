@@ -120,6 +120,10 @@ export function perXText(d: Pick<ChooseXDecision, 'perX'>): string {
   // CR 107.3a (Belisarius Cawl): "Tap X untapped creatures you control" taps that many permanents.
   const taps = d.perX.tap ?? 0;
   if (taps > 0) parts.push(taps === 1 ? 'a tapped permanent' : `${taps} tapped permanents`);
+  // CR 107.3a (Taigam, Sidisi's Hand): "Exile X cards from your graveyard" exiles that many cards.
+  const exiles = d.perX.exile ?? 0;
+  if (exiles > 0)
+    parts.push(exiles === 1 ? 'an exiled graveyard card' : `${exiles} exiled graveyard cards`);
   const discard = discardXText(d);
   if (parts.length === 0) return discard === '' ? 'X costs nothing extra' : discard;
   return `Each X costs ${parts.join(' and ')}${discard === '' ? '' : `, and you ${discard.replace(/^D/, 'd')}`}`;
@@ -139,6 +143,8 @@ export function discardXText(d: Pick<ChooseXDecision, 'perX'>): string {
 export function xHeading(d: Pick<ChooseXDecision, 'sourceName' | 'purpose'>): string {
   // CR 702.37e (Bane of the Living, "Morph {X}{B}{B}"): the X of the cost that turns a face-down permanent face up.
   if (d.purpose === 'turnFaceUp') return `Choose X to turn ${d.sourceName} face up.`;
+  if (d.purpose === 'suspend')
+    return `Choose X to suspend ${d.sourceName}: it gets X time counters.`;
   return d.purpose === 'ability'
     ? `Choose X for ${d.sourceName}'s ability.`
     : `Choose X for ${d.sourceName}.`;
@@ -179,6 +185,8 @@ export function xCostAt(d: Pick<ChooseXDecision, 'perX'>, x: number): string {
   const sacrifice = (d.perX.sacrifice ?? 0) * x;
   if (sacrifice > 0)
     parts.push(`sacrifice ${sacrifice} ${sacrifice === 1 ? 'permanent' : 'permanents'}`);
+  const exile = (d.perX.exile ?? 0) * x;
+  if (exile > 0) parts.push(`exile ${exile} ${exile === 1 ? 'card' : 'cards'} from your graveyard`);
   return parts.join(' and ');
 }
 
@@ -295,7 +303,13 @@ export function payAmountSymbols(d: Pick<ChooseXDecision, 'cost'>): readonly str
 }
 
 /** "Pay any amount of {R} for SYNTHETIC Ember Tyrant's ability. You can pay up to 3." (D-151, CR 118.1). */
-export function payAmountPrompt(d: Pick<ChooseXDecision, 'cost' | 'max' | 'sourceName'>): string {
+export function payAmountPrompt(
+  d: Pick<ChooseXDecision, 'cost' | 'max' | 'sourceName' | 'sharedBy'>,
+): string {
+  // Join forces: every player is asked to pay mana into the same effect.
+  if (d.sharedBy !== undefined) {
+    return `Join forces: pay any amount of mana for ${d.sourceName}. You can pay up to ${d.max}.`;
+  }
   const symbols = payAmountSymbols(d)
     .map((s) => `{${s}}`)
     .join('');

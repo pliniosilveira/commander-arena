@@ -445,8 +445,53 @@ export const EFFECT_PUMP_NAMESAKES = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.pump-either`: "target creature gets +2/-2 or -2/+2 until end of turn" (Shaper Parasite; CR 608.2d: which of the two is chosen as the effect resolves). One object, two numeric
+ * changes, "until end of turn". Not read: X, a count, three changes, a plural subject, another duration, a keyword besides.
+ */
+export const EFFECT_PUMP_EITHER = defineRule<Clauses>({
+  id: 'effect.pump-either',
+  family: 'effect',
+  leading: ['~', 'target', 'another', 'it', 'he', 'she', 'enchanted', 'equipped', 'that', 'up'],
+  cites: [
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 613.4c (Interaction of Continuous Effects)',
+    'CR 514.2 (Cleanup Step)',
+  ],
+  examples: [
+    'target creature gets +2/-2 or -2/+2 until end of turn',
+    '~ gets +1/-1 or -1/+1 until end of turn',
+  ],
+  rejects: [
+    'target creature gets +2/-2 or -2/+2',
+    'target creature gets +2/-2 or until end of turn',
+    'target creatures get +2/-2 or -2/+2 until end of turn',
+    'target creature gets +2/-2 or -2/+2 or +0/+0 until end of turn',
+    'target creature gets +2/-2 or gains flying until end of turn',
+    'target creature gets +2/-2 or -2/+2 until your next turn',
+  ],
+  parse: single(
+    'effect.pump-either',
+    sequence(
+      satisfy(family<IrNoun>('noun', { only: GAIN_SUBJECTS }), (subject) => !subject.plural),
+      pattern(/ gets /),
+      PT_CHANGE,
+      pattern(/ or /),
+      PT_CHANGE,
+      literal(' '),
+      family<IrDuration>('duration'),
+    ),
+    ([objects, , pt, , other, , duration]) => ({
+      verb: 'modifyPtEither',
+      args: { objects, pt, other },
+      duration,
+    }),
+  ),
+});
+
 export const PUMP_RULES = [
   EFFECT_PUMP,
+  EFFECT_PUMP_EITHER,
   EFFECT_PUMP_ALL,
   EFFECT_PUMP_EACH,
   EFFECT_FOR_EACH_PUMP_ALL,

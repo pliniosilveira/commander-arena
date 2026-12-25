@@ -13,7 +13,7 @@ import {
   satisfy,
   sequence,
 } from '../../combinators';
-import type { IrArg, IrClause, IrDuration, IrNameArg, IrNoun } from '../../ir/types';
+import type { IrArg, IrClause, IrDuration, IrKeywordArg, IrNameArg, IrNoun } from '../../ir/types';
 import { BOUNDARY, permanentPhrase } from '../noun/phrases';
 import { defineRule, family, quietly, spanned } from '../registry';
 import { perOpponentNoun } from './angels';
@@ -30,6 +30,11 @@ const DURATION = optional(
     choice(
       map(literal(' until end of turn'), () => 'untilEndOfTurn' as const),
       map(literal(' until the end of your next turn'), () => 'untilEndOfNextTurn' as const),
+      // Rubinia Soulsinger (CR 611.2b): both halves of the duration, before the shorter one.
+      map(
+        literal(' for as long as you control ~ and ~ remains tapped'),
+        () => 'whileYouControlSelfAndTapped' as const,
+      ),
       map(literal(' for as long as you control ~'), () => 'whileYouControlSelf' as const),
       // CR 611.2b: "for as long as ~ remains on the battlefield", the duration of an ability of a permanent (issue 103).
       map(
@@ -67,6 +72,8 @@ const GAIN_CONTROL_OBJECT = // One permanent: a target, or "that artifact" and "
         'noun.that-object',
         'noun.it',
         'noun.self',
+        // Frenzied Fugue (CR 303.4b): "gain control of enchanted permanent", what the Aura with the ability is attached to.
+        'noun.attached-permanent',
       ],
     }),
     (n) =>
@@ -121,12 +128,14 @@ export const EFFECT_GAIN_CONTROL = defineRule<Clauses>({
   ],
   examples: [
     'gain control of target creature until end of turn',
+    'gain control of enchanted permanent until end of turn',
     'gain control of target creature',
     'gain control of target artifact until the end of your next turn',
     'gain control of that artifact until the end of your next turn',
     'gain control of that creature until end of turn',
     'gain control of it until end of turn',
     'gain control of target creature for as long as you control ~',
+    'gain control of target creature for as long as you control ~ and ~ remains tapped',
     // Pyreswipe Hawk (CR 601.2c, 611.2b): one target, or none.
     'gain control of up to one target artifact for as long as you control ~',
     'gain control of up to one target creature until end of turn',
@@ -158,6 +167,7 @@ export const EFFECT_GAIN_CONTROL = defineRule<Clauses>({
     'gain control of target creature until your next turn',
     'gain control of target creature until end of combat',
     'gain control of target creature for as long as ~ remains tapped',
+    'gain control of target creature for as long as you control ~ and ~ remains untapped',
     'gain control of target creature for as long as you control a Dragon',
     'gain control of target creature until end of turn and untap it',
     'gain control of target creatures until end of turn',
@@ -208,6 +218,7 @@ export const EFFECT_LEAD_GAIN_CONTROL = defineRule<Clauses>({
     'until end of turn, gain control of target creature',
     'Until end of turn, gain control of target creature an opponent controls',
     "until end of turn, gain control of target nonlegendary creature an opponent controls with power less than or equal to the amassed Army's power",
+    'Until end of turn, you gain control of target creature and it gains haste',
   ],
   rejects: [
     'until end of turn, gain control of target creature until end of turn',
@@ -219,24 +230,49 @@ export const EFFECT_LEAD_GAIN_CONTROL = defineRule<Clauses>({
     'until end of turn, gains control of target creature',
     'until end of turn, gain control of target player',
     'until end of turn, gain control of target creature and untap it',
+    'until end of turn, you gain control of target creature and it gains flying',
+    'until end of turn, gain control of target creature and it gains haste and trample',
+    'until end of turn, gain control of target creature and you gain haste',
+    'until end of turn, they gain control of target creature',
   ],
-  parse: single(
-    'effect.lead-gain-control',
-    sequence(
+  parse: (ctx, pos) => {
+    const id = 'effect.lead-gain-control';
+    const r = sequence(
       spanned(literal('until end of turn, ')),
+      optional(literal('you '), null),
       literal('gain control of '),
       GAIN_CONTROL_OBJECT,
-    ),
-    ([lead, , objects]) => {
-      const duration: IrDuration = {
-        kind: 'duration',
-        scope: 'untilEndOfTurn',
-        span: lead.span,
-        rule: 'effect.lead-gain-control',
+      optional(spanned(literal(' and it gains haste')), null),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [lead, , , objects, haste] = r.value;
+    const duration: IrDuration = {
+      kind: 'duration',
+      scope: 'untilEndOfTurn',
+      span: lead.span,
+      rule: id,
+    };
+    const span = { start: pos, end: r.pos };
+    const control: IrClause = {
+      ...makeClause(id, 'gainControl', { objects }, span),
+      duration,
+      ...(haste === null ? {} : { connector: 'and' as const }),
+    };
+    const value: IrClause[] = [control];
+    if (haste !== null) {
+      const keyword: IrKeywordArg = {
+        kind: 'keywordName',
+        name: 'haste',
+        span: haste.span,
+        rule: id,
       };
-      return { verb: 'gainControl', args: { objects }, duration };
-    },
-  ),
+      value.push({
+        ...makeClause(id, 'grantKeyword', { objects, keyword }, haste.span),
+        duration,
+      });
+    }
+    return { ok: true, value, pos: r.pos };
+  },
 });
 
 /**
@@ -299,7 +335,14 @@ export const EFFECT_GAIN_CONTROL_PER_OPPONENT = defineRule<Clauses>({
   },
 });
 
-/** "Target player gains control of up to N target creatures" (CR 613.1b, 611.2c): one target player controls the chosen target group. */
+/** "target permanent you control": one target permanent the controller controls (Zedruu the Greathearted). */
+const isOwnPermanent = (n: IrNoun): boolean =>
+  !n.plural && !n.upTo && n.filter.controller === 'you';
+
+/**
+ * "Target player gains control of up to N target creatures" (CR 613.1b, 611.2c): one target player controls the chosen target group. Zedruu the Greathearted: "Target opponent gains
+ * control of target permanent you control.", one permanent the controller controls, given for good.
+ */
 export const EFFECT_GAIN_CONTROL_FOR_PLAYER = defineRule<Clauses>({
   id: `${RULE}-for-player`,
   family: 'effect',
@@ -312,31 +355,41 @@ export const EFFECT_GAIN_CONTROL_FOR_PLAYER = defineRule<Clauses>({
   ],
   examples: [
     'target player gains control of up to three target nonattacking creatures until end of turn',
+    'target opponent gains control of target permanent you control',
   ],
   rejects: [
+    'target opponent gains control of target permanent',
+    'target opponent gains control of target permanent an opponent controls',
+    'target opponent gains control of target permanent you control until end of turn',
     'target player gains control of target creature until end of turn',
     'target player gains control of up to three creatures until end of turn',
   ],
   parse: single(
     `${RULE}-for-player`,
-    sequence(
-      refuseAt(
-        family<IrNoun>('noun', { only: ['noun.player'] }),
-        (n) => n.det === 'target' && n.filter.player !== undefined,
-        (_n, _ctx, start) => start,
+    // One permanent of the controller (Zedruu) is given for good: no duration is read for it.
+    refuseAt(
+      sequence(
+        refuseAt(
+          family<IrNoun>('noun', { only: ['noun.player'] }),
+          (n) => n.det === 'target' && n.filter.player !== undefined,
+          (_n, _ctx, start) => start,
+        ),
+        literal(' gains control of '),
+        refuseAt(
+          family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+          (n) =>
+            n.det === 'target' &&
+            ((n.plural &&
+              n.filter.types?.length === 1 &&
+              n.filter.types[0] === 'creature' &&
+              n.upTo === true) ||
+              isOwnPermanent(n)),
+          (_n, _ctx, start) => start,
+        ),
+        DURATION,
       ),
-      literal(' gains control of '),
-      refuseAt(
-        family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
-        (n) =>
-          n.plural &&
-          n.det === 'target' &&
-          n.filter.types?.length === 1 &&
-          n.filter.types[0] === 'creature' &&
-          n.upTo === true,
-        (_n, _ctx, start) => start,
-      ),
-      DURATION,
+      ([, , objects, ended]) => !isOwnPermanent(objects) || ended === null,
+      (_v, _ctx, start) => start,
     ),
     ([player, , objects, ended]) => {
       const duration: IrDuration | undefined =

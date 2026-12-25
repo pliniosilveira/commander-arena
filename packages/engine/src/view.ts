@@ -25,7 +25,12 @@ import { copiableValues, isCopying } from './rules/copiable';
 import { derive, oracleTextOf } from './rules/derive';
 import { DUNGEONS, roomData } from './rules/dungeon-data';
 import { faceDownBy, faceDownLabel, withoutFaceDown } from './rules/face-down';
-import { turnUpCostSymbols, turnUpSacrificeOf, turnUpSymbols } from './rules/face-down-legality';
+import {
+  turnUpCostSymbols,
+  turnUpReturnOf,
+  turnUpSacrificeOf,
+  turnUpSymbols,
+} from './rules/face-down-legality';
 import { isFlipped } from './rules/flip';
 import { goadersOf } from './rules/goad';
 import { INHERENT_TEXT, inherentName } from './rules/inherent';
@@ -51,6 +56,7 @@ import {
   suspendOf,
 } from './rules/special-legality';
 import { landPlaysAllowed, topCardVisibleTo } from './rules/statics';
+import { controlledBySeat, turnControllerOf } from './rules/turn-control';
 import { doorsOf } from './rules/unlock-legality';
 import type { ChosenTarget } from './state/chosen';
 import type { AttackTarget } from './state/combat-types';
@@ -65,6 +71,7 @@ import type {
   GameState,
   HarmRecord,
   PhaseId,
+  SeatState,
   StackAbility,
   StepId,
 } from './state/types';
@@ -362,6 +369,8 @@ export interface ObjectView {
   readonly turnFaceUpCost?: readonly string[];
   /** Only with `turnFaceUpCost`: turning it face up also sacrifices a permanent its controller chooses (CR 702.37e, 118.3: "Morph—Sacrifice another creature."). */
   readonly turnFaceUpSacrifice?: true;
+  /** Only with `turnFaceUpCost`: turning it face up also returns that many permanents its controller chooses to their owners' hands (CR 702.37e, 118.3). */
+  readonly turnFaceUpReturn?: number;
   /**
    * Only in the view of the player who controls a face-down permanent that can be turned face up: what it would be the moment it was turned face up now, with everything that
    * applies to it as it is (counters, effects, other permanents' abilities): its power and toughness and its keyword abilities. For deciding whether to turn it up (the AI reads
@@ -485,8 +494,8 @@ export interface SpecialActionView {
   readonly kind: 'suspend' | 'foretell' | 'plot';
   /** The mana the action costs now: the suspend cost, {2} for foretell, or the plot cost. */
   readonly cost: readonly string[];
-  /** For suspend: how many time counters the card gets (N). */
-  readonly counters?: number;
+  /** For suspend: how many time counters the card gets (N); `'X'` for "Suspend X", chosen as the action is taken. */
+  readonly counters?: number | 'X';
   /** For foretell: the foretell cost the card is cast for from exile later. */
   readonly castCost?: readonly string[];
   /** For plot: the plot whose cost is the card's mana cost, which the top card of the library has from a permanent (CR 702.170a, `topCardHasPlotOfManaCost`). */
@@ -579,6 +588,8 @@ export interface SeatView {
   readonly libraryCount: number;
   /** Only the viewing seat's own hand is listed. */
   readonly hand: readonly ObjectView[] | null;
+  /** The cards of this hand that its owner plays with revealed (CR 702.57b, a forecast ability), only where the hand itself is not listed; absent with none. */
+  readonly shownCards?: readonly ObjectView[];
   /**
    * The top card of this player's library, only in this player's own view and only while a permanent they
    * control says they may look at it (CR 401.5, D-125). Never in another viewer's view; absent otherwise,
@@ -680,6 +691,8 @@ export interface GameView {
   /** The pending decision, only when it is the viewer's. */
   readonly pending: PendingDecision | null;
   readonly decidingSeat: SeatId | null;
+  /** CR 723.1: who controls the active player this turn. Absent with none. The viewer who does sees that player's hand. */
+  readonly turnControlledBy?: SeatId;
   /**
    * The mulligan process while it goes on (CR 103.5, `GameState.mulliganRound`): who has kept, and who has declared a mulligan in the current round. A declaration is
    * public. Absent once every player has kept.
@@ -733,6 +746,7 @@ export interface GameView {
       | 'surveil'
       | 'reorder'
       | 'bottom'
+      | 'redraw'
       | 'splice';
     readonly sourceName: string;
   };
@@ -936,6 +950,11 @@ function commanderTaxOf(
 
 function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView {
   const obj = getObject(state, id);
+  // CR 723.4: the controller of another player sees what that player sees, so a card hidden from `viewer` but not from them is shown.
+  const other = controlledBySeat(state, viewer);
+  if (other !== null && isFaceDownTo(state, obj, viewer) && !isFaceDownTo(state, obj, other)) {
+    return objectView(state, id, other);
+  }
   if (isFaceDownTo(state, obj, viewer)) return faceDownView(state, obj);
   // CR 602.2b, 702.29a (Cycling): an ability activated from a hand is on the stack while its costs are still to be paid (an {X} is chosen first), and its source card is still in that hand:
   // nobody but its owner may learn what the card is yet, so the other seats see a face-down placeholder.
@@ -944,7 +963,8 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
     obj.stack?.kind === 'ability' &&
     state.casting?.object === obj.id &&
     state.casting.fromZone === 'hand' &&
-    state.casting.seat !== viewer
+    state.casting.seat !== viewer &&
+    state.casting.seat !== other
   ) {
     return faceDownView(state, obj);
   }
@@ -978,11 +998,12 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
     faceDownBy(tokenSource) === null
       ? tokenSource.token
       : null;
+  const downController =
+    down === null
+      ? null
+      : controllerOf(state, obj.zone === 'phased' ? { ...obj, zone: 'battlefield' } : obj);
   const controls =
-    down !== null &&
-    (obj.zone === 'phased'
-      ? controllerOf(state, { ...obj, zone: 'battlefield' })
-      : controllerOf(state, obj)) === viewer;
+    downController !== null && (downController === viewer || downController === other);
   const hiddenFront =
     controls && obj.card !== null ? definitionOf(state, obj.card).faces[0] : undefined;
   const turnUp = controls ? turnUpSymbols(state, obj) : null;
@@ -1084,6 +1105,9 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
     ...(turnUp === null || turnUpSacrificeOf(state, obj) === null
       ? {}
       : { turnFaceUpSacrifice: true as const }),
+    ...(turnUp === null || turnUpReturnOf(state, obj) === null
+      ? {}
+      : { turnFaceUpReturn: turnUpReturnOf(state, obj)?.count ?? 0 }),
     ...(upNow === null || upDerived === null
       ? {}
       : {
@@ -1257,17 +1281,36 @@ function companionViewOf(
   };
 }
 
+/** CR 702.57b: the cards a player plays with revealed, for a viewer who does not see the hand. */
+function shownCardsOf(
+  state: GameState,
+  seat: SeatState,
+  viewer: SeatId,
+): { shownCards?: readonly ObjectView[] } {
+  if (seat.id === viewer || controlledBySeat(state, viewer) === seat.id) return {};
+  const shown = seat.hand.filter((id) => state.objects[id]?.shownInHand === true);
+  return shown.length === 0 ? {} : { shownCards: shown.map((id) => objectView(state, id, viewer)) };
+}
+
 export function getView(state: GameState, viewer: SeatId): GameView {
   const seats: SeatView[] = state.seats.map((s) => {
     // CR 401.5: only the player who may look sees it, or everyone while it is revealed.
-    const top = topCardVisibleTo(state, s.id, viewer);
+    const controlled = controlledBySeat(state, viewer);
+    const top =
+      topCardVisibleTo(state, s.id, viewer) ??
+      (controlled === null ? null : topCardVisibleTo(state, s.id, controlled));
     return {
       id: s.id,
       life: s.life,
       poison: s.poison,
       handCount: s.hand.length,
       libraryCount: s.library.length,
-      hand: s.id === viewer ? s.hand.map((id) => objectView(state, id, viewer)) : null,
+      // CR 723.4: the controller of a player sees that player's hand.
+      hand:
+        s.id === viewer || s.id === controlled
+          ? s.hand.map((id) => objectView(state, id, viewer))
+          : null,
+      ...shownCardsOf(state, s, viewer),
       ...(top === null ? {} : { libraryTop: objectView(state, top, viewer) }),
       graveyard: s.graveyard.map((id) => objectView(state, id, viewer)),
       command: s.command.map((id) => objectView(state, id, viewer)),
@@ -1314,7 +1357,7 @@ export function getView(state: GameState, viewer: SeatId): GameView {
           cards: pending.legal,
           onBehalfOf: pending.onBehalfOf,
           // CR 723.4 (Opposition Agent): what the searching player would see, they see while their controller chooses.
-          alsoSees: pending.control === 'search' ? pending.onBehalfOf : undefined,
+          alsoSees: pending.control === undefined ? undefined : pending.onBehalfOf,
         }
       : pending?.kind === 'arrangeCards'
         ? {
@@ -1386,6 +1429,10 @@ export function getView(state: GameState, viewer: SeatId): GameView {
           : pending
         : null,
     decidingSeat: pending?.seat ?? null,
+    ...(state.turn.controlledBy === undefined ||
+    turnControllerOf(state, state.turn.activeSeat) === null
+      ? {}
+      : { turnControlledBy: state.turn.controlledBy }),
     ...(state.mulliganRound === undefined ? {} : { mulliganRound: state.mulliganRound }),
     ...(choosing !== null && (choosing.seat === viewer || choosing.alsoSees === viewer)
       ? { pendingCards: choosing.cards.map((id) => objectView(state, id, viewer)) }

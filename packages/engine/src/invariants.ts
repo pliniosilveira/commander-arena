@@ -380,6 +380,13 @@ export function checkInvariants(state: GameState): string[] {
     ) {
       problems.push(`${id} remembers the mana of a spell it cannot have come from`);
     }
+    // CR 400.7d: the same for the amount of mana spent.
+    if (
+      obj.castManaSpent !== undefined &&
+      ((obj.zone !== 'battlefield' && obj.zone !== 'phased') || !(obj.castManaSpent > 0))
+    ) {
+      problems.push(`${id} remembers the amount of mana of a spell it cannot have come from`);
+    }
     // CR 601.2a: the zone a permanent's spell was cast from is remembered by a permanent only (on the battlefield or phased out, CR 702.26b: it stays as it was).
     if (obj.castFrom !== undefined && obj.zone !== 'battlefield' && obj.zone !== 'phased') {
       problems.push(`${id} remembers a cast but is not a permanent`);
@@ -538,6 +545,16 @@ export function checkInvariants(state: GameState): string[] {
         (!state.seats.some((s) => s.id === player) || !kinds.has('player'))
       ) {
         problems.push(`${id} chose player ${player}, which it cannot have`);
+      }
+      // CR 607.2d: what each player chose is of a seat of the game, and only a card that asks every player has it.
+      if (
+        obj.chosen.playerOptions !== undefined &&
+        (!kinds.has('eachPlayerOption') ||
+          Object.keys(obj.chosen.playerOptions).some(
+            (seat) => !state.seats.some((s) => String(s.id) === seat),
+          ))
+      ) {
+        problems.push(`${id} has players' choices it cannot have`);
       }
       // CR 119.4: the life paid as it entered is a whole number, and only a card that asks to pay life has one.
       if (

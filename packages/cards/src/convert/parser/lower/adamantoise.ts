@@ -43,6 +43,30 @@ export function lowerKeepsDamage(ability: Static): LowerResult<readonly Ability[
   };
 }
 
+export const isKeepsCounters = (effect: IrStaticEffect): boolean => effect.kind === 'keepsCounters';
+
+/** "Counters remain on ~ as it moves ..." (CR 122.1, Skullbriar): as for `keepsDamage`, only `~`, one effect and nothing else. */
+export function lowerKeepsCounters(ability: Static): LowerResult<readonly Ability[]> {
+  const { statement } = ability;
+  const [effect, ...more] = statement.effects;
+  if (
+    effect?.kind !== 'keepsCounters' ||
+    more.length > 0 ||
+    statement.also !== undefined ||
+    statement.condition !== undefined ||
+    statement.subject.det !== 'self'
+  ) {
+    return failed(ability);
+  }
+  const needed = missingFeatures(['ability:static', 'static:keepsCounters']);
+  if (needed.length > 0) return failed(ability, needed);
+  return {
+    ok: true,
+    value: [{ kind: 'static', static: { kind: 'keepsCounters', subject: { kind: 'this' } } }],
+    rule: ability.rule,
+  };
+}
+
 /**
  * "All damage that would be dealt to you and other permanents you control is dealt to ~ instead." (CR 614.9): a replacement effect of a creature.
  * The recipients are "you" and a plural group of the controller's own, read as they are on the battlefield (no zone), with "other" implied by the
@@ -147,5 +171,6 @@ export const ADAMANTOISE_NEEDS: readonly FeatureRef[] = [
   'ability:static',
   'ability:replacement',
   'static:keepsDamage',
+  'static:keepsCounters',
   'replacement:redirectDamage',
 ];

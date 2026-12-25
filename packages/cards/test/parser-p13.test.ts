@@ -137,9 +137,9 @@ describe('static.additional-cost: "As an additional cost to cast ~, ..." (CR 118
       { stoppedAt: '{2}.', closestRule: 'cost.pay-life', reason: 'unrecognised' },
     ],
     [
-      // A fixed count of cards of a kind in the graveyard is read now (CR 118.8); a variable one is not.
-      'As an additional cost to cast this spell, exile X cards from your graveyard.',
-      // Read, but the engine runs only a fixed count: the card stays unsupported (never half run).
+      // A fixed count of cards, or X cards of any kind, is read (CR 118.8, 107.3a); X cards of a kind are not.
+      'As an additional cost to cast this spell, exile X creature cards from your graveyard.',
+      // Read, but the engine runs X only for any cards: the card stays unsupported (never half run).
       { closestRule: 'cost.exile-graveyard-cards', reason: 'notRunnable' },
     ],
   ] as const)('stays unread: %s', (text, expected) => {
@@ -337,7 +337,7 @@ describe('static.spells-cost-reduction: "Artifact spells you cast cost {1} less 
   test.each([
     ['Creature spells you cast of the chosen player cost {1} less to cast.', 'none'],
     ['Creature spells you cast with flying cost {2} less to cast.', 'none'],
-    ['Artifact spells your opponents cast cost {1} more to cast.', 'none'],
+    ['Artifact spells your opponents cast cost {W} more to cast.', 'none'],
     ['Artifact spells you cast cost {W} less to cast.', 'static.spells-cost-reduction'],
   ])('stays unread: %s', (text, closestRule) => {
     expect(dropped(text, 'enchantment')).toMatchObject({ reason: 'unrecognised', closestRule });

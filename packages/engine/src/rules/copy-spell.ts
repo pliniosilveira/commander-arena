@@ -331,6 +331,8 @@ function copyObject(
       ...(stack.spliced === undefined ? {} : { spliced: stack.spliced }),
       // CR 702.175a, 707.10: whether the offspring cost was paid is copied with the spell.
       ...(stack.offspringPaid === true ? { offspringPaid: true as const } : {}),
+      // CR 707.10: the reveal paid as an optional additional cost is copied; what the caster controlled as it was cast is not (a copy is not cast).
+      ...(stack.beheld === true ? { beheld: true as const } : {}),
       ...(stack.offspringGranted === true ? { offspringGranted: true as const } : {}),
       // CR 702.174k, 707.10 (D-135): the opponent the gift was promised to is a choice of the spell, copied with it.
       ...(stack.giftTo === undefined ? {} : { giftTo: stack.giftTo }),

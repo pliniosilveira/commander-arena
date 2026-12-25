@@ -35,6 +35,7 @@ import type {
   StackAbility,
 } from '../state/types';
 import { pushAbilityObject } from './ability-object';
+import { readsActivationCount, resolutionKey } from './action-taken';
 import { abilityManaCost, settledAbility, workedOutAbility } from './activate-adjust';
 import { answerBlightCost, payBlight } from './activate-blight';
 import { answerBounceCommander, answerBounceCost, payBounce } from './activate-bounce';
@@ -63,6 +64,7 @@ import {
   activationLinkedExileDecision,
   exileChosen,
   exileCostCandidates,
+  graveyardOwners,
   linkedExileCandidates,
   linkedExileToGraveyard,
   opponentExileCandidates,
@@ -290,6 +292,8 @@ export function toActivationX(state: GameState, events: GameEvent[]): Result {
   // CR 107.3a, 602.2b: "X can't be 0" (the legal actions offered the ability only when X = 1 can be paid).
   const least = ability.xNotZero === true ? 1 : 0;
   const values: number[] = (paidX ?? []).filter((x) => x >= least);
+  if (paidX !== null && values.length === 0)
+    return fail('No X leaves legal targets and a cost that can be paid');
   if (exactX && paidX === null) {
     for (let x = least; x <= max; x += 1) {
       if (refusalAt(x, false) === null) values.push(x);
@@ -948,6 +952,7 @@ function payExileCards(state: GameState, events: GameEvent[]): Result {
     // CR 107.3a, 202.3: "with mana value X" is the X announced for the ability.
     casting.activation?.x ?? 0,
     costs.exileCards.zone,
+    costs.exileCards.single === true ? costs.exileCards.count : undefined,
   );
   if (legal.length < costs.exileCards.count) {
     return fail(`You do not have enough cards in your ${costs.exileCards.zone} to exile`);
@@ -962,6 +967,7 @@ function payExileCards(state: GameState, events: GameEvent[]): Result {
       legal,
       costs.exileCards.count,
       costs.exileCards.zone,
+      costs.exileCards.single === true ? graveyardOwners(state, legal) : undefined,
     ),
   );
 }
@@ -1159,6 +1165,10 @@ function finishActivation(state: GameState, events: GameEvent[]): Result {
           abilityIndex: activation.abilityIndex,
           // CR 602.5b: the ability, for its limits ("Activate only once each turn").
           ...(activation.limitKey === undefined ? {} : { ability: activation.limitKey }),
+          // Dragon Whelp (CR 602.2, 608.2c): counted for "activated four or more times this turn".
+          ...(readsActivationCount(activation.ability)
+            ? { counted: resolutionKey(activation.ability) }
+            : {}),
           // CR 606.3 (D-200): a loyalty ability of this permanent was activated this turn.
           ...(isLoyaltyAbility(activation.ability.cost)
             ? { loyalty: true as const, activator: casting.seat }

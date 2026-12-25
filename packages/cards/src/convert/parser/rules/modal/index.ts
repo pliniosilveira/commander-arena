@@ -591,6 +591,39 @@ export const MODAL_CHOOSE_MAY_DIFFERENT = defineRule<IrModeHeader>({
 });
 
 /**
+ * `modal.choose-more-different`: "choose one or more. Each mode must target a different player." (Vindictive Lich; CR 700.2, 700.2d): any number of the modes, at least one, and no target is
+ * chosen for two of them (the engine's `ModeChoice.differentTargets`), so no more modes than there are players who can be targeted.
+ */
+export const MODAL_CHOOSE_MORE_DIFFERENT = defineRule<IrModeHeader>({
+  id: 'modal.choose-more-different',
+  family: 'modal',
+  leading: ['choose'],
+  cites: ['CR 700.2 (General)', 'CR 700.2d (General)', 'CR 603.3c (Handling Triggered Abilities)'],
+  examples: ['choose one or more. Each mode must target a different player.'],
+  rejects: [
+    'choose one or more. Each mode must target a different player',
+    'choose one or more.',
+    'choose one or more. Each mode must target a different creature.',
+    'choose two. Each mode must target a different player.',
+    'Choose one or more. Each mode must target a different player. —',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/choose one or more\. each mode must target a different player\.$/i)(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const header: IrModeHeader = {
+      kind: 'modeHeader',
+      choose: { min: 1, max: 'all', differentTargets: true },
+      span: { start: pos, end: r.pos },
+      rule: 'modal.choose-more-different',
+    };
+    return { ok: true, value: header, pos: r.pos };
+  },
+});
+
+/**
  * `modal.choose-random`: "Choose one at random —" (CR 700.2: the modes of a triggered ability are chosen as it goes on the stack; the engine's `ModeChoice.random`
  * draws the one mode from the seeded generator among those that can be chosen, no player chooses). One mode only; the lowering reads it for a triggered ability.
  */
@@ -710,5 +743,6 @@ export const MODAL_RULES = [
   MODAL_TIERED,
   MODAL_SPREE,
   MODAL_CHOOSE_MAY_DIFFERENT,
+  MODAL_CHOOSE_MORE_DIFFERENT,
   MODAL_CHOOSE_UP_TO_MODES_CHOSEN,
 ];
