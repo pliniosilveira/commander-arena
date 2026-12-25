@@ -174,6 +174,7 @@ export interface IrNoun extends IrNode {
     | 'eachControllerOfThose' // "each opponent who controls one or more of those permanents" (Sudden Salvation, CR 109.4): the players who control one of the permanents the effect before it moved
     | 'eachPlayerControlling' // "each player who controls a creature with power 4 or greater" (CR 102.1): the players with a battlefield permanent like `of`
     | 'selfAndEnchanted' // "~ and enchanted creature" (a bestow card, CR 702.103): the permanent and the creature it is attached to
+    | 'targetAndColorSharers' // "target creature and each other creature that shares a color with it" (radiance, CR 105.1)
     | 'selfAndGroup' // "~ and land creatures you control" (Sylvan Advocate, CR 611.3a): the permanent itself and the group the filter names
     | 'pair' // "each of those creatures" (D-286, CR 702.95b): the permanent and the creature it is paired with
     | 'graveyardedThisWay' // "each permanent put into a graveyard this way" (Terastodon, CR 608.2c): what the destroy effects before it put into graveyards

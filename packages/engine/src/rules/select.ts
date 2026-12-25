@@ -1734,8 +1734,19 @@ export function resolveObjects(
           toughness: { cmp: 'atMost', value: manaValueLimitOf(state, amount, ctx) },
         };
       }
+      // Radiance (CR 105.1, 105.2c, 608.2c): the colors of what `sharingColorWith` names, read now, through the layers.
+      const sharing =
+        selector.sharingColorWith === undefined
+          ? null
+          : resolveObjects(state, selector.sharingColorWith, ctx, targets).flatMap(
+              (id) => derive(state, getObject(state, id)).colors,
+            );
       const matched = objectsInZone(state, zone).filter(
-        (id) => !left.includes(id) && matchesFilter(state, getObject(state, id), eachFilter, named),
+        (id) =>
+          !left.includes(id) &&
+          matchesFilter(state, getObject(state, id), eachFilter, named) &&
+          (sharing === null ||
+            derive(state, getObject(state, id)).colors.some((c) => sharing.includes(c))),
       );
       if (selector.plus === undefined) return matched;
       // CR 608.2c (Legions to Ashes): "the target and all tokens ... with the same name": the referenced object joins the set, once.

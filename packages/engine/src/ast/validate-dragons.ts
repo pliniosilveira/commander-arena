@@ -1100,6 +1100,20 @@ export function checkDragonsEffect(
       ) {
         issue(out, `${path}.thatPlayerOrTheirPlaneswalkers`, 'it is true or left out');
       }
+      if (e.attacked !== undefined) {
+        if (
+          e.attacked !== 'triggerAttackedPlayer' ||
+          e.amongAttacked !== undefined ||
+          e.thatPlayerOrTheirPlaneswalkers !== undefined ||
+          scope.triggerAttackedSingle !== true
+        ) {
+          issue(
+            out,
+            `${path}.attacked`,
+            "'triggerAttackedPlayer' alone, in a triggered ability about one attacked player",
+          );
+        }
+      }
       if (e.asReturned !== undefined) {
         // Ninjutsu (CR 702.49a, unverified): the engine writes it into the keyword's expansion, which is never read from a card.
         issue(out, `${path}.asReturned`, 'asReturned is written by the engine for Ninjutsu');

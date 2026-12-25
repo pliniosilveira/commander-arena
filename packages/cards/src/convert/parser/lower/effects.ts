@@ -2202,12 +2202,31 @@ function putFromZoneLowering(clause: IrClause, ctx: LowerContext): LowerResult<E
       if (blocked.length > 0) return failure(clause, blocked);
       // Strefan, Maurer Progenitor (CR 608.2c): "It gains indestructible until end of turn." after the put: "it" is the one card put, the engine's `moved`, as with a put that does not attack.
       if (count === undefined) ctx.searched = named.ref ?? null;
+      // Kaalia of the Vast (CR 508.4, 508.4a): "attacking that opponent": only in a trigger whose "that opponent" is the one player attacked.
+      let attacked: 'triggerAttackedPlayer' | undefined;
+      const whom = arg(clause, 'attackedPlayer');
+      if (whom !== undefined) {
+        if (whom.kind !== 'noun') return failure(clause);
+        const named = playerSelectorOf(whom, ctx);
+        if (!named.ok) return named;
+        if (named.value.kind !== 'triggerAttackedPlayer') return failure(clause);
+        attacked = 'triggerAttackedPlayer';
+      }
       return {
         ok: true,
-        value: [move, { kind: 'enterAttacking', objects: { kind: 'moved' } }],
+        value: [
+          move,
+          {
+            kind: 'enterAttacking',
+            objects: { kind: 'moved' },
+            ...(attacked === undefined ? {} : { attacked }),
+          },
+        ],
         rule: clause.rule,
       };
     }
+    // A player named with no attacking is not read.
+    if (arg(clause, 'attackedPlayer') !== undefined) return failure(clause);
     // CR 400.7, 608.2c: "That creature gains haste until end of turn. Sacrifice it at the beginning of the next end step." after "You may put a creature card from your hand onto the
     // battlefield": the one card put (the engine's `moved`, nothing when the player puts none) is what the next sentences name, so the pronoun is let through (`ctx.searched`).
     if (count === undefined) ctx.searched = named.ref ?? null;

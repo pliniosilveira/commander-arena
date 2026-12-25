@@ -2996,6 +2996,10 @@ export function checkObjectSelector(
     }
     // CR 608.2c: "the target and all tokens ... with the same name": the object the effect names besides the filter's.
     if (each.plus !== undefined) checkRef(each.plus, 'object', `${path}.plus`, scope, out);
+    // Radiance (CR 105.1): the object whose colors are shared is named by the effect, a target or an object of the resolution.
+    if (each.sharingColorWith !== undefined) {
+      checkRef(each.sharingColorWith, 'object', `${path}.sharingColorWith`, scope, out);
+    }
     return;
   }
   checkRef(sel as ObjectRef, expect, path, scope, out);
@@ -15758,6 +15762,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 608.2c (Death Toll deck group B): one or more cards of the controller's graveyard, described by a filter of cards.
       if (!Number.isSafeInteger(e.count) || e.count < 1) {
         issue(out, `${path}.count`, 'count is a whole number of one or more');
+      }
+      if (e.player !== undefined) {
+        if (kindOf(e.player) !== 'target') {
+          issue(out, `${path}.player`, "the graveyard is a target player's: 'target'");
+        } else {
+          checkPlayerSelector(e.player, `${path}.player`, scope, out);
+        }
       }
       if (e.filter !== undefined) {
         checkFilter(e.filter, `${path}.filter`, out);

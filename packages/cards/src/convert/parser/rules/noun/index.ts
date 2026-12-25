@@ -130,6 +130,7 @@ import {
 import { QUANDRIX_NOUN_RULES } from './quandrix';
 import { QUANDRIX_D1_NOUN_RULES } from './quandrix-d1';
 import { QUANDRIX_G_NOUN_RULES, QUANDRIX_G_TARGET_NOUN_RULES } from './quandrix-g';
+import { RADIANCE_NOUN_RULES } from './radiance';
 import { RANDOM_OPPONENT_NOUN_RULES } from './random-opponent';
 import { SACRIFICE_COUNTED_NOUN_RULES } from './sacrifice-counted';
 import { SAME_CONTROLLER_TARGET_NOUN_RULES } from './same-controller-target';
@@ -2059,6 +2060,8 @@ export const NOUN_RULES = [
   ...SAME_NAME_TOKENS_NOUN_RULES,
   // Hosts of Mordor deck, control group (Grishnákh): "target creature ... with power less than or equal to the amassed Army's power", which `noun.target-permanent` would stop in the middle of.
   ...HOSTS_CONTROL_NOUN_RULES,
+  // Radiance: "target creature and each other creature that shares a color with it", which `noun.target-permanent` would stop in the middle of.
+  ...RADIANCE_NOUN_RULES,
   NOUN_TARGET_PERMANENT,
   // D-426 (Danitha group 3): "all creatures that aren't enchanted", whose first words are those of `noun.all-permanents`.
   ...DANITHA_G3_NOUN_RULES,
