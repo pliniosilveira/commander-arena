@@ -532,6 +532,7 @@ import { SECRET_NUMBERS_EFFECT_RULES } from './secret-numbers';
 import { SECRET_PLAYER_EFFECT_RULES } from './secret-player';
 import { SECRET_VOTES_EFFECT_RULES } from './secret-votes';
 import { SEEK_OUT_EFFECT_RULES } from './seek-out';
+import { SEIZE_CONTROL_EFFECT_RULES } from './seize-control';
 import { SELF_GAINS_KEYWORDS_EFFECT_RULES } from './self-gains-keywords-if-control';
 import { SHARE_KEYWORDS_EFFECT_RULES } from './share-keywords';
 import { SHELL_GAME_EFFECT_RULES } from './shell-game';
@@ -2560,6 +2561,7 @@ export const EFFECT_RULES = [
   // Faceless Menace (issue 202, Sudden Substitution): "Exchange control of target noncreature spell and target creature. Then the spell's controller may choose new targets for it." starts like
   // the plain exchange rule, and is tried first.
   ...EXCHANGE_SPELL_EFFECT_RULES,
+  ...SEIZE_CONTROL_EFFECT_RULES,
   ...GALADRIEL_G3_EFFECT_RULES,
   ...FLICKERFORM_EFFECT_RULES,
   ...FAE_DOMINION_EFFECT_RULES,

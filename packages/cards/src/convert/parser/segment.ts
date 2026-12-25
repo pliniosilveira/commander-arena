@@ -74,6 +74,7 @@ import { SEARCH_INSTEAD_TRIPLE_JOINS } from './segment-search-instead';
 import { SEARCH_OPPONENT_PAIR_JOINS } from './segment-search-opponent';
 import { SEARCH_COUNTED_SPLIT_TRIPLE_JOINS, SEARCH_SPLIT_REST_JOIN } from './segment-search-rest';
 import { SECRET_NUMBERS_PAIR_JOINS } from './segment-secret-numbers';
+import { SEIZE_CONTROL_PAIR_JOINS } from './segment-seize-control';
 import { SUSPEND_GRANT_PAIR_JOINS, SUSPEND_GRANT_TRIPLE_JOINS } from './segment-suspend-grant';
 import { UNDEAD_UNLEASHED_F_JOINS } from './segment-undead-unleashed-f';
 import { UNTAP_ANIMATE_PAIR_JOINS } from './segment-untap-animate';
@@ -3446,6 +3447,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...EXILE_UNTIL_COUNT_PAIR_JOINS,
           ...ENTROPIC_PAIR_JOINS,
           ...FACELESS_MENACE_PAIR_JOINS,
+          ...SEIZE_CONTROL_PAIR_JOINS,
           ...SECRET_NUMBERS_PAIR_JOINS,
           ...REVEAL_UNTIL_PAIR_JOINS,
           ...AURA_TOKENS_EACH_PAIR_JOINS,
