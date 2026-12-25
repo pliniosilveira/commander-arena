@@ -6721,6 +6721,24 @@ export function checkCost(
           issue(out, `${path}.fromOne`, 'fromOne must be true, with among naming the permanents');
         }
       }
+      if (cost.kind === 'removeCounters' && cost.kinds !== undefined) {
+        // Ion Storm: one counter of one of the kinds, off one permanent.
+        const kinds: unknown = cost.kinds;
+        if (
+          !Array.isArray(kinds) ||
+          kinds.length < 2 ||
+          kinds.some((k) => typeof k !== 'string' || k === '') ||
+          new Set(kinds).size !== kinds.length
+        ) {
+          issue(out, `${path}.kinds`, 'kinds must be two or more different counter names');
+        }
+        if (cost.counter !== undefined || cost.count !== 1 || cost.countX !== undefined) {
+          issue(out, `${path}.kinds`, 'a cost that names kinds removes one counter and no kind of its own');
+        }
+        if (cost.among === undefined || cost.fromOne !== true) {
+          issue(out, `${path}.kinds`, 'a cost that names kinds takes the counter from one permanent among');
+        }
+      }
       if (cost.kind === 'removeCounters' && cost.among !== undefined) {
         // Federation Fleet group D (CR 118.3, 122.1): "Remove two +1/+1 counters from among creatures you control": permanents the player controls, on the battlefield.
         checkFilter(cost.among, `${path}.among`, out);

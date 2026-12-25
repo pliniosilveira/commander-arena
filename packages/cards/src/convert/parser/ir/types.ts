@@ -1933,6 +1933,8 @@ export type IrCost = IrNode &
         readonly x: boolean;
         readonly what: IrNoun | null;
         readonly fromOne: boolean;
+        /** "Remove a +1/+1 counter or a charge counter from a permanent you control": only these kinds may come off. */
+        readonly kinds?: readonly string[];
       }
     | { readonly kind: 'payLife'; readonly amount: IrAmount; readonly definesX?: true }
     // Blight 1 (Danitha deck, D-407, CR 701.68a): `count` -1/-1 counters on a creature the player controls

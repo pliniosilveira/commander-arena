@@ -3623,6 +3623,11 @@ export type Cost =
        * The same limits as `among` hold (an ordinary activated ability, one such cost).
        */
       readonly anyKind?: true;
+      /**
+       * "Remove a +1/+1 counter or a charge counter from a permanent you control" (Ion Storm; CR 118.3, 122.1, 602.2b): only counters of these kinds (at least two) may come off, the player
+       * picking the permanent and the kind together. With `among`, `fromOne`, `count` 1 and no `counter`; `validateCard` checks it.
+       */
+      readonly kinds?: readonly string[];
     }
   /**
    * The loyalty symbol of a loyalty ability (CR 606.2, 606.4, 606.5, D-200): `change` is the number of loyalty counters the permanent

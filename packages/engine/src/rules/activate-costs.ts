@@ -254,6 +254,7 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
           count: cost.countX === true ? x : cost.count,
           filter: cost.among ?? null,
           fromOne: cost.fromOne === true,
+          ...(cost.kinds === undefined ? {} : { kinds: cost.kinds }),
         };
         break;
       case 'loyalty':

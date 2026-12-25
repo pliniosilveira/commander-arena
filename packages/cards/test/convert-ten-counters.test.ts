@@ -28,6 +28,7 @@ const MENTOR = real('Conclave Mentor');
 const EXTERMINATOR = real('Falkenrath Exterminator');
 const HINDERVINES = real('Hindervines');
 const SLURRK = real('Slurrk, All-Ingesting');
+const ION = real('Ion Storm');
 
 const BEARS = 'Grizzly Bears';
 const LIB = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
@@ -35,7 +36,7 @@ const PLAINS = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
 
 const table = () => {
   let s = scenario({ seats: 3 });
-  for (const card of [ALHARU, STRONGHOLD, MENTOR, EXTERMINATOR, HINDERVINES, SLURRK]) s = s.define(card);
+  for (const card of [ALHARU, STRONGHOLD, MENTOR, EXTERMINATOR, HINDERVINES, SLURRK, ION]) s = s.define(card);
   return s;
 };
 
@@ -212,5 +213,37 @@ describe('Slurrk, All-Ingesting', () => {
     g.passAll();
     g.passAll();
     expect(g.object('a').counters['+1/+1']).toBe(1);
+  });
+});
+
+describe('Ion Storm', () => {
+  const board = () =>
+    table()
+      .seat(0)
+      .library(...LIB)
+      .battlefield('Mountain', 'Mountain', ION.name)
+      .battlefield(BEARS, { label: 'charged', counters: { charge: 1 } })
+      .battlefield(BEARS, { label: 'grown', counters: { '+1/+1': 1 } })
+      .battlefield(BEARS, { label: 'shrunk', counters: { oil: 1 } })
+      .seat(1)
+      .library(...LIB)
+      .battlefield(BEARS, { label: 'theirs', counters: { '+1/+1': 1 } })
+      .seat(2)
+      .library(...LIB)
+      .build();
+
+  test('only my +1/+1 and charge counters can be removed', () => {
+    const g = board();
+    g.act(0).activate(ION.name, { targets: [{ player: 2 }], pay: true });
+    const pending = g.state.pending;
+    if (pending?.kind !== 'chooseOption') throw new Error(`pending is ${pending?.kind}`);
+    expect(pending.options).toEqual([
+      'charge counter on Grizzly Bears (yours)',
+      '+1/+1 counter on Grizzly Bears (yours)',
+    ]);
+    g.act(0).chooseOption('charge counter on Grizzly Bears (yours)');
+    g.passAll();
+    expect(g.object('charged').counters.charge ?? 0).toBe(0);
+    g.expect.life(2, 38);
   });
 });

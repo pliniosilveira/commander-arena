@@ -174,4 +174,65 @@ export const COST_REMOVE_ANY_COUNTERS = defineRule<IrCost>({
   },
 });
 
-export const COUNTER_INTELLIGENCE_G2_COST_RULES = [COST_REMOVE_ANY_COUNTERS];
+
+const KINDS_ID = 'cost.remove-counter-of-kinds';
+
+/**
+ * `cost.remove-counter-of-kinds`: "Remove a +1/+1 counter or a charge counter from a permanent you control" (Ion Storm; CR 118.3, 122.1, 602.2b): one counter of one of the two kinds off
+ * one permanent the player controls. The engine's `removeCounters` with `kinds`. Not read: the same kind twice, a count above one, "from among", "from ~", a permanent of another player.
+ */
+export const COST_REMOVE_COUNTER_OF_KINDS = defineRule<IrCost>({
+  id: KINDS_ID,
+  family: 'cost',
+  leading: ['remove'],
+  cites: ['CR 118.3 (Costs)', 'CR 122.1 (Counters)', 'CR 602.2b (Activating Activated Abilities)'],
+  examples: [
+    'Remove a +1/+1 counter or a charge counter from a permanent you control',
+    'Remove a -1/-1 counter or an oil counter from a creature you control',
+  ],
+  rejects: [
+    'Remove a +1/+1 counter or a +1/+1 counter from a permanent you control',
+    'Remove two +1/+1 counters or charge counters from a permanent you control',
+    'Remove a +1/+1 counter or a charge counter from among permanents you control',
+    'Remove a +1/+1 counter or a charge counter from a permanent an opponent controls',
+    'Remove a +1/+1 counter or a charge counter from ~',
+  ],
+  parse: (ctx, pos) => {
+    const kind = '([+-]\\d+\\/[+-]\\d+|[a-z]+)';
+    const head = pattern(
+      new RegExp(`remove an? ${kind} counter or an? ${kind} counter from an? `, 'iu'),
+    )(ctx, pos);
+    if (!head.ok) return head;
+    const first = (head.value[1] ?? '').toLowerCase();
+    const second = (head.value[2] ?? '').toLowerCase();
+    if (first === second) return fail(ctx, pos);
+    const phrase = satisfy(permanentPhrase(false, 'all'), (f) => f.controller === 'you')(ctx, head.pos);
+    if (!phrase.ok) return phrase;
+    const what: IrNoun = {
+      kind: 'noun',
+      det: 'a',
+      filter: withoutZone(phrase.value),
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: head.pos, end: phrase.pos },
+      rule: KINDS_ID,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'removeAnyCounters',
+        count: 1,
+        x: false,
+        what,
+        fromOne: true,
+        kinds: [first, second],
+        span: { start: pos, end: phrase.pos },
+        rule: KINDS_ID,
+      },
+      pos: phrase.pos,
+    };
+  },
+});
+
+export const COUNTER_INTELLIGENCE_G2_COST_RULES = [COST_REMOVE_ANY_COUNTERS, COST_REMOVE_COUNTER_OF_KINDS];
