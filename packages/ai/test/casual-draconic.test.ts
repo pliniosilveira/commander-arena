@@ -5,7 +5,11 @@ import type {
   GameView,
 } from '@commander-arena/engine';
 import { describe, expect, test } from 'vitest';
-import { chooseDiscardColor, chooseSparedUnchosen } from '../src/casual-draconic';
+import {
+  chooseBouncedColor,
+  chooseDiscardColor,
+  chooseSparedUnchosen,
+} from '../src/casual-draconic';
 
 const object = (id: string, controller: number, colors: string[], value: number) => ({
   id,
@@ -53,6 +57,26 @@ describe('casual-draconic', () => {
         'choose a color, then that player reveals their hand and discards all cards of that color.',
     } as unknown as ChooseOptionDecision;
     expect(chooseDiscardColor(view, d)).toEqual({ kind: 'chooseOption', option: 'G' });
+  });
+
+  test('Wash Out returns the color that takes the most from the others and the least from itself', () => {
+    const d = {
+      seat: 0,
+      purpose: 'resolvingColor',
+      options: ['W', 'U', 'B', 'R', 'G'],
+      sourceOracleText: "Return all permanents of the color of your choice to their owners' hands.",
+    } as unknown as ChooseOptionDecision;
+    const board = {
+      viewer: 0,
+      battlefield: [
+        { controller: 0, colors: ['G'] },
+        { controller: 0, colors: ['G'] },
+        { controller: 1, colors: ['G'] },
+        { controller: 2, colors: ['R'] },
+      ],
+    } as unknown as GameView;
+    expect(chooseBouncedColor(board, d)).toEqual({ kind: 'chooseOption', option: 'R' });
+    expect(chooseBouncedColor(board, { ...d, sourceOracleText: 'Choose a color.' })).toBeNull();
   });
 
   test('another color choice is left to the general answer', () => {

@@ -2585,7 +2585,12 @@ export type PlayerSelector =
    * battlefield permanents that match `filter` than the controller does, read as the effect resolves, in the order of CR 101.4. The filter names no controller of its own (each
    * player is read as "you" in turn).
    */
-  | { readonly kind: 'eachPlayerControllingMore'; readonly filter: ObjectFilter }
+  | {
+      readonly kind: 'eachPlayerControllingMore';
+      readonly filter: ObjectFilter;
+      /** "At least two more lands than you" (Surveyor's Scope): the excess a player needs, 2 or more; left out, any excess (1 or more). */
+      readonly atLeast?: number;
+    }
   /**
    * "Each player who controls fewer lands than the player who controls the most lands" (Scholarship Sponsor; CR 102.1, 101.4): the players still in the game whose `stat` is less than the
    * greatest `stat` among the players still in the game, read as the effect resolves, in the order of CR 101.4. With nobody ahead, no one.
@@ -8765,6 +8770,23 @@ export type Effect =
        * not bring it back); a permanent with none as the effect begins is not taken. With `duration` `permanent`.
        */
       readonly whileHasCounter?: string;
+      /**
+       * "... for as long as you control ~ and ~ remains tapped" (Rubinia Soulsinger, CR 611.2b): with `forAsLongAsYouControlThis`, the effect also ends for good as the
+       * permanent with the ability untaps, and does nothing if it untapped since the ability was put on the stack.
+       */
+      readonly whileTapped?: true;
+    }
+  /**
+   * "Exile enchanted creature and all Auras attached to it. At the beginning of the next end step, return that card to the battlefield under its owner's control. If you do,
+   * return the other cards exiled this way to the battlefield under their owners' control attached to that creature." (Flickerform, CR 603.7c, 303.4f, 303.4g, 111.8): the
+   * permanent `object` names (`attached`: what the source is attached to, as it is or was) and every Aura attached to it are exiled at once; one delayed ability returns the
+   * card, then, if it returned, the other cards attached to it (an Aura that can't enchant it stays in exile; a token is not returned). `rules/flicker-auras.ts`.
+   * `hostCards` is written only by the engine as it runs; `validateCard` refuses it in card data.
+   */
+  | {
+      readonly kind: 'flickerWithAuras';
+      readonly object: Extract<ObjectRef, { readonly kind: 'attached' }>;
+      readonly hostCards?: readonly CardId[];
     }
   /**
    * "Each player gains control of all creatures they own." (issue 160, D-628, CR 613.1b, 613.7b, 611.2a, 611.2c): for each owner, one layer 2 effect with no duration gives that
@@ -17075,9 +17097,10 @@ export type Ability =
       readonly timing?: 'instant' | 'sorcery';
       /**
        * The zone the ability functions from (CR 113.6b). Default the battlefield; Cycling uses the hand and
-       * Unearth (CR 702.84a, D-124) the graveyard.
+       * Unearth (CR 702.84a, D-124) the graveyard. `command` (Derevi, Empyrial Tactician: "Put ~ onto the battlefield from the command zone"): only while its card is in the command zone,
+       * activated by its owner; only an ordinary activated ability whose costs are all mana (`validateCard`).
        */
-      readonly functionsIn?: 'battlefield' | 'hand' | 'graveyard' | 'exile';
+      readonly functionsIn?: 'battlefield' | 'hand' | 'graveyard' | 'exile' | 'command';
       /**
        * Commander ninjutsu (CR 702.49d): the ability functions in the command zone as well as in `functionsIn` (the hand). Written by the engine (`rules/derive-keywords.ts`)
        * for the `ninjutsu` keyword with `commander`; a card does not write it.

@@ -17,6 +17,7 @@ import { endsInQuote, predicate, type StaticUnit, unit } from './grants';
 import { DAMAGE_NO_LIFE_LOSS_UNIT } from './hashaton-group-2';
 import { SELF_ISNT_CREATURE_UNIT } from './hofri';
 import { OPPONENTS_CANT_CAST_UNIT } from './korvold';
+import { PREVENT_CREATURE_COMBAT_UNIT } from './prevent-n';
 
 /** The conditions a static ability reads: counts of permanents, a commander, the life total, this permanent's tapped status. */
 const STATIC_CONDITIONS = [
@@ -116,6 +117,8 @@ const STATIC_CONDITIONS = [
   'condition.life-gained-this-turn',
   // Agent Frank Horrigan (CR 508.1): "it attacked this turn".
   'condition.self-attacked-this-turn',
+  // Sword of the Paruns (CR 301.5a, 701.26): "As long as equipped creature is tapped, ...", a read of the permanent the source is attached to.
+  'condition.host-is-tapped',
   // Beast, Erudite Aerialist (CR 122.6, 611.3a): "you've put one or more +1/+1 counters on ~ this turn", a read of the turn log.
   'condition.you-put-counters-on-self-this-turn',
 ] as const;
@@ -317,6 +320,8 @@ const ANY_UNIT: Parser<StaticUnit> = choice(
   CYCLING_REPLACEMENT_UNIT,
   // Archelos, Lagoon Mystic (CR 614.12): "other permanents enter tapped".
   OTHER_PERMANENTS_ENTER_UNIT,
+  // Thunderstaff (CR 615.1): "if a creature would deal combat damage to you, prevent 1 of that damage".
+  PREVENT_CREATURE_COMBAT_UNIT,
 );
 
 /**

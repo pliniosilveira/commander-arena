@@ -657,6 +657,20 @@ export function checkStaticCondition(
     checkCondition(condition, `${path}.condition`, out);
     return;
   }
+  // CR 615.1, 611.3a (Thunderstaff): "As long as this artifact is untapped, ... prevent 1 of that damage": a prevention is read where the damage would be dealt
+  // (`rules/prevention.ts`, with `staticConditionHolds`), not by `derive`. Only a condition on the state of the permanent itself.
+  if (s?.kind === 'preventDamageAround') {
+    if (kindOf(condition) !== 'thisMatches') {
+      issue(
+        out,
+        `${path}.condition`,
+        'a preventDamageAround static ability takes only a condition on its own permanent (thisMatches)',
+      );
+      return;
+    }
+    checkStaticTerm(condition, `${path}.condition`, out);
+    return;
+  }
   if (!CONDITIONAL_STATICS.includes(s?.kind)) {
     issue(
       out,

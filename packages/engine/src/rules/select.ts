@@ -77,6 +77,8 @@ export interface SelectContext {
    * "this" mean that permanent (a creature may target itself with its own ability).
    */
   readonly stackObject?: ObjectId;
+  /** While a spell or ability resolves: its own timestamp, given as it was put on the stack (CR 613.7d), for durations that can end before they begin (CR 611.2b). */
+  readonly resolvingSince?: number;
   /**
    * "This spell costs {2} less to cast for each card exiled this way" before the caster has chosen the cards (the question "may this spell be cast at all?", CR 601.2b, 601.2f): the most
    * cards the optional exile cost could exile, which `exiledAsCost` reads when the spell is not on the stack yet.
@@ -1835,7 +1837,7 @@ export function resolvePlayers(
       return apnapOrder(
         state,
         seatsInOrder(state, ctx.controller).filter(
-          (seat) => seat !== ctx.controller && count(seat) > mine,
+          (seat) => seat !== ctx.controller && count(seat) >= mine + (selector.atLeast ?? 1),
         ),
       );
     }

@@ -47,6 +47,7 @@ import {
 } from './segment-exile-instead-return';
 import { EXILE_UNTIL_COUNT_PAIR_JOINS } from './segment-exile-until-count';
 import { FACELESS_MENACE_PAIR_JOINS } from './segment-faceless-menace';
+import { FLICKER_WITH_AURAS_TRIPLE_JOINS } from './segment-flickerform';
 import { FORETELL_PAIR_JOINS, FORETELL_TRIPLE_JOINS } from './segment-foretell';
 import { KEYWORD_CARDS_PAIR_JOINS } from './segment-keyword-cards';
 import { REVEAL_CHOOSE_KEYWORD_TRIPLE_JOINS } from './segment-keyword-choose';
@@ -1154,8 +1155,8 @@ const PUT_THOSE_CARDS_SHUFFLE_REST =
  */
 const SEARCH_UP_TO_X_FIRST = /^search your library for up to X [^.,]*, where X is [^.]*\.$/i;
 const REVEAL_THOSE_PUT_SHUFFLE = /^reveal those cards, put them into your hand, then shuffle\.$/i;
-/** "... Put those cards onto the battlefield tapped, then shuffle." (Celebrate the Harvest): the put after the definition of X, kept with the search the same way. */
-const PUT_THOSE_TAPPED_SHUFFLE = /^put those cards onto the battlefield tapped, then shuffle\.$/i;
+/** "... Put those cards onto the battlefield tapped, then shuffle." (Celebrate the Harvest; untapped: Surveyor's Scope): the put after the definition of X, kept with the search the same way. */
+const PUT_THOSE_SHUFFLE = /^put those cards onto the battlefield(?: tapped)?, then shuffle\.$/i;
 /**
  * "Search your library for a creature card with mana value X or less, where X is 2 plus the sacrificed creature's mana value. Put that card onto the battlefield, then shuffle."
  * (Eldritch Evolution, CR 107.3c, 701.23): the same two sentences kept for `effect.search`, with the X of the noun defined between them.
@@ -2946,6 +2947,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         ...REVEAL_UNTIL_TRIPLE_JOINS,
         ...PAY_IF_ATTACHED_TRIPLE_JOINS,
         ...LOOK_PAY_LIFE_TRIPLE_JOINS,
+        ...FLICKER_WITH_AURAS_TRIPLE_JOINS,
         ...SUSPEND_GRANT_TRIPLE_JOINS,
         ...FORETELL_TRIPLE_JOINS,
       ].some(([first, second, third]) => said(a, first) && said(b, second) && said(c, third))
@@ -3743,7 +3745,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       a !== undefined &&
       b !== undefined &&
       said(a, SEARCH_UP_TO_X_FIRST) &&
-      (said(b, REVEAL_THOSE_PUT_SHUFFLE) || said(b, PUT_THOSE_TAPPED_SHUFFLE))
+      (said(b, REVEAL_THOSE_PUT_SHUFFLE) || said(b, PUT_THOSE_SHUFFLE))
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;
@@ -4111,7 +4113,7 @@ function activatedSkeleton(
   const all = splitSentences(text, colon + 1, text.length);
   // "Activate only ..." (CR 602.5) and "This ability costs {4} less to activate if ..." (stage P30, CR 601.2f) follow the effect.
   const firstRestriction = all.findIndex((s) =>
-    /^(?:activate\b|this ability costs\b|only your opponents may activate\b|any player may activate\b|only the player ~ is attacking may activate\b|x can['’]t be 0\.)/i.test(
+    /^(?:activate\b|this ability costs\b|only your opponents may activate\b|any player may activate\b|only the player ~ is attacking may activate\b|x can['’]t be 0\.|you can['’]t activate this ability\b)/i.test(
       text.slice(s.start),
     ),
   );

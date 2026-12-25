@@ -32,19 +32,23 @@ const NUMBER_OF_PLAYERS_WHO_LOST_OR_DAMAGED: Parser<IrAmount> = playerCount([
   { words: 'the number of players', group: 'eachPlayer', plural: true },
 ]);
 
+/** "at least N more": the excess the words name (Surveyor's Scope). */
+const MORE_BY: Readonly<Record<string, number>> = { two: 2, three: 3, four: 4 };
+
 /**
  * "the number of players who control more lands than you" (Oreskos Explorer; CR 102.1, 109.4, 608.2c): the `playerCount` of the players other than the controller who control more
- * battlefield permanents of the kind than the controller, read as the amount is read. The kind is a plural phrase of permanents that names no controller. Not read: "the number of
- * opponents who control more ...", "fewer", "as many", another end than "than you", a kind with a controller of its own.
+ * battlefield permanents of the kind than the controller, read as the amount is read. The kind is a plural phrase of permanents that names no controller. "at least two more lands than
+ * you" (Surveyor's Scope) needs an excess of two. Not read: "the number of opponents who control more ...", "fewer", "as many", another end than "than you", a kind with a controller of its own.
  */
 const NUMBER_OF_PLAYERS_WHO_CONTROL_MORE: Parser<IrAmount> = (ctx, pos) => {
   const r = sequence(
-    pattern(/the number of players who control more /iu),
+    pattern(/the number of players who control (?:at least (two|three|four) )?more /iu),
     permanentPhrase(true, 'all'),
     pattern(new RegExp(` than you${BOUNDARY}`, 'iu')),
   )(ctx, pos);
   if (!r.ok) return r;
   const filter = withoutZone(r.value[1]);
+  const moreBy = MORE_BY[(r.value[0][1] ?? '').toLowerCase()];
   if (filter.controller !== undefined) return fail(ctx, pos);
   const span = { start: pos, end: r.pos };
   return {
@@ -54,6 +58,7 @@ const NUMBER_OF_PLAYERS_WHO_CONTROL_MORE: Parser<IrAmount> = (ctx, pos) => {
       of: {
         kind: 'noun',
         det: 'eachPlayerControllingMore',
+        ...(moreBy === undefined ? {} : { moreBy }),
         filter: { raw: ctx.text.slice(pos, r.pos) },
         upTo: false,
         plural: true,

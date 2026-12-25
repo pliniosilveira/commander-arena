@@ -3605,6 +3605,10 @@ function checkActivationCosts(
 ): void {
   if (!Array.isArray(a.cost)) return;
   const fromHand = a.functionsIn === 'hand';
+  // CR 113.6b, 118.3 (Derevi): nothing but mana can be paid for an ability of a card in the command zone.
+  if (a.functionsIn === 'command' && a.cost.some((c) => c?.kind !== 'mana')) {
+    issue(out, `${path}.cost`, 'an ability that functions from the command zone costs only mana');
+  }
   const offBattlefield = fromHand || a.functionsIn === 'graveyard';
   a.cost.forEach((c, i) => {
     const kind = c?.kind;
@@ -4536,7 +4540,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
       }
       if (
         a.functionsIn !== undefined &&
-        !isOneOf(a.functionsIn, ['battlefield', 'hand', 'graveyard', 'exile'])
+        !isOneOf(a.functionsIn, ['battlefield', 'hand', 'graveyard', 'exile', 'command'])
       ) {
         issue(out, `${path}.functionsIn`, `unknown zone ${String(a.functionsIn)}`);
       }

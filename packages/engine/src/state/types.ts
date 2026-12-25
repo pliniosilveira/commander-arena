@@ -140,6 +140,11 @@ export interface GameObject {
    */
   readonly controlChangedAt?: number;
   /**
+   * The value of the timestamp counter when this permanent last untapped (CR 611.2b): later than a spell's or ability's own timestamp if it stopped being tapped
+   * since that was put on the stack, so "for as long as ~ remains tapped" never starts. Absent for a permanent that has not untapped.
+   */
+  readonly untappedAt?: number;
+  /**
    * The controller this permanent had when a static control effect on it ("The monarch controls enchanted creature.", `rules/static-control.ts`) was last looked at, set only
    * while one applies to it: the state-based actions compare it with the controller it has now to see the effect begin, change hands or end (`rules/static-control-sync.ts`).
    */
@@ -4542,7 +4547,13 @@ export type EffectEnd =
    * "For as long as you control this" (D-189, CR 611.2b): while `seat` controls the permanent `source` and that object is on the battlefield; it
    * ends, for good, as that stops being so (`rules/control-effects.ts`, `endLostControlEffects`, run with the state-based actions).
    */
-  | { readonly kind: 'whileControlling'; readonly seat: SeatId; readonly source: ObjectId }
+  | {
+      readonly kind: 'whileControlling';
+      readonly seat: SeatId;
+      readonly source: ObjectId;
+      /** "... and ~ remains tapped" (CR 611.2b, Rubinia Soulsinger): the duration also ends, for good, as `source` untaps. */
+      readonly tapped?: true;
+    }
   /**
    * "For as long as this Saga remains on the battlefield" (D-207, CR 611.2b): while the object `source` is on the battlefield; it ends, for good, as that stops
    * being so (`endLostControlEffects`, with the state-based actions). Whoever controls it does not matter.

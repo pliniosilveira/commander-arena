@@ -3141,6 +3141,13 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
       break;
     case 'eachPlayerControlling':
     case 'eachPlayerControllingMore':
+      if (
+        sel.kind === 'eachPlayerControllingMore' &&
+        sel.atLeast !== undefined &&
+        !(Number.isInteger(sel.atLeast) && sel.atLeast >= 2)
+      ) {
+        issue(out, `${path}.atLeast`, 'the excess a player needs is a whole number of 2 or more');
+      }
       // CR 102.1, 109.4 (Shatter the Sky): "each player who controls a creature with power 4 or greater": the filter reads battlefield permanents, each player as "you".
       checkFilter(sel.filter, `${path}.filter`, out);
       if (sel.filter?.zone !== undefined && sel.filter.zone !== 'battlefield') {
@@ -11824,6 +11831,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           '"for as long as you control this" is the effect of an ability of a permanent',
         );
       }
+      // CR 611.2b (Rubinia Soulsinger): "and ~ remains tapped" goes with "for as long as you control this".
+      if (
+        e.whileTapped !== undefined &&
+        (e.whileTapped !== true || e.duration !== 'forAsLongAsYouControlThis')
+      ) {
+        issue(out, `${path}.whileTapped`, 'whileTapped goes with forAsLongAsYouControlThis');
+      }
       // CR 611.2b (Shield Broker): "for as long as it has a shield counter on it": a counter kind, for good (`permanent`).
       if (e.whileHasCounter !== undefined) {
         if (typeof e.whileHasCounter !== 'string' || e.whileHasCounter === '') {
@@ -11845,6 +11859,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'returnControlToOwners':
       // CR 613.1b (D-628): a group, a target or the permanent with the ability.
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      break;
+    case 'flickerWithAuras':
+      // CR 303.4f (Flickerform): "enchanted creature", in an ability of an Aura; `hostCards` is the engine's own.
+      if (e.object?.kind !== 'attached' || scope.owner !== 'ability') {
+        issue(
+          out,
+          `${path}.object`,
+          'flickerWithAuras names what the permanent with the ability is attached to',
+        );
+      }
+      if (e.hostCards !== undefined) {
+        issue(out, `${path}.hostCards`, 'hostCards is written by the engine only');
+      }
       break;
     case 'exchangeControl': {
       // CR 701.12a (Galadriel group 3): two permanents, each the permanent with the ability or a target; never the same one twice.

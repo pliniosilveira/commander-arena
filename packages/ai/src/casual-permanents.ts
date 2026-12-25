@@ -237,6 +237,25 @@ export function choosePermanentToTap(view: GameView, d: ChoosePermanentDecision)
 }
 
 /**
+ * The untap step's question (a `choosePermanent` with `purpose: 'untap'`, D-125, CR 502.3): everything untaps, except a permanent whose "for as long as ... remains tapped"
+ * effect still holds another permanent for the agent (CR 611.2b, `controlEnds.tapped`): untapping it would give that permanent back.
+ */
+export function chooseUntapStep(view: GameView, d: ChoosePermanentDecision): Action {
+  const holding = new Set(
+    view.battlefield.flatMap((p) =>
+      p.controller === view.viewer &&
+      p.controlEnds !== undefined &&
+      typeof p.controlEnds === 'object' &&
+      'whileControlling' in p.controlEnds &&
+      p.controlEnds.tapped === true
+        ? [p.controlEnds.whileControlling]
+        : [],
+    ),
+  );
+  return { kind: 'choosePermanents', objects: d.legal.filter((id) => !holding.has(id)) };
+}
+
+/**
  * "Untap up to three lands" (a `choosePermanent` with `purpose: 'untapChoice'`, D-216, CR 701.26a): untapping is a gain, and only the agent's own
  * permanents can help it (the engine offers every tapped permanent that matches, an opponent's too), so it untaps as many of its own as it may,
  * the ones it values most first.

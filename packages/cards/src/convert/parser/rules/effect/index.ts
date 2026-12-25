@@ -107,6 +107,7 @@ import { COIN_COUNT_EFFECT_RULES } from './coin-counts';
 import { COLOR_COUNTERS_EFFECT_RULES } from './color-counters';
 import { COLORS_AMONG_MANA_EFFECT_RULES } from './colors-among-mana';
 import { COMBAT_RULE_EFFECT_RULES } from './combat-rules';
+import { COMMAND_ZONE_EFFECT_RULES } from './command-zone';
 import { CHOOSE_ATTACKED_EFFECT_RULES, CONTROL_EFFECT_RULES } from './control';
 import { CONTROLLER_DAMAGE_EFFECT_RULES } from './controller-damage';
 import { CONTROLLERS_MAY_EXILE_EFFECT_RULES } from './controllers-may-exile';
@@ -203,6 +204,7 @@ import { ENDURING_EFFECT_RULES } from './enduring';
 import { ENDURING_SAGAS_EFFECT_RULES } from './enduring-sagas';
 import { ENTERS_WITH_ADDITIONAL_EFFECT_RULES } from './enters-with-additional';
 import { ESPERS_EFFECT_RULES } from './espers';
+import { EVASIVE_C_EFFECT_RULES } from './evasive-c';
 import { EXCESS_TREASURE_EFFECT_RULES } from './excess-treasure';
 import { EXCHANGE_HAND_LIBRARY_EFFECT_RULES } from './exchange-hand-library';
 import { EXCHANGE_SPELL_EFFECT_RULES } from './exchange-spell';
@@ -240,6 +242,7 @@ import { FLAMESHAPE_EFFECT_RULES } from './flameshape';
 import { FLASH_PERMISSION_EFFECT_RULES } from './flash-permission';
 import { FLEET_E_EFFECT_RULES } from './fleet-e';
 import { FLICKER_RULES } from './flicker';
+import { FLICKERFORM_EFFECT_RULES } from './flickerform';
 import { FLINT_RIDER_EFFECT_RULES } from './flint-riders';
 import { FLORIAN_EFFECT_RULES } from './florian';
 import { FOOD_D_EFFECT_RULES } from './food-d';
@@ -2409,6 +2412,7 @@ export const EFFECT_RULES = [
   // Gisa deck, group 4 (issue 41, D-459, D-460): "Exile it at the beginning of the next end step." and "Put each creature card exiled with ~ onto the battlefield ..." start like a plain
   // exile and a plain put, and "It gains haste." like a gain: tried first.
   ...GISA_G4_EFFECT_RULES,
+  ...COMMAND_ZONE_EFFECT_RULES,
   // Landing Party deck, group D (U.S.S. Farragut): "put it on the bottom of your library" starts like the plain put rules and is tried first.
   ...LANDING_PARTY_D_EFFECT_RULES,
   // Veloci-Ramp-Tor deck, group B (issue 137): "Put target card ... exiled with ~ into its owner's graveyard." starts like the plain put rules and is tried first.
@@ -2542,6 +2546,7 @@ export const EFFECT_RULES = [
   // the plain exchange rule, and is tried first.
   ...EXCHANGE_SPELL_EFFECT_RULES,
   ...GALADRIEL_G3_EFFECT_RULES,
+  ...FLICKERFORM_EFFECT_RULES,
   ...FAE_DOMINION_EFFECT_RULES,
   // Emet-Selch deck (issue 1101): "counter the chosen spell unless its controller pays {1} for each card in your graveyard".
   ...EMET_SELCH_EFFECT_RULES,
@@ -3177,6 +3182,7 @@ export const EFFECT_RULES = [
   ...PREVENT_RULES,
   // Prismatic Strands (CR 608.2d): the sources of the color chosen as it resolves.
   ...PREVENT_CHOSEN_COLOR_EFFECT_RULES,
+  ...EVASIVE_C_EFFECT_RULES,
   ...TRANSFORM_RULES,
   ...ATTACH_RULES,
   // Heavenly Blademaster, Bruna, Light of Alabaster: "any number of" Auras and Equipment attached to the permanent with the ability (before effect.attach reads less of the line).

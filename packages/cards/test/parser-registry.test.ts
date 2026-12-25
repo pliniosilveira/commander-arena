@@ -560,6 +560,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'restriction.during-your-upkeep': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.during-end-of-combat-step': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.during-your-turn-before-attackers': permanent((e) => `{1}: Draw a card. ${e}`),
+  'restriction.not-during-combat': permanent((e) => `{1}: Draw a card. ${cap(e)}`),
   // Ancestral Communion: "copy ~" is the spell of its own cast trigger.
   'effect.copy-spell': permanent((e) => `When you cast this spell, ${e}.`),
   'restriction.opponents-only': permanent((e) => `{1}: Draw a card. ${e}`),
@@ -602,6 +603,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.prevent-spell-damage-create-tokens': asIs,
   'static.prevent-to-attached-put-counters': asIs,
   'static.prevent-n-from-opponent-source': asIs,
+  'static.prevent-n-from-creature': asIs,
   'static.prevent-damage-to-self-by-sources': asIs,
   'trigger.enters-and-token-damage': permanent((e) => `When ${e}, you gain 1 life.`),
   'effect.exile-instead-when-leaving': permanent(
@@ -1981,6 +1983,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.permanent-enters-and-room': whenever,
   // Sauron deck (March from the Black Gate): one ability that two events cause.
   'trigger.enters-and-attacks': permanent((e) => `When ${e}, you gain 1 life.`),
+  'trigger.enters-and-combat-damage': permanent((e) => `When ${e}, you gain 1 life.`),
   'trigger.enters-and-first-main': permanent((e) => `When ${e}, you gain 1 life.`),
   // Carth the Lion: ~ entering or another permanent of a kind dying, in one ability.
   'trigger.enters-or-dies': whenever,

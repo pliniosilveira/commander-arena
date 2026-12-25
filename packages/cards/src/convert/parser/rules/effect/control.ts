@@ -30,6 +30,11 @@ const DURATION = optional(
     choice(
       map(literal(' until end of turn'), () => 'untilEndOfTurn' as const),
       map(literal(' until the end of your next turn'), () => 'untilEndOfNextTurn' as const),
+      // Rubinia Soulsinger (CR 611.2b): both halves of the duration, before the shorter one.
+      map(
+        literal(' for as long as you control ~ and ~ remains tapped'),
+        () => 'whileYouControlSelfAndTapped' as const,
+      ),
       map(literal(' for as long as you control ~'), () => 'whileYouControlSelf' as const),
       // CR 611.2b: "for as long as ~ remains on the battlefield", the duration of an ability of a permanent (issue 103).
       map(
@@ -127,6 +132,7 @@ export const EFFECT_GAIN_CONTROL = defineRule<Clauses>({
     'gain control of that creature until end of turn',
     'gain control of it until end of turn',
     'gain control of target creature for as long as you control ~',
+    'gain control of target creature for as long as you control ~ and ~ remains tapped',
     // Pyreswipe Hawk (CR 601.2c, 611.2b): one target, or none.
     'gain control of up to one target artifact for as long as you control ~',
     'gain control of up to one target creature until end of turn',
@@ -158,6 +164,7 @@ export const EFFECT_GAIN_CONTROL = defineRule<Clauses>({
     'gain control of target creature until your next turn',
     'gain control of target creature until end of combat',
     'gain control of target creature for as long as ~ remains tapped',
+    'gain control of target creature for as long as you control ~ and ~ remains untapped',
     'gain control of target creature for as long as you control a Dragon',
     'gain control of target creature until end of turn and untap it',
     'gain control of target creatures until end of turn',

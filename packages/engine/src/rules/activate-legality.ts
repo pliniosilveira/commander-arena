@@ -55,14 +55,19 @@ function hasExileAbility(state: GameState, id: ObjectId): boolean {
   return face?.abilities.some((a) => a.kind === 'activated' && a.functionsIn === 'exile') === true;
 }
 
-/** A card in the command zone whose printed face has Commander ninjutsu (CR 702.49d): the one ability of a card there that a player may activate. */
+/**
+ * A card in the command zone whose printed face has an ability that works there (CR 113.6b): Commander ninjutsu (CR 702.49d) or an activated ability with `functionsIn: 'command'`
+ * (Derevi, Empyrial Tactician); no other ability of a card there may be activated.
+ */
 function hasCommandZoneAbility(state: GameState, id: ObjectId): boolean {
   const obj = getObject(state, id);
   if (obj.card === null) return false;
   const face = definitionOf(state, obj.card).faces[0];
   return (
     face?.abilities.some(
-      (a) => a.kind === 'keyword' && a.keyword.kind === 'ninjutsu' && a.keyword.commander === true,
+      (a) =>
+        (a.kind === 'keyword' && a.keyword.kind === 'ninjutsu' && a.keyword.commander === true) ||
+        (a.kind === 'activated' && a.functionsIn === 'command'),
     ) === true
   );
 }

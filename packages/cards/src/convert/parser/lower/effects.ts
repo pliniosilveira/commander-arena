@@ -84,6 +84,7 @@ import { amountArg, arg, type Effects, eachObject, failure, operand } from './cl
 import { CLOAK_LOWERINGS } from './cloak';
 import { COIN_COUNT_LOWERINGS } from './coin-counts';
 import { COLOR_COUNTERS_LOWERINGS } from './color-counters';
+import { COMMAND_ZONE_LOWERINGS } from './command-zone';
 import { lowerCondition } from './conditions';
 import {
   BECOMES,
@@ -210,6 +211,7 @@ import { FEDERATION_F_LOWERINGS } from './federation-f';
 import { FINALE_LOWERINGS } from './finale';
 import { FLASH_PERMISSION_LOWERINGS } from './flash-permission';
 import { FLEET_E_LOWERINGS } from './fleet-e';
+import { FLICKERFORM_LOWERINGS } from './flickerform';
 import { FLORIAN_LOWERINGS } from './florian';
 import { FOOD_D_LOWERINGS } from './food-d';
 import { FORETELL_EFFECT_LOWERINGS } from './foretell-effects';
@@ -5098,6 +5100,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...ELDRAZI_INCURSION_D_LOWERINGS,
   // D-459, D-460: "It gains haste.", "Exile it at the beginning of the next end step.", "If it would leave the battlefield, exile it instead ...", "Put each creature card exiled with ~ onto the battlefield ...".
   ...GISA_G4_LOWERINGS,
+  ...COMMAND_ZONE_LOWERINGS,
   // Landing Party deck, group D: "Put it on the bottom of your library."
   ...LANDING_PARTY_D_LOWERINGS,
   ...VELOCI_B_LOWERINGS,
@@ -5175,6 +5178,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   // Galadriel deck, group 3 (issue 43): an exchange of control, a counter unless the controller pays an amount, "draw a card and reveal it" with counters removed, "its activated
   // abilities can't be activated this turn".
   ...GALADRIEL_G3_LOWERINGS,
+  ...FLICKERFORM_LOWERINGS,
   // Faceless Menace (issue 202, Sudden Substitution): exchange control of a spell and a creature, then its controller may choose new targets.
   ...EXCHANGE_SPELL_LOWERINGS,
   ...GRAVEYARD_CHOICE_LOWERINGS,
@@ -5562,7 +5566,8 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         scope === 'untilYouExileAnotherWithSelf' ||
         scope === 'whileYouControlSelf' ||
         scope === 'whileSelfRemains' ||
-        scope === 'whileSelfTapped'
+        scope === 'whileSelfTapped' ||
+        scope === 'whileYouControlSelfAndTapped'
         ? []
         : missingFeatures([`duration:${scope}`]),
     );

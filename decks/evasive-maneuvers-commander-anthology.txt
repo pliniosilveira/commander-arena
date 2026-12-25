@@ -1,0 +1,86 @@
+Commander
+1x Derevi, Empyrial Tactician
+
+Mainboard
+1x Acidic Slime
+1x Aerie Mystics
+1x Aethermage's Touch
+1x Angel of Finality
+1x Arcane Denial
+1x Azami, Lady of Scrolls
+1x Azorius Chancery
+1x Azorius Guildgate
+1x Azorius Keyrune
+1x Bane of Progress
+1x Bant Panorama
+1x Basalt Monolith
+1x Blue Sun's Zenith
+1x Borrowing 100,000 Arrows
+1x Command Tower
+1x Conjurer's Closet
+1x Control Magic
+1x Curse of Inertia
+1x Curse of Predation
+1x Curse of the Forsaken
+1x Darksteel Ingot
+1x Darksteel Mutation
+1x Deceiver Exarch
+1x Diviner Spirit
+1x Djinn of Infinite Deceits
+1x Dungeon Geists
+1x Evolving Wilds
+1x Faerie Conclave
+1x Farhaven Elf
+1x Fiend Hunter
+1x Flickerform
+1x Flickerwisp
+1x Hada Spy Patrol
+1x Karmic Guide
+1x Kazandu Tuskcaller
+1x Kirtar's Wrath
+1x Krosan Grip
+1x Leafdrake Roost
+1x Leonin Bladetrap
+1x Lu Xun, Scholar General
+1x Mirror Entity
+1x Mistmeadow Witch
+1x Murkfiend Liege
+1x Opal Palace
+1x Phantom Nantuko
+1x Pilgrim's Eye
+1x Presence of Gond
+1x Restore
+1x Roon of the Hidden Realm
+1x Rubinia Soulsinger
+1x Rupture Spire
+1x Saltcrusted Steppe
+1x Seaside Citadel
+1x Secluded Steppe
+1x Sejiri Refuge
+1x Selesnya Charm
+1x Selesnya Guildgate
+1x Selesnya Guildmage
+1x Selesnya Sanctuary
+1x Selesnya Signet
+1x Simic Guildgate
+1x Simic Signet
+1x Skyward Eye Prophets
+1x Sol Ring
+1x Stonecloaker
+1x Surveyor's Scope
+1x Swiftfoot Boots
+1x Sword of the Paruns
+1x Temple of the False God
+1x Tempt with Glory
+1x Terramorphic Expanse
+1x Thornwind Faeries
+1x Thousand-Year Elixir
+1x Thunderstaff
+1x Transguild Promenade
+1x Unexpectedly Absent
+1x Wash Out
+1x Winged Coatl
+1x Wonder
+6x Forest
+7x Island
+7x Plains

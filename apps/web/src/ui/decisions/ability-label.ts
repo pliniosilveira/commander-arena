@@ -1057,6 +1057,15 @@ function moveText(
   if (objects.kind === 'this' && self === 'card' && effect.to === 'hand') {
     return 'Return this card from your graveyard to your hand';
   }
+  // CR 113.6b (Derevi): a card that puts itself onto the battlefield from the command zone says where it comes from.
+  if (
+    objects.kind === 'this' &&
+    effect.to === 'battlefield' &&
+    'functionsIn' in ability &&
+    ability.functionsIn === 'command'
+  ) {
+    return `Put this ${self} onto the battlefield from the command zone`;
+  }
   // D-460 (CR 607.2a, 110.2a, 122.6): "Put each creature card exiled with this artifact onto the battlefield under your control with a flying counter on it".
   if (
     objects.kind === 'linkedExile' &&
@@ -1967,10 +1976,13 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'gainControl':
       // D-189 (CR 613.1b, 611.2): "Gain control of target creature until end of turn".
       // "That player gains control of this creature until end of combat" (Tahngarth, CR 500.5a) names the player when it is not the controller.
-      return `${effect.player === undefined || effect.player.kind === 'you' ? 'Gain' : `${capital(recipientText(effect.player, ability, self))} gains`} control of ${object(effect.objects)}${controlDurationText(effect.duration, self)}`;
+      return `${effect.player === undefined || effect.player.kind === 'you' ? 'Gain' : `${capital(recipientText(effect.player, ability, self))} gains`} control of ${object(effect.objects)}${controlDurationText(effect.duration, self)}${effect.whileTapped === true ? ' and it remains tapped' : ''}`;
     case 'returnControlToOwners':
       // D-628 (CR 613.1b): "Each player gains control of all creatures they own".
       return `Each player gains control of ${object(effect.objects)} they own`;
+    case 'flickerWithAuras':
+      // CR 603.7c (Flickerform): the cards come back at the next end step, so the label says both halves.
+      return 'Exile the enchanted creature and its Auras until the next end step';
     case 'exchangeControl':
       // Galadriel group 3 (CR 701.12): "Exchange control of this enchantment and target nonland permanent".
       return effect.second === undefined

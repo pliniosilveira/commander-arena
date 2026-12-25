@@ -1229,6 +1229,7 @@ export function checkGraveyardAbility(a: Ability, path: string, out: AstIssue[])
     }
     return;
   }
+  if (where === 'command' && a.kind === 'activated') return;
   if (where !== 'graveyard') {
     issue(
       out,

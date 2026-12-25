@@ -181,6 +181,7 @@ import {
   runGainFlashbackToTarget,
   runGainUnearth,
 } from './flashback-grant';
+import { runFlickerWithAuras } from './flicker-auras';
 import { runFlip } from './flip-effect';
 import { runMayCastEachType } from './free-cast-effect';
 import { runEndGoad, runGoad } from './goad';
@@ -1469,9 +1470,11 @@ function abilityXOf(state: GameState, res: ResolutionContext): number {
 
 /** The context the selectors and amounts of a resolving spell or ability read: "this" is the spell, or for an ability the permanent it belongs to (which may be gone). */
 function contextOf(state: GameState, res: ResolutionContext): SelectContext {
+  const resolving = state.objects[res.object];
   return {
     controller: res.controller,
     source: res.source,
+    ...(resolving === undefined ? {} : { resolvingSince: resolving.timestamp }),
     ...(res.chosenCreatureType === undefined &&
     res.chosenColor === undefined &&
     res.chosenCardType === undefined
@@ -8289,6 +8292,10 @@ function runEffect(
     case 'returnControlToOwners':
       // CR 613.1b, 611.2a (D-628): one layer 2 effect for each owner (`rules/control-effects.ts`).
       return runReturnControl(state, effect, ctx, targets);
+
+    case 'flickerWithAuras':
+      // CR 603.7c, 303.4f (Flickerform): exile the permanent with its Auras, then one delayed ability to return them (`rules/flicker-auras.ts`).
+      return runFlickerWithAuras(state, res, effect, ctx, targets);
 
     case 'exchangeControl':
       // CR 701.12a, 701.12b (Galadriel group 3): two layer 2 effects made together, or nothing (`rules/control-effects.ts`).
