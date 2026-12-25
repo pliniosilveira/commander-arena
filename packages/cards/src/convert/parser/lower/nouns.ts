@@ -387,6 +387,11 @@ function lowerFilterAt(
     if (missing.length > 0) return bad(missing);
     chosen = filter.chosen === 'type' ? { chosenType: true } : { chosenColor: true };
   }
+  // CR 607.2d: "players who chose war" reads the answers to the source's "each player chooses".
+  if (filter.controllerChose !== undefined) {
+    const missing = missingFeatures(['selector:controllerChose']);
+    if (missing.length > 0) return bad(missing);
+  }
   // D-111: "with power 4 or greater", "with mana value 3 or less": the engine's comparisons.
   const compared: Partial<Record<'power' | 'toughness' | 'manaValue', NumberComparison>> = {};
   for (const key of ['power', 'toughness', 'manaValue'] as const) {
@@ -1184,6 +1189,7 @@ function lowerFilterAt(
     ...(filter.ownedByYou === true ? { ownedByYou: true as const } : {}),
     ...compared,
     ...chosen,
+    ...(filter.controllerChose === undefined ? {} : { controllerChose: filter.controllerChose }),
     ...(anyOfFinal === undefined ? {} : { anyOf: anyOfFinal }),
   };
   return { ok: true, value, rule };
@@ -2498,6 +2504,26 @@ function selectorOf(
   ctx: LowerContext,
   options: RefOptions = {},
 ): LowerResult<ObjectSelector> {
+  // Radiance (CR 105.1, 115.1, 608.2c): the one target and each other creature sharing a color with it: the engine's `each` of the creatures, `sharingColorWith` and `plus` the target.
+  if (noun.det === 'targetAndColorSharers') {
+    const blocked = gate(noun, ['selector:each', 'selector:eachPlus', 'selector:eachSharingColor']);
+    if (blocked !== null) return blocked;
+    const target = selectorOf({ ...noun, det: 'target', plural: false }, ctx, options);
+    if (!target.ok) return target;
+    if (target.value.kind !== 'target') return failure(noun, []);
+    const filter = lowerFilterAt(noun.filter, noun, false);
+    if (!filter.ok) return filter;
+    return {
+      ok: true,
+      value: {
+        kind: 'each',
+        filter: filter.value,
+        sharingColorWith: target.value,
+        plus: target.value,
+      },
+      rule: noun.rule,
+    };
+  }
   // CR 611.2c, 608.2c (issue 128, Alandra, Sky Dreamer: "~ and Drakes you control each get +X/+X until end of turn"): the group the filter names, and the permanent itself too (the
   // engine's `plus`), selected together as the effect resolves.
   if (noun.det === 'selfAndGroup') {

@@ -21,6 +21,7 @@ type Choice =
   | 'player'
   | 'cardName'
   | 'twoPlayers'
+  | 'eachPlayerOption'
   // Stalking Leonin: the player a `choosePlayer` with `secret` chose (not an entry-time choice: `GameObject.secretChoice`).
   | 'secretPlayer';
 
@@ -52,6 +53,8 @@ function referencedChoices(value: unknown, found: Set<Choice>): void {
     return;
   }
   if (o.chosenType === true) found.add('creatureType');
+  // CR 607.2d: "players who chose war" reads what each player chose as the permanent entered.
+  if (typeof o.controllerChose === 'string') found.add('eachPlayerOption');
   if (o.notChosenType === true) found.add('creatureType');
   // CR 613.1d: "Slivers you control ... are the chosen type" reads the creature type the permanent chose as it entered.
   if (o.kind === 'giveChosenCreatureType') found.add('creatureType');
@@ -93,6 +96,14 @@ function referencedChoices(value: unknown, found: Set<Choice>): void {
     if (key === 'definition' && o.kind === 'custom') continue;
     referencedChoices(v, found);
   }
+}
+
+/** Every name a `controllerChose` filter in the value reads. */
+function referencedPlayerOptions(value: unknown, found: Set<string>): void {
+  if (value === null || typeof value !== 'object') return;
+  const o = value as Record<string, unknown>;
+  if (typeof o.controllerChose === 'string') found.add(o.controllerChose);
+  for (const v of Object.values(o)) referencedPlayerOptions(v, found);
 }
 
 /** Whether the value holds a `choosePlayer` of an opponent with `secret` (Stalking Leonin), or an `asEntersChoose` of `secretOpponent` (Guardian Archon), which a permanent's own ability makes as it enters. */
@@ -186,7 +197,8 @@ export function chosenIssues(
         a.replacement.what === 'lifePaid' ||
         a.replacement.what === 'player' ||
         a.replacement.what === 'cardName' ||
-        a.replacement.what === 'twoPlayers'
+        a.replacement.what === 'twoPlayers' ||
+        a.replacement.what === 'eachPlayerOption'
       ) {
         asked.push(a.replacement.what);
       }
@@ -203,7 +215,7 @@ export function chosenIssues(
       }
       // D-151: "choose Khans or Dragons": at least two different names, and only that kind of choice has them.
       const named = a.replacement.options;
-      if (a.replacement.what === 'option') {
+      if (a.replacement.what === 'option' || a.replacement.what === 'eachPlayerOption') {
         if (
           !Array.isArray(named) ||
           named.length < 2 ||
@@ -322,6 +334,25 @@ export function chosenIssues(
       });
     }
   }
+  // CR 607.2d: a name read by `controllerChose` is one the players were offered.
+  const chosenNames = new Set<string>();
+  referencedPlayerOptions(abilities, chosenNames);
+  referencedPlayerOptions(others, chosenNames);
+  const offeredToPlayers = abilities.flatMap((a) =>
+    a?.kind === 'replacement' &&
+    a.replacement?.kind === 'asEntersChoose' &&
+    a.replacement.what === 'eachPlayerOption'
+      ? (a.replacement.options ?? [])
+      : [],
+  );
+  for (const name of chosenNames) {
+    if (asked.includes('eachPlayerOption') && !offeredToPlayers.includes(name)) {
+      out.push({
+        path,
+        message: `it refers to the players who chose "${name}", which is not offered to them as it enters (CR 607.2d)`,
+      });
+    }
+  }
   for (const choice of used) {
     if (
       !asked.includes(choice) &&
@@ -347,11 +378,13 @@ export function chosenIssues(
                       ? 'it refers to the chosen player but does not choose one as it enters (CR 607.2d)'
                       : choice === 'twoPlayers'
                         ? 'it refers to the two chosen players but does not choose them as it enters (CR 607.2d)'
-                        : choice === 'cardName'
-                          ? 'it refers to the chosen name but does not choose one as it enters (CR 607.2d)'
-                          : choice === 'option'
-                            ? 'it refers to the chosen option but does not choose one as it enters (CR 607.2d)'
-                            : 'it refers to the chosen color but does not choose one as it enters (CR 607.2d)',
+                        : choice === 'eachPlayerOption'
+                          ? 'it refers to what each player chose but no player chooses as it enters (CR 607.2d)'
+                          : choice === 'cardName'
+                            ? 'it refers to the chosen name but does not choose one as it enters (CR 607.2d)'
+                            : choice === 'option'
+                              ? 'it refers to the chosen option but does not choose one as it enters (CR 607.2d)'
+                              : 'it refers to the chosen color but does not choose one as it enters (CR 607.2d)',
       });
     }
   }

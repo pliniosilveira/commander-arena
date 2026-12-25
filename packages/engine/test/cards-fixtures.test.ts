@@ -175,7 +175,7 @@ const FACTS: Record<string, Facts> = {
     pt: [4, 4],
     colors: ['W'],
     identity: ['W'],
-    text: 'Flying, vigilance',
+    text: 'Flying\nVigilance',
   },
   'Typhoid Rats': {
     cost: ['B'],

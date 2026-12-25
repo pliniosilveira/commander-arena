@@ -7,7 +7,7 @@ import { isPermanentType } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
 import { getObject, getSeat, objectsInZone, opponentsOf } from '../state/ops';
 import type { ChosenTarget, CoinTally, GameState, ThisWayCounts } from '../state/types';
-import { resolutionCount } from './action-taken';
+import { activationCount, resolutionCount } from './action-taken';
 import { amountOf, playerStatOf, statOf, thisWayCount } from './amounts';
 import {
   attachedControlledByAnother,
@@ -363,6 +363,11 @@ export function evaluateCondition(
         )
       );
     }
+    case 'abilityActivatedTimes':
+      // Dragon Whelp (CR 602.2, 608.2c): the activations of this ability by this permanent this turn (`TurnLog.activated.counted`).
+      return state.resolution === null
+        ? false
+        : activationCount(state, state.resolution.object) >= condition.atLeast;
     case 'abilityResolvedTimes':
       // CR 608.2c (Galadriel group 1): how often this triggered ability has begun to resolve this turn, this resolution included (`TurnLog.resolved`).
       return state.resolution === null

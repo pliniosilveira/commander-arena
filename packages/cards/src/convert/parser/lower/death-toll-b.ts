@@ -6,7 +6,7 @@ import type { Effect } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { withoutZone } from '../rules/noun/phrases';
 import { amountArg, arg, type Effects, failure } from './clauses';
-import { lowerFilter } from './nouns';
+import { lowerFilter, playerSelectorOf } from './nouns';
 import type { LowerContext, Lowering } from './types';
 
 type RandomPick = Extract<Effect, { kind: 'chooseRandomFromGraveyard' }>;
@@ -84,8 +84,42 @@ const RETURN_RANDOM_GRAVEYARD_CARD_TO_HAND: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Choose a creature card at random from target opponent's graveyard. Put that card onto the battlefield under your control." (Tariel, Reckoner of Souls; CR 115.1, 608.2c, 110.2a): the
+ * engine's `chooseRandomFromGraveyard` of the target player's graveyard and a move of the card it picked (`moved`).
+ */
+const PUT_RANDOM_GRAVEYARD_CARD_OF_PLAYER: Lowering<IrClause, Effects> = {
+  head: 'putRandomGraveyardCardOfPlayer',
+  id: 'lower.put-random-graveyard-card-of-player',
+  needs: ['effect:chooseRandomFromGraveyard', 'effect:moveToZone', 'selector:moved'],
+  lower(clause, ctx) {
+    const player = arg(clause, 'player');
+    if (player?.kind !== 'noun') return failure(clause);
+    const named = playerSelectorOf(player, ctx);
+    if (!named.ok) return named;
+    if (named.value.kind !== 'target') return failure(clause);
+    const pick = randomPick(
+      {
+        ...clause,
+        args: { ...clause.args, count: { kind: 'number', value: 1, span: clause.span } },
+      },
+      ctx,
+    );
+    if (!pick.ok) return pick;
+    return {
+      ok: true,
+      value: [
+        { ...pick.value, player: named.value },
+        { kind: 'moveToZone', objects: { kind: 'moved' }, to: 'battlefield', controller: 'you' },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const DEATH_TOLL_B_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   CHOOSE_RANDOM_GRAVEYARD_CARD,
   RETURN_RANDOM_GRAVEYARD_CARDS,
   RETURN_RANDOM_GRAVEYARD_CARD_TO_HAND,
+  PUT_RANDOM_GRAVEYARD_CARD_OF_PLAYER,
 ];

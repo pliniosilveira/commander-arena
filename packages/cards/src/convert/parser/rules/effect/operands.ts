@@ -112,6 +112,8 @@ export const GRAVEYARD_OPERANDS = [
 
 /** The nouns an instruction that deals damage can name as the recipient: a target, any target, a player, a group. */
 export const DAMAGE_RECIPIENTS = [
+  // Radiance (Cleansing Beam), before `noun.any-target` and the plain targets, which would stop at "target creature".
+  'noun.target-and-color-sharers',
   'noun.any-target',
   // Special Move (CR 115.3): "any other target", not the target of the slot before it.
   'noun.any-other-target',

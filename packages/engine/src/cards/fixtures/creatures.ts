@@ -72,7 +72,7 @@ export const CREATURE_FIXTURES: readonly CardDefinition[] = [
     colorIdentity: ['W'],
     power: 4,
     toughness: 4,
-    oracleText: 'Flying, vigilance',
+    oracleText: 'Flying\nVigilance',
     abilities: [kw('flying'), kw('vigilance')],
   }),
   singleFace({

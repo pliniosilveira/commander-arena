@@ -1738,7 +1738,11 @@ export function answerResolutionEntersChosen(
           },
         ];
   // A token that is about to be created (nothing exists to point at): the instruction keeps the answer.
-  if (head?.kind === 'enterToken' && head.chosen === null && d.source === res.object) {
+  if (
+    head?.kind === 'enterToken' &&
+    (head.chosen === null || d.purpose === 'eachPlayerOption') &&
+    d.source === res.object
+  ) {
     const updated: Instruction = { ...head, chosen };
     return continueResolution(
       { ...state, pending: null, resolution: { ...res, queue: [updated, ...res.queue.slice(1)] } },

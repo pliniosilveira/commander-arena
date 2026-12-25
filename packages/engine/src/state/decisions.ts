@@ -6,6 +6,7 @@
  * UI and AI each implement a Record<DecisionKind, Handler>; the mapped type fails to compile when
  * a kind has no handler.
  */
+
 import type { CastAlternativeKind } from '../ast/features';
 import type { Cost, Keyword, TargetSpec, Trigger } from '../ast/types';
 import type { CardType, Color, PartyType } from '../characteristics';
@@ -22,6 +23,8 @@ export interface EntersSoFar {
   readonly paid?: boolean;
   readonly revealed?: ObjectId;
   readonly copy?: ObjectId | null;
+  /** What the players asked so far chose ("each player chooses war or peace"). */
+  readonly playerOptions?: Readonly<Record<SeatId, string>>;
 }
 
 interface DecisionBase {
@@ -1270,6 +1273,7 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'direction'
     // CR 614.12a (Bitter Feud): "As this enters, choose two players": the options are `seat:<a>+seat:<b>`, each pair of players still in the game once.
     | 'twoPlayers'
+    | 'eachPlayerOption'
     // CR 106.1b, 605.1a (Spectral Searchlight): the player a mana ability gives its mana to chooses its color: the options are `W`, `U`, `B`, `R`, `G`; `source` is the permanent with the ability, whose controller has priority again after.
     | 'manaColor'
     | 'option'

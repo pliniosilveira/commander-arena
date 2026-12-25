@@ -733,6 +733,7 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
           'opponentControl',
           'direction',
           'twoPlayers',
+          'eachPlayerOption',
         ])
       ) {
         issue(out, `${path}.what`, `unknown choice ${JSON.stringify(r.what)}`);
@@ -1887,6 +1888,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'castAsThoughFlash':
     case 'spellsCantBeCountered':
     case 'opponentsCantCastSpells':
+    case 'opponentsCantAttack':
     case 'playersCantCastSpells':
     case 'castLimitPerTurn':
       checkArtifactsStatic(s, path, out);

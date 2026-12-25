@@ -563,6 +563,8 @@ export const TRIGGER_ATTACKS_YOU = defineRule<IrTrigger>({
     'a nontoken creature attacks you',
     'a creature attacks one of your opponents',
     'a creature attacks one of your opponents or a planeswalker an opponent controls',
+    // Kaalia of the Vast (CR 508.1b): the same as "one of your opponents", a player and not a planeswalker.
+    '~ attacks an opponent',
     '~ attacks a player',
     'a creature you control attacks a player',
     // Namor: the player attacked has more life than you.
@@ -572,6 +574,8 @@ export const TRIGGER_ATTACKS_YOU = defineRule<IrTrigger>({
   ],
   rejects: [
     '~ attacks a player and',
+    '~ attacks an opponent with the most life',
+    '~ attacks an opponent or a planeswalker they control',
     '~ attacks a players',
     '~ attacks a player or',
     'a creature attacks one of your opponent',
@@ -627,6 +631,11 @@ export const TRIGGER_ATTACKS_YOU = defineRule<IrTrigger>({
         // CR 508.1b, 508.6, 603.2 (Calculating Lich): a creature declared as attacking one of the controller's opponents as a player.
         map(
           pattern(/ attacks one of your opponents(?![\p{L}\p{N}'’]| (?:and|or)(?![\p{L}\p{N}]))/iu),
+          () => 'opponent' as const,
+        ),
+        // Kaalia of the Vast (CR 508.1b): "attacks an opponent"; a rider ("with the most life") is not read.
+        map(
+          pattern(/ attacks an opponent(?![\p{L}\p{N}'’]| (?:and|or|who|with)(?![\p{L}\p{N}]))/iu),
           () => 'opponent' as const,
         ),
       ),

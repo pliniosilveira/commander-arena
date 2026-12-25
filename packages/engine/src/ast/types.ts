@@ -2147,6 +2147,11 @@ export interface ObjectFilter {
    * in this resolution. Matches nothing without either choice.
    */
   readonly chosenType?: true;
+  /**
+   * "Creatures controlled by players who chose war" (CR 607.2d): the controller of the object is a player who chose this name of those the source's "each player chooses" asked
+   * (`GameObject.chosen.playerOptions`). A source that asked nothing matches nothing.
+   */
+  readonly controllerChose?: string;
   /** "Aren't of the chosen type" after a creature-type choice made as an effect resolves (D-566). */
   readonly notChosenType?: true;
   /**
@@ -2553,6 +2558,12 @@ export type ObjectSelector =
        * resolves, with the targets: a reference that names nothing adds nothing.
        */
       readonly plus?: ObjectRef;
+      /**
+       * Radiance, "target creature and each other creature that shares a color with it" (Cleansing Beam, Bathe in Light; CR 105.1, 105.2c, 608.2c): only the objects the filter matches that
+       * share a color with what this reference names, read as the effect resolves (a colorless object shares none). Written with `plus` naming the same object, which is affected
+       * whether or not it has a color. A reference that names nothing matches nothing.
+       */
+      readonly sharingColorWith?: ObjectRef;
     };
 
 export type PlayerSelector =
@@ -5622,6 +5633,8 @@ export type Effect =
       readonly kind: 'chooseRandomFromGraveyard';
       readonly count: number;
       readonly filter?: ObjectFilter;
+      /** "From target opponent's graveyard" (Tariel, Reckoner of Souls, CR 608.2c): the player whose graveyard is picked from, the one player of a target slot. Left out: the controller. */
+      readonly player?: Extract<PlayerSelector, { readonly kind: 'target' }>;
     }
   /**
    * "Return two of them at random to the battlefield and put the other on the bottom of your library" (CR 608.2c, 608.2b, 401.4; Sinister Waltz): of the objects `objects` names (the
@@ -5999,6 +6012,11 @@ export type Effect =
        */
       readonly asReturned?: true;
       readonly thatPlayerOrTheirPlaneswalkers?: true;
+      /**
+       * "... tapped and attacking that opponent" (Kaalia of the Vast, CR 508.4, 508.4a): the creature attacks the one player the trigger's declaration attacked (never a planeswalker), whatever
+       * the source attacks now; if that player has left the game, it is not attacking. Only in a triggered ability about one attacked player.
+       */
+      readonly attacked?: 'triggerAttackedPlayer';
       /**
        * "Choose a player or planeswalker that opponent is attacking. ~ is attacking that player or planeswalker" (Tahngarth, First Mate, CR 508.4, 506.4): with `objects` `this`, the permanent
        * with the ability, which an earlier effect of the sequence gave to the attacking player, starts attacking. The candidates are the players, and the planeswalkers, that a creature of
@@ -13222,6 +13240,12 @@ export type Condition =
    */
   | { readonly kind: 'abilityResolvedTimes'; readonly times: number }
   /**
+   * "If this ability has been activated four or more times this turn" (Dragon Whelp; CR 608.2c, 602.2): the activations of the activated ability this effect belongs
+   * to by the same permanent this turn, this one included, are at least `atLeast`. An activation counts as it is made, resolved or not (`TurnLog.activated`); read as the
+   * instruction comes up. Only in a `conditional` effect of an activated ability (`validateCard`).
+   */
+  | { readonly kind: 'abilityActivatedTimes'; readonly atLeast: number }
+  /**
    * "If you chose a creature other than ~ as your Ring-bearer" (Galadriel group 1, Galadriel of Lothlorien; CR 701.54a, 701.54d): the creature the Ring tempted its
    * controller to choose, the event of this `ringTempted` trigger, is a creature (the player chose one: with no creature to choose nothing was chosen) and, with `other`,
    * is not the permanent with this ability. Read as the ability triggers and again as it resolves (CR 603.4), from the choice of that tempting. Only the intervening "if"
@@ -14110,8 +14134,11 @@ export type Replacement =
         | 'secretOpponent'
         | 'opponentControl'
         | 'direction'
-        | 'twoPlayers';
+        | 'twoPlayers'
+        | 'eachPlayerOption';
       /**
+       * `eachPlayerOption` ("As this creature enters, each player chooses war or peace", Archangel of Strife, CR 614.12a, 101.4, 607.2d): every player still in the game, the active player
+       * first and then in turn order, chooses one of `options`; the answers are kept as `GameObject.chosen.playerOptions` and read by the filter `controllerChose`.
        * `twoPlayers` ("As this enchantment enters, choose two players", Bitter Feud, CR 614.12a, 607.2d): the controller chooses two different players still in the game, the controller
        * may be one of them; kept as `GameObject.chosen.players` and read by the `damageDouble` of `recipients` `betweenChosenPlayers`.
        * `direction` ("As this creature enters, choose left or right", Pramikon, Sky Rampart, CR 614.12a, 101.4): the answer is `left` or `right`, kept as `GameObject.chosen.direction` and
@@ -16281,7 +16308,12 @@ export type StaticEffect =
    * ("Any player may pay {2} for that player to ignore this effect until end of turn.", Leonin Arbiter) each player may take the special action of paying it (CR 116.2d) to ignore this
    * ability of this permanent until end of turn; each permanent is paid for separately. `ignore` is mana costs only. No condition.
    */
-  | { readonly kind: 'cantSearchLibraries'; readonly ignore?: readonly Cost[] }
+  | {
+      readonly kind: 'cantSearchLibraries';
+      readonly ignore?: readonly Cost[];
+      /** "Your opponents can't search libraries." (Stranglehold, CR 102.2): only the opponents of the controller are locked; left out, every player is. */
+      readonly opponents?: true;
+    }
   /**
    * "You control your opponents while they're searching their libraries." (Opposition Agent, CR 723.2, 723.5, 604.1): while an opponent of the permanent's controller searches their
    * own library, its controller makes the choices of the search (which cards are found); the searcher keeps the "may search" question asked before the search begins. Only that
@@ -16842,7 +16874,18 @@ export type StaticEffect =
        * any player's turn. Left out, it holds at all times.
        */
       readonly during?: 'combat';
+      /**
+       * "Each opponent who attacked with a creature this turn can't cast spells." (Angelic Arbiter, CR 101.2, 508.1): only an opponent who declared an attacker this turn
+       * (`turnLog.attackedWith`, whether or not the permanent was on the battlefield then) is stopped. Left out, every opponent is.
+       */
+      readonly casters?: 'attackedThisTurn';
     }
+  /**
+   * "Each opponent who cast a spell this turn can't attack with creatures." (Angelic Arbiter, CR 101.2, 508.1c): while the permanent has the ability, no creature an
+   * opponent of its controller controls can be declared as an attacker once that player has cast a spell this turn (a spell countered or cast before the permanent
+   * entered counts). Read where the attackers are declared (`rules/attack-bans.ts`). No condition.
+   */
+  | { readonly kind: 'opponentsCantAttack'; readonly who: 'castSpellThisTurn' }
   /**
    * "Players can't cast spells of the chosen type." (Archon of Valor's Reach, CR 101.2, 601.2, 604.1, 607.2d): while the permanent has the ability, no player at all, its controller
    * included, can cast a spell that `spells` describes (the spell as it is on the stack, CR 601.2a; the filter names no zone and no controller), by any means. With `chosenCardType`
@@ -16852,6 +16895,8 @@ export type StaticEffect =
   | {
       readonly kind: 'playersCantCastSpells';
       readonly spells: ObjectFilter;
+      /** "Players can't cast spells during combat." (Basandra, Battle Seraph, CR 500.1, 506.1): as `opponentsCantCastSpells`. Left out, at all times. */
+      readonly during?: 'combat';
     }
   /**
    * "Each player can't cast more than one noncreature spell each turn." (Deafening Silence, CR 101.2, 601.2, 604.1): while the permanent has the ability, no player (each

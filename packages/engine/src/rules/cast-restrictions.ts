@@ -38,6 +38,10 @@ export function withAnnouncedX(spell: GameObject, x: number): GameObject {
   return { ...spell, stack: { ...stack, x } };
 }
 
+/** CR 508.1: whether `seat` has declared an attacker this turn. */
+const attackedThisTurn = (state: GameState, seat: SeatId): boolean =>
+  state.turnLog.attackedWith.some((a) => a.seat === seat);
+
 /**
  * CR 101.2, 604.1, 601.2 (D-282): whether a static ability `opponentsCantCastSpells` of a permanent that `seat` does not control, or a static ability `playersCantCastSpells` of any
  * permanent (Archon of Valor's Reach: "Players can't cast spells of the chosen type", the controller of the permanent too), describes `spell`, as it would be on the stack with `x`
@@ -64,10 +68,16 @@ function forbiddenBySpellFilter(
       // The opponents' kind is for an opponent of the controller only; the players' kind is for everyone (CR 101.2).
       if (effect.kind === 'opponentsCantCastSpells') {
         // CR 500.1, 506.1 (Marisi): "during combat" is the combat phase of any turn.
-        if (isCasterOwn || (effect.during === 'combat' && state.turn.phase !== 'combat')) continue;
+        if (
+          isCasterOwn ||
+          (effect.casters === 'attackedThisTurn' && !attackedThisTurn(state, seat))
+        )
+          continue;
       } else if (effect.kind !== 'playersCantCastSpells') {
         continue;
       }
+      // CR 500.1, 506.1 (Marisi, Basandra): "during combat" is the combat phase of any turn.
+      if (effect.during === 'combat' && state.turn.phase !== 'combat') continue;
       if (a.condition !== undefined && !staticConditionHolds(state, a.condition, obj)) continue;
       described ??= withAnnouncedX(spell, x);
       if (

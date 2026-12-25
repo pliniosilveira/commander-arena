@@ -1367,6 +1367,12 @@ export function checkFilter(
     if (f[key] !== undefined && f[key] !== true)
       issue(out, `${path}.${key}`, `${key} must be true`);
   }
+  if (
+    f.controllerChose !== undefined &&
+    (typeof f.controllerChose !== 'string' || f.controllerChose === '')
+  ) {
+    issue(out, `${path}.controllerChose`, 'controllerChose is the name a player chose');
+  }
   if (f.anyOf !== undefined) {
     if (!Array.isArray(f.anyOf) || f.anyOf.length === 0) {
       // An empty disjunction matches nothing, so a target slot that uses it could never be filled.
@@ -2996,6 +3002,10 @@ export function checkObjectSelector(
     }
     // CR 608.2c: "the target and all tokens ... with the same name": the object the effect names besides the filter's.
     if (each.plus !== undefined) checkRef(each.plus, 'object', `${path}.plus`, scope, out);
+    // Radiance (CR 105.1): the object whose colors are shared is named by the effect, a target or an object of the resolution.
+    if (each.sharingColorWith !== undefined) {
+      checkRef(each.sharingColorWith, 'object', `${path}.sharingColorWith`, scope, out);
+    }
     return;
   }
   checkRef(sel as ObjectRef, expect, path, scope, out);
@@ -7703,6 +7713,13 @@ export function checkCondition(
         issue(out, `${path}.other`, 'other must be true when present');
       }
       break;
+    case 'abilityActivatedTimes':
+      issue(
+        out,
+        path,
+        'abilityActivatedTimes counts the activations of an activated ability: it is only valid in a conditional effect of one',
+      );
+      break;
     case 'abilityResolvedTimes':
       issue(
         out,
@@ -9794,6 +9811,18 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
         );
       }
       checkCondition(c, path, out);
+      break;
+    case 'abilityActivatedTimes':
+      if (scope.activatedAbility !== true) {
+        issue(
+          out,
+          path,
+          'abilityActivatedTimes is only valid in the effect of an activated ability',
+        );
+      }
+      if (!isCount(c.atLeast) || c.atLeast < 1) {
+        issue(out, `${path}.atLeast`, 'atLeast is a whole number from 1');
+      }
       break;
     case 'abilityResolvedTimes':
       // Galadriel group 1 (CR 608.2c): "if this is the second time this ability has resolved this turn": a whole number from 1, in the effect of a triggered ability.
@@ -15758,6 +15787,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 608.2c (Death Toll deck group B): one or more cards of the controller's graveyard, described by a filter of cards.
       if (!Number.isSafeInteger(e.count) || e.count < 1) {
         issue(out, `${path}.count`, 'count is a whole number of one or more');
+      }
+      if (e.player !== undefined) {
+        if (kindOf(e.player) !== 'target') {
+          issue(out, `${path}.player`, "the graveyard is a target player's: 'target'");
+        } else {
+          checkPlayerSelector(e.player, `${path}.player`, scope, out);
+        }
       }
       if (e.filter !== undefined) {
         checkFilter(e.filter, `${path}.filter`, out);

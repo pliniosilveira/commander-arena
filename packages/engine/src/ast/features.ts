@@ -2301,6 +2301,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'notChosenType',
     'chosenColor',
     'chosenPlaneswalkerType',
+    // CR 607.2d (Archangel of Strife): `ObjectFilter.controllerChose` and `asEntersChoose` of `eachPlayerOption`.
+    'controllerChose',
     // CR 205.2a, 607.2d (Cloud Key): `ObjectFilter.chosenCardType` and `asEntersChoose` of `cardType` among listed `options`.
     'chosenCardType',
     // CR 201.4, 608.2d (Predict, Conundrum Sphinx): `ObjectFilter.chosenName`, the card name the player chose while the effect resolves.
@@ -2421,6 +2423,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'sameNameAsSource',
     // CR 608.2c (Legions to Ashes): `each.plus`, the target besides the tokens with its name.
     'eachPlus',
+    // Radiance (CR 105.1): `each.sharingColorWith`, the creatures sharing a color with the target.
+    'eachSharingColor',
     // D-131: `ObjectFilter.attackingYou` ("creatures attacking you"), several players at once ("you and target
     // opponent", `all`) and a creature that deals the damage (`dealDamage.from`, a "bite").
     'attackingYou',
@@ -2794,6 +2798,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackedPlayerHasDesignation',
     // Galadriel group 1: "if this is the second time this ability has resolved this turn", "if you chose a creature other than ~ as your Ring-bearer".
     'abilityResolvedTimes',
+    'abilityActivatedTimes',
     'ringBearerChosen',
     'ownTurnNumber',
     'sameNameAtLeast',
@@ -3148,6 +3153,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // D-179: "Your opponents can't cast spells during your turn."
     'opponentsCantCastOnYourTurn',
     // D-282: "Your opponents can't cast spells with mana value 3 or less."
+    'opponentsCantAttack',
     'opponentsCantCastSpells',
     // CR 101.2, 607.2d (Archon of Valor's Reach): "Players can't cast spells of the chosen type."
     'playersCantCastSpells',
@@ -4629,6 +4635,8 @@ export const SELECTOR_KINDS = [
   'notChosenType',
   'chosenColor',
   'chosenPlaneswalkerType',
+  /** "Creatures controlled by players who chose war" (CR 607.2d, Archangel of Strife): the engine's `ObjectFilter.controllerChose` and the per-player choice. */
+  'controllerChose',
   /** "Spells you cast of the chosen type" (CR 205.2a, 607.2d, Cloud Key): the engine's `ObjectFilter.chosenCardType`, and a choice among some card types. */
   'chosenCardType',
   /** "A card with the chosen name" (CR 201.4, 608.2d, Predict, Conundrum Sphinx): the engine's `ObjectFilter.chosenName`. */
@@ -4755,6 +4763,8 @@ export const SELECTOR_KINDS = [
   'sameNameAsSource',
   /** "Target permanent and all tokens ... with the same name as that permanent" (CR 608.2c): the engine's `each.plus`. */
   'eachPlus',
+  /** "Target creature and each other creature that shares a color with it" (radiance, CR 105.1): the engine's `each.sharingColorWith`. */
+  'eachSharingColor',
   /** "Creatures attacking you" (CR 508.1b, D-131): the engine's `ObjectFilter.attackingYou`. */
   'attackingYou',
   /** "Creatures attacking your opponents and/or planeswalkers they control" (D-218): the engine's `ObjectFilter.attackingOpponents`. */
@@ -5147,6 +5157,8 @@ export const CONDITION_KINDS = [
   'attackedPlayerHasDesignation',
   /** "If this is the second time this ability has resolved this turn" (CR 608.2c, Galadriel group 1): the engine's `abilityResolvedTimes`. */
   'abilityResolvedTimes',
+  /** "If this ability has been activated four or more times this turn" (CR 608.2c, Dragon Whelp): the engine's `abilityActivatedTimes`. */
+  'abilityActivatedTimes',
   /** "If you chose a creature other than ~ as your Ring-bearer" (CR 701.54a, Galadriel group 1): the engine's `ringBearerChosen`. */
   'ringBearerChosen',
   /** "During your first, second, or third turn of the game" (CR 500.1, D-149): the engine's `ownTurnNumber`. */
@@ -5494,6 +5506,8 @@ export const STATIC_KINDS = [
   'opponentsCantCastOnYourTurn',
   /** "Your opponents can't cast spells with mana value 3 or less" (CR 101.2, D-282): the engine's `opponentsCantCastSpells`. */
   'opponentsCantCastSpells',
+  /** "Each opponent who cast a spell this turn can't attack with creatures" (CR 101.2, 508.1c, Angelic Arbiter): the engine's `opponentsCantAttack`. */
+  'opponentsCantAttack',
   /** "Players can't cast spells of the chosen type" (CR 101.2, 607.2d, Archon of Valor's Reach): the engine's `playersCantCastSpells`. */
   'playersCantCastSpells',
   /** "Each player can't cast more than one noncreature spell each turn" (CR 101.2, Deafening Silence): the engine's `castLimitPerTurn`. */

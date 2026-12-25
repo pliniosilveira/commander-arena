@@ -174,6 +174,7 @@ export interface IrNoun extends IrNode {
     | 'eachControllerOfThose' // "each opponent who controls one or more of those permanents" (Sudden Salvation, CR 109.4): the players who control one of the permanents the effect before it moved
     | 'eachPlayerControlling' // "each player who controls a creature with power 4 or greater" (CR 102.1): the players with a battlefield permanent like `of`
     | 'selfAndEnchanted' // "~ and enchanted creature" (a bestow card, CR 702.103): the permanent and the creature it is attached to
+    | 'targetAndColorSharers' // "target creature and each other creature that shares a color with it" (radiance, CR 105.1)
     | 'selfAndGroup' // "~ and land creatures you control" (Sylvan Advocate, CR 611.3a): the permanent itself and the group the filter names
     | 'pair' // "each of those creatures" (D-286, CR 702.95b): the permanent and the creature it is paired with
     | 'graveyardedThisWay' // "each permanent put into a graveyard this way" (Terastodon, CR 608.2c): what the destroy effects before it put into graveyards
@@ -413,6 +414,8 @@ export interface IrFilter {
    * creature type or the color that the source of the ability chose as it entered.
    */
   readonly chosen?: 'type' | 'color';
+  /** "Controlled by players who chose war" (CR 607.2d, Archangel of Strife). */
+  readonly controllerChose?: string;
   /** "aren't of the chosen type" after a resolving creature-type choice (D-566). */
   readonly notChosenType?: true;
   readonly stackKind?:
@@ -1382,6 +1385,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'xExactly'; readonly value: number }
     // "this is the second time this ability has resolved this turn" (Galadriel deck group 1, CR 608.2c): the resolutions of the triggered ability, this one included
     | { readonly kind: 'abilityResolvedTimes'; readonly times: number }
+    // "this ability has been activated four or more times this turn" (Dragon Whelp, CR 602.2, 608.2c)
+    | { readonly kind: 'abilityActivatedTimes'; readonly atLeast: number }
     // "you chose a creature other than ~ as your Ring-bearer" (Galadriel deck group 1, CR 701.54a): the creature the Ring tempted the controller to choose, not the permanent itself
     | { readonly kind: 'ringBearerChosen' }
     // "it isn't being declared as an attacker" (Hylda deck group 1, D-510, CR 508.1f): part of the event of "becomes tapped", read by the trigger's lowering
@@ -2418,6 +2423,7 @@ export interface IrChoiceArg extends IrNode {
     | 'creatureType'
     | 'color'
     | 'option'
+    | 'eachPlayerOption'
     | 'cardType'
     | 'planeswalkerType'
     | 'lifePaid'
@@ -3484,12 +3490,18 @@ export type IrStaticEffect =
       readonly spells: IrFilter;
       /** "during combat" (Marisi, Breaker of the Coil, CR 500.1): only in the combat phase of any turn. */
       readonly during?: 'combat';
+      /** "Each opponent who attacked with a creature this turn" (Angelic Arbiter, CR 508.1): only those opponents. */
+      readonly casters?: 'attackedThisTurn';
     }
+  /** "Each opponent who cast a spell this turn can't attack with creatures." (Angelic Arbiter, CR 101.2, 508.1c). The subject is `you`. */
+  | { readonly kind: 'opponentsCantAttack'; readonly who: 'castSpellThisTurn' }
   /**
    * "Players can't cast spells of the chosen type." (Archon of Valor's Reach, CR 101.2, 601.2, 607.2d). The subject is `each player`. `chosenCardType`: the spells are those of the card type
    * the permanent chose as it entered (`asEntersChoose` of `cardType`); no other description of the spells is read.
    */
   | { readonly kind: 'playersCantCastSpells'; readonly chosenCardType: true }
+  /** "Players can't cast spells during combat." (Basandra, Battle Seraph, CR 500.1, 506.1): every spell, in the combat phase of any turn. */
+  | { readonly kind: 'playersCantCastSpells'; readonly during: 'combat' }
   /**
    * "Each player can't cast more than one noncreature spell each turn." (Deafening Silence, CR 101.2, 601.2). The subject is `each player`. `notOfTypes` are the card types the
    * limited spells do not have ("noncreature"), `max` the number of them a player may cast in a turn.
@@ -3825,7 +3837,12 @@ export type IrStaticEffect =
   /** "If an opponent would search a library, that player searches the top four cards of that library instead." (Aven Mindcensor, CR 701.23): the number of cards. */
   | { readonly kind: 'opponentSearchTopOnly'; readonly count: number }
   /** "Players can't search libraries. Any player may pay {2} for that player to ignore this effect until end of turn." (Leonin Arbiter, CR 116.2d): `ignore` is the mana symbols, absent with no such sentence. */
-  | { readonly kind: 'cantSearchLibraries'; readonly ignore?: readonly string[] }
+  | {
+      readonly kind: 'cantSearchLibraries';
+      readonly ignore?: readonly string[];
+      /** "Your opponents can't search libraries." (Stranglehold): only the opponents of the controller. */
+      readonly opponents?: true;
+    }
   /** "You control your opponents while they're searching their libraries." (Opposition Agent, CR 723.2, 723.5). */
   | { readonly kind: 'controlOpponentsSearching' }
   /** "While an opponent is searching their library, they exile each card they find. You may play those cards for as long as they remain exiled, and you may spend mana as though it were mana of any color to cast them." (Opposition Agent, CR 701.23, 609.4b). */

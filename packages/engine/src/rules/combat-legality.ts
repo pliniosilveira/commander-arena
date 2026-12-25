@@ -14,7 +14,7 @@ import type { ObjectId, SeatId } from '../ids';
 import type { AttackTarget } from '../state/combat-types';
 import { getObject } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
-import { withoutBannedTargets } from './attack-bans';
+import { attackForbiddenByOpponents, withoutBannedTargets } from './attack-bans';
 import {
   maxObeyed,
   mustAttackWithOne,
@@ -50,6 +50,8 @@ export function canAttack(state: GameState, obj: GameObject, seat: SeatId): bool
   if (hasKeyword(state, obj, 'defender') && !mayAttackDespiteDefender(state, obj)) return false;
   // D-145: "can't attack" (a static ability, a `restrict` effect, "unless you control ...").
   if (hasRestriction(state, obj, 'cantAttack')) return false;
+  // CR 101.2 (Angelic Arbiter): "Each opponent who cast a spell this turn can't attack with creatures".
+  if (attackForbiddenByOpponents(state, seat)) return false;
   return !isSummoningSick(state, obj);
 }
 

@@ -539,6 +539,16 @@ export function checkInvariants(state: GameState): string[] {
       ) {
         problems.push(`${id} chose player ${player}, which it cannot have`);
       }
+      // CR 607.2d: what each player chose is of a seat of the game, and only a card that asks every player has it.
+      if (
+        obj.chosen.playerOptions !== undefined &&
+        (!kinds.has('eachPlayerOption') ||
+          Object.keys(obj.chosen.playerOptions).some(
+            (seat) => !state.seats.some((s) => String(s.id) === seat),
+          ))
+      ) {
+        problems.push(`${id} has players' choices it cannot have`);
+      }
       // CR 119.4: the life paid as it entered is a whole number, and only a card that asks to pay life has one.
       if (
         lifePaid !== undefined &&

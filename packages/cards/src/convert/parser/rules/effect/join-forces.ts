@@ -1,5 +1,5 @@
 /**
- * Join forces (an ability word, CR 207.2c): "Starting with you, each player may pay any amount of mana." (Minds Aglow, Shared Trauma). The sentence after it says what the
+ * Join forces (an ability word, CR 207.2c): "Starting with you, each player may pay any amount of mana." (Minds Aglow, Shared Trauma) and "each player starting with you may pay ..." (Mana-Charged Dragon). The sentence after it says what the
  * total buys ("..., where X is the total amount of mana paid this way"), and the lowering of the sentences reads the two as one engine `payTogether`.
  */
 import { pattern } from '../../combinators';
@@ -11,9 +11,13 @@ const RULE = 'effect.join-forces';
 export const EFFECT_JOIN_FORCES = defineRule<Clauses>({
   id: RULE,
   family: 'effect',
-  leading: ['starting'],
+  leading: ['starting', 'each'],
   cites: ['CR 207.2c (Text Box)', 'CR 118.1 (Costs)', 'CR 608.2c (Resolving Spells and Abilities)'],
-  examples: ['starting with you, each player may pay any amount of mana'],
+  examples: [
+    'starting with you, each player may pay any amount of mana',
+    // Mana-Charged Dragon: the same offer with the start said after the players.
+    'each player starting with you may pay any amount of mana',
+  ],
   rejects: [
     'starting with you, each player may pay {1}',
     'starting with you, each player may pay any amount of life',
@@ -21,10 +25,12 @@ export const EFFECT_JOIN_FORCES = defineRule<Clauses>({
     'starting with the next opponent, each player may pay any amount of mana',
     'each player may pay any amount of mana',
     'starting with you, each player pays any amount of mana',
+    'each player starting with the next opponent may pay any amount of mana',
+    'each opponent starting with you may pay any amount of mana',
   ],
   parse: (ctx, pos) => {
     const r = pattern(
-      /starting with you, each player may pay any amount of mana(?![\p{L}\p{N}])/iu,
+      /(?:starting with you, each player|each player starting with you) may pay any amount of mana(?![\p{L}\p{N}])/iu,
     )(ctx, pos);
     if (!r.ok) return r;
     return {

@@ -24,7 +24,8 @@ export type ChoiceKind =
   | 'secretOpponent'
   | 'opponentControl'
   | 'direction'
-  | 'twoPlayers';
+  | 'twoPlayers'
+  | 'eachPlayerOption';
 
 /** The answers of "choose left or right" (CR 101.4), in the order the legal actions follow. */
 export const DIRECTIONS: readonly string[] = ['left', 'right'];
@@ -125,6 +126,7 @@ export function optionsFor(
   if (what === 'planeswalkerType') return PLANESWALKER_TYPES;
   // Issue 184: "choose a color other than blue" leaves that color out.
   if (what === 'color') return COLORS.filter((c) => c !== except);
+  if (what === 'eachPlayerOption') return named;
   return what === 'creatureType' ? CREATURE_TYPES : what === 'option' ? named : COLORS;
 }
 
@@ -143,6 +145,8 @@ export function chosenFromOption(
   named: readonly string[] = [],
 ): ChosenValues | null {
   if (what === 'option') return named.includes(option) ? { option } : null;
+  // "Each player chooses war or peace": one player's answer, which `withPlayerOption` adds to the answers before it.
+  if (what === 'eachPlayerOption') return named.includes(option) ? { option } : null;
   // CR 101.4: "choose left or right": one of the two directions.
   if (what === 'direction')
     return option === 'left' || option === 'right' ? { direction: option } : null;

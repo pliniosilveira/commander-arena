@@ -208,11 +208,13 @@ export function checkDelayedTrigger(
     // Depthshaker Titan (CR 603.7c): "Sacrifice them at the beginning of the next end step" after "any number of target ... become ...": the targets of the spell or ability (the slot is
     // checked where the effect is, as any `target` selector is).
     const ofTarget = kindOf(sacrifice.objects) === 'target';
-    if (!ofTarget && (!exiledAvailable || kindOf(sacrifice.objects) !== 'moved')) {
+    // Dragon Whelp (CR 603.7c): "sacrifice this creature at the beginning of the next end step": the source itself, bound as the ability is created.
+    const ofItself = kindOf(sacrifice.objects) === 'this';
+    if (!ofTarget && !ofItself && (!exiledAvailable || kindOf(sacrifice.objects) !== 'moved')) {
       issue(
         out,
         `${path}.effect.objects`,
-        "a delayed sacrifice names the objects an effect before it made: 'moved' after a token is created, or the targets of the ability",
+        "a delayed sacrifice names the source, the objects an effect before it made ('moved' after a token is created) or the targets of the ability",
       );
     }
     // Cauldron Dance (CR 603.7c, 701.21a): "Its controller sacrifices it at the beginning of the next end step": `byController` of what was put (`moved`).

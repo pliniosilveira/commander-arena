@@ -172,7 +172,7 @@ describe('a delayed sacrifice of the targets of the ability (CR 603.7c)', () => 
           onEnters({
             kind: 'delayedTrigger',
             at: { step: 'endStep', whose: 'each' },
-            effect: { kind: 'sacrifice', objects: { kind: 'this' } },
+            effect: { kind: 'sacrifice', objects: { kind: 'triggerSubject' } },
           }),
         ]),
       ).length,

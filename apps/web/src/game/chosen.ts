@@ -33,6 +33,7 @@ export function optionText(
     | 'opponentControl'
     | 'direction'
     | 'twoPlayers'
+    | 'eachPlayerOption'
     | 'attackTarget'
     | 'assignOpponent'
     | 'clashOpponent'
@@ -118,6 +119,7 @@ export function purposeNoun(
     | 'opponentControl'
     | 'direction'
     | 'twoPlayers'
+    | 'eachPlayerOption'
     | 'attackTarget'
     | 'assignOpponent'
     | 'clashOpponent'
@@ -177,7 +179,8 @@ export function purposeNoun(
   if (purpose === 'standIn') return 'player to make the choice';
   if (purpose === 'dungeonRoom') return 'room';
   if (purpose === 'dungeon') return 'dungeon';
-  if (purpose === 'option' || purpose === 'effect') return 'option';
+  if (purpose === 'option' || purpose === 'eachPlayerOption' || purpose === 'effect')
+    return 'option';
   if (purpose === 'cardType') return 'card type';
   if (purpose === 'planeswalkerType') return 'planeswalker type';
   if (purpose === 'lifePaid') return 'amount of life to pay';
@@ -233,6 +236,17 @@ export function chosenLabel(object: Pick<ObjectView, 'chosen'>): ChosenLabel | n
       short: chosen.option,
       title: `Chosen option: ${chosen.option}`,
       heading: 'Chosen option',
+    };
+  }
+  // CR 614.12a, 607.2d (Archangel of Strife): what each player chose, by seat.
+  if (chosen.playerOptions !== undefined) {
+    const each = Object.entries(chosen.playerOptions)
+      .map(([seat, option]) => `player ${Number(seat) + 1}: ${option}`)
+      .join(', ');
+    return {
+      short: each,
+      title: `Chosen by each player: ${each}`,
+      heading: 'Chosen by each player',
     };
   }
   // CR 614.12a, 607.2d (Sewer Nemesis): "choose a player", a seat (the web numbers the players from 1).

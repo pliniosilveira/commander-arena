@@ -248,7 +248,7 @@ import { FLORIAN_EFFECT_RULES } from './florian';
 import { FOOD_D_EFFECT_RULES } from './food-d';
 import { FORETELL_EXILE_EFFECT_RULES } from './foretell-exile';
 import { FRIEND_OR_FOE_EFFECT_RULES } from './friend-or-foe';
-import { GAIN_RULES } from './gain';
+import { EFFECT_CHOOSE_COLOR_GAIN_PROTECTION, GAIN_RULES } from './gain';
 import { GAIN_ABILITY_TRAILING_EFFECT_RULES } from './gain-ability-trailing';
 import { GAIN_CANT_BE_BLOCKED_HASTE_EFFECT_RULES } from './gain-cant-be-blocked-haste';
 import { GAIN_KEYWORD_ABILITY_EFFECT_RULES } from './gain-keyword-ability';
@@ -293,6 +293,7 @@ import { HATE_MIRAGE_EFFECT_RULES } from './hate-mirage';
 import { HAVE_DAMAGE_EFFECT_RULES } from './have-damage';
 import { HAVE_GROUP_BECOMES_RULES } from './have-group-becomes';
 import { HAVE_PUMP_OTHERS_EFFECT_RULES } from './have-pump-others';
+import { HEAVENLY_B_EFFECT_RULES } from './heavenly-b';
 import { HELD_BY_COUNTER_EFFECT_RULES } from './held-by-counter';
 import { HEXPROOF_LOSS_EFFECT_RULES } from './hexproof-loss';
 import { HOFRI_EFFECT_RULES } from './hofri';
@@ -466,6 +467,7 @@ import { QUANDRIX_G_EFFECT_RULES } from './quandrix-g';
 import { QUICK_DRAW_EFFECT_RULES, QUICK_DRAW_FIRST_EFFECT_RULES } from './quick-draw';
 import { RAMP_LANDS_EFFECT_RULES } from './ramp-lands';
 import { RANDOM_OPPONENT_DAMAGE_RULE, RANDOM_OPPONENT_EFFECT_RULES } from './random-opponent';
+import { RANDOM_OPPONENT_GRAVEYARD_EFFECT_RULES } from './random-opponent-graveyard';
 import { RANDOM_TAKEOVER_EFFECT_RULES } from './random-takeover';
 import { RECRUIT_EFFECT_RULES } from './recruit';
 import { RECURSION_EFFECT_RULES } from './recursion';
@@ -2459,6 +2461,7 @@ export const EFFECT_RULES = [
   ...PRISMARI_G1_EFFECT_RULES,
   ...PUT_END_STEP_EFFECT_RULES,
   ...HATE_MIRAGE_EFFECT_RULES,
+  ...HEAVENLY_B_EFFECT_RULES,
   ...SAHEELI_GIFTED_EFFECT_RULES,
   ...WILD_RICOCHET_EFFECT_RULES,
   // Kimahri, Valiant Guardian (CR 707.9b): "have ~ become a copy of that creature, except its name is ~ and it has vigilance and this ability".
@@ -3062,6 +3065,7 @@ export const EFFECT_RULES = [
   ...DANITHA_G1B_EFFECT_RULES,
   // Death Toll deck, group B: "choose a card at random in your graveyard", "return two creature cards at random from your graveyard to the battlefield".
   ...DEATH_TOLL_B_EFFECT_RULES,
+  ...RANDOM_OPPONENT_GRAVEYARD_EFFECT_RULES,
   EFFECT_RETURN_GREATEST_POWER_CARD_TO_HAND,
   // Issue 26 (D-411): "you may put a land card from among them into your hand" after a mill.
   ...DANITHA_G2_EFFECT_RULES,
@@ -3119,6 +3123,8 @@ export const EFFECT_RULES = [
   ...ADD_MANA_SACRIFICED_VALUE_EFFECT_RULES,
   EFFECT_ADD_MANA,
   // The sentence before "Add an amount of mana of that color equal to your devotion to that color" (Nykthos, Shrine to Nyx).
+  // Bathe in Light: the two sentences, before `effect.choose-color`, which reads the first alone.
+  EFFECT_CHOOSE_COLOR_GAIN_PROTECTION,
   EFFECT_CHOOSE_COLOR,
   EFFECT_CHOOSE_CREATURE_TYPE,
   // Before `effect.player` and `effect.draw`: "you draw a card" is a prefix of the delayed draw (stage P26).
