@@ -47,7 +47,13 @@ describe("Surveyor's Scope: players who control at least two more lands than you
     getView(g.state, 0).battlefield.filter((o) => o.name === 'Island').length;
 
   test('the players with two or more lands than you are counted, not those with one more', () => {
-    expect(found(run(1, 3, 2, 1))).toBe(1);
+    // Seat 1 is two ahead and seat 2 only one: X is 1, so two cards cannot be taken.
+    const g = build(1, 3, 2);
+    g.act(0).activate(NAME);
+    g.passAll();
+    expect(() => g.act(0).chooseCards('Island[0]', 'Island[1]')).toThrow();
+    g.act(0).chooseCards('Island[0]');
+    expect(found(g)).toBe(1);
   });
 
   test('both opponents far ahead: two basic lands', () => {
