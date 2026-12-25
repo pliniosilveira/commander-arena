@@ -35,6 +35,7 @@ interface Tally {
   surveil: number;
   reorder: number;
   bottom: number;
+  redraw: number;
   putOnTop: number;
   scried: number;
   surveiled: number;
@@ -54,6 +55,7 @@ const newTally = (): Tally => ({
   surveil: 0,
   reorder: 0,
   bottom: 0,
+  redraw: 0,
   putOnTop: 0,
   scried: 0,
   surveiled: 0,
@@ -152,7 +154,12 @@ function note(tally: Tally, casual: ReadonlySet<number>, step: StepInfo): void {
     }
 
     // CasualAgent short of lands keeps a land on top when one is on offer.
-    if (casual.has(seat) && d.purpose !== 'reorder' && d.purpose !== 'bottom') {
+    if (
+      casual.has(seat) &&
+      d.purpose !== 'reorder' &&
+      d.purpose !== 'bottom' &&
+      d.purpose !== 'redraw'
+    ) {
       const lands = before.battlefield.filter(
         (id) => before.objects[id]?.controller === seat && isLandCard(before, id),
       ).length;
