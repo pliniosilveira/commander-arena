@@ -1,6 +1,6 @@
 /**
  * The Settings screen, opened from the start screen: the game (free first mulligan), the opponent (built-in AI or
- * Claude), the account, the theme and the seed of the next game. The start screen reads the mulligan and the seed
+ * Claude), the account, the theme, the seed of the next game and the games kept for the AI (`GameHistoryCard`). The start screen reads the mulligan and the seed
  * when it opens again (`play-settings.ts`).
  */
 import { useState } from 'react';
@@ -8,6 +8,7 @@ import { ThemeToggle } from '../panels/ThemeToggle';
 import { useActions } from '../store-context';
 import { AccountCard } from './AccountCard';
 import { ClaudeEntry, OpponentChoice, useClaudeChoice } from './ClaudeEntry';
+import { GameHistoryCard } from './GameHistoryCard';
 import { parseSeed, randomSeed } from './menu-model';
 import { readFreeMulligan, readSeedText, storeFreeMulligan, storeSeedText } from './play-settings';
 import './screens.css';
@@ -91,6 +92,8 @@ export function SettingsScreen() {
           </span>
         </div>
       </section>
+
+      <GameHistoryCard />
     </main>
   );
 }
