@@ -62,6 +62,7 @@ import {
   PEACE_OFFERING_QUAD_JOINS,
   PEACE_OFFERING_TRIPLE_JOINS,
 } from './segment-peace-offering';
+import { POWER_HUNGRY_PAIR_JOINS } from './segment-power-hungry';
 import {
   CHOOSE_REDIRECT_DAMAGE_SPELL,
   PREVENT_REFLECT_PAIR_JOINS,
@@ -3469,6 +3470,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...SEIZE_CONTROL_PAIR_JOINS,
           ...SECRET_NUMBERS_PAIR_JOINS,
           ...REVEAL_UNTIL_PAIR_JOINS,
+          ...POWER_HUNGRY_PAIR_JOINS,
           ...AURA_TOKENS_EACH_PAIR_JOINS,
           ...REPEAT_UNLESS_PAIR_JOINS,
           ...KEYWORD_CARDS_PAIR_JOINS,

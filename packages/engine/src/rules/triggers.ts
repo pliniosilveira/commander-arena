@@ -738,6 +738,11 @@ function occurrences(
             },
           ]
         : [];
+    case 'ownShuffle':
+      // CR 603.2, 701.24 (Widespread Panic): the spell or ability that made the shuffle is controlled by the player who shuffled.
+      return event.kind === 'libraryShuffled' && event.by === event.seat
+        ? [{ subject: null, seat: event.seat, player: event.seat }]
+        : [];
     case 'scries':
       // CR 701.22 (D-513): the player who scried; the cards looked at are what the number of the trigger is.
       return event.kind === 'scried'
@@ -2380,6 +2385,8 @@ function matches(
       return false; // CR 113.6b: found from exile by `findLaterTriggers`, never matched on the battlefield
     case 'votingFinished':
       return true;
+    case 'ownShuffle':
+      return true; // Widespread Panic: the occurrence is only made for a shuffle its own spell or ability caused
     case 'cleanupStep':
       return true;
     default: {
@@ -2424,6 +2431,7 @@ function isRelevant(event: GameEvent): boolean {
       return true; // CR 615.6 (Selfless Squire): "whenever damage that would be dealt to you is prevented"
     case 'scried':
     case 'surveiled':
+    case 'libraryShuffled': // CR 701.24 (Widespread Panic): "causes its controller to shuffle their library"
     case 'dieRolled': // CR 706.2 (Galadriel group 3): "whenever you roll a die's highest natural result"
     case 'diceRolled': // CR 706.1 (Vrondiss): "whenever you roll one or more dice"
     case 'coinFlipped': // CR 705.2 (Setzer): "whenever you win a coin flip"

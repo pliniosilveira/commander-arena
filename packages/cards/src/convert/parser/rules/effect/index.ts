@@ -448,6 +448,7 @@ import { PLAYER_THREE_TOKENS_EFFECT_RULES } from './player-three-tokens';
 import { PLAYERS_PUT_FROM_HAND_EFFECT_RULES } from './players-put-from-hand';
 import { PLOTTED_EFFECT_RULES } from './plotted';
 import { POPULATE_EFFECT_RULES } from './populate';
+import { POWER_HUNGRY_EFFECT_RULES } from './power-hungry';
 import { PREPARE_EFFECT_RULES } from './prepare';
 import { PREVENT_RULES } from './prevent';
 import { PREVENT_CHOSEN_COLOR_EFFECT_RULES } from './prevent-chosen-color';
@@ -2937,6 +2938,7 @@ export const EFFECT_RULES = [
   ...BLOCK_LIMIT_EFFECT_RULES,
   // Issue 160 (D-628): "Each player gains control of all creatures they own."
   ...RETURN_CONTROL_EFFECT_RULES,
+  ...POWER_HUNGRY_EFFECT_RULES,
   ...CONTROL_EFFECT_RULES,
   // Nihiloor: "For each opponent, tap up to one untapped creature you control. When you do, gain control of ...".
   ...TAP_FOR_EACH_OPPONENT_EFFECT_RULES,
