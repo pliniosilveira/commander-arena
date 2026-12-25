@@ -577,6 +577,9 @@ describe('Jötun Grunt', () => {
   test('two cards of one graveyard go to the bottom of their owner library', () => {
     const g = upkeep(['Forest'], ['Swamp', 'Plains', 'Island']);
     g.expect.pending('chooseCards', 0);
+    // A graveyard with one card holds no pair, so its card is not offered.
+    const asked = g.state.pending;
+    expect(asked?.kind === 'chooseCards' ? asked.legal.length : 0).toBe(3);
     g.act(0).chooseCards({ name: 'Swamp', seat: 1, zone: 'graveyard' });
     // The second card is of the same graveyard.
     g.act(0).chooseCards({ name: 'Plains', seat: 1, zone: 'graveyard' });
