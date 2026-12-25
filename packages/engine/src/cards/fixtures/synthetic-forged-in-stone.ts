@@ -118,10 +118,10 @@ export const SYNTHETIC_FORGED_IN_STONE_LIST: readonly CardDefinition[] = [
   }),
   singleFace({
     name: 'SYNTHETIC Grove Sprite',
-    manaCost: [],
+    manaCost: null,
     types: ['land', 'creature'],
     subtypes: ['Forest'],
-    colors: ['G'],
+    colors: [],
     colorIdentity: ['G'],
     power: 1,
     toughness: 1,
