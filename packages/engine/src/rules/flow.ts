@@ -219,6 +219,20 @@ export function startTurn(
 }
 
 /** Starts a step: its turn-based actions, then priority if the step gives it (CR 500.2). */
+/** The cards in hands that were shown (`shownInHand`) are shown no more. */
+function hideShownCards(state: GameState): GameState {
+  const shown = state.seats.flatMap((s) =>
+    s.hand.filter((id) => state.objects[id]?.shownInHand === true),
+  );
+  if (shown.length === 0) return state;
+  const objects = { ...state.objects };
+  for (const id of shown) {
+    const { shownInHand: _shownInHand, ...rest } = getObject(state, id);
+    objects[id] = rest;
+  }
+  return { ...state, objects };
+}
+
 export function beginStep(input: GameState, step: StepId): Outcome {
   const active = input.turn.activeSeat;
   // CR 614.10, 614.10a, 504.1 (Wild Wasteland): a skipped draw step does not begin; nothing is scheduled for it, and the turn goes on as if it had ended (an added phase that follows the
@@ -264,6 +278,8 @@ export function beginStep(input: GameState, step: StepId): Outcome {
     },
   };
   const events: GameEvent[] = [{ kind: 'stepBegan', step, seat: active }];
+  // CR 702.57b: a card shown by a forecast ability stays revealed only until a step or phase that is not an upkeep step begins.
+  if (step !== 'upkeep') state = hideShownCards(state);
 
   switch (step) {
     case 'untap': {

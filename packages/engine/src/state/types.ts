@@ -445,6 +445,11 @@ export interface GameObject {
    */
   readonly miracleGrant?: { readonly reduce: number; readonly cost?: readonly string[] };
   /**
+   * A card in a hand that its owner plays with revealed: the card of a forecast ability they activated (CR 702.57b), until a step or phase that is not an upkeep step begins. It is the
+   * hand object's own: a new object after any zone change (CR 400.7) has none.
+   */
+  readonly shownInHand?: true;
+  /**
    * Present on a card in exile that its owner plotted (CR 702.170a-d): the number of the turn in which it became plotted. Its owner may cast it from exile without paying its mana cost
    * during their main phase while the stack is empty, in any turn after that one. The card is face up. It is the exile object's own: a new object after any zone change (CR 400.7)
    * has none. Absent otherwise.

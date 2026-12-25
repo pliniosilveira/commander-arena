@@ -108,6 +108,8 @@ export interface AbilitySkeleton {
   readonly costs: readonly Span[];
   /** activated, "Boast — {cost}: ..." (CR 702.142a): the keyword adds "Activate only if this creature attacked this turn and only once each turn". */
   readonly boast?: true;
+  /** activated, "Forecast — {cost}, Reveal this card from your hand: ..." (CR 702.57a): a forecast ability, activated from the hand only during the upkeep, once each turn. */
+  readonly forecast?: true;
   /** activated: trailing "Activate only ..." sentences. */
   readonly restrictions: readonly Span[];
   /** triggered, activated, other: the sentences of the body, each with its period. */
@@ -4044,6 +4046,8 @@ const CHAPTER_NAME = /^\p{Lu}[\p{L}']*(?: \p{Lu}[\p{L}']*)? — /u;
 
 /** "Boast — " before the cost of an activated ability (CR 702.142a). */
 const BOAST_PREFIX = /^Boast — /u;
+/** "Forecast — " before the cost of an activated ability of a card in hand (CR 702.57a). */
+const FORECAST_PREFIX = /^Forecast — /u;
 
 const EMPTY = { costs: [], restrictions: [], sentences: [], modes: [] } as const;
 
@@ -4193,6 +4197,13 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     const by = boast[0].length;
     const inner = segment(text.slice(by), face);
     if (inner.head === 'activated') return { ...shifted(inner, text, by), boast: true };
+  }
+  // "Forecast — {2}{U}, Reveal this card from your hand: ..." (CR 702.57a): the keyword word and its dash, then an ordinary activated ability.
+  const forecast = FORECAST_PREFIX.exec(text);
+  if (forecast !== null) {
+    const by = forecast[0].length;
+    const inner = segment(text.slice(by), face);
+    if (inner.head === 'activated') return { ...shifted(inner, text, by), forecast: true };
   }
   // CR 702.138c (Skyway Robber): `~ escapes with "Whenever ...."`: the permanent that escaped has the triggered ability in quotes.
   const escapesWith = ESCAPES_WITH_TRIGGERED.exec(text);

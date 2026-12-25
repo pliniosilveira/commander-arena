@@ -4406,6 +4406,8 @@ export type IrAbility =
       readonly restrictions: readonly IrRestriction[];
       /** "Boast — {cost}: ..." (CR 702.142a): activate only if this creature attacked this turn, and only once each turn. */
       readonly boast?: true;
+      /** "Forecast — {cost}, Reveal this card from your hand: ..." (CR 702.57b): only during your upkeep and only once each turn; the card stays revealed. */
+      readonly forecast?: true;
       /** "{2}, {T}: Choose one —" and its bullets (stage P19, CR 700.2a). */
       readonly modal?: IrModes;
     })

@@ -1214,6 +1214,22 @@ function restrictionsOf(
     activateOnlyIf = { kind: 'thisAttackedThisTurn' };
     oncePerTurn = true;
   }
+  // CR 702.57b (Forecast): activated only during the upkeep of the card's owner (who has it in hand) and only once each turn. A restriction of its own is not read, and neither
+  // is a mana ability.
+  if (ability.forecast === true) {
+    if (!allowTiming || ability.boast === true || ability.restrictions.length > 0) {
+      return failure(ability);
+    }
+    const blocked = gate(ability, [
+      'ability:forecast',
+      'ability:oncePerTurn',
+      'ability:activateOnlyIf',
+      'condition:yourUpkeep',
+    ]);
+    if (blocked !== null) return blocked;
+    activateOnlyIf = { kind: 'yourUpkeep' };
+    oncePerTurn = true;
+  }
   for (const restriction of ability.restrictions) {
     // "This ability costs {1} less to activate for each other artifact you control." (stage P31, D-140, CR 601.2f): an amount read as
     // the ability is activated, for its controller, off the generic part of an ordinary activation's mana cost.
@@ -1651,11 +1667,17 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
   if (onlyChosenColor && !prepared.value.costs.some((c) => c.kind === 'mana')) {
     return failure(written);
   }
-  const costs = onlyChosenColor
+  const printed = onlyChosenColor
     ? prepared.value.costs.map(
         (c): Cost => (c.kind === 'mana' ? { ...c, onlyChosenColor: true } : c),
       )
     : prepared.value.costs;
+  // CR 702.57a-b: a forecast ability is paid from the hand by revealing the card, which then stays revealed.
+  const forecast = ability.forecast === true;
+  if (forecast && !printed.some((c) => c.kind === 'revealThis')) return failure(ability);
+  const costs = forecast
+    ? printed.map((c): Cost => (c.kind === 'revealThis' ? { ...c, forecast: true } : c))
+    : printed;
   const previousHandSource = ctx.usedHandSource;
   ctx.usedHandSource = false;
   const previousCommandSource = ctx.usedCommandSource;
@@ -1786,6 +1808,8 @@ function lowerModalActivated(
   modal: IrModes,
   ctx: LowerContext,
 ): LowerResult<readonly Ability[]> {
+  // A modal forecast ability is not read.
+  if (ability.forecast === true) return failure(ability);
   const prepared = prepare(ability, ctx, MODAL_NEEDS);
   if (!prepared.ok) return prepared;
   const { costs, hasX, restrictions } = prepared.value;

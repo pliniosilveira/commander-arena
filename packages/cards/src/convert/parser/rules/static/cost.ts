@@ -696,6 +696,12 @@ const CAST_HEAD: Parser<{
     compared: undefined,
     anyCaster: true as const,
   })),
+  // "Instant and sorcery spells cost {2} less to cast." (Arcane Melee; CR 601.2f, 604.2): no "you cast" and no chosen quality: the spells of every player.
+  map(literal(' cost '), () => ({
+    chosen: undefined,
+    compared: undefined,
+    anyCaster: true as const,
+  })),
   // D-426 (Danitha group 3, CR 601.2c, 601.2f, 303.4): "Aura spells you cast that target enchanted creature cost {3} less to cast": the targets are chosen before the cost.
   map(literal(' you cast that target enchanted creature cost '), () => ({
     chosen: undefined,
@@ -791,6 +797,11 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
     'Blue spells and red spells you cast cost {1} less to cast.',
     'Aura and Equipment spells you cast cost {1} less to cast.',
     'Spells you cast cost {1} less to cast.',
+    // Arcane Melee (CR 601.2f, 604.2): the spells of every player.
+    'Instant and sorcery spells cost {2} less to cast.',
+    'Creature spells with flying cost {1} less to cast.',
+    'Artifact spells cost {1} less to cast.',
+    'Creature spells cost {2} less to cast.',
     // Ugin, the Ineffable (issue 115, CR 105.2c): spells with no color.
     'Colorless spells you cast cost {2} less to cast.',
     'Colorless creature spells you cast cost {1} less to cast.',
@@ -858,20 +869,18 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
     'Blue spells and blue spells you cast cost {1} less to cast.',
     'Angel spells and Human you cast cost {1} less to cast.',
     'Artifact spells you cast cost {1} less to cast',
-    'Artifact spells cost {1} less to cast.',
+    'Artifact spells cost {1} less to cast',
     'Artifact spells you control cost {1} less to cast.',
     'Artifact spells your opponents cast cost {1} less to cast.',
     'Artifact spells you cast cost {W} less to cast.',
     'Artifact spells you cast cost {1} more to cast.',
     'Artifact spells you cast cost {X} less to cast.',
-    'Creature spells cost {2} less to cast.',
     'Creature spells of the chosen type cost {2} less to cast',
     'Creature spells you cast of the chosen type of the chosen color cost {1} less to cast.',
     'Creature spells you cast of the chosen player cost {1} less to cast.',
     'Creature spells you cast with power 4 cost {2} less to cast for each creature you control.',
     'Creature spells you cast with flying cost {2} less to cast.',
     'Creature spells with flying or reach you cast cost {1} less to cast.',
-    'Creature spells with flying cost {1} less to cast.',
     'Instant or sorcery spells you cast cost {1} less to cast.',
     'Instant and sorcery spells you cast cost {2} less to cast for each creature you control.',
     'Tapped creature spells you cast cost {1} less to cast.',

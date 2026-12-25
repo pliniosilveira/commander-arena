@@ -460,6 +460,12 @@ export function PlayerStrip({
           <span className="board-stat-label">Hand</span>
           <b>{seat.handCount}</b>
           {!mine && <HandBacks count={seat.handCount} />}
+          {seat.shownCards !== undefined && (
+            // CR 702.57b: the cards this player plays with revealed (a forecast ability).
+            <span className="board-flag">
+              Revealed: {seat.shownCards.map((c) => c.name).join(', ')}
+            </span>
+          )}
         </span>
       </button>
       {renaming && (

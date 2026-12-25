@@ -54,6 +54,10 @@ function whatViewerKnows(
   // CR 723.4: the controller of a player knows the cards of that player's hand.
   const other = controlledBySeat(state, viewer);
   if (other !== null) for (const id of getSeat(state, other).hand) known.add(id);
+  // CR 702.57b: the cards a player plays with revealed are known to everyone.
+  for (const seat of state.seats) {
+    for (const id of seat.hand) if (getObject(state, id).shownInHand === true) known.add(id);
+  }
   const d = state.pending;
   if (d !== null && d.seat === viewer) {
     if (d.kind === 'chooseCards') for (const id of d.legal) known.add(id);
