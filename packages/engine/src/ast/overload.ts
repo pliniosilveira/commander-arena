@@ -16,7 +16,7 @@
  *   cards", "deals 2 damage to target opponent"): "each player" and "each opponent" are read there (Mind Rake), but not in an
  *   amount, a filter or a condition ("cards in target player's hand", "creatures target player controls"), nor for a player slot
  *   with another filter;
- * - a slot in a zone other than the battlefield or a graveyard, or on the stack;
+ * - a slot in a zone other than the battlefield, a graveyard or the spells on the stack (a slot of abilities is refused);
  * - a `target` that is not a plain selector of an effect (an amount that reads a target's power, the
  *   owner of cards "in target player's graveyard", ...): the replaced word would not read as "each".
  * - a spell with no target, which has nothing for the cost to change.
@@ -61,7 +61,11 @@ function eachPlayerFor(spec: TargetSpec | undefined): unknown {
 function eachFor(spec: TargetSpec | undefined): unknown {
   if (spec === undefined || spec.what.kind !== 'object') return REFUSED;
   const { filter } = spec.what;
-  if (filter.stackKind !== undefined) return REFUSED;
+  // CR 702.96a (Counterflux): "counter target spell you don't control" becomes "each spell you don't control", the spells on the stack; abilities on the stack are not read.
+  if (filter.stackKind !== undefined) {
+    if (filter.stackKind !== 'spell' || (filter.zone ?? 'stack') !== 'stack') return REFUSED;
+    return { kind: 'each', filter };
+  }
   // Issue 121 (Mizzix's Mastery: "Exile target card that's an instant or sorcery from your graveyard" becomes "each card that's ..."): a slot of cards in a graveyard is
   // changed to the cards there; another zone is not.
   if (filter.zone !== undefined && filter.zone !== 'battlefield' && filter.zone !== 'graveyard') {

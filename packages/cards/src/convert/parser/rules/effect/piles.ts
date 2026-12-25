@@ -82,6 +82,58 @@ export const EFFECT_REVEAL_SEPARATE_PILES = defineRule<Clauses>({
 });
 
 /**
+ * `effect.reveal-separate-own-piles`: "reveal the top five cards of your library and separate them into two piles. an opponent chooses one of those piles. put that pile into your hand and
+ * the other into your graveyard" (Steam Augury; CR 700.3, 700.3c, 701.20, 608.2d). The controller splits and an opponent picks the pile that goes to the hand: the engine's
+ * `revealAndSeparate` with `separator` "you". The three sentences are one instruction, kept together by `segment.ts`. Not read: an opponent who splits, a pile sent elsewhere, another
+ * library, one card.
+ */
+export const EFFECT_REVEAL_SEPARATE_OWN_PILES = defineRule<Clauses>({
+  id: 'effect.reveal-separate-own-piles',
+  family: 'effect',
+  leading: ['reveal'],
+  cites: [
+    'CR 700.3 (General)',
+    'CR 700.3c (General)',
+    'CR 701.20 (Reveal)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    'Reveal the top five cards of your library and separate them into two piles. An opponent chooses one of those piles. Put that pile into your hand and the other into your graveyard',
+    'reveal the top three cards of your library and separate them into two piles. an opponent chooses one of those piles. put that pile into your hand and the other into your graveyard',
+  ],
+  rejects: [
+    'reveal the top five cards of your library and separate them into two piles. an opponent chooses one of those piles',
+    'reveal the top five cards of your library and separate them into two piles. you choose one of those piles. put that pile into your hand and the other into your graveyard',
+    'reveal the top five cards of your library and separate them into two piles. an opponent chooses one of those piles. put that pile into your graveyard and the other into your hand',
+    'reveal the top five cards of your library and separate them into two piles. an opponent chooses one of those piles. put that pile into your hand and the other on the bottom of your library in any order',
+    'reveal the top one card of your library and separate them into two piles. an opponent chooses one of those piles. put that pile into your hand and the other into your graveyard',
+    'reveal the top five cards of target player’s library and separate them into two piles. an opponent chooses one of those piles. put that pile into your hand and the other into your graveyard',
+  ],
+  parse: single(
+    'effect.reveal-separate-own-piles',
+    sequence(
+      literal('reveal the top '),
+      TWO_OR_MORE,
+      literal(
+        ' cards of your library and separate them into two piles. an opponent chooses one of those piles. put that pile into your hand and the other into your graveyard',
+      ),
+    ),
+    ([, count]) => ({
+      verb: 'revealAndSeparate',
+      args: {
+        count,
+        own: {
+          kind: 'flag' as const,
+          value: true,
+          span: count.span,
+          rule: 'effect.reveal-separate-own-piles',
+        },
+      },
+    }),
+  ),
+});
+
+/**
  * `effect.opponents-separate-creatures-sacrifice`: "each opponent separates the creatures they control into two piles. for each opponent, you choose one of their piles. each opponent
  * sacrifices the creatures in their chosen pile" (Make an Example; CR 700.3, 701.21, 101.4). The engine's `opponentsSacrificePile`. The three sentences are one instruction, kept
  * together by `segment.ts`. Not read: one sentence or two of the three, "target opponent", "each player", another permanent type, "you choose" replaced by an opponent's choice, a pile
@@ -209,6 +261,7 @@ export const EFFECT_REVEAL_OPPONENTS_CHOOSE = defineRule<Clauses>({
 
 export const PILES_EFFECT_RULES = [
   EFFECT_REVEAL_SEPARATE_PILES,
+  EFFECT_REVEAL_SEPARATE_OWN_PILES,
   EFFECT_REVEAL_OPPONENTS_CHOOSE,
   EFFECT_SEPARATE_THOSE_CARDS_PILES_BATTLEFIELD,
   EFFECT_OPPONENTS_SEPARATE_CREATURES_SACRIFICE,

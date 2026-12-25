@@ -1966,7 +1966,8 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
       if (noun.everyController === true) {
         const blocked = missingFeatures(['selector:everyController']);
         if (blocked.length > 0) return failure(noun, blocked);
-        if (!anyNumberTarget || noun.differentControllers !== true) return failure(noun, []);
+        if (noun.perOpponent !== true && (!anyNumberTarget || noun.differentControllers !== true))
+          return failure(noun, []);
       }
       let upToAmount: Amount | undefined;
       let upToMilledAmount = false;
@@ -2046,6 +2047,7 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
                   id,
                   what: { kind: 'object', filter: filter.value },
                   onePerOpponent: true,
+                  ...(noun.everyController === true ? { everyController: true as const } : {}),
                   ...(noun.perOpponentPoisonAtLeast === undefined
                     ? {}
                     : { opponentsWithPoisonAtLeast: noun.perOpponentPoisonAtLeast }),

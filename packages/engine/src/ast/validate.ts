@@ -733,6 +733,7 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
           'opponentControl',
           'direction',
           'twoPlayers',
+          'twoColors',
           'eachPlayerOption',
         ])
       ) {
@@ -3096,6 +3097,13 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         )
       ) {
         issue(out, `${path}.who`, `unknown player ${String(t.who)}`);
+      }
+      if (
+        t.kind === 'dealtDamageToPlayer' &&
+        t.sourceController !== undefined &&
+        t.sourceController !== 'opponent'
+      ) {
+        issue(out, `${path}.sourceController`, "sourceController is 'opponent' when present");
       }
       break;
     case 'sourceDealsDamage':

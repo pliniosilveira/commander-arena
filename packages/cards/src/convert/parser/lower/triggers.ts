@@ -719,9 +719,17 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       ) {
         return failure(t);
       }
-      const missing = missingFeatures(['trigger:dealtDamageToPlayer']);
+      const bySource = t.opponentSource === true;
+      const missing = missingFeatures([
+        'trigger:dealtDamageToPlayer',
+        ...(bySource ? ['ability:dealtDamageToPlayerBySourceController' as const] : []),
+      ]);
       if (missing.length > 0) return failure(t, missing);
-      return ok({ kind: 'dealtDamageToPlayer', who: t.damaged });
+      return ok({
+        kind: 'dealtDamageToPlayer',
+        who: t.damaged,
+        ...(bySource ? { sourceController: 'opponent' as const } : {}),
+      });
     }
     case 'damageToPlayerPrevented': {
       // "Whenever damage that would be dealt to you is prevented" (Selfless Squire, CR 615.6, 603.2c): damage to a player a prevention effect prevented, once for each source.
@@ -1435,6 +1443,25 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (by === null || t.subject === undefined) return failure(t);
       const filter = lowerFilter(t.subject);
       if (!filter.ok) return filter;
+      // CR 202.3, 122.1 (Mizzix of the Izmagnus): "with mana value greater than the number of experience counters you have": the plain cast trigger of a spell above that number.
+      if (t.manaValueAboveExperience === true) {
+        if (
+          t.nth !== undefined ||
+          t.nthOfKind !== undefined ||
+          t.firstOfKind === true ||
+          t.duringTurn !== undefined ||
+          by !== 'you'
+        ) {
+          return failure(t);
+        }
+        const missing = missingFeatures(['selector:manaValueAbove', 'amount:experienceCounters']);
+        if (missing.length > 0) return failure(t, missing);
+        return ok({
+          kind: 'castSpell',
+          filter: { ...filter.value, manaValueAbove: { kind: 'experienceCounters' as const } },
+          by,
+        });
+      }
       // CR 603.2, 607.2d (Sewer Nemesis): "the chosen player casts a spell" is the plain cast trigger of the player the permanent chose as it entered.
       if (by === 'chosenPlayer') {
         if (

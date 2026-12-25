@@ -33,6 +33,7 @@ export function optionText(
     | 'opponentControl'
     | 'direction'
     | 'twoPlayers'
+    | 'twoColors'
     | 'eachPlayerOption'
     | 'attackTarget'
     | 'assignOpponent'
@@ -100,6 +101,8 @@ export function optionText(
     const seats = [...option.matchAll(/seat:(\d+)/g)].map((m) => `player ${Number(m[1]) + 1}`);
     return seats.length === 2 ? `${seats[0]} and ${seats[1]}` : option;
   }
+  // CR 105.2, 614.12a (Seal of the Guildpact): "U+R" is two colors.
+  if (purpose === 'twoColors') return option.split('+').map(colorName).join(' and ');
   // D-139 (CR 508.7): "player:1" is a player (seats count from 0), "permanent:o17" a planeswalker or battle.
   if (purpose === 'attackTarget') {
     const seat = /^player:(\d+)$/.exec(option)?.[1];
@@ -122,6 +125,7 @@ export function purposeNoun(
     | 'opponentControl'
     | 'direction'
     | 'twoPlayers'
+    | 'twoColors'
     | 'eachPlayerOption'
     | 'attackTarget'
     | 'assignOpponent'
@@ -192,6 +196,7 @@ export function purposeNoun(
   // CR 101.4 (Pramikon, Sky Rampart): "choose left or right".
   if (purpose === 'direction') return 'direction';
   if (purpose === 'twoPlayers') return 'two players';
+  if (purpose === 'twoColors') return 'two colors';
   return purpose === 'color' ? 'color' : 'creature type';
 }
 
@@ -218,6 +223,11 @@ export function chosenLabel(object: Pick<ObjectView, 'chosen'>): ChosenLabel | n
   if (chosen.color !== undefined) {
     const name = colorName(chosen.color);
     return { short: name, title: `Chosen color: ${name}`, heading: 'Chosen color' };
+  }
+  // CR 105.2, 614.12a (Seal of the Guildpact): "choose two colors".
+  if (chosen.colors !== undefined) {
+    const name = chosen.colors.map(colorName).join(' and ');
+    return { short: name, title: `Chosen colors: ${name}`, heading: 'Chosen colors' };
   }
   // D-376 (CR 205.2a): "choose a card type" (Serra's Emissary).
   if (chosen.cardType !== undefined) {

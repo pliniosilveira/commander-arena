@@ -7579,6 +7579,19 @@ function runEffect(
           lastMoved: [],
         };
       }
+      // CR 401.4 (Arjun): "the cards in your hand": every card, in the order the controller chooses; the cards put are what "that many" counts.
+      if (effect.all === true) {
+        const held = getSeat(state, res.controller).hand.length;
+        if (held === 0) return { ...done(state), lastMoved: [] };
+        return {
+          ...done(
+            state,
+            [],
+            [{ kind: 'putOnTop', seat: res.controller, count: held, chosen: null, toBottom: true }],
+          ),
+          lastMoved: [],
+        };
+      }
       // CR 401.4 (issue 81): one card of the hand goes on the bottom of the library (rules/arrange.ts); with `count` (Dream Cache), that many cards, in the order the controller
       // chooses (CR 401.4: the owner of the cards arranges them).
       {

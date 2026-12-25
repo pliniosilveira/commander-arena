@@ -2253,6 +2253,11 @@ function matches(
     case 'dealtDamageToPlayer': {
       const damaged = occ.damaged;
       if (damaged?.kind !== 'player') return false;
+      // CR 113.7a (Awaken the Sky Tyrant): "a source an opponent controls": the controller of the source, as it is or as it last was, is not the controller of this ability.
+      if (trigger.kind === 'dealtDamageToPlayer' && trigger.sourceController === 'opponent') {
+        const by = occ.subject === null ? null : controllerOfSource(state, occ.subject);
+        if (by === null || by === candidate.controller) return false;
+      }
       // CR 607.2d (Sower of Discord): "one of the chosen players": either of the two players the permanent chose as it entered.
       if (trigger.who === 'enteredChosenPlayers') {
         const chosen: readonly SeatId[] = chosenOf(state, candidate.id)?.players ?? [];

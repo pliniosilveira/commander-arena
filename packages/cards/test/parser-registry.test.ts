@@ -397,6 +397,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.self-cost-reduction-this-way': asIs,
   'static.self-cost-reduction-life-below-starting': asIs,
   'static.spells-cost-reduction': asIs,
+  'static.chosen-color-cost-reduction': asIs,
   'static.first-x-spell-cost-reduction': asIs,
   'static.nth-spell-cost-reduction': asIs,
   'static.first-typed-spell-cost-reduction': asIs,
@@ -1262,6 +1263,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.attached-becomes-land': asIs,
   'static.pt-amount': asIs,
   'trigger.attacks-while': whenever,
+  'trigger.cast-above-experience': whenever,
   'trigger.cast-while': whenever,
   'trigger.dies-while-in-graveyard': permanent(
     (e) =>
@@ -1554,6 +1556,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-as-copy-impostor': asIs,
   // Mishra deck, group C (Machine God's Effigy).
   'replacement.enters-as-copy-except-type-activated-quoted': asIs,
+  'replacement.enters-as-copy-except-activated-quoted': asIs,
   'replacement.enters-as-copy-except-vehicle': asIs,
   'replacement.enters-as-copy-graveyard': asIs,
   // Issue 77 (Voq, Torchbearer).
@@ -2432,6 +2435,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.your-source-deals-damage': whenever,
   'trigger.source-deals-damage-at-least': whenever,
   'trigger.player-dealt-damage': whenever,
+  'trigger.source-deals-damage-to-you': whenever,
   'trigger.damage-dealt-to-chosen-player': whenever,
   // Adarkar Valkyrie: the instruction of an activated ability.
   'effect.when-target-dies-return-under-your-control': permanent((e) => `{T}: ${cap(e)}.`),

@@ -33,6 +33,7 @@ import { CANT_BE_SACRIFICED_STATIC_RULES } from './cant-be-sacrificed';
 import { STATIC_CAST_FROM_HAND_FREE, STATIC_CAST_ONCE_EACH_TURN } from './cast-once';
 import { CAST_ONLY_DURING_STATIC_RULES } from './cast-only-during';
 import { CASUALTY_SPELL_GRANT_STATIC_RULES } from './casualty-spell-grant';
+import { CHOSEN_COLOR_COST_STATIC_RULES } from './chosen-color-cost';
 import { COMMANDER_COST_STATIC_RULES } from './commander-cost';
 import { CONDITIONAL_STATIC_RULES } from './conditional';
 import { CONSPIRE_SPELL_GRANT_STATIC_RULES } from './conspire-spell-grant';
@@ -179,6 +180,7 @@ export const STATIC_NO_MAXIMUM_HAND_SIZE = defineRule<IrStatic>({
 export const STATIC_RULES = [
   STATIC_NO_MAXIMUM_HAND_SIZE,
   // Peace Offering deck (Twenty-Toed Toad): "Your maximum hand size is twenty."
+  ...CHOSEN_COLOR_COST_STATIC_RULES,
   ...HAND_SIZE_STATIC_RULES,
   ...DEVOTION_BONUS_STATIC_RULES,
   STATIC_BEGIN_GAME_ON_BATTLEFIELD,

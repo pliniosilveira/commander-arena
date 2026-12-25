@@ -1807,6 +1807,11 @@ export interface ObjectFilter {
   readonly toughness?: NumberComparison;
   readonly manaValue?: NumberComparison;
   /**
+   * "With mana value greater than the number of experience counters you have" (CR 202.3, 122.1; Mizzix of the Izmagnus): the object's mana value, as it is now (the X of a spell on the
+   * stack counted, CR 202.3e), is more than the amount, read for "you" as the filter is read. The amount is a whole number or `experienceCounters`.
+   */
+  readonly manaValueAbove?: Amount;
+  /**
    * "Return each creature with power of the chosen quality" (Zimone's Hypothesis, after "choose odd or even"): the object's power now is an odd number or an even number (zero is even).
    * An object with no power matches neither.
    */
@@ -3044,7 +3049,8 @@ export interface TargetSpec {
   /**
    * "For each player, choose target nonenchantment, nonland permanent that player controls" (CR 115.1, 601.2c, 603.3d, Guff Rewrites History): with `differentControllers`, the slot must take
    * a target for each player who controls a legal one, not just any number of them (so exactly one for every player who has a choice, and none for a player who has none). The spell or
-   * ability is still put on the stack when no player has a legal target. Only with `differentControllers` and `anyNumber`.
+   * ability is still put on the stack when no player has a legal target. Only with `differentControllers` and `anyNumber`. Also with `onePerOpponent` ("For each opponent, gain
+   * control of target permanent that player controls", Blatant Thievery): one target for every opponent who has a legal one.
    */
   readonly everyController?: true;
   /**
@@ -4893,6 +4899,11 @@ export type Effect =
        * names then (the targets still legal), each dealt the same share rounded down. Only with `to` a `target` of an `anyTarget` slot, and not with `from`, `trampleExcess` or `randomOpponent`.
        */
       readonly dividedEvenly?: true;
+      /**
+       * "... and the damage can't be prevented" (CR 615.12; Urza's Rage): no prevention effect or protection prevents this damage; each prevention effect still applies to it once. Only
+       * the damage of this instruction, not other damage of the turn (`damageCantBePreventedThisTurn` is for that).
+       */
+      readonly unpreventable?: true;
     }
   /**
    * The damage a spell divided as it was cast (CR 601.2d, 120.3, D-145): each target of the slot `to` names, if it is still legal as the
@@ -9784,7 +9795,13 @@ export type Effect =
    * `count` ("put two cards from your hand ... on the bottom of your library", Dream Cache, CR 401.4): the controller chooses that many cards of their hand (all of it when it holds
    * fewer) and the order they go on the bottom in, the first chosen ending deepest. Not with `anyNumber`.
    */
-  | { readonly kind: 'putFromHandOnBottom'; readonly anyNumber?: true; readonly count?: Amount }
+  | {
+      readonly kind: 'putFromHandOnBottom';
+      readonly anyNumber?: true;
+      readonly count?: Amount;
+      /** "Put the cards in your hand on the bottom of your library in any order" (CR 401.4; Arjun): every card of the hand, in the controller's order; they are `moved` for the effects after it. Not with `anyNumber` or `count`. */
+      readonly all?: true;
+    }
   | {
       readonly kind: 'choosePlayer';
       /** `mostLife`: "Choose a player with the most life or tied for most life" (CR 608.2d, 119.1): the controller of the effect chooses among the players with the greatest life total; one candidate is chosen without asking. */
@@ -10867,6 +10884,8 @@ export type Trigger =
        * entered (`GameObject.chosen.players`); only on a face with an `asEntersChoose` of `twoPlayers`.
        */
       readonly who: 'you' | 'opponent' | 'player' | 'enteredChosenPlayers';
+      /** "A source an opponent controls deals damage to you" (CR 120.3, 113.7a; Awaken the Sky Tyrant): only sources the controller of this ability does not control, read as for `dealtDamage`. */
+      readonly sourceController?: 'opponent';
     }
   /**
    * "Whenever damage that would be dealt to you is prevented" (Selfless Squire; CR 615.6, 120.2, 603.2c): damage of any kind, from any source, that would have been dealt to a player `who`
@@ -14248,6 +14267,8 @@ export type Replacement =
         | 'opponentControl'
         | 'direction'
         | 'twoPlayers'
+        /** "As this artifact enters, choose two colors" (CR 105.1, 614.12a): two different colors, kept as `GameObject.chosen.colors` and read by `costReduction.perChosenColor`. */
+        | 'twoColors'
         | 'eachPlayerOption';
       /**
        * `eachPlayerOption` ("As this creature enters, each player chooses war or peace", Archangel of Strife, CR 614.12a, 101.4, 607.2d): every player still in the game, the active player
@@ -15740,6 +15761,11 @@ export type StaticEffect =
        * of its owner's commanders in the command zone, with that player as "you". Only with a filter of spells, not `this`.
        */
       readonly inCommandZone?: true;
+      /**
+       * "Each spell you cast costs {1} less to cast for each of the chosen colors it is." (CR 105.2, 601.2f, 118.7a, 607.2d): `amount` once for each color of `GameObject.chosen.colors` that
+       * the spell has as its cost is determined. Only with a filter of spells and a face that asks `asEntersChoose` of `twoColors`.
+       */
+      readonly perChosenColor?: true;
     }
   /**
    * "Spells your opponents cast that target this creature cost {2} more to cast." (CR 601.2f, 601.2c, 604.2, 113.6, D-149): a static ability of a permanent (its own, or one a

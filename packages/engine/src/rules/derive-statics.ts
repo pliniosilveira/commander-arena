@@ -180,6 +180,8 @@ export interface CostReductionSource {
   readonly condition?: Condition;
   /** A `costReduction` that reduces only the cast for the named alternative cost (`forAlternative`, CR 702.152a: "Blitz costs you pay cost {1} less ..."). */
   readonly forAlternative?: 'blitz';
+  /** `costReduction.perChosenColor`: `amount` once for each of the permanent's chosen colors the spell has. */
+  readonly perChosenColor?: true;
 }
 
 /**
@@ -725,6 +727,7 @@ function costReductionsOf(
       amount: a.static.amount,
       ...(a.condition === undefined ? {} : { condition: a.condition }),
       ...(a.static.forAlternative === 'blitz' ? { forAlternative: 'blitz' as const } : {}),
+      ...(a.static.perChosenColor === true ? { perChosenColor: true as const } : {}),
     });
   }
   return out;

@@ -52,8 +52,28 @@ export const asking = (
   needs: question.decision,
 });
 
-/** "Deals N damage to ..." (CR 120.3, 701.14): the effect `dealDamage` as the instruction runs. */
+/**
+ * "Deals N damage to ..." (CR 120.3, 701.14): the effect `dealDamage` as the instruction runs. With `unpreventable` (CR 615.12) no prevention applies to the damage it deals: the turn
+ * says damage can't be prevented while this instruction runs, and no longer (a question it asks runs it again, with the same).
+ */
 export function runDealDamage(
+  state: GameState,
+  res: ResolutionContext,
+  effect: Extract<Effect, { kind: 'dealDamage' }>,
+  ctx: SelectContext,
+  targets: readonly ChosenTarget[],
+  flow: OrderFlow,
+): StepOutcome {
+  if (effect.unpreventable !== true || state.turn.damageUnpreventable === true) {
+    return dealPlainDamage(state, res, effect, ctx, targets, flow);
+  }
+  const marked = { ...state, turn: { ...state.turn, damageUnpreventable: true as const } };
+  const outcome = dealPlainDamage(marked, res, effect, ctx, targets, flow);
+  const { damageUnpreventable: _gone, ...turn } = outcome.state.turn;
+  return { ...outcome, state: { ...outcome.state, turn } };
+}
+
+function dealPlainDamage(
   state: GameState,
   res: ResolutionContext,
   effect: Extract<Effect, { kind: 'dealDamage' }>,
