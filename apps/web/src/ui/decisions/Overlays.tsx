@@ -48,7 +48,7 @@ import { PassingDamagePanel } from './PassingDamagePanel';
 import { PayOptionsDialog } from './PayOptionsDialog';
 import { PermanentPanel } from './PermanentPanel';
 import { PilesDialog } from './PilesDialog';
-import { ProliferateDialog } from './ProliferateDialog';
+import { ProliferatePanel } from './ProliferatePanel';
 import { sacrificesWhenTapped } from './payment';
 import { isProliferate } from './permanents-angels';
 import { ReturnUnlessDrawDialog } from './ReturnUnlessDrawDialog';
@@ -187,9 +187,6 @@ export function ModalOverlay(props: OverlayProps): ReactNode {
     choosePermanent: (d) =>
       isUntapChoice(d) ? (
         <UntapDialog key={d.id} d={d} view={view} ui={ui} model={model} update={update} />
-      ) : isProliferate(d) ? (
-        // Proliferate (CR 701.34a, D-149): permanents and players, any number, in a dialog of its own.
-        <ProliferateDialog key={d.id} d={d} view={view} ui={ui} model={model} update={update} />
       ) : null,
     chooseCards: none,
     // A dialog that can be closed to look at the board; Confirm exists only inside it.
@@ -415,7 +412,10 @@ export function DockPanel(props: OverlayProps): ReactNode {
 
     // The untap step's checklist is a modal.
     choosePermanent: (d) =>
-      isUntapChoice(d) || isProliferate(d) ? null : (
+      isUntapChoice(d) ? null : isProliferate(d) ? (
+        // Proliferate (CR 701.34a, D-149): permanents and players, any number, beside a table that stays clickable.
+        <ProliferatePanel key={d.id} d={d} view={view} ui={ui} update={update} />
+      ) : (
         <PermanentPanel decision={d} view={view} ui={ui} update={update} />
       ),
 
