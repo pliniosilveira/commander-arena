@@ -192,9 +192,12 @@ describe('Skyscribing', () => {
       expect(shown.map((o) => o.name)).toEqual([SKY.name]);
     }
     expect(getView(g.state, 0).seats[0]?.shownCards).toBeUndefined();
-    const sample = determinize(g.state, 1, createRng(5));
-    const held = sample.seats[0]?.hand.map((id) => sample.objects[id]?.card);
-    expect(held).toEqual(g.state.seats[0]?.hand.map((id) => g.state.objects[id]?.card));
+    // A sampled game for another seat keeps the shown card where it is: the card is known to everyone, so it is never dealt anew.
+    const at = g.state.seats[0]?.hand.find((id) => g.state.objects[id]?.shownInHand === true) ?? '';
+    for (let seed = 1; seed <= 20; seed += 1) {
+      const sample = determinize(g.state, 1, createRng(seed));
+      expect(sample.objects[at as never]?.card).toBe(g.state.objects[at as never]?.card);
+    }
     g.passAll();
     expect(getView(g.state, 1).seats[0]?.shownCards).toHaveLength(1);
     g.advanceTo('precombatMain');
