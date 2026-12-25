@@ -382,6 +382,8 @@ export interface PayManaDecision extends DecisionBase {
   readonly door?: number;
   /** For purpose `'turnFaceUp'` with an {X} in the morph cost (CR 702.37e): the X announced, already in `totalCost`; the permanent remembers it once it is turned face up. Absent for X = 0 or a cost without {X}. */
   readonly turnUpX?: number;
+  /** Purpose `suspend`: the X chosen for "Suspend X" (CR 107.3d), which is the number of time counters the card gets. Absent for a printed number. */
+  readonly suspendX?: number;
   readonly subject?: ObjectId;
   /**
    * For purpose `'unlessPays'` when the payment is the one of an upkeep keyword (D-127): `'echo'` (CR 702.30a:
@@ -1791,7 +1793,9 @@ export interface ChooseXDecision extends DecisionBase {
     | 'chooseNumber'
     // CR 702.37e, 107.3: the X of a morph cost with an {X} ("Morph {X}{B}{B}"), announced before the cost is paid as a face-down permanent is turned face up; `source` is the permanent
     // (`sourceName` and `sourceOracleText` are those of its card, which only its controller sees), `perX.mana` the generic mana one X costs. `cancel` is legal and takes the special action back.
-    | 'turnFaceUp';
+    | 'turnFaceUp'
+    // CR 107.3d: the X of "Suspend X—{X}..." (at least 1), announced before the suspend cost is paid; `source` is the card in the hand. `cancel` is legal and takes the special action back.
+    | 'suspend';
   readonly min: number;
   readonly max: number;
   /** `payAnyAmount` of a `payTogether` (join forces): the controller of the spell or ability whose effect every player pays into. Absent for any other question. */

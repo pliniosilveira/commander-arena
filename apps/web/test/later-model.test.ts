@@ -70,6 +70,15 @@ describe('special actions of a hand card', () => {
       'Pay {1}{B} to suspend Bear with 2 time counters',
     );
     expect(specialPayPrompt('foretell', ['2'], 'Giant', giant)).toBe('Pay {2} to foretell Giant');
+    // CR 107.3d: "Suspend X" says X until it is chosen.
+    const chronicle = {
+      ...bear,
+      specialActions: [{ kind: 'suspend' as const, cost: ['X', 'U'], counters: 'X' as const }],
+    };
+    expect(specialActionLabel('suspend', chronicle)).toBe('Suspend X — {X}{U}');
+    expect(specialPayPrompt('suspend', ['2', 'U'], 'Card', chronicle, 2)).toBe(
+      'Pay {2}{U} to suspend Card with 2 time counters',
+    );
   });
 
   test('Plot: the label, the prompt and the click that asks instead of acting', () => {

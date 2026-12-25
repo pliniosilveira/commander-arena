@@ -28,7 +28,7 @@ import { planFor } from './mana-engine';
 import { searchLockCost } from './search-lock';
 import { splitSecondOnStack } from './split-second';
 import { controlsStatic } from './statics';
-import { withX } from './x-value';
+import { largestPayableX, withX } from './x-value';
 
 /** The mana of the foretell special action (CR 702.143a). */
 export const FORETELL_ACTION_COST: readonly string[] = ['2'];
@@ -36,7 +36,7 @@ export const FORETELL_ACTION_COST: readonly string[] = ['2'];
 /** The suspend ability a face prints (CR 702.62a): its number of time counters and its cost, or null. */
 export function suspendOf(
   face: CardFace | null,
-): { readonly count: number; readonly cost: readonly Cost[] } | null {
+): { readonly count: number | 'X'; readonly cost: readonly Cost[] } | null {
   for (const a of face?.abilities ?? []) {
     if (a.kind === 'keyword' && a.keyword.kind === 'suspend') {
       return { count: a.keyword.count, cost: a.keyword.cost };
@@ -98,7 +98,17 @@ export function suspendSymbols(state: GameState, obj: GameObject): readonly stri
 export function canSuspend(state: GameState, seat: SeatId, obj: GameObject): boolean {
   const symbols = suspendSymbols(state, obj);
   if (symbols === null || !couldBeginToCast(state, seat, obj)) return false;
-  return canPay(state, seat, symbols);
+  // CR 107.3d: "X can't be 0", so a suspend X needs a cost payable with X 1.
+  return canPay(state, seat, withX(symbols, 1));
+}
+
+/** CR 107.3d: the most X the seat could pay as the suspend cost of a "Suspend X" card, whose symbols have the {X}. */
+export function largestSuspendX(
+  state: GameState,
+  seat: SeatId,
+  symbols: readonly string[],
+): number {
+  return largestPayableX((x) => canPay(state, seat, withX(symbols, x)));
 }
 
 /** The cards in the hand of `seat` it may suspend now, in hand order. */

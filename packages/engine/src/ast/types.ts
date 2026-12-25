@@ -5860,9 +5860,10 @@ export type Effect =
       /**
        * "Reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put that card into your hand." (CR 701.20, 608.2c, issue 310):
        * where the card goes when it does not match `ifMatches`, instead of staying on top. Only with `to`: the hand, the bottom of the library (Lurking Predators) or, with
-       * `otherwiseOptional`, the graveyard ("Otherwise, you may put it into your graveyard.", Kellan, Daring Traveler; CR 608.2d).
+       * `otherwiseOptional`, the graveyard ("Otherwise, you may put it into your graveyard.", Kellan, Daring Traveler; CR 608.2d). `draw` ("Otherwise, draw a card.", Thrasios, Triton Hero,
+       * CR 121.1): the player draws a card instead, the card revealed staying on top until drawn; also when the library is empty, as no land card was revealed.
        */
-      readonly otherwiseTo?: 'hand' | 'bottom' | 'graveyard';
+      readonly otherwiseTo?: 'hand' | 'bottom' | 'graveyard' | 'draw';
       /**
        * "Otherwise, you may put that card on the bottom of your library" (Lurking Predators, CR 701.20a, 608.2d, 401.4): the card that does not match is moved to `otherwiseTo` only if the player who
        * revealed it says so; otherwise it stays on top, revealed. Only with `to` and `otherwiseTo`, and not with `optional`.
@@ -10494,6 +10495,8 @@ export type Trigger =
        */
       readonly who?: 'you' | 'opponent' | 'any';
       readonly fromLinkedExile?: true;
+      /** "Whenever an opponent plays a land" (Burgeoning, CR 305.1, 603.2): only a land play triggers it, never a spell cast, and a land put onto the battlefield by an effect is not played. */
+      readonly landsOnly?: true;
     }
   /**
    * "Whenever an opponent loses the game" (CR 104.3, 603.2, 800.4a; Share the Spoils): once each time the player `who` names (relative to the controller of this ability) loses the game, for
@@ -10937,8 +10940,13 @@ export type Trigger =
    * "Whenever you remove a time counter from this card while it's exiled" (Watcher of Hours, CR 122.1, 113.6b, 702.62a, 603.2): an ability of a card in exile, which the engine finds when the
    * owner of the card removes a counter of the kind `counter` from it there (today Suspend's upkeep ability removes a time counter, and says who removed it in the event `counterRemoved`; a
    * removal that does not say is not counted). It works from exile only and never on the battlefield (`rules/later-triggers.ts`); it has no subject, no target of its own and no intervening "if".
+   * It triggers once for each counter removed (CR 603.2c). With `byAnyone` (Aeon Chronicler: "Whenever a time counter is removed from this card while it's exiled") whoever removes it counts.
    */
-  | { readonly kind: 'removesCounterWhileExiled'; readonly counter: string }
+  | {
+      readonly kind: 'removesCounterWhileExiled';
+      readonly counter: string;
+      readonly byAnyone?: true;
+    }
   /**
    * "Whenever a player mills one or more creature cards" (CR 701.17a, 603.2c, 701.17: Mill): once each time the player `who` names (relative to the controller of the ability) mills
    * cards (one `mill` instruction for one player is one event, however many cards) and at least one of the cards matches `filter` (read against the card in the graveyard, so no zone,
@@ -12587,9 +12595,11 @@ export type Keyword =
    * abilities that work from exile ("At the beginning of your upkeep, if this card is suspended, remove a time
    * counter from it" and "When the last time counter is removed from this card, if it's exiled, you may play it
    * without paying its mana cost if able. If you cast a creature spell this way, it gains haste"). `count` is N,
-   * a positive whole number; `cost` is mana only, with no {X}. One suspend ability on a card that is not a land.
+   * a positive whole number, or `'X'` ("Suspend X—{X}{3}{U}. X can't be 0.", CR 107.3d): the player taking the action
+   * chooses an X of at least 1 just before paying, `cost` has the {X}, and the card gets X time counters. Otherwise
+   * `cost` has no {X}; it is mana only either way. One suspend ability on a card that is not a land.
    */
-  | { readonly kind: 'suspend'; readonly count: number; readonly cost: readonly Cost[] }
+  | { readonly kind: 'suspend'; readonly count: number | 'X'; readonly cost: readonly Cost[] }
   /**
    * CR 702.170a (Plot): "Plot [cost]": a special action that works from the hand ("Any time you have priority during your main phase while the stack is empty, you may exile this
    * card from your hand and pay [cost]. It becomes a plotted card", the action `plot`, CR 702.170b). A plotted card is exiled face up and its owner may cast it from exile

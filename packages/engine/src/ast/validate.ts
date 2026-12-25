@@ -2318,6 +2318,9 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (t.fromLinkedExile !== undefined && t.fromLinkedExile !== true) {
         issue(out, `${path}.fromLinkedExile`, 'fromLinkedExile must be true when present');
       }
+      if (t.landsOnly !== undefined && t.landsOnly !== true) {
+        issue(out, `${path}.landsOnly`, 'landsOnly must be true when present');
+      }
       break;
     case 'dungeonCompleted':
       break;
@@ -2336,6 +2339,9 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       // CR 122.1, 702.62a (Watcher of Hours): the kind of counter the owner removes from the card in exile.
       if (typeof t.counter !== 'string' || t.counter.trim() === '') {
         issue(out, `${path}.counter`, 'the kind of counter removed needs its name');
+      }
+      if (t.byAnyone !== undefined && t.byAnyone !== true) {
+        issue(out, `${path}.byAnyone`, 'byAnyone must be true when present');
       }
       break;
     case 'classLevel':

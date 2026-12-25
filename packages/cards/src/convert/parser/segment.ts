@@ -1934,6 +1934,8 @@ const FOR_EACH_REVEALED_THIS_WAY = /^for each [^.]*? card revealed this way, [^.
  */
 const OTHERWISE_PUT_INTO_HAND =
   /^otherwise, (?:put (?:that card|it) into your hand|you may put (?:that card|it) (?:on the bottom of your library|into your graveyard))\.$/i;
+/** "Otherwise, draw a card." (Thrasios, Triton Hero, CR 121.1): the third sentence of the same instruction. */
+const OTHERWISE_DRAW_A_CARD = /^otherwise, draw a card\.$/i;
 /**
  * "Reveal the top card of your library. You may cast it without paying its mana cost if it's a spell with lesser mana value. If you don't cast it, put it into your hand."
  * (CR 701.20a, 608.2g): three sentences that are one instruction (what is revealed, what may be cast and what happens to the card when it is not), kept together so
@@ -3072,7 +3074,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       c !== undefined &&
       said(a, REVEAL_TOP_CARD) &&
       said(b, IF_REVEALED_CARD) &&
-      said(c, OTHERWISE_PUT_INTO_HAND)
+      (said(c, OTHERWISE_PUT_INTO_HAND) || said(c, OTHERWISE_DRAW_A_CARD))
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;

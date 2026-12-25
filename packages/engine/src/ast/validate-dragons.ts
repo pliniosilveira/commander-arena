@@ -803,12 +803,14 @@ export function checkDragonsEffect(
       }
       if (
         e.otherwiseTo !== undefined &&
-        (!isOneOf(e.otherwiseTo, ['hand', 'bottom', 'graveyard']) || e.to === undefined)
+        (!isOneOf(e.otherwiseTo, ['hand', 'bottom', 'graveyard', 'draw']) ||
+          e.to === undefined ||
+          (e.otherwiseTo === 'draw' && (e.otherwiseOptional ?? e.optional) !== undefined))
       ) {
         issue(
           out,
           `${path}.otherwiseTo`,
-          'otherwiseTo is "hand", "bottom" or "graveyard", and only with `to` (a card that matches onMatch stays on top)',
+          'otherwiseTo is "hand", "bottom", "graveyard" or "draw" (never optional), and only with `to` (a card that matches onMatch stays on top)',
         );
       }
       if (
