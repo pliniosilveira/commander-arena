@@ -29,6 +29,9 @@ const EXTERMINATOR = real('Falkenrath Exterminator');
 const HINDERVINES = real('Hindervines');
 const SLURRK = real('Slurrk, All-Ingesting');
 const ION = real('Ion Storm');
+const KNIGHT = real('Acclaimed Contender');
+const WAVE = real('Vodalian Wave-Knight');
+const MANTLE = real('Conjurer\'s Mantle');
 
 const BEARS = 'Grizzly Bears';
 const LIB = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
@@ -36,7 +39,7 @@ const PLAINS = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
 
 const table = () => {
   let s = scenario({ seats: 3 });
-  for (const card of [ALHARU, STRONGHOLD, MENTOR, EXTERMINATOR, HINDERVINES, SLURRK, ION]) s = s.define(card);
+  for (const card of [ALHARU, STRONGHOLD, MENTOR, EXTERMINATOR, HINDERVINES, SLURRK, ION, KNIGHT, WAVE, MANTLE]) s = s.define(card);
   return s;
 };
 
@@ -245,5 +248,78 @@ describe('Ion Storm', () => {
     g.passAll();
     expect(g.object('charged').counters.charge ?? 0).toBe(0);
     g.expect.life(2, 38);
+  });
+});
+
+describe('Vodalian Wave-Knight', () => {
+  test('each other Merfolk or Knight gets one counter, once', () => {
+    const g = table()
+      .seat(0)
+      .library(...LIB)
+      .battlefield(WAVE.name)
+      .battlefield(KNIGHT.name, { label: 'knight' })
+      .battlefield(BEARS, { label: 'bears' })
+      .seat(1)
+      .library(...LIB)
+      .seat(2)
+      .library(...LIB)
+      .at('upkeep', { active: 0, turn: 3 })
+      .build();
+    g.advanceTo('precombatMain');
+    g.passAll();
+    expect(g.object('knight').counters['+1/+1']).toBe(1);
+    expect(g.object(WAVE.name).counters['+1/+1'] ?? 0).toBe(0);
+    expect(g.object('bears').counters['+1/+1'] ?? 0).toBe(0);
+  });
+});
+
+describe('Acclaimed Contender', () => {
+  const start = () =>
+    table()
+      .seat(0)
+      .hand(KNIGHT.name)
+      .library('Plains', 'Grizzly Bears', 'Sol Ring', WAVE.name, 'Plains', 'Plains')
+      .battlefield(...PLAINS)
+      .battlefield(WAVE.name)
+      .seat(1)
+      .library(...LIB)
+      .seat(2)
+      .library(...LIB)
+      .build();
+
+  test('with another Knight, one Knight, Aura, Equipment or legendary artifact may be taken', () => {
+    const g = start();
+    g.act(0).cast(KNIGHT.name, { pay: true });
+    g.passAll();
+    g.passAll();
+    const d = g.state.pending;
+    if (d?.kind !== 'chooseCards') throw new Error(`pending is ${d?.kind}`);
+    // Of the top five (the fifth is below), only the Vodalian Wave-Knight is a Knight; Sol Ring and Grizzly Bears are not.
+    expect(d.legal).toHaveLength(1);
+    g.act(0).chooseCards(WAVE.name);
+    g.expect.handSize(0, 1);
+  });
+});
+
+describe('Conjurer\'s Mantle', () => {
+  test('a card sharing a creature type with the attacker may be taken', () => {
+    const g = table()
+      .seat(0)
+      .library('Grizzly Bears', 'Llanowar Elves', 'Plains', 'Plains', 'Plains', 'Plains')
+      .battlefield(MANTLE.name, { attachedTo: 'bear' })
+      .battlefield(BEARS, { label: 'bear' })
+      .seat(1)
+      .library(...LIB)
+      .seat(2)
+      .library(...LIB)
+      .build();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).attack('bear', { player: 1 });
+    g.passAll();
+    const d = g.state.pending;
+    if (d?.kind !== 'chooseCards') throw new Error(`pending is ${d?.kind}`);
+    expect(d.legal).toHaveLength(1);
+    g.act(0).chooseCards('Grizzly Bears');
+    expect(g.find({ name: BEARS }).map((o) => o.zone).sort()).toEqual(['battlefield', 'hand']);
   });
 });

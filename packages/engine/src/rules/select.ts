@@ -747,7 +747,7 @@ function colorsOfMatching(
 }
 
 /** The subtypes of the object a trigger is about, as it is or as it last was; none known when there is no such object. */
-function subjectSubtypesOf(
+export function subjectSubtypesOf(
   state: GameState,
   subject: ObjectId | undefined,
 ): { subjectSubtypes?: readonly Subtype[]; subjectTypes?: readonly CardType[] } {

@@ -1171,7 +1171,8 @@ export function permanentPhrase(
   const subtypeChoice: Parser<IrFilter> = (ctx, pos) => {
     if (subtypes === false) return fail(ctx, pos);
     const r = sequence(
-      satisfy(typeChoice(SUBTYPE_WORD, true), (words) =>
+      // Vodalian Wave-Knight: "each other Merfolk and/or Knight you control", the same union said "and/or".
+      satisfy(choice(typeChoice(SUBTYPE_WORD, true), typeChoice(SUBTYPE_WORD, true, 'and/or')), (words) =>
         words.every((w) => {
           const found = subtypeOf(w);
           return (

@@ -1311,7 +1311,7 @@ export function checkFilter(
       issue(
         out,
         `${path}.sharesCreatureTypeWith`,
-        'sharesCreatureTypeWith is read in the filter of a revealUntil in the effect of a "dies" trigger, where the creature that died is what the trigger is about',
+        'sharesCreatureTypeWith is read in the filter of a revealUntil in the effect of a "dies" trigger or of a lookAtTop in a trigger about a permanent, where that permanent is what the trigger is about',
       );
     }
   }
@@ -14913,7 +14913,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'lookAtTop': {
       // D-139: look at the top N cards of the controller's library and take some that match.
       checkAmount(e.count, `${path}.count`, scope, out);
-      checkFilter(e.take?.filter, `${path}.take.filter`, out);
+      // Conjurer's Mantle: a card that shares a creature type with the permanent the trigger is about.
+      checkFilter(
+        e.take?.filter,
+        `${path}.take.filter`,
+        out,
+        undefined,
+        scope.triggerSubject === 'permanent',
+      );
       if (
         filterSome(
           e.take?.filter,

@@ -312,13 +312,25 @@ export const KIND_ITEM: Parser<KindItem> = choice(
  * subtypes, joined as English joins a list ("A or B", "A, B, or C"); the card is any one of them (the engine's `anyOf`). A list of card types only is the
  * list of `typeChoice`, and one subtype with its card types ("a Goblin creature card") has no separator, so neither is read here.
  */
+/** A kind of a mixed list, which may be "legendary <card type>" (Acclaimed Contender: "... or legendary artifact card", CR 205.4a). */
+const QUALIFIED_KIND_ITEM: Parser<KindItem & { readonly legendary?: true }> = choice(
+  map(
+    sequence(
+      literal('legendary '),
+      satisfy(KIND_ITEM, (i) => i.kind === 'type'),
+    ),
+    ([, item]) => ({ ...item, legendary: true as const }),
+  ),
+  KIND_ITEM,
+);
+
 const MIXED_TAKEN_CARD: Parser<IrNoun> = (ctx, pos) => {
   const head = pattern(/an? /i)(ctx, pos);
   if (!head.ok) return head;
-  const first = KIND_ITEM(ctx, head.pos);
+  const first = QUALIFIED_KIND_ITEM(ctx, head.pos);
   if (!first.ok) return first;
   const more = many(
-    map(sequence(pattern(/, or | or |, /u), KIND_ITEM), ([separator, item]) => ({
+    map(sequence(pattern(/, or | or |, /u), QUALIFIED_KIND_ITEM), ([separator, item]) => ({
       separator: separator[0] ?? '',
       item,
     })),
@@ -339,7 +351,7 @@ const MIXED_TAKEN_CARD: Parser<IrNoun> = (ctx, pos) => {
     anyOf: items.map(
       (i): IrFilter =>
         i.kind === 'type'
-          ? { types: [i.value], raw: i.value }
+          ? { ...(i.legendary ? { supertypes: ['legendary'] } : {}), types: [i.value], raw: i.value }
           : { subtypes: [i.value], raw: i.value },
     ),
   });
@@ -512,7 +524,21 @@ const SUBTYPE_CHOICE_TAKEN_CARD: Parser<IrNoun> = (ctx, pos) => {
   });
 };
 
+/**
+ * "a card that shares a creature type with that creature" (Conjurer's Mantle; CR 205.3m, 603.10a): any card that has a creature type the creature of the trigger has, as it is or as it
+ * last was (a card with changeling has every one). The engine's `sharesCreatureTypeWith` the trigger's subject; the lowering refuses it in an ability with targets.
+ */
+const SHARING_TAKEN_CARD: Parser<IrNoun> = (ctx, pos) => {
+  const r = pattern(/a card that shares a creature type with that creature(?![\p{L}\p{N}])/iu)(
+    ctx,
+    pos,
+  );
+  if (!r.ok) return r;
+  return takenNoun(ctx, pos, r.pos, { sharesCreatureTypeWithIt: true });
+};
+
 export const TAKEN_CARD: Parser<IrNoun> = choice(
+  SHARING_TAKEN_CARD,
   COLORLESS_TAKEN_CARD,
   HISTORIC_TAKEN_CARD,
   NON_TYPE_TAKEN_CARD,
