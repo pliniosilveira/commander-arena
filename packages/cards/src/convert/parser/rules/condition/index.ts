@@ -86,6 +86,7 @@ import { GRAVEYARD_MANA_VALUES_CONDITION_RULES } from './graveyard-mana-values';
 import { HAD_KEYWORD_CONDITION_RULES } from './had-keyword';
 import { HAND_SIZE_CONDITION_RULES } from './hand-size';
 import { HAPPILY_EVER_AFTER_CONDITION_RULES } from './happily-ever-after';
+import { HEAVENLY_B_CONDITION_RULES } from './heavenly-b';
 import { HOFRI_CONDITION_RULES } from './hofri';
 import { HYLDA_G1_CONDITION_RULES } from './hylda-g1';
 import { HYLDA_G2_CONDITION_RULES } from './hylda-g2';
@@ -974,6 +975,7 @@ export const CONDITION_RULES = [
   ...THE_PLAYER_CONDITION_RULES,
   // Galadriel deck, group 1 (issue 43): "this is the second time this ability has resolved this turn", "you chose a creature other than ~ as your Ring-bearer".
   ...GALADRIEL_G1_CONDITION_RULES,
+  ...HEAVENLY_B_CONDITION_RULES,
   CONDITION_KICKED,
   CONDITION_FORETOLD,
   ...GRAND_LARCENY_C_CONDITION_RULES,

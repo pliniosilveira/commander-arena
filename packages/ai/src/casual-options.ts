@@ -230,7 +230,8 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
     return { kind: 'chooseOption', option: lands < 5 ? 'land' : 'nonland' };
   }
   // D-151: a name from a list the card gives, the chapter of a Saga with read ahead (casual-dragons.ts).
-  if (d.purpose === 'option') return chooseNamedOption(d);
+  // "Each player chooses war or peace" (CR 101.4): the first name, as for any list the card gives; what the other players chose is not weighed.
+  if (d.purpose === 'option' || d.purpose === 'eachPlayerOption') return chooseNamedOption(d);
   // CR 119.4, 614.12: "As this artifact enters, pay any amount of life", a quarter of the life total while staying safe (casual-life-paid.ts).
   if (d.purpose === 'lifePaid') return chooseLifePaid(view, d);
   // D-376 (CR 614.12a): "choose a card type", the type the opponents' permanents have most of (casual-card-type.ts).

@@ -953,6 +953,8 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
       [
         // Blame Game deck (Rite of the Raging Storm): before `noun.plain-permanents`, which would stop after "creatures".
         'noun.creatures-named',
+        // Archangel of Strife: "creatures controlled by players who chose war", before `noun.plain-permanents`, which would stop after "creatures".
+        'noun.creatures-of-players-who-chose',
         // Desert Bloom deck, group G5 (Dune Chanter): before `noun.plain-permanents`, which would stop after "lands you control".
         'noun.permanents-and-cards-off-battlefield',
         // Mishra's Burnished Banner deck, group D (Blast-Furnace Hellkite): before `noun.plain-permanents`, which would stop after "creatures".

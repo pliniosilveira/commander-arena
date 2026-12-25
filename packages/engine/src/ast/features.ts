@@ -2301,6 +2301,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'notChosenType',
     'chosenColor',
     'chosenPlaneswalkerType',
+    // CR 607.2d (Archangel of Strife): `ObjectFilter.controllerChose` and `asEntersChoose` of `eachPlayerOption`.
+    'controllerChose',
     // CR 205.2a, 607.2d (Cloud Key): `ObjectFilter.chosenCardType` and `asEntersChoose` of `cardType` among listed `options`.
     'chosenCardType',
     // CR 201.4, 608.2d (Predict, Conundrum Sphinx): `ObjectFilter.chosenName`, the card name the player chose while the effect resolves.
@@ -2796,6 +2798,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackedPlayerHasDesignation',
     // Galadriel group 1: "if this is the second time this ability has resolved this turn", "if you chose a creature other than ~ as your Ring-bearer".
     'abilityResolvedTimes',
+    'abilityActivatedTimes',
     'ringBearerChosen',
     'ownTurnNumber',
     'sameNameAtLeast',
@@ -4632,6 +4635,8 @@ export const SELECTOR_KINDS = [
   'notChosenType',
   'chosenColor',
   'chosenPlaneswalkerType',
+  /** "Creatures controlled by players who chose war" (CR 607.2d, Archangel of Strife): the engine's `ObjectFilter.controllerChose` and the per-player choice. */
+  'controllerChose',
   /** "Spells you cast of the chosen type" (CR 205.2a, 607.2d, Cloud Key): the engine's `ObjectFilter.chosenCardType`, and a choice among some card types. */
   'chosenCardType',
   /** "A card with the chosen name" (CR 201.4, 608.2d, Predict, Conundrum Sphinx): the engine's `ObjectFilter.chosenName`. */
@@ -5152,6 +5157,8 @@ export const CONDITION_KINDS = [
   'attackedPlayerHasDesignation',
   /** "If this is the second time this ability has resolved this turn" (CR 608.2c, Galadriel group 1): the engine's `abilityResolvedTimes`. */
   'abilityResolvedTimes',
+  /** "If this ability has been activated four or more times this turn" (CR 608.2c, Dragon Whelp): the engine's `abilityActivatedTimes`. */
+  'abilityActivatedTimes',
   /** "If you chose a creature other than ~ as your Ring-bearer" (CR 701.54a, Galadriel group 1): the engine's `ringBearerChosen`. */
   'ringBearerChosen',
   /** "During your first, second, or third turn of the game" (CR 500.1, D-149): the engine's `ownTurnNumber`. */

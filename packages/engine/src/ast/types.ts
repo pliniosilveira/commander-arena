@@ -2147,6 +2147,11 @@ export interface ObjectFilter {
    * in this resolution. Matches nothing without either choice.
    */
   readonly chosenType?: true;
+  /**
+   * "Creatures controlled by players who chose war" (CR 607.2d): the controller of the object is a player who chose this name of those the source's "each player chooses" asked
+   * (`GameObject.chosen.playerOptions`). A source that asked nothing matches nothing.
+   */
+  readonly controllerChose?: string;
   /** "Aren't of the chosen type" after a creature-type choice made as an effect resolves (D-566). */
   readonly notChosenType?: true;
   /**
@@ -13235,6 +13240,12 @@ export type Condition =
    */
   | { readonly kind: 'abilityResolvedTimes'; readonly times: number }
   /**
+   * "If this ability has been activated four or more times this turn" (Dragon Whelp; CR 608.2c, 602.2): the activations of the activated ability this effect belongs
+   * to by the same permanent this turn, this one included, are at least `atLeast`. An activation counts as it is made, resolved or not (`TurnLog.activated`); read as the
+   * instruction comes up. Only in a `conditional` effect of an activated ability (`validateCard`).
+   */
+  | { readonly kind: 'abilityActivatedTimes'; readonly atLeast: number }
+  /**
    * "If you chose a creature other than ~ as your Ring-bearer" (Galadriel group 1, Galadriel of Lothlorien; CR 701.54a, 701.54d): the creature the Ring tempted its
    * controller to choose, the event of this `ringTempted` trigger, is a creature (the player chose one: with no creature to choose nothing was chosen) and, with `other`,
    * is not the permanent with this ability. Read as the ability triggers and again as it resolves (CR 603.4), from the choice of that tempting. Only the intervening "if"
@@ -14123,8 +14134,11 @@ export type Replacement =
         | 'secretOpponent'
         | 'opponentControl'
         | 'direction'
-        | 'twoPlayers';
+        | 'twoPlayers'
+        | 'eachPlayerOption';
       /**
+       * `eachPlayerOption` ("As this creature enters, each player chooses war or peace", Archangel of Strife, CR 614.12a, 101.4, 607.2d): every player still in the game, the active player
+       * first and then in turn order, chooses one of `options`; the answers are kept as `GameObject.chosen.playerOptions` and read by the filter `controllerChose`.
        * `twoPlayers` ("As this enchantment enters, choose two players", Bitter Feud, CR 614.12a, 607.2d): the controller chooses two different players still in the game, the controller
        * may be one of them; kept as `GameObject.chosen.players` and read by the `damageDouble` of `recipients` `betweenChosenPlayers`.
        * `direction` ("As this creature enters, choose left or right", Pramikon, Sky Rampart, CR 614.12a, 101.4): the answer is `left` or `right`, kept as `GameObject.chosen.direction` and

@@ -253,6 +253,7 @@ import { HASHATON_G7_LOWERINGS } from './hashaton-g7';
 import { HASHATON_G9_LOWERINGS } from './hashaton-g9';
 import { HASHATON_GROUP_4_LOWERINGS } from './hashaton-group-4';
 import { HATE_MIRAGE_LOWERINGS } from './hate-mirage';
+import { HEAVENLY_B_LOWERINGS } from './heavenly-b';
 import { HOFRI_LOWERINGS } from './hofri';
 import { HYLDA_G2_LOWERINGS } from './hylda-g2';
 import { HYLDA_G3_LOWERINGS } from './hylda-g3';
@@ -3494,6 +3495,37 @@ function lowerSacrificeReturned(
   };
 }
 
+/** "[a player] sacrifices a creature of their choice for each card discarded this way" (Malfegor, CR 701.21a, 608.2c, 101.4): a `choose` sacrifice whose number is the cards discarded. */
+function lowerSacrificeForEachDiscarded(
+  clause: IrClause,
+  what: IrNoun,
+  ctx: LowerContext,
+): LowerResult<Effects> {
+  if (what.det !== 'a' || arg(clause, 'player') === undefined) return failure(clause);
+  const count = amountArg(clause, 'forEach', ctx);
+  if (!count.ok) return count;
+  const amount = count.value;
+  if (typeof amount !== 'object' || amount.kind !== 'thisWay' || amount.what !== 'discarded') {
+    return failure(clause);
+  }
+  const { forEach: _forEach, ...args } = clause.args;
+  const lowered = SACRIFICE.lower({ ...clause, args }, ctx);
+  if (!lowered.ok) return lowered;
+  const [only, ...rest] = lowered.value;
+  if (
+    rest.length > 0 ||
+    only?.kind !== 'sacrifice' ||
+    only.objects.kind !== 'choose' ||
+    only.objects.count !== undefined
+  ) {
+    return failure(clause);
+  }
+  return {
+    ...lowered,
+    value: [{ ...only, objects: { ...only.objects, count: amount } }],
+  };
+}
+
 /** "Sacrifice ~" or "sacrifice another permanent / a creature" (CR 701.21). */
 const SACRIFICE: Lowering<IrClause, Effects> = {
   head: 'sacrifice',
@@ -3502,6 +3534,9 @@ const SACRIFICE: Lowering<IrClause, Effects> = {
   lower(clause, ctx) {
     const what = arg(clause, 'objects');
     if (what?.kind !== 'noun') return failure(clause);
+    // "Each opponent sacrifices a creature of their choice for each card discarded this way" (Malfegor, CR 608.2c): only the cards discarded this way are counted, and one
+    // permanent for each. Read before `thisWay` names what this sacrifice does.
+    if (clause.args.forEach !== undefined) return lowerSacrificeForEachDiscarded(clause, what, ctx);
     ctx.thisWay = 'sacrificed';
     ctx.couldntAfter = 'sacrifice';
     // "Each player sacrifices all permanents they control that are one or more colors" (stage P31, D-140, CR 701.21a): every
@@ -5158,6 +5193,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...THE_TOKEN_LOWERINGS,
   ...PRISMARI_G1_LOWERINGS,
   ...HATE_MIRAGE_LOWERINGS,
+  ...HEAVENLY_B_LOWERINGS,
   ...WILD_RICOCHET_LOWERINGS,
   ...KIMAHRI_LOWERINGS,
   ...SHREDDER_LOWERINGS,

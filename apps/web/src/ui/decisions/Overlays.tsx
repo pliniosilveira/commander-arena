@@ -329,6 +329,7 @@ export function ModalOverlay(props: OverlayProps): ReactNode {
         // D-303 (CR 700.3): the two piles the other player made, with their cards.
         <PilesDialog key={d.id} d={d} view={view} act={act} />
       ) : d.purpose === 'option' ||
+        d.purpose === 'eachPlayerOption' ||
         d.purpose === 'player' ||
         d.purpose === 'twoPlayers' ||
         d.purpose === 'direction' ||

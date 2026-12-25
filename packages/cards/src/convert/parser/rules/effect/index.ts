@@ -293,6 +293,7 @@ import { HATE_MIRAGE_EFFECT_RULES } from './hate-mirage';
 import { HAVE_DAMAGE_EFFECT_RULES } from './have-damage';
 import { HAVE_GROUP_BECOMES_RULES } from './have-group-becomes';
 import { HAVE_PUMP_OTHERS_EFFECT_RULES } from './have-pump-others';
+import { HEAVENLY_B_EFFECT_RULES } from './heavenly-b';
 import { HELD_BY_COUNTER_EFFECT_RULES } from './held-by-counter';
 import { HEXPROOF_LOSS_EFFECT_RULES } from './hexproof-loss';
 import { HOFRI_EFFECT_RULES } from './hofri';
@@ -2460,6 +2461,7 @@ export const EFFECT_RULES = [
   ...PRISMARI_G1_EFFECT_RULES,
   ...PUT_END_STEP_EFFECT_RULES,
   ...HATE_MIRAGE_EFFECT_RULES,
+  ...HEAVENLY_B_EFFECT_RULES,
   ...SAHEELI_GIFTED_EFFECT_RULES,
   ...WILD_RICOCHET_EFFECT_RULES,
   // Kimahri, Valiant Guardian (CR 707.9b): "have ~ become a copy of that creature, except its name is ~ and it has vigilance and this ability".

@@ -1908,6 +1908,13 @@ export function lowerCondition(
         ? failure(c, blocked)
         : ok({ kind: 'abilityResolvedTimes', times: test.times });
     }
+    case 'abilityActivatedTimes': {
+      // CR 602.2, 608.2c (Dragon Whelp): read as the instruction comes up, in the effect of an activated ability.
+      const blocked = missingFeatures(['condition:abilityActivatedTimes']);
+      return blocked.length > 0
+        ? failure(c, blocked)
+        : ok({ kind: 'abilityActivatedTimes', atLeast: test.atLeast });
+    }
     case 'ringBearerChosen': {
       // CR 701.54a, 603.4 (Galadriel deck, group 1): the intervening "if" of "whenever the Ring tempts you"; the creature is "other than ~" (the permanent with the ability).
       const blocked = missingFeatures(['condition:ringBearerChosen']);
@@ -2247,6 +2254,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:combatDamagedBy',
   // Galadriel deck group 1: "this is the second time this ability has resolved this turn", "you chose a creature other than ~ as your Ring-bearer".
   'condition:abilityResolvedTimes',
+  'condition:abilityActivatedTimes',
   'condition:ringBearerChosen',
   // Issue 17 (Elven Council): "if time gets more votes", "if the vote is tied".
   'condition:voteMost',

@@ -965,6 +965,7 @@ export type GameEvent =
         | 'opponentControl'
         | 'direction'
         | 'twoPlayers'
+        | 'eachPlayerOption'
         | 'option'
         | 'attackTarget'
         | 'assignOpponent'

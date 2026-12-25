@@ -387,6 +387,11 @@ function lowerFilterAt(
     if (missing.length > 0) return bad(missing);
     chosen = filter.chosen === 'type' ? { chosenType: true } : { chosenColor: true };
   }
+  // CR 607.2d: "players who chose war" reads the answers to the source's "each player chooses".
+  if (filter.controllerChose !== undefined) {
+    const missing = missingFeatures(['selector:controllerChose']);
+    if (missing.length > 0) return bad(missing);
+  }
   // D-111: "with power 4 or greater", "with mana value 3 or less": the engine's comparisons.
   const compared: Partial<Record<'power' | 'toughness' | 'manaValue', NumberComparison>> = {};
   for (const key of ['power', 'toughness', 'manaValue'] as const) {
@@ -1184,6 +1189,7 @@ function lowerFilterAt(
     ...(filter.ownedByYou === true ? { ownedByYou: true as const } : {}),
     ...compared,
     ...chosen,
+    ...(filter.controllerChose === undefined ? {} : { controllerChose: filter.controllerChose }),
     ...(anyOfFinal === undefined ? {} : { anyOf: anyOfFinal }),
   };
   return { ok: true, value, rule };

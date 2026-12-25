@@ -230,9 +230,21 @@ export function validatePlacement(p: Placement, def: CardDefinition, seatCount =
         cardName,
         direction,
         players,
+        playerOptions,
       } = o.chosen;
       if (kind === null) {
         throw new ScenarioError(`${where}: ${p.name} does not choose anything as it enters`);
+      }
+      if (kind === 'eachPlayerOption') {
+        const names = entersOptions(face.abilities);
+        if (
+          playerOptions === undefined ||
+          Object.values(playerOptions).some((n) => !names.includes(n))
+        ) {
+          throw new ScenarioError(
+            `${where}: ${p.name} needs what each player chose (playerOptions)`,
+          );
+        }
       }
       const given =
         kind === 'creatureType'
@@ -272,15 +284,15 @@ export function validatePlacement(p: Placement, def: CardDefinition, seatCount =
         direction,
         players,
       ].filter((x) => x !== undefined).length;
-      if (given === undefined || others !== 1) {
+      if (kind !== 'eachPlayerOption' && (given === undefined || others !== 1)) {
         throw new ScenarioError(
           `${where}: ${p.name} chooses a ${kind}, so chosen must give just that`,
         );
       }
       // A `lifePaid` answer is any whole number of life; the scenario places a permanent that already paid it.
       const named =
-        kind === 'lifePaid' || kind === 'player' ? [given] : entersOptions(face.abilities);
-      if (chosenFromOption(kind, given, named) === null) {
+        kind === 'lifePaid' || kind === 'player' ? [given ?? ''] : entersOptions(face.abilities);
+      if (given !== undefined && chosenFromOption(kind, given, named) === null) {
         throw new ScenarioError(`${where}: ${given} is not a ${kind}`);
       }
     }

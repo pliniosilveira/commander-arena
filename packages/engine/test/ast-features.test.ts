@@ -264,6 +264,7 @@ describe('the dimensions', () => {
       'attackedPlayerHasDesignation',
       // Galadriel group 1: "if this is the second time this ability has resolved this turn", "if you chose a creature other than ~ as your Ring-bearer".
       'abilityResolvedTimes',
+      'abilityActivatedTimes',
       'ringBearerChosen',
       'ownTurnNumber',
       'sameNameAtLeast',
