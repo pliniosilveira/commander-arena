@@ -78,6 +78,19 @@ const KEEPER = synthetic('SYNTHETIC Keeper', [
   },
 ]);
 
+const UNEARTHER = singleFace({
+  name: 'SYNTHETIC Grave Snatch',
+  manaCost: ['U'],
+  types: ['instant'],
+  colors: ['U'],
+  colorIdentity: ['U'],
+  oracleText: 'Exile target card from a graveyard.',
+  spell: {
+    targets: [{ id: 't1', what: { kind: 'object', filter: { zone: 'graveyard' } } }],
+    effect: { kind: 'exile', objects: { kind: 'target', id: 't1' } },
+  },
+});
+
 const DIVER = synthetic('SYNTHETIC Diver', [
   {
     kind: 'activated',
@@ -277,6 +290,33 @@ describe('reveal until a creature, the rest into the graveyard (CR 701.20a, 404.
     g.expect.zone('Grizzly Bears', 'battlefield', { seat: 0 });
     g.expect.zone('Forest', 'graveyard', { seat: 0 });
     expect(g.state.seats[0]?.library).toHaveLength(1);
+  });
+
+  test('a card that has left the graveyard cannot be exiled, so nothing is revealed (Scryfall ruling)', () => {
+    const g = scenario({ seats: 3 })
+      .define(KEEPER)
+      .define(UNEARTHER)
+      .seat(0)
+      .battlefield(KEEPER.name, 'Mountain')
+      .hand('Lightning Bolt')
+      .library('Grizzly Bears')
+      .seat(1)
+      .hand(UNEARTHER.name)
+      .battlefield('Island')
+      .library(...ISLANDS(5))
+      .seat(2)
+      .library(...ISLANDS(5))
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast('Lightning Bolt', { targets: [KEEPER.name], pay: true });
+    // All three pass once, so only Lightning Bolt resolves and the dies trigger waits on the stack.
+    g.pass().pass().pass();
+    g.act(0).pass();
+    g.act(1).cast(UNEARTHER.name, { targets: [KEEPER.name], pay: true });
+    g.passAll();
+    if (g.state.pending?.kind === 'confirmOptional') g.act(0).accept();
+    g.passAll();
+    g.expect.zone('Grizzly Bears', 'library', { seat: 0 });
   });
 
   test('declining reveals nothing', () => {
