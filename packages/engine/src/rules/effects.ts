@@ -6697,7 +6697,12 @@ function runEffect(
 
     case 'chooseRandomFromGraveyard': {
       // CR 608.2c, 400.7 (Death Toll deck group B): `count` cards of the controller's graveyard that match, picked by the game's random number generator; they are what `moved` names.
-      const candidates = getSeat(state, res.controller).graveyard.filter((id) => {
+      const [owner] =
+        effect.player === undefined
+          ? [res.controller]
+          : resolvePlayers(state, effect.player, ctx, targets);
+      if (owner === undefined) return { ...done(state), lastMoved: [] };
+      const candidates = getSeat(state, owner).graveyard.filter((id) => {
         const card = state.objects[id];
         return (
           card !== undefined &&

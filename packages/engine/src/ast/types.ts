@@ -2553,6 +2553,12 @@ export type ObjectSelector =
        * resolves, with the targets: a reference that names nothing adds nothing.
        */
       readonly plus?: ObjectRef;
+      /**
+       * Radiance, "target creature and each other creature that shares a color with it" (Cleansing Beam, Bathe in Light; CR 105.1, 105.2c, 608.2c): only the objects the filter matches that
+       * share a color with what this reference names, read as the effect resolves (a colorless object shares none). Written with `plus` naming the same object, which is affected
+       * whether or not it has a color. A reference that names nothing matches nothing.
+       */
+      readonly sharingColorWith?: ObjectRef;
     };
 
 export type PlayerSelector =
@@ -5622,6 +5628,8 @@ export type Effect =
       readonly kind: 'chooseRandomFromGraveyard';
       readonly count: number;
       readonly filter?: ObjectFilter;
+      /** "From target opponent's graveyard" (Tariel, Reckoner of Souls, CR 608.2c): the player whose graveyard is picked from, the one player of a target slot. Left out: the controller. */
+      readonly player?: Extract<PlayerSelector, { readonly kind: 'target' }>;
     }
   /**
    * "Return two of them at random to the battlefield and put the other on the bottom of your library" (CR 608.2c, 608.2b, 401.4; Sinister Waltz): of the objects `objects` names (the
@@ -5999,6 +6007,11 @@ export type Effect =
        */
       readonly asReturned?: true;
       readonly thatPlayerOrTheirPlaneswalkers?: true;
+      /**
+       * "... tapped and attacking that opponent" (Kaalia of the Vast, CR 508.4, 508.4a): the creature attacks the one player the trigger's declaration attacked (never a planeswalker), whatever
+       * the source attacks now; if that player has left the game, it is not attacking. Only in a triggered ability about one attacked player.
+       */
+      readonly attacked?: 'triggerAttackedPlayer';
       /**
        * "Choose a player or planeswalker that opponent is attacking. ~ is attacking that player or planeswalker" (Tahngarth, First Mate, CR 508.4, 506.4): with `objects` `this`, the permanent
        * with the ability, which an earlier effect of the sequence gave to the attacking player, starts attacking. The candidates are the players, and the planeswalkers, that a creature of

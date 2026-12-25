@@ -137,7 +137,8 @@ const spot = (u: Unit, sel: unknown): boolean => {
 /** Every creature of a hostile filter ("each creature", "each creature your opponents control"). */
 const mass = (sel: unknown): boolean => {
   const s = asNode(sel);
-  const f = s?.kind === 'each' ? asNode(s.filter) : null;
+  // Radiance reaches only the creatures sharing a color with one target: it is not a mass effect.
+  const f = s?.kind === 'each' && s.sharingColorWith === undefined ? asNode(s.filter) : null;
   return f !== null && hostile(f, ['creature']);
 };
 
@@ -169,8 +170,12 @@ function sign(x: unknown): number {
 
 /** What one effect node does to the agent's permanents: one of them, all its creatures, or nothing. */
 function hostileReach(u: Unit, n: Node): 'spot' | 'mass' | null {
-  const at = (sel: unknown): 'spot' | 'mass' | null =>
-    spot(u, sel) ? 'spot' : mass(sel) ? 'mass' : null;
+  const at = (sel: unknown): 'spot' | 'mass' | null => {
+    // Radiance: judged by its one target.
+    const s = asNode(sel);
+    const named = s?.kind === 'each' && s.sharingColorWith !== undefined ? s.sharingColorWith : sel;
+    return spot(u, named) ? 'spot' : mass(sel) ? 'mass' : null;
+  };
   switch (n.kind) {
     case 'destroy':
     case 'exile':
@@ -193,9 +198,11 @@ function hostileReach(u: Unit, n: Node): 'spot' | 'mass' | null {
 
 /** Whether a selector names the caster's own creature: a target slot not of the opponents', or "each ... you control". */
 function friendly(u: Unit, sel: unknown): boolean {
+  const s = asNode(sel);
+  if (s?.kind === 'each' && s.sharingColorWith !== undefined)
+    return friendly(u, s.sharingColorWith);
   const f = slotFilter(u.specs, sel);
   if (f !== null) return f.controller !== 'opponent';
-  const s = asNode(sel);
   return s?.kind === 'each' && asNode(s.filter)?.controller === 'you';
 }
 
