@@ -12,10 +12,12 @@ import {
 import { scenario } from '@commander-arena/engine/testing';
 import { expect, test } from 'vitest';
 import type { Decide } from './detectors.ts';
-import { wastedPlay } from './wasted-play.ts';
+import { wastedPlay, worthTrying } from './wasted-play.ts';
 
+const V1 = 'SYNTHETIC Vanilla 1/1';
 const V3 = 'SYNTHETIC Vanilla 3/3';
 const V5 = 'SYNTHETIC Vanilla 5/5';
+const FLIER = 'SYNTHETIC Flier 1/1'; // flying
 const MURDER = 'Murder'; // instant {1}{B}{B}: destroy target creature
 const BOLT = 'Lightning Bolt'; // instant {R}: 3 damage to any target
 const DUEL = 'SYNTHETIC Duel'; // {1}{G}: target creature you control fights target creature you don't control
@@ -134,11 +136,27 @@ test("a play that only cost something right away is 'self-harm', before the turn
   expect(found.lost).toEqual([`${V3} left the battlefield`, `${MURDER} left the hand`]);
 });
 
-test('damage before an attack the opponent may block is undecided: the block could make it count', async () => {
-  // The 5/5 with 3 damage dies if it blocks the 3/3. Whether it blocks is the opponent's choice, so nothing is proven.
+test('damage before an attack is fine when one block makes it count', async () => {
+  // The 5/5 with 3 damage dies if it blocks the 3/3, and lives without the damage: that block tells the two turns apart.
   const s = position(BOLT, 'Mountain', [V3], [V5]);
   const found = await wastedPlay(s, 0, plan(BOLT, [{ name: V5, at: 1 }], true));
-  expect(found.kind).toBe('undecided');
+  expect(found.kind).toBe('fine');
+});
+
+test('damage before an attack is wasted when no block makes it count', async () => {
+  // The 5/5 with 3 damage survives the 1/1 too, blocked or not, so the turn ends the same whatever the opponent does.
+  const s = position(BOLT, 'Mountain', [V1], [V5]);
+  const found = await wastedPlay(s, 0, plan(BOLT, [{ name: V5, at: 1 }], true));
+  expect(found.kind).toBe('wasted');
+  expect(found.lost).toEqual([`${BOLT} left the hand`]);
+});
+
+test('the blockers worth trying: one of each kind, and of the plain ones only the biggest', () => {
+  const s = position(BOLT, 'Mountain', [], [V3, V3, V1, V5, FLIER, FLIER]);
+  const view = getView(s, 1);
+  const theirs = view.battlefield.filter((o) => o.controller === 1 && o.types.includes('creature'));
+  const names = worthTrying(theirs).map((o) => o.name);
+  expect(names.sort()).toEqual([FLIER, V5].sort());
 });
 
 test('doing nothing is not a play', async () => {

@@ -331,7 +331,7 @@ export function formatPlays(
     ],
     ['  ONLY COST SOMETHING', rowsByAgent.map((r) => count(r, 'self-harm'))],
     ['  WASTED BY THE END OF THE TURN', rowsByAgent.map((r) => count(r, 'wasted'))],
-    ['  undecided (an opponent had a choice)', rowsByAgent.map((r) => count(r, 'undecided'))],
+    ['  undecided (no proof either way)', rowsByAgent.map((r) => count(r, 'undecided'))],
     ['  agent errors', rowsByAgent.map((r) => count(r, 'error'))],
   ];
   const width = Math.max(...lines.map(([name]) => name.length)) + 2;
