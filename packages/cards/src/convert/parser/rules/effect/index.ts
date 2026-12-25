@@ -469,6 +469,7 @@ import { QUICK_DRAW_EFFECT_RULES, QUICK_DRAW_FIRST_EFFECT_RULES } from './quick-
 import { RAMP_LANDS_EFFECT_RULES } from './ramp-lands';
 import { RANDOM_OPPONENT_DAMAGE_RULE, RANDOM_OPPONENT_EFFECT_RULES } from './random-opponent';
 import { RANDOM_OPPONENT_GRAVEYARD_EFFECT_RULES } from './random-opponent-graveyard';
+import { RANDOM_PILES_EFFECT_RULES } from './random-piles';
 import { RANDOM_TAKEOVER_EFFECT_RULES } from './random-takeover';
 import { RECRUIT_EFFECT_RULES } from './recruit';
 import { RECURSION_EFFECT_RULES } from './recursion';
@@ -557,6 +558,7 @@ import { TRANSFORM_RULES } from './transform';
 import { TRICKY_TERRAIN_MISC_EFFECT_RULES } from './tricky-terrain-misc';
 import { TROYAN_G4_EFFECT_RULES } from './troyan-g4';
 import { TURF_WAR_EFFECT_RULES } from './turf-war';
+import { TURN_CONTROL_EFFECT_RULES } from './turn-control';
 import { TYPE_SHARERS_EFFECT_RULES } from './type-sharers';
 import { UNBOUND_B_EFFECT_RULES } from './unbound-b';
 import { UNBOUND_I_EFFECT_RULES } from './unbound-i';
@@ -2528,6 +2530,8 @@ export const EFFECT_RULES = [
   ...LIBRARY_ALL_BUT_BOTTOM_EFFECT_RULES,
   ...DAMAGE_BACK_TO_SELF_EFFECT_RULES,
   ...EACH_OF_THOSE_DEALS_BACK_EFFECT_RULES,
+  // "Choose target player and another target player. ..." (Cruel Entertainment) starts like the plain "choose target ...", tried first.
+  ...TURN_CONTROL_EFFECT_RULES,
   // Lorehold Spirit deck, group 2 (issue 86): "Choose target card exiled with ~. You may cast that card this turn without paying its mana cost. ..." starts like "choose target ...", tried first.
   ...LOREHOLD_G2_EFFECT_RULES,
   ...FOOD_D_EFFECT_RULES,
@@ -3102,6 +3106,7 @@ export const EFFECT_RULES = [
   ...FEATHER_G1_EFFECT_RULES,
   // D-303: "Reveal the top five cards of your library. An opponent separates those cards into two piles. ..." (three sentences kept together).
   ...PILES_EFFECT_RULES,
+  ...RANDOM_PILES_EFFECT_RULES,
   // D-396 (CR 701.20a): "Reveal the top five cards of your library. You may put a creature or enchantment card from among them into your hand. Put the rest into your graveyard."
   ...REVEAL_TAKE_EFFECT_RULES,
   ...LOOK_ELSE_EFFECT_RULES,

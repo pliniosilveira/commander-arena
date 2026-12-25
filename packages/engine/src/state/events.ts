@@ -43,6 +43,23 @@ export type GameEvent =
       readonly seat: SeatId;
       readonly turn: number;
       readonly extra?: true;
+      /** CR 723.1: the player who controls this turn's active player. */
+      readonly controlledBy?: SeatId;
+    }
+  /** CR 723.1: `by` will control `seat` during `seat`'s next turn. */
+  | { readonly kind: 'turnControlSet'; readonly seat: SeatId; readonly by: SeatId }
+  /** CR 700.3: `seat` separated the permanents they control into `piles` (names, in order); a pile may be empty. */
+  | {
+      readonly kind: 'permanentPilesSeparated';
+      readonly seat: SeatId;
+      readonly piles: readonly (readonly string[])[];
+    }
+  /** The pile (1 based) of `seat` chosen at random, whose permanents (`names`) are sacrificed. */
+  | {
+      readonly kind: 'randomPileChosen';
+      readonly seat: SeatId;
+      readonly pile: number;
+      readonly names: readonly string[];
     }
   /** An effect gave `seat` an extra turn after the current one (CR 500.7). */
   | { readonly kind: 'extraTurnAdded'; readonly seat: SeatId }

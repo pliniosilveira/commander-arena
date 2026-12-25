@@ -24,6 +24,7 @@
  * - A throwing handler falls back to the first safe legal action and is recorded, as on the
  *   CasualAgent; every decision is recorded with its reason (`reasons.ts`).
  */
+
 import {
   type Action,
   createRng,
@@ -45,6 +46,7 @@ import { hasNoTargetToChoose, noteChoice, withoutTried } from './casual-no-targe
 import { chooseRingBearerWithEvasion } from './casual-ring';
 import { chooseSecretRevealTarget } from './casual-secret-player';
 import { findObject } from './casual-view';
+import { controlledTurn } from './controlled-turn';
 import { chooseForcedAttack } from './forced-attacks';
 import { chooseBlocksForDefender } from './forced-blocks';
 import { ownActivations, type RankedActivation, rankActivations } from './heuristic-activations';
@@ -504,6 +506,12 @@ export class HeuristicAgent implements ExplainingAgent {
   }
 
   async decide(view: GameView, decision: PendingDecision, ctx: DecideContext): Promise<Action> {
+    // CR 723.1: a controlled turn is answered without searching: the sample would be of the agent's own seat.
+    const held = controlledTurn(view, decision);
+    if (held !== null) {
+      const plain = { budgetMs: ctx.budgetMs, now: ctx.now };
+      return held.action ?? this.decide(held.view, held.decision, plain);
+    }
     let reason: Reason = 'delegated';
     try {
       const note = (r: Reason): void => {
