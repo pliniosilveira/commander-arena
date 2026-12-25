@@ -6356,6 +6356,12 @@ function runEffect(
     case 'exilePileManifest':
       return runExilePileManifest(state, res, effect, ctx, targets);
 
+    case 'creaturesDontUntap': {
+      // CR 502.3, 611.2c (Pollen Lullaby): a rule about the untap step of the clashed opponent.
+      const seat = res.clashOpponent;
+      if (seat === undefined || getSeat(state, seat).hasLost) return done(state);
+      return done(patchSeat(state, seat, { creaturesHeld: true }));
+    }
     case 'clash': {
       // CR 701.30b: the controller clashes with an opponent, in stages (rules/clash.ts); who won is what `clashWon` reads.
       if (effect.against === undefined) return done(state, [], [newClash()]);

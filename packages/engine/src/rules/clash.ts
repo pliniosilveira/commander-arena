@@ -144,5 +144,9 @@ export function runClash(
   const winners: GameEvent[] = revealed
     .filter((r) => revealed.every((o) => o === r || r.value > o.value))
     .map((r): GameEvent => ({ kind: 'clashWon', seat: r.seat }));
-  return { ...done(moved, [...events, ...bottomed, ...winners]), clashWon: won };
+  return {
+    ...done(moved, [...events, ...bottomed, ...winners]),
+    clashWon: won,
+    clashOpponent: opponent,
+  };
 }

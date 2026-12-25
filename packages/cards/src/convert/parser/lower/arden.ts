@@ -96,6 +96,21 @@ export const CLASH: Lowering<IrClause, Effects> = {
   },
 };
 
+/** `clashCreaturesHeld` (Pollen Lullaby, CR 502.3): "that player" is the opponent of the clash before it. */
+export const CLASH_CREATURES_HELD: Lowering<IrClause, Effects> = {
+  head: 'clashCreaturesHeld',
+  id: 'lower.clash-creatures-held',
+  needs: ['effect:creaturesDontUntap'],
+  lower: (clause, ctx) =>
+    ctx.clashed
+      ? {
+          ok: true,
+          value: [{ kind: 'creaturesDontUntap', player: 'clashOpponent' }],
+          rule: clause.rule,
+        }
+      : failure(clause),
+};
+
 /**
  * `returnOrTopIfWon` (Whirlpool Whelm, CR 701.30d, 608.2c): after the clash, the creature goes to its owner's hand, or, when the clash was won, to the top of their library if the
  * controller so chooses (the engine's `chooseOne` of the two moves).
@@ -278,6 +293,7 @@ export const ARDEN_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   RETURN_ROW_GROUP,
   EACH_PLAYER_ROLLS_BAR_HIGHEST,
   CLASH,
+  CLASH_CREATURES_HELD,
   RETURN_OR_TOP_IF_WON,
   FLIP_COIN_EACH_OPPONENT,
   FLIP_COIN,

@@ -77,7 +77,15 @@ const WHELM = parsed(
   { manaCost: '{U}' },
 );
 
+const LULLABY = parsed(
+  'SYNTHETIC Parsed Lullaby',
+  'Instant',
+  "Prevent all combat damage that would be dealt this turn. Clash with an opponent. If you win, creatures that player controls don't untap during the player's next untap step.",
+  { manaCost: '{W}' },
+);
+
 const DEFINED = [
+  LULLABY,
   WHELM,
   MURMURS,
   ADVOCATE,
@@ -366,5 +374,44 @@ describe('Whirlpool Whelm', () => {
     g.expect.zone(BEAR.name, 'battlefield', { seat: 1, count: 0 });
     g.expect.zone(BEAR.name, 'hand', { seat: 1, count: 0 });
     g.expect.librarySize(1, 3);
+  });
+});
+
+describe('Pollen Lullaby', () => {
+  const lullaby = (mine: string) => {
+    let b = scenario({ seats: 3 });
+    for (const def of DEFINED) b = b.define(def);
+    const g = b
+      .seat(0)
+      .library(mine, 'Island', 'Island')
+      .hand(LULLABY.name)
+      .battlefield('Plains')
+      .seat(1)
+      .library('Forest', 'Island', 'Island')
+      .battlefield(BEAR.name, { tapped: true })
+      .seat(2)
+      .library('Forest', 'Island', 'Island')
+      .battlefield(BEAR.name, { tapped: true })
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(LULLABY.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseOption('seat:1');
+    g.passAll();
+    g.act(0).decline();
+    g.act(1).decline();
+    g.passAll();
+    g.advanceTo('upkeep', { attack: false });
+    return g;
+  };
+
+  test("a won clash keeps the clashed opponent's creatures tapped through their untap step", () => {
+    const g = lullaby(RELIC.name);
+    g.expect.tapped({ name: BEAR.name, seat: 1 }, true);
+  });
+
+  test('a lost clash does not', () => {
+    const g = lullaby('Island');
+    g.expect.tapped({ name: BEAR.name, seat: 1 }, false);
   });
 });

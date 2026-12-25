@@ -1177,6 +1177,8 @@ export interface SeatState {
   readonly turnsToSkip?: number;
   /** CR 614.10, 614.10a: how many untap steps this player would next begin are still to be skipped (absent when none); `rules/skip-turns.ts` counts one off as the step is about to begin. */
   readonly untapStepsToSkip?: number;
+  /** Pollen Lullaby (CR 502.3): the creatures this player controls don't untap during their next untap step; removed as that step has run. */
+  readonly creaturesHeld?: true;
   readonly hasLost: boolean;
   /**
    * The companion this player revealed before the game (CR 103.2b, 702.139): `definition` indexes `GameState.definitions`, and the card is
@@ -3757,6 +3759,8 @@ export interface ResolutionContext {
   readonly diceResults?: readonly number[];
   /** Whether the controller won the latest `clash` of this resolution (CR 701.30d), which the condition `clashWon` reads. Absent until a clash happens. */
   readonly clashWon?: boolean;
+  /** The opponent the latest `clash` of this resolution was with (CR 701.30b), "that player" of an instruction after it. Absent until a clash happens. */
+  readonly clashOpponent?: SeatId;
   /** Whether the controller won the latest `coinFlip` of this resolution (CR 705.2), which the condition `coinFlipWon` reads. Absent until a coin is flipped. */
   readonly coinFlipWon?: boolean;
   /** The `repeatable` effect that is running (Crooked Scales), which an `unlessPays` with `repeat` runs again when it is paid. */

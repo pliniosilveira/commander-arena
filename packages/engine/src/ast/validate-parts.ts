@@ -17825,6 +17825,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'noMaxHandSizeForGame':
       // CR 402.2: no parameters; it is the controller's.
       break;
+    case 'creaturesDontUntap':
+      if (e.player !== 'clashOpponent') issue(out, `${path}.player`, "must be 'clashOpponent'");
+      break;
     case 'clash':
       // CR 701.30b: the controller clashes with an opponent; `against` (CR 508.5) names the defending player of an attacking creature's ability instead.
       if (e.against !== undefined) {

@@ -663,6 +663,45 @@ export const EFFECT_RETURN_OR_TOP_IF_WON = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.clash-opponent-creatures-held`: "creatures that player controls don't untap during the player's next untap step" (Pollen Lullaby, after its clash; CR 502.3, 701.30b). "That
+ * player" is the opponent of the clash. Not read: another permanent type, "its controller's next untap steps", another player word.
+ */
+export const EFFECT_CLASH_OPPONENT_CREATURES_HELD = defineRule<Clauses>({
+  id: 'effect.clash-opponent-creatures-held',
+  family: 'effect',
+  leading: ['creatures'],
+  cites: ['CR 502.3 (Untap Step)', 'CR 701.30b (Clash)'],
+  examples: [
+    "creatures that player controls don't untap during the player's next untap step",
+    'Creatures that player controls don’t untap during the player’s next untap step',
+  ],
+  rejects: [
+    "creatures that player controls don't untap during their next untap step for as long as you control ~",
+    "lands that player controls don't untap during the player's next untap step",
+    "creatures target player controls don't untap during the player's next untap step",
+    "creatures that player controls don't untap during the player's next two untap steps",
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `creatures that player controls don['’]t untap during the player['’]s next untap step${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause('effect.clash-opponent-creatures-held', 'clashCreaturesHeld', {}, r.value.span),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const ARDEN_EFFECT_RULES = [
   // Before `effect.roll-die`, whose words are a prefix of these.
   EFFECT_ROLL_TWO_DICE_CHOOSE,
@@ -672,6 +711,7 @@ export const ARDEN_EFFECT_RULES = [
   EFFECT_ROLL_DIE_ADD_TOTAL_MANA_VALUE,
   EFFECT_ROLL_DIE,
   EFFECT_CLASH,
+  EFFECT_CLASH_OPPONENT_CREATURES_HELD,
   // Before `effect.flip-coin`, whose words are a prefix of these.
   EFFECT_FLIP_COIN_EACH_OPPONENT,
   EFFECT_FLIP_COIN_UNTIL_LOSE,

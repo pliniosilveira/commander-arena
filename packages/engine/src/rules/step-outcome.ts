@@ -47,6 +47,8 @@ export interface StepOutcome {
   readonly otherDieResult?: number;
   /** Whether the controller won the clash this instruction finished, which becomes `ResolutionContext.clashWon` (CR 701.30d). */
   readonly clashWon?: boolean;
+  /** The opponent of that clash, which becomes `ResolutionContext.clashOpponent`. */
+  readonly clashOpponent?: SeatId;
   /** Whether the controller won the coin flip this instruction made, which becomes `ResolutionContext.coinFlipWon` (CR 705.2). */
   readonly coinFlipWon?: boolean;
   /** The `repeatable` effect this instruction began, which becomes `ResolutionContext.repeatEffect`. */

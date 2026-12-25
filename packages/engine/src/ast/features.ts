@@ -840,6 +840,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'repeatable',
     // CR 701.30: "clash with an opponent" and, read by `clashWon`, "if you win".
     'clash',
+    // Pollen Lullaby (CR 502.3): "creatures that player controls don't untap", the clashed player's.
+    'creaturesDontUntap',
     'scry',
     'surveil',
     // Issue 81 (Map token, Restless Anchorage): "target creature you control explores" (CR 701.44).
@@ -6552,6 +6554,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   coinFlip: true,
   repeatable: true,
   clash: true,
+  creaturesDontUntap: true,
   scry: true,
   surveil: true,
   explore: true,

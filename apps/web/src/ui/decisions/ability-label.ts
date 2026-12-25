@@ -2313,6 +2313,8 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       return PROLIFERATE_TEXT;
     case 'shuffle':
       return 'Shuffle your library';
+    case 'creaturesDontUntap':
+      return "Creatures that player controls don't untap during the player's next untap step";
     case 'clash':
       // CR 701.30b: "Clash with an opponent".
       return 'Clash with an opponent';

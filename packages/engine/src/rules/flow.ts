@@ -51,6 +51,7 @@ import {
 import { performDredge } from './dredge';
 import { drawCard } from './effect-support';
 import { performStateBasedActionsOnly } from './end-combat-sba';
+import { heldByLullaby, releaseHeldCreatures } from './held-creatures';
 import { discardOne } from './madness';
 import { emptyManaPools } from './mana-engine';
 import {
@@ -306,7 +307,8 @@ export function beginStep(input: GameState, step: StepId): Outcome {
         if (
           controllerOf(state, obj) !== active ||
           !obj.tapped ||
-          hasRestriction(state, obj, 'doesntUntap')
+          hasRestriction(state, obj, 'doesntUntap') ||
+          heldByLullaby(state, active, obj)
         ) {
           continue;
         }
@@ -325,6 +327,7 @@ export function beginStep(input: GameState, step: StepId): Outcome {
       events.push(...others.events);
       // CR 502.3, 611.2a (D-517): "doesn't untap during its controller's next untap step" ends as that step has run.
       state = expireUntapStepEffects(state, active);
+      state = releaseHeldCreatures(state, active);
       const first = optional[0];
       if (first !== undefined) {
         return {

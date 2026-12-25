@@ -9275,6 +9275,12 @@ export type Effect =
    */
   | { readonly kind: 'clash'; readonly against?: { readonly kind: 'defendingPlayer' } }
   /**
+   * "Creatures that player controls don't untap during the player's next untap step" (Pollen Lullaby, CR 502.3, 611.2a, 611.2c): a rule about the untap step, not a set of permanents,
+   * so it holds whatever creatures the opponent the latest `clash` of the resolution was with (CR 701.30b) controls as that step comes, later ones included. A skipped step waits
+   * (CR 614.10a). Only after a `clash`; does nothing when none happened.
+   */
+  | { readonly kind: 'creaturesDontUntap'; readonly player: 'clashOpponent' }
+  /**
    * CR 701.22 (Scry): look at the top `count` cards of the library, put any number of them on the
    * bottom in any order and the rest on top in any order. `player` is left out or `you`: the
    * controller of the effect scries (another player's scry is not supported, `docs/ROADMAP.md`).
