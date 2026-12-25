@@ -1249,11 +1249,16 @@ export function checkGraveyardAbility(a: Ability, path: string, out: AstIssue[])
         "a triggered ability that works from exile needs the intervening if 'thisSuspended' or 'thisExiled'",
       );
     }
-    if (a.trigger?.kind !== 'putIntoGraveyard' || a.trigger.self === true) {
+    // Deep-Sea Kraken (CR 113.6b, 603.2): or for a spell another player casts, never one about the card itself.
+    const trigger = a.trigger;
+    if (
+      (trigger?.kind !== 'putIntoGraveyard' && trigger?.kind !== 'castSpell') ||
+      trigger.self === true
+    ) {
       issue(
         out,
         `${path}.trigger`,
-        'a trigger that works from exile is read for a card put into a graveyard only (the engine finds its card in exile for no other event)',
+        'a trigger that works from exile is read for a card put into a graveyard or a spell cast only, never about the card itself',
       );
     }
     return;

@@ -887,6 +887,23 @@ const skipTurnsAction: Action = (subject, you, rule) => {
 };
 
 /**
+ * "skips their next untap step", "skip your next untap step" (CR 614.10, 614.10a, 500.11): the player the subject names skips the next untap step they would begin. The possessive is the
+ * subject's own ("your" for "you", "their" for the others). Not read: another step or a phase, a number of steps, "that untap step".
+ */
+const skipUntapAction: Action = (subject, you, rule) => {
+  const own = subject.det === 'you' ? 'your' : 'their';
+  return map(
+    spanned(
+      sequence(
+        verbWord('skip', you),
+        pattern(new RegExp(`${own} next untap step(?![\\p{L}\\p{N}])`, 'iu')),
+      ),
+    ),
+    ({ span }) => actionClause(rule, 'skipUntapStep', { player: subject }, span),
+  );
+};
+
+/**
  * "gains control of ~" said of "that player" (CR 613.1b, 611.2a, 110.2: a control-changing effect with no duration lasts until the game ends or another effect changes it; the player
  * who gains control is the one the subject names): the player the event of a trigger is about, taking the permanent with the ability ("that player draws three cards and gains
  * control of ~"), or the one player a target names ("target opponent gains control of ~", Humble Defector). The engine's `gainControl` of `this` for that player. Not read: any other subject,
@@ -1501,6 +1518,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
         alone('effect.player.extra-turn', extraTurnAction),
         // CR 614.10: "you skip your next two turns".
         alone('effect.player.skip-turns', skipTurnsAction),
+        alone('effect.player.skip-untap', skipUntapAction),
         alone('effect.player.lose-game', loseGameAction),
         // Sword of Feast and Famine (CR 701.26a): "you untap all lands you control".
         alone('effect.player.untap', untapAction),

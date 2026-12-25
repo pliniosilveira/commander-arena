@@ -307,6 +307,7 @@ import { SYNTHETIC_TROYAN_G4_LIST } from './synthetic-troyan-g4';
 import { SYNTHETIC_TURN_COUNT_PLAYERS_LIST } from './synthetic-turn-count-players';
 import { SYNTHETIC_TURN_UP_LIST } from './synthetic-turn-up';
 import { SYNTHETIC_TURN_UP_MORE_LIST } from './synthetic-turn-up-more';
+import { SYNTHETIC_TURN_UP_TIDE_LIST } from './synthetic-turn-up-tide';
 import { SYNTHETIC_TURNLOG_LIST } from './synthetic-turnlog';
 import { SYNTHETIC_UNATTACH_COST_LIST } from './synthetic-unattach-cost';
 import { SYNTHETIC_UNBLOCKED_LIST } from './synthetic-unblocked';
@@ -540,6 +541,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_MORPH_X_LIST,
   ...SYNTHETIC_MORPH_SACRIFICE_LIST,
   ...SYNTHETIC_TURN_UP_LIST,
+  ...SYNTHETIC_TURN_UP_TIDE_LIST,
   ...SYNTHETIC_TURN_UP_MORE_LIST,
   ...SYNTHETIC_MANIFEST_B_LIST,
   ...SYNTHETIC_MANIFEST_PILE_LIST,

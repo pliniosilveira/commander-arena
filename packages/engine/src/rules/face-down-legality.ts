@@ -7,11 +7,16 @@ import type { ObjectFilter } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import { definitionOf, getObject } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
-import { manaSymbolsOf, namedAlternativeCostOf, turnUpSacrificeOfFace } from './alt-costs';
+import {
+  manaSymbolsOf,
+  namedAlternativeCostOf,
+  turnUpReturnOfFace,
+  turnUpSacrificeOfFace,
+} from './alt-costs';
 import { controllerOf } from './control';
 import { faceDownBy, faceDownPermanents } from './face-down';
 import { planFor } from './mana-engine';
-import { sacrificeCandidates } from './sacrifice';
+import { controlledCandidates, sacrificeCandidates } from './sacrifice';
 import { largestPayableX, withX, xSymbolCount } from './x-value';
 
 /**
@@ -75,6 +80,26 @@ export function turnUpSacrificeChoices(
     : sacrificeCandidates(state, seat, obj.id, filter).filter((id) => id !== obj.id);
 }
 
+/**
+ * CR 702.37e, 118.3 ("Morph—Return two Islands you control to their owner's hand."): what turning `obj` face up returns to its owners' hands besides its mana, or null when its cost returns
+ * nothing.
+ */
+export function turnUpReturnOf(
+  state: GameState,
+  obj: GameObject,
+): { readonly filter: ObjectFilter; readonly count: number } | null {
+  if (obj.zone !== 'battlefield' || obj.card === null || faceDownBy(obj) !== 'morph') return null;
+  return turnUpReturnOfFace(definitionOf(state, obj.card).faces[0] ?? null);
+}
+
+/** The permanents `seat` may return to turn `obj` face up (its own that match, never `obj` itself); none when the cost returns nothing. */
+export function turnUpReturnChoices(state: GameState, seat: SeatId, obj: GameObject): ObjectId[] {
+  const returned = turnUpReturnOf(state, obj);
+  return returned === null
+    ? []
+    : controlledCandidates(state, seat, obj.id, returned.filter).filter((id) => id !== obj.id);
+}
+
 /** CR 701.40b, 116.2b: whether `seat` may turn `obj` face up now: it controls it, it can be turned face up, and the seat can pay its cost (the mana, and a permanent to sacrifice). */
 export function canTurnFaceUp(state: GameState, seat: SeatId, obj: GameObject): boolean {
   if (controllerOf(state, obj) !== seat) return false;
@@ -84,6 +109,10 @@ export function canTurnFaceUp(state: GameState, seat: SeatId, obj: GameObject): 
     turnUpSacrificeOf(state, obj) !== null &&
     turnUpSacrificeChoices(state, seat, obj).length === 0
   ) {
+    return false;
+  }
+  const returned = turnUpReturnOf(state, obj);
+  if (returned !== null && turnUpReturnChoices(state, seat, obj).length < returned.count) {
     return false;
   }
   return (

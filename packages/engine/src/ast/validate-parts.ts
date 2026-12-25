@@ -13104,8 +13104,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.part`, 'part is drawStep, mainPhases or combatPhase');
       }
       break;
+    case 'skipNextUntapStep':
     case 'skipTurns':
-      // CR 614.10: each player the selector names skips their next turns.
+      // CR 614.10: each player the selector names skips their next turns, or their next untap step.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       break;
     case 'controlNextTurn':

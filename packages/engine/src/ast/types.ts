@@ -3875,6 +3875,12 @@ export type AlternativeCost =
        * morph cost with mana and a sacrifice both is not built. Not with `megamorph`.
        */
       readonly turnUpSacrifice?: ObjectFilter;
+      /**
+       * `morph` only ("Morph—Return two Islands you control to their owner's hand.", CR 702.37e, 118.3): turning the permanent face up returns `count` permanents its controller controls
+       * that match the filter to their owners' hands, chosen as the special action is taken (a `choosePermanent` of purpose `bounce` and `forCost`, `cancel` takes the action back); the
+       * face-down permanent itself is never one of them. The cost can be paid only while the player controls that many. The morph `cost` is then {0}; not with `turnUpSacrifice` or `megamorph`.
+       */
+      readonly turnUpReturn?: { readonly filter: ObjectFilter; readonly count: number };
       readonly condition?: Condition;
     }
   | {
@@ -7103,6 +7109,12 @@ export type Effect =
       readonly player: PlayerSelector;
       readonly count?: Amount;
     }
+  /**
+   * "Each opponent skips their next untap step" (CR 614.10, 614.10a, 500.11): each player the selector names skips the next untap step that would begin; effects that do the same add up,
+   * one step each. A skipped step does nothing at all: nothing phases in, no day and night check, nothing untaps, and "doesn't untap during its controller's next untap step" waits for
+   * the next step that happens. See `rules/skip-turns.ts`.
+   */
+  | { readonly kind: 'skipNextUntapStep'; readonly player: PlayerSelector }
   /**
    * "Each player who owns a spell you cast this way loses life equal to its mana value" (Kefka, Dancing Mad, issue 97; CR 202.3, 119.3, 101.4): of the objects `spells` names (`moved`) only those that are
    * spells on the stack count (the ones a `castFree` with `remember` cast: they are still there while the ability resolves, CR 608.2g); for each, in APNAP order of their owners, its owner loses life equal to

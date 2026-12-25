@@ -239,6 +239,11 @@ export interface LowerContext {
    */
   graveyardIt: boolean;
   /**
+   * Whether "it" of the body of the triggered ability being lowered is the card itself while suspended, which its intervening "if this card is suspended" says (Deep-Sea Kraken: "remove a
+   * time counter from it", CR 702.62b).
+   */
+  suspendedIt: boolean;
+  /**
    * True while the body of an ordinary activated ability is lowered (Demolition Field, CR 608.2d): an activated ability has no "you may" of its own, so a lone optional
    * search is the engine's `search` with `optional`, asked where it comes up.
    */
@@ -949,6 +954,7 @@ export function newContext(
     graveyardSource: false,
     exileSource: false,
     graveyardIt: false,
+    suspendedIt: false,
     activatedBody: false,
     costExiles: false,
     usedGraveyardSource: false,

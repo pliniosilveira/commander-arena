@@ -407,7 +407,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Piles, not built: a count of "X plus one" cards, and a pile put anywhere but the hand, the graveyard and (cards an earlier effect exiled) the battlefield.
 - Piles: the AI separates by a plain worth (mana value, a land a little, a creature's power and toughness) and does not read what the other player needs; the heuristic agent has no search over piles.
 - Piles: with fewer than two cards revealed the separator is not asked; the chooser still is.
-- Morph: a manifested card turned up for its morph cost (CR 701.40c) is not built; morph costs besides mana and sacrificing a creature ("Reveal a card", "Pay 3 life") are not read.
+- Morph: a manifested card turned up for its morph cost (CR 701.40c) is not built; morph costs besides mana, sacrifice and returns ("Reveal a card", "Pay 3 life") are not read.
 - "Manifest the top card of target opponent's library" runs in the engine but the parser does not read it, nor "manifest the top two cards".
 - Ghastly Conscription's shuffled pile: event object ids still link each exiled card to its permanent; only the board and log hide it.
 - "Choose new targets" (Boltbender) and mana that stays through phases (Branch of Vitu-Ghazi) are not built; "turned face up" with an X-counter token (Printlifter Ooze) is not read.

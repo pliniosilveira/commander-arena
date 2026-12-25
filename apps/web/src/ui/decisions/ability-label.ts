@@ -1370,6 +1370,11 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'reverseTurnOrder':
       // Aeon Engine (rulings of 2019-08-23): the order of turns goes the other way, or back when it already was reversed.
       return "Reverse the game's turn order";
+    case 'skipNextUntapStep': {
+      // CR 614.10: "each opponent skips their next untap step".
+      const own = effect.player.kind === 'you' ? 'your' : 'their';
+      return `${playerVerb(effect.player, ability, 'skip')} ${own} next untap step`;
+    }
     case 'skipTurns': {
       // CR 614.10: "you skip your next two turns", "target player skips their next turn".
       const own = effect.player.kind === 'you' ? 'your' : 'their';
