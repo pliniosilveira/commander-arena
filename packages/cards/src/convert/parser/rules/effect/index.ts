@@ -151,6 +151,7 @@ import { DAMAGE_HAND_EFFECT_RULES } from './damage-hand';
 import { DAMAGE_IT_COUNT_EFFECT_RULES } from './damage-it-count';
 import { DAMAGE_MULTIPLIER_EFFECT_RULES } from './damage-multiplier';
 import { DAMAGE_RANDOM_OPPONENT_EFFECT_RULES } from './damage-random-opponent';
+import { DAMAGE_BY_COLOR_EFFECT_RULES } from './damage-by-color';
 import { DAMAGE_SELF_INSTEAD_EFFECT_RULES } from './damage-self-instead';
 import { DAMAGE_THEIR_CREATURES_EFFECT_RULES } from './damage-their-creatures';
 import { DAMAGE_UNPREVENTABLE_EFFECT_RULES } from './damage-unpreventable';
@@ -2750,6 +2751,8 @@ export const EFFECT_RULES = [
   ...MANIFEST_COUNTERS_EFFECT_RULES,
   // Vial Smasher the Fierce: damage to that player or a planeswalker that player controls, before the plain damage rule that would stop at "that player".
   RANDOM_OPPONENT_DAMAGE_RULE,
+  // Firespout: two damage halves with their own tests of the mana spent, before `effect.damage`, which reads the first half only.
+  ...DAMAGE_BY_COLOR_EFFECT_RULES,
   EFFECT_DAMAGE,
   EFFECT_DAMAGE_ITSELF,
   EFFECT_DAMAGE_THEM,

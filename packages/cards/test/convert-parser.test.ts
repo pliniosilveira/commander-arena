@@ -1738,6 +1738,7 @@ describe('unmatched abilities', () => {
       'effect.turn-face-up-chosen',
       'effect.turn-face-down',
       'effect.damage-chosen-player-or-planeswalker',
+      'effect.damage-each-by-color-spent',
       'effect.damage',
       'effect.damage-itself',
       'effect.damage-them',

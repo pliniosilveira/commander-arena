@@ -5571,6 +5571,23 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
       rule: clause.rule,
     };
   }
+  // Firespout (CR 601.2h): "3 damage to each creature without flying if {R} was spent to cast ~": the instruction runs when mana of the color was spent, read as it comes up.
+  if (clause.condition?.test.kind === 'manaColorSpent') {
+    const blocked = missingFeatures(['effect:conditional']);
+    if (blocked.length > 0) return failure(clause, blocked);
+    const test = lowerCondition(clause.condition, true, ctx);
+    if (!test.ok) return test;
+    const { condition: _test, ...plain } = clause;
+    const inner = lowering.lower(plain, ctx);
+    if (!inner.ok) return inner;
+    return {
+      ok: true,
+      value: inner.value.map(
+        (effect): Effect => ({ kind: 'conditional', condition: test.value, effect }),
+      ),
+      rule: clause.rule,
+    };
+  }
   if (clause.condition !== undefined) {
     const test = clause.condition.test.kind;
     // The IR's "if you control N or more ..." is the engine's `controlsAtLeast`.

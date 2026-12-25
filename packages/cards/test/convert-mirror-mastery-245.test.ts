@@ -1,5 +1,5 @@
-// Avatar of Fury, Magus of the Vineyard and Vengeful Rebirth (issue 245, Mirror Mastery). The REAL Oracle texts (the golden corpus's golden.jsonl) go through the grammar with no override and are
-// played at a table of three seats. Pins: CR 601.2f, 118.7a, 505.1, 603.2, 608.2b, 608.2c.
+// Avatar of Fury, Firespout, Magus of the Vineyard and Vengeful Rebirth (issue 245, Mirror Mastery). The REAL Oracle texts (the golden corpus's golden.jsonl) go through the grammar with no override and are
+// played at a table of three seats. Pins: CR 601.2f, 118.7a, 505.1, 603.2, 608.2b, 608.2c, 601.2h (2016-06-08 rulings of Firespout).
 import { readFileSync } from 'node:fs';
 import type { CardDefinition } from '@commander-arena/engine';
 import { validateCard } from '@commander-arena/engine';
@@ -103,5 +103,43 @@ describe('Vengeful Rebirth', () => {
     g.expect.life(2, 40);
     g.expect.zone('Vengeful Rebirth', 'exile');
     expect(g.state.seats[0]?.hand.length).toBe(1);
+  });
+});
+
+describe('Firespout', () => {
+  const run = (lands: readonly string[]) => {
+    const card = real('Firespout');
+    const g = scenario({ seats: 3 })
+      .define(card)
+      .seat(0)
+      .hand(card.name)
+      .battlefield(...lands)
+      .seat(1)
+      .battlefield('Grizzly Bears')
+      .seat(2)
+      .battlefield('Serra Angel')
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast('Firespout', { pay: true });
+    g.passAll();
+    return g;
+  };
+
+  test('{R} only: the creatures without flying', () => {
+    const g = run(['Mountain', 'Mountain', 'Mountain']);
+    g.expect.zone('Grizzly Bears', 'graveyard');
+    g.expect.zone('Serra Angel', 'battlefield');
+  });
+
+  test('{G} only: the creatures with flying', () => {
+    const g = run(['Forest', 'Forest', 'Forest']);
+    g.expect.zone('Grizzly Bears', 'battlefield');
+    expect(g.object('Serra Angel').damage).toBe(3);
+  });
+
+  test('{R} and {G}: both', () => {
+    const g = run(['Forest', 'Forest', 'Mountain']);
+    g.expect.zone('Grizzly Bears', 'graveyard');
+    expect(g.object('Serra Angel').damage).toBe(3);
   });
 });
