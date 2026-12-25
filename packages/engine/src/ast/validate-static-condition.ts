@@ -124,6 +124,11 @@ function onlyCardTypesTest(f: ObjectFilter | undefined): boolean {
   return Object.keys(f).every((k) => k === 'types' || k === 'controller' || k === 'raw');
 }
 
+/** Whether a filter asks whether the permanent is attacking and nothing else (`raw` is the words the grammar keeps). */
+function onlyAttacking(f: ObjectFilter | undefined): boolean {
+  return f?.attacking === true && Object.keys(f).every((k) => k === 'attacking' || k === 'raw');
+}
+
 /** Whether a filter asks for attacking creatures of the card types and subtypes it names, and for nothing else of the combat or the source (`raw` is the words the grammar keeps). */
 function onlyAttackingTest(f: ObjectFilter | undefined): boolean {
   if (f === undefined || f.attacking !== true) return false;
@@ -228,6 +233,8 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
       // CR 700.9 (Orochi Merge-Keeper): "~ is modified" is read before the layers are settled (`rules/modified-before-layers.ts`), so a static ability's condition may name it on the permanent itself.
       const { modified: _modified, ...withoutModified } = c.filter;
       void _modified;
+      // Siege Behemoth (CR 506.4, 613.8): "as long as ~ is attacking": the combat in progress, which no layer changes, and nothing else of the permanent.
+      if (c.kind === 'thisMatches' && onlyAttacking(c.filter)) return;
       const problem = filterProblem(c.kind === 'thisMatches' ? withoutModified : c.filter);
       if (problem !== null) {
         issue(
