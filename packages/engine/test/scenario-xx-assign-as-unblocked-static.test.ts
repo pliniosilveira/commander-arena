@@ -127,5 +127,13 @@ describe('the permission of a group while the source attacks (CR 506.4, 611.3a)'
       },
     ]);
     expect(validateCard(bad).length).toBeGreaterThan(0);
+    const pumped = creature('SYNTHETIC Bad Pump', [
+      {
+        kind: 'static',
+        static: { kind: 'modifyPt', subject: { kind: 'this' }, power: 1, toughness: 1 },
+        condition: attacking,
+      },
+    ]);
+    expect(validateCard(pumped).length).toBeGreaterThan(0);
   });
 });

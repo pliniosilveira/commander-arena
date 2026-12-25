@@ -233,8 +233,6 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
       // CR 700.9 (Orochi Merge-Keeper): "~ is modified" is read before the layers are settled (`rules/modified-before-layers.ts`), so a static ability's condition may name it on the permanent itself.
       const { modified: _modified, ...withoutModified } = c.filter;
       void _modified;
-      // Siege Behemoth (CR 506.4, 613.8): "as long as ~ is attacking": the combat in progress, which no layer changes, and nothing else of the permanent.
-      if (c.kind === 'thisMatches' && onlyAttacking(c.filter)) return;
       const problem = filterProblem(c.kind === 'thisMatches' ? withoutModified : c.filter);
       if (problem !== null) {
         issue(
@@ -511,6 +509,17 @@ export function checkStaticCondition(
   // CR 702.187b (Mayhem): "As long as you discarded this card this turn, you may cast it from your graveyard": the card's own permission, read as the spell is cast (`rules/legality.ts`,
   // with `evaluateCondition`) from the turn log, which no layer changes.
   if (s?.kind === 'castFromGraveyard' && condition?.kind === 'thisDiscardedThisTurn') {
+    checkCondition(condition, `${path}.condition`, out);
+    return;
+  }
+  // Siege Behemoth (CR 506.4, 510.1c): "as long as ~ is attacking", a rule read as combat damage is assigned, after the layers: the condition tests only whether the permanent is
+  // attacking. Any other static ability may not read the combat (CR 613.8).
+  if (
+    s?.kind === 'restriction' &&
+    s.restriction === 'mayAssignDamageAsUnblocked' &&
+    condition?.kind === 'thisMatches' &&
+    onlyAttacking(condition.filter)
+  ) {
     checkCondition(condition, `${path}.condition`, out);
     return;
   }
