@@ -1491,6 +1491,17 @@ export function resolveObjects(
       return (ctx.thisWay?.tappedObjects ?? []).filter(
         (id) => state.objects[id]?.zone === 'battlefield',
       );
+    case 'combatPartners': {
+      // CR 509.1g, 509.1h: the blockers of the creature and the attackers it blocks, those still on the battlefield, each once.
+      const partners = new Set<ObjectId>();
+      for (const id of resolveObjects(state, selector.of, ctx, targets)) {
+        for (const b of state.combat?.blocks ?? []) {
+          if (b.attacker === id) partners.add(b.blocker);
+          if (b.blocker === id) partners.add(b.attacker);
+        }
+      }
+      return [...partners].filter((id) => state.objects[id]?.zone === 'battlefield');
+    }
     case 'removedFromCombat':
       // CR 608.2c, 400.7 (Illusionist's Gambit): the creatures the `removeFromCombat` effects of this resolution took out of combat, still the same objects on the battlefield.
       return (ctx.thisWay?.removedFromCombat ?? []).filter(

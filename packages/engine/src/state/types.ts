@@ -1278,6 +1278,11 @@ export interface TurnState {
    */
   readonly exileInsteadOfGraveyard?: readonly ExileInsteadOfGraveyard[];
   /**
+   * The players whose cards that would be put into their graveyard from anywhere are exiled instead for the rest of this turn (`exileYourCardsInsteadOfGraveyardThisTurn`,
+   * CR 614.1a, 611.2a); gone with the turn. Read by `moveObject`. Absent when none.
+   */
+  readonly exileCardsFor?: readonly SeatId[];
+  /**
    * Phases added to this turn that have not begun yet (CR 500.8, D-151, D-187), in the order they will occur. An effect that adds a phase "after this
    * phase" puts it directly after the phase that is going on, so it goes first in this list (CR 500.8: the most recently created one occurs first);
    * when a phase ends, the first of the list begins, and when the list is empty the turn goes on with the phase after the one of its own sequence
@@ -3980,6 +3985,8 @@ export type ContinuousChange =
       readonly graveyardOf?: SeatId;
       /** "... and you may spend mana as though it were mana of any color to cast that spell" (`mayCastSpells.anyManaColor`, CR 609.4b): the spell cast with this permission carries `StackData.anyManaColor`. */
       readonly anyManaColor?: true;
+      /** "You may play lands and cast spells from your graveyard" (`mayCastSpells.lands`, CR 305.1, 118.9): land cards of the graveyard may be played, and spells cast for an alternative cost. With `spells`. */
+      readonly lands?: true;
       /** "You may cast a creature spell from ..." (`mayCastSpells.once`): casting a spell with this permission uses it up, as one spell is allowed. With `spells`. */
       readonly once?: true;
       /** "You may cast target creature card in a graveyard this turn" (`mayCast.anyGraveyard`, issue 159): the named card may be in any player's graveyard. */

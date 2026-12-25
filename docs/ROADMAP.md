@@ -467,6 +467,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Protection from card types is read in the plural, for a static grant only: the keyword line ("Protection from artifacts") reads colors only, and a modifier ("nonblack creatures"), a creature type and "everything" are not read.
 - The cast trigger reads "you control" after the card type of what a spell targets, not "you don't control" or a creature type.
 - The graveyard cast permission: the bare creature type ("cast a Human spell from your graveyard") and the rider "that artifact enters tapped" for a spell that is not a pure artifact filter are not read.
+- Other graveyard cast permissions offer no alternative cost or back face.
 - "Then shuffle and put that card on top" is read for one card only: "put them on top" and other library positions ("on the bottom", "third from the top") are not built.
 - A search of another player's library is not read.
 - Blight: CR 701.68c and 701.68d (the "blighted creature" and "whenever a player blights" triggers) are not implemented.

@@ -84,6 +84,7 @@ import { amountArg, arg, type Effects, eachObject, failure, operand } from './cl
 import { CLOAK_LOWERINGS } from './cloak';
 import { COIN_COUNT_LOWERINGS } from './coin-counts';
 import { COLOR_COUNTERS_LOWERINGS } from './color-counters';
+import { RETURN_COMBAT_PARTNERS } from './combat-partners';
 import { COMMAND_ZONE_LOWERINGS } from './command-zone';
 import { lowerCondition } from './conditions';
 import {
@@ -439,6 +440,7 @@ import { WILDFIRE_DEVILS_LOWERINGS } from './wildfire-devils';
 import { WIN_GAME_LOWERINGS } from './win-game';
 import { revealTopBranchesLowering, WITHERBLOOM_A_LOWERINGS } from './witherbloom-a';
 import { WITHERBLOOM_C_LOWERINGS } from './witherbloom-c';
+import { EXILE_YOUR_CARDS_THIS_TURN, PLAY_AND_CAST_FROM_GRAVEYARD } from './yawgmoth-turn';
 
 /**
  * "Untap ~", "exile ~", "return ~ to its owner's hand": the effect acts on the permanent the
@@ -5437,6 +5439,9 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...CHOOSE_ONE_OF_THEM_LOWERINGS,
   ...PUT_ALL_LINKED_EXILED_LOWERINGS,
   EXILE_INSTEAD_THIS_TURN_RETURN,
+  PLAY_AND_CAST_FROM_GRAVEYARD,
+  EXILE_YOUR_CARDS_THIS_TURN,
+  RETURN_COMBAT_PARTNERS,
   ...ADD_MANA_COMBINATION_LOWERINGS,
   ...MAY_PLAY_THIS_WAY_FREE_LOWERINGS,
   ...EXILE_UNTIL_PUT_REST_BOTTOM_LOWERINGS,
