@@ -1164,11 +1164,12 @@ function finish(
       events.push(...moved.events);
       // CR 122.1, 702.62b (D-651): the time counters go on the card as it is exiled (a card with suspend and a time counter in exile is suspended).
       if (timeCounters !== null && moved.newObject !== null) {
-        next = patchObject(next, moved.newObject, { counters: { [TIME_COUNTER]: timeCounters } });
+        const counter = obj.stack?.exileCounter ?? TIME_COUNTER;
+        next = patchObject(next, moved.newObject, { counters: { [counter]: timeCounters } });
         events.push({
           kind: 'counterAdded',
           object: moved.newObject,
-          counter: TIME_COUNTER,
+          counter,
           count: timeCounters,
         });
       }

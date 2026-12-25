@@ -636,7 +636,8 @@ export function confirmOptional(d: ConfirmOptionalDecision, view: GameView): Act
   }
   if (d.purpose === 'buyback') {
     // Buyback (CR 702.27a, Galadriel group 3): the engine asks only when the whole cost with the buyback can be paid, so the mana is there; the spell comes back to the hand, so the
-    // agent pays it (a mana cost only: `validateCard` has no other).
+    // agent pays it. A buyback that sacrifices a permanent (Constant Mists, "Sacrifice a land") costs a permanent of its own: not paid, as for a kicker.
+    if (d.cost?.some((c) => c.kind === 'sacrifice') === true) return { kind: 'declineOptional' };
     return { kind: 'acceptOptional' };
   }
   if (d.purpose === 'offspring') {

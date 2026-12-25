@@ -95,6 +95,7 @@ const KEYWORD_RULE = {
   escalate: 'keyword.escalate',
   entwine: 'keyword.entwine',
   buyback: 'keyword.buyback',
+  recover: 'keyword.recover',
   offspring: 'keyword.offspring',
   squad: 'keyword.squad',
   splice: 'keyword.splice',
@@ -142,6 +143,7 @@ type CostedKeyword =
   | 'escalate'
   | 'entwine'
   | 'buyback'
+  | 'recover'
   | 'offspring'
   | 'squad'
   | 'plot'
@@ -495,8 +497,8 @@ function lowerCostedKeyword(
     name === 'embalm' ||
     name === 'echo' ||
     name === 'cumulativeUpkeep' ||
-    name === 'buyback' ||
     name === 'entwine' ||
+    name === 'recover' ||
     name === 'offspring' ||
     name === 'squad' ||
     name === 'plot' ||
@@ -514,11 +516,14 @@ function lowerCostedKeyword(
           ? ['mana', 'tapPermanents']
           : name === 'ward'
             ? ['mana', 'payLife', 'sacrifice', 'discard', 'blight']
-            : // CR 702.33a, 118.8, 701.21a: "Kicker—Sacrifice a creature." is paid after the mana, as an additional cost's sacrifice is.
-              // Or "Kicker—Tap an untapped Vampire you control." (CR 118.3, 701.26a), tapped after the mana.
-              name === 'kicker'
-              ? ['mana', 'payLife', 'sacrifice', 'tapPermanents']
-              : ['mana', 'payLife'];
+            : // CR 702.29a, 702.27a (Edge of Autumn, Constant Mists): a cycling cost or a buyback cost may be a sacrifice.
+              name === 'cycling' || name === 'buyback'
+              ? ['mana', 'sacrifice', ...(name === 'cycling' ? ['payLife'] : [])]
+              : // CR 702.33a, 118.8, 701.21a: "Kicker—Sacrifice a creature." is paid after the mana, as an additional cost's sacrifice is.
+                // Or "Kicker—Tap an untapped Vampire you control." (CR 118.3, 701.26a), tapped after the mana.
+                name === 'kicker'
+                ? ['mana', 'payLife', 'sacrifice', 'tapPermanents']
+                : ['mana', 'payLife'];
   if (!kinds.includes(only.kind)) return failure(ability);
   // "Kicker {X}. X can't be 0." (Thieving Skydiver, CR 702.33a, 107.3a): only the kicker keyword, and only with that sentence.
   if (ability.xNotZero === true && name !== 'kicker') return failure(ability);
@@ -1094,6 +1099,7 @@ export function lowerKeyword(
     ability.name === 'escalate' ||
     ability.name === 'entwine' ||
     ability.name === 'buyback' ||
+    ability.name === 'recover' ||
     ability.name === 'offspring' ||
     ability.name === 'squad' ||
     ability.name === 'plot' ||
@@ -2959,6 +2965,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:entwine',
   'keyword:replicate',
   'keyword:buyback',
+  'keyword:recover',
   'keyword:offspring',
   'keyword:squad',
   'keyword:splice',

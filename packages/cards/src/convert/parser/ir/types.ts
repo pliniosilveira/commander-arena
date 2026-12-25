@@ -1512,7 +1512,7 @@ export interface IrCondition extends IrNode {
     // CR 702.62b, 603.4 (Nihilith): "this card is suspended": the card itself, in exile with Suspend and a time counter
     | { readonly kind: 'thisSuspended' }
     // CR 113.6b, 603.4 (Cosima): "~ is exiled": the card itself, in exile
-    | { readonly kind: 'thisExiled' }
+    | { readonly kind: 'thisExiled'; readonly counter?: string }
     // Issue 89 (CR 603.4, Animate Dead): "it's on the battlefield": the permanent the trigger is about, which is the source, is still on the battlefield
     | { readonly kind: 'thisOnBattlefield' }
     // Eminence (CR 113.6b): "~ is in the command zone or on the battlefield".

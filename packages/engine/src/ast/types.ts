@@ -5111,6 +5111,11 @@ export type Effect =
        */
       readonly by?: PlayerSelector;
       /**
+       * "... that permanent's controller may pay {R}{R}. If the player does, they may copy this spell" (Chain Lightning; CR 608.2c, 707.10): `effect` is done as the player who paid
+       * ("you" in it, so a copy it makes is theirs), not as the controller of the ability. Only with `by`.
+       */
+      readonly runsAs?: 'payer';
+      /**
        * "If you didn't create a token this way, create a 1/1 green Insect creature token." (Springheart Nantuko; CR 118.3, 608.2c): what runs when the player does not pay, declines or
        * cannot (no offer is made). Not with `by` or `exiling`.
        */
@@ -6821,7 +6826,12 @@ export type Effect =
    * suspend abilities); with no Suspend ability it simply stays in exile. A spell that is countered or does not resolve is not exiled by it, and a copy of the spell (not a card) ceases
    * to exist. Only in the text of an instant or sorcery spell, not in an ability, and not twice.
    */
-  | { readonly kind: 'exileSpellWithTimeCounters'; readonly count: number }
+  | {
+      readonly kind: 'exileSpellWithTimeCounters';
+      readonly count: number;
+      /** "Exile ~ with two scream counters on it" (All Hallow's Eve, CR 122.1): the kind of the counters. Left out, time counters. */
+      readonly counter?: string;
+    }
   /**
    * "... return ~ to its owner's hand." (Haunting Imitation, CR 608.2n, 400.3): an instant or sorcery's own text: as the spell finishes resolving it is put into its owner's hand instead of
    * its owner's graveyard. A spell that is countered or does not resolve is not returned by it, and a copy of the spell (not a card) ceases to exist. Only in the text of a spell.
@@ -8203,6 +8213,8 @@ export type Effect =
       readonly duration: Duration;
       /** "... is a black Zombie in addition to its other colors and types" (issue 159, CR 105.3, 613.1e): the colors are added to the ones the object has instead of replacing them. */
       readonly additive?: true;
+      /** "... becomes the color of your choice" (CR 105.1, 608.2d): the color is the one a `chooseColor` of this resolution chose; `colors` is then empty and not `additive`. With none chosen nothing changes. */
+      readonly chosenColor?: true;
     }
   /**
    * "Change the text of that creature by replacing all instances of one creature type with Vampire." (New Blood, CR 612.1, 612.2, 613.1c, 611.2a): layer 3, for the rest of the game
@@ -12476,6 +12488,12 @@ export type Keyword =
    * (CR 702.46b). `count` is N, a positive integer. Printed only.
    */
   | { readonly kind: 'soulshift'; readonly count: number }
+  /**
+   * CR 702.59a (Recover): "Recover [cost]" means "When a creature is put into your graveyard from the battlefield, you may pay [cost]. If you do, return this card from your
+   * graveyard to your hand. Otherwise, exile this card." A triggered ability the engine writes when it derives the object's abilities (`rules/derive-keywords.ts`); it
+   * functions only while the card is in a graveyard. `cost` is mana without X. Printed only.
+   */
+  | { readonly kind: 'recover'; readonly cost: readonly Cost[] }
   /**
    * CR 702.43a (Modular): "Modular N" means "This permanent enters with N +1/+1 counters on it" and "When this permanent is put into a graveyard from the battlefield, you may put a
    * +1/+1 counter on target artifact creature for each +1/+1 counter on this permanent." The static half is applied by `entersWithCounters` (`rules/enters.ts`), the triggered half

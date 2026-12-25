@@ -620,7 +620,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - "Highest natural result" counts a die whose result equals its sides.
 - Exchange control: only two permanents, or a spell and a permanent (CR 701.12b), and for as long as the game lasts; an exchange of other things (life totals, hands) is not read.
 - A face-down permanent whose face-up form is a copy (a Clone that copied Vesuvan Shapeshifter) is turned up for its own card's morph cost, not the copied one's.
-- Buyback is read on an instant or a sorcery whose cost is mana; a buyback cost that is not mana is not read.
+- Buyback costs: mana or a sacrifice, instants and sorceries only. Recover: mana only.
 - The "pay mana equal to ..." of a counterspell is read only for the greatest power among creatures you control.
 - "Sacrifice one or more artifacts" is the cost of an ordinary activated ability only: a keyword's cost, a mana ability's cost and a spell's additional cost do not read it.
 - "Sacrifice any number of ..." that may sacrifice none is not read as the cost of an ability.

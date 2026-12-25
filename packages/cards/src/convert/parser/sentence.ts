@@ -199,6 +199,8 @@ const CONTROL_CONDITIONS = [
   'condition.control-a-list',
   'condition.dont-control-a',
   'condition.control-at-least',
+  // Edge of Autumn: "If you control four or fewer lands, search your library for ...".
+  'condition.control-at-most',
   'condition.control-none',
   // The Urza's lands: "{T}: Add {C}. If you control an Urza's Power-Plant and an Urza's Tower, add {C}{C} instead." (CR 205.3i, 605.3b).
   'condition.control-land-kinds',

@@ -1375,7 +1375,7 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
  * `static.free-cast`: "If you control a commander, you may cast ~ without paying its mana cost."
  * and, with no condition, "You may cast ~ without paying its mana cost." (CR 118.9: an alternative
  * cost that is paying nothing, chosen as the spell is cast; CR 118.9d: additional costs, commander
- * tax and reductions still apply; CR 903.3d: the condition). Not read: another condition, "rather
+ * tax and reductions still apply; CR 903.3d: the condition). Also "If an opponent controls a Plains and you control a Swamp, ..." (Massacre). Not read: another condition, "rather
  * than pay its mana cost", "as you cast", a choice of modes and a spell cast by another effect
  * ("you may cast a spell ... without paying its mana cost").
  */
@@ -1391,6 +1391,7 @@ export const STATIC_FREE_CAST = defineRule<IrStatic>({
   ],
   examples: [
     'If you control a commander, you may cast ~ without paying its mana cost.',
+    'If an opponent controls a Plains and you control a Swamp, you may cast ~ without paying its mana cost.',
     'You may cast ~ without paying its mana cost.',
   ],
   rejects: [
@@ -1410,7 +1411,9 @@ export const STATIC_FREE_CAST = defineRule<IrStatic>({
         map(
           sequence(
             literal('if '),
-            family<IrCondition>('condition', { only: ['condition.control-commander'] }),
+            family<IrCondition>('condition', {
+              only: ['condition.control-commander', 'condition.opponent-and-you-control-lands'],
+            }),
             literal(', '),
           ),
           ([, condition]) => condition,

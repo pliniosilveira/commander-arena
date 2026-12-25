@@ -133,6 +133,7 @@ import {
   COPY_SPELL,
   COUNTER_THAT_SPELL,
   EXILE_ON_RESOLVE,
+  PAY_TO_COPY,
   RETURN_THAT_SPELL,
   SACRIFICE_LAND_TO_COPY,
 } from './copy-spell';
@@ -184,7 +185,7 @@ import { EACH_SIDE_TARGET_LOWERINGS } from './each-side-targets';
 import { EARTHBEND_LOWERINGS } from './earthbend';
 import { EDHREC_LOWERINGS } from './edhrec';
 import { EERIE_ULTIMATUM_LOWERINGS } from './eerie-ultimatum';
-import { PUMP, PUMP_EITHER, SEARCH } from './effects-more';
+import { BECOME_CHOSEN_COLOR, PUMP, PUMP_EITHER, SEARCH } from './effects-more';
 import { ELDRAZI_INCURSION_D_LOWERINGS } from './eldrazi-incursion-d';
 import { ELVEN_COUNCIL_LOWERINGS } from './elven-council';
 import { ELVEN_COUNCIL_REVEAL_LOWERINGS } from './elven-council-reveal';
@@ -5049,6 +5050,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   COPY_SPELL,
   COUNTER_THAT_SPELL,
   SACRIFICE_LAND_TO_COPY,
+  PAY_TO_COPY,
   RETURN_THAT_SPELL,
   SPELL_GAINS_KEYWORD,
   SPELL_GAINS_KEYWORDS,
@@ -5081,6 +5083,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   LOOK_TAKE_ONE_TOP,
   LOOK_TAKE_ONE_BOTTOM,
   PUMP,
+  BECOME_CHOSEN_COLOR,
   PUMP_EITHER,
   GRANT_KEYWORD,
   GRANT_ABILITY,

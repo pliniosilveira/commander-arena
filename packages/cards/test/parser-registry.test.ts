@@ -792,6 +792,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.control-a-list': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.control-exact-pt-creature': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.control-land-kinds': permanent((e) => `~ enters tapped unless ${e}.`),
+  'condition.opponent-and-you-control-lands': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.control-land-type': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.opponents-at-least': permanent((e) => `~ enters tapped unless ${e}.`),
   // An intervening "if" (CR 603.4): the condition follows the trigger, after "if".
@@ -2158,6 +2159,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Locke, Treasure Hunter (issue 97): a spell cast from among the cards a mill before it milled.
   'effect.may-cast-one-from-among-those': spell((e) => `${cap(e)}.`),
   'keyword.buyback': asIs,
+  'keyword.recover': asIs,
   'keyword.offspring': asIs,
   'keyword.squad': asIs,
   'keyword.splice': asIs,
@@ -2862,6 +2864,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // From Cute to Brute deck, group F2 (Cosima): "if this card is exiled", the intervening "if" of an ability that works from exile.
   'condition.this-exiled': permanent(
     (e) => `Whenever a land you control enters, if ${e}, you may draw a card.`,
+  ),
+  'condition.this-exiled-with-counter': permanent(
+    (e) => `At the beginning of your upkeep, if ${e}, draw a card.`,
   ),
   'trigger.self-put-into-graveyard': whenever,
   'trigger.put-with-self-dies': whenever,

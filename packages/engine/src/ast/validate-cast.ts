@@ -692,6 +692,32 @@ export function checkCastFace(
       'a kicker sacrifice with another sacrifice in the cost of the spell is not supported',
     );
   }
+  // CR 601.2f, 601.2h: the cast pays one sacrifice, so a buyback that sacrifices goes with no other sacrifice in the cost of the spell.
+  const buybackAbility = abilities.find(
+    (a) => a.kind === 'keyword' && a.keyword.kind === 'buyback',
+  );
+  if (
+    buybackAbility?.kind === 'keyword' &&
+    buybackAbility.keyword.kind === 'buyback' &&
+    buybackAbility.keyword.cost.some((c) => c?.kind === 'sacrifice') &&
+    ((face.additionalCosts ?? []).some((c) => c?.kind === 'sacrifice') ||
+      (face.additionalCostChoice ?? []).some((way) => way.some((c) => c?.kind === 'sacrifice')) ||
+      alternatives.some(
+        (a) => a.kind === 'sacrificeFromGraveyard' || a.kind === 'sacrificePermanents',
+      ) ||
+      abilities.some(
+        (a) =>
+          a.kind === 'keyword' &&
+          (a.keyword.kind === 'kicker' || a.keyword.kind === 'flashback') &&
+          a.keyword.cost.some((c) => c?.kind === 'sacrifice'),
+      ))
+  ) {
+    issue(
+      out,
+      `${path}.abilities`,
+      'a buyback sacrifice with another sacrifice in the cost of the spell is not supported',
+    );
+  }
   // D-667 (CR 702.81a): "You may cast this card from your graveyard by discarding a land card": a land is played, never cast, so it has no retrace.
   if (has('retrace') && face.types.includes('land')) {
     issue(out, `${path}.abilities`, 'retrace is on a card that is cast, not a land (CR 702.81a)');

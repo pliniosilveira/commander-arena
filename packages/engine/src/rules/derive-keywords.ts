@@ -502,6 +502,24 @@ function soulshiftAbility(count: number): Ability {
 }
 
 /**
+ * CR 702.59a (Recover): "When a creature is put into your graveyard from the battlefield, you may pay [cost]. If you do, return this card from your graveyard to your hand.
+ * Otherwise, exile this card." It functions only while the card is in a graveyard; a card that is no longer there when it resolves is a new object (CR 400.7).
+ */
+function recoverAbility(cost: readonly Cost[]): Ability {
+  return {
+    kind: 'triggered',
+    functionsIn: 'graveyard',
+    trigger: { kind: 'dies', what: { types: ['creature'], ownedByYou: true } },
+    effect: {
+      kind: 'mayPay',
+      cost,
+      effect: { kind: 'moveToZone', objects: { kind: 'this' }, to: 'hand' },
+      otherwise: { kind: 'exile', objects: { kind: 'this' } },
+    },
+  };
+}
+
+/**
  * CR 702.43a (Modular): "When this permanent is put into a graveyard from the battlefield, you may put a +1/+1 counter on target artifact creature for each +1/+1 counter on this
  * permanent." The count is read from the permanent as it left the battlefield (CR 603.10a, 608.2h). The static half is `entersWithCounters`. Each instance works separately
  * (CR 702.43b).
@@ -1520,6 +1538,8 @@ export function expansionOf(ability: Ability): Ability[] {
       return [afterlifeAbility(ability.keyword.count)];
     case 'soulshift':
       return [soulshiftAbility(ability.keyword.count)];
+    case 'recover':
+      return [recoverAbility(ability.keyword.cost)];
     case 'modular':
       return [MODULAR_ABILITY];
     case 'fading':

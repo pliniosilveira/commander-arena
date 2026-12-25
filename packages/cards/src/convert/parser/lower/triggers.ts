@@ -3463,8 +3463,19 @@ function lowerTriggeredAbility(
     const blockedForetell = missingFeatures(['ability:manaSpendOnlyForetell']);
     if (blockedForetell.length > 0) return failure(ability, blockedForetell);
   }
+  // CR 113.6b: an ability that says it works while its card is in the graveyard ("At the beginning of your upkeep, if ~ is in your graveyard, ...") functions only there,
+  // whatever its body does. Read for a step trigger, which is about no object; the condition alone or one of several that must all hold.
+  if (
+    interveningIf !== undefined &&
+    triggers.every((t) => t.kind === 'upkeep' || t.kind === 'step' || t.kind === 'endStep') &&
+    (interveningIf.kind === 'and' ? interveningIf.terms : [interveningIf]).some(
+      (term) => term.kind === 'thisInYourGraveyard',
+    )
+  ) {
+    ctx.usedGraveyardSource = true;
+  }
   // D-271 (CR 113.6b, 113.6m): "if ~ is in your graveyard" belongs to an ability that works from the graveyard, which a trigger says by what it does to its
-  // own card ("return ~ from your graveyard to the battlefield"); a trigger that only has the condition is not read (its card would be on the battlefield).
+  // own card ("return ~ from your graveyard to the battlefield") or by being a step trigger (above); any other trigger that only has the condition is not read.
   if (
     JSON.stringify(interveningIf ?? null).includes('"thisInYourGraveyard"') &&
     !ctx.usedGraveyardSource

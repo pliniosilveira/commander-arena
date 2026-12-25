@@ -211,6 +211,7 @@ export const EFFECT_EXILE_SELF_TIME_COUNTERS = defineRule<Clauses>({
     'Exile ~ with three time counters on it',
     'exile ~ with two time counters on it',
     'exile ~ with 4 time counters on it',
+    'Exile ~ with two scream counters on it',
   ],
   rejects: [
     'exile ~ with a time counter on it',
@@ -229,17 +230,28 @@ export const EFFECT_EXILE_SELF_TIME_COUNTERS = defineRule<Clauses>({
     const r = sequence(
       literal('exile ~ with '),
       spanned(positiveCount),
-      pattern(new RegExp(` time counters on it${BOUNDARY}`, 'iu')),
+      pattern(new RegExp(` (time|scream) counters on it${BOUNDARY}`, 'iu')),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [, count] = r.value;
+    const [, count, tail] = r.value;
     // "a time counter" is one counter, said in the singular: left to another rule if one ever reads it.
     if (count.value < 2) return fail(ctx, pos);
     const amount: IrAmount = { kind: 'number', value: count.value, span: count.span };
     return {
       ok: true,
       value: [
-        makeClause(id, 'exileSelfTimeCounters', { count: amount }, { start: pos, end: r.pos }),
+        makeClause(
+          id,
+          'exileSelfTimeCounters',
+          {
+            count: amount,
+            // All Hallow's Eve: a scream counter; time counters are the other kind read.
+            ...(tail[1]?.toLowerCase() === 'scream'
+              ? { scream: { kind: 'flag', value: true, span: count.span, rule: id } }
+              : {}),
+          },
+          { start: pos, end: r.pos },
+        ),
       ],
       pos: r.pos,
     };

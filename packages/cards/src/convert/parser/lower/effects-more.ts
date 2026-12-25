@@ -80,6 +80,35 @@ export const PUMP: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "~ becomes the color of your choice until end of turn" (CR 105.1, 608.2d, 613.1e): the color is chosen as the effect resolves, then the objects have that color and no other
+ * (CR 105.3): the engine's `chooseColor` and a `setColors` that reads it.
+ */
+export const BECOME_CHOSEN_COLOR: Lowering<IrClause, Effects> = {
+  head: 'becomeChosenColor',
+  id: 'lower.become-chosen-color',
+  needs: ['effect:chooseColor', 'effect:setColors', 'duration:untilEndOfTurn'],
+  takesDuration: true,
+  lower(clause, ctx) {
+    if (clause.duration?.scope !== 'untilEndOfTurn') return failure(clause);
+    const changed = eachObject(
+      clause,
+      ctx,
+      (objects) => ({
+        kind: 'setColors',
+        objects,
+        colors: [],
+        chosenColor: true,
+        duration: 'untilEndOfTurn',
+      }),
+      'objects',
+      { triggerSubject: true },
+    );
+    if (!changed.ok) return changed;
+    return { ...changed, value: [{ kind: 'chooseColor' }, ...changed.value] };
+  },
+};
+
+/**
  * "Target creature gets +2/-2 or -2/+2 until end of turn" (CR 608.2d, 611.2a, 613.4c): one object, whose change the controller chooses as the effect resolves: the engine's `chooseOne` of the
  * two changes. Both are numbers.
  */

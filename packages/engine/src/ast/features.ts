@@ -1614,6 +1614,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'afterlife',
     // CR 702.46 (Soulshift) and CR 702.43 (Modular).
     'soulshift',
+    // CR 702.59 (Recover).
+    'recover',
     'modular',
     // CR 702.32 (Fading), CR 702.23 (Rampage) and CR 702.115 (Ingest).
     'fading',
@@ -7004,6 +7006,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   fabricate: true,
   afterlife: true,
   soulshift: true,
+  recover: true,
   modular: true,
   fading: true,
   rampage: true,
