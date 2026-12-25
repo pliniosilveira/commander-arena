@@ -160,6 +160,48 @@ const OPPONENTS_MAY_SEARCH_FOR_EACH_WHO_SEARCHES: Lowering<IrClause, Effects> = 
 };
 
 /**
+ * "Each opponent may put a +1/+1 counter on each creature they control. For each opponent who does, put a +1/+1 counter on each creature you control." (Tempt with Glory; CR 101.4,
+ * 608.2d, 122.1; the 2013-10-17 rulings): the opponents decide in turn order, each who accepts puts the counters on their own creatures (the creatures of the player asked), and then the
+ * controller does it once for each of them.
+ */
+const TEMPTING_OFFER_COUNTERS: Lowering<IrClause, Effects> = {
+  head: 'temptingOfferCounters',
+  id: 'lower.tempting-offer-counters',
+  needs: [
+    'effect:playersMay',
+    'effect:repeat',
+    'effect:addCounters',
+    'selector:eachOpponent',
+    'selector:each',
+    'amount:thisWay',
+  ],
+  lower(clause) {
+    const counters: Effect = {
+      kind: 'addCounters',
+      objects: {
+        kind: 'each',
+        filter: { zone: 'battlefield', types: ['creature'], controller: 'you' },
+      },
+      counter: '+1/+1',
+      count: 1,
+    };
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'playersMay',
+          players: { kind: 'eachOpponent' },
+          runsAs: 'chooser',
+          effect: counters,
+        },
+        { kind: 'repeat', times: { kind: 'thisWay', what: 'playersAccepted' }, effect: counters },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Each player reveals the top card of their library. For each nonland card revealed this way, add {G} and you gain 1 life. Then each player draws a card." (Selvala, Explorer Returned;
  * CR 701.20a, 608.2c, 106.4, 121.1): the engine's `revealTopBranches` of every player, one branch for the cards that are not lands, done by the controller (`asController`), then a draw
  * of every player. The mana stays in the controller's pool as any mana does (CR 106.4).
@@ -365,6 +407,7 @@ export function peaceOfferingLowerings(
     REMOVE_ATTACKERS_ATTACK_AGAIN,
     TEMPTING_OFFER_COPY_SPELL,
     TARGET_OPPONENT_MAY_COPY_THAT_SPELL,
+    TEMPTING_OFFER_COUNTERS,
     COPY_CHOOSE_ONE,
   ];
 }

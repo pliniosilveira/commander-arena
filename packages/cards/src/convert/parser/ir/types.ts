@@ -185,6 +185,8 @@ export interface IrNoun extends IrNode {
   readonly filter: IrFilter;
   /** "up to two", "X", "one or more"; for `target`, how many targets the phrase takes. */
   readonly count?: IrAmount;
+  /** `eachPlayerControllingMore`, "at least two more lands than you": the excess each player needs. */
+  readonly moreBy?: number;
   readonly upTo: boolean;
   readonly plural: boolean;
   /** another, other than ~ */

@@ -18,7 +18,7 @@ import {
 import { chooseCounterKindOption } from './casual-counter-kind';
 import { chooseCounterPick } from './casual-counter-pick';
 import { chooseDirection } from './casual-direction';
-import { chooseDiscardColor } from './casual-draconic';
+import { chooseBouncedColor, chooseDiscardColor } from './casual-draconic';
 import { chooseNamedOption } from './casual-dragons';
 import { chooseDungeon, chooseDungeonRoom } from './casual-dungeon';
 import { chooseRiot, chooseUnleash } from './casual-keywords';
@@ -145,7 +145,7 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   // CR 700.3 (D-303): which of two piles of revealed cards goes to the hand (casual-piles.ts).
   if (d.purpose === 'pile') return choosePile(view, d);
   // Crosis (CR 105.1): the color an opponent's hand is discarded of (casual-draconic.ts).
-  const discardColor = chooseDiscardColor(view, d);
+  const discardColor = chooseDiscardColor(view, d) ?? chooseBouncedColor(view, d);
   if (discardColor !== null) return discardColor;
   // CR 701.38a (D-194): a vote, from the words and the votes so far.
   if (d.purpose === 'vote') return chooseColorWord(view, d) ?? chooseVote(d);

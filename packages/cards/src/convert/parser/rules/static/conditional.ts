@@ -17,6 +17,7 @@ import { endsInQuote, predicate, type StaticUnit, unit } from './grants';
 import { DAMAGE_NO_LIFE_LOSS_UNIT } from './hashaton-group-2';
 import { SELF_ISNT_CREATURE_UNIT } from './hofri';
 import { OPPONENTS_CANT_CAST_UNIT } from './korvold';
+import { PREVENT_CREATURE_COMBAT_UNIT } from './prevent-n';
 
 /** The conditions a static ability reads: counts of permanents, a commander, the life total, this permanent's tapped status. */
 const STATIC_CONDITIONS = [
@@ -317,6 +318,8 @@ const ANY_UNIT: Parser<StaticUnit> = choice(
   CYCLING_REPLACEMENT_UNIT,
   // Archelos, Lagoon Mystic (CR 614.12): "other permanents enter tapped".
   OTHER_PERMANENTS_ENTER_UNIT,
+  // Thunderstaff (CR 615.1): "if a creature would deal combat damage to you, prevent 1 of that damage".
+  PREVENT_CREATURE_COMBAT_UNIT,
 );
 
 /**

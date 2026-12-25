@@ -1154,8 +1154,8 @@ const PUT_THOSE_CARDS_SHUFFLE_REST =
  */
 const SEARCH_UP_TO_X_FIRST = /^search your library for up to X [^.,]*, where X is [^.]*\.$/i;
 const REVEAL_THOSE_PUT_SHUFFLE = /^reveal those cards, put them into your hand, then shuffle\.$/i;
-/** "... Put those cards onto the battlefield tapped, then shuffle." (Celebrate the Harvest): the put after the definition of X, kept with the search the same way. */
-const PUT_THOSE_TAPPED_SHUFFLE = /^put those cards onto the battlefield tapped, then shuffle\.$/i;
+/** "... Put those cards onto the battlefield tapped, then shuffle." (Celebrate the Harvest; untapped: Surveyor's Scope): the put after the definition of X, kept with the search the same way. */
+const PUT_THOSE_SHUFFLE = /^put those cards onto the battlefield(?: tapped)?, then shuffle\.$/i;
 /**
  * "Search your library for a creature card with mana value X or less, where X is 2 plus the sacrificed creature's mana value. Put that card onto the battlefield, then shuffle."
  * (Eldritch Evolution, CR 107.3c, 701.23): the same two sentences kept for `effect.search`, with the X of the noun defined between them.
@@ -3743,7 +3743,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       a !== undefined &&
       b !== undefined &&
       said(a, SEARCH_UP_TO_X_FIRST) &&
-      (said(b, REVEAL_THOSE_PUT_SHUFFLE) || said(b, PUT_THOSE_TAPPED_SHUFFLE))
+      (said(b, REVEAL_THOSE_PUT_SHUFFLE) || said(b, PUT_THOSE_SHUFFLE))
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;

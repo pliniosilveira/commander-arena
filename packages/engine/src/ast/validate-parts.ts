@@ -3141,6 +3141,13 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
       break;
     case 'eachPlayerControlling':
     case 'eachPlayerControllingMore':
+      if (
+        sel.kind === 'eachPlayerControllingMore' &&
+        sel.atLeast !== undefined &&
+        !(Number.isInteger(sel.atLeast) && sel.atLeast >= 2)
+      ) {
+        issue(out, `${path}.atLeast`, 'the excess a player needs is a whole number of 2 or more');
+      }
       // CR 102.1, 109.4 (Shatter the Sky): "each player who controls a creature with power 4 or greater": the filter reads battlefield permanents, each player as "you".
       checkFilter(sel.filter, `${path}.filter`, out);
       if (sel.filter?.zone !== undefined && sel.filter.zone !== 'battlefield') {

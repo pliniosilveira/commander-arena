@@ -2585,7 +2585,12 @@ export type PlayerSelector =
    * battlefield permanents that match `filter` than the controller does, read as the effect resolves, in the order of CR 101.4. The filter names no controller of its own (each
    * player is read as "you" in turn).
    */
-  | { readonly kind: 'eachPlayerControllingMore'; readonly filter: ObjectFilter }
+  | {
+      readonly kind: 'eachPlayerControllingMore';
+      readonly filter: ObjectFilter;
+      /** "At least two more lands than you" (Surveyor's Scope): the excess a player needs, 2 or more; left out, any excess (1 or more). */
+      readonly atLeast?: number;
+    }
   /**
    * "Each player who controls fewer lands than the player who controls the most lands" (Scholarship Sponsor; CR 102.1, 101.4): the players still in the game whose `stat` is less than the
    * greatest `stat` among the players still in the game, read as the effect resolves, in the order of CR 101.4. With nobody ahead, no one.

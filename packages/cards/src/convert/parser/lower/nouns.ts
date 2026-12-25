@@ -3016,7 +3016,14 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
         return failure(noun, []);
       }
       const blocked = gate(noun, need === undefined ? [] : [need]);
-      return blocked ?? ok({ kind: 'eachPlayerControllingMore', filter: filter.value });
+      return (
+        blocked ??
+        ok({
+          kind: 'eachPlayerControllingMore',
+          filter: filter.value,
+          ...(noun.moreBy === undefined ? {} : { atLeast: noun.moreBy }),
+        })
+      );
     }
     case 'eachPlayerWithFewerThanMost': {
       // CR 102.1, 109.4: the players with fewer lands (or creatures) than the player with the most; the kind is the whole of the noun after "fewer" and names no controller.
