@@ -760,6 +760,13 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
         issue(out, `${path}.counter`, 'counter names a kind of counter');
       }
       break;
+    case 'exileUncastEnteringInstead':
+      // Containment Priest: the permanents that would enter, read on the battlefield.
+      checkFilter(r.what, `${path}.what`, out);
+      if (filterSome(r.what, (f) => f.zone !== undefined || f.stackKind !== undefined)) {
+        issue(out, `${path}.what`, 'the permanent that would enter is read on the battlefield');
+      }
+      break;
     case 'wouldDie':
       // D-133: the creatures that would die, what happens instead, and tokens made at the same time.
       checkFilter(r.what, `${path}.what`, out);

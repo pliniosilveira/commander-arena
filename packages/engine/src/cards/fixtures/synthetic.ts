@@ -122,6 +122,7 @@ import { SYNTHETIC_FETCH_GRANTS_LIST } from './synthetic-fetch-grants';
 import { SYNTHETIC_FIGHT_LIST } from './synthetic-fight';
 import { SYNTHETIC_FOLLOWUP_LIST } from './synthetic-followups';
 import { SYNTHETIC_FORETELL_EFFECTS_LIST } from './synthetic-foretell-effects';
+import { SYNTHETIC_FORGED_IN_STONE_LIST } from './synthetic-forged-in-stone';
 import { SYNTHETIC_FORTIFICATION_LIST } from './synthetic-fortification';
 import { SYNTHETIC_FREE_CAST_LIST } from './synthetic-free-cast';
 import { SYNTHETIC_FROG_ZONES_LIST } from './synthetic-frog-zones';
@@ -629,6 +630,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_CHOSEN_WALKER_LIST,
   ...SYNTHETIC_CHOSEN_SUBJECT_LIST,
   ...SYNTHETIC_ENTERS_BECOME_LIST,
+  ...SYNTHETIC_FORGED_IN_STONE_LIST,
   ...SYNTHETIC_HASHATON_G5_LIST,
   ...SYNTHETIC_EMBALM_LIST,
   ...SYNTHETIC_GRAVEYARD_COPY_LIST,

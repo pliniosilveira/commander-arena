@@ -1350,6 +1350,7 @@ export function lowerAmount(
       // Read by a pump effect's count only (`lowerCountedPtStep`): as another instruction's amount it names no object the engine reads.
       return { ok: false, needs: [], at: amount.span, rule };
     case 'playersLost':
+    case 'linkedExileNameCount':
     case 'graveyardsWithAtLeast':
     case 'perEvery':
       // Read by a static ability's "+N/+N for each" only (`lowerStaticPtStep`): as an instruction's amount it is not a number the engine reads.
@@ -1885,6 +1886,19 @@ export function lowerStaticPtStep(
       rule,
     };
   }
+  // CR 201.2, 607.2a (Strata Scythe): "+1/+1 for each land on the battlefield with the same name as the exiled card": the engine's `linkedExileNameCount`, one bonus of +1 (or none) per permanent.
+  if (count.kind === 'linkedExileNameCount') {
+    const missing = missingFeatures(['amount:linkedExileNameCount']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    if (step !== 1 && step !== 0) return { ok: false, needs: [], at: count.span, rule };
+    return step === 0
+      ? { ok: true, value: 0, rule }
+      : {
+          ok: true,
+          value: { kind: 'linkedExileNameCount', cardType: count.cardType },
+          rule,
+        };
+  }
   // CR 404.1, 613.4c (Master's Councillors): "+2/+0 for each graveyard with seven or more cards in it": the engine's `graveyardsWithAtLeast`; the step is the factor.
   if (count.kind === 'graveyardsWithAtLeast') {
     const missing = missingFeatures(['amount:graveyardsWithAtLeast']);
@@ -2286,6 +2300,7 @@ export const AMOUNT_NEEDS = [
   'amount:colorsAmong',
   'amount:greatestPowerAmong',
   'amount:linkedExilePower',
+  'amount:linkedExileNameCount',
   'amount:linkedExileManaValue',
   'amount:greatestManaValueAmong',
   'amount:cardTypesAmong',

@@ -572,6 +572,11 @@ export function replacementWording(replacement: Replacement, noun = 'permanent')
   if (replacement.kind === 'exileUnlessCastWithMana') {
     return `If this ${noun} would enter and it wasn't cast or no mana was spent to cast it, exile it instead`;
   }
+  // Containment Priest (CR 614.1a, 614.12): the permanent that would enter without being cast.
+  if (replacement.kind === 'exileUncastEnteringInstead') {
+    const what = filterPhrase(replacement.what, 'creature');
+    return what === null ? null : `If ${what} would enter and it wasn't cast, exile it instead`;
+  }
   if (replacement.kind === 'asEntersChoose') {
     // CR 119.4, 614.12: "As this artifact enters, pay any amount of life".
     if (replacement.what === 'lifePaid') return `As this ${noun} enters, pay any amount of life`;

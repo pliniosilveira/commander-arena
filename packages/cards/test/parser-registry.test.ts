@@ -1117,6 +1117,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.shuffle-into-library-instead-of-own-graveyard': asIs,
   'replacement.exile-uncycled-cycling-card-instead-of-graveyard': asIs,
   'replacement.exile-instead-of-entering-uncast': asIs,
+  'replacement.exile-uncast-creature': asIs,
   // Stage P30 (D-135, D-136): the recursion slice. "Gift a card" is a line of its own; the conditions begin a sentence or follow the
   // trigger; "enters untapped" and "dies or is put into exile" are triggers; the reduction of a cost ends an activated ability.
   'keyword.gift': asIs,
@@ -3481,6 +3482,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
   ),
   'amount.for-each-player-lost': permanent((e) => `~ gets +10/+10 ${e}.`),
+  'amount.for-each-same-name-as-exiled': permanent((e) => `Equipped creature gets +1/+1 ${e}.`),
   // Master's Councillors (CR 404.1, 613.4c).
   'amount.for-each-graveyard-with-cards': permanent((e) => `~ gets +2/+0 ${e}.`),
   // Dark Matter Manipulator (CR 107.1a, 613.4c).

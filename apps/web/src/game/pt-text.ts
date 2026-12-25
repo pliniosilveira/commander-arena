@@ -206,6 +206,14 @@ function partOf(amount: PtAmount | StaticPtAmount, ctx: AmountContext = {}): Par
     // CR 607.2a: "+X/+0, where X is the exiled card's power".
     return { sign: '+', mag: 'X', where: "the exiled card's power" };
   }
+  if (amount.kind === 'linkedExileNameCount') {
+    // CR 607.2a: "+1/+1 for each land on the battlefield with the same name as the exiled card".
+    return {
+      sign: '+',
+      mag: '1',
+      each: `for each ${amount.cardType} on the battlefield with the same name as the exiled card`,
+    };
+  }
   if (amount.kind === 'greatestManaValueAmong') {
     // CR 202.3, 613.4c: "+X/+0, where X is the greatest mana value among artifacts you control".
     const among = thingsPhrase(amount.filter, true);

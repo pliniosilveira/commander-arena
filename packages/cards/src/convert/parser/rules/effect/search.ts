@@ -299,6 +299,30 @@ function tailFor(
           pos: after.ok ? after.pos : andCast.pos,
         };
       }
+      // Strata Scythe (CR 701.23, 607.2a): "search your library for a land card, exile it, then shuffle.": one card of yours, exiled and remembered for the ability that reads "the exiled card".
+      const andExile =
+        yours && !their && !plural && !reveal.ok
+          ? spanned(sequence(literal(', exile '), referTo(false)))(ctx, afterReveal)
+          : fail(ctx, afterReveal);
+      if (andExile.ok) {
+        const span = andExile.value.span;
+        const after = shuffledAfter(andExile.pos);
+        if (!after.ok) return placed;
+        return {
+          ok: true,
+          value: {
+            reveal: revealFlag,
+            destinations: {
+              kind: 'destinations',
+              items: [zone({ zone: 'exile' }, span, 1)],
+              span,
+              rule: RULE,
+            },
+            shuffle: flag(true, after.value.span),
+          },
+          pos: after.pos,
+        };
+      }
       // Lorehold group 1 (CR 701.23): "search your library for a Plains card and put it onto the battlefield tapped": one card put at once, with no reveal and no shuffle in the same
       // sentence (a shuffle after it is a sentence of its own: "If you search your library this way, shuffle.").
       const andPut =

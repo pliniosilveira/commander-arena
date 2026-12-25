@@ -417,7 +417,7 @@ import { TAP_FOR_EACH_OPPONENT } from './tap-for-each-opponent';
 import { THE_TOKEN_LOWERINGS } from './the-token';
 import { THEN_MAY_RETURN_LOWERINGS } from './then-may-return';
 import { TOKEN_CONTROL_LOWERINGS } from './token-control';
-import { lowerTokenAbility, tokenRulesText } from './tokens';
+import { lowerTokenAbilities, tokenRulesText } from './tokens';
 import { TRICKY_TERRAIN_MISC_LOWERINGS } from './tricky-terrain-misc';
 import { TROYAN_G4_LOWERINGS } from './troyan-g4';
 import { TURF_WAR_LOWERINGS } from './turf-war';
@@ -4581,7 +4581,12 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
     token.toughness === undefined &&
     token.ptAmount !== true &&
     // Moira Brown (CR 702.6a): the equip ability of an Equipment token is the one keyword of a token that is no creature.
-    (token.keywords ?? []).every((word) => EQUIP_WORD.test(word)) &&
+    // Nahiri, the Lithomancer (CR 702.12): an Equipment token may also be indestructible.
+    (token.keywords ?? []).every(
+      (word) =>
+        EQUIP_WORD.test(word) ||
+        (word === 'indestructible' && token.subtypes?.includes('Equipment') === true),
+    ) &&
     types.length > 0;
   // Issue 105 (Pia Nalaar, Chief Mechanic, CR 301.7, 302.1): a Vehicle token is an artifact with power and toughness that is no creature until it is crewed.
   const vehicle =
@@ -4664,9 +4669,9 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
   }
   // "with \"When ~ dies, you gain 1 life.\"" (stage P35, D-176, CR 111.4, 113.1): the abilities in quotes, the token's own.
   for (const quoted of token.abilities ?? []) {
-    const own = lowerTokenAbility(quoted, types, subtypes, ctx, subtypes.includes('Equipment'));
+    const own = lowerTokenAbilities(quoted, types, subtypes, ctx, subtypes.includes('Equipment'));
     if (!own.ok) return own;
-    abilities.push(own.value);
+    abilities.push(...own.value);
   }
   // CR 305.6 (Verdant Kraken): a land token that has a basic land type has its intrinsic "{T}: Add [mana symbol]", as a land card that prints the type has it as an ability of its
   // definition (the engine adds the ability only for a type a land gains, `landTypeAbilities`). Listed after the abilities of the token's own text, in the order of the subtypes.

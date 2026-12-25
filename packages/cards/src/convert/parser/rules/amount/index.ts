@@ -63,6 +63,7 @@ import { POISON_COUNTERS_AMOUNT_RULES } from './poison-counters';
 import { QUANDRIX_G_AMOUNT_RULES } from './quandrix-g';
 import { RAD_AMOUNT_RULES } from './rad';
 import { REVEALED_CARD_AMOUNT_RULES } from './revealed-card';
+import { SAME_NAME_AS_EXILED_AMOUNT_RULES } from './same-name-as-exiled';
 import { SPELLS_CAST_EACH_AMOUNT_RULES } from './spells-cast-each';
 import { THAT_NUMBER_AMOUNT_RULES } from './that-number';
 import { THOSE_CARDS_VALUE_AMOUNT_RULES } from './those-cards-value';
@@ -644,6 +645,7 @@ export const AMOUNT_RULES = [
   ...PLAYERS_WITH_COUNT_AMOUNT_RULES,
   ...OPPONENTS_BELOW_HALF_LIFE_AMOUNT_RULES,
   ...PLAYERS_LOST_AMOUNT_RULES,
+  ...SAME_NAME_AS_EXILED_AMOUNT_RULES,
   // Master's Councillors (CR 404.1): "for each graveyard with seven or more cards in it".
   ...GRAVEYARDS_WITH_AMOUNT_RULES,
   // Dark Matter Manipulator (CR 107.1a): "for every seven cards in your graveyard".

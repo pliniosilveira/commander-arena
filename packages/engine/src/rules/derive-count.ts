@@ -16,7 +16,7 @@
  * It must not import `derive`: `derive` depends on this file.
  */
 import type { Ability, DefinedPtAmount, Keyword, ObjectFilter, StaticPtAmount } from '../ast/types';
-import { type Color, isPermanentType } from '../characteristics';
+import { type CardType, type Color, isPermanentType } from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
 import { manaValue } from '../mana';
 import { definitionOf, getSeat, objectsInZone, opponentsOf } from '../state/ops';
@@ -425,6 +425,29 @@ function linkedExilePowerFor(state: GameState, source: GameObject): number {
 }
 
 /**
+ * CR 201.2, 607.2a (Strata Scythe): the permanents of `cardType` named as a card the permanent `source` exiled with its linked ability that is still in exile, 0 with none. The name is the
+ * copiable one (layers 1 and 3, never layer 7), so it cannot loop (CR 613.8); a face-down permanent has no name.
+ */
+function linkedExileNameCountFor(state: GameState, source: GameObject, cardType: CardType): number {
+  const names = new Set<string>();
+  for (const id of source.linkedExile ?? []) {
+    const obj = state.objects[id];
+    if (obj === undefined || obj.zone !== 'exile') continue;
+    const name = textValuesOf(state, obj).characteristics.name;
+    if (name !== '') names.add(name);
+  }
+  if (names.size === 0) return 0;
+  return state.battlefield.filter((id) => {
+    const obj = state.objects[id];
+    return (
+      obj !== undefined &&
+      names.has(textValuesOf(state, obj).characteristics.name) &&
+      typeViewOf(state, obj).types.includes(cardType)
+    );
+  }).length;
+}
+
+/**
  * CR 607.2a, 202.3, 604.3 (Living Lore): "the exiled card's mana value": the total mana value of the cards the permanent `source` exiled with its linked ability that are still in exile (an
  * {X} counts 0 there, CR 202.3e). A permanent outside the battlefield has no link (a new object, CR 400.7), so it reads 0. The mana value is a type-view value (layers 1, 4, 5), never a layer 7
  * one, so the characteristic-defining ability cannot loop (CR 613.8).
@@ -665,6 +688,8 @@ export function staticAmountOf(
   if (amount.kind === 'greatestPowerAmong')
     return greatestPrintedPowerFor(state, amount.filter, source);
   if (amount.kind === 'linkedExilePower') return linkedExilePowerFor(state, source);
+  if (amount.kind === 'linkedExileNameCount')
+    return linkedExileNameCountFor(state, source, amount.cardType);
   if (amount.kind === 'linkedExileManaValue') return linkedExileManaValueFor(state, source);
   if (amount.kind === 'greatestManaValueAmong')
     return greatestManaValueAmongForSource(state, amount.filter, source, amount.also);

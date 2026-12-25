@@ -305,6 +305,7 @@ import { HYLDA_G3_EFFECT_RULES } from './hylda-g3';
 import { IMPULSE_EXILE_EFFECT_RULES } from './impulse-exile';
 import { INCUBATE_EFFECT_RULES } from './incubate';
 import { IRMA_EFFECT_RULES } from './irma';
+import { IT_HAS_EQUIPMENT_RULES } from './it-has-equipment';
 import { IXHEL_EFFECT_RULES } from './ixhel';
 import { JESKAI_CASTFREE_EFFECT_RULES } from './jeskai-castfree';
 import { JESKAI_FLASHBACK_EFFECT_RULES } from './jeskai-flashback';
@@ -2770,6 +2771,7 @@ export const EFFECT_RULES = [
   // Before the plain group gain (`effect.gain-keyword-targets`), which would read the start of the same sentence.
   ...GAIN_CANT_BE_BLOCKED_HASTE_EFFECT_RULES,
   ...KORVOLD_EFFECT_RULES,
+  ...IT_HAS_EQUIPMENT_RULES,
   // Tahngarth, First Mate: "choose a player or planeswalker that opponent is attacking. ~ is attacking ..." starts like `effect.choose-a-player`.
   ...CHOOSE_ATTACKED_EFFECT_RULES,
   // Victory Chimes, Spectral Searchlight: the mana a player of the controller's choice gets.

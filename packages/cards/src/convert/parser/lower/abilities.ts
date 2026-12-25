@@ -2405,6 +2405,18 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'exileUnlessCastWithMana' });
   }
+  // Containment Priest (CR 614.1a, 614.12): "If a nontoken creature would enter and it wasn't cast, exile it instead."
+  if (event.verb === 'wouldExileUncastInsteadOfEntering') {
+    const blocked = gate(ability, [
+      'ability:replacement',
+      'replacement:exileUncastEnteringInstead',
+    ]);
+    if (blocked !== null) return blocked;
+    return built({
+      kind: 'exileUncastEnteringInstead',
+      what: { types: ['creature'], token: false },
+    });
+  }
   if (event.verb === 'wouldDie') {
     // CR 614.1a, 700.4 (stage P29, D-133): a creature that would die is exiled instead; the controller of the permanent
     // creates the token. The creature phrase is relative to that controller.
@@ -2937,6 +2949,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:lifeLossDouble',
   'replacement:exileInsteadOfYourGraveyard',
   'replacement:exileUnlessCastWithMana',
+  'replacement:exileUncastEnteringInstead',
   'replacement:entersTappedUnlessPays',
   'replacement:entersTappedMayGainRad',
   'replacement:entersTappedUnlessReveals',

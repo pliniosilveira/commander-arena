@@ -125,8 +125,17 @@ function moveInstruction(
   to: 'battlefield' | 'hand' | 'graveyard' | 'library' | 'exile',
   tapped: boolean,
   position: number | 'top' = 'top',
+  linkTo: ObjectId | null = null,
 ): Instruction {
-  return { kind: 'move', object, to, position, tapped, commanderChoice: null };
+  return {
+    kind: 'move',
+    object,
+    to,
+    position,
+    tapped,
+    commanderChoice: null,
+    ...(linkTo === null ? {} : { linkTo }),
+  };
 }
 
 /**
@@ -139,6 +148,8 @@ function placeFound(
   search: SearchInstruction['search'],
   found: readonly ObjectId[],
   controlSeat?: SeatId,
+  /** The permanent whose ability searches, which remembers a card exiled to a `linked` destination (CR 607.2a). */
+  source: ObjectId | null = null,
 ): {
   now: Instruction[];
   onTop: ObjectId[];
@@ -159,7 +170,8 @@ function placeFound(
         onTop.push(id);
         if (d.position !== undefined) positions.set(id, d.position);
       } else {
-        const move = moveInstruction(id, d.zone, d.tapped === true);
+        const linked = d.linked === true ? source : null;
+        const move = moveInstruction(id, d.zone, d.tapped === true, 'top', linked);
         // CR 110.2a (`search.controlledBy`): a card put onto the battlefield enters under the control of the player the effect names.
         now.push(
           controlSeat !== undefined && move.kind === 'move' && d.zone === 'battlefield'
@@ -481,6 +493,7 @@ export function runSearch(
     found,
     // CR 110.2a (Inevitable Betrayal, `byController`): a card the controller of the effect found in another player's library enters under that controller's control.
     instruction.controlSeat ?? (search.byController === true ? res.controller : undefined),
+    res.source,
   );
   const shuffled: Instruction[] = search.shuffle
     ? [

@@ -126,6 +126,7 @@ describe('amounts that read an object', () => {
       'greatestPowerAmong',
       'linkedExilePower',
       'linkedExileManaValue',
+      'linkedExileNameCount',
       // CR 202.3, 613.4c: "the greatest mana value among artifacts you control" (a static ability's +X/+0).
       'greatestManaValueAmong',
       'countersAmong',
