@@ -376,6 +376,31 @@ export function mayPlayFromGraveyard(
   );
 }
 
+/** Whether an effect ("you may play lands and cast spells from your graveyard", `mayCastSpells.lands`) lets `seat` play the card of their graveyard `obj` as a land (CR 305.1). */
+export function mayPlayLandByGraveyardEffect(
+  state: GameState,
+  seat: SeatId,
+  obj: GameObject,
+): boolean {
+  return (
+    obj.zone === 'graveyard' &&
+    state.continuousEffects.some(
+      (e) =>
+        e.change.kind === 'castPermission' &&
+        e.change.lands === true &&
+        grantsCast(state, e, seat, obj),
+    )
+  );
+}
+
+/**
+ * Whether such an effect covers `obj`: "cast spells" covers every face of the card that can be cast (CR 709.3, 712.11b, 715.3) and any alternative cost it has
+ * (CR 118.9).
+ */
+function wholeCardGranted(state: GameState, seat: SeatId, obj: GameObject): boolean {
+  return obj.owner === seat && mayPlayLandByGraveyardEffect(state, seat, obj);
+}
+
 export function canPlayLand(state: GameState, seat: SeatId, obj: GameObject, face = 0): boolean {
   if (obj.card === null) return false;
   // D-151: a land card in exile an effect lets the player play ("You may play that card this turn").
@@ -384,6 +409,7 @@ export function canPlayLand(state: GameState, seat: SeatId, obj: GameObject, fac
   const fromGraveyard =
     obj.zone === 'graveyard' &&
     (mayPlayFromGraveyard(state, seat, obj, true) ||
+      mayPlayLandByGraveyardEffect(state, seat, obj) ||
       graveyardPlayPermission(state, seat, obj, true) !== null);
   // CR 305.1, 401.5: the top card of the library, when a permanent lets its controller play lands from there ("You may play lands from the top of your library").
   const fromLibrary = libraryLandPermission(state, seat, obj);
@@ -802,6 +828,20 @@ export function castZone(
       ? 'graveyard'
       : null;
   }
+  // CR 118.9, 601.2b: with "you may play lands and cast spells from your graveyard", the alternative cost the card has is paid as it would be from the hand (overload, evoke, its own "without paying").
+  if (
+    obj.zone === 'graveyard' &&
+    alternative !== undefined &&
+    obj.card !== null &&
+    alternative !== 'energyGrant' &&
+    alternative !== 'manaGrant' &&
+    definitionOf(state, obj.card).faces[faceIndex]?.alternativeCosts?.some(
+      (a) => a.kind === alternative,
+    ) === true &&
+    wholeCardGranted(state, seat, obj)
+  ) {
+    return 'graveyard';
+  }
   // The other alternatives are never cast from a graveyard (D-121); an Adventure card is cast from exile.
   if (obj.zone === 'exile' && obj.onAdventure === true) return faceIndex === 0 ? 'exile' : null;
   // CR 113.6b (D-133): "You may cast this card from your graveyard [as long as ...]": the card's own static ability.
@@ -820,7 +860,7 @@ export function castZone(
     return (alternative === undefined ||
       alternative === 'energyGrant' ||
       (alternative === 'manaGrant' && graveyardCostOf(faceOf(state, obj)) === null)) &&
-      faceIndex === 0 &&
+      (faceIndex === 0 || wholeCardGranted(state, seat, obj)) &&
       (mayCastFromGraveyard(state, seat, obj) ||
         graveyardPlayPermission(state, seat, obj, false) !== null)
       ? 'graveyard'
@@ -1550,6 +1590,12 @@ export function alternativeCastObjects(
     ...zoneList(state, 'hand', seat),
     ...zoneList(state, 'command', seat),
     ...onAdventure,
+    // CR 118.9: the cards of the graveyard an effect lets the seat cast for their alternative costs.
+    ...(kind === 'lifeForMana' || kind === 'energyGrant' || kind === 'manaGrant'
+      ? []
+      : zoneList(state, 'graveyard', seat).filter((id) =>
+          wholeCardGranted(state, seat, getObject(state, id)),
+        )),
     // CR 118.9 (Eye of Duskmantle): the cards of the graveyard a permanent lets the seat cast for life.
     ...(kind === 'lifeForMana'
       ? zoneList(state, 'graveyard', seat).filter(
@@ -1685,6 +1731,7 @@ export function playableLands(state: GameState, seat: SeatId): FaceOption[] {
   const fromGraveyard = zoneList(state, 'graveyard', seat).filter(
     (id) =>
       mayPlayFromGraveyard(state, seat, getObject(state, id)) ||
+      mayPlayLandByGraveyardEffect(state, seat, getObject(state, id)) ||
       graveyardPlayPermission(state, seat, getObject(state, id), true) !== null,
   );
   // CR 404.1 (Coram): a land put into the graveyard of another player from a library this turn.

@@ -231,6 +231,10 @@ const LEAVE_EXILE_RIDER =
 const SPELL_LEAVE_EXILE_RIDER =
   /^put [^.:]+ onto the battlefield[^.:]*\. (?:[^.:]+\. )*if (?:it|that creature) would leave the battlefield, exile it instead of putting it anywhere else\.$/i;
 
+/** "... play lands and cast spells from your graveyard. If a card would be put into your graveyard from anywhere this turn, exile that card instead." (Magus of the Will). */
+const TURN_EXILE_OWN_CARDS =
+  /(?:^|\. )if a card would be put into your graveyard from anywhere this turn, exile that card instead\.$/i;
+
 /** "choose an instant or sorcery card in your graveyard. You may cast it this turn. If that spell would be put into your graveyard, exile it instead." (Mission Briefing): the permission with its rider. */
 const CHOSEN_CAST_RIDER =
   /(?:^|, then )choose an? [^.:]+ card in your graveyard\. you may cast it this turn\. if that spell would be put into your graveyard, exile it instead\./i;
@@ -4320,6 +4324,14 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
 
   if (GRAVEYARD_PLAY_RIDER.test(text)) {
     return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
+  }
+
+  // Magus of the Will (CR 611.2a, 614.1a): the second sentence is a replacement effect the ability or spell makes for the turn, not one of a permanent.
+  if (TURN_EXILE_OWN_CARDS.test(text)) {
+    const colon = costColon(text);
+    return colon > 0
+      ? activatedSkeleton(text, colon, base)
+      : { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
   }
 
   if (ACTIVATED_CAST_EXILED_RIDER.test(text)) {

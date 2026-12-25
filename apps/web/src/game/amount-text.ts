@@ -70,6 +70,7 @@ function possessive(ref: ObjectRef, ctx: AmountContext): string {
     case 'triggerAttackers':
     case 'convokers':
     case 'removedFromCombat':
+    case 'combatPartners':
       return 'their';
     case 'sacrificedCost':
     case 'sacrificedCostCard':
@@ -140,6 +141,7 @@ function objectPronoun(ref: ObjectRef, ctx: AmountContext): string {
     case 'triggerSources':
     case 'triggerAttackers':
     case 'removedFromCombat':
+    case 'combatPartners':
       return 'those creatures';
     case 'convokers':
       return 'each creature that convoked this spell';

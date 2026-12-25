@@ -404,6 +404,9 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
       return 'it';
     case 'putIntoGraveyardThisWay':
       return 'each permanent put into a graveyard this way';
+    case 'combatPartners':
+      // CR 509.1g, 509.1h: "all creatures blocking or blocked by target creature".
+      return `all creatures blocking or blocked by ${objectText(what.of, ability, self)}`;
     case 'removedFromCombat':
       // Illusionist's Gambit (CR 608.2c): the creatures the removal from combat before it took out.
       return 'them';
@@ -712,6 +715,7 @@ function recipientText(
     case 'putCountersOn':
     case 'putIntoGraveyardThisWay':
     case 'removedFromCombat':
+    case 'combatPartners':
     case 'tappedThisWay':
     case 'boundObjects':
     case 'thisCard':
@@ -1694,10 +1698,16 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
           : '. When you cast it this turn, this creature gains all activated abilities of that card until end of turn'
       }`;
     }
+    case 'exileYourCardsInsteadOfGraveyardThisTurn':
+      // CR 614.1a: the replacement for the rest of the turn.
+      return 'If a card would be put into your graveyard from anywhere this turn, exile that card instead';
     case 'mayCastOneMilled':
       // CR 601.2, 611.2a (Locke, Treasure Hunter): "Until end of turn, you may cast a spell from among those cards".
       return 'Until end of turn, you may cast a spell from among those cards';
     case 'mayCastSpells':
+      // CR 305.1, 601.2: "You may play lands and cast spells from your graveyard this turn".
+      if (effect.lands === true)
+        return 'You may play lands and cast spells from your graveyard this turn';
       // Issue 159 (CR 601.2, 611.2a): "You may cast Zombie spells from your graveyard this turn".
       // The one word of the filter: a creature type ("Zombie spells") or a card type ("creature spells").
       // Whispersteel Dagger (CR 601.2, 609.4b): "You may cast a creature spell from that player's graveyard this turn, and you may spend mana as though it were mana of any color".

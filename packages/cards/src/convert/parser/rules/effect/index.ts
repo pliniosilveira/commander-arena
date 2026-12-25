@@ -106,6 +106,7 @@ import { CLOAK_EFFECT_RULES } from './cloak';
 import { COIN_COUNT_EFFECT_RULES } from './coin-counts';
 import { COLOR_COUNTERS_EFFECT_RULES } from './color-counters';
 import { COLORS_AMONG_MANA_EFFECT_RULES } from './colors-among-mana';
+import { COMBAT_PARTNERS_RULES } from './combat-partners';
 import { COMBAT_RULE_EFFECT_RULES } from './combat-rules';
 import { COMMAND_ZONE_EFFECT_RULES } from './command-zone';
 import { CHOOSE_ATTACKED_EFFECT_RULES, CONTROL_EFFECT_RULES } from './control';
@@ -588,6 +589,7 @@ import { WITHERBLOOM_A_EFFECT_RULES } from './witherbloom-a';
 import { WITHERBLOOM_C_EARLY_EFFECT_RULES, WITHERBLOOM_C_EFFECT_RULES } from './witherbloom-c';
 import { X_AT_MOST_EFFECT_RULES } from './x-at-most';
 import { XANDERS_PACT_EFFECT_RULES } from './xanders-pact';
+import { YAWGMOTH_TURN_RULES } from './yawgmoth-turn';
 import { YOU_MAY_HAVE_EFFECT_RULES } from './you-may-have';
 
 /** What "tap" and "untap" act on: a permanent, `~`, or "it" (stage P15). */
@@ -2584,6 +2586,8 @@ export const EFFECT_RULES = [
   ...PUT_FROM_AMONG_EXILED_EFFECT_RULES,
   ...PUT_ALL_LINKED_EXILED_EFFECT_RULES,
   ...EXILE_INSTEAD_THIS_TURN_RULES,
+  ...YAWGMOTH_TURN_RULES,
+  ...COMBAT_PARTNERS_RULES,
   ...ADD_MANA_COMBINATION_EFFECT_RULES,
   ...MAY_PLAY_THIS_WAY_FREE_EFFECT_RULES,
   ...EXILE_UNTIL_PUT_REST_BOTTOM_EFFECT_RULES,

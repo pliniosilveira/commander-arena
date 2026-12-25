@@ -2758,6 +2758,17 @@ export function checkRef(
     case 'putCountersOn':
       // CR 608.2c: the objects the `addCounters` effects before it in the resolution put counters on; empty when there were none.
       break;
+    case 'combatPartners':
+      // CR 509.1g, 509.1h: the creature the partners are read from is a target of the effect.
+      {
+        const of = (ref as Extract<ObjectSelector, { kind: 'combatPartners' }>).of;
+        if (of?.kind !== 'target') {
+          issue(out, `${path}.of`, "'combatPartners' is read for a target creature");
+        } else {
+          checkObjectSelector(of, `${path}.of`, scope, out);
+        }
+      }
+      break;
     case 'removedFromCombat':
       // CR 608.2c (Illusionist's Gambit): the creatures the `removeFromCombat` effects before it in the sequence took out of combat.
       if (scope.removedAvailable !== true) {
@@ -13582,6 +13593,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.ifDamageDealt`, 'ifDamageDealt must be true when present');
       }
       break;
+    case 'exileYourCardsInsteadOfGraveyardThisTurn':
+      // CR 614.1a: no operand; the cards of the controller of the effect.
+      break;
     case 'exileInsteadOfGraveyardThisTurn':
       // CR 614.1a: the permanents the replacement covers, read as they are on the battlefield: the filter names no zone.
       if (e.what === undefined) {
@@ -17558,6 +17572,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       if (e.once !== undefined && e.once !== true) {
         issue(out, `${path}.once`, 'once must be true when present');
+      }
+      if (e.lands !== undefined) {
+        if (e.lands !== true) issue(out, `${path}.lands`, 'lands must be true when present');
+        if (e.graveyardOf !== undefined || e.once !== undefined || e.anyManaColor !== undefined) {
+          issue(out, `${path}.lands`, 'lands goes with no graveyardOf, once or anyManaColor');
+        }
       }
       break;
     case 'shuffle':
