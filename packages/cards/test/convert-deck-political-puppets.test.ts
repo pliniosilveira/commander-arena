@@ -49,7 +49,14 @@ const CRESCENDO = parsed(
   { manaCost: '{3}{W}' },
 );
 
-const DEFINED = [CRESCENDO, INSURRECT, HUSSAR, BOND, BEAR, RELIC, ARTIFACT_BEAR, AURA, SLAY, WIPE];
+const CADETS = parsed(
+  'SYNTHETIC Parsed Cadets',
+  'Creature — Goblin',
+  'Whenever ~ blocks or becomes blocked, target opponent gains control of it.',
+  { manaCost: '{R}', power: '2', toughness: '1' },
+);
+
+const DEFINED = [CADETS, CRESCENDO, INSURRECT, HUSSAR, BOND, BEAR, RELIC, ARTIFACT_BEAR, AURA, SLAY, WIPE];
 const LIBRARY = ['Island', 'Forest', 'Plains', 'Swamp', 'Mountain'] as const;
 
 /** The names of the cards in a seat's graveyard. */
@@ -214,5 +221,26 @@ describe('Crescendo of War', () => {
     });
     other.expect.pt('theirs', 2, 2);
     other.expect.pt('mine', 4, 2);
+  });
+});
+
+describe('Goblin Cadets', () => {
+  test('once blocked, the chosen opponent of three seats gains control of it and it leaves combat', () => {
+    const g = game(3)
+      .seat(0)
+      .battlefield(CADETS.name)
+      .seat(1)
+      .battlefield(BEAR.name)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).attack(CADETS.name, { player: 1 });
+    g.passAll();
+    g.act(1).declareBlockers([{ blocker: BEAR.name, attacker: CADETS.name }]);
+    g.act(0).chooseTargets({ player: 2 });
+    g.passAll();
+    g.expect.zone(CADETS.name, 'battlefield', { seat: 2 });
+    g.expect.combat({ attackers: [] });
+    g.expect.life(1, 40);
   });
 });
