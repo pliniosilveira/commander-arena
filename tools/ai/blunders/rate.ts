@@ -27,6 +27,7 @@ import {
   type SuicideFinding,
   suicidalAttack,
 } from './detectors.ts';
+import { type BlockFinding, fatalBlock } from './fatal-block.ts';
 import type { HarmFinding } from './self-harm.ts';
 import { type WasteFinding, wastedAttack } from './wasted.ts';
 import { wastedPlay } from './wasted-play.ts';
@@ -37,7 +38,7 @@ import { wastedPlay } from './wasted-play.ts';
  * ability that is not a mana ability, or played a land.
  */
 export interface Position {
-  readonly kind: 'attack' | 'play';
+  readonly kind: 'attack' | 'block' | 'play';
   /** Where it comes from, for the report: "game 3 (seed 4), turn 9". */
   readonly label: string;
   readonly state: GameState;
@@ -57,6 +58,12 @@ function isAttackPosition(state: GameState): boolean {
     d.chosenBy === undefined &&
     d.candidates.length > 0
   );
+}
+
+/** The agent blocks for itself, with at least one creature that can. */
+function isBlockPosition(state: GameState): boolean {
+  const d = state.pending;
+  return d?.kind === 'declareBlockers' && d.defender === undefined && d.candidates.length > 0;
 }
 
 function isPlay(state: GameState, action: Action): boolean {
@@ -92,9 +99,11 @@ export async function collectPositions(options: {
         onAction: (step) => {
           const kind = isAttackPosition(step.before)
             ? 'attack'
-            : isPlay(step.before, step.action)
-              ? 'play'
-              : null;
+            : isBlockPosition(step.before)
+              ? 'block'
+              : isPlay(step.before, step.action)
+                ? 'play'
+                : null;
           if (kind === null) return;
           positions.push({
             kind,
@@ -376,6 +385,102 @@ export function formatPlayCases(
           r === undefined
             ? ''
             : `  ${labels[a]}: ${r.summary} -> ${r.harm}${r.proof === undefined ? '' : ` (${r.proof})`}`,
+        ),
+      ].join('\n'),
+    );
+  }
+  return blocks.join('\n');
+}
+
+/** What one agent declared at one block position, and what the detector proves about it. */
+export interface BlockRow {
+  readonly summary: string;
+  readonly block: BlockFinding['kind'] | 'error';
+  /** For a blunder: how the opponents win, and the block that survives, in words. */
+  readonly proof?: string;
+}
+
+/** A new agent is asked the block position. */
+export function judgeBlock(
+  position: Position,
+  factory: AgentFactory,
+  steps: number = DEFAULT_STEPS,
+): Promise<BlockRow> {
+  return judgeBlockWith(position, decideWith(factory.create(1)), steps);
+}
+
+/** `judgeBlock` for any source of answers. */
+export async function judgeBlockWith(
+  position: Position,
+  decide: Decide,
+  steps: number = DEFAULT_STEPS,
+): Promise<BlockRow> {
+  const { state, seat } = position;
+  const view = getView(state, seat);
+  let action: Action;
+  try {
+    action = await decide(state, seat);
+  } catch (error) {
+    return { summary: `threw: ${String(error)}`, block: 'error' };
+  }
+  const summary = summarizeAction(view, action);
+  if (action.kind !== 'declareBlockers' || !applyAction(state, seat, action).ok)
+    return { summary: `refused: ${summary}`, block: 'error' };
+  const found = fatalBlock(state, seat, action, steps);
+  const proof =
+    found.kind === 'fatal' && found.saving !== undefined
+      ? `survives with: ${summarizeAction(view, found.saving)}`
+      : undefined;
+  return { summary, block: found.kind, ...(proof === undefined ? {} : { proof }) };
+}
+
+/** The table of the block detector, one column per agent. */
+export function formatBlocks(
+  labels: readonly string[],
+  rowsByAgent: readonly (readonly BlockRow[])[],
+): string {
+  const count = (rows: readonly BlockRow[], ...kinds: string[]) =>
+    rows.filter((r) => kinds.includes(r.block)).length;
+  const lines: [string, number[]][] = [
+    ['Fatal block', []],
+    [
+      '  positions where it lost in the combat',
+      rowsByAgent.map((r) => count(r, 'fatal', 'doomed')),
+    ],
+    ['  FATAL (another block survives)', rowsByAgent.map((r) => count(r, 'fatal'))],
+    ['  doomed (no block survives)', rowsByAgent.map((r) => count(r, 'doomed'))],
+    ['  survives', rowsByAgent.map((r) => count(r, 'survives'))],
+    ['  no kill found (not every way tried)', rowsByAgent.map((r) => count(r, 'no-kill-found'))],
+    ['  undecided (step limit)', rowsByAgent.map((r) => count(r, 'undecided'))],
+    ['  agent errors', rowsByAgent.map((r) => count(r, 'error'))],
+  ];
+  const width = Math.max(...lines.map(([name]) => name.length)) + 2;
+  const column = Math.max(10, ...labels.map((l) => l.length + 2));
+  return lines
+    .map(
+      ([name, values]) =>
+        name.padEnd(width) + values.map((v) => String(v).padStart(column)).join(''),
+    )
+    .join('\n');
+}
+
+/** The block positions where some agent made a fatal block. */
+export function formatBlockCases(
+  labels: readonly string[],
+  positions: readonly Position[],
+  rowsByAgent: readonly (readonly BlockRow[])[],
+): string {
+  const blocks: string[] = [];
+  for (const [i, position] of positions.entries()) {
+    const rows = rowsByAgent.map((r) => r[i]);
+    if (!rows.some((r) => r?.block === 'fatal')) continue;
+    blocks.push(
+      [
+        `${position.label}, seat ${position.seat}`,
+        ...rows.map((r, a) =>
+          r === undefined
+            ? ''
+            : `  ${labels[a]}: ${r.summary} -> ${r.block}${r.proof === undefined ? '' : ` (${r.proof})`}`,
         ),
       ].join('\n'),
     );
