@@ -1067,10 +1067,6 @@
   box-shadow: 0 0 0 3px var(--selected);
 }
 
-.board-attach.is-dimmed {
-  opacity: 0.42;
-}
-
 .board-attach.is-unsupported {
   border-style: dashed;
   border-color: var(--bad);
@@ -1888,6 +1884,22 @@
     calc(100% - var(--stack-dx)) var(--stack-dy),
     0 var(--stack-dy)
   );
+}
+
+/* In a pile with attachments a see-through card would show the cards behind it through its own face (the host and the
+   Equipment blended into one picture). These stay solid and are dimmed by a veil of the page colour on top instead. */
+.board-stack .board-tile.is-dimmed .board-tile-inner {
+  opacity: 1;
+}
+
+.board-stack .board-tile.is-dimmed .board-tile-inner::after,
+.board-attach.is-dimmed::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: color-mix(in srgb, var(--bg) 58%, transparent);
+  pointer-events: none;
 }
 
 .board-tile.is-unsupported .board-tile-inner {
