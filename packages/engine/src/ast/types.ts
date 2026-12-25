@@ -5459,6 +5459,17 @@ export type Effect =
       readonly tapped?: true;
     }
   /**
+   * "Each player chooses a creature type and returns any number of cards of that type from their graveyard to their hand" (CR 101.4, 205.3m, 608.2d): after a `chooseCreatureType` with
+   * `players` of this resolution, each player `players` names, in the order of CR 101.4, chooses any number of cards of their own graveyard that `filter` matches, `chosenType` read as
+   * the type that player chose (none is asked of a player with no such card); once the last has chosen, all the cards chosen return to their owners' hands together. `filter` has
+   * `zone` `graveyard` and `chosenType`, and no owner or controller.
+   */
+  | {
+      readonly kind: 'eachPlayerReturnsFromGraveyard';
+      readonly players: PlayerSelector;
+      readonly filter: ObjectFilter;
+    }
+  /**
    * "Starting with the next opponent in turn order, each opponent chooses a creature card in your graveyard that hasn't been chosen. Return each card chosen this way to the
    * battlefield under your control." (Rejoin the Fight; CR 101.4, 608.2d, 404.1, 110.2a): each opponent of the controller still in the game, in turn order beginning with the one
    * after the controller, chooses one card of the controller's graveyard that `filter` matches and no opponent chose before (a `chooseCards` decision of purpose `move`, nothing
@@ -9838,6 +9849,8 @@ export type Effect =
        * `optional`, `max` 1 and no `maxAmount`, `anyNumber`, `totalManaValue`, `zones`, `byController` or `controlledBy`.
        */
       readonly perDestroyedLand?: true;
+      /** As `perDestroyedLand`, for the lands a `sacrifice` effect of this resolution made their controllers sacrifice: "For each land sacrificed this way, its controller may search ..." (CR 701.21a). Not with `perDestroyedLand`. */
+      readonly perSacrificedLand?: true;
       readonly destinations: readonly SearchDestination[];
       readonly reveal: boolean;
       readonly shuffle: boolean;
@@ -11777,6 +11790,8 @@ export type Keyword =
    * The land-side twin of Equip, expanded by the engine into an ordinary activated ability (`rules/derive-keywords.ts`). Only `mana` and `payLife` costs are supported.
    */
   | { readonly kind: 'fortify'; readonly cost: readonly Cost[] }
+  /** Reinforce (CR 702.77a): "Reinforce N—[cost]" means "[Cost], Discard this card: Put N +1/+1 counters on target creature." It functions only from the hand. */
+  | { readonly kind: 'reinforce'; readonly count: number; readonly cost: readonly Cost[] }
   /**
    * CR 702.151a (Reconfigure): "Reconfigure [cost]" means "[Cost]: Attach this permanent to another target creature you control. Activate only as a sorcery." and "[Cost]: Unattach this
    * permanent. Activate only if this permanent is attached to a creature and only as a sorcery." The engine expands it when it derives the object's abilities (`rules/derive-keywords.ts`);

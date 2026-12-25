@@ -1266,7 +1266,7 @@ const IF_NOT_THAT_PLAYER_BOTTOM =
 /** "When you cast this spell, each player reveals the top card of their library. ~ enters with X +1/+1 counters on it, where X is the total mana value of all cards revealed this way." (Naya Soulbeast): one instruction, `effect.reveal-top-enters-with-total-mana-value`. */
 /** From the Ashes: the search for each land destroyed and the shuffle of the players who searched, one instruction (`effect.each-destroyed-land-controller-searches`). */
 const FOR_EACH_LAND_DESTROYED_SEARCH =
-  /^for each land destroyed this way, its controller may search their library for a basic land card and put it onto the battlefield\.$/i;
+  /^for each land (?:destroyed|sacrificed) this way, its controller may search their library for a basic land card and put it onto the battlefield(?: tapped)?\.$/i;
 const EACH_WHO_SEARCHED_SHUFFLES =
   /^then each player who searched their library this way shuffles\.$/i;
 /** Magus of the Arena: the two creatures tapped and their fight, one instruction (`effect.tap-fight-opponent-choice`). */

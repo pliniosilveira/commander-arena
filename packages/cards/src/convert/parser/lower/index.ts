@@ -44,6 +44,7 @@ import { FINALE_NEEDS } from './finale';
 import { FRIEND_OR_FOE_NEEDS } from './friend-or-foe';
 import { GIDEON_NEEDS } from './gideon';
 import { GRAVEYARD_UNTARGETABLE_NEEDS } from './graveyard-untargetable';
+import { GUIDED_NATURE_NEEDS } from './guided-nature';
 import { KORVOLD_NEEDS } from './korvold';
 import { registerLateLowerers } from './late';
 import { LEAVES_RETURN_THIS_CARD_NEEDS } from './leaves-return-this-card';
@@ -269,6 +270,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     ...ALEXANDER_NEEDS,
     ...PLANESWALKER_NEEDS,
     ...NATURE_BEAST_NEEDS,
+    ...GUIDED_NATURE_NEEDS,
     ...THEN_MAY_RETURN_NEEDS,
     ...DESTINY_NEEDS,
     ...WIN_GAME_NEEDS,

@@ -1209,6 +1209,9 @@ function walkAbility(
       } else if (a.keyword.kind === 'outlast') {
         // CR 702.107a: the mana part of the cost; the {T} is the engine's own.
         activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
+      } else if (a.keyword.kind === 'reinforce') {
+        // CR 702.77a: paid like any activation cost; only mana and life are run, as for Cycling.
+        activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana', 'payLife']);
       } else if (a.keyword.kind === 'typecycling' || a.keyword.kind === 'transmute') {
         // CR 702.29e, 702.53a: paid like any activation cost, as for Cycling.
         activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana', 'payLife']);

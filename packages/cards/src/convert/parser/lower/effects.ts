@@ -245,6 +245,7 @@ import { GRAVEYARD_COPY_LOWERINGS } from './graveyard-copy';
 import { GRAVEYARD_GREATEST_LOWERINGS } from './graveyard-greatest';
 import { GROUP_BECOMES_COPY_LOWERINGS } from './group-becomes-copy';
 import { GUFF_LOWERINGS } from './guff';
+import { GUIDED_NATURE_LOWERINGS } from './guided-nature';
 import { GYCAST_LOWERINGS } from './gycast';
 import { HAND_BOTTOM_ANY_LOWERINGS } from './hand-bottom-any';
 import { HASHATON_G5_LOWERINGS } from './hashaton-g5';
@@ -5388,6 +5389,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...RETURN_CONTROL_LOWERINGS,
   ...PLANESWALKER_LOWERINGS,
   ...NATURE_BEAST_LOWERINGS,
+  ...GUIDED_NATURE_LOWERINGS,
   ...THEN_MAY_RETURN_LOWERINGS,
   ...DESTINY_LOWERINGS,
   ...WIN_GAME_LOWERINGS,

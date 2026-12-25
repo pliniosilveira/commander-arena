@@ -674,6 +674,10 @@ export function runInstruction(
           thisWay: {
             sacrificed: 1,
             sacrificedOwn: (instruction.seat ?? res.controller) === res.controller ? 1 : 0,
+            // CR 701.21a, 113.7a: the land is what it was as it was sacrificed (its last-known information), counted for the player who sacrificed it.
+            ...(sacrificedLand(state, r.state, instruction.object)
+              ? { sacrificedLandsBy: { [instruction.seat ?? res.controller]: 1 } }
+              : {}),
             // CR 701.21, 608.2c (Eumidian Wastewaker): "for each land card put into a graveyard this way".
             ...(landCardsToGraveyard(r.state, r.events) > 0 ? { landCardsToGraveyard: 1 } : {}),
           },
@@ -1444,6 +1448,13 @@ function destroyedCreaturesByPlayer(
   return Object.keys(by).length === 0 ? {} : { destroyedCreaturesBy: by };
 }
 
+/** Whether the permanent `id` sacrificed between `before` and `after` was a land (CR 113.7a: as it last was). */
+function sacrificedLand(before: GameState, after: GameState, id: ObjectId): boolean {
+  const obj = before.objects[id];
+  if (obj === undefined) return false;
+  return (after.lki[id]?.characteristics.types ?? derive(before, obj).types).includes('land');
+}
+
 /** CR 608.2h (From the Ashes): the lands each player controlled among `ids`, read before they moved: `{ destroyedLandsBy: { seat: count } }`, or nothing when there were none. */
 function destroyedLandsByPlayer(
   state: GameState,
@@ -1553,7 +1564,12 @@ function searchInstructions(
   targets: readonly ChosenTarget[],
 ): Instruction[] {
   // From the Ashes (CR 608.2c, 101.4): only the players who controlled a land destroyed this way search, each for up to that many cards.
-  const landsBy = effect.perDestroyedLand === true ? (ctx.thisWay?.destroyedLandsBy ?? {}) : null;
+  const landsBy =
+    effect.perDestroyedLand === true
+      ? (ctx.thisWay?.destroyedLandsBy ?? {})
+      : effect.perSacrificedLand === true
+        ? (ctx.thisWay?.sacrificedLandsBy ?? {})
+        : null;
   const seats = resolvePlayers(state, effect.player, ctx, targets).filter(
     (seat) => landsBy === null || (landsBy[seat] ?? 0) > 0,
   );
@@ -6975,6 +6991,32 @@ function runEffect(
             optional: true as const,
             seat: first,
             together: { distinct: true as const, recordBy: true as const, later, held: [] },
+            chosen: null,
+          },
+        ],
+      );
+    }
+
+    case 'eachPlayerReturnsFromGraveyard': {
+      // CR 101.4, 608.2d (Grave Sifter): each player named, in order, chooses any number of cards of their own graveyard of the type they chose; all of them return together once the
+      // last has chosen (rules/move-choice.ts, `together` with `distinct`).
+      const [first, ...later] = resolvePlayers(state, effect.players, ctx, targets);
+      if (first === undefined) return done(state);
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'chooseMove' as const,
+            filter: effect.filter,
+            count: 1,
+            to: 'hand' as const,
+            position: 'top' as const,
+            tapped: false,
+            anyNumber: true as const,
+            ownChosenType: true as const,
+            seat: first,
+            together: { distinct: true as const, later, held: [] },
             chosen: null,
           },
         ],

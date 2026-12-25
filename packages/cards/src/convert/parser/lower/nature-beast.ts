@@ -61,15 +61,18 @@ const REVEAL_TOP_ENTERS_WITH_TOTAL_MANA_VALUE: Lowering<IrClause, Effects> = {
 
 /**
  * "For each land destroyed this way, its controller may search their library for a basic land card and put it onto the battlefield. Then each player who searched their library this way
- * shuffles." (From the Ashes; CR 701.23, 608.2c): the engine's `search` of every player with `perDestroyedLand`, after the `destroy` of the sentence before it.
+ * shuffles." (From the Ashes; CR 701.23, 608.2c): the engine's `search` of every player with `perDestroyedLand`, after the `destroy` of the sentence before it; "sacrificed this way"
+ * (Wave of Vitriol, CR 701.21a) is `perSacrificedLand` after a `sacrifice`, and "tapped" enters the card tapped.
  */
 const EACH_DESTROYED_LAND_CONTROLLER_SEARCHES: Lowering<IrClause, Effects> = {
   head: 'eachDestroyedLandControllerSearches',
   id: 'lower.each-destroyed-land-controller-searches',
   needs: ['effect:search'],
   lower(clause, ctx) {
-    // Only after an instruction that destroyed the lands it counts.
-    if (ctx.lastEffectKind !== 'destroy') return failure(clause);
+    // Only after an instruction that destroyed or sacrificed the lands it counts.
+    const { sacrificed, tapped } = clause.args;
+    if (sacrificed?.kind !== 'flag' || tapped?.kind !== 'flag') return failure(clause);
+    if (ctx.lastEffectKind !== (sacrificed.value ? 'sacrifice' : 'destroy')) return failure(clause);
     return {
       ok: true,
       value: [
@@ -79,8 +82,16 @@ const EACH_DESTROYED_LAND_CONTROLLER_SEARCHES: Lowering<IrClause, Effects> = {
           optional: true,
           filter: { types: ['land'], supertypes: ['basic'] },
           max: 1,
-          perDestroyedLand: true,
-          destinations: [{ zone: 'battlefield', count: 'rest' }],
+          ...(sacrificed.value
+            ? { perSacrificedLand: true as const }
+            : { perDestroyedLand: true as const }),
+          destinations: [
+            {
+              zone: 'battlefield',
+              ...(tapped.value ? { tapped: true } : {}),
+              count: 'rest',
+            },
+          ],
           reveal: false,
           shuffle: true,
         },
