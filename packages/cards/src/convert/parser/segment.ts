@@ -47,6 +47,7 @@ import {
 } from './segment-exile-instead-return';
 import { EXILE_UNTIL_COUNT_PAIR_JOINS } from './segment-exile-until-count';
 import { FACELESS_MENACE_PAIR_JOINS } from './segment-faceless-menace';
+import { FLICKER_WITH_AURAS_TRIPLE_JOINS } from './segment-flickerform';
 import { FORETELL_PAIR_JOINS, FORETELL_TRIPLE_JOINS } from './segment-foretell';
 import { KEYWORD_CARDS_PAIR_JOINS } from './segment-keyword-cards';
 import { REVEAL_CHOOSE_KEYWORD_TRIPLE_JOINS } from './segment-keyword-choose';
@@ -2946,6 +2947,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         ...REVEAL_UNTIL_TRIPLE_JOINS,
         ...PAY_IF_ATTACHED_TRIPLE_JOINS,
         ...LOOK_PAY_LIFE_TRIPLE_JOINS,
+        ...FLICKER_WITH_AURAS_TRIPLE_JOINS,
         ...SUSPEND_GRANT_TRIPLE_JOINS,
         ...FORETELL_TRIPLE_JOINS,
       ].some(([first, second, third]) => said(a, first) && said(b, second) && said(c, third))
@@ -4111,7 +4113,7 @@ function activatedSkeleton(
   const all = splitSentences(text, colon + 1, text.length);
   // "Activate only ..." (CR 602.5) and "This ability costs {4} less to activate if ..." (stage P30, CR 601.2f) follow the effect.
   const firstRestriction = all.findIndex((s) =>
-    /^(?:activate\b|this ability costs\b|only your opponents may activate\b|any player may activate\b|only the player ~ is attacking may activate\b|x can['’]t be 0\.)/i.test(
+    /^(?:activate\b|this ability costs\b|only your opponents may activate\b|any player may activate\b|only the player ~ is attacking may activate\b|x can['’]t be 0\.|you can['’]t activate this ability\b)/i.test(
       text.slice(s.start),
     ),
   );

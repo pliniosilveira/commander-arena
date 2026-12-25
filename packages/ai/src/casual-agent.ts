@@ -54,6 +54,7 @@ import {
   choosePermanentToTap,
   chooseSparedPermanent,
   chooseUntap,
+  chooseUntapStep,
   chooseWaterbendTaps,
   confirmOptional,
   orderTriggersAsListed,
@@ -170,7 +171,7 @@ export function createCasualHandlers(
                     : d.purpose === 'attach'
                       ? { kind: 'choosePermanents', objects: [...d.legal] } // CR 701.3, Cass: moves every Equipment that was attached to the creature that died
                       : d.purpose === 'untap'
-                        ? { kind: 'choosePermanents', objects: [...d.legal] } // CR 502.3, D-125: untap everything
+                        ? chooseUntapStep(view, d) // CR 502.3, D-125: untap everything, but what an effect needs tapped
                         : d.purpose === 'legendRule'
                           ? chooseLegendToKeep(view, d)
                           : d.purpose === 'conniveOrder'

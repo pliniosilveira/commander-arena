@@ -8765,6 +8765,23 @@ export type Effect =
        * not bring it back); a permanent with none as the effect begins is not taken. With `duration` `permanent`.
        */
       readonly whileHasCounter?: string;
+      /**
+       * "... for as long as you control ~ and ~ remains tapped" (Rubinia Soulsinger, CR 611.2b): with `forAsLongAsYouControlThis`, the effect also ends for good as the
+       * permanent with the ability untaps, and does nothing if it untapped since the ability was put on the stack.
+       */
+      readonly whileTapped?: true;
+    }
+  /**
+   * "Exile enchanted creature and all Auras attached to it. At the beginning of the next end step, return that card to the battlefield under its owner's control. If you do,
+   * return the other cards exiled this way to the battlefield under their owners' control attached to that creature." (Flickerform, CR 603.7c, 303.4f, 303.4g, 111.8): the
+   * permanent `object` names (`attached`: what the source is attached to, as it is or was) and every Aura attached to it are exiled at once; one delayed ability returns the
+   * card, then, if it returned, the other cards attached to it (an Aura that can't enchant it stays in exile; a token is not returned). `rules/flicker-auras.ts`.
+   * `hostCards` is written only by the engine as it runs; `validateCard` refuses it in card data.
+   */
+  | {
+      readonly kind: 'flickerWithAuras';
+      readonly object: Extract<ObjectRef, { readonly kind: 'attached' }>;
+      readonly hostCards?: readonly CardId[];
     }
   /**
    * "Each player gains control of all creatures they own." (issue 160, D-628, CR 613.1b, 613.7b, 611.2a, 611.2c): for each owner, one layer 2 effect with no duration gives that
