@@ -38,6 +38,7 @@ import { abilitiesHaveKeyword } from './keywords';
 import { gainLife } from './life-gain';
 import { lifeLossAfterReplacements } from './life-loss';
 import { keepsOneLoyalty } from './loyalty-floor';
+import { turnUpMasked } from './masked';
 import { commanderCardOf } from './melded';
 import { millCards } from './mill';
 import { givePoisonCounters } from './player-counters';
@@ -303,6 +304,15 @@ export function dealDamageAsking(
   tally?: LifelinkTally,
 ): Dealt | Asked {
   if (wouldDeal <= 0) return { kind: 'dealt', state: input, events: [] };
+  // Illusionary Mask (CR 614.1): a creature it cast face down is turned face up before it deals or is dealt this damage, which the rest of the event then sees.
+  const unmasked = turnUpMasked(
+    input,
+    wouldDealTo.kind === 'object' ? [source, wouldDealTo.id] : [source],
+  );
+  if (unmasked.events.length > 0) {
+    const r = dealDamageAsking(unmasked.state, source, wouldDealTo, wouldDeal, combat, flow, tally);
+    return r.kind === 'asked' ? r : { ...r, events: [...unmasked.events, ...r.events] };
+  }
   // CR 702.16e (D-229): damage that would be dealt to a permanent with protection from a color (D-376: or a card type) of the source is prevented. It is applied before the
   // other prevention effects (CR 616.1: the affected player chooses the order; taking protection first keeps a shield for later and never costs them).
   // CR 615.12: with "damage can't be prevented" in play, protection prevents nothing.

@@ -36,6 +36,7 @@ import { derive } from './derive';
 import type { DestroyAsked } from './destroy-replacement';
 import { amountOf, PLAYER_ONLY_KINDS } from './effect-support';
 import { abilitiesHaveKeyword } from './keywords';
+import { turnUpMasked } from './masked';
 import { resolveObjects, resolvePlayers, type SelectContext } from './select';
 import { orderForShields } from './shield-contest';
 import { done, type StepOutcome } from './step-outcome';
@@ -57,6 +58,40 @@ export const asking = (
  * says damage can't be prevented while this instruction runs, and no longer (a question it asks runs it again, with the same).
  */
 export function runDealDamage(
+  state: GameState,
+  res: ResolutionContext,
+  effect: Extract<Effect, { kind: 'dealDamage' }>,
+  ctx: SelectContext,
+  targets: readonly ChosenTarget[],
+  flow: OrderFlow,
+): StepOutcome {
+  // Illusionary Mask (CR 614.1): a creature it cast face down that deals or is dealt this damage is turned face up before any amount is read from it.
+  const dealers = [
+    ...(effect.from === undefined ? [] : resolveObjects(state, effect.from, ctx, targets)),
+    ...(PLAYER_ONLY_KINDS.includes(effect.to.kind) ||
+    effect.to.kind === 'attackedBy' ||
+    effect.to.kind === 'triggerDamagedRecipient'
+      ? []
+      : resolveObjects(state, effect.to as ObjectSelector, ctx, targets)),
+  ];
+  return withTurnedUp(state, dealers, (s) => dealDamageEffect(s, res, effect, ctx, targets, flow));
+}
+
+/** Runs `run` with the face-down creatures of `ids` that Illusionary Mask cast turned face up first; a question is asked from the state before, so the turn-up happens again. */
+function withTurnedUp(
+  state: GameState,
+  ids: readonly ObjectId[],
+  run: (state: GameState) => StepOutcome,
+): StepOutcome {
+  const unmasked = turnUpMasked(state, ids);
+  if (unmasked.events.length === 0) return run(state);
+  const outcome = run(unmasked.state);
+  return outcome.needs !== null
+    ? { ...outcome, state }
+    : { ...outcome, events: [...unmasked.events, ...outcome.events] };
+}
+
+function dealDamageEffect(
   state: GameState,
   res: ResolutionContext,
   effect: Extract<Effect, { kind: 'dealDamage' }>,
@@ -258,6 +293,18 @@ export function runDealDamageToSelf(
   targets: readonly ChosenTarget[],
   flow: OrderFlow,
 ): StepOutcome {
+  return withTurnedUp(state, resolveObjects(state, effect.objects, ctx, targets), (s) =>
+    dealDamageToSelfEach(s, effect, ctx, targets, flow),
+  );
+}
+
+function dealDamageToSelfEach(
+  state: GameState,
+  effect: Extract<Effect, { kind: 'dealDamageToSelf' }>,
+  ctx: SelectContext,
+  targets: readonly ChosenTarget[],
+  flow: OrderFlow,
+): StepOutcome {
   const sources = resolveObjects(state, effect.objects, ctx, targets).flatMap((id) => {
     const obj = state.objects[id];
     if (obj?.zone !== 'battlefield') return [];
@@ -286,6 +333,20 @@ function powerOf(state: GameState, id: ObjectId): number {
  * object `to` names, as a damage event of its own. Like every damage instruction it returns the question of a replacement effect (CR 616.1) and runs again with the answer.
  */
 export function runDealDamageFromEach(
+  state: GameState,
+  effect: Extract<Effect, { kind: 'dealDamageFromEach' }>,
+  ctx: SelectContext,
+  targets: readonly ChosenTarget[],
+  flow: OrderFlow,
+): StepOutcome {
+  const dealers = [
+    ...resolveObjects(state, effect.sources, ctx, targets),
+    ...resolveObjects(state, effect.to, ctx, targets),
+  ];
+  return withTurnedUp(state, dealers, (s) => dealDamageFromEachOne(s, effect, ctx, targets, flow));
+}
+
+function dealDamageFromEachOne(
   state: GameState,
   effect: Extract<Effect, { kind: 'dealDamageFromEach' }>,
   ctx: SelectContext,

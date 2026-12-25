@@ -243,6 +243,8 @@ const REDUCTION_CONDITIONS = [
   'condition.opponent-cards-in-graveyard',
   // Hagra Mauling: "~ costs {1} less to cast if an opponent controls no basic lands".
   'condition.opponent-controls-none',
+  // Avatar of Fury: "If an opponent controls seven or more lands, ~ costs {6} less to cast".
+  'condition.opponent-controls-at-least',
   // Game Over: "~ costs {2} less to cast if a player's life total is less than or equal to half their starting life total".
   'condition.life-at-most-half-starting',
   // Avenge: "~ costs {2} less to cast if a player attacked you during their last turn". Heroic Return: "... if a creature is attacking you".
@@ -298,7 +300,7 @@ const REDUCTION_CAP: Parser<IrAmount> = map(
  * ~". Since stage P38 (D-182) also "costs {3} less to cast if you control a creature with power 4 or greater." (CR 601.2f: read as the
  * total cost is determined). Not read: "costs {W} less" and other colored
  * or hybrid mana, "costs {X} less" with no definition, "costs {2} less for each ..." (a larger step
- * than one), a condition other than what the controller has ("if an opponent controls ...") and "costs {1} more".
+ * than one), an opponent's condition other than "no X" and "N or more" ("if an opponent controls a creature ...") and "costs {1} more".
  */
 export const STATIC_SELF_COST_REDUCTION = defineRule<IrStatic>({
   id: 'static.self-cost-reduction',
@@ -332,6 +334,8 @@ export const STATIC_SELF_COST_REDUCTION = defineRule<IrStatic>({
     '~ costs {3} less to cast if it targets a tapped creature.',
     // Into the Story: a condition on an opponent's graveyard.
     '~ costs {3} less to cast if an opponent has seven or more cards in their graveyard.',
+    // Avatar of Fury: a condition on one opponent's count of lands.
+    'If an opponent controls seven or more lands, ~ costs {6} less to cast.',
     // Hagra Mauling: a condition on the basic lands of an opponent.
     '~ costs {1} less to cast if an opponent controls no basic lands.',
     // Game Over: a condition on any player's life total.
@@ -1371,7 +1375,7 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
  * `static.free-cast`: "If you control a commander, you may cast ~ without paying its mana cost."
  * and, with no condition, "You may cast ~ without paying its mana cost." (CR 118.9: an alternative
  * cost that is paying nothing, chosen as the spell is cast; CR 118.9d: additional costs, commander
- * tax and reductions still apply; CR 903.3d: the condition). Not read: another condition, "rather
+ * tax and reductions still apply; CR 903.3d: the condition). Also "If an opponent controls a Plains and you control a Swamp, ..." (Massacre). Not read: another condition, "rather
  * than pay its mana cost", "as you cast", a choice of modes and a spell cast by another effect
  * ("you may cast a spell ... without paying its mana cost").
  */
@@ -1387,6 +1391,7 @@ export const STATIC_FREE_CAST = defineRule<IrStatic>({
   ],
   examples: [
     'If you control a commander, you may cast ~ without paying its mana cost.',
+    'If an opponent controls a Plains and you control a Swamp, you may cast ~ without paying its mana cost.',
     'You may cast ~ without paying its mana cost.',
   ],
   rejects: [
@@ -1406,7 +1411,9 @@ export const STATIC_FREE_CAST = defineRule<IrStatic>({
         map(
           sequence(
             literal('if '),
-            family<IrCondition>('condition', { only: ['condition.control-commander'] }),
+            family<IrCondition>('condition', {
+              only: ['condition.control-commander', 'condition.opponent-and-you-control-lands'],
+            }),
             literal(', '),
           ),
           ([, condition]) => condition,
@@ -1522,6 +1529,57 @@ export const STATIC_PAY_LIFE_ALT_COST = defineRule<IrStatic>({
     return {
       ok: true,
       value: statement(id, selfNoun(id, selfAt), effect, pos, r.pos),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `static.opponent-gains-life-alt-cost`: "If you control a Forest, rather than pay ~'s mana cost, you may have an opponent gain 3 life." (Invigorate; CR 118.9: an alternative cost, chosen
+ * as the spell is cast, CR 601.2b; CR 119.7: it can't be paid if no opponent can gain life). The condition is what the caster controls, as for `static.pay-life-alt-cost`. Not read: a
+ * life that is not a number of one or more, "an opponent" said another way ("target opponent", "each opponent"), a cost that pays mana too, the words in the other order.
+ */
+export const STATIC_OPPONENT_GAINS_LIFE_ALT_COST = defineRule<IrStatic>({
+  id: 'static.opponent-gains-life-alt-cost',
+  family: 'static',
+  leading: ['if'],
+  cites: ['CR 118.9 (Costs)', 'CR 119.7 (Life)', 'CR 601.2b (Casting Spells)'],
+  examples: [
+    "If you control a Forest, rather than pay ~'s mana cost, you may have an opponent gain 3 life.",
+  ],
+  rejects: [
+    "If you control a Forest, rather than pay ~'s mana cost, you may have an opponent gain 3 life",
+    "If you control a Forest, rather than pay ~'s mana cost, you may have an opponent gain 0 life.",
+    "If you control a Forest, rather than pay ~'s mana cost, you may have an opponent gain X life.",
+    "If you control a Forest, rather than pay ~'s mana cost, you may have target opponent gain 3 life.",
+    "If you control a Forest, rather than pay ~'s mana cost, you may have each opponent gain 3 life.",
+    "If you control a Forest, rather than pay ~'s mana cost, you may have an opponent gain 3 life and draw a card.",
+    "If an opponent controls a Forest, rather than pay ~'s mana cost, you may have an opponent gain 3 life.",
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.opponent-gains-life-alt-cost';
+    const r = sequence(
+      literal('if '),
+      family<IrCondition>('condition', { only: LIFE_ALT_CONDITIONS }),
+      literal(", rather than pay ~'s mana cost, you may have an opponent gain "),
+      satisfy(
+        map(pattern(/(\d+)(?![\p{L}\p{N}])/u), (m) => Number(m[1])),
+        (n) => n >= 1,
+      ),
+      literal(' life'),
+      PERIOD,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, condition, , life] = r.value;
+    const effect = {
+      kind: 'lifeAlternative' as const,
+      life,
+      opponentGains: true as const,
+      condition,
+    };
+    return {
+      ok: true,
+      value: statement(id, selfNoun(id, ctx.text.indexOf('~', pos)), effect, pos, r.pos),
       pos: r.pos,
     };
   },
@@ -1885,5 +1943,6 @@ export const COST_STATIC_RULES = [
   STATIC_ADDITIONAL_COST,
   STATIC_FREE_CAST,
   STATIC_PAY_LIFE_ALT_COST,
+  STATIC_OPPONENT_GAINS_LIFE_ALT_COST,
   STATIC_EXILE_HAND_ALT_COST,
 ];

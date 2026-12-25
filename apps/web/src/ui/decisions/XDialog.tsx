@@ -7,6 +7,7 @@ import type { UiState } from './ui-state';
 import {
   clampX,
   initialX,
+  isAnyMana,
   isChooseNumber,
   isDrawUpTo,
   isMultikicker,
@@ -48,6 +49,7 @@ export function XDialog({
   const kicks = isMultikicker(d);
   const replicates = isReplicate(d);
   const squads = isSquad(d);
+  const extra = isAnyMana(d);
   const removes = isRemoveCountersReduction(d);
   // D-151 (CR 118.1): "pay any amount of {R}": a stepper from 0, no Cancel.
   const numbers = isChooseNumber(d);
@@ -77,17 +79,19 @@ export function XDialog({
           ? 'Multikicker'
           : replicates
             ? 'Replicate'
-            : squads
-              ? 'Squad'
-              : removes
-                ? 'Remove counters'
-                : draws
-                  ? 'Draw cards'
-                  : numbers
-                    ? 'Choose a number'
-                    : pays
-                      ? 'Pay any amount'
-                      : 'Choose X'
+            : extra
+              ? 'Extra mana'
+              : squads
+                ? 'Squad'
+                : removes
+                  ? 'Remove counters'
+                  : draws
+                    ? 'Draw cards'
+                    : numbers
+                      ? 'Choose a number'
+                      : pays
+                        ? 'Pay any amount'
+                        : 'Choose X'
       }
       className="dec-small"
     >
@@ -105,17 +109,19 @@ export function XDialog({
               ? 'Fewer kicks'
               : replicates
                 ? 'Fewer copies'
-                : squads
-                  ? 'Fewer squad payments'
-                  : removes
-                    ? 'Remove fewer counters'
-                    : draws
-                      ? 'Draw fewer'
-                      : numbers
-                        ? 'Lower number'
-                        : pays
-                          ? 'Pay less'
-                          : 'Less X'
+                : extra
+                  ? 'Less mana'
+                  : squads
+                    ? 'Fewer squad payments'
+                    : removes
+                      ? 'Remove fewer counters'
+                      : draws
+                        ? 'Draw fewer'
+                        : numbers
+                          ? 'Lower number'
+                          : pays
+                            ? 'Pay less'
+                            : 'Less X'
           }
           disabled={ui.x <= d.min}
           onClick={() => set(ui.x - 1)}
@@ -133,17 +139,19 @@ export function XDialog({
               ? 'Times kicked'
               : replicates
                 ? 'Times replicated'
-                : squads
-                  ? 'Times squad paid'
-                  : removes
-                    ? 'Counters removed'
-                    : draws
-                      ? 'Cards drawn'
-                      : numbers
-                        ? 'Number chosen'
-                        : pays
-                          ? 'Times paid'
-                          : 'X'
+                : extra
+                  ? 'Mana paid'
+                  : squads
+                    ? 'Times squad paid'
+                    : removes
+                      ? 'Counters removed'
+                      : draws
+                        ? 'Cards drawn'
+                        : numbers
+                          ? 'Number chosen'
+                          : pays
+                            ? 'Times paid'
+                            : 'X'
           }
           aria-describedby="dec-x-cost"
           value={text}
@@ -170,17 +178,19 @@ export function XDialog({
               ? 'More kicks'
               : replicates
                 ? 'More copies'
-                : squads
-                  ? 'More squad payments'
-                  : removes
-                    ? 'Remove more counters'
-                    : draws
-                      ? 'Draw more'
-                      : numbers
-                        ? 'Higher number'
-                        : pays
-                          ? 'Pay more'
-                          : 'More X'
+                : extra
+                  ? 'More mana'
+                  : squads
+                    ? 'More squad payments'
+                    : removes
+                      ? 'Remove more counters'
+                      : draws
+                        ? 'Draw more'
+                        : numbers
+                          ? 'Higher number'
+                          : pays
+                            ? 'Pay more'
+                            : 'More X'
           }
           disabled={ui.x >= d.max}
           onClick={() => set(ui.x + 1)}
@@ -211,21 +221,25 @@ export function XDialog({
                 ? ui.x === 0
                   ? 'No counters removed.'
                   : `Removing ${ui.x === 1 ? 'a counter' : `${ui.x} counters`}: ${removeCountersCostAt(d, ui.x)} on the cost.`
-                : squads
+                : extra
                   ? ui.x === 0
-                    ? 'Squad not paid.'
-                    : `Squad paid ${ui.x === 1 ? 'once' : `${ui.x} times`}: ${kickCostAt(d, ui.x)} added to the cost.`
-                  : replicates
+                    ? 'No extra mana.'
+                    : `Paying ${ui.x} extra mana for ${ui.x} +1/+1 ${ui.x === 1 ? 'counter' : 'counters'}.`
+                  : squads
                     ? ui.x === 0
-                      ? 'Not replicated.'
-                      : `Replicated ${ui.x === 1 ? 'once' : `${ui.x} times`}: ${kickCostAt(d, ui.x)} added to the cost.`
-                    : kicks
+                      ? 'Squad not paid.'
+                      : `Squad paid ${ui.x === 1 ? 'once' : `${ui.x} times`}: ${kickCostAt(d, ui.x)} added to the cost.`
+                    : replicates
                       ? ui.x === 0
-                        ? 'Not kicked.'
-                        : `Kicked ${ui.x === 1 ? 'once' : `${ui.x} times`}: ${kickCostAt(d, ui.x)} added to the cost.`
-                      : cost === ''
-                        ? `X = ${ui.x}`
-                        : `X = ${ui.x} pays ${cost} of the cost.`}
+                        ? 'Not replicated.'
+                        : `Replicated ${ui.x === 1 ? 'once' : `${ui.x} times`}: ${kickCostAt(d, ui.x)} added to the cost.`
+                      : kicks
+                        ? ui.x === 0
+                          ? 'Not kicked.'
+                          : `Kicked ${ui.x === 1 ? 'once' : `${ui.x} times`}: ${kickCostAt(d, ui.x)} added to the cost.`
+                        : cost === ''
+                          ? `X = ${ui.x}`
+                          : `X = ${ui.x} pays ${cost} of the cost.`}
       </p>
       <BarButtons
         buttons={

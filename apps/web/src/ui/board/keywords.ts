@@ -68,6 +68,7 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   fabricate: ['Fab', 'Fabricate'],
   afterlife: ['Aft', 'Afterlife'],
   soulshift: ['Sft', 'Soulshift'],
+  recover: ['Rcv', 'Recover'],
   modular: ['Mod', 'Modular'],
   fading: ['Fad', 'Fading'],
   rampage: ['Rmp', 'Rampage'],
@@ -263,8 +264,13 @@ const PARAMETERIZED: Readonly<
     ),
   // "Buyback {2}": one chip per instance (CR 702.27a).
   buyback: (text) =>
-    [...text.matchAll(/buyback\s*((?:\{[^}]+\})+)/gi)].map(
+    [...text.matchAll(/buyback\s*((?:\{[^}]+\})+|—[^.(\n]*)/gi)].map(
       (m) => ['Bb', withCost('Buyback', m[1] ?? '')] as const,
+    ),
+  // "Recover {2}{B}": one chip per instance (CR 702.59a).
+  recover: (text) =>
+    [...text.matchAll(/recover\s*((?:\{[^}]+\})+)/gi)].map(
+      (m) => ['Rcv', withCost('Recover', m[1] ?? '')] as const,
     ),
   // "Offspring {1}": one chip per instance (CR 702.175a).
   offspring: (text) =>

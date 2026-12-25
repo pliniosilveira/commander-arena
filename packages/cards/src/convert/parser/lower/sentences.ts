@@ -4998,6 +4998,20 @@ function drawnAmountKind(clause: IrClause | undefined): string | undefined {
   return amount !== undefined && isIrAmount(amount) ? amount.kind : undefined;
 }
 
+/** True for "counters removed this way" of the kind the cost of the ability removed all of, with no removal of counters among the instructions before it. */
+function countsCostRemoval(
+  amount: Extract<IrAmount, { kind: 'thisWay' }>,
+  ctx: LowerContext,
+  before: readonly IrClause[],
+): boolean {
+  if (amount.what !== 'countersRemoved' || ctx.costRemovedAll === null) return false;
+  const [kind, noun] = amount.words;
+  return (
+    (noun !== 'counter' || kind === ctx.costRemovedAll) &&
+    !before.some((earlier) => /^remove/u.test(earlier.verb))
+  );
+}
+
 /** The `thisWay` amounts a clause reads, wherever in its amounts they are (a token's count, a draw's count, ...). */
 function thisWaysOf(clause: IrClause): Extract<IrAmount, { kind: 'thisWay' }>[] {
   const out: Extract<IrAmount, { kind: 'thisWay' }>[] = [];
@@ -5273,6 +5287,9 @@ function thisWaysAreSupported(
         ) {
           continue;
         }
+        // Vish Kal (CR 602.2b, 122.1): "for each +1/+1 counter removed this way" counts what the cost "Remove all +1/+1 counters from ~" of the ability took off, which `lowerAmount`
+        // reads (`countersRemovedAsCost`); no instruction of the text removed any.
+        if (countsCostRemoval(amount, ctx, before)) continue;
         if (!before.some((earlier) => countsWhatHappened(amount, earlier))) return sentence;
       }
       if (

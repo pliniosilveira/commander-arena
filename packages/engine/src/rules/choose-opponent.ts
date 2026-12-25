@@ -27,6 +27,8 @@ export function asksWhichOpponent(effect: Effect): boolean {
     case 'exilePiles':
     case 'splitCostExiled':
       return true;
+    case 'revealOpponentsChoose':
+      return effect.picker === 'oneOpponent';
     case 'copySpell':
       return effect.copier === 'opponent';
     // Issue 509 (Tasigur: "a nonland card of an opponent's choice"): the opponent who chooses the card is the controller's choice too (CR 801.5a example).

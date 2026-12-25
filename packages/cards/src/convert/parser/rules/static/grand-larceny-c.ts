@@ -77,6 +77,8 @@ const MANA_ALT_CONDITIONS = [
   'condition.destroyed-by-opponent',
   // Blasphemous Edict (CR 601.2b): "if there are thirteen or more creatures on the battlefield", whoever controls them.
   'condition.amount-count-battlefield',
+  // Nemesis Trap (CR 506.4, 601.2b): "If a white creature is attacking".
+  'condition.color-creature-attacking',
   // Mindbreak Trap (CR 601.2b, 601.2i): "If an opponent cast three or more spells this turn".
   'condition.opponent-cast-spell-this-turn',
 ] as const;
@@ -111,6 +113,7 @@ export const STATIC_PAY_MANA_ALT_COST = defineRule<IrStatic>({
     "If a noncreature permanent under your control was destroyed this turn by a spell or ability an opponent controlled, you may pay {G} rather than pay ~'s mana cost.",
     // Mindbreak Trap: a cost of no mana.
     "If an opponent cast three or more spells this turn, you may pay {0} rather than pay ~'s mana cost.",
+    "If a white creature is attacking, you may pay {B}{B} rather than pay ~'s mana cost.",
     "You may pay {0} rather than pay ~'s mana cost.",
   ],
   rejects: [

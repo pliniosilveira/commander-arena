@@ -74,6 +74,48 @@ export const NOUN_ITS_CONTROLLER = defineRule<IrNoun>({
 });
 
 /**
+ * `noun.its-controller-or-that-player`: "that permanent's controller or that player" (Acorn Catapult; CR 109.4, 608.2h, 120.2): after damage to "any target", the player the target is,
+ * or the controller of the permanent it is. The pronoun is left to the binding pass; the lowering gives both readings of the one target, of which only one names anybody.
+ */
+export const NOUN_ITS_CONTROLLER_OR_THAT_PLAYER = defineRule<IrNoun>({
+  id: 'noun.its-controller-or-that-player',
+  family: 'noun',
+  leading: ['that'],
+  cites: ['CR 109.4 (Objects)', 'CR 608.2h (Resolving Spells and Abilities)'],
+  examples: [
+    "that permanent's controller or that player",
+    'That permanent’s controller or that player',
+  ],
+  rejects: [
+    "that permanent's controller",
+    "that permanent's controller or that opponent",
+    "that permanent's controller and that player",
+    'that player or that permanent’s controller',
+  ],
+  parse: ((ctx, pos) => {
+    const m = pattern(/(that permanent['’]s) controller or that player(?![\p{L}\p{N}'’])/iu)(
+      ctx,
+      pos,
+    );
+    if (!m.ok) return fail(ctx, pos);
+    const of = possessedNoun('noun.its-controller-or-that-player', m.value[1] ?? '', pos);
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'controllerOf',
+      filter: { raw: ctx.text.slice(pos, m.pos) },
+      upTo: false,
+      plural: false,
+      other: false,
+      of,
+      orThatPlayer: true,
+      span: { start: pos, end: m.pos },
+      rule: 'noun.its-controller-or-that-player',
+    };
+    return { ok: true, value: noun, pos: m.pos };
+  }) satisfies Parser<IrNoun>,
+});
+
+/**
  * `noun.its-owner`: "its owner", "that creature's owner" (Oft-Nabbed Goat, "its owner draws that many cards"; CR 108.3, 608.2h: the player who owns an object an earlier part of the
  * text named, read from its last-known information when it has left). The object is a pronoun like any other, left to the binding pass. The engine's `ownerOf`. Not read: "its
  * owners", "that player's owner", "target creature's owner", "its owner's" and a bare "its".

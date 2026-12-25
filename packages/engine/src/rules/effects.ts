@@ -5,6 +5,7 @@
  * It implements exactly the effect kinds in SUPPORTED_FEATURES. There is no "not implemented"
  * path: a card using any other kind is rejected by validateCard before it can be supported.
  */
+
 import type {
   CountersAmount,
   Effect,
@@ -16,6 +17,7 @@ import type {
   Trigger,
   Zone,
 } from '../ast/types';
+import { isManaOfTargetValue } from '../ast/validate-later';
 import {
   type CardType,
   COLORS,
@@ -192,6 +194,7 @@ import { runMayCastEachType } from './free-cast-effect';
 import { runEndGoad, runGoad } from './goad';
 import { landCardsToGraveyard } from './graveyard-lands';
 import { runGraveyardPair, startGraveyardPair } from './graveyard-pair';
+import { runGraveyardUpkeep } from './graveyard-upkeep';
 import { runHandCards, startHandCards } from './hand-cards';
 import { runHeldByCounter } from './held-by-counter';
 import { hideawayFields, mayLookAtExiled } from './hideaway-look';
@@ -215,6 +218,7 @@ import { runLoseLifeManaValue } from './lose-life-mana-value';
 import { spendRestrictionOf } from './mana-outcomes';
 import { manaValueOfCost } from './mana-value';
 import { runManifest } from './manifest';
+import { unmaskBeforeTap } from './masked';
 import {
   runGainActivatedAbilitiesOf,
   runMayCast,
@@ -308,6 +312,7 @@ import {
   type SelectContext,
 } from './select';
 import { runShareKeywords } from './share-keywords';
+import { shuffleSelfAndBlocked } from './shuffle-blocked';
 import { runWarpReveal, startShuffleOwned } from './shuffle-owned';
 import { runShuffledRevealUntil, startShuffleOwnedUntil } from './shuffle-owned-until';
 import { recordTogether } from './simultaneous';
@@ -759,7 +764,8 @@ export function runInstruction(
   }
   if (instruction.kind === 'discard') return runDiscard(state, res, instruction);
   if (instruction.kind === 'arrange') return runArrange(state, res, instruction);
-  if (instruction.kind === 'arrangeMoved') return runArrangeMoved(state, res);
+  if (instruction.kind === 'arrangeMoved')
+    return runArrangeMoved(state, res, instruction.position ?? 'bottom');
   if (instruction.kind === 'arrangeOwnerPlaced')
     return runArrangeOwnerPlaced(state, instruction.cards);
   if (instruction.kind === 'drawUpTo') return runDrawUpTo(state, res, instruction);
@@ -771,6 +777,9 @@ export function runInstruction(
   if (instruction.kind === 'creaturePiles') return runCreaturePiles(state, res, instruction);
   if (instruction.kind === 'permanentPiles') return runPermanentPiles(state, res, instruction);
   if (instruction.kind === 'exileAnyNumber') return runExileAnyNumber(state, res, instruction);
+  if (instruction.kind === 'graveyardUpkeep') {
+    return runGraveyardUpkeep(state, res, instruction);
+  }
   if (instruction.kind === 'opponentsChoose') return runOpponentsChoose(state, res, instruction);
   if (instruction.kind === 'opponentChoosesCard') {
     return runOpponentChoosesCard(state, res, instruction);
@@ -877,6 +886,7 @@ export function runInstruction(
             first.objects.filter,
             res.sacrificed,
             res.legalTargets,
+            res.triggerSubject,
           ).length === 0) ||
         // CR 701.9 (Discard): a player with no card in hand cannot discard one, so they do not and the "if they don't" instruction is done for them (Professor Onyx's last
         // loyalty ability rules: an opponent with an empty hand loses the life). Nobody is asked about a discard of nothing when "if they don't" follows; without it the question is
@@ -907,6 +917,9 @@ export function runInstruction(
         needs: {
           kind: 'confirmOptional',
           seat: instruction.seat,
+          ...(instruction.effect.kind === 'repeatProcess'
+            ? { purpose: 'repeatProcess' as const }
+            : {}),
           source: res.object,
           sourceName: info?.name ?? '',
           sourceOracleText: info?.oracleText ?? '',
@@ -2870,7 +2883,8 @@ function runEffect(
       );
       // CR 401.4 ("on the bottom of their owners' libraries"): once the cards are there, each owner of two or more of them arranges theirs (rules/arrange.ts).
       if (effect.ownersArrange === true && effect.to === 'library') {
-        return moving(together.state, [...together.instructions, { kind: 'arrangeMoved' }]);
+        const top = effect.position === 'top' ? { position: 'top' as const } : {};
+        return moving(together.state, [...together.instructions, { kind: 'arrangeMoved', ...top }]);
       }
       return moving(together.state, together.instructions);
     }
@@ -2890,6 +2904,11 @@ function runEffect(
       // CR 701.6a, 614.1a: "put it on the bottom of its owner's library instead of into that player's graveyard".
       if (effect.bottomInstead === true) {
         return done(state, events, moveInstructions(ids, 'library', 'bottom'));
+      }
+      // CR 701.6a, 614.1a, 608.2d (Hinder): "your choice of the top or bottom of its owner's library": the controller of this effect chooses as it resolves, one spell after
+      // the other. Bottom is listed first, the usual wish against an opponent's spell.
+      if (effect.topOrBottomInstead === true) {
+        return counterToLibraryChoice(state, events, ids);
       }
       // CR 113.7a, 701.6a (Green Slime): "If a permanent's ability is countered this way, destroy that permanent": the permanents on the battlefield that were the sources of the abilities
       // countered are what `moved` names afterwards. A countered spell names nothing (it is a card that goes to a graveyard, and no instruction reads it).
@@ -3008,6 +3027,12 @@ function runEffect(
       );
     }
 
+    case 'repeatProcess':
+      // CR 608.2c: the whole process again.
+      return res.repeatEffect === undefined
+        ? done(state)
+        : done(state, [], [{ kind: 'effect', effect: res.repeatEffect }]);
+
     case 'repeatable':
       // CR 608.2c: the process runs; an `unlessPays` with `repeat` inside it asks to run it again.
       return {
@@ -3057,6 +3082,12 @@ function runEffect(
               ],
             },
           },
+        ]);
+      }
+      // Jötun Grunt: the cost is cards of graveyards, picked in stages (rules/graveyard-upkeep.ts).
+      if (effect.graveyardPairs === true) {
+        return done(next, events, [
+          { kind: 'graveyardUpkeep' as const, seat: res.controller, age, taken: [], chosen: null },
         ]);
       }
       return done(next, events, [
@@ -3300,7 +3331,11 @@ function runEffect(
       if (spell?.zone !== 'stack' || spell.stack?.kind !== 'spell') return done(state);
       return done(
         patchObject(state, res.object, {
-          stack: { ...spell.stack, exileWithTimeCounters: effect.count },
+          stack: {
+            ...spell.stack,
+            exileWithTimeCounters: effect.count,
+            ...(effect.counter === undefined ? {} : { exileCounter: effect.counter }),
+          },
         }),
       );
     }
@@ -3726,6 +3761,26 @@ function runEffect(
         ],
       });
     }
+    case 'delayedLosesControl':
+      // CR 603.7, 603.7c, 603.7e (Ray of Command): one delayed ability of the controller for each permanent the effect names as it resolves, about that object only (`watched`), once.
+      return done({
+        ...state,
+        delayedTriggers: [
+          ...state.delayedTriggers,
+          ...resolveObjects(state, effect.objects, ctx, targets)
+            .filter((id) => state.objects[id]?.zone === 'battlefield')
+            .map((watched) => ({
+              source: res.source,
+              controller: res.controller,
+              watched,
+              ability: {
+                kind: 'triggered' as const,
+                trigger: { kind: 'losesControlOfThis' as const },
+                effect: effect.effect,
+              },
+            })),
+        ],
+      });
     case 'delayedAttacksPlayerWith':
       // CR 603.7, 603.7c, 508.1b, 514.2 (Okoye): "Whenever that creature attacks the monarch this turn, ...": one delayed ability of the controller for each permanent the effect names as it
       // resolves, about that object only (`watched`), that triggers each time it is declared as an attacker of a player who holds the designation, until the end of the turn.
@@ -3945,6 +4000,24 @@ function runEffect(
         step,
         whose: effect.at.whose === 'owner' ? ('each' as const) : effect.at.whose,
       } as const;
+      // Scattering Stroke (CR 603.7c, 608.2h): the mana value of the spell is read now, from its last-known information if it was countered, and is what the ability adds.
+      if (effect.effect.kind === 'may' && isManaOfTargetValue(effect.effect.effect)) {
+        const add = effect.effect.effect as Extract<Effect, { kind: 'addMana' }>;
+        const mana = add.mana as Extract<typeof add.mana, { kind: 'fixed' }>;
+        const times = amountOf(state, mana.times ?? 0, ctx, targets);
+        const ability: TriggeredAbility = {
+          kind: 'triggered',
+          trigger,
+          effect: { kind: 'may', effect: { kind: 'addMana', mana: { ...mana, times } } },
+        };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            { source: res.source, controller: res.controller, ability },
+          ],
+        });
+      }
       // CR 603.7, 603.7c, 400.7j (The Eternal Wanderer): "Return that card to the battlefield under its owner's control at the beginning of that player's next end step": one delayed
       // ability for each card the exile before it moved (one that is a token has ceased to exist, CR 111.8), about that card as it is now, in exile, and waiting for the end step of its owner.
       if (
@@ -5456,6 +5529,7 @@ function runEffect(
             cost,
             stage: 'ask' as const,
             effect: effect.effect,
+            ...(effect.runsAs === 'payer' ? { as: payer } : {}),
             ...(effect.exiling === undefined
               ? {}
               : {
@@ -5779,6 +5853,7 @@ function runEffect(
           events.push(...r.events);
           continue;
         }
+        next = unmaskBeforeTap(next, [id], events);
         next = patchObject(next, id, { tapped });
         events.push({ kind: 'tapped', object: id, by: res.controller });
         changed += 1;
@@ -6355,6 +6430,14 @@ function runEffect(
     case 'exilePileManifest':
       return runExilePileManifest(state, res, effect, ctx, targets);
 
+    case 'shuffleSelfAndBlocked':
+      return shuffleSelfAndBlocked(state, res);
+    case 'creaturesDontUntap': {
+      // CR 502.3, 611.2c (Pollen Lullaby): a rule about the untap step of the clashed opponent.
+      const seat = res.clashOpponent;
+      if (seat === undefined || getSeat(state, seat).hasLost) return done(state);
+      return done(patchSeat(state, seat, { creaturesHeld: true }));
+    }
     case 'clash': {
       // CR 701.30b: the controller clashes with an opponent, in stages (rules/clash.ts); who won is what `clashWon` reads.
       if (effect.against === undefined) return done(state, [], [newClash()]);
@@ -7443,6 +7526,7 @@ function runEffect(
             kind: 'castFree',
             objects: chosenFrom,
             play: effect.play === true,
+            ...(effect.masked === true ? { masked: true as const } : {}),
             ...(effect.exileInstead === true ? { exileInstead: true as const } : {}),
             ...(effect.anyGraveyard === true ? { anyGraveyard: true as const } : {}),
             ...(caster === undefined ? {} : { seat: caster }),
@@ -8631,6 +8715,13 @@ function runEffect(
     case 'grantAbility':
     case 'grantKeyword':
     case 'restrict':
+      // CR 105.1, 608.2d: "becomes the color of your choice": the color `chooseColor` chose earlier in this resolution is fixed into the effect (CR 611.2c).
+      if (effect.kind === 'setColors' && effect.chosenColor === true) {
+        const color = ctx.sourceChosen?.color;
+        if (color === undefined) return done(state);
+        const { chosenColor: _chosen, ...fixed } = effect;
+        return runContinuous(state, { ...fixed, colors: [color] }, ctx, targets);
+      }
       // CR 702.16k (Guardian Archon): "gains protection from the chosen player" is protection from the player the source chose secretly, read as the effect resolves.
       if (
         effect.kind === 'grantKeyword' &&
@@ -8676,4 +8767,37 @@ function bindThisWay<T>(value: T, counts: ThisWayCounts | undefined): T {
   return Object.fromEntries(
     Object.entries(record).map(([key, item]) => [key, bindThisWay(item, counts)]),
   ) as T;
+}
+
+/**
+ * The countered spells that go to the top or the bottom of their owner's library (CR 701.6a, 614.1a, 401.4): a choice for each card; a copy or an ability has no card and
+ * is countered as usual.
+ */
+function counterToLibraryChoice(
+  state: GameState,
+  events: GameEvent[],
+  ids: readonly ObjectId[],
+): StepOutcome {
+  const cards = ids.filter((id) => (state.objects[id]?.card ?? null) !== null);
+  const others = ids.filter((id) => !cards.includes(id));
+  const choices = cards.map((id): Instruction => {
+    const objects = { kind: 'boundObjects' as const, ids: [id], zone: 'stack' as const };
+    const move = (position: 'top' | 'bottom'): Effect => ({
+      kind: 'moveToZone',
+      objects,
+      to: 'library',
+      position,
+    });
+    return {
+      kind: 'effect',
+      effect: {
+        kind: 'chooseOne',
+        options: [
+          { label: "on the bottom of its owner's library", effect: move('bottom') },
+          { label: "on top of its owner's library", effect: move('top') },
+        ],
+      },
+    };
+  });
+  return done(state, events, [...moveInstructions(others, 'graveyard'), ...choices]);
 }

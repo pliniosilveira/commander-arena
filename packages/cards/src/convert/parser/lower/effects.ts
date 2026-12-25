@@ -63,6 +63,7 @@ import { CASE_LOWERINGS } from './case-solved';
 import { CAST_ELSEWHERE_LOWERINGS } from './cast-elsewhere';
 import { CAST_FREE_BOUNDED_LOWERINGS } from './cast-free-bounded';
 import { CAST_HAND_OR_GRAVEYARD_FOR_LIFE } from './cast-hand-graveyard-life';
+import { CAST_MASKED_LOWERINGS } from './cast-masked';
 import {
   MAY_CAST_SPELL_FROM_THAT_PLAYERS_GRAVEYARD,
   MAY_CAST_SPELL_FROM_YOUR_GRAVEYARD,
@@ -113,6 +114,7 @@ import {
   SET_PT,
 } from './continuous';
 import {
+  DELAYED_TAP_ON_CONTROL_LOST,
   ENTER_ATTACKING_THIS,
   EXCHANGE_CONTROL_OF_ALL,
   GAIN_CONTROL,
@@ -132,6 +134,7 @@ import {
   COPY_SPELL,
   COUNTER_THAT_SPELL,
   EXILE_ON_RESOLVE,
+  PAY_TO_COPY,
   RETURN_THAT_SPELL,
   SACRIFICE_LAND_TO_COPY,
 } from './copy-spell';
@@ -183,7 +186,7 @@ import { EACH_SIDE_TARGET_LOWERINGS } from './each-side-targets';
 import { EARTHBEND_LOWERINGS } from './earthbend';
 import { EDHREC_LOWERINGS } from './edhrec';
 import { EERIE_ULTIMATUM_LOWERINGS } from './eerie-ultimatum';
-import { PUMP, PUMP_EITHER, SEARCH } from './effects-more';
+import { BECOME_CHOSEN_COLOR, PUMP, PUMP_EITHER, SEARCH } from './effects-more';
 import { ELDRAZI_INCURSION_D_LOWERINGS } from './eldrazi-incursion-d';
 import { ELVEN_COUNCIL_LOWERINGS } from './elven-council';
 import { ELVEN_COUNCIL_REVEAL_LOWERINGS } from './elven-council-reveal';
@@ -277,6 +280,7 @@ import { KEFKA_LOWERINGS } from './kefka';
 import { KENRITH_LOWERINGS } from './kenrith';
 import { KEYWORD_COUNTERS_GRAVEYARD_LOWERINGS } from './keyword-counters-graveyard';
 import { KIMAHRI_LOWERINGS } from './kimahri';
+import { namesKindOnly } from './kind-only';
 import { KORVOLD_LOWERINGS } from './korvold';
 import { LANDING_PARTY_LOWERINGS } from './landing-party';
 import { LANDING_PARTY_D_LOWERINGS } from './landing-party-d';
@@ -402,6 +406,7 @@ import { SAME_COUNTERS_LOWERINGS } from './same-counters';
 import { SEARCH_INSTEAD_EVIDENCE_LOWERINGS } from './search-instead-evidence';
 import { SEARCH_OPPONENT_LIBRARY_LOWERINGS } from './search-opponent-library';
 import { SEARCH_PAIR_LOWERINGS } from './search-pair';
+import { SEARCH_EXILE_SET_PT } from './search-set-pt';
 import { SECRET_CHOICES_LOWERINGS } from './secret-choices';
 import { SECRET_PLAYER_LOWERINGS } from './secret-player';
 import { SECRET_VOTES_LOWERINGS } from './secret-votes';
@@ -1828,6 +1833,24 @@ const PUT_LIBRARY: Lowering<IrClause, Effects> = {
         ownersArrange: true,
       }));
     }
+    // "Put any number of target creature cards from your graveyard on top of your library" (CR 401.4): their owner orders the cards that reach the top, when more than one can.
+    const moving = operand(clause, 'objects');
+    if (
+      position === 'top' &&
+      moving?.kind === 'noun' &&
+      moving.det === 'target' &&
+      (moving.anyNumber === true || (moving.count?.kind === 'number' && moving.count.value > 1))
+    ) {
+      const blocked = missingFeatures(['ability:moveOwnersArrange']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      return eachObject(clause, ctx, (objects) => ({
+        kind: 'moveToZone',
+        objects,
+        to: 'library',
+        position,
+        ownersArrange: true,
+      }));
+    }
     // "Put it into its owner's library third from the top" (stage P30, D-135, CR 401.7): "it" may be the card the permanent became.
     return eachObject(
       clause,
@@ -2998,7 +3021,15 @@ function playerVerb(
             ? { kind: 'discard', player: player.value, count: amount.value }
             : verb === 'mill'
               ? { kind: 'mill', player: player.value, count: amount.value }
-              : { kind: verb, player: player.value, amount: amount.value };
+              : verb === 'gainLife'
+                ? { kind: 'gainLife', player: player.value, amount: amount.value }
+                : verb === 'loseLife'
+                  ? { kind: 'loseLife', player: player.value, amount: amount.value }
+                  : verb === 'gainEnergy'
+                    ? { kind: 'gainEnergy', player: player.value, amount: amount.value }
+                    : verb === 'gainExperience'
+                      ? { kind: 'gainExperience', player: player.value, amount: amount.value }
+                      : { kind: 'gainRad', player: player.value, amount: amount.value };
       return { ok: true, value: [effect], rule: clause.rule };
     },
   };
@@ -3583,6 +3614,7 @@ const SACRIFICE: Lowering<IrClause, Effects> = {
     // "Each opponent sacrifices a creature of their choice for each card discarded this way" (Malfegor, CR 608.2c): only the cards discarded this way are counted, and one
     // permanent for each. Read before `thisWay` names what this sacrifice does.
     if (clause.args.forEach !== undefined) return lowerSacrificeForEachDiscarded(clause, what, ctx);
+    const sacrificedBefore = ctx.sacrificedEarlier;
     ctx.thisWay = 'sacrificed';
     ctx.couldntAfter = 'sacrifice';
     // "Each player sacrifices all permanents they control that are one or more colors" (stage P31, D-140, CR 701.21a): every
@@ -3729,9 +3761,13 @@ const SACRIFICE: Lowering<IrClause, Effects> = {
       count === 1 && xCount === undefined && what.anyNumber !== true && !what.plural
         ? (what.ref ?? null)
         : null;
+    // Martyr's Bond (CR 603.10a, 205.2a): with no sacrifice before it, "shares a card type with it" in a dies trigger is about the permanent that died.
     const chosen: ChooseSelector = {
       kind: 'choose',
-      filter: filter.value,
+      filter:
+        filter.value.sharesCardTypeWith === 'sacrificed' && ctx.diesTrigger && !sacrificedBefore
+          ? { ...filter.value, sharesCardTypeWith: 'triggerSubject' }
+          : filter.value,
       ...(what.anyNumber === true ? { anyNumber: true as const } : {}),
       ...(what.atLeastOne === true ? { atLeastOne: true as const } : {}),
       ...(what.upTo === true ? { upTo: true as const } : {}),
@@ -4038,20 +4074,6 @@ export const ADD_COUNTERS: Lowering<IrClause, Effects> = {
     );
   },
 };
-
-/** The keys of a filter that name a kind of permanent and its controller, and nothing a +1/+1 counter, damage or a keyword could change. */
-const KIND_KEYS: ReadonlySet<string> = new Set([
-  'types',
-  'notTypes',
-  'subtypes',
-  'supertypes',
-  'controller',
-  'zone',
-  'token',
-  'colors',
-]);
-const namesKindOnly = (filter: object): boolean =>
-  Object.keys(filter).every((key) => KIND_KEYS.has(key));
 
 /**
  * "Double the number of +1/+1 counters on target creature you control" (CR 701.10, 122.6): the engine's `doubleCounters`, one for each object
@@ -5047,6 +5069,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   COPY_SPELL,
   COUNTER_THAT_SPELL,
   SACRIFICE_LAND_TO_COPY,
+  PAY_TO_COPY,
   RETURN_THAT_SPELL,
   SPELL_GAINS_KEYWORD,
   SPELL_GAINS_KEYWORDS,
@@ -5079,6 +5102,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   LOOK_TAKE_ONE_TOP,
   LOOK_TAKE_ONE_BOTTOM,
   PUMP,
+  BECOME_CHOSEN_COLOR,
   PUMP_EITHER,
   GRANT_KEYWORD,
   GRANT_ABILITY,
@@ -5110,6 +5134,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   DELAYED_RETURN_THIS_CARD,
   DELAYED_RETURN_THIS_CARD_ATTACHED,
   SEARCH,
+  SEARCH_EXILE_SET_PT,
   PREVENT_DAMAGE,
   PREVENT_DAMAGE_PER_PREVENTED,
   PREVENT_DAMAGE_GAIN_LIFE,
@@ -5132,6 +5157,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   revealTopBranchesLowering(lowerCreateToken),
   ...JESKAI_CASTFREE_LOWERINGS,
   ...COUNTER_EXILE_CAST_WHILE_EXILED_LOWERINGS,
+  ...CAST_MASKED_LOWERINGS,
   ...ANGEL_LOWERINGS,
   ...PREVENT_REFLECT_LOWERINGS,
   ...QUANDRIX_D1_LOWERINGS,
@@ -5521,6 +5547,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   BECOMES_WHILE_COUNTER,
   BECOMES_LOSES_ALL,
   GIVE_POISON,
+  DELAYED_TAP_ON_CONTROL_LOST,
   GAIN_CONTROL,
   GAIN_CONTROL_WHILE_COUNTER,
   ENTER_ATTACKING_THIS,
@@ -5559,6 +5586,23 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
     const blocked = missingFeatures(['effect:conditional']);
     if (blocked.length > 0) return failure(clause, blocked);
     const test = lowerCondition(clause.condition, false, ctx);
+    if (!test.ok) return test;
+    const { condition: _test, ...plain } = clause;
+    const inner = lowering.lower(plain, ctx);
+    if (!inner.ok) return inner;
+    return {
+      ok: true,
+      value: inner.value.map(
+        (effect): Effect => ({ kind: 'conditional', condition: test.value, effect }),
+      ),
+      rule: clause.rule,
+    };
+  }
+  // Firespout (CR 601.2h): "3 damage to each creature without flying if {R} was spent to cast ~": the instruction runs when mana of the color was spent, read as it comes up.
+  if (clause.condition?.test.kind === 'manaColorSpent') {
+    const blocked = missingFeatures(['effect:conditional']);
+    if (blocked.length > 0) return failure(clause, blocked);
+    const test = lowerCondition(clause.condition, true, ctx);
     if (!test.ok) return test;
     const { condition: _test, ...plain } = clause;
     const inner = lowering.lower(plain, ctx);

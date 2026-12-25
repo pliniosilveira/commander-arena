@@ -130,6 +130,10 @@ export function subjectAffects(
       : {}),
     ...(named ? { sourceName: copiableValues(state, source).characteristics.name } : {}),
     attackers: state.combat?.attackers.map((a) => a.object) ?? [],
+    // CR 509.1g (Crescendo of War): the creatures that are blocking, from the combat in progress.
+    ...(filter.blocking === true || (filter.anyOf?.some((m) => m.blocking === true) ?? false)
+      ? { blockers: state.combat?.blocks.map((b) => b.blocker) ?? [] }
+      : {}),
     // CR 400.7 (Deathleaper, Terror Weapon): the permanents that entered this turn, from the turn log, which no layer changes.
     ...(readsEntered(filter) ? { entered: state.turnLog.entered.map((e) => e.object) } : {}),
     // CR 508.1b, 506.3 (Blast-Furnace Hellkite, D-650): "creatures attacking your opponents" are the attackers whose attack target is an opponent of the source's controller as a player.

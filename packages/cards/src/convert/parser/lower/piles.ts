@@ -79,7 +79,33 @@ const REVEAL_OPPONENTS_CHOOSE: Lowering<IrClause, Effects> = {
   },
 };
 
+/** Murmurs from Beyond (CR 608.2d): the engine's `revealOpponentsChoose` with one opponent, the chosen card to the graveyard and the rest to the hand. */
+const REVEAL_OPPONENT_CHOOSES_ONE: Lowering<IrClause, Effects> = {
+  head: 'revealOpponentChoosesOne',
+  id: 'lower.reveal-opponent-chooses-one',
+  needs: ['effect:revealOpponentsChoose'],
+  lower(clause, ctx) {
+    const count = amountArg(clause, 'count', ctx);
+    if (!count.ok) return count;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'revealOpponentsChoose',
+          count: count.value,
+          filter: {},
+          picker: 'oneOpponent',
+          chosenTo: 'graveyard',
+          restTo: 'hand',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const PILES_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  REVEAL_OPPONENT_CHOOSES_ONE,
   REVEAL_AND_SEPARATE,
   REVEAL_OPPONENTS_CHOOSE,
   SEPARATE_MOVED_PILES,

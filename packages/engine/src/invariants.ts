@@ -318,7 +318,10 @@ export function checkInvariants(state: GameState): string[] {
     if (obj.faceDown !== undefined) {
       // CR 708.4: a card cast face down is a face-down spell on the stack until it resolves.
       const downSpell =
-        obj.zone === 'stack' && (obj.faceDown.by === 'morph' || obj.faceDown.by === 'disguise');
+        obj.zone === 'stack' &&
+        (obj.faceDown.by === 'morph' ||
+          obj.faceDown.by === 'disguise' ||
+          obj.faceDown.by === 'mask');
       if (obj.zone !== 'battlefield' && obj.zone !== 'phased' && !downSpell) {
         problems.push(`${id} is face down but is in ${obj.zone}`);
       }

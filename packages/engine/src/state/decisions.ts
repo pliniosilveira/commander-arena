@@ -853,6 +853,8 @@ export interface ChooseCardsDecision extends DecisionBase {
     | 'pair'
     | 'separate'
     | 'opponentChoice'
+    // Jötun Grunt's cumulative upkeep (CR 702.24a): one card of a graveyard at a time, any player's (`zone` 'graveyard').
+    | 'graveyardUpkeep'
     | 'handChoice'
     /**
      * Living Lore (CR 614.12, 607.2a, "As this creature enters, exile an instant or sorcery card from your graveyard"): exactly one of `legal`, the cards of the graveyard of `seat` (`zone`
@@ -1187,7 +1189,9 @@ export interface ConfirmOptionalDecision extends DecisionBase {
     | 'anyOpponentMay'
     // CR 103.6: "If this card is in your opening hand, you may begin the game with it on the battlefield": `source` is the card in `seat`'s hand; accepting puts it onto the battlefield.
     | 'openingHand'
-    | 'searchPut';
+    | 'searchPut'
+    // Trade Secrets (CR 608.2c, 608.2d): "that opponent may repeat this process": `seat` decides whether the whole process runs again.
+    | 'repeatProcess';
   /** For purpose `'conspire'` (CR 702.78a): the untapped creatures the caster controls that each share a color with the spell, any two of which may be tapped for the conspire cost. */
   readonly tapCandidates?: readonly ObjectId[];
   /**
@@ -1802,6 +1806,8 @@ export interface ChooseXDecision extends DecisionBase {
     | 'replicate'
     // CR 702.157a: the number of times the squad cost is paid, asked after the replicate question.
     | 'squad'
+    // CR 118.8, 601.2b (`payAnyManaForCounters`, Chorus of the Conclave): the generic mana paid as an additional cost of the spell, each giving one +1/+1 counter; `cost` is that mana.
+    | 'anyMana'
     // CR 118.8, 601.2f: how many counters to remove from among the permanents the cost names ("you may remove any number of +1/+1 counters from among creatures you control. This spell costs {2} less to cast for each counter removed this way"), from `min` (the fewest that leave the cost payable) to `max` (the counters there are); `cost` is that cost.
     | 'removeCountersReduction'
     | 'payAnyAmount'

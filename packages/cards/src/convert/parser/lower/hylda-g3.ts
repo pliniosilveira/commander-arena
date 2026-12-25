@@ -160,7 +160,19 @@ function operandPlayer(clause: IrClause) {
   return named?.kind === 'noun' ? named : undefined;
 }
 
+/** Gomazoa (CR 701.24): only in an ability of the permanent itself. */
+const SHUFFLE_SELF_AND_BLOCKED: Lowering<IrClause, Effects> = {
+  head: 'shuffleSelfAndBlocked',
+  id: 'lower.shuffle-self-and-blocked',
+  needs: ['effect:shuffleSelfAndBlocked'],
+  lower: (clause, ctx) =>
+    ctx.owner === 'ability' && !ctx.selfGone
+      ? { ok: true, value: [{ kind: 'shuffleSelfAndBlocked' }], rule: clause.rule }
+      : failure(clause),
+};
+
 export const HYLDA_G3_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  SHUFFLE_SELF_AND_BLOCKED,
   SHUFFLE_INTO_LIBRARIES,
   TAP_OR_UNTAP,
   GRANT_PLAYER_HEXPROOF,

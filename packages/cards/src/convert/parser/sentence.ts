@@ -199,6 +199,8 @@ const CONTROL_CONDITIONS = [
   'condition.control-a-list',
   'condition.dont-control-a',
   'condition.control-at-least',
+  // Edge of Autumn: "If you control four or fewer lands, search your library for ...".
+  'condition.control-at-most',
   'condition.control-none',
   // The Urza's lands: "{T}: Add {C}. If you control an Urza's Power-Plant and an Urza's Tower, add {C}{C} instead." (CR 205.3i, 605.3b).
   'condition.control-land-kinds',
@@ -1100,6 +1102,12 @@ const PLAYER_MAY: Parser<NonNullable<IrSentence['mayBy']>> = quiet((ctx, pos) =>
   )(ctx, pos);
 });
 
+/** "Target opponent may ..." at the start of an activated ability's sentence (CR 602.2, 608.2d): the other players a "may" names stay a trigger's or a spell's. */
+const TARGET_PLAYER_MAY: Parser<NonNullable<IrSentence['mayBy']>> = (ctx, pos) => {
+  const ahead = quiet(pattern(/(?=target (?:player|opponent) may )/iu))(ctx, pos);
+  return ahead.ok ? PLAYER_MAY(ctx, pos) : ahead;
+};
+
 /** "Each player may discard ..." at the start of a spell's sentence (CR 608.2d, 101.4): each player is asked whether to discard, and the rest of the sentence is theirs if they do. */
 const EACH_PLAYER_MAY_DISCARD: Parser<NonNullable<IrSentence['mayBy']>> = (ctx, pos) => {
   const ahead = quiet(pattern(/(?=each player may discard )/iu))(ctx, pos);
@@ -1403,13 +1411,15 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
                     // the whole of it (`effect.additional-land-this-turn`).
                     // CR 707.10c (Malicious Affliction): "you may copy ~ and may choose a new target for the copy" is one instruction of two choices, read whole
                     // by `effect.copy-this-spell`.
+                    // Trench Gorger (CR 608.2d): "you may search ... exile them, then shuffle. If you do, ..." is one instruction (`effect.search-exile-set-pt`).
                     return pattern(
-                      /you may (?!play (?:an|x) additional lands? this turn(?![\p{L}\p{N}])|copy ~ and may choose a new target for the copy)/iu,
+                      /you may (?!play (?:an|x) additional lands? this turn(?![\p{L}\p{N}])|copy ~ and may choose a new target for the copy|search your library for any number of [a-z]+ cards, exile them, then shuffle\. if you do, ~ has base power)/iu,
                     )(c, p);
                   },
                   () => 'you' as const,
                 ),
-                ...(options.may === 'afterTest' ? [] : [PLAYER_MAY]),
+                // An activated ability asks only a targeted player ("Target opponent may draw a card.", CR 602.2, 608.2d).
+                options.may === 'afterTest' ? TARGET_PLAYER_MAY : PLAYER_MAY,
               ),
               null,
             )

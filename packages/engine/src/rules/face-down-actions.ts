@@ -235,7 +235,10 @@ function takeTurnFaceUp(
   // CR 702.37b (Megamorph): "As this permanent is turned face up, put a +1/+1 counter on it if its megamorph cost was paid to turn it face up": paid for a permanent turned up
   // for its morph cost, never for a manifested one (CR 701.40b: its mana cost).
   const face = definitionOf(state, obj.card).faces[0];
-  if (faceDownBy(obj) === 'morph' && megamorphCostOf(face ?? null)) {
+  if (
+    (faceDownBy(obj) === 'morph' || faceDownBy(obj) === 'mask') &&
+    megamorphCostOf(face ?? null)
+  ) {
     const put = putCountersOn(
       next,
       next,

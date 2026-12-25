@@ -442,6 +442,18 @@ export function checkAlternativeCosts(
     } else if (life !== undefined) {
       issue(out, `${p}.life`, `only payLife names life (${alt.kind} has none)`);
     }
+    // CR 118.9, 119.7 (Invigorate): only a payMana cost has an opponent gain life, a positive whole number.
+    const gains = (alt as { readonly opponentGainsLife?: unknown }).opponentGainsLife;
+    if (
+      gains !== undefined &&
+      (alt.kind !== 'payMana' || !Number.isSafeInteger(gains) || (gains as number) < 1)
+    ) {
+      issue(
+        out,
+        `${p}.opponentGainsLife`,
+        'only a payMana cost has an opponent gain life, a positive whole number',
+      );
+    }
     // CR 702.138a (D-124): an escape cost exiles at least one other card; no other kind has the field.
     const exile = (alt as { readonly exile?: unknown }).exile;
     if (alt.kind === 'escape') {
@@ -727,6 +739,28 @@ export function checkCostReduction(
 
 /** The colors of a `colorCostReduction` (CR 105.1): colorless is no color, so it is not one of them. */
 const REDUCIBLE_COLORS = ['W', 'U', 'B', 'R', 'G'] as const;
+
+/** Chorus of the Conclave (CR 118.8, 601.2b): the optional cost is given to spells of the permanent's controller, described as a spell being cast (no zone or stack kind). */
+export function checkPayAnyManaForCounters(
+  s: Extract<StaticEffect, { kind: 'payAnyManaForCounters' }>,
+  path: string,
+  out: Out,
+): void {
+  if (
+    typeof s.spells !== 'object' ||
+    s.spells === null ||
+    s.spells.controller !== 'you' ||
+    filterSome(s.spells, (f) => f.zone !== undefined || f.stackKind !== undefined)
+  ) {
+    issue(
+      out,
+      `${path}.spells`,
+      'the filter describes the spells its controller casts: no zone or stackKind',
+    );
+    return;
+  }
+  checkFilter(s.spells, `${path}.spells`, out);
+}
 
 /**
  * Issue 115 (Morophon, the Boundless; CR 601.2f, 118.7): a reduction of colored mana only. `spells` describes a spell being cast, as a `costReduction`'s filter does (no zone

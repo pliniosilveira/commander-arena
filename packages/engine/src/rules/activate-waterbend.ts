@@ -13,6 +13,7 @@ import type { GameEvent } from '../state/events';
 import { patchObject } from '../state/ops';
 import type { ActivationContext, CastingContext, GameState } from '../state/types';
 import { activationCosts, type CostBreakdown, planActivationMana } from './activate-costs';
+import { unmaskBeforeTap } from './masked';
 import { fail, ok, type Result } from './result';
 import { setPending } from './set-pending';
 import { collectTriggers } from './triggers';
@@ -103,7 +104,7 @@ function settle(
       automatic,
     });
   }
-  let tapped = state;
+  let tapped = unmaskBeforeTap(state, objects, events);
   for (const id of objects) {
     tapped = patchObject(tapped, id, { tapped: true });
     events.push({ kind: 'tapped', object: id, by: casting.seat });

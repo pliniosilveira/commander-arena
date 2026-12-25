@@ -627,6 +627,8 @@ export function applyPaymentPlan(
   spentSnow: number;
   /** The color of each of that mana (`PaymentPlan.spentColors`, issue 310). */
   spentColors: readonly ManaColor[];
+  /** `PaymentPlan.spentSnowUnits`, in the order of `spentColors`. */
+  spentSnowUnits: readonly boolean[];
 } {
   const events: GameEvent[] = [];
   const riders: ManaRider[] = [];
@@ -705,6 +707,7 @@ export function applyPaymentPlan(
     spent: plan.spentTypes,
     spentSnow: plan.spentSnow,
     spentColors: plan.spentColors,
+    spentSnowUnits: plan.spentSnowUnits ?? [],
   };
 }
 

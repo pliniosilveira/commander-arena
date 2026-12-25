@@ -838,8 +838,14 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'coinFlip',
     // "... unless you pay {3} and repeat this process" (Crooked Scales, CR 118.12a).
     'repeatable',
+    // Trade Secrets (CR 608.2c): another player's "may repeat this process".
+    'repeatProcess',
     // CR 701.30: "clash with an opponent" and, read by `clashWon`, "if you win".
     'clash',
+    // Pollen Lullaby (CR 502.3): "creatures that player controls don't untap", the clashed player's.
+    'creaturesDontUntap',
+    // Gomazoa (CR 701.24): itself and the creatures it blocks into their owners' libraries.
+    'shuffleSelfAndBlocked',
     'scry',
     'surveil',
     // Issue 81 (Map token, Restless Anchorage): "target creature you control explores" (CR 701.44).
@@ -994,6 +1000,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'delayedDies',
     // Lucius the Eternal (CR 603.7, 603.7c): "When that creature leaves the battlefield, return this card from exile to the battlefield."
     'delayedLeaves',
+    // Ray of Command (CR 603.7, 613.1b): "When you lose control of the creature, tap it."
+    'delayedLosesControl',
     'forEachPlayer',
     // CR 705.2, 101.4 (Mutalith Vortex Beast): "Flip a coin for each opponent you have. For each flip you win, ... For each flip you lose, ..."
     'coinFlipPerOpponent',
@@ -1606,6 +1614,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'afterlife',
     // CR 702.46 (Soulshift) and CR 702.43 (Modular).
     'soulshift',
+    // CR 702.59 (Recover).
+    'recover',
     'modular',
     // CR 702.32 (Fading), CR 702.23 (Rampage) and CR 702.115 (Ingest).
     'fading',
@@ -3225,6 +3235,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'colorCostReduction',
     // The Defiler cycle (CR 118.8, 601.2b, 601.2f): "As an additional cost to cast blue permanent spells, you may pay 2 life. Those spells cost {U} less to cast if you paid life this way."
     'payLifeColorReduction',
+    // Chorus of the Conclave (CR 118.8, 601.2b): "you may pay any amount of mana" for +1/+1 counters.
+    'payAnyManaForCounters',
     // CR 606.3: "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once."
     'loyaltyActivationLimit',
     // CR 702.142a, 602.5b (Birgi, God of Storytelling): "Creatures you control can boast twice during each of your turns rather than once."
@@ -5696,6 +5708,8 @@ export const STATIC_KINDS = [
   'colorCostReduction',
   /** "As an additional cost to cast blue permanent spells, you may pay 2 life. Those spells cost {U} less to cast if you paid life this way." (the Defiler cycle, CR 118.8, 601.2b, 601.2f): the engine's `payLifeColorReduction`. */
   'payLifeColorReduction',
+  /** "As an additional cost to cast creature spells, you may pay any amount of mana. If you do, that creature enters with that many additional +1/+1 counters on it." (Chorus of the Conclave, CR 118.8, 601.2b, 614.1c): the engine's `payAnyManaForCounters`. */
+  'payAnyManaForCounters',
   /** "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once" (CR 606.3): the engine's `loyaltyActivationLimit`. */
   'loyaltyActivationLimit',
   /** "Creatures you control can boast twice during each of your turns rather than once" (CR 702.142a, 602.5b, Birgi, God of Storytelling): the engine's `boastActivationLimit`. */
@@ -6551,7 +6565,10 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   controlAttacks: true,
   coinFlip: true,
   repeatable: true,
+  repeatProcess: true,
   clash: true,
+  creaturesDontUntap: true,
+  shuffleSelfAndBlocked: true,
   scry: true,
   surveil: true,
   explore: true,
@@ -6638,6 +6655,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   delayedCombatDamage: true,
   delayedDies: true,
   delayedLeaves: true,
+  delayedLosesControl: true,
   forEachPlayer: true,
   coinFlipPerOpponent: true,
   repeat: true,
@@ -6992,6 +7010,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   fabricate: true,
   afterlife: true,
   soulshift: true,
+  recover: true,
   modular: true,
   fading: true,
   rampage: true,

@@ -46,7 +46,7 @@ import { ANIMATE_LAND_EFFECT_RULES } from './animate-land';
 import { ANIMATE_LANDS_EFFECT_RULES } from './animate-lands';
 import { ANOTHER_TOKEN_PER_PLAYER_EFFECT_RULES } from './another-token-per-player';
 import { ARCANUM_EFFECT_RULES } from './arcanum';
-import { ARDEN_EFFECT_RULES } from './arden';
+import { ARDEN_EFFECT_RULES, EFFECT_RETURN_OR_TOP_IF_WON } from './arden';
 import { ARTIFACT_EFFECT_RULES } from './artifacts';
 import { ARVINOX_EFFECT_RULES } from './arvinox';
 import { ASSIMILATE_EFFECT_RULES } from './assimilate';
@@ -83,6 +83,7 @@ import { CAST_ELSEWHERE_EFFECT_RULES } from './cast-elsewhere';
 import { CAST_FREE_BOUNDED_EFFECT_RULES } from './cast-free-bounded';
 import { CAST_FREE_HAND_VALUE_EFFECT_RULES } from './cast-free-hand-value';
 import { EFFECT_CAST_HAND_OR_GRAVEYARD_FOR_LIFE } from './cast-hand-graveyard-life';
+import { CAST_MASKED_EFFECT_RULES } from './cast-masked';
 import { CAST_MILLED_EFFECT_RULES } from './cast-milled';
 import { EFFECT_CAST_A_SPELL_FROM_YOUR_GRAVEYARD } from './cast-spell-from-your-graveyard';
 import { EFFECT_CAST_SPELL_FROM_THAT_PLAYERS_GRAVEYARD_ANY_COLOR } from './cast-spell-that-players-graveyard';
@@ -145,6 +146,7 @@ import { CROSS_ZONE_EFFECT_RULES } from './cross-zone';
 import { DACK_EFFECT_RULES } from './dack';
 import { DAMAGE_BACK_TO_SELF_EFFECT_RULES } from './damage-back-to-self';
 import { DAMAGE_BATCH_EFFECT_RULES } from './damage-batch';
+import { DAMAGE_BY_COLOR_EFFECT_RULES } from './damage-by-color';
 import { DAMAGE_COUNT_OF_PLAYER_EFFECT_RULES } from './damage-count-of-player';
 import { DAMAGE_DISCARDED_VALUE_EFFECT_RULES } from './damage-discarded-value';
 import { DAMAGE_HAND_EFFECT_RULES } from './damage-hand';
@@ -485,6 +487,7 @@ import { RECURSION_EFFECT_RULES } from './recursion';
 import { REDISTRIBUTE_LIFE_EFFECT_RULES } from './redistribute-life';
 import { REGENERATE_RULES } from './regenerate';
 import { REMOVE_ALL_OF_THEM_EFFECT_RULES } from './remove-all-of-them';
+import { EFFECT_DRAWS_REPEATED_BY_OPPONENT } from './repeat-by-opponent';
 import { REPEAT_UNLESS_EFFECT_RULES } from './repeat-unless';
 import { RESTRICT_RULES } from './restrict';
 import { RETARGET_SPELL_OR_ABILITY_EFFECT_RULES } from './retarget-spell-or-ability';
@@ -533,6 +536,7 @@ import { SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES } from './search-instead-evidence'
 import { SEARCH_OPPONENT_LIBRARY_EFFECT_RULES } from './search-opponent-library';
 import { SEARCH_PAIR_RULES } from './search-pair';
 import { SEARCH_REPEAT_EFFECT_RULES } from './search-repeat';
+import { EFFECT_SEARCH_EXILE_SET_PT } from './search-set-pt';
 import { SECRET_CHOICES_EFFECT_RULES } from './secret-choices';
 import { SECRET_NUMBERS_EFFECT_RULES } from './secret-numbers';
 import { SECRET_PLAYER_EFFECT_RULES } from './secret-player';
@@ -1933,6 +1937,28 @@ const RETURN_FROM_ANY_GRAVEYARD_TO_OWNERS_HAND: Parser<{
 );
 
 /**
+ * "return two target cards from an opponent's graveyard to their hand" (Spurnmage Advocate, CR 115.1, 400.3, 404.1): two or more cards of one opponent's graveyard (their hand is the
+ * owner's). One graveyard for all of them (`TargetSpec.singleGraveyard`). Not read: "up to", one card, your own or any graveyard.
+ */
+const RETURN_FROM_AN_OPPONENTS_GRAVEYARD_TO_THEIR_HAND: Parser<{
+  objects: IrNoun | IrNounList;
+  to: IrZoneSpec;
+}> = map(
+  sequence(
+    literal('return '),
+    operands(['noun.target-graveyard-card'], 'effect.return', {
+      accept: (noun) => noun.plural && noun.upTo !== true && noun.filter.controller === 'opponent',
+      locate: (noun) => noun.span.start,
+    }),
+    spanned(pattern(/ to their hand(?![\p{L}\p{N}])/iu)),
+  ),
+  ([, objects, to]) => ({
+    objects: objects.kind === 'noun' ? { ...objects, singleGraveyard: true as const } : objects,
+    to: zone('effect.return', to.span, 'hand', { whose: 'owner' }),
+  }),
+);
+
+/**
  * `effect.return`: "Return target creature to its owner's hand" and "Return target creature card
  * from a graveyard to the battlefield [tapped] [under your control | under its owner's control]".
  * A card put onto the battlefield enters under the control of the player performing the effect
@@ -1966,6 +1992,8 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     // Pulse of Murasa (CR 400.3): one card of any graveyard, to its owner's hand.
     "return target creature or land card from a graveyard to its owner's hand",
     "return target creature card from an opponent's graveyard to its owner's hand",
+    // Spurnmage Advocate (CR 115.1, 404.1): two cards of one opponent's graveyard.
+    "return two target cards from an opponent's graveyard to their hand",
     'return target creature card from a graveyard to the battlefield under your control',
     // Open the Vaults (CR 110.2a, 404.1): every card of the kind from every graveyard, each under its owner's control.
     "return all artifact and enchantment cards from all graveyards to the battlefield under their owners' control",
@@ -2102,6 +2130,9 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     "return target creature card from an opponent's graveyard to your hand",
     'return target creature card from a graveyard to your hand',
     'return target creature card from your graveyard to your hand under your control',
+    "return up to two target cards from an opponent's graveyard to their hand",
+    "return target card from an opponent's graveyard to their hand",
+    'return two target cards from your graveyard to their hand',
     'return X target creature cards from a graveyard to your hand',
     "return two target creature cards from a graveyard to its owner's hand",
     "return up to one target creature card from a graveyard to its owner's hand",
@@ -2158,6 +2189,7 @@ export const EFFECT_RETURN = defineRule<Clauses>({
       RETURN_TO_YOUR_HAND_TARGET,
       RETURN_DESTINATION_FIRST,
       RETURN_FROM_ANY_GRAVEYARD_TO_OWNERS_HAND,
+      RETURN_FROM_AN_OPPONENTS_GRAVEYARD_TO_THEIR_HAND,
       RETURN_THAT_CARD,
       RETURN_THE_CHOSEN_CARDS,
       RETURN_THEM_UNDER_OWNERS_CONTROL,
@@ -2750,6 +2782,8 @@ export const EFFECT_RULES = [
   ...MANIFEST_COUNTERS_EFFECT_RULES,
   // Vial Smasher the Fierce: damage to that player or a planeswalker that player controls, before the plain damage rule that would stop at "that player".
   RANDOM_OPPONENT_DAMAGE_RULE,
+  // Firespout: two damage halves with their own tests of the mana spent, before `effect.damage`, which reads the first half only.
+  ...DAMAGE_BY_COLOR_EFFECT_RULES,
   EFFECT_DAMAGE,
   EFFECT_DAMAGE_ITSELF,
   EFFECT_DAMAGE_THEM,
@@ -2774,6 +2808,7 @@ export const EFFECT_RULES = [
   ...JESKAI_CASTFREE_EFFECT_RULES,
   // "Counter target spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard. You may cast that card ... for as long as it remains exiled": starts like the plain counter.
   ...COUNTER_EXILE_CAST_WHILE_EXILED_EFFECT_RULES,
+  ...CAST_MASKED_EFFECT_RULES,
   // Stage P34 (D-152): the top cards exiled and played, an extra combat, Discover, revealing the top card, Behold and the rider of mana.
   // Expert-Level Safe: 'exile the top two cards of your library face down' starts like `effect.exile-top`, and 'you and target opponent each secretly choose 1, 2, or 3' like the plain player rules.
   // Before `effect.exile-top-own-face-down`, which reads the first of its three sentences.
@@ -2933,6 +2968,7 @@ export const EFFECT_RULES = [
   ...COLOR_COUNTERS_EFFECT_RULES,
   ...MOVE_COUNTERS_EFFECT_RULES,
   ...COUNTER_CHOICE_RULES,
+  EFFECT_SEARCH_EXILE_SET_PT,
   ...SEARCH_PAIR_RULES,
   ...ENCHANTED_PLAYER_EFFECT_RULES,
   ...BLOCK_LIMIT_EFFECT_RULES,
@@ -3002,6 +3038,10 @@ export const EFFECT_RULES = [
   ...RETURN_AS_AURA_EARLY_EFFECT_RULES,
   // Desecrate Reality (Eldrazi Unbound deck, group B): "return a permanent card with an odd mana value from your graveyard to the battlefield", a rule of its own that `effect.return` reads no part of.
   ...UNBOUND_B_EFFECT_RULES,
+  // Before the plain draws, whose words are a prefix of these.
+  EFFECT_DRAWS_REPEATED_BY_OPPONENT,
+  // Before the plain return, whose words are a prefix of these.
+  EFFECT_RETURN_OR_TOP_IF_WON,
   EFFECT_RETURN,
   // Before the plain counter: its phrase is a prefix of this one.
   EFFECT_COUNTER_UNLESS,

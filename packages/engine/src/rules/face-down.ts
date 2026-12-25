@@ -10,6 +10,7 @@
  * The field is read nowhere else (`test/face-down-reads.test.ts` fails when another file reads or writes it): every reader asks a function below, as for pairing
  * (`rules/pairing.ts`). This module imports nothing that reads `derive`, so `rules/copiable.ts` can import it.
  */
+import type { CardFace } from '../cards/definition';
 import type { ObjectId } from '../ids';
 import type { CopiableValues, FaceDownBy, GameObject, GameState } from '../state/types';
 import { intrinsicManaAbilities } from './land-types';
@@ -78,6 +79,13 @@ export function faceDownValuesOf(obj: GameObject): CopiableValues {
       return FACE_DOWN_VALUES;
   }
 }
+
+/** The face of a card cast face down by Illusionary Mask as the spell it is (CR 708.4): the face-down characteristics, with no cost, text or choice of its own. */
+export const MASKED_SPELL_FACE: CardFace = {
+  ...FACE_DOWN_VALUES.characteristics,
+  abilities: [],
+  spell: null,
+};
 
 /** True for a face-down permanent (on the battlefield or phased out). */
 export function isFaceDown(obj: GameObject): boolean {

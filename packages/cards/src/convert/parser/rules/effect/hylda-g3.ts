@@ -72,6 +72,39 @@ export const EFFECT_SHUFFLE_INTO_LIBRARIES = defineRule<Clauses>({
 });
 
 /**
+ * `effect.shuffle-self-and-blocked`: "put ~ and each creature it's blocking on top of their owners' libraries, then those players shuffle" (Gomazoa; CR 701.24, 509.1g). Not read:
+ * another group, the bottom, without the shuffle.
+ */
+export const EFFECT_SHUFFLE_SELF_AND_BLOCKED = defineRule<Clauses>({
+  id: 'effect.shuffle-self-and-blocked',
+  family: 'effect',
+  leading: ['put'],
+  cites: ['CR 701.24 (Shuffle)', 'CR 509.1g (Declare Blockers Step)'],
+  examples: [
+    "put ~ and each creature it's blocking on top of their owners' libraries, then those players shuffle",
+    'Put ~ and each creature it’s blocking on top of their owners’ libraries, then those players shuffle',
+  ],
+  rejects: [
+    "put ~ and each creature it's blocking on top of their owners' libraries",
+    "put ~ and each creature blocking it on top of their owners' libraries, then those players shuffle",
+    "put ~ and each creature it's blocking on the bottom of their owners' libraries, then those players shuffle",
+    "put target creature and each creature it's blocking on top of their owners' libraries, then those players shuffle",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /put ~ and each creature it['’]s blocking on top of their owners['’] libraries, then those players shuffle(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: [makeClause('effect.shuffle-self-and-blocked', 'shuffleSelfAndBlocked', {}, span)],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `effect.tap-or-untap`: "tap or untap target creature" and "you may tap or untap target creature" (CR 701.26a, 701.26b, 608.2d): the controller chooses, as the effect
  * resolves, to tap the permanent or to untap it, and with "you may" also to do neither. One permanent of a target phrase, `~` or the permanent this one is attached to
  * ("equipped creature"). "That attacking player may tap or untap target permanent of their choice" (an Aura that enchants a player, CR 603.3d): that player chooses the target
@@ -282,6 +315,7 @@ export const EFFECT_YOU_AND_PERMANENTS_GAIN_HEXPROOF = defineRule<Clauses>({
 });
 
 export const HYLDA_G3_EFFECT_RULES = [
+  EFFECT_SHUFFLE_SELF_AND_BLOCKED,
   EFFECT_SHUFFLE_INTO_LIBRARIES,
   EFFECT_TAP_OR_UNTAP,
   EFFECT_YOU_AND_PERMANENTS_GAIN_HEXPROOF,

@@ -54,4 +54,22 @@ const PUT_IT_INTO_HAND: Lowering<IrClause, Effects> = {
   },
 };
 
-export const DANITHA_G1B_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [PUT_IT_INTO_HAND];
+/** "Put it into your graveyard" (All Hallow's Eve, CR 113.6b): in an ability of a card in exile, "it" is that card. */
+const PUT_IT_INTO_YOUR_GRAVEYARD: Lowering<IrClause, Effects> = {
+  head: 'putItIntoYourGraveyard',
+  id: 'lower.put-it-into-your-graveyard',
+  needs: ['effect:moveToZone', 'condition:thisExiled'],
+  lower(clause, ctx) {
+    if (!ctx.exileSource) return failure(clause);
+    return {
+      ok: true,
+      value: [{ kind: 'moveToZone', objects: { kind: 'this' }, to: 'graveyard' }],
+      rule: clause.rule,
+    };
+  },
+};
+
+export const DANITHA_G1B_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  PUT_IT_INTO_HAND,
+  PUT_IT_INTO_YOUR_GRAVEYARD,
+];

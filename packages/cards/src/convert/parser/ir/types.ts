@@ -184,6 +184,8 @@ export interface IrNoun extends IrNode {
     | 'amassedArmy' // "the amassed Army", "the Army you amassed" (CR 701.47a, 701.47b): the Army the amass just before it chose (the engine's `moved`)
     | 'thisCard'; // "this card" (stage P33, D-150, CR 400.7): the card of the ability's source, wherever it is (an Aura in the graveyard)
   readonly filter: IrFilter;
+  /** "That permanent's controller or that player" (Acorn Catapult, CR 608.2h): `controllerOf` of a target that may be a player, which then stands for that player itself. */
+  readonly orThatPlayer?: true;
   /** "up to two", "X", "one or more"; for `target`, how many targets the phrase takes. */
   readonly count?: IrAmount;
   /** `eachPlayerControllingMore`, "at least two more lands than you": the excess each player needs. */
@@ -1512,7 +1514,7 @@ export interface IrCondition extends IrNode {
     // CR 702.62b, 603.4 (Nihilith): "this card is suspended": the card itself, in exile with Suspend and a time counter
     | { readonly kind: 'thisSuspended' }
     // CR 113.6b, 603.4 (Cosima): "~ is exiled": the card itself, in exile
-    | { readonly kind: 'thisExiled' }
+    | { readonly kind: 'thisExiled'; readonly counter?: string }
     // Issue 89 (CR 603.4, Animate Dead): "it's on the battlefield": the permanent the trigger is about, which is the source, is still on the battlefield
     | { readonly kind: 'thisOnBattlefield' }
     // Eminence (CR 113.6b): "~ is in the command zone or on the battlefield".
@@ -3264,6 +3266,8 @@ export type IrStaticEffect =
     }
   // "The first activated ability you activate during your turn that targets a creature you control costs {2} less to activate." (Limit Break deck, Professor Hojo, CR 601.2f, 602.2b)
   | { readonly kind: 'firstTargetingAbilityCostReduction'; readonly amount: number }
+  /** "As an additional cost to cast creature spells, you may pay any amount of mana. If you do, that creature enters with that many additional +1/+1 counters on it." (Chorus of the Conclave, CR 118.8): the statement's subject is the spells; the engine's `payAnyManaForCounters`. */
+  | { readonly kind: 'payAnyManaForCounters' }
   /** "Plotting cards from your hand costs {2} less." (Doc Aurlock, Grizzled Genius, CR 702.170a): the engine's `plotCostReduction`, generic mana only. */
   | { readonly kind: 'plotCostReduction'; readonly amount: number }
   /** "The top card of your library has plot. The plot cost is equal to its mana cost." and "You may plot nonland cards from the top of your library." (Fblthp, Lost on the Range, CR 702.170a, 702.170f). */
@@ -3352,7 +3356,13 @@ export type IrStaticEffect =
    * "If you control a Swamp, you may pay 4 life rather than pay ~'s mana cost." (Snuff Out, CR 118.9, 118.4, 601.2b): an alternative cost of the face that pays no mana and `life` life,
    * when the `condition` (read for the caster as the spell is cast) holds. The subject is `~`.
    */
-  | { readonly kind: 'lifeAlternative'; readonly life: number; readonly condition?: IrCondition }
+  // `opponentGains`: "you may have an opponent gain 3 life rather than pay ~'s mana cost" (Invigorate), `life` is what that opponent gains.
+  | {
+      readonly kind: 'lifeAlternative';
+      readonly life: number;
+      readonly opponentGains?: true;
+      readonly condition?: IrCondition;
+    }
   // Force of Will, Force of Negation (CR 118.9, 118.3, 601.2b): "You may pay 1 life and exile a blue card from your hand rather than pay ~'s mana cost", "If it's not your turn, you may exile a blue card from your hand rather than ...": the color of the card exiled from the hand, the life paid with it and whether the cost is only open on a turn that is not the caster's.
   | {
       readonly kind: 'exileHandAlternative';
@@ -4299,6 +4309,8 @@ export interface IrKeyword extends IrNode {
   readonly onlyKicked?: true;
   /** "Cumulative upkeep—Flip a coin." (Karplusan Minotaur, CR 702.24a): the engine's `flipCoin` of the keyword; `cost` is empty. */
   readonly flipCoin?: true;
+  /** "Cumulative upkeep—Put two cards from a single graveyard on the bottom of their owner's library." (Jötun Grunt): the engine's `graveyardPairs`; `cost` is empty. */
+  readonly graveyardPairs?: true;
   /** "Kicker {X}. X can't be 0." (Thieving Skydiver, CR 702.33a, 107.3a): the kicker cost is {X}, announced as at least 1. */
   readonly xNotZero?: true;
   /** "Equip—Pay {3} or remove a counter from ~" (Gavel of the Righteous, CR 702.6a, 118.3), "Reconfigure—Pay {2} or {E}{E}{E}" (Razorfield Ripper, CR 702.151a, 601.2b): the other way to pay, which `cost` is the first of. */

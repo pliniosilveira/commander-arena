@@ -3162,11 +3162,25 @@ export function selectsSeveralPlayers(sel: PlayerSelector | undefined): boolean 
     case 'eachPlayerWithoutVotes':
     case 'eachOpponentWhoVoted':
     case 'eachPlayerWhoChose':
-    case 'all':
       return true;
+    case 'all':
+      // "That player or that permanent's controller": a target is a player or an object, never both, so this names at most one.
+      return !namesTargetOrItsController(sel.of);
     default:
       return false;
   }
+}
+
+/** Whether the two selectors are one target read as a player and as the controller of an object. */
+function namesTargetOrItsController(of: readonly PlayerSelector[]): boolean {
+  const [player, controller, ...more] = Array.isArray(of) ? of : [];
+  return (
+    more.length === 0 &&
+    player?.kind === 'target' &&
+    controller?.kind === 'controllerOf' &&
+    controller.of?.kind === 'target' &&
+    controller.of.id === player.id
+  );
 }
 
 function checkSinglePlayer(sel: PlayerSelector | undefined, path: string, what: string, out: Out) {
@@ -9541,12 +9555,13 @@ function checkSearch(
   // CR 607.2a (Strata Scythe): or a search of your own whose exile is `linked`: the permanent remembers the one card it exiled.
   if (
     e.destinations.some((d) => d?.zone === 'exile' && d.linked !== true) &&
-    e.byController !== true
+    e.byController !== true &&
+    !(e.anyNumber === true && e.player?.kind === 'you')
   ) {
     issue(
       out,
       `${path}.destinations`,
-      'a search exiles the card only when the controller searches (byController) or the exile is linked',
+      'a search exiles the card only when the controller searches (byController), the exile is linked or any number of your own are exiled',
     );
   }
   if (
@@ -11673,6 +11688,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 118.12a, 608.2c (Crooked Scales): the process that an `unlessPays` with `repeat` runs again.
       checkEffect(e.effect, `${path}.effect`, { ...scope, repeatable: true }, out);
       break;
+    case 'repeatProcess':
+      if (scope.repeatable !== true)
+        issue(out, path, 'repeatProcess is only inside a repeatable process');
+      break;
     case 'unlessPays':
       // CR 118.12a: "[do something] unless [a player] pays [cost]".
       if (e.repeat !== undefined && (e.repeat !== true || scope.repeatable !== true)) {
@@ -12374,6 +12393,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           issue(out, `${path}.by`, 'a payment by another player has no reflexive ability');
         }
       }
+      if (e.runsAs !== undefined && (e.runsAs !== 'payer' || e.by === undefined)) {
+        issue(out, `${path}.runsAs`, "runsAs is 'payer', and only with `by`");
+      }
       // D-364 (CR 119.4): the life paid may be the life that caused the trigger (`triggerDamage`, "pay that much life"), which the amount checks against
       // the trigger of the ability; any other amount is held to what a payment of life reads (`checkCost`).
       // CR 202.3, 603.3d (G'raha Tia): "you may pay X life, where X is that spell's mana value": the amount `manaValueOf` the `triggerSubject` is read the same way, as the
@@ -12835,6 +12857,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // Manifold Insights (CR 101.4, 608.2d): the top cards of the controller's library, chosen from by each opponent; a filter on cards in a library.
       checkAmount(e.count, `${path}.count`, scope, out);
       checkLibraryFilter(e.filter, `${path}.filter`, out, scope);
+      if (
+        (e.picker !== undefined || e.chosenTo !== undefined || e.restTo !== undefined) &&
+        (e.picker !== 'oneOpponent' || e.chosenTo !== 'graveyard' || e.restTo !== 'hand')
+      ) {
+        issue(
+          out,
+          `${path}.picker`,
+          "with 'oneOpponent', 'chosenTo' is graveyard and 'restTo' is hand",
+        );
+      }
       break;
     case 'separateMovedPiles':
       // Boneyard Parley (CR 700.3, 608.2d): the cards an effect before it moved (exiled) are separated; the pile chosen enters under the controller's control, the other goes to the graveyards.
@@ -13063,6 +13095,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     }
+    case 'delayedLosesControl':
+      // CR 603.7, 603.7c (Ray of Command): the permanents are named as the effect resolves; what the delayed ability does names no target and may name the permanent.
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      checkEffect(
+        e.effect,
+        `${path}.effect`,
+        { ...scope, targets: new Map(), triggerSubject: 'permanent' },
+        out,
+      );
+      break;
     case 'delayedAttacksPlayerWith':
       // CR 603.7, 603.7c, 508.1b (Okoye): the creature is named as the effect resolves; what the delayed ability does names no target and may name the creature that attacked.
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
@@ -13606,6 +13648,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (!Number.isSafeInteger(e.count) || e.count < 1) {
         issue(out, `${path}.count`, 'the number of time counters is a positive whole number');
       }
+      if (e.counter !== undefined && (typeof e.counter !== 'string' || e.counter === '')) {
+        issue(out, `${path}.counter`, 'the kind of counter is a name');
+      }
       break;
     case 'copyStackObjects':
       // Ulalek, Fused Atrocity (CR 707.10, 707.10c): the spells, or the other abilities, of the controller on the stack.
@@ -14066,6 +14111,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       ) {
         issue(out, `${path}.bottomInstead`, 'bottomInstead is true, and not with exileInstead');
       }
+      if (
+        e.topOrBottomInstead !== undefined &&
+        (e.topOrBottomInstead !== true ||
+          e.exileInstead !== undefined ||
+          e.bottomInstead !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.topOrBottomInstead`,
+          'topOrBottomInstead is true, and not with exileInstead or bottomInstead',
+        );
+      }
       break;
     case 'turnFaceDown':
     case 'reselectAttack':
@@ -14148,14 +14205,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         e.ownersArrange !== undefined &&
         (e.ownersArrange !== true ||
           e.to !== 'library' ||
-          e.position !== 'bottom' ||
+          (e.position !== 'bottom' && e.position !== 'top') ||
           e.random !== undefined ||
           e.objects.kind === 'choose')
       ) {
         issue(
           out,
           `${path}.ownersArrange`,
-          "ownersArrange is true, with to 'library', position 'bottom', no random and no choose selector",
+          "ownersArrange is true, with to 'library', position 'top' or 'bottom', no random and no choose selector",
         );
       }
       // CR 610.3 (Foreboding Steamboat): "exile them until ~ leaves the battlefield": the permanent chosen by each player, exiled by an ability of a permanent.
@@ -15346,6 +15403,27 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 608.2g (D-145): a card chosen from the hand, or the card an earlier effect or a linked exile names; `play` also allows a land.
       if (e.play !== undefined && e.play !== true)
         issue(out, `${path}.play`, 'play must be true when present');
+      // Illusionary Mask: a creature card of the hand, cast face down (CR 708.4), and nothing else about the cast.
+      if (e.masked !== undefined) {
+        const filter =
+          kindOf(e.objects) === 'choose' ? (e.objects as ChooseSelector).filter : undefined;
+        const others = Object.keys(e).filter(
+          (k) => k !== 'kind' && k !== 'objects' && k !== 'masked',
+        );
+        if (
+          e.masked !== true ||
+          others.length > 0 ||
+          filter?.zone !== 'hand' ||
+          filter.types?.length !== 1 ||
+          filter.types[0] !== 'creature'
+        ) {
+          issue(
+            out,
+            `${path}.masked`,
+            'masked casts a creature card of the hand face down, with no other rider',
+          );
+        }
+      }
       // D-660 (CR 608.2g): "up to two spells", "any number of spells": the cards an earlier effect moved, spells only (a land is played, one at a time).
       if (e.max !== undefined) {
         if (e.max !== 'any' && !(Number.isSafeInteger(e.max) && e.max >= 2)) {
@@ -17814,6 +17892,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'noMaxHandSizeUntilYourNextTurn':
     case 'noMaxHandSizeForGame':
       // CR 402.2: no parameters; it is the controller's.
+      break;
+    case 'shuffleSelfAndBlocked':
+      break;
+    case 'creaturesDontUntap':
+      if (e.player !== 'clashOpponent') issue(out, `${path}.player`, "must be 'clashOpponent'");
       break;
     case 'clash':
       // CR 701.30b: the controller clashes with an opponent; `against` (CR 508.5) names the defending player of an attacking creature's ability instead.

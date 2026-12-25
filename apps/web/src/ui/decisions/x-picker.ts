@@ -24,6 +24,21 @@ export function isSquad(d: Partial<Pick<ChooseXDecision, 'purpose'>>): boolean {
   return d.purpose === 'squad';
 }
 
+/** True for the mana paid for +1/+1 counters as a creature spell is cast (CR 118.8, "pay any amount of mana"), asked like a Multikicker. */
+export function isAnyMana(d: Partial<Pick<ChooseXDecision, 'purpose'>>): boolean {
+  return d.purpose === 'anyMana';
+}
+
+/** "Extra mana for Name? Each gives a +1/+1 counter. You can afford up to 4." */
+export function anyManaPrompt(d: Pick<ChooseXDecision, 'sourceName' | 'max'>): string {
+  return `${d.sourceName}: pay extra mana? Each gives it a +1/+1 counter. You can afford up to ${d.max}.`;
+}
+
+/** "Don't pay extra" / "Pay 2 extra mana": the confirm button of that question. */
+export function anyManaButtonText(x: number): string {
+  return x === 0 ? "Don't pay extra" : `Pay ${x} extra mana`;
+}
+
 /** True for the number of counters removed to lower the cost of a spell (CR 118.8, 601.2f: "you may remove any number of +1/+1 counters ... costs {2} less for each"), asked like a Multikicker. */
 export function isRemoveCountersReduction(d: Partial<Pick<ChooseXDecision, 'purpose'>>): boolean {
   return d.purpose === 'removeCountersReduction';
@@ -50,6 +65,7 @@ export function isCount(d: Partial<Pick<ChooseXDecision, 'purpose'>>): boolean {
     isMultikicker(d) ||
     isReplicate(d) ||
     isSquad(d) ||
+    isAnyMana(d) ||
     isRemoveCountersReduction(d) ||
     isPayAnyAmount(d) ||
     isDrawUpTo(d) ||
@@ -162,6 +178,7 @@ export function xPrompt(
   if (isMultikicker(d)) return multikickerPrompt(d);
   if (isReplicate(d)) return replicatePrompt(d);
   if (isSquad(d)) return squadPrompt(d);
+  if (isAnyMana(d)) return anyManaPrompt(d);
   if (isRemoveCountersReduction(d)) return removeCountersPrompt({ ...d, min: d.min ?? 0 });
   if (isPayAnyAmount(d)) return payAmountPrompt(d);
   if (isDrawUpTo(d)) return drawUpToPrompt(d);

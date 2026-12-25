@@ -74,8 +74,8 @@ const UNREAD: readonly Line[] = [
     kind: 'creature',
     text: 'If a triggered ability of a creature you control of the chosen type triggers, it triggers an additional time.',
     expect: no(
-      'If a triggered ability of a creature you control of the chosen type triggers, it triggers an additional time.',
-      'none',
+      'a triggered ability of a creature you control of the chosen type triggers, it triggers an additional time.',
+      'static.opponent-gains-life-alt-cost',
     ),
     note: 'with no "another" the creature itself would be doubled: not read',
   },
@@ -83,8 +83,8 @@ const UNREAD: readonly Line[] = [
     kind: 'creature',
     text: 'If a triggered ability of another creature you control triggers, it triggers two additional times.',
     expect: no(
-      'If a triggered ability of another creature you control triggers, it triggers two additional times.',
-      'none',
+      'a triggered ability of another creature you control triggers, it triggers two additional times.',
+      'static.opponent-gains-life-alt-cost',
     ),
     note: 'another number of times is not read',
   },

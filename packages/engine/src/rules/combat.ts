@@ -29,6 +29,7 @@ import type { Asked, OrderFlow } from './damage-order';
 import { attackedTarget, defenderRecord } from './defending';
 import { derive } from './derive';
 import { hasKeyword } from './keywords';
+import { unmaskBeforeTap } from './masked';
 import { hasRestriction } from './restrictions';
 import { orderForShields } from './shield-contest';
 
@@ -61,6 +62,7 @@ export function declareAttackers(
   for (const a of attacks) {
     const obj = getObject(state, a.attacker);
     if (!hasKeyword(state, obj, 'vigilance') && !obj.tapped) {
+      state = unmaskBeforeTap(state, [a.attacker], events);
       state = patchObject(state, a.attacker, { tapped: true });
       events.push({ kind: 'tapped', object: a.attacker, by: seat, attacker: true });
     }

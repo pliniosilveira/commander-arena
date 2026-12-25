@@ -555,6 +555,8 @@ export function confirmOptional(d: ConfirmOptionalDecision, view: GameView): Act
   if (d.purpose === 'exert') return answerExert(d, view);
   if (d.purpose === 'anyOpponentMay') return answerAnyOpponentMay(d, view);
   if (d.purpose === 'clash') return answerClash(d, view);
+  // Trade Secrets: asked of the opponent, who would give the caster up to four more cards for two of their own: the agent stops, which also ends the loop.
+  if (d.purpose === 'repeatProcess') return { kind: 'declineOptional' };
   // "You may have ~ enter tapped. If you do, you get two rad counters" (CR 614.1d, 122.1i): rad counters mill the player and cost life, and the land would be tapped, so the
   // agent keeps it untapped and takes no counters.
   if (d.mayTapForRad !== undefined) return { kind: 'declineOptional' };
@@ -634,7 +636,8 @@ export function confirmOptional(d: ConfirmOptionalDecision, view: GameView): Act
   }
   if (d.purpose === 'buyback') {
     // Buyback (CR 702.27a, Galadriel group 3): the engine asks only when the whole cost with the buyback can be paid, so the mana is there; the spell comes back to the hand, so the
-    // agent pays it (a mana cost only: `validateCard` has no other).
+    // agent pays it. A buyback that sacrifices a permanent (Constant Mists, "Sacrifice a land") costs a permanent of its own: not paid, as for a kicker.
+    if (d.cost?.some((c) => c.kind === 'sacrifice') === true) return { kind: 'declineOptional' };
     return { kind: 'acceptOptional' };
   }
   if (d.purpose === 'offspring') {

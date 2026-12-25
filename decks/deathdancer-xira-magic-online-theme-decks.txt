@@ -1,0 +1,81 @@
+Commander
+1x Xira Arien
+
+Mainboard
+10x Forest
+1x Abyssal Gatekeeper
+1x All Hallow's Eve
+1x Anarchist
+1x Ancient Grudge
+1x Anger
+1x Animate Dead
+1x Ashes to Ashes
+1x Avatar of Woe
+1x Barren Moor
+1x Brawn
+1x Buried Alive
+1x Carrion Feeder
+1x Cauldron Dance
+1x Chain Lightning
+1x Chartooth Cougar
+1x Civic Wayfinder
+1x Constant Mists
+1x Darigaaz's Caldera
+1x Dread Return
+1x Edge of Autumn
+1x Elven Cache
+1x Elvish Visionary
+1x Eternal Witness
+1x Explosive Vegetation
+1x Fires of Yavimaya
+1x Flametongue Kavu
+1x Forgotten Cave
+1x Genesis
+1x Ghost Quarter
+1x Golgari Grave-Troll
+1x Golgari Rot Farm
+1x Golgari Signet
+1x Golgari Thug
+1x Grim Harvest
+1x Gruul Signet
+1x Gruul Turf
+1x Harmonize
+1x Hissing Iguanar
+1x Jund Panorama
+1x Keldon Vandals
+1x Kodama's Reach
+1x Krosan Tusker
+1x Life from the Loam
+1x Lightning Bolt
+1x Lightning Greaves
+1x Massacre
+1x Nezumi Graverobber // Nighteyes the Desecrator
+1x Penumbra Bobcat
+1x Phyrexian Arena
+1x Putrefy
+1x Rakdos Carnarium
+1x Rakdos Signet
+1x Reaping the Graves
+1x Recollect
+1x Resounding Thunder
+1x Rootbreaker Wurm
+1x Rupture Spire
+1x Sakura-Tribe Elder
+1x Savage Lands
+1x Shambling Shell
+1x Shriekmaw
+1x Skullclamp
+1x Stinkweed Imp
+1x Terminate
+1x Terramorphic Expanse
+1x Terror
+1x Tranquil Thicket
+1x Twisted Abomination
+1x Vampiric Dragon
+1x Werebear
+1x Wickerbough Elder
+1x Wild Mongrel
+1x Wirewood Guardian
+1x Yavimaya Elder
+7x Mountain
+8x Swamp

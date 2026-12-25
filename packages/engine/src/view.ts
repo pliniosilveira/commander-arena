@@ -514,6 +514,8 @@ export interface AlternativeCostView {
   readonly exileFromHand?: ObjectFilter;
   /** For `payLife` (CR 118.9, Snuff Out): the life paid as part of the cost. */
   readonly life?: number;
+  /** For a `payMana` cost that has an opponent gain life (CR 118.9, Invigorate): how much. */
+  readonly opponentGainsLife?: number;
   /** For `sacrificeFromGraveyard` (issue 159): how many permanents of this filter are sacrificed as part of the cost. */
   readonly sacrifice?: { readonly filter: ObjectFilter; readonly count: number };
   /** For a blitz cost with a discard (CR 702.152a, "Blitz—{2}{R}{R}, Discard a card."): how many cards of the hand are discarded as part of the cost. */
@@ -730,6 +732,7 @@ export interface GameView {
       | 'separate'
       | 'pile'
       | 'opponentChoice'
+      | 'graveyardUpkeep'
       | 'handChoice'
       | 'entersExile'
       | 'entersDiscard'

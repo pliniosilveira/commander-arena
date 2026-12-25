@@ -125,6 +125,11 @@ export function checkDelayedTrigger(
     }
     return;
   }
+  // Scattering Stroke (CR 603.7c, 608.2h): "at the beginning of your next main phase, you may add an amount of {C} equal to that spell's mana value": the number is read as the
+  // delayed ability is created (the spell is gone when it triggers) and carried into it.
+  if (kind === 'may' && isManaOfTargetValue((inner as Extract<Effect, { kind: 'may' }>).effect)) {
+    return;
+  }
   if (kind === 'exile') {
     const exile = inner as Extract<Effect, { kind: 'exile' }>;
     // Arcane Artisan (CR 603.7, 607.2a): "exile all tokens created with it at the beginning of the next end step": the tokens the permanent created, found as the ability resolves.
@@ -604,6 +609,19 @@ export function checkDelayedTrigger(
         : 'a delayed effect has a fixed amount of at least 1',
     );
   }
+}
+
+/** `addMana` of a fixed production, to the controller, once for each of a target's mana value. */
+export function isManaOfTargetValue(e: Effect | undefined): boolean {
+  if (e?.kind !== 'addMana' || e.player !== undefined || e.mana.kind !== 'fixed') return false;
+  const { times } = e.mana;
+  return (
+    Object.keys(e.mana).every((k) => ['kind', 'mana', 'times'].includes(k)) &&
+    typeof times === 'object' &&
+    times.kind === 'manaValueOf' &&
+    times.of.kind === 'target' &&
+    times.total === undefined
+  );
 }
 
 /** A delayed effect's amount (D-151): a number of at least 1, or (after an exile effect) a multiple of `exiledStillThere`. */

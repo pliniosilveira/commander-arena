@@ -1,0 +1,80 @@
+Commander
+1x Ghave, Guru of Spores
+
+Mainboard
+10x Forest
+1x Acorn Catapult
+1x Afterlife
+1x Alliance of Arms
+1x Aquastrand Spider
+1x Attrition
+1x Aura Shards
+1x Awakening Zone
+1x Barren Moor
+1x Bestial Menace
+1x Celestial Force
+1x Chorus of the Conclave
+1x Cobra Trap
+1x Command Tower
+1x Cultivate
+1x Dark Hatchling
+1x Darksteel Ingot
+1x Deadly Recluse
+1x Death Mutation
+1x Doom Blade
+1x Evolving Wilds
+1x Fertilid
+1x Fists of Ironwood
+1x Footbottom Feast
+1x Golgari Guildmage
+1x Golgari Rot Farm
+1x Golgari Signet
+1x Harmonize
+1x Hex
+1x Hornet Queen
+1x Hour of Reckoning
+1x Karador, Ghost Chieftain
+1x Lightning Greaves
+1x Monk Realist
+1x Mortify
+1x Nantuko Husk
+1x Necrogenesis
+1x Nemesis Trap
+1x Oblivion Ring
+1x Orzhov Basilica
+1x Orzhov Signet
+1x Penumbra Spider
+1x Rupture Spire
+1x Sakura-Tribe Elder
+1x Scavenging Ooze
+1x Secluded Steppe
+1x Selesnya Evangel
+1x Selesnya Guildmage
+1x Selesnya Sanctuary
+1x Selesnya Signet
+1x Shriekmaw
+1x Sigil Captain
+1x Skullclamp
+1x Sol Ring
+1x Soul Snare
+1x Spawnwrithe
+1x Spike Feeder
+1x Squallmonger
+1x Storm Herd
+1x Symbiotic Wurm
+1x Syphon Flesh
+1x Temple of the False God
+1x Teneb, the Harvester
+1x Tranquil Thicket
+1x Tribute to the Wild
+1x Vampire Nighthawk
+1x Vish Kal, Blood Arbiter
+1x Vivid Grove
+1x Vivid Marsh
+1x Vivid Meadow
+1x Vow of Duty
+1x Vow of Malice
+1x Vow of Wildness
+1x Yavimaya Elder
+8x Plains
+8x Swamp

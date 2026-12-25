@@ -2,10 +2,11 @@
  * Lowering of stage P42 (D-190): "gain control of target creature until end of turn" and the like (CR 613.1b, 611.2). The engine's `gainControl`, a
  * layer 2 effect of the controller of the ability for the one permanent the clause names, with the duration the clause states.
  */
-import type { ControlDuration } from '@commander-arena/engine';
+import type { ControlDuration, Effect } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { arg, type Effects, eachObject, failure, operand } from './clauses';
 import { missingFeatures } from './features';
+import { namesKindOnly } from './kind-only';
 import { objectSelectorOf, playerSelectorOf } from './nouns';
 import type { Lowering } from './types';
 
@@ -32,6 +33,33 @@ function durationOf(clause: IrClause): ControlDuration | null {
       return null;
   }
 }
+
+/**
+ * "When you lose control of the creature, tap it." (Ray of Command; CR 603.7, 603.7c): a delayed ability about the one creature the spell targets: the engine's
+ * `delayedLosesControl`. A text with more targets, or a target that is no creature, names no one creature.
+ */
+export const DELAYED_TAP_ON_CONTROL_LOST: Lowering<IrClause, Effects> = {
+  head: 'delayedTapOnControlLost',
+  id: 'lower.delayed-tap-on-control-lost',
+  needs: ['effect:delayedLosesControl', 'effect:tap', 'selector:triggerSubject'],
+  lower(clause, ctx) {
+    const [only, ...more] = ctx.targets;
+    if (
+      only === undefined ||
+      more.length > 0 ||
+      only.what.kind !== 'object' ||
+      only.what.filter.types?.join() !== 'creature'
+    ) {
+      return failure(clause);
+    }
+    const effect: Effect = {
+      kind: 'delayedLosesControl',
+      objects: { kind: 'target', id: only.id },
+      effect: { kind: 'tap', objects: { kind: 'triggerSubject' } },
+    };
+    return { ok: true, value: [effect], rule: clause.rule };
+  },
+};
 
 export const GAIN_CONTROL: Lowering<IrClause, Effects> = {
   head: 'gainControl',
@@ -68,6 +96,16 @@ export const GAIN_CONTROL: Lowering<IrClause, Effects> = {
           ? playerSelectorOf(playerArg, ctx)
           : failure(clause);
     if (player !== undefined && !player.ok) return player;
+    // Insurrection (CR 608.2c, 611.2c): "gain control of them" is the group the instruction before named, taken again as it stands now. Only a group named by its kind of
+    // permanent is taken again: what "tapped" or "can block" names is not the same group once that instruction has run.
+    const named = operand(clause, 'objects');
+    const group =
+      named?.kind === 'noun' && named.det === 'anaphor' && named.ref !== undefined
+        ? ctx.eachMentions.get(named.ref)
+        : undefined;
+    if (group !== undefined && !(group.kind === 'each' && namesKindOnly(group.filter))) {
+      return failure(clause);
+    }
     const lowered = eachObject(
       clause,
       ctx,
@@ -79,7 +117,7 @@ export const GAIN_CONTROL: Lowering<IrClause, Effects> = {
         ...(tapped ? { whileTapped: true as const } : {}),
       }),
       'objects',
-      TRIGGER_SUBJECT,
+      { ...TRIGGER_SUBJECT, eachMention: true },
     );
     // Spinal Embrace (CR 701.21a, 613.1b): after control of a target is taken for good, "sacrifice it" is the controller's to do.
     const taken = operand(clause, 'objects');

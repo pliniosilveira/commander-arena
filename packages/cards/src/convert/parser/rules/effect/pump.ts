@@ -21,7 +21,7 @@ import { FOR_EACH_AMOUNTS } from '../amount/kicked';
 import { FOR_EACH_TAIL } from '../amount/scaled';
 import { TYPE_LEADING_WORDS } from '../noun/creature-types';
 import { defineRule, family, spanned } from '../registry';
-import { type Clauses, single } from './operands';
+import { type Clauses, makeClause, single } from './operands';
 
 /** One half of "+1/+1": a signed number, or X with its sign (stage P20: "+X/+0", "-X/-X"). */
 function ptTerm(sign: string | undefined, word: string | undefined, twice: boolean): IrPtTerm {
@@ -196,6 +196,72 @@ export const EFFECT_PUMP = defineRule<Clauses>({
       args: pumpArgs(objects, pt, count),
       duration,
     }),
+  ),
+});
+
+/**
+ * `effect.pump-become-color`: "~ gets +1/+1 and becomes the color of your choice until end of turn", "target creature becomes the color of your choice until end of turn" (CR 105.1,
+ * 105.3, 608.2d, 613.1e): one object, an optional change of power and toughness and the color chosen as the effect resolves. Not read: another duration, a plural subject, a color named.
+ */
+export const EFFECT_PUMP_BECOME_COLOR = defineRule<Clauses>({
+  id: 'effect.pump-become-color',
+  family: 'effect',
+  leading: ['~', 'target', 'it', 'enchanted', 'equipped', 'that'],
+  cites: [
+    'CR 105.1 (Colors)',
+    'CR 105.3 (Colors)',
+    'CR 613.1e (Interaction of Continuous Effects)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 514.2 (Cleanup Step)',
+  ],
+  examples: [
+    '~ gets +1/+1 and becomes the color of your choice until end of turn',
+    '~ becomes the color of your choice until end of turn',
+    'target creature becomes the color of your choice until end of turn',
+  ],
+  rejects: [
+    '~ becomes the color of your choice',
+    '~ becomes the colors of your choice until end of turn',
+    'target creatures become the color of your choice until end of turn',
+    '~ gets +1/+1 and becomes red until end of turn',
+    '~ gets +1/+1 and becomes the color of your choice until your next turn',
+  ],
+  parse: map(
+    sequence(
+      satisfy(family<IrNoun>('noun', { only: GAIN_SUBJECTS }), (subject) => !subject.plural),
+      choice<IrPtChange | null>(
+        map(
+          sequence(
+            pattern(/ gets /),
+            ptChange('effect.pump-become-color'),
+            literal(' and becomes '),
+          ),
+          ([, pt]) => pt,
+        ),
+        map(pattern(/ becomes /), () => null),
+      ),
+      spanned(literal('the color of your choice ')),
+      satisfy(family<IrDuration>('duration'), (d) => d.scope === 'untilEndOfTurn'),
+    ),
+    ([objects, pt, words, duration]): Clauses => {
+      const color = makeClause(
+        'effect.pump-become-color',
+        'becomeChosenColor',
+        { objects },
+        words.span,
+      );
+      if (pt === null) return [{ ...color, duration }];
+      const pump = makeClause(
+        'effect.pump-become-color',
+        'modifyPt',
+        pumpArgs(objects, pt, null),
+        pt.span,
+      );
+      return [
+        { ...pump, duration, connector: 'and' },
+        { ...color, duration },
+      ];
+    },
   ),
 });
 
@@ -491,6 +557,7 @@ export const EFFECT_PUMP_EITHER = defineRule<Clauses>({
 
 export const PUMP_RULES = [
   EFFECT_PUMP,
+  EFFECT_PUMP_BECOME_COLOR,
   EFFECT_PUMP_EITHER,
   EFFECT_PUMP_ALL,
   EFFECT_PUMP_EACH,

@@ -2,12 +2,12 @@
  * Effect rules of the dice (D-271, CR 706): the instruction "roll a four-sided die". One die, rolled by the controller; the result is read by the
  * sentences after it ("If the result is 1, ..."), which the lowering joins to the roll.
  */
-import { fail, pattern, sequence } from '../../combinators';
-import type { IrAmount } from '../../ir/types';
+import { fail, literal, pattern, satisfy, sequence } from '../../combinators';
+import type { IrAmount, IrNoun } from '../../ir/types';
 import { thoseCardsNoun } from '../amount/those-cards-value';
 import { BOUNDARY } from '../noun/phrases';
 import { defineRule, family, quietly, spanned } from '../registry';
-import { type Clauses, makeClause } from './operands';
+import { type Clauses, makeClause, single } from './operands';
 
 /** The sizes the number word of "a six-sided die" can name; any other size is written "a d7" or with digits. */
 const SIDE_WORDS: Readonly<Record<string, number>> = {
@@ -627,6 +627,110 @@ export const EFFECT_FLIP_COIN_EACH_OPPONENT = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.return-or-top-if-won`: "return target creature to its owner's hand. if you win, you may put that creature on top of its owner's library instead" (Whirlpool Whelm, after its
+ * clash; CR 701.30d, 608.2c, 614.1a). One rule for the two sentences: the second changes what the first does. Not read: another object, another place, without "you may".
+ */
+export const EFFECT_RETURN_OR_TOP_IF_WON = defineRule<Clauses>({
+  id: 'effect.return-or-top-if-won',
+  family: 'effect',
+  leading: ['return'],
+  cites: ['CR 701.30d (Clash)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: [
+    "return target creature to its owner's hand. if you win, you may put that creature on top of its owner's library instead",
+    'Return target creature to its owner’s hand. If you win, you may put that creature on top of its owner’s library instead',
+  ],
+  rejects: [
+    "return target creature to its owner's hand. if you win, put that creature on top of its owner's library instead",
+    "return target creature to its owner's hand. if you win, you may put that creature on the bottom of its owner's library instead",
+    "return target creature to its owner's hand. if you do, you may put that creature on top of its owner's library instead",
+    "return target creature card to its owner's hand. if you win, you may put that creature on top of its owner's library instead",
+    "return ~ to its owner's hand. if you win, you may put that creature on top of its owner's library instead",
+  ],
+  parse: single(
+    'effect.return-or-top-if-won',
+    sequence(
+      literal('return '),
+      satisfy(
+        family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+        (n) => n.det === 'target',
+      ),
+      pattern(
+        / to its owner['’]s hand\. if you win, you may put that creature on top of its owner['’]s library instead/iu,
+      ),
+    ),
+    ([, objects]) => ({ verb: 'returnOrTopIfWon', args: { objects } }),
+  ),
+});
+
+/**
+ * `effect.clash-opponent-creatures-held`: "creatures that player controls don't untap during the player's next untap step" (Pollen Lullaby, after its clash; CR 502.3, 701.30b). "That
+ * player" is the opponent of the clash. Not read: another permanent type, "its controller's next untap steps", another player word.
+ */
+export const EFFECT_CLASH_OPPONENT_CREATURES_HELD = defineRule<Clauses>({
+  id: 'effect.clash-opponent-creatures-held',
+  family: 'effect',
+  leading: ['creatures'],
+  cites: ['CR 502.3 (Untap Step)', 'CR 701.30b (Clash)'],
+  examples: [
+    "creatures that player controls don't untap during the player's next untap step",
+    'Creatures that player controls don’t untap during the player’s next untap step',
+  ],
+  rejects: [
+    "creatures that player controls don't untap during their next untap step for as long as you control ~",
+    "lands that player controls don't untap during the player's next untap step",
+    "creatures target player controls don't untap during the player's next untap step",
+    "creatures that player controls don't untap during the player's next two untap steps",
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `creatures that player controls don['’]t untap during the player['’]s next untap step${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause('effect.clash-opponent-creatures-held', 'clashCreaturesHeld', {}, r.value.span),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `effect.next-main-colorless-by-spell-value`: "at the beginning of your next main phase, you may add an amount of {C} equal to that spell's mana value" (Scattering Stroke; CR 603.7,
+ * 106.1b, 202.3): a delayed ability of the controller that may add the mana, all or none of it. "That spell" is read by the lowering. Not read: another mana, without "you may".
+ */
+export const EFFECT_NEXT_MAIN_COLORLESS_BY_SPELL_VALUE = defineRule<Clauses>({
+  id: 'effect.next-main-colorless-by-spell-value',
+  family: 'effect',
+  leading: ['at'],
+  cites: ['CR 603.7 (Handling Triggered Abilities)', 'CR 202.3 (Mana Value)'],
+  examples: [
+    "at the beginning of your next main phase, you may add an amount of {C} equal to that spell's mana value",
+    'At the beginning of your next main phase, you may add an amount of {C} equal to that spell’s mana value',
+  ],
+  rejects: [
+    "at the beginning of your next main phase, add an amount of {C} equal to that spell's mana value",
+    "at the beginning of your next main phase, you may add an amount of {R} equal to that spell's mana value",
+    "at the beginning of your next upkeep, you may add an amount of {C} equal to that spell's mana value",
+    "at the beginning of your next main phase, you may add an amount of {C} equal to that creature's power",
+  ],
+  parse: single(
+    'effect.next-main-colorless-by-spell-value',
+    sequence(
+      pattern(/at the beginning of your next main phase, you may add an amount of \{c\} /iu),
+      family<IrAmount>('amount', { only: ['amount.mana-value-of'] }),
+    ),
+    ([, amount]) => ({ verb: 'nextMainColorlessByValue', args: { amount } }),
+  ),
+});
+
 export const ARDEN_EFFECT_RULES = [
   // Before `effect.roll-die`, whose words are a prefix of these.
   EFFECT_ROLL_TWO_DICE_CHOOSE,
@@ -636,6 +740,8 @@ export const ARDEN_EFFECT_RULES = [
   EFFECT_ROLL_DIE_ADD_TOTAL_MANA_VALUE,
   EFFECT_ROLL_DIE,
   EFFECT_CLASH,
+  EFFECT_NEXT_MAIN_COLORLESS_BY_SPELL_VALUE,
+  EFFECT_CLASH_OPPONENT_CREATURES_HELD,
   // Before `effect.flip-coin`, whose words are a prefix of these.
   EFFECT_FLIP_COIN_EACH_OPPONENT,
   EFFECT_FLIP_COIN_UNTIL_LOSE,

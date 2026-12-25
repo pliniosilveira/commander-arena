@@ -176,6 +176,8 @@ export interface CostReductionSource {
    * (`StackData.lifeReductions`, `rules/cast-life-reduction.ts`), never as a plain reduction.
    */
   readonly life?: number;
+  /** A `payAnyManaForCounters` (Chorus of the Conclave, CR 118.8, 601.2b): the permanent offers the optional cost (`rules/cast-any-mana.ts`); `amount` is then 0. */
+  readonly anyMana?: true;
   /** "... as long as there are three or more Lesson cards in your graveyard" (Gran-Gran, CR 601.2f, 604.2): read, as the cost is determined, for this permanent (`staticConditionHolds`). */
   readonly condition?: Condition;
   /** A `costReduction` that reduces only the cast for the named alternative cost (`forAlternative`, CR 702.152a: "Blitz costs you pay cost {1} less ..."). */
@@ -704,6 +706,11 @@ function costReductionsOf(
     // Issue 115 (Morophon, the Boundless): a reduction of colored mana only, read with the others as the cost is determined (CR 601.2f).
     if (a.kind === 'static' && a.static.kind === 'colorCostReduction' && !commandZone) {
       out.push({ object, spells: a.static.spells, amount: 0, colors: a.static.colors });
+      continue;
+    }
+    // Chorus of the Conclave (CR 118.8, 601.2b): an optional additional cost of any amount of mana, which reduces nothing.
+    if (a.kind === 'static' && a.static.kind === 'payAnyManaForCounters' && !commandZone) {
+      out.push({ object, spells: a.static.spells, amount: 0, anyMana: true });
       continue;
     }
     // The Defiler cycle (CR 118.8, 601.2b, 601.2f): an optional additional cost of life whose payment brings a reduction of colored mana.

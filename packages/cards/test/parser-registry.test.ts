@@ -271,6 +271,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.echo': asIs,
   'keyword.cumulative-upkeep': asIs,
   'keyword.cumulative-upkeep-flip-coin': asIs,
+  'keyword.cumulative-upkeep-graveyard-pairs': asIs,
   // Stage P26: Suspend, Madness and Foretell are lines of their own.
   'keyword.suspend': asIs,
   'keyword.madness': asIs,
@@ -407,6 +408,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.nth-spell-cost-reduction': asIs,
   'static.first-typed-spell-cost-reduction': asIs,
   'static.pay-life-alt-cost': asIs,
+  'static.opponent-gains-life-alt-cost': asIs,
   'static.exile-hand-alt-cost': asIs,
   'static.pay-mana-alt-cost': asIs,
   'static.grant-mana-alt-cost': asIs,
@@ -439,6 +441,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'cost.pay-energy-amount': permanent(
     (e) => `At the beginning of your upkeep, you may ${e}. If you do, draw a card.`,
+  ),
+  'effect.delayed-tap-when-control-lost': spell(
+    (e) => `Gain control of target creature until end of turn. ${cap(e)}.`,
   ),
   'noun.target-spell-activated-or-triggered-ability': spell((e) => `Counter ${e}.`),
   'noun.target-instant-sorcery-spell-or-ability': spell((e) => `Counter ${e}.`),
@@ -542,6 +547,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.pay-life': permanent((e) => `${e}: Draw a card.`),
   // Stage P16: X in the cost of an activated ability, read with an X in its effect.
   'cost.mana-x': permanent((e) => `${e}, {T}: Draw X cards.`),
+  'effect.cast-face-down-masked': permanent((e) => `{X}: ${cap(e)}.`),
   'cost.pay-x-life': permanent((e) => `${e}: Draw X cards.`),
   // Group 10 of the Hashaton deck (D-386): "discard X cards" is an additional cost of a spell, and "X target creature cards" the targets that read the X it announces.
   'cost.discard-x': permanent((e) => `${e}: Draw X cards.`),
@@ -665,6 +671,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.bare-land-type-you-control': permanent((e) => `Enchant ${e}`),
   // "Its controller": the pronoun needs a target before it (CR 109.4).
   'noun.its-controller': spell((e) => `Destroy target creature. ${cap(e)} gains 4 life.`),
+  'noun.its-controller-or-that-player': spell(
+    (e) => `~ deals 1 damage to any target. ${cap(e)} creates a 1/1 green Squirrel creature token.`,
+  ),
   // Issue 279 (Curse of the Swine).
   'noun.each-exiled-controller': spell(
     (e) => `Exile X target creatures. ${cap(e)} creates a 2/2 green Boar creature token.`,
@@ -787,6 +796,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.control-a-list': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.control-exact-pt-creature': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.control-land-kinds': permanent((e) => `~ enters tapped unless ${e}.`),
+  'condition.opponent-and-you-control-lands': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.control-land-type': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.opponents-at-least': permanent((e) => `~ enters tapped unless ${e}.`),
   // An intervening "if" (CR 603.4): the condition follows the trigger, after "if".
@@ -1673,6 +1683,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.you-win-clash': spell(
     (e) => `You lose 1 life, then clash with an opponent. If ${e}, you gain 1 life.`,
   ),
+  // Scattering Stroke: the sentence follows a clash; alone, "At the beginning of ..." would be a triggered ability.
+  'effect.next-main-colorless-by-spell-value': spell(
+    (e) => `Counter target spell. Clash with an opponent. If you win, ${e}.`,
+  ),
   'effect.player-flips-coin': permanent((e) => `Whenever a player casts a spell, ${e}.`),
   'effect.counter-that-spell': permanent(
     (e) =>
@@ -1936,6 +1950,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.foretell-action-boost': asIs,
   // The Defiler cycle (CR 118.8, 601.2b, 601.2f).
   'static.pay-life-color-reduction': asIs,
+  'static.pay-any-mana-counters': asIs,
   // The Foretold Soldier (CR 702.143d): "it" is the permanent with the ability.
   'effect.exile-it-foretold': permanent((e) => `Whenever ~ deals damage, ${e}.`),
   'amount.for-each-card-type': spell((e) => `Target creature gets +1/+1 until end of turn ${e}.`),
@@ -2149,6 +2164,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Locke, Treasure Hunter (issue 97): a spell cast from among the cards a mill before it milled.
   'effect.may-cast-one-from-among-those': spell((e) => `${cap(e)}.`),
   'keyword.buyback': asIs,
+  'keyword.recover': asIs,
   'keyword.offspring': asIs,
   'keyword.squad': asIs,
   'keyword.splice': asIs,
@@ -2853,6 +2869,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // From Cute to Brute deck, group F2 (Cosima): "if this card is exiled", the intervening "if" of an ability that works from exile.
   'condition.this-exiled': permanent(
     (e) => `Whenever a land you control enters, if ${e}, you may draw a card.`,
+  ),
+  'condition.this-exiled-with-counter': permanent(
+    (e) => `At the beginning of your upkeep, if ${e}, draw a card.`,
   ),
   'trigger.self-put-into-graveyard': whenever,
   'trigger.put-with-self-dies': whenever,
@@ -3642,6 +3661,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Avengers Assemble deck (mana costs): the cost conditions of Avenge and Heroic Return, and the counters of the Hero a spell returns.
   'condition.player-attacked-you-last-turn': permanent((e) => `~ costs {2} less to cast if ${e}.`),
   'condition.creature-attacking-you': permanent((e) => `~ costs {2} less to cast if ${e}.`),
+  'condition.color-creature-attacking': permanent(
+    (e) => `If ${e}, you may pay {B} rather than pay ~'s mana cost.`,
+  ),
   // Doom Prevails deck, group exileplay (Helmut Zemo, Superior Foes of Spider-Man).
   'condition.if-you-cast-this-way': permanent(
     (e) =>

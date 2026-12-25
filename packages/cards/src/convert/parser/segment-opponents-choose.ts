@@ -12,4 +12,10 @@ export const REVEAL_OPPONENTS_CHOOSE_TRIPLE_JOINS: readonly (readonly [RegExp, R
       /^starting with the next opponent in turn order, each opponent chooses a different nonland card from among them\.$/i,
       /^put the chosen cards into your hand and the rest on the bottom of your library in a random order\.$/i,
     ],
+    // Murmurs from Beyond (`effect.reveal-opponent-chooses-one`).
+    [
+      /^reveal the top [a-z0-9]+ cards of your library\.$/i,
+      /^an opponent chooses one of them\.$/i,
+      /^put that card into your graveyard and the rest into your hand\.$/i,
+    ],
   ];

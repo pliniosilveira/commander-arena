@@ -218,20 +218,20 @@ describe('near misses are not read (SYNTHETIC)', () => {
     ).toBe(false);
   });
 
-  test('"if ~ is in your graveyard" without the return of the card is not read', () => {
-    // the card would be on the battlefield: an ability that does something else with the condition is not the engine's graveyard ability
+  test('"if ~ is in your graveyard" without the return of the card is read for a step trigger only (CR 113.6b)', () => {
+    // A step trigger is about no object, so the condition alone says the ability works from the graveyard (Genesis).
     expect(
       unread(
         'At the beginning of your upkeep, if ~ is in your graveyard, roll a d6. If the result is 1, you gain 3 life.',
         'creature',
       ),
-    ).toBe(true);
+    ).toBe(false);
     expect(
       unread(
         'At the beginning of your upkeep, if ~ is in your graveyard, you gain 1 life.',
         'creature',
       ),
-    ).toBe(true);
+    ).toBe(false);
     expect(unread('Whenever ~ dies, if ~ is in your graveyard, you gain 1 life.', 'creature')).toBe(
       true,
     );

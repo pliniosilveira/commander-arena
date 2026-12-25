@@ -85,6 +85,7 @@ export function toRemoveCounters(
     ...splicedRequest(stack),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
     ...(stack.squads === undefined ? {} : { squads: stack.squads }),
+    ...(stack.anyManaPaid === undefined ? {} : { anyMana: stack.anyManaPaid }),
     ...(stack.boughtBack === true ? { bought: true } : {}),
     ...(stack.offspringPaid === true ? { offspring: true } : {}),
     ...(stack.waterbent === true ? { waterbent: true } : {}),

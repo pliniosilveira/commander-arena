@@ -3224,7 +3224,21 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
         return subject ?? ok({ kind: noun.det, of: { kind: 'triggerSubject' } });
       }
       const of = objectRefOf(noun.of, ctx);
-      return of.ok ? ok({ kind: noun.det, of: of.value }) : of;
+      if (!of.ok) return of;
+      if (noun.orThatPlayer !== true) return ok({ kind: noun.det, of: of.value });
+      // Acorn Catapult (CR 120.2, 109.4): the target of the damage is a permanent or a player, so both readings of the one target together name exactly one player.
+      if (noun.det !== 'controllerOf' || of.value.kind !== 'target') return failure(noun, []);
+      const player = gate(noun, ['selector:target']);
+      return (
+        player ??
+        ok({
+          kind: 'all',
+          of: [
+            { kind: 'target', id: of.value.id },
+            { kind: 'controllerOf', of: of.value },
+          ],
+        })
+      );
     }
     case 'anaphor':
     case 'triggerActor': {

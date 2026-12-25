@@ -8,6 +8,7 @@ import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { objectsInZone, patchObject } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
+import { unmaskBeforeTap } from './masked';
 import { createReflexive } from './may-effects';
 import { tapCandidates } from './sacrifice';
 import { matchesFilter } from './select';
@@ -25,6 +26,7 @@ function tapAll(state: GameState, objects: readonly ObjectId[], by: SeatId): Ste
   for (const id of objects) {
     const obj = next.objects[id];
     if (obj?.zone !== 'battlefield' || obj.tapped) continue;
+    next = unmaskBeforeTap(next, [id], events);
     next = patchObject(next, id, { tapped: true });
     events.push({ kind: 'tapped', object: id, by });
     tappedIds.push(id);

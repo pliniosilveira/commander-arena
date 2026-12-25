@@ -341,15 +341,40 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
       }
       return true;
     case 'buyback':
-      // CR 702.27a (Galadriel group 3): an additional cost paid as the spell is cast: mana, no X.
+      // CR 702.27a (Galadriel group 3): an additional cost paid as the spell is cast: mana with no X, or a sacrifice of permanents of a kind (Constant Mists: "Sacrifice a land").
       checkCosts(k.cost, `${path}.cost`, out);
       if (Array.isArray(k.cost)) {
         if (k.cost.length === 0) issue(out, `${path}.cost`, 'buyback needs a cost to pay');
+        if (k.cost.filter((c) => c?.kind === 'sacrifice').length > 1) {
+          issue(out, `${path}.cost`, 'a buyback sacrifices once');
+        }
         k.cost.forEach((c, i) => {
-          if (c?.kind !== 'mana') {
-            issue(out, `${path}.cost[${i}]`, 'a buyback cost may be mana only in this engine');
+          if (c?.kind !== 'mana' && c?.kind !== 'sacrifice') {
+            issue(
+              out,
+              `${path}.cost[${i}]`,
+              'a buyback cost may be mana only, or a sacrifice, in this engine',
+            );
+          } else if (c.kind === 'sacrifice') {
+            if ('kind' in (c.what ?? {}) || c.count !== undefined || c.countX !== undefined) {
+              issue(out, `${path}.cost[${i}]`, 'a buyback sacrifices one permanent of a kind');
+            }
           } else if (c.symbols?.includes('X')) {
             issue(out, `${path}.cost[${i}]`, 'X in a buyback cost is not supported');
+          }
+        });
+      }
+      return true;
+    case 'recover':
+      // CR 702.59a: a mana cost paid as the trigger resolves, without X.
+      checkCosts(k.cost, `${path}.cost`, out);
+      if (Array.isArray(k.cost)) {
+        if (k.cost.length === 0) issue(out, `${path}.cost`, 'recover needs a cost to pay');
+        k.cost.forEach((c, i) => {
+          if (c?.kind !== 'mana') {
+            issue(out, `${path}.cost[${i}]`, 'a recover cost may be mana only in this engine');
+          } else if (c.symbols?.includes('X')) {
+            issue(out, `${path}.cost[${i}]`, 'X in a recover cost is not supported');
           }
         });
       }
@@ -617,13 +642,20 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
     case 'echo':
     case 'cumulativeUpkeep':
       // CR 702.30a, 702.24a (D-127): a cost paid as the upkeep trigger resolves; there must be one to pay.
-      if (!(k.kind === 'cumulativeUpkeep' && k.flipCoin === true)) {
+      if (!(k.kind === 'cumulativeUpkeep' && (k.flipCoin === true || k.graveyardPairs === true))) {
         checkCosts(k.cost, `${path}.cost`, out);
       }
       if (k.kind === 'cumulativeUpkeep' && k.flipCoin !== undefined && k.flipCoin !== true) {
         issue(out, `${path}.flipCoin`, 'flipCoin must be true when present');
       }
-      if (k.kind === 'cumulativeUpkeep' && k.flipCoin === true) {
+      if (
+        k.kind === 'cumulativeUpkeep' &&
+        k.graveyardPairs !== undefined &&
+        k.graveyardPairs !== true
+      ) {
+        issue(out, `${path}.graveyardPairs`, 'graveyardPairs must be true when present');
+      }
+      if (k.kind === 'cumulativeUpkeep' && (k.flipCoin === true || k.graveyardPairs === true)) {
         // CR 702.24a, 705.2 (Karplusan Minotaur): the coin flip is the whole cost.
         if (Array.isArray(k.cost) && k.cost.length > 0) {
           issue(out, `${path}.cost`, 'a coin flip is the whole cost: cost is empty with flipCoin');

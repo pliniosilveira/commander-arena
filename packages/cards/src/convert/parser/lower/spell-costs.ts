@@ -327,13 +327,17 @@ function lowerLifeAlternative(
   },
 ): LowerResult<FaceCosts> {
   if (!Number.isSafeInteger(effect.life) || effect.life < 1) return failure(ability);
-  const blocked = missingFeatures(['castAlternative:payLife', 'cost:mana']);
+  // Invigorate: an opponent gains the life, rather than the caster paying it (`payMana` with `opponentGainsLife`).
+  const gains = effect.opponentGains === true;
+  const blocked = missingFeatures([
+    gains ? 'castAlternative:payMana' : 'castAlternative:payLife',
+    'cost:mana',
+  ]);
   if (blocked.length > 0) return failure(ability, blocked);
-  let entry: AlternativeCost = {
-    kind: 'payLife',
-    cost: [{ kind: 'mana', symbols: ['0'] }],
-    life: effect.life,
-  };
+  const mana = [{ kind: 'mana' as const, symbols: ['0'] }];
+  let entry: AlternativeCost = gains
+    ? { kind: 'payMana', cost: mana, opponentGainsLife: effect.life }
+    : { kind: 'payLife', cost: mana, life: effect.life };
   if (effect.condition !== undefined) {
     const lowered = lowerCondition(effect.condition);
     if (!lowered.ok) return lowered;

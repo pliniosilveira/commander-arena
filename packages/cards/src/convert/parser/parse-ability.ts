@@ -70,6 +70,8 @@ const SPELL_STATICS = [
   'static.sacrifice-alt-cost',
   // Snuff Out (CR 118.9, 118.4): "If you control a Swamp, you may pay 4 life rather than pay this spell's mana cost."
   'static.pay-life-alt-cost',
+  // Invigorate (CR 118.9, 119.7): "If you control a Forest, rather than pay ~'s mana cost, you may have an opponent gain 3 life."
+  'static.opponent-gains-life-alt-cost',
   // Force of Will, Force of Negation (CR 118.9, 118.3): "You may pay 1 life and exile a blue card from your hand rather than pay this spell's mana cost."
   'static.exile-hand-alt-cost',
   // Baleful Mastery (CR 118.9): "You may pay {1}{B} rather than pay this spell's mana cost."

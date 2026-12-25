@@ -89,6 +89,17 @@ export function differentTargetsFillable(
   return fill(0);
 }
 
+/** CR 115.1, 404.1, 601.2c (Spurnmage Advocate): "two target cards from a single graveyard" needs that many cards in one graveyard, not just that many in all of them. */
+export function oneGraveyardHolds(
+  spec: TargetSpec,
+  legal: readonly ChosenTarget[],
+  min: number,
+): boolean {
+  if (spec.singleGraveyard !== true || min <= 1) return true;
+  const owners = legal.map((t) => (t.kind === 'object' ? t.group : undefined));
+  return owners.some((o) => owners.filter((other) => other === o).length >= min);
+}
+
 /**
  * Whether every slot has at least its minimum of legal targets (CR 601.2c), read slot by slot until one has too few, and the slots that must differ can
  * be filled together (`differentTargetsFillable`). Each slot's legal targets are read once.
@@ -100,7 +111,8 @@ export function targetSlotsFillable(
   const legal: (readonly ChosenTarget[])[] = [];
   for (const spec of specs) {
     const found = legalOf(spec);
-    if (found.length < targetBounds(spec).min) return false;
+    const { min } = targetBounds(spec);
+    if (found.length < min || !oneGraveyardHolds(spec, found, min)) return false;
     legal.push(found);
   }
   return differentTargetsFillable(specs, (_, i) => legal[i] ?? []);

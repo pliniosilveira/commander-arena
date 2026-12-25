@@ -185,6 +185,7 @@ export function runChooseSacrifice(
     instruction.filter,
     res.sacrificed,
     res.legalTargets,
+    res.triggerSubject,
   );
   // CR 603.2c, 400.7 (Descendants' Fury): "sacrifice one of them" is one of the creatures that dealt the damage, as long as each is still the permanent that did.
   const namedByTrigger =

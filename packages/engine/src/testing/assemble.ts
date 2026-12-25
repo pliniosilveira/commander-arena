@@ -191,7 +191,7 @@ export function assemble(
         ? {
             faceDown: {
               by:
-                o.faceDown === 'morph' || o.faceDown === 'disguise'
+                o.faceDown === 'morph' || o.faceDown === 'disguise' || o.faceDown === 'mask'
                   ? o.faceDown
                   : ('manifest' as const),
               n: ++faceDownCount,

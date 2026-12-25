@@ -3888,6 +3888,11 @@ export type AlternativeCost =
        */
       readonly cost: readonly Cost[];
       /**
+       * `payMana` only: "rather than pay this spell's mana cost, you may have an opponent gain 3 life" (Invigorate, CR 118.9, 119.7): the life an opponent gains as the cost is paid, a
+       * positive whole number. The caster names the opponent when more than one can gain life; with none that can, the cost cannot be paid.
+       */
+      readonly opponentGainsLife?: number;
+      /**
        * `evoke` and `payMana` (Force of Negation: "If it's not your turn, you may exile a blue card from your hand rather than pay this spell's mana cost", CR 118.9; evoke: CR 702.74a, 601.2b, 601.2h, "Evoke—Exile a red card from your hand"): besides the `cost` (mana, {0} when it has none) the caster exiles one other card
        * from their hand that matches the filter, chosen as the spell is cast (`chooseCards`, purpose `additionalExile`). The cost can be paid only while such a card is in the hand; the
        * card cast is never that card (it is on the stack by then, CR 601.2a).
@@ -4809,6 +4814,16 @@ export type Effect =
       readonly until?: 'yourNextTurn' | 'endOfTurn';
     }
   /**
+   * "When you lose control of the creature, tap it." (Ray of Command; CR 603.7, 603.7c, 603.7e, 613.1b): for each permanent `objects` names as this resolves, a delayed triggered
+   * ability of the controller that triggers once, the first time that permanent passes from the controller to another player (also as an "until end of turn" effect ends), about
+   * that permanent only. `effect` names it as `triggerSubject`.
+   */
+  | {
+      readonly kind: 'delayedLosesControl';
+      readonly objects: ObjectSelector;
+      readonly effect: Effect;
+    }
+  /**
    * "Exile it and choose target creature an opponent controls. When that creature leaves the battlefield, return this card from exile to the battlefield under its owner's control."
    * (Lucius the Eternal; CR 603.7, 603.7c, 603.7e, 603.6c, 400.7, 111.8): after an effect that exiled cards (`moved`), for each permanent `objects` names as this resolves, a delayed
    * triggered ability of the controller that triggers once when that permanent leaves the battlefield, with no other end. It is about that permanent only (CR 603.7c: a later object is
@@ -5095,6 +5110,11 @@ export type Effect =
        * (the first it names), not the controller of the ability; the effect names the player who benefits itself. Not with a reflexive effect.
        */
       readonly by?: PlayerSelector;
+      /**
+       * "... that permanent's controller may pay {R}{R}. If the player does, they may copy this spell" (Chain Lightning; CR 608.2c, 707.10): `effect` is done as the player who paid
+       * ("you" in it, so a copy it makes is theirs), not as the controller of the ability. Only with `by`.
+       */
+      readonly runsAs?: 'payer';
       /**
        * "If you didn't create a token this way, create a 1/1 green Insect creature token." (Springheart Nantuko; CR 118.3, 608.2c): what runs when the player does not pay, declines or
        * cannot (no offer is made). Not with `by` or `exiling`.
@@ -6806,7 +6826,12 @@ export type Effect =
    * suspend abilities); with no Suspend ability it simply stays in exile. A spell that is countered or does not resolve is not exiled by it, and a copy of the spell (not a card) ceases
    * to exist. Only in the text of an instant or sorcery spell, not in an ability, and not twice.
    */
-  | { readonly kind: 'exileSpellWithTimeCounters'; readonly count: number }
+  | {
+      readonly kind: 'exileSpellWithTimeCounters';
+      readonly count: number;
+      /** "Exile ~ with two scream counters on it" (All Hallow's Eve, CR 122.1): the kind of the counters. Left out, time counters. */
+      readonly counter?: string;
+    }
   /**
    * "... return ~ to its owner's hand." (Haunting Imitation, CR 608.2n, 400.3): an instant or sorcery's own text: as the spell finishes resolving it is put into its owner's hand instead of
    * its owner's graveyard. A spell that is countered or does not resolve is not returned by it, and a copy of the spell (not a card) ceases to exist. Only in the text of a spell.
@@ -6896,6 +6921,11 @@ export type Effect =
        * "flip a coin" is), so as many coins are flipped as there are age counters; the controller flips them all or sacrifices the permanent. `cost` is then empty.
        */
       readonly flipCoin?: true;
+      /**
+       * "Cumulative upkeep—Put two cards from a single graveyard on the bottom of their owner's library." (Jötun Grunt, CR 702.24a): for each age counter the controller picks two cards
+       * of one graveyard (any player's, a different one each time if they like), all or none; the cards go to the bottom together once all are picked. `cost` is then empty.
+       */
+      readonly graveyardPairs?: true;
     }
   /**
    * "Copy all spells you control, then copy all other activated and triggered abilities you control. You may choose new targets for the copies." (Ulalek, Fused Atrocity; CR 707.10,
@@ -7363,8 +7393,9 @@ export type Effect =
       /**
        * "Put all creatures on the bottom of their owners' libraries" (CR 401.4, 108.3, 400.3): each owner of two or more of the cards that reach the bottom of their library arranges
        * them there in an order they choose and do not reveal (an `arrangeCards` decision of purpose `bottom`, the owners asked in turn order, CR 101.4). A token ceases to exist
-       * (CR 111.7) and a commander its owner puts into the command zone (CR 903.9b) is not among them. Only with `to` `library`, `position` `bottom`, a selector that is no
-       * `choose`, and without `random`.
+       * (CR 111.7) and a commander its owner puts into the command zone (CR 903.9b) is not among them. With `position` `top` ("put any number of target creature cards from your graveyard on
+       * top of your library", CR 401.4) each owner orders the cards that went on top, a `reorder` of those cards. Only with `to` `library`, a `position` of `top` or `bottom`, a selector
+       * that is no `choose`, and without `random`.
        */
       readonly ownersArrange?: true;
       readonly tapped?: boolean;
@@ -7493,6 +7524,12 @@ export type Effect =
        * Never with `exileInstead`.
        */
       readonly bottomInstead?: true;
+      /**
+       * "If that spell is countered this way, put that card on your choice of the top or bottom of its owner's library instead of into that player's graveyard" (Hinder, CR 701.6a, 614.1a,
+       * 608.2d): the controller of the effect, not the spell's owner, chooses for each card countered, as this resolves. A copy of a spell has no card and ceases to exist, so
+       * nothing is asked. Never with `exileInstead` or `bottomInstead`.
+       */
+      readonly topOrBottomInstead?: true;
     }
   /**
    * "Counter [it] unless its controller pays [cost]" (CR 702.21a Ward, 701.6): the controller of
@@ -7569,6 +7606,11 @@ export type Effect =
    * when its payment is made (CR 118.12a, 608.2c). The targets of the ability stay the same (ruling 2004-10-04).
    */
   | { readonly kind: 'repeatable'; readonly effect: Effect }
+  /**
+   * "That opponent may repeat this process as many times as they choose" (Trade Secrets; CR 608.2c, 608.2d): runs the enclosing `repeatable` again. Only as the effect of a `playersMay`
+   * inside a `repeatable`: the player asked decides, each time the process has run, and the question carries the purpose `repeatProcess`.
+   */
+  | { readonly kind: 'repeatProcess' }
   /**
    * `upTo` (D-217, CR 121.1, 608.2d): "may draw up to two cards": the player the selector names (one player) chooses how many, from none to `count`, as the
    * instruction comes up (a `chooseX` decision of purpose `drawUpTo`, asked of that player, not of the controller of the effect).
@@ -8178,6 +8220,8 @@ export type Effect =
       readonly duration: Duration;
       /** "... is a black Zombie in addition to its other colors and types" (issue 159, CR 105.3, 613.1e): the colors are added to the ones the object has instead of replacing them. */
       readonly additive?: true;
+      /** "... becomes the color of your choice" (CR 105.1, 608.2d): the color is the one a `chooseColor` of this resolution chose; `colors` is then empty and not `additive`. With none chosen nothing changes. */
+      readonly chosenColor?: true;
     }
   /**
    * "Change the text of that creature by replacing all instances of one creature type with Vampire." (New Blood, CR 612.1, 612.2, 613.1c, 611.2a): layer 3, for the rest of the game
@@ -9275,6 +9319,18 @@ export type Effect =
    */
   | { readonly kind: 'clash'; readonly against?: { readonly kind: 'defendingPlayer' } }
   /**
+   * "Creatures that player controls don't untap during the player's next untap step" (Pollen Lullaby, CR 502.3, 611.2a, 611.2c): a rule about the untap step, not a set of permanents,
+   * so it holds whatever creatures the opponent the latest `clash` of the resolution was with (CR 701.30b) controls as that step comes, later ones included. A skipped step waits
+   * (CR 614.10a). Only after a `clash`; does nothing when none happened.
+   */
+  | { readonly kind: 'creaturesDontUntap'; readonly player: 'clashOpponent' }
+  /**
+   * "Put this creature and each creature it's blocking on top of their owners' libraries, then those players shuffle" (Gomazoa; CR 701.24, 509.1g): the permanent with the ability, if
+   * it is still that permanent on the battlefield, and every attacking creature it is declared as blocking, moved together into their owners' libraries; then each of those owners
+   * shuffles (an owner of a token too). With no block, only the permanent itself.
+   */
+  | { readonly kind: 'shuffleSelfAndBlocked' }
+  /**
    * CR 701.22 (Scry): look at the top `count` cards of the library, put any number of them on the
    * bottom in any order and the rest on top in any order. `player` is left out or `you`: the
    * controller of the effect scries (another player's scry is not supported, `docs/ROADMAP.md`).
@@ -9582,6 +9638,14 @@ export type Effect =
   | {
       readonly kind: 'castFree';
       /**
+       * "You may choose a creature card in your hand whose mana cost could be paid by some amount of, or all of, the mana you spent on {X}. If you do, you may cast that card face down
+       * as a 2/2 creature spell without paying its mana cost. If the creature that spell becomes as it resolves has not been turned face up and would assign or deal damage, be dealt
+       * damage, or become tapped, instead it's turned face up ..." (Illusionary Mask; CR 608.2g, 708.4, 614.1): the creature cards of the controller's hand whose mana cost could be paid
+       * with the mana spent to activate the ability (`rules/masked.ts`) are offered, and the one chosen is cast face down (face down by `mask`), with the replacement above on the permanent it becomes,
+       * whether or not the permanent that has the ability is still there. Only with `objects` a `choose` selector of the creature cards in the hand, and with no other rider.
+       */
+      readonly masked?: true;
+      /**
        * `target` (Horde of Notions, "You may play target Elemental card from your graveyard without paying its mana cost", CR 115.1, 608.2b, 608.2g): a target card of the controller's own
        * graveyard that is still there, as the same object, when this resolves; the question is about that one card, which is cast, or with `play` played if it is a land. Not with `max`,
        * `perOwner`, `player` or `remember`.
@@ -9877,8 +9941,17 @@ export type Effect =
    * library (fewer when it holds fewer; they stay in the library while chosen from). Each opponent still in the game, in turn order starting with the one after the controller, chooses
    * one card the `filter` matches that no earlier opponent chose (a card library filter: no zone, controller or owner); an opponent with no card left to choose chooses none. The chosen
    * cards go into the controller's hand and the rest to the bottom of the controller's library in a random order. With one card left to choose nothing is asked.
+   * `picker` `oneOpponent` (Murmurs from Beyond: "Reveal the top three cards of your library. An opponent chooses one of them. Put that card into your graveyard and the rest into your hand."):
+   * one opponent, the controller's choice with several (CR 608.2d), chooses one card; it goes to `chosenTo` and the others to `restTo`. The three fields come together.
    */
-  | { readonly kind: 'revealOpponentsChoose'; readonly count: Amount; readonly filter: ObjectFilter }
+  | {
+      readonly kind: 'revealOpponentsChoose';
+      readonly count: Amount;
+      readonly filter: ObjectFilter;
+      readonly picker?: 'oneOpponent';
+      readonly chosenTo?: 'graveyard';
+      readonly restTo?: 'hand';
+    }
   /**
    * "Put N cards from your hand on top of your library in any order" (Brainstorm's second half): the
    * controller chooses `count` cards from their hand (all of it when it holds fewer) and puts them on
@@ -12431,6 +12504,12 @@ export type Keyword =
    */
   | { readonly kind: 'soulshift'; readonly count: number }
   /**
+   * CR 702.59a (Recover): "Recover [cost]" means "When a creature is put into your graveyard from the battlefield, you may pay [cost]. If you do, return this card from your
+   * graveyard to your hand. Otherwise, exile this card." A triggered ability the engine writes when it derives the object's abilities (`rules/derive-keywords.ts`); it
+   * functions only while the card is in a graveyard. `cost` is mana without X. Printed only.
+   */
+  | { readonly kind: 'recover'; readonly cost: readonly Cost[] }
+  /**
    * CR 702.43a (Modular): "Modular N" means "This permanent enters with N +1/+1 counters on it" and "When this permanent is put into a graveyard from the battlefield, you may put a
    * +1/+1 counter on target artifact creature for each +1/+1 counter on this permanent." The static half is applied by `entersWithCounters` (`rules/enters.ts`), the triggered half
    * is written by `rules/derive-keywords.ts`; each instance works separately (CR 702.43b). `count` is N, a positive integer. Printed only.
@@ -12819,6 +12898,11 @@ export type Keyword =
        * "flip a coin" is), so as many coins are flipped as there are age counters; the controller flips them all or sacrifices the permanent. `cost` is then empty.
        */
       readonly flipCoin?: true;
+      /**
+       * "Cumulative upkeep—Put two cards from a single graveyard on the bottom of their owner's library." (Jötun Grunt, CR 702.24a): for each age counter the controller picks two cards
+       * of one graveyard (any player's, a different one each time if they like), all or none; the cards go to the bottom together once all are picked. `cost` is then empty.
+       */
+      readonly graveyardPairs?: true;
     }
   /**
    * CR 702.62a (Suspend, D-128): "Suspend N—[cost]". Three abilities the engine runs itself
@@ -16099,6 +16183,15 @@ export type StaticEffect =
       readonly kind: 'colorCostReduction';
       readonly spells: ObjectFilter;
       readonly colors: readonly Color[];
+    }
+  | {
+      /**
+       * "As an additional cost to cast creature spells, you may pay any amount of mana. If you do, that creature enters with that many additional +1/+1 counters on it." (Chorus of
+       * the Conclave; CR 118.8, 601.2b, 614.1c): a static ability of a permanent on the battlefield offering the optional cost to the spells of its controller that `spells`
+       * describes. `rules/cast-any-mana.ts`.
+       */
+      readonly kind: 'payAnyManaForCounters';
+      readonly spells: ObjectFilter;
     }
   /**
    * "As an additional cost to cast blue permanent spells, you may pay 2 life. Those spells cost {U} less to cast if you paid life this way. This effect reduces only the amount of blue mana

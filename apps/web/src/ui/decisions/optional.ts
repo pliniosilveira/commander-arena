@@ -682,6 +682,15 @@ export function optionalAsk(d: ConfirmOptionalDecision, index: Index, seatCount 
       cancellable: false,
     };
   }
+  if (d.purpose === 'repeatProcess') {
+    // CR 608.2c (Trade Secrets): "that opponent may repeat this process".
+    return {
+      prompt: `${d.sourceName}: repeat the process?`,
+      yes: 'Repeat it',
+      no: 'Stop',
+      cancellable: false,
+    };
+  }
   if (d.purpose === 'exileMore') {
     // D-662 (CR 701.13, 608.2d): "As many times as you choose, you may exile the top card of your library": asked again after each card, with what was exiled so far.
     const exiled = (d.exiled ?? []).flatMap((id) => {

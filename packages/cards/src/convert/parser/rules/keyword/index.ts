@@ -431,17 +431,17 @@ export const KEYWORD_LINE = defineRule<readonly IrKeyword[]>({
 });
 
 /**
- * `keyword.cycling`: "Cycling {2}" and "Cycling—Pay 2 life" with an optional final period (the dash
+ * `keyword.cycling`: "Cycling {2}", "Cycling—Pay 2 life" and "Cycling—Sacrifice a land" with an optional final period (the dash
  * form is an action, so it probably ends like a sentence in real text, as Kicker's and Flashback's
  * do; UNVERIFIED for Cycling, no card in the backlog has it) (CR 702.29a: "[Cost], Discard this card:
- * Draw a card", an activated ability that works only from the hand). The cost is a plain mana cost
- * or a payment of life, the two the engine pays for it; "Plainscycling {2}", "Basic landcycling" and
+ * Draw a card", an activated ability that works only from the hand). The cost is a plain mana cost,
+ * a payment of life or a sacrifice of a permanent, the three the engine pays for it; "Plainscycling {2}", "Basic landcycling" and
  * a cost of anything else are other keywords and stay unread.
  */
 export const KEYWORD_CYCLING = defineRule<readonly IrKeyword[]>({
   id: 'keyword.cycling',
   family: 'keyword',
-  leading: ['cycling', 'cycling—pay'],
+  leading: ['cycling', 'cycling—pay', 'cycling—sacrifice'],
   cites: ['CR 702.29a (Cycling)', 'CR 702.29 (Cycling)', 'CR 118.1 (Costs)'],
   examples: [
     'Cycling {2}',
@@ -451,6 +451,8 @@ export const KEYWORD_CYCLING = defineRule<readonly IrKeyword[]>({
     'Cycling {X}{1}{U}',
     'Cycling—Pay 2 life',
     'Cycling—Pay 2 life.',
+    // Edge of Autumn (CR 702.29a): a cost that is a sacrifice.
+    'Cycling—Sacrifice a land.',
     'cycling {3}',
   ],
   rejects: [
@@ -461,6 +463,7 @@ export const KEYWORD_CYCLING = defineRule<readonly IrKeyword[]>({
     'Cycling—Discard a card',
     'Cycling—Pay 0 life',
     'Cycling—Pay 2 life..',
+    'Cycling—Sacrifice',
     'Plainscycling {2}',
     'Cycling {2}, cycling {3}',
     'Cycling {2} and flying',
@@ -482,7 +485,7 @@ export const KEYWORD_CYCLING = defineRule<readonly IrKeyword[]>({
           map(
             sequence(
               literal('cycling—'),
-              family<IrCost>('cost', { only: ['cost.pay-life'] }),
+              family<IrCost>('cost', { only: ['cost.pay-life', 'cost.sacrifice'] }),
               optional(literal('.'), null),
             ),
             ([, cost]) => cost,

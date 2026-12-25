@@ -80,6 +80,7 @@ import { targetSpecsOf } from './legality';
 import { linkedExileX } from './linked-exile-x';
 import { isLoyaltyAbility } from './loyalty';
 import { payableSources } from './mana-engine';
+import { unmaskBeforeTap } from './masked';
 import {
   legalModeSets,
   type ModalText,
@@ -591,6 +592,7 @@ function tapChosen(
   }
   // CR 702.184a, 608.2h: the power each creature has as it is tapped, which the ability reads when it resolves ("equal to the tapped creature's power").
   let tappedPower = 0;
+  next = unmaskBeforeTap(next, chosen, events);
   for (const id of chosen) {
     const creature = next.objects[id];
     if (creature !== undefined) tappedPower += Math.max(0, derive(next, creature).power ?? 0);
@@ -820,6 +822,7 @@ function crewChosen(
     purpose: 'crew',
     automatic,
   });
+  next = unmaskBeforeTap(next, chosen, events);
   for (const id of chosen) {
     next = patchObject(next, id, { tapped: true });
     events.push({ kind: 'tapped', object: id, by: casting.seat });

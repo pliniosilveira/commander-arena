@@ -329,6 +329,13 @@ function copyObject(
       ...(stack.replicated === undefined ? {} : { replicated: stack.replicated }),
       // CR 702.47c, 707.10: the spliced text is part of the characteristics of the spell, so a copy of it does what the spliced cards say too (the cards stay in the caster's hand).
       ...(stack.spliced === undefined ? {} : { spliced: stack.spliced }),
+      // CR 118.8, 707.10 (Chorus of the Conclave): the mana paid for counters is an additional cost, so the copy has it and its permanent gets those counters.
+      ...(stack.anyManaPaid === undefined
+        ? {}
+        : {
+            anyManaPaid: stack.anyManaPaid,
+            entersWithCounters: { '+1/+1': stack.anyManaPaid },
+          }),
       // CR 702.175a, 707.10: whether the offspring cost was paid is copied with the spell.
       ...(stack.offspringPaid === true ? { offspringPaid: true as const } : {}),
       // CR 707.10: the reveal paid as an optional additional cost is copied; what the caster controlled as it was cast is not (a copy is not cast).
