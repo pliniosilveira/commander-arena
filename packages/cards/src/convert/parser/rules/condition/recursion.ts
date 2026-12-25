@@ -243,6 +243,8 @@ export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
     'it was a legendary spell',
     // Karametra's Blessing: a creature with an Aura attached to it, or an enchantment creature.
     "it's an enchanted creature or enchantment creature",
+    // Sigil Captain (CR 208.1): the power and toughness, with no article.
+    'that creature is 1/1',
   ],
   rejects: [
     "it's a card",
@@ -276,6 +278,9 @@ export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
     'that card was not all colors',
     'that card was all colors or multicolored',
     'that creature is',
+    'that creature is 1/1/1',
+    'that creature is +1/+1',
+    'that creature is 1/X',
     'it is legendary',
     'equipped creature is Vampire',
     'equipped creature is not a Vampire',
@@ -389,6 +394,15 @@ export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
           WHAT_IT_IS,
         )(ctx, lead.pos)
       : choice(
+          // Sigil Captain (CR 603.4, 208.1, 613.4): "if that creature is 1/1": exactly this power and toughness, as the creature is now (or last was).
+          map(
+            pattern(/(\d+)\/(\d+)(?![\p{L}\p{N}/+*-])/iu),
+            (m): IrFilter => ({
+              power: { cmp: 'equal', value: Number(m[1]) },
+              toughness: { cmp: 'equal', value: Number(m[2]) },
+              raw: m[0],
+            }),
+          ),
           map(
             pattern(/(legendary|snow)(?![\p{L}\p{N}])/iu),
             (m): IrFilter =>

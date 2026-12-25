@@ -716,6 +716,8 @@ export interface StackData {
    * one whose caster paid none. A copy of the spell has it too (CR 707.10), which makes no difference to it: only casting triggers Conspire.
    */
   readonly conspired?: number;
+  /** The generic mana paid as the optional additional cost of `payAnyManaForCounters` (CR 118.8, 601.2b), at least 1 when present. */
+  readonly anyManaPaid?: number;
   /** How many times the squad cost was paid (CR 702.157a), at least 1 when present; the permanent the spell becomes remembers it (`GameObject.squads`). */
   readonly squads?: number;
   /**
@@ -3073,9 +3075,10 @@ export type Instruction =
     }
   /**
    * "Put all creatures on the bottom of their owners' libraries" (`moveToZone.ownersArrange`, CR 401.4): after the moves, each owner of two or more of the cards the moves
-   * put into a library (`ResolutionContext.lastMoved`) arranges theirs on the bottom, an `arrange` of purpose `bottom` for each, in turn order. See rules/arrange.ts.
+   * put into a library (`ResolutionContext.lastMoved`) arranges theirs on the bottom, an `arrange` of purpose `bottom` for each, in turn order. With `position` `top` (Footbottom
+   * Feast) they went on top, and each owner orders them there with an `arrange` of purpose `reorder`. See rules/arrange.ts.
    */
-  | { readonly kind: 'arrangeMoved' }
+  | { readonly kind: 'arrangeMoved'; readonly position?: 'top' }
   /**
    * After "its owner puts it on their choice of the top or bottom of their library" (`ownerPutsOnLibrary`, CR 401.4): each owner of two or more of `cards` (the cards the effect moved, by
    * card, since a zone change gives a new object) that now sit together on top of, or at the bottom of, their library arranges each group in any order. See rules/owner-library-choice.ts.

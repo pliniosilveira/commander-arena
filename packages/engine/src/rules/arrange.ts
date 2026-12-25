@@ -81,7 +81,7 @@ export function runArrange(
   const library = getSeat(state, owner).library;
   // CR 401.4 (D-324): the cards to put on the bottom are named by the effect (they are not always the top of the library any more).
   const looked =
-    purpose === 'bottom'
+    purpose === 'bottom' || (purpose === 'reorder' && instruction.cards !== undefined)
       ? (instruction.cards ?? []).filter((id) => library.includes(id))
       : library.slice(
           0,
@@ -147,6 +147,7 @@ export function runArrange(
     return done(next, [{ kind: 'scried', seat, top: top.length, bottom: other.length }]);
   }
   if (purpose === 'reorder') {
+    // `rest` keeps its order: the cards arranged (`cards` named them after a move to the top) are exactly the top ones.
     return done(patchSeat(state, owner, { library: [...top, ...rest] }));
   }
   // CR 701.25a: keep the ones for the top in order, then move the others to the graveyard. They stay
@@ -236,7 +237,11 @@ function redraw(
  * into a library arranges theirs on the bottom, in turn order starting with the active player. The cards are already at the bottom of each library (below every other card), so
  * the arrangement only orders them, and no player is told the order (CR 401.4). A token that ceased to exist and a commander put into the command zone (CR 903.9b) are not in a library.
  */
-export function runArrangeMoved(state: GameState, res: ResolutionContext): StepOutcome {
+export function runArrangeMoved(
+  state: GameState,
+  res: ResolutionContext,
+  position: 'top' | 'bottom' = 'bottom',
+): StepOutcome {
   const moved = res.lastMoved ?? [];
   const queue: Instruction[] = [];
   for (const seat of seatsInOrder(state, state.turn.activeSeat)) {
@@ -246,7 +251,7 @@ export function runArrangeMoved(state: GameState, res: ResolutionContext): StepO
     if (cards.length >= 2) {
       queue.push({
         kind: 'arrange',
-        purpose: 'bottom',
+        purpose: position === 'top' ? 'reorder' : 'bottom',
         seat,
         count: cards.length,
         cards,

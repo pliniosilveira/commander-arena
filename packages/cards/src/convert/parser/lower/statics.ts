@@ -1098,6 +1098,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:cyclingCostReplacement'];
     case 'plotCostReduction':
       return ['static:plotCostReduction'];
+    case 'payAnyManaForCounters':
+      return ['static:payAnyManaForCounters'];
     case 'topCardHasPlotOfManaCost':
       return ['static:topCardHasPlotOfManaCost'];
     case 'plotFromTopOfLibrary':
@@ -3080,6 +3082,21 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     };
   }
   // "Plotting cards from your hand costs {2} less." (Doc Aurlock, Grizzled Genius, CR 702.170a).
+  if (first.kind === 'payAnyManaForCounters') {
+    // Chorus of the Conclave (CR 118.8, 601.2b): the optional cost for the creature spells of the controller.
+    if (more.length > 0 || statement.condition !== undefined || statement.also !== undefined) {
+      return failure(ability);
+    }
+    const blocked = missingFeatures(['ability:static', 'static:payAnyManaForCounters']);
+    if (blocked.length > 0) return failure(ability, blocked);
+    const spells = lowerFilter(statement.subject);
+    if (!spells.ok) return spells;
+    return {
+      ok: true,
+      value: [{ kind: 'static', static: { kind: 'payAnyManaForCounters', spells: spells.value } }],
+      rule: ability.rule,
+    };
+  }
   if (first.kind === 'plotCostReduction') {
     const { statement } = ability;
     if (more.length > 0 || statement.condition !== undefined || statement.also !== undefined) {
@@ -3603,6 +3620,7 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:costIncrease',
   'static:abilityCostIncrease',
   'static:plotCostReduction',
+  'static:payAnyManaForCounters',
   'static:topCardHasPlotOfManaCost',
   'static:plotFromTopOfLibrary',
   'static:firstForetellFree',

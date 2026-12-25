@@ -49,6 +49,7 @@ export function striveTargetCap(
     ...splicedRequest(stack),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
     ...(stack.squads === undefined ? {} : { squads: stack.squads }),
+    ...(stack.anyManaPaid === undefined ? {} : { anyMana: stack.anyManaPaid }),
     x: stack.x ?? 0,
   };
   let most = 0;

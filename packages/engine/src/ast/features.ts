@@ -3235,6 +3235,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'colorCostReduction',
     // The Defiler cycle (CR 118.8, 601.2b, 601.2f): "As an additional cost to cast blue permanent spells, you may pay 2 life. Those spells cost {U} less to cast if you paid life this way."
     'payLifeColorReduction',
+    // Chorus of the Conclave (CR 118.8, 601.2b): "you may pay any amount of mana" for +1/+1 counters.
+    'payAnyManaForCounters',
     // CR 606.3: "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once."
     'loyaltyActivationLimit',
     // CR 702.142a, 602.5b (Birgi, God of Storytelling): "Creatures you control can boast twice during each of your turns rather than once."
@@ -5706,6 +5708,8 @@ export const STATIC_KINDS = [
   'colorCostReduction',
   /** "As an additional cost to cast blue permanent spells, you may pay 2 life. Those spells cost {U} less to cast if you paid life this way." (the Defiler cycle, CR 118.8, 601.2b, 601.2f): the engine's `payLifeColorReduction`. */
   'payLifeColorReduction',
+  /** "As an additional cost to cast creature spells, you may pay any amount of mana. If you do, that creature enters with that many additional +1/+1 counters on it." (Chorus of the Conclave, CR 118.8, 601.2b, 614.1c): the engine's `payAnyManaForCounters`. */
+  'payAnyManaForCounters',
   /** "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once" (CR 606.3): the engine's `loyaltyActivationLimit`. */
   'loyaltyActivationLimit',
   /** "Creatures you control can boast twice during each of your turns rather than once" (CR 702.142a, 602.5b, Birgi, God of Storytelling): the engine's `boastActivationLimit`. */

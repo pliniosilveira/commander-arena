@@ -1833,6 +1833,24 @@ const PUT_LIBRARY: Lowering<IrClause, Effects> = {
         ownersArrange: true,
       }));
     }
+    // "Put any number of target creature cards from your graveyard on top of your library" (CR 401.4): their owner orders the cards that reach the top, when more than one can.
+    const moving = operand(clause, 'objects');
+    if (
+      position === 'top' &&
+      moving?.kind === 'noun' &&
+      moving.det === 'target' &&
+      (moving.anyNumber === true || (moving.count?.kind === 'number' && moving.count.value > 1))
+    ) {
+      const blocked = missingFeatures(['ability:moveOwnersArrange']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      return eachObject(clause, ctx, (objects) => ({
+        kind: 'moveToZone',
+        objects,
+        to: 'library',
+        position,
+        ownersArrange: true,
+      }));
+    }
     // "Put it into its owner's library third from the top" (stage P30, D-135, CR 401.7): "it" may be the card the permanent became.
     return eachObject(
       clause,

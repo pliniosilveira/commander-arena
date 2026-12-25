@@ -30,6 +30,7 @@ import { protectorChosenEvent, setProtector } from './rules/battle-protector';
 import { coversCardTypes, onePerCardType } from './rules/card-types-choice';
 import { acceptCascade, declineCascade } from './rules/cascade-cast';
 import {
+  answerAnyManaChoice,
   answerBuyback,
   answerCastAdditionalExile,
   answerCastBehold,
@@ -1817,6 +1818,8 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
       if (d.purpose === 'replicate') return answerReplicas(state, action.value);
       // CR 702.157a: the count of Squad is asked the same way.
       if (d.purpose === 'squad') return answerSquads(state, action.value);
+      // CR 118.8, 601.2b (Chorus of the Conclave): the mana paid for counters.
+      if (d.purpose === 'anyMana') return answerAnyManaChoice(state, action.value);
       // CR 118.8, 601.2f: how many counters to remove to lower the cost of the spell.
       if (d.purpose === 'removeCountersReduction') {
         return answerRemoveCountersChoice(state, action.value);

@@ -7393,8 +7393,9 @@ export type Effect =
       /**
        * "Put all creatures on the bottom of their owners' libraries" (CR 401.4, 108.3, 400.3): each owner of two or more of the cards that reach the bottom of their library arranges
        * them there in an order they choose and do not reveal (an `arrangeCards` decision of purpose `bottom`, the owners asked in turn order, CR 101.4). A token ceases to exist
-       * (CR 111.7) and a commander its owner puts into the command zone (CR 903.9b) is not among them. Only with `to` `library`, `position` `bottom`, a selector that is no
-       * `choose`, and without `random`.
+       * (CR 111.7) and a commander its owner puts into the command zone (CR 903.9b) is not among them. With `position` `top` ("put any number of target creature cards from your graveyard on
+       * top of your library", CR 401.4) each owner orders the cards that went on top, a `reorder` of those cards. Only with `to` `library`, a `position` of `top` or `bottom`, a selector
+       * that is no `choose`, and without `random`.
        */
       readonly ownersArrange?: true;
       readonly tapped?: boolean;
@@ -16182,6 +16183,15 @@ export type StaticEffect =
       readonly kind: 'colorCostReduction';
       readonly spells: ObjectFilter;
       readonly colors: readonly Color[];
+    }
+  | {
+      /**
+       * "As an additional cost to cast creature spells, you may pay any amount of mana. If you do, that creature enters with that many additional +1/+1 counters on it." (Chorus of
+       * the Conclave; CR 118.8, 601.2b, 614.1c): a static ability of a permanent on the battlefield offering the optional cost to the spells of its controller that `spells`
+       * describes. `rules/cast-any-mana.ts`.
+       */
+      readonly kind: 'payAnyManaForCounters';
+      readonly spells: ObjectFilter;
     }
   /**
    * "As an additional cost to cast blue permanent spells, you may pay 2 life. Those spells cost {U} less to cast if you paid life this way. This effect reduces only the amount of blue mana

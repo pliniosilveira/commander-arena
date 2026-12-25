@@ -120,7 +120,12 @@ const PUT_LIBRARY: Parser<Put> = choice(
     sequence(
       literal('put '),
       operands(
-        [...GRAVEYARD_OPERANDS, 'noun.target-nonmatching-graveyard-card'],
+        [
+          ...GRAVEYARD_OPERANDS,
+          // Footbottom Feast (CR 401.4): any number of the cards of your graveyard.
+          'noun.any-number-target-graveyard-cards',
+          'noun.target-nonmatching-graveyard-card',
+        ],
         RULE,
         OWN_GRAVEYARD_ONLY,
       ),
@@ -189,6 +194,8 @@ export const EFFECT_PUT_LIBRARY = defineRule<Clauses>({
     // Reality Scramble (CR 108.3): a permanent you own goes to your library, as its owner's.
     'put target permanent you own on the bottom of your library',
     'put target creature you own on the bottom of your library',
+    // Footbottom Feast (CR 401.4): any number of cards, their owner orders them on top.
+    'put any number of target creature cards from your graveyard on top of your library',
   ],
   rejects: [
     'put target permanent you own on top of your library',

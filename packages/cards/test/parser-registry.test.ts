@@ -671,6 +671,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.bare-land-type-you-control': permanent((e) => `Enchant ${e}`),
   // "Its controller": the pronoun needs a target before it (CR 109.4).
   'noun.its-controller': spell((e) => `Destroy target creature. ${cap(e)} gains 4 life.`),
+  'noun.its-controller-or-that-player': spell(
+    (e) => `~ deals 1 damage to any target. ${cap(e)} creates a 1/1 green Squirrel creature token.`,
+  ),
   // Issue 279 (Curse of the Swine).
   'noun.each-exiled-controller': spell(
     (e) => `Exile X target creatures. ${cap(e)} creates a 2/2 green Boar creature token.`,
@@ -1947,6 +1950,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.foretell-action-boost': asIs,
   // The Defiler cycle (CR 118.8, 601.2b, 601.2f).
   'static.pay-life-color-reduction': asIs,
+  'static.pay-any-mana-counters': asIs,
   // The Foretold Soldier (CR 702.143d): "it" is the permanent with the ability.
   'effect.exile-it-foretold': permanent((e) => `Whenever ~ deals damage, ${e}.`),
   'amount.for-each-card-type': spell((e) => `Target creature gets +1/+1 until end of turn ${e}.`),
@@ -3657,6 +3661,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Avengers Assemble deck (mana costs): the cost conditions of Avenge and Heroic Return, and the counters of the Hero a spell returns.
   'condition.player-attacked-you-last-turn': permanent((e) => `~ costs {2} less to cast if ${e}.`),
   'condition.creature-attacking-you': permanent((e) => `~ costs {2} less to cast if ${e}.`),
+  'condition.color-creature-attacking': permanent(
+    (e) => `If ${e}, you may pay {B} rather than pay ~'s mana cost.`,
+  ),
   // Doom Prevails deck, group exileplay (Helmut Zemo, Superior Foes of Spider-Man).
   'condition.if-you-cast-this-way': permanent(
     (e) =>

@@ -764,7 +764,8 @@ export function runInstruction(
   }
   if (instruction.kind === 'discard') return runDiscard(state, res, instruction);
   if (instruction.kind === 'arrange') return runArrange(state, res, instruction);
-  if (instruction.kind === 'arrangeMoved') return runArrangeMoved(state, res);
+  if (instruction.kind === 'arrangeMoved')
+    return runArrangeMoved(state, res, instruction.position ?? 'bottom');
   if (instruction.kind === 'arrangeOwnerPlaced')
     return runArrangeOwnerPlaced(state, instruction.cards);
   if (instruction.kind === 'drawUpTo') return runDrawUpTo(state, res, instruction);
@@ -2882,7 +2883,8 @@ function runEffect(
       );
       // CR 401.4 ("on the bottom of their owners' libraries"): once the cards are there, each owner of two or more of them arranges theirs (rules/arrange.ts).
       if (effect.ownersArrange === true && effect.to === 'library') {
-        return moving(together.state, [...together.instructions, { kind: 'arrangeMoved' }]);
+        const top = effect.position === 'top' ? { position: 'top' as const } : {};
+        return moving(together.state, [...together.instructions, { kind: 'arrangeMoved', ...top }]);
       }
       return moving(together.state, together.instructions);
     }

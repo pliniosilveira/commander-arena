@@ -408,6 +408,8 @@ export interface CostRequest {
    * (`StackData.spliced`); none for a card that is not on the stack yet (the splice question is asked with them set).
    */
   readonly splices?: readonly CardId[];
+  /** The generic mana paid for counters (`payAnyManaForCounters`): left out, what the spell on the stack says (`StackData.anyManaPaid`). */
+  readonly anyMana?: number;
   /** How many times the squad cost is paid (CR 702.157a): left out, what the spell on the stack says (`StackData.squads`); 0 for a card that is not on the stack yet. */
   readonly squads?: number;
   /** Whether the buyback cost is paid (CR 702.27a): left out, what the spell on the stack says (`StackData.boughtBack`); false for a card that is not on the stack yet. */
@@ -755,6 +757,9 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   for (const card of request.splices ?? spell.stack?.spliced ?? []) {
     symbols.push(...manaSymbolsOf(spliceCostOf(definitionOf(state, card).faces[0] ?? null) ?? []));
   }
+  // Chorus of the Conclave (CR 118.8, 601.2f): the mana paid for counters is an additional cost of generic mana.
+  const anyMana = request.anyMana ?? spell.stack?.anyManaPaid ?? 0;
+  if (anyMana > 0) symbols.push(String(anyMana));
   // CR 702.157a: a squad cost is an additional cost, paid once for each time the caster chose (mana only).
   const squad = squadCostOf(face);
   const squads = request.squads ?? spell.stack?.squads ?? 0;

@@ -184,6 +184,8 @@ export interface IrNoun extends IrNode {
     | 'amassedArmy' // "the amassed Army", "the Army you amassed" (CR 701.47a, 701.47b): the Army the amass just before it chose (the engine's `moved`)
     | 'thisCard'; // "this card" (stage P33, D-150, CR 400.7): the card of the ability's source, wherever it is (an Aura in the graveyard)
   readonly filter: IrFilter;
+  /** "That permanent's controller or that player" (Acorn Catapult, CR 608.2h): `controllerOf` of a target that may be a player, which then stands for that player itself. */
+  readonly orThatPlayer?: true;
   /** "up to two", "X", "one or more"; for `target`, how many targets the phrase takes. */
   readonly count?: IrAmount;
   /** `eachPlayerControllingMore`, "at least two more lands than you": the excess each player needs. */
@@ -3264,6 +3266,8 @@ export type IrStaticEffect =
     }
   // "The first activated ability you activate during your turn that targets a creature you control costs {2} less to activate." (Limit Break deck, Professor Hojo, CR 601.2f, 602.2b)
   | { readonly kind: 'firstTargetingAbilityCostReduction'; readonly amount: number }
+  /** "As an additional cost to cast creature spells, you may pay any amount of mana. If you do, that creature enters with that many additional +1/+1 counters on it." (Chorus of the Conclave, CR 118.8): the statement's subject is the spells; the engine's `payAnyManaForCounters`. */
+  | { readonly kind: 'payAnyManaForCounters' }
   /** "Plotting cards from your hand costs {2} less." (Doc Aurlock, Grizzled Genius, CR 702.170a): the engine's `plotCostReduction`, generic mana only. */
   | { readonly kind: 'plotCostReduction'; readonly amount: number }
   /** "The top card of your library has plot. The plot cost is equal to its mana cost." and "You may plot nonland cards from the top of your library." (Fblthp, Lost on the Range, CR 702.170a, 702.170f). */

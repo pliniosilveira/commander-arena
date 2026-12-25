@@ -45,6 +45,7 @@ export function toWaterbend(state: GameState, events: GameEvent[], after: AfterW
     ...splicedRequest(stack),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
     ...(stack.squads === undefined ? {} : { squads: stack.squads }),
+    ...(stack.anyManaPaid === undefined ? {} : { anyMana: stack.anyManaPaid }),
     ...(stack.boughtBack === true ? { bought: true } : {}),
     ...(stack.offspringPaid === true ? { offspring: true } : {}),
     waterbent: true,
