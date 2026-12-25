@@ -67,6 +67,6 @@ test("lists the legal actions, and checks the reported move and this tree's move
   expect(text).toMatch(/^reported: /m);
   expect(text).toMatch(/^this tree now: /m);
   expect(
-    text.match(/play that only cost something: (pass|fine|self-harm|undecided)/g),
+    text.match(/play that did nothing for the agent: (pass|fine|self-harm|wasted|undecided)/g),
   ).toHaveLength(2);
 }, 180_000);
