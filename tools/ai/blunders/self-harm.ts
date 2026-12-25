@@ -27,18 +27,19 @@ import { DEFAULT_STEPS, type Decide } from './detectors.ts';
 export interface HarmFinding {
   /**
    * pass: the agent did nothing. fine: the play changed something besides costing the agent. self-harm: it only cost
-   * the agent. undecided: the play could not be carried through.
+   * the agent. wasted (`wasted-play.ts`): the turn ended the same without it. undecided: the play could not be
+   * carried through.
    */
-  readonly kind: 'pass' | 'fine' | 'self-harm' | 'undecided';
+  readonly kind: 'pass' | 'fine' | 'self-harm' | 'wasted' | 'undecided';
   /** For 'self-harm': what the agent lost, in words. */
   readonly lost?: readonly string[];
 }
 
 /** The answers of the agent in one play before the detector gives up. */
-const MAX_PLAY_ACTIONS = 80;
+export const MAX_PLAY_ACTIONS = 80;
 
 /** A mana ability (CR 605): it uses no stack, and the play it pays for is what is judged. */
-const isMana = (action: Action): boolean => action.kind === 'activateAbility';
+export const isMana = (action: Action): boolean => action.kind === 'activateAbility';
 
 /** The position once the agent's play has resolved: the stack is empty and the agent would act again. */
 async function carryOut(
@@ -86,7 +87,17 @@ function permanent(o: GameObject | undefined): string {
 function world(state: GameState, me: SeatId, mine: ReadonlySet<ObjectId>): string {
   const others = state.seats
     .filter((s) => s.id !== me)
-    .map((s) => [s.id, s.life, s.poison, s.hand, s.library, s.graveyard, s.command, s.hasLost]);
+    .map((s) => [
+      s.id,
+      s.life,
+      s.poison,
+      // By card, not by object: a card that moves is a new object (CR 400.7), and two lines of play number them differently.
+      cardsOf(state, s.hand),
+      cardsOf(state, s.library),
+      cardsOf(state, s.graveyard),
+      cardsOf(state, s.command),
+      s.hasLost,
+    ]);
   const theirs = state.battlefield
     .filter((id) => !mine.has(id))
     .map((id) => {
@@ -129,7 +140,7 @@ function world(state: GameState, me: SeatId, mine: ReadonlySet<ObjectId>): strin
 }
 
 /** Did the play only cost the agent? `before` is the position of the play, `after` the one once it resolved. */
-function onlyCost(before: GameState, after: GameState, me: SeatId): string[] | null {
+export function onlyCost(before: GameState, after: GameState, me: SeatId): string[] | null {
   const view = getView(before, me);
   const mine = new Set(view.battlefield.filter((o) => o.controller === me).map((o) => o.id));
   const mineAfter = new Set(

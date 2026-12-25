@@ -23,6 +23,8 @@
 //                    when it stays home
 //   only cost        a spell, ability or land play after which the agent has lost a card, a permanent or life and
 //                    nothing else in the game changed (tools/ai/blunders/self-harm.ts)
+//   wasted play      a spell, ability or land play without which the turn ends the same, apart from what it cost
+//                    (tools/ai/blunders/wasted-play.ts)
 //   lost for nothing an attacker is removed by blockers with nothing else to block, and the combat ends as if it had
 //                    stayed home (tools/ai/blunders/wasted.ts)
 // All are proven by playing the combat through the engine, on the board as it stands (no spell or ability by anyone),

@@ -6,7 +6,7 @@
 // (tools/ai/blunders/) about two answers to it: the move the report is about, followed by the AI seat's own
 // recorded actions for as long as the engine accepts them, and the move this tree's HeuristicAgent makes there now.
 //   an attack declaration: a win missed, a suicidal attack, an attacker lost for nothing;
-//   a play at priority (a spell, an ability, a land): a play that only cost something.
+//   a play at priority (a spell, an ability, a land): a play that only cost something, or was wasted by the end of the turn.
 // Nothing is played out to a result and no evaluator is read: a verdict is a line of play the engine carried
 // through, or "undecided". Any other kind of decision (a target, a mode, a block) has no detector: the coach
 // judges it by the cards and the rules and writes the position as a blunder-suite test.
@@ -107,7 +107,7 @@ if (kind === 'declareAttackers') {
     const row = await judgePlayWith({ ...position, kind: 'play' }, decide(), steps);
     lines.push(
       `${label}: ${row.summary}`,
-      `  play that only cost something: ${row.harm}`,
+      `  play that did nothing for the agent: ${row.harm}`,
       ...(row.proof === undefined ? [] : [`  proof: ${row.proof}`]),
     );
   }

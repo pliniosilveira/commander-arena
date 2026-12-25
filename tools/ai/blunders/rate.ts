@@ -27,8 +27,9 @@ import {
   type SuicideFinding,
   suicidalAttack,
 } from './detectors.ts';
-import { type HarmFinding, selfHarm } from './self-harm.ts';
+import type { HarmFinding } from './self-harm.ts';
 import { type WasteFinding, wastedAttack } from './wasted.ts';
+import { wastedPlay } from './wasted-play.ts';
 
 /**
  * One decision of a game. 'attack': a seat about to declare its own attackers, with at least one creature that can
@@ -302,7 +303,7 @@ export async function judgePlayWith(
 ): Promise<PlayRow> {
   const { state, seat } = position;
   try {
-    const found = await selfHarm(state, seat, decide, steps);
+    const found = await wastedPlay(state, seat, decide, steps);
     const summary =
       found.played === null ? 'no play' : summarizeAction(getView(state, seat), found.played);
     return {
@@ -323,10 +324,14 @@ export function formatPlays(
   const count = (rows: readonly PlayRow[], ...kinds: string[]) =>
     rows.filter((r) => kinds.includes(r.harm)).length;
   const lines: [string, number[]][] = [
-    ['Play that only cost something', []],
-    ['  positions where it made a play', rowsByAgent.map((r) => count(r, 'fine', 'self-harm'))],
+    ['Play that did nothing for the agent', []],
+    [
+      '  positions where it made a play',
+      rowsByAgent.map((r) => count(r, 'fine', 'self-harm', 'wasted', 'undecided')),
+    ],
     ['  ONLY COST SOMETHING', rowsByAgent.map((r) => count(r, 'self-harm'))],
-    ['  undecided (not carried through)', rowsByAgent.map((r) => count(r, 'undecided'))],
+    ['  WASTED BY THE END OF THE TURN', rowsByAgent.map((r) => count(r, 'wasted'))],
+    ['  undecided (an opponent had a choice)', rowsByAgent.map((r) => count(r, 'undecided'))],
     ['  agent errors', rowsByAgent.map((r) => count(r, 'error'))],
   ];
   const width = Math.max(...lines.map(([name]) => name.length)) + 2;
@@ -348,7 +353,7 @@ export function formatPlayCases(
   const blocks: string[] = [];
   for (const [i, position] of positions.entries()) {
     const rows = rowsByAgent.map((r) => r[i]);
-    if (!rows.some((r) => r?.harm === 'self-harm')) continue;
+    if (!rows.some((r) => r?.harm === 'self-harm' || r?.harm === 'wasted')) continue;
     blocks.push(
       [
         `${position.label}, seat ${position.seat}`,
