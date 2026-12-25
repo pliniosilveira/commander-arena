@@ -242,6 +242,7 @@ import { FLAMESHAPE_EFFECT_RULES } from './flameshape';
 import { FLASH_PERMISSION_EFFECT_RULES } from './flash-permission';
 import { FLEET_E_EFFECT_RULES } from './fleet-e';
 import { FLICKER_RULES } from './flicker';
+import { FLICKERFORM_EFFECT_RULES } from './flickerform';
 import { FLINT_RIDER_EFFECT_RULES } from './flint-riders';
 import { FLORIAN_EFFECT_RULES } from './florian';
 import { FOOD_D_EFFECT_RULES } from './food-d';
@@ -2545,6 +2546,7 @@ export const EFFECT_RULES = [
   // the plain exchange rule, and is tried first.
   ...EXCHANGE_SPELL_EFFECT_RULES,
   ...GALADRIEL_G3_EFFECT_RULES,
+  ...FLICKERFORM_EFFECT_RULES,
   ...FAE_DOMINION_EFFECT_RULES,
   // Emet-Selch deck (issue 1101): "counter the chosen spell unless its controller pays {1} for each card in your graveyard".
   ...EMET_SELCH_EFFECT_RULES,

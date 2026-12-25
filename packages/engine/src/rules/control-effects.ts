@@ -15,9 +15,15 @@ import type { Effect, ObjectSelector } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { allocateTimestamp, patchObject } from '../state/ops';
-import type { ChosenTarget, ContinuousEffect, EffectEnd, GameState } from '../state/types';
+import type {
+  ChosenTarget,
+  ContinuousEffect,
+  EffectEnd,
+  GameObject,
+  GameState,
+} from '../state/types';
 import { removeAttackedFromCombat, removeFromCombat } from './combat-removal';
-import { controllerOf } from './control';
+import { controlledSince, controllerOf } from './control';
 import { isFaceDown } from './face-down';
 import { allowHideawayLook } from './hideaway-look';
 import { apnapOrder, resolveObjects, resolvePlayers, type SelectContext } from './select';
@@ -32,6 +38,7 @@ export function endOf(
     | 'forAsLongAsThisRemains'
     | 'forAsLongAsThisRemainsTapped',
   ctx: SelectContext,
+  andTapped = false,
 ): EffectEnd | null {
   switch (duration) {
     case 'untilEndOfTurn':
@@ -56,6 +63,8 @@ export function endOf(
       // CR 611.2b (Immovable Rod): over before it begins when the permanent is not on the battlefield and tapped now.
       const source = ctx.source === null ? undefined : state.objects[ctx.source];
       if (source === undefined || source.zone !== 'battlefield' || !source.tapped) return null;
+      // CR 611.2b: it stopped being tapped since this was put on the stack, so the duration ended before the effect began.
+      if (untappedSince(source, ctx)) return null;
       return { kind: 'whileTapped', source: source.id };
     }
     case 'forAsLongAsYouControlThis': {
@@ -68,13 +77,28 @@ export function endOf(
       ) {
         return null;
       }
-      return { kind: 'whileControlling', seat: ctx.controller, source: source.id };
+      // CR 611.2b: control was lost, or the permanent untapped, since this was put on the stack: the duration ended before the effect began.
+      if (ctx.resolvingSince !== undefined && controlledSince(state, source) > ctx.resolvingSince) {
+        return null;
+      }
+      if (andTapped && (!source.tapped || untappedSince(source, ctx))) return null;
+      return {
+        kind: 'whileControlling',
+        seat: ctx.controller,
+        source: source.id,
+        ...(andTapped ? { tapped: true as const } : {}),
+      };
     }
     default: {
       const unreachable: never = duration;
       return unreachable;
     }
   }
+}
+
+/** Whether `source` untapped since the spell or ability that is resolving was put on the stack (CR 611.2b). */
+function untappedSince(source: GameObject, ctx: SelectContext): boolean {
+  return ctx.resolvingSince !== undefined && (source.untappedAt ?? 0) > ctx.resolvingSince;
 }
 
 /** The events and state changes of permanents whose controller is not who it was (`before`): the event, the combat they leave. */
@@ -156,7 +180,7 @@ export function runGainControl(
     (id) => state.objects[id]?.zone === 'battlefield',
   );
   if (affected.length === 0) return done(state);
-  const until = endOf(state, node.duration, ctx);
+  const until = endOf(state, node.duration, ctx, node.whileTapped === true);
   if (until === null) return done(state);
   const player =
     node.player === undefined ? [ctx.controller] : resolvePlayers(state, node.player, ctx, targets);
@@ -467,7 +491,8 @@ export function endLostControlEffects(
     return (
       source === undefined ||
       source.zone !== 'battlefield' ||
-      controllerOf(state, source) !== e.until.seat
+      controllerOf(state, source) !== e.until.seat ||
+      (e.until.tapped === true && !source.tapped)
     );
   };
   if (!state.continuousEffects.some(lost)) return null;

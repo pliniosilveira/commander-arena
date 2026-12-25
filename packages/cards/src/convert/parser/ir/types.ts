@@ -1270,6 +1270,8 @@ export interface IrDuration extends IrNode {
     | 'untilYouExileAnotherWithSelf'
     // "for as long as you control ~" (stage P42, D-190, CR 611.2b): the control an effect gave ends as the permanent with the ability leaves or changes controller
     | 'whileYouControlSelf'
+    // "for as long as you control ~ and ~ remains tapped" (CR 611.2b): as above, also ending as the permanent untaps
+    | 'whileYouControlSelfAndTapped'
     // "for as long as ~ remains on the battlefield" (stage P50, D-207, CR 611.2b): the effect of an ability of a permanent ends as that permanent leaves
     | 'whileSelfRemains'
     // "for as long as ~ remains tapped" (Immovable Rod, CR 611.2b): the effect of an ability of a permanent ends as that permanent untaps or leaves

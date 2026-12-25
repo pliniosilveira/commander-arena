@@ -421,6 +421,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exchangeControlOfSpell',
     // Shifting Grift (CR 701.12a, 115.3): "Exchange control of two target creatures" (`exchangeControl` without `second`: one target slot of two).
     'exchangeControlOfTwoTargets',
+    // Rubinia Soulsinger (CR 611.2b): `gainControl.whileTapped`, "for as long as you control ~ and ~ remains tapped".
+    'gainControlWhileTapped',
     // "Reveal the top X cards of your library. Put all land cards from among them onto the battlefield tapped" (`lookAtTop` with `take.all`, CR 701.20).
     'lookTakeAll',
     // "Reveal the top X cards of your library. You may put any number of permanent cards with mana value X or less from among them onto the battlefield" (`lookAtTop` with `take.any`, CR 701.20, 202.3).
@@ -779,6 +781,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exchangeControl',
     // "You and that opponent each gain control of all creatures the other controls until end of turn" (CR 701.12a, 613.1b).
     'exchangeControlOfAll',
+    'flickerWithAuras',
     // Exchange of Words (CR 612.5, 613.1c): "exchange the text boxes of those creatures" (`exchangeTextBoxes`, layer 3).
     'exchangeTextBoxes',
     // Space Beleren: "Creatures in each sector can be blocked this turn only by creatures in the same sector" (`blockSameSector`).
@@ -4032,6 +4035,8 @@ export const ABILITY_FEATURES = [
   'exchangeControlOfSpell',
   /** "Exchange control of two target creatures" (CR 701.12a, 115.3): the engine's `exchangeControl` without `second`, the two targets of one slot as the two sides. */
   'exchangeControlOfTwoTargets',
+  /** "Gain control of target creature for as long as you control ~ and ~ remains tapped" (CR 611.2b): `gainControl.whileTapped`. */
+  'gainControlWhileTapped',
   /** "Put all land cards from among them onto the battlefield tapped" (CR 701.20, 608.2c): the engine's `lookAtTop` with `take.all`, no question. */
   'lookTakeAll',
   /** "You may put any number of permanent cards with mana value X or less from among them onto the battlefield" (CR 701.20, 202.3): the engine's `lookAtTop` with `take.any`. */
@@ -6145,6 +6150,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   copyEntersUntilFaceDown: true,
   exchangeControlOfSpell: true,
   exchangeControlOfTwoTargets: true,
+  gainControlWhileTapped: true,
   lookTakeAll: true,
   lookTakeAny: true,
   lookTakePayLife: true,
@@ -6353,6 +6359,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   gainControl: true,
   exchangeControl: true,
   exchangeControlOfAll: true,
+  flickerWithAuras: true,
   exchangeTextBoxes: true,
   blockSameSector: true,
   returnControlToOwners: true,
