@@ -2919,6 +2919,9 @@ export function checkRef(
         issue(out, path, "'createdWithThis' is only valid in abilities of a permanent");
       }
       if (expect === 'player') issue(out, path, "'createdWithThis' is a permanent, not a player");
+      if (ref.otherThanMoved !== undefined && ref.otherThanMoved !== true) {
+        issue(out, `${path}.otherThanMoved`, 'otherThanMoved is true when present');
+      }
       break;
     case 'linkedExile':
       // D-145: "the exiled card" of a linked ability: the permanent's own, so an ability's (the face needs the ability that exiles it).

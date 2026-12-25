@@ -73,6 +73,8 @@ export const INVARIANT_TYPES: ReadonlySet<string> = new Set([
   // Stage P31 (D-140): verified against real Oracle text, Myr Battlesphere's "tap X untapped Myr you control" (golden corpus).
   'Myr',
   'Nephilim',
+  // Verified against real Oracle text, Godo's "all Samurai you control" (golden corpus).
+  'Samurai',
   'Sheep',
   'Thalakos',
   'Treefolk',

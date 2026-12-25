@@ -118,9 +118,28 @@ const EXILE_CREATED_TOKENS_AT_END_STEP: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Exile all other tokens created with ~" (Faerie Artisans, CR 607.2a, 608.2c), after the instruction that made one: the permanent's linked tokens but the new ones. With no token made
+ * before it, "other" means nothing, and the sentence is not lowered.
+ */
+const EXILE_OTHER_CREATED_TOKENS: Lowering<IrClause, Effects> = {
+  head: 'exileOtherCreatedTokens',
+  id: 'lower.exile-other-created-tokens',
+  needs: ['effect:exile', 'selector:createdWithThis', 'selector:createdWithThisOtherThanMoved'],
+  lower(clause, ctx) {
+    if (!ctx.tokensMade) return failure(clause);
+    return {
+      ok: true,
+      value: [{ kind: 'exile', objects: { kind: 'createdWithThis', otherThanMoved: true } }],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const AHOY_G3_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   LOOK_HAND_PUT_ATTACKING,
   RETURN_AT_END_STEP,
   RETURN_SELF_AT_END_STEP,
   EXILE_CREATED_TOKENS_AT_END_STEP,
+  EXILE_OTHER_CREATED_TOKENS,
 ];

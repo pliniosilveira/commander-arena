@@ -161,6 +161,38 @@ export const EFFECT_RETURN_SELF_AT_END_STEP = defineRule<Clauses>({
 });
 
 /**
+ * `effect.exile-other-created-tokens`: "exile all other tokens created with ~" (Faerie Artisans, CR 607.2a, 608.2c): the tokens the permanent's linked ability made, but not those the
+ * instruction before just made. The engine's `exile` of `createdWithThis` with `otherThanMoved`; the lowering wants a token made just before. Not read: a delay, another zone, more text.
+ */
+export const EFFECT_EXILE_OTHER_CREATED_TOKENS = defineRule<Clauses>({
+  id: 'effect.exile-other-created-tokens',
+  family: 'effect',
+  leading: ['exile'],
+  cites: ['CR 607.2a (Linked Abilities)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: ['exile all other tokens created with ~', 'Exile all other tokens created with it'],
+  rejects: [
+    'exile all tokens created with ~',
+    'exile all other tokens',
+    'exile all other creature tokens created with ~',
+    'exile all other tokens created with that creature',
+    'exile all other tokens created with ~ at the beginning of the next end step',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.exile-other-created-tokens';
+    const r = spanned(
+      pattern(new RegExp(`exile all other tokens created with (?:it|~)${BOUNDARY}`, 'iu')),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    if (!endsSentence(ctx, r.pos)) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: [makeClause(id, 'exileOtherCreatedTokens', {}, r.value.span)],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `effect.exile-created-tokens-at-end-step`: "exile all tokens created with it at the beginning of the next end step." (Arcane Artisan, CR 603.7, 607.2a, 400.7: a delayed triggered
  * ability that exiles the tokens the permanent created with its linked ability, found as it resolves, also those made after the permanent left). The engine's `delayedTrigger` at the
  * end step of each turn, whose effect exiles `createdWithThis`; "it" is the permanent the ability belongs to, which the face links to the effect that makes the tokens. Not read:
@@ -214,4 +246,5 @@ export const AHOY_G3_EFFECT_RULES = [
   quietly(EFFECT_RETURN_THAT_CREATURE_AT_END_STEP),
   quietly(EFFECT_RETURN_SELF_AT_END_STEP),
   quietly(EFFECT_EXILE_CREATED_TOKENS_AT_END_STEP),
+  quietly(EFFECT_EXILE_OTHER_CREATED_TOKENS),
 ];

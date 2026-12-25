@@ -1583,7 +1583,10 @@ export function resolveObjects(
       // CR 607.2a, 400.7 (Arcane Artisan): the tokens on the battlefield that the object the ability belongs to created with its linked ability, which may have left already (its id is what they remember).
       const from = ctx.source;
       if (from === null) return [];
-      return state.battlefield.filter((id) => state.objects[id]?.createdWith === from);
+      const made = selector.otherThanMoved === true ? (ctx.moved ?? []) : [];
+      return state.battlefield.filter(
+        (id) => state.objects[id]?.createdWith === from && !made.includes(id),
+      );
     }
     case 'assimilatedWithThis': {
       // CR 607.2a, 400.7 (`assimilate`): the permanents on the battlefield that the object the ability belongs to assimilated, which may have left already (its id is what they remember).

@@ -134,10 +134,19 @@ export const TOKEN_COPY_EXCEPT_SET_TYPES = defineRule<IrToken>({
   ),
 });
 
+/** What the copy is made of: "that creature" of the trigger (the binding pass resolves it as it does "it"), or one permanent the words name. */
+const THAT_CREATURE_OR_SOURCE = choice(
+  COPY_SOURCE,
+  satisfy(family<IrNoun>('noun', { only: ['noun.that-object'] }), (noun) =>
+    /^that creature$/iu.test(noun.filter.raw.trim()),
+  ),
+);
+
 /**
  * `token.copy-except-adds-card-type`: "a token that's a copy of target creature card in your graveyard, except it's an artifact in addition to its other types" (Feldon of the Third Path; CR 707.9b:
  * an exception is part of the copiable values of the copy; CR 707.2: the copiable values of a card in a graveyard are the ones it has as printed; CR 205.1b: a card type added to the others).
- * The engine's `createToken` of a `copyOf` with `addTypes`: no power and toughness, creature type, keyword or other rider of its own. The source is a permanent or a card of the controller's graveyard.
+ * The engine's `createToken` of a `copyOf` with `addTypes`: no power and toughness, creature type, keyword or other rider of its own. The source is a permanent or a card of the controller's graveyard, or
+ * "that creature" of the trigger, after which the comma may be missing ("a copy of that creature except it's an artifact ...", Faerie Artisans).
  */
 export const TOKEN_COPY_EXCEPT_ADDS_CARD_TYPE = defineRule<IrToken>({
   id: 'token.copy-except-adds-card-type',
@@ -153,6 +162,7 @@ export const TOKEN_COPY_EXCEPT_ADDS_CARD_TYPE = defineRule<IrToken>({
     'a token that’s a copy of target creature card in your graveyard, except it’s an artifact in addition to its other types',
     "a token that's a copy of target creature card in your graveyard, except it's an artifact in addition to its other types",
     'a token that’s a copy of target creature you control, except it’s an enchantment in addition to its other types',
+    'a token that’s a copy of that creature except it’s an artifact in addition to its other types',
   ],
   rejects: [
     'a token that’s a copy of target creature card in your graveyard, except it’s an artifact',
@@ -174,9 +184,9 @@ export const TOKEN_COPY_EXCEPT_ADDS_CARD_TYPE = defineRule<IrToken>({
           ({ span }): IrAmount => ({ kind: 'number', value: 1, span }),
         ),
         pattern(/token that['’]s a copy of /i),
-        choice(GRAVEYARD_COPY_SOURCE, COPY_SOURCE),
+        choice(GRAVEYARD_COPY_SOURCE, THAT_CREATURE_OR_SOURCE),
         pattern(
-          /, except it['’]s an? (artifact|enchantment) in addition to its other types(?![\p{L}\p{N}])(?!\s+and(?![\p{L}\p{N}]))/iu,
+          /,? except it['’]s an? (artifact|enchantment) in addition to its other types(?![\p{L}\p{N}])(?!\s+and(?![\p{L}\p{N}]))/iu,
         ),
       ),
       ([count, , copyOf, type]): Bare => ({
@@ -192,14 +202,6 @@ export const TOKEN_COPY_EXCEPT_ADDS_CARD_TYPE = defineRule<IrToken>({
 
 /** The ability in quotes the copy has besides the ones it copies (CR 707.9a): an activated or a triggered ability, its own. */
 const QUOTED: Parser<IrQuotedAbility> = (ctx, pos) => readQuotedAbility(ctx, pos, { mana: false });
-
-/** What the copy is made of: "that creature" of the trigger (the binding pass resolves it as it does "it"), or one permanent the words name. */
-const THAT_CREATURE_OR_SOURCE = choice(
-  COPY_SOURCE,
-  satisfy(family<IrNoun>('noun', { only: ['noun.that-object'] }), (noun) =>
-    /^that creature$/iu.test(noun.filter.raw.trim()),
-  ),
-);
 
 /**
  * `token.copy-except-set-types-quoted`: "a token that's a copy of that creature, except it's a Food artifact with \"{2}, {T}, Sacrifice ~: You gain 3 life,\" and it loses all other card
