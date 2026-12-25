@@ -23,11 +23,16 @@ const PLAYER_ADDS_MANA_FOR_EACH: Lowering<IrClause, Effects> = {
     if (!player.ok) return player;
     // Only the player of the trigger: no other selector is read here.
     if (player.value.kind !== 'triggerPlayer') return failure(clause);
-    const times = amountArg(clause, 'times', ctx);
-    if (!times.ok) return times;
+    // Magus of the Vineyard: no count, the mana once.
+    const times = clause.args.times === undefined ? undefined : amountArg(clause, 'times', ctx);
+    if (times !== undefined && !times.ok) return times;
     const effect: Effect = {
       kind: 'addMana',
-      mana: { kind: 'fixed', mana: spec.what.symbols as ManaColor[], times: times.value },
+      mana: {
+        kind: 'fixed',
+        mana: spec.what.symbols as ManaColor[],
+        ...(times === undefined ? {} : { times: times.value }),
+      },
       player: player.value,
     };
     return { ok: true, value: [effect], rule: clause.rule };

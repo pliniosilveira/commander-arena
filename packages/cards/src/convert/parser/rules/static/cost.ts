@@ -243,6 +243,8 @@ const REDUCTION_CONDITIONS = [
   'condition.opponent-cards-in-graveyard',
   // Hagra Mauling: "~ costs {1} less to cast if an opponent controls no basic lands".
   'condition.opponent-controls-none',
+  // Avatar of Fury: "If an opponent controls seven or more lands, ~ costs {6} less to cast".
+  'condition.opponent-controls-at-least',
   // Game Over: "~ costs {2} less to cast if a player's life total is less than or equal to half their starting life total".
   'condition.life-at-most-half-starting',
   // Avenge: "~ costs {2} less to cast if a player attacked you during their last turn". Heroic Return: "... if a creature is attacking you".
@@ -298,7 +300,7 @@ const REDUCTION_CAP: Parser<IrAmount> = map(
  * ~". Since stage P38 (D-182) also "costs {3} less to cast if you control a creature with power 4 or greater." (CR 601.2f: read as the
  * total cost is determined). Not read: "costs {W} less" and other colored
  * or hybrid mana, "costs {X} less" with no definition, "costs {2} less for each ..." (a larger step
- * than one), a condition other than what the controller has ("if an opponent controls ...") and "costs {1} more".
+ * than one), an opponent's condition other than "no X" and "N or more" ("if an opponent controls a creature ...") and "costs {1} more".
  */
 export const STATIC_SELF_COST_REDUCTION = defineRule<IrStatic>({
   id: 'static.self-cost-reduction',
@@ -332,6 +334,8 @@ export const STATIC_SELF_COST_REDUCTION = defineRule<IrStatic>({
     '~ costs {3} less to cast if it targets a tapped creature.',
     // Into the Story: a condition on an opponent's graveyard.
     '~ costs {3} less to cast if an opponent has seven or more cards in their graveyard.',
+    // Avatar of Fury: a condition on one opponent's count of lands.
+    'If an opponent controls seven or more lands, ~ costs {6} less to cast.',
     // Hagra Mauling: a condition on the basic lands of an opponent.
     '~ costs {1} less to cast if an opponent controls no basic lands.',
     // Game Over: a condition on any player's life total.
