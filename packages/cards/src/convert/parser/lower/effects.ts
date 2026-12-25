@@ -277,6 +277,7 @@ import { KEFKA_LOWERINGS } from './kefka';
 import { KENRITH_LOWERINGS } from './kenrith';
 import { KEYWORD_COUNTERS_GRAVEYARD_LOWERINGS } from './keyword-counters-graveyard';
 import { KIMAHRI_LOWERINGS } from './kimahri';
+import { namesKindOnly } from './kind-only';
 import { KORVOLD_LOWERINGS } from './korvold';
 import { LANDING_PARTY_LOWERINGS } from './landing-party';
 import { LANDING_PARTY_D_LOWERINGS } from './landing-party-d';
@@ -4051,20 +4052,6 @@ export const ADD_COUNTERS: Lowering<IrClause, Effects> = {
     );
   },
 };
-
-/** The keys of a filter that name a kind of permanent and its controller, and nothing a +1/+1 counter, damage or a keyword could change. */
-const KIND_KEYS: ReadonlySet<string> = new Set([
-  'types',
-  'notTypes',
-  'subtypes',
-  'supertypes',
-  'controller',
-  'zone',
-  'token',
-  'colors',
-]);
-export const namesKindOnly = (filter: object): boolean =>
-  Object.keys(filter).every((key) => KIND_KEYS.has(key));
 
 /**
  * "Double the number of +1/+1 counters on target creature you control" (CR 701.10, 122.6): the engine's `doubleCounters`, one for each object

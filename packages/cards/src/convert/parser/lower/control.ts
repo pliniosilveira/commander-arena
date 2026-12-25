@@ -5,8 +5,8 @@
 import type { ControlDuration } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { arg, type Effects, eachObject, failure, operand } from './clauses';
-import { namesKindOnly } from './effects';
 import { missingFeatures } from './features';
+import { namesKindOnly } from './kind-only';
 import { objectSelectorOf, playerSelectorOf } from './nouns';
 import type { Lowering } from './types';
 

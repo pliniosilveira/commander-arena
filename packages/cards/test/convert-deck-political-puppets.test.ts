@@ -1,5 +1,6 @@
-// Political Puppets deck: Court Hussar and Martyr's Bond. SYNTHETIC cards with the Oracle wording of those, read by the grammar and played by the engine. CR 401.4, 603.10a,
-// 205.2a, 701.21a, 101.4.
+// Political Puppets deck: Court Hussar, Martyr's Bond, Insurrection, Crescendo of War, Goblin Cadets, Spurnmage Advocate, Murmurs from Beyond, Whirlpool Whelm, Pollen Lullaby,
+// Scattering Stroke, Gomazoa, Trade Secrets and Jötun Grunt. SYNTHETIC cards with the Oracle wording of those, read by the grammar and played by the engine.
+// CR 101.4, 205.2a, 401.4, 603.10a, 701.21a, 701.24, 701.30, 702.24a.
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { parsed } from './convert-grammar-helpers';
@@ -137,7 +138,10 @@ const DEFINED = [
 ];
 const LIBRARY = ['Island', 'Forest', 'Plains', 'Swamp', 'Mountain'] as const;
 
-/** The names of the cards in a seat's graveyard. */
+/**
+ * The cards of the "Political Puppets" deck support: Court Hussar, Martyr's Bond, Insurrection, Crescendo of War, Goblin Cadets, Spurnmage Advocate, Murmurs from Beyond, Whirlpool Whelm,
+ * Pollen Lullaby, Scattering Stroke, Gomazoa, Trade Secrets and Jötun Grunt. Every card here is SYNTHETIC: the wording is the real card's, the name, cost and stats are made up.
+ */
 const inGraveyard = (g: ScenarioGame, seat: 0 | 1 | 2) =>
   (g.state.seats[seat]?.graveyard ?? []).map((id) => {
     const card = g.state.objects[id]?.card;
