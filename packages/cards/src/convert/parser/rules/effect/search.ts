@@ -389,6 +389,8 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
     'search your library for a number of Plains cards equal to the difference, reveal those cards, put one of them onto the battlefield tapped and the rest into your hand, then shuffle',
     // Celebrate the Harvest (CR 107.3c, 701.23): the put is a sentence of its own after the definition of X.
     'search your library for up to X basic land cards, where X is the number of different powers among creatures you control. Put those cards onto the battlefield tapped, then shuffle',
+    // Surveyor's Scope (CR 107.3c, 701.23): the players who control at least two more lands than you.
+    'search your library for up to X basic land cards, where X is the number of players who control at least two more lands than you. Put those cards onto the battlefield, then shuffle',
     // Oreskos Explorer (CR 107.3c, 701.23): the reveal is a sentence of its own after the definition of X.
     'search your library for up to X Plains cards, where X is the number of players who control more lands than you. Reveal those cards, put them into your hand, then shuffle',
     'search your library for up to X Plains cards, where X is the number of tapped creatures you control, reveal them, put them into your hand, then shuffle',

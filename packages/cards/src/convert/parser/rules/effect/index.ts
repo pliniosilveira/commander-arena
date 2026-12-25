@@ -203,6 +203,7 @@ import { ENDURING_EFFECT_RULES } from './enduring';
 import { ENDURING_SAGAS_EFFECT_RULES } from './enduring-sagas';
 import { ENTERS_WITH_ADDITIONAL_EFFECT_RULES } from './enters-with-additional';
 import { ESPERS_EFFECT_RULES } from './espers';
+import { EVASIVE_C_EFFECT_RULES } from './evasive-c';
 import { EXCESS_TREASURE_EFFECT_RULES } from './excess-treasure';
 import { EXCHANGE_HAND_LIBRARY_EFFECT_RULES } from './exchange-hand-library';
 import { EXCHANGE_SPELL_EFFECT_RULES } from './exchange-spell';
@@ -3177,6 +3178,7 @@ export const EFFECT_RULES = [
   ...PREVENT_RULES,
   // Prismatic Strands (CR 608.2d): the sources of the color chosen as it resolves.
   ...PREVENT_CHOSEN_COLOR_EFFECT_RULES,
+  ...EVASIVE_C_EFFECT_RULES,
   ...TRANSFORM_RULES,
   ...ATTACH_RULES,
   // Heavenly Blademaster, Bruna, Light of Alabaster: "any number of" Auras and Equipment attached to the permanent with the ability (before effect.attach reads less of the line).

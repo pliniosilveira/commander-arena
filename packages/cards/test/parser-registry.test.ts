@@ -602,6 +602,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.prevent-spell-damage-create-tokens': asIs,
   'static.prevent-to-attached-put-counters': asIs,
   'static.prevent-n-from-opponent-source': asIs,
+  'static.prevent-n-from-creature': asIs,
   'static.prevent-damage-to-self-by-sources': asIs,
   'trigger.enters-and-token-damage': permanent((e) => `When ${e}, you gain 1 life.`),
   'effect.exile-instead-when-leaving': permanent(

@@ -380,7 +380,9 @@ function aroundPreventions(
       if (
         a.kind !== 'static' ||
         a.static.kind !== 'preventDamageAround' ||
-        !(a.static.scope === 'all' || (a.static.scope === 'combat') === combat)
+        !(a.static.scope === 'all' || (a.static.scope === 'combat') === combat) ||
+        // CR 611.3a (Thunderstaff): "As long as this artifact is untapped": the condition of the ability, read as the damage would be dealt.
+        (a.condition !== undefined && !staticConditionHolds(state, a.condition, obj))
       ) {
         return;
       }

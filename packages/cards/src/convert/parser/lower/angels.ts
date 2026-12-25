@@ -352,6 +352,26 @@ export function lowerAngelStatic(
         rule: ability.rule,
       };
     }
+    // Thunderstaff (CR 611.3a, 615.1): "As long as ~ is untapped, if a creature would deal combat damage to you, prevent 1 of that damage.": the same statement with no condition, and
+    // the condition the engine reads where the damage would be dealt.
+    if (first.kind === 'preventDamageAround' && effects.length === 1) {
+      const blocked = missingFeatures(['ability:staticCondition']);
+      if (blocked.length > 0) return failure(ability, blocked);
+      const { condition, ...rest } = statement;
+      const lowered = lowerAngelStatic({ ...ability, statement: rest }, ctx);
+      if (!lowered.ok) return lowered;
+      ctx.staticCondition = true;
+      ctx.staticSubjectIsSelf = true;
+      const held = lowerCondition(condition, true, ctx);
+      ctx.staticCondition = false;
+      if (!held.ok) return held;
+      return {
+        ...lowered,
+        value: lowered.value.map((a) =>
+          a.kind === 'static' ? { ...a, condition: held.value } : a,
+        ),
+      };
+    }
     if (first.kind === 'combatCreatureLimit' && effects.length === 1) {
       return lowerConditionalCombatLimit(ability, first, statement.condition, ctx);
     }

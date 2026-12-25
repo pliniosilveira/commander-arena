@@ -1835,7 +1835,7 @@ export function resolvePlayers(
       return apnapOrder(
         state,
         seatsInOrder(state, ctx.controller).filter(
-          (seat) => seat !== ctx.controller && count(seat) > mine,
+          (seat) => seat !== ctx.controller && count(seat) >= mine + (selector.atLeast ?? 1),
         ),
       );
     }

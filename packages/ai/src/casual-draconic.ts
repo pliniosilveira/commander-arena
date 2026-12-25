@@ -11,8 +11,27 @@ import type {
 import { permanentValue } from './casual-permanents';
 import { findObject } from './casual-view';
 
+const BOUNCES_COLOR =
+  /return all permanents of the color of your choice to their owners['’] hands/i;
 const DISCARDS_COLOR = /discards all cards of that color/i;
 const SPARES_ONE = /hasn['’]t been chosen this way\. destroy all other nonland permanents/i;
+
+/**
+ * "Return all permanents of the color of your choice" (Wash Out): the color that takes the most from the opponents and the least from the agent (their permanents of the color less the
+ * agent's); the first option when no color is ahead. Null for any other choice.
+ */
+export function chooseBouncedColor(view: GameView, d: ChooseOptionDecision): Action | null {
+  if (d.purpose !== 'resolvingColor' || !BOUNCES_COLOR.test(d.sourceOracleText)) return null;
+  const net = (color: string): number =>
+    view.battlefield
+      .filter((o) => (o.colors as readonly string[]).includes(color))
+      .reduce((sum, o) => sum + (o.controller === view.viewer ? -1 : 1), 0);
+  let best = d.options[0] ?? '';
+  for (const option of d.options) {
+    if (net(option) > net(best)) best = option;
+  }
+  return { kind: 'chooseOption', option: best };
+}
 
 /** The color most of the opponents' permanents, graveyards and commanders have; the first option when none has any. */
 export function chooseDiscardColor(view: GameView, d: ChooseOptionDecision): Action | null {
