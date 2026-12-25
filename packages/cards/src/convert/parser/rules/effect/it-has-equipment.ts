@@ -6,7 +6,7 @@ import { literal, map, pattern, satisfy, sequence } from '../../combinators';
 import type { IrCost } from '../../ir/types';
 import { defineRule, family, spanned } from '../registry';
 import { readQuotedAbility } from '../static/quoted';
-import { type Clauses, makeClause, single } from './operands';
+import { type Clauses, single } from './operands';
 
 export const EFFECT_IT_HAS_EQUIPMENT_ABILITIES = defineRule<Clauses>({
   id: 'effect.it-has-equipment-abilities',
