@@ -68,6 +68,10 @@ describe('Zedruu the Greathearted', () => {
     base()
       .seat(0)
       .battlefield(ZEDRUU.name, BEARS, 'Island', 'Mountain', 'Plains')
+      .seat(1)
+      .battlefield('Forest')
+      .seat(2)
+      .battlefield('Forest')
       .at('precombatMain', { active: 0, turn: 3 })
       .build();
 
