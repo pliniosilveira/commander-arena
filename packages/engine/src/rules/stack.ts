@@ -665,6 +665,10 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                   out.thisWay.destroyedCreaturesBy,
                 ),
                 ...mergeLandsBy(res.thisWay?.destroyedLandsBy, out.thisWay.destroyedLandsBy),
+                ...mergeSacrificedLandsBy(
+                  res.thisWay?.sacrificedLandsBy,
+                  out.thisWay.sacrificedLandsBy,
+                ),
                 discardedBy: [
                   ...new Set([
                     ...(res.thisWay?.discardedBy ?? []),
@@ -961,6 +965,15 @@ function mergeLandsBy(
 ): { readonly destroyedLandsBy?: Readonly<Record<number, number>> } {
   const merged = mergeCreaturesBy(a, b).destroyedCreaturesBy;
   return merged === undefined ? {} : { destroyedLandsBy: merged };
+}
+
+/** The lands sacrificed by seat of two `thisWay` tallies, added; nothing when neither has any. */
+function mergeSacrificedLandsBy(
+  a: Readonly<Record<number, number>> | undefined,
+  b: Readonly<Record<number, number>> | undefined,
+): { readonly sacrificedLandsBy?: Readonly<Record<number, number>> } {
+  const merged = mergeCreaturesBy(a, b).destroyedCreaturesBy;
+  return merged === undefined ? {} : { sacrificedLandsBy: merged };
 }
 
 /** The creatures by seat of two `thisWay` tallies, added (Deadly Tempest); nothing when neither has any. */
@@ -2368,7 +2381,10 @@ export function answerResolutionCreatureType(
         chosenCreatureType: option,
         ...(head.seat === undefined
           ? {}
-          : { chosenCreatureTypes: [...(res.chosenCreatureTypes ?? []), option] }),
+          : {
+              chosenCreatureTypes: [...(res.chosenCreatureTypes ?? []), option],
+              chosenCreatureTypeBySeat: { ...res.chosenCreatureTypeBySeat, [head.seat]: option },
+            }),
         queue: [updated, ...res.queue.slice(1)],
       },
     },

@@ -438,7 +438,10 @@ export function runChooseMove(
               res.triggerDamage,
               instruction.among,
               instruction.handOf,
-              res.chosenCreatureType,
+              // CR 101.4 (`ownChosenType`): the type this player chose, not the last one any player chose.
+              instruction.ownChosenType === true
+                ? res.chosenCreatureTypeBySeat?.[chooser]
+                : res.chosenCreatureType,
               instruction.alsoCommand === true,
               res.triggerSubject,
             ).filter(

@@ -143,6 +143,7 @@ const EXECUTABLE_KEYWORDS = [
   'cipher', // scenario-xx-cipher
   'paradigm', // scenario-xx-paradigm
   'reconfigure', // scenario-xx-reconfigure
+  'reinforce', // scenario-guided-nature-b
   'levelUp', // scenario-xx-leveler
   'dethrone', // scenario-xx-extra-combat
   'melee', // convert-grammar-engine-limit-break-g4 (Tifa, Martial Artist)
@@ -203,6 +204,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   enchant: { kind: 'enchant', filter: { types: ['creature'] } },
   equip: { kind: 'equip', cost: [{ kind: 'mana', symbols: ['1'] }] },
   fortify: { kind: 'fortify', cost: [{ kind: 'mana', symbols: ['1'] }] },
+  reinforce: { kind: 'reinforce', count: 1, cost: [{ kind: 'mana', symbols: ['1'] }] },
   kicker: { kind: 'kicker', cost: [{ kind: 'mana', symbols: ['2'] }] },
   prowess: { kind: 'prowess' },
   flashback: { kind: 'flashback', cost: [{ kind: 'mana', symbols: ['2'] }] },

@@ -204,6 +204,16 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
         issue(out, `${path}.cost`, 'discardThis is only a cost of a card in the hand');
       }
       return true;
+    case 'reinforce':
+      // CR 702.77a: a whole number of counters, 1 or more, and the discard is the keyword's own.
+      if (!Number.isInteger(k.count) || (k.count as number) < 1) {
+        issue(out, `${path}.count`, 'reinforce needs a whole number of counters, 1 or more');
+      }
+      checkCosts(k.cost, `${path}.cost`, out);
+      if (Array.isArray(k.cost) && k.cost.some((c) => c?.kind === 'discardThis')) {
+        issue(out, `${path}.cost`, 'reinforce already discards the card; do not list discardThis');
+      }
+      return true;
     case 'outlast':
       // CR 702.107a: the cost is the mana; the {T} and the counter are the engine's own.
       checkCosts(k.cost, `${path}.cost`, out);

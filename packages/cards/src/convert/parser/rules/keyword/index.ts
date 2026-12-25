@@ -35,6 +35,7 @@ import { PARTNER_VARIANT_KEYWORD_RULES } from './partner-variants';
 import { PARTNER_WITH_KEYWORD_RULES } from './partner-with';
 import { PLOT_KEYWORD_RULES } from './plot';
 import { protectionKeyword } from './protection';
+import { REINFORCE_KEYWORD_RULES } from './reinforce';
 import { simpleKeyword } from './simple';
 import { SPEED_KEYWORD_RULES } from './speed';
 import { SPLICE_KEYWORD_RULES } from './splice';
@@ -552,6 +553,7 @@ export const KEYWORD_RULES = [
   // CR 702.107a (Outlast): "Outlast {W}".
   ...OUTLAST_KEYWORD_RULES,
   ...FORTIFY_KEYWORD_RULES,
+  ...REINFORCE_KEYWORD_RULES,
   // CR 702.179a (Start your engines!), issue 144.
   ...SPEED_KEYWORD_RULES,
 ];

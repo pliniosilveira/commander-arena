@@ -726,6 +726,19 @@ function typecyclingAbility(filter: ObjectFilter, cost: readonly Cost[]): Abilit
 }
 
 /**
+ * CR 702.77a: "Reinforce N—[cost]" means "[Cost], Discard this card: Put N +1/+1 counters on target creature." It functions only from the hand, and is not cycling.
+ */
+function reinforceAbility(count: number, cost: readonly Cost[]): Ability {
+  return {
+    kind: 'activated',
+    cost: [...cost, { kind: 'discardThis' }],
+    targets: [{ id: 't1', what: { kind: 'object', filter: { types: ['creature'] } } }],
+    effect: { kind: 'addCounters', objects: { kind: 'target', id: 't1' }, counter: '+1/+1', count },
+    functionsIn: 'hand',
+  };
+}
+
+/**
  * CR 702.53a: "Transmute [cost]" means "[Cost], Discard this card: Search your library for a card with the same mana value as the discarded card, reveal it, put it into your hand,
  * then shuffle. Activate only as a sorcery." It functions only from the hand. The mana value is the one the card had in the hand (the discard is a cost, so the ability reads it
  * as it last was, CR 400.7, 608.2h); finding nothing is allowed (CR 701.23b) and the library is shuffled anyway. Not cycling (CR 702.29): nothing triggers "when you cycle".
@@ -1410,6 +1423,8 @@ export function expansionOf(ability: Ability): Ability[] {
       ];
     case 'fortify':
       return [fortifyAbility(ability.keyword.cost)];
+    case 'reinforce':
+      return [reinforceAbility(ability.keyword.count, ability.keyword.cost)];
     case 'reconfigure':
       return [
         ...reconfigureAbilities(ability.keyword.cost),

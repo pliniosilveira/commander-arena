@@ -2118,6 +2118,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.transmute': asIs,
   'keyword.outlast': asIs,
   'keyword.fortify': asIs,
+  'keyword.reinforce': asIs,
   'token.equipment-named': permanent((e) => `When ~ enters, create ${e}.`),
   'token.land-named': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary': permanent((e) => `When ~ enters, create ${e}.`),

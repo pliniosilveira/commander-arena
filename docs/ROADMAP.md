@@ -137,6 +137,7 @@ Unbuilt designs: decision log D-117.
 
 ## Unread wordings and small limits
 
+- **Reinforce X**: not read.
 - **Splice**: only onto Arcane, and only a card whose text is a plain spell effect: spliced text with targets, modes or X, and qualities other than Arcane, are not read (CR 702.47b, 702.47d).
 - **Instant-speed equip**: the AI still equips at sorcery timing.
 - **New Way Forward**: "that source's controller" is fixed when the damage is prevented; a control change before the triggered ability resolves is not seen.
