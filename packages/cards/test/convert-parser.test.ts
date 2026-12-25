@@ -1244,6 +1244,7 @@ describe('unmatched abilities', () => {
       'effect.return-that-creature-at-end-step',
       'effect.return-self-at-end-step',
       'effect.exile-created-tokens-at-end-step',
+      'effect.exile-other-created-tokens',
       'effect.exile-one-of-each-type-from-graveyard',
       'effect.add-counters-at-end-step',
       'effect.destroy-at-end-of-combat',

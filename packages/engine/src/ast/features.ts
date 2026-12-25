@@ -1440,6 +1440,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'castEnchantedPlayer',
     // Curse of Fool's Wisdom: "Whenever enchanted player draws a card" (`drawn` with `who: 'enchantedPlayer'`).
     'drawEnchantedPlayer',
+    // Curse of Vengeance: "When enchanted player loses the game" (`losesGame` with `who: 'enchantedPlayer'`).
+    'losesGameEnchantedPlayer',
     // Tenuous Truce: "When you attack enchanted opponent or a planeswalker they control or when they attack you or a planeswalker you control" (`attackBatch` with
     // `attackedEnchantedPlayerOrPlaneswalkers`, or with `byEnchantedPlayer` and `attackedYouOrPlaneswalkers`).
     'attackBatchEnchantedPlayer',
@@ -2171,6 +2173,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'assimilatedWithThis',
     // Arcane Artisan: "all tokens created with it" (`ObjectRef` `createdWithThis`, `GameObject.createdWith`).
     'createdWithThis',
+    // Faerie Artisans: "all other tokens created with it" (`createdWithThis.otherThanMoved`).
+    'createdWithThisOtherThanMoved',
     // Rapid Augmenter: "if it wasn't cast" (`ObjectFilter.notCast`).
     'notCast',
     // Chainer, Nightmare Adept: "if you didn't cast it from your hand" (`ObjectFilter.wasNotCastFromHand`).
@@ -4303,6 +4307,8 @@ export const TRIGGER_FEATURES = [
   'castEnchantedPlayer',
   /** "Whenever enchanted player draws a card" (CR 303.4m, 121.1, 603.2): the engine's `drawn` trigger with `who: 'enchantedPlayer'`. */
   'drawEnchantedPlayer',
+  /** "When enchanted player loses the game" (CR 303.4m, 104.3, Curse of Vengeance): the engine's `losesGame` trigger with `who: 'enchantedPlayer'`. */
+  'losesGameEnchantedPlayer',
   /** "When you attack enchanted opponent or a planeswalker they control", "when they attack you or a planeswalker you control" (CR 303.4m, 508.1b, 508.6): the engine's `attackBatch` with `attackedEnchantedPlayerOrPlaneswalkers` or `byEnchantedPlayer`. */
   'attackBatchEnchantedPlayer',
   /** "Whenever you attack with creatures with total power 6 or greater" (CR 508.1, 208.1, 603.2c): the engine's `attackBatch` with `totalPowerAtLeast`. */
@@ -4467,6 +4473,8 @@ export const SELECTOR_KINDS = [
   'assimilatedWithThis',
   /** "All tokens created with it" (CR 607.2a, 400.7, Arcane Artisan): the engine's `ObjectRef` `createdWithThis`. */
   'createdWithThis',
+  /** "All other tokens created with it" (CR 607.2a, 608.2c, Faerie Artisans): `createdWithThis` with `otherThanMoved`. */
+  'createdWithThisOtherThanMoved',
   /** "Aura attached to it", "attached to enchanted creature", "attached to a creature" (CR 303.4, 301.5, 701.3, D-422): the engine's `ObjectFilter.attachedTo`. */
   'attachedTo',
   /** "An Equipment that was attached to ~" after ~ was sacrificed to pay a cost (Zack Fair, CR 113.7a): the engine's `AttachedTo` `sacrificedCost`. */
@@ -6749,6 +6757,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   stepEnchantedController: true,
   castEnchantedPlayer: true,
   drawEnchantedPlayer: true,
+  losesGameEnchantedPlayer: true,
   attackBatchEnchantedPlayer: true,
   attackBatchTotalPower: true,
   attackBatchExactly: true,

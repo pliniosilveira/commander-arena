@@ -1707,6 +1707,13 @@ function matches(
       // CR 701.22, 701.25 (D-513): the player who scried or surveilled, relative to the controller of this ability. CR 706.1a: the player who rolled the die.
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
+      // CR 303.4m, 603.2 (Curse of Vengeance): "enchanted player loses the game": the player this Aura is attached to; attached to no player, no trigger.
+      if (
+        trigger.who === 'enchantedPlayer' &&
+        (candidate.attachedToPlayer === undefined || occ.seat !== candidate.attachedToPlayer)
+      ) {
+        return false;
+      }
       // CR 603.2 (Whispering Snitch): "for the first time each turn" is the first surveil of that player in the turn.
       return (
         trigger.kind !== 'surveils' || trigger.firstEachTurn !== true || occ.firstSurveil === true

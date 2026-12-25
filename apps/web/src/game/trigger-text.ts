@@ -959,6 +959,7 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     }
     case 'losesGame':
       // CR 104.3 (Share the Spoils): once each time the player loses the game.
+      if (trigger.who === 'enchantedPlayer') return 'When enchanted player loses the game';
       return `Whenever ${trigger.who === 'you' ? 'you lose' : `${BY_WORDS[trigger.who]} loses`} the game`;
     case 'cycled':
       // D-179 (CR 702.29c): the card that was cycled.

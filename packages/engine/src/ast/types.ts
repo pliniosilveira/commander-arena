@@ -2503,7 +2503,11 @@ export type ObjectRef =
    * "All tokens created with it" (Arcane Artisan, CR 607.2a, 400.7, 111.1): the tokens on the battlefield that a `createToken` with `linked` of the object the ability belongs to made
    * (`GameObject.createdWith`), which may have left already, or whose creation may have resolved after it left (its id is what they remember). A token that is a copy of one of them is not.
    */
-  | { readonly kind: 'createdWithThis' }
+  | {
+      readonly kind: 'createdWithThis';
+      /** "All other tokens created with it" (Faerie Artisans, CR 608.2c): without the tokens the instruction before made (`moved`). */
+      readonly otherThanMoved?: true;
+    }
   /**
    * "Your Ring-bearer" (CR 701.54e, Galadriel, Elven-Queen: "put a +1/+1 counter on your Ring-bearer"): the creature that is the Ring-bearer of the controller of the
    * effect, as it is now: on the battlefield under their control with their Ring-bearer designation. Nothing when they have none (the Ring has not tempted them, or the
@@ -10503,7 +10507,8 @@ export type Trigger =
    * whatever reason (the event `playerLost`: conceding, state-based actions, an effect). The player who lost is `triggerPlayer`. A permanent the player controlled has left the game with them
    * (CR 800.4a), so a player's own permanents never trigger on their own loss.
    */
-  | { readonly kind: 'losesGame'; readonly who: 'you' | 'opponent' | 'any' }
+  /** `'enchantedPlayer'` (Curse of Vengeance, CR 303.4m): the player the Aura with the ability is attached to as they lose; the Aura is still there as the loss is seen. */
+  | { readonly kind: 'losesGame'; readonly who: 'you' | 'opponent' | 'any' | 'enchantedPlayer' }
   /**
    * "Whenever the Ring tempts you" (CR 701.54d, D-196): once each time the Ring tempts the controller of the ability, as they have done what
    * CR 701.54a says, even when some or all of it was impossible (no creature to choose). The creature they chose is in the event, not the
