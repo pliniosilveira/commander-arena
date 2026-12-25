@@ -508,7 +508,14 @@ export function lowerAmount(
       // D-260: the effect of a spell reads it too, of the spell itself ("... for each {S} spent to cast ~", the card's own name): the engine reads the stack data of
       // the spell that is resolving.
       const ofSpell = ctx.owner === 'spell' && amount.who === 'self';
-      if (!(ctx.selfCast || ofSpell) || (amount.who === 'it' && !ctx.itIsSelf)) {
+      // CR 400.7d, 601.2h (Jeleva): the permanent's own enters trigger reads the total spent on the spell it came from; only the total is kept.
+      const ofEntered =
+        ctx.entersX &&
+        amount.who === 'self' &&
+        amount.fromType === undefined &&
+        amount.snow === undefined &&
+        amount.colors === undefined;
+      if (!(ctx.selfCast || ofSpell || ofEntered) || (amount.who === 'it' && !ctx.itIsSelf)) {
         return { ok: false, needs: [], at: amount.span, rule };
       }
       return {

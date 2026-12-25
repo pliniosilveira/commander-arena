@@ -83,8 +83,10 @@ export type SimpleKeyword = Extract<
 type PlainKeyword = Extract<Keyword, { readonly kind: SimpleKeyword }>;
 type ExtraFields<K> = K extends unknown ? Exclude<keyof K, 'kind'> : never;
 type MustBeNever<T extends never> = T;
-/** Compile-time check: a `SimpleKeyword` is a keyword with no field but `kind` (no parameter). */
-export type SimpleKeywordsTakeNoParameter = MustBeNever<ExtraFields<PlainKeyword>>;
+/** Compile-time check: a `SimpleKeyword` is a keyword with no field but `kind` (no parameter); `onlyKicked` is written by its own line, never by the keyword's name. */
+export type SimpleKeywordsTakeNoParameter = MustBeNever<
+  Exclude<ExtraFields<PlainKeyword>, 'onlyKicked'>
+>;
 
 /**
  * The AST keyword of a `SimpleKeyword`. TypeScript cannot match a union of more than 25 literals

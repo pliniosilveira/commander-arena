@@ -24,12 +24,18 @@ const SUBJECT = choice<IrNoun>(
   ),
 );
 
+/** "each player", for the top cards of every library (not "each opponent"). */
+const EACH_PLAYER = satisfy(
+  family<IrNoun>('noun', { only: ['noun.player'] }),
+  (noun) => noun.det === 'eachPlayer',
+);
+
 const TOP_ID = 'effect.player-exiles-top-of-their-library';
 
 /**
  * `effect.player-exiles-top-of-their-library`: "that player exiles the top card of their library", "target opponent exiles the top four cards of their library", "target opponent exiles the
  * top X cards of their library" (CR 701.13, 401.1, 603.2): the player the text names exiles that many cards from the top of their own library, one after the other, face up; they are what
- * "those cards" names afterwards. The engine's `exileTop` with `from`. Not read: another player ("each opponent"), your own library, a number of one in the plural, "until",
+ * "those cards" names afterwards. The engine's `exileTop` with `from`. Jeleva: "each player" too. Not read: another player ("each opponent"), your own library, a number of one in the plural, "until",
  * a trailing instruction in the same clause ("and ...").
  */
 export const EFFECT_PLAYER_EXILES_TOP = defineRule<Clauses>({
@@ -46,6 +52,8 @@ export const EFFECT_PLAYER_EXILES_TOP = defineRule<Clauses>({
     'target player exiles the top card of their library',
     // Outrageous Robbery (issue 685, CR 406.3): the cards are exiled face down.
     'target opponent exiles the top X cards of their library face down',
+    // Jeleva, Nephalia's Scourge (CR 701.13, 101.4): every player, their own library.
+    'each player exiles the top X cards of their library',
   ],
   rejects: [
     'each opponent exiles the top card of their library',
@@ -60,7 +68,7 @@ export const EFFECT_PLAYER_EXILES_TOP = defineRule<Clauses>({
     'that player exiles top card of their library',
   ],
   parse: (ctx, pos) => {
-    const who = SUBJECT(ctx, pos);
+    const who = choice<IrNoun>(SUBJECT, EACH_PLAYER)(ctx, pos);
     if (!who.ok) return who;
     const head = literal(' exiles the top ')(ctx, who.pos);
     if (!head.ok) return head;

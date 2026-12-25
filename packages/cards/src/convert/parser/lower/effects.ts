@@ -299,6 +299,7 @@ import { MANIFEST_DREAD_LOWERINGS } from './manifest-dread';
 import { MARDU_SURGE_LOWERINGS } from './mardu-surge';
 import { MAY_PLAY_THIS_WAY_FREE_LOWERINGS } from './may-play-this-way-free';
 import { MELD_LOWERINGS } from './meld';
+import { MIND_SEIZE_B_LOWERINGS } from './mind-seize-b';
 import { MISC1_LOWERINGS } from './misc1';
 import { MISHRA_E2_LOWERINGS } from './mishra-e2';
 import { MONARCH_LOWERINGS } from './monarch';
@@ -5419,6 +5420,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...LOREHOLD_G2_LOWERINGS,
   ...FOOD_D_LOWERINGS,
   ...AVENGERS_TRIGGERS_LOWERINGS,
+  ...MIND_SEIZE_B_LOWERINGS,
   // Urianger Augurelt: "Look at the top card of your library. You may exile it face down." and "... you may play cards exiled with ~. Spells you cast this way cost {2} less to cast."
   ...ARCANUM_LOWERINGS,
   // Ethereal Valkyrie: "exile a card from your hand face down. It becomes foretold. Its foretell cost is its mana cost reduced by {2}."

@@ -1262,6 +1262,15 @@ export function lowerKeyword(
   if (kind === undefined || ability.params.length > 0) return failure(ability);
   const blocked = gate(ability, ['ability:keyword', `keyword:${kind}`]);
   if (blocked !== null) return blocked;
+  // Molten Disaster (CR 702.61a, 702.33d): "If ~ was kicked, it has split second."
+  if (ability.onlyKicked === true) {
+    if (kind !== 'splitSecond') return failure(ability);
+    return {
+      ok: true,
+      value: [{ kind: 'keyword', keyword: { kind, onlyKicked: true } }],
+      rule: 'keyword.split-second-if-kicked',
+    };
+  }
   return {
     ok: true,
     value: [{ kind: 'keyword', keyword: plainKeyword(kind) }],
