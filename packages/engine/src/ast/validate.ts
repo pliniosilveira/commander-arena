@@ -1388,6 +1388,10 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       }
       break;
     case 'noMaximumHandSize':
+      if (s.everyPlayer !== undefined && s.everyPlayer !== true) {
+        issue(out, `${path}.everyPlayer`, 'everyPlayer must be true when present');
+      }
+      break;
     case 'graveyardCardsCantBeTargeted':
     case 'attachedCantBeTargetedByOpponents':
       break;

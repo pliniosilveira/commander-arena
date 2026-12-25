@@ -71,6 +71,7 @@ import type {
   GameState,
   HarmRecord,
   PhaseId,
+  SeatState,
   StackAbility,
   StepId,
 } from './state/types';
@@ -587,6 +588,8 @@ export interface SeatView {
   readonly libraryCount: number;
   /** Only the viewing seat's own hand is listed. */
   readonly hand: readonly ObjectView[] | null;
+  /** The cards of this hand that its owner plays with revealed (CR 702.57b, a forecast ability), only where the hand itself is not listed; absent with none. */
+  readonly shownCards?: readonly ObjectView[];
   /**
    * The top card of this player's library, only in this player's own view and only while a permanent they
    * control says they may look at it (CR 401.5, D-125). Never in another viewer's view; absent otherwise,
@@ -1278,6 +1281,17 @@ function companionViewOf(
   };
 }
 
+/** CR 702.57b: the cards a player plays with revealed, for a viewer who does not see the hand. */
+function shownCardsOf(
+  state: GameState,
+  seat: SeatState,
+  viewer: SeatId,
+): { shownCards?: readonly ObjectView[] } {
+  if (seat.id === viewer || controlledBySeat(state, viewer) === seat.id) return {};
+  const shown = seat.hand.filter((id) => state.objects[id]?.shownInHand === true);
+  return shown.length === 0 ? {} : { shownCards: shown.map((id) => objectView(state, id, viewer)) };
+}
+
 export function getView(state: GameState, viewer: SeatId): GameView {
   const seats: SeatView[] = state.seats.map((s) => {
     // CR 401.5: only the player who may look sees it, or everyone while it is revealed.
@@ -1296,6 +1310,7 @@ export function getView(state: GameState, viewer: SeatId): GameView {
         s.id === viewer || s.id === controlled
           ? s.hand.map((id) => objectView(state, id, viewer))
           : null,
+      ...shownCardsOf(state, s, viewer),
       ...(top === null ? {} : { libraryTop: objectView(state, top, viewer) }),
       graveyard: s.graveyard.map((id) => objectView(state, id, viewer)),
       command: s.command.map((id) => objectView(state, id, viewer)),

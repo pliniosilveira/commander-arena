@@ -3496,7 +3496,14 @@ export type Cost =
    * the ability can be activated again. Only valid on an ability that functions in the hand (Tetzimoc, Primal Death). The event `cardsRevealed` tells the table what the
    * card is.
    */
-  | { readonly kind: 'revealThis' }
+  | {
+      readonly kind: 'revealThis';
+      /**
+       * A forecast ability (CR 702.57b): the card stays revealed in its owner's hand until it leaves the hand or a step or phase that is not an upkeep step begins
+       * (`GameObject.shownInHand`), not only for the event.
+       */
+      readonly forecast?: true;
+    }
   /**
    * "Reveal the player you chose" (Stalking Leonin; CR 701.20a, 118.1, 602.2b): the player the permanent's controller chose secretly as it entered (`choosePlayer.secret`) is shown to every
    * player as the cost is paid. It can be paid only by the player who chose, while the permanent is on the battlefield: with no choice (a copy of the permanent, a permanent another player took
@@ -15480,6 +15487,8 @@ export type StaticEffect =
   | {
       /** CR 402.2: "You have no maximum hand size." */
       readonly kind: 'noMaximumHandSize';
+      /** "Players have no maximum hand size." (Price of Knowledge; CR 402.2): every player of the game, whoever controls the permanent. */
+      readonly everyPlayer?: true;
     }
   /**
    * "Your devotion to each color and each combination of colors is increased by one." (Altar of the Pantheon; CR 700.5, 700.5a): the controller's devotion to any color or group of

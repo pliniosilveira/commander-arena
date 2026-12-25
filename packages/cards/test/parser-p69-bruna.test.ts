@@ -145,8 +145,10 @@ describe('"Creature spells of the chosen type cost {2} less to cast" (D-255)', (
     expect(JSON.stringify(parsed.abilities)).toContain('"controller":"you"');
   });
 
-  test('without "of the chosen type" the line is not read (SYNTHETIC)', () => {
-    expect(dropped('Creature spells cost {2} less to cast.', 'artifact').reason).toBeDefined();
+  test('without "of the chosen type" it is the spells of every player (SYNTHETIC)', () => {
+    const parsed = readAll('Creature spells cost {2} less to cast.', 'artifact');
+    expect(JSON.stringify(parsed.abilities)).not.toContain('"controller"');
+    expect(dropped('Creature spells cost {X} less to cast.', 'artifact').reason).toBeDefined();
   });
 });
 

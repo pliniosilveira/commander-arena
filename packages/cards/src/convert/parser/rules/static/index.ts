@@ -133,35 +133,39 @@ import { VRASKA_STATIC_RULES } from './vraska';
 import { WORLD_RULES_STATIC_RULES } from './world-rules';
 
 /**
- * `static.no-maximum-hand-size`: "You have no maximum hand size." (CR 402.2: a player's maximum
+ * `static.no-maximum-hand-size`: "You have no maximum hand size." and "Players have no maximum hand size." (CR 402.2: a player's maximum
  * hand size is seven unless an effect says otherwise; CR 514.1: it is checked in the cleanup
  * step). Conditions ("as long as ...") and other subjects are not read.
  */
 export const STATIC_NO_MAXIMUM_HAND_SIZE = defineRule<IrStatic>({
   id: 'static.no-maximum-hand-size',
   family: 'static',
-  leading: ['you'],
+  leading: ['you', 'players'],
   cites: ['CR 402.2 (Hand)', 'CR 514.1 (Cleanup Step)', 'CR 604.1 (Handling Static Abilities)'],
-  examples: ['You have no maximum hand size.'],
+  examples: ['You have no maximum hand size.', 'Players have no maximum hand size.'],
   rejects: [
     'You have no maximum hand size',
     'You have no maximum hand size as long as you control a Dragon.',
     'Each opponent has no maximum hand size.',
     'You have no maximum hand size and you gain 1 life.',
     'Your maximum hand size is reduced by one.',
+    'Players have no maximum hand size',
+    'All players have no maximum hand size.',
+    'Your opponents have no maximum hand size.',
   ],
   parse: (ctx, pos) => {
-    const r = pattern(/you have no maximum hand size\./i)(ctx, pos);
+    const r = pattern(/(you|players) have no maximum hand size\./i)(ctx, pos);
     if (!r.ok) return r;
+    const everyPlayer = (r.value[1] ?? '').toLowerCase() === 'players';
     const span = { start: pos, end: r.pos };
     const subject = {
       kind: 'noun' as const,
-      det: 'you' as const,
-      filter: { raw: 'You' },
+      det: everyPlayer ? ('eachPlayer' as const) : ('you' as const),
+      filter: { raw: everyPlayer ? 'Players' : 'You' },
       upTo: false,
-      plural: false,
+      plural: everyPlayer,
       other: false,
-      span: { start: pos, end: pos + 3 },
+      span: { start: pos, end: pos + (everyPlayer ? 7 : 3) },
       rule: 'static.no-maximum-hand-size',
     };
     return {

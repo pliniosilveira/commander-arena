@@ -347,7 +347,11 @@ const COLORS = choice<string[]>(
 );
 
 /** Creature types as printed: capitalized words ("Soldier", "Elf Warrior"). */
-const SUBTYPES = map(pattern(/[A-Z][a-z]+(?: [A-Z][a-z]+)*/), (m) => m[0].split(' '));
+// CR 205.3m: a creature type may be hyphenated ("Assembly-Worker").
+const SUBTYPES = map(
+  pattern(/[A-Z][a-z]+(?:-[A-Z][a-z]+)?(?: [A-Z][a-z]+(?:-[A-Z][a-z]+)?)*/),
+  (m) => m[0].split(' '),
+);
 
 /**
  * " named Kobolds of Kher Keep" (stage P39, D-184, CR 111.4): the name a token is given, capitalized words that "of", "the" and the like may join, up to the
@@ -558,6 +562,8 @@ export const TOKEN_CUSTOM = defineRule<IrToken>({
     'a 3/3 green Forest Tentacle land creature token',
     'three 1/1 white and blue Spirit creature tokens',
     'a 3/3 green Beast creature token',
+    // Urza's Factory (CR 205.3m): a hyphenated creature type.
+    'a 2/2 colorless Assembly-Worker artifact creature token',
     'a 1/1 white Spirit creature token with flying',
     'two 1/1 colorless Thopter artifact creature tokens with flying',
     'a 1/1 black Snake creature token with deathtouch',

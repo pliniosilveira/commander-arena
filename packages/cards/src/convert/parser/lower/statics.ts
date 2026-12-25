@@ -1390,13 +1390,25 @@ function lowerMaximumHandSize(ability: Static, size: number): LowerResult<readon
   };
 }
 
-/** "You have no maximum hand size." (CR 402.2). */
-function lowerNoMaximum(ability: Static): LowerResult<readonly Ability[]> {
-  const missing = missingFeatures(['ability:static', 'static:noMaximumHandSize']);
+/** "You have no maximum hand size." (CR 402.2), and "Players have ..." of every player. */
+function lowerNoMaximum(ability: Static, everyPlayer: boolean): LowerResult<readonly Ability[]> {
+  const missing = missingFeatures([
+    'ability:static',
+    'static:noMaximumHandSize',
+    ...(everyPlayer ? (['static:noMaximumHandSizeEveryPlayer'] as const) : []),
+  ]);
   if (missing.length > 0) return failure(ability, missing);
   return {
     ok: true,
-    value: [{ kind: 'static', static: { kind: 'noMaximumHandSize' } }],
+    value: [
+      {
+        kind: 'static',
+        static: {
+          kind: 'noMaximumHandSize',
+          ...(everyPlayer ? { everyPlayer: true as const } : {}),
+        },
+      },
+    ],
     rule: ability.rule,
   };
 }
@@ -3248,8 +3260,9 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     };
   }
   if (first.kind === 'noMaxHandSize') {
-    if (more.length > 0 || statement.subject.det !== 'you') return failure(ability);
-    return lowerNoMaximum(ability);
+    const { det } = statement.subject;
+    if (more.length > 0 || (det !== 'you' && det !== 'eachPlayer')) return failure(ability);
+    return lowerNoMaximum(ability, det === 'eachPlayer');
   }
   if (first.kind === 'maxHandSize') {
     if (more.length > 0 || statement.subject.det !== 'you') return failure(ability);

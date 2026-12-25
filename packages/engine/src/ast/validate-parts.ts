@@ -6428,7 +6428,10 @@ export function checkCost(
       // D-185: no operand; where it may stand is checked with the ability (`checkActivationCosts`).
       break;
     case 'revealThis':
-      // D-462 (CR 701.20a): no operand; paid from the hand (`checkActivationCosts`).
+      // D-462 (CR 701.20a): paid from the hand (`checkActivationCosts`).
+      if (cost.forecast !== undefined && cost.forecast !== true) {
+        issue(out, `${path}.forecast`, 'forecast must be true when present');
+      }
       break;
     case 'revealChosenPlayer':
       // CR 701.20a (Stalking Leonin): no operand; the choice it reveals is the one `choosePlayer.secret` of the same permanent made.
