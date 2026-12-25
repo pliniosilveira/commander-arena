@@ -207,6 +207,21 @@ function becoming(rule: string, withCardTypes = false, numbered = false): Parser
   const cardTypes = map(
     spanned(
       choice(
+        // "an artifact creature with power and toughness each equal to its mana value" (Sydri, CR 202.3, 613.4b): before the plain "an artifact creature".
+        map(
+          spanned(
+            pattern(
+              new RegExp(
+                `an artifact creature with power and toughness each equal to its mana value${BOUNDARY}`,
+                'iu',
+              ),
+            ),
+          ),
+          ({ span }): { types: readonly string[]; pt: IrBasePt | null } => ({
+            types: ['artifact', 'creature'],
+            pt: { kind: 'basePt', power: 0, toughness: 0, ownManaValue: true, span, rule },
+          }),
+        ),
         map(
           sequence(
             pattern(
@@ -450,6 +465,7 @@ export const EFFECT_BECOMES = defineRule<Clauses>({
     '~ becomes a blue Frog until end of turn',
     'it becomes a Frog until end of turn',
     'target creature becomes an artifact creature until end of turn',
+    'target noncreature artifact becomes an artifact creature with power and toughness each equal to its mana value until end of turn',
     // Peacewalker Colossus, Mobilizer Mech (CR 115.1, 109.1, 301.7): a target other than the source, or none or one such target.
     'another target Vehicle you control becomes an artifact creature until end of turn',
     'up to one other target Vehicle you control becomes an artifact creature until end of turn',
@@ -493,6 +509,9 @@ export const EFFECT_BECOMES = defineRule<Clauses>({
     'target creature becomes an artifact creature with base power and toughness 4/5',
     'target creature becomes an artifact creature with base power and toughness +4/+5 until end of turn',
     'target creature becomes an artifact creature with base power 4 until end of turn',
+    'target artifact becomes an artifact creature with power and toughness each equal to its mana value',
+    'target artifact becomes an artifact creature with power equal to its mana value until end of turn',
+    'target artifact becomes an artifact creature with power and toughness each equal to the number of cards in your hand until end of turn',
     'target creature becomes an artifact in addition to its other types with base power and toughness 4/5 until end of turn',
     'target creature becomes a blue Frog',
     'target creature becomes a Frog until your next turn',

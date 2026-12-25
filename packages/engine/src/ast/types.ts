@@ -2364,6 +2364,11 @@ export type ObjectRef =
    */
   | { readonly kind: 'removedFromCombat' }
   /**
+   * "All creatures blocking or blocked by target creature" (CR 509.1g, 509.1h): the creatures on the battlefield that are blocking the creature `of` names, or that it is
+   * blocking, read from the combat in progress as the effect resolves; each once. The creature itself is not among them. Empty out of combat.
+   */
+  | { readonly kind: 'combatPartners'; readonly of: ObjectRef }
+  /**
    * "Put a +1/+1 counter on each of those Vampires" after "You may tap any number of untapped Vampire creatures you control" (Urge to Feed, CR 701.26a, 608.2c): the permanents the `tap` effects
    * earlier in the same resolution really tapped (one already tapped is not), each once, still on the battlefield. Empty when none were. Valid only after a `tap` in the same sequence (`validateCard`).
    */
@@ -2503,7 +2508,11 @@ export type ObjectRef =
    * "All tokens created with it" (Arcane Artisan, CR 607.2a, 400.7, 111.1): the tokens on the battlefield that a `createToken` with `linked` of the object the ability belongs to made
    * (`GameObject.createdWith`), which may have left already, or whose creation may have resolved after it left (its id is what they remember). A token that is a copy of one of them is not.
    */
-  | { readonly kind: 'createdWithThis' }
+  | {
+      readonly kind: 'createdWithThis';
+      /** "All other tokens created with it" (Faerie Artisans, CR 608.2c): without the tokens the instruction before made (`moved`). */
+      readonly otherThanMoved?: true;
+    }
   /**
    * "Your Ring-bearer" (CR 701.54e, Galadriel, Elven-Queen: "put a +1/+1 counter on your Ring-bearer"): the creature that is the Ring-bearer of the controller of the
    * effect, as it is now: on the battlefield under their control with their Ring-bearer designation. Nothing when they have none (the Ring has not tempted them, or the
@@ -5265,7 +5274,19 @@ export type Effect =
       readonly anyManaColor?: true;
       /** "You may cast a creature spell ..." (one spell, not every one): casting a spell with this permission uses it up (`rules/cast.ts`). */
       readonly once?: true;
+      /**
+       * "Until end of turn, you may play lands and cast spells from your graveyard" (CR 305.1, 601.2): the permission also lets the controller play the land cards of their
+       * graveyard (each a land play, CR 305.2), and a spell cast with it may be cast for an alternative cost the card has (CR 118.9). `spells` is empty (every card).
+       * Not with `graveyardOf`, `once` or `anyManaColor`.
+       */
+      readonly lands?: true;
     }
+  /**
+   * "If a card would be put into your graveyard from anywhere this turn, exile that card instead" (CR 614.1a, 611.2a, 400.3, 111.1): a replacement effect for the rest of the
+   * turn, whatever permanent or spell made it has become. Cards of the controller of the effect only (CR 400.3: a card goes to its owner's graveyard); a token is not a
+   * card and goes to the graveyard as usual. Read by `moveObject` (`rules/zones.ts`).
+   */
+  | { readonly kind: 'exileYourCardsInsteadOfGraveyardThisTurn' }
   /**
    * "Until end of turn, you may cast a spell from among those cards" after a mill (Locke, Treasure Hunter; CR 701.17a, 601.2, 611.2a, 400.7j): until end of turn the controller of
    * this effect may cast one spell from among the cards the latest `mill` of the resolution milled (`ResolutionContext.milledCards`), whoever owns them, from the graveyard they are
@@ -10503,7 +10524,8 @@ export type Trigger =
    * whatever reason (the event `playerLost`: conceding, state-based actions, an effect). The player who lost is `triggerPlayer`. A permanent the player controlled has left the game with them
    * (CR 800.4a), so a player's own permanents never trigger on their own loss.
    */
-  | { readonly kind: 'losesGame'; readonly who: 'you' | 'opponent' | 'any' }
+  /** `'enchantedPlayer'` (Curse of Vengeance, CR 303.4m): the player the Aura with the ability is attached to as they lose; the Aura is still there as the loss is seen. */
+  | { readonly kind: 'losesGame'; readonly who: 'you' | 'opponent' | 'any' | 'enchantedPlayer' }
   /**
    * "Whenever the Ring tempts you" (CR 701.54d, D-196): once each time the Ring tempts the controller of the ability, as they have done what
    * CR 701.54a says, even when some or all of it was impossible (no creature to choose). The creature they chose is in the event, not the

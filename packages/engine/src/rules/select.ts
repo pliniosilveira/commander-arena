@@ -1491,6 +1491,17 @@ export function resolveObjects(
       return (ctx.thisWay?.tappedObjects ?? []).filter(
         (id) => state.objects[id]?.zone === 'battlefield',
       );
+    case 'combatPartners': {
+      // CR 509.1g, 509.1h: the blockers of the creature and the attackers it blocks, those still on the battlefield, each once.
+      const partners = new Set<ObjectId>();
+      for (const id of resolveObjects(state, selector.of, ctx, targets)) {
+        for (const b of state.combat?.blocks ?? []) {
+          if (b.attacker === id) partners.add(b.blocker);
+          if (b.blocker === id) partners.add(b.attacker);
+        }
+      }
+      return [...partners].filter((id) => state.objects[id]?.zone === 'battlefield');
+    }
     case 'removedFromCombat':
       // CR 608.2c, 400.7 (Illusionist's Gambit): the creatures the `removeFromCombat` effects of this resolution took out of combat, still the same objects on the battlefield.
       return (ctx.thisWay?.removedFromCombat ?? []).filter(
@@ -1583,7 +1594,10 @@ export function resolveObjects(
       // CR 607.2a, 400.7 (Arcane Artisan): the tokens on the battlefield that the object the ability belongs to created with its linked ability, which may have left already (its id is what they remember).
       const from = ctx.source;
       if (from === null) return [];
-      return state.battlefield.filter((id) => state.objects[id]?.createdWith === from);
+      const made = selector.otherThanMoved === true ? (ctx.moved ?? []) : [];
+      return state.battlefield.filter(
+        (id) => state.objects[id]?.createdWith === from && !made.includes(id),
+      );
     }
     case 'assimilatedWithThis': {
       // CR 607.2a, 400.7 (`assimilate`): the permanents on the battlefield that the object the ability belongs to assimilated, which may have left already (its id is what they remember).

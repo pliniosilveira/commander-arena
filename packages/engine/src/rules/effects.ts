@@ -4926,6 +4926,20 @@ function runEffect(
       return done(next);
     }
 
+    case 'exileYourCardsInsteadOfGraveyardThisTurn':
+      // CR 614.1a, 611.2a: for the rest of this turn, whatever made the effect has become (`rules/zones.ts`).
+      return done(
+        state.turn.exileCardsFor?.includes(res.controller) === true
+          ? state
+          : {
+              ...state,
+              turn: {
+                ...state.turn,
+                exileCardsFor: [...(state.turn.exileCardsFor ?? []), res.controller],
+              },
+            },
+      );
+
     case 'exileInsteadOfGraveyardThisTurn':
       // CR 614.1a, 611.2a (Cosmic Intervention): for the rest of this turn the permanents the filter names are exiled instead of dying (`rules/turn-exile-replacement.ts`).
       return done({

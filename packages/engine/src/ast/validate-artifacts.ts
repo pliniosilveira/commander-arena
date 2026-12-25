@@ -113,12 +113,21 @@ function readsLinkedExile(e: unknown): boolean {
 }
 
 /** Whether the effect is, or holds at any depth, an `exile` with `linked`. */
+/** The tree as text with the `linked` of `createToken` left out: that link is to the tokens made (`createdWithThis`), not to cards exiled. */
+function withoutTokenLinks(e: unknown): string {
+  return JSON.stringify(e ?? null, (_key, value: unknown) =>
+    (value as { kind?: unknown } | null)?.kind === 'createToken'
+      ? { ...(value as object), linked: undefined }
+      : value,
+  );
+}
+
 function hasLinkedExile(e: unknown): boolean {
   return (
     ((JSON.stringify(e ?? null).includes('"kind":"exile"') ||
       // CR 607.2a: "exile the top card of your library" whose card another ability of the face reads as "exiled with this enchantment".
       JSON.stringify(e ?? null).includes('"kind":"exileTop"')) &&
-      JSON.stringify(e).includes('"linked":true')) ||
+      withoutTokenLinks(e).includes('"linked":true')) ||
     // Urianger Augurelt (CR 607.2a, 406.3): "Look at the top card of your library. You may exile it face down.": a `lookAtTop` taking the card into exile face down remembers it, as Hideaway does.
     (JSON.stringify(e ?? null).includes('"kind":"lookAtTop"') &&
       JSON.stringify(e).includes('"to":"exileFaceDown"')) ||

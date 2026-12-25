@@ -712,6 +712,15 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     to = 'exile';
     toSeat = null;
   }
+  // CR 614.1a, 611.2a, 111.1: "If a card would be put into your graveyard from anywhere this turn, exile that card instead": a card (never a token) of a player an effect of this turn covers.
+  if (
+    to === 'graveyard' &&
+    old.token === null &&
+    state.turn.exileCardsFor?.includes(old.owner) === true
+  ) {
+    to = 'exile';
+    toSeat = null;
+  }
   // CR 614.1a, 702.29c (Abandoned Sarcophagus): a card with a cycling ability that would go to its owner's graveyard and was not cycled is exiled instead.
   if (to === 'graveyard' && exilesUncycledCyclingCard(state, old, request.cycled === true)) {
     to = 'exile';

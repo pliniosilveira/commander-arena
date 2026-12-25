@@ -1,0 +1,89 @@
+Commander
+1x Breya, Etherium Shaper
+
+Mainboard
+1x Akiri, Line-Slinger
+1x Ancient Excavation
+1x Arcane Sanctum
+1x Armory Automaton
+1x Ash Barrens
+1x Azorius Chancery
+1x Baleful Strix
+1x Beacon of Unrest
+1x Blinkmoth Urn
+1x Bonehoard
+1x Boros Garrison
+1x Bruse Tarl, Boorish Herder
+1x Buried Ruin
+1x Chief Engineer
+1x Coastal Breach
+1x Command Tower
+1x Commander's Sphere
+1x Cranial Plating
+1x Crumbling Necropolis
+1x Curse of Vengeance
+1x Daretti, Scrap Savant
+1x Darksteel Citadel
+1x Dimir Aqueduct
+1x Dispeller's Capsule
+1x Etched Oracle
+1x Etherium Sculptor
+1x Ethersworn Adjudicator
+1x Everflowing Chalice
+1x Evolving Wilds
+1x Executioner's Capsule
+1x Exotic Orchard
+1x Faerie Artisans
+1x Fellwar Stone
+1x Filigree Angel
+1x Godo, Bandit Warlord
+1x Grave Upheaval
+1x Grip of Phyresis
+1x Hanna, Ship's Navigator
+1x Hellkite Igniter
+1x Hellkite Tyrant
+1x Ichor Wellspring
+1x Jor Kadeen, the Prevailer
+1x Loxodon Warhammer
+1x Magus of the Will
+1x Master of Etherium
+1x Migratory Route
+1x Mycosynth Wellspring
+1x Myr Battlesphere
+1x Myr Retriever
+1x Mystic Monastery
+1x Nevinyrral's Disk
+1x Nomad Outpost
+1x Open the Vaults
+1x Parting Thoughts
+1x Phyrexian Rebirth
+1x Rakdos Carnarium
+1x Read the Runes
+1x Rupture Spire
+1x Sanctum Gargoyle
+1x Seat of the Synod
+1x Sharuum the Hegemon
+1x Shimmer Myr
+1x Silas Renn, Seeker Adept
+1x Skullclamp
+1x Slobad, Goblin Tinkerer
+1x Sol Ring
+1x Solemn Simulacrum
+1x Soul of New Phyrexia
+1x Sphinx Summoner
+1x Swiftfoot Boots
+1x Sydri, Galvanic Genius
+1x Temple of the False God
+1x Terramorphic Expanse
+1x Thopter Foundry
+1x Trading Post
+1x Transguild Promenade
+1x Trash for Treasure
+1x Trial // Error
+1x Trinket Mage
+1x Vedalken Engineer
+1x Whipflare
+4x Mountain
+4x Swamp
+5x Island
+5x Plains

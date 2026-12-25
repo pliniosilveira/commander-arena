@@ -495,9 +495,14 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     }
     case 'losesGame': {
       // "Whenever an opponent loses the game" (Share the Spoils, CR 104.3): the player is relative to the controller of the ability.
-      const who = whoOf(t.actor);
+      // Curse of Vengeance (CR 303.4m): "enchanted player" is the player the Aura is attached to.
+      const enchanted = t.actor?.filter.enchantedPlayer === true;
+      const who = enchanted ? 'enchantedPlayer' : whoOf(t.actor);
       if (who === null) return failure(t);
-      const blocked = missingFeatures(['trigger:losesGame']);
+      const blocked = missingFeatures([
+        'trigger:losesGame',
+        ...(enchanted ? (['trigger:losesGameEnchantedPlayer'] as const) : []),
+      ]);
       return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'losesGame', who });
     }
     case 'finalChapterResolves': {

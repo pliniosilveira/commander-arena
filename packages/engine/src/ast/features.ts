@@ -1074,6 +1074,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileIfDiesThisTurn',
     // Cosmic Intervention: "If a permanent you control would be put into a graveyard from the battlefield this turn, exile it instead. Return it ... at the beginning of the next end step."
     'exileInsteadOfGraveyardThisTurn',
+    // "If a card would be put into your graveyard from anywhere this turn, exile that card instead."
+    'exileYourCardsInsteadOfGraveyardThisTurn',
     // D-145: "reveal cards from the top of your library until you reveal a land card. Put it onto the battlefield tapped and the rest
     // on the bottom in a random order" (CR 701.20).
     'revealUntil',
@@ -1440,6 +1442,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'castEnchantedPlayer',
     // Curse of Fool's Wisdom: "Whenever enchanted player draws a card" (`drawn` with `who: 'enchantedPlayer'`).
     'drawEnchantedPlayer',
+    // Curse of Vengeance: "When enchanted player loses the game" (`losesGame` with `who: 'enchantedPlayer'`).
+    'losesGameEnchantedPlayer',
     // Tenuous Truce: "When you attack enchanted opponent or a planeswalker they control or when they attack you or a planeswalker you control" (`attackBatch` with
     // `attackedEnchantedPlayerOrPlaneswalkers`, or with `byEnchantedPlayer` and `attackedYouOrPlaneswalkers`).
     'attackBatchEnchantedPlayer',
@@ -2171,6 +2175,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'assimilatedWithThis',
     // Arcane Artisan: "all tokens created with it" (`ObjectRef` `createdWithThis`, `GameObject.createdWith`).
     'createdWithThis',
+    // Faerie Artisans: "all other tokens created with it" (`createdWithThis.otherThanMoved`).
+    'createdWithThisOtherThanMoved',
     // Rapid Augmenter: "if it wasn't cast" (`ObjectFilter.notCast`).
     'notCast',
     // Chainer, Nightmare Adept: "if you didn't cast it from your hand" (`ObjectFilter.wasNotCastFromHand`).
@@ -2295,6 +2301,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'putCountersOn',
     // CR 608.2c (Illusionist's Gambit): "remove all attacking creatures from combat and untap them" (`ObjectRef` `removedFromCombat`).
     'removedFromCombat',
+    // "All creatures blocking or blocked by target creature" (`ObjectRef` `combatPartners`).
+    'combatPartners',
     // CR 608.2c, 701.26a (Urge to Feed): "put a +1/+1 counter on each of those Vampires" after a tap of a chosen set (`ObjectRef` `tappedThisWay`).
     'tappedThisWay',
     // CR 608.2c, 400.7: "for each permanent put into a graveyard this way, its controller creates a token" (`ObjectRef` `putIntoGraveyardThisWay`).
@@ -4303,6 +4311,8 @@ export const TRIGGER_FEATURES = [
   'castEnchantedPlayer',
   /** "Whenever enchanted player draws a card" (CR 303.4m, 121.1, 603.2): the engine's `drawn` trigger with `who: 'enchantedPlayer'`. */
   'drawEnchantedPlayer',
+  /** "When enchanted player loses the game" (CR 303.4m, 104.3, Curse of Vengeance): the engine's `losesGame` trigger with `who: 'enchantedPlayer'`. */
+  'losesGameEnchantedPlayer',
   /** "When you attack enchanted opponent or a planeswalker they control", "when they attack you or a planeswalker you control" (CR 303.4m, 508.1b, 508.6): the engine's `attackBatch` with `attackedEnchantedPlayerOrPlaneswalkers` or `byEnchantedPlayer`. */
   'attackBatchEnchantedPlayer',
   /** "Whenever you attack with creatures with total power 6 or greater" (CR 508.1, 208.1, 603.2c): the engine's `attackBatch` with `totalPowerAtLeast`. */
@@ -4401,6 +4411,8 @@ export const SELECTOR_KINDS = [
   'putCountersOn',
   /** "Remove all attacking creatures from combat and untap them" (CR 608.2c): the engine's `removedFromCombat`. */
   'removedFromCombat',
+  /** "All creatures blocking or blocked by target creature" (CR 509.1g): the engine's `combatPartners`. */
+  'combatPartners',
   /** "Put a +1/+1 counter on each of those Vampires" after tapping a chosen set (CR 608.2c): the engine's `tappedThisWay`. */
   'tappedThisWay',
   /** "For each permanent put into a graveyard this way" (CR 608.2c): the engine's `putIntoGraveyardThisWay`. */
@@ -4467,6 +4479,8 @@ export const SELECTOR_KINDS = [
   'assimilatedWithThis',
   /** "All tokens created with it" (CR 607.2a, 400.7, Arcane Artisan): the engine's `ObjectRef` `createdWithThis`. */
   'createdWithThis',
+  /** "All other tokens created with it" (CR 607.2a, 608.2c, Faerie Artisans): `createdWithThis` with `otherThanMoved`. */
+  'createdWithThisOtherThanMoved',
   /** "Aura attached to it", "attached to enchanted creature", "attached to a creature" (CR 303.4, 301.5, 701.3, D-422): the engine's `ObjectFilter.attachedTo`. */
   'attachedTo',
   /** "An Equipment that was attached to ~" after ~ was sacrificed to pay a cost (Zack Fair, CR 113.7a): the engine's `AttachedTo` `sacrificedCost`. */
@@ -6564,6 +6578,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   exileIfLeaves: true,
   exileIfDiesThisTurn: true,
   exileInsteadOfGraveyardThisTurn: true,
+  exileYourCardsInsteadOfGraveyardThisTurn: true,
   proliferate: true,
   eachPlayerChoosesDestroy: true,
   eachPlayerGainsChosenFromRight: true,
@@ -6749,6 +6764,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   stepEnchantedController: true,
   castEnchantedPlayer: true,
   drawEnchantedPlayer: true,
+  losesGameEnchantedPlayer: true,
   attackBatchEnchantedPlayer: true,
   attackBatchTotalPower: true,
   attackBatchExactly: true,

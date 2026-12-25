@@ -2221,6 +2221,8 @@ export interface IrBasePt extends IrNode {
   readonly x?: true;
   /** "becomes an X/X ... creature, where X is the greatest mana value among your commanders" (CR 107.3c, 613.4b): the amount the text defines X as, written inside the clause; `power` and `toughness` are 0 and are not read. */
   readonly amount?: IrAmount;
+  /** "with power and toughness each equal to its mana value" (CR 202.3, 613.4b): the mana value of the object that becomes a creature, as the effect resolves; `power` and `toughness` are 0 and are not read. */
+  readonly ownManaValue?: true;
   /** "become equal to ~'s power and toughness" (CR 613.4b, 611.2c): the source's power and toughness as the effect resolves; `power` and `toughness` are 0 and are not read. */
   readonly fromSource?: true;
 }

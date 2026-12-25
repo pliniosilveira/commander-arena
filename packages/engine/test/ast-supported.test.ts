@@ -682,6 +682,7 @@ describe('supported feature gate', () => {
       'stepEnchantedController',
       'castEnchantedPlayer',
       'drawEnchantedPlayer',
+      'losesGameEnchantedPlayer',
       'attackBatchEnchantedPlayer',
       'attackBatchTotalPower',
       'attackBatchExactly',
