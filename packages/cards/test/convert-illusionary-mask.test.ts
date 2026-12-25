@@ -92,7 +92,13 @@ const BITE = spell(
   'Target creature you control deals damage equal to its power to target player.',
 );
 const SMASH = spell('SYNTHETIC Smash', 'Instant', 'Destroy target artifact.');
-const ALL = [MASK, BLUE, GREEN, BIG, SEER, FIGHT, TAPPER, BITE, SMASH];
+const WALL = creature('SYNTHETIC Wall Beast', '{3}', 0, 5);
+const ARC = spell(
+  'SYNTHETIC Arc',
+  'Instant',
+  'SYNTHETIC Arc deals 3 damage divided as you choose among one, two, or three targets.',
+);
+const ALL = [WALL, ARC, MASK, BLUE, GREEN, BIG, SEER, FIGHT, TAPPER, BITE, SMASH];
 
 type Game = ReturnType<ReturnType<typeof scenario>['build']>;
 
@@ -203,10 +209,10 @@ describe('turned face up instead', () => {
       .battlefield(MASK.name)
       .battlefield('Island', 'Island')
       .seat(1)
-      .hand('Lightning Bolt', TAPPER.name, SMASH.name)
+      .hand('Lightning Bolt', TAPPER.name, SMASH.name, ARC.name)
       .battlefield('Mountain', 'Mountain')
       .seat(2)
-      .battlefield(SEER.name);
+      .battlefield(SEER.name, WALL.name);
 
   const faceUp = (g: Game, id: ObjectId) => {
     expect(g.state.objects[id]?.faceDown).toBeUndefined();
@@ -232,6 +238,25 @@ describe('turned face up instead', () => {
     expect(g.state.objects[id]?.faceDown).toBeUndefined();
     expect(g.state.objects[id]?.damage).toBe(3);
     expect(g.state.battlefield).toContain(id);
+  });
+
+  test('before damage divided among targets is dealt to it', () => {
+    const g = board().at('precombatMain', { active: 1, turn: 6 }).build();
+    const id = permanentOf(g, BLUE.name);
+    g.act(1).cast(ARC.name, { targets: [id], divide: [3], pay: true });
+    g.passAll();
+    faceUp(g, id);
+    expect(g.state.objects[id]?.damage).toBe(3);
+  });
+
+  test('before it fights a creature, its own power deciding what dies', () => {
+    const g = board().at('precombatMain', { active: 0, turn: 5 }).build();
+    const id = permanentOf(g, BLUE.name);
+    const wall = permanentOf(g, WALL.name);
+    g.act(0).cast(FIGHT.name, { targets: [id, wall], pay: true });
+    g.passAll();
+    faceUp(g, id);
+    expect(g.state.battlefield).not.toContain(wall);
   });
 
   test('as an effect taps it', () => {
