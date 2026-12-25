@@ -315,6 +315,33 @@ describe('Chorus of the Conclave', () => {
     g.expect.counters(BEAR.name, {});
   });
 
+  test('a copy of the spell has the mana paid too (CR 707.10)', () => {
+    const copy = parsed(
+      'SYNTHETIC Parsed Twin',
+      'Instant',
+      'Copy target creature spell you control.',
+      {
+        manaCost: '{B}',
+      },
+    );
+    let b = scenario({ seats: 3 });
+    for (const def of [CHORUS, BEAR, copy]) b = b.define(def);
+    for (let s = 0; s < 3; s += 1) b = b.seat(s as SeatId).library('Island', 'Forest');
+    const g = b
+      .seat(0)
+      .battlefield(CHORUS.name, 'Forest', 'Forest', 'Forest', 'Forest', 'Swamp')
+      .hand(BEAR.name, copy.name)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(BEAR.name);
+    g.choose({ kind: 'chooseX', value: 2 });
+    g.act(0).payAuto();
+    g.act(0).cast(copy.name, { targets: [BEAR.name], pay: true });
+    g.passAll();
+    const bears = g.find({ name: BEAR.name, zone: 'battlefield' });
+    expect(bears.map((o) => o.counters['+1/+1'])).toEqual([2, 2]);
+  });
+
   test('not asked with no spare mana', () => {
     const g = start(1);
     g.act(0).cast(BEAR.name);
