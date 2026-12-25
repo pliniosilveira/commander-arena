@@ -569,7 +569,7 @@ function handlers(
                 { primary: true },
               ),
             ],
-            { detail: proliferateDetail(ui.permanents.length, ui.players.length), inOverlay: true },
+            { detail: proliferateDetail(ui.permanents.length, ui.players.length) },
           ),
         };
       }
