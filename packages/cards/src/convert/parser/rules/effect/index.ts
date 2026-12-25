@@ -476,6 +476,7 @@ import { RANDOM_PILES_EFFECT_RULES } from './random-piles';
 import { RANDOM_TAKEOVER_EFFECT_RULES } from './random-takeover';
 import { RECRUIT_EFFECT_RULES } from './recruit';
 import { RECURSION_EFFECT_RULES } from './recursion';
+import { REDISTRIBUTE_LIFE_EFFECT_RULES } from './redistribute-life';
 import { REGENERATE_RULES } from './regenerate';
 import { REMOVE_ALL_OF_THEM_EFFECT_RULES } from './remove-all-of-them';
 import { REPEAT_UNLESS_EFFECT_RULES } from './repeat-unless';
@@ -2505,6 +2506,7 @@ export const EFFECT_RULES = [
   ...MARDU_SURGE_EFFECT_RULES,
   // Quantum Quandrix (Crafty Cutpurse): "each token that would be created under an opponent's control this turn ..." starts like a plain "each" rule, and is tried first.
   ...TOKEN_CONTROL_EFFECT_RULES,
+  ...REDISTRIBUTE_LIFE_EFFECT_RULES,
   // Prismari deck, group 3 (issue 87, D-660 and later): "Exile the top four cards ... in a face-down pile ...", "you may cast a spell from among them without paying its mana cost", "put the rest into
   // your hand", "shuffle your library, then reveal cards ... exile that card ...", "as many times as you choose, you may exile ...", "each player exiles cards ... until they exile a nonland card",
   // "an opponent chooses a nonland card exiled this way" and "whenever a creature you control deals combat damage ... copy the exiled card" start like the plain exile, cast, put, shuffle,

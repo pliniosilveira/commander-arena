@@ -137,6 +137,15 @@ function chooseFirstReplacement(d: ChooseOptionDecision): Action {
   return { kind: 'chooseOption', option: first };
 }
 
+/** Reverse the Sands: the options are `life:<total>`; take the highest for the agent's own seat and the lowest for another player. */
+function chooseLifeTotal(view: GameView, d: ChooseOptionDecision): Action {
+  const total = (option: string) => Number(option.slice('life:'.length));
+  const sign = d.lifeFor === view.viewer ? -1 : 1;
+  const best = [...d.options].sort((a, b) => sign * (total(a) - total(b)))[0];
+  if (best === undefined) throw new Error('a choice with no options');
+  return { kind: 'chooseOption', option: best };
+}
+
 export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Action {
   if (d.purpose === 'replacement') return chooseFirstReplacement(d);
   // CR 712.21a, 712.21b (D-279): the order of the two cards a melded permanent became. Nothing in the game reads it for the agent's plans, so the first
@@ -151,6 +160,8 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   if (d.purpose === 'vote') return chooseColorWord(view, d) ?? chooseVote(d);
   // Issue 81 (Dack Fayden): which opponent gains control of a permanent. Nothing in the agent's plans reads it, so the first opponent left, deterministic and always legal.
   if (d.purpose === 'assignOpponent') return chooseFirstReplacement(d);
+  // Reverse the Sands (CR 119.5): the highest total for the agent, the lowest for every other player, the order the question comes in (the agent first) keeping both possible.
+  if (d.purpose === 'redistributeLife') return chooseLifeTotal(view, d);
   // CR 701.30b: "clash with an opponent": which opponent. Nothing in the agent's plans reads it, so the first, deterministic and always legal.
   if (d.purpose === 'clashOpponent') return chooseFirstReplacement(d);
   // CR 101.4, 608.2d (Decoy Gambit): "you draw a card" or the return of the agent's creature (casual-return-unless-draw.ts).

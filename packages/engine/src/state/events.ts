@@ -986,6 +986,7 @@ export type GameEvent =
         | 'option'
         | 'attackTarget'
         | 'assignOpponent'
+        | 'redistributeLife'
         | 'effect'
         | 'riot'
         | 'unleash'

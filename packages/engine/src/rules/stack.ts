@@ -2051,6 +2051,21 @@ export function answerResolutionAssign(state: GameState, option: string): Resolv
   );
 }
 
+/** Records the life total the controller chose for a player (`redistributeLifeTotals`, Reverse the Sands) on the instruction that asked, and continues. Null when no such question is waiting. */
+export function answerResolutionRedistribute(
+  state: GameState,
+  option: string,
+): ResolveOutcome | null {
+  const res = state.resolution;
+  const head = res?.queue[0];
+  if (!res || head?.kind !== 'redistributeLife') return null;
+  const updated: Instruction = { ...head, chosen: option };
+  return continueResolution(
+    { ...state, pending: null, resolution: { ...res, queue: [updated, ...res.queue.slice(1)] } },
+    [],
+  );
+}
+
 /** Records the player chosen by "Choose a player with the most life or tied for most life" (The Black Gate, CR 608.2d) on the instruction that asked, and continues. Null when no such question is waiting. */
 export function answerResolutionChoosePlayer(
   state: GameState,

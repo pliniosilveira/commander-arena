@@ -1332,6 +1332,7 @@ describe('unmatched abilities', () => {
       'effect.may-play-during-token-attack-turns',
       'effect.double-tokens-this-turn',
       'effect.opponent-tokens-created-under-your-control',
+      'effect.redistribute-life-totals',
       'effect.exile-two-piles',
       'effect.cast-from-among',
       'effect.put-the-rest-into-your-hand',

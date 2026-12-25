@@ -649,6 +649,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exchangeLifeWithPt',
     // CR 701.12a: "Two target players exchange life totals".
     'exchangeLifeTotals',
+    // Reverse the Sands: "Redistribute any number of players' life totals."
+    'redistributeLifeTotals',
     'loseLife',
     // D-269: "Each player this creature attacked this turn loses the game." (CR 104.3e).
     'loseGame',
@@ -6339,6 +6341,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   revealRandomFromHand: true,
   exchangeLifeWithPt: true,
   exchangeLifeTotals: true,
+  redistributeLifeTotals: true,
   loseLife: true,
   loseGame: true,
   winGame: true,
