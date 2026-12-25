@@ -6811,7 +6811,12 @@ export type Effect =
    * suspend abilities); with no Suspend ability it simply stays in exile. A spell that is countered or does not resolve is not exiled by it, and a copy of the spell (not a card) ceases
    * to exist. Only in the text of an instant or sorcery spell, not in an ability, and not twice.
    */
-  | { readonly kind: 'exileSpellWithTimeCounters'; readonly count: number }
+  | {
+      readonly kind: 'exileSpellWithTimeCounters';
+      readonly count: number;
+      /** "Exile ~ with two scream counters on it" (All Hallow's Eve, CR 122.1): the kind of the counters. Left out, time counters. */
+      readonly counter?: string;
+    }
   /**
    * "... return ~ to its owner's hand." (Haunting Imitation, CR 608.2n, 400.3): an instant or sorcery's own text: as the spell finishes resolving it is put into its owner's hand instead of
    * its owner's graveyard. A spell that is countered or does not resolve is not returned by it, and a copy of the spell (not a card) ceases to exist. Only in the text of a spell.

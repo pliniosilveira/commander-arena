@@ -20,7 +20,11 @@ const EXILE_SELF_TIME_COUNTERS: Lowering<IrClause, Effects> = {
     const count = amountArg(clause, 'count', ctx);
     if (!count.ok) return count;
     if (typeof count.value !== 'number' || count.value < 1) return failure(clause);
-    const effect: Effect = { kind: 'exileSpellWithTimeCounters', count: count.value };
+    const effect: Effect = {
+      kind: 'exileSpellWithTimeCounters',
+      count: count.value,
+      ...(arg(clause, 'scream')?.kind === 'flag' ? { counter: 'scream' } : {}),
+    };
     return { ok: true, value: [effect], rule: clause.rule };
   },
 };

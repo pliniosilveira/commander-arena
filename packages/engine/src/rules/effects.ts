@@ -3300,7 +3300,11 @@ function runEffect(
       if (spell?.zone !== 'stack' || spell.stack?.kind !== 'spell') return done(state);
       return done(
         patchObject(state, res.object, {
-          stack: { ...spell.stack, exileWithTimeCounters: effect.count },
+          stack: {
+            ...spell.stack,
+            exileWithTimeCounters: effect.count,
+            ...(effect.counter === undefined ? {} : { exileCounter: effect.counter }),
+          },
         }),
       );
     }

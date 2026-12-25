@@ -506,6 +506,20 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:thisExiled']);
       if (blocked.length > 0) return failure(c, blocked);
       if (ctx?.interveningCondition !== true) return failure(c, []);
+      // All Hallow's Eve: "exiled with a scream counter on it" is being exiled and having one.
+      if (test.counter !== undefined) {
+        return ok({
+          kind: 'and',
+          terms: [
+            { kind: 'thisExiled' },
+            {
+              kind: 'amountIs',
+              amount: { kind: 'countersOn', of: { kind: 'this' }, counter: test.counter },
+              compare: { cmp: 'atLeast', value: 1 },
+            },
+          ],
+        });
+      }
       return ok({ kind: 'thisExiled' });
     }
     case 'thisInCommandOrBattlefield': {

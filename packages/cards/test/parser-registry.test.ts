@@ -2856,6 +2856,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.this-exiled': permanent(
     (e) => `Whenever a land you control enters, if ${e}, you may draw a card.`,
   ),
+  'condition.this-exiled-with-counter': permanent(
+    (e) => `At the beginning of your upkeep, if ${e}, draw a card.`,
+  ),
   'trigger.self-put-into-graveyard': whenever,
   'trigger.put-with-self-dies': whenever,
   'trigger.cards-exiled-library-graveyard': whenever,

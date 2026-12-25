@@ -13623,6 +13623,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (!Number.isSafeInteger(e.count) || e.count < 1) {
         issue(out, `${path}.count`, 'the number of time counters is a positive whole number');
       }
+      if (e.counter !== undefined && (typeof e.counter !== 'string' || e.counter === '')) {
+        issue(out, `${path}.counter`, 'the kind of counter is a name');
+      }
       break;
     case 'copyStackObjects':
       // Ulalek, Fused Atrocity (CR 707.10, 707.10c): the spells, or the other abilities, of the controller on the stack.

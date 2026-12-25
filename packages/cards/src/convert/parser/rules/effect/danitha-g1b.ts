@@ -51,7 +51,37 @@ export const EFFECT_PUT_IT_INTO_HAND = defineRule<Clauses>({
 });
 
 /**
+ * `effect.put-it-into-your-graveyard`: "put it into your graveyard" (All Hallow's Eve; CR 400.3, 608.2c): "it" is the card in exile whose ability this is. Not read: another zone, "them", another graveyard.
+ */
+export const EFFECT_PUT_IT_INTO_YOUR_GRAVEYARD = defineRule<Clauses>({
+  id: 'effect.put-it-into-your-graveyard',
+  family: 'effect',
+  leading: ['put'],
+  cites: ['CR 400.3 (General)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: ['put it into your graveyard', 'Put it into your graveyard'],
+  rejects: [
+    'put it into your hand',
+    "put it into its owner's graveyard",
+    'put them into your graveyard',
+    'put it into their graveyard',
+    'put that card into your graveyard',
+  ],
+  parse: single(
+    'effect.put-it-into-your-graveyard',
+    sequence(
+      literal('put '),
+      family<IrNoun>('noun', { only: ['noun.it'] }),
+      pattern(/ into your graveyard(?![\p{L}\p{N}])/iu),
+    ),
+    ([, objects]) => ({ verb: 'putItIntoYourGraveyard', args: { objects } }),
+  ),
+});
+
+/**
  * Quiet: a line this rule does not read ("Put a +1/+1 counter on ~", "Put target card into your hand") must stop where it always did, so the word it shares with the older rules
  * ("put ") does not become the closest rule of its diagnostic.
  */
-export const DANITHA_G1B_EFFECT_RULES = [quietly(EFFECT_PUT_IT_INTO_HAND)];
+export const DANITHA_G1B_EFFECT_RULES = [
+  quietly(EFFECT_PUT_IT_INTO_HAND),
+  quietly(EFFECT_PUT_IT_INTO_YOUR_GRAVEYARD),
+];

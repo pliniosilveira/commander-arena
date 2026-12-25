@@ -965,6 +965,8 @@ export interface StackData {
    * (not a card) ceases to exist. It ends when the card becomes another object (CR 400.7). Absent otherwise, and for an ability.
    */
   readonly exileWithTimeCounters?: number;
+  /** The kind of the counters of `exileWithTimeCounters` when it is not time (All Hallow's Eve: scream). */
+  readonly exileCounter?: string;
   /**
    * "Return ~ to its owner's hand" (Haunting Imitation, CR 608.2n, 400.3): set on a spell by the effect `returnThisSpellToHand`. When this instant or sorcery card finishes resolving it goes to
    * its owner's hand, not into a graveyard. A spell that is countered or fizzles is not changed, and a copy (not a card) ceases to exist. Absent otherwise, and for an ability.

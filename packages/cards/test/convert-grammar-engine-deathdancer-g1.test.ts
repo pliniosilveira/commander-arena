@@ -1,5 +1,5 @@
 // The Deathdancer Xira deck (issue 247), group 1: the REAL cards of the golden corpus, read through the grammar only and played through applyAction. Genesis (CR 113.6b, 603.4),
-// Wild Mongrel (CR 105.3, 613.1e), Massacre (CR 118.9, 205.3i), Edge of Autumn (CR 702.29a, 608.2c), Constant Mists (CR 702.27a) Grim Harvest (CR 702.59a) and Chain Lightning (CR 707.10, 707.10c).
+// Wild Mongrel (CR 105.3, 613.1e), Massacre (CR 118.9, 205.3i), Edge of Autumn (CR 702.29a, 608.2c), Constant Mists (CR 702.27a) Grim Harvest (CR 702.59a) Chain Lightning (CR 707.10, 707.10c) and All Hallow's Eve (CR 113.6b, 122.1).
 import { readFileSync } from 'node:fs';
 import type { CardDefinition } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
@@ -26,6 +26,7 @@ const EDGE = real('Edge of Autumn');
 const MISTS = real('Constant Mists');
 const HARVEST = real('Grim Harvest');
 const CHAIN = real('Chain Lightning');
+const EVE = real("All Hallow's Eve");
 
 const FILLER = Array.from({ length: 10 }, () => 'Plains');
 
@@ -326,5 +327,51 @@ describe('Chain Lightning', () => {
     g.expect.stack([]);
     g.expect.zone('Grizzly Bears', 'graveyard', { seat: 2 });
     g.expect.zone('Chain Lightning', 'graveyard');
+  });
+});
+
+describe("All Hallow's Eve", () => {
+  test('is exiled with two scream counters; the second upkeep returns every creature card', () => {
+    const g = scenario({ seats: 3 })
+      .define(EVE)
+      .seat(0)
+      .hand("All Hallow's Eve")
+      .battlefield('Swamp', 'Swamp', 'Swamp', 'Swamp')
+      .graveyard('Grizzly Bears')
+      .library(...FILLER)
+      .seat(1)
+      .graveyard('Grizzly Bears')
+      .library(...FILLER)
+      .seat(2)
+      .graveyard('Grizzly Bears')
+      .library(...FILLER)
+      .at('precombatMain')
+      .build();
+    g.act(0).cast("All Hallow's Eve", { pay: true });
+    g.passAll();
+    g.expect.zone("All Hallow's Eve", 'exile');
+    const counters = () => g.object("All Hallow's Eve").counters;
+    expect(counters()).toEqual({ scream: 2 });
+    // The other players' upkeeps do nothing.
+    g.advanceTo('upkeep', { turn: 'next' });
+    g.expect.stack([]);
+    g.advanceTo('precombatMain');
+    g.advanceTo('upkeep', { turn: 'next' });
+    g.advanceTo('precombatMain');
+    expect(counters()).toEqual({ scream: 2 });
+    g.advanceTo('upkeep', { turn: 'next' });
+    g.passAll();
+    expect(counters()).toEqual({ scream: 1 });
+    g.expect.zone("All Hallow's Eve", 'exile');
+    for (let i = 0; i < 3; i += 1) {
+      g.advanceTo('precombatMain');
+      g.advanceTo('upkeep', { turn: 'next' });
+    }
+    g.passAll();
+    g.expect.zone("All Hallow's Eve", 'graveyard', { seat: 0 });
+    // Each creature card came back under its owner's control.
+    for (const seat of [0, 1, 2] as const) {
+      expect(g.object({ name: 'Grizzly Bears', seat, zone: 'battlefield' }).controller).toBe(seat);
+    }
   });
 });
