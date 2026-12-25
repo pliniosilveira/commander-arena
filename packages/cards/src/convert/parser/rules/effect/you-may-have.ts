@@ -7,8 +7,9 @@ import type { IrNoun } from '../../ir/types';
 import { defineRule, family } from '../registry';
 import { gainParser } from './gain';
 import type { Clauses } from './operands';
+import { single } from './operands';
 import { lifeAction } from './player';
-import { SINGLE_SUBJECTS } from './pump';
+import { pumpArgs, SINGLE_PUMP_TAIL, SINGLE_SUBJECTS } from './pump';
 
 const ID = 'effect.have-player-lose-life';
 
@@ -96,7 +97,56 @@ export const EFFECT_HAVE_TARGET_GAIN_KEYWORD = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.have-target-pump`: "have target creature get -1/-1 until end of turn" after "you may" (Fourth Bridge Prowler, Battle-Rattle Shaman; CR 611.2a, 613.4c, 603.5, 115.1): the
+ * causative of `effect.pump`, the controller of the ability chooses whether the target gets the change. The same change, duration and count as the plain verb, with the bare form of
+ * the verb. Not read: "gets" after "have", a source or "it" as the subject (a target is the only thing this "have" is said of), a missing duration.
+ */
+export const EFFECT_HAVE_TARGET_PUMP = defineRule<Clauses>({
+  id: 'effect.have-target-pump',
+  family: 'effect',
+  leading: ['have'],
+  cites: [
+    'CR 611.2a (Continuous Effects)',
+    'CR 613.4c (Interaction of Continuous Effects)',
+    'CR 603.5 (Handling Triggered Abilities)',
+    'CR 115.1 (Targets)',
+  ],
+  examples: [
+    'have target creature get -1/-1 until end of turn',
+    'have target creature get +2/+0 until end of turn',
+    'have target creature get +3/-3 until end of turn',
+    'have target Vampire get +2/+0 until end of turn',
+  ],
+  rejects: [
+    'have target creature gets -1/-1 until end of turn',
+    'have target creature get -1/-1',
+    'have ~ get -1/-1 until end of turn',
+    'have it get -1/-1 until end of turn',
+    'target creature get -1/-1 until end of turn',
+    'have target creature get 1/1 until end of turn',
+  ],
+  parse: single(
+    'effect.have-target-pump',
+    sequence(
+      literal('have '),
+      satisfy(
+        family<IrNoun>('noun', { only: SINGLE_SUBJECTS }),
+        (n) => n.rule === 'noun.target-permanent' && !n.plural,
+      ),
+      literal(' get '),
+      SINGLE_PUMP_TAIL,
+    ),
+    ([, objects, , [pt, , duration, count]]) => ({
+      verb: 'modifyPt',
+      args: pumpArgs(objects, pt, count),
+      duration,
+    }),
+  ),
+});
+
 export const YOU_MAY_HAVE_EFFECT_RULES = [
   EFFECT_HAVE_PLAYER_LOSE_LIFE,
   EFFECT_HAVE_TARGET_GAIN_KEYWORD,
+  EFFECT_HAVE_TARGET_PUMP,
 ];
