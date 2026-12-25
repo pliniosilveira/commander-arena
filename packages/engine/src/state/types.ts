@@ -4087,6 +4087,8 @@ export type ContinuousChange =
       readonly uncounterable?: true;
       /** "Can be cast without paying its mana cost" (World War Hulk, CR 118.9): the spell may be cast for the alternative cost `free` (`rules/legality.ts`). */
       readonly free?: true;
+      /** Every spell that matches is changed until the turn ends, not only the first (Yidris, `nextSpellModifier.every`): a cast never uses the effect up. */
+      readonly every?: true;
       /** What the source of the effect had chosen as the effect was made, for `chosenType` in `spells` (CR 607.2d). */
       readonly sourceChosen?: ChosenValues;
     }

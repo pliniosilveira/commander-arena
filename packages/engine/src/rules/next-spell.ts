@@ -1,6 +1,6 @@
 /**
  * "The next instant or sorcery spell you cast this turn costs {X} less to cast" and "... has storm" (`nextSpellModifier`, issue 121: Kaza, Roil Chaser, Crackling Spellslinger,
- * Smoldering Stagecoach; CR 601.2f, 118.7a, 702.40a, 702.85a, 611.2a). The effect makes a `nextSpell` continuous effect that lasts until end of turn. The first spell its `seat` casts that
+ * Smoldering Stagecoach; "spells you cast from your hand this turn gain cascade" is the same effect with `every` (Yidris, CR 702.85a, 702.85c); CR 601.2f, 118.7a, 702.40a, 702.85a, 611.2a). The effect makes a `nextSpell` continuous effect that lasts until end of turn. The first spell its `seat` casts that
  * its `spells` filter describes is changed by it: the cost is reduced where it is determined (`reductionFor` in `rules/cast-cost.ts`) and, as the cast is completed (`finishCast`), the
  * effect is used up and the keyword it grants is given to the spell, before the triggers of the cast are found (CR 603.3b: Storm and Cascade trigger from the spell on the stack).
  */
@@ -49,6 +49,7 @@ export function runNextSpellModifier(
       ...(effect.flash === true ? { flash: true as const } : {}),
       ...(effect.uncounterable === true ? { uncounterable: true as const } : {}),
       ...(effect.free === true ? { free: true as const } : {}),
+      ...(effect.every === true ? { every: true as const } : {}),
       ...(chosen === undefined ? {} : { sourceChosen: chosen }),
     },
   };
@@ -136,7 +137,8 @@ export function applyNextSpellEffects(
       change: { kind: 'grantKeyword', keyword: { kind: e.change.grants } },
     });
   }
-  const gone = new Set(used.map((e) => e.id));
+  // `every` (Yidris): the effect goes on for the next spell too.
+  const gone = new Set(used.filter((e) => e.change.every !== true).map((e) => e.id));
   return {
     ...next,
     continuousEffects: [...next.continuousEffects.filter((e) => !gone.has(e.id)), ...granted],

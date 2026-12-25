@@ -203,6 +203,7 @@ import { END_COMBAT_PHASE_EFFECT_RULES } from './end-combat-phase';
 import { ENDURING_EFFECT_RULES } from './enduring';
 import { ENDURING_SAGAS_EFFECT_RULES } from './enduring-sagas';
 import { ENTERS_WITH_ADDITIONAL_EFFECT_RULES } from './enters-with-additional';
+import { ENTROPIC_EFFECT_RULES } from './entropic';
 import { ESPERS_EFFECT_RULES } from './espers';
 import { EVASIVE_C_EFFECT_RULES } from './evasive-c';
 import { EXCESS_TREASURE_EFFECT_RULES } from './excess-treasure';
@@ -3093,6 +3094,8 @@ export const EFFECT_RULES = [
   ...FEATHER_G2_EFFECT_RULES,
   // Issue 41 (D-481): "you may have target player lose life equal to the number of Zombies on the battlefield".
   ...GISA_G5_EFFECT_RULES,
+  // Issue 223: Chain of Vapor's copy for a land, Yidris's cascade for the spells from the hand.
+  ...ENTROPIC_EFFECT_RULES,
   // Issue 144: "you may have ~ deal 1 damage to target player or planeswalker".
   ...HAVE_DAMAGE_EFFECT_RULES,
   // Feather deck, group 1 (issue 27, D-451, D-457): protection for the turn (before `effect.gain-keyword`, which refuses it) and "Until end of turn, double target creature's power and it gains first strike.".

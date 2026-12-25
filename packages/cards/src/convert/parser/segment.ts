@@ -41,6 +41,7 @@ import {
 } from './segment-counter-group-a';
 import { DAMAGE_MULTIPLIER_SPELL } from './segment-damage-multiplier';
 import { SEARCH_BECOME_COPY_TRIPLE_JOINS, SPARE_ONE_DESTROY_REST_JOIN } from './segment-draconic-d';
+import { ENTROPIC_PAIR_JOINS } from './segment-entropic';
 import {
   EXILE_INSTEAD_RETURN_PAIR_JOINS,
   EXILE_INSTEAD_RETURN_SPELL,
@@ -3417,6 +3418,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...SUSPEND_GRANT_PAIR_JOINS,
           ...SEARCH_OPPONENT_PAIR_JOINS,
           ...EXILE_UNTIL_COUNT_PAIR_JOINS,
+          ...ENTROPIC_PAIR_JOINS,
           ...FACELESS_MENACE_PAIR_JOINS,
           ...SECRET_NUMBERS_PAIR_JOINS,
           ...REVEAL_UNTIL_PAIR_JOINS,
