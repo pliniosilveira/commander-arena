@@ -3,7 +3,7 @@
   "name": "Forged in Stone",
   "blurb": "A Commander precon led by Nahiri, the Lithomancer.",
   "source": "oracle_cards-2026-11-24T22-02-02-009-00-00.jsonl.gz",
-  "decklist": "Commander\n1x Nahiri, the Lithomancer\n\nMainboard\n1x Adarkar Valkyrie\n1x Afterlife\n1x Angel of the Dire Hour\n1x Angelic Field Marshal\n1x Arcane Lighthouse\n1x Argentum Armor\n1x Armistice\n1x Assault Suit\n1x Benevolent Offering\n1x Bonehoard\n1x Brave the Elements\n1x Cathars' Crusade\n1x Celestial Crusader\n1x Comeuppance\n1x Commander's Sphere\n1x Condemn\n1x Containment Priest\n1x Decree of Justice\n1x Deploy to the Front\n1x Drifting Meadow\n1x Emeria, the Sky Ruin\n1x Fell the Mighty\n1x Flickerwisp\n1x Geist-Honored Monk\n1x Ghost Quarter\n1x Gift of Estates\n1x Grand Abolisher\n1x Hallowed Spiritkeeper\n1x Jazal Goldmane\n1x Karoo\n1x Kemba, Kha Regent\n1x Kor Sanctifiers\n1x Loreseeker's Stone\n1x Loxodon Warhammer\n1x Marble Diamond\n1x Marshal's Anthem\n1x Martial Coup\n1x Mask of Memory\n1x Masterwork of Ingenuity\n1x Mentor of the Meek\n1x Midnight Haunting\n1x Mobilization\n1x Moonsilver Spear\n1x Nomads' Assembly\n1x Oblation\n1x Pearl Medallion\n1x Requiem Angel\n1x Return to Dust\n1x Sacred Mesa\n1x Secluded Steppe\n1x Serra Avatar\n1x Silverblade Paladin\n1x Skullclamp\n1x Skyhunter Skirmisher\n1x Sol Ring\n1x Spectral Procession\n1x Strata Scythe\n1x Sun Titan\n1x Sunblast Angel\n1x Swiftfoot Boots\n1x Sword of Vengeance\n1x Temple of the False God\n1x True Conviction\n1x Twilight Shepherd\n1x White Sun's Zenith\n1x Whitemane Lion\n1x Wing Shards\n32x Plains\n",
+  "decklist": "Commander\n1x Nahiri, the Lithomancer (c14) 10\n\nMainboard\n1x Adarkar Valkyrie (c14) 63\n1x Afterlife (c14) 64\n1x Angel of the Dire Hour (c14) 1\n1x Angelic Field Marshal (c14) 2\n1x Arcane Lighthouse (c14) 59\n1x Argentum Armor (c14) 228\n1x Armistice (c14) 65\n1x Assault Suit (c14) 53\n1x Benevolent Offering (c14) 3\n1x Bonehoard (c14) 229\n1x Brave the Elements (c14) 66\n1x Cathars' Crusade (c14) 67\n1x Celestial Crusader (c14) 68\n1x Comeuppance (c14) 4\n1x Commander's Sphere (c14) 54\n1x Condemn (c14) 69\n1x Containment Priest (c14) 5\n1x Decree of Justice (c14) 70\n1x Deploy to the Front (c14) 6\n1x Drifting Meadow (c14) 292\n1x Emeria, the Sky Ruin (c14) 293\n1x Fell the Mighty (c14) 7\n1x Flickerwisp (c14) 71\n1x Geist-Honored Monk (c14) 72\n1x Ghost Quarter (c14) 298\n1x Gift of Estates (c14) 73\n1x Grand Abolisher (c14) 74\n1x Hallowed Spiritkeeper (c14) 8\n1x Jazal Goldmane (c14) 9\n1x Karoo (c14) 303\n1x Kemba, Kha Regent (c14) 75\n1x Kor Sanctifiers (c14) 76\n1x Loreseeker's Stone (c14) 56\n1x Loxodon Warhammer (c14) 247\n1x Marble Diamond (c14) 248\n1x Marshal's Anthem (c14) 77\n1x Martial Coup (c14) 78\n1x Mask of Memory (c14) 249\n1x Masterwork of Ingenuity (c14) 57\n1x Mentor of the Meek (c14) 79\n1x Midnight Haunting (c14) 80\n1x Mobilization (c14) 81\n1x Moonsilver Spear (c14) 251\n1x Nomads' Assembly (c14) 82\n1x Oblation (c14) 83\n1x Pearl Medallion (c14) 260\n1x Requiem Angel (c14) 84\n1x Return to Dust (c14) 85\n1x Sacred Mesa (c14) 86\n1x Secluded Steppe (c14) 310\n1x Serra Avatar (c14) 87\n1x Silverblade Paladin (c14) 88\n1x Skullclamp (c14) 268\n1x Skyhunter Skirmisher (c14) 89\n1x Sol Ring (c14) 270\n1x Spectral Procession (c14) 90\n1x Strata Scythe (c14) 274\n1x Sun Titan (c14) 91\n1x Sunblast Angel (c14) 92\n1x Swiftfoot Boots (c14) 275\n1x Sword of Vengeance (c14) 276\n1x Temple of the False God (c14) 314\n1x True Conviction (c14) 93\n1x Twilight Shepherd (c14) 94\n1x White Sun's Zenith (c14) 95\n1x Whitemane Lion (c14) 96\n1x Wing Shards (c14) 97\n32x Plains (c14) 319",
   "set": "Commander 2014",
   "year": 2014,
   "cards": [
@@ -2749,5 +2749,352 @@
       "gameChanger": false,
       "relatedParts": []
     }
-  ]
+  ],
+  "printingArt": {
+    "c14/1": {
+      "name": "Angel of the Dire Hour",
+      "normal": "https://cards.scryfall.io/normal/front/8/4/842a5729-8df4-448a-a763-14a48e5b504a.jpg?1783938874",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/4/842a5729-8df4-448a-a763-14a48e5b504a.jpg?1783938874"
+    },
+    "c14/10": {
+      "name": "Nahiri, the Lithomancer",
+      "normal": "https://cards.scryfall.io/normal/front/9/a/9a226eae-1c77-45a9-9115-f846b76681a3.jpg?1783938873",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/a/9a226eae-1c77-45a9-9115-f846b76681a3.jpg?1783938873"
+    },
+    "c14/2": {
+      "name": "Angelic Field Marshal",
+      "normal": "https://cards.scryfall.io/normal/front/4/e/4e8185b9-f559-47e8-ae90-d62396b4aa6b.jpg?1783938874",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/e/4e8185b9-f559-47e8-ae90-d62396b4aa6b.jpg?1783938874"
+    },
+    "c14/228": {
+      "name": "Argentum Armor",
+      "normal": "https://cards.scryfall.io/normal/front/c/5/c5247934-554a-44fb-ad5c-0e581c4421a6.jpg?1783938824",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/5/c5247934-554a-44fb-ad5c-0e581c4421a6.jpg?1783938824"
+    },
+    "c14/229": {
+      "name": "Bonehoard",
+      "normal": "https://cards.scryfall.io/normal/front/7/5/75dc1b48-7d49-45ac-b345-988392183ff0.jpg?1783938824",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/5/75dc1b48-7d49-45ac-b345-988392183ff0.jpg?1783938824"
+    },
+    "c14/247": {
+      "name": "Loxodon Warhammer",
+      "normal": "https://cards.scryfall.io/normal/front/9/b/9b62d153-fb1b-47f1-91d5-d33455d9e65e.jpg?1783938821",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/b/9b62d153-fb1b-47f1-91d5-d33455d9e65e.jpg?1783938821"
+    },
+    "c14/248": {
+      "name": "Marble Diamond",
+      "normal": "https://cards.scryfall.io/normal/front/3/6/36b75938-31d9-4851-a409-e60b605927c6.jpg?1783938820",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/6/36b75938-31d9-4851-a409-e60b605927c6.jpg?1783938820"
+    },
+    "c14/249": {
+      "name": "Mask of Memory",
+      "normal": "https://cards.scryfall.io/normal/front/5/6/56193a7e-013d-41d3-ac3b-5151e7457768.jpg?1783938820",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/6/56193a7e-013d-41d3-ac3b-5151e7457768.jpg?1783938820"
+    },
+    "c14/251": {
+      "name": "Moonsilver Spear",
+      "normal": "https://cards.scryfall.io/normal/front/e/5/e5b2a74d-ee03-402d-a7c4-d9363e72c971.jpg?1783938819",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/5/e5b2a74d-ee03-402d-a7c4-d9363e72c971.jpg?1783938819"
+    },
+    "c14/260": {
+      "name": "Pearl Medallion",
+      "normal": "https://cards.scryfall.io/normal/front/9/8/989e1802-1581-402b-a2c6-3ac14121b09a.jpg?1783938817",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/8/989e1802-1581-402b-a2c6-3ac14121b09a.jpg?1783938817"
+    },
+    "c14/268": {
+      "name": "Skullclamp",
+      "normal": "https://cards.scryfall.io/normal/front/0/0/005dae9a-dddc-4a11-95bb-cce319edcce4.jpg?1783938816",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/0/005dae9a-dddc-4a11-95bb-cce319edcce4.jpg?1783938816"
+    },
+    "c14/270": {
+      "name": "Sol Ring",
+      "normal": "https://cards.scryfall.io/normal/front/b/7/b79cb394-eb91-4b3b-91d4-c6a0f723feb1.jpg?1783938815",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/7/b79cb394-eb91-4b3b-91d4-c6a0f723feb1.jpg?1783938815"
+    },
+    "c14/274": {
+      "name": "Strata Scythe",
+      "normal": "https://cards.scryfall.io/normal/front/4/d/4d623951-3896-494d-bcc5-6caf3cc74bc6.jpg?1783938814",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/d/4d623951-3896-494d-bcc5-6caf3cc74bc6.jpg?1783938814"
+    },
+    "c14/275": {
+      "name": "Swiftfoot Boots",
+      "normal": "https://cards.scryfall.io/normal/front/4/b/4b224614-6374-4c42-8715-daa0b73ca05c.jpg?1783938815",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/b/4b224614-6374-4c42-8715-daa0b73ca05c.jpg?1783938815"
+    },
+    "c14/276": {
+      "name": "Sword of Vengeance",
+      "normal": "https://cards.scryfall.io/normal/front/d/7/d7f56714-641b-4dba-aead-ded5272289a4.jpg?1783938815",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/7/d7f56714-641b-4dba-aead-ded5272289a4.jpg?1783938815"
+    },
+    "c14/292": {
+      "name": "Drifting Meadow",
+      "normal": "https://cards.scryfall.io/normal/front/e/b/eb41cf1c-6774-4624-be01-206b568030de.jpg?1783938811",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/b/eb41cf1c-6774-4624-be01-206b568030de.jpg?1783938811"
+    },
+    "c14/293": {
+      "name": "Emeria, the Sky Ruin",
+      "normal": "https://cards.scryfall.io/normal/front/b/b/bb89c14b-028a-4bef-ae94-703198ef0376.jpg?1783938810",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/b/bb89c14b-028a-4bef-ae94-703198ef0376.jpg?1783938810"
+    },
+    "c14/298": {
+      "name": "Ghost Quarter",
+      "normal": "https://cards.scryfall.io/normal/front/c/c/ccc1c460-64c5-47be-a633-439863baa6a1.jpg?1783938809",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/c/ccc1c460-64c5-47be-a633-439863baa6a1.jpg?1783938809"
+    },
+    "c14/3": {
+      "name": "Benevolent Offering",
+      "normal": "https://cards.scryfall.io/normal/front/2/a/2a1603aa-bf6f-4a9d-b370-22f2286d0d36.jpg?1783938874",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/a/2a1603aa-bf6f-4a9d-b370-22f2286d0d36.jpg?1783938874"
+    },
+    "c14/303": {
+      "name": "Karoo",
+      "normal": "https://cards.scryfall.io/normal/front/a/0/a0eeca39-6f76-488e-b3c0-99441539705f.jpg?1783938808",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/0/a0eeca39-6f76-488e-b3c0-99441539705f.jpg?1783938808"
+    },
+    "c14/310": {
+      "name": "Secluded Steppe",
+      "normal": "https://cards.scryfall.io/normal/front/a/c/ace0885b-1e7e-4b9d-9f66-36af6b4d8c87.jpg?1783938808",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/c/ace0885b-1e7e-4b9d-9f66-36af6b4d8c87.jpg?1783938808"
+    },
+    "c14/314": {
+      "name": "Temple of the False God",
+      "normal": "https://cards.scryfall.io/normal/front/0/0/00b8fe63-1968-4a56-958d-903f0ebf3a75.jpg?1783938806",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/0/00b8fe63-1968-4a56-958d-903f0ebf3a75.jpg?1783938806"
+    },
+    "c14/319": {
+      "name": "Plains",
+      "normal": "https://cards.scryfall.io/normal/front/5/4/5414daea-c5c2-46e2-bfd7-de96cc7bbfab.jpg?1783938805",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/4/5414daea-c5c2-46e2-bfd7-de96cc7bbfab.jpg?1783938805"
+    },
+    "c14/4": {
+      "name": "Comeuppance",
+      "normal": "https://cards.scryfall.io/normal/front/9/2/92d59c06-41f7-4009-9157-70ba90cc978b.jpg?1783938874",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/2/92d59c06-41f7-4009-9157-70ba90cc978b.jpg?1783938874"
+    },
+    "c14/5": {
+      "name": "Containment Priest",
+      "normal": "https://cards.scryfall.io/normal/front/c/2/c2c794b9-09da-49be-b258-b0e21f1663e3.jpg?1783938874",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/2/c2c794b9-09da-49be-b258-b0e21f1663e3.jpg?1783938874"
+    },
+    "c14/53": {
+      "name": "Assault Suit",
+      "normal": "https://cards.scryfall.io/normal/front/5/0/5074e318-ef4e-4779-988c-d2e043c41cfb.jpg?1783938863",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/0/5074e318-ef4e-4779-988c-d2e043c41cfb.jpg?1783938863"
+    },
+    "c14/54": {
+      "name": "Commander's Sphere",
+      "normal": "https://cards.scryfall.io/normal/front/6/1/61e0a922-1689-484f-abb3-902ce1c964ca.jpg?1783938863",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/1/61e0a922-1689-484f-abb3-902ce1c964ca.jpg?1783938863"
+    },
+    "c14/56": {
+      "name": "Loreseeker's Stone",
+      "normal": "https://cards.scryfall.io/normal/front/0/a/0adf38d1-6eaa-49e8-a3fb-5c03b2150fd8.jpg?1783938862",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/a/0adf38d1-6eaa-49e8-a3fb-5c03b2150fd8.jpg?1783938862"
+    },
+    "c14/57": {
+      "name": "Masterwork of Ingenuity",
+      "normal": "https://cards.scryfall.io/normal/front/0/9/09686fb3-ae0f-481a-aee6-3fd75fa43557.jpg?1783938862",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/9/09686fb3-ae0f-481a-aee6-3fd75fa43557.jpg?1783938862"
+    },
+    "c14/59": {
+      "name": "Arcane Lighthouse",
+      "normal": "https://cards.scryfall.io/normal/front/9/7/977e3112-b141-44c0-9e8d-d7a0b93092b9.jpg?1783938862",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/7/977e3112-b141-44c0-9e8d-d7a0b93092b9.jpg?1783938862"
+    },
+    "c14/6": {
+      "name": "Deploy to the Front",
+      "normal": "https://cards.scryfall.io/normal/front/1/0/10744088-b028-43aa-8a77-cd2a430fbfb6.jpg?1783938873",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/0/10744088-b028-43aa-8a77-cd2a430fbfb6.jpg?1783938873"
+    },
+    "c14/63": {
+      "name": "Adarkar Valkyrie",
+      "normal": "https://cards.scryfall.io/normal/front/7/4/742cd669-c570-4f14-9bce-acfd08a27ed5.jpg?1783938860",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/4/742cd669-c570-4f14-9bce-acfd08a27ed5.jpg?1783938860"
+    },
+    "c14/64": {
+      "name": "Afterlife",
+      "normal": "https://cards.scryfall.io/normal/front/2/5/258946f2-294a-4ddf-be91-9ff4c94e4bdb.jpg?1783938860",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/5/258946f2-294a-4ddf-be91-9ff4c94e4bdb.jpg?1783938860"
+    },
+    "c14/65": {
+      "name": "Armistice",
+      "normal": "https://cards.scryfall.io/normal/front/b/0/b09148ec-cb92-4240-b446-135036174abc.jpg?1783938861",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/0/b09148ec-cb92-4240-b446-135036174abc.jpg?1783938861"
+    },
+    "c14/66": {
+      "name": "Brave the Elements",
+      "normal": "https://cards.scryfall.io/normal/front/4/c/4c8ff6cd-e3ac-4024-aacb-86f7e1f43ba0.jpg?1783938860",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/c/4c8ff6cd-e3ac-4024-aacb-86f7e1f43ba0.jpg?1783938860"
+    },
+    "c14/67": {
+      "name": "Cathars' Crusade",
+      "normal": "https://cards.scryfall.io/normal/front/9/c/9cddd843-78c6-4d47-8137-cd17e559ddd2.jpg?1783938860",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/c/9cddd843-78c6-4d47-8137-cd17e559ddd2.jpg?1783938860"
+    },
+    "c14/68": {
+      "name": "Celestial Crusader",
+      "normal": "https://cards.scryfall.io/normal/front/1/4/147dc9b4-5fa6-4477-b3ea-40f09026efdf.jpg?1783938860",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/4/147dc9b4-5fa6-4477-b3ea-40f09026efdf.jpg?1783938860"
+    },
+    "c14/69": {
+      "name": "Condemn",
+      "normal": "https://cards.scryfall.io/normal/front/9/7/97eb5d19-8e8f-4102-9faa-87f01d81491f.jpg?1783938860",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/7/97eb5d19-8e8f-4102-9faa-87f01d81491f.jpg?1783938860"
+    },
+    "c14/7": {
+      "name": "Fell the Mighty",
+      "normal": "https://cards.scryfall.io/normal/front/d/4/d4e999d3-c2d7-47dc-81ad-a2baf6cc4757.jpg?1783938873",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/4/d4e999d3-c2d7-47dc-81ad-a2baf6cc4757.jpg?1783938873"
+    },
+    "c14/70": {
+      "name": "Decree of Justice",
+      "normal": "https://cards.scryfall.io/normal/front/3/1/312e1aee-3aa5-49e0-ac56-c4865854aa77.jpg?1783938860",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/1/312e1aee-3aa5-49e0-ac56-c4865854aa77.jpg?1783938860"
+    },
+    "c14/71": {
+      "name": "Flickerwisp",
+      "normal": "https://cards.scryfall.io/normal/front/d/3/d319c24e-ce54-4e1f-96cc-488adc377015.jpg?1783938860",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/3/d319c24e-ce54-4e1f-96cc-488adc377015.jpg?1783938860"
+    },
+    "c14/72": {
+      "name": "Geist-Honored Monk",
+      "normal": "https://cards.scryfall.io/normal/front/8/3/83d2a36f-7932-4336-937a-757ad8a3ae62.jpg?1783938858",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/3/83d2a36f-7932-4336-937a-757ad8a3ae62.jpg?1783938858"
+    },
+    "c14/73": {
+      "name": "Gift of Estates",
+      "normal": "https://cards.scryfall.io/normal/front/5/6/561e1994-0b8d-436c-9934-41c486dc8ff8.jpg?1783938858",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/6/561e1994-0b8d-436c-9934-41c486dc8ff8.jpg?1783938858"
+    },
+    "c14/74": {
+      "name": "Grand Abolisher",
+      "normal": "https://cards.scryfall.io/normal/front/a/b/aba5b9a4-c4d8-40c1-8351-7eb4c0bcc4a5.jpg?1783938858",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/b/aba5b9a4-c4d8-40c1-8351-7eb4c0bcc4a5.jpg?1783938858"
+    },
+    "c14/75": {
+      "name": "Kemba, Kha Regent",
+      "normal": "https://cards.scryfall.io/normal/front/c/9/c9436a44-e813-4c7b-9bd8-37055f9f7030.jpg?1783938858",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/9/c9436a44-e813-4c7b-9bd8-37055f9f7030.jpg?1783938858"
+    },
+    "c14/76": {
+      "name": "Kor Sanctifiers",
+      "normal": "https://cards.scryfall.io/normal/front/b/3/b3261dee-7905-4995-bbf1-a5390fb13b2b.jpg?1783938857",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/3/b3261dee-7905-4995-bbf1-a5390fb13b2b.jpg?1783938857"
+    },
+    "c14/77": {
+      "name": "Marshal's Anthem",
+      "normal": "https://cards.scryfall.io/normal/front/1/6/1610a880-8f2f-4a13-a683-f51f5f149f9e.jpg?1783938857",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/6/1610a880-8f2f-4a13-a683-f51f5f149f9e.jpg?1783938857"
+    },
+    "c14/78": {
+      "name": "Martial Coup",
+      "normal": "https://cards.scryfall.io/normal/front/f/4/f4503a5c-f3ef-41a6-807d-f335b1a15638.jpg?1783938857",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/4/f4503a5c-f3ef-41a6-807d-f335b1a15638.jpg?1783938857"
+    },
+    "c14/79": {
+      "name": "Mentor of the Meek",
+      "normal": "https://cards.scryfall.io/normal/front/8/b/8bc89664-c84d-42cb-9686-28fbc85add8f.jpg?1783938857",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/b/8bc89664-c84d-42cb-9686-28fbc85add8f.jpg?1783938857"
+    },
+    "c14/8": {
+      "name": "Hallowed Spiritkeeper",
+      "normal": "https://cards.scryfall.io/normal/front/9/4/94ebd5bd-99b3-4371-9ca2-e0504db1458e.jpg?1783938873",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/4/94ebd5bd-99b3-4371-9ca2-e0504db1458e.jpg?1783938873"
+    },
+    "c14/80": {
+      "name": "Midnight Haunting",
+      "normal": "https://cards.scryfall.io/normal/front/4/3/4399dcc7-7684-4345-9f74-318c3ec9af82.jpg?1783938857",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/3/4399dcc7-7684-4345-9f74-318c3ec9af82.jpg?1783938857"
+    },
+    "c14/81": {
+      "name": "Mobilization",
+      "normal": "https://cards.scryfall.io/normal/front/f/c/fc25a245-4d47-45fe-82ae-4e0ecd4ed34e.jpg?1783938857",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/c/fc25a245-4d47-45fe-82ae-4e0ecd4ed34e.jpg?1783938857"
+    },
+    "c14/82": {
+      "name": "Nomads' Assembly",
+      "normal": "https://cards.scryfall.io/normal/front/0/0/00afdd58-a6e3-490c-8ff5-3d761fcd3885.jpg?1783938857",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/0/00afdd58-a6e3-490c-8ff5-3d761fcd3885.jpg?1783938857"
+    },
+    "c14/83": {
+      "name": "Oblation",
+      "normal": "https://cards.scryfall.io/normal/front/e/e/eef5ee96-baeb-4d9d-b963-25adf106f572.jpg?1783938857",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/e/eef5ee96-baeb-4d9d-b963-25adf106f572.jpg?1783938857"
+    },
+    "c14/84": {
+      "name": "Requiem Angel",
+      "normal": "https://cards.scryfall.io/normal/front/a/d/ad135475-d1f6-4e78-a536-6bf61204c739.jpg?1783938856",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/d/ad135475-d1f6-4e78-a536-6bf61204c739.jpg?1783938856"
+    },
+    "c14/85": {
+      "name": "Return to Dust",
+      "normal": "https://cards.scryfall.io/normal/front/c/e/ce20eb8c-2815-4dd4-829f-0fda0d865204.jpg?1783938856",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/e/ce20eb8c-2815-4dd4-829f-0fda0d865204.jpg?1783938856"
+    },
+    "c14/86": {
+      "name": "Sacred Mesa",
+      "normal": "https://cards.scryfall.io/normal/front/3/7/377b2bc1-c710-439d-96d2-beef72ae80a7.jpg?1783938856",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/7/377b2bc1-c710-439d-96d2-beef72ae80a7.jpg?1783938856"
+    },
+    "c14/87": {
+      "name": "Serra Avatar",
+      "normal": "https://cards.scryfall.io/normal/front/4/c/4c185a87-1bc6-436b-bfb5-3bcfd676848d.jpg?1783938858",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/c/4c185a87-1bc6-436b-bfb5-3bcfd676848d.jpg?1783938858"
+    },
+    "c14/88": {
+      "name": "Silverblade Paladin",
+      "normal": "https://cards.scryfall.io/normal/front/7/9/79c43502-5b82-43b6-a62d-162b49667f39.jpg?1783938855",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/9/79c43502-5b82-43b6-a62d-162b49667f39.jpg?1783938855"
+    },
+    "c14/89": {
+      "name": "Skyhunter Skirmisher",
+      "normal": "https://cards.scryfall.io/normal/front/4/2/42093a3e-772b-4248-892d-ad045e2c5ca4.jpg?1783938855",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/2/42093a3e-772b-4248-892d-ad045e2c5ca4.jpg?1783938855"
+    },
+    "c14/9": {
+      "name": "Jazal Goldmane",
+      "normal": "https://cards.scryfall.io/normal/front/c/4/c410d530-e9fc-4dc0-a4bd-70bd70aaf0c7.jpg?1783938873",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/4/c410d530-e9fc-4dc0-a4bd-70bd70aaf0c7.jpg?1783938873"
+    },
+    "c14/90": {
+      "name": "Spectral Procession",
+      "normal": "https://cards.scryfall.io/normal/front/f/b/fbafbfe0-50c0-46a3-8a47-188857e3cb42.jpg?1783938854",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/b/fbafbfe0-50c0-46a3-8a47-188857e3cb42.jpg?1783938854"
+    },
+    "c14/91": {
+      "name": "Sun Titan",
+      "normal": "https://cards.scryfall.io/normal/front/b/e/be5f45bb-de82-4e64-a9c3-e8bac5d4fa75.jpg?1783938854",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/e/be5f45bb-de82-4e64-a9c3-e8bac5d4fa75.jpg?1783938854"
+    },
+    "c14/92": {
+      "name": "Sunblast Angel",
+      "normal": "https://cards.scryfall.io/normal/front/f/6/f6dea195-3da3-47b4-9a33-5b859881bc01.jpg?1783938854",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/6/f6dea195-3da3-47b4-9a33-5b859881bc01.jpg?1783938854"
+    },
+    "c14/93": {
+      "name": "True Conviction",
+      "normal": "https://cards.scryfall.io/normal/front/9/e/9e5dc58b-f486-4b9f-9138-33efa31a05e4.jpg?1783938854",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/e/9e5dc58b-f486-4b9f-9138-33efa31a05e4.jpg?1783938854"
+    },
+    "c14/94": {
+      "name": "Twilight Shepherd",
+      "normal": "https://cards.scryfall.io/normal/front/6/5/651e76ac-3ee0-4234-af7b-2d41b84dd351.jpg?1783938853",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/5/651e76ac-3ee0-4234-af7b-2d41b84dd351.jpg?1783938853"
+    },
+    "c14/95": {
+      "name": "White Sun's Zenith",
+      "normal": "https://cards.scryfall.io/normal/front/f/c/fc78c528-b481-493f-aa24-747e86a54272.jpg?1783938854",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/c/fc78c528-b481-493f-aa24-747e86a54272.jpg?1783938854"
+    },
+    "c14/96": {
+      "name": "Whitemane Lion",
+      "normal": "https://cards.scryfall.io/normal/front/c/9/c9ec4db6-a95c-4191-ba08-d9db33ddae34.jpg?1783938854",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/9/c9ec4db6-a95c-4191-ba08-d9db33ddae34.jpg?1783938854"
+    },
+    "c14/97": {
+      "name": "Wing Shards",
+      "normal": "https://cards.scryfall.io/normal/front/7/f/7f425e08-966c-44e5-b2b5-3f4f89b70615.jpg?1783938854",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/f/7f425e08-966c-44e5-b2b5-3f4f89b70615.jpg?1783938854"
+    }
+  }
 }
