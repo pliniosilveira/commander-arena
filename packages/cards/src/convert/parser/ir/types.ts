@@ -1655,7 +1655,7 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'youDont' }
     // "If you can't, sacrifice ~" (Eldrazi Monument, CR 608.2c, 701.21a): the sacrifice the sentence before it asks for sacrificed nothing
     // `thePlayer`: "If the player can't, ..." (Wasitora), said of the player an earlier sacrifice asked
-    | { readonly kind: 'youCant'; readonly thePlayer?: true }
+    | { readonly kind: 'youCant'; readonly thePlayer?: true; readonly creature?: true }
     // "if the gift was promised" (CR 702.174k, stage P30)
     | { readonly kind: 'giftPromised' }
     // "if you cast it" (CR 601.2a, 603.4): the permanent the trigger is about came from a spell that was cast
@@ -3823,6 +3823,10 @@ export type IrStaticEffect =
   | { readonly kind: 'cantLoseGame' }
   /** "your opponents can't win the game" (stage P33, D-150, CR 104.2). The subject is `you`. */
   | { readonly kind: 'opponentsCantWin' }
+  /** "You can't win the game" (CR 104.2b). The subject is `you`. */
+  | { readonly kind: 'cantWinGame' }
+  /** "your opponents can't lose the game" (CR 104.3). The subject is `you`, the controller of the permanent. */
+  | { readonly kind: 'opponentsCantLose' }
   /** "Each opponent must attack with at least one creature each combat if able." (Seeker of Slaanesh, CR 508.1d): the subject is `you`, the controller of the permanent. */
   | { readonly kind: 'opponentsMustAttack' }
   /** "If an opponent would begin an extra turn, that player skips that turn instead." (Trouble in Pairs, CR 614.10, 500.7). The subject is `you`, the controller of the permanent. */

@@ -90,6 +90,7 @@ export const NOUN_A_PERMANENT = defineRule<IrNoun>({
   cites: ['CR 701.21a (Sacrifice)', 'CR 608.2d (Resolving Spells and Abilities)'],
   examples: [
     'another permanent',
+    'a creature other than ~',
     'a creature',
     'a nontoken creature',
     'an artifact',
@@ -145,7 +146,18 @@ export const NOUN_A_PERMANENT = defineRule<IrNoun>({
       map(sequence(literal('another '), chosenPhrase(false)), ([, filter]) =>
         bare('a', filter, { other: true }),
       ),
-      map(sequence(pattern(/an? /i), chosenPhrase(false)), ([, filter]) => bare('a', filter)),
+      // Xathrid Demon (CR 109.1): "a creature other than ~" is "another creature", said after the noun.
+      map(
+        sequence(
+          pattern(/an? /i),
+          chosenPhrase(false),
+          optional(
+            map(literal(' other than ~'), () => true),
+            false,
+          ),
+        ),
+        ([, filter, other]) => bare('a', filter, { other }),
+      ),
     ),
     (b) => b,
   ),

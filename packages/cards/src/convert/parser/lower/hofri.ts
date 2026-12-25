@@ -64,17 +64,24 @@ const PLAYER_ADDS_MANA: Lowering<IrClause, Effects> = {
   },
 };
 
-/** "Copy ~ and may choose a new target for the copy" (CR 707.10, 707.10c): the engine's `copySpell` of the spell that is resolving. */
+/**
+ * "Copy ~ and may choose a new target for the copy" (CR 707.10, 707.10c): the engine's `copySpell` of the spell that is resolving. In "When you cast this spell, ..." (Malicious
+ * Affliction) the ability is the spell's own and the spell is the one that was cast, the ability's `triggerSubject`.
+ */
 const COPY_THIS_SPELL: Lowering<IrClause, Effects> = {
   head: 'copyThisSpell',
   id: 'lower.copy-this-spell',
   needs: ['effect:copySpell', 'effect:may'],
-  lower: (clause) => ({
+  lower: (clause, ctx) => ({
     ok: true,
     value: [
       {
         kind: 'may',
-        effect: { kind: 'copySpell', spell: { kind: 'thisSpell' }, newTargets: 'may' },
+        effect: {
+          kind: 'copySpell',
+          spell: { kind: ctx.selfCast ? 'triggerSubject' : 'thisSpell' },
+          newTargets: 'may',
+        },
       },
     ],
     rule: clause.rule,

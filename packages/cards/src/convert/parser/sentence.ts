@@ -1393,8 +1393,10 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
                     if (ahead !== undefined && !ahead.ok) return ahead;
                     // CR 305.2 (Way of the Paradox): "You may play an additional land this turn" is a permission the effect gives, not an offer made at resolution: the clause reads
                     // the whole of it (`effect.additional-land-this-turn`).
+                    // CR 707.10c (Malicious Affliction): "you may copy ~ and may choose a new target for the copy" is one instruction of two choices, read whole
+                    // by `effect.copy-this-spell`.
                     return pattern(
-                      /you may (?!play (?:an|x) additional lands? this turn(?![\p{L}\p{N}]))/iu,
+                      /you may (?!play (?:an|x) additional lands? this turn(?![\p{L}\p{N}])|copy ~ and may choose a new target for the copy)/iu,
                     )(c, p);
                   },
                   () => 'you' as const,

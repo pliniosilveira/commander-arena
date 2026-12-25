@@ -285,6 +285,7 @@ function becomesClause(rule: string, subject: IrNoun, what: Becoming): IrClause 
 
 /** The verb with its leading space, so a subject with another verb fails where `effect.pump` fails. */
 const LOSES = spanned(literal(' loses all abilities'));
+const LOSE = spanned(literal(' lose all abilities'));
 
 /**
  * `effect.loses-abilities`: "target creature loses all abilities until end of turn" and, in the
@@ -383,8 +384,12 @@ export const EFFECT_LEAD_LOSES_ABILITIES = defineRule<Clauses>({
     'Until end of turn, target creature loses all abilities and becomes a green Snake with base power and toughness 1/1',
     'Until end of turn, target creature loses all abilities and becomes a Frog',
     'Until end of turn, each creature target player controls loses all abilities and becomes a blue Frog with base power and toughness 1/1',
+    // Sudden Spoiling (CR 613.1f, 613.4b).
+    'Until end of turn, creatures target player controls lose all abilities and have base power and toughness 0/2',
   ],
   rejects: [
+    'Until end of turn, creatures target player controls loses all abilities and have base power and toughness 0/2',
+    'Until end of turn, creatures target player controls lose all abilities and has base power and toughness 0/2',
     'Until end of turn, target creature loses all abilities until end of turn',
     'Until end of turn, target creature loses all abilities and has base power and toughness 1/1 until end of turn',
     'Until end of turn, target creature loses all abilities and has flying',
@@ -400,7 +405,12 @@ export const EFFECT_LEAD_LOSES_ABILITIES = defineRule<Clauses>({
   ],
   parse: (ctx, pos) => {
     const rule = 'effect.lead-loses-abilities';
-    const r = sequence(
+    const hasBasePt = (verb: ' and has ' | ' and have ') =>
+      map(
+        sequence(literal(verb), BASE_PT(rule)),
+        ([, pt]): Becoming => ({ colors: null, types: null, basePt: pt, span: pt.span }),
+      );
+    const one = sequence(
       family<IrDuration>('duration'),
       literal(', '),
       // Polymorphist's Jest (CR 611.2c): "each creature target player controls": the creatures fixed as it resolves.
@@ -411,19 +421,20 @@ export const EFFECT_LEAD_LOSES_ABILITIES = defineRule<Clauses>({
       optional(
         choice(
           map(sequence(literal(' and becomes '), becoming(rule)), ([, what]) => what),
-          map(
-            sequence(literal(' and has '), BASE_PT(rule)),
-            ([, pt]): Becoming => ({
-              colors: null,
-              types: null,
-              basePt: pt,
-              span: pt.span,
-            }),
-          ),
+          hasBasePt(' and has '),
         ),
         null,
       ),
-    )(ctx, pos);
+    );
+    // Sudden Spoiling (CR 611.2c): "creatures target player controls lose all abilities and have base power and toughness 0/2", the plural of the same words.
+    const group = sequence(
+      family<IrDuration>('duration'),
+      literal(', '),
+      family<IrNoun>('noun', { only: ['noun.group-of-target-player'] }),
+      LOSE,
+      optional(hasBasePt(' and have '), null),
+    );
+    const r = choice(one, group)(ctx, pos);
     if (!r.ok) return r;
     const [duration, , subject, loses, also] = r.value;
     const lose = makeClause(rule, 'loseAllAbilities', { objects: subject }, loses.span);

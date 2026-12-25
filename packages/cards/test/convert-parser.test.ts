@@ -1288,6 +1288,7 @@ describe('unmatched abilities', () => {
       'effect.choose-equal-toughness-destroy',
       'effect.made-tokens-gain-keywords',
       'effect.end-step-made-tokens',
+      'effect.end-step-returned-creatures',
       'effect.exile-made-token-unless-ring-bearer',
       'effect.leave-made-tokens',
       'effect.create-of-those-tokens',

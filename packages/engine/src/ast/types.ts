@@ -16405,6 +16405,15 @@ export type StaticEffect =
    */
   | { readonly kind: 'opponentsCantWin' }
   /**
+   * "You can't win the game" (CR 104.2b, 101.2, Abyssal Persecutor): no effect makes the controller of the permanent win the game. A player whose opponents have all left still wins (CR 104.2a).
+   */
+  | { readonly kind: 'cantWinGame' }
+  /**
+   * "Your opponents can't lose the game" (CR 104.3, 101.2, Abyssal Persecutor): while the permanent has the ability, no opponent of its controller loses the game for 0 or less life, an empty
+   * library, poison, commander damage or an effect; they may still concede (CR 104.3a). The controller of the permanent is not protected by it.
+   */
+  | { readonly kind: 'opponentsCantLose' }
+  /**
    * "Each opponent must attack with at least one creature each combat if able." (Seeker of Slaanesh; CR 508.1d, 604.1): while the permanent has the ability, each opponent of its controller
    * must declare at least one attacker each combat if any of their creatures is able to attack without a cost being paid (a requirement of the player, not of a creature): a declaration with none is
    * illegal then, and any one creature that can attack may be the one. Each permanent with it is one more requirement (CR 508.1d). Read from the abilities of the permanents on the battlefield

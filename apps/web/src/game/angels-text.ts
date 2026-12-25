@@ -139,6 +139,10 @@ export function angelsStaticWording(effect: StaticEffect, noun: string): string 
       return "You can't lose the game";
     case 'opponentsCantWin':
       return "Your opponents can't win the game";
+    case 'cantWinGame':
+      return "You can't win the game";
+    case 'opponentsCantLose':
+      return "Your opponents can't lose the game";
     case 'opponentsSkipExtraTurns':
       // CR 614.10: the opponents skip the extra turns they would begin.
       return 'If an opponent would begin an extra turn, that player skips that turn instead';
@@ -251,21 +255,34 @@ function castOnlyDuringWording(term: Condition): string | null {
   return `Cast this spell only during ${name} on an opponent's turn`;
 }
 
-/** "You can't lose the game and your opponents can't win the game": the two statics of one sentence, when both are there. */
+/** The sentences that join two statics of the end of the game: "You can't lose the game and your opponents can't win the game" and its mirror image. */
+const GAME_END_PAIRS = [
+  {
+    kinds: ['cantLoseGame', 'opponentsCantWin'],
+    text: "You can't lose the game and your opponents can't win the game",
+  },
+  {
+    kinds: ['cantWinGame', 'opponentsCantLose'],
+    text: "You can't win the game and your opponents can't lose the game",
+  },
+] as const;
+
+/** The two statics of one sentence of `GAME_END_PAIRS`, when both are there. */
 export function gameEndSentence(
   abilities: readonly Ability[],
 ): { readonly text: string; readonly used: ReadonlySet<Ability> } | null {
-  const find = (kind: 'cantLoseGame' | 'opponentsCantWin') =>
-    abilities.find(
-      (a) => a.kind === 'static' && a.condition === undefined && a.static.kind === kind,
+  for (const pair of GAME_END_PAIRS) {
+    const found = pair.kinds.map((kind) =>
+      abilities.find(
+        (a) => a.kind === 'static' && a.condition === undefined && a.static.kind === kind,
+      ),
     );
-  const lose = find('cantLoseGame');
-  const win = find('opponentsCantWin');
-  if (lose === undefined || win === undefined) return null;
-  return {
-    text: "You can't lose the game and your opponents can't win the game",
-    used: new Set<Ability>([lose, win]),
-  };
+    const [first, second] = found;
+    if (first !== undefined && second !== undefined) {
+      return { text: pair.text, used: new Set<Ability>([first, second]) };
+    }
+  }
+  return null;
 }
 
 /** "Proliferate" (CR 701.34a): the keyword action, as an instruction. */
