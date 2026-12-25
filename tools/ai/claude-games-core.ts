@@ -23,6 +23,7 @@ import {
   type Agent,
   type CheckReply,
   HeuristicAgent,
+  type KnownDecklist,
   MATCH_LIMITS,
   type MulliganReply,
   type PlanAdvisor,
@@ -35,7 +36,15 @@ import { createAgent } from '../../apps/web/src/game/agents.ts';
 import { callCostUsd } from '../../apps/web/src/game/claude/prices.ts';
 import { guardedAdvisor } from '../../apps/web/src/game/claude-host.ts';
 import type { GameOutcome } from './benchmark-stats.ts';
-import { decklistsOf } from './plan-compare-core.ts';
+
+/** Each seat's initial decklist, card names with counts (as the web host hands them to the agent). */
+function decklistsOf(decks: readonly DeckConfig[]): KnownDecklist[] {
+  return decks.map((deck, seat) => {
+    const counts = new Map<string, number>();
+    for (const card of deck.cards) counts.set(card.name, (counts.get(card.name) ?? 0) + 1);
+    return { seat, cards: [...counts].map(([name, count]) => ({ name, count })) };
+  });
+}
 
 /** The tokens of one call that reached the API (the web client's `CallUsage`). */
 export interface CallTokens {

@@ -3,7 +3,7 @@
 import { applyAction, type CardDefinition, type PartyType } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import { CasualAgent, GreedyAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
+import { CasualAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { CTX } from './helpers';
 
 const face = (
@@ -89,7 +89,6 @@ describe('"Each player chooses a party from among creatures they control, then s
   test('every agent answers a party the engine accepts', async () => {
     const agents = [
       new CasualAgent({ seed: 1 }),
-      new GreedyAgent({ seed: 1 }),
       new HeuristicAgent({ seed: 1 }),
       new RandomLegalAgent({ seed: 1 }),
     ];

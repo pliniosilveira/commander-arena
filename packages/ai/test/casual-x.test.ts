@@ -7,7 +7,7 @@
 import { type Action, applyAction, getLegalActions } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import { CasualAgent, GreedyAgent, HeuristicAgent } from '../src/index';
+import { CasualAgent, HeuristicAgent } from '../src/index';
 import { CTX } from './helpers';
 
 const BURN = 'SYNTHETIC X Burn';
@@ -192,14 +192,13 @@ describe('which X spells it casts', () => {
 // Issue 131: a 0/0 creature that enters with X +1/+1 counters is dead on arrival at X = 0 (CR 704.5f), and the
 // agent cast one that way. It is cast only when X can be at least 1, and then with the mana it has.
 describe('a creature that X sizes (issue 131)', () => {
-  const decide = async (agent: CasualAgent | GreedyAgent | HeuristicAgent, g: ScenarioGame) => {
+  const decide = async (agent: CasualAgent | HeuristicAgent, g: ScenarioGame) => {
     const view = g.view(0);
     if (view.pending === null) throw new Error('no decision');
     return agent.decide(view, view.pending, CTX);
   };
   const agents = {
     casual: () => new CasualAgent({ seed: 1 }),
-    greedy: () => new GreedyAgent({ seed: 1 }),
     heuristic: () => new HeuristicAgent({ seed: 1 }),
   };
 

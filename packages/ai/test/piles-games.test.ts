@@ -5,7 +5,7 @@
 // the events, the views and the states, apart from the engine: the cards of the piles are the top cards of the library of the player who receives them, revealed in an event that
 // names them; they are still in that library while both questions are open (CR 700.3c); the two piles partition them (CR 700.3a, 700.3d); the player asked to separate is an
 // opponent of the receiver (or the receiver, for the other wording); the cards of the chosen pile go to the place the card says and the others to the other place (and nowhere else);
-// and the casual, greedy and heuristic agents take the pile worth more for their own hand. The count is `soakGames()` (D-126); the path checks run from 100 games up.
+// and the casual and heuristic agents take the pile worth more for their own hand. The count is `soakGames()` (D-126); the path checks run from 100 games up.
 import {
   type Action,
   applyAction,
@@ -25,7 +25,6 @@ import {
   type Agent,
   CasualAgent,
   type DecideContext,
-  GreedyAgent,
   HeuristicAgent,
   RandomLegalAgent,
   replayGame,
@@ -37,17 +36,15 @@ const GAMES = soakGames();
 const MAX_TURNS = 150;
 const MAX_ACTIONS = 5000;
 
-type Kind = 'random' | 'casual' | 'greedy' | 'heuristic';
-const KINDS: readonly Kind[] = ['random', 'casual', 'greedy', 'heuristic'];
+type Kind = 'random' | 'casual' | 'heuristic';
+const KINDS: readonly Kind[] = ['random', 'casual', 'heuristic'];
 
 function make(kind: Kind, seed: number): Agent & { fallbacks: readonly unknown[] } {
   return kind === 'casual'
     ? new CasualAgent({ seed })
-    : kind === 'greedy'
-      ? new GreedyAgent({ seed })
-      : kind === 'heuristic'
-        ? new HeuristicAgent({ seed })
-        : new RandomLegalAgent({ seed });
+    : kind === 'heuristic'
+      ? new HeuristicAgent({ seed })
+      : new RandomLegalAgent({ seed });
 }
 
 interface Tally {

@@ -6,7 +6,7 @@
 // log replays to the same final state; and the rules of the slice are restated from the events and the state, apart from the engine: a redirection ends on a
 // creature that is on the battlefield and has the same controller as what it redirected from, the damage on an Adamantoise never goes down while it stays on the
 // battlefield (apart from regeneration, which the pool has none of), a question that has a redirection among its choices goes to the controller of the recipient and
-// is answered with one of its options (the first, prevention, for a casual or greedy agent), and what each choice leads to never exceeds what is left of the damage.
+// is answered with one of its options (the first, prevention, for a casual agent), and what each choice leads to never exceeds what is left of the damage.
 // The count is `soakGames()` (D-126); the path checks run from 100 games up.
 import {
   type Action,
@@ -22,7 +22,6 @@ import { expect, test } from 'vitest';
 import {
   type Agent,
   CasualAgent,
-  GreedyAgent,
   HeuristicAgent,
   RandomLegalAgent,
   replayGame,
@@ -130,17 +129,15 @@ function startState(variant: number): GameState {
   return g.state;
 }
 
-type Kind = 'random' | 'casual' | 'greedy' | 'heuristic';
-const KINDS: readonly Kind[] = ['random', 'casual', 'greedy', 'heuristic'];
+type Kind = 'random' | 'casual' | 'heuristic';
+const KINDS: readonly Kind[] = ['random', 'casual', 'heuristic'];
 
 function make(kind: Kind, seed: number): Agent & { fallbacks: readonly unknown[] } {
   return kind === 'casual'
     ? new CasualAgent({ seed })
-    : kind === 'greedy'
-      ? new GreedyAgent({ seed })
-      : kind === 'heuristic'
-        ? new HeuristicAgent({ seed })
-        : new RandomLegalAgent({ seed });
+    : kind === 'heuristic'
+      ? new HeuristicAgent({ seed })
+      : new RandomLegalAgent({ seed });
 }
 
 interface Tally {
@@ -250,9 +247,9 @@ function checkRules(t: Tally, kinds: readonly [Kind, Kind] | null, step: StepInf
     throw new Error(`a question answered with ${step.action.kind}`);
   expect(asked.options).toContain(step.action.option);
   t.answeredByOptions += 1;
-  // The default order is "prevention first": a casual or greedy agent takes the first option.
+  // The default order is "prevention first": a casual agent takes the first option.
   const kind = kinds?.[step.seat];
-  if (kind === 'casual' || kind === 'greedy') expect(step.action.option).toBe(asked.options[0]);
+  if (kind === 'casual') expect(step.action.option).toBe(asked.options[0]);
 }
 
 const add = (total: Tally, t: Tally): void => {

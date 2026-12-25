@@ -4,7 +4,7 @@
 //   node tools/ai/multiplayer-probe.ts --players 3 --games 20 --agent random [--seed 1] [--verbose]
 //
 // --players  3 to 6
-// --agent    random | casual | greedy | heuristic (the AI still reasons about one opponent, so this probes
+// --agent    random | casual | heuristic (the AI still reasons about one opponent, so this probes
 //            the engine, not the quality of play)
 // --games    how many games (default 10); game i uses seed S + i
 // --seed     the first game seed (default 1)
@@ -23,7 +23,7 @@ import '../corpus/register.ts';
 import { parseArgs } from 'node:util';
 import { newLostSeatCounters, watchLostSeats } from './lost-seat-counters.ts';
 
-const KINDS = ['random', 'casual', 'greedy', 'heuristic'] as const;
+const KINDS = ['random', 'casual', 'heuristic'] as const;
 
 const { values } = parseArgs({
   options: {

@@ -24,7 +24,6 @@
 import type { DeckConfig, SeatId } from '@commander-arena/engine';
 import type { Agent } from './agent';
 import { CasualAgent } from './casual-agent';
-import { GreedyAgent } from './greedy-agent';
 import { HeuristicAgent } from './heuristic-agent';
 import { RandomLegalAgent } from './random-agent';
 import { isExplaining, type Reason, type ReasonRecord, reasonHistogram } from './reasons';
@@ -40,7 +39,6 @@ export interface AgentFactory {
 export const AGENT_FACTORIES = {
   random: { label: 'random', create: (seed) => new RandomLegalAgent({ seed }) },
   casual: { label: 'casual', create: (seed) => new CasualAgent({ seed }) },
-  greedy: { label: 'greedy', create: (seed) => new GreedyAgent({ seed }) },
   heuristic: { label: 'heuristic', create: (seed) => new HeuristicAgent({ seed }) },
 } as const satisfies Record<string, AgentFactory>;
 

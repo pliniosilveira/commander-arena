@@ -9,7 +9,7 @@ import {
 } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import { CasualAgent, GreedyAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
+import { CasualAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { CTX } from './helpers';
 
 const ODRIC = 'SYNTHETIC Odric';
@@ -90,7 +90,6 @@ describe('each agent declares the blocks of the defender when Odric triggers', (
 
   for (const [name, make] of [
     ['CasualAgent', () => new CasualAgent({ seed: 1 })],
-    ['GreedyAgent', () => new GreedyAgent({ seed: 1 })],
     ['HeuristicAgent', () => new HeuristicAgent({ seed: 1 })],
     ['RandomLegalAgent', () => new RandomLegalAgent({ seed: 3 })],
   ] as const) {

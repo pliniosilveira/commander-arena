@@ -1,9 +1,9 @@
-// The lethal checks of CasualAgent and GreedyAgent judge each opponent on its own life and poison,
+// The lethal checks of CasualAgent judges each opponent on its own life and poison,
 // on a real three-seat engine state (scenario DSL, SYNTHETIC infect creatures).
 import { applyAction } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import { CasualAgent, GreedyAgent } from '../src/index';
+import { CasualAgent } from '../src/index';
 import { CTX } from './helpers';
 
 const BEARS = 'Grizzly Bears';
@@ -29,12 +29,9 @@ function setup(mine: string[], s1: { life: number; poison: number }, s2: typeof 
   return g;
 }
 
-const agents = [
-  ['casual', () => new CasualAgent({ seed: 1 })],
-  ['greedy', () => new GreedyAgent({ seed: 1 })],
-] as const;
+const agents = [['casual', () => new CasualAgent({ seed: 1 })]] as const;
 
-async function attacks(g: ScenarioGame, make: () => CasualAgent | GreedyAgent) {
+async function attacks(g: ScenarioGame, make: () => CasualAgent) {
   const view = g.view(0);
   if (view.pending === null) throw new Error('no decision');
   const action = await make().decide(view, view.pending, CTX);

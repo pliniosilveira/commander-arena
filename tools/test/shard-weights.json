@@ -178,7 +178,7 @@
     "packages/engine/test/scenario-xx-x-legal-actions.test.ts": 10.9,
     "tools/ai/precons.test.ts": 43.5,
     "tools/ai/report.test.ts": 1.7,
-    "tools/ai/try-move.test.ts": 6.8,
+    "tools/ai/check-report.test.ts": 6.8,
     "tools/corpus/analyze.test.ts": 2,
     "tools/corpus/main.test.ts": 8.6
   }

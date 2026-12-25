@@ -19,7 +19,7 @@ import {
 
 const result: MatchResult = {
   a: 'casual',
-  b: 'greedy',
+  b: 'other',
   games: 4,
   wins: { a: 1, b: 3 },
   winsByAgentSeat: { a: [1, 0], b: [1, 2] },
@@ -37,9 +37,9 @@ describe('formatMatch', () => {
   const text = formatMatch(result, { seed: 7, command: 'node tools/ai/arena.ts --seed 7' });
 
   test('shows wins per agent and seat, draws, turns and fallbacks', () => {
-    expect(text).toContain('casual (a) vs greedy (b): 4 games, 2 seeds from 7');
+    expect(text).toContain('casual (a) vs other (b): 4 games, 2 seeds from 7');
     expect(text).toMatch(/a casual\s+1 \(25\.0%\)\s+1\s+0/);
-    expect(text).toMatch(/b greedy\s+3 \(75\.0%\)\s+1\s+2/);
+    expect(text).toMatch(/b other\s+3 \(75\.0%\)\s+1\s+2/);
     expect(text).toContain('wins by seat: seat 0 2, seat 1 2');
     expect(text).toContain('draws: 0, unfinished (cap or stuck): 0');
     expect(text).toContain('average turns: 31.3');
@@ -101,7 +101,7 @@ describe('formatPlanning', () => {
   });
 
   test('says nothing for an agent that never planned', () => {
-    expect(formatPlanning('greedy', [])).toBeNull();
+    expect(formatPlanning('other', [])).toBeNull();
   });
 });
 
@@ -154,7 +154,7 @@ describe('formatSearches', () => {
   });
 
   test('says nothing for an agent that never searched', () => {
-    expect(formatSearches('greedy', [])).toBeNull();
+    expect(formatSearches('other', [])).toBeNull();
   });
 });
 
@@ -184,7 +184,7 @@ describe('formatTimes', () => {
 
 describe('formatTable', () => {
   const table: TableResult = {
-    labels: ['casual', 'greedy', 'heuristic'],
+    labels: ['casual', 'other', 'heuristic'],
     seats: 3,
     games: 6,
     wins: [1, 2, 3],
@@ -214,7 +214,7 @@ describe('formatTable', () => {
   });
 
   test('lists the reasons of each agent', () => {
-    expect(text).toContain('reasons 1 greedy: land 3');
+    expect(text).toContain('reasons 1 other: land 3');
     expect(text).toContain('reasons 0 casual: (none: the agent does not explain itself)');
   });
 });

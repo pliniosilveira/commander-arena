@@ -12,7 +12,7 @@ import type {
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { guardOptionalTrigger, OPTIONAL_TRIGGERS_PER_TURN } from '../src/casual-optional-loop';
-import { type Agent, CasualAgent, GreedyAgent, HeuristicAgent } from '../src/index';
+import { type Agent, CasualAgent, HeuristicAgent } from '../src/index';
 import { CTX } from './helpers';
 
 const LOOPER = 'SYNTHETIC Echoing Grove';
@@ -114,7 +114,6 @@ async function playLoop(agent: Agent, limit: number) {
 
 describe.each([
   ['CasualAgent', () => new CasualAgent({ seed: 1 })],
-  ['GreedyAgent', () => new GreedyAgent({ seed: 1 })],
   ['HeuristicAgent', () => new HeuristicAgent({ seed: 1 })],
 ])('%s ends an optional loop of triggers', (_name, make) => {
   test(`it accepts ${OPTIONAL_TRIGGERS_PER_TURN} times, then declines and the stack empties`, async () => {

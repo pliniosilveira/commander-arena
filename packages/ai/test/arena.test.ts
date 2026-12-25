@@ -10,7 +10,7 @@ import {
   playMatch,
 } from '../src/index';
 
-const { greedy, random } = AGENT_FACTORIES;
+const { heuristic, casual, random } = AGENT_FACTORIES;
 
 describe('the arena decks', () => {
   test('every deck has a commander, lands and creatures, and only real fixtures', () => {
@@ -33,7 +33,7 @@ describe('playMatch', () => {
 
   let first: MatchResult;
   beforeAll(async () => {
-    first = await match(greedy, random, 4, 11);
+    first = await match(heuristic, random, 4, 11);
   }, TIMEOUT_MS);
 
   test('plays each seed twice with the seats swapped, on the same seed and deck', () => {
@@ -69,11 +69,9 @@ describe('playMatch', () => {
   );
 
   test('records the reasons of agents that explain themselves, per agent', () => {
-    expect(first.a).toBe('greedy');
+    expect(first.a).toBe('heuristic');
     expect(first.b).toBe('random');
-    expect(first.reasons.a.delegated).toBeGreaterThan(0);
-    expect(first.reasons.a.land).toBeGreaterThan(0);
-    expect(first.reasons.a['no-play']).toBeGreaterThan(0);
+    expect(Object.keys(first.reasons.a).length).toBeGreaterThan(0);
     expect(first.reasons.b).toEqual({});
     expect(first.fallbacks).toBe(0);
     expect(first.rejectedActions).toBe(0);
@@ -83,7 +81,7 @@ describe('playMatch', () => {
   test(
     'is deterministic: the same options give the same result',
     async () => {
-      expect(await match(greedy, random, 4, 11)).toEqual(first);
+      expect(await match(heuristic, random, 4, 11)).toEqual(first);
     },
     TIMEOUT_MS,
   );
@@ -148,13 +146,13 @@ describe('playMatch', () => {
 
   test('refuses a match without decks', async () => {
     await expect(
-      playMatch({ a: greedy, b: greedy, decks: [], games: 2, baseSeed: 1 }),
+      playMatch({ a: casual, b: casual, decks: [], games: 2, baseSeed: 1 }),
     ).rejects.toThrow(/deck/);
   });
 
   test('refuses an odd number of games: every seed is played twice', async () => {
     await expect(
-      playMatch({ a: greedy, b: greedy, decks: ARENA_DECKS, games: 3, baseSeed: 1 }),
+      playMatch({ a: casual, b: casual, decks: ARENA_DECKS, games: 3, baseSeed: 1 }),
     ).rejects.toThrow(/even/);
   });
 });

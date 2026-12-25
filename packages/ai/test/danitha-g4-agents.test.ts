@@ -1,6 +1,6 @@
 // Every agent answers the question of the order of the replacement effects of a destruction (CR 616.1, D-418, `chooseOption` with purpose 'replacement' and a `destroy`: a
 // regeneration shield and the Umbra armor of an Aura) with an option the engine lists and accepts, on real engine states built with the scenario DSL and the SYNTHETIC Auras of the
-// engine's `synthetic-danitha-g4.ts`. The casual and greedy agents take the first option (the default order: the shield first), the heuristic agent takes the effect that costs no Aura
+// engine's `synthetic-danitha-g4.ts`. The casual agent takes the first option (the default order: the shield first), the heuristic agent takes the effect that costs no Aura
 // and otherwise the first, the random agent picks among the options.
 import {
   type Action,
@@ -10,13 +10,7 @@ import {
 } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import {
-  type Agent,
-  CasualAgent,
-  GreedyAgent,
-  HeuristicAgent,
-  RandomLegalAgent,
-} from '../src/index';
+import { type Agent, CasualAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { CTX } from './helpers';
 
 const TROLL = 'SYNTHETIC Regenerating Troll';
@@ -90,7 +84,6 @@ const question = (g: ScenarioGame): ChooseOptionDecision => {
 
 const agents: readonly [string, () => Agent][] = [
   ['casual', () => new CasualAgent({ seed: 5 })],
-  ['greedy', () => new GreedyAgent({ seed: 5 })],
   ['heuristic', () => new HeuristicAgent({ seed: 5 })],
   ['random', () => new RandomLegalAgent({ seed: 5 })],
 ];
@@ -110,8 +103,8 @@ describe('the question is asked of the controller of the creature and answered b
     expectLegal(g, a);
   });
 
-  test('the casual and greedy agents take the first option, the default order: the shield first', async () => {
-    for (const make of [() => new CasualAgent({ seed: 5 }), () => new GreedyAgent({ seed: 5 })]) {
+  test('the casual agent takes the first option, the default order: the shield first', async () => {
+    for (const make of [() => new CasualAgent({ seed: 5 })]) {
       const g = shieldAndAura();
       const d = question(g);
       expect(d.options[0]).toBe('regenerate');

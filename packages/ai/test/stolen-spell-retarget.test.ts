@@ -4,7 +4,7 @@
 import { applyAction, type CardDefinition } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import { CasualAgent, GreedyAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
+import { CasualAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { ctxFor } from './heuristic-helpers';
 
 const SPELL = { kind: 'target', id: 's' } as const;
@@ -80,7 +80,6 @@ describe('the player who gained a spell answers the question of its new targets'
     const agents = [
       new RandomLegalAgent({ seed: 5 }),
       new CasualAgent({ seed: 5 }),
-      new GreedyAgent({ seed: 5 }),
       new HeuristicAgent({ seed: 5 }),
     ];
     for (const agent of agents) {

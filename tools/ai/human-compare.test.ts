@@ -15,7 +15,6 @@ import { describe, expect, test } from 'vitest';
 import { deckFor, preconById } from '../../apps/web/src/game/precons.ts';
 import { decisionKind, incompatibility, sameAction } from './human-compare-core.ts';
 import { compareText } from './human-compare-main.ts';
-import { judge } from './human-compare-playout.ts';
 
 const decks = () => [deckFor(preconById('white-knights')), deckFor(preconById('swamp-forest'))];
 
@@ -52,7 +51,7 @@ const file = (games: readonly unknown[]) => gzipSync(historyFileText(games as Hi
 describe('the comparison', () => {
   test('replays a game and reports the rate overall and by decision kind', async () => {
     const game = await recorded;
-    const { text, code } = await compareText(file([game]), { playout: 0, horizon: 1, list: 5 });
+    const { text, code } = await compareText(file([game]), { list: 5 });
     expect(code).toBe(0);
     expect(text).toMatch(/^1 games in the file\./);
     expect(text).toMatch(
@@ -69,8 +68,6 @@ describe('the comparison', () => {
     const game = await recorded;
     const other = { ...game, engine: ENGINE_VERSION + 1 };
     const { text, code } = await compareText(file([other, { format: 9 }]), {
-      playout: 0,
-      horizon: 1,
       list: 5,
     });
     expect(code).toBe(1);
@@ -83,21 +80,11 @@ describe('the comparison', () => {
 
   test('refuses a file that is not a game history', async () => {
     const { text, code } = await compareText(gzipSync('{"kind":"other"}'), {
-      playout: 0,
-      horizon: 1,
       list: 5,
     });
     expect(code).toBe(1);
     expect(text).toMatch(/cannot be read/);
   });
-
-  test('with --playout, a disagreement is played out and judged', async () => {
-    const game = await recorded;
-    const { text } = await compareText(file([game]), { playout: 2, horizon: 1, list: 1 });
-    expect(text).toMatch(
-      /Play-out: (human [\d.]+, AI [\d.]+, score gap -?[\d.]+: (human better|AI better|unclear)|a move was refused)/,
-    );
-  }, 300_000);
 });
 
 describe('decision kinds and equal actions', () => {
@@ -130,12 +117,5 @@ describe('decision kinds and equal actions', () => {
     expect(sameAction(a, b)).toBe(true);
     expect(sameAction(a, { kind: 'declareAttackers', attacks: [] })).toBe(false);
     expect(sameAction({ kind: 'pass' }, { kind: 'pass' })).toBe(true);
-  });
-
-  test('the verdict needs a gap beyond two standard errors', () => {
-    const o = (results: number[], scores: number[]) => ({ results, scores });
-    expect(judge(o([1, 1, 1], [0, 0, 0]), o([0, 0, 0], [0, 0, 0])).verdict).toBe('human better');
-    expect(judge(o([0.5, 0.5], [1, 2]), o([0.5, 0.5], [5, 6])).verdict).toBe('AI better');
-    expect(judge(o([0.5, 0.5], [1, 9]), o([0.5, 0.5], [5, 4])).verdict).toBe('unclear');
   });
 });

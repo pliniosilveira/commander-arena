@@ -6,7 +6,7 @@
  *    `breakthrough` in `heuristic-danger.ts`); if what is left is lethal (life, poison, or 21 commander
  *    damage from one commander) every creature that can attack does, and the reason is `lethal`.
  * 2. Otherwise a bounded set of candidate attacks (the creatures that must attack are in every one):
- *    none, the safe attackers (no block of the opponent kills them, `survivesAttack` of GreedyAgent),
+ *    none, the safe attackers (no block of the opponent kills them, `survivesAttack`),
  *    every attacker, the attackers nothing can block, each of the three most valuable creatures alone,
  *    and (when the opponent has a planeswalker) the safe attackers at the planeswalker. Each is declared
  *    on a copy of the sample, the engine plays the combat out with the opponent assumed to block as
@@ -50,12 +50,12 @@ import type {
   ObjectId,
   ObjectView,
 } from '@commander-arena/engine';
+import { survivesAttack } from './attack-survival';
 import { rankOpponents, targetFor } from './attack-targets';
 import { isUnblockable } from './casual-evasion';
 import { type PlannedAttack, payForAttacks } from './casual-play-rules';
 import { findObject, powerOf } from './casual-view';
 import { creatureValue, evaluate } from './evaluate';
-import { survivesAttack } from './greedy-combat';
 import { lookAtAttacks, type Played, type Scored } from './heuristic-attack-look';
 import { defaultPlan } from './heuristic-blockplan';
 import type { BlockContext } from './heuristic-blocks';
