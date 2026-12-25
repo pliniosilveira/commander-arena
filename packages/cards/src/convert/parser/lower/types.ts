@@ -333,11 +333,6 @@ export interface LowerContext {
    */
   deathOfOther: boolean;
   /**
-   * True in the body of a trigger whose every event is a permanent dying (Martyr's Bond, CR 603.10a): "a permanent that shares a card type with it" with no sacrifice before it names the
-   * permanent that died, the engine's `sharesCardTypeWith: 'triggerSubject'`.
-   */
-  diesTrigger: boolean;
-  /**
    * True in the body of "Whenever a permanent you control leaves the battlefield, if it had counters on it, ..." (Resourceful Defense, CR 603.10a, 122.1): the trigger is about another
    * permanent that had a counter of some kind, which `foldHadCounters` made a part of the trigger's filter; "those counters" are the counters that permanent had as it last was.
    */
@@ -987,7 +982,6 @@ export function newContext(
     text: '',
     interveningCondition: false,
     deathOfOther: false,
-    diesTrigger: false,
     hadCountersTrigger: false,
     lastPlayer: null,
     meldPartner: null,

@@ -240,7 +240,7 @@ describe('Crescendo of War', () => {
 
   test('every upkeep puts a counter on it, whoever the turn belongs to', () => {
     const g = game3().at('end', { active: 0 }).build();
-    g.advanceTo('upkeep', { active: 1 });
+    g.advanceTo('upkeep');
     g.passAll();
     g.expect.counters(CRESCENDO.name, { strife: 3 });
   });

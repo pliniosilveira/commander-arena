@@ -1,6 +1,6 @@
 /** What running one instruction of a resolving spell or ability produced. */
 import type { Effect } from '../ast/types';
-import type { ObjectId } from '../ids';
+import type { ObjectId, SeatId } from '../ids';
 import type { NewDecision, VoteCast } from '../state/decisions';
 import type { GameEvent } from '../state/events';
 import type { CoinTally, GameState, Instruction, ThisWayCounts } from '../state/types';

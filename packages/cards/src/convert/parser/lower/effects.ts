@@ -2998,7 +2998,15 @@ function playerVerb(
             ? { kind: 'discard', player: player.value, count: amount.value }
             : verb === 'mill'
               ? { kind: 'mill', player: player.value, count: amount.value }
-              : { kind: verb, player: player.value, amount: amount.value };
+              : verb === 'gainLife'
+                ? { kind: 'gainLife', player: player.value, amount: amount.value }
+                : verb === 'loseLife'
+                  ? { kind: 'loseLife', player: player.value, amount: amount.value }
+                  : verb === 'gainEnergy'
+                    ? { kind: 'gainEnergy', player: player.value, amount: amount.value }
+                    : verb === 'gainExperience'
+                      ? { kind: 'gainExperience', player: player.value, amount: amount.value }
+                      : { kind: 'gainRad', player: player.value, amount: amount.value };
       return { ok: true, value: [effect], rule: clause.rule };
     },
   };
