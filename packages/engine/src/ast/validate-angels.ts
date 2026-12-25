@@ -911,6 +911,8 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
     case 'cantLoseGame':
     case 'opponentsMustAttack':
     case 'opponentsCantWin':
+    case 'cantWinGame': // CR 104.2b: no field
+    case 'opponentsCantLose': // CR 104.3: no field
     case 'opponentsSkipExtraTurns': // CR 614.10: no field
     case 'playersSkipExtraTurns': // CR 614.10: no field
     case 'skipsDrawStep': // CR 614.10, 504.1: no field

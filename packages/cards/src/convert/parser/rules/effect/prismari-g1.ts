@@ -190,6 +190,52 @@ export const EFFECT_END_STEP_MADE_TOKENS = defineRule<Clauses>({
 });
 
 /**
+ * `effect.end-step-returned-creatures`: "Sacrifice those creatures at the beginning of the next end step." (Wake the Dead; CR 603.7, 603.7c, 701.21a): one delayed triggered ability about
+ * the creature cards the sentence before returned to the battlefield, and no others; one that has left the battlefield or changed controller is not sacrificed. The engine's
+ * `delayedTrigger` of a `sacrifice` of `moved`, which the lowering reads only right after such a return. Not read: "them", "it", "your next end step", another verb.
+ */
+export const EFFECT_END_STEP_RETURNED_CREATURES = defineRule<Clauses>({
+  id: 'effect.end-step-returned-creatures',
+  family: 'effect',
+  leading: ['sacrifice'],
+  cites: [
+    'CR 603.7 (Delayed Triggered Abilities)',
+    'CR 603.7c (Delayed Triggered Abilities)',
+    'CR 701.21a (Sacrifice)',
+  ],
+  examples: [
+    'sacrifice those creatures at the beginning of the next end step',
+    'Sacrifice those creatures at the beginning of the next end step',
+  ],
+  rejects: [
+    'sacrifice those creatures at the beginning of your next end step',
+    'sacrifice those creatures at end of combat',
+    'sacrifice those creatures at the beginning of the next end step and draw a card',
+    'exile those creatures at the beginning of the next end step',
+    'sacrifice those creatures',
+    'sacrifice that creature at the beginning of the next end step',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.end-step-returned-creatures';
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `sacrifice those creatures at the beginning of the next end step${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    if (!endsSentence(ctx, r.pos)) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: [makeClause(id, 'sacrificeReturnedAtEndStep', {}, r.value.span)],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `effect.exile-made-token-unless-ring-bearer`: "exile that token unless ~ is your Ring-bearer" (Sauron, the Necromancer; CR 701.54e: the Ring-bearer, CR 603.7c: the instruction of a delayed
  * sentence "At the beginning of the next end step, ..."): the one token the instruction before made is exiled unless the permanent with the ability is the controller's Ring-bearer as the
  * delayed ability resolves. The engine's `conditional` on `thisIsRingBearer` (negated) of an `exile` of `moved`. Not read: another object than "that token", another player's Ring-bearer,
@@ -638,6 +684,7 @@ export const EFFECT_BECOMES_COPY_EXCEPT_KEYWORD = defineRule<Clauses>({
 export const PRISMARI_G1_EFFECT_RULES = [
   quietly(EFFECT_MADE_TOKENS_GAIN_KEYWORDS),
   quietly(EFFECT_END_STEP_MADE_TOKENS),
+  quietly(EFFECT_END_STEP_RETURNED_CREATURES),
   quietly(EFFECT_EXILE_MADE_TOKEN_UNLESS_RING_BEARER),
   quietly(EFFECT_LEAVE_MADE_TOKENS),
   quietly(EFFECT_CREATE_OF_THOSE_TOKENS),

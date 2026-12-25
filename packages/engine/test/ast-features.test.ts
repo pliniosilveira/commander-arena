@@ -439,6 +439,9 @@ describe('the dimensions', () => {
       'playerShroud',
       'cantLoseGame',
       'opponentsCantWin',
+      // CR 104.2b, 104.3 (Abyssal Persecutor).
+      'cantWinGame',
+      'opponentsCantLose',
       'opponentsMustAttack',
       'cantAttackItsOwner',
       'cantGainLife',

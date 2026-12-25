@@ -67,6 +67,8 @@ export type AngelStaticEffect = Extract<
       | 'playerShroud'
       | 'cantLoseGame'
       | 'opponentsCantWin'
+      | 'cantWinGame'
+      | 'opponentsCantLose'
       | 'opponentsMustAttack'
       | 'opponentsSkipExtraTurns'
       | 'playersSkipExtraTurns'
@@ -103,6 +105,8 @@ export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffe
     effect.kind === 'playerShroud' ||
     effect.kind === 'cantLoseGame' ||
     effect.kind === 'opponentsCantWin' ||
+    effect.kind === 'cantWinGame' ||
+    effect.kind === 'opponentsCantLose' ||
     effect.kind === 'opponentsMustAttack' ||
     effect.kind === 'opponentsSkipExtraTurns' ||
     effect.kind === 'playersSkipExtraTurns' ||
@@ -396,6 +400,8 @@ export function lowerAngelStatic(
       case 'radiationGainsLife':
       case 'damageNoLifeLoss':
       case 'opponentsMustAttack':
+      case 'cantWinGame':
+      case 'opponentsCantLose':
       case 'opponentsCantWin': {
         // The controller of the permanent is the player: "You" is the subject, and "your opponents" are said of them.
         if (subject.det !== 'you') return failure(ability);
@@ -797,6 +803,8 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:playerShroud',
   'static:cantLoseGame',
   'static:opponentsCantWin',
+  'static:cantWinGame',
+  'static:opponentsCantLose',
   'static:opponentsMustAttack',
   'static:opponentsSkipExtraTurns',
   'static:playersSkipExtraTurns',

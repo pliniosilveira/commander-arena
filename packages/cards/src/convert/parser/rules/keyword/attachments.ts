@@ -156,6 +156,7 @@ export const KEYWORD_EQUIP = defineRule<readonly IrKeyword[]>({
     'Equip—Pay 2 life',
     'Equip—Pay 2 life.',
     'equip {2}',
+    'Equip {B/P}{B/P}',
     // Stage P35 (D-176): the two costs the engine pays for an equip ability, together.
     'Equip—{2}, Pay 2 life.',
     'Equip—{1}{W}, Pay 3 life',
@@ -186,7 +187,11 @@ export const KEYWORD_EQUIP = defineRule<readonly IrKeyword[]>({
       map(
         choice<readonly IrCost[]>(
           map(
-            sequence(literal('equip '), family<IrCost>('cost', { only: ['cost.mana'] })),
+            // Lashwrithe (CR 107.4f): a Phyrexian symbol, "Equip {B/P}{B/P}".
+            sequence(
+              literal('equip '),
+              family<IrCost>('cost', { only: ['cost.mana', 'cost.mana-phyrexian'] }),
+            ),
             ([, cost]): readonly IrCost[] => [cost],
           ),
           // Stage P35 (D-176, CR 702.6a, 118.1): a mana cost and a payment of life, "Equip—{2}, Pay 2 life."

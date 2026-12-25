@@ -139,6 +139,26 @@ export const STATIC_CANT_LOSE_WIN = defineRule<IrStatic>({
         pos: lose.pos,
       };
     }
+    // Abyssal Persecutor (CR 104.2b, 104.3): the mirror image of the first form.
+    const mirror = sequence(
+      spanned(literal('you')),
+      pattern(/ can['’]t win the game and your opponents can['’]t lose the game/iu),
+      PERIOD,
+    )(ctx, pos);
+    if (mirror.ok) {
+      const [you] = mirror.value;
+      return {
+        ok: true,
+        value: staticOf(
+          id,
+          subjectNoun('you', 'you', you.span, id),
+          [{ kind: 'cantWinGame' }, { kind: 'opponentsCantLose' }],
+          pos,
+          mirror.pos,
+        ),
+        pos: mirror.pos,
+      };
+    }
     const win = sequence(
       literal('your opponents'),
       pattern(/ can['’]t win the game/iu),

@@ -522,7 +522,13 @@ function lowerCostedKeyword(
             (name === 'kicker' && only.kind === 'tapPermanents') ||
             (name === 'unearth' && only.kind === 'energy')
           ? { ordinary: true }
-          : {},
+          : // Lashwrithe (CR 107.4f, 602.2b): "Equip {B/P}{B/P}": the planner of an activation pays each Phyrexian symbol with its mana or 2 life. No other slashed symbol is read.
+            name === 'equip' &&
+              only.kind === 'mana' &&
+              only.symbols.some((s) => s.includes('/')) &&
+              only.symbols.every((s) => !s.includes('/') || s.endsWith('/P'))
+            ? { hybrid: true }
+            : {},
   );
   if (!cost.ok) return cost;
   // A kicker that sacrifices names permanents by a filter, never the spell's own permanent or an "and" of several (`validateCard`).

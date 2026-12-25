@@ -17,25 +17,30 @@ export const CONDITION_IF_YOU_CANT = defineRule<IrCondition>({
   family: 'condition',
   leading: ['you'],
   cites: ['CR 608.2c (Resolving Spells and Abilities)', 'CR 701.21a (Sacrifice)'],
-  examples: ["you can't", 'you can’t', "You can't"],
+  // Xathrid Demon: the sacrifice may be said again, "If you can't sacrifice a creature, ...".
+  examples: ["you can't", 'you can’t', "You can't", "you can't sacrifice a creature"],
   rejects: [
     'you can',
     'you cannot',
     "you couldn't",
     "they can't",
     "you can't attack",
+    "you can't sacrifice an artifact",
+    "you can't sacrifice a creature you control",
     "you can'ts",
     "you don't",
     'you',
   ],
   parse: (ctx, pos) => {
-    const r = pattern(/you can['’]t(?![\p{L}\p{N}'’])(?! [\p{L}])/iu)(ctx, pos);
+    const r = pattern(
+      /you can['’]t(?![\p{L}\p{N}'’])( sacrifice a creature(?![\p{L}\p{N}'’]))?(?! [\p{L}])/iu,
+    )(ctx, pos);
     if (!r.ok) return r;
     return {
       ok: true,
       value: {
         kind: 'condition',
-        test: { kind: 'youCant' },
+        test: { kind: 'youCant', ...(r.value[1] === undefined ? {} : { creature: true as const }) },
         span: { start: pos, end: r.pos },
         rule: 'condition.if-you-cant',
       },

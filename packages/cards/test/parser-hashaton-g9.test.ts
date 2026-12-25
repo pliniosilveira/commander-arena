@@ -81,9 +81,8 @@ describe('Rona, Herald of Invasion: "{5}{B/P}: Transform ~. Activate only as a s
   });
 
   test.each([
-    // a keyword's cost: Cycling, Equip and Ward have no Phyrexian symbol the engine runs
+    // a keyword's cost: Cycling and Ward have no Phyrexian symbol the grammar reads (Equip does, Lashwrithe)
     'Cycling {B/P}',
-    'Equip {1}{B/P}',
     'Ward {B/P}',
   ])('a keyword with a Phyrexian cost stays unparsed (SYNTHETIC): %s', (text) => {
     const parsed = read(text, 'creature');

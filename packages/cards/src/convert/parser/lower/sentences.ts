@@ -3738,10 +3738,22 @@ function lowerYouCant(
   previous: Step | undefined,
   ctx: LowerContext,
 ): LowerResult<Effects> | null {
-  if (sentence.condition?.test.kind !== 'youCant') return null;
-  const last = previous?.effects[previous.effects.length - 1];
+  const test = sentence.condition?.test;
+  if (test?.kind !== 'youCant') return null;
+  // "If you can't sacrifice a creature, ..." (Xathrid Demon, CR 608.2c) names the sacrifice, so it may follow a sentence that goes on after it ("sacrifice a creature, then
+  // each opponent loses ..."): the one sacrifice of that sentence, of a creature.
+  const named = test.creature === true;
+  const sacrifices = previous?.effects.filter((e) => e.kind === 'sacrifice') ?? [];
+  const last = named ? sacrifices[0] : previous?.effects[previous.effects.length - 1];
   const afterSacrifice =
-    previous?.effects.length === 1 &&
+    (named
+      ? sacrifices.length === 1 &&
+        previous?.effects[0] === last &&
+        last?.kind === 'sacrifice' &&
+        last.objects.kind === 'choose' &&
+        last.objects.filter.types?.length === 1 &&
+        last.objects.filter.types[0] === 'creature'
+      : previous?.effects.length === 1) &&
     last?.kind === 'sacrifice' &&
     last.objects.kind === 'choose' &&
     (saidOfThePlayer(sentence)
