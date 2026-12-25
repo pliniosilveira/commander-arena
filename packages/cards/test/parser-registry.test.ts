@@ -578,6 +578,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Prismari deck, group 1 (D-638, D-641, D-644): strive is the line of a sorcery, "X tokens that are copies of ..." follows "create", and the triggers are read after "Whenever".
   'static.cost-per-extra-target': spell((e) => e),
   'static.spells-cost-increase-targeting-self': asIs,
+  'static.opponents-spells-cost-increase': asIs,
   'static.spells-cost-increase-targeting-kind': asIs,
   'static.abilities-cost-increase-targeting-kind': asIs,
   'static.opponents-tax-during-your-turn': asIs,
@@ -696,6 +697,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'trigger.enters': whenever,
   'trigger.dies': whenever,
+  'trigger.destroyed-by-spell-or-ability': whenever,
   'trigger.attacks': whenever,
   'trigger.becomes-tapped': whenever,
   'trigger.plural-self-becomes-tapped': whenever,

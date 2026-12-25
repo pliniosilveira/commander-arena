@@ -2,9 +2,10 @@
  * Static statements of the Jubilant Skybonder group (First Flight deck, D-149): "Spells your opponents cast that target ~ cost {2} more to cast." (CR 601.2f, 601.2c, 113.6, 604.2) and
  * the quoted static ability a group has ("Creatures you control with flying have \"...\"", CR 613.1f, 604.1).
  */
-import { fail, literal, type Parser, pattern } from '../../combinators';
+import { fail, literal, type Parser, pattern, quiet, sequence } from '../../combinators';
 import type { IrNoun, IrStatic, IrStaticEffect } from '../../ir/types';
 import { defineRule } from '../registry';
+import { spellSubject } from './cost';
 import { readQuotedAbility } from './quoted';
 
 const ID = 'static.spells-cost-increase-targeting-self';
@@ -107,4 +108,69 @@ export const QUOTED_COST_INCREASE: Parser<readonly IrStaticEffect[]> = (ctx, pos
   return { ok: true, value: [{ kind: 'grantAbility', ability: read.value }], pos: read.pos };
 };
 
-export const SKYBONDER_STATIC_RULES = [STATIC_SPELLS_COST_INCREASE_TARGETING_SELF];
+const TAX_ID = 'static.opponents-spells-cost-increase';
+
+/**
+ * `static.opponents-spells-cost-increase`: "Artifact and enchantment spells your opponents cast cost {2} more to cast." (Aura of Silence; CR 601.2f, 604.2, 102.3). A static ability
+ * of a permanent: each spell the description names that an opponent of its controller casts costs generic mana more (the engine's `costIncrease`). Not read: "you cast" or no caster,
+ * "that target ...", a cost that is not generic mana, "less", "to activate", a condition and a missing period.
+ */
+export const STATIC_OPPONENTS_SPELLS_COST_INCREASE = defineRule<IrStatic>({
+  id: TAX_ID,
+  family: 'static',
+  leading: [],
+  cites: ['CR 601.2f (Casting Spells)', 'CR 604.2 (Handling Static Abilities)'],
+  examples: [
+    'Artifact and enchantment spells your opponents cast cost {2} more to cast.',
+    'Creature spells your opponents cast cost {1} more to cast.',
+    'Noncreature spells your opponents cast cost {1} more to cast.',
+  ],
+  rejects: [
+    'Spells your opponents cast cost {1} more to cast.',
+    'Artifact and enchantment spells your opponents cast cost {2} more to cast',
+    'Artifact and enchantment spells you cast cost {2} more to cast.',
+    'Artifact and enchantment spells cost {2} more to cast.',
+    'Artifact and enchantment spells your opponents cast cost {2} less to cast.',
+    'Artifact and enchantment spells your opponents cast cost {W} more to cast.',
+    'Artifact and enchantment spells your opponents cast cost {X} more to cast.',
+    'Artifact and enchantment spells your opponents cast cost {2} more to activate.',
+    'Spells your opponents cast that target ~ cost {2} more to cast.',
+  ],
+  parse: (ctx, pos) => {
+    // Quiet: what other statements about spells stop at stays theirs.
+    const r = quiet(
+      sequence(spellSubject(), pattern(/ your opponents cast cost \{([1-9]\d*)\} more to cast\./u)),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [filter, tail] = r.value;
+    // The description names a kind of spell: every spell ("Spells your opponents cast ...") is not read.
+    if (filter.raw === 'Spells' || filter.raw === 'spells') return fail(ctx, pos);
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: { ...filter, controller: 'opponent' },
+      upTo: false,
+      plural: true,
+      other: false,
+      span: { start: pos, end: pos + filter.raw.length },
+      rule: TAX_ID,
+    };
+    const effect: IrStaticEffect = { kind: 'costIncrease', amount: Number(tail[1]) };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [effect],
+        span: { start: pos, end: r.pos },
+        rule: TAX_ID,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const SKYBONDER_STATIC_RULES = [
+  STATIC_SPELLS_COST_INCREASE_TARGETING_SELF,
+  STATIC_OPPONENTS_SPELLS_COST_INCREASE,
+];

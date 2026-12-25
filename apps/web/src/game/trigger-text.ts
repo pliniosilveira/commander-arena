@@ -481,6 +481,18 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       const what = subjectPhrase(trigger.what, ctx);
       return what === null ? null : `Whenever ${what} dies`;
     }
+    case 'destroyedByEffect': {
+      // CR 701.8a: the spell or ability of that player destroyed it.
+      const what = subjectPhrase(trigger.what, ctx);
+      if (what === null) return null;
+      const whose =
+        trigger.by === 'you'
+          ? 'a spell or ability you control'
+          : trigger.by === 'opponent'
+            ? 'a spell or ability an opponent controls'
+            : 'a spell or ability';
+      return `Whenever ${whose} destroys ${what}`;
+    }
     case 'attacks': {
       const what = subjectPhrase(trigger.what, ctx);
       if (what === null) return null;

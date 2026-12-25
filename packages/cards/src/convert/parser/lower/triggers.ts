@@ -501,9 +501,20 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (who === null) return failure(t);
       const blocked = missingFeatures([
         'trigger:losesGame',
+        'trigger:destroyedByEffect',
         ...(enchanted ? (['trigger:losesGameEnchantedPlayer'] as const) : []),
       ]);
       return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'losesGame', who });
+    }
+    case 'destroyedByEffect': {
+      // CR 701.8a, 603.2: "a spell or ability an opponent controls destroys a noncreature permanent you control": the permanent as it was, and whose spell or ability did it.
+      if (t.by !== 'you' && t.by !== 'opponent') return failure(t);
+      const what = whatOf(t, ctx);
+      if (!what.ok) return what;
+      const blocked = missingFeatures(['trigger:destroyedByEffect']);
+      return blocked.length > 0
+        ? failure(t, blocked)
+        : ok({ kind: 'destroyedByEffect', what: what.value, by: t.by });
     }
     case 'finalChapterResolves': {
       // CR 714.2d (Narci, Fable Singer): "the final chapter ability of a Saga you control resolves": the Saga is what the effect's "that Saga" names.

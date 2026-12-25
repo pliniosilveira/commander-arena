@@ -253,6 +253,7 @@ describe('the other new kinds', () => {
 const SAMPLES: Record<Trigger['kind'], Trigger> = {
   entersBattlefield: { kind: 'entersBattlefield', what: { kind: 'this' } },
   dies: { kind: 'dies', what: { kind: 'this' } },
+  destroyedByEffect: { kind: 'destroyedByEffect', what: { kind: 'this' }, by: 'opponent' },
   attacks: { kind: 'attacks', what: { kind: 'this' } },
   blocks: { kind: 'blocks', what: { kind: 'this' } },
   becomesBlocked: { kind: 'becomesBlocked', what: { kind: 'this' } },

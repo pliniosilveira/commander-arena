@@ -93,6 +93,11 @@ export type GameEvent =
        * permanents from the battlefield"; Hero of Bretagard, Ranar the Ever-Watchful). Only on that move; absent for an exile that is a cost, a rule or a replacement effect.
        */
       readonly causedBy?: SeatId;
+      /**
+       * CR 701.8a, 614.1: the controller of the spell or ability that destroyed the permanent, on its own move to the graveyard. Absent for a sacrifice, a state-based action and a
+       * move that is no destruction.
+       */
+      readonly destroyedBy?: SeatId;
     }
   /**
    * CR 603.6c, 800.4a: a phased-in permanent left the game because its owner (`owner`) left the game. It moved to no zone and became no new object, but a leaves-the-battlefield

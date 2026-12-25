@@ -419,6 +419,14 @@ function occurrences(
         : [];
     case 'dies':
       return event.kind === 'died' ? [{ subject: event.object, seat: null }] : [];
+    case 'destroyedByEffect':
+      // CR 701.8a: the permanent as it was (its last-known information) and the controller of what destroyed it. D-277 (CR 712.21): one event for a melded permanent.
+      return event.kind === 'zoneChanged' &&
+        event.fromZone === 'battlefield' &&
+        event.destroyedBy !== undefined &&
+        event.component !== true
+        ? [{ subject: event.from, seat: event.destroyedBy, player: event.destroyedBy }]
+        : [];
     case 'attacks':
       if (event.kind !== 'attackersDeclared') return [];
       // CR 506.5, 702.83b: a creature attacks alone if it is the only creature declared as an attacker.
@@ -1656,6 +1664,11 @@ function matches(
       if (trigger.graveyardOwner === 'opponent' && subject?.owner === candidate.controller) {
         return false;
       }
+      return matchesWhat(state, trigger.what, subject, candidate);
+    case 'destroyedByEffect':
+      // CR 102.3: every player but the controller of this ability is an opponent.
+      if (trigger.by === 'you' && occ.seat !== candidate.controller) return false;
+      if (trigger.by === 'opponent' && occ.seat === candidate.controller) return false;
       return matchesWhat(state, trigger.what, subject, candidate);
     case 'becomesAttached': {
       // CR 701.3, 303.4f (Siona): both permanents are read as they are now, on the battlefield, relative to the controller of this ability.

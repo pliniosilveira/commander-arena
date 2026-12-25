@@ -2058,6 +2058,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
   switch (t?.kind) {
     case 'entersBattlefield':
     case 'dies':
+    case 'destroyedByEffect':
     case 'attacks':
     case 'becomesTapped':
     case 'becomesUntapped':
@@ -2077,6 +2078,9 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'becomesUnblocked':
     case 'becomesBlockedBy':
       checkTriggerSubject(t.what, t.kind !== 'entersBattlefield', `${path}.what`, out);
+      if (t.kind === 'destroyedByEffect' && !isOneOf(t.by, ['you', 'opponent', 'any'])) {
+        issue(out, `${path}.by`, `unknown player ${String(t.by)}`);
+      }
       // CR 509.3d (Flanking): the filter the blocking creature must match, on the battlefield, no zone, owner or combat.
       if (t.kind === 'becomesBlockedBy') {
         checkFilter(t.by, `${path}.by`, out);
@@ -3272,6 +3276,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
   switch (t?.kind) {
     case 'entersBattlefield':
     case 'dies':
+    case 'destroyedByEffect':
     case 'attacks':
     case 'becomesTapped':
     case 'becomesUntapped':

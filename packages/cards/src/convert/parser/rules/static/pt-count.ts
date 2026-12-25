@@ -247,6 +247,8 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
     "~'s power and toughness are each equal to your life total.",
     "~'s power is equal to your life total.",
     "~'s power is equal to the number of creatures in your party.",
+    // CR 122.1, 604.3 (Daxos the Returned's Spirit): the experience counters of the controller.
+    "~'s power and toughness are each equal to the number of experience counters you have.",
     // CR 613.4b, 604.3a (Ms. Marvel, Kamala Khan): the base value, said of an ability a resolving effect gives.
     "~'s base power is equal to the number of cards in your hand.",
     "~'s base toughness is equal to the number of cards in your hand.",
@@ -324,6 +326,8 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
       !(count.value.kind === 'multiple' && count.value.of.kind === 'countOf') &&
       count.value.kind !== 'devotion' &&
       count.value.kind !== 'partySize' &&
+      // Daxos the Returned (CR 122.1, 604.3): "the number of experience counters you have".
+      count.value.kind !== 'experienceCounters' &&
       // Lt. Arex (CR 201.2, 604.3): "the number of differently named lands you control".
       count.value.kind !== 'differentNamesAmong' &&
       // Bell Borca, Spectral Sergeant (CR 604.3): the greatest number the permanent noted this turn.

@@ -1178,6 +1178,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
   triggerKinds: [
     'entersBattlefield',
     'dies',
+    // CR 701.8a: "a spell or ability an opponent controls destroys a noncreature permanent you control".
+    'destroyedByEffect',
     'attacks',
     'castSpell',
     'landfall',
@@ -3726,6 +3728,7 @@ export const RESTRICTABLE_BY_EFFECT: readonly Restriction[] = [
  */
 export const LOOK_BACK_TRIGGER_KINDS: readonly Trigger['kind'][] = [
   'dies',
+  'destroyedByEffect',
   'diesBatch',
   'leavesBatch',
   'permanentSacrificed',
@@ -6634,6 +6637,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
 const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   entersBattlefield: true,
   dies: true,
+  destroyedByEffect: true,
   attacks: true,
   castSpell: true,
   landfall: true,
