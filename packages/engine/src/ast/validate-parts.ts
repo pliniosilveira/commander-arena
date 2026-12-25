@@ -3162,11 +3162,25 @@ export function selectsSeveralPlayers(sel: PlayerSelector | undefined): boolean 
     case 'eachPlayerWithoutVotes':
     case 'eachOpponentWhoVoted':
     case 'eachPlayerWhoChose':
-    case 'all':
       return true;
+    case 'all':
+      // "That player or that permanent's controller": a target is a player or an object, never both, so this names at most one.
+      return !namesTargetOrItsController(sel.of);
     default:
       return false;
   }
+}
+
+/** Whether the two selectors are one target read as a player and as the controller of an object. */
+function namesTargetOrItsController(of: readonly PlayerSelector[]): boolean {
+  const [player, controller, ...more] = Array.isArray(of) ? of : [];
+  return (
+    more.length === 0 &&
+    player?.kind === 'target' &&
+    controller?.kind === 'controllerOf' &&
+    controller.of?.kind === 'target' &&
+    controller.of.id === player.id
+  );
 }
 
 function checkSinglePlayer(sel: PlayerSelector | undefined, path: string, what: string, out: Out) {
@@ -12373,6 +12387,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         if (e.effect?.kind === 'reflexive') {
           issue(out, `${path}.by`, 'a payment by another player has no reflexive ability');
         }
+      }
+      if (e.runsAs !== undefined && (e.runsAs !== 'payer' || e.by === undefined)) {
+        issue(out, `${path}.runsAs`, "runsAs is 'payer', and only with `by`");
       }
       // D-364 (CR 119.4): the life paid may be the life that caused the trigger (`triggerDamage`, "pay that much life"), which the amount checks against
       // the trigger of the ability; any other amount is held to what a payment of life reads (`checkCost`).

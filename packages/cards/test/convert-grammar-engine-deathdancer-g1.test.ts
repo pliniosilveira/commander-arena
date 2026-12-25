@@ -1,5 +1,5 @@
 // The Deathdancer Xira deck (issue 247), group 1: the REAL cards of the golden corpus, read through the grammar only and played through applyAction. Genesis (CR 113.6b, 603.4),
-// Wild Mongrel (CR 105.3, 613.1e), Massacre (CR 118.9, 205.3i), Edge of Autumn (CR 702.29a, 608.2c), Constant Mists (CR 702.27a) and Grim Harvest (CR 702.59a).
+// Wild Mongrel (CR 105.3, 613.1e), Massacre (CR 118.9, 205.3i), Edge of Autumn (CR 702.29a, 608.2c), Constant Mists (CR 702.27a) Grim Harvest (CR 702.59a) and Chain Lightning (CR 707.10, 707.10c).
 import { readFileSync } from 'node:fs';
 import type { CardDefinition } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
@@ -25,6 +25,7 @@ const MASSACRE = real('Massacre');
 const EDGE = real('Edge of Autumn');
 const MISTS = real('Constant Mists');
 const HARVEST = real('Grim Harvest');
+const CHAIN = real('Chain Lightning');
 
 const FILLER = Array.from({ length: 10 }, () => 'Plains');
 
@@ -278,5 +279,52 @@ describe('Grim Harvest', () => {
     g.passAll();
     g.expect.zone('Grizzly Bears', 'hand', { seat: 0 });
     g.expect.zone('Grim Harvest', 'graveyard');
+  });
+});
+
+describe('Chain Lightning', () => {
+  function game() {
+    return scenario({ seats: 3 })
+      .define(CHAIN)
+      .seat(0)
+      .hand('Chain Lightning')
+      .battlefield('Mountain')
+      .library(...FILLER)
+      .seat(1)
+      .battlefield('Mountain', 'Mountain')
+      .library(...FILLER)
+      .seat(2)
+      .battlefield('Mountain', 'Mountain', 'Grizzly Bears')
+      .library(...FILLER)
+      .at('precombatMain')
+      .build();
+  }
+
+  test('the player dealt damage may pay {R}{R} and copy it with a new target; the copy is theirs', () => {
+    const g = game();
+    g.act(0).cast('Chain Lightning', { targets: [{ player: 1 }], pay: true });
+    g.passAll();
+    g.expect.pending('confirmOptional', 1);
+    g.act(1).accept();
+    g.act(1).payAuto();
+    g.act(1).accept();
+    g.act(1).chooseTargets({ player: 0 });
+    expect(g.object({ name: 'Chain Lightning', zone: 'stack' }).controller).toBe(1);
+    g.passAll();
+    g.expect.life(1, 37);
+    g.expect.life(0, 37);
+    // The player the copy damaged is asked next; with one Mountain they cannot pay.
+    g.expect.stack([]);
+  });
+
+  test("the creature's controller is asked; declining copies nothing", () => {
+    const g = game();
+    g.act(0).cast('Chain Lightning', { targets: ['Grizzly Bears'], pay: true });
+    g.passAll();
+    g.expect.pending('confirmOptional', 2);
+    g.act(2).decline();
+    g.expect.stack([]);
+    g.expect.zone('Grizzly Bears', 'graveyard', { seat: 2 });
+    g.expect.zone('Chain Lightning', 'graveyard');
   });
 });

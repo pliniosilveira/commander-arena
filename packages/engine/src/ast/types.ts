@@ -5096,6 +5096,11 @@ export type Effect =
        */
       readonly by?: PlayerSelector;
       /**
+       * "... that permanent's controller may pay {R}{R}. If the player does, they may copy this spell" (Chain Lightning; CR 608.2c, 707.10): `effect` is done as the player who paid
+       * ("you" in it, so a copy it makes is theirs), not as the controller of the ability. Only with `by`.
+       */
+      readonly runsAs?: 'payer';
+      /**
        * "If you didn't create a token this way, create a 1/1 green Insect creature token." (Springheart Nantuko; CR 118.3, 608.2c): what runs when the player does not pay, declines or
        * cannot (no offer is made). Not with `by` or `exiling`.
        */

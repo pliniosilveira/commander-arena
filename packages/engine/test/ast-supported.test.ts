@@ -141,6 +141,7 @@ const EXECUTABLE_KEYWORDS = [
   'fuse', // scenario-xx-fuse, convert-grammar-engine-fuse (Fuse, CR 702.102)
   'readAhead', // scenario-xx-read-ahead
   'rebound', // convert-grammar-engine-scions-e
+  'recover', // cards: convert-grammar-engine-deathdancer-g1
   'cipher', // scenario-xx-cipher
   'paradigm', // scenario-xx-paradigm
   'reconfigure', // scenario-xx-reconfigure
@@ -206,6 +207,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   equip: { kind: 'equip', cost: [{ kind: 'mana', symbols: ['1'] }] },
   fortify: { kind: 'fortify', cost: [{ kind: 'mana', symbols: ['1'] }] },
   reinforce: { kind: 'reinforce', count: 1, cost: [{ kind: 'mana', symbols: ['1'] }] },
+  recover: { kind: 'recover', cost: [{ kind: 'mana', symbols: ['2', 'B'] }] },
   kicker: { kind: 'kicker', cost: [{ kind: 'mana', symbols: ['2'] }] },
   prowess: { kind: 'prowess' },
   flashback: { kind: 'flashback', cost: [{ kind: 'mana', symbols: ['2'] }] },

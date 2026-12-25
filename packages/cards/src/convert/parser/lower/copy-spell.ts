@@ -19,6 +19,7 @@ import type { IrClause } from '../ir/types';
 import { grantedKeyword } from '../rules/keyword/vocabulary';
 import { amountArg, arg, type Effects, failure } from './clauses';
 import { lowerCondition } from './conditions';
+import { lowerCost } from './costs';
 import { missingFeatures } from './features';
 import { lowerFilter, objectRefOf, playerSelectorOf } from './nouns';
 import { lowerTokenAbility } from './tokens';
@@ -93,6 +94,58 @@ export const SACRIFICE_LAND_TO_COPY: Lowering<IrClause, Effects> = {
                 },
               },
             ],
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
+ * "That player or that permanent's controller may pay {R}{R}. If the player does, they may copy ~ and may choose a new target for that copy." (Chain Lightning; CR 118.3, 608.2c,
+ * 707.10, 707.10c): `mayPay` by the player the target of the sentence before is, or by the controller of the permanent it is; run as that player, the offer to copy the spell.
+ */
+export const PAY_TO_COPY: Lowering<IrClause, Effects> = {
+  head: 'payToCopy',
+  id: 'lower.pay-to-copy',
+  needs: ['effect:mayPay', 'effect:playersMay', 'effect:copySpell', 'selector:copyChooser'],
+  lower(clause, ctx) {
+    const cost = arg(clause, 'cost');
+    // The one target of the sentence before, "any target".
+    const [spec, ...others] = ctx.targets;
+    if (cost?.kind !== 'costList' || spec === undefined || others.length > 0) {
+      return failure(clause);
+    }
+    if (spec.what.kind !== 'anyTarget') return failure(clause);
+    const [mana] = cost.costs;
+    if (mana === undefined) return failure(clause);
+    const lowered = lowerCost(mana);
+    if (!lowered.ok) return lowered;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'mayPay',
+          cost: [lowered.value],
+          by: {
+            kind: 'all',
+            of: [
+              { kind: 'target', id: spec.id },
+              { kind: 'controllerOf', of: { kind: 'target', id: spec.id } },
+            ],
+          },
+          runsAs: 'payer',
+          effect: {
+            kind: 'playersMay',
+            players: { kind: 'you' },
+            runsAs: 'chooser',
+            effect: {
+              kind: 'copySpell',
+              spell: { kind: 'thisSpell' },
+              newTargets: 'may',
+              copier: 'chooser',
+            },
           },
         },
       ],

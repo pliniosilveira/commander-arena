@@ -1,5 +1,5 @@
 // Validation of the two costs and effect added for the Deathdancer Xira deck (issue 247, group 1): a buyback that sacrifices (CR 702.27a) and a color change to the chosen
-// color (CR 105.3, 613.1e).
+// color (CR 105.3, 613.1e); and a payment whose effect is the payer's (Chain Lightning, CR 707.10).
 import { describe, expect, test } from 'vitest';
 import { singleFace } from '../src/cards/fixtures/helpers';
 import { type CardDefinition, validateCard } from '../src/index';
@@ -68,5 +68,29 @@ describe('setColors of the chosen color', () => {
   test('names no color of its own', () => {
     expect(messages(sorcery({}, after(set({ colors: ['U'] }))))).toContain('chosenColor');
     expect(messages(sorcery({}, after(set({ additive: true }))))).toContain('chosenColor');
+  });
+});
+
+describe('a payment run as the payer', () => {
+  const offer = (extra: Record<string, unknown>) => ({
+    kind: 'mayPay',
+    cost: [{ kind: 'mana', symbols: ['R'] }],
+    runsAs: 'payer',
+    effect: { kind: 'draw', player: { kind: 'you' }, count: 1 },
+    ...extra,
+  });
+  const card = (effect: unknown) =>
+    sorcery({ spell: { targets: [{ id: 't1', what: { kind: 'anyTarget' } }], effect } });
+  const target = { kind: 'target', id: 't1' };
+  const ofIt = { kind: 'controllerOf', of: target };
+
+  test('by the target player or the controller of the target: one player', () => {
+    expect(messages(card(offer({ by: { kind: 'all', of: [target, ofIt] } })))).toBe('');
+  });
+
+  test('needs `by`, and `by` must name one player', () => {
+    expect(messages(card(offer({})))).toContain('only with `by`');
+    const two = { kind: 'all', of: [{ kind: 'you' }, ofIt] };
+    expect(messages(card(offer({ by: two })))).toContain('reads one player');
   });
 });

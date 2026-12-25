@@ -2334,6 +2334,7 @@ describe('unmatched abilities', () => {
       'effect.have-player-mill',
       'effect.have-player-discard',
       'effect.sacrifice-land-to-copy',
+      'effect.pay-to-copy',
       'effect.spells-from-hand-gain-cascade',
       'effect.have-damage',
       'effect.have-damage-itself',

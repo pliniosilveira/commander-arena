@@ -5456,6 +5456,7 @@ function runEffect(
             cost,
             stage: 'ask' as const,
             effect: effect.effect,
+            ...(effect.runsAs === 'payer' ? { as: payer } : {}),
             ...(effect.exiling === undefined
               ? {}
               : {
