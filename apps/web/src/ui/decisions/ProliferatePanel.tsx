@@ -1,9 +1,6 @@
 import type { ChoosePermanentDecision, GameView } from '@commander-arena/engine';
-import { BarButtons } from './BarButtons';
-import { Dialog } from './Dialog';
 import { useHoverProps } from './hover';
 import { nameOf, objectIndex } from './lookup';
-import type { DecisionModel } from './model';
 import { permanentLabels, togglePermanent } from './permanents';
 import {
   PROLIFERATE_HELP,
@@ -11,6 +8,7 @@ import {
   poisonChipLabel,
   proliferateAll,
   proliferateChipLabel,
+  proliferateMine,
   proliferatePlayers,
   togglePlayer,
 } from './permanents-angels';
@@ -19,20 +17,18 @@ import type { UiState } from './ui-state';
 /**
  * The question of proliferate (CR 701.34a, D-149): "choose any number of permanents and/or players with counters on them, then give each
  * another counter of each kind already there". Every permanent with a counter (anyone's, with its counters and whose it is) and every
- * player with poison counters is a chip; any number may be chosen, and Confirm works with none. "Choose all" and "Choose none" are the two
- * quick answers. Hovering a chip shows the card in the preview panel; the board can be clicked as well.
+ * player with poison counters is a chip; any number may be chosen, and Confirm (in the bar) works with none. "Choose all", "All mine" and
+ * "Choose none" are the quick picks. It is a dock panel, not a dialog, so the permanents and players on the table stay clickable.
  */
-export function ProliferateDialog({
+export function ProliferatePanel({
   d,
   view,
   ui,
-  model,
   update,
 }: {
   d: ChoosePermanentDecision;
   view: GameView;
   ui: UiState;
-  model: DecisionModel;
   update: (change: (ui: UiState) => UiState) => void;
 }) {
   const index = objectIndex(view);
@@ -41,14 +37,14 @@ export function ProliferateDialog({
   const players = proliferatePlayers(d);
   const source = index.get(d.source);
   return (
-    <Dialog label="Proliferate" className="dec-proliferate">
-      <h2 className="dec-title">{PROLIFERATE_TITLE}</h2>
+    <section className="dec-panel dec-permanents" aria-label="Proliferate">
+      <h3 className="dec-panel-title">{PROLIFERATE_TITLE}</h3>
       {source === undefined || source.oracleText === '' ? null : (
         <p className="dec-source-text" title={source.oracleText}>
           {nameOf(index, d.source)}: {source.oracleText}
         </p>
       )}
-      <p className="dec-sub" data-proliferate-help>
+      <p className="dec-sub dec-left" data-proliferate-help>
         {PROLIFERATE_HELP}
       </p>
       <div className="dec-proliferate-actions">
@@ -62,6 +58,17 @@ export function ProliferateDialog({
           }}
         >
           Choose all
+        </button>
+        <button
+          type="button"
+          className="dec-chip"
+          data-proliferate-mine
+          onClick={() => {
+            const own = proliferateMine(d, view);
+            update((u) => ({ ...u, permanents: own.objects, players: own.players }));
+          }}
+        >
+          All mine
         </button>
         <button
           type="button"
@@ -124,11 +131,9 @@ export function ProliferateDialog({
           </ul>
         </>
       )}
-      <p className="dec-sub" data-proliferate-count>
+      <p className="dec-sub dec-left" data-proliferate-count>
         {`${ui.permanents.length} of ${d.legal.length} permanents and ${ui.players.length} of ${players.length} players chosen`}
       </p>
-      <p className="dec-sub">{model.bar.detail}</p>
-      <BarButtons buttons={model.bar.buttons} />
-    </Dialog>
+    </section>
   );
 }

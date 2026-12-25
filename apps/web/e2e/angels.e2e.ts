@@ -134,7 +134,7 @@ test('Cost of blocking: the dock says what a block costs, Confirm waits for bloc
   expect(errors).toEqual([]);
 });
 
-test('Proliferate: the dialog lists permanents with counters and players with poison, any number, and Confirm works with none', async ({
+test('Proliferate: the panel lists permanents with counters and players with poison, any number, and Confirm works with none', async ({
   page,
 }) => {
   test.setTimeout(420_000);
@@ -150,15 +150,15 @@ test('Proliferate: the dialog lists permanents with counters and players with po
       (await mine(page, 'SYNTHETIC Chronicle Book').count()) > 0,
   });
   await handCard(page, growth).first().click();
-  const panel = page.getByRole('dialog', { name: 'Proliferate' });
+  const panel = page.getByRole('region', { name: 'Proliferate' });
   await passUntil(page, panel);
 
-  await expect(panel.locator('h2')).toHaveText('Proliferate');
+  await expect(panel.locator('h3').first()).toHaveText('Proliferate');
   await expect(panel.locator('.dec-source-text')).toContainText(`${growth}: Proliferate.`);
   await expect(panel.locator('[data-proliferate-help]')).toContainText(
     'another counter of each kind',
   );
-  const confirm = panel.locator('[data-dec-primary]');
+  const confirm = primary(page);
   // Nothing chosen is an answer, and the button says what it does.
   await expect(confirm).toHaveText('Proliferate nothing');
   await expect(confirm).toBeEnabled();
@@ -171,6 +171,16 @@ test('Proliferate: the dialog lists permanents with counters and players with po
   await expect(confirm).toHaveText('Proliferate (1)');
   await panel.locator('[data-proliferate-none]').click();
   await expect(confirm).toHaveText('Proliferate nothing');
+  // The card on the table picks it too, and takes it back.
+  const book = mine(page, 'SYNTHETIC Chronicle Book').first();
+  await book.click();
+  await expect(confirm).toHaveText('Proliferate (1)');
+  await expect(chips.first()).toHaveAttribute('aria-pressed', 'true');
+  await book.click();
+  await expect(confirm).toHaveText('Proliferate nothing');
+  await panel.locator('[data-proliferate-mine]').click();
+  await expect(confirm).toContainText(/^Proliferate \(\d+\)$/);
+  await panel.locator('[data-proliferate-none]').click();
   await panel.locator('[data-proliferate-all]').click();
   await expect(confirm).toContainText(/^Proliferate \(\d+\)$/);
   await page.screenshot({ path: `${SHOTS}/proliferate-chosen.png` });

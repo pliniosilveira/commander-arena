@@ -7,12 +7,13 @@
 import type {
   Action,
   ChoosePermanentDecision,
+  GameView,
   ObjectId,
   ObjectView,
   SeatId,
 } from '@commander-arena/engine';
 import { PROLIFERATE_REMINDER } from '../../game/angels-text';
-import { type Index, nameOf, plural, seatLabel, stackName } from './lookup';
+import { type Index, nameOf, objectIndex, plural, seatLabel, stackName } from './lookup';
 import { legalNoun } from './permanents';
 import { AMASS_BADGE, amassPrompt, isAmass } from './permanents-amass';
 import { BLIGHT_BADGE, blightPrompt, isBlight } from './permanents-blight';
@@ -92,6 +93,18 @@ export function proliferateAll(decision: ChoosePermanentDecision): {
   readonly players: readonly SeatId[];
 } {
   return { objects: decision.legal, players: proliferatePlayers(decision) };
+}
+
+/** "All mine": every listed permanent the viewer controls, and no player (their own poison is no gain to them). */
+export function proliferateMine(
+  decision: ChoosePermanentDecision,
+  view: GameView,
+): { readonly objects: readonly ObjectId[]; readonly players: readonly SeatId[] } {
+  const index = objectIndex(view);
+  return {
+    objects: decision.legal.filter((id) => index.get(id)?.controller === view.viewer),
+    players: [],
+  };
 }
 
 /** The answer of the proliferate choice: the permanents and the players chosen (`players` only when some are). */
