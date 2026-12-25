@@ -14,6 +14,7 @@ import type { GameEvent } from '../state/events';
 import { getObject, patchObject } from '../state/ops';
 import type { GameState } from '../state/types';
 import { derive } from './derive';
+import { unmaskBeforeTap } from './masked';
 import { fail, ok, type Result } from './result';
 import { tapCandidates } from './sacrifice';
 import { setPending } from './set-pending';
@@ -94,6 +95,7 @@ function conspireTapped(
     purpose: 'tap',
     automatic,
   });
+  next = unmaskBeforeTap(next, chosen, events);
   for (const id of chosen) {
     next = patchObject(next, id, { tapped: true });
     events.push({ kind: 'tapped', object: id, by: casting.seat });

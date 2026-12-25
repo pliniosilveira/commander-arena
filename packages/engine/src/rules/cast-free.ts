@@ -20,8 +20,10 @@ import type { Cost, ObjectRef } from '../ast/types';
 import type { ObjectId } from '../ids';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import { derive } from './derive';
+import { faceDownSpellFields } from './face-down';
 import { canCastDuringResolution, canPlayLandByEffect } from './legality';
 import { manaValueOfCost } from './mana-value';
+import { payableWithSpent } from './masked-mana';
 import { matchesFilter, resolveObjects, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
 
@@ -77,6 +79,7 @@ export function freeCandidates(
     | 'lifeForMana'
     | 'manaValueLeft'
     | 'anyGraveyard'
+    | 'masked'
   >,
 ): ObjectId[] {
   // "... then they may cast that card": the player the effect names casts it, not always its controller.
@@ -143,6 +146,13 @@ export function freeCandidates(
     // Rod of Absorption (CR 608.2g, 202.3): only a card whose mana value fits in the total still left.
     if (ins.manaValueLeft !== undefined && freeManaValue(state, id) > ins.manaValueLeft)
       return false;
+    // Illusionary Mask (CR 708.4, 601.2): the mana cost must be payable with the mana spent, and the face-down creature spell it would be castable.
+    if (ins.masked === true) {
+      return (
+        payableWithSpent(state, res, id) &&
+        canCastDuringResolution(state, seat, { ...card, ...faceDownSpellFields('mask', 1) }, 'free')
+      );
+    }
     if (isLandCard(state, id)) return ins.play === true && canPlayLandByEffect(state, seat, card);
     // CR 118.9: a card of a graveyard (`perOwner`) is cast from there, whoever's it is.
     return canCastDuringResolution(

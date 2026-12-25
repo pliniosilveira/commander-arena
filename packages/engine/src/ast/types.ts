@@ -9588,6 +9588,14 @@ export type Effect =
   | {
       readonly kind: 'castFree';
       /**
+       * "You may choose a creature card in your hand whose mana cost could be paid by some amount of, or all of, the mana you spent on {X}. If you do, you may cast that card face down
+       * as a 2/2 creature spell without paying its mana cost. If the creature that spell becomes as it resolves has not been turned face up and would assign or deal damage, be dealt
+       * damage, or become tapped, instead it's turned face up ..." (Illusionary Mask; CR 608.2g, 708.4, 614.1): the creature cards of the controller's hand whose mana cost could be paid
+       * with the mana spent to activate the ability (`rules/masked.ts`) are offered, and the one chosen is cast face down (face down by `mask`), with the replacement above on the permanent it becomes,
+       * whether or not the permanent that has the ability is still there. Only with `objects` a `choose` selector of the creature cards in the hand, and with no other rider.
+       */
+      readonly masked?: true;
+      /**
        * `target` (Horde of Notions, "You may play target Elemental card from your graveyard without paying its mana cost", CR 115.1, 608.2b, 608.2g): a target card of the controller's own
        * graveyard that is still there, as the same object, when this resolves; the question is about that one card, which is cast, or with `play` played if it is a land. Not with `max`,
        * `perOwner`, `player` or `remember`.

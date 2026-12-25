@@ -70,6 +70,7 @@ export function acceptCastFree(state: GameState, card: ObjectId): Result {
       ...(payInstead === undefined ? {} : { payInstead }),
       ...(a.head.creatureGains === undefined ? {} : { creatureGains: a.head.creatureGains }),
       ...(a.head.fromHand === true ? { fromHand: true } : {}),
+      ...(a.head.masked === true ? { faceDownAs: 'mask' as const } : {}),
     },
   );
   if (!begun.ok) return begun;

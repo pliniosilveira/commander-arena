@@ -99,6 +99,8 @@ export interface PaymentPlan {
   readonly spentSnow: number;
   /** Issue 310 (Converge, CR 105.1, 106.1): the color of each mana in `spentTypes`, in the same order (`C` for colorless mana, which is no color). */
   readonly spentColors: readonly ManaColor[];
+  /** Whether each mana in `spentColors`, in the same order, was made by a snow source (CR 107.4h); left out when none was. */
+  readonly spentSnowUnits?: readonly boolean[];
 }
 
 // Objective vector components (lower is better, compared lexicographically).
@@ -985,6 +987,7 @@ function planOnce(request: PaymentRequest): PaymentPlan | null {
   const leftover: ManaObject[] = [];
   const spentTypes: (readonly string[])[] = [];
   const spentColors: ManaColor[] = [];
+  const spentSnowUnits: boolean[] = [];
   let spentSnow = 0;
   for (const { item, entry, used, act } of best.solution.picks) {
     const usedUnits = unitsOf(used);
@@ -994,6 +997,7 @@ function planOnce(request: PaymentRequest): PaymentPlan | null {
       if (!usedUnits.has(j) || actUnits.has(j)) return;
       spentTypes.push(entry.types);
       spentColors.push(color);
+      spentSnowUnits.push(entry.snow);
       if (entry.snow) spentSnow += 1;
     });
     if (item.poolIndex >= 0) {
@@ -1023,5 +1027,6 @@ function planOnce(request: PaymentRequest): PaymentPlan | null {
     spentTypes,
     spentSnow,
     spentColors,
+    ...(spentSnow > 0 ? { spentSnowUnits } : {}),
   };
 }

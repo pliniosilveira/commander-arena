@@ -14,6 +14,7 @@ import type { GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
 import { isSummoningSick } from './mana-abilities';
+import { unmaskBeforeTap } from './masked';
 
 /** One declared attacker with its enlist answer: `undefined` until asked, `null` for none (CR 702.154a: "up to one"), else the creature tapped. */
 export interface EnlistAttack {
@@ -68,6 +69,7 @@ export function tapEnlisted(
     const id = a.enlist;
     if (id == null || next.objects[id]?.zone !== 'battlefield' || next.objects[id]?.tapped)
       continue;
+    next = unmaskBeforeTap(next, [id], events);
     next = patchObject(next, id, { tapped: true });
     events.push({ kind: 'tapped', object: id, by: seat });
   }
@@ -91,6 +93,7 @@ export function applyEnlists(
     const obj = next.objects[id];
     if (obj === undefined || obj.zone !== 'battlefield') continue;
     if (!obj.tapped) {
+      next = unmaskBeforeTap(next, [id], events);
       next = patchObject(next, id, { tapped: true });
       events.push({ kind: 'tapped', object: id, by: seat });
     }

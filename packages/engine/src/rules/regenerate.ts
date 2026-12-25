@@ -23,6 +23,7 @@ import { allocateTimestamp, patchObject } from '../state/ops';
 import type { ChosenTarget, ContinuousEffect, GameState } from '../state/types';
 import { removeFromCombat } from './combat-removal';
 import { controllerOf } from './control';
+import { unmaskBeforeTap } from './masked';
 import { resolveObjects, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
 
@@ -96,6 +97,7 @@ export function regenerateInstead(
   // CR 701.19a: remove all damage marked on it, and its controller taps it.
   next = patchObject(next, id, { damage: 0, damagedByDeathtouch: false });
   if (!obj.tapped) {
+    next = unmaskBeforeTap(next, [id], events);
     next = patchObject(next, id, { tapped: true });
     // CR 701.19a: "its controller taps it".
     events.push({ kind: 'tapped', object: id, by: controllerOf(state, obj) });

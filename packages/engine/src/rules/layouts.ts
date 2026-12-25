@@ -36,6 +36,7 @@ import {
 } from '../characteristics';
 import { definitionOf } from '../state/ops';
 import type { CopiableValues, GameObject, GameState } from '../state/types';
+import { faceDownBy, MASKED_SPELL_FACE } from './face-down';
 import { isFlipped } from './flip';
 import { meldedManaCost } from './melded';
 
@@ -218,6 +219,8 @@ export function fusedFace(def: CardDefinition): CardFace {
  * 710.2; its mana cost and colors stay the top half's, CR 710.1c, which this face does not say: read them from the values `copiable.ts` gives), else the face that is up.
  */
 export function printedFaceOf(def: CardDefinition, obj: GameObject): CardFace | null {
+  // Illusionary Mask (CR 708.4): a card cast face down by it has none of its own text as a spell, so nothing of the card asks for a cost or a choice.
+  if (obj.zone !== 'battlefield' && faceDownBy(obj) === 'mask') return MASKED_SPELL_FACE;
   if (obj.fused === true) return fusedFace(def);
   if (def.layout === 'flip' && isFlipped(obj)) return def.faces[1] ?? null;
   return def.faces[obj.face] ?? null;

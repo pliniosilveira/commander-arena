@@ -215,6 +215,7 @@ import { runLoseLifeManaValue } from './lose-life-mana-value';
 import { spendRestrictionOf } from './mana-outcomes';
 import { manaValueOfCost } from './mana-value';
 import { runManifest } from './manifest';
+import { unmaskBeforeTap } from './masked';
 import {
   runGainActivatedAbilitiesOf,
   runMayCast,
@@ -5784,6 +5785,7 @@ function runEffect(
           events.push(...r.events);
           continue;
         }
+        next = unmaskBeforeTap(next, [id], events);
         next = patchObject(next, id, { tapped });
         events.push({ kind: 'tapped', object: id, by: res.controller });
         changed += 1;
@@ -7448,6 +7450,7 @@ function runEffect(
             kind: 'castFree',
             objects: chosenFrom,
             play: effect.play === true,
+            ...(effect.masked === true ? { masked: true as const } : {}),
             ...(effect.exileInstead === true ? { exileInstead: true as const } : {}),
             ...(effect.anyGraveyard === true ? { anyGraveyard: true as const } : {}),
             ...(caster === undefined ? {} : { seat: caster }),

@@ -28,6 +28,7 @@ import { effectiveManaAbility, isCombinationProduction, productionOutcomes } fro
 import { putOwnCounters } from './mana-put-counter';
 import { additionalManaOptions } from './mana-triggers';
 import { manaValueOfCost } from './mana-value';
+import { unmaskBeforeTap } from './masked';
 import { millCards } from './mill';
 import { activationLockedByName } from './name-locks';
 import { lifeTotalIsLocked } from './player-lock';
@@ -575,6 +576,7 @@ export function payManaAbilityCosts(
   let next = state;
   const events: GameEvent[] = [];
   if (hasCost(ability, 'tap')) {
+    next = unmaskBeforeTap(next, [id], events);
     next = patchObject(next, id, { tapped: true });
     events.push({ kind: 'tapped', object: id, by: seat });
     // CR 106.12 (D-189): tapping a permanent for mana is activating its mana ability with {T} in the cost; "whenever an opponent taps an artifact
@@ -585,12 +587,14 @@ export function payManaAbilityCosts(
   if (tapFilterOf(ability) !== null) {
     const given = manaTapChoice(next, seat, id, ability, tapped, reserved);
     if (given !== null) {
+      next = unmaskBeforeTap(next, [given], events);
       next = patchObject(next, given, { tapped: true });
       events.push({ kind: 'tapped', object: given, by: seat });
     }
   }
   // CR 701.26a (Hazel of the Rootbloom): the X permanents tapped as a cost are tapped, not tapped for mana.
   if (tapXFilterOf(ability) !== null) {
+    next = unmaskBeforeTap(next, tappedMany ?? [], events);
     for (const given of tappedMany ?? []) {
       next = patchObject(next, given, { tapped: true });
       events.push({ kind: 'tapped', object: given, by: seat });

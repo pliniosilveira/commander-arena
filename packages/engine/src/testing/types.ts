@@ -118,7 +118,7 @@ export interface PermanentOptions extends PlaceOptions {
   readonly face?: number;
   readonly tapped?: boolean;
   /** The permanent is face down, manifested (CR 701.40a, 708.2a, D-308): a 2/2 creature with no name until it is turned face up. Labelled in the order placed. */
-  readonly faceDown?: true | 'morph' | 'disguise';
+  readonly faceDown?: true | 'morph' | 'disguise' | 'mask';
   /** Damage marked on it (CR 120.3). */
   readonly damage?: number;
   /**
