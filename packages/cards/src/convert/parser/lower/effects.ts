@@ -401,6 +401,7 @@ import { SEARCH_PAIR_LOWERINGS } from './search-pair';
 import { SECRET_CHOICES_LOWERINGS } from './secret-choices';
 import { SECRET_PLAYER_LOWERINGS } from './secret-player';
 import { SECRET_VOTES_LOWERINGS } from './secret-votes';
+import { SEIZE_CONTROL_LOWERINGS } from './seize-control';
 import { SELF_GAINS_KEYWORDS_LOWERINGS } from './self-gains-keywords';
 import { SHARE_KEYWORDS_LOWERINGS } from './share-keywords';
 import { SHELL_GAME_LOWERINGS } from './shell-game';
@@ -989,6 +990,8 @@ function lowerDamage(clause: IrClause, ctx: LowerContext): LowerResult<Effects> 
   // "Whenever a creature you control enters, it deals damage equal to its power to any target" are the engine's
   // `from` (a bite, CR 120.3: the creature is the source of the damage; it takes none back, unlike a fight).
   const source = arg(clause, 'source');
+  // "... and the damage can't be prevented" is read only as the "instead" of a damage sentence (`ellipticalDamage`).
+  if (arg(clause, 'unpreventable') !== undefined) return failure(clause);
   let from: ObjectRef | undefined;
   if (source !== undefined) {
     if (source.kind !== 'noun') return failure(clause);
@@ -5251,6 +5254,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...FLICKERFORM_LOWERINGS,
   // Faceless Menace (issue 202, Sudden Substitution): exchange control of a spell and a creature, then its controller may choose new targets.
   ...EXCHANGE_SPELL_LOWERINGS,
+  ...SEIZE_CONTROL_LOWERINGS,
   ...GRAVEYARD_CHOICE_LOWERINGS,
   ...PILES_LOWERINGS,
   ...TURN_CONTROL_LOWERINGS,

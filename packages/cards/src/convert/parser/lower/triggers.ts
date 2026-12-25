@@ -719,9 +719,17 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       ) {
         return failure(t);
       }
-      const missing = missingFeatures(['trigger:dealtDamageToPlayer']);
+      const bySource = t.opponentSource === true;
+      const missing = missingFeatures([
+        'trigger:dealtDamageToPlayer',
+        ...(bySource ? ['ability:dealtDamageToPlayerBySourceController' as const] : []),
+      ]);
       if (missing.length > 0) return failure(t, missing);
-      return ok({ kind: 'dealtDamageToPlayer', who: t.damaged });
+      return ok({
+        kind: 'dealtDamageToPlayer',
+        who: t.damaged,
+        ...(bySource ? { sourceController: 'opponent' as const } : {}),
+      });
     }
     case 'damageToPlayerPrevented': {
       // "Whenever damage that would be dealt to you is prevented" (Selfless Squire, CR 615.6, 603.2c): damage to a player a prevention effect prevented, once for each source.

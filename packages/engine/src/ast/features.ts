@@ -333,6 +333,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'putFromHandOnBottomAny',
     // CR 401.4 (Dream Cache): "put two cards from your hand ... on the bottom of your library" (`putFromHandOnBottom` with `count`).
     'putFromHandOnBottomCount',
+    // "Put the cards in your hand on the bottom of your library in any order" (CR 401.4, Arjun): `putFromHandOnBottom.all`.
+    'putFromHandOnBottomAll',
     // Nightshade Assassin (CR 701.20a, 608.2d): "you may reveal X black cards in your hand. If you do, ..." (`handCards` with `anyNumber`).
     'handCardsAnyNumber',
     // Issue 102 (Diviner of Mist): "You may cast an instant or sorcery spell from your graveyard with mana value 4 or less without paying its mana cost. If that spell would be put into your graveyard, exile it instead" (`castFree` of a `choose` from the graveyard, with `exileInstead`).
@@ -421,6 +423,12 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyEntersUntilFaceDown',
     // Sudden Substitution (CR 701.12b, 112.2, 110.2b): "Exchange control of target noncreature spell and target creature. Then the spell's controller may choose new targets for it" (`exchangeControl` with a spell side, `chooseNewTargets.chooser`).
     'exchangeControlOfSpell',
+    // "Gain control of target spell" (CR 112.2, Aethersnatch): `gainControl` of a spell on the stack.
+    'gainControlOfSpell',
+    // "... and the damage can't be prevented" (CR 615.12, Urza's Rage): `dealDamage.unpreventable`.
+    'dealDamageUnpreventable',
+    // "A source an opponent controls deals damage to you" (CR 113.7a, Awaken the Sky Tyrant): `dealtDamageToPlayer.sourceController`.
+    'dealtDamageToPlayerBySourceController',
     // Shifting Grift (CR 701.12a, 115.3): "Exchange control of two target creatures" (`exchangeControl` without `second`: one target slot of two).
     'exchangeControlOfTwoTargets',
     // Rubinia Soulsinger (CR 611.2b): `gainControl.whileTapped`, "for as long as you control ~ and ~ remains tapped".
@@ -3982,6 +3990,8 @@ export const ABILITY_FEATURES = [
   'putFromHandOnBottomAny',
   /** "Put two cards from your hand ... on the bottom of your library" (Dream Cache, CR 401.4): the engine's `putFromHandOnBottom` with `count`, the controller arranging them. */
   'putFromHandOnBottomCount',
+  /** "Put the cards in your hand on the bottom of your library in any order" (CR 401.4, Arjun): `putFromHandOnBottom.all`. */
+  'putFromHandOnBottomAll',
   /** "You may reveal X black cards in your hand. If you do, target creature gets -X/-X until end of turn" (Nightshade Assassin, CR 701.20a, 608.2d): the engine's `handCards` with `anyNumber`, the cards named being `moved`. */
   'handCardsAnyNumber',
   /** "Cast an instant or sorcery spell from your graveyard without paying its mana cost, then exile it instead" (issue 102, CR 608.2g, 614.1a): the engine's `castFree` of a `choose` from the graveyard. */
@@ -4070,6 +4080,12 @@ export const ABILITY_FEATURES = [
   'copyEntersUntilFaceDown',
   /** "Exchange control of target noncreature spell and target creature. Then the spell's controller may choose new targets for it" (CR 701.12b, 112.2, 110.2b): the engine's `exchangeControl` with a spell on the stack as a side (`rules/spell-control.ts`) and `chooseNewTargets.chooser`. */
   'exchangeControlOfSpell',
+  /** "Gain control of target spell" (CR 112.2, Aethersnatch): `gainControl` of a spell on the stack. */
+  'gainControlOfSpell',
+  /** "... and the damage can't be prevented" (CR 615.12, Urza's Rage): `dealDamage.unpreventable`. */
+  'dealDamageUnpreventable',
+  /** "A source an opponent controls deals damage to you" (CR 113.7a, Awaken the Sky Tyrant): `dealtDamageToPlayer.sourceController`. */
+  'dealtDamageToPlayerBySourceController',
   /** "Exchange control of two target creatures" (CR 701.12a, 115.3): the engine's `exchangeControl` without `second`, the two targets of one slot as the two sides. */
   'exchangeControlOfTwoTargets',
   /** "Gain control of target creature for as long as you control ~ and ~ remains tapped" (CR 611.2b): `gainControl.whileTapped`. */
@@ -6163,6 +6179,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   revealUntilEachPlayer: true,
   putFromHandOnBottomAny: true,
   putFromHandOnBottomCount: true,
+  putFromHandOnBottomAll: true,
   handCardsAnyNumber: true,
   castFreeFromGraveyard: true,
   castFreeAnyGraveyard: true,
@@ -6207,6 +6224,9 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   copyAsTurnedFaceUp: true,
   copyEntersUntilFaceDown: true,
   exchangeControlOfSpell: true,
+  gainControlOfSpell: true,
+  dealDamageUnpreventable: true,
+  dealtDamageToPlayerBySourceController: true,
   exchangeControlOfTwoTargets: true,
   gainControlWhileTapped: true,
   lookTakeAll: true,

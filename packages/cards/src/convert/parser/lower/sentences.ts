@@ -4905,7 +4905,20 @@ function ellipticalDamage(
   if (missing.length > 0) return { ...refuse(sentence), needs: missing };
   const amount = amountArg(clause, 'amount', ctx);
   if (!amount.ok) return amount;
-  return { ok: true, value: [{ ...base, amount: amount.value }], rule: clause.rule };
+  const unpreventable = arg(clause, 'unpreventable') !== undefined;
+  if (unpreventable) {
+    // CR 615.12 (Urza's Rage): "... to that permanent or player": the one target the damage before was dealt to.
+    if (base.to.kind !== 'target') return refuse(sentence);
+    const blocked = missingFeatures(['ability:dealDamageUnpreventable']);
+    if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  }
+  return {
+    ok: true,
+    value: [
+      { ...base, amount: amount.value, ...(unpreventable ? { unpreventable: true as const } : {}) },
+    ],
+    rule: clause.rule,
+  };
 }
 
 /**

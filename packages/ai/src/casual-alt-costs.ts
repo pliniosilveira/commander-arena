@@ -51,10 +51,17 @@ const HOSTILE_ONLY = /you (don['’]t|do not) control|an opponent controls|your 
 
 /** The opponent's permanents an overload on this text would affect (creatures when the text says so). */
 function overloadVictims(view: GameView, spell: ObjectView): number {
+  // An overloaded counterspell (Counterflux) counters the opponents' spells on the stack, not their permanents.
+  if (COUNTERS_SPELLS.test(spell.oracleText)) {
+    return view.stack.filter((o) => o.controller !== view.viewer && o.id !== spell.id).length;
+  }
   const theirs = view.battlefield.filter((o) => o.controller !== view.viewer);
   if (/creature/i.test(spell.oracleText)) return theirs.filter(isCreature).length;
   return theirs.filter((o) => !o.types.includes('land')).length;
 }
+
+/** Text of a counterspell. */
+const COUNTERS_SPELLS = /counter target spell/i;
 
 function wantsOverload(view: GameView, spell: ObjectView, ordinary: boolean): boolean {
   if (!HOSTILE_ONLY.test(spell.oracleText)) return false;

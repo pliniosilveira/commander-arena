@@ -169,6 +169,19 @@ export function gainControlOfEach(
   return controlChanges(next, before);
 }
 
+/** `seat` gains control of each of the spells (CR 112.2, 613.7b). */
+function giveSpells(state: GameState, ids: readonly ObjectId[], seat: SeatId): StepOutcome {
+  let next = state;
+  const events: GameEvent[] = [];
+  for (const id of ids) {
+    const [timestamp, stamped] = allocateTimestamp(next);
+    const gave = giveSpell(stamped, id, seat, timestamp);
+    next = gave.state;
+    events.push(...gave.events);
+  }
+  return done(next, events);
+}
+
 /** Runs `gainControl`: records one layer 2 effect for the permanents the selector names right now (CR 611.2c, 613.7b). */
 export function runGainControl(
   state: GameState,
@@ -176,9 +189,13 @@ export function runGainControl(
   ctx: SelectContext,
   targets: readonly ChosenTarget[],
 ): StepOutcome {
-  const affected = resolveObjects(state, node.objects, ctx, targets).filter(
-    (id) => state.objects[id]?.zone === 'battlefield',
+  const named = resolveObjects(state, node.objects, ctx, targets);
+  // CR 112.2 (Aethersnatch): a spell on the stack changes controller at once (`rules/spell-control.ts`); only for good (`validateCard`).
+  const spells = named.filter(
+    (id) => state.objects[id]?.stack?.kind === 'spell' && state.objects[id]?.zone === 'stack',
   );
+  if (spells.length > 0) return giveSpells(state, spells, ctx.controller);
+  const affected = named.filter((id) => state.objects[id]?.zone === 'battlefield');
   if (affected.length === 0) return done(state);
   const until = endOf(state, node.duration, ctx, node.whileTapped === true);
   if (until === null) return done(state);

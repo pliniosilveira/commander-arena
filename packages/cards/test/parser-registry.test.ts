@@ -2432,6 +2432,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.your-source-deals-damage': whenever,
   'trigger.source-deals-damage-at-least': whenever,
   'trigger.player-dealt-damage': whenever,
+  'trigger.source-deals-damage-to-you': whenever,
   'trigger.damage-dealt-to-chosen-player': whenever,
   // Adarkar Valkyrie: the instruction of an activated ability.
   'effect.when-target-dies-return-under-your-control': permanent((e) => `{T}: ${cap(e)}.`),
