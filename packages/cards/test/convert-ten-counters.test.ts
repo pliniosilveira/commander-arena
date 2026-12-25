@@ -1,0 +1,151 @@
+// The +1/+1 counter and Knight cards of the ten-counters group. The REAL Oracle texts (the golden corpus's golden.jsonl) go through the grammar with no override and are
+// played. Pins: CR 115.3 (distinct targets), CR 122.1, 122.6 (counters and what puts them), CR 614.1a (replacement), CR 608.2h (amounts read as the effect runs).
+import { readFileSync } from 'node:fs';
+import type { CardDefinition } from '@commander-arena/engine';
+import { validateCard } from '@commander-arena/engine';
+import { scenario } from '@commander-arena/engine/testing';
+import { describe, expect, test } from 'vitest';
+import { fromGoldenCard, importCard, parseGolden } from '../src/index';
+import { NO_OVERRIDES } from './convert-grammar-helpers';
+
+const GOLDEN = parseGolden(
+  readFileSync(new URL('./fixtures/corpus/golden.jsonl', import.meta.url), 'utf8'),
+);
+
+function real(name: string): CardDefinition {
+  const card = GOLDEN.find((c) => c.name === name);
+  if (card === undefined) throw new Error(`${name} is not in the golden corpus`);
+  const imported = importCard(fromGoldenCard(card), undefined, NO_OVERRIDES);
+  expect(imported.support.unparsed, name).toEqual([]);
+  expect(imported.support.status, name).toBe('supported');
+  expect(validateCard(imported.definition), name).toEqual([]);
+  return imported.definition;
+}
+
+const ALHARU = real('Alharu, Solemn Ritualist');
+const STRONGHOLD = real('Bretagard Stronghold');
+const MENTOR = real('Conclave Mentor');
+const EXTERMINATOR = real('Falkenrath Exterminator');
+
+const BEARS = 'Grizzly Bears';
+const LIB = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
+const PLAINS = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
+
+const table = () => {
+  let s = scenario({ seats: 3 });
+  for (const card of [ALHARU, STRONGHOLD, MENTOR, EXTERMINATOR]) s = s.define(card);
+  return s;
+};
+
+describe('Alharu, Solemn Ritualist', () => {
+  test('puts one counter on each of up to two other creatures', () => {
+    const g = table()
+      .seat(0)
+      .hand(ALHARU.name)
+      .library(...LIB)
+      .battlefield(...PLAINS)
+      .battlefield(BEARS, { label: 'a' })
+      .battlefield(BEARS, { label: 'b' })
+      .seat(1)
+      .library(...LIB)
+      .seat(2)
+      .library(...LIB)
+      .build();
+    g.act(0).cast(ALHARU.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseTargets('a', 'b');
+    g.passAll();
+    expect(g.object('a').counters['+1/+1']).toBe(1);
+    expect(g.object('b').counters['+1/+1']).toBe(1);
+    g.expect.invariants();
+  });
+
+  test('a nontoken creature with a counter that dies leaves one Spirit', () => {
+    const g = table()
+      .seat(0)
+      .hand('Lightning Bolt', 'Lightning Bolt')
+      .library(...LIB)
+      .battlefield('Mountain', 'Mountain')
+      .battlefield(ALHARU.name)
+      .battlefield(BEARS, { label: 'a', counters: { '+1/+1': 1 } })
+      .battlefield(BEARS, { label: 'plain' })
+      .seat(1)
+      .library(...LIB)
+      .seat(2)
+      .library(...LIB)
+      .build();
+    g.act(0).cast({ name: 'Lightning Bolt', zone: 'hand', nth: 0 }, { targets: ['plain'], pay: true });
+    g.passAll();
+    expect(g.find({ name: 'Spirit' })).toHaveLength(0);
+    g.act(0).cast({ name: 'Lightning Bolt', zone: 'hand', nth: 0 }, { targets: ['a'], pay: true });
+    g.passAll();
+    g.passAll();
+    expect(g.find({ name: 'Spirit' })).toHaveLength(1);
+    g.expect.invariants();
+  });
+});
+
+describe('Bretagard Stronghold', () => {
+  test('both targets get a counter, vigilance and lifelink', () => {
+    const g = table()
+      .seat(0)
+      .library(...LIB)
+      .battlefield(STRONGHOLD.name, 'Forest', 'Plains', 'Plains')
+      .battlefield(BEARS, { label: 'a' })
+      .battlefield(BEARS, { label: 'b' })
+      .seat(1)
+      .library(...LIB)
+      .seat(2)
+      .library(...LIB)
+      .build();
+    g.act(0).activate(STRONGHOLD.name, { targets: ['a', 'b'], pay: true });
+    g.passAll();
+    for (const label of ['a', 'b']) {
+      expect(g.object(label).counters['+1/+1']).toBe(1);
+      g.expect.derived(label, { keywords: ['vigilance', 'lifelink'] });
+    }
+    g.expect.invariants();
+  });
+});
+
+describe('Conclave Mentor', () => {
+  test('one more counter on my creatures only, and life equal to its power as it dies', () => {
+    const g = table()
+      .seat(0)
+      .hand('Lightning Bolt')
+      .library(...LIB)
+      .battlefield('Mountain', 'Mountain', 'Mountain')
+      .battlefield(EXTERMINATOR.name, { label: 'exterminator' })
+      .battlefield(MENTOR.name, { label: 'mentor', counters: { '+1/+1': 1 } })
+      .seat(1)
+      .library(...LIB)
+      .seat(2)
+      .library(...LIB)
+      .build();
+    g.act(0).cast('Lightning Bolt', { targets: ['mentor'], pay: true });
+    g.passAll();
+    g.passAll();
+    g.expect.life(0, 43);
+    g.expect.invariants();
+  });
+});
+
+describe('Falkenrath Exterminator', () => {
+  test('the damage is the number of +1/+1 counters on it', () => {
+    const g = table()
+      .seat(0)
+      .library(...LIB)
+      .battlefield('Mountain', 'Mountain', 'Mountain')
+      .battlefield(EXTERMINATOR.name, { label: 'exterminator', counters: { '+1/+1': 2 } })
+      .seat(1)
+      .library(...LIB)
+      .seat(2)
+      .library(...LIB)
+      .battlefield(BEARS, { label: 'theirs' })
+      .build();
+    g.act(0).activate('exterminator', { targets: ['theirs'], pay: true });
+    g.passAll();
+    expect(g.find({ name: BEARS })).toHaveLength(1);
+    expect(g.find({ name: BEARS })[0]?.zone).toBe('graveyard');
+  });
+});

@@ -850,7 +850,13 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
             noun.count === undefined,
         ),
         literal(' '),
-        family<IrArg>('amount', {
+        choice(
+          // Falkenrath Exterminator (CR 122.1, 608.2h): "equal to the number of +1/+1 counters on ~": the counters of that kind on this permanent, and nothing else `equal to` reads.
+          satisfy(
+            family<IrArg>('amount', { only: ['amount.equal-to'] }),
+            (a) => a.kind === 'countersOn' && a.of.det === 'self' && a.counter !== undefined,
+          ),
+          family<IrArg>('amount', {
           only: [
             'amount.number-of',
             'amount.milled-value-this-way',
@@ -862,6 +868,7 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
             'amount.cards-in-hand-of-that-player',
           ],
         }),
+        ),
       ),
       ([, to, , amount]) =>
         (amount.kind !== 'cardsInHandOfAffected' || to.rule === 'noun.that-player') &&

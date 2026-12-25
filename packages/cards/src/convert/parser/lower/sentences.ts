@@ -48,6 +48,12 @@ import type { LowerContext, LowerFailure, LowerResult } from './types';
  * What a conditional sentence needs from the engine (the condition names its own features), and the
  * "unless a player pays" sentence (stage P18, D-111): the engine's `unlessPays` with a mana cost.
  */
+/** The target slot `id` of the ability may take two or more objects ("up to two target creatures"). */
+function pluralTarget(ctx: LowerContext, id: string): boolean {
+  const max = ctx.targets.find((t) => t.id === id)?.max;
+  return typeof max === 'number' && max >= 2;
+}
+
 export const SENTENCE_NEEDS: readonly FeatureRef[] = [
   'effect:conditional',
   'effect:unlessPays',
@@ -341,8 +347,13 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
       (lastLowered?.kind === 'addCounters' && ctx.movedAreExiled);
     ctx.lastExiledEachLibrary =
       lastLowered?.kind === 'exileTop' && lastLowered.from?.kind === 'eachPlayer';
+    // Bretagard Stronghold (CR 608.2c, 601.2c): "... on each of up to two target creatures you control. They gain ...": "they" is the targets of that slot, only of two or more.
+    const counteredTargets =
+      lastLowered?.kind === 'addCounters' &&
+      lastLowered.objects.kind === 'target' &&
+      pluralTarget(ctx, lastLowered.objects.id);
     ctx.lastCounteredGroup =
-      lastLowered?.kind === 'addCounters' && lastLowered.objects.kind === 'each'
+      lastLowered?.kind === 'addCounters' && (lastLowered.objects.kind === 'each' || counteredTargets)
         ? lastLowered.objects
         : // In the Darkness Bind Them (CR 608.2c, 611.2c): "For each opponent, gain control of up to one target creature ... Untap those creatures. They gain haste ...": the creatures
           // the control effect named as targets (`untapThose` does not clear it: it is not lowered as a clause).
