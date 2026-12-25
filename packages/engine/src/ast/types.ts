@@ -9281,6 +9281,12 @@ export type Effect =
    */
   | { readonly kind: 'creaturesDontUntap'; readonly player: 'clashOpponent' }
   /**
+   * "Put this creature and each creature it's blocking on top of their owners' libraries, then those players shuffle" (Gomazoa; CR 701.24, 509.1g): the permanent with the ability, if
+   * it is still that permanent on the battlefield, and every attacking creature it is declared as blocking, moved together into their owners' libraries; then each of those owners
+   * shuffles (an owner of a token too). With no block, only the permanent itself.
+   */
+  | { readonly kind: 'shuffleSelfAndBlocked' }
+  /**
    * CR 701.22 (Scry): look at the top `count` cards of the library, put any number of them on the
    * bottom in any order and the rest on top in any order. `player` is left out or `you`: the
    * controller of the effect scries (another player's scry is not supported, `docs/ROADMAP.md`).

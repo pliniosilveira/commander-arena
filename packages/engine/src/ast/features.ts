@@ -842,6 +842,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'clash',
     // Pollen Lullaby (CR 502.3): "creatures that player controls don't untap", the clashed player's.
     'creaturesDontUntap',
+    // Gomazoa (CR 701.24): itself and the creatures it blocks into their owners' libraries.
+    'shuffleSelfAndBlocked',
     'scry',
     'surveil',
     // Issue 81 (Map token, Restless Anchorage): "target creature you control explores" (CR 701.44).
@@ -6555,6 +6557,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   repeatable: true,
   clash: true,
   creaturesDontUntap: true,
+  shuffleSelfAndBlocked: true,
   scry: true,
   surveil: true,
   explore: true,

@@ -17825,6 +17825,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'noMaxHandSizeForGame':
       // CR 402.2: no parameters; it is the controller's.
       break;
+    case 'shuffleSelfAndBlocked':
+      break;
     case 'creaturesDontUntap':
       if (e.player !== 'clashOpponent') issue(out, `${path}.player`, "must be 'clashOpponent'");
       break;

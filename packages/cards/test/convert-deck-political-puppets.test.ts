@@ -92,7 +92,15 @@ const STROKE = parsed(
 );
 const BURST = parsed('SYNTHETIC Parsed Burst', 'Sorcery', 'Draw X cards.', { manaCost: '{X}{U}' });
 
+const GOMAZOA = parsed(
+  'SYNTHETIC Parsed Jelly',
+  'Creature — Jellyfish',
+  "Defender, flying\n{T}: Put this creature and each creature it's blocking on top of their owners' libraries, then those players shuffle.",
+  { manaCost: '{2}{U}', power: '0', toughness: '7' },
+);
+
 const DEFINED = [
+  GOMAZOA,
   STROKE,
   BURST,
   LULLABY,
@@ -464,5 +472,45 @@ describe('Scattering Stroke', () => {
     g.expect.pending('confirmOptional', 0);
     g.act(0).accept();
     g.expect.pool(0, { C: 4 });
+  });
+});
+
+describe('Gomazoa', () => {
+  test('it and the creature it blocks go into their owners libraries', () => {
+    const g = game(3)
+      .seat(0)
+      .battlefield(GOMAZOA.name)
+      .seat(1)
+      .battlefield(BEAR.name)
+      .at('beginningOfCombat', { active: 1 })
+      .build();
+    g.playCombat({
+      attack: [{ attacker: BEAR.name, target: { player: 0 } }],
+      block: [{ blocker: GOMAZOA.name, attacker: BEAR.name }],
+      until: 'declareBlockers',
+    });
+    g.act(1).pass();
+    g.act(2).pass();
+    g.act(0).activate(GOMAZOA.name);
+    g.passAll();
+    g.expect.zone(GOMAZOA.name, 'battlefield', { seat: 0, count: 0 });
+    g.expect.zone(BEAR.name, 'battlefield', { seat: 1, count: 0 });
+    g.expect.librarySize(0, 6);
+    g.expect.librarySize(1, 6);
+    g.expect.librarySize(2, 5);
+  });
+
+  test('with no block only the creature itself goes', () => {
+    const g = game(3)
+      .seat(0)
+      .battlefield(GOMAZOA.name)
+      .seat(1)
+      .battlefield(BEAR.name)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).activate(GOMAZOA.name);
+    g.passAll();
+    g.expect.librarySize(0, 6);
+    g.expect.zone(BEAR.name, 'battlefield', { seat: 1, count: 1 });
   });
 });

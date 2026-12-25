@@ -310,6 +310,7 @@ import {
   type SelectContext,
 } from './select';
 import { runShareKeywords } from './share-keywords';
+import { shuffleSelfAndBlocked } from './shuffle-blocked';
 import { runWarpReveal, startShuffleOwned } from './shuffle-owned';
 import { runShuffledRevealUntil, startShuffleOwnedUntil } from './shuffle-owned-until';
 import { recordTogether } from './simultaneous';
@@ -6376,6 +6377,8 @@ function runEffect(
     case 'exilePileManifest':
       return runExilePileManifest(state, res, effect, ctx, targets);
 
+    case 'shuffleSelfAndBlocked':
+      return shuffleSelfAndBlocked(state, res);
     case 'creaturesDontUntap': {
       // CR 502.3, 611.2c (Pollen Lullaby): a rule about the untap step of the clashed opponent.
       const seat = res.clashOpponent;

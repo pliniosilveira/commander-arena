@@ -2313,6 +2313,8 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       return PROLIFERATE_TEXT;
     case 'shuffle':
       return 'Shuffle your library';
+    case 'shuffleSelfAndBlocked':
+      return "Put this creature and each creature it's blocking on top of their owners' libraries, then those players shuffle";
     case 'creaturesDontUntap':
       return "Creatures that player controls don't untap during the player's next untap step";
     case 'clash':
