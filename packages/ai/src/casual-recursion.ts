@@ -4,7 +4,8 @@
  *
  * - "{cost}: Return this card from your graveyard to the battlefield ..." (an activated ability that works from the
  *   graveyard and brings its own card back): used in the second main phase or an end step, on spare mana, for a creature
- *   card of ours. The engine lists the option only when the cost, reduced or not, can be paid.
+ *   card of ours. The engine lists the option only when the cost, reduced or not, can be paid. The same for a card in the command zone that puts
+ *   itself onto the battlefield (Derevi).
  * - "{T}: You may cast target [creature] card from your graveyard this turn": used in a main phase when a card the ability
  *   could name is in our graveyard and the lands we control that are untapped could pay for it. The ordinary spell step
  *   casts it once the permission exists (the engine lists it as a cast from the graveyard).
@@ -36,7 +37,7 @@ const isSpareManaWindow = (view: GameView): boolean =>
 export function returnsItself(ability: ActivatedAbility): boolean {
   const e = ability.effect;
   return (
-    ability.functionsIn === 'graveyard' &&
+    (ability.functionsIn === 'graveyard' || ability.functionsIn === 'command') &&
     e.kind === 'moveToZone' &&
     e.objects.kind === 'this' &&
     e.to === 'battlefield'
@@ -45,7 +46,11 @@ export function returnsItself(ability: ActivatedAbility): boolean {
 
 /** Whether the agent uses `ability` of its card `card` in the graveyard now (see the file comment). */
 export function wantsGraveyardReturn(view: GameView, card: ObjectView): boolean {
-  return card.zone === 'graveyard' && isCreature(card) && isSpareManaWindow(view);
+  return (
+    (card.zone === 'graveyard' || card.zone === 'command') &&
+    isCreature(card) &&
+    isSpareManaWindow(view)
+  );
 }
 
 /** "{T}: You may cast target ... card from your graveyard this turn." */

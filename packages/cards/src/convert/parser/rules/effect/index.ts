@@ -107,6 +107,7 @@ import { COIN_COUNT_EFFECT_RULES } from './coin-counts';
 import { COLOR_COUNTERS_EFFECT_RULES } from './color-counters';
 import { COLORS_AMONG_MANA_EFFECT_RULES } from './colors-among-mana';
 import { COMBAT_RULE_EFFECT_RULES } from './combat-rules';
+import { COMMAND_ZONE_EFFECT_RULES } from './command-zone';
 import { CHOOSE_ATTACKED_EFFECT_RULES, CONTROL_EFFECT_RULES } from './control';
 import { CONTROLLER_DAMAGE_EFFECT_RULES } from './controller-damage';
 import { CONTROLLERS_MAY_EXILE_EFFECT_RULES } from './controllers-may-exile';
@@ -2410,6 +2411,7 @@ export const EFFECT_RULES = [
   // Gisa deck, group 4 (issue 41, D-459, D-460): "Exile it at the beginning of the next end step." and "Put each creature card exiled with ~ onto the battlefield ..." start like a plain
   // exile and a plain put, and "It gains haste." like a gain: tried first.
   ...GISA_G4_EFFECT_RULES,
+  ...COMMAND_ZONE_EFFECT_RULES,
   // Landing Party deck, group D (U.S.S. Farragut): "put it on the bottom of your library" starts like the plain put rules and is tried first.
   ...LANDING_PARTY_D_EFFECT_RULES,
   // Veloci-Ramp-Tor deck, group B (issue 137): "Put target card ... exiled with ~ into its owner's graveyard." starts like the plain put rules and is tried first.

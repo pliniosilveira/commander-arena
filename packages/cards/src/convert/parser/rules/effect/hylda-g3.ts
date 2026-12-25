@@ -73,16 +73,19 @@ export const EFFECT_SHUFFLE_INTO_LIBRARIES = defineRule<Clauses>({
 
 /**
  * `effect.tap-or-untap`: "tap or untap target creature" and "you may tap or untap target creature" (CR 701.26a, 701.26b, 608.2d): the controller chooses, as the effect
- * resolves, to tap the permanent or to untap it, and with "you may" also to do neither. One permanent of a target phrase or `~`. Not read: "tap or untap" of a list or of a
- * group ("tap or untap each creature"), "you may" in the middle, "untap or tap", a different pair of verbs.
+ * resolves, to tap the permanent or to untap it, and with "you may" also to do neither. One permanent of a target phrase, `~` or the permanent this one is attached to
+ * ("equipped creature"). "That attacking player may tap or untap target permanent of their choice" (an Aura that enchants a player, CR 603.3d): that player chooses the target
+ * and what is done, or neither. Not read: "tap or untap" of a list or of a group ("tap or untap each creature"), "you may" in the middle, "untap or tap", a different pair of
+ * verbs, "of their choice" with no player before it.
  */
 export const EFFECT_TAP_OR_UNTAP = defineRule<Clauses>({
   id: 'effect.tap-or-untap',
   family: 'effect',
-  leading: ['tap', 'you'],
+  leading: ['tap', 'you', 'that'],
   cites: [
     'CR 701.26a (Tap and Untap)',
     'CR 701.26b (Tap and Untap)',
+    'CR 603.3d (Handling Triggered Abilities)',
     'CR 608.2d (Resolving Spells and Abilities)',
   ],
   examples: [
@@ -92,6 +95,9 @@ export const EFFECT_TAP_OR_UNTAP = defineRule<Clauses>({
     'tap or untap target permanent',
     'you may tap or untap target artifact',
     'tap or untap ~',
+    'you may tap or untap equipped creature',
+    'that attacking player may tap or untap target permanent of their choice',
+    'that attacking player may tap or untap target permanent',
   ],
   rejects: [
     'tap or untap each creature',
@@ -103,31 +109,59 @@ export const EFFECT_TAP_OR_UNTAP = defineRule<Clauses>({
     'you may tap or untap it',
     'tap or untap two target creatures',
     'tap or tap target creature',
+    'that attacking player may tap or untap ~',
+    'that attacking player may tap or untap equipped creature',
+    'that attacking player tap or untap target permanent',
+    'that player may tap or untap target permanent of their choice',
+    'you may tap or untap target permanent of their choice',
   ],
   parse: (ctx, pos) => {
+    // "that attacking player may ...": the player who chooses; said instead of "you may".
+    const lead = sequence(
+      family<IrNoun>('noun', { only: ['noun.that-attacking-player'] }),
+      literal(' may '),
+    )(ctx, pos);
+    const chooser = lead.ok ? lead.value[0] : undefined;
     const r = sequence(
       // One pattern, so that "you may draw a card" and the like stop where they always did.
-      pattern(/(you may )?tap or untap (?=[~t])/iu),
-      operands(['noun.self', 'noun.target-permanent'], 'effect.tap-or-untap'),
-    )(ctx, pos);
+      pattern(
+        chooser === undefined ? /(you may )?tap or untap (?=[~te])/iu : /tap or untap (?=t)/iu,
+      ),
+      operands(
+        chooser === undefined
+          ? ['noun.self', 'noun.target-permanent', 'noun.attached-permanent']
+          : ['noun.target-permanent'],
+        'effect.tap-or-untap',
+      ),
+    )(ctx, lead.ok ? lead.pos : pos);
     if (!r.ok) return r;
     const [head, objects] = r.value;
-    const may = head[1];
+    const may = chooser !== undefined || head[1] !== undefined;
     // One permanent: "two target creatures" and "up to one" are other instructions.
     if (objects.kind !== 'noun' || objects.plural || objects.upTo || objects.count !== undefined) {
       return fail(ctx, pos);
     }
-    const span = { start: pos, end: r.pos };
+    // CR 603.3d: "of their choice": the player just named chooses the target too.
+    const theirs = chooser === undefined ? null : literal(' of their choice')(ctx, r.pos);
+    const end = theirs?.ok ? theirs.pos : r.pos;
+    const span = { start: pos, end };
+    const flag = (value: boolean) => ({
+      kind: 'flag' as const,
+      value,
+      span,
+      rule: 'effect.tap-or-untap',
+    });
     const clause = makeClause(
       'effect.tap-or-untap',
       'tapOrUntap',
       {
         objects,
-        optional: { kind: 'flag', value: may !== undefined, span, rule: 'effect.tap-or-untap' },
+        optional: flag(may),
+        ...(chooser === undefined ? {} : { chooser, theirChoice: flag(theirs?.ok === true) }),
       },
       span,
     );
-    return { ok: true, value: [clause], pos: r.pos };
+    return { ok: true, value: [clause], pos: end };
   },
 });
 

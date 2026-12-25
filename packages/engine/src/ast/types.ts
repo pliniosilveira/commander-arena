@@ -17080,9 +17080,10 @@ export type Ability =
       readonly timing?: 'instant' | 'sorcery';
       /**
        * The zone the ability functions from (CR 113.6b). Default the battlefield; Cycling uses the hand and
-       * Unearth (CR 702.84a, D-124) the graveyard.
+       * Unearth (CR 702.84a, D-124) the graveyard. `command` (Derevi, Empyrial Tactician: "Put ~ onto the battlefield from the command zone"): only while its card is in the command zone,
+       * activated by its owner; only an ordinary activated ability whose costs are all mana (`validateCard`).
        */
-      readonly functionsIn?: 'battlefield' | 'hand' | 'graveyard' | 'exile';
+      readonly functionsIn?: 'battlefield' | 'hand' | 'graveyard' | 'exile' | 'command';
       /**
        * Commander ninjutsu (CR 702.49d): the ability functions in the command zone as well as in `functionsIn` (the hand). Written by the engine (`rules/derive-keywords.ts`)
        * for the `ninjutsu` keyword with `commander`; a card does not write it.
