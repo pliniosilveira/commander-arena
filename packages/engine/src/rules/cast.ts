@@ -63,7 +63,7 @@ import {
   toActivationX,
 } from './activate';
 import { planForActivation } from './activate-costs';
-import { blitzGrantData, energyGrantFor, evokeGrantData } from './alt-cost-grant';
+import { blitzGrantData, energyGrantFor, evokeGrantData, grantedManaOf } from './alt-cost-grant';
 import {
   altExileOf,
   buybackCostOf,
@@ -407,6 +407,12 @@ export function beginCast(
       ...(alternative === 'lifeForMana' ? { lifeForMana: true as const } : {}),
       // CR 118.9, 601.2b (`castOnceEachTurn`): the permanent whose once-a-turn permission gives the alternative cost.
       ...(once === null ? {} : { castOnce: once }),
+      // CR 118.9 (Fist of Suns): the mana paid rather than the mana cost (`grantManaAlternative`), kept on the spell.
+      ...(alternative === 'manaGrant'
+        ? {
+            manaGrant: grantedManaOf(state, seat, castAs(obj, seat, face, alternative), zone) ?? [],
+          }
+        : {}),
       // CR 118.9, 107.14: the energy paid rather than the mana cost (`grantEnergyAlternative`).
       ...(alternative === 'energyGrant'
         ? (() => {
@@ -1984,7 +1990,7 @@ function toEmerge(state: GameState, events: GameEvent[]): Result {
 /**
  * CR 702.48a, 702.48b, 601.2b (Offering): a spell with offering asks which permanent of its quality the caster sacrifices, if any, as the cost is announced (after the choices of
  * additional costs and before X, so the X offered counts the reduction). A permanent is offered only if the cast can be paid with its mana cost off the total. When the spell could not
- * be cast now without the offering the choice is not optional. With nothing to offer nothing is asked.
+ * be cast now without the offering, or its cost could not be paid without it, the choice is not optional. With nothing to offer nothing is asked.
  */
 function toOffering(state: GameState, events: GameEvent[]): Result {
   const casting = state.casting;
@@ -2010,7 +2016,6 @@ function toOffering(state: GameState, events: GameEvent[]): Result {
     ...(stack.squads === undefined ? {} : { squads: stack.squads }),
     ...(stack.costOption === undefined ? {} : { costOption: stack.costOption }),
   } as const;
-  const required = offeringRequired(before, casting.seat, request.spell);
   const legal = offeringCandidates(
     state,
     casting.seat,
@@ -2019,10 +2024,13 @@ function toOffering(state: GameState, events: GameEvent[]): Result {
   ).filter((id) =>
     canPayRequest(before, casting.seat, request.spell, { ...request, offeringSacrifice: id }),
   );
+  // Not optional when the cast needs it: to be cast at this time (CR 702.48a), or because the total cost cannot be paid without the reduction (CR 601.2h).
+  const timingRequires = offeringRequired(before, casting.seat, request.spell);
   if (legal.length === 0) {
-    if (required) return fail('No permanent can be sacrificed for the offering');
+    if (timingRequires) return fail('No permanent can be sacrificed for the offering');
     return toX({ ...state, casting: { ...casting, offeringAsked: true, stage: 'x' } }, events);
   }
+  const required = timingRequires || !canPayRequest(before, casting.seat, request.spell, request);
   if (required && legal.length === 1 && legal[0] !== undefined) {
     return offeringChosen(state, events, legal[0], true);
   }
@@ -2895,12 +2903,42 @@ function withManaSpent(
   });
 }
 
+/** Sets `StackData.controlledAsCast` when the caster controls a permanent the filter of the face's optional reveal cost matches. */
+function rememberControlledAsCast(state: GameState, seat: SeatId, id: ObjectId): GameState {
+  const spell = getObject(state, id);
+  if (spell.stack?.kind !== 'spell' || spell.card === null) return state;
+  const reveal = faceOf(state, spell)?.additionalCosts?.find(
+    (c) => c.kind === 'behold' && c.handOnly === true && c.optional === true,
+  );
+  if (reveal?.kind !== 'behold') return state;
+  const controls = state.battlefield.some((other) => {
+    const obj = getObject(state, other);
+    return (
+      controllerOf(state, obj) === seat &&
+      matchesFilter(
+        state,
+        obj,
+        { ...reveal.filter, zone: 'battlefield' },
+        {
+          controller: seat,
+          source: id,
+        },
+      )
+    );
+  });
+  return controls
+    ? patchObject(state, id, { stack: { ...spell.stack, controlledAsCast: true } })
+    : state;
+}
+
 /** CR 601.2i: the spell becomes cast; the caster receives priority (CR 117.3c). */
 function finishCast(state: GameState, events: GameEvent[]): Result {
   const casting = state.casting;
   if (!casting) return fail('No cast in progress');
-  const obj = getObject(state, casting.object);
-  let next: GameState = { ...state, casting: null, pending: null };
+  // CR 601.2i, 601.2b (Orator of Ojutai): "or controlled a Dragon as you cast this spell" is read now, as the spell becomes cast, for a face with an optional reveal.
+  const read = rememberControlledAsCast(state, casting.seat, casting.object);
+  const obj = getObject(read, casting.object);
+  let next: GameState = { ...read, casting: null, pending: null };
   // CR 700.14 (Expend), 601.2h: the mana spent on this spell joins what its caster spent on spells this turn. Only a spell: mana spent on an ability is not counted.
   const spentOnSpell = casting.activation === null ? (obj.stack?.manaSpent?.total ?? 0) : 0;
   const spentBefore = next.turnLog.manaSpentOnSpells?.[casting.seat] ?? 0;

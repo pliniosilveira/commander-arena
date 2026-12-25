@@ -65,10 +65,16 @@ import { hasOptionalUntap, hasRestriction } from './restrictions';
 import { addLoreCounters } from './saga';
 import { setPending } from './set-pending';
 import { settle } from './settle';
-import { drawStepIsSkipped, extraTurnIsSkipped, skipTurnIfOwed } from './skip-turns';
+import {
+  drawStepIsSkipped,
+  extraTurnIsSkipped,
+  skipTurnIfOwed,
+  skipUntapStepIfOwed,
+} from './skip-turns';
 import { resolveTop } from './stack';
 import { keepsDamage, maximumHandSizeOf } from './statics';
 import { collectTriggers } from './triggers';
+import { takeTurnControl } from './turn-control';
 import { untapPermanent } from './untap';
 import { untapForOthers } from './untap-others';
 
@@ -193,12 +199,19 @@ export function startTurn(
   // CR 500.1, 611.2a (D-179): "until your next turn" ends as that turn begins.
   const expired = expireTurnStartEffects(next, seat);
   next = expired.state;
+  // CR 723.1: another player controls this turn when an effect says so; it lasts until the next turn begins.
+  const control = takeTurnControl(next, seat);
+  next =
+    control.by === null
+      ? control.state
+      : { ...control.state, turn: { ...control.state.turn, controlledBy: control.by } };
   const events: GameEvent[] = [
     {
       kind: 'turnBegan',
       seat,
       turn: next.turn.number,
       ...(extra === undefined ? {} : { extra: true as const }),
+      ...(control.by === null ? {} : { controlledBy: control.by }),
     },
     ...expired.events,
   ];
@@ -206,6 +219,20 @@ export function startTurn(
 }
 
 /** Starts a step: its turn-based actions, then priority if the step gives it (CR 500.2). */
+/** The cards in hands that were shown (`shownInHand`) are shown no more. */
+function hideShownCards(state: GameState): GameState {
+  const shown = state.seats.flatMap((s) =>
+    s.hand.filter((id) => state.objects[id]?.shownInHand === true),
+  );
+  if (shown.length === 0) return state;
+  const objects = { ...state.objects };
+  for (const id of shown) {
+    const { shownInHand: _shownInHand, ...rest } = getObject(state, id);
+    objects[id] = rest;
+  }
+  return { ...state, objects };
+}
+
 export function beginStep(input: GameState, step: StepId): Outcome {
   const active = input.turn.activeSeat;
   // CR 614.10, 614.10a, 504.1 (Wild Wasteland): a skipped draw step does not begin; nothing is scheduled for it, and the turn goes on as if it had ended (an added phase that follows the
@@ -213,6 +240,13 @@ export function beginStep(input: GameState, step: StepId): Outcome {
   // CR 500.10, 500.11 (Obeka): the draw step of an added upkeep step's beginning phase is skipped, the same way.
   if (step === 'draw' && (input.turn.upkeepOnly === true || drawStepIsSkipped(input, active))) {
     return endStep({ ...input, turn: { ...input.turn, step, phase: PHASE_OF[step] } });
+  }
+  // CR 614.10, 614.10a, 500.11 (Brine Elemental): a skipped untap step does not begin at all; the turn goes on as if it had ended.
+  if (step === 'untap') {
+    const owed = skipUntapStepIfOwed(input, active);
+    if (owed.skipped) {
+      return endStep({ ...owed.state, turn: { ...owed.state.turn, step, phase: PHASE_OF[step] } });
+    }
   }
   // CR 614.10, 500.2 (Fatespinner): a main phase, or a combat phase with all its steps, that an effect made this turn skip does not begin; the turn goes on as if it had ended.
   const skips = input.turn.skips;
@@ -244,6 +278,8 @@ export function beginStep(input: GameState, step: StepId): Outcome {
     },
   };
   const events: GameEvent[] = [{ kind: 'stepBegan', step, seat: active }];
+  // CR 702.57b: a card shown by a forecast ability stays revealed only until a step or phase that is not an upkeep step begins.
+  if (step !== 'upkeep') state = hideShownCards(state);
 
   switch (step) {
     case 'untap': {
@@ -796,6 +832,11 @@ export function afterDiscard(input: GameState, prior: readonly GameEvent[] = [])
   }
   const expired = expireEndOfTurnEffects(state);
   state = expired.state;
+  // CR 514.2, 116.2d: "until end of turn" a player ignores a search lock they paid for.
+  if (state.turnLog.searchLockIgnored !== undefined) {
+    const { searchLockIgnored: _paid, ...turnLog } = state.turnLog;
+    state = { ...state, turnLog };
+  }
   // CR 514.2, 603.7 (D-336): a delayed triggered ability of "this turn" ("when you next cast an instant or sorcery spell this turn") ends with the turn.
   if (state.delayedTriggers.some((d) => d.untilEndOfTurn === true)) {
     state = {

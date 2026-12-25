@@ -10,7 +10,9 @@ import type {
   ObjectFilter,
   ObjectRef,
   ObjectSelector,
+  PlayerFilter,
   PlayerSelector,
+  PlayerStat,
   TargetSpec,
 } from '../ast/types';
 import type { CardType, Color, Subtype } from '../characteristics';
@@ -77,6 +79,8 @@ export interface SelectContext {
    * "this" mean that permanent (a creature may target itself with its own ability).
    */
   readonly stackObject?: ObjectId;
+  /** While a spell or ability resolves: its own timestamp, given as it was put on the stack (CR 613.7d), for durations that can end before they begin (CR 611.2b). */
+  readonly resolvingSince?: number;
   /**
    * "This spell costs {2} less to cast for each card exiled this way" before the caster has chosen the cards (the question "may this spell be cast at all?", CR 601.2b, 601.2f): the most
    * cards the optional exile cost could exile, which `exiledAsCost` reads when the spell is not on the stack yet.
@@ -425,6 +429,14 @@ export function matchesFilter(
     ...(filter.blocking === true || (filter.anyOf?.some((m) => m.blocking === true) ?? false)
       ? { blockers: (state.combat?.blocks ?? []).map((b) => b.blocker) }
       : {}),
+    ...(filter.blockedBySource === true ||
+    (filter.anyOf?.some((m) => m.blockedBySource === true) ?? false)
+      ? {
+          attackersBlockedBySource: (state.combat?.blocks ?? [])
+            .filter((b) => b.blocker === ctx.source)
+            .map((b) => b.attacker),
+        }
+      : {}),
     ...(filter.blockingAttached === true ||
     (filter.anyOf?.some((m) => m.blockingAttached === true) ?? false)
       ? { blockersOfAttached: blockersOfAttached(state, ctx.source) }
@@ -438,6 +450,10 @@ export function matchesFilter(
       : {}),
     ...(filter.manaValueAtMost !== undefined
       ? { manaValueLimit: manaValueLimitOf(state, filter.manaValueAtMost, ctx) }
+      : {}),
+    // CR 202.3, 122.1: "with mana value greater than ...": the number the mana value has to exceed.
+    ...(filter.manaValueAbove !== undefined
+      ? { manaValueFloor: manaValueLimitOf(state, filter.manaValueAbove, ctx) }
       : {}),
     // CR 400.7, 603.10a: the card the permanent the trigger is about became, which "another target ... card" leaves out.
     ...(filter.notTriggerCard === true && ctx.triggerSubject !== undefined
@@ -625,12 +641,14 @@ function readsGame(f: ObjectFilter): boolean {
     f.notAttacking === true ||
     f.blocking === true ||
     f.blockingAttached === true ||
+    f.blockedBySource === true ||
     f.unblocked === true ||
     f.attackingYou !== undefined ||
     f.attackingOpponents !== undefined ||
     f.attackingOrBlocking === true ||
     f.manaValueAtMost !== undefined ||
     f.manaValueBelow !== undefined ||
+    f.manaValueAbove !== undefined ||
     f.sameNameAsSource === true ||
     f.powerLessThanSource === true ||
     f.powerGreaterThanSource === true ||
@@ -793,6 +811,8 @@ export function manaValueLimitOf(
 ): number {
   if (typeof amount === 'number') return amount;
   if (amount.kind === 'triggerDamage') return ctx.triggerDamage ?? 0;
+  // CR 122.1: the experience counters the controller of the ability has now.
+  if (amount.kind === 'experienceCounters') return getSeat(state, ctx.controller).experience ?? 0;
   // CR 119.3, 202.3: "mana value X or less, where X is the amount of life you gained this turn" (Moseo), read from the turn log of the ability's controller.
   if (amount.kind === 'lifeGainedThisTurn')
     return state.turnLog.lifeGainedTotal[ctx.controller] ?? 0;
@@ -1176,15 +1196,34 @@ function manaValueOfObject(state: GameState, id: ObjectId): number {
   return live === undefined ? 0 : manaValueOfCost(derive(state, live).manaCost, live);
 }
 
+function ownerOfSource(state: GameState, source: ObjectId | null): SeatId | undefined {
+  if (source === null) return undefined;
+  return (state.objects[source] ?? state.lki[source]?.object)?.owner;
+}
+
 function legalTargetsOf(state: GameState, spec: TargetSpec, ctx: SelectContext): ChosenTarget[] {
   const out: ChosenTarget[] = [];
   const specId = spec.id;
-  const playersFor = (
-    filter: 'any' | 'opponent' | 'opponentWhoseTurn' | 'otherThanTriggerPlayer',
-  ): ChosenTarget[] =>
+  const playersFor = (filter: PlayerFilter, moreThan?: PlayerStat): ChosenTarget[] =>
     seatsInOrder(state, ctx.controller)
       .filter(
-        (s) => filter === 'any' || filter === 'otherThanTriggerPlayer' || s !== ctx.controller,
+        (s) =>
+          filter === 'any' ||
+          filter === 'otherThanTriggerPlayer' ||
+          filter === 'opponentOfTriggerPlayer' ||
+          filter === 'otherThanSourceOwner' ||
+          s !== ctx.controller,
+      )
+      // CR 108.3, 115.1 (Crown of Doom): "other than ~'s owner": the owner of the source, or of it as it last was.
+      .filter((s) => filter !== 'otherThanSourceOwner' || s !== ownerOfSource(state, ctx.source))
+      // CR 102.2, 115.1 (Oath of Druids): an opponent of the player the trigger is about, with more of the stat than that player has now.
+      .filter(
+        (s) =>
+          filter !== 'opponentOfTriggerPlayer' ||
+          (ctx.triggerPlayer !== undefined &&
+            s !== ctx.triggerPlayer &&
+            (moreThan === undefined ||
+              playerStatOf(state, s, moreThan) > playerStatOf(state, ctx.triggerPlayer, moreThan))),
       )
       // CR 115.1, 603.2 (The Lord of Pain): "another target player": every player but the one the trigger is about, none when it is about no player.
       .filter(
@@ -1199,7 +1238,9 @@ function legalTargetsOf(state: GameState, spec: TargetSpec, ctx: SelectContext):
       .filter((s) => playerCanBeTargetedBy(state, s, ctx.controller, ctx.source))
       .map((seat) => ({ kind: 'player' as const, seat, specId }));
 
-  if (spec.what.kind === 'player') return playersFor(spec.what.filter);
+  if (spec.what.kind === 'player') {
+    return playersFor(spec.what.filter, spec.what.moreThanTriggerPlayer);
+  }
   if (spec.what.kind === 'playerOrObject') {
     // CR 115.1 (D-200): "target player or planeswalker": the permanents the filter matches, then the players.
     for (const id of objectsInZone(state, 'battlefield')) {
@@ -1489,6 +1530,17 @@ export function resolveObjects(
       return (ctx.thisWay?.tappedObjects ?? []).filter(
         (id) => state.objects[id]?.zone === 'battlefield',
       );
+    case 'combatPartners': {
+      // CR 509.1g, 509.1h: the blockers of the creature and the attackers it blocks, those still on the battlefield, each once.
+      const partners = new Set<ObjectId>();
+      for (const id of resolveObjects(state, selector.of, ctx, targets)) {
+        for (const b of state.combat?.blocks ?? []) {
+          if (b.attacker === id) partners.add(b.blocker);
+          if (b.blocker === id) partners.add(b.attacker);
+        }
+      }
+      return [...partners].filter((id) => state.objects[id]?.zone === 'battlefield');
+    }
     case 'removedFromCombat':
       // CR 608.2c, 400.7 (Illusionist's Gambit): the creatures the `removeFromCombat` effects of this resolution took out of combat, still the same objects on the battlefield.
       return (ctx.thisWay?.removedFromCombat ?? []).filter(
@@ -1581,7 +1633,10 @@ export function resolveObjects(
       // CR 607.2a, 400.7 (Arcane Artisan): the tokens on the battlefield that the object the ability belongs to created with its linked ability, which may have left already (its id is what they remember).
       const from = ctx.source;
       if (from === null) return [];
-      return state.battlefield.filter((id) => state.objects[id]?.createdWith === from);
+      const made = selector.otherThanMoved === true ? (ctx.moved ?? []) : [];
+      return state.battlefield.filter(
+        (id) => state.objects[id]?.createdWith === from && !made.includes(id),
+      );
     }
     case 'assimilatedWithThis': {
       // CR 607.2a, 400.7 (`assimilate`): the permanents on the battlefield that the object the ability belongs to assimilated, which may have left already (its id is what they remember).
@@ -1624,6 +1679,9 @@ export function resolveObjects(
     case 'triggerSources':
       // CR 400.7, 603.2c: the creatures that dealt the damage, only while each is still the permanent that did.
       return (ctx.triggerCards ?? []).filter((id) => state.objects[id]?.zone === 'battlefield');
+    case 'triggerHost':
+      // CR 603.6a, 608.2h (Infinite Reflection): the creature the source entered attached to, by its id then; a reader uses its last-known information once it left.
+      return (ctx.triggerCards ?? []).slice(0, 1);
     case 'triggerDamagedObject': {
       // CR 510.2, 400.7: the creature the combat damage of this trigger was dealt to, only while it is still that permanent.
       const damaged = ctx.triggerDamagedObject;
@@ -1732,8 +1790,19 @@ export function resolveObjects(
           toughness: { cmp: 'atMost', value: manaValueLimitOf(state, amount, ctx) },
         };
       }
+      // Radiance (CR 105.1, 105.2c, 608.2c): the colors of what `sharingColorWith` names, read now, through the layers.
+      const sharing =
+        selector.sharingColorWith === undefined
+          ? null
+          : resolveObjects(state, selector.sharingColorWith, ctx, targets).flatMap(
+              (id) => derive(state, getObject(state, id)).colors,
+            );
       const matched = objectsInZone(state, zone).filter(
-        (id) => !left.includes(id) && matchesFilter(state, getObject(state, id), eachFilter, named),
+        (id) =>
+          !left.includes(id) &&
+          matchesFilter(state, getObject(state, id), eachFilter, named) &&
+          (sharing === null ||
+            derive(state, getObject(state, id)).colors.some((c) => sharing.includes(c))),
       );
       if (selector.plus === undefined) return matched;
       // CR 608.2c (Legions to Ashes): "the target and all tokens ... with the same name": the referenced object joins the set, once.
@@ -1835,7 +1904,7 @@ export function resolvePlayers(
       return apnapOrder(
         state,
         seatsInOrder(state, ctx.controller).filter(
-          (seat) => seat !== ctx.controller && count(seat) > mine,
+          (seat) => seat !== ctx.controller && count(seat) >= mine + (selector.atLeast ?? 1),
         ),
       );
     }
@@ -1940,8 +2009,26 @@ export function resolvePlayers(
     case 'opponentsAttackingTriggerPlayer': {
       // CR 508.6 (issue 159): the player who declared the attackers of the trigger's declaration (`triggerPlayer` of an `attackBatch` trigger), when they are an opponent of the
       // controller of the ability and still in the game: an opponent "attacking that player". The controller attacking the enchanted player is not an opponent.
+      // Still "attacking that player" as the effect resolves (Curse of Vitality 2017 ruling): the player the Aura with the ability enchants, as it was if it has left.
       const attacker = ctx.triggerPlayer;
+      const aura =
+        ctx.source === null
+          ? undefined
+          : (state.objects[ctx.source] ?? state.lki[ctx.source]?.object);
+      const about = aura?.attachedToPlayer;
+      const stillAttacking =
+        about === undefined ||
+        (state.combat?.attackers ?? []).some((a) => {
+          const creature = state.objects[a.object];
+          return (
+            a.target.kind === 'player' &&
+            a.target.seat === about &&
+            creature?.zone === 'battlefield' &&
+            controllerOf(state, creature) === attacker
+          );
+        });
       return attacker !== undefined &&
+        stillAttacking &&
         !getSeat(state, attacker).hasLost &&
         opponentsOf(state, ctx.controller).includes(attacker)
         ? [attacker]

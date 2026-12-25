@@ -102,9 +102,13 @@ export function turnUpCandidates(
   for (const option of d.options) {
     if (option.kind !== 'turnFaceUp') continue;
     const object = view.battlefield.find((o) => o.id === option.object);
-    // CR 702.37e (Gift of Doom): a turn-up that sacrifices a permanent is not one the agents make (what it gives up is worth more than the turn-up gains).
+    // CR 702.37e (Gift of Doom): a turn-up that sacrifices a permanent is not one the agents make (what it gives up is worth more than the turn-up gains), and so is one that returns permanents to their owners' hands.
     const gain =
-      object === undefined || object.turnFaceUpSacrifice === true ? null : turnUpGain(object, view);
+      object === undefined ||
+      object.turnFaceUpSacrifice === true ||
+      object.turnFaceUpReturn !== undefined
+        ? null
+        : turnUpGain(object, view);
     if (object !== undefined && gain !== null) out.push({ object, gain });
   }
   return out.sort((a, b) => b.gain - a.gain || (a.object.id < b.object.id ? -1 : 1));

@@ -6,6 +6,7 @@
  * never throws: a failing handler falls back to the first safe legal action and the fallback is
  * recorded, exactly like RandomLegalAgent.
  */
+
 import {
   type Action,
   createRng,
@@ -21,6 +22,7 @@ import { affordableAnswer } from './affordable-targets';
 import type { Agent, DecideContext, FallbackRecord } from './agent';
 import { chooseAmassArmy } from './casual-amass';
 import { chooseBolsterCreature } from './casual-bolster';
+import { chooseChampion } from './casual-champion';
 import { chooseCardsToLose, chooseMulligan, chooseTargets } from './casual-choices';
 import { chooseForController } from './casual-chooser';
 import { chooseAttackers, chooseBlockers } from './casual-combat';
@@ -29,6 +31,7 @@ import { upkeepAnswer, wardDiscardAnswer } from './casual-costs';
 import { chooseAuraHost, chooseProliferate } from './casual-counters';
 import { divideDamage } from './casual-damage';
 import { chooseDividedTargets } from './casual-divide';
+import { chooseSparedUnchosen } from './casual-draconic';
 import { chooseEntersCopy } from './casual-dragons';
 import { chooseExchangeTargets } from './casual-exchange';
 import { chooseTurnUpCopy, turnSelfFaceDownAnswer } from './casual-face-down';
@@ -44,6 +47,7 @@ import { choosePartyAnswer } from './casual-party';
 import { choosePayOptionsAnswer } from './casual-pay-options';
 import {
   chooseBlightCreature,
+  chooseCounterHost,
   chooseCreaturesToKeep,
   chooseDifferentPowers,
   chooseEnlistCreature,
@@ -53,6 +57,7 @@ import {
   choosePermanentToTap,
   chooseSparedPermanent,
   chooseUntap,
+  chooseUntapStep,
   chooseWaterbendTaps,
   confirmOptional,
   orderTriggersAsListed,
@@ -66,8 +71,10 @@ import { chooseRingBearer } from './casual-ring';
 import { chooseCardsFromZone } from './casual-search';
 import { chooseSecretRevealTarget } from './casual-secret-player';
 import { chooseSoulbondPartner } from './casual-soulbond';
+import { chooseSuccessionCreature } from './casual-succession';
 import { chooseCrewCreatures } from './casual-vehicles';
 import { chooseXAnswer, chooseXDamageTarget } from './casual-x';
+import { controlledTurn } from './controlled-turn';
 import { chooseForcedAttack } from './forced-attacks';
 import { chooseBlocksForDefender } from './forced-blocks';
 import { firstSafeAction } from './legal';
@@ -169,7 +176,7 @@ export function createCasualHandlers(
                     : d.purpose === 'attach'
                       ? { kind: 'choosePermanents', objects: [...d.legal] } // CR 701.3, Cass: moves every Equipment that was attached to the creature that died
                       : d.purpose === 'untap'
-                        ? { kind: 'choosePermanents', objects: [...d.legal] } // CR 502.3, D-125: untap everything
+                        ? chooseUntapStep(view, d) // CR 502.3, D-125: untap everything, but what an effect needs tapped
                         : d.purpose === 'legendRule'
                           ? chooseLegendToKeep(view, d)
                           : d.purpose === 'conniveOrder'
@@ -193,7 +200,15 @@ export function createCasualHandlers(
                                           : d.purpose === 'spare'
                                             ? chooseSparedPermanent(view, d) // D-231: the permanents Tragic Arrogance keeps
                                             : d.purpose === 'effect'
-                                              ? choosePermanentToReturn(view, d)
+                                              ? // CR 701.3 (Breath of Fury): a host for the Aura the decision is about (`subject`).
+                                                d.subject !== undefined
+                                                ? chooseAuraHost(view, d)
+                                                : d.counter !== undefined
+                                                  ? chooseCounterHost(view, d) // CR 122.1 (Eye of Doom): the permanent that gets the counter
+                                                  : (chooseChampion(view, d) ?? // CR 702.72a: the permanent exiled to keep the creature
+                                                    chooseSparedUnchosen(view, d) ??
+                                                    chooseSuccessionCreature(view, d) ?? // Order of Succession: the creature it gains
+                                                    choosePermanentToReturn(view, d))
                                               : d.purpose === 'enlist'
                                                 ? chooseEnlistCreature(view, d) // CR 702.154a: the creature tapped for the attacker's +X/+0
                                                 : d.purpose === 'tap'
@@ -282,7 +297,13 @@ export class CasualAgent implements Agent {
     return value;
   }
 
-  decide(view: GameView, decision: PendingDecision, _ctx: DecideContext): Promise<Action> {
+  decide(view: GameView, decision: PendingDecision, ctx: DecideContext): Promise<Action> {
+    const held = controlledTurn(view, decision);
+    if (held !== null) {
+      return held.action === null
+        ? this.decide(held.view, held.decision, ctx)
+        : Promise.resolve(held.action);
+    }
     try {
       return Promise.resolve(handleDecision(decision, this.decisionHandlers(view)));
     } catch (error) {

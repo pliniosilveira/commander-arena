@@ -18,6 +18,7 @@
  *   numeric ones, oldest first) and the settling of one event are in `damage-order.ts` (D-191).
  */
 import type { Effect, ObjectFilter, PreventScope } from '../ast/types';
+import type { TokenDefinition } from '../cards/definition';
 import { TOKEN_PRESETS } from '../cards/tokens';
 import type { ObjectId, SeatId } from '../ids';
 import type { DamageRecipient } from '../state/combat-types';
@@ -41,6 +42,9 @@ import { staticConditionHolds } from './static-conditions';
 import { done, type StepOutcome } from './step-outcome';
 
 type PreventNode = Extract<Effect, { kind: 'preventDamage' }>;
+/** The definition of the token a prevention makes for each 1 damage (CR 615.5, 111.2). */
+const tokenOf = (token: NonNullable<PreventNode['perPrevented']>['token']) =>
+  token.kind === 'preset' ? TOKEN_PRESETS[token.preset] : token.definition;
 export type Shield = ContinuousEffect & {
   change: Extract<ContinuousEffect['change'], { kind: 'preventDamage' }>;
 };
@@ -120,10 +124,7 @@ export function runPreventDamage(
       ? {}
       : {
           perPrevented: {
-            definition:
-              node.perPrevented.token.kind === 'preset'
-                ? TOKEN_PRESETS[node.perPrevented.token.preset]
-                : node.perPrevented.token.definition,
+            definition: tokenOf(node.perPrevented.token),
             controller: ctx.controller,
           },
         }),
@@ -218,7 +219,10 @@ export interface StaticPrevention {
     | 'dealtToYouAndYourPermanents'
     | 'dealtToYourOther'
     | 'dealtToYour'
-    | 'dealtToYouOnly';
+    | 'dealtToYouOnly'
+    | 'dealtByYourSpellsToOpponents';
+  /** "Create a token for each 1 damage prevented this way": the token and who makes it (CR 615.5). */
+  readonly perPrevented?: { readonly definition: TokenDefinition; readonly controller: SeatId };
   /** The `recipients` filter of a `dealtToYourOther` prevention, for its text. */
   readonly recipients?: ObjectFilter;
   /** "Prevent half that damage, rounded up" (Gisela, Blade of Goldnight): half of the damage of an event, rounded up, is prevented. */
@@ -248,6 +252,7 @@ export function staticPreventions(
   to: DamageRecipient,
   combat: boolean,
   source?: ObjectId,
+  countersTaken?: ReadonlySet<string>,
 ): readonly StaticPrevention[] {
   const around = aroundPreventions(state, to, combat, source);
   if (to.kind !== 'object') return around;
@@ -325,7 +330,11 @@ export function staticPreventions(
   // CR 122.1c (Shield counters): one or more shield counters make one prevention effect, "If damage would be dealt to this permanent, prevent that damage and
   // remove a shield counter from it". It is a prevention effect of the permanent, not an ability (so losing all abilities does not turn it off), and it is listed
   // last so the default order spends the counter only when nothing else prevents the damage.
-  if ((obj.counters.shield ?? 0) >= 1) {
+  // A shield counter already taken by damage of the same batch (CR 510.2) still protects from the rest of it.
+  if (
+    (obj.counters.shield ?? 0) >= 1 ||
+    countersTaken?.has(`${obj.id}:${SHIELD_COUNTER_INDEX}`) === true
+  ) {
     found.push({
       object: obj.id,
       index: SHIELD_COUNTER_INDEX,
@@ -371,7 +380,9 @@ function aroundPreventions(
       if (
         a.kind !== 'static' ||
         a.static.kind !== 'preventDamageAround' ||
-        !(a.static.scope === 'all' || (a.static.scope === 'combat') === combat)
+        !(a.static.scope === 'all' || (a.static.scope === 'combat') === combat) ||
+        // CR 611.3a (Thunderstaff): "As long as this artifact is untapped": the condition of the ability, read as the damage would be dealt.
+        (a.condition !== undefined && !staticConditionHolds(state, a.condition, obj))
       ) {
         return;
       }
@@ -387,31 +398,42 @@ function aroundPreventions(
       const covers =
         a.static.events === 'dealtByThis'
           ? source === obj.id
-          : a.static.events === 'dealtByAttached'
-            ? // CR 615.1, 303.4 (Temporal Isolation): the damage the enchanted (or equipped) permanent deals; an Aura attached to nothing prevents nothing.
-              obj.attachedTo !== null && source === obj.attachedTo
-            : a.static.events === 'dealtToYouOnly'
-              ? to.kind === 'player' && to.seat === controller
-              : to.kind === 'player'
-                ? to.seat === controller
-                : recipient !== undefined &&
-                  recipient.zone === 'battlefield' &&
-                  controllerOf(state, recipient) === controller &&
-                  (a.static.events === 'dealtToYourOther' || a.static.events === 'dealtToYour'
-                    ? // CR 109.4, 120.3 (Temple Altisaur): "another Dinosaur you control": not this permanent, one the controller controls that the filter matches, as it is now.
-                      // `dealtToYour` (CR 611.2c, Losheel): this permanent too, and the filter may read combat ("attacking") as the damage would be dealt.
-                      (a.static.events === 'dealtToYour' || recipient.id !== obj.id) &&
-                      a.static.recipients !== undefined &&
-                      matchesFilter(
-                        state,
-                        recipient,
-                        { ...a.static.recipients, zone: 'battlefield' },
-                        { controller, source: obj.id },
-                      )
-                    : a.static.events === 'dealtToYouAndYourOtherPermanents'
-                      ? recipient.id !== obj.id
-                      : a.static.events === 'dealtToYouAndYourPermanents' ||
-                        derive(state, recipient).types.includes('planeswalker'));
+          : a.static.events === 'dealtByYourSpellsToOpponents'
+            ? to.kind === 'player' &&
+              to.seat !== controller &&
+              source !== undefined &&
+              damageSourceMatches(
+                state,
+                source,
+                { zone: 'stack', stackKind: 'spell', controller: 'you' },
+                controller,
+                obj.id,
+              )
+            : a.static.events === 'dealtByAttached'
+              ? // CR 615.1, 303.4 (Temporal Isolation): the damage the enchanted (or equipped) permanent deals; an Aura attached to nothing prevents nothing.
+                obj.attachedTo !== null && source === obj.attachedTo
+              : a.static.events === 'dealtToYouOnly'
+                ? to.kind === 'player' && to.seat === controller
+                : to.kind === 'player'
+                  ? to.seat === controller
+                  : recipient !== undefined &&
+                    recipient.zone === 'battlefield' &&
+                    controllerOf(state, recipient) === controller &&
+                    (a.static.events === 'dealtToYourOther' || a.static.events === 'dealtToYour'
+                      ? // CR 109.4, 120.3 (Temple Altisaur): "another Dinosaur you control": not this permanent, one the controller controls that the filter matches, as it is now.
+                        // `dealtToYour` (CR 611.2c, Losheel): this permanent too, and the filter may read combat ("attacking") as the damage would be dealt.
+                        (a.static.events === 'dealtToYour' || recipient.id !== obj.id) &&
+                        a.static.recipients !== undefined &&
+                        matchesFilter(
+                          state,
+                          recipient,
+                          { ...a.static.recipients, zone: 'battlefield' },
+                          { controller, source: obj.id },
+                        )
+                      : a.static.events === 'dealtToYouAndYourOtherPermanents'
+                        ? recipient.id !== obj.id
+                        : a.static.events === 'dealtToYouAndYourPermanents' ||
+                          derive(state, recipient).types.includes('planeswalker'));
       if (covers) {
         found.push({
           object: obj.id,
@@ -425,6 +447,14 @@ function aroundPreventions(
           ...(a.static.countersPrevented === undefined
             ? {}
             : { countersPrevented: { counter: a.static.countersPrevented, controller } }),
+          ...(a.static.perPrevented === undefined
+            ? {}
+            : {
+                perPrevented: {
+                  definition: tokenOf(a.static.perPrevented.token),
+                  controller,
+                },
+              }),
         });
       }
     });

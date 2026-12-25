@@ -75,7 +75,13 @@ const PLAIN: readonly Keyword['kind'][] = [
 
 /** Checks the keyword when it is one of the batch; false when it is some other keyword. */
 export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): boolean {
-  if (PLAIN.includes(k?.kind)) return true;
+  if (PLAIN.includes(k?.kind)) {
+    // Molten Disaster (CR 702.61a): "if this spell was kicked, it has split second".
+    if (k.kind === 'splitSecond' && k.onlyKicked !== undefined && k.onlyKicked !== true) {
+      issue(out, `${path}.onlyKicked`, 'onlyKicked must be true when present');
+    }
+    return true;
+  }
   switch (k?.kind) {
     case 'affinity':
       // CR 702.41a: "Affinity for [text]": the permanents the caster controls that the text names.
@@ -202,6 +208,16 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
       checkCosts(k.cost, `${path}.cost`, out);
       if (Array.isArray(k.cost) && k.cost.some((c) => c?.kind === 'discardThis')) {
         issue(out, `${path}.cost`, 'discardThis is only a cost of a card in the hand');
+      }
+      return true;
+    case 'reinforce':
+      // CR 702.77a: a whole number of counters, 1 or more, and the discard is the keyword's own.
+      if (!Number.isInteger(k.count) || (k.count as number) < 1) {
+        issue(out, `${path}.count`, 'reinforce needs a whole number of counters, 1 or more');
+      }
+      checkCosts(k.cost, `${path}.cost`, out);
+      if (Array.isArray(k.cost) && k.cost.some((c) => c?.kind === 'discardThis')) {
+        issue(out, `${path}.cost`, 'reinforce already discards the card; do not list discardThis');
       }
       return true;
     case 'outlast':
@@ -420,6 +436,22 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
     case 'readAhead':
       // CR 702.155 (D-151): no parameter; the face is checked as a whole (`checkReadAheadFace`).
       return true;
+    case 'champion': {
+      // CR 702.72a: the object is named by creature types or as "a creature"; the abilities add "another" and "you control".
+      const keys = k.filter === undefined ? [] : Object.keys(k.filter);
+      if (keys.length !== 1 || (keys[0] !== 'subtypes' && keys[0] !== 'types')) {
+        issue(
+          out,
+          `${path}.filter`,
+          'champion names creature types or a creature, and nothing else',
+        );
+      } else if (keys[0] === 'types' && k.filter.types?.join() !== 'creature') {
+        issue(out, `${path}.filter.types`, 'champion names a creature when it names a card type');
+      } else {
+        checkFilter(k.filter, `${path}.filter`, out);
+      }
+      return true;
+    }
     case 'hideaway':
       // CR 702.75a (D-145): N is the number of cards looked at, a positive whole number.
       if (!Number.isSafeInteger(k.count) || k.count < 1) {
@@ -520,17 +552,26 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
       }
       return true;
     case 'suspend':
-      // CR 702.62a (D-128): "Suspend N—[cost]": N time counters, and a mana cost with no {X} paid to exile the card.
-      if (!isCount(k.count) || k.count < 1) {
+      // CR 702.62a, 107.3d (D-128): "Suspend N—[cost]": N time counters and a mana cost with no {X}, or "Suspend X—{X}...": the X of the cost is the number of counters.
+      if (k.count !== 'X' && (!isCount(k.count) || k.count < 1)) {
         issue(out, `${path}.count`, 'suspend needs a positive number of time counters');
+      }
+      if (
+        k.count === 'X' &&
+        !(
+          Array.isArray(k.cost) &&
+          k.cost.some((c) => c?.kind === 'mana' && c.symbols?.includes('X'))
+        )
+      ) {
+        issue(out, `${path}.cost`, 'a suspend X cost needs an {X}');
       }
       checkCosts(k.cost, `${path}.cost`, out);
       if (Array.isArray(k.cost)) {
         k.cost.forEach((c, i) => {
           if (c?.kind !== 'mana') {
             issue(out, `${path}.cost[${i}]`, 'a suspend cost may be mana only in this engine');
-          } else if (c.symbols?.includes('X')) {
-            issue(out, `${path}.cost[${i}]`, 'X in a suspend cost is not supported');
+          } else if (c.symbols?.includes('X') && k.count !== 'X') {
+            issue(out, `${path}.cost[${i}]`, 'X in a suspend cost needs "Suspend X"');
           }
         });
       }

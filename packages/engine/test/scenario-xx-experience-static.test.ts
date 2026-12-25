@@ -45,32 +45,26 @@ describe('validation', () => {
     }
   });
 
-  test('a characteristic-defining ability does not count experience counters', () => {
-    const cda = singleFace({
-      name: 'SYNTHETIC Experienced Definer',
-      manaCost: ['2'],
-      types: ['creature'],
-      colors: [],
-      colorIdentity: [],
-      power: '*',
-      toughness: '*',
-      oracleText: 'SYNTHETIC',
-      abilities: [
-        {
-          kind: 'static',
-          static: {
-            kind: 'characteristicPt',
-            power: { kind: 'experienceCounters' },
-            toughness: { kind: 'experienceCounters' },
+  test('a characteristic-defining ability counts them, with no factor', () => {
+    const cda = (amount: unknown) =>
+      singleFace({
+        name: 'SYNTHETIC Experienced Definer',
+        manaCost: ['2'],
+        types: ['creature'],
+        colors: [],
+        colorIdentity: [],
+        power: '*',
+        toughness: '*',
+        oracleText: 'SYNTHETIC',
+        abilities: [
+          {
+            kind: 'static',
+            static: { kind: 'characteristicPt', power: amount, toughness: amount },
           },
-        },
-      ] as unknown as readonly Ability[],
-    });
-    expect(
-      validateCard(cda)
-        .map((i) => i.message)
-        .join(),
-    ).toContain('experience counters');
+        ] as unknown as readonly Ability[],
+      });
+    expect(validateCard(cda({ kind: 'experienceCounters' }))).toEqual([]);
+    expect(validateCard(cda({ kind: 'experienceCounters', factor: 2 })).length).toBeGreaterThan(0);
   });
 });
 

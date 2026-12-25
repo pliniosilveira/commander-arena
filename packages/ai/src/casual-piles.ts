@@ -44,6 +44,16 @@ export function chooseSeparation(view: GameView, d: ChooseCardsDecision): Action
       return { id, index, worth: o === undefined ? 0 : pileCardWorth(o) };
     })
     .sort((a, b) => b.worth - a.worth || a.index - b.index);
+  // Permanents split into several piles (Whims of the Fates): each pile is dealt the next best card while it is the lightest, so a pile picked at random costs about an equal share.
+  if (d.pilesLeft !== undefined && d.pilesLeft > 1) {
+    const piles = Array.from({ length: d.pilesLeft }, () => ({ worth: 0, ids: [] as ObjectId[] }));
+    for (const card of ranked) {
+      const lightest = piles.reduce((a, b) => (b.worth < a.worth ? b : a));
+      lightest.ids.push(card.id);
+      lightest.worth += card.worth;
+    }
+    return { kind: 'chooseCards', objects: d.legal.filter((id) => piles[0]?.ids.includes(id)) };
+  }
   const first: ObjectId[] = [];
   let firstWorth = 0;
   let secondWorth = 0;

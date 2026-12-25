@@ -846,3 +846,19 @@ describe("an opponent's spell on the stack (issue 105)", () => {
     expect(shouldStop(v, DEFAULT_STOPS)).toBe(false);
   });
 });
+
+describe('paying to ignore "players can\'t search libraries" (CR 116.2d)', () => {
+  const pay: PriorityOption = { kind: 'ignoreSearchLock', object: objectId(30) };
+  const tutor = { ...card(12, ['sorcery']), oracleText: 'Search your library for a card.' };
+
+  test('the player’s own search on the stack stops while the payment is offered', () => {
+    const offered = view({ stack: [tutor], options: [{ kind: 'pass' }, pay] });
+    expect(shouldStop(offered, DEFAULT_STOPS)).toBe(true);
+  });
+
+  test('another spell of theirs, or no payment, passes through', () => {
+    const other = view({ stack: [bear], options: [{ kind: 'pass' }, pay] });
+    expect(shouldStop(other, DEFAULT_STOPS)).toBe(false);
+    expect(shouldStop(view({ stack: [tutor] }), DEFAULT_STOPS)).toBe(false);
+  });
+});

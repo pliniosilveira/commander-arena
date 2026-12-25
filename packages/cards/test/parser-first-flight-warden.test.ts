@@ -53,9 +53,9 @@ describe('"Creature spells with flying you cast cost {1} less to cast." (Warden 
     expect(parsed.abilities).toHaveLength(2);
   });
 
+  // Without "you cast" the reduction is of the spells of every player (CR 601.2f, 604.2), as "Instant and sorcery spells cost {2} less to cast." is.
   test.each([
     'Creature spells with flying you cast cost {1} less to cast',
-    'Creature spells with flying cost {1} less to cast.',
     'Creature spells with flying your opponents cast cost {1} less to cast.',
     'Creature spells with flying you cast cost {W} less to cast.',
     'Creature spells with flying you cast cost {1} more to cast.',

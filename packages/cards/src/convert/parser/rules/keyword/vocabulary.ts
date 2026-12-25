@@ -83,8 +83,10 @@ export type SimpleKeyword = Extract<
 type PlainKeyword = Extract<Keyword, { readonly kind: SimpleKeyword }>;
 type ExtraFields<K> = K extends unknown ? Exclude<keyof K, 'kind'> : never;
 type MustBeNever<T extends never> = T;
-/** Compile-time check: a `SimpleKeyword` is a keyword with no field but `kind` (no parameter). */
-export type SimpleKeywordsTakeNoParameter = MustBeNever<ExtraFields<PlainKeyword>>;
+/** Compile-time check: a `SimpleKeyword` is a keyword with no field but `kind` (no parameter); `onlyKicked` is written by its own line, never by the keyword's name. */
+export type SimpleKeywordsTakeNoParameter = MustBeNever<
+  Exclude<ExtraFields<PlainKeyword>, 'onlyKicked'>
+>;
 
 /**
  * The AST keyword of a `SimpleKeyword`. TypeScript cannot match a union of more than 25 literals
@@ -173,6 +175,7 @@ export const SIMPLE_KEYWORDS: readonly (readonly [string, SimpleKeyword])[] = [
   ['paradigm', 'paradigm'],
   // Keyword batch 4 (D-151; stage P34): printed abilities, never granted (the engine's `GRANTABLE_KEYWORDS` has none of them).
   ['read ahead', 'readAhead'],
+  // CR 702.105a, 702.105b: Dethrone is printed and also granted by a static ability ("Other creatures you control have dethrone"; the engine lists it in its GRANTABLE_KEYWORDS).
   ['dethrone', 'dethrone'],
   // CR 702.115a (Ingest): a printed ability, never granted.
   ['ingest', 'ingest'],

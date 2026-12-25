@@ -103,7 +103,7 @@ export type ControlEnd =
   | 'endOfTurn'
   | 'never'
   | { readonly endOfTurnOf: SeatId }
-  | { readonly whileControlling: ObjectId };
+  | { readonly whileControlling: ObjectId; readonly tapped?: true };
 
 /**
  * For a permanent controlled by someone other than the player it entered under: when the control-changing effect that decides that ends, the last of the
@@ -118,8 +118,12 @@ export function controlEndOf(state: GameState, obj: GameObject): ControlEnd | un
     else if (e.until === 'permanent') found = 'never';
     else if (e.until === 'nextUntapStep' || e.until === 'endOfCombat') found = undefined;
     else if (e.until.kind === 'turnEnd') found = { endOfTurnOf: e.until.seat };
-    else if (e.until.kind === 'whileControlling') found = { whileControlling: e.until.source };
-    else found = undefined;
+    else if (e.until.kind === 'whileControlling') {
+      found = {
+        whileControlling: e.until.source,
+        ...(e.until.tapped === true ? { tapped: true as const } : {}),
+      };
+    } else found = undefined;
   }
   return found;
 }

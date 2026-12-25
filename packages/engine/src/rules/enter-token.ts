@@ -15,6 +15,7 @@ import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import { attachEntered, canEnterAttached } from './attach';
 import { optionsFor } from './chosen';
 import { type OrderFlow, quietFlow } from './damage-order';
+import { nextPlayerToChoose } from './each-player-choice';
 import { bindEncoreToken } from './encore';
 import {
   entersChoice,
@@ -220,17 +221,19 @@ export function runEnterToken(
     front: [],
     needs: decision,
   });
-  if (what !== null && chosen === null) {
+  // "Each player chooses war or peace": asked until every player has answered.
+  const chooser = what === 'eachPlayerOption' ? nextPlayerToChoose(state, chosen) : undefined;
+  if (what !== null && (what === 'eachPlayerOption' ? chooser !== undefined : chosen === null)) {
     return asked({
       kind: 'chooseOption',
-      seat,
+      seat: chooser ?? seat,
       purpose: what,
       options: optionsFor(
         what,
         entersOptions(definition.abilities),
         entersColorExcept(definition.abilities),
         lifeTotalIsLocked(state, seat) ? 0 : getSeat(state, seat).life,
-        { state, seat },
+        { state, seat: chooser ?? seat },
       ),
       // Nothing exists yet: the question is about the token that the resolving spell or ability makes.
       source: res.object,

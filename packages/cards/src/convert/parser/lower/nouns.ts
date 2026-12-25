@@ -387,6 +387,11 @@ function lowerFilterAt(
     if (missing.length > 0) return bad(missing);
     chosen = filter.chosen === 'type' ? { chosenType: true } : { chosenColor: true };
   }
+  // CR 607.2d: "players who chose war" reads the answers to the source's "each player chooses".
+  if (filter.controllerChose !== undefined) {
+    const missing = missingFeatures(['selector:controllerChose']);
+    if (missing.length > 0) return bad(missing);
+  }
   // D-111: "with power 4 or greater", "with mana value 3 or less": the engine's comparisons.
   const compared: Partial<Record<'power' | 'toughness' | 'manaValue', NumberComparison>> = {};
   for (const key of ['power', 'toughness', 'manaValue'] as const) {
@@ -447,6 +452,7 @@ function lowerFilterAt(
   if (filter.notAttacking === true) parts.push('selector:notAttacking');
   if (filter.blocking === true) parts.push('selector:blocking');
   if (filter.blockingAttached === true) parts.push('selector:blockingAttached');
+  if (filter.blockedBySource === true) parts.push('selector:blockedBySource');
   if (filter.unblocked === true) parts.push('selector:unblocked');
   if (filter.powerLessThanSource === true) parts.push('selector:powerLessThanSource');
   // "with lesser mana value" is read only by the target of a trigger (`declareTarget`), which takes the flag off; anywhere else the comparison would be dropped.
@@ -950,6 +956,20 @@ function lowerFilterAt(
     if (anyOf !== undefined && !onlyPermanentTypes) return bad([]);
     anyOfFinal = [{ types: ['artifact'] }, { supertypes: ['legendary'] }, { subtypes: ['Saga'] }];
   }
+  // Monastery Siege (CR 601.2c, 601.2f): "that target you or a permanent you control": one of two members of a choice, on the spell a cost increase is about.
+  if (filter.castTargetsYouOrYours === true) {
+    if (inner || targetsObject !== undefined || anyOfFinal !== undefined) return bad([]);
+    const missing = missingFeatures([
+      'selector:anyOf',
+      'selector:targetsYou',
+      'selector:targetsObject',
+    ]);
+    if (missing.length > 0) return bad(missing);
+    anyOfFinal = [
+      { targetsPlayer: 'you' },
+      { targetsObject: { zone: 'battlefield', controller: 'you' } },
+    ];
+  }
   const value: ObjectFilter = {
     // A member of anyOf says what the object is, not where to look (CR 115.1, 601.2c).
     ...(filter.zone !== undefined && !inner ? { zone: filter.zone } : {}),
@@ -1000,6 +1020,7 @@ function lowerFilterAt(
     ...(filter.notAttacking === true ? { notAttacking: true as const } : {}),
     ...(filter.blocking === true ? { blocking: true as const } : {}),
     ...(filter.blockingAttached === true ? { blockingAttached: true as const } : {}),
+    ...(filter.blockedBySource === true ? { blockedBySource: true as const } : {}),
     ...(filter.unblocked === true ? { unblocked: true as const } : {}),
     ...(filter.powerLessThanSource === true ? { powerLessThanSource: true as const } : {}),
     ...(filter.manaValueBelowSourcePower === true
@@ -1170,6 +1191,7 @@ function lowerFilterAt(
     ...(filter.ownedByYou === true ? { ownedByYou: true as const } : {}),
     ...compared,
     ...chosen,
+    ...(filter.controllerChose === undefined ? {} : { controllerChose: filter.controllerChose }),
     ...(anyOfFinal === undefined ? {} : { anyOf: anyOfFinal }),
   };
   return { ok: true, value, rule };
@@ -1298,7 +1320,12 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
     ctx.owner === 'ability' &&
     // Endurance Bobblehead (CR 602.2b, 107.3c): "up to X target creatures you control, where X is the number of Bobbleheads you control as you activate this ability": in an activated
     // ability, and only with that wording (an X read as the ability resolves is not the number of targets of an activated ability, which announces its X).
-    (ctx.xIs.amount.kind === 'asActivated' ? !ctx.triggeredBody : ctx.triggeredBody);
+    (ctx.xIs.amount.kind === 'asActivated'
+      ? !ctx.triggeredBody
+      : ctx.triggeredBody ||
+        // Vile Requiem (CR 601.2c, 602.2b, 113.7a): "up to X target ..., where X is the number of verse counters on ~" in an activated ability: the number of targets is read as it is
+        // activated, before the costs are paid, so the permanent the cost sacrifices still has its counters.
+        (ctx.xIs.amount.kind === 'countersOn' && ctx.xIs.amount.of.det === 'self'));
   // CR 107.3m (Blitzball Stadium: "When this artifact enters, support X"): in the enters trigger of the permanent itself, up to as many targets as the X of the spell it came from.
   const upToEnteredX =
     noun.det === 'target' &&
@@ -1366,12 +1393,15 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
     noun.rule === 'noun.each-of-up-to-x-targets' &&
     noun.upTo === true &&
     ctx.owner === 'spell';
+  // Meteor Blast (CR 115.1, 107.3a, 601.2b-c): "each of X targets" in a spell with an X of its own is the engine's `countX` with no `min`: exactly X targets of any kind.
+  const eachOfX =
+    countX && noun.rule === 'noun.each-of-x-targets' && ctx.owner === 'spell' && ctx.xIs === null;
   if (countX) {
     if (
       // Issue 345 (Magus of the Candelabra, CR 602.2b): an activated ability announces its X before the targets too; a triggered ability has no X to announce.
       (ctx.owner !== 'spell' && (ctx.owner !== 'ability' || ctx.triggeredBody)) ||
       noun.filter.player !== undefined ||
-      (noun.filter.anyTarget === true && !eachOfUpToX) ||
+      (noun.filter.anyTarget === true && !eachOfUpToX && !eachOfX) ||
       noun.orCard !== undefined ||
       noun.minTargets !== undefined ||
       anyNumberTarget ||
@@ -1449,7 +1479,7 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         const blocked = missingFeatures(['selector:countKicks']);
         if (blocked.length > 0) return failure(noun, blocked);
       }
-      if (eachOfUpToX) {
+      if (eachOfUpToX || eachOfX) {
         const blocked = missingFeatures(['selector:countX', 'selector:countXAnyTarget']);
         if (blocked.length > 0) return failure(noun, blocked);
         // The X is read by the spell: the face announces it (`SpellText.x`).
@@ -1473,9 +1503,11 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
             ? { countKicks: true as const }
             : eachOfUpToX
               ? { countX: true as const, min: 0 }
-              : anyUpToAmount === undefined
-                ? boundsOf(noun)
-                : { upToAmount: anyUpToAmount }),
+              : eachOfX
+                ? { countX: true as const }
+                : anyUpToAmount === undefined
+                  ? boundsOf(noun)
+                  : { upToAmount: anyUpToAmount }),
         ...(differentFrom === undefined ? {} : { differentFrom }),
         ...(noun.chosenByOpponent === true ? { chosenBy: 'opponent' as const } : {}),
       };
@@ -1941,7 +1973,8 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
       if (noun.everyController === true) {
         const blocked = missingFeatures(['selector:everyController']);
         if (blocked.length > 0) return failure(noun, blocked);
-        if (!anyNumberTarget || noun.differentControllers !== true) return failure(noun, []);
+        if (noun.perOpponent !== true && (!anyNumberTarget || noun.differentControllers !== true))
+          return failure(noun, []);
       }
       let upToAmount: Amount | undefined;
       let upToMilledAmount = false;
@@ -2021,6 +2054,7 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
                   id,
                   what: { kind: 'object', filter: filter.value },
                   onePerOpponent: true,
+                  ...(noun.everyController === true ? { everyController: true as const } : {}),
                   ...(noun.perOpponentPoisonAtLeast === undefined
                     ? {}
                     : { opponentsWithPoisonAtLeast: noun.perOpponentPoisonAtLeast }),
@@ -2335,10 +2369,12 @@ export function objectRefOf(
     const types = noun.filter.types ?? [];
     if (
       !ctx.faceSubtypes.includes(needed) ||
-      types.length !== 1 ||
+      // Frenzied Fugue (CR 303.4b): "enchanted permanent" says no type, the host is whatever the Aura is attached to.
+      (types.length === 0 ? noun.det !== 'enchanted' : types.length !== 1) ||
       // Issue 128 (Mechanized Production): the host of an Aura with "Enchant artifact" may be an artifact too.
       // Teferi's Talent (CR 303.4b): the host of an Aura with "Enchant planeswalker" is a planeswalker.
-      (types[0] !== 'creature' &&
+      (types.length === 1 &&
+        types[0] !== 'creature' &&
         !((types[0] === 'artifact' || types[0] === 'planeswalker') && noun.det === 'enchanted')) ||
       (noun.filter.supertypes?.length ?? 0) > 0
     ) {
@@ -2479,6 +2515,26 @@ function selectorOf(
   ctx: LowerContext,
   options: RefOptions = {},
 ): LowerResult<ObjectSelector> {
+  // Radiance (CR 105.1, 115.1, 608.2c): the one target and each other creature sharing a color with it: the engine's `each` of the creatures, `sharingColorWith` and `plus` the target.
+  if (noun.det === 'targetAndColorSharers') {
+    const blocked = gate(noun, ['selector:each', 'selector:eachPlus', 'selector:eachSharingColor']);
+    if (blocked !== null) return blocked;
+    const target = selectorOf({ ...noun, det: 'target', plural: false }, ctx, options);
+    if (!target.ok) return target;
+    if (target.value.kind !== 'target') return failure(noun, []);
+    const filter = lowerFilterAt(noun.filter, noun, false);
+    if (!filter.ok) return filter;
+    return {
+      ok: true,
+      value: {
+        kind: 'each',
+        filter: filter.value,
+        sharingColorWith: target.value,
+        plus: target.value,
+      },
+      rule: noun.rule,
+    };
+  }
   // CR 611.2c, 608.2c (issue 128, Alandra, Sky Dreamer: "~ and Drakes you control each get +X/+X until end of turn"): the group the filter names, and the permanent itself too (the
   // engine's `plus`), selected together as the effect resolves.
   if (noun.det === 'selfAndGroup') {
@@ -2997,7 +3053,14 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
         return failure(noun, []);
       }
       const blocked = gate(noun, need === undefined ? [] : [need]);
-      return blocked ?? ok({ kind: 'eachPlayerControllingMore', filter: filter.value });
+      return (
+        blocked ??
+        ok({
+          kind: 'eachPlayerControllingMore',
+          filter: filter.value,
+          ...(noun.moreBy === undefined ? {} : { atLeast: noun.moreBy }),
+        })
+      );
     }
     case 'eachPlayerWithFewerThanMost': {
       // CR 102.1, 109.4: the players with fewer lands (or creatures) than the player with the most; the kind is the whole of the noun after "fewer" and names no controller.

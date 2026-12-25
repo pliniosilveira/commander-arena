@@ -486,6 +486,10 @@ export const EFFECT_REVEAL_UNTIL = defineRule<Clauses>({
     'reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield and the rest on the bottom of your library in a random order',
     'reveal cards from the top of your library until you reveal a nonland card. Put that card into your hand and the rest on the bottom of your library in a random order',
     'reveal cards from the top of your library until you reveal a creature card. Put that card into your hand and the rest on the bottom of your library in a random order',
+    // Foster (CR 404.1): the card goes to the hand and the rest into the graveyard.
+    'reveal cards from the top of your library until you reveal a creature card. Put that card into your hand and the rest into your graveyard',
+    // Gamekeeper (CR 404.1): the other cards revealed go to the graveyard.
+    'reveal cards from the top of your library until you reveal a creature card. Put that card onto the battlefield and put all other cards revealed this way into your graveyard',
     // Bag of Tricks (CR 706.2, 202.3): the mana value is the result of the die rolled before.
     'reveal cards from the top of your library until you reveal a creature card with mana value equal to the result. Put that card onto the battlefield and the rest on the bottom of your library in a random order',
     // Reality Scramble (CR 205.2a, 608.2h): the card types of the permanent put away before.
@@ -496,6 +500,7 @@ export const EFFECT_REVEAL_UNTIL = defineRule<Clauses>({
     'reveal cards from the top of your library until you reveal a card that shares a card type with that permanent. Put that card into your graveyard and the rest on the bottom of your library in a random order',
     'reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield tapped',
     'reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield tapped and the rest into your graveyard',
+    'reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield and put all other cards revealed this way into your hand',
     'reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield and attacking and the rest on the bottom of your library in a random order',
     'reveal cards from the top of your library until you reveal a land card. Put that card into your hand tapped and attacking and the rest on the bottom of your library in a random order',
     'reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield tapped and the rest on the bottom of your library in any order',
@@ -505,46 +510,72 @@ export const EFFECT_REVEAL_UNTIL = defineRule<Clauses>({
     'reveal cards from the top of your library until you reveal a creature card with mana value equal to the other result. Put that card onto the battlefield and the rest on the bottom of your library in a random order',
     'reveal the top card of your library',
     'reveal cards from the top of your library until you reveal a land card. Put that card into your graveyard and the rest on the bottom of your library in a random order',
+    'reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield and the rest into your graveyard',
   ],
   parse: single(
     'effect.reveal-until',
-    sequence(
-      literal('reveal cards from the top of your library until you reveal '),
-      choice(
-        quiet(family<IrNoun>('noun', { only: ['noun.library-card-mana-value-result'] })),
-        // Reality Scramble (CR 205.2a, 608.2h): "a card that shares a card type with that permanent".
-        quiet(
-          family<IrNoun>('noun', {
-            only: ['noun.library-card-shares-type-with-that-permanent'],
-          }),
+    satisfy(
+      sequence(
+        literal('reveal cards from the top of your library until you reveal '),
+        choice(
+          quiet(family<IrNoun>('noun', { only: ['noun.library-card-mana-value-result'] })),
+          // Reality Scramble (CR 205.2a, 608.2h): "a card that shares a card type with that permanent".
+          quiet(
+            family<IrNoun>('noun', {
+              only: ['noun.library-card-shares-type-with-that-permanent'],
+            }),
+          ),
+          family<IrNoun>('noun', { only: ['noun.library-card'] }),
         ),
-        family<IrNoun>('noun', { only: ['noun.library-card'] }),
-      ),
-      literal('. put that card '),
-      spanned(
-        choice<{ zone: 'battlefield' | 'hand'; tapped: boolean; attacking?: true }>(
-          // CR 508.4 (Fireflux Squad): "tapped and attacking": it joins the combat of the attack the trigger is about, never declared.
-          map(literal('onto the battlefield tapped and attacking'), () => ({
-            zone: 'battlefield' as const,
-            tapped: true,
-            attacking: true as const,
-          })),
-          map(literal('onto the battlefield tapped'), () => ({
-            zone: 'battlefield' as const,
-            tapped: true,
-          })),
-          map(literal('onto the battlefield'), () => ({
-            zone: 'battlefield' as const,
-            tapped: false,
-          })),
-          map(literal('into your hand'), () => ({ zone: 'hand' as const, tapped: false })),
+        literal('. put that card '),
+        spanned(
+          choice<{ zone: 'battlefield' | 'hand'; tapped: boolean; attacking?: true }>(
+            // CR 508.4 (Fireflux Squad): "tapped and attacking": it joins the combat of the attack the trigger is about, never declared.
+            map(literal('onto the battlefield tapped and attacking'), () => ({
+              zone: 'battlefield' as const,
+              tapped: true,
+              attacking: true as const,
+            })),
+            map(literal('onto the battlefield tapped'), () => ({
+              zone: 'battlefield' as const,
+              tapped: true,
+            })),
+            map(literal('onto the battlefield'), () => ({
+              zone: 'battlefield' as const,
+              tapped: false,
+            })),
+            map(literal('into your hand'), () => ({ zone: 'hand' as const, tapped: false })),
+          ),
+        ),
+        choice<boolean | 'hand'>(
+          map(
+            literal(' and the rest on the bottom of your library in a random order'),
+            () => false,
+          ),
+          // Gamekeeper (CR 404.1): every other card revealed goes to the graveyard.
+          map(
+            literal(' and put all other cards revealed this way into your graveyard'),
+            () => true,
+          ),
+          // Foster: "and the rest into your graveyard", said of the card put into the hand.
+          map(literal(' and the rest into your graveyard'), () => 'hand' as const),
         ),
       ),
-      literal(' and the rest on the bottom of your library in a random order'),
+      ([, , , where, toGraveyard]) => toGraveyard !== 'hand' || where.value.zone === 'hand',
     ),
-    ([, card, , where]) => ({
+    ([, card, , where, toGraveyard]) => ({
       verb: 'revealUntil',
       args: {
+        ...(toGraveyard !== false
+          ? {
+              rest: {
+                kind: 'flag' as const,
+                value: true,
+                span: where.span,
+                rule: 'effect.reveal-until',
+              },
+            }
+          : {}),
         card: { ...card, upTo: false, plural: false },
         to: zoneArg(
           'effect.reveal-until',
@@ -954,6 +985,11 @@ export const EFFECT_FOR_EACH_CREATE = defineRule<Clauses>({
       /for each [a-z]+ you control, create a token that['’]s a copy of it(?:\.|$)/iu,
     )(ctx, pos);
     if (itself.ok) return fail(ctx, pos);
+    // Kindred Charge: "for each creature you control of the chosen type, create a token that's a copy of that creature" is `effect.copy-each-creature-of-chosen-type`'s.
+    const chosenType = pattern(
+      /for each creature you control of the chosen type, create a token that['’]s a copy of that creature/iu,
+    )(ctx, pos);
+    if (chosenType.ok) return fail(ctx, pos);
     const r = sequence(
       // Quiet: "For each 1 damage prevented this way, create ..." stops where the older rules stop (at "For each").
       quiet(family<IrAmount>('amount', { only: FOR_EACH_AMOUNTS })),

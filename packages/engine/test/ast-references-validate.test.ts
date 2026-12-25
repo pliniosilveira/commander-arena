@@ -115,6 +115,7 @@ describe('amounts that read an object', () => {
       'lifeTotalOf',
       // CR 119.7: the difference between two players' life totals (Profane Transfusion).
       'lifeTotalDifference',
+      'greatestLifeTotal',
       'cardsInLibraryOf',
       'damageDealtToThisTurn',
       'greatestCountOfAnOpponent',
@@ -124,7 +125,9 @@ describe('amounts that read an object', () => {
       // CR 613.4c: "the greatest power among creature cards in your graveyard" (a static ability's +X/+0).
       'greatestPowerAmong',
       'linkedExilePower',
+      'linkedExileCreaturePt',
       'linkedExileManaValue',
+      'linkedExileNameCount',
       // CR 202.3, 613.4c: "the greatest mana value among artifacts you control" (a static ability's +X/+0).
       'greatestManaValueAmong',
       'countersAmong',
@@ -210,6 +213,7 @@ describe('amounts that read an object', () => {
       'greatestDamageThisTurn',
       'creaturesAttackedThisTurn',
       'creaturesDealtCombatDamageThisTurn',
+      'opponentsCombatDamagedThisTurn',
       'opponentsAttackedThisTurn',
       // CR 107.14 (Blaster Hulk): the energy paid or lost this turn.
       'energyPaidOrLostThisTurn',

@@ -37,6 +37,7 @@ import { ATTACKS_YOU_OR_WALKERS_TRIGGER_RULES } from './attacks-you-or-walkers';
 import { AVENGERS_TRIGGERS_TRIGGER_RULES } from './avengers-triggers';
 import { BLOCKED_BY_TRIGGER_RULES, BLOCKS_OR_BLOCKED_BY_TRIGGER_RULES } from './blocked-by';
 import { BRAINSTEALER_G9_TRIGGER_RULES } from './brainstealer-g9';
+import { CAST_ABOVE_EXPERIENCE_TRIGGER_RULES } from './cast-above-experience';
 import { CAST_AND_DRAW_TRIGGER_RULES } from './cast-and-draw';
 import { CAST_DURING_TURN_TRIGGER_RULES } from './cast-during-turn';
 import { CAST_WHILE_TRIGGER_RULES } from './cast-while';
@@ -56,6 +57,7 @@ import { DEALS_DAMAGE_TRIGGER_RULES } from './deals-damage';
 import { DEALT_DAMAGE_BY_DIES_TRIGGER_RULES } from './dealt-damage-by-dies';
 import { DEATH_TOLL_B_TRIGGER_RULES } from './death-toll-b';
 import { DEATH_TOLL_D_TRIGGER_RULES } from './death-toll-d';
+import { DESTROYED_BY_TRIGGER_RULES } from './destroyed-by';
 import { DINOSAUR_TRIGGER_RULES } from './dinosaurs';
 import { DRAGON_TRIGGER_RULES } from './dragons';
 import { EDHREC_TRIGGER_RULES } from './edhrec';
@@ -108,6 +110,7 @@ import { PARTY_TIME_LIBRARY_TRIGGER_RULES } from './party-time-library';
 import { PLAYER_ATTACKS_TRIGGER_RULES } from './player-attacks';
 import { PLAYER_DEALT_DAMAGE_TRIGGER_RULES } from './player-dealt-damage';
 import { PLURAL_SELF_TAP_TRIGGER_RULES } from './plural-self-tap';
+import { POWER_HUNGRY_TRIGGER_RULES } from './power-hungry';
 import { PRISMARI_G1_TRIGGER_RULES } from './prismari-g1';
 import { PUT_WITH_TRIGGER_RULES } from './put-with';
 import { QUANDRIX_E_TRIGGER_RULES } from './quandrix-e';
@@ -141,6 +144,7 @@ import { UNBOUND_I_TRIGGER_RULES } from './unbound-i';
 import { VIRTUE_AURA_TRIGGER_RULES } from './virtue-auras';
 import { VOTING_TRIGGER_RULES } from './voting';
 import { VRASKA_TRIGGER_RULES } from './vraska';
+import { WHILE_IN_GRAVEYARD_TRIGGER_RULES } from './while-in-graveyard';
 import { YOU_OR_PERMANENT_TARGETED_TRIGGER_RULES } from './you-or-permanent-targeted';
 
 type EventName =
@@ -451,6 +455,45 @@ export const TRIGGER_PERMANENT_PUT_INTO_GRAVEYARD = defineRule<IrTrigger>({
   },
 });
 
+/**
+ * `trigger.permanent-put-into-opponents-graveyard`: "a permanent is put into an opponent's graveyard" (Patron of the Nezumi; CR 700.4, 404.1, 603.10a): any permanent, a token
+ * included, that dies and is owned by another player than the controller of the ability. A card put there from another zone is not a permanent and does not count.
+ */
+export const TRIGGER_PERMANENT_PUT_INTO_OPPONENTS_GRAVEYARD = defineRule<IrTrigger>({
+  id: 'trigger.permanent-put-into-opponents-graveyard',
+  family: 'trigger',
+  leading: ['a'],
+  cites: [
+    'CR 700.4 (General)',
+    'CR 404.1 (Graveyard)',
+    'CR 603.10a (Handling Triggered Abilities)',
+  ],
+  examples: ["a permanent is put into an opponent's graveyard"],
+  rejects: [
+    "a card is put into an opponent's graveyard",
+    "a permanent is put into an opponent's graveyard from anywhere",
+    'a permanent is put into a graveyard',
+    'a permanent is put into your graveyard',
+    "a creature is put into an opponent's graveyard",
+    "permanents are put into an opponent's graveyard",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/a permanent is put into an opponent['’]s graveyard(?![\p{L}\p{N}]| from)/iu)(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const rule = 'trigger.permanent-put-into-opponents-graveyard';
+    const subject = makeNoun(rule, span, 'a', { raw: 'permanent' });
+    return {
+      ok: true,
+      value: { ...trigger(rule, span, 'dies', { subject }), by: 'opponent' },
+      pos: r.pos,
+    };
+  },
+});
+
 /** `trigger.dies`: "~ dies", "a creature you control dies" (CR 700.4, 603.6c, 603.10a). */
 export const TRIGGER_DIES = singleEvent('trigger.dies', 'dies', {
   cites: [
@@ -523,6 +566,8 @@ export const TRIGGER_ATTACKS_YOU = defineRule<IrTrigger>({
     'a nontoken creature attacks you',
     'a creature attacks one of your opponents',
     'a creature attacks one of your opponents or a planeswalker an opponent controls',
+    // Kaalia of the Vast (CR 508.1b): the same as "one of your opponents", a player and not a planeswalker.
+    '~ attacks an opponent',
     '~ attacks a player',
     'a creature you control attacks a player',
     // Namor: the player attacked has more life than you.
@@ -532,6 +577,8 @@ export const TRIGGER_ATTACKS_YOU = defineRule<IrTrigger>({
   ],
   rejects: [
     '~ attacks a player and',
+    '~ attacks an opponent with the most life',
+    '~ attacks an opponent or a planeswalker they control',
     '~ attacks a players',
     '~ attacks a player or',
     'a creature attacks one of your opponent',
@@ -587,6 +634,11 @@ export const TRIGGER_ATTACKS_YOU = defineRule<IrTrigger>({
         // CR 508.1b, 508.6, 603.2 (Calculating Lich): a creature declared as attacking one of the controller's opponents as a player.
         map(
           pattern(/ attacks one of your opponents(?![\p{L}\p{N}'’]| (?:and|or)(?![\p{L}\p{N}]))/iu),
+          () => 'opponent' as const,
+        ),
+        // Kaalia of the Vast (CR 508.1b): "attacks an opponent"; a rider ("with the most life") is not read.
+        map(
+          pattern(/ attacks an opponent(?![\p{L}\p{N}'’]| (?:and|or|who|with)(?![\p{L}\p{N}]))/iu),
           () => 'opponent' as const,
         ),
       ),
@@ -1246,6 +1298,42 @@ export const TRIGGER_ENTERS_FROM_YOUR_HAND = defineRule<IrTrigger>({
 });
 
 /**
+ * `trigger.enters-attached`: "~ enters attached to a creature" (Infinite Reflection; CR 303.4, 603.6a): the permanent itself, and only as it enters attached to a creature, which
+ * "that creature" then names (the engine's `attachedToCreature`). Not read: another permanent, "attached to a permanent" or to a player.
+ */
+export const TRIGGER_ENTERS_ATTACHED = defineRule<IrTrigger>({
+  id: 'trigger.enters-attached',
+  family: 'trigger',
+  leading: ['~'],
+  cites: ['CR 603.6a (Handling Triggered Abilities)', 'CR 303.4 (Auras)'],
+  examples: ['~ enters attached to a creature'],
+  rejects: [
+    '~ enters attached to a permanent',
+    '~ enters attached to a player',
+    '~ enters attached to a creature you control',
+    'another Aura enters attached to a creature',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /~ enters(?: the battlefield)? attached to a creature(?![\p{L}\p{N}])(?! \p{L})/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const id = 'trigger.enters-attached';
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: {
+        ...trigger(id, span, 'enters', {
+          subject: makeNoun(id, { start: pos, end: pos + 1 }, 'self', { raw: '~' }),
+        }),
+        attachedToCreature: true,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `trigger.enters-from-graveyard`: "~ or another permanent enters from a graveyard" (issue 102, River Kelpie; CR 603.6a, 603.2c, 400.7), "~ or another creature enters from your graveyard"
  * (Flayer of the Hatebound; CR 404.1: a graveyard is its owner's): one ability that triggers for the permanent itself and for any other permanent (or creature) that came onto the
  * battlefield from a graveyard (the zone it moved from; a token or a spell cast from a graveyard is not that). As for `trigger.or-subjects`, each subject is an engine ability of its
@@ -1460,6 +1548,9 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
     'enchanted player casts a noncreature spell',
     'enchanted player casts a spell',
     'you cast a creature spell',
+    // Edgar Markov (CR 601.2i, 603.2): "another" leaves out the object of the ability.
+    'you cast another Vampire spell',
+    'you cast another creature spell',
     'you cast a noncreature spell',
     'you cast an instant or sorcery spell',
     'you cast an artifact spell',
@@ -1543,6 +1634,11 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
     "you cast a spell you don't own or",
     "you cast a spell you don't owns",
     'you cast your commander spell',
+    'an opponent casts another Vampire spell',
+    'a player casts another spell',
+    'you cast another spell that targets a creature',
+    'you cast another creature spell or a Dragon spell',
+    'you cast another commander spell',
     'you cast your commanders',
     'you cast commander',
     'an opponent casts your commander',
@@ -1643,8 +1739,12 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
       ),
       choice(
         // The Defiler cycle (CR 110.4b): "a blue permanent spell".
+        // Edgar Markov (CR 601.2i): "another Vampire spell", a spell other than the object of this ability; the leading word says so below.
         spanned(
-          sequence(pattern(/an? /i), map(spellPhrase(false, { permanentWord: true }), withoutZone)),
+          sequence(
+            pattern(/(?:another|an?) /i),
+            map(spellPhrase(false, { permanentWord: true }), withoutZone),
+          ),
         ),
         COMMANDER_SPELL,
         MODAL_SPELL,
@@ -1679,10 +1779,16 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
     )(ctx, pos);
     if (!r.ok) return r;
     const [actor, spell, below, unowned, colored, shares, aimed, alternative, otherKind] = r.value;
+    // "another <kind> spell" is read for the controller's own spells, with one plain kind of spell.
+    const another = spell.value[0][0].trim().toLowerCase() === 'another';
+    if (another && (actor.det !== 'you' || aimed !== null || alternative !== null)) {
+      return fail(ctx, pos);
+    }
     if (otherKind !== null) {
       // Two plain descriptions only: no other words after either, no choice of its own in either (the engine's disjunction is one level).
       const first = spell.value[1];
       if (
+        another ||
         below !== null ||
         unowned !== null ||
         colored !== null ||
@@ -1788,7 +1894,7 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
     } else {
       filter = { ...base, targets: aimedFilter(aimed) };
     }
-    const subject = makeNoun('trigger.cast', spell.span, 'a', filter);
+    const subject = makeNoun('trigger.cast', spell.span, 'a', filter, another);
     return {
       ok: true,
       value: trigger('trigger.cast', { start: pos, end: r.pos }, 'cast', { subject, actor }),
@@ -2461,6 +2567,7 @@ export const TRIGGER_RULES = [
   ...CLASS_TRIGGER_RULES,
   TRIGGER_ENTERS_FROM_GRAVEYARD,
   TRIGGER_ENTERS_FROM_YOUR_HAND,
+  TRIGGER_ENTERS_ATTACHED,
   // Gorgon Recluse: "~ blocks or becomes blocked by a nonblack creature" starts like `trigger.or`, which stops before the rest.
   ...BLOCKS_OR_BLOCKED_BY_TRIGGER_RULES,
   TRIGGER_OR,
@@ -2472,7 +2579,10 @@ export const TRIGGER_RULES = [
   ...ATTACHED_OR_ANOTHER_TRIGGER_RULES,
   TRIGGER_SELF_DIES_OR_ANOTHER,
   TRIGGER_BECOMES_TARGET,
+  // Boneyard Scourge: "a Dragon you control dies while this card is in your graveyard", of which `trigger.dies` is a prefix.
+  ...WHILE_IN_GRAVEYARD_TRIGGER_RULES,
   // Azula deck (issue 597): "you cast a spell while ~ is attacking", of which "you cast a spell" is a prefix.
+  ...CAST_ABOVE_EXPERIENCE_TRIGGER_RULES,
   ...CAST_WHILE_TRIGGER_RULES,
   TRIGGER_CAST,
   TRIGGER_LANDFALL,
@@ -2554,7 +2664,10 @@ export const TRIGGER_RULES = [
   ...DAMAGE_BATCH_SUBTYPES_TRIGGER_RULES,
   TRIGGER_ENTERS,
   TRIGGER_PERMANENT_PUT_INTO_GRAVEYARD,
+  TRIGGER_PERMANENT_PUT_INTO_OPPONENTS_GRAVEYARD,
   TRIGGER_DIES,
+  // Karmic Justice (CR 701.8a): destruction by a spell or ability.
+  ...DESTROYED_BY_TRIGGER_RULES,
   // Before the plain event: "attacks" is a prefix of "attacks alone" and of "attacks you or a planeswalker you control"
   // (stage P29), and the first rule that reads a prefix wins.
   TRIGGER_ATTACKS_YOU,
@@ -2617,6 +2730,7 @@ export const TRIGGER_RULES = [
   ...HYLDA_G1_TRIGGER_RULES,
   // Galadriel deck, group 1 (issue 43): "you scry or surveil", "you surveil".
   ...GALADRIEL_G1_TRIGGER_RULES,
+  ...POWER_HUNGRY_TRIGGER_RULES,
   // Galadriel deck, group 3 (issue 43): "you roll a die's highest natural result".
   ...GALADRIEL_G3_TRIGGER_RULES,
   // Mr. House: "you roll a 4 or higher".

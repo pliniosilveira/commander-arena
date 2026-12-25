@@ -11,10 +11,11 @@ import { CREATURE_TYPES } from '../data/creature-types';
 import type { ObjectId, SeatId } from '../ids';
 import { definitionOf, getObject, getSeat, opponentsOf, zoneList } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
-import { grantedBlitzOf, grantedEnergyOf, grantedEvokeOf } from './alt-cost-grant';
+import { grantedBlitzOf, grantedEnergyOf, grantedEvokeOf, grantedManaOf } from './alt-cost-grant';
 import {
   alternativeOf,
   flashbackCostOf,
+  graveyardCostOf,
   hasAftermath,
   hasGift,
   hasModeCosts,
@@ -40,7 +41,7 @@ import { sameCreatureType } from './chosen';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { derive } from './derive';
-import { libraryCastSources, onceCastSources } from './derive-statics';
+import { altCostGrantSources, libraryCastSources, onceCastSources } from './derive-statics';
 import { emergeCandidates, emergeOf } from './emerge';
 import { escapeOf, grantedEscapeOf } from './escape-grant';
 import { exiledByYouPermitted } from './exiled-by';
@@ -375,6 +376,31 @@ export function mayPlayFromGraveyard(
   );
 }
 
+/** Whether an effect ("you may play lands and cast spells from your graveyard", `mayCastSpells.lands`) lets `seat` play the card of their graveyard `obj` as a land (CR 305.1). */
+export function mayPlayLandByGraveyardEffect(
+  state: GameState,
+  seat: SeatId,
+  obj: GameObject,
+): boolean {
+  return (
+    obj.zone === 'graveyard' &&
+    state.continuousEffects.some(
+      (e) =>
+        e.change.kind === 'castPermission' &&
+        e.change.lands === true &&
+        grantsCast(state, e, seat, obj),
+    )
+  );
+}
+
+/**
+ * Whether such an effect covers `obj`: "cast spells" covers every face of the card that can be cast (CR 709.3, 712.11b, 715.3) and any alternative cost it has
+ * (CR 118.9).
+ */
+function wholeCardGranted(state: GameState, seat: SeatId, obj: GameObject): boolean {
+  return obj.owner === seat && mayPlayLandByGraveyardEffect(state, seat, obj);
+}
+
 export function canPlayLand(state: GameState, seat: SeatId, obj: GameObject, face = 0): boolean {
   if (obj.card === null) return false;
   // D-151: a land card in exile an effect lets the player play ("You may play that card this turn").
@@ -383,6 +409,7 @@ export function canPlayLand(state: GameState, seat: SeatId, obj: GameObject, fac
   const fromGraveyard =
     obj.zone === 'graveyard' &&
     (mayPlayFromGraveyard(state, seat, obj, true) ||
+      mayPlayLandByGraveyardEffect(state, seat, obj) ||
       graveyardPlayPermission(state, seat, obj, true) !== null);
   // CR 305.1, 401.5: the top card of the library, when a permanent lets its controller play lands from there ("You may play lands from the top of your library").
   const fromLibrary = libraryLandPermission(state, seat, obj);
@@ -801,6 +828,20 @@ export function castZone(
       ? 'graveyard'
       : null;
   }
+  // CR 118.9, 601.2b: with "you may play lands and cast spells from your graveyard", the alternative cost the card has is paid as it would be from the hand (overload, evoke, its own "without paying").
+  if (
+    obj.zone === 'graveyard' &&
+    alternative !== undefined &&
+    obj.card !== null &&
+    alternative !== 'energyGrant' &&
+    alternative !== 'manaGrant' &&
+    definitionOf(state, obj.card).faces[faceIndex]?.alternativeCosts?.some(
+      (a) => a.kind === alternative,
+    ) === true &&
+    wholeCardGranted(state, seat, obj)
+  ) {
+    return 'graveyard';
+  }
   // The other alternatives are never cast from a graveyard (D-121); an Adventure card is cast from exile.
   if (obj.zone === 'exile' && obj.onAdventure === true) return faceIndex === 0 ? 'exile' : null;
   // CR 113.6b (D-133): "You may cast this card from your graveyard [as long as ...]": the card's own static ability.
@@ -815,8 +856,11 @@ export function castZone(
     }
     // D-232: or a permanent's "Once during each of your turns, you may cast an artifact spell from your graveyard".
     // CR 118.9, 601.2b: an alternative cost a permanent gives to the spells its controller casts (`grantEnergyAlternative`, Rooftop Storm's {0}) applies to a spell cast with that permission too.
-    return (alternative === undefined || alternative === 'energyGrant') &&
-      faceIndex === 0 &&
+    // Fist of Suns (CR 118.9a): not with a permission whose own cost is an alternative cost ("cast this card from your graveyard by paying ...").
+    return (alternative === undefined ||
+      alternative === 'energyGrant' ||
+      (alternative === 'manaGrant' && graveyardCostOf(faceOf(state, obj)) === null)) &&
+      (faceIndex === 0 || wholeCardGranted(state, seat, obj)) &&
       (mayCastFromGraveyard(state, seat, obj) ||
         graveyardPlayPermission(state, seat, obj, false) !== null)
       ? 'graveyard'
@@ -828,7 +872,7 @@ export function castZone(
     if (alternative === 'free' || alternative === 'lifeForMana') {
       return onceCastUse(state, seat, obj, faceIndex, alternative) !== null ? 'library' : null;
     }
-    return alternative === undefined &&
+    return (alternative === undefined || alternative === 'manaGrant') &&
       faceIndex === 0 &&
       libraryCastPermission(state, seat, obj) !== null
       ? 'library'
@@ -851,10 +895,13 @@ export function castZone(
       return mayPlayFromExile(state, seat, obj, false, false, true) ? 'exile' : null;
     }
     // Tlincalli Hunter: the alternative cost a permanent gives for spells cast from exile is paid instead of the mana cost of a card the player may cast from exile.
-    return (alternative === undefined || alternative === 'energyGrant') &&
+    return (alternative === undefined ||
+      alternative === 'energyGrant' ||
+      alternative === 'manaGrant') &&
       (mayPlayFromExile(state, seat, obj, false, false, false, faceIndex) ||
         // CR 113.6b (Squee, the Immortal): the card's own permission to be cast from exile.
-        (alternative === undefined && mayCastFromExileByOwnAbility(state, seat, obj)))
+        ((alternative === undefined || alternative === 'manaGrant') &&
+          mayCastFromExileByOwnAbility(state, seat, obj)))
       ? 'exile'
       : null;
   }
@@ -1138,6 +1185,13 @@ export function canCast(
   if (
     alternative === 'energyGrant' &&
     grantedEnergyOf(state, seat, castAs(obj, seat, face, alternative), obj.zone) === null
+  ) {
+    return false;
+  }
+  // CR 118.9 (Fist of Suns): only while a permanent of the caster gives it for this spell.
+  if (
+    alternative === 'manaGrant' &&
+    grantedManaOf(state, seat, castAs(obj, seat, face, alternative), obj.zone) === null
   ) {
     return false;
   }
@@ -1536,6 +1590,12 @@ export function alternativeCastObjects(
     ...zoneList(state, 'hand', seat),
     ...zoneList(state, 'command', seat),
     ...onAdventure,
+    // CR 118.9: the cards of the graveyard an effect lets the seat cast for their alternative costs.
+    ...(kind === 'lifeForMana' || kind === 'energyGrant' || kind === 'manaGrant'
+      ? []
+      : zoneList(state, 'graveyard', seat).filter((id) =>
+          wholeCardGranted(state, seat, getObject(state, id)),
+        )),
     // CR 118.9 (Eye of Duskmantle): the cards of the graveyard a permanent lets the seat cast for life.
     ...(kind === 'lifeForMana'
       ? zoneList(state, 'graveyard', seat).filter(
@@ -1580,6 +1640,19 @@ export function alternativeCastObjects(
       : []),
     // CR 118.9, 601.2a: the cards in the graveyard a permission lets the seat cast, for an alternative cost a permanent gives to the spells it casts.
     ...(kind === 'energyGrant' ? getSeat(state, seat).graveyard : []),
+    // Fist of Suns ("spells you cast"): the cards in exile, the graveyard and on top of the library that the seat may cast.
+    ...(kind === 'manaGrant' && altCostGrantSources(state).length > 0
+      ? [
+          ...state.exile.filter(
+            (id) =>
+              !onAdventure.includes(id) &&
+              (mayPlayFromExile(state, seat, getObject(state, id)) ||
+                mayCastFromExileByOwnAbility(state, seat, getObject(state, id))),
+          ),
+          ...getSeat(state, seat).graveyard,
+          ...getSeat(state, seat).library.slice(0, 1),
+        ]
+      : []),
   ];
   return faceOptions(state, candidates, (obj, face) => canCast(state, seat, obj, kind, face));
 }
@@ -1658,6 +1731,7 @@ export function playableLands(state: GameState, seat: SeatId): FaceOption[] {
   const fromGraveyard = zoneList(state, 'graveyard', seat).filter(
     (id) =>
       mayPlayFromGraveyard(state, seat, getObject(state, id)) ||
+      mayPlayLandByGraveyardEffect(state, seat, getObject(state, id)) ||
       graveyardPlayPermission(state, seat, getObject(state, id), true) !== null,
   );
   // CR 404.1 (Coram): a land put into the graveyard of another player from a library this turn.

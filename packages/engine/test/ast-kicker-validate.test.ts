@@ -135,7 +135,7 @@ describe('kicker', () => {
 
   test('other costs, X, an empty cost and a zero life cost are not', () => {
     expect(structure(spell([kicker({ kind: 'tap' })], kickedGain))).toEqual([
-      'a kicker cost may be mana, life or a sacrifice only',
+      'a kicker cost may be mana, life, a sacrifice or a tap of permanents only',
     ]);
     expect(structure(spell([kicker(mana('X'))], kickedGain))).toEqual([
       'X in a kicker cost is not supported',
@@ -465,5 +465,46 @@ describe('flashback', () => {
     expect(messages(two)).toEqual([
       'more than one flashback ability is not implemented by the engine yet',
     ]);
+  });
+});
+
+describe('a kicker that taps and an additional cost of X graveyard cards', () => {
+  const tap: Cost = { kind: 'tapPermanents', filter: { subtypes: ['Vampire'] }, count: 1 };
+  const draw: SpellText = { effect: gain(1) };
+
+  test('a kicker may tap permanents (CR 702.33a, 118.3); no other keyword cost gains it', () => {
+    expect(messages(spell([kicker(tap)], draw))).toEqual([]);
+    expect(messages(spell([flashback(mana('2'))], draw))).toEqual([]);
+  });
+
+  test('a tap of X permanents is not a kicker cost', () => {
+    const x = { ...tap, count: 0, countX: true } as Cost;
+    expect(messages(spell([kicker(x)], draw))).toContain(
+      'a kicker cost taps a fixed number of permanents, at least one',
+    );
+  });
+
+  test('a kicker tap beside another tap cost of the spell is not run', () => {
+    const card = spell([kicker(tap)], draw);
+    const face = card.faces[0] as CardDefinition['faces'][number];
+    const both = { ...card, faces: [{ ...face, additionalCosts: [tap] }] };
+    expect(messages(both)).toContain(
+      'a kicker that taps beside another tap cost of the spell is not implemented yet',
+    );
+  });
+
+  test('X graveyard cards are any cards (CR 107.3a, 601.2b)', () => {
+    const card = spell([], { effect: gain(1), x: true });
+    const face = card.faces[0] as CardDefinition['faces'][number];
+    const withCost = (cost: Cost) => ({
+      ...card,
+      faces: [{ ...face, additionalCosts: [cost] }],
+    });
+    const any: Cost = { kind: 'exileFromGraveyard', filter: {}, count: 1, countX: true };
+    expect(messages(withCost(any))).toEqual([]);
+    const creatures: Cost = { ...any, filter: { types: ['creature'] } } as Cost;
+    expect(messages(withCost(creatures))).toContain(
+      'an additional cost exiles X graveyard cards of any kind',
+    );
   });
 });

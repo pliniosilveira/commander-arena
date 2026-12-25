@@ -239,7 +239,7 @@ export function runPaidReflexive(
   effect: Extract<Effect, { kind: 'payAnyAmount' }>,
 ): StepOutcome {
   const paid = effect.paid ?? 0;
-  if (paid <= 0) return done(state);
+  if (paid < 0 || (paid === 0 && effect.zeroPays !== true)) return done(state);
   if (effect.ifPaid !== undefined) {
     // CR 608.2c, 107.3f (D-257): "If you do, draw X cards": the next instruction of this resolution, with X the number paid, which the resolving ability
     // now has (the same place the X announced for a spell or an activated ability is read from).
@@ -389,6 +389,7 @@ export function runMayCastSpells(
       ...(graveyardOf === undefined ? {} : { graveyardOf }),
       ...(effect.anyManaColor === true ? { anyManaColor: true as const } : {}),
       ...(effect.once === true ? { once: true as const } : {}),
+      ...(effect.lands === true ? { lands: true as const } : {}),
     },
   };
   return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, created] });

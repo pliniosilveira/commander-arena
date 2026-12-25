@@ -53,6 +53,7 @@ import { mutateTargetOf } from './mutate-target';
 import { paradigmCard, paradigms, paradigmTrigger } from './paradigm';
 import { runPayAmount } from './pay-amount';
 import type { ManualTap } from './pay-manual';
+import { runPayTogether } from './pay-together';
 import {
   acceptUnless,
   blightUnless,
@@ -363,25 +364,27 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
     const out =
       head.kind === 'counterUnlessPays' || head.kind === 'unlessPays'
         ? runCounterUnlessPays(state, res, head)
-        : head.kind === 'payAmount'
-          ? runPayAmount(state, res, head) // D-151: "pay any amount of {R}" asks the mana engine, which this module may import
-          : head.kind === 'cascade'
-            ? runCascade(state, res, head)
-            : head.kind === 'castExiled'
-              ? runCastExiled(state, res, head)
-              : head.kind === 'copySpell'
-                ? runCopySpell(state, res, head)
-                : head.kind === 'changeTarget'
-                  ? runChangeTarget(state, res, head)
-                  : head.kind === 'chooseNewTargets'
-                    ? runChooseNewTargets(state, res, head)
-                    : head.kind === 'castFree'
-                      ? runCastFree(state, res, head)
-                      : head.kind === 'castCard'
-                        ? runCastCard(state, res, head)
-                        : head.kind === 'chooseStandIn'
-                          ? runChooseStandIn(state, res, head)
-                          : runInstruction(state, res, head, res.legalTargets);
+        : head.kind === 'payTogether'
+          ? runPayTogether(state, res, head)
+          : head.kind === 'payAmount'
+            ? runPayAmount(state, res, head) // D-151: "pay any amount of {R}" asks the mana engine, which this module may import
+            : head.kind === 'cascade'
+              ? runCascade(state, res, head)
+              : head.kind === 'castExiled'
+                ? runCastExiled(state, res, head)
+                : head.kind === 'copySpell'
+                  ? runCopySpell(state, res, head)
+                  : head.kind === 'changeTarget'
+                    ? runChangeTarget(state, res, head)
+                    : head.kind === 'chooseNewTargets'
+                      ? runChooseNewTargets(state, res, head)
+                      : head.kind === 'castFree'
+                        ? runCastFree(state, res, head)
+                        : head.kind === 'castCard'
+                          ? runCastCard(state, res, head)
+                          : head.kind === 'chooseStandIn'
+                            ? runChooseStandIn(state, res, head)
+                            : runInstruction(state, res, head, res.legalTargets);
     if (out.needs) {
       // CR 800.4g: a choice asked of a player who has left the game is made by another player, whom the controller chooses first (rules/stand-in.ts).
       const handed = handOn(state, res, out.needs);
@@ -411,6 +414,7 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
           ? {}
           : { revealedCards: [...(res.revealedCards ?? []), ...out.revealedCards] }),
         ...(out.createdTokens === undefined ? {} : { createdTokens: out.createdTokens }),
+        ...(out.definedX === undefined ? {} : { definedX: out.definedX }),
         // D-177: the permanents sacrificed, for "that creature's power" in the same resolution and in a reflexive ability.
         ...(out.sacrificed === undefined
           ? {}
@@ -661,6 +665,10 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                   out.thisWay.destroyedCreaturesBy,
                 ),
                 ...mergeLandsBy(res.thisWay?.destroyedLandsBy, out.thisWay.destroyedLandsBy),
+                ...mergeSacrificedLandsBy(
+                  res.thisWay?.sacrificedLandsBy,
+                  out.thisWay.sacrificedLandsBy,
+                ),
                 discardedBy: [
                   ...new Set([
                     ...(res.thisWay?.discardedBy ?? []),
@@ -959,6 +967,15 @@ function mergeLandsBy(
   return merged === undefined ? {} : { destroyedLandsBy: merged };
 }
 
+/** The lands sacrificed by seat of two `thisWay` tallies, added; nothing when neither has any. */
+function mergeSacrificedLandsBy(
+  a: Readonly<Record<number, number>> | undefined,
+  b: Readonly<Record<number, number>> | undefined,
+): { readonly sacrificedLandsBy?: Readonly<Record<number, number>> } {
+  const merged = mergeCreaturesBy(a, b).destroyedCreaturesBy;
+  return merged === undefined ? {} : { sacrificedLandsBy: merged };
+}
+
 /** The creatures by seat of two `thisWay` tallies, added (Deadly Tempest); nothing when neither has any. */
 function mergeCreaturesBy(
   a: Readonly<Record<number, number>> | undefined,
@@ -1155,7 +1172,8 @@ function finish(
         });
       }
       if (omen) {
-        const shuffled = shuffleLibrary(next, obj.owner);
+        // The spell shuffles its owner's library: its controller caused it (CR 112.2).
+        const shuffled = shuffleLibrary(next, obj.owner, [], controllerOf(next, obj));
         next = shuffled.state;
         events.push(...shuffled.events);
       }
@@ -1463,6 +1481,7 @@ export function answerResolutionCards(
       head.kind !== 'lookSplit' &&
       head.kind !== 'pileSeparate' &&
       head.kind !== 'creaturePiles' &&
+      head.kind !== 'permanentPiles' &&
       head.kind !== 'opponentChoosesCard' &&
       head.kind !== 'opponentsChoose' &&
       head.kind !== 'handCards' &&
@@ -1491,7 +1510,10 @@ export function answerResolutionPayAmount(state: GameState, amount: number): Res
   const head = res?.queue[0];
   if (
     !res ||
-    (head?.kind !== 'payAmount' && head?.kind !== 'drawUpTo' && head?.kind !== 'chooseNumber')
+    (head?.kind !== 'payAmount' &&
+      head?.kind !== 'payTogether' &&
+      head?.kind !== 'drawUpTo' &&
+      head?.kind !== 'chooseNumber')
   )
     return null;
   const updated: Instruction = { ...head, amount };
@@ -1718,7 +1740,11 @@ export function answerResolutionEntersChosen(
           },
         ];
   // A token that is about to be created (nothing exists to point at): the instruction keeps the answer.
-  if (head?.kind === 'enterToken' && head.chosen === null && d.source === res.object) {
+  if (
+    head?.kind === 'enterToken' &&
+    (head.chosen === null || d.purpose === 'eachPlayerOption') &&
+    d.source === res.object
+  ) {
     const updated: Instruction = { ...head, chosen };
     return continueResolution(
       { ...state, pending: null, resolution: { ...res, queue: [updated, ...res.queue.slice(1)] } },
@@ -2019,6 +2045,21 @@ export function answerResolutionAssign(state: GameState, option: string): Resolv
   const res = state.resolution;
   const head = res?.queue[0];
   if (!res || head?.kind !== 'assignControl') return null;
+  const updated: Instruction = { ...head, chosen: option };
+  return continueResolution(
+    { ...state, pending: null, resolution: { ...res, queue: [updated, ...res.queue.slice(1)] } },
+    [],
+  );
+}
+
+/** Records the life total the controller chose for a player (`redistributeLifeTotals`, Reverse the Sands) on the instruction that asked, and continues. Null when no such question is waiting. */
+export function answerResolutionRedistribute(
+  state: GameState,
+  option: string,
+): ResolveOutcome | null {
+  const res = state.resolution;
+  const head = res?.queue[0];
+  if (!res || head?.kind !== 'redistributeLife') return null;
   const updated: Instruction = { ...head, chosen: option };
   return continueResolution(
     { ...state, pending: null, resolution: { ...res, queue: [updated, ...res.queue.slice(1)] } },
@@ -2361,7 +2402,10 @@ export function answerResolutionCreatureType(
         chosenCreatureType: option,
         ...(head.seat === undefined
           ? {}
-          : { chosenCreatureTypes: [...(res.chosenCreatureTypes ?? []), option] }),
+          : {
+              chosenCreatureTypes: [...(res.chosenCreatureTypes ?? []), option],
+              chosenCreatureTypeBySeat: { ...res.chosenCreatureTypeBySeat, [head.seat]: option },
+            }),
         queue: [updated, ...res.queue.slice(1)],
       },
     },

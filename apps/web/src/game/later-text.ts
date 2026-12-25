@@ -23,8 +23,8 @@ export function manaText(symbols: readonly string[]): string {
   return symbols.length === 0 ? '{0}' : symbols.map((s) => `{${s}}`).join('');
 }
 
-/** "1 time counter", "2 time counters". */
-export function timeCounters(count: number): string {
+/** "1 time counter", "2 time counters"; "X time counters" for "Suspend X" before X is chosen. */
+export function timeCounters(count: number | 'X'): string {
   return `${count} time counter${count === 1 ? '' : 's'}`;
 }
 
@@ -78,10 +78,12 @@ export function specialPayPrompt(
   cost: readonly string[],
   name: string,
   card: ObjectView | undefined,
+  /** The X chosen for "Suspend X". */
+  x?: number,
 ): string {
   if (purpose === 'plot') return `Pay ${manaText(cost)} to plot ${name}`;
   if (purpose === 'foretell') return `Pay ${manaText(cost)} to foretell ${name}`;
-  const counters = card?.specialActions?.find((a) => a.kind === 'suspend')?.counters;
+  const counters = x ?? card?.specialActions?.find((a) => a.kind === 'suspend')?.counters;
   return `Pay ${manaText(cost)} to suspend ${name}${counters === undefined ? '' : ` with ${timeCounters(counters)}`}`;
 }
 
@@ -90,6 +92,7 @@ export function specialPayDetail(
   purpose: 'suspend' | 'foretell' | 'plot',
   name: string,
   card: ObjectView | undefined,
+  x?: number,
 ): string {
   const entry = card?.specialActions?.find((a) => a.kind === purpose);
   if (purpose === 'plot') {
@@ -97,7 +100,8 @@ export function specialPayDetail(
     return `Once this is paid, ${name} is exiled face up; from a later turn you may cast it for free in your main phase. Cancel keeps it ${where}.`;
   }
   if (purpose === 'suspend') {
-    const counters = entry?.counters === undefined ? '' : ` with ${timeCounters(entry.counters)}`;
+    const printed = x ?? entry?.counters;
+    const counters = printed === undefined ? '' : ` with ${timeCounters(printed)}`;
     return `Once this is paid, ${name} is exiled${counters}. Cancel keeps it in your hand.`;
   }
   const cast = entry?.castCost === undefined ? '' : ` for ${manaText(entry.castCost)}`;
@@ -344,3 +348,7 @@ export function laterFacts(o: ObjectView, viewer: number, seatCount = 2): readon
   }
   return facts;
 }
+
+/** The action and payment prompt of paying to ignore "players can't search libraries" (CR 116.2d). */
+export const ignoreLockPrompt = (cost: readonly string[], name: string): string =>
+  `Pay ${manaText(cost)} to ignore ${name} until end of turn`;

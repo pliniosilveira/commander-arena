@@ -200,31 +200,41 @@ export function runChooseMove(
   const hold = (objects: readonly ObjectId[], automatic: boolean): StepOutcome => {
     if (group === undefined) throw new Error('A choice with no group cannot be held');
     const held = [...group.held, { seat: chooser, cards: objects, automatic }];
+    // CR 101.4 (Tempt with Immortality, ruling 2013-10-17): a choice from a graveyard is public, so the players asked later know it.
+    const announced: GameEvent[] =
+      group.recordBy === true && instruction.filter.zone === 'graveyard' && objects.length > 0
+        ? [
+            {
+              kind: 'permanentsChosen',
+              seat: chooser,
+              source: res.object,
+              objects,
+              purpose: 'effect',
+              automatic,
+            },
+          ]
+        : [];
     const next = group.later[0];
     // CR 608.2d (Ghouls' Night Out): the same player chooses from the next graveyard, whose cards the choice offers.
     const nextGraveyard = group.laterGraveyards?.[0];
     if (next !== undefined || nextGraveyard !== undefined) {
-      return done(
-        state,
-        [],
-        [
-          {
-            ...instruction,
-            ...(next === undefined ? {} : { seat: next }),
-            ...(nextGraveyard === undefined ? {} : { graveyardOf: nextGraveyard }),
-            chosen: null,
-            together: {
-              ...(group.distinct === true ? { distinct: true as const } : {}),
-              ...(group.recordBy === true ? { recordBy: true as const } : {}),
-              ...(group.laterGraveyards === undefined
-                ? {}
-                : { laterGraveyards: group.laterGraveyards.slice(1) }),
-              later: group.later.slice(1),
-              held,
-            },
+      return done(state, announced, [
+        {
+          ...instruction,
+          ...(next === undefined ? {} : { seat: next }),
+          ...(nextGraveyard === undefined ? {} : { graveyardOf: nextGraveyard }),
+          chosen: null,
+          together: {
+            ...(group.distinct === true ? { distinct: true as const } : {}),
+            ...(group.recordBy === true ? { recordBy: true as const } : {}),
+            ...(group.laterGraveyards === undefined
+              ? {}
+              : { laterGraveyards: group.laterGraveyards.slice(1) }),
+            later: group.later.slice(1),
+            held,
           },
-        ],
-      );
+        },
+      ]);
     }
     const { together: _held, ...single } = instruction;
     // CR 603.6a (`distinct`): the cards every opponent chose enter the battlefield at the same moment, as one move.
@@ -234,7 +244,7 @@ export function runChooseMove(
       // CR 608.2c (`recordBy`, Kynaios and Tiro of Meletis): the players whose cards enter are what "each opponent who didn't" is told from.
       const putBy = held.filter((h) => h.cards.length > 0).map((h) => h.seat);
       return {
-        ...done(state, [], [{ ...single, seat: held[0]?.seat ?? chooser, chosen: all }]),
+        ...done(state, announced, [{ ...single, seat: held[0]?.seat ?? chooser, chosen: all }]),
         lastMoved: [],
         ...(group.recordBy === true ? { thisWay: { putBy, playersPut: putBy.length } } : {}),
       };
@@ -333,6 +343,16 @@ export function runChooseMove(
         instruction.withCounters,
       ).map((i) => {
         if (i.kind !== 'move') return i;
+        // CR 406.3 (Kheru Mind-Eater): a card exiled face down from a choice; its linked permanent may let its controller look.
+        if (instruction.faceDown === true && instruction.to === 'exile') {
+          return {
+            ...i,
+            faceDown: true as const,
+            ...(instruction.linkTo === undefined
+              ? {}
+              : { linkTo: instruction.linkTo, linkedLook: true as const }),
+          };
+        }
         // CR 400.7: "put onto the battlefield with this ability": the permanent remembers the source.
         if (instruction.putWith !== undefined) return { ...i, putWith: instruction.putWith };
         // CR 607.2a: "exiled with this Saga": the permanent remembers the card.
@@ -428,7 +448,10 @@ export function runChooseMove(
               res.triggerDamage,
               instruction.among,
               instruction.handOf,
-              res.chosenCreatureType,
+              // CR 101.4 (`ownChosenType`): the type this player chose, not the last one any player chose.
+              instruction.ownChosenType === true
+                ? res.chosenCreatureTypeBySeat?.[chooser]
+                : res.chosenCreatureType,
               instruction.alsoCommand === true,
               res.triggerSubject,
             ).filter(
@@ -456,27 +479,31 @@ export function runChooseMove(
     fromCards && instruction.filter.other === true && res.source !== null
       ? successorsOf(state, res.source, () => true)
       : [];
-  const legal = (
-    extreme === undefined || fromCards || legalAll.length === 0
-      ? legalAll
-      : greatestAmong(state, legalAll, extreme.stat, extreme.which)
-  )
-    .filter((id) => !chosenBefore.includes(id) && !becameSource.includes(id))
-    .filter((id) => {
-      // CR 208.1 (Moorland Rescuer): a card with more power than the whole limit can never be among the cards chosen.
-      if (instruction.totalPowerAtMost === undefined) return true;
-      const obj = state.objects[id];
-      return obj === undefined || (derive(state, obj).power ?? 0) <= instruction.totalPowerAtMost;
-    })
-    .filter((id) => {
-      // CR 303.4f, 303.4g (Liberated Livestock): an Aura that cannot be attached to the permanent the card enters attached to is not offered ("it stays where it is"); CR 303.4i:
-      // nor when that permanent is gone (`attachGone`).
-      if (instruction.attachTo === undefined && instruction.attachGone !== true) return true;
-      const host =
-        instruction.attachTo === undefined ? undefined : state.objects[instruction.attachTo];
-      const card = state.objects[id];
-      return card === undefined || entryAttachment(state, card, host, chooser) !== 'stay';
-    });
+  const legal =
+    // CR 208.1: a choice among graveyard cards (Desecrator Hag) or permanents is of the tied ones only.
+    (
+      extreme === undefined ||
+      (fromCards && instruction.filter.zone !== 'graveyard') ||
+      legalAll.length === 0
+        ? legalAll
+        : greatestAmong(state, legalAll, extreme.stat, extreme.which)
+    )
+      .filter((id) => !chosenBefore.includes(id) && !becameSource.includes(id))
+      .filter((id) => {
+        // CR 208.1 (Moorland Rescuer): a card with more power than the whole limit can never be among the cards chosen.
+        if (instruction.totalPowerAtMost === undefined) return true;
+        const obj = state.objects[id];
+        return obj === undefined || (derive(state, obj).power ?? 0) <= instruction.totalPowerAtMost;
+      })
+      .filter((id) => {
+        // CR 303.4f, 303.4g (Liberated Livestock): an Aura that cannot be attached to the permanent the card enters attached to is not offered ("it stays where it is"); CR 303.4i:
+        // nor when that permanent is gone (`attachGone`).
+        if (instruction.attachTo === undefined && instruction.attachGone !== true) return true;
+        const host =
+          instruction.attachTo === undefined ? undefined : state.objects[instruction.attachTo];
+        const card = state.objects[id];
+        return card === undefined || entryAttachment(state, card, host, chooser) !== 'stay';
+      });
   // CR 402.3 (hands): "look at defending player's hand ... you may put a creature card from it": the whole hand is looked at, so with cards in it the controller is
   // shown it even when none can be chosen; an empty hand shows nothing.
   const looked =

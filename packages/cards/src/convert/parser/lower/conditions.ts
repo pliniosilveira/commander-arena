@@ -189,6 +189,12 @@ export function lowerCondition(
       if (ctx?.owner !== 'spell') return failure(c, []);
       return ok({ kind: 'additionalCostPaid' });
     }
+    case 'revealedOrControlledAsCast': {
+      // CR 118.8, 601.2b, 603.4 (Orator of Ojutai): `validateCard` checks the face has the optional reveal of the same kind.
+      const blocked = missingFeatures(['condition:revealedOrControlledAsCast']);
+      if (blocked.length > 0) return failure(c, blocked);
+      return ok({ kind: 'revealedOrControlledAsCast', filter: { subtypes: [test.subtype] } });
+    }
     case 'manaColorSpent': {
       // CR 601.2h, 400.7d (Patagia Viper): the engine reads it from the spell the source is or the permanent it became (or its last-known information), so "it" is the source
       // only when the ability is about the source itself.
@@ -502,6 +508,20 @@ export function lowerCondition(
       if (ctx?.interveningCondition !== true) return failure(c, []);
       return ok({ kind: 'thisExiled' });
     }
+    case 'thisInCommandOrBattlefield': {
+      // CR 113.6b, 603.4 (Eminence): only the intervening "if" of a triggered ability, which the lowering of the trigger then makes work from the command zone too.
+      const blocked = missingFeatures(['condition:thisInCommandOrBattlefield']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.interveningCondition !== true) return failure(c, []);
+      return ok({ kind: 'thisInCommandOrBattlefield' });
+    }
+    case 'thisInCommandZone': {
+      // CR 113.6b, 603.4: only the intervening "if" of a triggered ability, which the lowering of the trigger then makes work from the command zone.
+      const blocked = missingFeatures(['condition:thisInCommandZone']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.interveningCondition !== true) return failure(c, []);
+      return ok({ kind: 'thisInCommandZone' });
+    }
     case 'thisOnBattlefield': {
       // CR 603.4, 400.7 (issue 89, Animate Dead): "if it's on the battlefield" is read only as the intervening "if" of a trigger about the source itself, where "it" is the source.
       const blocked = missingFeatures(['condition:thisOnBattlefield']);
@@ -540,6 +560,11 @@ export function lowerCondition(
         ctx.thoseControlled = { ...filter.value, zone: 'battlefield', controller: 'triggerPlayer' };
       }
       return ok({ kind: 'triggerPlayerControlsAtLeast', filter: filter.value, count: test.count });
+    }
+    case 'defendingPlayerControlsMostCreatures': {
+      const blocked = missingFeatures(['condition:defendingPlayerControlsMostCreatures']);
+      if (blocked.length > 0) return failure(c, blocked);
+      return ok({ kind: 'defendingPlayerControlsMostCreatures' });
     }
     case 'defendingPlayerHasMore': {
       // CR 508.5, 603.4 (Aerial Surveyor): the intervening "if" of the attack trigger of the creature itself, whose defending player is the one it attacks.
@@ -1107,6 +1132,32 @@ export function lowerCondition(
       const player = playerSelectorOf(test.who, ctx ?? newContext('ability', []));
       if (!player.ok) return player;
       return ok({ kind: 'playerHasRadCounters', player: player.value });
+    }
+    case 'noCardsInThatGraveyard': {
+      // CR 404.1, 608.2c, 608.2h (Nezumi Graverobber): the one targeted graveyard card was exiled by the sentence before, so "that graveyard" is its owner's.
+      const blocked = missingFeatures(['condition:amountIs', 'amount:countOf']);
+      if (blocked.length > 0) return failure(c, blocked);
+      const targets = ctx?.targets ?? [];
+      const only = targets[0];
+      if (
+        ctx?.lastEffectKind !== 'exile' ||
+        targets.length !== 1 ||
+        only?.what.kind !== 'object' ||
+        only.what.filter.zone !== 'graveyard'
+      ) {
+        return failure(c, []);
+      }
+      return ok({
+        kind: 'amountIs',
+        amount: {
+          kind: 'countOf',
+          filter: {
+            zone: 'graveyard',
+            owner: { kind: 'ownerOf', of: { kind: 'target', id: only.id } },
+          },
+        },
+        compare: { cmp: 'atMost', value: 0 },
+      });
     }
     case 'completedDungeon': {
       // CR 309.7, 701.49c (Sarevok's Tome): the player has completed a dungeon at some time.
@@ -1869,6 +1920,13 @@ export function lowerCondition(
         ? failure(c, blocked)
         : ok({ kind: 'abilityResolvedTimes', times: test.times });
     }
+    case 'abilityActivatedTimes': {
+      // CR 602.2, 608.2c (Dragon Whelp): read as the instruction comes up, in the effect of an activated ability.
+      const blocked = missingFeatures(['condition:abilityActivatedTimes']);
+      return blocked.length > 0
+        ? failure(c, blocked)
+        : ok({ kind: 'abilityActivatedTimes', atLeast: test.atLeast });
+    }
     case 'ringBearerChosen': {
       // CR 701.54a, 603.4 (Galadriel deck, group 1): the intervening "if" of "whenever the Ring tempts you"; the creature is "other than ~" (the permanent with the ability).
       const blocked = missingFeatures(['condition:ringBearerChosen']);
@@ -2089,6 +2147,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:kicked',
   'condition:castInOwnMainPhase',
   'condition:additionalCostPaid',
+  'condition:revealedOrControlledAsCast',
   'condition:xAtLeast',
   'condition:controlCommander',
   'condition:lifeTotal',
@@ -2146,6 +2205,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:spellCouldTarget',
   'condition:sameNameAtLeast',
   'condition:attackingMostLife',
+  'condition:defendingPlayerControlsMostCreatures',
   'condition:attackersTotalPower',
   'condition:playerDealtDamage',
   'condition:lifeGainedThisTurn',
@@ -2168,6 +2228,8 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:thisSuspended',
   'condition:thisExiled',
   'condition:thisOnBattlefield',
+  'condition:thisInCommandOrBattlefield',
+  'condition:thisInCommandZone',
   'condition:ownsAndControlsNamed',
   'condition:enteredThisTurn',
   'condition:yourMainPhase',
@@ -2206,6 +2268,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:combatDamagedBy',
   // Galadriel deck group 1: "this is the second time this ability has resolved this turn", "you chose a creature other than ~ as your Ring-bearer".
   'condition:abilityResolvedTimes',
+  'condition:abilityActivatedTimes',
   'condition:ringBearerChosen',
   // Issue 17 (Elven Council): "if time gets more votes", "if the vote is tied".
   'condition:voteMost',

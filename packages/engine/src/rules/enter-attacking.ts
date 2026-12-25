@@ -7,7 +7,7 @@
 import type { Effect } from '../ast/types';
 import type { ObjectId } from '../ids';
 import type { AttackTarget } from '../state/combat-types';
-import { opponentsOf } from '../state/ops';
+import { getSeat, opponentsOf } from '../state/ops';
 import type { AttackerState, ChosenTarget, GameState, ResolutionContext } from '../state/types';
 import { attackTargets } from './attack-targets';
 import { controllerOf } from './control';
@@ -30,10 +30,16 @@ export function runEnterAttacking(
   if (combat === null) return done(state);
   if (effect.asReturned === true) return enterLikeReturned(state, res, effect, ctx, targets);
   if (effect.amongAttacked === true) return enterAmongAttacked(state, effect, ctx, targets);
+  // CR 508.4a (Kaalia of the Vast): the player the effect names; one who has left the game is not attacked.
+  const named = effect.attacked === undefined ? undefined : ctx.triggerAttacked?.[0];
+  if (effect.attacked !== undefined && (named === undefined || getSeat(state, named).hasLost)) {
+    return done(state);
+  }
   // The player the source attacks; else, when the source is not attacking (an ability of "whenever you attack"), the player the first declared attacker attacks; else the first
   // opponent of the controller (CR 508.4: the controller chooses; with one choice there is none to make).
   const [firstAttacker] = combat.attackers;
   const target =
+    named ??
     defendingPlayerOf(state, res.source) ??
     (firstAttacker === undefined ? null : attackerDefender(state, firstAttacker)) ??
     opponentsOf(state, res.controller)[0] ??
@@ -65,6 +71,8 @@ export function runEnterAttacking(
       ],
     },
   };
+  // CR 508.4a: "attacking that opponent" names the player, so nothing is chosen.
+  if (named !== undefined) return done(entered);
   // CR 508.4: the choice is the controller's, as each creature enters; `among` keeps it to what the effect names ("that player or a planeswalker they control"). The
   // instructions run first, on `entered`; a creature with one target to choose from is asked nothing.
   return done(

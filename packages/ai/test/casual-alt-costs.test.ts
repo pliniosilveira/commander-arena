@@ -413,3 +413,26 @@ describe('Unearth', () => {
     expect(await answer(broke)).toEqual({ kind: 'pass' });
   });
 });
+
+describe('Overload of a counterspell', () => {
+  const card = { id: 'card', oracleText: "Counter target spell you don't control." };
+  const view = (stack: readonly number[]) =>
+    ({
+      viewer: 0,
+      stack: stack.map((controller, i) => ({ id: `s${i}`, controller })),
+      battlefield: [],
+    }) as unknown as Parameters<typeof chooseNamedAlternative>[0];
+  const choose = (stack: readonly number[]) =>
+    chooseNamedAlternative(
+      view(stack),
+      card as unknown as Parameters<typeof chooseNamedAlternative>[1],
+      new Set<NamedAlternativeKind>(['overload']),
+      false,
+    );
+
+  test('overloaded only when an opponent has a spell to counter', () => {
+    expect(choose([])).toBeUndefined();
+    expect(choose([0])).toBeUndefined();
+    expect(choose([1])).toBe('overload');
+  });
+});

@@ -119,9 +119,9 @@ describe('eachPlayerMayPutFromHand and "who didn\'t" (Kynaios and Tiro of Meleti
     ).toContain("names the group in 'of'");
   });
 
-  test('the cards are in the hand of the player: another zone or an owner is refused', () => {
+  test('the cards are in the hand or graveyard of the player: another zone or an owner is refused', () => {
     expect(
-      messages({ ...PUT, filter: { zone: 'graveyard', types: ['land'] } } as Effect).join(),
+      messages({ ...PUT, filter: { zone: 'exile', types: ['land'] } } as Effect).join(),
     ).toContain('zone "hand"');
     expect(
       messages({

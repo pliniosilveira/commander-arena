@@ -165,7 +165,11 @@ export function assemble(
       controller,
       face: faceIndex,
       tapped: onBattlefield && o.tapped === true,
-      counters: onBattlefield ? { ...entering, ...(o.counters ?? {}) } : {},
+      counters: onBattlefield
+        ? { ...entering, ...(o.counters ?? {}) }
+        : e.zone === 'exile'
+          ? { ...(o.counters ?? {}) }
+          : {},
       damage: onBattlefield ? (o.damage ?? 0) : 0,
       damagedByDeathtouch: false,
       timestamp: stamp.get(e.index) ?? 0,

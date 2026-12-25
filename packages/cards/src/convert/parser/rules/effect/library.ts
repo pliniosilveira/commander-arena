@@ -1003,11 +1003,16 @@ export const EFFECT_LOOK_SPLIT_TOP = defineRule<Clauses>({
   ),
 });
 
+/** "... of them into your hand and the rest on the bottom of your library in any order", after the number taken. */
+const TAKE_BOTTOM_TAIL = pattern(
+  /\s+of\s+(?:them|those cards)\s+into your hand and the rest on the bottom of your library in any order(?![\p{L}\p{N}])/iu,
+);
+
 /**
  * `effect.look-take-bottom`: "look at the top five cards of your library. Put two of them into your hand and the rest on the bottom of your library in any order" (Stock Up,
  * D-324, CR 401.2, 401.4): two sentences that `splitSentences` keeps together. The cards put into the hand are not revealed (no "reveal" is said, CR 701.20a), the player who looks
  * chooses which, and chooses the order of the rest on the bottom (CR 401.4: the owner arranges cards put into a library at the same time). Not read: a number of cards
- * taken that is not smaller than the number looked at (nothing would be left), "a random order" (that is `effect.look-take`), another library, X, another place for either group.
+ * taken that is not smaller than the number looked at (nothing would be left), "a random order" (that is `effect.look-take`), another library, an X with no definition, another place for either group.
  */
 export const EFFECT_LOOK_TAKE_BOTTOM = defineRule<Clauses>({
   id: 'effect.look-take-bottom',
@@ -1020,6 +1025,8 @@ export const EFFECT_LOOK_TAKE_BOTTOM = defineRule<Clauses>({
     'look at the top 3 cards of your library. put 1 of them into your hand and the rest on the bottom of your library in any order',
     // Accumulate Wisdom, See the Truth, Prophetic Bolt: "those cards".
     'look at the top three cards of your library. put one of those cards into your hand and the rest on the bottom of your library in any order',
+    // Jar of Eyeballs: X defined by the counters its cost removed.
+    'look at the top x cards of your library, where X is the number of eyeball counters removed this way. put one of them into your hand and the rest on the bottom of your library in any order',
   ],
   rejects: [
     'look at the top five cards of your library. put two of them into your hand and the rest on the bottom of your library',
@@ -1030,23 +1037,32 @@ export const EFFECT_LOOK_TAKE_BOTTOM = defineRule<Clauses>({
     'look at the top two cards of your library. put three of them into your hand and the rest on the bottom of your library in any order',
     'look at the top five cards of your library. put zero of them into your hand and the rest on the bottom of your library in any order',
     'look at the top x cards of your library. put two of them into your hand and the rest on the bottom of your library in any order',
+    'look at the top x cards of your library, where X is the number of creatures you control. put two of them into your hand and the rest on the bottom of your library in a random order',
     'look at the top five cards of target player’s library. put two of them into your hand and the rest on the bottom of your library in any order',
     'look at the top five cards of your library. put two of them into your hand and the rest on top of your library in any order',
     'look at the top five cards of your library. put two of them into your hand',
   ],
   parse: single(
     'effect.look-take-bottom',
-    satisfy(
-      sequence(
-        literal('look at the top '),
-        AT_LEAST(2),
-        literal(' cards of your library. put '),
-        AT_LEAST(1),
-        pattern(
-          /\s+of\s+(?:them|those cards)\s+into your hand and the rest on the bottom of your library in any order(?![\p{L}\p{N}])/iu,
+    choice(
+      satisfy(
+        sequence(
+          literal('look at the top '),
+          AT_LEAST(2),
+          literal(' cards of your library. put '),
+          AT_LEAST(1),
+          TAKE_BOTTOM_TAIL,
         ),
+        ([, count, , taken]) => numberOf(taken) < numberOf(count),
       ),
-      ([, count, , taken]) => numberOf(taken) < numberOf(count),
+      // "the top X cards of your library, where X is ..." (Jar of Eyeballs, CR 107.3c): X is read as the effect resolves; fewer cards than are taken are all taken.
+      sequence(
+        literal('look at the top x cards of your library, '),
+        family<IrAmount>('amount', { only: ['amount.where-x'] }),
+        literal('. put '),
+        AT_LEAST(1),
+        TAKE_BOTTOM_TAIL,
+      ),
     ),
     ([, count, , taken]) => ({ verb: 'lookTakeBottom', args: { count, taken } }),
   ),

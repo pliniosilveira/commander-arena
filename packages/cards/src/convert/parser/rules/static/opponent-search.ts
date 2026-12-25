@@ -1,7 +1,7 @@
 /**
  * Static ability rules of the two lines of Opposition Agent: "You control your opponents while they're searching their libraries." (CR 723.2, 723.5) and "While an opponent is
  * searching their library, they exile each card they find. You may play those cards for as long as they remain exiled, and you may spend mana as though it were mana of any color to
- * cast them." (CR 701.23, 609.4b). Each is a line of its own and a fixed wording: the permanent changes a rule of the game, whoever controls it, so the subject is a noun the lowering
+ * cast them." (CR 701.23, 609.4b), and "Players can't search libraries. Any player may pay {2} for that player to ignore this effect until end of turn." (Leonin Arbiter, CR 116.2d). Each is a line of its own and a fixed wording: the permanent changes a rule of the game, whoever controls it, so the subject is a noun the lowering
  * ignores.
  */
 import { pattern } from '../../combinators';
@@ -103,7 +103,64 @@ export const STATIC_OPPONENT_SEARCH_EXILES = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.players-cant-search`: "Players can't search libraries." (CR 101.2, 701.23, 604.1), optionally with "Any player may pay {2} for that player to ignore this effect until end of
+ * turn." (Leonin Arbiter, CR 116.2d): the engine's `cantSearchLibraries`, with the mana of the special action. Not read: another player ("Your opponents can't search libraries"),
+ * another duration or payer, a cost that is no mana, or more words after.
+ */
+export const STATIC_PLAYERS_CANT_SEARCH = defineRule<IrStatic>({
+  id: 'static.players-cant-search',
+  family: 'static',
+  leading: ['players'],
+  cites: [
+    'CR 701.23 (Search)',
+    'CR 116.2d (Special Actions)',
+    'CR 101.2 (The Magic Golden Rules)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: [
+    "Players can't search libraries.",
+    "Players can't search libraries. Any player may pay {2} for that player to ignore this effect until end of turn.",
+  ],
+  rejects: [
+    "Players can't search libraries",
+    "Your opponents can't search libraries.",
+    "Players can't search their libraries.",
+    "Players can't search libraries until end of turn.",
+    "Players can't search libraries. Any player may pay {2} to ignore this effect until end of turn.",
+    "Players can't search libraries. Any player may pay 2 life for that player to ignore this effect until end of turn.",
+    "Players can't search libraries. Any opponent may pay {2} for that player to ignore this effect until end of turn.",
+    "Players can't search libraries. Any player may pay {2} for that player to ignore this effect until end of turn and draw a card.",
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        /players can(?:'|’)t search libraries\.(?: any player may pay ((?:\{(?:\d+|[wubrgc])\})+) for that player to ignore this effect until end of turn\.)?/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const id = 'static.players-cant-search';
+    const paid = r.value.value[1];
+    const symbols =
+      paid === undefined
+        ? null
+        : [...paid.matchAll(/\{([^}]+)\}/gu)].map((m) => (m[1] ?? '').toUpperCase());
+    return {
+      ok: true,
+      value: staticOf(
+        id,
+        subjectNoun('you', 'you', r.value.span, id),
+        [{ kind: 'cantSearchLibraries', ...(symbols === null ? {} : { ignore: symbols }) }],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
 export const OPPONENT_SEARCH_STATIC_RULES = [
+  STATIC_PLAYERS_CANT_SEARCH,
   STATIC_CONTROL_OPPONENTS_SEARCHING,
   STATIC_OPPONENT_SEARCH_EXILES,
 ].map(quietly);

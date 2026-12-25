@@ -18,6 +18,7 @@ import { SYNTHETIC_AMOUNT_LIST } from './synthetic-amounts';
 import { SYNTHETIC_ANGELS_SHAPES_LIST } from './synthetic-angels-shapes';
 import { SYNTHETIC_ANGELS_STATICS_LIST } from './synthetic-angels-statics';
 import { SYNTHETIC_ARCANE_ARTISAN_LIST } from './synthetic-arcane-artisan';
+import { SYNTHETIC_ARCANE_WIZARDRY_D_LIST } from './synthetic-arcane-wizardry-d';
 import { SYNTHETIC_ASCEND_LIST } from './synthetic-ascend';
 import { SYNTHETIC_ASSIMILATE_LIST } from './synthetic-assimilate';
 import { SYNTHETIC_ATTACHMENT_LIST } from './synthetic-attachments';
@@ -121,6 +122,7 @@ import { SYNTHETIC_FETCH_GRANTS_LIST } from './synthetic-fetch-grants';
 import { SYNTHETIC_FIGHT_LIST } from './synthetic-fight';
 import { SYNTHETIC_FOLLOWUP_LIST } from './synthetic-followups';
 import { SYNTHETIC_FORETELL_EFFECTS_LIST } from './synthetic-foretell-effects';
+import { SYNTHETIC_FORGED_IN_STONE_LIST } from './synthetic-forged-in-stone';
 import { SYNTHETIC_FORTIFICATION_LIST } from './synthetic-fortification';
 import { SYNTHETIC_FREE_CAST_LIST } from './synthetic-free-cast';
 import { SYNTHETIC_FROG_ZONES_LIST } from './synthetic-frog-zones';
@@ -153,6 +155,7 @@ import { SYNTHETIC_HASHATON_G9_LIST } from './synthetic-hashaton-g9';
 import { SYNTHETIC_HASHATON_G10_LIST } from './synthetic-hashaton-g10';
 import { SYNTHETIC_HASHATON_GROUP_4_LIST } from './synthetic-hashaton-group-4';
 import { SYNTHETIC_HATE_MIRAGE_LIST } from './synthetic-hate-mirage';
+import { SYNTHETIC_HEAVENLY_B_LIST } from './synthetic-heavenly-b';
 import { SYNTHETIC_HOFRI_LIST } from './synthetic-hofri';
 import { SYNTHETIC_HOSTS_MISC_LIST } from './synthetic-hosts-misc';
 import { SYNTHETIC_HULK_SEARCH_LIST } from './synthetic-hulk-search';
@@ -161,6 +164,7 @@ import { SYNTHETIC_HYLDA_G2_LIST } from './synthetic-hylda-g2';
 import { SYNTHETIC_HYLDA_G3_LIST } from './synthetic-hylda-g3';
 import { SYNTHETIC_INITIATIVE_LIST } from './synthetic-initiative';
 import { SYNTHETIC_JESKAI_FLASHBACK_LIST } from './synthetic-jeskai-flashback';
+import { SYNTHETIC_JOIN_FORCES_LIST } from './synthetic-join-forces';
 import { SYNTHETIC_JUMP_START_LIST } from './synthetic-jump-start';
 import { SYNTHETIC_KEYWORD_BATCH_LIST } from './synthetic-keyword-batch';
 import { SYNTHETIC_KEYWORD_LIST } from './synthetic-keywords';
@@ -284,6 +288,7 @@ import { SYNTHETIC_SOURCE_DAMAGE_LIST } from './synthetic-source-damage';
 import { SYNTHETIC_SPELL_GAINS_LIST } from './synthetic-spell-gains';
 import { SYNTHETIC_SPLICE_LIST } from './synthetic-splice';
 import { SYNTHETIC_SQUIRREL_G1_LIST } from './synthetic-squirrel-g1';
+import { SYNTHETIC_STALWART_B_LIST } from './synthetic-stalwart-b';
 import { SYNTHETIC_STASH_LIST } from './synthetic-stash';
 import { SYNTHETIC_STATICS_ARTIFACTS_LIST } from './synthetic-statics-artifacts';
 import { SYNTHETIC_STATION_LIST } from './synthetic-station';
@@ -302,6 +307,7 @@ import { SYNTHETIC_TROYAN_G4_LIST } from './synthetic-troyan-g4';
 import { SYNTHETIC_TURN_COUNT_PLAYERS_LIST } from './synthetic-turn-count-players';
 import { SYNTHETIC_TURN_UP_LIST } from './synthetic-turn-up';
 import { SYNTHETIC_TURN_UP_MORE_LIST } from './synthetic-turn-up-more';
+import { SYNTHETIC_TURN_UP_TIDE_LIST } from './synthetic-turn-up-tide';
 import { SYNTHETIC_TURNLOG_LIST } from './synthetic-turnlog';
 import { SYNTHETIC_UNATTACH_COST_LIST } from './synthetic-unattach-cost';
 import { SYNTHETIC_UNBLOCKED_LIST } from './synthetic-unblocked';
@@ -535,6 +541,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_MORPH_X_LIST,
   ...SYNTHETIC_MORPH_SACRIFICE_LIST,
   ...SYNTHETIC_TURN_UP_LIST,
+  ...SYNTHETIC_TURN_UP_TIDE_LIST,
   ...SYNTHETIC_TURN_UP_MORE_LIST,
   ...SYNTHETIC_MANIFEST_B_LIST,
   ...SYNTHETIC_MANIFEST_PILE_LIST,
@@ -625,6 +632,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_CHOSEN_WALKER_LIST,
   ...SYNTHETIC_CHOSEN_SUBJECT_LIST,
   ...SYNTHETIC_ENTERS_BECOME_LIST,
+  ...SYNTHETIC_FORGED_IN_STONE_LIST,
   ...SYNTHETIC_HASHATON_G5_LIST,
   ...SYNTHETIC_EMBALM_LIST,
   ...SYNTHETIC_GRAVEYARD_COPY_LIST,
@@ -652,6 +660,9 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_DANITHA_G6_LIST,
   ...SYNTHETIC_DANITHA_G7_LIST,
   ...SYNTHETIC_ENERGY_LIST,
+  ...SYNTHETIC_HEAVENLY_B_LIST,
+  ...SYNTHETIC_JOIN_FORCES_LIST,
+  ...SYNTHETIC_STALWART_B_LIST,
   ...SYNTHETIC_FEATHER_G2_LIST,
   ...SYNTHETIC_PARTY_LIST,
   ...SYNTHETIC_GISA_G5_LIST,
@@ -811,6 +822,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_HATE_MIRAGE_LIST,
   ...SYNTHETIC_WILDFIRE_DEVILS_LIST,
   ...SYNTHETIC_ARCANE_ARTISAN_LIST,
+  ...SYNTHETIC_ARCANE_WIZARDRY_D_LIST,
   ...SYNTHETIC_PRISMARI_G1_LIST,
   ...SYNTHETIC_PRISMARI_G2_LIST,
   ...SYNTHETIC_PRISMARI_G3_LIST,

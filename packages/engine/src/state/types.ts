@@ -140,6 +140,11 @@ export interface GameObject {
    */
   readonly controlChangedAt?: number;
   /**
+   * The value of the timestamp counter when this permanent last untapped (CR 611.2b): later than a spell's or ability's own timestamp if it stopped being tapped
+   * since that was put on the stack, so "for as long as ~ remains tapped" never starts. Absent for a permanent that has not untapped.
+   */
+  readonly untappedAt?: number;
+  /**
    * The controller this permanent had when a static control effect on it ("The monarch controls enchanted creature.", `rules/static-control.ts`) was last looked at, set only
    * while one applies to it: the state-based actions compare it with the controller it has now to see the effect begin, change hands or end (`rules/static-control-sync.ts`).
    */
@@ -351,6 +356,8 @@ export interface GameObject {
    * when mana of at least one color was spent; absent for a permanent that was not cast, for one that came from a copy of a spell (CR 707.10) and for a token.
    */
   readonly castManaColors?: readonly Color[];
+  /** CR 400.7d, 601.2h (Jeleva): the amount of mana spent on the spell this permanent came from; absent when none was (also when it was not cast). */
+  readonly castManaSpent?: number;
   /**
    * The opponent a spell's gift was promised to (CR 702.174a, D-135), kept by the permanent the spell became: "when it enters,
    * if its gift cost was paid, they draw a card" and "if the gift was promised" read it. Absent when no gift was promised.
@@ -361,6 +368,8 @@ export interface GameObject {
    * last-known information once the permanent has left. Absent otherwise; a permanent that was not cast never has it.
    */
   readonly offspringPaid?: true;
+  /** True for a permanent from a spell whose caster revealed a card for its optional reveal cost or controlled a matching permanent as it was cast (`revealedOrControlledAsCast`). */
+  readonly revealedOrControlled?: true;
   /** How many times the squad cost of the spell this permanent came from was paid (CR 702.157a); at least 1 when present. Absent for a permanent that was not cast with it. */
   readonly squads?: number;
   /**
@@ -437,6 +446,11 @@ export interface GameObject {
    * as that ability resolves. It is the hand object's own: a new object after any zone change (CR 400.7) has none. Absent otherwise, and for a card that prints miracle.
    */
   readonly miracleGrant?: { readonly reduce: number; readonly cost?: readonly string[] };
+  /**
+   * A card in a hand that its owner plays with revealed: the card of a forecast ability they activated (CR 702.57b), until a step or phase that is not an upkeep step begins. It is the
+   * hand object's own: a new object after any zone change (CR 400.7) has none.
+   */
+  readonly shownInHand?: true;
   /**
    * Present on a card in exile that its owner plotted (CR 702.170a-d): the number of the turn in which it became plotted. Its owner may cast it from exile without paying its mana cost
    * during their main phase while the stack is empty, in any turn after that one. The card is face up. It is the exile object's own: a new object after any zone change (CR 400.7)
@@ -528,6 +542,8 @@ export interface ChosenValues {
   /** Every creature type a resolving "each player chooses a creature type" chose (CR 101.4); `creatureType` is the last of them. */
   readonly creatureTypes?: readonly Subtype[];
   readonly color?: Color;
+  /** The two colors "As this enters, choose two colors" chose (CR 105.1, 614.12a), in the order W, U, B, R, G. */
+  readonly colors?: readonly [Color, Color];
   /** A card type of CR 205.2a that the engine models (`CARD_TYPES`): "choose a card type" (D-376, Serra's Emissary). */
   readonly cardType?: CardType;
   /** A planeswalker type of CR 205.3j, spelled as `PLANESWALKER_TYPES` lists it: "choose a planeswalker type" (Deification). */
@@ -544,6 +560,8 @@ export interface ChosenValues {
   readonly cardName?: string;
   /** A name chosen from a list the card gives (D-151: "choose Khans or Dragons"). */
   readonly option?: string;
+  /** What each player chose of the names the card gives ("each player chooses war or peace", CR 101.4, 614.12a, 607.2d), by seat. */
+  readonly playerOptions?: Readonly<Record<SeatId, string>>;
   /** The life paid as it entered (CR 119.4, 614.12: "pay any amount of life"), a whole number from 0 to the controller's life total then. */
   readonly lifePaid?: number;
   /** The direction this permanent's ability last chose ("choose left or right", Mystic Barrier, CR 101.4): read by its `attackOnlyNearestChosen`. */
@@ -714,6 +732,10 @@ export interface StackData {
   readonly lifeForMana?: true;
   /** The energy counters paid when the spell was cast by paying energy rather than its mana cost, which a static ability of a permanent allowed (`grantEnergyAlternative`, issue 105, CR 118.9, 107.14). */
   readonly energyGrant?: number;
+  /** The mana paid rather than the mana cost, which a static ability of a permanent allowed (`grantManaAlternative`, CR 118.9): kept on the spell, so it stays when the permanent leaves. */
+  readonly manaGrant?: readonly string[];
+  /** True when the caster controlled a permanent matching the filter of the face's optional reveal cost as the spell became cast (CR 601.2i; `revealedOrControlledAsCast`). */
+  readonly controlledAsCast?: true;
   /** The permanent whose "once each turn" alternative cost the spell was cast for (`grantEnergyAlternative` with `oncePerTurn`), recorded in the turn log as the spell is cast. */
   readonly energyGrantOnce?: ObjectId;
   /**
@@ -822,11 +844,11 @@ export interface StackData {
   readonly viaLibrary?: ObjectId;
   /**
    * The keywords the spell gained while it was on the stack (`spellGainsKeyword`, "it gains sunburst" or "it gains bloodthirst 3", CR 702.44d, 702.54a), one entry for each time one was gained: the permanent the spell
-   * becomes reads them as it enters (`rules/enters-keywords.ts`). Absent when none, and for an ability.
+   * becomes reads them as it enters (`rules/enters-keywords.ts`); Rebound is read as the spell resolves (`rules/rebound.ts`). Absent when none, and for an ability.
    */
   readonly gainedKeywords?: readonly Extract<
     Keyword,
-    { readonly kind: 'sunburst' | 'bloodthirst' }
+    { readonly kind: 'sunburst' | 'bloodthirst' | 'rebound' }
   >[];
   /**
    * The life paid for the Phyrexian mana symbols of the spell's mana cost (CR 107.4f, 601.2h; 2 life for each symbol), written as the cost is paid: Compleated (CR 702.150a) reads it
@@ -1153,6 +1175,8 @@ export interface SeatState {
    * each time the turn order reaches this player, an extra turn included.
    */
   readonly turnsToSkip?: number;
+  /** CR 614.10, 614.10a: how many untap steps this player would next begin are still to be skipped (absent when none); `rules/skip-turns.ts` counts one off as the step is about to begin. */
+  readonly untapStepsToSkip?: number;
   readonly hasLost: boolean;
   /**
    * The companion this player revealed before the game (CR 103.2b, 702.139): `definition` indexes `GameState.definitions`, and the card is
@@ -1239,6 +1263,8 @@ export interface ExileInsteadOfGraveyard {
 }
 
 export interface TurnState {
+  /** CR 723.1: the player who controls the active player during this turn. Absent with none. */
+  readonly controlledBy?: SeatId;
   /** 1-based turn counter for the whole game. */
   readonly number: number;
   readonly activeSeat: SeatId;
@@ -1262,6 +1288,11 @@ export interface TurnState {
    * gone with the turn. Read by `moveObject` (`rules/turn-exile-replacement.ts`). Absent when none.
    */
   readonly exileInsteadOfGraveyard?: readonly ExileInsteadOfGraveyard[];
+  /**
+   * The players whose cards that would be put into their graveyard from anywhere are exiled instead for the rest of this turn (`exileYourCardsInsteadOfGraveyardThisTurn`,
+   * CR 614.1a, 611.2a); gone with the turn. Read by `moveObject`. Absent when none.
+   */
+  readonly exileCardsFor?: readonly SeatId[];
   /**
    * Phases added to this turn that have not begun yet (CR 500.8, D-151, D-187), in the order they will occur. An effect that adds a phase "after this
    * phase" puts it directly after the phase that is going on, so it goes first in this list (CR 500.8: the most recently created one occurs first);
@@ -1843,6 +1874,8 @@ export type Instruction =
       readonly filter: ObjectFilter;
       readonly count: number;
       readonly exactly?: true;
+      /** Only what the source permanent could be attached to is offered (CR 701.3b). */
+      readonly hostsSource?: true;
       /** `chooseObjects.automatic` (CR 608.2d): chosen by the engine, with no question, when there are no more candidates than `count`. */
       readonly automatic?: true;
       /** The player who chooses (`chooseObjects.chooser`): the controller of the effect when absent. */
@@ -1851,6 +1884,8 @@ export type Instruction =
       readonly asVoter?: { readonly first: boolean };
       /** `chooseObjects.perPlayer` (CR 101.4): `seat` chooses, the filter is read for the controller, and the choice joins what `id` already names (`first` starts it afresh). */
       readonly joined?: { readonly first: boolean };
+      /** `chooseObjects.unchosen` (CR 608.2c): what `id` already names is no candidate, unless this choice is the `first`. */
+      readonly unchosen?: true;
       /** `chooseObjects.perChoice` (CR 101.4): the candidates are the permanents of `seat` the filter matches, `seat` is not the chooser, and the choice joins what `id` already names (`first` starts it afresh). */
       readonly ofPlayer?: { readonly seat: SeatId; readonly first: boolean };
       /** `chooseObjects.fromChosen` (Benthic Anomaly): the candidates are only the objects remembered under this id. */
@@ -2146,6 +2181,17 @@ export type Instruction =
       readonly chosen: string | null;
     }
   /**
+   * "Redistribute any number of players' life totals." (`redistributeLifeTotals`, Reverse the Sands): `waiting` are the players still to be given a total, in turn order from the
+   * controller, `totals` the totals not yet taken and `pairs` the choices made so far. `chosen` is the option answered (`life:<total>`), null until then. See rules/redistribute-life.ts.
+   */
+  | {
+      readonly kind: 'redistributeLife';
+      readonly waiting: readonly SeatId[];
+      readonly totals: readonly number[];
+      readonly pairs: readonly (readonly [SeatId, number])[];
+      readonly chosen: string | null;
+    }
+  /**
    * "The Ring tempts you" (`ringTempts`, CR 701.54a, D-196): the controller of the effect gets the emblem if they have none (CR 701.54c), the
    * Ring has tempted them one more time, and they choose a creature they control to be their Ring-bearer (a `choosePermanent` decision of
    * purpose 'ringBearer', unless they control no creature or just one). `chosen` is the answer, null until then and until the emblem is
@@ -2360,6 +2406,10 @@ export type Instruction =
        * `takes` keeps each choice with the player it is for, and once none is left they are all given at once.
        */
       readonly fromRight?: true;
+      /** `eachPlayerChoosesCounter` (Eye of Doom): each player chooses one permanent, `takes` keeps who chose it, and each then puts this counter on it, all together. */
+      readonly counter?: string;
+      /** With `fromRight` (`eachPlayerChoosesFromNext`): each player of `seats` chooses their own, from the next player this way. */
+      readonly fromNext?: 'left' | 'right';
       readonly takes?: readonly { readonly taker: SeatId; readonly object: ObjectId }[];
       /** `chooseOnePerOpponentDestroy` with `greatest`: the choice for each opponent is limited to their permanents with the greatest value of this stat among the candidates. */
       readonly greatest?: 'power' | 'toughness' | 'manaValue';
@@ -2430,8 +2480,12 @@ export type Instruction =
       readonly filter: ObjectFilter;
       readonly count: number;
       readonly to: 'hand' | 'graveyard' | 'library' | 'battlefield' | 'exile' | 'command';
+      /** `moveToZone.faceDown` (Kheru Mind-Eater, CR 406.3): the cards are exiled face down. */
+      readonly faceDown?: true;
       /** `eachOpponentChoosesGraveyardCard` with `own`: the cards are in the graveyard of whoever chooses (`seat`), not in one fixed graveyard. */
       readonly ownGraveyard?: true;
+      /** `eachPlayerReturnsFromGraveyard`: `chosenType` of the filter is the creature type the chooser (`seat`) chose (`ResolutionContext.chosenCreatureTypeBySeat`). */
+      readonly ownChosenType?: true;
       /** The player who chooses among the cards they own (`exileOwnGraveyardCard`, D-231): the controller of the effect when left out. */
       readonly seat?: SeatId;
       /**
@@ -2547,6 +2601,8 @@ export type Instruction =
       readonly controlSeat?: SeatId;
       /** `search.mayPut` (CR 608.2d): the answer of the searching player to "put that card onto the battlefield?": absent until the card is found, `null` once the search and the reveal have happened and the question is pending (or being asked), the answer after it. */
       readonly put?: boolean | null;
+      /** A player who couldn't search (`cantSearchLibraries`) and was held in a group search: the library is not counted as searched (CR 701.23). */
+      readonly unsearched?: true;
       /**
        * CR 701.23i, 101.4: with several players, each looks at their library, then they decide in APNAP order which cards to find, and only then do the cards move and the libraries
        * get shuffled. This instruction is the one of the first player; `later` are the players who decide after, `held` what each did so far (`accepted` false: a "may" search they
@@ -2558,6 +2614,7 @@ export type Instruction =
           readonly seat: SeatId;
           readonly accepted: boolean;
           readonly chosen: readonly ObjectId[];
+          readonly unsearched?: true;
         }[];
       };
     }
@@ -2617,6 +2674,22 @@ export type Instruction =
       readonly picks: readonly (1 | 2)[];
       readonly chosen: readonly ObjectId[] | null;
       readonly pick?: 1 | 2;
+    }
+  /**
+   * "Each player separates all permanents they control into N piles. Then each player chooses one of their piles at random and sacrifices those permanents" (CR 700.3, 701.21, 101.4):
+   * `seats` in turn order from the controller, `separated` the piles of those done, `building` the piles of the player now separating (all but the last are asked for), `chosen` the
+   * answer to the question now asked. See rules/permanent-piles.ts.
+   */
+  | {
+      readonly kind: 'permanentPiles';
+      readonly count: number;
+      readonly seats: readonly SeatId[];
+      readonly separated: readonly {
+        readonly seat: SeatId;
+        readonly piles: readonly (readonly ObjectId[])[];
+      }[];
+      readonly building: readonly (readonly ObjectId[])[];
+      readonly chosen: readonly ObjectId[] | null;
     }
   /**
    * "Target opponent chooses X cards from their hand" (`handCards`, Extract Brain, CR 608.2d, 402.3): `seat` chooses `count` of the `cards` of their hand, a `chooseCards` decision of
@@ -2791,6 +2864,17 @@ export type Instruction =
       readonly amount: number | null;
     }
   /**
+   * `payTogether` (join forces): `payers` are the players still to be asked, the first one being asked now; `total` is the mana paid so far; `amount` is how much that player
+   * chose, null until they have answered the `chooseX` decision. See rules/pay-together.ts.
+   */
+  | {
+      readonly kind: 'payTogether';
+      readonly effect: Extract<Effect, { kind: 'payTogether' }>;
+      readonly payers: readonly SeatId[];
+      readonly total: number;
+      readonly amount: number | null;
+    }
+  /**
    * "Its controller may draw up to two cards" (`draw` with `upTo`, D-217): `amount` is how many cards `seat` draws, null until they have answered the `chooseX`
    * decision (purpose 'drawUpTo') whose most is `max`. See rules/draw-up-to.ts.
    */
@@ -2926,6 +3010,8 @@ export type Instruction =
       readonly leave?: number;
       /** "Discards their hand" (`discard.hand`, CR 701.9a): the whole hand of `seat` as the instruction comes up; `count` is unread. */
       readonly hand?: true;
+      /** `discard.revealsHand` (CR 701.20a): the hand is revealed as the cards are discarded. */
+      readonly revealsHand?: true;
       /** The creature that connives (CR 701.50a, 701.50d, D-209): each nonland card discarded puts a +1/+1 counter on it, if it is still on the battlefield. */
       readonly conniver?: ObjectId;
       readonly chosen: readonly ObjectId[] | null;
@@ -2952,9 +3038,11 @@ export type Instruction =
    */
   | {
       readonly kind: 'arrange';
-      readonly purpose: 'scry' | 'surveil' | 'reorder' | 'bottom';
+      readonly purpose: 'scry' | 'surveil' | 'reorder' | 'bottom' | 'redraw';
       readonly seat: SeatId;
       readonly count: number;
+      /** `redraw` (`lookPayLifeRedraw`): the life each new look costs. */
+      readonly life?: number;
       readonly libraryOf?: SeatId;
       readonly cards?: readonly ObjectId[];
       readonly arranged: {
@@ -3423,6 +3511,8 @@ export type Instruction =
        * down and look at it").
        */
       readonly lookBy?: SeatId;
+      /** With `faceDown` and `linkTo` (Kheru Mind-Eater, CR 406.3): the player who controls `linkTo` may look at the card if `linkTo` has a `playFromLinkedExile` with `mayLook`. */
+      readonly linkedLook?: true;
       /** With `faceDown` and `linkTo` (Wall of Mourning, CR 406.3, 607.2a): nobody looked at the card and nobody may; it is only `exiledFaceDown` (not Hideaway's). */
       readonly unseen?: true;
       /** With `faceDown` and `linkTo` and no `lookBy` (Hideaway, CR 702.75a, 406.3): the player who looked at the card before exiling it, who may go on looking at it (`lookers`). */
@@ -3509,6 +3599,8 @@ export interface ResolutionContext {
   readonly chosenValue?: number;
   /** The number a resolving `chooseNumber` effect had its controller choose (CR 608.2d), what `powerAtLeastChosenNumber` reads. */
   readonly chosenNumber?: number;
+  /** The X this resolution itself defined: the total mana paid to a `payTogether` (CR 608.2c, 107.3f); what `{ kind: 'x' }` reads from then on. */
+  readonly definedX?: number;
   /** The player a `choosePlayer` instruction of this resolution chose, which the selector `chosenPlayer` ("that player") reads. */
   readonly chosenPlayer?: SeatId;
   /**
@@ -3520,6 +3612,8 @@ export interface ResolutionContext {
   readonly chosenOpponent?: SeatId;
   /** Every creature type chosen by a resolving "each player chooses a creature type" (CR 101.4), in the order they were chosen; `chosenCreatureType` is the last. */
   readonly chosenCreatureTypes?: readonly string[];
+  /** The same choices by the player who made each, what `eachPlayerReturnsFromGraveyard` reads for each player. */
+  readonly chosenCreatureTypeBySeat?: Readonly<Record<number, string>>;
   /** Objects chosen by resolving instructions, keyed by their bound text reference. */
   readonly chosenObjects?: Readonly<Record<string, readonly ObjectId[]>>;
   readonly queue: readonly Instruction[];
@@ -3809,6 +3903,8 @@ export interface ThisWayCounts {
   readonly destroyedCreaturesBy?: Readonly<Record<number, number>>;
   /** The lands each player controlled, by seat, that `destroy` effects destroyed, as they were just before they were destroyed (From the Ashes: "for each land destroyed this way, its controller"). */
   readonly destroyedLandsBy?: Readonly<Record<number, number>>;
+  /** The lands each player sacrificed, by seat, to `sacrifice` effects ("For each land sacrificed this way, its controller"); left out until there is one. */
+  readonly sacrificedLandsBy?: Readonly<Record<number, number>>;
   /** Never set: each player's own number is read from `destroyedCreaturesBy` (`rules/life-amounts.ts`); the key only lets the `thisWay` readers index every `ThisWayKind`. */
   readonly destroyedCreaturesOfAffected?: number;
   /** The permanents a `controllersMayExile` effect named (Disorienting Choice: "the chosen permanents"), each as the object it was; `chosenStillOnBattlefield` counts those still on the battlefield. */
@@ -3873,6 +3969,8 @@ export interface CombatState {
    * the combat. Absent unless an effect set it; when the turn also has one, this one is read first.
    */
   readonly blocksChosenBy?: SeatId;
+  /** Defending players whose blocks a later turn effect took over from `blocksChosenBy` (CR 509.1a: the latest decides). */
+  readonly blocksSuperseded?: readonly SeatId[];
 }
 
 /**
@@ -3919,6 +4017,8 @@ export type ContinuousChange =
       readonly graveyardOf?: SeatId;
       /** "... and you may spend mana as though it were mana of any color to cast that spell" (`mayCastSpells.anyManaColor`, CR 609.4b): the spell cast with this permission carries `StackData.anyManaColor`. */
       readonly anyManaColor?: true;
+      /** "You may play lands and cast spells from your graveyard" (`mayCastSpells.lands`, CR 305.1, 118.9): land cards of the graveyard may be played, and spells cast for an alternative cost. With `spells`. */
+      readonly lands?: true;
       /** "You may cast a creature spell from ..." (`mayCastSpells.once`): casting a spell with this permission uses it up, as one spell is allowed. With `spells`. */
       readonly once?: true;
       /** "You may cast target creature card in a graveyard this turn" (`mayCast.anyGraveyard`, issue 159): the named card may be in any player's graveyard. */
@@ -4044,6 +4144,8 @@ export type ContinuousChange =
       readonly uncounterable?: true;
       /** "Can be cast without paying its mana cost" (World War Hulk, CR 118.9): the spell may be cast for the alternative cost `free` (`rules/legality.ts`). */
       readonly free?: true;
+      /** Every spell that matches is changed until the turn ends, not only the first (Yidris, `nextSpellModifier.every`): a cast never uses the effect up. */
+      readonly every?: true;
       /** What the source of the effect had chosen as the effect was made, for `chosenType` in `spells` (CR 607.2d). */
       readonly sourceChosen?: ChosenValues;
     }
@@ -4229,7 +4331,8 @@ export type ContinuousChange =
         | 'canAttackAsThoughNoDefender'
         | 'assignsDamageByToughness'
         | 'cantBlock'
-        | 'cantAttack';
+        | 'cantAttack'
+        | 'mustBlock';
     }
   /**
    * "During target opponent's next turn, creatures that player controls attack this planeswalker if able" (`requireAttackSource`, CR 508.1d, 611.2c): no layer and no
@@ -4284,6 +4387,10 @@ export type ContinuousChange =
    * (read as the blocks are declared, `canBlockAttacker`).
    */
   | { readonly kind: 'cantBlockControlledBy'; readonly seat: SeatId }
+  /** "Can't block with more than `max` creatures this combat" (`limitBlockers`, CR 509.1b): no fixed set (`objects` is empty): read where the blocks of `seat` are declared. */
+  | { readonly kind: 'blockerLimit'; readonly seat: SeatId; readonly max: number }
+  /** "Block it this turn if able" (`requireBlockOf`, CR 509.1c): each of the effect's `objects` is required to block `attacker` if able. */
+  | { readonly kind: 'mustBlockAttacker'; readonly attacker: ObjectId }
   | {
       readonly kind: 'cantAttackPlayer';
       readonly seat: SeatId;
@@ -4508,7 +4615,13 @@ export type EffectEnd =
    * "For as long as you control this" (D-189, CR 611.2b): while `seat` controls the permanent `source` and that object is on the battlefield; it
    * ends, for good, as that stops being so (`rules/control-effects.ts`, `endLostControlEffects`, run with the state-based actions).
    */
-  | { readonly kind: 'whileControlling'; readonly seat: SeatId; readonly source: ObjectId }
+  | {
+      readonly kind: 'whileControlling';
+      readonly seat: SeatId;
+      readonly source: ObjectId;
+      /** "... and ~ remains tapped" (CR 611.2b, Rubinia Soulsinger): the duration also ends, for good, as `source` untaps. */
+      readonly tapped?: true;
+    }
   /**
    * "For as long as this Saga remains on the battlefield" (D-207, CR 611.2b): while the object `source` is on the battlefield; it ends, for good, as that stops
    * being so (`endLostControlEffects`, with the state-based actions). Whoever controls it does not matter.
@@ -4542,10 +4655,19 @@ export interface TurnLog {
    */
   readonly foretold?: readonly SeatId[];
   /**
+   * The permanents whose "players can't search libraries" each player paid to ignore until end of turn (CR 116.2d, 514.2), one entry for each player and permanent. Absent when none.
+   */
+  readonly searchLockIgnored?: readonly { readonly seat: SeatId; readonly object: ObjectId }[];
+  /**
    * The player who declares the blockers this turn (Berserker's Frenzy, `controlBlocks`, CR 509.1): they answer the declare blockers decision of every defending player, the latest effect
    * deciding. Absent unless an effect set it, so the state of a game without one hashes as before. The turn log starts afresh each turn, which ends the effect.
    */
   readonly blocksChosenBy?: SeatId;
+  /**
+   * Per defending player, who declares their blocks this turn when an effect named only its controller's opponents (`controlBlocks` with `defenders` `opponents`, CR 509.1a); it overrides
+   * `blocksChosenBy`, which an effect that names everyone resets along with this.
+   */
+  readonly blockChooserFor?: Readonly<Partial<Record<SeatId, SeatId>>>;
   /**
    * The player who declares the attackers this turn (Master Warcraft, `controlAttacks`, CR 508.1): they answer the declare attackers decision of the active player in each combat phase of
    * the turn, the latest effect deciding. Absent unless an effect set it, so the state of a game without one hashes as before. The turn log starts afresh each turn, which ends the effect.
@@ -4573,6 +4695,8 @@ export interface TurnLog {
      * limit stays with the ability even when an ability before it is lost and its index moves. Absent for an ability with no such limit.
      */
     readonly ability?: string;
+    /** Dragon Whelp (CR 602.2, 608.2c): for an ability that reads how often it was activated this turn (`abilityActivatedTimes`), its effect's text, by which the activations are counted. */
+    readonly counted?: string;
     readonly loyalty?: true;
     /** The player who activated the loyalty ability (The Chain Veil: "if you didn't activate a loyalty ability of a planeswalker this turn"). */
     readonly activator?: SeatId;
@@ -5067,6 +5191,8 @@ export interface GameState {
    * current turn and the most recently created one is taken first, so the next turn is the last of the list. Absent when there are none.
    */
   readonly extraTurns?: readonly SeatId[];
+  /** CR 723.1: players whose next turn another player controls (`by`), at most one per `seat` (CR 723.1a). Absent with none (rules/turn-control.ts). */
+  readonly turnControls?: readonly { readonly seat: SeatId; readonly by: SeatId }[];
   /**
    * Present, and `true`, while the game's turn order is the reverse of the default one (CR 103.1: the default begins with the starting player and proceeds clockwise; Aeon
    * Engine, rulings of 2019-08-23). Read only through the turn-order helpers of `state/ops.ts` (`turnOrderStep`). Absent in the default order: reversing again removes the key
@@ -5112,6 +5238,15 @@ export interface GameState {
   /** Number of actions applied so far; the length of the action log. */
   readonly actionCount: number;
   /** The one decision the engine is waiting on (SPEC 17.1 A2), or null when the game is over. */
+  /**
+   * While turning a permanent face up returns permanents to their owners' hands (CR 702.37e) and a commander among them waits for its owner's answer (CR 903.9b): the permanent turned up
+   * and the permanents still to return, the first being the commander. Absent otherwise.
+   */
+  readonly turnUpReturn?: {
+    readonly seat: SeatId;
+    readonly source: ObjectId;
+    readonly queue: readonly ObjectId[];
+  };
   readonly pending: PendingDecision | null;
   readonly result: GameResult | null;
 }

@@ -298,6 +298,7 @@ const TRIGGER_SPELL_CONDITIONS = ['condition.that-spells-stat'] as const;
  */
 const RESOLUTION_CONDITIONS = [
   'condition.resolved-times',
+  'condition.activated-times',
   'condition.ring-bearer-and-tempted',
   'condition.this-is-ring-bearer',
   'condition.ring-tempted-times',
@@ -459,6 +460,8 @@ function leadCondition(ifYouDo: boolean): Parser<IrCondition> {
                 'condition.if-you-dont',
                 // Eldrazi Monument (CR 701.21a): "If you can't, sacrifice ~." after "sacrifice a creature."
                 'condition.if-you-cant',
+                // Wasitora, Nekoru Queen: "If the player can't, ..." after "that player sacrifices a creature of their choice."
+                'condition.if-the-player-cant',
                 ...LEAD_CONDITIONS,
               ]
             : ['condition.kicked', ...LEAD_CONDITIONS],
@@ -488,6 +491,8 @@ const WHERE_X: Parser<IrAmount> = quiet(
           'amount.where-x-destroyed-creatures',
           'amount.where-x-destroyed-nonartifact-creatures',
           'amount.where-x-energy-paid',
+          'amount.where-x-revealed-card',
+          'amount.where-x-mana-paid',
         ],
       }),
     ),
@@ -537,6 +542,7 @@ const TRAILING_CONDITIONS = [
   'condition.card-types-among',
   // Zimone, Mystery Unraveler: "manifest dread if this is the first time this ability has resolved this turn. Otherwise, ..." (CR 608.2c).
   'condition.resolved-times',
+  'condition.activated-times',
   // Twenty-Toed Toad: "you win the game if there are twenty or more counters on it or you have twenty or more cards in hand" (CR 122.1, 402.1, 608.2c).
   'condition.or',
   'condition.there-are-counters-on-it',
@@ -547,6 +553,8 @@ const TRAILING_CONDITIONS = [
   'condition.they-have-no-rad-counters',
   // Veil of Summer (CR 601.2i, 608.2c): "Draw a card if an opponent has cast a blue or black spell this turn."
   'condition.opponent-cast-spell-this-turn',
+  // Ludevic, Necro-Alchemist (CR 119.3, 608.2c): "that player may draw a card if a player other than you lost life this turn".
+  'condition.a-player-lost-life-this-turn',
 ] as const;
 
 /**
@@ -775,12 +783,32 @@ const ENTERS_THIS_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
   }),
 );
 
+/** "Whenever you gain life this turn, " (Vizkopa Guildmage): each life gain of the controller, for the rest of the turn; "that much" is the life gained. */
+const LIFE_GAIN_THIS_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
+  literal('whenever you gain life this turn, '),
+  () => ({ step: 'lifeGainThisTurn' as const, whose: 'you' as const }),
+);
+
 /** "Whenever a creature blocks this turn, " (Noxious Assault, CR 603.7, 509.1g): the creature that blocks is the subject (`triggerSubject`) of what the sentence does. */
 const BLOCKS_THIS_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
   sequence(
     literal('whenever '),
     triggerSubject('sentence.delayed-blocks'),
     literal(' blocks this turn, '),
+  ),
+  ([, subject]) => ({
+    step: 'creatureBlocks' as const,
+    whose: 'you' as const,
+    spell: subject,
+  }),
+);
+
+/** "Until end of turn, whenever a creature an opponent controls blocks, " (Benefactor's Draught, CR 603.7, 509.1g, 514.2): the same delayed ability of the turn, said with the duration first. */
+const BLOCKS_UNTIL_END_OF_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
+  sequence(
+    literal('until end of turn, whenever '),
+    triggerSubject('sentence.delayed-blocks'),
+    literal(' blocks, '),
   ),
   ([, subject]) => ({
     step: 'creatureBlocks' as const,
@@ -1022,8 +1050,11 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
     // Theoretical Duplication (CR 603.7, 603.6a): "Whenever a nontoken creature an opponent controls enters this turn, ": the permanents that enter, for the rest of the turn; the permanent
     // that entered is the subject of what the sentence does.
     ENTERS_THIS_TURN_LEAD,
+    // Vizkopa Guildmage (CR 603.7, 119.9): "Whenever you gain life this turn, ".
+    LIFE_GAIN_THIS_TURN_LEAD,
     // Noxious Assault (CR 603.7, 509.1g): "Whenever a creature blocks this turn, ": the creatures declared as blockers, for the rest of the turn; the blocker is the subject of what the sentence does.
     BLOCKS_THIS_TURN_LEAD,
+    BLOCKS_UNTIL_END_OF_TURN_LEAD,
     // Indulge (CR 603.7, 508.1): "Whenever a creature you control attacks this turn, ": the creatures declared as attackers, for the rest of the turn.
     ATTACKS_THIS_TURN_LEAD,
     // D-336 (CR 603.7, 603.7a): "When you next cast an instant or sorcery spell this turn, ": the next spell of that kind its controller casts.
@@ -1042,9 +1073,9 @@ const PLAYER_MAY: Parser<NonNullable<IrSentence['mayBy']>> = quiet((ctx, pos) =>
   // Looked at first, so that a sentence about a player that does not say "may" stops where it always did. "Its controller may search ..." stays with `effect.search-by` (White Orchid
   // Phantom, CR 701.23a), which reads the search of that controller's own library; "Its controller may pay 1 life. If they do, they draw a card." is one instruction of its own (Gix,
   // Yawgmoth Praetor, `effect.its-controller-may-pay-draw`). "Each opponent may create a Treasure token. For each opponent who does, you create a Treasure token." (Tempting Contract) is one
-  // instruction of its own too (`effect.opponents-may-create-tokens`). "Each player may put a land card from their hand onto the battlefield, then each opponent who didn't draws a card." (Kynaios and Tiro of Meletis) is one too (`effect.each-player-may-put-from-hand-then-didnt-draw`).
+  // instruction of its own too (`effect.opponents-may-create-tokens`). "Each player may put a land card from their hand onto the battlefield, then each opponent who didn't draws a card." (Kynaios and Tiro of Meletis) is one too (`effect.each-player-may-put-from-hand-then-didnt-draw`). "that attacking player may create" (Curse of Shallow Graves) asks that player.
   const ahead = pattern(
-    /(?=(?:each (?:other )?(?:player|opponent)|target (?:player|opponent)) may (?!create [^.]*\. for each opponent who does, |put an? [^.,]* card from their hand onto the battlefield, then each opponent who didn['’]t draws a card)|(?:its|that (?:creature|permanent|land|artifact|enchantment|planeswalker)['’]s) controller may (?!search |pay [^.]*\. if they do, they draw )|(?:they|that player) may (?:tap|draw )|that attacking player may discard |each player who discarded a card this way may )/iu,
+    /(?=(?:each (?:other )?(?:player|opponent)|target (?:player|opponent)) may (?!create [^.]*\. for each opponent who does, |put an? [^.,]* card from their hand onto the battlefield, then each opponent who didn['’]t draws a card)|(?:its|that (?:creature|permanent|land|artifact|enchantment|planeswalker)['’]s) controller may (?!search |pay [^.]*\. if they do, they draw )|(?:they|that player) may (?:tap|draw )|that attacking player may (?:discard |create )|each player who discarded a card this way may )/iu,
   )(ctx, pos);
   if (!ahead.ok) return ahead;
   return map(
@@ -1370,8 +1401,10 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
                     if (ahead !== undefined && !ahead.ok) return ahead;
                     // CR 305.2 (Way of the Paradox): "You may play an additional land this turn" is a permission the effect gives, not an offer made at resolution: the clause reads
                     // the whole of it (`effect.additional-land-this-turn`).
+                    // CR 707.10c (Malicious Affliction): "you may copy ~ and may choose a new target for the copy" is one instruction of two choices, read whole
+                    // by `effect.copy-this-spell`.
                     return pattern(
-                      /you may (?!play (?:an|x) additional lands? this turn(?![\p{L}\p{N}]))/iu,
+                      /you may (?!play (?:an|x) additional lands? this turn(?![\p{L}\p{N}])|copy ~ and may choose a new target for the copy)/iu,
                     )(c, p);
                   },
                   () => 'you' as const,

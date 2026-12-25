@@ -24,6 +24,7 @@ const REVEAL_TOP_THEN: Lowering<IrClause, Effects> = {
     const hand = arg(clause, 'hand');
     const tapped = arg(clause, 'tapped');
     const otherwise = arg(clause, 'otherwise');
+    const otherwiseDraw = arg(clause, 'otherwiseDraw');
     const otherwiseBottom = arg(clause, 'otherwiseBottom');
     const otherwiseGraveyard = arg(clause, 'otherwiseGraveyard');
     if (what?.kind !== 'noun' || draw?.kind !== 'flag') return failure(clause);
@@ -46,6 +47,10 @@ const REVEAL_TOP_THEN: Lowering<IrClause, Effects> = {
           // "Otherwise, put that card into your hand" (issue 310, CR 608.2c).
           ...(otherwise?.kind === 'flag' && otherwise.value
             ? { otherwiseTo: 'hand' as const }
+            : {}),
+          // "Otherwise, draw a card" (Thrasios, Triton Hero, CR 121.1).
+          ...(otherwiseDraw?.kind === 'flag' && otherwiseDraw.value
+            ? { otherwiseTo: 'draw' as const }
             : {}),
           // "Otherwise, you may put that card on the bottom of your library" (Lurking Predators, CR 608.2d, 401.4).
           ...(otherwiseBottom?.kind === 'flag' && otherwiseBottom.value

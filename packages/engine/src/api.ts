@@ -85,10 +85,12 @@ import { controllerOf } from './rules/control';
 import { answerCopyTargets } from './rules/copy-spell-answer';
 import { answerDestruction } from './rules/destroy-replacement';
 import { parseDrawPlan } from './rules/draw-order';
+import { withPlayerOption } from './rules/each-player-choice';
 import {
   answerTurnFaceUpPayment,
   answerTurnFaceUpX,
   answerTurnUpChoice,
+  answerTurnUpReturnCommander,
   beginTurnFaceUp,
 } from './rules/face-down-actions';
 import {
@@ -146,7 +148,7 @@ import { assignSector } from './rules/sectors';
 import { setPending } from './rules/set-pending';
 import { sharesLandType } from './rules/share-type';
 import { sourceInfo } from './rules/source-info';
-import { answerSpecialPayment, beginSpecialAction } from './rules/special-actions';
+import { answerSpecialPayment, answerSuspendX, beginSpecialAction } from './rules/special-actions';
 import {
   answerResolutionArrange,
   answerResolutionAssign,
@@ -181,6 +183,7 @@ import {
   answerResolutionProtectionCardType,
   answerResolutionProtectionColor,
   answerResolutionProtector,
+  answerResolutionRedistribute,
   answerResolutionRemoveCounters,
   answerResolutionReplacement,
   answerResolutionReselect,
@@ -205,7 +208,12 @@ import { answerUnlockDoorPayment, beginUnlockDoor } from './rules/unlock-actions
 import { answerResolutionVote } from './rules/vote-answer';
 import { moveObject } from './rules/zones';
 import type { Action } from './state/actions';
-import type { PendingDecision, PriorityOption } from './state/decisions';
+import type {
+  ChooseOptionDecision,
+  NewDecision,
+  PendingDecision,
+  PriorityOption,
+} from './state/decisions';
 import type { GameEvent } from './state/events';
 import { getObject, getSeat, patchSeat } from './state/ops';
 import type { ChosenValues, GameState } from './state/types';
@@ -264,6 +272,7 @@ function isOffered(options: readonly PriorityOption[], action: Action): boolean 
         o.tapped === action.tapped &&
         o.forPlayer === action.forPlayer &&
         sameIds(o.tappedMany, action.tappedMany) &&
+        sameIds(o.sacrificedMany, action.sacrificedMany) &&
         (o.removed ?? 1) === (action.removed ?? 1)
       );
     }
@@ -297,6 +306,9 @@ function isOffered(options: readonly PriorityOption[], action: Action): boolean 
       return action.kind === o.kind && action.object === o.object;
     }
     if (o.kind === 'bringCompanion') return action.kind === 'bringCompanion';
+    if (o.kind === 'ignoreSearchLock') {
+      return action.kind === 'ignoreSearchLock' && action.object === o.object;
+    }
     if (o.kind === 'unlockDoor') {
       return action.kind === 'unlockDoor' && action.object === o.object && action.door === o.door;
     }
@@ -402,7 +414,17 @@ function playLand(
 }
 
 function concede(state: GameState, seat: SeatId): Result {
-  const asked = state.pending;
+  let asked = state.pending;
+  // CR 723.6, 800.4a: a decision asked of the controller of `seat` (or of `seat`, the controller, for another) belongs to the player it is for; the controller leaving
+  // ends the control and the player is asked themselves, so their spell being cast goes on.
+  let returned: PendingDecision | null = null;
+  if (asked?.control === 'turn' && asked.onBehalfOf !== undefined) {
+    const { onBehalfOf, control: _control, ...rest } = asked;
+    const own = { ...rest, seat: onBehalfOf } as PendingDecision;
+    if (seat === onBehalfOf) asked = own;
+    else if (seat === asked.seat) returned = own;
+  }
+  if (returned !== null) return concedeControllerOf(state, seat, returned);
   // A spell being cast or a trigger being put on the stack when they left is not a question of the resolution (rules/leave-resume.ts).
   const midCast = state.casting !== null || state.triggering !== null;
   // CR 104.3a: a player can concede at any time and loses immediately.
@@ -428,6 +450,31 @@ function concede(state: GameState, seat: SeatId): Result {
   // seat in turn order gets priority).
   const resumed = goOnAfterLeaving(end.state, asked, events, midCast);
   return ok(resumed.state, [...events, ...resumed.events]);
+}
+
+/** The controller of a player leaves while asked about them: the game goes on with that player asked their own decision (CR 800.4a). */
+function concedeControllerOf(state: GameState, seat: SeatId, asked: PendingDecision): Result {
+  const next = patchSeat({ ...state, pending: null }, seat, { hasLost: true });
+  const events: GameEvent[] = [
+    { kind: 'conceded', seat },
+    { kind: 'playerLost', seat, reason: 'concede' },
+  ];
+  const left = leaveGame(next, [seat]);
+  events.push(...left.events);
+  const monarchHanded = monarchAfterLoss(left.state);
+  events.push(...monarchHanded.events);
+  const initiative = initiativeAfterLoss(monarchHanded.state);
+  events.push(...initiative.events);
+  const end = evaluateGameEnd(initiative.state);
+  events.push(...end.events);
+  if (end.state.result) return ok(end.state, events);
+  // Priority is offered afresh (the leaving player's objects are gone); any other question is asked again as it was.
+  if (asked.kind === 'priority' && end.state.casting === null) {
+    const granted = grantPriority(end.state, asked.seat);
+    return ok(granted.state, [...events, ...granted.events]);
+  }
+  const { id: _id, ...again } = asked;
+  return ok(setPending(end.state, again as NewDecision), events);
 }
 
 function resumeAfterSbaDecision(state: GameState, prior: readonly GameEvent[] = []): Result {
@@ -466,6 +513,11 @@ function answerCommanderZone(
         ? answerCastReturnCommander(state, d.object, move)
         : answerReturnCommander(state, d.object, move);
     if (paid !== null) return paid;
+  }
+  // A commander that turning a permanent face up returns to its owner's hand (CR 702.37e, 903.9b).
+  if (state.turnUpReturn !== undefined) {
+    const turned = answerTurnUpReturnCommander(state, d.object, move);
+    if (turned !== null) return turned;
   }
   // A decision raised in the middle of a resolution (CR 903.9b) resumes that resolution.
   const resumed = answerResolutionCommanderChoice(state, d.object, move);
@@ -668,6 +720,18 @@ function answerMeldOrder(
   return resumeAfterSbaDecision(next);
 }
 
+/** What the players asked before chose ("each player chooses war or peace"): kept on the token about to be made, on the resolution, or on the question about a land. */
+function priorChoices(state: GameState, d: ChooseOptionDecision): ChosenValues | null {
+  const res = state.resolution;
+  if (res === null) {
+    const playerOptions = d.entersSoFar?.playerOptions;
+    return playerOptions === undefined ? null : { playerOptions };
+  }
+  const head = res.queue[0];
+  if (head?.kind === 'enterToken') return head.chosen;
+  return res.entersChosen ?? null;
+}
+
 function answerChooseOption(
   state: GameState,
   seat: SeatId,
@@ -762,6 +826,11 @@ function answerChooseOption(
     // Issue 81 (Dack Fayden): the opponent the controller chose for a permanent.
     if (!d.options.includes(option)) return fail('That is not one of the options');
     return finishResolutionAnswer(answerResolutionAssign(state, option));
+  }
+  if (d.purpose === 'redistributeLife') {
+    // Reverse the Sands: the life total the controller chose for a player.
+    if (!d.options.includes(option)) return fail('That is not one of the options');
+    return finishResolutionAnswer(answerResolutionRedistribute(state, option));
   }
   if (d.purpose === 'effect') {
     // CR 608.2d (D-175): the instruction of a resolving effect that the controller chose among the ones it offered.
@@ -863,16 +932,23 @@ function answerChooseOption(
   if (chosen === null || (d.purpose !== 'cardName' && !d.options.includes(option))) {
     return fail('That is not one of the options');
   }
+  // "Each player chooses war or peace": this answer is added to those of the players asked before.
+  const answeredSoFar =
+    d.purpose === 'eachPlayerOption'
+      ? withPlayerOption(priorChoices(state, d), d.seat, option)
+      : chosen;
   if (state.resolution !== null) {
-    return finishResolutionAnswer(answerResolutionEntersChosen(state, option, chosen));
+    return finishResolutionAnswer(answerResolutionEntersChosen(state, option, answeredSoFar));
   }
+  // The player of the land: with "each player chooses", the one asked is not the one playing it (CR 305.1: the active player).
+  const lander = d.purpose === 'eachPlayerOption' ? state.turn.activeSeat : seat;
   const played = playLand(
     { ...state, pending: null },
-    seat,
+    lander,
     d.source,
     d.entersSoFar?.paid ?? null,
     d.face ?? 0,
-    chosen,
+    answeredSoFar,
     [],
     d.entersSoFar?.revealed,
     undefined,
@@ -1085,6 +1161,13 @@ function validCardsChoice(
   }
   // CR 205.3i (D-262): "that share a land type": two or more cards need a land type that all of them have.
   if (d.shareLandType !== undefined && !sharesLandType(chosen, d.shareLandType)) return false;
+  // CR 404.1: "from a single graveyard": the cards chosen are all in the same player's graveyard.
+  if (
+    d.sameGraveyard !== undefined &&
+    new Set(chosen.map((id) => d.sameGraveyard?.[id])).size > 1
+  ) {
+    return false;
+  }
   // CR 205.2a: "with four or more card types among them": the cards chosen together have that many different card types, or none are chosen.
   if (d.minCardTypes !== undefined && !coversCardTypes(chosen, d.minCardTypes)) return false;
   // CR 205.2a (Grime Gorger): "up to one card of each card type": no two cards chosen share a card type.
@@ -1139,11 +1222,15 @@ export function applyAction(state: GameState, seat: SeatId, action: Action): App
   if (state.result) return fail('The game is over');
   const d = state.pending;
   if (d === null) return fail('The engine is not waiting for a decision');
+  // CR 723.6: a player another controls may concede while their decision is asked of the controller.
+  if (action.kind === 'concede' && d.control === 'turn' && d.onBehalfOf === seat) {
+    return withCount(state, concede(state, seat));
+  }
   if (d.seat !== seat) return fail('It is not your decision');
   if (action.kind === 'concede') return withCount(state, concede(state, seat));
   // CR 800.4g, 800.4i: a stand-in makes the choice of a player who has left the game; the answer is taken as theirs, so the question is answered as it was asked of them.
   if (d.onBehalfOf !== undefined) {
-    const { onBehalfOf: left, ...rest } = d;
+    const { onBehalfOf: left, control: _control, ...rest } = d;
     const asked = { ...rest, seat: left } as PendingDecision;
     return withCount(
       state,
@@ -1206,6 +1293,7 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
             action.exiled,
             action.removed,
             action.forPlayer,
+            action.sacrificedMany,
           );
           if ('error' in why) return fail(`That is not a legal play now. ${why.error}`);
         }
@@ -1273,6 +1361,9 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
         case 'bringCompanion':
           // CR 116.2g, 702.139a: a special action; it pays {3} and puts the companion into the hand at once.
           return bringCompanion(state, seat);
+        case 'ignoreSearchLock':
+          // CR 116.2d: a special action; it asks for its payment, then the player ignores the lock until end of turn.
+          return beginSpecialAction(state, seat, 'ignoreSearchLock', action.object);
         case 'turnFaceUp':
           // CR 116.2b, 701.40b (D-310): a special action; it asks for its payment, then turns the permanent face up.
           return beginTurnFaceUp(state, seat, action.object);
@@ -1296,6 +1387,7 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
             action.exiled,
             action.removed,
             action.forPlayer,
+            action.sacrificedMany,
           );
           if ('error' in r) return fail(r.error);
           const next = {
@@ -1386,7 +1478,12 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
         return answerBlockPayment(state, seat, d.blocks, action);
       }
       // CR 702.62a, 702.143a (D-128): the cost of a special action, paid before the card is exiled.
-      if (d.purpose === 'suspend' || d.purpose === 'foretell' || d.purpose === 'plot') {
+      if (
+        d.purpose === 'suspend' ||
+        d.purpose === 'foretell' ||
+        d.purpose === 'plot' ||
+        d.purpose === 'ignoreSearchLock'
+      ) {
         if (action.kind !== 'payAuto' && action.kind !== 'payManual' && action.kind !== 'cancel') {
           return fail('Pay the cost or cancel');
         }
@@ -1437,7 +1534,7 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
       }
       // CR 116.2b, 702.37e: the permanent a morph cost sacrifices, and the creature an Aura is attached to as it is turned face up (Gift of Doom); no spell or ability is involved.
       if (d.turnUp === true) {
-        if (action.kind === 'cancel' && d.purpose === 'sacrifice') {
+        if (action.kind === 'cancel' && (d.purpose === 'sacrifice' || d.purpose === 'bounce')) {
           return answerTurnUpChoice(state, seat, d, action);
         }
         if (action.kind !== 'choosePermanents') return fail('Choose permanents');
@@ -1626,6 +1723,9 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
       if (!isArrangement(d.cards, d.piles, action.top, action.other)) {
         return fail('Place every card exactly once');
       }
+      if (d.purpose === 'redraw' && action.top.length > 0 && action.other.length > 0) {
+        return fail('Keep all the cards on top, or put all of them on the bottom');
+      }
       // CR 614.1a, 401.4 (Abundance): in the draw step there is no resolution; the cards revealed but not taken go on the bottom in the order given.
       if (state.resolution === null && d.purpose === 'bottom') {
         const r = answerDrawRevealArrange(state, action.other);
@@ -1685,12 +1785,17 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
       if (d.purpose === 'turnFaceUp' && action.kind === 'cancel') {
         return answerTurnFaceUpX(state, seat, d, action);
       }
+      // CR 107.3d: the X of a suspend cost, asked the same way.
+      if (d.purpose === 'suspend' && action.kind === 'cancel') {
+        return answerSuspendX(state, seat, d, action);
+      }
       if (action.kind === 'cancel') return cancelCast(state);
       if (action.kind !== 'chooseX') return fail('Choose the value of X or cancel');
       if (!Number.isInteger(action.value) || action.value < d.min || action.value > d.max) {
         return fail(`X must be a whole number from ${d.min} to ${d.max}`);
       }
       if (d.purpose === 'turnFaceUp') return answerTurnFaceUpX(state, seat, d, action);
+      if (d.purpose === 'suspend') return answerSuspendX(state, seat, d, action);
       if (d.values !== undefined && !d.values.includes(action.value)) {
         return fail('No legal target has that mana value: choose another X');
       }

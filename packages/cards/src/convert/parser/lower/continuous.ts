@@ -450,7 +450,10 @@ export const SET_PT: Lowering<IrClause, Effects> = {
     const lasting =
       clause.duration === undefined &&
       noun?.kind === 'noun' &&
-      (noun.det === 'anaphor' || noun.anyNumber === true);
+      (noun.det === 'anaphor' ||
+        noun.anyNumber === true ||
+        // Gigantoplasm (CR 611.2a, 613.4b): "~ has base power and toughness X/X" with no duration lasts while the permanent does.
+        (noun.det === 'self' && base?.kind === 'basePt' && base.x === true));
     // Will Kenrith (CR 611.2a, 500.1): "until your next turn" ends as the next turn of the controller begins.
     const nextTurn = endsWithYourNextTurn(clause);
     if (base?.kind !== 'basePt' || (!endsWithTurn(clause) && !lasting && !nextTurn)) {
@@ -599,13 +602,19 @@ export const BECOMES: Lowering<IrClause, Effects> = {
       const x = lowerAmount({ kind: 'x', span: base.span }, ctx, clause.rule);
       if (!x.ok) return x;
       pt = { power: x.value, toughness: x.value };
-    } else if (base !== undefined) {
+    } else if (base !== undefined && base.ownManaValue !== true) {
       pt = { power: base.power, toughness: base.toughness };
     }
     const effects: Effect[] = [];
     for (const item of itemsOf(subject)) {
       const objects = objectSelectorOf(item, ctx, TRIGGER_SUBJECT);
       if (!objects.ok) return objects;
+      // "... each equal to its mana value" (CR 202.3, 613.4b): the mana value of the one target, read as the effect resolves.
+      if (base?.ownManaValue === true) {
+        if (objects.value.kind !== 'target') return failure(clause);
+        const amount: PtAmount = { kind: 'manaValueOf', of: objects.value };
+        pt = { power: amount, toughness: amount };
+      }
       effects.push(
         ...becoming(
           objects.value,

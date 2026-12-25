@@ -21,6 +21,7 @@ import { ARTIFACT_STATIC_RULES } from './artifacts';
 import { ARWEN_STATIC_RULES } from './arwen';
 import { ATTACHED_ASSIGN_AS_UNBLOCKED_STATIC_RULES } from './attached-assign-as-unblocked';
 import { STATIC_ATTACHED_BECOMES_WITH_ABILITY } from './attached-becomes-ability';
+import { STATIC_ATTACHED_BECOMES_LAND } from './attached-becomes-land';
 import { STATIC_ATTACHED_BECOMES_VEHICLE } from './attached-becomes-vehicle';
 import { ATTACHED_CONDITION_STATIC_RULES } from './attached-conditions';
 import { ATTACHED_TAXES_STATIC_RULES } from './attached-taxes';
@@ -32,6 +33,7 @@ import { CANT_BE_SACRIFICED_STATIC_RULES } from './cant-be-sacrificed';
 import { STATIC_CAST_FROM_HAND_FREE, STATIC_CAST_ONCE_EACH_TURN } from './cast-once';
 import { CAST_ONLY_DURING_STATIC_RULES } from './cast-only-during';
 import { CASUALTY_SPELL_GRANT_STATIC_RULES } from './casualty-spell-grant';
+import { CHOSEN_COLOR_COST_STATIC_RULES } from './chosen-color-cost';
 import { COMMANDER_COST_STATIC_RULES } from './commander-cost';
 import { CONDITIONAL_STATIC_RULES } from './conditional';
 import { CONSPIRE_SPELL_GRANT_STATIC_RULES } from './conspire-spell-grant';
@@ -48,6 +50,7 @@ import { EACH_SPELL_COST_STATIC_RULES } from './each-spell-cost';
 import { EDHREC_STATIC_RULES } from './edhrec';
 import { EMINENCE_STATIC_RULES } from './eminence';
 import {
+  STATIC_GRANT_MANA_ALT_COST,
   STATIC_PAY_ENERGY_ALT_COST,
   STATIC_PAY_ZERO_ALT_COST_COLORLESS_FROM_HAND,
   STATIC_PAY_ZERO_ALT_COST_FROM_EXILE,
@@ -57,6 +60,7 @@ import {
 import { EQUIPMENT_KIT_STATIC_RULES } from './equipment-kit';
 import { ETERNAL_MIGHT_STATIC_RULES } from './eternal-might';
 import { EXILE_SPELL_GRANT_STATIC_RULES } from './exile-spell-grant';
+import { EXILED_CARD_PT_STATIC_RULES } from './exiled-card-pt';
 import { F144_STATIC_RULES } from './f144';
 import { FACE_DOWN_COUNTER_STATIC_RULES } from './face-down-counters';
 import { FOR_EACH_UNBLOCKED_STATIC_RULES } from './for-each-unblocked';
@@ -75,6 +79,7 @@ import { HASHATON_G6_STATIC_RULES } from './hashaton-group-6';
 import { HOFRI_STATIC_RULES } from './hofri';
 import { INSTANT_LOYALTY_STATIC_RULES } from './instant-loyalty';
 import { JESKAI_FLASHBACK_STATIC_RULES } from './jeskai-flashback';
+import { KEEPS_COUNTERS_STATIC_RULES } from './keeps-counters';
 import { KEYWORDS_OF_CARDS_STATIC_RULES } from './keywords-of-cards';
 import { KOPALA_STATIC_RULES } from './kopala';
 import { KORVOLD_STATIC_RULES } from './korvold';
@@ -103,6 +108,7 @@ import { PREVENT_BY_SOURCE_STATIC_RULES } from './prevent-by-source';
 import { PREVENT_COUNTERS_STATIC_RULES } from './prevent-counters';
 import { PREVENT_GIVE_CONTROL_STATIC_RULES } from './prevent-give-control';
 import { PREVENT_N_STATIC_RULES } from './prevent-n';
+import { PREVENT_TOKENS_STATIC_RULES } from './prevent-tokens';
 import { PRISMARI_G1_STATIC_RULES } from './prismari-g1';
 import { PT_COUNT_STATIC_RULES } from './pt-count';
 import { PT_COUNTERS_ON_AFFECTED_STATIC_RULES } from './pt-counters-on-affected';
@@ -119,6 +125,7 @@ import { SPELL_KEYWORD_GRANT_STATIC_RULES } from './spell-keyword-grant';
 import { STASH_PLAY_STATIC_RULES } from './stash-play';
 import { STUN_LOCK_STATIC_RULES } from './stun-lock';
 import { TREASURE_SPELL_GRANT_STATIC_RULES } from './treasure-spell-grant';
+import { TURN_HISTORY_LOCK_STATIC_RULES } from './turn-history-locks';
 import { TURN_UP_DOUBLING_STATIC_RULES } from './turn-up-doubling';
 import { UMBRA_ARMOR_GROUP_STATIC_RULES } from './umbra-armor-group';
 import { VELOCI_B_STATIC_RULES } from './veloci-b';
@@ -126,35 +133,39 @@ import { VRASKA_STATIC_RULES } from './vraska';
 import { WORLD_RULES_STATIC_RULES } from './world-rules';
 
 /**
- * `static.no-maximum-hand-size`: "You have no maximum hand size." (CR 402.2: a player's maximum
+ * `static.no-maximum-hand-size`: "You have no maximum hand size." and "Players have no maximum hand size." (CR 402.2: a player's maximum
  * hand size is seven unless an effect says otherwise; CR 514.1: it is checked in the cleanup
  * step). Conditions ("as long as ...") and other subjects are not read.
  */
 export const STATIC_NO_MAXIMUM_HAND_SIZE = defineRule<IrStatic>({
   id: 'static.no-maximum-hand-size',
   family: 'static',
-  leading: ['you'],
+  leading: ['you', 'players'],
   cites: ['CR 402.2 (Hand)', 'CR 514.1 (Cleanup Step)', 'CR 604.1 (Handling Static Abilities)'],
-  examples: ['You have no maximum hand size.'],
+  examples: ['You have no maximum hand size.', 'Players have no maximum hand size.'],
   rejects: [
     'You have no maximum hand size',
     'You have no maximum hand size as long as you control a Dragon.',
     'Each opponent has no maximum hand size.',
     'You have no maximum hand size and you gain 1 life.',
     'Your maximum hand size is reduced by one.',
+    'Players have no maximum hand size',
+    'All players have no maximum hand size.',
+    'Your opponents have no maximum hand size.',
   ],
   parse: (ctx, pos) => {
-    const r = pattern(/you have no maximum hand size\./i)(ctx, pos);
+    const r = pattern(/(you|players) have no maximum hand size\./i)(ctx, pos);
     if (!r.ok) return r;
+    const everyPlayer = (r.value[1] ?? '').toLowerCase() === 'players';
     const span = { start: pos, end: r.pos };
     const subject = {
       kind: 'noun' as const,
-      det: 'you' as const,
-      filter: { raw: 'You' },
+      det: everyPlayer ? ('eachPlayer' as const) : ('you' as const),
+      filter: { raw: everyPlayer ? 'Players' : 'You' },
       upTo: false,
-      plural: false,
+      plural: everyPlayer,
       other: false,
-      span: { start: pos, end: pos + 3 },
+      span: { start: pos, end: pos + (everyPlayer ? 7 : 3) },
       rule: 'static.no-maximum-hand-size',
     };
     return {
@@ -174,6 +185,7 @@ export const STATIC_NO_MAXIMUM_HAND_SIZE = defineRule<IrStatic>({
 export const STATIC_RULES = [
   STATIC_NO_MAXIMUM_HAND_SIZE,
   // Peace Offering deck (Twenty-Toed Toad): "Your maximum hand size is twenty."
+  ...CHOSEN_COLOR_COST_STATIC_RULES,
   ...HAND_SIZE_STATIC_RULES,
   ...DEVOTION_BONUS_STATIC_RULES,
   STATIC_BEGIN_GAME_ON_BATTLEFIELD,
@@ -205,6 +217,8 @@ export const STATIC_RULES = [
   // Multiclass Baldric: "Equipped creature has lifelink if you control a Cleric, deathtouch if ...", "As long as you have a full party, prevent all damage that would be dealt to equipped creature."
   ...ATTACHED_CONDITION_STATIC_RULES,
   ...PT_COUNT_STATIC_RULES,
+  // Phyrexian Ingester and Infinite Reflection (issue 235).
+  ...EXILED_CARD_PT_STATIC_RULES,
   // Call for Unity: "Creatures you control get +1/+1 for each unity counter on ~."
   ...PT_COUNTERS_ON_SOURCE_STATIC_RULES,
   ...PT_COUNTERS_ON_AFFECTED_STATIC_RULES,
@@ -242,6 +256,8 @@ export const STATIC_RULES = [
   STATIC_ATTACHED_BECOMES_WITH_ABILITY,
   // Swift Reconfiguration (Buckle Up deck, issue 176): "Enchanted permanent is a Vehicle artifact with crew 5 and it loses all other card types."
   STATIC_ATTACHED_BECOMES_VEHICLE,
+  // Song of the Dryads: "Enchanted permanent is a colorless Forest land."
+  STATIC_ATTACHED_BECOMES_LAND,
   // Issue 160 (D-628): "Creatures with power less than ~'s power can't block creatures you control."
   ...BLOCK_POWER_STATIC_RULES,
   // Abzan Armor deck: "Creatures your opponents control without flying or reach can't block creatures with power 2 or less."
@@ -264,12 +280,14 @@ export const STATIC_RULES = [
   ...MELD_STATIC_RULES,
   // Stage P43 (D-193): all damage that would be dealt to you and other permanents you control dealt to ~ instead, damage that stays through cleanup steps.
   ...ADAMANTOISE_STATIC_RULES,
+  ...KEEPS_COUNTERS_STATIC_RULES,
   // Group E1 (Dennick, Pious Apprentice): "Cards in graveyards can't be the targets of spells or abilities."
   ...GRAVEYARD_UNTARGETABLE_STATIC_RULES,
   ...STUN_LOCK_STATIC_RULES,
   // Stage P67 (D-220): "If a triggered ability of a Shaman or another Wizard you control triggers, that ability triggers an additional time."
   ...EDHREC_STATIC_RULES,
   // Aetherdrift energy deck (issue 105): "You may pay eight {E} rather than pay the mana cost for permanent spells you cast."
+  STATIC_GRANT_MANA_ALT_COST,
   STATIC_PAY_ENERGY_ALT_COST,
   STATIC_PAY_ZERO_ALT_COST_FROM_EXILE,
   STATIC_PAY_ZERO_ALT_COST_COLORLESS_FROM_HAND,
@@ -291,6 +309,7 @@ export const STATIC_RULES = [
   // Everlasting Torment: "Players can't gain life.", "Damage can't be prevented.", "All damage is dealt as though its source had wither."
   ...WORLD_RULES_STATIC_RULES,
   ...OPPONENT_SEARCH_STATIC_RULES,
+  ...TURN_HISTORY_LOCK_STATIC_RULES,
   // Teferi, Temporal Archmage's emblem (CR 606.3): "You may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant."
   ...INSTANT_LOYALTY_STATIC_RULES,
   // CR 603.2d (Hama Pashar, Ruin Seeker): "Room abilities of dungeons you own trigger an additional time."
@@ -340,6 +359,8 @@ export const STATIC_RULES = [
   ...VELOCI_B_STATIC_RULES,
   // Teenage Mutant Ninja Turtles Commander deck (Vigor): "If damage would be dealt to another creature you control, prevent that damage. Put a +1/+1 counter on that creature for each 1 damage prevented this way."
   ...PREVENT_COUNTERS_STATIC_RULES,
+  // Wade into Battle deck (Hostility): a spell's damage to an opponent prevented, a token for each 1 damage.
+  ...PREVENT_TOKENS_STATIC_RULES,
   // Khârn the Betrayer: "If damage would be dealt to ~, prevent that damage and an opponent of your choice gains control of it."
   ...PREVENT_GIVE_CONTROL_STATIC_RULES,
   // Heart-Shaped Herb: "If a source an opponent controls would deal damage to you, prevent 1 of that damage."

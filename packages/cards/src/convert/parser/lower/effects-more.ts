@@ -80,6 +80,59 @@ export const PUMP: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Target creature gets +2/-2 or -2/+2 until end of turn" (CR 608.2d, 611.2a, 613.4c): one object, whose change the controller chooses as the effect resolves: the engine's `chooseOne` of the
+ * two changes. Both are numbers.
+ */
+export const PUMP_EITHER: Lowering<IrClause, Effects> = {
+  head: 'modifyPtEither',
+  id: 'lower.pump-either',
+  needs: ['effect:modifyPt', 'effect:chooseOne', 'duration:untilEndOfTurn'],
+  takesDuration: true,
+  lower(clause, ctx) {
+    const first = arg(clause, 'pt');
+    const second = arg(clause, 'other');
+    if (
+      first?.kind !== 'ptChange' ||
+      second?.kind !== 'ptChange' ||
+      clause.duration?.scope !== 'untilEndOfTurn'
+    ) {
+      return failure(clause);
+    }
+    const changes: { power: number; toughness: number }[] = [];
+    for (const pt of [first, second]) {
+      const power = lowerPtTerm(pt.power, pt.span, ctx, pt.rule);
+      if (!power.ok) return power;
+      const toughness = lowerPtTerm(pt.toughness, pt.span, ctx, pt.rule);
+      if (!toughness.ok) return toughness;
+      if (typeof power.value !== 'number' || typeof toughness.value !== 'number') {
+        return failure(clause);
+      }
+      changes.push({ power: power.value, toughness: toughness.value });
+    }
+    const signed = (n: number) => (n < 0 ? `${n}` : `+${n}`);
+    return eachObject(
+      clause,
+      ctx,
+      (objects) => ({
+        kind: 'chooseOne',
+        options: changes.map(({ power, toughness }) => ({
+          label: `${signed(power)}/${signed(toughness)}`,
+          effect: {
+            kind: 'modifyPt' as const,
+            objects,
+            power,
+            toughness,
+            duration: 'untilEndOfTurn' as const,
+          },
+        })),
+      }),
+      'objects',
+      { triggerSubject: true },
+    );
+  },
+};
+
+/**
  * "Search your library for ..." (CR 701.23): the searcher is you, or the player the clause names
  * ("Its controller may search their library ...": `player` and a `may` flag, CR 701.23a, 608.2d; "Each player searches their library ..." has the flag false),
  * the filter is the noun
@@ -162,6 +215,14 @@ export const SEARCH: Lowering<IrClause, Effects> = {
         return failure(clause);
       }
       limit = amount.value;
+    } else if (atMostX === true && ctx.xPaid) {
+      // Taj-Nar Swordsmith (CR 107.3f): the X paid for the "If you do" the search is in (`lowerPayXIfYouDo`).
+      const missing = missingFeatures(['selector:manaValueAtMost']);
+      if (missing.length > 0)
+        return { ok: false, needs: missing, at: cards.span, rule: cards.rule };
+      const amount = lowerAmount({ kind: 'x', span: cards.span }, ctx, clause.rule);
+      if (!amount.ok) return amount;
+      limit = amount.value;
     } else if (atMostX === true) {
       if (ctx.owner !== 'spell' || ctx.xIs !== null || totalMV !== undefined) {
         return failure(clause);
@@ -210,6 +271,8 @@ export const SEARCH: Lowering<IrClause, Effects> = {
       if (!lowered.ok) return lowered;
       amountValue = lowered.value;
     }
+    // Collective Voyage (CR 107.3c): "the total amount of mana paid this way" is only the X of a join forces.
+    if (arg(clause, 'paidX') !== undefined && ctx.paidTogether !== true) return failure(clause);
     const anyOf = anyNumber === true;
     const rest = xCount || totalMV !== undefined || anyOf;
     if (
@@ -261,7 +324,9 @@ export const SEARCH: Lowering<IrClause, Effects> = {
         place.zone !== 'graveyard' &&
         place.zone !== 'library' &&
         // Sunforger (CR 608.2g, 118.9): "cast that card without paying its mana cost".
-        place.zone !== 'cast'
+        place.zone !== 'cast' &&
+        // Strata Scythe (CR 607.2a): "exile it", only of an ability of a permanent, whose other ability reads "the exiled card" (`validateCard` refuses the face without one).
+        !(place.zone === 'exile' && ctx.owner === 'ability' && player.kind === 'you')
       ) {
         const needs = missingFeatures([`searchDestination:${place.zone}`]);
         return { ok: false, needs, at: place.span, rule: place.rule };
@@ -284,6 +349,7 @@ export const SEARCH: Lowering<IrClause, Effects> = {
       destinations.push({
         zone: place.zone,
         ...(nth ? { position: place.position as number } : {}),
+        ...(place.zone === 'exile' ? { linked: true as const } : {}),
         ...(place.tapped === true ? { tapped: true } : {}),
         count:
           place.rest === true || (rest && !oneAndRest)

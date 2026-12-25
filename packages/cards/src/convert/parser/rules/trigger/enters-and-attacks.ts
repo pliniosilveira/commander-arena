@@ -63,6 +63,56 @@ export const TRIGGER_ENTERS_AND_ATTACKS = quietly(
 );
 
 /**
+ * `trigger.enters-and-combat-damage`: "~ enters and whenever a creature you control deals combat damage to a player" (Derevi, Empyrial Tactician; CR 603.2c, 603.6a, 510.2): one
+ * ability that two events cause, each by its own words ("When ~ enters and whenever ..."). The second event is `trigger.combat-damage` as the card writes it (each creature that
+ * deals it). Not read: another first event, "when" for the second, a comma, a third event.
+ */
+export const TRIGGER_ENTERS_AND_COMBAT_DAMAGE = quietly(
+  defineRule<IrTrigger>({
+    id: 'trigger.enters-and-combat-damage',
+    family: 'trigger',
+    leading: ['~'],
+    cites: [
+      'CR 603.2c (Handling Triggered Abilities)',
+      'CR 603.6a (Handling Triggered Abilities)',
+      'CR 510.2 (Combat Damage Step)',
+    ],
+    examples: ['~ enters and whenever a creature you control deals combat damage to a player'],
+    rejects: [
+      '~ enters and when a creature you control deals combat damage to a player',
+      '~ enters, and whenever a creature you control deals combat damage to a player',
+      '~ enters or whenever a creature you control deals combat damage to a player',
+      '~ enters and a creature you control deals combat damage to a player',
+      '~ dies and whenever a creature you control deals combat damage to a player',
+      '~ enters and whenever a creature you control attacks',
+      'another creature enters and whenever a creature you control deals combat damage to a player',
+    ],
+    parse: (ctx, pos) => {
+      const r = sequence(
+        satisfy(
+          family<IrTrigger>('trigger', { only: ['trigger.enters'] }),
+          (t) => t.subject?.det === 'self',
+        ),
+        literal(' and whenever '),
+        family<IrTrigger>('trigger', { only: ['trigger.combat-damage'] }),
+      )(ctx, pos);
+      if (!r.ok) return r;
+      const [enters, , damage] = r.value;
+      return {
+        ok: true,
+        value: {
+          ...enters,
+          span: { start: pos, end: r.pos },
+          rule: 'trigger.enters-and-combat-damage',
+          alternatives: [damage],
+        },
+        pos: r.pos,
+      };
+    },
+  }),
+);
+
+/**
  * `trigger.cast-self-and-attacks`: "you cast ~ and whenever ~ attacks" (Titans' Vanguard, issue 115; CR 601.2i, 603.2, 603.2c, 508.1): one ability that two events cause, each by its
  * own words. The first is `trigger.cast-self` (the spell's own ability, which works on the stack) and the second `trigger.attacks` of the permanent itself; it lowers to one engine
  * ability for each event, sharing the effect, as `trigger.enters-and-attacks` does. Not read: another attacker, "when" for the second, a comma, a third event.
@@ -232,6 +282,7 @@ export const TRIGGER_ENTERS_OR_DIES = quietly(
 
 export const ENTERS_AND_ATTACKS_TRIGGER_RULES = [
   TRIGGER_ENTERS_AND_ATTACKS,
+  TRIGGER_ENTERS_AND_COMBAT_DAMAGE,
   TRIGGER_CAST_SELF_AND_ATTACKS,
   TRIGGER_ENTERS_AND_FIRST_MAIN,
   TRIGGER_ENTERS_OR_DIES,

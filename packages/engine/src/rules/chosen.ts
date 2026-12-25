@@ -24,7 +24,9 @@ export type ChoiceKind =
   | 'secretOpponent'
   | 'opponentControl'
   | 'direction'
-  | 'twoPlayers';
+  | 'twoPlayers'
+  | 'twoColors'
+  | 'eachPlayerOption';
 
 /** The answers of "choose left or right" (CR 101.4), in the order the legal actions follow. */
 export const DIRECTIONS: readonly string[] = ['left', 'right'];
@@ -41,6 +43,11 @@ export function seatOfOption(option: string): SeatId | null {
 /** The option of a `twoPlayers` question that stands for the two seats (`seat:<a>+seat:<b>`, the lower seat first). */
 export const playersOption = (a: SeatId, b: SeatId): string =>
   `${playerOption(Math.min(a, b))}+${playerOption(Math.max(a, b))}`;
+
+/** The options of "choose two colors": each pair of different colors, `W+U` (CR 105.1). */
+export const TWO_COLOR_OPTIONS: readonly string[] = COLORS.flatMap((a, i) =>
+  COLORS.slice(i + 1).map((b) => `${a}+${b}`),
+);
 
 /**
  * The most a name may be: "choose a nonland card name" is free text (the engine has no list of every card), so an answer is any text of one line up to this long; a longer one is no card name
@@ -105,6 +112,8 @@ export function optionsFor(
     const seats = game.state.seats.flatMap((s, i) => (s.hasLost ? [] : [i]));
     return seats.flatMap((a, i) => seats.slice(i + 1).map((b) => playersOption(a, b)));
   }
+  // CR 105.1 (Seal of the Guildpact): "choose two colors" is a pair of different colors.
+  if (what === 'twoColors') return TWO_COLOR_OPTIONS;
   // CR 102.2, 614.12a (Guardian Archon): "secretly choose an opponent" is any opponent of the chooser still in the game, in seat order.
   // CR 614.12a (Pendant of Prosperity): "enters under the control of an opponent of your choice" offers the same opponents.
   if (what === 'secretOpponent' || what === 'opponentControl') {
@@ -125,6 +134,7 @@ export function optionsFor(
   if (what === 'planeswalkerType') return PLANESWALKER_TYPES;
   // Issue 184: "choose a color other than blue" leaves that color out.
   if (what === 'color') return COLORS.filter((c) => c !== except);
+  if (what === 'eachPlayerOption') return named;
   return what === 'creatureType' ? CREATURE_TYPES : what === 'option' ? named : COLORS;
 }
 
@@ -143,6 +153,8 @@ export function chosenFromOption(
   named: readonly string[] = [],
 ): ChosenValues | null {
   if (what === 'option') return named.includes(option) ? { option } : null;
+  // "Each player chooses war or peace": one player's answer, which `withPlayerOption` adds to the answers before it.
+  if (what === 'eachPlayerOption') return named.includes(option) ? { option } : null;
   // CR 101.4: "choose left or right": one of the two directions.
   if (what === 'direction')
     return option === 'left' || option === 'right' ? { direction: option } : null;
@@ -165,6 +177,11 @@ export function chosenFromOption(
       return null;
     }
     return { players: [a, b] };
+  }
+  if (what === 'twoColors') {
+    if (!TWO_COLOR_OPTIONS.includes(option)) return null;
+    const [a, b] = option.split('+').map((c) => COLORS.find((x) => x === c));
+    return a === undefined || b === undefined ? null : { colors: [a, b] };
   }
   // The secret opponent only travels with the entering permanent, which keeps it as `secretChoice`, never as a public `chosen` value.
   if (what === 'secretOpponent') {

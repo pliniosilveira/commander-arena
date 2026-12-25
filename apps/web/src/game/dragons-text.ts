@@ -52,6 +52,7 @@ const PLAY_UNTIL: Readonly<Record<PlayUntil, string>> = {
   yourNextEndStep: 'until your next end step',
   whileExiled: 'for as long as they remain exiled',
   untilSourceExilesAnother: 'until you exile another card with this permanent',
+  whileSourceRemains: 'for as long as this permanent remains on the battlefield',
 };
 
 /**
@@ -128,11 +129,14 @@ export function revealTopTail(
       ? `If it's ${card}, ${me ? 'draw' : 'they draw'} a card`
       : null;
   }
+  // Thrasios (CR 121.1): "Otherwise, draw a card".
+  const otherwise =
+    effect.otherwiseTo === 'draw' ? `. Otherwise, ${me ? 'draw' : 'they draw'} a card` : '';
   const where =
     effect.to === 'hand'
       ? `into ${me ? 'your' : 'their'} hand`
       : `onto the battlefield${effect.tapped === true ? ' tapped' : ''}`;
-  return `If it's ${card}, ${me ? 'put' : 'they put'} it ${where}`;
+  return `If it's ${card}, ${me ? 'put' : 'they put'} it ${where}${otherwise}`;
 }
 
 /**

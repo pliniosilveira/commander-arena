@@ -124,6 +124,11 @@ function onlyCardTypesTest(f: ObjectFilter | undefined): boolean {
   return Object.keys(f).every((k) => k === 'types' || k === 'controller' || k === 'raw');
 }
 
+/** Whether a filter asks whether the permanent is attacking and nothing else (`raw` is the words the grammar keeps). */
+function onlyAttacking(f: ObjectFilter | undefined): boolean {
+  return f?.attacking === true && Object.keys(f).every((k) => k === 'attacking' || k === 'raw');
+}
+
 /** Whether a filter asks for attacking creatures of the card types and subtypes it names, and for nothing else of the combat or the source (`raw` is the words the grammar keeps). */
 function onlyAttackingTest(f: ObjectFilter | undefined): boolean {
   if (f === undefined || f.attacking !== true) return false;
@@ -375,6 +380,7 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
     case 'spellsCastThisTurn': // CR 601.2i (Lyse Hext): the spells cast this turn, from the turn log, which no layer changes
     case 'thisAttackedThisTurn': // CR 508.1 (Agent Frank Horrigan): the turn log, which no layer changes
     case 'thisInCombat': // CR 506.4 (Tromokratis): the combat in progress, which no layer changes
+    case 'defendingPlayerControlsMostCreatures': // CR 508.5 (Hooded Horror): the combat, control (layer 2) and card types (layer 4)
     case 'attackingAlone': // CR 506.5 (Security Bypass): the combat in progress, which no layer changes
     case 'attachedControlledByAnother': // CR 613.1b (Dog Umbra): control, settled in layer 2 before the layers a static ability with it applies in
     case 'lifeGainedAndLostThisTurn': // D-593: both turn-log reads
@@ -507,6 +513,17 @@ export function checkStaticCondition(
     checkCondition(condition, `${path}.condition`, out);
     return;
   }
+  // Siege Behemoth (CR 506.4, 510.1c): "as long as ~ is attacking", a rule read as combat damage is assigned, after the layers: the condition tests only whether the permanent is
+  // attacking. Any other static ability may not read the combat (CR 613.8).
+  if (
+    s?.kind === 'restriction' &&
+    s.restriction === 'mayAssignDamageAsUnblocked' &&
+    condition?.kind === 'thisMatches' &&
+    onlyAttacking(condition.filter)
+  ) {
+    checkCondition(condition, `${path}.condition`, out);
+    return;
+  }
   // D-408, CR 601.3b, 601.3d: "You may cast this spell as though it had flash if it targets a commander": the spell's own permission, read as the spell is cast
   // (`rules/flash-targets.ts`), not by `derive`. A permanent's own `castAsThoughFlash` takes no condition.
   if (s?.kind === 'castAsThoughFlash') {
@@ -636,6 +653,39 @@ export function checkStaticCondition(
       return;
     }
     checkCondition(condition, `${path}.condition`, out);
+    return;
+  }
+  // CR 601.2f, 607.2d (Monastery Siege): a tax on spells linked to the option the permanent chose; read as the total cost is determined (`rules/cost-increase.ts`).
+  if (s?.kind === 'costIncrease') {
+    if (kindOf(condition) !== 'chosenOption') {
+      issue(
+        out,
+        `${path}.condition`,
+        'a costIncrease static ability takes only the condition chosenOption',
+      );
+      return;
+    }
+    checkCondition(condition, `${path}.condition`, out);
+    return;
+  }
+  // CR 604.2, 508.1c (Mirri, Weatherlight Duelist): "As long as ~ is tapped, no more than one creature can attack you each combat": read as attackers and blockers are declared
+  // (`rules/combat-limits.ts`, with `staticConditionHolds`).
+  if (s?.kind === 'combatCreatureLimit') {
+    checkCondition(condition, `${path}.condition`, out);
+    return;
+  }
+  // CR 615.1, 611.3a (Thunderstaff): "As long as this artifact is untapped, ... prevent 1 of that damage": a prevention is read where the damage would be dealt
+  // (`rules/prevention.ts`, with `staticConditionHolds`), not by `derive`. Only a condition on the state of the permanent itself.
+  if (s?.kind === 'preventDamageAround') {
+    if (kindOf(condition) !== 'thisMatches') {
+      issue(
+        out,
+        `${path}.condition`,
+        'a preventDamageAround static ability takes only a condition on its own permanent (thisMatches)',
+      );
+      return;
+    }
+    checkStaticTerm(condition, `${path}.condition`, out);
     return;
   }
   if (!CONDITIONAL_STATICS.includes(s?.kind)) {

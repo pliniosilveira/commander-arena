@@ -29,6 +29,8 @@ export function number(value: number, span: Span): IrAmount {
   return { kind: 'number', value, span };
 }
 
+const AFTER_OWN_SHUFFLE = /(?:^|: |\. )shuffle your library, then $/iu;
+
 /**
  * `effect.exile-top`: "exile the top card of your library", "exile the top two cards of your library", "exile the top X cards of your
  * library" (CR 701.13, 401: the controller exiles the cards one after the other, face up). The cards are what "that card", "those cards" and
@@ -62,6 +64,8 @@ export const EFFECT_EXILE_TOP = defineRule<Clauses>({
     'exile the top X cards of your library for each present vote',
     'exile the top card of your library for each',
     'exile the top card of your library for each vote',
+    'exile the top X cards',
+    'Draw a card, then exile the top X cards',
   ],
   parse: (ctx, pos) => {
     const id = 'effect.exile-top';
@@ -81,8 +85,11 @@ export const EFFECT_EXILE_TOP = defineRule<Clauses>({
       ),
     )(ctx, head.pos);
     if (!counted.ok) return counted;
-    const tail = pattern(new RegExp(` of your library${BOUNDARY}`, 'iu'))(ctx, counted.pos);
-    if (!tail.ok) return tail;
+    const said = pattern(new RegExp(` of your library${BOUNDARY}`, 'iu'))(ctx, counted.pos);
+    // CR 401.1, 608.2c: right after "Shuffle your library, then" the cards are the top of that library.
+    const elided = !said.ok && AFTER_OWN_SHUFFLE.test(ctx.text.slice(0, pos));
+    if (!said.ok && !elided) return said;
+    const tail = said.ok ? said : { pos: counted.pos };
     const { value, span } = counted.value;
     const base: IrAmount = value === 'x' ? { kind: 'x', span } : number(value, span);
     // Lorehold group 2 (CR 608.2c): "... of your library for each present vote": the count of "for each" is the number, times the quantity when it is more than one. An X is not multiplied.

@@ -12,6 +12,7 @@
  *   discarding player chooses which.
  */
 import type { ObjectFilter } from '../ast/types';
+import type { Color } from '../characteristics';
 import { LAND_TYPES } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
 import { shuffle } from '../rng';
@@ -31,6 +32,7 @@ import { landCardsToGraveyard } from './graveyard-lands';
 import { discardOne } from './madness';
 import { manaValueOfCost } from './mana-value';
 import { asControlled, librarySearchRules } from './player-control';
+import { cantSearchLibraries } from './search-lock';
 import { describeSearch } from './search-prompt';
 import { manaValueLimitOf, matchesFilter } from './select';
 import { sourceInfo } from './source-info';
@@ -72,12 +74,18 @@ export function searchCandidates(
   source: ObjectId | null,
   filter: ObjectFilter,
   zones: readonly SearchZone[] = ['library'],
+  /** The spell or ability on the stack that is searching: it holds the X of an ability, which the permanent that has the ability does not (CR 602.2b, 107.3f). */
+  stackObject?: ObjectId,
 ): ObjectId[] {
   const found: { id: ObjectId; name: string }[] = [];
   const limit =
     filter.manaValueAtMost === undefined
       ? undefined
-      : manaValueLimitOf(state, filter.manaValueAtMost, { controller: seat, source });
+      : manaValueLimitOf(state, filter.manaValueAtMost, {
+          controller: seat,
+          source,
+          ...(stackObject === undefined ? {} : { stackObject }),
+        });
   // CR 701.23, 614.1a (Aven Mindcensor): an opponent of the controller of such a permanent searches only the top cards of the library.
   const topOnly = searchTopLimit(state, seat);
   // CR 701.23a: the cards of every zone searched ("your graveyard, hand, and/or library") that match, in one list.
@@ -91,6 +99,7 @@ export function searchCandidates(
         matchesFilter(state, obj, scoped, {
           controller: seat,
           source,
+          ...(stackObject === undefined ? {} : { stackObject }),
           // CR 202.3, 702.53a (Transmute): "with the same mana value as this card" is worked out as the search begins.
           ...(limit === undefined ? {} : { manaValueLimit: limit }),
         })
@@ -116,8 +125,17 @@ function moveInstruction(
   to: 'battlefield' | 'hand' | 'graveyard' | 'library' | 'exile',
   tapped: boolean,
   position: number | 'top' = 'top',
+  linkTo: ObjectId | null = null,
 ): Instruction {
-  return { kind: 'move', object, to, position, tapped, commanderChoice: null };
+  return {
+    kind: 'move',
+    object,
+    to,
+    position,
+    tapped,
+    commanderChoice: null,
+    ...(linkTo === null ? {} : { linkTo }),
+  };
 }
 
 /**
@@ -130,6 +148,8 @@ function placeFound(
   search: SearchInstruction['search'],
   found: readonly ObjectId[],
   controlSeat?: SeatId,
+  /** The permanent whose ability searches, which remembers a card exiled to a `linked` destination (CR 607.2a). */
+  source: ObjectId | null = null,
 ): {
   now: Instruction[];
   onTop: ObjectId[];
@@ -150,7 +170,8 @@ function placeFound(
         onTop.push(id);
         if (d.position !== undefined) positions.set(id, d.position);
       } else {
-        const move = moveInstruction(id, d.zone, d.tapped === true);
+        const linked = d.linked === true ? source : null;
+        const move = moveInstruction(id, d.zone, d.tapped === true, 'top', linked);
         // CR 110.2a (`search.controlledBy`): a card put onto the battlefield enters under the control of the player the effect names.
         now.push(
           controlSeat !== undefined && move.kind === 'move' && d.zone === 'battlefield'
@@ -201,12 +222,27 @@ export function runSearch(
   const maxFound = instruction.maxBySeat?.[libraryOf] ?? search.max;
   const seat = search.byController === true ? res.controller : instruction.seat;
   const shuffle: Instruction[] = search.shuffle ? [{ kind: 'shuffle', seat: libraryOf }] : [];
+  // CR 701.23, 101.2 (`cantSearchLibraries`, Leonin Arbiter): a player who can't search looks in the other zones of the search, if any; with none, finds nothing.
+  const zones = search.zones ?? ['library'];
+  const locked = zones.includes('library') && cantSearchLibraries(state, seat);
+  if (locked && zones.length > 1) {
+    const open = zones.filter((z) => z !== 'library');
+    return runSearch(state, res, { ...instruction, search: { ...search, zones: open } });
+  }
   // CR 701.23i, 101.4 (`together`): what this player decided is held until the last player has; then the cards of every player who searched move and their libraries are shuffled, in
   // the order the players decided.
   const group = instruction.together;
-  const hold = (accepted: boolean, cards: readonly ObjectId[]): StepOutcome => {
+  const hold = (accepted: boolean, cards: readonly ObjectId[], unsearched = false): StepOutcome => {
     if (group === undefined) throw new Error('A search with no group cannot be held');
-    const held = [...group.held, { seat: libraryOf, accepted, chosen: cards }];
+    const held = [
+      ...group.held,
+      {
+        seat: libraryOf,
+        accepted,
+        chosen: cards,
+        ...(unsearched ? { unsearched: true as const } : {}),
+      },
+    ];
     const next = group.later[0];
     if (next !== undefined) {
       return done(
@@ -229,11 +265,23 @@ export function runSearch(
       [],
       held
         .filter((h) => h.accepted)
-        .map((h) => ({ ...single, seat: h.seat, accepted: true, chosen: h.chosen })),
+        .map((h) => ({
+          ...single,
+          seat: h.seat,
+          accepted: true,
+          chosen: h.chosen,
+          ...(h.unsearched === true ? { unsearched: true as const } : {}),
+        })),
     );
   };
   // A "may" search this player declined (only a player of a group stays at the head with `accepted` false).
   if (group !== undefined && instruction.accepted === false) return hold(false, []);
+  // A player who can't search can't choose to ("may search ... then shuffle": nothing happens); one who must still shuffles.
+  if (locked && instruction.chosen === null) {
+    const optional = instruction.accepted === null;
+    if (group !== undefined) return hold(!optional, [], true);
+    return { ...done(state, [], optional ? [] : shuffle), thisWay: {} };
+  }
   if (instruction.accepted === null) {
     const info = sourceInfo(state, res.source);
     return {
@@ -251,7 +299,14 @@ export function runSearch(
     };
   }
   if (instruction.chosen === null) {
-    const legal = searchCandidates(state, libraryOf, res.source, search.filter, search.zones);
+    const legal = searchCandidates(
+      state,
+      libraryOf,
+      res.source,
+      search.filter,
+      search.zones,
+      res.object,
+    );
     // CR 701.23c: with nothing to find the player still searched (and shuffles if told to).
     if (legal.length === 0 || maxFound <= 0) {
       // CR 701.23c: in a group the player who searched and found nothing is held as one who found no card, and shuffles with the others.
@@ -327,7 +382,7 @@ export function runSearch(
   if (group !== undefined) return hold(true, instruction.chosen);
   const found = instruction.chosen;
   // CR 701.23a: "found" counts the cards of the library alone for the event of a library search.
-  const searched = searchedLibrary(state, search, found);
+  const searched = instruction.unsearched !== true && searchedLibrary(state, search, found);
   // `put` is set once the search and the reveal have been done and the question of `mayPut` came after them: nothing is announced twice.
   const announced = instruction.put !== undefined;
   const events: GameEvent[] =
@@ -438,6 +493,7 @@ export function runSearch(
     found,
     // CR 110.2a (Inevitable Betrayal, `byController`): a card the controller of the effect found in another player's library enters under that controller's control.
     instruction.controlSeat ?? (search.byController === true ? res.controller : undefined),
+    res.source,
   );
   const shuffled: Instruction[] = search.shuffle
     ? [
@@ -485,7 +541,14 @@ export function runDiscard(
               state,
               card,
               { ...instruction.cards, zone: 'hand' },
-              { controller: seat, source: res.source },
+              {
+                controller: seat,
+                source: res.source,
+                // CR 608.2d (Crosis): "of that color", the color "choose a color" chose as this resolves.
+                ...(res.chosenColor === undefined
+                  ? {}
+                  : { sourceChosen: { color: res.chosenColor as Color } }),
+              },
             )
           );
         });
@@ -596,6 +659,22 @@ export function runDiscard(
   }
   let next = random === null ? state : { ...state, rng: random.rng };
   const events: GameEvent[] = [];
+  // CR 701.20a (Crosis): "reveals their hand", shown before any card leaves it.
+  if (instruction.revealsHand === true) {
+    const shown = hand.flatMap((id) => {
+      const card = state.objects[id];
+      return card?.card == null ? [] : [{ card: card.card, name: derive(state, card).name }];
+    });
+    if (shown.length > 0) {
+      events.push({
+        kind: 'cardsRevealed',
+        seat,
+        cards: shown.map((c) => c.card),
+        names: shown.map((c) => c.name),
+        from: 'hand',
+      });
+    }
+  }
   let discardedCards = 0;
   let discardedCreatures = 0;
   let discardedSpells = 0;
@@ -741,7 +820,10 @@ export function runDiscard(
       // Issue 279: this player's own number; the resolution keeps the greatest of them (`stack.ts`).
       discardedMost: discardedCards,
       ...(discardedCards > 0 ? { discardedBy: [seat] } : {}),
-      ...(instruction.hand === true ? { discardedHandBy: [seat] } : {}),
+      // "Discarded their hand" is not a discard of only some cards of it (`cards`).
+      ...(instruction.hand === true && instruction.cards === undefined
+        ? { discardedHandBy: [seat] }
+        : {}),
     },
   };
 }

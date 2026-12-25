@@ -114,6 +114,7 @@ const EXECUTABLE_KEYWORDS = [
   'retrace', // scenario-xx-prismari-g3-retrace (D-667)
   'jumpStart', // scenario-xx-jump-start
   'exploit', // scenario-xx-exploit
+  'champion', // scenario-xx-champion
   'ravenous', // scenario-xx-family-matters-a
   'plot', // scenario-xx-plot
   'compleated', // convert-grammar-engine-blight-curse-oneoffs-b
@@ -143,6 +144,7 @@ const EXECUTABLE_KEYWORDS = [
   'cipher', // scenario-xx-cipher
   'paradigm', // scenario-xx-paradigm
   'reconfigure', // scenario-xx-reconfigure
+  'reinforce', // scenario-guided-nature-b
   'levelUp', // scenario-xx-leveler
   'dethrone', // scenario-xx-extra-combat
   'melee', // convert-grammar-engine-limit-break-g4 (Tifa, Martial Artist)
@@ -203,6 +205,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   enchant: { kind: 'enchant', filter: { types: ['creature'] } },
   equip: { kind: 'equip', cost: [{ kind: 'mana', symbols: ['1'] }] },
   fortify: { kind: 'fortify', cost: [{ kind: 'mana', symbols: ['1'] }] },
+  reinforce: { kind: 'reinforce', count: 1, cost: [{ kind: 'mana', symbols: ['1'] }] },
   kicker: { kind: 'kicker', cost: [{ kind: 'mana', symbols: ['2'] }] },
   prowess: { kind: 'prowess' },
   flashback: { kind: 'flashback', cost: [{ kind: 'mana', symbols: ['2'] }] },
@@ -291,6 +294,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   retrace: { kind: 'retrace' },
   jumpStart: { kind: 'jumpStart' },
   exploit: { kind: 'exploit' },
+  champion: { kind: 'champion', filter: { subtypes: ['Elf'] } },
   ravenous: { kind: 'ravenous' },
   plot: { kind: 'plot', cost: [{ kind: 'mana', symbols: ['2', 'U'] }] },
   compleated: { kind: 'compleated' },
@@ -489,6 +493,7 @@ describe('supported feature gate', () => {
         'commanderToCommandZone',
         'countersAdded',
         'crimeCommitted',
+        'destroyedByEffect',
         'dies',
         'diesBatch',
         'discarded',
@@ -536,6 +541,7 @@ describe('supported feature gate', () => {
         'milled',
         'mutates',
         'noncombatDamageDealt',
+        'ownShuffle',
         'dealtDamageToPlayer',
         'damageToPlayerPrevented',
         'permanentSacrificed',
@@ -635,6 +641,7 @@ describe('supported feature gate', () => {
       // The Lost and the Damned: "a land you control enters from anywhere other than your hand".
       'entersBattlefieldNotFromYourHand',
       'entersBattlefieldFromYourHand',
+      'entersBattlefieldAttachedToCreature',
       'leftGraveyardDuringYourTurn',
       // Dour Port-Mage, Three Tree Scribe: "leave the battlefield without dying".
       'leavesWithoutDying',
@@ -644,6 +651,7 @@ describe('supported feature gate', () => {
       'sacrificedSelf',
       // Desert Warfare: "a Desert card is put into your graveyard from your hand or library".
       'putIntoGraveyardFromHand',
+      'diesToOpponentsGraveyard',
       // D-510: "Whenever you tap an untapped creature an opponent controls", "if it isn't being declared as an attacker", "one or more".
       'tappedBy',
       'notAsAttacker',
@@ -677,6 +685,7 @@ describe('supported feature gate', () => {
       'stepEnchantedController',
       'castEnchantedPlayer',
       'drawEnchantedPlayer',
+      'losesGameEnchantedPlayer',
       'attackBatchEnchantedPlayer',
       'attackBatchTotalPower',
       'attackBatchExactly',

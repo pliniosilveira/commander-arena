@@ -8,11 +8,20 @@
  * red Dwarf creature token, then attach ~ to it", CR 111.2, 400.7j), which the binding pass finds as the token of the clause before it and the
  * lowering reads as the engine's `moved`; where nothing made a token, "it" is an unbound reference and the line is not read.
  */
-import { choice, literal, map, pattern, refuseAt, satisfy, sequence } from '../../combinators';
+import {
+  choice,
+  literal,
+  map,
+  pattern,
+  quiet,
+  refuseAt,
+  satisfy,
+  sequence,
+} from '../../combinators';
 import type { IrNoun } from '../../ir/types';
 import { BOUNDARY } from '../noun/phrases';
 import { defineRule, family, spanned } from '../registry';
-import { type Clauses, single } from './operands';
+import { type Clauses, makeClause, single } from './operands';
 
 /** "it" as the token the sentence made: an anaphor the binding pass resolves to the token as it does "that token". */
 const IT_AS_TOKEN = map(
@@ -60,6 +69,9 @@ export const EFFECT_ATTACH = defineRule<Clauses>({
     'attach it to ~',
     // Goblin Plate Mail (CR 701.47a): the Army the amass before it chose.
     'attach ~ to the amassed Army',
+    // Balan, Wandering Knight (CR 701.3a): every Equipment the player controls.
+    'attach all Equipment you control to ~',
+    'attach all Equipment you control to target creature',
   ],
   rejects: [
     'attach ~ to ~',
@@ -68,7 +80,7 @@ export const EFFECT_ATTACH = defineRule<Clauses>({
     'attach ~',
     'attach ~ to each creature you control',
     'attach ~ to two target creatures',
-    'attach all Equipment you control to target creature',
+    'attach all Equipment you control to each creature',
     'attach ~ to target creature you control or',
     'attach ~ to its',
     'attach ~ to them',
@@ -92,6 +104,8 @@ export const EFFECT_ATTACH = defineRule<Clauses>({
             'noun.that-object',
             'noun.target-permanent',
             'noun.any-number-targets',
+            // Balan, Wandering Knight: "attach all Equipment you control to ~".
+            'noun.all-permanents',
           ],
         }),
         literal(' to '),
@@ -144,4 +158,64 @@ export const EFFECT_UNATTACH = defineRule<Clauses>({
   ),
 });
 
-export const ATTACH_RULES = [EFFECT_ATTACH, EFFECT_UNATTACH];
+/**
+ * `effect.attach-equipment-to-it`: "(You may) attach an Equipment you control to it." (Nahiri, the Lithomancer; CR 701.3, 608.2d, 301.5): the controller chooses up to one of the
+ * Equipment they control as the instruction is carried out, and it is attached to the token "it" names (one that cannot be attached does not move, CR 701.3b). The sentence reads the
+ * "you may"; the lowering runs only the offer. Not read: "a target Equipment", another controller, another kind, another host.
+ */
+export const EFFECT_ATTACH_EQUIPMENT_TO_IT = defineRule<Clauses>({
+  id: 'effect.attach-equipment-to-it',
+  family: 'effect',
+  leading: ['attach'],
+  cites: [
+    'CR 701.3 (Attach)',
+    'CR 701.3b (Attach)',
+    'CR 301.5 (Artifacts)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+  ],
+  examples: ['attach an Equipment you control to it'],
+  rejects: [
+    'attach an Equipment to it',
+    'attach target Equipment you control to it',
+    'attach an Aura you control to it',
+    'attach an Equipment you control to ~',
+    'attach an Equipment you control to target creature',
+    'attach an Equipment you control to it and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.attach-equipment-to-it';
+    const r = quiet(
+      sequence(
+        spanned(pattern(/attach an Equipment you control to /iu)),
+        IT_AS_TOKEN,
+        pattern(/(?=\.|$)/u),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [head, to] = r.value;
+    const equipment: IrNoun = {
+      kind: 'noun',
+      det: 'a',
+      filter: { subtypes: ['Equipment'], controller: 'you', raw: 'Equipment you control' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: head.span,
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          id,
+          'attachOneEquipment',
+          { objects: equipment, to },
+          { start: pos, end: r.pos },
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+export const ATTACH_RULES = [EFFECT_ATTACH, EFFECT_UNATTACH, EFFECT_ATTACH_EQUIPMENT_TO_IT];

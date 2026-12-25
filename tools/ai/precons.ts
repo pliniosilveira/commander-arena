@@ -63,6 +63,18 @@ export function readSnapshots(folder: string = SNAPSHOT_FOLDER): {
   return { snapshots, problems };
 }
 
+/**
+ * The one snapshot with this id (its file is named by it), or undefined. Only that file is parsed: reading every snapshot to find
+ * one grows with every deck the app ships. The id may come from an issue, so it is matched against the folder's file names and
+ * never made into a path.
+ */
+export function readSnapshot(id: string, folder: string): PreconSnapshot | undefined {
+  const file = readdirSync(folder).find((f) => f === `${id}.json`);
+  if (file === undefined) return undefined;
+  const parsed = parsePreconSnapshot(JSON.parse(readFileSync(path.join(folder, file), 'utf8')));
+  return parsed.ok && parsed.snapshot.id === id ? parsed.snapshot : undefined;
+}
+
 /** The engine deck of one snapshot, or the reason the web app would refuse it (a shipped precon as printed: a banned card allowed). */
 export async function buildDeck(
   snapshot: PreconSnapshot,

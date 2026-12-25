@@ -16,6 +16,10 @@
  * - Illusionist's Gambit (CR 506.4, 500.8, 508.1c, 508.1d): "Remove all attacking creatures from combat and untap them. After this phase, there is an additional combat phase. Each of those
  *   creatures attacks that combat if able. They can't attack you or planeswalkers you control that combat.": the last two bind the creatures of the first in the combat of the second
  *   (`effect.remove-attackers-attack-again`).
+ * - Tempt with Immortality (CR 101.4, 608.2d): "Return a creature card from your graveyard to the battlefield. Each opponent may return a creature card from their graveyard to the
+ *   battlefield. For each opponent who does, return a creature card from your graveyard to the battlefield." (`effect.tempting-offer-return`).
+ * - Order of Succession (CR 101.4, 613.1b): "Choose left or right. Starting with you and proceeding in the chosen direction, each player chooses a creature controlled by the next player
+ *   in that direction. Each player gains control of the creature they chose." (`effect.each-player-chooses-next-players-creature`).
  */
 
 /** Two sentences that are one instruction. */
@@ -24,6 +28,8 @@ export const PEACE_OFFERING_PAIR_JOINS: readonly (readonly [RegExp, RegExp])[] =
     /^(?:then )?each opponent may draw [^.]*\.$/i,
     /^for each opponent who does, you draw [^.]*\.$/i,
   ],
+  // Tempt with Glory (`effect.tempting-offer-counters`, CR 101.4): the second sentence counts the opponents who accepted the offer of counters.
+  [/^each opponent may put [^.]*\.$/i, /^for each opponent who does, put [^.]*\.$/i],
   // Step Between Worlds (`effect.each-player-may-shuffle-hand-graveyard-draws`, CR 101.4): the second sentence draws for the players who accepted the offer of the first.
   [
     /^each player may shuffle their hand and graveyard into their library\.$/i,
@@ -32,6 +38,11 @@ export const PEACE_OFFERING_PAIR_JOINS: readonly (readonly [RegExp, RegExp])[] =
   [
     /^up to one target opponent may also copy that spell\.$/i,
     /^they may choose new targets for that copy\.?$/i,
+  ],
+  // Breath of Fury (`effect.sacrifice-it-reattach`, CR 701.3): the second sentence happens only when the first did.
+  [
+    /sacrifice it and attach ~ to a creature you control\.$/i,
+    /^if you do, untap all creatures you control and after this phase, there is an additional combat phase\.$/i,
   ],
   // Xander's Pact (`effect.may-cast-spells-among-pay-life`).
   [
@@ -75,6 +86,18 @@ export const PEACE_OFFERING_TRIPLE_JOINS: readonly (readonly [RegExp, RegExp, Re
     /^choose up to \w+ target creature cards with total mana value \d+ or less in your graveyard\.$/i,
     /^return each of them to the battlefield with an? [a-z]+ counter on it\.$/i,
     /^they['’]re artifacts in addition to their other types\.$/i,
+  ],
+  // Tempt with Immortality (`effect.tempting-offer-return`).
+  [
+    /^return a creature card from your graveyard to the battlefield\.$/i,
+    /^each opponent may return a creature card from their graveyard to the battlefield\.$/i,
+    /^for each opponent who does, return a creature card from your graveyard to the battlefield\.$/i,
+  ],
+  // Order of Succession (`effect.each-player-chooses-next-players-creature`).
+  [
+    /^choose left or right\.$/i,
+    /^starting with you and proceeding in the chosen direction, each player chooses a creature controlled by the next player in that direction\.$/i,
+    /^each player gains control of the creature they chose\.$/i,
   ],
   // Fisher's Talent (`effect.look-top-may-reveal-create-if-revealed`).
   [

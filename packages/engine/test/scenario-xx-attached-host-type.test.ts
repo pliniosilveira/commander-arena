@@ -201,6 +201,8 @@ describe('GRANTABLE_KEYWORDS is exported for the parser', () => {
         'bloodthirst',
         // CR 702.121b: melee, given by a static ability (Depthshaker Titan); each instance granted triggers separately.
         'melee',
+        // CR 702.105b: dethrone, given by a static ability (Marchesa); each instance granted triggers separately.
+        'dethrone',
         // D-638: ward carries a cost, checked by `checkGrantedParameter`; each instance granted is a triggered ability of its own.
         'ward',
         // D-478: decayed, the keyword of a token and of a counter, with the trigger it stands for added when it is granted.

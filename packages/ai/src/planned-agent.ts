@@ -28,6 +28,7 @@
  * decision's budget allows (`SHADOW_MIN_SHARE`). A different answer is kept as a disagreement; an equal one is
  * only counted. The host attaches the record to the finished game (`ShadowEntry`).
  */
+
 import type {
   Action,
   GameView,
@@ -40,6 +41,7 @@ import type {
 } from '@commander-arena/engine';
 import type { Agent, DecideContext, FallbackRecord } from './agent';
 import { bouncesItself } from './casual-priority';
+import { controlledTurn } from './controlled-turn';
 import { isForcedAttack } from './forced-attacks';
 import { payHolding } from './heuristic-protect';
 import {
@@ -287,6 +289,9 @@ export class PlannedAgent implements Agent {
   }
 
   async decide(view: GameView, decision: PendingDecision, ctx: DecideContext): Promise<Action> {
+    // CR 723.1: a controlled turn follows no plan.
+    const held = controlledTurn(view, decision);
+    if (held !== null) return this.executor.decide(view, decision, ctx);
     const started = ctx.now();
     this.planningMs = 0;
     if (view.turn !== this.castTurn) {

@@ -404,6 +404,9 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
       return 'it';
     case 'putIntoGraveyardThisWay':
       return 'each permanent put into a graveyard this way';
+    case 'combatPartners':
+      // CR 509.1g, 509.1h: "all creatures blocking or blocked by target creature".
+      return `all creatures blocking or blocked by ${objectText(what.of, ability, self)}`;
     case 'removedFromCombat':
       // Illusionist's Gambit (CR 608.2c): the creatures the removal from combat before it took out.
       return 'them';
@@ -457,6 +460,8 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
       return 'the discarded card';
     case 'attached':
       return attachedText(self);
+    case 'triggerHost':
+      return 'that creature';
     case 'linkedExile':
       // D-145: the card this permanent exiled with a linked ability (Hideaway).
       return 'the exiled card';
@@ -468,7 +473,7 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
       return 'the Borg assimilated with this permanent';
     case 'createdWithThis':
       // CR 607.2a: "tokens created with it".
-      return 'the tokens created with this permanent';
+      return `the ${what.otherThanMoved === true ? 'other ' : ''}tokens created with this permanent`;
     case 'eachObject':
       // Canopy Gargantuan: the creature the counters are being put on right now.
       return 'that creature';
@@ -712,6 +717,7 @@ function recipientText(
     case 'putCountersOn':
     case 'putIntoGraveyardThisWay':
     case 'removedFromCombat':
+    case 'combatPartners':
     case 'tappedThisWay':
     case 'boundObjects':
     case 'thisCard':
@@ -722,6 +728,7 @@ function recipientText(
     case 'sacrificed':
     case 'attached':
     case 'linkedExile':
+    case 'triggerHost':
     case 'putWithThis':
     case 'assimilatedWithThis':
     case 'createdWithThis':
@@ -781,6 +788,7 @@ const RESTRICTION_EFFECT: Readonly<Record<Restriction, string>> = {
   assignsDamageByToughness: 'assigns combat damage equal to its toughness rather than its power',
   mayAssignDamageAsUnblocked: "may assign its combat damage as though it weren't blocked",
   cantActivateAbilities: "can't have its activated abilities activated",
+  cantActivateNonManaAbilities: "can't have its non-mana abilities activated",
 };
 
 const lower = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
@@ -1055,6 +1063,15 @@ function moveText(
   // D-151 (CR 113.6b): a card that returns itself from the graveyard says where it comes from.
   if (objects.kind === 'this' && self === 'card' && effect.to === 'hand') {
     return 'Return this card from your graveyard to your hand';
+  }
+  // CR 113.6b (Derevi): a card that puts itself onto the battlefield from the command zone says where it comes from.
+  if (
+    objects.kind === 'this' &&
+    effect.to === 'battlefield' &&
+    'functionsIn' in ability &&
+    ability.functionsIn === 'command'
+  ) {
+    return `Put this ${self} onto the battlefield from the command zone`;
   }
   // D-460 (CR 607.2a, 110.2a, 122.6): "Put each creature card exiled with this artifact onto the battlefield under your control with a flying counter on it".
   if (
@@ -1356,6 +1373,11 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'reverseTurnOrder':
       // Aeon Engine (rulings of 2019-08-23): the order of turns goes the other way, or back when it already was reversed.
       return "Reverse the game's turn order";
+    case 'skipNextUntapStep': {
+      // CR 614.10: "each opponent skips their next untap step".
+      const own = effect.player.kind === 'you' ? 'your' : 'their';
+      return `${playerVerb(effect.player, ability, 'skip')} ${own} next untap step`;
+    }
     case 'skipTurns': {
       // CR 614.10: "you skip your next two turns", "target player skips their next turn".
       const own = effect.player.kind === 'you' ? 'your' : 'their';
@@ -1623,6 +1645,8 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       // CR 608.2c (D-135): "You may discard a card", "You may exile it".
       const inner = effectText(effect.effect, ability, self, defs);
       if (inner === '') return '';
+      // CR 118.3 (Taj-Nar Swordsmith): a payment of {0} is a question of its own, and the payment's words already say "may".
+      if (effect.effect.kind === 'payAnyAmount') return inner;
       return inner.startsWith('You ') ? `You may ${inner.slice(4)}` : `You may ${lower(inner)}`;
     }
     case 'reflexive': {
@@ -1682,10 +1706,16 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
           : '. When you cast it this turn, this creature gains all activated abilities of that card until end of turn'
       }`;
     }
+    case 'exileYourCardsInsteadOfGraveyardThisTurn':
+      // CR 614.1a: the replacement for the rest of the turn.
+      return 'If a card would be put into your graveyard from anywhere this turn, exile that card instead';
     case 'mayCastOneMilled':
       // CR 601.2, 611.2a (Locke, Treasure Hunter): "Until end of turn, you may cast a spell from among those cards".
       return 'Until end of turn, you may cast a spell from among those cards';
     case 'mayCastSpells':
+      // CR 305.1, 601.2: "You may play lands and cast spells from your graveyard this turn".
+      if (effect.lands === true)
+        return 'You may play lands and cast spells from your graveyard this turn';
       // Issue 159 (CR 601.2, 611.2a): "You may cast Zombie spells from your graveyard this turn".
       // The one word of the filter: a creature type ("Zombie spells") or a card type ("creature spells").
       // Whispersteel Dagger (CR 601.2, 609.4b): "You may cast a creature spell from that player's graveyard this turn, and you may spend mana as though it were mana of any color".
@@ -1861,7 +1891,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'becomeCopy':
       return becomeCopyText(effect, ability, self);
     case 'counter':
-      return `Counter ${object(effect.objects)}`;
+      return effect.bottomInstead === true
+        ? `Counter ${object(effect.objects)} and put it on the bottom of its owner's library`
+        : `Counter ${object(effect.objects)}`;
     case 'addCounters':
       return `Put ${quantity(effect.count, defs, counters(effect.counter))} on ${object(effect.objects)}`;
     case 'grantKeyword':
@@ -1918,6 +1950,11 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       const inner = effectText(effect.effect, ability, self, defs);
       return inner === '' ? UNSAID : `Whenever a creature blocks this turn, ${lower(inner)}`;
     }
+    case 'delayedLifeGainTurn': {
+      // CR 603.7, 119.9: a delayed ability for the turn, for each life gain.
+      const inner = effectText(effect.effect, ability, self, defs);
+      return inner === '' ? UNSAID : `Whenever you gain life this turn, ${lower(inner)}`;
+    }
     case 'delayedEntersTurn': {
       // CR 603.7, 603.6a: a delayed ability for the turn, for each permanent that enters.
       const inner = effectText(effect.effect, ability, self, defs);
@@ -1962,10 +1999,13 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'gainControl':
       // D-189 (CR 613.1b, 611.2): "Gain control of target creature until end of turn".
       // "That player gains control of this creature until end of combat" (Tahngarth, CR 500.5a) names the player when it is not the controller.
-      return `${effect.player === undefined || effect.player.kind === 'you' ? 'Gain' : `${capital(recipientText(effect.player, ability, self))} gains`} control of ${object(effect.objects)}${controlDurationText(effect.duration, self)}`;
+      return `${effect.player === undefined || effect.player.kind === 'you' ? 'Gain' : `${capital(recipientText(effect.player, ability, self))} gains`} control of ${object(effect.objects)}${controlDurationText(effect.duration, self)}${effect.whileTapped === true ? ' and it remains tapped' : ''}`;
     case 'returnControlToOwners':
       // D-628 (CR 613.1b): "Each player gains control of all creatures they own".
       return `Each player gains control of ${object(effect.objects)} they own`;
+    case 'flickerWithAuras':
+      // CR 603.7c (Flickerform): the cards come back at the next end step, so the label says both halves.
+      return 'Exile the enchanted creature and its Auras until the next end step';
     case 'exchangeControl':
       // Galadriel group 3 (CR 701.12): "Exchange control of this enchantment and target nonland permanent".
       return effect.second === undefined
@@ -2008,6 +2048,12 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
           : "That player can't attack you this combat";
       }
       return "Until your next turn, creatures can't attack you";
+    case 'limitBlockers':
+      // Mirri, Weatherlight Duelist (CR 509.1b).
+      return `Each opponent can't block with more than ${effect.max === 1 ? 'one creature' : `${effect.max} creatures`} this combat`;
+    case 'requireBlockOf':
+      // Grappling Hook (CR 509.1c).
+      return 'The target creature blocks that attacker this turn if able';
     case 'restrictGroup': {
       // Abzan Armor group A (CR 609.4, 611.2c): "Creatures you control with defender can attack this turn as though they didn't have defender".
       const group = groupPhrase(effect.creatures);
@@ -2106,6 +2152,13 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'behold':
       // D-151 (CR 701.4a): "Behold a Dragon".
       return beholdText(effect) ?? UNSAID;
+    case 'payTogether': {
+      // Join forces (CR 207.2c): every player pays, then the effect runs with the total as X.
+      const bought = effectText(effect.after, ability, self, defs);
+      return bought === ''
+        ? UNSAID
+        : `Each player may pay any amount of mana, then ${lower(bought)}, where X is the total paid`;
+    }
     case 'payAnyAmount': {
       // D-257 (CR 608.2c): "You may pay {X}, up to that much. If you do, draw X cards": no reflexive ability, the follow-up runs at once.
       if (effect.ifPaid !== undefined) {
@@ -2182,7 +2235,7 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'spellGainsKeyword': {
       // CR 702.44a, 702.44d: "It gains sunburst" / "That spell gains sunburst", said of the spell of the cast trigger.
       const spell = object(effect.spell);
-      return spell === UNSAID ? UNSAID : `${capital(spell)} gains sunburst`;
+      return spell === UNSAID ? UNSAID : `${capital(spell)} gains ${effect.keyword.kind}`;
     }
     case 'copyStackObjects':
       // Ulalek, Fused Atrocity (CR 707.10, 707.10c): the controller's spells, or other abilities, on the stack.

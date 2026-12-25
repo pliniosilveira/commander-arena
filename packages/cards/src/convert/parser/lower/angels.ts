@@ -11,6 +11,7 @@ import type {
   CountAmount,
   ManaSpentAmount,
   ObjectFilter,
+  TokenSpec,
 } from '@commander-arena/engine';
 import type { IrAbility, IrClause, IrCondition, IrStaticEffect } from '../ir/types';
 import { lowerAmount } from './amounts';
@@ -18,6 +19,7 @@ import { withoutZone } from './attachments';
 import { amountArg, arg, type Effects } from './clauses';
 import { lowerCondition } from './conditions';
 import { type FeatureRef, missingFeatures } from './features';
+import { lateLowerers } from './late';
 import { lowerFilter } from './nouns';
 import {
   type LowerContext,
@@ -65,6 +67,8 @@ export type AngelStaticEffect = Extract<
       | 'playerShroud'
       | 'cantLoseGame'
       | 'opponentsCantWin'
+      | 'cantWinGame'
+      | 'opponentsCantLose'
       | 'opponentsMustAttack'
       | 'opponentsSkipExtraTurns'
       | 'playersSkipExtraTurns'
@@ -73,6 +77,7 @@ export type AngelStaticEffect = Extract<
       | 'cantGainLife'
       | 'damageCantBePrevented'
       | 'damageAsThoughWither'
+      | 'creaturesEnteringDontTrigger'
       | 'damageNoLifeLoss'
       | 'roomAbilitiesTriggerAgain'
       | 'cantActivateChosenName'
@@ -80,7 +85,9 @@ export type AngelStaticEffect = Extract<
       | 'loyaltyCostIncrease'
       | 'zeroLoyaltyKept'
       | 'instantSpeedLoyalty'
+      | 'instantSpeedEquip'
       | 'opponentSearchTopOnly'
+      | 'cantSearchLibraries'
       | 'controlOpponentsSearching'
       | 'opponentSearchExiles'
       | 'preventDamageToThis'
@@ -98,6 +105,8 @@ export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffe
     effect.kind === 'playerShroud' ||
     effect.kind === 'cantLoseGame' ||
     effect.kind === 'opponentsCantWin' ||
+    effect.kind === 'cantWinGame' ||
+    effect.kind === 'opponentsCantLose' ||
     effect.kind === 'opponentsMustAttack' ||
     effect.kind === 'opponentsSkipExtraTurns' ||
     effect.kind === 'playersSkipExtraTurns' ||
@@ -106,6 +115,7 @@ export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffe
     effect.kind === 'cantGainLife' ||
     effect.kind === 'damageCantBePrevented' ||
     effect.kind === 'damageAsThoughWither' ||
+    effect.kind === 'creaturesEnteringDontTrigger' ||
     effect.kind === 'damageNoLifeLoss' ||
     effect.kind === 'roomAbilitiesTriggerAgain' ||
     effect.kind === 'cantActivateChosenName' ||
@@ -113,7 +123,9 @@ export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffe
     effect.kind === 'loyaltyCostIncrease' ||
     effect.kind === 'zeroLoyaltyKept' ||
     effect.kind === 'instantSpeedLoyalty' ||
+    effect.kind === 'instantSpeedEquip' ||
     effect.kind === 'opponentSearchTopOnly' ||
+    effect.kind === 'cantSearchLibraries' ||
     effect.kind === 'controlOpponentsSearching' ||
     effect.kind === 'opponentSearchExiles' ||
     effect.kind === 'preventDamageToThis' ||
@@ -279,6 +291,44 @@ function lowerConditionalPrevention(
   };
 }
 
+/**
+ * "As long as ~ is tapped, no more than one creature can attack you each combat." (Mirri, Weatherlight Duelist; CR 508.1c, 604.2): the engine's `combatCreatureLimit` with the condition it
+ * reads as attackers are declared. Only the conditions `staticConditionHolds` reads there that a printed limit uses: a state of this permanent.
+ */
+function lowerConditionalCombatLimit(
+  ability: Static,
+  effect: Extract<IrStaticEffect, { kind: 'combatCreatureLimit' }>,
+  condition: IrCondition,
+  ctx: LowerContext,
+): LowerResult<readonly Ability[]> {
+  if (ability.statement.subject.det !== 'self') return failure(ability);
+  const blocked = missingFeatures([
+    'ability:static',
+    'ability:staticCondition',
+    'static:combatCreatureLimit',
+  ]);
+  if (blocked.length > 0) return failure(ability, blocked);
+  const lowered = lowerCondition(condition, true, ctx);
+  if (!lowered.ok) return lowered;
+  if (lowered.value.kind !== 'thisMatches') return failure(ability);
+  return {
+    ok: true,
+    value: [
+      {
+        kind: 'static',
+        static: {
+          kind: 'combatCreatureLimit',
+          what: effect.what,
+          max: effect.max,
+          ...(effect.against === undefined ? {} : { against: effect.against }),
+        },
+        condition: lowered.value,
+      },
+    ],
+    rule: ability.rule,
+  };
+}
+
 /** One static ability of this slice, or the failure that says what the engine lacks. */
 export function lowerAngelStatic(
   ability: Static,
@@ -308,6 +358,29 @@ export function lowerAngelStatic(
         rule: ability.rule,
       };
     }
+    // Thunderstaff (CR 611.3a, 615.1): "As long as ~ is untapped, if a creature would deal combat damage to you, prevent 1 of that damage.": the same statement with no condition, and
+    // the condition the engine reads where the damage would be dealt.
+    if (first.kind === 'preventDamageAround' && effects.length === 1) {
+      const blocked = missingFeatures(['ability:staticCondition']);
+      if (blocked.length > 0) return failure(ability, blocked);
+      const { condition, ...rest } = statement;
+      const lowered = lowerAngelStatic({ ...ability, statement: rest }, ctx);
+      if (!lowered.ok) return lowered;
+      ctx.staticCondition = true;
+      ctx.staticSubjectIsSelf = true;
+      const held = lowerCondition(condition, true, ctx);
+      ctx.staticCondition = false;
+      if (!held.ok) return held;
+      return {
+        ...lowered,
+        value: lowered.value.map((a) =>
+          a.kind === 'static' ? { ...a, condition: held.value } : a,
+        ),
+      };
+    }
+    if (first.kind === 'combatCreatureLimit' && effects.length === 1) {
+      return lowerConditionalCombatLimit(ability, first, statement.condition, ctx);
+    }
     return first.kind === 'preventDamageToThis' && effects.length === 1
       ? lowerConditionalPrevention(ability, first, statement.condition, ctx)
       : failure(ability);
@@ -327,6 +400,8 @@ export function lowerAngelStatic(
       case 'radiationGainsLife':
       case 'damageNoLifeLoss':
       case 'opponentsMustAttack':
+      case 'cantWinGame':
+      case 'opponentsCantLose':
       case 'opponentsCantWin': {
         // The controller of the permanent is the player: "You" is the subject, and "your opponents" are said of them.
         if (subject.det !== 'you') return failure(ability);
@@ -356,6 +431,23 @@ export function lowerAngelStatic(
         });
         break;
       }
+      case 'cantSearchLibraries': {
+        // CR 701.23, 116.2d: a rule of the game about every player, or about the opponents of the controller; the line is its own statement.
+        if (effects.length !== 1) return failure(ability);
+        const blocked = missingFeatures(['ability:static', 'static:cantSearchLibraries']);
+        if (blocked.length > 0) return failure(ability, blocked);
+        abilities.push({
+          kind: 'static',
+          static: {
+            kind: 'cantSearchLibraries',
+            ...(effect.opponents === true ? { opponents: true as const } : {}),
+            ...(effect.ignore === undefined
+              ? {}
+              : { ignore: [{ kind: 'mana', symbols: effect.ignore }] }),
+          },
+        });
+        break;
+      }
       case 'damageCantBePrevented':
       case 'damageAsThoughWither':
       case 'controlOpponentsSearching':
@@ -368,6 +460,17 @@ export function lowerAngelStatic(
         const blocked = missingFeatures(['ability:static', `static:${effect.kind}`]);
         if (blocked.length > 0) return failure(ability, blocked);
         abilities.push({ kind: 'static', static: { kind: effect.kind } });
+        break;
+      }
+      case 'creaturesEnteringDontTrigger': {
+        // CR 603.6a (Hushwing Gryff): a rule of the game, whoever controls the permanent; the line is its own statement.
+        if (effects.length !== 1) return failure(ability);
+        const blocked = missingFeatures(['ability:static', 'static:entersDontTrigger']);
+        if (blocked.length > 0) return failure(ability, blocked);
+        abilities.push({
+          kind: 'static',
+          static: { kind: 'entersDontTrigger', filter: { types: ['creature'] } },
+        });
         break;
       }
       case 'loyaltyCostIncrease': {
@@ -411,6 +514,14 @@ export function lowerAngelStatic(
             },
           },
         });
+        break;
+      }
+      case 'instantSpeedEquip': {
+        // CR 702.6a, 602.5d (Leonin Shikari): a permission of the controller of the object; the line is its own statement.
+        if (effects.length !== 1) return failure(ability);
+        const blocked = missingFeatures(['ability:static', 'static:instantSpeedEquip']);
+        if (blocked.length > 0) return failure(ability, blocked);
+        abilities.push({ kind: 'static', static: { kind: 'instantSpeedEquip' } });
         break;
       }
       case 'preventDamageToThis': {
@@ -548,6 +659,27 @@ export function lowerAngelStatic(
           if (!lowered.ok) return lowered;
           sources = lowered.value;
         }
+        // Hostility (CR 615.5): the token made for each 1 damage prevented.
+        let perPrevented: Extract<TokenSpec, { kind: 'preset' | 'custom' }> | undefined;
+        if (effect.perPrevented !== undefined) {
+          const absent = missingFeatures(['selector:tokensPerPrevented']);
+          if (absent.length > 0) return failure(ability, absent);
+          const late = lateLowerers();
+          if (late === null) return failure(ability);
+          const made = late.preventedToken(
+            {
+              kind: 'clause',
+              verb: 'createToken',
+              args: { token: effect.perPrevented },
+              optional: false,
+              span: ability.span,
+              rule: ability.rule,
+            },
+            ctx,
+          );
+          if (!made.ok) return made;
+          perPrevented = made.value;
+        }
         abilities.push({
           kind: 'static',
           static: {
@@ -562,6 +694,7 @@ export function lowerAngelStatic(
             ...(effect.countersPrevented === undefined
               ? {}
               : { countersPrevented: effect.countersPrevented }),
+            ...(perPrevented === undefined ? {} : { perPrevented: { token: perPrevented } }),
           },
         });
         break;
@@ -670,6 +803,8 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:playerShroud',
   'static:cantLoseGame',
   'static:opponentsCantWin',
+  'static:cantWinGame',
+  'static:opponentsCantLose',
   'static:opponentsMustAttack',
   'static:opponentsSkipExtraTurns',
   'static:playersSkipExtraTurns',
@@ -678,6 +813,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:cantGainLife',
   'static:damageCantBePrevented',
   'static:damageAsThoughWither',
+  'static:entersDontTrigger',
   'static:damageNoLifeLoss',
   'static:roomAbilitiesTriggerAgain',
   'static:cantActivateChosenName',
@@ -685,7 +821,9 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:loyaltyCostIncrease',
   'static:zeroLoyaltyKept',
   'static:instantSpeedLoyalty',
+  'static:instantSpeedEquip',
   'static:opponentSearchTopOnly',
+  'static:cantSearchLibraries',
   'static:controlOpponentsSearching',
   'static:opponentSearchExiles',
   'static:preventDamageToThis',

@@ -270,7 +270,9 @@ export function activationCostPart(cost: Cost, self = 'permanent'): string {
       // Issue 102 (Necropolis Fiend): as many cards as the X announced.
       return cost.countX === true
         ? 'Exile X cards from your graveyard'
-        : `Exile ${countText(cost.count, 'card', 'cards')} from your graveyard`;
+        : cost.singleGraveyard === true
+          ? `Exile ${countText(cost.count, 'card', 'cards')} from a single graveyard`
+          : `Exile ${countText(cost.count, 'card', 'cards')} from your graveyard`;
     case 'exileHandCards':
       // CR 118.3 (Jhoira of the Ghitu): cards of the hand of a kind.
       return cost.count === 1

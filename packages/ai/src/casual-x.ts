@@ -17,6 +17,7 @@
  *    that keeps it alive (`minXToSurvive`): a 0/0 that enters with no counter dies at once (CR 704.5f).
  * The view carries only rules text, so what X does is read from it, as in `casual-helpful.ts`.
  */
+
 import type {
   Action,
   ChooseXDecision,
@@ -27,6 +28,7 @@ import type {
 } from '@commander-arena/engine';
 import { expendableCount } from './casual-costs';
 import { PAY_LIFE_ABOVE } from './casual-permanents';
+import { SUSPEND_X_WANTED } from './casual-suspend-x';
 import {
   effectiveCost,
   findObject,
@@ -41,6 +43,10 @@ import {
 
 const DAMAGE_X = /deals X damage/i;
 const DRAW_X = /draw X cards?/i;
+/** "You draw X cards and you lose X life." (Skeletal Scrying): the X costs life as the spell resolves. */
+const LOSE_X = /you (?:draw X cards? and )?(?:you )?lose X life/i;
+/** "deals 4 damage to each of X targets" (Meteor Blast): exactly X targets, so no more than it has things to hurt. */
+const EACH_OF_X = /to each of X targets/i;
 const CAN_HIT_PLAYER = /any target|target (player|opponent)/i;
 const CAN_HIT_CREATURE = /any target|target creature/i;
 
@@ -118,6 +124,9 @@ function bestSweepNumber(view: GameView, d: ChooseXDecision): number {
   return best;
 }
 
+/** "Target creature gets -X/-X": one creature shrinks, by as much as is paid. */
+const SHRINK_TARGET = /target creature gets -X\/-X/i;
+
 /** "All creatures get -X/-X until end of turn": the text of a card whose X shrinks everything (Bane of the Living, "Morph {X}{B}{B}"). */
 const SHRINK_X = /get -X\/-X/i;
 
@@ -174,7 +183,11 @@ export function chooseXAnswer(view: GameView, d: ChooseXDecision): Action {
   // removes the fewest that leave the spell castable (the engine's `min`, 0 when it can pay the whole cost) and keeps the rest.
   if (d.purpose === 'removeCountersReduction') return { kind: 'chooseX', value: d.min };
   // D-151: "pay any amount of {R}. When you do, it deals that much damage": all it can pay, the damage goes to the opponent or a creature it kills.
-  if (d.purpose === 'payAnyAmount') return { kind: 'chooseX', value: d.max };
+  // Join forces: every player gets the same, so it pays all it can for its own spell and nothing into another player's.
+  if (d.purpose === 'payAnyAmount') {
+    const theirs = d.sharedBy !== undefined && d.sharedBy !== d.seat;
+    return { kind: 'chooseX', value: theirs ? 0 : d.max };
+  }
   // D-217: "may draw up to two cards": drawing is a gain, so as many as it may.
   if (d.purpose === 'drawUpTo') return { kind: 'chooseX', value: d.max };
   // CR 608.2d (Expel the Interlopers): "choose a number between 0 and 10": the number that destroys the most of what the opponents have and the least of its own.
@@ -184,14 +197,21 @@ export function chooseXAnswer(view: GameView, d: ChooseXDecision): Action {
   if (d.purpose === 'chooseNumber') return { kind: 'chooseX', value: bestSweepNumber(view, d) };
   // CR 702.37e: the X of a morph cost, announced as the agent turns one of its face-down permanents face up.
   if (d.purpose === 'turnFaceUp') return { kind: 'chooseX', value: turnUpXAnswer(view, d) };
+  // CR 107.3d: "Suspend X": a few turns of its time counter triggers, then the card arrives.
+  if (d.purpose === 'suspend') return { kind: 'chooseX', value: Math.min(d.max, SUSPEND_X_WANTED) };
   const source = findObject(view, d.source);
   const text = source?.oracleText ?? '';
   let want = d.max;
   if (DAMAGE_X.test(text)) want = damageX(view, text, d.max);
-  else if (DRAW_X.test(text)) {
+  else if (EACH_OF_X.test(text)) {
+    // CR 601.2c: exactly X targets, so a larger X would aim at its own permanents or itself.
+    const players = view.seats.filter((s) => s.id !== view.viewer && !s.hasLost).length;
+    want = Math.min(want, players + opposingCreatures(view).length);
+  } else if (DRAW_X.test(text)) {
     const library = view.seats.find((s) => s.id === view.viewer)?.libraryCount ?? 0;
     want = Math.min(want, Math.max(0, library - 1));
   }
+  if (LOSE_X.test(text)) want = Math.min(want, Math.max(0, ownLife(view) - PAY_LIFE_ABOVE - 1));
   if (d.perX.life > 0) {
     const spare = Math.max(0, ownLife(view) - PAY_LIFE_ABOVE - 1);
     want = Math.min(want, Math.floor(spare / d.perX.life));
@@ -210,6 +230,12 @@ export function chooseXAnswer(view: GameView, d: ChooseXDecision): Action {
       (o) => o.controller === view.viewer && o.isToken && o.id !== source?.abilitySource,
     ).length;
     want = Math.min(want, Math.floor(tokens / perSacrifice));
+  }
+  // CR 107.3a (Taigam, Sidisi's Hand): "Exile X cards from your graveyard ... gets -X/-X": no more cards than the weakest kill it can make needs.
+  const perExile = d.perX.exile ?? 0;
+  if (perExile > 0 && SHRINK_TARGET.test(text)) {
+    const kill = killableCreature(view, d.max);
+    want = kill === undefined ? d.min : Math.min(want, needed(kill));
   }
   // CR 107.3a (Belisarius Cawl): "Tap X untapped creatures you control" taps creatures that could attack or block, so only half of the ones the engine offered are given up.
   const perTap = d.perX.tap ?? 0;

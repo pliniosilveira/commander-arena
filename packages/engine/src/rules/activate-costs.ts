@@ -75,6 +75,8 @@ export interface CostBreakdown {
   readonly discardThis: boolean;
   /** "Reveal this card from your hand" (D-462, CR 701.20a): the card is shown to every player as the cost is paid and stays in the hand. */
   readonly revealThis: boolean;
+  /** CR 702.57b: the card revealed stays revealed in the hand (`GameObject.shownInHand`). */
+  readonly keepRevealed: boolean;
   /** "Reveal the player you chose" (CR 701.20a): the player the controller chose secretly for the source is shown to every player as the cost is paid (`rules/secret-choice.ts`). */
   readonly revealChosenPlayer: boolean;
   /** The card itself is exiled from the graveyard (D-185, CR 702.141a: the cost of Encore) or, since D-229, the permanent from the battlefield ("Exile this artifact"). */
@@ -128,6 +130,8 @@ export interface CostBreakdown {
     readonly linked: boolean;
     /** Where the cards come from: the graveyard, or the hand ("Exile a nonland card from your hand", Jhoira of the Ghitu, CR 118.3). */
     readonly zone: ExileCostZone;
+    /** "From a single graveyard": any player's, but all of one (`Cost` `exileFromGraveyard.singleGraveyard`, CR 118.3, 404.1). */
+    readonly single?: true;
   } | null;
   /** "Put a creature card exiled with ~ into its owner's graveyard" (CR 607.2a): the filter of the cards the permanent exiled that may be chosen, or null for no such cost. */
   readonly linkedExile: ObjectFilter | null;
@@ -164,6 +168,7 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
   let energy = 0;
   let discardThis = false;
   let revealThis = false;
+  let keepRevealed = false;
   let revealChosenPlayer = false;
   let exileThis = false;
   let mill = 0;
@@ -280,6 +285,7 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
         break;
       case 'revealThis':
         revealThis = true;
+        if (cost.forecast === true) keepRevealed = true;
         break;
       case 'revealChosenPlayer':
         revealChosenPlayer = true;
@@ -334,6 +340,7 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
           xFilter: cost.filter.manaValueX === true,
           linked: cost.linked === true,
           zone: 'graveyard',
+          ...(cost.singleGraveyard === true ? { single: true as const } : {}),
         };
         break;
       case 'exileHandCards':
@@ -449,6 +456,7 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
     loyalty,
     discardThis,
     revealThis,
+    keepRevealed,
     revealChosenPlayer,
     exileThis,
     mill,
@@ -704,6 +712,13 @@ export function payImmediateCosts(
         names: [derive(state, card).name],
         from: 'hand',
       });
+      // CR 702.57b: the card with a forecast ability stays revealed until it leaves the hand or a step that is not an upkeep step begins (`rules/flow.ts`).
+      if (costs.keepRevealed) {
+        state = {
+          ...state,
+          objects: { ...state.objects, [source]: { ...card, shownInHand: true } },
+        };
+      }
     }
   }
   if (costs.revealChosenPlayer) {
@@ -951,9 +966,12 @@ export function costRefusal(
       parts.exileCards.filter,
       x === undefined || openFilter ? undefined : x,
       parts.exileCards.zone,
+      parts.exileCards.single === true ? parts.exileCards.count : undefined,
     ).length;
     if (found < parts.exileCards.count) {
-      return `you have fewer than ${parts.exileCards.count} matching cards in your ${parts.exileCards.zone} to exile`;
+      return parts.exileCards.single === true
+        ? `no graveyard has ${parts.exileCards.count} matching cards to exile`
+        : `you have fewer than ${parts.exileCards.count} matching cards in your ${parts.exileCards.zone} to exile`;
     }
   }
   if (parts.linkedExile !== null) {

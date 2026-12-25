@@ -250,10 +250,12 @@ export function dealDamageWithExcess(
  */
 export interface LifelinkTally {
   readonly gains: { readonly source: ObjectId; readonly controller: SeatId; amount: number }[];
+  /** The preventions that have already taken their counter for this batch (CR 510.2): each takes one, however many sources. */
+  readonly countersTaken: Set<string>;
 }
 
 /** An empty tally, for a batch of damage dealt at the same time. */
-export const lifelinkTally = (): LifelinkTally => ({ gains: [] });
+export const lifelinkTally = (): LifelinkTally => ({ gains: [], countersTaken: new Set() });
 
 /** The life gain events of a batch once all its damage is dealt (CR 702.15b, 702.15e): one for each source in the tally, through `gainLife`, which may ask (CR 616.1). */
 export function gainTalliedLife(
@@ -320,10 +322,18 @@ export function dealDamageAsking(
   // CR 614.9 (D-192): a redirection effect makes the recipient another one: everything below is then the result for that recipient (CR 120.3).
   const shielded = settleDamage(
     input,
-    { source, to: wouldDealTo, amount: wouldDeal, combat },
+    {
+      source,
+      to: wouldDealTo,
+      amount: wouldDeal,
+      combat,
+      ...(tally === undefined ? {} : { countersTaken: tally.countersTaken }),
+      counterLocked: counterRemovalLocked,
+    },
     flow,
   );
   if (shielded.kind === 'asked') return shielded;
+  for (const key of shielded.countersTaken) tally?.countersTaken.add(key);
   const amount = shielded.remaining;
   const to = shielded.to;
   // CR 615.5: the additional effect of a prevention effect happens as the damage is prevented ("for each 1 damage prevented this way, create a token").
@@ -337,6 +347,23 @@ export function dealDamageAsking(
       continue;
     }
     if ('mill' in rider) {
+      // CR 614.1a, 122.6 (Szadek): "put that many +1/+1 counters on ~": the permanent with the replacement, if it is still there.
+      if (rider.counters !== undefined) {
+        const fed = made.state.objects[rider.counters.object];
+        if (fed?.zone === 'battlefield') {
+          const put = putCountersOn(
+            made.state,
+            made.state,
+            fed.id,
+            rider.counters.kind,
+            rider.count,
+            controllerOf(made.state, fed),
+            counterBlockers(made.state),
+            counterBonuses(made.state),
+          );
+          made = { state: put.state, events: [...made.events, ...put.events] };
+        }
+      }
       // CR 614.1a, 701.17a, 120.3 (Undead Alchemist): the damage is not dealt; its amount is milled from the top of the damaged player's library instead.
       const milled = millCards(made.state, rider.seat, rider.count);
       made = {

@@ -17,7 +17,7 @@ import type { AttackTarget } from '../state/combat-types';
 import { getObject, getSeat, opponentsOf } from '../state/ops';
 import type { ContinuousEffect, GameObject, GameState } from '../state/types';
 import { untaxedTargets } from './attack-tax';
-import { attackLimitsAgainst, combatCreatureLimit } from './combat-limits';
+import { attackLimitsAgainst, combatCreatureLimit, targetKey } from './combat-limits';
 import { controllerOf } from './control';
 import { derive } from './derive';
 import { goadersOf } from './goad';
@@ -242,11 +242,8 @@ export function maxObeyed(
   candidates: readonly { attacker: ObjectId; targets: readonly AttackTarget[] }[],
 ): number {
   const limit = combatCreatureLimit(state, 'attack');
-  const limits = attackLimitsAgainst(state);
-  const room = (t: AttackTarget): number =>
-    t.kind === 'permanent'
-      ? (limits.find((l) => l.permanent === t.object)?.max ?? Number.POSITIVE_INFINITY)
-      : Number.POSITIVE_INFINITY;
+  const limits = new Map(attackLimitsAgainst(state).map((l) => [targetKey(l.target), l.max]));
+  const room = (key: string): number => limits.get(key) ?? Number.POSITIVE_INFINITY;
   const required = candidates
     .map((c) => ({ c, weight: weightOf(state, c) }))
     .filter((x) => x.weight > 0)
@@ -256,14 +253,14 @@ export function maxObeyed(
   if (required.length === 0) return playerRequirements;
   let total = playerRequirements;
   let kept = 0;
-  // The required creatures kept that can attack only limited permanents, each with the permanents it could attack: they are placed by matching (CR 508.1c).
-  const placed: (readonly ObjectId[])[] = [];
+  // The required creatures kept that can attack only limited targets, each with the targets it could attack: they are placed by matching (CR 508.1c).
+  const placed: (readonly string[])[] = [];
   for (const c of required) {
     if (limit !== null && kept >= limit) break;
-    if (!c.free.some((t) => room(t) === Number.POSITIVE_INFINITY)) {
-      const permanents = c.free.flatMap((t) => (t.kind === 'permanent' ? [t.object] : []));
-      if (!fits([...placed, permanents], (p) => room({ kind: 'permanent', object: p }))) continue;
-      placed.push(permanents);
+    if (!c.free.some((t) => room(targetKey(t)) === Number.POSITIVE_INFINITY)) {
+      const limited = c.free.map(targetKey);
+      if (!fits([...placed, limited], room)) continue;
+      placed.push(limited);
     }
     kept += 1;
     total += c.weight;
@@ -271,13 +268,13 @@ export function maxObeyed(
   return total;
 }
 
-/** Whether each creature can be given one of its permanents with no permanent given more than its room (a bipartite matching, by augmenting paths). */
+/** Whether each creature can be given one of its targets with no target given more than its room (a bipartite matching, by augmenting paths). */
 function fits(
-  options: readonly (readonly ObjectId[])[],
-  capacity: (permanent: ObjectId) => number,
+  options: readonly (readonly string[])[],
+  capacity: (target: string) => number,
 ): boolean {
-  const holders = new Map<ObjectId, number[]>();
-  const assign = (creature: number, seen: Set<ObjectId>): boolean => {
+  const holders = new Map<string, number[]>();
+  const assign = (creature: number, seen: Set<string>): boolean => {
     for (const p of options[creature] ?? []) {
       if (seen.has(p)) continue;
       seen.add(p);

@@ -149,7 +149,8 @@ function lowerAdditional(
     if (only.kind === 'behold') {
       const beheld = lowerCost(only, { additional: true });
       if (!beheld.ok) return beheld;
-      if (beheld.value.kind !== 'behold' || beheld.value.handOnly === true) return failure(ability);
+      // Orator of Ojutai (CR 701.20a): "you may reveal a Dragon card from your hand" is the same optional cost, the card from the hand only.
+      if (beheld.value.kind !== 'behold') return failure(ability);
       return {
         ok: true,
         value: { ...NONE, additionalCosts: [{ ...beheld.value, optional: true }] },
@@ -190,6 +191,10 @@ function lowerAdditional(
   const needs = lowered.filter((c) => c.kind !== 'behold').map((c): FeatureRef => `cost:${c.kind}`);
   // "Pay X life": the caster announces X as the spell is cast (CR 107.3a, D-103).
   if (lowered.some((c) => c.kind === 'payXLife')) needs.push('ability:xCost');
+  // "Exile X cards from your graveyard" (CR 107.3a): the X announced for the spell.
+  if (lowered.some((c) => c.kind === 'exileFromGraveyard' && c.countX === true)) {
+    needs.push('ability:xCost');
+  }
   // "Discard X cards" (D-386): X is announced the same way, and the engine pays it as the one discard cost of the spell.
   if (lowered.some((c) => c.kind === 'discardX')) needs.push('ability:xCost');
   // "Sacrifice two creatures" (CR 118.8, 701.21a): a count of permanents, chosen as the cost is paid.
@@ -561,6 +566,34 @@ function lowerMorphSacrifice(
 }
 
 /**
+ * "Morph—Return two Islands you control to their owner's hand." (CR 702.37e, 118.3): the engine's morph alternative cost with no mana ({0}), the filter and the number of the permanents
+ * returned as the permanent is turned face up (`AlternativeCost.turnUpReturn`).
+ */
+function lowerMorphReturn(
+  ability: IrKeyword,
+  cost: Extract<IrCost, { kind: 'returnToHand' }>,
+): SpellCostLowering {
+  const { what, count } = cost;
+  if (what.det === 'self' || what.other) return failure(ability);
+  const filter = lowerFilter({ ...what, filter: withoutZone(what.filter) });
+  if (!filter.ok) return filter;
+  const { controller, ...described } = filter.value;
+  if (controller !== undefined && controller !== 'you') return failure(ability);
+  const blocked = missingFeatures(['castAlternative:morph', 'ability:morphReturn', 'cost:mana']);
+  if (blocked.length > 0) return failure(ability, blocked);
+  const entry: AlternativeCost = {
+    kind: 'morph',
+    cost: [{ kind: 'mana', symbols: ['0'] }],
+    turnUpReturn: { filter: described, count },
+  };
+  return {
+    ok: true,
+    value: { ...NONE, alternativeCosts: [entry] },
+    rule: 'keyword.morph-return',
+  };
+}
+
+/**
  * "Evoke—Exile a red card from your hand." (CR 702.74a, 118.9): the engine's evoke alternative cost with no mana ({0}) and the filter of the card of the hand that is exiled
  * as the spell is cast (`AlternativeCost.exileFromHand`); the sacrifice when it enters is the engine's.
  */
@@ -676,6 +709,11 @@ export function lowerAlternativeKeyword(ability: IrKeyword): SpellCostLowering |
       ? failure(ability)
       : lowerMorphSacrifice(ability, only);
   }
+  if (kind === 'morph' && !megamorph && only?.kind === 'returnToHand') {
+    return more.length > 0 || ability.params.length > 0
+      ? failure(ability)
+      : lowerMorphReturn(ability, only);
+  }
   // CR 702.35a, 119.4 ("Madness—{2}{B}, Pay 8 life."): a madness cost may pay a fixed number of life besides the mana.
   const [life, ...afterLife] = more;
   const madnessLife = kind === 'madness' && life?.kind === 'payLife' && afterLife.length === 0;
@@ -767,6 +805,7 @@ export const ALTERNATIVE_COST_NEEDS: readonly FeatureRef[] = [
   'castAlternative:morph',
   'ability:megamorph',
   'ability:morphSacrifice',
+  'ability:morphReturn',
   'castAlternative:disguise',
   'castAlternative:impending',
   'castAlternative:awaken',

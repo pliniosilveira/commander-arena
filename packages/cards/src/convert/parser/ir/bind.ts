@@ -622,6 +622,13 @@ class Binder {
             compatible(a.noun.filter, pronoun.type) &&
             // The Bears of Littjara (CR 120.3): "Each creature ... you control deals damage equal to its power to that permanent": the recipient is never the group that deals it.
             !(this.clauseVerb === 'dealDamageFromEach' && a.noun.det === 'each') &&
+            // Breath of Darigaaz (CR 120.2, 608.2c): "~ deals 1 damage to each creature without flying and each player. If ~ was kicked, it deals 4 damage to each ... instead.": "it" deals the
+            // damage, so it is the source `~`, never "each creature" named as a recipient before it.
+            !(
+              this.bindingDamageSource &&
+              a.noun.det === 'each' &&
+              /^it$/iu.test(noun.filter.raw.trim())
+            ) &&
             // Hoard-Smelter Dragon (CR 608.2c): "Destroy target artifact. ~ gets +X/+0 until end of turn, where X is that artifact's mana value": the card's own
             // `~` names no type, so it fits every type word, but "that artifact", "that land" or "that enchantment" is a permanent the text said before, never `~`.
             !(
@@ -1099,6 +1106,9 @@ class Binder {
   /** The verb of the clause being bound: only the "it" of a keyword grant (issue 100) or of a counters clause (Quandrix Unlimited group E, `Antecedent.plainToken`) may mean the token a creature-token instruction made. */
   private clauseVerb = '';
 
+  /** True while the source of a damage clause is bound ("it deals 4 damage to each creature ..."): "it" is never a group said with "each" there. */
+  private bindingDamageSource = false;
+
   clause(clause: IrClause): IrClause {
     this.clauseVerb = clause.verb;
     // Visit nouns in text order, whatever order the rule put its arguments in.
@@ -1158,7 +1168,9 @@ class Binder {
           clause.args.count.value === 1));
     for (const [name, value] of entries) {
       const seen = this.antecedents.length;
+      this.bindingDamageSource = clause.verb === 'dealDamage' && name === 'source';
       args[name] = this.arg(value);
+      this.bindingDamageSource = false;
       // D-406: "Whenever a creature enters, you may attach ~ to that creature": the Aura or Equipment an attach moves is no antecedent of the pronoun after
       // it, which names the other permanent (the trigger's).
       if (clause.verb === 'attach' && name === 'object') this.antecedents.length = seen;

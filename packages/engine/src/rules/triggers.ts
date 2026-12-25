@@ -61,6 +61,7 @@ import { attackerDefender, defenderOf } from './defending';
 import { derive } from './derive';
 import { findDungeonTriggers } from './dungeon';
 import { emblemsOf } from './emblem';
+import { entryDoesNotTrigger } from './enter-silence';
 import { findInitiativeTriggers } from './initiative';
 import { findLaterTriggers } from './later-triggers';
 import { isLoyaltyAbility } from './loyalty';
@@ -119,6 +120,8 @@ interface Occurrence {
   readonly chapter?: number;
   /** For `dealsCombatDamage`: what the damage was dealt to. */
   readonly damaged?: DamageRecipient;
+  /** For `entersBattlefield` with `attachedToCreature`: the creature the permanent entered attached to. */
+  readonly attachedHost?: ObjectId;
   /** For `leftGraveyard`: the card as it was in the graveyard it left (CR 400.7), which the trigger's filter reads. */
   readonly card?: ObjectId;
   /** For `leavesBattlefield`: the zone the permanent went to. */
@@ -140,6 +143,8 @@ interface Occurrence {
   readonly targetCount?: number;
   /** For `playsCard`: the zone the land was played from or the spell was cast from (CR 305.1, 601.2a), for "from exile". */
   readonly fromZone?: Zone;
+  /** For `playsCard` with `landsOnly`: the card was played as a land (CR 305.1), not cast. */
+  readonly landPlay?: true;
   /** For `playsCard` with `fromLinkedExile`: the permanent whose `playFromLinkedExile` permission the card was played with (Share the Spoils, CR 607.2a). */
   readonly viaLinkedExile?: ObjectId;
   /** For `castSpell` with `viaSource`: the permanent whose `castFromTopOfLibrary` permission the spell was cast with (Galea, Kindler of Hope, CR 601.3). */
@@ -310,6 +315,30 @@ function milledNamed(
 }
 
 /** The trigger occurrences an event contains for a trigger kind. */
+/** CR 603.6a (Infinite Reflection): the creature `id` is attached to, what "that creature" of an `attachedToCreature` trigger names; undefined for none. */
+function creatureHostOf(state: GameState, id: ObjectId): ObjectId | undefined {
+  const at = state.objects[id]?.attachedTo;
+  const host = at == null ? undefined : state.objects[at];
+  return host?.zone === 'battlefield' && derive(state, host).types.includes('creature')
+    ? host.id
+    : undefined;
+}
+
+/** The occurrence of a token that enters, for an enters trigger; none for an `attachedToCreature` trigger of a token that enters attached to no creature. */
+function tokenEntryOccurrence(
+  state: GameState,
+  trigger: Trigger,
+  token: ObjectId,
+  seat: SeatId,
+): Occurrence[] {
+  const occurrence = { subject: token, seat, player: seat };
+  if (trigger.kind !== 'entersBattlefield' || trigger.attachedToCreature !== true) {
+    return [occurrence];
+  }
+  const host = creatureHostOf(state, token);
+  return host === undefined ? [] : [{ ...occurrence, attachedHost: host }];
+}
+
 function occurrences(
   state: GameState,
   trigger: Trigger,
@@ -320,6 +349,21 @@ function occurrences(
     index: 0,
   },
 ): Occurrence[] {
+  // CR 603.6a (`entersDontTrigger`): an entry that causes no ability to trigger is no occurrence of an entering trigger.
+  if (
+    (trigger.kind === 'entersBattlefield' ||
+      trigger.kind === 'entersBatch' ||
+      trigger.kind === 'landfall') &&
+    (event.kind === 'zoneChanged' || event.kind === 'tokenCreated')
+  ) {
+    const entering = event.kind === 'zoneChanged' ? event.to : event.object;
+    if (
+      (event.kind === 'tokenCreated' || event.toZone === 'battlefield') &&
+      entryDoesNotTrigger(state, entering, batch.events, batch.index)
+    ) {
+      return [];
+    }
+  }
   switch (trigger.kind) {
     case 'entersBattlefield':
     case 'landfall':
@@ -348,8 +392,21 @@ function occurrences(
           return [];
         }
         const entered = state.objects[event.to];
+        // Infinite Reflection (CR 303.4, 603.6a): "enters attached to a creature": the creature it is attached to as it enters is what "that creature" names.
+        const host =
+          trigger.kind === 'entersBattlefield' && trigger.attachedToCreature === true
+            ? creatureHostOf(state, event.to)
+            : undefined;
+        if (
+          trigger.kind === 'entersBattlefield' &&
+          trigger.attachedToCreature === true &&
+          host === undefined
+        ) {
+          return [];
+        }
         return [
           {
+            ...(host === undefined ? {} : { attachedHost: host }),
             subject: event.to,
             seat: null,
             ...(entered === undefined ? {} : { player: controllerOf(state, entered) }),
@@ -369,7 +426,7 @@ function occurrences(
             trigger.fromExile === true ||
             trigger.fromYourHand === true)
         )
-        ? [{ subject: event.object, seat: event.seat, player: event.seat }]
+        ? tokenEntryOccurrence(state, trigger, event.object, event.seat)
         : [];
     case 'entersBatch':
       // CR 603.2c, 603.6a (D-218): every permanent that enters in these events is an occurrence; `findTriggers` keeps the first one that the filter names.
@@ -401,6 +458,14 @@ function occurrences(
         : [];
     case 'dies':
       return event.kind === 'died' ? [{ subject: event.object, seat: null }] : [];
+    case 'destroyedByEffect':
+      // CR 701.8a: the permanent as it was (its last-known information) and the controller of what destroyed it. D-277 (CR 712.21): one event for a melded permanent.
+      return event.kind === 'zoneChanged' &&
+        event.fromZone === 'battlefield' &&
+        event.destroyedBy !== undefined &&
+        event.component !== true
+        ? [{ subject: event.from, seat: event.destroyedBy, player: event.destroyedBy }]
+        : [];
     case 'attacks':
       if (event.kind !== 'attackersDeclared') return [];
       // CR 506.5, 702.83b: a creature attacks alone if it is the only creature declared as an attacker.
@@ -672,6 +737,11 @@ function occurrences(
               ...(event.attacker === true ? { attacker: true as const } : {}),
             },
           ]
+        : [];
+    case 'ownShuffle':
+      // CR 603.2, 701.24 (Widespread Panic): the spell or ability that made the shuffle is controlled by the player who shuffled.
+      return event.kind === 'libraryShuffled' && event.by === event.seat
+        ? [{ subject: null, seat: event.seat, player: event.seat }]
         : [];
     case 'scries':
       // CR 701.22 (D-513): the player who scried; the cards looked at are what the number of the trigger is.
@@ -962,6 +1032,7 @@ function occurrences(
             seat: event.seat,
             player: event.seat,
             fromZone: event.fromZone ?? 'hand',
+            landPlay: true,
             ...(event.viaLinkedExile === undefined ? {} : { viaLinkedExile: event.viaLinkedExile }),
           },
         ];
@@ -1315,13 +1386,19 @@ function isSelfGraveyardEntry(trigger: Trigger): boolean {
 
 function triggeredOf(
   abilities: readonly Ability[],
-  where?: 'graveyard' | 'exile',
+  where?: 'graveyard' | 'exile' | 'command',
 ): Candidate['triggered'] {
   const inGraveyard = where === 'graveyard';
   // CR 113.6b (D-151): an ability that works from the graveyard works only there; the others work where the object is checked from.
   // CR 702.29c (D-179): "when you cycle this card" works from whatever zone the card winds up in, so it is found wherever the card is.
   return abilities.flatMap((ability, index) =>
     ability.kind === 'triggered' &&
+    // CR 113.6b (Eminence): from the command zone only an ability that says it works there.
+    (where !== 'command' ||
+      ability.alsoFunctionsInCommandZone === true ||
+      ability.functionsIn === 'command') &&
+    // CR 113.6b: an ability that works from the command zone alone works nowhere else.
+    (ability.functionsIn !== 'command' || where === 'command') &&
     // CR 113.6b, 702.62b (Nihilith): an ability that works from exile works only there.
     (((ability.functionsIn === 'graveyard') === inGraveyard &&
       (ability.functionsIn === 'exile') === (where === 'exile')) ||
@@ -1370,6 +1447,23 @@ function graveyardTriggerCards(state: GameState): ObjectId[] {
       out.push(id);
     }
   }
+  // CR 113.6b (Eminence, Oloro): the cards of the command zones with a triggered ability that works there.
+  for (const seat of state.seats) {
+    for (const id of seat.command) {
+      const card = state.objects[id]?.card;
+      const definition = card === null || card === undefined ? undefined : state.cards[card];
+      const face =
+        definition === undefined ? undefined : state.definitions[definition.definition]?.faces[0];
+      if (
+        face?.abilities.some(
+          (a) =>
+            a.kind === 'triggered' && (a.alsoFunctionsInCommandZone || a.functionsIn === 'command'),
+        )
+      ) {
+        out.push(id);
+      }
+    }
+  }
   // CR 114.4 (D-201): the triggered abilities of an emblem work from the command zone.
   out.push(...emblemsOf(state));
   return out;
@@ -1385,7 +1479,13 @@ function candidateFor(state: GameState, id: ObjectId): Candidate | null {
       ...(live.attachedToPlayer === undefined ? {} : { attachedToPlayer: live.attachedToPlayer }),
       triggered: triggeredOf(
         derive(state, live).abilities,
-        live.zone === 'graveyard' ? 'graveyard' : live.zone === 'exile' ? 'exile' : undefined,
+        live.zone === 'graveyard'
+          ? 'graveyard'
+          : live.zone === 'exile'
+            ? 'exile'
+            : live.zone === 'command' && live.emblem !== true
+              ? 'command'
+              : undefined,
       ),
     };
   }
@@ -1613,6 +1713,15 @@ function matches(
       return !(trigger.another === true && subject !== null && subject.id === candidate.id);
     case 'dies':
       if (trigger.graveyardOwner === 'you' && subject?.owner !== candidate.controller) return false;
+      // CR 404.1, 700.4: a graveyard is its owner's, so "into an opponent's graveyard" is a permanent owned by another player.
+      if (trigger.graveyardOwner === 'opponent' && subject?.owner === candidate.controller) {
+        return false;
+      }
+      return matchesWhat(state, trigger.what, subject, candidate);
+    case 'destroyedByEffect':
+      // CR 102.3: every player but the controller of this ability is an opponent.
+      if (trigger.by === 'you' && occ.seat !== candidate.controller) return false;
+      if (trigger.by === 'opponent' && occ.seat === candidate.controller) return false;
       return matchesWhat(state, trigger.what, subject, candidate);
     case 'becomesAttached': {
       // CR 701.3, 303.4f (Siona): both permanents are read as they are now, on the battlefield, relative to the controller of this ability.
@@ -1680,6 +1789,13 @@ function matches(
       // CR 701.22, 701.25 (D-513): the player who scried or surveilled, relative to the controller of this ability. CR 706.1a: the player who rolled the die.
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
+      // CR 303.4m, 603.2 (Curse of Vengeance): "enchanted player loses the game": the player this Aura is attached to; attached to no player, no trigger.
+      if (
+        trigger.who === 'enchantedPlayer' &&
+        (candidate.attachedToPlayer === undefined || occ.seat !== candidate.attachedToPlayer)
+      ) {
+        return false;
+      }
       // CR 603.2 (Whispering Snitch): "for the first time each turn" is the first surveil of that player in the turn.
       return (
         trigger.kind !== 'surveils' || trigger.firstEachTurn !== true || occ.firstSurveil === true
@@ -2036,6 +2152,8 @@ function matches(
           : trigger.who === 'any' || occ.seat !== candidate.controller) &&
         // Share the Spoils (CR 607.2a): a card played with the permission of this very permanent.
         (trigger.fromLinkedExile !== true || occ.viaLinkedExile === candidate.id) &&
+        // CR 305.1 (Burgeoning): "plays a land" is a land play, never a spell.
+        (trigger.landsOnly !== true || occ.landPlay === true) &&
         // Urianger Augurelt (CR 305.1, 601.2a): "a land from exile or a spell from exile".
         (trigger.fromExile !== true || occ.fromZone === 'exile') &&
         // Shanid, Sleepers' Scourge (CR 205.4a): a legendary land or a legendary spell.
@@ -2188,6 +2306,11 @@ function matches(
     case 'dealtDamageToPlayer': {
       const damaged = occ.damaged;
       if (damaged?.kind !== 'player') return false;
+      // CR 113.7a (Awaken the Sky Tyrant): "a source an opponent controls": the controller of the source, as it is or as it last was, is not the controller of this ability.
+      if (trigger.kind === 'dealtDamageToPlayer' && trigger.sourceController === 'opponent') {
+        const by = occ.subject === null ? null : controllerOfSource(state, occ.subject);
+        if (by === null || by === candidate.controller) return false;
+      }
       // CR 607.2d (Sower of Discord): "one of the chosen players": either of the two players the permanent chose as it entered.
       if (trigger.who === 'enteredChosenPlayers') {
         const chosen: readonly SeatId[] = chosenOf(state, candidate.id)?.players ?? [];
@@ -2262,6 +2385,8 @@ function matches(
       return false; // CR 113.6b: found from exile by `findLaterTriggers`, never matched on the battlefield
     case 'votingFinished':
       return true;
+    case 'ownShuffle':
+      return true; // Widespread Panic: the occurrence is only made for a shuffle its own spell or ability caused
     case 'cleanupStep':
       return true;
     default: {
@@ -2306,6 +2431,7 @@ function isRelevant(event: GameEvent): boolean {
       return true; // CR 615.6 (Selfless Squire): "whenever damage that would be dealt to you is prevented"
     case 'scried':
     case 'surveiled':
+    case 'libraryShuffled': // CR 701.24 (Widespread Panic): "causes its controller to shuffle their library"
     case 'dieRolled': // CR 706.2 (Galadriel group 3): "whenever you roll a die's highest natural result"
     case 'diceRolled': // CR 706.1 (Vrondiss): "whenever you roll one or more dice"
     case 'coinFlipped': // CR 705.2 (Setzer): "whenever you win a coin flip"
@@ -2604,8 +2730,8 @@ function enteredBatchCards(
   events: readonly GameEvent[],
   candidate: Candidate,
 ): ObjectId[] {
-  return events.flatMap((e) =>
-    occurrences(state, trigger, e, null).flatMap((occ) =>
+  return events.flatMap((e, index) =>
+    occurrences(state, trigger, e, null, { events, index }).flatMap((occ) =>
       occ.subject !== null && matches(state, trigger, occ, candidate) ? [occ.subject] : [],
     ),
   );
@@ -2877,6 +3003,7 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
             // CR 702.25a: "the blocking creature" is the creature this occurrence is about.
             ...(occ.blocker === undefined ? {} : { cards: [occ.blocker] }),
             ...(occ.blocked === undefined ? {} : { cards: [occ.blocked] }),
+            ...(occ.attachedHost === undefined ? {} : { cards: [occ.attachedHost] }),
             // CR 603.2, 113.7a (Vraska the Unseen): "destroy that creature" is the source of the damage this occurrence is about.
             ...(ability.trigger.kind === 'dealtDamage' && occ.damageSource !== undefined
               ? { cards: [occ.damageSource] }

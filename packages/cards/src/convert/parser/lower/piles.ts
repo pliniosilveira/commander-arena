@@ -1,7 +1,7 @@
 /**
  * Lowering of "Reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard."
  * (Fact or Fiction, D-303, CR 700.3): the engine's `revealAndSeparate`. The wording fixes who separates (an opponent, so the controller chooses the pile) and where the pile
- * chosen goes (the hand; the other pile goes to the graveyard).
+ * chosen goes (the hand; the other pile goes to the graveyard). Steam Augury is the other way round: the controller separates (`separator` "you") and an opponent chooses.
  */
 import type { IrClause } from '../ir/types';
 import { amountArg, arg, type Effects, failure } from './clauses';
@@ -20,7 +20,7 @@ const REVEAL_AND_SEPARATE: Lowering<IrClause, Effects> = {
         {
           kind: 'revealAndSeparate',
           count: count.value,
-          separator: 'opponent',
+          separator: arg(clause, 'own')?.kind === 'flag' ? 'you' : 'opponent',
           chosenTo: 'hand',
           otherTo: arg(clause, 'bottom')?.kind === 'flag' ? 'libraryBottom' : 'graveyard',
         },

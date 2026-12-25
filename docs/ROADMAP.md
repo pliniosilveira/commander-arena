@@ -57,11 +57,11 @@ Rules the engine does not implement and no supported card reaches (refused): sta
 - **Vraska deck leftovers (D-204 to D-211).** Limits: Magnificent End's cast is offered when its reduction may hold and a cast whose real cost cannot be paid is rewound (CR 601.2, 732: the rules' own way, D-207, D-225; an agent that proposes it keeps being rewound); the web board cannot click a permanent that has left the battlefield to connive it first (D-223); the questions of `playersMay` come one after another (D-210); there is no node for "becomes prepared" or "unprepared" (D-214: a card that says it is not read and is flagged), and the copy of a prepare spell in exile is not a card, so effects that count the cards of exile do not count it (D-214); Face Yourself reads only the exception "has haste and \"ability\"" (D-213).
 
 - **Layers.** Layer 2 is built for effects of resolving spells and abilities (`gainControl`, D-189); not built there: giving control to a player other than the controller of the effect (an exchange, "target opponent gains control of ..."), a static ability that gives control to anyone but the monarch (an Aura "you control enchanted creature"; `controlAttached` is by the monarch only, and reads the Aura's printed abilities), a move from the battlefield to the battlefield that would keep the stored controller instead of the owner (CR 110.2a; no card of the engine moves so), tests of Evoke, Dash and Unearth with a stolen permanent (they read the derived controller). the layer 7d switch; "becomes a [type] artifact creature" (replacing creature types while keeping the card types); setting non-creature subtypes; the `permanent` duration, "until your next turn" and "for as long as" durations; effects on cards outside the battlefield; `loseAllAbilities` for a group (it works for `attached` only). The list of rules to revisit when control changes became possible (the Evoke sacrifice, the Dash return, Echo, Unearth, the legend rule per controller, commander tax, the default controller of an object put onto the battlefield) was gone through in D-189: all read `controllerOf`.
-- **Copies.** "Enters as a copy" is built for the one case of `entersAsCopy`; Clone-like copies of any kind, "except" copies (707.9), a copy of a triggered ability or one a target names, "may cast the copy" (707.12), copy of a double-faced permanent as a double-faced token, merged and face-down copies are not; `becomeCopy` lasts until end of turn only. `commanderManaValue` reads the printed card, not a copy.
+- **Copies.** "Enters as a copy" is built for the one case of `entersAsCopy`; Clone-like copies of any kind, "except" copies (707.9), a copy of a triggered ability or one a target names, "may cast the copy" (707.12), copy of a double-faced permanent as a double-faced token, merged and face-down copies are not. `commanderManaValue` reads the printed card, not a copy.
 - **Replacement effects.** No general library beyond entering, dying, damage prevention, commander zone changes, life gain bonus and "enters with counters". Ordering (616.1) is built for the prevention and redirection effects on a damage event (D-191, D-192) and for the replacements of a draw; the other replacements stay in fixed orders (D-156), see above.
 - **Prevention.** "Can't be prevented" (615.12), a source of the player's choice by kind (609.7b), triggers on prevented damage (615.13); a prevention shield that outlasts its source is not in the view.
 - **Costs and casting.** Buyback, casualty (a general "announce additional costs" step), Prototype, Plot, Warp, Freerunning, Mayhem, Harmonize, Impending and Ninjutsu; alternative costs that are not mana (Evoke by paying life or sacrificing); X in keyword costs, additional mana costs and mana abilities; "escapes with" counters, Underworld Breach; "X can't be 0"; Phyrexian and snow symbols; reductions by color; Convoke paying {C} or {S}; granting Convoke, Delve or Affinity; choosing several kicker costs (702.33f to h); Escalate with a mode that divides. Miracle (D-274) is built for the printed cost of a face's front side: not granted by another effect, one per face, a miracle cost on a face other than the front one is refused (`validateCard`, CR 702.94a: the engine reads the front face only), and the reveal question is asked for every first card drawn that has miracle, whether or not its cost could be paid (the AI declines when it could not).
-- **Mutate.** A face-down or melded permanent as a mutate target, two commander cards in one permanent (CR 903.9c), and effects that refer to the mutating spell (CR 702.140f) are not built: the merge is refused.
+- **Mutate.** A face-down or melded permanent as a mutate target, two commander cards in one permanent (CR 903.9c), and effects that refer to the mutating spell (CR 702.140f) are not built: the merge is refused. Retained counters (Skullbriar) stay only on a merged permanent's main card.
 - **Layouts.** Prototype, Class, case, battle, entering transformed, a `transformed` event; Read ahead is built. Aftermath is built, except casting an Aftermath half as the effect of another card (a "cast target card from a graveyard" effect names the front half only), and Aftermath granted or copied by an effect.
 - **Triggers.** Triggers from objects outside the battlefield other than the graveyard abilities that exist (hand, command zone), scry, surveil, mill and investigate triggers ("when you cycle this card" exists, D-179; "whenever you cycle a card" and "cycles or discard" do not), "becomes untapped", Panharmonicon-like doubling, "any opponent may pay", triggers of skipped or added steps, noncombat damage by recipient kind, "whenever you cast or copy".
 - **Tokens.** Shard, Powerstone, Incubator, other Roles, named legendary tokens, double-faced, battle tokens, tapped and attacking tokens outside an attack trigger.
@@ -133,11 +133,14 @@ Everything here is read and refused, or unread, so the card stays unsupported an
 
 ## Design-only items
 
-The designs for the alternative costs not yet built (Plot and others; Bestow is built; Miracle and Encore are built) and the keyword actions were in the old decision log, entry D-117 (read it as `AGENTS.md`, "Documentation duties", says).
+Unbuilt designs: decision log D-117.
 
 ## Unread wordings and small limits
 
+- **Reinforce X**: not read.
+- **Sacrifice X mana** (Springjack Pasture): no auto-payment or AI; the web can't choose which.
 - **Splice**: only onto Arcane, and only a card whose text is a plain spell effect: spliced text with targets, modes or X, and qualities other than Arcane, are not read (CR 702.47b, 702.47d).
+- **Instant-speed equip**: the AI still equips at sorcery timing.
 - **New Way Forward**: "that source's controller" is fixed when the damage is prevented; a control change before the triggered ability resolves is not seen.
 - **A plot cost equal to a mana cost with {X}** (Fblthp, Lost on the Range): X is always 0; CR 107.3d lets the player choose a larger X, which nothing rewards.
 - **Loyalty cost increases and the AI**: the AI agents judge a loyalty ability by its printed loyalty symbol, not by the total cost a `loyaltyCostIncrease` (Carth the Lion) makes it.
@@ -223,7 +226,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Earthbend: its delayed return stays in the game state until the land dies or is exiled, even after the land left to another zone (harmless). The Comprehensive Rules text here has no earthbend rule.
 - Suspect (CR 701.60): no effect ends the designation and no trigger waits for a creature to become suspected. Havoc Eater's "goaded this way" skips a creature already goaded by you (CR 701.15d); no ruling found.
 - A source of your choice (Deflecting Palm, CR 609.7a) offers permanents and spells on the stack only, not abilities on the stack, cards in other zones or objects in the command zone.
-- Skaab Ruinator shape: an additional cost of exiling graveyard cards is a fixed count, alone; it is not X cards and not one way of an "or" choice.
+- Additional graveyard exile: alone, fixed or X cards of any kind, no "or" choice. A kicker that taps takes no other tap cost.
 - Disorienting Choice: a chosen permanent that became an illegal target before resolution is not counted as chosen, so it adds nothing to the number of lands searched for.
 - "Three or more creatures with different powers" and "~'s power is even/odd" are read only by permissions to cast (from the top of the library, as though with flash); a +N/+N or keyword static with them stays unsupported.
 - "Discard a card or sacrifice a permanent" (Eumidian Wastewaker) is asked as a yes/no question (yes discards, no sacrifices) and the AI answers it like any "may"; the two options are not named.
@@ -236,7 +239,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Silent-Blade Oni and Extract Brain: looking at a hand shows the cards only in the question of which spell to cast, so a hand with no spell to cast shows nothing.
 - Vronos, Masked Inquisitor: "can't be blocked" given for good is a rules-modifying effect, not a granted ability, so "loses all abilities" does not remove it.
 - Jace, Architect of Thought: the +1 "until your next turn" ability does not end early when its controller leaves the game (CR 800.4m).
-- **Player control** (CR 723): only control of an opponent's library search (723.2, Opposition Agent) is built, not of a whole turn (723.1). The controlled player cannot concede (723.6) and the controller does not see their hand (723.4).
+- **Player control** (CR 723): the controlling AI passes and minimizes attacks and blocks; a search controller sees no hand and the searcher cannot concede; "you control target player" has no grammar rule.
 - Sarkhan the Masterless and Sparkshaper Visionary: a planeswalker that becomes a creature keeps its planeswalker subtypes besides the creature types given.
 - The Mimeoplasm: a token that is a copy of it enters as itself and exiles nothing; a commander it exiles from a graveyard is not offered the command zone.
 - Cipher: a spell cast with flashback, jump-start, aftermath, harmonize or rebound is put where those say and not encoded; the encoded card is not shown on its creature.
@@ -279,6 +282,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - A land on top of the library (`playLandsFromTopOfLibrary`) is playable unseen, but the web shows no top card then and the agents never play it.
 - "Target spell or creature" is plain text in the web.
 - Graveyard permissions never use an alternative cost; a modal double-faced card counts by its front face.
+- Effects casting a card for its mana cost offer no granted alternative (Fist of Suns).
 - "If this spell was kicked, choose any number instead" is read as all modes: choosing none is not offered.
 - The HeuristicAgent holds protection mana only when it costs no mana the turn would spend and a commander or creature worth saving is out; a counterspell is cast by mana value.
 - The HeuristicAgent reads an opponent's wipe on the stack from its face's spell, so an overloaded one goes unanswered; a protective ability's targets and color choice are the casual handlers'.
@@ -337,6 +341,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - A target slot of two zones: "other" on a dies or leaves-the-battlefield trigger, or on an ability that works from the graveyard, is unsupported; the engine does not leave the source out of the card half.
 - A target slot of two zones: an exile "until this leaves the battlefield" is refused; it would need the return of a graveyard card to the battlefield.
 - Return of a linked exile: several cards read only "to their owners' hands" and "each card exiled with it to the battlefield under your control"; one card "to its owner's hand" and other wordings are not.
+- Mairsil: abilities of different caged cards share one set of cards they exiled, so linked abilities of two cards pool (CR 607.5).
 - Rolling a die: not built are other numbers of dice ("roll a d20 twice"), a roll by another player, "you may roll", rerolls, modifiers other than an added amount, and a second roll in one ability.
 - Rolling a die: not built are a result used as a number ("draw cards equal to the result"), ignored rolls, triggers on a roll ("Whenever you roll a die"), the planar die and stored results.
 - `thisInYourGraveyard` is read only for a trigger that works from the graveyard and returns its own card; "Whenever a creature dies, if ~ is in your graveyard, ..." that does not move the card is not read.
@@ -403,7 +408,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Piles, not built: a count of "X plus one" cards, and a pile put anywhere but the hand, the graveyard and (cards an earlier effect exiled) the battlefield.
 - Piles: the AI separates by a plain worth (mana value, a land a little, a creature's power and toughness) and does not read what the other player needs; the heuristic agent has no search over piles.
 - Piles: with fewer than two cards revealed the separator is not asked; the chooser still is.
-- Morph: a manifested card turned up for its morph cost (CR 701.40c) is not built; morph costs besides mana and sacrificing a creature ("Reveal a card", "Pay 3 life") are not read.
+- Morph: a manifested card turned up for its morph cost (CR 701.40c) is not built; morph costs besides mana, sacrifice and returns ("Reveal a card", "Pay 3 life") are not read.
 - "Manifest the top card of target opponent's library" runs in the engine but the parser does not read it, nor "manifest the top two cards".
 - Ghastly Conscription's shuffled pile: event object ids still link each exiled card to its permanent; only the board and log hide it.
 - "Choose new targets" (Boltbender) and mana that stays through phases (Branch of Vitu-Ghazi) are not built; "turned face up" with an X-counter token (Printlifter Ooze) is not read.
@@ -451,6 +456,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - The Phyrexian symbol is read only as `{B/P}` in an ordinary activated ability's cost: `{W/U/P}`, a Phyrexian symbol beside a hybrid, X or snow symbol, `{P}`, and a mana ability's, keyword's or additional cost stay unread.
 - Automatic payment keeps 1 life, so a player at 2 life is not offered a cost paid with 2 life (CR 119.4 allows it).
 - Life for {B} (`payLifeForColoredMana`, K'rrik) is not used for the activation cost of a mana ability ("{B}, {T}: Add ..."), which only the pool pays.
+- "Whenever ~ deals damage" triggers once for each recipient.
 - The trigger "a source deals damage to ~" reads no source filter except "a creature" ("a source you control" is not read).
 - `exileRandomFromHand` names one player; "each opponent exiles a card from their hand at random" is not built, and the grammar reads only the subjects "that source's controller" and "that player".
 - "Put it onto the battlefield" and "cast it without paying its mana cost" are read only for the card `exile-random-from-hand` exiled; tapped, attacking, with counters, "under its owner's control" and another card are not read.
@@ -462,6 +468,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Protection from card types is read in the plural, for a static grant only: the keyword line ("Protection from artifacts") reads colors only, and a modifier ("nonblack creatures"), a creature type and "everything" are not read.
 - The cast trigger reads "you control" after the card type of what a spell targets, not "you don't control" or a creature type.
 - The graveyard cast permission: the bare creature type ("cast a Human spell from your graveyard") and the rider "that artifact enters tapped" for a spell that is not a pure artifact filter are not read.
+- Other graveyard cast permissions offer no alternative cost or back face.
 - "Then shuffle and put that card on top" is read for one card only: "put them on top" and other library positions ("on the bottom", "third from the top") are not built.
 - A search of another player's library is not read.
 - Blight: CR 701.68c and 701.68d (the "blighted creature" and "whenever a player blights" triggers) are not implemented.
@@ -525,7 +532,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Ward costs with three parts, or a sacrifice or a discard beside a mana cost, are not read.
 - `noun.subtype-pair` reads two creature types in the plural joined by "and" with "you control" for both; "other", a third type and another controller are not read.
 - Afflict is the only keyword with a number that can be granted besides landwalk: `toxic`, `annihilator`, `bushido` and the other keywords with a parameter are refused in a grant.
-- Setting a land to a basic land type runs as an effect only: the static ("Each land is a Swamp in addition to its other land types") is refused; "in addition to its other land types" is not read.
+- Setting a basic land type runs as an effect or an Aura's colorless-land static only: group statics ("Each land is a Swamp") are refused; "in addition to its other land types" is not read.
 - Other land types (a Desert, a Gate) cannot be set, and the dependencies of CR 613.8 between layer 4 effects (Blood Moon with Urborg) are not modelled.
 - `combatDamagedBy` reads the source's card types, subtypes and controller only: "by a nontoken creature", "by a creature with power 4 or greater", "by a white creature" and "an opponent was dealt combat damage by ..." are not read.
 - The log has no amount of damage by kind.
@@ -534,7 +541,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Decayed's "can't block" is read from the keyword itself; other keywords whose expansion is a static ability would need the same reading, because the index of static abilities is built from printed abilities only.
 - `effect.have-player-life` reads "have [target player or opponent, each opponent] lose or gain life": "have target player draw a card" and "have target player discard ..." are not read.
 - `replacement.escapes-with-counters` reads a number of counters only; "escapes with X counters", "escapes with a counter for each ..." and "escapes with [ability]" (CR 702.138d) are not read.
-- "Sacrifice X creatures" is the cost of an activated ability only (not a spell's additional cost, not a mana ability); the casual agent never activates one, and when asked X it announces no more than its tokens.
+- "Sacrifice X creatures" is no spell's additional cost; the casual agent never activates one, and when asked X announces at most its tokens.
 - "You may sacrifice one or more creatures" is read with the copy sentence of Plumb the Forbidden only; the same cost with another sentence, or of other permanents, is not read.
 - Plumb the Forbidden: the sacrifice question is asked with the payment, after the mana, not at the start of the cast.
 - Plumb the Forbidden: its "When you do" is a cast trigger of the spell; an effect that tells it from a reflexive trigger (stopping a cast trigger, copying a reflexive one) is not modelled.
@@ -663,7 +670,8 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Evoke: there is no "if it was evoked" condition, so a card that asks it stays unsupported.
 - Can't be countered: "can't be countered by [quality] spells" and abilities that can't be countered are not built.
 - Equip commander: a token that copies a commander cannot be the target; a granted list mixing a keyword and protection is not read.
-- AI, pay any amount: the agent always pays the most it can for a "pay any amount" question.
+- AI, pay any amount: the agent pays the most it can, and nothing into another player's join forces.
+- Join forces: one player pays at most 40 mana, and only generic.
 - Look and take: a filtered take ("two creature cards from among them"), a number that is not fixed, X and another player's library are not read.
 - Look at the top cards and take one: only the Diabolic Vision and Sleight of Hand wordings are read.
 - Aftermath: casting an Aftermath half as the effect of another card, and Aftermath granted or copied by an effect, are not built.
@@ -690,7 +698,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - A mana ability's count of mana of one color (Kami of Whispered Hopes, Astral Cornucopia) is read before its costs are paid, so one that also sacrifices the permanent or removes counters from it is not read.
 - "You may cast spells this turn as though they had flash" is read only for every spell and only for you; a kind of spell, another player or a longer duration is not.
 - "Spend this mana only to cast spells with mana value N or greater (or with {X} in their mana costs)" is read with a digit and "or greater" only; "or less", and a type or color beside it, are not.
-- "Target creature with mana value X" is read only in the target of a spell's own text. The web X dialog does not yet grey out the values `ChooseXDecision.values` leaves out; the engine refuses them.
+- "Target creature with mana value X" is read only in the target of a spell or {X} ability. The web X dialog does not yet grey out the values `ChooseXDecision.values` leaves out; the engine refuses them.
 - "Half X, rounded up/down" is read only for the X of the spell itself (its cast trigger, its enters trigger), not for another amount.
 - "Whenever you cast your first instant or sorcery spell each turn" (`castSpell` `firstOfKind`) counts spells by card type only: "your first Dragon spell each turn" and a first spell by color or mana value are not read.
 - "Can't be blocked except by" is read for one creature type only; "its controller may ..." stays unread when the clause says "you" or "your".

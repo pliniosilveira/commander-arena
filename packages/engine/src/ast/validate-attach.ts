@@ -260,7 +260,13 @@ export function checkGrantedParameter(k: Keyword, path: string, out: AstIssue[])
   }
 }
 
-export function checkGrantedKeyword(k: Keyword, path: string, out: AstIssue[]): void {
+export function checkGrantedKeyword(
+  k: Keyword,
+  path: string,
+  out: AstIssue[],
+  /** A static `grantKeyword`, which may read the player its permanent chose as it entered ("protection from the chosen player"). */
+  staticGrant = false,
+): void {
   // D-259 (CR 702.16): a static ability may give protection from colors; its colors are checked as a printed protection keyword is.
   // D-376: or from card types, or from the chosen card type.
   if (k?.kind === 'protection') {
@@ -297,7 +303,7 @@ export function checkGrantedKeyword(k: Keyword, path: string, out: AstIssue[]): 
     } else if (
       k.from === 'colorOfChoice' ||
       k.from === 'cardTypeOfChoice' ||
-      k.from === 'chosenPlayer' ||
+      (k.from === 'chosenPlayer' && !staticGrant) ||
       k.from === 'player'
     ) {
       // D-451, D-514: asked as an effect resolves; a static ability or a printed keyword has nothing to ask.
@@ -311,6 +317,7 @@ export function checkGrantedKeyword(k: Keyword, path: string, out: AstIssue[]): 
       k.from !== 'chosenCardType' &&
       k.from !== 'chosenCreatureType' &&
       k.from !== 'chosenColor' &&
+      k.from !== 'chosenPlayer' &&
       k.from !== 'ringBearer' &&
       k.from !== 'multicolored' &&
       k.from !== 'everything' &&
@@ -528,6 +535,7 @@ function checkEnchantedPlayerTrigger(
     (t.kind === 'step' && t.whose === 'enchantedPlayer') ||
     (t.kind === 'castSpell' && t.by === 'enchantedPlayer') ||
     (t.kind === 'drawn' && t.who === 'enchantedPlayer') ||
+    (t.kind === 'losesGame' && t.who === 'enchantedPlayer') ||
     (t.kind === 'attacks' && t.at === 'enchantedPlayer') ||
     (t.kind === 'attackBatch' &&
       (t.attackedEnchantedPlayer === true ||

@@ -72,15 +72,15 @@ export function defendingPlayerOf(state: GameState, attacker: ObjectId | null): 
 }
 
 /**
- * The defending player an ability reads for `defendingPlayer` ("target creature defending player controls", CR 508.5): the one of its source when the source is an
- * attacking creature, and otherwise the one of the attacking creature whose event caused the trigger (`triggerSubject`), so an Equipment's "Whenever equipped creature
- * attacks, ... target creature defending player controls" reads the player the equipped creature attacks (with several opponents each attacker has its own).
+ * The defending player an ability reads for `defendingPlayer` ("target creature defending player controls", CR 508.5): the one of the attacking creature whose event caused the trigger
+ * (`triggerSubject`) when that creature is attacking, so an Equipment's or a lord's "Whenever a creature you control attacks, ... target creature defending player controls" reads the player
+ * that creature attacks, even when the source attacks another (Nazahn; the ruling of 2017-08-25); otherwise the one of the source, when it is attacking.
  */
 export function defendingPlayerOfAbility(
   state: GameState,
   ctx: { readonly source: ObjectId | null; readonly triggerSubject?: ObjectId },
 ): SeatId | null {
   return (
-    defendingPlayerOf(state, ctx.source) ?? defendingPlayerOf(state, ctx.triggerSubject ?? null)
+    defendingPlayerOf(state, ctx.triggerSubject ?? null) ?? defendingPlayerOf(state, ctx.source)
   );
 }

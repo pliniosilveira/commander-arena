@@ -39,6 +39,8 @@ export const PERIOD = literal('.');
 export const FOR_EACH = family<IrAmount>('amount', {
   only: [
     'amount.for-each-and-each',
+    // Strata Scythe (CR 201.2, 607.2a): tried before the plain count, which would read "for each land on the battlefield" and leave the rest.
+    'amount.for-each-same-name-as-exiled',
     'amount.for-each',
     'amount.for-each-color',
     'amount.for-each-commander-cast',
@@ -161,6 +163,8 @@ export const STATIC_PT_COUNT = defineRule<IrStatic>({
     // Master's Councillors (CR 404.1, 613.4c): the graveyards of every player that hold seven or more cards.
     '~ gets +2/+0 for each graveyard with seven or more cards in it.',
     // CR 107.1a (Dark Matter Manipulator): the whole groups of seven cards.
+    // Strata Scythe (CR 201.2, 607.2a): the lands named as the card exiled with the permanent.
+    'Equipped creature gets +1/+1 for each land on the battlefield with the same name as the exiled card.',
     '~ gets +2/+0 for every seven cards in your graveyard.',
   ],
   rejects: [
@@ -247,6 +251,8 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
     "~'s power and toughness are each equal to your life total.",
     "~'s power is equal to your life total.",
     "~'s power is equal to the number of creatures in your party.",
+    // CR 122.1, 604.3 (Daxos the Returned's Spirit): the experience counters of the controller.
+    "~'s power and toughness are each equal to the number of experience counters you have.",
     // CR 613.4b, 604.3a (Ms. Marvel, Kamala Khan): the base value, said of an ability a resolving effect gives.
     "~'s base power is equal to the number of cards in your hand.",
     "~'s base toughness is equal to the number of cards in your hand.",
@@ -324,6 +330,8 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
       !(count.value.kind === 'multiple' && count.value.of.kind === 'countOf') &&
       count.value.kind !== 'devotion' &&
       count.value.kind !== 'partySize' &&
+      // Daxos the Returned (CR 122.1, 604.3): "the number of experience counters you have".
+      count.value.kind !== 'experienceCounters' &&
       // Lt. Arex (CR 201.2, 604.3): "the number of differently named lands you control".
       count.value.kind !== 'differentNamesAmong' &&
       // Bell Borca, Spectral Sergeant (CR 604.3): the greatest number the permanent noted this turn.

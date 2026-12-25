@@ -1,18 +1,27 @@
 /**
- * A new campaign (issue 1175): the deck (copied into the campaign, so later edits to it never touch the player's list), the length
- * and the adventure in the player's own words. Starting it saves the campaign and asks Claude for a first plan.
+ * A new campaign (issue 1175): the deck (copied into the campaign, so later edits to it never touch the player's list), the length,
+ * how often it fights and the adventure in the player's own words. Starting it saves the campaign and asks Claude for a first plan.
  *
  * The deck is picked with the start screen's deck dialog (My Decks and Precons, search, colors, sets, random), and the chosen deck
  * is shown as the same deck card, which opens the dialog again.
  */
 import { useState } from 'react';
-import { type CampaignLength, LENGTH_PRESETS, LENGTHS } from '../../campaign/schema';
+import { plannedBattles } from '../../campaign/pacing';
+import {
+  type CampaignLength,
+  FREQUENCIES,
+  type Frequency,
+  LENGTH_PRESETS,
+  LENGTHS,
+  SCENES_PER_BATTLE,
+} from '../../campaign/schema';
 import type { DeckChoice } from '../../precons';
 import { DeckCard, DeckDialog } from '../screens/DeckDialog';
 
 export interface NewCampaignInput {
   readonly deckId: string;
   readonly length: CampaignLength;
+  readonly frequency: Frequency;
   readonly request: string;
 }
 
@@ -24,6 +33,12 @@ export interface NewCampaignProps {
   readonly problem?: string | null;
 }
 
+const FREQUENCY_LABELS: Readonly<Record<Frequency, string>> = {
+  few: 'Few',
+  normal: 'Normal',
+  many: 'Many',
+};
+
 const EXAMPLE =
   'A heist on Ravnica: I steal back a relic from a guild that betrayed me. Clever enemies, a few twists, and a rival who might become a friend.';
 
@@ -32,6 +47,7 @@ export function NewCampaign({ decks, onStart, onCancel, busy, problem }: NewCamp
   const [picking, setPicking] = useState(false);
   const chosen = decks.find((d) => d.id === deckId);
   const [length, setLength] = useState<CampaignLength>('short');
+  const [frequency, setFrequency] = useState<Frequency>('normal');
   const [request, setRequest] = useState('');
   const ready = deckId !== '' && request.trim() !== '' && busy !== true;
   return (
@@ -92,12 +108,36 @@ export function NewCampaign({ decks, onStart, onCancel, busy, problem }: NewCamp
             />
             <span>
               <strong>{LENGTH_PRESETS[l].label}</strong>
+              <small>about {LENGTH_PRESETS[l].scenes} scenes</small>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+
+      <fieldset className="cmp-field cmp-lengths">
+        <legend>Battles</legend>
+        {FREQUENCIES.map((f) => (
+          <label key={f} className="cmp-length">
+            <input
+              type="radio"
+              name="cmp-frequency"
+              value={f}
+              checked={frequency === f}
+              disabled={busy}
+              onChange={() => setFrequency(f)}
+            />
+            <span>
+              <strong>{FREQUENCY_LABELS[f]}</strong>
               <small>
-                {LENGTH_PRESETS[l].battles} battles, about {LENGTH_PRESETS[l].scenes} scenes
+                every {SCENES_PER_BATTLE[f]} scenes, about {plannedBattles(length, f)} in all
               </small>
             </span>
           </label>
         ))}
+        <small className="cmp-help">
+          Each battle is a full game, and Claude builds a deck for each enemy, which adds to the
+          cost.
+        </small>
       </fieldset>
 
       <label className="cmp-field">
@@ -111,7 +151,8 @@ export function NewCampaign({ decks, onStart, onCancel, busy, problem }: NewCamp
           onChange={(e) => setRequest(e.target.value)}
         />
         <small className="cmp-help">
-          The world, the characters, the mood, how hard. Your words can change the length too.
+          The world, the characters, the mood, how hard. Your words can change the length and the
+          number of battles too.
         </small>
       </label>
 
@@ -125,7 +166,7 @@ export function NewCampaign({ decks, onStart, onCancel, busy, problem }: NewCamp
           type="button"
           className="scr-btn scr-btn-primary"
           disabled={!ready}
-          onClick={() => onStart({ deckId, length, request: request.trim() })}
+          onClick={() => onStart({ deckId, length, frequency, request: request.trim() })}
         >
           {busy ? 'Claude is planning…' : 'Ask Claude for a plan'}
         </button>

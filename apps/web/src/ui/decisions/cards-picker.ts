@@ -34,6 +34,7 @@ type Range = Pick<ChooseCardsDecision, 'min' | 'max'> &
     Pick<
       ChooseCardsDecision,
       | 'orSingle'
+      | 'sameGraveyard'
       | 'shareLandType'
       | 'minCardTypes'
       | 'minTotalManaValue'
@@ -68,6 +69,12 @@ function isPayableSet(
   return sets.some((set) => set.length === chosen.length && chosen.every((id) => set.includes(id)));
 }
 
+/** Whether the picks are in one graveyard, where the decision asks that (CR 404.1). */
+function oneGraveyard(chosen: readonly ObjectId[], decision: Range): boolean {
+  const owners = decision.sameGraveyard;
+  return owners === undefined || new Set(chosen.map((id) => owners[id])).size <= 1;
+}
+
 /** True when the picks have a mana value over the limit the decision sets (none: false). */
 function overTotal(chosen: readonly ObjectId[], decision: Range): boolean {
   return [decision.totalManaValue, decision.maxTotalManaValue, decision.maxTotalPower].some(
@@ -90,6 +97,8 @@ export function foundReady(chosen: readonly ObjectId[], decision: Range): boolea
   if (decision.shareLandType !== undefined && !sharesLandType(chosen, decision.shareLandType)) {
     return false;
   }
+  // CR 404.1: "from a single graveyard": the cards picked are all in one player's graveyard.
+  if (!oneGraveyard(chosen, decision)) return false;
   // CR 205.2a: "any number of cards ... with four or more card types among them": the cards picked together need that many card types (none is declining), which the engine would
   // refuse otherwise.
   if (decision.minCardTypes !== undefined && !coversCardTypes(chosen, decision.minCardTypes)) {
@@ -139,6 +148,7 @@ export function foundHint(chosen: readonly ObjectId[], decision: Range): string 
   ) {
     return 'Choose lands that share a land type';
   }
+  if (!oneGraveyard(chosen, decision)) return 'Choose cards from one graveyard';
   // CR 702.47a, 601.2f (Splice): the splice costs of the cards picked have to be payable together with the cost of the spell.
   if (decision.payableSets !== undefined) {
     return 'Choose cards whose splice costs you can pay together with the spell’s cost';
@@ -438,7 +448,7 @@ export function foundDetail(decision: ChooseCardsDecision, chosen: readonly Obje
  */
 export function foundBadge(
   decision: Pick<ChooseCardsDecision, 'purpose' | 'max'> &
-    Partial<Pick<ChooseCardsDecision, 'prompt' | 'to' | 'minCardTypes'>>,
+    Partial<Pick<ChooseCardsDecision, 'prompt' | 'to' | 'minCardTypes' | 'pilesLeft'>>,
   chosen: readonly ObjectId[],
   id: ObjectId,
   to: TakeTo = 'hand',
@@ -453,7 +463,8 @@ export function foundBadge(
   if (decision.purpose === 'split') return 'To the bottom';
   if (decision.purpose === 'copy') return 'Copy';
   if (decision.purpose === 'pair') return 'Chosen';
-  if (decision.purpose === 'separate') return 'Pile 1';
+  if (decision.purpose === 'separate')
+    return decision.pilesLeft === undefined ? 'Pile 1' : 'In pile';
   if (decision.purpose === 'handChoice' || decision.purpose === 'drawEmpty') return 'Chosen';
   if (decision.purpose === 'entersExile') return 'Exile';
   if (decision.purpose === 'entersDiscard') return 'Discard';
@@ -639,6 +650,7 @@ const WAITING_WORDS: Readonly<Record<NonNullable<GameView['waitingOn']>['purpose
   scry: 'scrying',
   surveil: 'surveilling',
   reorder: 'putting the top cards of their library back in an order',
+  redraw: 'looking at the top cards of their library',
   // CR 401.4 (D-324): the cards a look did not take go on the bottom of the library in an order their owner chooses.
   bottom: 'putting cards on the bottom of their library in an order',
   exile: 'choosing cards to exile from their graveyard',
@@ -875,6 +887,9 @@ export function discardTitle(decision: ChooseCardsDecision, index: Index): strin
     return `${MOVE_TITLE[moveDestination(decision)]} for ${nameOf(index, decision.source)}`;
   }
   // D-303 (CR 700.3): the cards revealed by Fact or Fiction and its kind.
+  if (decision.purpose === 'separate' && decision.pilesLeft !== undefined) {
+    return `Make a pile of your permanents (${stackName(index, decision.source)})`;
+  }
   if (decision.purpose === 'separate' && decision.zone === 'battlefield') {
     return `Separate the creatures you control into two piles (${stackName(index, decision.source)})`;
   }

@@ -75,7 +75,7 @@ export function controlFact(
     until = `until the end of ${whose} ${ends.endOfTurnOf === ctx.activeSeat ? '' : 'next '}turn`;
   } else {
     const by = ctx.nameOf(ends.whileControlling);
-    until = `for as long as ${by ?? 'the permanent that took it'} stays under that player's control`;
+    until = `for as long as ${by ?? 'the permanent that took it'} stays under that player's control${ends.tapped === true ? ' and stays tapped' : ''}`;
   }
   return `Taken from its owner (${owner}) ${until}`;
 }

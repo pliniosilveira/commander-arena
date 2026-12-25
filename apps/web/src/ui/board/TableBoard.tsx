@@ -76,12 +76,19 @@ export function TableBoard({ flow }: { flow?: ReactNode }) {
       <PlayerStrip view={view} seat={me} onOpenZone={setZone} onOpenCommander={setCommanderSeat} />
     </>
   );
+  const acting = view.pending?.onBehalfOf;
+  const held = view.seats.find((s) => s.id === acting)?.hand;
   const myHand = (
     <>
       {/* Every step of the turn, above the hand. */}
       <StepBar />
       <OtherZonesStrip view={view} {...(exile ? { exile } : {})} />
-      <Hand cards={me.hand ?? []} active={view.activeSeat === me.id} cardScale={HAND_CARD_SCALE} />
+      {/* CR 723.4: while choosing for a player they control, the viewer acts from that player's hand. */}
+      <Hand
+        cards={held ?? me.hand ?? []}
+        active={view.activeSeat === me.id}
+        cardScale={HAND_CARD_SCALE}
+      />
     </>
   );
   // The opponents follow you around the table: above on the left, above on the right, then below

@@ -112,6 +112,8 @@ function reduction(): Parser<IrAmount> {
           'amount.for-each-basic-land-type',
           // Bloodsoaked Insight (issue 685): "costs {1} less to cast for each 1 life your opponents have lost this turn".
           'amount.for-each-opponents-life-lost',
+          // Licia, Sanguine Tribune: "costs {1} less to cast for each 1 life you gained this turn".
+          'amount.for-each-life-gained',
           // Rowdy Research (issue 111): "costs {1} less to cast for each creature that attacked this turn".
           'amount.for-each-creature-attacked',
           // Fast Forward (CR 508.1b, 508.6): "costs {1} less to cast for each opponent you attacked this turn".
@@ -124,6 +126,8 @@ function reduction(): Parser<IrAmount> {
           'amount.for-each-died',
           // Magnus the Red (CR 111.1, 601.2f): "costs {1} less to cast for each creature token you control".
           'amount.for-each-token',
+          // Mizzix of the Izmagnus (CR 122.1): "costs {1} less to cast for each experience counter you have".
+          'amount.for-each-experience-counter',
         ],
       }),
     ),
@@ -265,6 +269,16 @@ const REDUCTION_IF: Parser<IrCondition> = map(
   ([, condition]) => condition,
 );
 
+/** "If there are ten or more creature cards total in all graveyards, ~ costs {6} less to cast." (Avatar of Woe): the condition first, the reduction after it (CR 601.2f). */
+const LEADING_REDUCTION_IF: Parser<IrCondition> = map(
+  sequence(
+    literal('if '),
+    family<IrCondition>('condition', { only: REDUCTION_CONDITIONS }),
+    literal(', '),
+  ),
+  ([, condition]) => condition,
+);
+
 /** " This effect can't reduce the amount of mana this spell costs by more than {5}." (CR 118.7a): the most the reduction takes off, a generic number. */
 const REDUCTION_CAP: Parser<IrAmount> = map(
   spanned(
@@ -289,13 +303,14 @@ const REDUCTION_CAP: Parser<IrAmount> = map(
 export const STATIC_SELF_COST_REDUCTION = defineRule<IrStatic>({
   id: 'static.self-cost-reduction',
   family: 'static',
-  leading: ['~'],
+  leading: ['~', 'if'],
   cites: [
     'CR 118.7a (Costs)',
     'CR 113.6d (Abilities That Function in Zones Other Than the Battlefield)',
     'CR 601.2f (Casting Spells)',
   ],
   examples: [
+    'If there are ten or more creature cards total in all graveyards, ~ costs {6} less to cast.',
     '~ costs {2} less to cast if you gained life this turn.',
     '~ costs {1} less to cast for each creature on the battlefield.',
     '~ costs {2} less to cast.',
@@ -362,13 +377,19 @@ export const STATIC_SELF_COST_REDUCTION = defineRule<IrStatic>({
     '~ costs {3} less to cast if you control a creature with power 4 or greater if you control a Dragon.',
     '~ costs {1} more to cast.',
     '~ costs {1} less to activate.',
+    'If there are ten or more creature cards total in all graveyards, ~ costs {6} less to cast if you control a Dragon.',
+    'If there are ten or more creature cards in all graveyards, ~ costs {6} less to cast',
+    'If an opponent attacked you during their last turn, ~ costs {6} less to cast.',
     '~ costs {1} less to cast for each creature.',
     '~ costs {1} less to cast for each creature on the battlefield and each land you control.',
     '~ costs {2}{R} more to cast for each target beyond the first.',
     "~ can't block.",
   ],
   parse: (ctx, pos) => {
+    // A sentence that starts with "If" is this rule's only when it goes on to reduce the cost: any other stops where it did before.
+    if (!/^(?:~ costs |if [^.]*, ~ costs )/iu.test(ctx.text.slice(pos))) return fail(ctx, pos);
     const r = sequence(
+      optional(LEADING_REDUCTION_IF, undefined),
       literal('~ costs '),
       reduction(),
       optional(REDUCTION_IF, undefined),
@@ -376,14 +397,16 @@ export const STATIC_SELF_COST_REDUCTION = defineRule<IrStatic>({
       optional(REDUCTION_CAP, undefined),
     )(ctx, pos);
     if (!r.ok) return r;
+    const [leading, , less, trailing, , cap] = r.value;
+    // One condition, before or after the reduction.
+    if (leading !== undefined && trailing !== undefined) return fail(ctx, pos);
     // CR 118.7a, 601.2f (Valiant Changeling): "This effect can't reduce the amount of mana this spell costs by more than {5}": the lesser of the count and the cap.
-    const cap = r.value[4];
     const amount: IrAmount =
       cap === undefined
-        ? r.value[1]
-        : { kind: 'extreme', pick: 'lesser', of: [r.value[1], cap], span: r.value[1].span };
+        ? less
+        : { kind: 'extreme', pick: 'lesser', of: [less, cap], span: less.span };
     const effect = { kind: 'costReduction' as const, amount };
-    const condition = r.value[2];
+    const condition = leading ?? trailing;
     const read = statement(
       'static.self-cost-reduction',
       selfNoun('static.self-cost-reduction', pos),
@@ -525,6 +548,28 @@ export function spellSubject(
     const anyOf = r.value[0].map((t): IrFilter => ({ subtypes: [t], raw: t }));
     return { ok: true, value: { anyOf, raw: ctx.text.slice(pos, r.pos) }, pos: r.pos };
   };
+  // "Instant, sorcery, and Dragon spells" (Taigam, CR 205.2a, 205.3): card types and subtypes in one list, joined by commas and "and"; a list of one kind is the two above.
+  const mixedList: Parser<IrFilter> = (ctx, pos) => {
+    const r = sequence(
+      typeChoice(`${CARD_TYPES}|${SUBTYPE_WORD}`, true, 'and'),
+      literal(' '),
+      word,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const items = r.value[0].map((t): IrFilter | null => {
+      const type = t.toLowerCase();
+      if (new RegExp(`^(?:${CARD_TYPES})$`, 'u').test(type)) return { types: [type], raw: t };
+      return isSpellSubtype(t) ? { subtypes: [t], raw: t } : null;
+    });
+    const anyOf = items.filter((item): item is IrFilter => item !== null);
+    if (
+      anyOf.length !== items.length ||
+      !anyOf.some((item) => item.types !== undefined) ||
+      !anyOf.some((item) => item.subtypes !== undefined)
+    )
+      return fail(ctx, pos);
+    return { ok: true, value: { anyOf, raw: ctx.text.slice(pos, r.pos) }, pos: r.pos };
+  };
   const plain: Parser<IrFilter> = (ctx, pos) => {
     const r = sequence(
       modifiers,
@@ -620,7 +665,7 @@ export function spellSubject(
       pos: items.pos,
     };
   };
-  return choice(typeList, subtypeList, repeated, plain, subtype);
+  return choice(typeList, subtypeList, mixedList, repeated, plain, subtype);
 }
 
 /**
@@ -648,6 +693,12 @@ const CAST_HEAD: Parser<{
   // Stage P69 (D-255, CR 601.2f, 604.2): "Creature spells of the chosen type cost {2} less to cast." says no "you cast": the spells of every player.
   map(sequence(CHOSEN_SUFFIX, literal(' cost ')), ([chosen]) => ({
     chosen,
+    compared: undefined,
+    anyCaster: true as const,
+  })),
+  // "Instant and sorcery spells cost {2} less to cast." (Arcane Melee; CR 601.2f, 604.2): no "you cast" and no chosen quality: the spells of every player.
+  map(literal(' cost '), () => ({
+    chosen: undefined,
     compared: undefined,
     anyCaster: true as const,
   })),
@@ -746,6 +797,11 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
     'Blue spells and red spells you cast cost {1} less to cast.',
     'Aura and Equipment spells you cast cost {1} less to cast.',
     'Spells you cast cost {1} less to cast.',
+    // Arcane Melee (CR 601.2f, 604.2): the spells of every player.
+    'Instant and sorcery spells cost {2} less to cast.',
+    'Creature spells with flying cost {1} less to cast.',
+    'Artifact spells cost {1} less to cast.',
+    'Creature spells cost {2} less to cast.',
     // Ugin, the Ineffable (issue 115, CR 105.2c): spells with no color.
     'Colorless spells you cast cost {2} less to cast.',
     'Colorless creature spells you cast cost {1} less to cast.',
@@ -813,20 +869,18 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
     'Blue spells and blue spells you cast cost {1} less to cast.',
     'Angel spells and Human you cast cost {1} less to cast.',
     'Artifact spells you cast cost {1} less to cast',
-    'Artifact spells cost {1} less to cast.',
+    'Artifact spells cost {1} less to cast',
     'Artifact spells you control cost {1} less to cast.',
     'Artifact spells your opponents cast cost {1} less to cast.',
     'Artifact spells you cast cost {W} less to cast.',
     'Artifact spells you cast cost {1} more to cast.',
     'Artifact spells you cast cost {X} less to cast.',
-    'Creature spells cost {2} less to cast.',
     'Creature spells of the chosen type cost {2} less to cast',
     'Creature spells you cast of the chosen type of the chosen color cost {1} less to cast.',
     'Creature spells you cast of the chosen player cost {1} less to cast.',
     'Creature spells you cast with power 4 cost {2} less to cast for each creature you control.',
     'Creature spells you cast with flying cost {2} less to cast.',
     'Creature spells with flying or reach you cast cost {1} less to cast.',
-    'Creature spells with flying cost {1} less to cast.',
     'Instant or sorcery spells you cast cost {1} less to cast.',
     'Instant and sorcery spells you cast cost {2} less to cast for each creature you control.',
     'Tapped creature spells you cast cost {1} less to cast.',
@@ -1175,6 +1229,8 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
     'As an additional cost to cast ~, tap an untapped creature you control.',
     // CR 701.20a (Thunderherd Migration): a card of a kind revealed from the hand, or {1}.
     'As an additional cost to cast ~, reveal a Dinosaur card from your hand or pay {1}.',
+    // CR 701.20a (Orator of Ojutai): the optional reveal of a spell's additional cost.
+    'As an additional cost to cast ~, you may reveal a Dragon card from your hand.',
     // A choice of three ways (CR 118.8, 601.2b).
     'As an additional cost to cast ~, sacrifice a creature, discard a card, or pay 4 life.',
     'As an additional cost to cast ~, discard a card, pay 3 life, or pay {2}.',
@@ -1196,6 +1252,8 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
     'As an additional cost to cast ~, you may behold a Dragon',
     'As an additional cost to cast ~, you may behold a Dragon and discard a card.',
     'As an additional cost to cast ~, you may behold a Dragon or pay {1}.',
+    'As an additional cost to cast ~, you may reveal a Dragon card from your hand or pay {1}.',
+    'As an additional cost to cast ~, you may reveal a Dragon card from your hand and discard a card.',
     'As an additional cost to cast ~, sacrifice a creature and discard a card or pay {2}.',
     'As an additional cost to cast ~, sacrifice a creature or discard a card or pay {2}.',
     'As an additional cost to cast ~, sacrifice a creature, discard a card, or pay 4 life, or pay {2}.',
@@ -1229,7 +1287,9 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
       !/^you may exile an? /u.test(ctx.text.slice(optionalAt)) &&
       !ctx.text.startsWith('you may waterbend ', optionalAt) &&
       !ctx.text.startsWith('you may collect evidence ', optionalAt) &&
-      !ctx.text.startsWith('you may behold ', optionalAt)
+      !ctx.text.startsWith('you may behold ', optionalAt) &&
+      // Orator of Ojutai (CR 701.20a): "you may reveal a Dragon card from your hand".
+      !ctx.text.startsWith('you may reveal a ', optionalAt)
     ) {
       return fail(ctx, optionalAt);
     }

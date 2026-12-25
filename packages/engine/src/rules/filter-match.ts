@@ -154,6 +154,8 @@ export interface FilterContext {
   readonly attackersOfYou?: readonly ObjectId[];
   /** The creatures attacking the controller as a player or a planeswalker the controller controls, for `attackingYou: 'orPlaneswalkers'` (CR 508.1b, 506.3). */
   readonly attackersOfYouOrPlaneswalkers?: readonly ObjectId[];
+  /** The number `manaValueAbove` stands for (CR 202.3), worked out by the caller that has the state. */
+  readonly manaValueFloor?: number;
   /** The number `manaValueAtMost` stands for (D-230), worked out by the caller that has the state. */
   readonly manaValueLimit?: number;
   /** The permanent whose event caused the trigger, for `attachedTo` `triggerSubject` (CR 113.7a, 603.10a): read from the resolution by the caller; absent matches nothing. */
@@ -166,6 +168,8 @@ export interface FilterContext {
   readonly blockers?: readonly ObjectId[];
   /** The creatures declared as blockers that block the creature the source is attached to, for `blockingAttached` (CR 509.1g, 301.5): read from the combat in progress by the caller. */
   readonly blockersOfAttached?: readonly ObjectId[];
+  /** The attackers the source is declared as blocking, for `blockedBySource` (CR 509.1g): read from the combat in progress by the caller. */
+  readonly attackersBlockedBySource?: readonly ObjectId[];
   /** The attackers no creature blocked once the blockers were declared, for `unblocked` (CR 509.1h, unverified number): read from the combat in progress by the caller; without it the flag matches nothing. */
   readonly unblockedAttackers?: readonly ObjectId[];
   /** The creatures that are attacking or blocking, for `attackingOrBlocking` (D-229): read from the combat in progress by the caller. */
@@ -544,6 +548,10 @@ export function matchesFilterWith(
   if (filter.notAttacking === true && (ctx.attackers ?? []).includes(obj.id)) return false;
   // CR 509.1g: a blocking creature is one declared as a blocker that is still in combat.
   if (filter.blocking === true && !(ctx.blockers ?? []).includes(obj.id)) return false;
+  // CR 509.1g (Serene Master): "creature it's blocking" is an attacker the source is declared as blocking.
+  if (filter.blockedBySource === true && !(ctx.attackersBlockedBySource ?? []).includes(obj.id)) {
+    return false;
+  }
   // CR 509.1g, 301.5 (Plasma Caster): "blocking equipped creature" is a blocker of the creature the source is attached to.
   if (filter.blockingAttached === true && !(ctx.blockersOfAttached ?? []).includes(obj.id)) {
     return false;
@@ -766,6 +774,16 @@ export function matchesFilterWith(
     if (d.manaValue > ctx.manaValueLimit) return false;
     // CR 202.3: "with mana value equal to that spell's mana value": the limit is the exact value (`manaValueExact`).
     if (filter.manaValueExact === true && d.manaValue !== ctx.manaValueLimit) return false;
+  }
+  // CR 202.3, 122.1: "with mana value greater than ...": the floor is worked out by the caller (`select.ts`); without it the filter fails closed.
+  if (
+    filter.manaValueAbove !== undefined &&
+    (ctx.manaValueFloor === undefined ||
+      d.manaValue === null ||
+      d.manaValue === undefined ||
+      d.manaValue <= ctx.manaValueFloor)
+  ) {
+    return false;
   }
   // CR 107.3a, 202.3 (D-139): "with mana value X", the X of the ability that is resolving.
   if (filter.manaValueX === true) {
@@ -1163,6 +1181,13 @@ export function matchesFilterWith(
   if (filter.sector !== undefined && obj.sector !== filter.sector) return false;
   // D-100, CR 607.2d: "of the chosen type" / "of the chosen color" is what the source chose as it entered.
   // CR 101.4 (Harsh Mercy): "each player chooses a creature type" chose several; "of a type chosen this way" is any of them, "aren't of a type chosen this way" none.
+  // "Controlled by players who chose war" (CR 607.2d): the controller's own answer to the source's "each player chooses".
+  if (
+    filter.controllerChose !== undefined &&
+    ctx.sourceChosen?.playerOptions?.[controllerOf(state, obj)] !== filter.controllerChose
+  ) {
+    return false;
+  }
   if (filter.chosenType === true) {
     const types = chosenCreatureTypes(ctx.sourceChosen);
     if (types === undefined || !d.subtypes.some((s) => types.some((t) => sameCreatureType(s, t))))

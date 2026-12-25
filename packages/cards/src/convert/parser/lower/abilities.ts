@@ -502,8 +502,9 @@ function lowerCostedKeyword(
           : name === 'ward'
             ? ['mana', 'payLife', 'sacrifice', 'discard', 'blight']
             : // CR 702.33a, 118.8, 701.21a: "Kicker—Sacrifice a creature." is paid after the mana, as an additional cost's sacrifice is.
+              // Or "Kicker—Tap an untapped Vampire you control." (CR 118.3, 701.26a), tapped after the mana.
               name === 'kicker'
-              ? ['mana', 'payLife', 'sacrifice']
+              ? ['mana', 'payLife', 'sacrifice', 'tapPermanents']
               : ['mana', 'payLife'];
   if (!kinds.includes(only.kind)) return failure(ability);
   // "Kicker {X}. X can't be 0." (Thieving Skydiver, CR 702.33a, 107.3a): only the kicker keyword, and only with that sentence.
@@ -518,9 +519,16 @@ function lowerCostedKeyword(
         ? { ward: true }
         : (name === 'replicate' && only.kind === 'tapPermanents') ||
             name === 'escalate' ||
+            (name === 'kicker' && only.kind === 'tapPermanents') ||
             (name === 'unearth' && only.kind === 'energy')
           ? { ordinary: true }
-          : {},
+          : // Lashwrithe (CR 107.4f, 602.2b): "Equip {B/P}{B/P}": the planner of an activation pays each Phyrexian symbol with its mana or 2 life. No other slashed symbol is read.
+            name === 'equip' &&
+              only.kind === 'mana' &&
+              only.symbols.some((s) => s.includes('/')) &&
+              only.symbols.every((s) => !s.includes('/') || s.endsWith('/P'))
+            ? { hybrid: true }
+            : {},
   );
   if (!cost.ok) return cost;
   // A kicker that sacrifices names permanents by a filter, never the spell's own permanent or an "and" of several (`validateCard`).
@@ -541,6 +549,9 @@ function lowerCostedKeyword(
     ...(ability.xNotZero === true ? (['ability:kickerX'] as const) : []),
     ...(name === 'kicker' && cost.value.kind === 'sacrifice'
       ? (['ability:kickerSacrifice'] as const)
+      : []),
+    ...(name === 'kicker' && cost.value.kind === 'tapPermanents'
+      ? (['ability:kickerTap'] as const)
       : []),
   ]);
   if (blocked !== null) return blocked;
@@ -614,10 +625,13 @@ function lowerCostedKeyword(
 function lowerSuspend(ability: IrKeyword): LowerResult<readonly Ability[]> {
   const [count, ...rest] = ability.params;
   const [only, ...more] = ability.cost ?? [];
-  if (count?.kind !== 'number' || rest.length > 0) return failure(ability);
-  if (!Number.isSafeInteger(count.value) || count.value < 1) return failure(ability);
+  if ((count?.kind !== 'number' && count?.kind !== 'x') || rest.length > 0) return failure(ability);
+  if (count.kind === 'number' && (!Number.isSafeInteger(count.value) || count.value < 1)) {
+    return failure(ability);
+  }
   if (only?.kind !== 'mana' || more.length > 0) return failure(ability);
-  const cost = lowerCost(only);
+  // CR 107.3d: only "Suspend X" may have an {X} in its cost.
+  const cost = lowerCost(only, { x: count.kind === 'x' });
   if (!cost.ok) return cost;
   const blocked = gate(ability, [
     'ability:keyword',
@@ -630,9 +644,40 @@ function lowerSuspend(ability: IrKeyword): LowerResult<readonly Ability[]> {
   return {
     ok: true,
     value: [
-      { kind: 'keyword', keyword: { kind: 'suspend', count: count.value, cost: [cost.value] } },
+      {
+        kind: 'keyword',
+        keyword: {
+          kind: 'suspend',
+          count: count.kind === 'x' ? 'X' : count.value,
+          cost: [cost.value],
+        },
+      },
     ],
     rule: 'keyword.suspend',
+  };
+}
+
+/** "Reinforce 3—{3}{G}" (CR 702.77a): the keyword with its number of counters and its mana cost; the engine expands it into an activated ability that works from the hand. */
+function lowerReinforce(ability: IrKeyword): LowerResult<readonly Ability[]> {
+  const [count, ...rest] = ability.params;
+  const [only, ...more] = ability.cost ?? [];
+  if (count?.kind !== 'number' || rest.length > 0) return failure(ability);
+  if (!Number.isSafeInteger(count.value) || count.value < 1) return failure(ability);
+  if (only?.kind !== 'mana' || more.length > 0) return failure(ability);
+  const cost = lowerCost(only);
+  if (!cost.ok) return cost;
+  const blocked = gate(ability, [
+    'ability:keyword',
+    'keyword:reinforce',
+    `cost:${cost.value.kind}` as FeatureRef,
+  ]);
+  if (blocked !== null) return blocked;
+  return {
+    ok: true,
+    value: [
+      { kind: 'keyword', keyword: { kind: 'reinforce', count: count.value, cost: [cost.value] } },
+    ],
+    rule: 'keyword.reinforce',
   };
 }
 
@@ -839,7 +884,7 @@ function lowerAffinity(ability: IrKeyword): LowerResult<readonly Ability[]> {
   };
 }
 
-/** "Artifact offering" (CR 702.48a): the keyword with the card type of the quality of the permanent that may be sacrificed. */
+/** "Artifact offering", "Rat offering" (CR 702.48a): the keyword with the card type or creature type of the quality of the permanent that may be sacrificed. */
 function lowerOffering(ability: IrKeyword): LowerResult<readonly Ability[]> {
   if (ability.quality === undefined || ability.params.length > 0 || ability.cost !== undefined) {
     return failure(ability);
@@ -851,7 +896,13 @@ function lowerOffering(ability: IrKeyword): LowerResult<readonly Ability[]> {
     value: [
       {
         kind: 'keyword',
-        keyword: { kind: 'offering', filter: { types: [ability.quality as CardType] } },
+        keyword: {
+          kind: 'offering',
+          // A card type is read in lower case, a creature type as printed (`keyword.offering`).
+          filter: CREATURE_TYPES.has(ability.quality)
+            ? { subtypes: [ability.quality] }
+            : { types: [ability.quality as CardType] },
+        },
       },
     ],
     rule: 'keyword.line',
@@ -1048,6 +1099,7 @@ export function lowerKeyword(
   // CR 702.47a: "Splice onto Arcane {1}{R}".
   if (ability.name === 'splice') return lowerSplice(ability);
   if (ability.name === 'suspend') return lowerSuspend(ability);
+  if (ability.name === 'reinforce') return lowerReinforce(ability);
   if (ability.name === 'storm' || ability.name === 'gravestorm') return lowerStorm(ability);
   if (ability.name === 'gift') return lowerGift(ability);
   if (
@@ -1108,6 +1160,20 @@ export function lowerKeyword(
       ok: true,
       value: [{ kind: 'keyword', keyword: { kind: 'partnerWith', name: named.name } }],
       rule: 'keyword.partner-with',
+    };
+  }
+  // CR 702.72a: "Champion an Elf": the keyword with the object it champions; the engine builds its two linked abilities.
+  if (ability.name === 'champion') {
+    const names = ability.params.flatMap((p) => (p.kind === 'name' ? [p.name] : []));
+    if (names.length === 0 || names.length !== ability.params.length) return failure(ability);
+    const blocked = gate(ability, ['ability:keyword', 'keyword:champion']);
+    if (blocked !== null) return blocked;
+    const filter: ObjectFilter =
+      names[0] === 'creature' ? { types: ['creature'] } : { subtypes: names };
+    return {
+      ok: true,
+      value: [{ kind: 'keyword', keyword: { kind: 'champion', filter } }],
+      rule: 'keyword.champion',
     };
   }
   // CR 702.124i: "Partner—Character select": a deck-construction line with no effect in a game.
@@ -1196,6 +1262,15 @@ export function lowerKeyword(
   if (kind === undefined || ability.params.length > 0) return failure(ability);
   const blocked = gate(ability, ['ability:keyword', `keyword:${kind}`]);
   if (blocked !== null) return blocked;
+  // Molten Disaster (CR 702.61a, 702.33d): "If ~ was kicked, it has split second."
+  if (ability.onlyKicked === true) {
+    if (kind !== 'splitSecond') return failure(ability);
+    return {
+      ok: true,
+      value: [{ kind: 'keyword', keyword: { kind, onlyKicked: true } }],
+      rule: 'keyword.split-second-if-kicked',
+    };
+  }
   return {
     ok: true,
     value: [{ kind: 'keyword', keyword: plainKeyword(kind) }],
@@ -1343,9 +1418,22 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
   if (event.verb === 'damageMill') {
     // CR 614.1a, 120.3, 701.17a (Undead Alchemist): the combat damage a source the controller controls would deal to a player is replaced by that player milling that many cards.
     const sources = event.args.sources;
-    if (sources?.kind !== 'noun' || event.condition !== undefined) return failure(ability);
+    const itself = event.args.itself?.kind === 'flag';
+    if (event.condition !== undefined) return failure(ability);
+    if (!itself && sources?.kind !== 'noun') return failure(ability);
     const blocked = gate(ability, ['ability:replacement', 'replacement:damageMill']);
     if (blocked !== null) return blocked;
+    // Szadek, Lord of Secrets (CR 614.1a, 122.6): the permanent itself, which gets the counters too.
+    if (itself) {
+      return built({
+        kind: 'damageMill',
+        sources: { controller: 'you' },
+        combatOnly: true,
+        itself: true,
+        counters: '+1/+1',
+      });
+    }
+    if (sources?.kind !== 'noun') return failure(ability);
     const lowered = lowerFilter(sources);
     if (!lowered.ok) return lowered;
     const { zone, ...filter } = lowered.value;
@@ -1757,6 +1845,12 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (what?.kind !== 'choiceKind') return failure(ability);
     const blocked = gate(ability, ['ability:replacement', 'replacement:asEntersChoose']);
     if (blocked !== null) return blocked;
+    // "As ~ enters, each player chooses war or peace" (CR 101.4, 614.12a, 607.2d, Archangel of Strife).
+    if (what.what === 'eachPlayerOption') {
+      return what.options === undefined || what.options.length < 2
+        ? failure(ability)
+        : built({ kind: 'asEntersChoose', what: 'eachPlayerOption', options: [...what.options] });
+    }
     // "As ~ enters, choose Khans or Dragons" (stage P34, D-152, CR 614.12, 607.2d): the names are the card's own.
     if (what.what === 'option') {
       if (what.options === undefined || what.options.length < 2) return failure(ability);
@@ -2176,7 +2270,18 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (!what.ok) return what;
     const { zone, ...filter } = what.value;
     void zone;
-    return built({ kind: 'tokensInstead', what: filter, mode: 'double' });
+    // Primal Vigor (CR 111.2): "If one or more tokens would be created", of every player.
+    const every = event.args.everyPlayer?.kind === 'flag' && event.args.everyPlayer.value;
+    if (every) {
+      const missing = gate(ability, ['ability:tokensInsteadEveryPlayer']);
+      if (missing !== null) return missing;
+    }
+    return built({
+      kind: 'tokensInstead',
+      what: filter,
+      mode: 'double',
+      ...(every ? { everyPlayer: true as const } : {}),
+    });
   }
   if (event.verb === 'tokensInstead' && event.args.triple !== undefined) {
     // "If one or more creature tokens would be created under your control, three times that many of those tokens are created instead." (Ojer Taq, Deepest Foundation, CR 614.1a, 614.5): the
@@ -2325,6 +2430,18 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     const blocked = gate(ability, ['ability:replacement', 'replacement:exileUnlessCastWithMana']);
     if (blocked !== null) return blocked;
     return built({ kind: 'exileUnlessCastWithMana' });
+  }
+  // Containment Priest (CR 614.1a, 614.12): "If a nontoken creature would enter and it wasn't cast, exile it instead."
+  if (event.verb === 'wouldExileUncastInsteadOfEntering') {
+    const blocked = gate(ability, [
+      'ability:replacement',
+      'replacement:exileUncastEnteringInstead',
+    ]);
+    if (blocked !== null) return blocked;
+    return built({
+      kind: 'exileUncastEnteringInstead',
+      what: { types: ['creature'], token: false },
+    });
   }
   if (event.verb === 'wouldDie') {
     // CR 614.1a, 700.4 (stage P29, D-133): a creature that would die is exiled instead; the controller of the permanent
@@ -2823,6 +2940,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:canBeCommander',
   'keyword:startYourEngines',
   'keyword:hideaway',
+  'keyword:champion',
   'keyword:vanishing',
   'keyword:escalate',
   'keyword:entwine',
@@ -2837,6 +2955,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:transmute',
   'keyword:outlast',
   'keyword:fortify',
+  'keyword:reinforce',
   'keyword:echo',
   'keyword:cumulativeUpkeep',
   'keyword:ward',
@@ -2856,6 +2975,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:lifeLossDouble',
   'replacement:exileInsteadOfYourGraveyard',
   'replacement:exileUnlessCastWithMana',
+  'replacement:exileUncastEnteringInstead',
   'replacement:entersTappedUnlessPays',
   'replacement:entersTappedMayGainRad',
   'replacement:entersTappedUnlessReveals',
@@ -2872,6 +2992,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:winInsteadOfDraw',
   'replacement:keepOneLoyalty',
   'replacement:tokensInstead',
+  'ability:tokensInsteadEveryPlayer',
   'replacement:countersPlus',
   'replacement:countersDouble',
   'replacement:playerCountersPlus',

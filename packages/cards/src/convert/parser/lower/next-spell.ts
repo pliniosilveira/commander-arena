@@ -22,6 +22,24 @@ const NEXT_SPELL_MODIFIER: Lowering<IrClause, Effects> = {
   id: 'lower.next-spell-modifier',
   needs: ['effect:nextSpellModifier'],
   lower(clause, ctx) {
+    // Yidris, Maelstrom Wielder (CR 702.85a, 702.85c): "as you cast spells from your hand this turn, they gain cascade": every spell from the hand, to the end of the turn.
+    if (clause.rule === 'effect.spells-from-hand-gain-cascade') {
+      const blocked = missingFeatures(['ability:nextSpellEvery']);
+      if (blocked.length > 0)
+        return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'nextSpellModifier',
+            spells: { castFromHand: true },
+            grants: 'cascade',
+            every: true,
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     // Progenitor's Icon (CR 601.3b, 607.2d): "The next spell of the chosen type ... can be cast as though it had flash": the creature type the source chose.
     if (arg(clause, 'chosenType')?.kind === 'flag' && arg(clause, 'flash')?.kind === 'flag') {
       const blocked = missingFeatures(['selector:chosenType']);

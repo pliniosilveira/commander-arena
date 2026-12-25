@@ -22,7 +22,8 @@ import { ManaPool } from '../src/ui/board/PlayerStrip';
 import { buildModel, type Controller } from '../src/ui/decisions/model';
 import { DockPanel } from '../src/ui/decisions/Overlays';
 import { PermanentPanel } from '../src/ui/decisions/PermanentPanel';
-import { ProliferateDialog } from '../src/ui/decisions/ProliferateDialog';
+import { ProliferatePanel } from '../src/ui/decisions/ProliferatePanel';
+import { proliferateMine } from '../src/ui/decisions/permanents-angels';
 import { TargetsPanel } from '../src/ui/decisions/TargetsPanel';
 import { initialUi, type UiState } from '../src/ui/decisions/ui-state';
 import { StoreProvider } from '../src/ui/store-context';
@@ -94,7 +95,7 @@ const viewOf = (objects: readonly ObjectView[], pending: PendingDecision | null)
     pending,
   }) as unknown as GameView;
 
-describe('the proliferate dialog', () => {
+describe('the proliferate panel', () => {
   const spell = obj(9, 'Spreading Growth', {
     zone: 'stack',
     types: ['sorcery'],
@@ -113,26 +114,21 @@ describe('the proliferate dialog', () => {
     legal: ['o1', 'o2'],
     players: [1],
   } as unknown as ChoosePermanentDecision;
-  const dialog = (d: ChoosePermanentDecision = decision, ui: Partial<UiState> = {}) => {
-    const view = viewOf([bears, rat, spell], d);
-    const state = { ...initialUi(d), ...ui };
-    const ctl: Controller = { act: none, update: none, openChooser: none };
-    return withStore(
-      <ProliferateDialog
+  const panel = (d: ChoosePermanentDecision = decision, ui: Partial<UiState> = {}) =>
+    withStore(
+      <ProliferatePanel
         d={d}
-        view={view}
-        ui={state}
-        model={buildModel(view, d, state, ctl)}
+        view={viewOf([bears, rat, spell], d)}
+        ui={{ ...initialUi(d), ...ui }}
         update={none}
       />,
     );
-  };
 
-  test('permanents with their counters and whose they are, players with poison, all and none', () => {
-    const out = dialog();
-    expect(out).toContain('role="dialog"');
+  test('permanents with their counters and whose they are, players with poison, the quick picks', () => {
+    const out = panel();
+    expect(out).toContain('data-proliferate-mine');
     expect(out).toContain('aria-label="Proliferate"');
-    expect(out).toContain('>Proliferate</h2>');
+    expect(out).toContain('>Proliferate</h3>');
     expect(out).toContain('Choose any number of permanents and/or players with counters');
     expect(out).toContain('Permanents with counters');
     expect(out).toContain('Grizzly Bears (2 +1/+1 counters), yours');
@@ -142,35 +138,48 @@ describe('the proliferate dialog', () => {
     expect(out).toContain('data-proliferate-all');
     expect(out).toContain('data-proliferate-none');
     expect(out).toContain('0 of 2 permanents and 0 of 1 players chosen');
-    // The words of the spell are above the chips; Confirm names what nothing chosen does.
+    // The words of the spell are above the chips.
     expect(out).toContain('Spreading Growth: Proliferate.');
-    expect(out).toContain('Proliferate nothing');
   });
 
-  test('what is chosen is pressed, and Confirm counts it', () => {
-    const out = dialog(decision, { permanents: ['o1'], players: [1] });
+  test('what is chosen is pressed and counted', () => {
+    const out = panel(decision, { permanents: ['o1'], players: [1] });
     expect(out).toContain('1 of 2 permanents and 1 of 1 players chosen');
     expect(out.match(/aria-pressed="true"/g)?.length).toBe(2);
-    expect(out).toContain('Proliferate (2)');
   });
 
   test('no players: no list of them', () => {
     const noPlayers = { ...decision, players: undefined } as unknown as ChoosePermanentDecision;
-    expect(dialog(noPlayers)).not.toContain('Players with poison counters');
+    expect(panel(noPlayers)).not.toContain('Players with poison counters');
   });
 
-  test('the dock draws nothing for it: the dialog is the question', () => {
+  test('the dock draws it, not a dialog, so the cards on the table stay clickable', () => {
     const view = viewOf([bears, rat, spell], decision);
-    const out = dockOf({
-      view,
-      pending: decision,
-      ui: initialUi(decision),
-      model: {} as never,
-      update: none,
-      act: none,
-      error: null,
+    const state = initialUi(decision);
+    const ctl: Controller = { act: none, update: none, openChooser: none };
+    const model = buildModel(view, decision, state, ctl);
+    expect(model.bar.inOverlay).toBeFalsy();
+    expect([...model.interaction.clickable]).toEqual(['o1', 'o2']);
+    const out = withStore(
+      <Dock
+        view={view}
+        pending={decision}
+        ui={state}
+        model={model}
+        update={none}
+        act={none}
+        error={null}
+      />,
+    );
+    expect(out).toContain('aria-label="Proliferate"');
+    expect(out).not.toContain('role="dialog"');
+  });
+
+  test('"All mine" takes the permanents the viewer controls, and no player', () => {
+    expect(proliferateMine(decision, viewOf([bears, rat, spell], decision))).toEqual({
+      objects: ['o1'],
+      players: [],
     });
-    expect(out).toBe('');
   });
 });
 

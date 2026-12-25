@@ -59,4 +59,52 @@ export const STATIC_ACTIVATE_LOYALTY_AT_INSTANT_SPEED = defineRule<IrStatic>({
   },
 });
 
-export const INSTANT_LOYALTY_STATIC_RULES = [STATIC_ACTIVATE_LOYALTY_AT_INSTANT_SPEED].map(quietly);
+const EQUIP_ID = 'static.activate-equip-at-instant-speed';
+
+/**
+ * `static.activate-equip-at-instant-speed`: "You may activate equip abilities any time you could cast an instant." (Leonin Shikari; CR 702.6a, 602.5d, 307.5): the controller
+ * of the object may activate equip abilities whenever they have priority. The engine's `instantSpeedEquip`. Not read: a duration, another player, other abilities, a missing
+ * period or more words after it.
+ */
+export const STATIC_ACTIVATE_EQUIP_AT_INSTANT_SPEED = defineRule<IrStatic>({
+  id: EQUIP_ID,
+  family: 'static',
+  leading: ['you'],
+  cites: [
+    'CR 702.6a (Equip)',
+    'CR 602.5d (Activating Activated Abilities)',
+    'CR 307.5 (Sorceries)',
+  ],
+  examples: ['You may activate equip abilities any time you could cast an instant.'],
+  rejects: [
+    'You may activate equip abilities any time you could cast an instant',
+    'Until end of turn, you may activate equip abilities any time you could cast an instant.',
+    'You may activate equip abilities any time you could cast a sorcery.',
+    'You may activate loyalty abilities any time you could cast an instant.',
+    'Your opponents may activate equip abilities any time they could cast an instant.',
+    'You may activate equip abilities any time you could cast an instant. Draw a card.',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /you may activate equip abilities any time you could cast an instant\.(?!\s*\S)/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: pos + 'you'.length };
+    return {
+      ok: true,
+      value: staticOf(
+        EQUIP_ID,
+        subjectNoun('you', 'you', span, EQUIP_ID),
+        [{ kind: 'instantSpeedEquip' }],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
+export const INSTANT_LOYALTY_STATIC_RULES = [
+  STATIC_ACTIVATE_LOYALTY_AT_INSTANT_SPEED,
+  STATIC_ACTIVATE_EQUIP_AT_INSTANT_SPEED,
+].map(quietly);

@@ -34,6 +34,18 @@ export function checkKickerCost(
         issue(out, `${path}[${i}]`, 'X in a kicker cost is not supported');
     } else if (c?.kind === 'payLife') {
       if (c.amount < 1) issue(out, `${path}[${i}].amount`, 'life paid must be at least 1');
+    } else if (c?.kind === 'tapPermanents' && kicker !== undefined) {
+      // CR 702.33a, 118.3 (Blood Tribute): the permanents a kicker taps are a fixed number.
+      if (c.countX === true || !Number.isSafeInteger(c.count) || c.count < 1) {
+        issue(
+          out,
+          `${path}[${i}]`,
+          'a kicker cost taps a fixed number of permanents, at least one',
+        );
+      }
+      if (cost.filter((o) => o?.kind === 'tapPermanents').length > 1) {
+        issue(out, `${path}[${i}]`, 'a kicker cost has one tap of permanents');
+      }
     } else if (c?.kind === 'sacrifice' && kicker !== undefined) {
       if (
         'kind' in c.what ||
@@ -55,7 +67,7 @@ export function checkKickerCost(
         `${path}[${i}]`,
         kicker === undefined
           ? 'a kicker cost may be mana or life only'
-          : 'a kicker cost may be mana, life or a sacrifice only',
+          : 'a kicker cost may be mana, life, a sacrifice or a tap of permanents only',
       );
     }
   });

@@ -10,6 +10,7 @@ import { controllerOf } from './control';
 import { derive } from './derive';
 import { hasCostIncreaseSources } from './derive-statics';
 import { matchesFilter, type SelectContext } from './select';
+import { staticConditionHolds } from './static-conditions';
 
 /** A `costIncrease` static ability of a permanent on the battlefield, as the permanent has it after the layers. */
 export interface CostIncreaseSource {
@@ -30,7 +31,12 @@ export function costIncreaseSources(state: GameState): readonly CostIncreaseSour
     const object = state.objects[id];
     if (object === undefined) continue;
     for (const a of derive(state, object).abilities) {
-      if (a.kind === 'static' && a.static.kind === 'costIncrease') {
+      // CR 604.2, 607.2d (Monastery Siege): an ability with a condition ("as long as you chose Dragons") taxes only while it holds.
+      if (
+        a.kind === 'static' &&
+        a.static.kind === 'costIncrease' &&
+        (a.condition === undefined || staticConditionHolds(state, a.condition, object))
+      ) {
         out.push({
           object,
           spells: a.static.spells,

@@ -53,7 +53,22 @@ export const COUNTER_EXILE_INSTEAD: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Counter target spell. If that spell is countered this way, put it on the bottom of its owner's library instead of into that player's graveyard." (Spell Crumple, CR 701.6a, 614.1a): the engine's `counter` with `bottomInstead`. */
+export const COUNTER_BOTTOM_INSTEAD: Lowering<IrClause, Effects> = {
+  head: 'counterBottomInstead',
+  id: 'lower.counter-bottom-instead',
+  needs: ['effect:counter'],
+  lower(clause, ctx) {
+    return eachObject(clause, ctx, (objects) => ({
+      kind: 'counter',
+      objects,
+      bottomInstead: true,
+    }));
+  },
+};
+
 export const COUNTER_EXILE_CAST_WHILE_EXILED_LOWERINGS = [
+  COUNTER_BOTTOM_INSTEAD,
   COUNTER_EXILE_CAST_WHILE_EXILED,
   COUNTER_EXILE_INSTEAD,
 ];

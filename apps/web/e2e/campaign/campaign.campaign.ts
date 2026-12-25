@@ -138,10 +138,15 @@ test('cards from the story are checked, placed and told to the DM', async ({ pag
   await expect(quest).toHaveCount(0);
   // Nothing waits any more, so the panel folds itself away: open it again.
   await page.getByRole('button', { name: /^Your deck and inventory/ }).click();
-  const found = page.locator('.cmp-inventory li', { hasText: 'Mind Stone' });
+  // By its picture: the name is text only until Scryfall's picture takes its place.
+  const inventory = page.locator('.cmp-inventory');
+  const picture = (name: string) => page.getByRole('img', { name, exact: true });
+  const found = inventory.locator('li').filter({ has: picture('Mind Stone') });
   await found.getByLabel('In place of').selectOption('Azorius Guildgate');
   await found.getByRole('button', { name: 'Swap into my deck' }).click();
-  await expect(page.locator('.cmp-inventory')).toContainText('Azorius Guildgate');
+  await expect(inventory.getByRole('img', { name: 'Azorius Guildgate' })).toBeVisible({
+    timeout: 30_000,
+  });
   await expect(page.locator('.cmp-decklist')).toContainText('Llanowar Elves · on a quest');
 
   await page.getByRole('button', { name: 'Walk to the pier' }).click();

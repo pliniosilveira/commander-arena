@@ -77,6 +77,7 @@ type StateAmount = Extract<
       | 'creaturesAttackedThisTurn'
       | 'creaturesDealtCombatDamageThisTurn'
       | 'opponentsAttackedThisTurn'
+      | 'opponentsCombatDamagedThisTurn'
       | 'energyPaidOrLostThisTurn'
       | 'experienceCounters'
       | 'countersOnPlayers'
@@ -182,6 +183,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'creaturesAttackedThisTurn' ||
     amount.kind === 'creaturesDealtCombatDamageThisTurn' ||
     amount.kind === 'opponentsAttackedThisTurn' ||
+    amount.kind === 'opponentsCombatDamagedThisTurn' ||
     amount.kind === 'energyPaidOrLostThisTurn' ||
     amount.kind === 'experienceCounters' ||
     amount.kind === 'countersOnPlayers' ||
@@ -602,6 +604,13 @@ export function amountOf(
       (seat) => getSeat(state, seat).life,
     );
     return lives.length < 2 ? 0 : Math.max(...lives) - Math.min(...lives);
+  }
+  // CR 119.1: "the highest life total among all players".
+  if (amount.kind === 'greatestLifeTotal') {
+    const lives = resolvePlayers(state, amount.players, ctx, targets).map(
+      (seat) => getSeat(state, seat).life,
+    );
+    return lives.length === 0 ? 0 : Math.max(...lives);
   }
   if (amount.kind === 'lifeTotalOf') {
     const seat = resolvePlayers(state, amount.player, ctx, targets)[0];
@@ -1104,6 +1113,11 @@ export function stateAmountOf(
           .filter((d) => d.controller === ctx.controller && d.types.includes('creature'))
           .map((d) => d.source),
       ).size;
+    case 'opponentsCombatDamagedThisTurn':
+      // CR 510.2, 120.2a (Tymna the Weaver): the different players other than the controller dealt combat damage this turn, those who have since left the game too.
+      return new Set(
+        state.turnLog.combatDamaged.filter((d) => d.player !== ctx.controller).map((d) => d.player),
+      ).size;
     case 'opponentsAttackedThisTurn': {
       // CR 508.1b, 508.6 (Korok, Liberated Rage): the different players other than the controller that creatures the controller declared as attackers attacked as players this turn.
       // An attack on a planeswalker or a battle never enters `attackedPlayers`; a player that left the game stays counted (Scryfall ruling of 2026-10-07).
@@ -1149,12 +1163,18 @@ export function stateAmountOf(
     case 'spellsCastThisTurn': {
       // CR 601.2i (D-638): the spells the controller has cast this turn (a copy is not cast, CR 707.10); `ofTypes` keeps those with one of the card types they were cast with.
       const types = amount.ofTypes;
-      if (types === undefined && amount.otherThanThis !== true && amount.notFromHand !== true) {
+      const every = amount.everySeat === true;
+      if (
+        !every &&
+        types === undefined &&
+        amount.otherThanThis !== true &&
+        amount.notFromHand !== true
+      ) {
         return getSeat(state, ctx.controller).spellsCastThisTurn;
       }
       return state.turnLog.castSpells.filter(
         (s) =>
-          s.seat === ctx.controller &&
+          (every || s.seat === ctx.controller) &&
           (types === undefined || s.types.some((t) => types.includes(t))) &&
           (amount.otherThanThis !== true || s.object !== ctx.source) &&
           // CR 601.2a (Surge of Brilliance): only the spells cast from a zone other than the hand.

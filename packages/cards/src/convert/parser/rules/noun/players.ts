@@ -432,7 +432,7 @@ export const NOUN_THE_ATTACKING_PLAYER = defineRule<IrNoun>({
  * `noun.each-player-other-than-its-controller`: "each player other than its controller" (Fractured Identity: "Exile target nonland permanent. Each player other than its controller creates a
  * token that's a copy of it."; CR 102.1, 109.4, 101.4): every player in the game but the controller of an object an earlier part of the text named, read from its last-known information
  * when it has left (CR 608.2h). The object is a pronoun like any other, left to the binding pass; the lowering names the players the engine's `eachPlayerExcept` of that controller. Not read:
- * "each other player" (another rule), "each player other than you", "each player other than its owner", "each player other than target player", "each players", a missing "its".
+ * "each other player" (another rule), "each player other than you", "each player other than its owner", "each player other than target player" (its own rule), "each players", a missing "its".
  */
 export const NOUN_EACH_PLAYER_OTHER_THAN_ITS_CONTROLLER = defineRule<IrNoun>({
   id: 'noun.each-player-other-than-its-controller',
@@ -450,7 +450,6 @@ export const NOUN_EACH_PLAYER_OTHER_THAN_ITS_CONTROLLER = defineRule<IrNoun>({
     'each other player',
     'each player other than you',
     'each player other than its owner',
-    'each player other than target player',
     'each player other than its controllers',
     'each players other than its controller',
     'each player other than it',
@@ -472,6 +471,44 @@ export const NOUN_EACH_PLAYER_OTHER_THAN_ITS_CONTROLLER = defineRule<IrNoun>({
       ...bare('eachPlayer', text, { of: controller }),
       span: { start: pos, end: r.pos },
       rule: 'noun.each-player-other-than-its-controller',
+    };
+    return { ok: true, value: noun, pos: r.pos };
+  },
+});
+
+/**
+ * `noun.each-player-other-than-target-player`: "each player other than target player" (Death by Dragons; CR 102.1, 115.1): every player but the target, the engine's
+ * `eachPlayerExcept` of a target player. Not read: "target opponent", "target players", "each other player", "each player other than another target player".
+ */
+export const NOUN_EACH_PLAYER_OTHER_THAN_TARGET_PLAYER = defineRule<IrNoun>({
+  id: 'noun.each-player-other-than-target-player',
+  family: 'noun',
+  leading: ['each'],
+  cites: ['CR 102.1 (Players)', 'CR 115.1 (Targets)'],
+  examples: ['each player other than target player', 'Each player other than target player'],
+  rejects: [
+    'each player',
+    'each other player',
+    'each player other than you',
+    'each player other than target opponent',
+    'each player other than target players',
+    'each player other than another target player',
+    'each player other than its controller',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/each player other than target player(?![\p{L}\p{N}'’])/iu)(ctx, pos);
+    if (!r.ok) return fail(ctx, pos);
+    const start = pos + 'each player other than '.length;
+    const target: IrNoun = {
+      ...bare('target', 'target player'),
+      filter: { raw: 'target player', player: 'any' },
+      span: { start, end: r.pos },
+      rule: 'noun.each-player-other-than-target-player',
+    };
+    const noun: IrNoun = {
+      ...bare('eachPlayer', ctx.text.slice(pos, r.pos), { of: target }),
+      span: { start: pos, end: r.pos },
+      rule: 'noun.each-player-other-than-target-player',
     };
     return { ok: true, value: noun, pos: r.pos };
   },
@@ -582,6 +619,7 @@ export const PLAYER_NOUN_RULES = [
   NOUN_EACH_OTHER_PLAYER,
   NOUN_EACH_OF_YOUR_OPPONENTS,
   NOUN_EACH_PLAYER_OTHER_THAN_ITS_CONTROLLER,
+  NOUN_EACH_PLAYER_OTHER_THAN_TARGET_PLAYER,
   NOUN_EACH_OF_ITS_CONTROLLERS_OPPONENTS,
   NOUN_DEFENDING_PLAYER,
   NOUN_PLAYER_TO_YOUR_RIGHT,

@@ -260,7 +260,10 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
       // "Sacrifice X creatures" (D-488, CR 107.3a, 602.2b): the X announced as the ability is activated; the cost of an ordinary activated ability only.
       if (what.det === 'a' && what.count?.kind === 'x') {
         // "Sacrifice X other creatures" (Champion of Stray Souls, CR 109.1): the permanent with the ability is not one of them, the filter's `other`.
-        if (options.ordinary !== true && options.discardX !== true) return failure(cost);
+        // Springjack Pasture (CR 605.3b): or of a mana ability that makes X mana (`lowerManaAbility` checks the pairing).
+        if (options.ordinary !== true && options.discardX !== true && options.mana !== true) {
+          return failure(cost);
+        }
         if (what.other && options.ordinary !== true) return failure(cost);
         const { count: _counted, ...described } = what;
         const filter = lowerFilter(described);
@@ -496,14 +499,14 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
     case 'exile': {
       // "Exile two creature cards from your graveyard" (stage P72, D-232, CR 118.1, 406.1): the engine's `exileFromGraveyard`, the cost of an ordinary activated ability.
       // CR 702.34a, 107.3a (Summons of Saruman, "Flashback—{3}{U}{R}, Exile X cards from your graveyard"): in a flashback cost only the X announced as the spell is cast.
-      // CR 118.8, 601.2b (Skaab Ruinator, "As an additional cost to cast this spell, exile three creature cards from your graveyard"): a fixed number of the kind, chosen as the spell is cast.
+      // CR 118.8, 601.2b (Skaab Ruinator, "As an additional cost to cast this spell, exile three creature cards from your graveyard"): a fixed number of the kind, chosen as the spell is cast, or X cards of any kind.
       // CR 118.3, 406.1, 605.3b (Sunken Palace, "{1}{U}, {T}, Exile seven cards from your graveyard: Add {U}."): a fixed number of cards as the cost of a mana ability, never an X.
       const manaCost = options.mana === true && cost.what.count?.kind === 'number';
       if (
         options.ordinary !== true &&
         !manaCost &&
         !(options.flashback === true && cost.what.count?.kind === 'x') &&
-        !(options.additional === true && cost.what.count?.kind !== 'x')
+        options.additional !== true
       )
         return failure(cost);
       const blocked = missingFeatures([
@@ -512,6 +515,12 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
           : 'cost:exileFromGraveyard',
       ]);
       if (blocked.length > 0) return failure(cost, blocked);
+      // CR 404.1 (Night Soil): "from a single graveyard" is read only in the cost of an ordinary activated ability.
+      if (cost.singleGraveyard === true) {
+        if (options.ordinary !== true || options.additional === true) return failure(cost);
+        const missing = missingFeatures(['ability:exileFromSingleGraveyard']);
+        if (missing.length > 0) return failure(cost, missing);
+      }
       // Issue 102 (Necropolis Fiend, CR 107.3a, 602.2b): "Exile X cards from your graveyard" is the X announced as the ability is activated.
       const countX = cost.what.count?.kind === 'x';
       const many = cost.what.count?.kind === 'number' ? cost.what.count.value : 1;
@@ -533,6 +542,12 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
         Object.keys(filter.value).length > 0
       )
         return failure(cost);
+      // CR 107.3a, 601.2b (Skeletal Scrying): "exile X cards from your graveyard" as an additional cost counts any cards, not a kind of card.
+      if (options.additional === true && countX) {
+        const missing = missingFeatures(['ability:additionalExileX']);
+        if (missing.length > 0) return failure(cost, missing);
+        if (filter.ok && Object.keys(filter.value).length > 0) return failure(cost);
+      }
       return filter.ok
         ? ok({
             kind: 'exileFromGraveyard',
@@ -540,6 +555,7 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
               valueIsX === true ? { ...filter.value, manaValueX: true as const } : filter.value,
             count: many,
             ...(countX ? { countX: true as const } : {}),
+            ...(cost.singleGraveyard === true ? { singleGraveyard: true as const } : {}),
           })
         : filter;
     }
@@ -628,6 +644,7 @@ export const COST_NEEDS: readonly FeatureRef[] = [
   'cost:exileAnyFromGraveyard',
   'cost:removeCounters',
   'cost:removeAllCounters',
+  'ability:exileFromSingleGraveyard',
   'cost:rollDie',
   'cost:unattachThis',
   'cost:energy',

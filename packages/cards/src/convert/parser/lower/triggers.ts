@@ -44,6 +44,7 @@ type Triggered = Extract<IrAbility, { kind: 'triggered' }>;
 const ON_A_PERMANENT: ReadonlySet<string> = new Set([
   'addCounters',
   'modifyPt',
+  'modifyPtEither',
   'setPt',
   'grantKeyword',
   'becomes',
@@ -264,12 +265,18 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         const blocked = missingFeatures(['trigger:entersBattlefieldNotFromYourHand']);
         if (blocked.length > 0) return failure(t, blocked);
       }
+      // Infinite Reflection (CR 303.4, 603.6a): "enters attached to a creature".
+      if (t.attachedToCreature === true) {
+        const blocked = missingFeatures(['trigger:entersBattlefieldAttachedToCreature']);
+        if (blocked.length > 0) return failure(t, blocked);
+      }
       // "enters untapped", "enters tapped" (stage P30, D-135, CR 603.6a): how it entered, as the event is noticed.
       return ok({
         kind: 'entersBattlefield',
         what: what.value,
         ...(t.notFromYourHand === true ? { notFromYourHand: true as const } : {}),
         ...(t.fromYourHand === true ? { fromYourHand: true as const } : {}),
+        ...(t.attachedToCreature === true ? { attachedToCreature: true as const } : {}),
         ...(t.entersTapped === undefined ? {} : { tapped: t.entersTapped }),
         ...(t.fromGraveyard === true ? { fromGraveyard: true as const } : {}),
         ...(t.fromExile === true ? { fromExile: true as const } : {}),
@@ -353,6 +360,11 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...during,
       });
     }
+    case 'ownShuffle': {
+      // Widespread Panic (CR 701.24): any player whose own spell or ability shuffles their library.
+      const blocked = missingFeatures(['trigger:ownShuffle']);
+      return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'ownShuffle' });
+    }
     case 'scries': {
       // "Whenever you scry" (Hylda deck, D-513, CR 701.22): the player is relative to the controller of the ability.
       const who = whoOf(t.actor);
@@ -380,14 +392,22 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     }
     case 'countersRemoved': {
       // "Whenever you remove a time counter from this card while it's exiled" (Watcher of Hours, CR 122.1, 702.62a): the owner removes it from the card itself, in exile.
-      if (t.whileExiled !== true || t.counter === undefined || whoOf(t.actor) !== 'you') {
+      if (
+        t.whileExiled !== true ||
+        t.counter === undefined ||
+        (t.byAnyone !== true && whoOf(t.actor) !== 'you')
+      ) {
         return failure(t);
       }
       if (t.subject?.det !== 'self') return failure(t);
       const blocked = missingFeatures(['trigger:removesCounterWhileExiled']);
       return blocked.length > 0
         ? failure(t, blocked)
-        : ok({ kind: 'removesCounterWhileExiled', counter: t.counter });
+        : ok({
+            kind: 'removesCounterWhileExiled',
+            counter: t.counter,
+            ...(t.byAnyone === true ? { byAnyone: true as const } : {}),
+          });
     }
     case 'countersTakenOff': {
       // "Whenever one or more time counters are removed from ~" (Regenerations Restored, CR 122.1, 603.2): counters come off the permanent itself.
@@ -487,10 +507,26 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     }
     case 'losesGame': {
       // "Whenever an opponent loses the game" (Share the Spoils, CR 104.3): the player is relative to the controller of the ability.
-      const who = whoOf(t.actor);
+      // Curse of Vengeance (CR 303.4m): "enchanted player" is the player the Aura is attached to.
+      const enchanted = t.actor?.filter.enchantedPlayer === true;
+      const who = enchanted ? 'enchantedPlayer' : whoOf(t.actor);
       if (who === null) return failure(t);
-      const blocked = missingFeatures(['trigger:losesGame']);
+      const blocked = missingFeatures([
+        'trigger:losesGame',
+        'trigger:destroyedByEffect',
+        ...(enchanted ? (['trigger:losesGameEnchantedPlayer'] as const) : []),
+      ]);
       return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'losesGame', who });
+    }
+    case 'destroyedByEffect': {
+      // CR 701.8a, 603.2: "a spell or ability an opponent controls destroys a noncreature permanent you control": the permanent as it was, and whose spell or ability did it.
+      if (t.by !== 'you' && t.by !== 'opponent') return failure(t);
+      const what = whatOf(t, ctx);
+      if (!what.ok) return what;
+      const blocked = missingFeatures(['trigger:destroyedByEffect']);
+      return blocked.length > 0
+        ? failure(t, blocked)
+        : ok({ kind: 'destroyedByEffect', what: what.value, by: t.by });
     }
     case 'finalChapterResolves': {
       // CR 714.2d (Narci, Fable Singer): "the final chapter ability of a Saga you control resolves": the Saga is what the effect's "that Saga" names.
@@ -625,11 +661,14 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     case 'mutates': {
       const what = whatOf(t, ctx);
       if (!what.ok) return what;
-      return ok({
-        kind: TRIGGER_KIND[t.event],
-        what: what.value,
-        ...(t.event === 'dies' && t.by === 'you' ? { graveyardOwner: 'you' as const } : {}),
-      });
+      if (t.event === 'dies' && t.by === 'opponent') {
+        const blocked = missingFeatures(['trigger:diesToOpponentsGraveyard']);
+        if (blocked.length > 0) return failure(t, blocked);
+      }
+      if (t.event === 'dies' && (t.by === 'you' || t.by === 'opponent')) {
+        return ok({ kind: 'dies', what: what.value, graveyardOwner: t.by });
+      }
+      return ok({ kind: TRIGGER_KIND[t.event], what: what.value });
     }
     case 'leavesBattlefield': {
       const what = whatOf(t, ctx);
@@ -692,9 +731,17 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       ) {
         return failure(t);
       }
-      const missing = missingFeatures(['trigger:dealtDamageToPlayer']);
+      const bySource = t.opponentSource === true;
+      const missing = missingFeatures([
+        'trigger:dealtDamageToPlayer',
+        ...(bySource ? ['ability:dealtDamageToPlayerBySourceController' as const] : []),
+      ]);
       if (missing.length > 0) return failure(t, missing);
-      return ok({ kind: 'dealtDamageToPlayer', who: t.damaged });
+      return ok({
+        kind: 'dealtDamageToPlayer',
+        who: t.damaged,
+        ...(bySource ? { sourceController: 'opponent' as const } : {}),
+      });
     }
     case 'damageToPlayerPrevented': {
       // "Whenever damage that would be dealt to you is prevented" (Selfless Squire, CR 615.6, 603.2c): damage to a player a prevention effect prevented, once for each source.
@@ -838,9 +885,13 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     case 'playsCard': {
       // "Whenever you play a card with two or more card types" (Death Toll deck, group D, CR 305.1, 601.2, 205.2a): the player is the controller of the ability.
       // Urianger Augurelt: "you play a land from exile or cast a spell from exile" names no number of card types, only the zone.
+      // Burgeoning (CR 305.1): "an opponent plays a land" names only the player and the land play.
+      const landWho = t.landsOnly === true ? whoOf(t.actor) : null;
       if (
-        t.actor?.det !== 'you' ||
-        (t.atLeast === undefined && t.fromExile !== true && t.legendary !== true)
+        t.landsOnly === true
+          ? landWho === null
+          : t.actor?.det !== 'you' ||
+            (t.atLeast === undefined && t.fromExile !== true && t.legendary !== true)
       ) {
         return failure(t);
       }
@@ -852,6 +903,8 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
             ...(t.atLeast === undefined ? {} : { minCardTypes: t.atLeast }),
             ...(t.fromExile === true ? { fromExile: true as const } : {}),
             ...(t.legendary === true ? { legendary: true as const } : {}),
+            ...(t.landsOnly === true ? { landsOnly: true as const } : {}),
+            ...(landWho === null || landWho === 'you' ? {} : { who: landWho }),
           });
     }
     case 'exploits': {
@@ -1402,6 +1455,25 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (by === null || t.subject === undefined) return failure(t);
       const filter = lowerFilter(t.subject);
       if (!filter.ok) return filter;
+      // CR 202.3, 122.1 (Mizzix of the Izmagnus): "with mana value greater than the number of experience counters you have": the plain cast trigger of a spell above that number.
+      if (t.manaValueAboveExperience === true) {
+        if (
+          t.nth !== undefined ||
+          t.nthOfKind !== undefined ||
+          t.firstOfKind === true ||
+          t.duringTurn !== undefined ||
+          by !== 'you'
+        ) {
+          return failure(t);
+        }
+        const missing = missingFeatures(['selector:manaValueAbove', 'amount:experienceCounters']);
+        if (missing.length > 0) return failure(t, missing);
+        return ok({
+          kind: 'castSpell',
+          filter: { ...filter.value, manaValueAbove: { kind: 'experienceCounters' as const } },
+          by,
+        });
+      }
       // CR 603.2, 607.2d (Sewer Nemesis): "the chosen player casts a spell" is the plain cast trigger of the player the permanent chose as it entered.
       if (by === 'chosenPlayer') {
         if (
@@ -1623,6 +1695,10 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
     return { selector: { kind: 'triggerPlayer' }, needs: ['selector:triggerPlayer'] };
   }
   if (more.length > 0) return null;
+  // Widespread Panic: the player who shuffled.
+  if (only.event === 'ownShuffle') {
+    return { selector: { kind: 'triggerPlayer' }, needs: ['selector:triggerPlayer'] };
+  }
   // CR 303.4m, 603.2b (Overencumbered): "that player" of "the beginning of combat on enchanted opponent's turn" is the player whose turn it is, the engine's trigger player.
   if (only.event === 'step' && only.enchantedPlayerTurn === true) {
     return { selector: { kind: 'triggerPlayer' }, needs: ['selector:triggerPlayer'] };
@@ -1654,6 +1730,13 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
     only.opponentGraveyard === true &&
     only.actor === undefined
   ) {
+    return {
+      selector: { kind: 'ownerOf', of: { kind: 'triggerSubject' } },
+      needs: ['selector:ownerOf', 'selector:triggerSubject'],
+    };
+  }
+  // Patron of the Nezumi (CR 404.1, 700.4): "a permanent is put into an opponent's graveyard, that player": the graveyard is its owner's, whoever controlled the permanent.
+  if (only.event === 'dies' && only.by === 'opponent') {
     return {
       selector: { kind: 'ownerOf', of: { kind: 'triggerSubject' } },
       needs: ['selector:ownerOf', 'selector:triggerSubject'],
@@ -1730,6 +1813,7 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
       'activatesAbility',
       'tokenCreated',
       'scries',
+      'ownShuffle',
       'surveils',
       'milled',
       'rollsHighest',
@@ -2753,6 +2837,8 @@ function lowerTriggeredAbility(
       return failure(ifWritten, []);
     }
   }
+  // CR 702.62b (Deep-Sea Kraken): "if this card is suspended, ... from it": "it" is the card.
+  ctx.suspendedIt = interveningIf?.kind === 'thisSuspended';
   // "When ~ enters during the declare attackers step" (stage P31, D-140, CR 603.4): the step is checked as the event happens and as the
   // ability resolves, which is the engine's intervening `duringStep`, joined with any "if" the text has.
   const during = ability.trigger.during;
@@ -2891,6 +2977,9 @@ function lowerTriggeredAbility(
         (t.what.kind === 'this' || t.what.kind === 'attached'),
     );
   ctx.entersTrigger = triggers.length > 0 && triggers.every((t) => t.kind === 'entersBattlefield');
+  ctx.entersAttachedCreature =
+    triggers.length > 0 &&
+    triggers.every((t) => t.kind === 'entersBattlefield' && t.attachedToCreature === true);
   ctx.tapsTrigger = triggers.length > 0 && triggers.every((t) => t.kind === 'becomesTapped');
   // Athreos (CR 400.7, 603.10a): "dies or is put into exile ... return that card": the card is looked for in each zone the events name.
   ctx.triggerCardZones = triggerCardZonesOf(triggers);
@@ -3391,7 +3480,12 @@ function lowerTriggeredAbility(
     const blockedExile = missingFeatures(['ability:functionsInExile']);
     if (blockedExile.length > 0) return failure(ability, blockedExile);
     if (ctx.usedGraveyardSource) return failure(ability);
-    if (suspended && !triggers.every((t) => t.kind === 'putIntoGraveyard')) {
+    if (
+      suspended &&
+      !triggers.every(
+        (t) => t.kind === 'putIntoGraveyard' || (t.kind === 'castSpell' && t.self !== true),
+      )
+    ) {
       return failure(ability);
     }
     if (
@@ -3411,6 +3505,8 @@ function lowerTriggeredAbility(
       return failure(ability);
     }
   }
+  // Boneyard Scourge (CR 113.6b): "... while this card is in your graveyard" says so itself, besides what the body does to the card.
+  if (ability.trigger.whileInGraveyard === true) ctx.usedGraveyardSource = true;
   if (ctx.usedGraveyardSource) {
     const blockedGraveyard = missingFeatures(['ability:functionsInGraveyard']);
     if (blockedGraveyard.length > 0) return failure(ability, blockedGraveyard);
@@ -3475,6 +3571,30 @@ function lowerTriggeredAbility(
   ) {
     return failure(ability);
   }
+  // CR 113.6b (Eminence): "if ~ is in the command zone or on the battlefield" makes an ability that also works from the command zone; its trigger is about other things.
+  const eminence = JSON.stringify(interveningIf ?? null).includes('"thisInCommandOrBattlefield"');
+  if (eminence) {
+    const blockedEminence = missingFeatures(['ability:alsoFunctionsInCommandZone']);
+    if (blockedEminence.length > 0) return failure(ability, blockedEminence);
+    const self = triggers.some(
+      (t) =>
+        'what' in t &&
+        typeof t.what === 'object' &&
+        t.what !== null &&
+        'kind' in t.what &&
+        (t.what.kind === 'this' || t.what.kind === 'attached'),
+    );
+    if (self || ctx.usedGraveyardSource || fromExile) return failure(ability);
+  }
+  // CR 113.6b: "if ~ is in the command zone" makes an ability that works only from the command zone; its trigger is about other things.
+  const commandOnly = JSON.stringify(interveningIf ?? null).includes('"thisInCommandZone"');
+  if (commandOnly) {
+    const blockedCommand = missingFeatures(['ability:functionsInCommandZone']);
+    if (blockedCommand.length > 0) return failure(ability, blockedCommand);
+    if (triggers.some((t) => 'what' in t) || ctx.usedGraveyardSource || fromExile) {
+      return failure(ability);
+    }
+  }
   const targets = ctx.targets.length > 0 ? { targets: [...ctx.targets] } : {};
   return {
     ok: true,
@@ -3490,6 +3610,8 @@ function lowerTriggeredAbility(
       ...(doOnce ? { doOnlyOnceEachTurn: true as const } : {}),
       ...(ctx.usedGraveyardSource ? { functionsIn: 'graveyard' as const } : {}),
       ...(fromExile ? { functionsIn: 'exile' as const } : {}),
+      ...(eminence ? { alsoFunctionsInCommandZone: true as const } : {}),
+      ...(commandOnly ? { functionsIn: 'command' as const } : {}),
     })),
     rule: ability.trigger.rule,
   };
@@ -3764,6 +3886,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:entersBattlefieldFromGraveyard',
   'trigger:entersBattlefieldFromYourGraveyard',
   'trigger:scries',
+  'trigger:ownShuffle',
   'trigger:surveils',
   'trigger:surveilsFirstEachTurn',
   'trigger:removesCounterWhileExiled',

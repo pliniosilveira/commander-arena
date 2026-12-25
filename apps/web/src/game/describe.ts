@@ -281,8 +281,32 @@ export function describeEvent(
       return line(
         'major',
         // CR 500.7: an extra turn says so.
-        `${turnLabel(event.seat, viewer, event.turn, after.seats.length, after.extraTurnsTaken)} begins${event.extra === true ? ' (an extra turn)' : ''}.`,
+        `${turnLabel(event.seat, viewer, event.turn, after.seats.length, after.extraTurnsTaken)} begins${event.extra === true ? ' (an extra turn)' : ''}${event.controlledBy === undefined ? '' : ` (controlled by ${who(event.controlledBy)})`}.`,
         event.seat,
+      );
+    case 'turnControlSet':
+      return line(
+        'major',
+        `${who(event.by)} will control ${event.seat === viewer ? 'you' : who(event.seat)} during ${possessive(event.seat, viewer, after.seats.length).toLowerCase()} next turn.`,
+        event.by,
+        [],
+        'CR 723.1',
+      );
+    case 'permanentPilesSeparated':
+      return line(
+        'major',
+        `${who(event.seat)} ${verb(event.seat, 'separate', 'separates')} their permanents into piles: ${event.piles.map((pile, i) => `pile ${i + 1} (${pileText(pile)})`).join(', ')}.`,
+        event.seat,
+        [],
+        'CR 700.3',
+      );
+    case 'randomPileChosen':
+      return line(
+        'major',
+        `${who(event.seat)} ${verb(event.seat, 'sacrifice', 'sacrifices')} pile ${event.pile}, chosen at random (${pileText(event.names)}).`,
+        event.seat,
+        [],
+        'CR 701.21',
       );
     case 'extraTurnAdded':
       return line(
@@ -1312,6 +1336,18 @@ export function describeEvent(
           'CR 613.1b',
         );
       }
+      if (event.purpose === 'redistributeLife') {
+        // Reverse the Sands (CR 119.5): "You give Opponent 30 life (Reverse the Sands)."
+        const seat = asked?.kind === 'chooseOption' ? asked.lifeFor : undefined;
+        const target = seat === undefined ? 'a player' : seat === viewer ? 'yourself' : who(seat);
+        return line(
+          'major',
+          `${who(event.seat)} ${verb(event.seat, 'give', 'gives')} ${target} ${event.option.slice('life:'.length)} life (${label(event.source)}).`,
+          event.seat,
+          [],
+          'CR 119.5',
+        );
+      }
       if (event.purpose === 'attackTarget') {
         // CR 508.7 (D-139): "You choose that Grizzly Bears attacks Opponent (SYNTHETIC Crooked Signpost)."
         const attacker = asked?.kind === 'chooseOption' ? asked.attacker : undefined;
@@ -2235,6 +2271,15 @@ export function describeEvent(
         event.seat,
         [event.object],
         'CR 702.170a',
+      );
+    case 'searchLockIgnored':
+      // CR 116.2d: the special action is public, and names the permanent.
+      return line(
+        'major',
+        `${who(event.seat)} ${verb(event.seat, 'pay', 'pays')} to ignore ${name(event.object)} until end of turn.`,
+        event.seat,
+        [event.object],
+        'CR 116.2d',
       );
     case 'companionBrought':
       // CR 116.2g, 702.139a: the companion is public, so the card is named.

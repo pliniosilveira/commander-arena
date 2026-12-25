@@ -300,6 +300,7 @@ function plainOutcomes(
       // Issue 632: too many combinations to list (`MAX_LISTED_COMBINATIONS`): a few of them, the others accepted when named (`acceptedCombination`).
       return isTooManyCombinations(n) ? representativeCombinations(n) : colorMultisets(n, false);
     }
+    case 'anyOneColorSacrificed':
     case 'anyCombinationTapped':
     case 'anyCombinationRemoved':
       // CR 106.1b, 605.3b (Hazel of the Rootbloom): X is the number of permanents the player taps as the ability is activated, so no outcome can be listed from the game alone: the
@@ -407,7 +408,11 @@ function plainTypes(
     const listed = p.colors;
     return new Set(COLORS.filter((c) => listed.includes(c)));
   }
-  if (p.kind === 'anyCombinationTapped' || p.kind === 'anyCombinationRemoved') {
+  if (
+    p.kind === 'anyCombinationTapped' ||
+    p.kind === 'anyCombinationRemoved' ||
+    p.kind === 'anyOneColorSacrificed'
+  ) {
     return new Set(COLORS);
   }
   const types = new Set<ManaColor>();

@@ -237,6 +237,25 @@ export function choosePermanentToTap(view: GameView, d: ChoosePermanentDecision)
 }
 
 /**
+ * The untap step's question (a `choosePermanent` with `purpose: 'untap'`, D-125, CR 502.3): everything untaps, except a permanent whose "for as long as ... remains tapped"
+ * effect still holds another permanent for the agent (CR 611.2b, `controlEnds.tapped`): untapping it would give that permanent back.
+ */
+export function chooseUntapStep(view: GameView, d: ChoosePermanentDecision): Action {
+  const holding = new Set(
+    view.battlefield.flatMap((p) =>
+      p.controller === view.viewer &&
+      p.controlEnds !== undefined &&
+      typeof p.controlEnds === 'object' &&
+      'whileControlling' in p.controlEnds &&
+      p.controlEnds.tapped === true
+        ? [p.controlEnds.whileControlling]
+        : [],
+    ),
+  );
+  return { kind: 'choosePermanents', objects: d.legal.filter((id) => !holding.has(id)) };
+}
+
+/**
  * "Untap up to three lands" (a `choosePermanent` with `purpose: 'untapChoice'`, D-216, CR 701.26a): untapping is a gain, and only the agent's own
  * permanents can help it (the engine offers every tapped permanent that matches, an opponent's too), so it untaps as many of its own as it may,
  * the ones it values most first.
@@ -278,6 +297,26 @@ export function chooseSparedPermanent(view: GameView, d: ChoosePermanentDecision
       return { id, index, value: o === undefined ? 0 : permanentValue(view, o) };
     })
     .sort((a, b) => (mine ? b.value - a.value : a.value - b.value) || a.index - b.index);
+  const first = ranked[0];
+  return { kind: 'choosePermanents', objects: first === undefined ? [] : [first.id] };
+}
+
+/**
+ * The permanent a player puts a counter on (`eachPlayerChoosesCounter`, Eye of Doom; a `choosePermanent` with `counter`): a +1/+1 or a shield counter goes on the agent's own
+ * most valuable permanent; any other counter is taken as harmful and goes on the most valuable permanent of an opponent, or else on the agent's least valuable one.
+ */
+export function chooseCounterHost(view: GameView, d: ChoosePermanentDecision): Action {
+  const good = d.counter === '+1/+1' || d.counter === 'shield';
+  const ranked = d.legal
+    .map((id, index) => {
+      const o = findObject(view, id);
+      const mine = o?.controller === view.viewer;
+      const value = o === undefined ? 0 : permanentValue(view, o);
+      // Wanted: the right side's permanents first; among them the most valuable for the other side or for a good counter, else the least valuable of its own.
+      const wanted = mine === good ? 1 : 0;
+      return { id, index, wanted, score: mine === good || good ? value : -value };
+    })
+    .sort((a, b) => b.wanted - a.wanted || b.score - a.score || a.index - b.index);
   const first = ranked[0];
   return { kind: 'choosePermanents', objects: first === undefined ? [] : [first.id] };
 }
