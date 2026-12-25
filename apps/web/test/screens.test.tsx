@@ -1,6 +1,7 @@
 import type { GameResult } from '@commander-arena/engine';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
+import { createMemoryHistoryBackend, GameHistory } from '../src/game/game-history';
 import { GameHost } from '../src/game/host';
 import type {
   GameClient,
@@ -10,6 +11,7 @@ import type {
   NewGameOptions,
 } from '../src/game/protocol';
 import { createAppStore } from '../src/store';
+import { HistoryProvider } from '../src/ui/history-context';
 import { PreconsProvider } from '../src/ui/precons-context';
 import { ClaudeEntry, OpponentChoice } from '../src/ui/screens/ClaudeEntry';
 import { DeckDialog } from '../src/ui/screens/DeckDialog';
@@ -132,6 +134,19 @@ describe('Menu', () => {
     expect(out).not.toContain('API key</label>');
     // The story campaign left Labs for the start screen: no Labs box is left.
     expect(out).not.toContain('Labs');
+  });
+
+  test('Settings offers to share the kept games, when the page keeps them', () => {
+    const store = createAppStore({ client: new GameHost({ clock: () => 0 }) });
+    const history = new GameHistory(createMemoryHistoryBackend());
+    const out = html(
+      store,
+      <HistoryProvider history={history}>
+        <SettingsScreen />
+      </HistoryProvider>,
+    );
+    expect(out).toContain('Help us improve the AI');
+    expect(html(store, <SettingsScreen />)).not.toContain('Help us improve the AI');
   });
 
   test('with a saved key the card offers Built-in AI or Claude, the built-in AI first (issue 624)', () => {
