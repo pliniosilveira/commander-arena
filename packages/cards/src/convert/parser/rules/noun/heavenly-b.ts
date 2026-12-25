@@ -14,7 +14,7 @@ export const NOUN_CREATURES_OF_PLAYERS_WHO_CHOSE = defineRule<IrNoun>({
   id: 'noun.creatures-of-players-who-chose',
   family: 'noun',
   leading: ['creatures'],
-  cites: ['CR 607.2d (Linked Abilities)', 'CR 611.2c (Continuous Effects)'],
+  cites: ['CR 607.2d (Linked Abilities)', 'CR 611.3a (Continuous Effects)'],
   examples: [
     'creatures controlled by players who chose war',
     'Creatures controlled by players who chose peace',
