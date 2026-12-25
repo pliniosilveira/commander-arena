@@ -805,13 +805,15 @@ export function permanentPhrase(
       optional(quiet(comparisonSuffix(['power', 'toughness'])), undefined),
       // "creature or planeswalker with mana value 3 or less" (Obscura Charm, CR 202.3): every type has a mana value, so it is said of the whole phrase, not of the last member.
       optional(quiet(comparisonSuffix(['manaValue'])), undefined),
+      // "artifact or creature with mana value X" (Deepfire Elemental, CR 107.3a, 202.3): the X announced for the ability, said of every type of the phrase.
+      optional(quiet(MANA_VALUE_X), false),
       // "artifact, enchantment, or creature with flying" (Galadriel deck, group 1, Shower of Arrows): a keyword belongs to the creature among the types too, said of the last one only.
       optional(quiet(KEYWORD_SUFFIX), undefined),
       // Kogla, the Titan Ape (CR 508.5): "artifact or enchantment defending player controls": the players of an event too, as a single type reads them.
       optional(EVENT_CONTROL_SUFFIX, undefined),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [types, compared, manaValue, keyword, controller] = r.value;
+    const [types, compared, manaValue, manaValueX, keyword, controller] = r.value;
     const last = types[types.length - 1];
     if (compared !== undefined && (types.length < 2 || last !== 'creature')) return fail(ctx, pos);
     if (
@@ -837,7 +839,11 @@ export function permanentPhrase(
     if (manaValue !== undefined && (types.length < 2 || compared !== undefined)) {
       return fail(ctx, pos);
     }
-    const whole = manaValue === undefined ? base : withComparison(base, manaValue);
+    if (manaValueX && (types.length < 2 || compared !== undefined || manaValue !== undefined)) {
+      return fail(ctx, pos);
+    }
+    const compare = manaValue === undefined ? base : withComparison(base, manaValue);
+    const whole = manaValueX ? { ...compare, manaValueX: true as const } : compare;
     return { ok: true, value: { ...whole, anyOf }, pos: r.pos };
   };
   // CR 700.12, 700.12a ("outlaws you control", "an outlaw you control"): the noun alone, the permanents that have at least one of the five outlaw creature types.

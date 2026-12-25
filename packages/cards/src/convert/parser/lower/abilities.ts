@@ -2270,7 +2270,18 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (!what.ok) return what;
     const { zone, ...filter } = what.value;
     void zone;
-    return built({ kind: 'tokensInstead', what: filter, mode: 'double' });
+    // Primal Vigor (CR 111.2): "If one or more tokens would be created", of every player.
+    const every = event.args.everyPlayer?.kind === 'flag' && event.args.everyPlayer.value;
+    if (every) {
+      const missing = gate(ability, ['ability:tokensInsteadEveryPlayer']);
+      if (missing !== null) return missing;
+    }
+    return built({
+      kind: 'tokensInstead',
+      what: filter,
+      mode: 'double',
+      ...(every ? { everyPlayer: true as const } : {}),
+    });
   }
   if (event.verb === 'tokensInstead' && event.args.triple !== undefined) {
     // "If one or more creature tokens would be created under your control, three times that many of those tokens are created instead." (Ojer Taq, Deepest Foundation, CR 614.1a, 614.5): the
@@ -2981,6 +2992,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:winInsteadOfDraw',
   'replacement:keepOneLoyalty',
   'replacement:tokensInstead',
+  'ability:tokensInsteadEveryPlayer',
   'replacement:countersPlus',
   'replacement:countersDouble',
   'replacement:playerCountersPlus',

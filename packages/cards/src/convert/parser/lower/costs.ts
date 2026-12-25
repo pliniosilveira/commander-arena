@@ -515,6 +515,12 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
           : 'cost:exileFromGraveyard',
       ]);
       if (blocked.length > 0) return failure(cost, blocked);
+      // CR 404.1 (Night Soil): "from a single graveyard" is read only in the cost of an ordinary activated ability.
+      if (cost.singleGraveyard === true) {
+        if (options.ordinary !== true || options.additional === true) return failure(cost);
+        const missing = missingFeatures(['ability:exileFromSingleGraveyard']);
+        if (missing.length > 0) return failure(cost, missing);
+      }
       // Issue 102 (Necropolis Fiend, CR 107.3a, 602.2b): "Exile X cards from your graveyard" is the X announced as the ability is activated.
       const countX = cost.what.count?.kind === 'x';
       const many = cost.what.count?.kind === 'number' ? cost.what.count.value : 1;
@@ -549,6 +555,7 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
               valueIsX === true ? { ...filter.value, manaValueX: true as const } : filter.value,
             count: many,
             ...(countX ? { countX: true as const } : {}),
+            ...(cost.singleGraveyard === true ? { singleGraveyard: true as const } : {}),
           })
         : filter;
     }
@@ -637,6 +644,7 @@ export const COST_NEEDS: readonly FeatureRef[] = [
   'cost:exileAnyFromGraveyard',
   'cost:removeCounters',
   'cost:removeAllCounters',
+  'ability:exileFromSingleGraveyard',
   'cost:rollDie',
   'cost:unattachThis',
   'cost:energy',
