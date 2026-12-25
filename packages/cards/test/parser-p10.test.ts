@@ -236,14 +236,11 @@ describe('look at the top N cards, then put them back in any order (CR 401.2)', 
       'Look at the top card of your library, then put it back.',
       'card of your library, then put it back.',
     ],
-    ['Look at the top three cards of your library.', 'your library.'],
-    [
-      'Look at the top three cards of your library, then put them back.',
-      'your library, then put them back.',
-    ],
+    ['Look at the top three cards of your library.', '.'],
+    ['Look at the top three cards of your library, then put them back.', 'them back.'],
     [
       'Look at the top three cards of your library, then put one of them into your hand.',
-      'your library, then put one of them into your hand.',
+      'of them into your hand.',
     ],
   ])('%s stops at "%s"', (text, stoppedAt) => {
     expect(dropped(text, 'sorcery')).toMatchObject({ reason: 'unrecognised', stoppedAt });

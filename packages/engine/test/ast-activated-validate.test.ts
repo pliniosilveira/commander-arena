@@ -186,9 +186,8 @@ describe('cycling', () => {
     expect(gate(cycling([{ kind: 'discard', count: 1 }]))).toEqual([
       expect.stringContaining('cost "discard" is not implemented'),
     ]);
-    expect(gate(cycling([{ kind: 'sacrifice', what: { types: ['land'] } }]))).toEqual([
-      expect.stringContaining('cost "sacrifice" is not implemented'),
-    ]);
+    // one sacrifice is paid (Cycling—Sacrifice a land, CR 702.29a)
+    expect(gate(cycling([{ kind: 'sacrifice', what: { types: ['land'] } }]))).toEqual([]);
     // Issue 81 (Shark Typhoon): the X of a cycling cost is announced as the cycling ability is activated (CR 107.3, 602.2b).
     expect(gate(cycling([{ kind: 'mana', symbols: ['X'] }]))).toEqual([]);
   });
