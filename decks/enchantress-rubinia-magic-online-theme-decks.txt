@@ -1,0 +1,78 @@
+Commander
+1x Rubinia Soulsinger
+
+Mainboard
+10x Forest
+1x Armadillo Cloak
+1x Auramancer
+1x Azorius Chancery
+1x Azorius Guildmage
+1x Azorius Signet
+1x Bant Panorama
+1x Borderland Ranger
+1x Capsize
+1x Coastal Tower
+1x Coiling Oracle
+1x Compulsive Research
+1x Concordant Crossroads
+1x Condemn
+1x Confiscate
+1x Copy Enchantment
+1x Court Hussar
+1x Decree of Justice
+1x Dismantling Blow
+1x Elfhame Palace
+1x Elvish Visionary
+1x Empyrial Armor
+1x Enlightened Tutor
+1x Fact or Fiction
+1x Faith's Fetters
+1x Fertile Ground
+1x Ghostly Prison
+1x Hinder
+1x Illusionary Mask
+1x Jungle Barrier
+1x Jungle Lion
+1x Kami of Ancient Law
+1x Krosan Tusker
+1x Looter il-Kor
+1x Man-o'-War
+1x Merfolk Looter
+1x Mirari's Wake
+1x Miren, the Moaning Well
+1x Mistmeadow Witch
+1x Moment's Peace
+1x Momentary Blink
+1x Mulldrifter
+1x Noble Templar
+1x Oblivion Ring
+1x Overwhelming Intellect
+1x Phantom Centaur
+1x Prison Term
+1x Questing Phelddagrif
+1x Rampant Growth
+1x Raven Familiar
+1x Relic of Progenitus
+1x Resurrection
+1x Rhystic Study
+1x Rupture Spire
+1x Sakura-Tribe Elder
+1x Seal of Cleansing
+1x Seaside Citadel
+1x Selesnya Sanctuary
+1x Selesnya Signet
+1x Shoreline Ranger
+1x Simic Growth Chamber
+1x Simic Signet
+1x Sterling Grove
+1x Stonecloaker
+1x Swords to Plowshares
+1x Temporal Spring
+1x Terramorphic Expanse
+1x Treva's Ruins
+1x Willbender
+1x Wirewood Guardian
+1x Wood Elves
+1x Yavimaya Enchantress
+9x Island
+9x Plains
