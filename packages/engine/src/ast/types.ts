@@ -16281,7 +16281,12 @@ export type StaticEffect =
    * ("Any player may pay {2} for that player to ignore this effect until end of turn.", Leonin Arbiter) each player may take the special action of paying it (CR 116.2d) to ignore this
    * ability of this permanent until end of turn; each permanent is paid for separately. `ignore` is mana costs only. No condition.
    */
-  | { readonly kind: 'cantSearchLibraries'; readonly ignore?: readonly Cost[] }
+  | {
+      readonly kind: 'cantSearchLibraries';
+      readonly ignore?: readonly Cost[];
+      /** "Your opponents can't search libraries." (Stranglehold, CR 102.2): only the opponents of the controller are locked; left out, every player is. */
+      readonly opponents?: true;
+    }
   /**
    * "You control your opponents while they're searching their libraries." (Opposition Agent, CR 723.2, 723.5, 604.1): while an opponent of the permanent's controller searches their
    * own library, its controller makes the choices of the search (which cards are found); the searcher keeps the "may search" question asked before the search begins. Only that
@@ -16842,7 +16847,18 @@ export type StaticEffect =
        * any player's turn. Left out, it holds at all times.
        */
       readonly during?: 'combat';
+      /**
+       * "Each opponent who attacked with a creature this turn can't cast spells." (Angelic Arbiter, CR 101.2, 508.1): only an opponent who declared an attacker this turn
+       * (`turnLog.attackedWith`, whether or not the permanent was on the battlefield then) is stopped. Left out, every opponent is.
+       */
+      readonly casters?: 'attackedThisTurn';
     }
+  /**
+   * "Each opponent who cast a spell this turn can't attack with creatures." (Angelic Arbiter, CR 101.2, 508.1c): while the permanent has the ability, no creature an
+   * opponent of its controller controls can be declared as an attacker once that player has cast a spell this turn (a spell countered or cast before the permanent
+   * entered counts). Read where the attackers are declared (`rules/attack-bans.ts`). No condition.
+   */
+  | { readonly kind: 'opponentsCantAttack'; readonly who: 'castSpellThisTurn' }
   /**
    * "Players can't cast spells of the chosen type." (Archon of Valor's Reach, CR 101.2, 601.2, 604.1, 607.2d): while the permanent has the ability, no player at all, its controller
    * included, can cast a spell that `spells` describes (the spell as it is on the stack, CR 601.2a; the filter names no zone and no controller), by any means. With `chosenCardType`
@@ -16852,6 +16868,8 @@ export type StaticEffect =
   | {
       readonly kind: 'playersCantCastSpells';
       readonly spells: ObjectFilter;
+      /** "Players can't cast spells during combat." (Basandra, Battle Seraph, CR 500.1, 506.1): as `opponentsCantCastSpells`. Left out, at all times. */
+      readonly during?: 'combat';
     }
   /**
    * "Each player can't cast more than one noncreature spell each turn." (Deafening Silence, CR 101.2, 601.2, 604.1): while the permanent has the ability, no player (each

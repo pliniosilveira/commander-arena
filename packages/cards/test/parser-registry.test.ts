@@ -1357,6 +1357,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.players-cant-search': asIs,
   'static.control-opponents-searching': asIs,
   'static.opponent-search-exiles': asIs,
+  'static.opponents-who-cast-cant-attack': asIs,
+  'static.opponents-who-attacked-cant-cast': asIs,
+  'static.players-cant-cast-during-combat': asIs,
+  'static.opponents-cant-search': asIs,
+  'static.self-protection-chosen-color': asIs,
   // Hashaton deck, group 6 (D-377): the statement is a line of its own.
   'static.you-and-creatures-protection-chosen-type': asIs,
   'static.you-planeswalkers-creatures-hexproof': asIs,

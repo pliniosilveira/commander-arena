@@ -515,6 +515,7 @@ describe('the dimensions', () => {
       // D-179: "Your opponents can't cast spells during your turn."
       'opponentsCantCastOnYourTurn',
       // D-282: "Your opponents can't cast spells with mana value 3 or less."
+      'opponentsCantAttack',
       'opponentsCantCastSpells',
       'playersCantCastSpells',
       'castLimitPerTurn',

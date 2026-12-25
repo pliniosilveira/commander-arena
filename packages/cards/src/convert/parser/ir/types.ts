@@ -3484,12 +3484,18 @@ export type IrStaticEffect =
       readonly spells: IrFilter;
       /** "during combat" (Marisi, Breaker of the Coil, CR 500.1): only in the combat phase of any turn. */
       readonly during?: 'combat';
+      /** "Each opponent who attacked with a creature this turn" (Angelic Arbiter, CR 508.1): only those opponents. */
+      readonly casters?: 'attackedThisTurn';
     }
+  /** "Each opponent who cast a spell this turn can't attack with creatures." (Angelic Arbiter, CR 101.2, 508.1c). The subject is `you`. */
+  | { readonly kind: 'opponentsCantAttack'; readonly who: 'castSpellThisTurn' }
   /**
    * "Players can't cast spells of the chosen type." (Archon of Valor's Reach, CR 101.2, 601.2, 607.2d). The subject is `each player`. `chosenCardType`: the spells are those of the card type
    * the permanent chose as it entered (`asEntersChoose` of `cardType`); no other description of the spells is read.
    */
   | { readonly kind: 'playersCantCastSpells'; readonly chosenCardType: true }
+  /** "Players can't cast spells during combat." (Basandra, Battle Seraph, CR 500.1, 506.1): every spell, in the combat phase of any turn. */
+  | { readonly kind: 'playersCantCastSpells'; readonly during: 'combat' }
   /**
    * "Each player can't cast more than one noncreature spell each turn." (Deafening Silence, CR 101.2, 601.2). The subject is `each player`. `notOfTypes` are the card types the
    * limited spells do not have ("noncreature"), `max` the number of them a player may cast in a turn.
@@ -3825,7 +3831,12 @@ export type IrStaticEffect =
   /** "If an opponent would search a library, that player searches the top four cards of that library instead." (Aven Mindcensor, CR 701.23): the number of cards. */
   | { readonly kind: 'opponentSearchTopOnly'; readonly count: number }
   /** "Players can't search libraries. Any player may pay {2} for that player to ignore this effect until end of turn." (Leonin Arbiter, CR 116.2d): `ignore` is the mana symbols, absent with no such sentence. */
-  | { readonly kind: 'cantSearchLibraries'; readonly ignore?: readonly string[] }
+  | {
+      readonly kind: 'cantSearchLibraries';
+      readonly ignore?: readonly string[];
+      /** "Your opponents can't search libraries." (Stranglehold): only the opponents of the controller. */
+      readonly opponents?: true;
+    }
   /** "You control your opponents while they're searching their libraries." (Opposition Agent, CR 723.2, 723.5). */
   | { readonly kind: 'controlOpponentsSearching' }
   /** "While an opponent is searching their library, they exile each card they find. You may play those cards for as long as they remain exiled, and you may spend mana as though it were mana of any color to cast them." (Opposition Agent, CR 701.23, 609.4b). */
