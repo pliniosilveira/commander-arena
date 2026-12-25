@@ -206,6 +206,7 @@ import { ENDURING_SAGAS_EFFECT_RULES } from './enduring-sagas';
 import { ENTERS_WITH_ADDITIONAL_EFFECT_RULES } from './enters-with-additional';
 import { ENTROPIC_EFFECT_RULES } from './entropic';
 import { ESPERS_EFFECT_RULES } from './espers';
+import { ETERNAL_BARGAIN_B_EFFECT_RULES } from './eternal-bargain-b';
 import { EVASIVE_C_EFFECT_RULES } from './evasive-c';
 import { EXCESS_TREASURE_EFFECT_RULES } from './excess-treasure';
 import { EXCHANGE_HAND_LIBRARY_EFFECT_RULES } from './exchange-hand-library';
@@ -2402,6 +2403,8 @@ export const EFFECT_RULES = [
   ...RECRUIT_EFFECT_RULES,
   // Peace Offering deck (issue 112): the offers to each player or each opponent and what follows for those who took them, and Selvala's reveal; they start like other rules on "each" and are tried first.
   ...PEACE_OFFERING_EFFECT_RULES,
+  // Eternal Bargain group B: longer than the plain "return a creature card ..." and "choose left or right" their first sentences are.
+  ...ETERNAL_BARGAIN_B_EFFECT_RULES,
   ...COPY_EACH_OTHER_TARGET_EFFECT_RULES,
   // Kynaios and Tiro of Meletis (issue 140): "each player may put a land card from their hand onto the battlefield, then each opponent who didn't draws a card"; it starts like other rules on "each".
   ...PLAYERS_PUT_FROM_HAND_EFFECT_RULES,

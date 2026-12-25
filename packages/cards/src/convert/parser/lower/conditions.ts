@@ -554,6 +554,11 @@ export function lowerCondition(
       }
       return ok({ kind: 'triggerPlayerControlsAtLeast', filter: filter.value, count: test.count });
     }
+    case 'defendingPlayerControlsMostCreatures': {
+      const blocked = missingFeatures(['condition:defendingPlayerControlsMostCreatures']);
+      if (blocked.length > 0) return failure(c, blocked);
+      return ok({ kind: 'defendingPlayerControlsMostCreatures' });
+    }
     case 'defendingPlayerHasMore': {
       // CR 508.5, 603.4 (Aerial Surveyor): the intervening "if" of the attack trigger of the creature itself, whose defending player is the one it attacks.
       if (!ctx?.selfAttackTrigger || ctx.interveningCondition !== true) return failure(c, []);
@@ -2193,6 +2198,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:spellCouldTarget',
   'condition:sameNameAtLeast',
   'condition:attackingMostLife',
+  'condition:defendingPlayerControlsMostCreatures',
   'condition:attackersTotalPower',
   'condition:playerDealtDamage',
   'condition:lifeGainedThisTurn',
