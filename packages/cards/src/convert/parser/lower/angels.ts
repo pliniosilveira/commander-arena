@@ -424,7 +424,7 @@ export function lowerAngelStatic(
         break;
       }
       case 'cantSearchLibraries': {
-        // CR 701.23, 116.2d: a rule of the game about every player; the line is its own statement.
+        // CR 701.23, 116.2d: a rule of the game about every player, or about the opponents of the controller; the line is its own statement.
         if (effects.length !== 1) return failure(ability);
         const blocked = missingFeatures(['ability:static', 'static:cantSearchLibraries']);
         if (blocked.length > 0) return failure(ability, blocked);
@@ -432,6 +432,7 @@ export function lowerAngelStatic(
           kind: 'static',
           static: {
             kind: 'cantSearchLibraries',
+            ...(effect.opponents === true ? { opponents: true as const } : {}),
             ...(effect.ignore === undefined
               ? {}
               : { ignore: [{ kind: 'mana', symbols: effect.ignore }] }),

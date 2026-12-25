@@ -483,6 +483,14 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
       if (s.during !== undefined && s.during !== 'combat') {
         issue(out, `${path}.during`, 'opponentsCantCastSpells during must be "combat"');
       }
+      if (s.casters !== undefined && s.casters !== 'attackedThisTurn') {
+        issue(out, `${path}.casters`, 'opponentsCantCastSpells casters must be "attackedThisTurn"');
+      }
+      return true;
+    case 'opponentsCantAttack':
+      if (s.who !== 'castSpellThisTurn') {
+        issue(out, `${path}.who`, 'opponentsCantAttack who must be "castSpellThisTurn"');
+      }
       return true;
     case 'playersCantCastSpells':
       // CR 101.2 (Archon of Valor's Reach): "Players can't cast spells of the chosen type": the filter describes the spell as it is on the stack.
@@ -490,6 +498,9 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
         issue(out, `${path}.spells`, 'playersCantCastSpells needs a filter of the spells');
       } else {
         checkDescribing(s.spells, `${path}.spells`, out);
+      }
+      if (s.during !== undefined && s.during !== 'combat') {
+        issue(out, `${path}.during`, 'playersCantCastSpells during must be "combat"');
       }
       return true;
     case 'castLimitPerTurn': {

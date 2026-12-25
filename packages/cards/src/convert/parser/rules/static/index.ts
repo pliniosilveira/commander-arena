@@ -123,6 +123,7 @@ import { SPELL_KEYWORD_GRANT_STATIC_RULES } from './spell-keyword-grant';
 import { STASH_PLAY_STATIC_RULES } from './stash-play';
 import { STUN_LOCK_STATIC_RULES } from './stun-lock';
 import { TREASURE_SPELL_GRANT_STATIC_RULES } from './treasure-spell-grant';
+import { TURN_HISTORY_LOCK_STATIC_RULES } from './turn-history-locks';
 import { TURN_UP_DOUBLING_STATIC_RULES } from './turn-up-doubling';
 import { UMBRA_ARMOR_GROUP_STATIC_RULES } from './umbra-armor-group';
 import { VELOCI_B_STATIC_RULES } from './veloci-b';
@@ -299,6 +300,7 @@ export const STATIC_RULES = [
   // Everlasting Torment: "Players can't gain life.", "Damage can't be prevented.", "All damage is dealt as though its source had wither."
   ...WORLD_RULES_STATIC_RULES,
   ...OPPONENT_SEARCH_STATIC_RULES,
+  ...TURN_HISTORY_LOCK_STATIC_RULES,
   // Teferi, Temporal Archmage's emblem (CR 606.3): "You may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant."
   ...INSTANT_LOYALTY_STATIC_RULES,
   // CR 603.2d (Hama Pashar, Ruin Seeker): "Room abilities of dungeons you own trigger an additional time."

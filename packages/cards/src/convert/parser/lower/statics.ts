@@ -1023,6 +1023,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:castAsThoughFlash', 'ability:flashManaCost'];
     case 'opponentsCantCastSpells':
       return ['static:opponentsCantCastSpells'];
+    case 'opponentsCantAttack':
+      return ['static:opponentsCantAttack'];
     case 'castLimitPerTurn':
       return ['static:castLimitPerTurn'];
     case 'playersCantCastSpells':
@@ -3145,6 +3147,7 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     first.kind === 'grantActivatedAbilitiesOfTopCard' ||
     first.kind === 'opponentsCantCastSpells' ||
     first.kind === 'playersCantCastSpells' ||
+    first.kind === 'opponentsCantAttack' ||
     first.kind === 'castLimitPerTurn'
   ) {
     if (more.length > 0) return failure(ability);
@@ -3246,6 +3249,7 @@ function lowerOwnStatic(
         | 'grantActivatedAbilitiesOfTopCard'
         | 'opponentsCantCastSpells'
         | 'playersCantCastSpells'
+        | 'opponentsCantAttack'
         | 'castLimitPerTurn';
     }
   >,
@@ -3281,9 +3285,19 @@ function lowerOwnStatic(
             kind: 'opponentsCantCastSpells',
             spells: spells.value,
             ...(effect.during === undefined ? {} : { during: effect.during }),
+            ...(effect.casters === undefined ? {} : { casters: effect.casters }),
           },
         },
       ],
+      rule: ability.rule,
+    };
+  }
+  if (effect.kind === 'opponentsCantAttack') {
+    // CR 101.2, 508.1c (Angelic Arbiter): a rule of the game about the opponents of the controller.
+    if (subject.det !== 'you' || ability.statement.condition !== undefined) return failure(ability);
+    return {
+      ok: true,
+      value: [{ kind: 'static', static: { kind: 'opponentsCantAttack', who: effect.who } }],
       rule: ability.rule,
     };
   }
@@ -3297,7 +3311,10 @@ function lowerOwnStatic(
       value: [
         {
           kind: 'static',
-          static: { kind: 'playersCantCastSpells', spells: { chosenCardType: true } },
+          static:
+            'during' in effect
+              ? { kind: 'playersCantCastSpells', spells: {}, during: effect.during }
+              : { kind: 'playersCantCastSpells', spells: { chosenCardType: true } },
         },
       ],
       rule: ability.rule,
@@ -3546,6 +3563,7 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:setPt',
   'static:castAsThoughFlash',
   'static:opponentsCantCastSpells',
+  'static:opponentsCantAttack',
   'static:playersCantCastSpells',
   'static:castLimitPerTurn',
   'static:takeFromLinkedExile',

@@ -1,11 +1,12 @@
 /**
  * "Players can't search libraries. Any player may pay {2} for that player to ignore this effect until end of turn." (`cantSearchLibraries`, Leonin Arbiter; CR 604.1, 101.2,
- * 701.23, 116.2d). Each permanent with the ability locks every player on its own; a player who paid for one permanent ignores only that one. The abilities are read after the
+ * 701.23, 116.2d). Each permanent with the ability locks every player (with `opponents`, Stranglehold, only the opponents of its controller) on its own; a player who paid for one permanent ignores only that one. The abilities are read after the
  * layers, so a permanent that loses its abilities locks nobody.
  */
 import type { Cost } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameState } from '../state/types';
+import { controllerOf } from './control';
 import { derive } from './derive';
 import { permanentsThatMayHaveStatic } from './printed-statics';
 
@@ -13,13 +14,21 @@ import { permanentsThatMayHaveStatic } from './printed-statics';
 export interface SearchLock {
   readonly object: ObjectId;
   readonly ignore: readonly Cost[] | null;
+  /** The controller of the permanent, when only its opponents are locked (`opponents`, CR 102.2). */
+  readonly spares: SeatId | null;
 }
 
 function searchLocks(state: GameState): SearchLock[] {
   return permanentsThatMayHaveStatic(state, 'cantSearchLibraries').flatMap((obj) =>
     derive(state, obj).abilities.flatMap((a) =>
       a.kind === 'static' && a.static.kind === 'cantSearchLibraries'
-        ? [{ object: obj.id, ignore: a.static.ignore ?? null }]
+        ? [
+            {
+              object: obj.id,
+              ignore: a.static.ignore ?? null,
+              spares: a.static.opponents === true ? controllerOf(state, obj) : null,
+            },
+          ]
         : [],
     ),
   );
@@ -29,7 +38,7 @@ function searchLocks(state: GameState): SearchLock[] {
 function locksOn(state: GameState, seat: SeatId): SearchLock[] {
   const paid = state.turnLog.searchLockIgnored ?? [];
   return searchLocks(state).filter(
-    (l) => !paid.some((p) => p.seat === seat && p.object === l.object),
+    (l) => l.spares !== seat && !paid.some((p) => p.seat === seat && p.object === l.object),
   );
 }
 
