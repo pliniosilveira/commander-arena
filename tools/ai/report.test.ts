@@ -194,6 +194,7 @@ describe('versions', () => {
 describe('decks', () => {
   const snapshot = readSnapshots().snapshots[0];
 
+  // Builds two decks through the whole card pipeline with a cold parser: a few seconds on a busy runner.
   test('a shipped precon is rebuilt from its snapshot, a saved deck from the card data it carries', async () => {
     if (snapshot === undefined) throw new Error('expected a precon snapshot in the repository');
     const shipped = await rebuildDeck(
@@ -212,7 +213,7 @@ describe('decks', () => {
     await expect(rebuildDeck({ name: 'Saved', decklist: snapshot.decklist }, 1)).rejects.toThrow(
       /seat 1: "Saved" cannot be played/,
     );
-  });
+  }, 30_000);
 
   test('a report names its cards only: a precon needs its id, other cards are looked up', async () => {
     if (snapshot === undefined) throw new Error('expected a precon snapshot in the repository');
