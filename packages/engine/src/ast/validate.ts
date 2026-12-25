@@ -1519,7 +1519,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       break;
     case 'grantKeyword':
       checkStaticSubject(s.subject, `${path}.subject`, out, true, true);
-      checkGrantedKeyword(s.keyword, `${path}.keyword`, out);
+      checkGrantedKeyword(s.keyword, `${path}.keyword`, out, true);
       // D-185: riot is applied as a permanent enters, so only a group the battlefield names can give it (CR 614.12).
       // Issue 115 (CR 702.54a, 614.12): bloodthirst too, read from a group's grant as a permanent enters.
       if (

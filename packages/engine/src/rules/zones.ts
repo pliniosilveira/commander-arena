@@ -1605,6 +1605,10 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     (old.stack.manaSpent?.colors?.length ?? 0) > 0
       ? { castManaColors: old.stack.manaSpent?.colors ?? [] }
       : {}),
+    // CR 400.7d, 601.2h (Jeleva): "where X is the amount of mana spent to cast it": the total of the spell the permanent came from.
+    ...(to === 'battlefield' && old.stack?.kind === 'spell' && (old.stack.manaSpent?.total ?? 0) > 0
+      ? { castManaSpent: old.stack.manaSpent?.total ?? 0 }
+      : {}),
     // CR 601.2a, 603.4: "if you cast it": a permanent remembers that it was cast, and from where.
     ...(to === 'battlefield' && old.stack?.kind === 'spell' && old.stack.castFrom !== undefined
       ? { castFrom: old.stack.castFrom }

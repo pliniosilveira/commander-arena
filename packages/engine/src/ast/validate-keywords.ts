@@ -75,7 +75,13 @@ const PLAIN: readonly Keyword['kind'][] = [
 
 /** Checks the keyword when it is one of the batch; false when it is some other keyword. */
 export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): boolean {
-  if (PLAIN.includes(k?.kind)) return true;
+  if (PLAIN.includes(k?.kind)) {
+    // Molten Disaster (CR 702.61a): "if this spell was kicked, it has split second".
+    if (k.kind === 'splitSecond' && k.onlyKicked !== undefined && k.onlyKicked !== true) {
+      issue(out, `${path}.onlyKicked`, 'onlyKicked must be true when present');
+    }
+    return true;
+  }
   switch (k?.kind) {
     case 'affinity':
       // CR 702.41a: "Affinity for [text]": the permanents the caster controls that the text names.
