@@ -98,6 +98,18 @@ describe('the Seize Control cards', () => {
     expect(g.state.seats[0]?.experience).toBe(3);
   });
 
+  test('Mizzix gets no counter for a spell whose mana value only equals its counters', () => {
+    const g = base(3)
+      .hand(THREE.name)
+      .library(...LIBRARY)
+      .battlefield(MIZZIX.name)
+      .battlefield('Island')
+      .build();
+    g.act(0).cast(THREE.name, { pay: true });
+    g.passAll();
+    expect(g.state.seats[0]?.experience).toBe(3);
+  });
+
   test('Gigantoplasm copies a creature and sets its base power and toughness', () => {
     const g = base()
       .hand(PLASM.name)
