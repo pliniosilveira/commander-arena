@@ -2320,7 +2320,12 @@ export type PlayerFilter =
   | 'opponent'
   | 'opponentWhoseTurn'
   /** "Another target player" of a trigger about a player (The Lord of Pain; CR 115.1, 603.2): any player but the one the event is about (`triggerPlayer`). With no such player nothing is a legal target. */
-  | 'otherThanTriggerPlayer';
+  | 'otherThanTriggerPlayer'
+  /**
+   * "Target player who ... is their opponent" (Oath of Druids; CR 102.2, 115.1): an opponent of the player the event is about, not of the controller of the ability (hexproof and protection
+   * are still read for that controller). With no such player nothing is a legal target.
+   */
+  | 'opponentOfTriggerPlayer';
 
 /**
  * The counters a permanent enters the battlefield with (`moveToZone.withCounters`, CR 122.6, 614.1c): `count` counters of the kind `counter`, and `also` more kinds ("with a vigilance counter
@@ -2917,7 +2922,15 @@ export interface TargetSpec {
   readonly unlessKicked?: true;
   readonly what:
     | { readonly kind: 'object'; readonly filter: ObjectFilter }
-    | { readonly kind: 'player'; readonly filter: PlayerFilter }
+    | {
+        readonly kind: 'player';
+        readonly filter: PlayerFilter;
+        /**
+         * "Target player who controls more creatures than they do" (Oath of Druids, CR 115.1, 608.2b): the target must have more of this than the player the event is about has, as it is
+         * chosen and again as the ability resolves. Only with `filter` `opponentOfTriggerPlayer`.
+         */
+        readonly moreThanTriggerPlayer?: PlayerStat;
+      }
     /**
      * "Any target" (CR 115.4), or "any target that isn't a Dinosaur" (Wrathful Raptors, CR 115.1, 205.3): with `excluding`, a creature, planeswalker or battle that the filter matches
      * is not a legal target (the filter has no zone, controller or owner; a player is never excluded: no player is a Dinosaur).
@@ -16378,6 +16391,11 @@ export type StaticEffect =
    * is as usual. Read from the abilities of the permanents on the battlefield after the layers. A source that already has wither or infect changes nothing. No condition.
    */
   | { readonly kind: 'damageAsThoughWither' }
+  /**
+   * "Creatures entering don't cause abilities to trigger." (Hushwing Gryff, Torpor Orb; CR 603.2, 603.6a, 604.1): while the permanent has the ability, no ability triggers on the entering
+   * of a permanent `filter` matches, as it is on the battlefield (`rules/enter-silence.ts`), whoever controls the ability or the permanent. Replacement effects are not stopped. No condition.
+   */
+  | { readonly kind: 'entersDontTrigger'; readonly filter: ObjectFilter }
   /**
    * "If an opponent would search a library, that player searches the top four cards of that library instead." (Aven Mindcensor, CR 701.23, 614.1a, 604.1): while the permanent has the
    * ability, a search of a library by an opponent of its controller finds only among the top `count` cards of that library (the library is shuffled afterwards as the search says). Read from

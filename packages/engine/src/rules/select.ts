@@ -10,7 +10,9 @@ import type {
   ObjectFilter,
   ObjectRef,
   ObjectSelector,
+  PlayerFilter,
   PlayerSelector,
+  PlayerStat,
   TargetSpec,
 } from '../ast/types';
 import type { CardType, Color, Subtype } from '../characteristics';
@@ -1181,12 +1183,23 @@ function manaValueOfObject(state: GameState, id: ObjectId): number {
 function legalTargetsOf(state: GameState, spec: TargetSpec, ctx: SelectContext): ChosenTarget[] {
   const out: ChosenTarget[] = [];
   const specId = spec.id;
-  const playersFor = (
-    filter: 'any' | 'opponent' | 'opponentWhoseTurn' | 'otherThanTriggerPlayer',
-  ): ChosenTarget[] =>
+  const playersFor = (filter: PlayerFilter, moreThan?: PlayerStat): ChosenTarget[] =>
     seatsInOrder(state, ctx.controller)
       .filter(
-        (s) => filter === 'any' || filter === 'otherThanTriggerPlayer' || s !== ctx.controller,
+        (s) =>
+          filter === 'any' ||
+          filter === 'otherThanTriggerPlayer' ||
+          filter === 'opponentOfTriggerPlayer' ||
+          s !== ctx.controller,
+      )
+      // CR 102.2, 115.1 (Oath of Druids): an opponent of the player the trigger is about, with more of the stat than that player has now.
+      .filter(
+        (s) =>
+          filter !== 'opponentOfTriggerPlayer' ||
+          (ctx.triggerPlayer !== undefined &&
+            s !== ctx.triggerPlayer &&
+            (moreThan === undefined ||
+              playerStatOf(state, s, moreThan) > playerStatOf(state, ctx.triggerPlayer, moreThan))),
       )
       // CR 115.1, 603.2 (The Lord of Pain): "another target player": every player but the one the trigger is about, none when it is about no player.
       .filter(
@@ -1201,7 +1214,9 @@ function legalTargetsOf(state: GameState, spec: TargetSpec, ctx: SelectContext):
       .filter((s) => playerCanBeTargetedBy(state, s, ctx.controller, ctx.source))
       .map((seat) => ({ kind: 'player' as const, seat, specId }));
 
-  if (spec.what.kind === 'player') return playersFor(spec.what.filter);
+  if (spec.what.kind === 'player') {
+    return playersFor(spec.what.filter, spec.what.moreThanTriggerPlayer);
+  }
   if (spec.what.kind === 'playerOrObject') {
     // CR 115.1 (D-200): "target player or planeswalker": the permanents the filter matches, then the players.
     for (const id of objectsInZone(state, 'battlefield')) {
