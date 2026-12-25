@@ -1264,6 +1264,14 @@ export function checkGraveyardAbility(a: Ability, path: string, out: AstIssue[])
     return;
   }
   if (where === 'command' && a.kind === 'activated') return;
+  if (where === 'command' && a.kind === 'triggered') {
+    // CR 113.6b, 603.4: a triggered ability that works only from the command zone says so with its intervening "if" and watches other things.
+    if (!JSON.stringify(a.interveningIf ?? null).includes('"thisInCommandZone"')) {
+      issue(out, `${path}.interveningIf`, 'it needs the intervening if thisInCommandZone');
+    }
+    checkWatchingTrigger(a, path, 'command zone', out);
+    return;
+  }
   if (where !== 'graveyard') {
     issue(
       out,

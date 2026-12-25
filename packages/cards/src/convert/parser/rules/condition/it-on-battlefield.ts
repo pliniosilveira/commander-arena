@@ -81,7 +81,44 @@ export const CONDITION_THIS_IN_COMMAND_OR_BATTLEFIELD = defineRule<IrCondition>(
   },
 });
 
+/**
+ * `condition.this-in-command-zone`: "~ is in the command zone" (CR 113.6b, 603.4): the intervening "if" of a triggered ability that works only from the command zone. The engine's
+ * `thisInCommandZone`; the lowering reads it only as that intervening "if". Not read: with "or on the battlefield" (that rule reads it), another zone.
+ */
+export const CONDITION_THIS_IN_COMMAND_ZONE = defineRule<IrCondition>({
+  id: 'condition.this-in-command-zone',
+  family: 'condition',
+  leading: ['~'],
+  cites: ['CR 113.6b (Abilities)', 'CR 603.4 (Handling Triggered Abilities)'],
+  examples: ['~ is in the command zone'],
+  rejects: [
+    '~ is in the command zone or on the battlefield',
+    '~ is in the command zone and you control a creature',
+    '~ is on the battlefield',
+    'it is in the command zone',
+    '~ is in the command zone.',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(pattern(/~ is in the command zone(?![\p{L}\p{N}])(?!\s+(?:and|or)\b)/iu))(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'thisInCommandZone' },
+        span: r.value.span,
+        rule: 'condition.this-in-command-zone',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const IT_ON_BATTLEFIELD_CONDITION_RULES = [
   CONDITION_IT_ON_BATTLEFIELD,
   CONDITION_THIS_IN_COMMAND_OR_BATTLEFIELD,
+  CONDITION_THIS_IN_COMMAND_ZONE,
 ].map(quietly);

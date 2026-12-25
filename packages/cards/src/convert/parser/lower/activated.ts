@@ -499,7 +499,17 @@ function lowerManaAbility(
   if (spec?.kind === 'manaSpec' && spec.what.kind === 'anyCombinationRemoved' && !xFromRemoved) {
     return failure(ability);
   }
-  if (defines && whereOf === undefined && !xFromCost && !xFromRemoved) return failure(ability);
+  // CR 107.3, 605.3b (Springjack Pasture): "Sacrifice X Goats: Add X mana of any one color. You gain X life.": X is what the cost sacrifices, so no ", where X is" defines it.
+  const xSacrifice =
+    ability.costs.some(
+      (c) => c.kind === 'sacrifice' && c.what.kind === 'noun' && c.what.count?.kind === 'x',
+    ) &&
+    spec?.kind === 'manaSpec' &&
+    spec.what.kind === 'anyOneColorX' &&
+    whereOf === undefined;
+  if (defines && whereOf === undefined && !xFromCost && !xFromRemoved && !xSacrifice) {
+    return failure(ability);
+  }
   // Altar of the Pantheon (CR 605.1a, 608.2c): "{T}: Add one mana of any color. If you control a God, you gain 1 life.": a later sentence of one clause with its own condition is the
   // mana ability's extra effect made conditional (`manaAlso` `conditional`); only an instruction no sentence before it changes. Any other test on a sentence is not read.
   const conditionalSentences = new Map<IrClause, IrCondition>();
@@ -545,17 +555,36 @@ function lowerManaAbility(
     }
   }
   if (trial.targets.length > 0) return null;
+  if (xSacrifice) {
+    for (let i = 0; i < effects.length; i += 1) {
+      const effect = effects[i];
+      if (
+        effect?.kind === 'gainLife' &&
+        typeof effect.amount === 'object' &&
+        effect.amount.kind === 'x'
+      ) {
+        effects[i] = { ...effect, amount: { kind: 'sacrificedAsCost' } };
+        trial.usesX = false;
+      }
+    }
+  }
   // An X in a mana ability (CR 605.1a) has nothing to read it from: X is announced for a spell or
   // an activation on the stack (CR 107.3a), and a mana ability never uses the stack.
   if (trial.usesX) return failure(ability);
   const costs = lowerCosts(ability);
   if (!costs.ok) return costs;
+  // CR 605.3b: "Sacrifice X ..." in a mana ability is read only with "Add X mana of any one color".
+  if (!xSacrifice && costs.value.some((c) => c.kind === 'sacrifice' && c.countX === true)) {
+    return failure(ability);
+  }
   // "Activate only once each turn." (CR 602.5b) is the one timing a mana ability has (no "as a sorcery": CR 605.3a).
   const restrictions = restrictionsOf(ability, false, true);
   if (!restrictions.ok) return restrictions;
   // CR 106.1b, 605.3b: the count of mana of the one color chosen as the ability resolves, from the "for each" of the sentence or from the X its ", where X is" defines.
   let production: ManaProduction;
-  if (xFromCost) {
+  if (xSacrifice) {
+    production = { kind: 'anyOneColorSacrificed' };
+  } else if (xFromCost) {
     production = { kind: 'anyCombinationTapped' };
   } else if (xFromRemoved) {
     const removed = costs.value.find((c) => c.kind === 'removeCountersAnyNumber');
@@ -1980,6 +2009,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'manaProduction:anyCombinationAmount',
   'manaProduction:anyCombinationTapped',
   'manaProduction:anyCombinationRemoved',
+  'manaProduction:anyOneColorSacrificed',
   'ability:activateOnlyIf',
   'ability:costReducedIf',
   'ability:costReducedBy',

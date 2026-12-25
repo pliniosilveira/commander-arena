@@ -61,6 +61,8 @@ export type Action =
        * `PriorityOption`): any play that is valid when it is made is accepted.
        */
       readonly tappedMany?: readonly ObjectId[];
+      /** The permanents a cost "Sacrifice X Goats" sacrifices (CR 107.3, 601.2b, 605.3b, Springjack Pasture): X of them (none included), named by the player; `color` is the color of all X mana. Not all plays are listed among the priority options. */
+      readonly sacrificedMany?: readonly ObjectId[];
       /**
        * For a mana ability that gives its mana to a player of the controller's choice ("{T}: A player of your choice adds {C}.", "{T}: Choose a player. That player adds one mana of any color
        * they choose.", CR 605.1a, 106.4, 608.2d): the player who gets it, when it is not the activating player. Absent when the mana is the activator's own.
@@ -153,6 +155,8 @@ export type Action =
         readonly tapped?: ObjectId;
         /** For a source whose cost taps X untapped permanents ("{T}, Pay 2 life, Tap X untapped tokens you control: Add X mana in any combination of colors."): the ones tapped; `combination` has one color for each. */
         readonly tappedMany?: readonly ObjectId[];
+        /** For a source whose cost sacrifices X permanents ("Sacrifice X Goats: Add X mana of any one color."): the ones sacrificed; `color` is the color of the mana. */
+        readonly sacrificedMany?: readonly ObjectId[];
         /** For a source whose cost exiles cards from the graveyard ("{1}{U}, {T}, Exile seven cards from your graveyard: Add {U}."): the ones exiled; the engine takes the oldest when left out. */
         readonly exiled?: readonly ObjectId[];
         /** For a source whose cost removes any number of counters ("{T}, Remove any number of storage counters from this land: Add {C} for each storage counter removed this way."): how many; one when left out. */

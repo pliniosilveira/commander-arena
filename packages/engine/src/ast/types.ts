@@ -6576,6 +6576,16 @@ export type Effect =
       readonly effect: Effect;
     }
   /**
+   * "Whenever you gain life this turn, each opponent loses that much life." (CR 603.7, 603.7b, 603.7c, 119.9, 514.2, Vizkopa Guildmage): a delayed triggered ability of the
+   * controller of the spell or ability, created as it resolves (a gain before that is not seen), that triggers once for each life gain event of that controller until the end of the
+   * turn, and ends with the turn (CR 514.2). Several such abilities each trigger. Its source is the source of the spell or ability that made it, which may be gone. `effect` runs
+   * each time, with the controller as "you" and the life gained as `triggerDamage`; it names no target and reads nothing of the spell.
+   */
+  | {
+      readonly kind: 'delayedLifeGainTurn';
+      readonly effect: Effect;
+    }
+  /**
    * "Whenever a nontoken creature an opponent controls enters this turn, create a token that's a copy of that creature." (CR 603.7, 603.7c, 603.6a, 514.2, Theoretical Duplication): a
    * delayed triggered ability of the controller of the spell or ability, created as it resolves (a creature that enters before, while the spell is still on the stack, does not trigger it),
    * that triggers each time a permanent `filter` names (read as it is on the battlefield, relative to the controller of the ability: "an opponent controls" is any player but them)
@@ -10151,6 +10161,12 @@ export type Effect =
     };
 
 export type ManaProduction =
+  /**
+   * "{T}, Sacrifice X Goats: Add X mana of any one color." (Springjack Pasture; CR 107.3, 118.3, 601.2b, 605.1a, 605.3b, 701.21a): X is the number of permanents the activation sacrifices
+   * (`Action.sacrificedMany`, the player names them, from none), and all X mana are of the one color the activation names. Only with the one cost that sacrifices a kind of permanent
+   * `countX` (`validateCard`). The planner never pays with it: it is activated by hand. "You gain X life" reads X as `sacrificedAsCost` in `also`.
+   */
+  | { readonly kind: 'anyOneColorSacrificed' }
   /**
    * "{T}: Each player reveals the top card of their library. For each nonland card revealed this way, add {G} and you gain 1 life. Then each player draws a card." (Selvala, Explorer
    * Returned; issue 128; CR 605.1a, 605.3b, 701.20a): a mana ability that makes its mana only through its effects (`ManaAbility.also`, run at once, in order, as a short resolution
@@ -14037,6 +14053,11 @@ export type Condition =
    */
   | { readonly kind: 'thisInCommandOrBattlefield' }
   /**
+   * "If ~ is in the command zone" (CR 113.6b, 603.4, 400.7): the source of the ability is, right now, an object of the command zone. Only in the intervening "if" of a
+   * triggered ability with `functionsIn: 'command'`.
+   */
+  | { readonly kind: 'thisInCommandZone' }
+  /**
    * "If this card is suspended" (CR 702.62b, 603.4): the card the condition belongs to is in exile, has a Suspend ability and has a time counter on it. Read from the object itself
    * (once the card leaves exile it is a new object, CR 400.7), as the event happens and again as the ability resolves. Only for an ability that works from exile (`functionsIn: 'exile'`).
    */
@@ -17348,8 +17369,10 @@ export type Ability =
        * is still in the graveyard as the same object, CR 400.7); the controller of the ability is the owner of the card.
        * `exile` ("Whenever a card is put into an opponent's graveyard from anywhere, if this card is suspended, you may remove a time counter from this card", CR 113.6b, 702.62b): the
        * ability triggers while its card is in exile (checked by the intervening `thisSuspended`), where "this" is that card and the controller of the ability is its owner (CR 108.4).
+       * `command` ("At the beginning of your upkeep, if ~ is in the command zone, you gain 2 life", CR 113.6b, 903.8): the ability triggers only while its card is in the command zone
+       * (intervening `thisInCommandZone`), never on the battlefield; "you" is the owner of the card.
        */
-      readonly functionsIn?: 'graveyard' | 'exile';
+      readonly functionsIn?: 'graveyard' | 'exile' | 'command';
       /**
        * Eminence (CR 113.6b, 903.3): the ability also works while its card is in the command zone, besides the battlefield ("if ~ is in the command zone or on the battlefield", its
        * intervening "if", `thisInCommandOrBattlefield`); "you" is the owner of the card there. Its trigger is about other things, never `this` or `attached`. Not with `functionsIn`.

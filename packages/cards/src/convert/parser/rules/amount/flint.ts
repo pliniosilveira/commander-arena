@@ -70,7 +70,35 @@ export const AMOUNT_FOR_EACH_LIFE_GAINED = defineRule<IrAmount>({
   },
 });
 
+/**
+ * `amount.for-each-life-gained-event`: "for each 1 life you gained" (Cradle of Vitality; CR 119.9, 603.2): the life of the gain that caused a "whenever you gain life" trigger, not
+ * the life gained this turn. The engine's `triggerDamage`; the lowering refuses it outside the body of such a trigger.
+ */
+export const AMOUNT_FOR_EACH_LIFE_GAINED_EVENT = defineRule<IrAmount>({
+  id: 'amount.for-each-life-gained-event',
+  family: 'amount',
+  leading: ['for'],
+  cites: ['CR 119.9 (Life)', 'CR 603.2 (Handling Triggered Abilities)'],
+  examples: ['for each 1 life you gained'],
+  rejects: [
+    'for each 1 life you gained this turn',
+    'for each 2 life you gained',
+    'for each 1 life you lost',
+    'for each life you gained',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/for each 1 life you gained(?! this turn)(?![\p{L}\p{N}])/iu)(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: { kind: 'triggerDamage', life: true, span: { start: pos, end: r.pos } },
+      pos: r.pos,
+    };
+  },
+});
+
 export const FLINT_AMOUNT_RULES = [
   AMOUNT_FOR_EACH_OPPONENTS_LIFE_LOST,
   AMOUNT_FOR_EACH_LIFE_GAINED,
+  AMOUNT_FOR_EACH_LIFE_GAINED_EVENT,
 ];

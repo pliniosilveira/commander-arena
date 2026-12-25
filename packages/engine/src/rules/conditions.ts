@@ -1264,6 +1264,11 @@ export function evaluateCondition(
       const self = ctx.source === null ? undefined : state.objects[ctx.source];
       return self?.zone === 'command' || self?.zone === 'battlefield';
     }
+    case 'thisInCommandZone': {
+      // CR 113.6b, 603.4, 400.7: the live object in the command zone; a commander that was cast is a new object elsewhere.
+      const self = ctx.source === null ? undefined : state.objects[ctx.source];
+      return self?.zone === 'command';
+    }
     case 'thisOnBattlefield': {
       // CR 603.4, 400.7 (Animate Dead): "if it's on the battlefield": the live object, which is a new one elsewhere once it has left.
       const from = ctx.source === null ? undefined : state.objects[ctx.source];

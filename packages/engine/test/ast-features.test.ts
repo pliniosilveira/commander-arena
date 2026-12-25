@@ -326,6 +326,8 @@ describe('the dimensions', () => {
       'thisOnBattlefield',
       // CR 113.6b (Eminence): "if ~ is in the command zone or on the battlefield".
       'thisInCommandOrBattlefield',
+      // CR 113.6b (Oloro): a card that works only from the command zone.
+      'thisInCommandZone',
       'thisSuspended',
       'thisExiled',
       'thisSolved',

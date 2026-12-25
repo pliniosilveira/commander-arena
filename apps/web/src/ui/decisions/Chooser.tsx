@@ -348,7 +348,7 @@ export function ChooserPopover({
       <div className="dec-popover-row">
         {outcome.choices.map((c) => (
           <button
-            key={`${c.action.abilityIndex}-${c.combination?.join('') ?? c.color ?? 'x'}-${c.extraColors?.join('') ?? ''}-${c.sacrifice ?? ''}-${c.tapped ?? ''}-${c.removed ?? ''}`}
+            key={`${c.action.abilityIndex}-${c.combination?.join('') ?? c.color ?? 'x'}-${c.extraColors?.join('') ?? ''}-${c.sacrifice ?? ''}-${c.tapped ?? ''}-${c.removed ?? ''}-${c.action.sacrificedMany?.length ?? ''}`}
             type="button"
             className="dec-chip dec-chip-mana"
             aria-label={`${c.sacrificeName !== undefined ? `${c.label}, sacrificing ${c.sacrificeName}` : c.tappedName !== undefined ? `${c.label}, tapping ${c.tappedName}` : c.label}${c.life > 0 ? ` (${lifeNote(c.life).toLowerCase()})` : ''}`}
@@ -362,7 +362,13 @@ export function ChooserPopover({
                   }))
             }
           >
-            {c.sacrificeName !== undefined ? (
+            {c.action.sacrificedMany !== undefined ? (
+              // CR 107.3: a cost "Sacrifice X ...": one button for each number and color.
+              <>
+                Sacrifice {c.action.sacrificedMany.length}
+                {c.color === null ? null : <ManaSymbol symbol={c.color} />}
+              </>
+            ) : c.sacrificeName !== undefined ? (
               <>
                 Sacrifice {c.sacrificeName}
                 {c.color === null ? null : <ManaSymbol symbol={c.color} />}

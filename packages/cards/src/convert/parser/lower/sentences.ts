@@ -5627,6 +5627,45 @@ function lowerPermanentEnters(
   return { last: i };
 }
 
+/** What "Whenever you gain life this turn, ..." needs of the engine (Vizkopa Guildmage). */
+export const LIFE_GAIN_TURN_NEEDS: readonly FeatureRef[] = ['effect:delayedLifeGainTurn'];
+
+/**
+ * "Whenever you gain life this turn, each opponent loses that much life." (Vizkopa Guildmage, CR 603.7, 119.9): the sentence is what a delayed triggered ability does, for the turn
+ * (`delayedLifeGainTurn`); "that much" is the life gained, so the instructions are lowered as the body of a life gain trigger. It names no target of its own, and a test, a
+ * "you may" or a "where X" in it is not read inside it.
+ */
+function lowerLifeGainTurn(
+  sentence: IrSentence,
+  i: number,
+  steps: Step[],
+  ctx: LowerContext,
+): StepResult {
+  const stop = (failed: LowerFailure): StepResult => ({ stopped: failed });
+  const blocked = missingFeatures(LIFE_GAIN_TURN_NEEDS);
+  if (blocked.length > 0) return stop({ ...refuse(sentence), needs: blocked });
+  if (
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    sentence.instead === true ||
+    sentence.clauses.some((c) => c.optional || c.condition !== undefined)
+  ) {
+    return stop(refuse(sentence));
+  }
+  const before = ctx.targets.length;
+  const wasLifeGain = ctx.lifeGainTrigger;
+  ctx.lifeGainTrigger = true;
+  const inner = lowerClauses(sentence.clauses, ctx);
+  ctx.lifeGainTrigger = wasLifeGain;
+  if (!inner.ok) return stop(inner);
+  // What the ability does reads nothing the spell chose (CR 603.7c): no target of its own.
+  if (ctx.targets.length !== before) return stop(refuse(sentence));
+  const effect: Effect = { kind: 'delayedLifeGainTurn', effect: oneEffect(inner.value) };
+  steps.push({ effects: [effect], replaceable: false });
+  return { last: i };
+}
+
 /** What "Whenever a creature blocks this turn, ..." needs of the engine (Noxious Assault). */
 export const CREATURE_BLOCKS_NEEDS: readonly FeatureRef[] = ['effect:delayedBlocksTurn'];
 
@@ -6416,6 +6455,7 @@ function lowerStep(
     if (step === 'fightersDie') return lowerFightersDie(sentence, i, steps, ctx);
     if (step === 'damagedDie') return lowerDamagedDie(sentence, i, steps, ctx);
     if (step === 'permanentEnters') return lowerPermanentEnters(sentence, i, steps, ctx);
+    if (step === 'lifeGainThisTurn') return lowerLifeGainTurn(sentence, i, steps, ctx);
     if (step === 'creatureBlocks') return lowerCreatureBlocks(sentence, i, steps, ctx);
     if (step === 'combatDamageToYouTurn')
       return lowerCombatDamageToYouTurn(sentence, i, steps, ctx);

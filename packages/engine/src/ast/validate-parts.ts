@@ -7726,6 +7726,7 @@ export function checkCondition(
       // CR 113.6b: no parameters; where it may stand is checked with the trigger (validate.ts).
       break;
     case 'thisInCommandOrBattlefield':
+    case 'thisInCommandZone':
       // CR 113.6b (Eminence): no parameters; where it may stand is checked with the trigger (validate.ts).
       break;
     case 'thisOnBattlefield':
@@ -12912,6 +12913,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       );
       break;
     }
+    case 'delayedLifeGainTurn':
+      // CR 603.7c, 119.9 (Vizkopa Guildmage): what the ability does may name the life gained (`triggerDamage`) and no target.
+      checkEffect(
+        e.effect,
+        `${path}.effect`,
+        { ...scope, targets: new Map(), triggerDamage: true },
+        out,
+      );
+      break;
     case 'delayedEntersTurn': {
       // CR 603.7c, 603.6a (Theoretical Duplication): the permanents that enter are named by a filter of the battlefield, relative to the controller; what the ability does may
       // name the permanent that entered (`triggerSubject`) and no target.

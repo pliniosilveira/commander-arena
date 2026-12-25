@@ -1515,6 +1515,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'thisOnBattlefield' }
     // Eminence (CR 113.6b): "~ is in the command zone or on the battlefield".
     | { readonly kind: 'thisInCommandOrBattlefield' }
+    // "~ is in the command zone" (CR 113.6b): an ability that works only there.
+    | { readonly kind: 'thisInCommandZone' }
     // CR 400.7 (Frenetic Sliver): "~ is on the battlefield" read as a leading condition of an effect
     | { readonly kind: 'selfOnBattlefield' }
     // Valakut Exploration (CR 603.4, 607.2a): "there are cards exiled with ~": at least one card the permanent exiled with its linked ability is still in exile
@@ -2565,6 +2567,8 @@ export interface IrSentence extends IrNode {
       // Ghired's Belligerence (CR 603.7, 603.7c, 120.3): "Whenever a creature dealt damage this way dies this turn, ": the creatures a damage effect before it really damaged.
       | 'damagedDie'
       | 'permanentEnters'
+      // Vizkopa Guildmage (CR 603.7, 119.9): "Whenever you gain life this turn, ": a delayed ability for the turn, for each life gain of the controller.
+      | 'lifeGainThisTurn'
       | 'creatureBlocks'
       | 'creatureAttacks'
       | 'combatDamageUntilNextTurn'

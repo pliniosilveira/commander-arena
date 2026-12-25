@@ -495,6 +495,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Flint deck (issue 685): the count of the spell's own cost reduction.
   'amount.for-each-opponents-life-lost': spell((e) => `~ costs {1} less to cast ${e}.`),
   'amount.for-each-life-gained': spell((e) => `~ costs {1} less to cast ${e}.`),
+  // Cradle of Vitality: the life of the event that caused the trigger.
+  'amount.for-each-life-gained-event': permanent(
+    (e) => `Whenever you gain life, put a +1/+1 counter on target creature ${e}.`,
+  ),
   'amount.for-each-creature-attacked': spell((e) => `~ costs {1} less to cast ${e}.`),
   'amount.number-of-opponents-attacked': permanent(
     (e) => `{T}: Choose a color. Add an amount of mana of that color equal to ${e}.`,
@@ -1075,6 +1079,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.tap-permanents-x': permanent((e) => `{T}, ${e}: Add X mana in any combination of colors.`),
   'condition.control-your-commander': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.life-total': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
+  // Survival Cache (CR 102.2).
+  'condition.you-have-more-life': spell((e) => `You gain 2 life. Then if ${e}, draw a card.`),
+  // Oloro (CR 113.6b, 603.4).
+  'condition.this-in-command-zone': permanent(
+    (e) => `At the beginning of your upkeep, if ${e}, you gain 2 life.`,
+  ),
   'condition.life-totals-both': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.life-below-half-starting': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.this-tapped': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
