@@ -853,6 +853,8 @@ export interface ChooseCardsDecision extends DecisionBase {
     | 'pair'
     | 'separate'
     | 'opponentChoice'
+    // Jötun Grunt's cumulative upkeep (CR 702.24a): one card of a graveyard at a time, any player's (`zone` 'graveyard').
+    | 'graveyardUpkeep'
     | 'handChoice'
     /**
      * Living Lore (CR 614.12, 607.2a, "As this creature enters, exile an instant or sorcery card from your graveyard"): exactly one of `legal`, the cards of the graveyard of `seat` (`zone`

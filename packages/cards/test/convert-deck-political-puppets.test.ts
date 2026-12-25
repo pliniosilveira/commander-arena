@@ -106,7 +106,15 @@ const SECRETS = parsed(
   { manaCost: '{U}' },
 );
 
+const GRUNT = parsed(
+  'SYNTHETIC Parsed Grunt',
+  'Creature — Giant Soldier',
+  "Cumulative upkeep—Put two cards from a single graveyard on the bottom of their owner's library.",
+  { manaCost: '{1}{W}', power: '4', toughness: '4' },
+);
+
 const DEFINED = [
+  GRUNT,
   SECRETS,
   GOMAZOA,
   STROKE,
@@ -547,5 +555,44 @@ describe('Trade Secrets', () => {
     g.passAll();
     g.expect.handSize(2, 4);
     g.expect.handSize(0, 1);
+  });
+});
+
+describe('Jötun Grunt', () => {
+  const upkeep = (mine: readonly string[], theirs: readonly string[]) => {
+    let b = game(3).seat(0).battlefield(GRUNT.name);
+    for (const card of mine) b = b.graveyard(card);
+    b = b.seat(1);
+    for (const card of theirs) b = b.graveyard(card);
+    const g = b.at('end', { active: 2 }).build();
+    g.advanceTo('upkeep');
+    g.passAll();
+    return g;
+  };
+
+  test('two cards of one graveyard go to the bottom of their owner library', () => {
+    const g = upkeep(['Forest'], ['Swamp', 'Plains', 'Island']);
+    g.expect.pending('chooseCards', 0);
+    g.act(0).chooseCards({ name: 'Swamp', seat: 1, zone: 'graveyard' });
+    // The second card is of the same graveyard.
+    g.act(0).chooseCards({ name: 'Plains', seat: 1, zone: 'graveyard' });
+    g.passAll();
+    g.expect.librarySize(1, 7);
+    g.expect.zone('Island', 'graveyard', { seat: 1, count: 1 });
+    g.expect.zone(GRUNT.name, 'battlefield', { seat: 0, count: 1 });
+    g.expect.counters(GRUNT.name, { age: 1 });
+  });
+
+  test('naming no card declines and it is sacrificed', () => {
+    const g = upkeep([], ['Swamp', 'Plains']);
+    g.act(0).chooseCards();
+    g.passAll();
+    g.expect.zone(GRUNT.name, 'graveyard', { seat: 0, count: 1 });
+    g.expect.librarySize(1, 5);
+  });
+
+  test('one card in each graveyard is no pair: it is sacrificed without a question', () => {
+    const g = upkeep(['Forest'], ['Swamp']);
+    g.expect.zone(GRUNT.name, 'graveyard', { seat: 0, count: 1 });
   });
 });

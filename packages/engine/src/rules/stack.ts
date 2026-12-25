@@ -1485,6 +1485,7 @@ export function answerResolutionCards(
       head.kind !== 'permanentPiles' &&
       head.kind !== 'opponentChoosesCard' &&
       head.kind !== 'opponentsChoose' &&
+      head.kind !== 'graveyardUpkeep' &&
       head.kind !== 'handCards' &&
       head.kind !== 'castFree' &&
       head.kind !== 'behold' &&

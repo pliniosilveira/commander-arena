@@ -194,6 +194,7 @@ import { runMayCastEachType } from './free-cast-effect';
 import { runEndGoad, runGoad } from './goad';
 import { landCardsToGraveyard } from './graveyard-lands';
 import { runGraveyardPair, startGraveyardPair } from './graveyard-pair';
+import { runGraveyardUpkeep } from './graveyard-upkeep';
 import { runHandCards, startHandCards } from './hand-cards';
 import { runHeldByCounter } from './held-by-counter';
 import { hideawayFields, mayLookAtExiled } from './hideaway-look';
@@ -774,6 +775,9 @@ export function runInstruction(
   if (instruction.kind === 'creaturePiles') return runCreaturePiles(state, res, instruction);
   if (instruction.kind === 'permanentPiles') return runPermanentPiles(state, res, instruction);
   if (instruction.kind === 'exileAnyNumber') return runExileAnyNumber(state, res, instruction);
+  if (instruction.kind === 'graveyardUpkeep') {
+    return runGraveyardUpkeep(state, res, instruction);
+  }
   if (instruction.kind === 'opponentsChoose') return runOpponentsChoose(state, res, instruction);
   if (instruction.kind === 'opponentChoosesCard') {
     return runOpponentChoosesCard(state, res, instruction);
@@ -3070,6 +3074,12 @@ function runEffect(
               ],
             },
           },
+        ]);
+      }
+      // Jötun Grunt: the cost is cards of graveyards, picked in stages (rules/graveyard-upkeep.ts).
+      if (effect.graveyardPairs === true) {
+        return done(next, events, [
+          { kind: 'graveyardUpkeep' as const, seat: res.controller, age, taken: [], chosen: null },
         ]);
       }
       return done(next, events, [

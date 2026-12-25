@@ -271,6 +271,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.echo': asIs,
   'keyword.cumulative-upkeep': asIs,
   'keyword.cumulative-upkeep-flip-coin': asIs,
+  'keyword.cumulative-upkeep-graveyard-pairs': asIs,
   // Stage P26: Suspend, Madness and Foretell are lines of their own.
   'keyword.suspend': asIs,
   'keyword.madness': asIs,

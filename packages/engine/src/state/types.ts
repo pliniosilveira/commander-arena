@@ -2728,6 +2728,14 @@ export type Instruction =
    * When nobody is left to choose, `taken` go to the controller's hand and the rest of `cards` to the bottom of the library in a random order. See rules/opponents-choose.ts.
    */
   | {
+      readonly kind: 'graveyardUpkeep';
+      /** Jötun Grunt (CR 702.24a): the controller, how many pairs the cost is, the cards picked and the answer to the latest question. */
+      readonly seat: SeatId;
+      readonly age: number;
+      readonly taken: readonly ObjectId[];
+      readonly chosen: readonly ObjectId[] | null;
+    }
+  | {
       readonly kind: 'opponentsChoose';
       /** Murmurs from Beyond: the chosen card goes to the graveyard and the rest to the hand. Absent: the chosen to the hand, the rest to the bottom. */
       readonly toGraveyard?: true;

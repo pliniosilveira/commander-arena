@@ -6896,6 +6896,11 @@ export type Effect =
        * "flip a coin" is), so as many coins are flipped as there are age counters; the controller flips them all or sacrifices the permanent. `cost` is then empty.
        */
       readonly flipCoin?: true;
+      /**
+       * "Cumulative upkeep—Put two cards from a single graveyard on the bottom of their owner's library." (Jötun Grunt, CR 702.24a): for each age counter the controller picks two cards
+       * of one graveyard (any player's, a different one each time if they like), all or none; the cards go to the bottom together once all are picked. `cost` is then empty.
+       */
+      readonly graveyardPairs?: true;
     }
   /**
    * "Copy all spells you control, then copy all other activated and triggered abilities you control. You may choose new targets for the copies." (Ulalek, Fused Atrocity; CR 707.10,
@@ -12845,6 +12850,11 @@ export type Keyword =
        * "flip a coin" is), so as many coins are flipped as there are age counters; the controller flips them all or sacrifices the permanent. `cost` is then empty.
        */
       readonly flipCoin?: true;
+      /**
+       * "Cumulative upkeep—Put two cards from a single graveyard on the bottom of their owner's library." (Jötun Grunt, CR 702.24a): for each age counter the controller picks two cards
+       * of one graveyard (any player's, a different one each time if they like), all or none; the cards go to the bottom together once all are picked. `cost` is then empty.
+       */
+      readonly graveyardPairs?: true;
     }
   /**
    * CR 702.62a (Suspend, D-128): "Suspend N—[cost]". Three abilities the engine runs itself

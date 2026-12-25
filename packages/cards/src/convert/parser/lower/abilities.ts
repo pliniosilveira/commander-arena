@@ -374,6 +374,19 @@ function lowerCostedKeyword(
 ): LowerResult<readonly Ability[]> {
   const [only, ...more] = ability.cost ?? [];
   // "Cumulative upkeep—Flip a coin." (Karplusan Minotaur, CR 702.24a, 705.2).
+  // "Cumulative upkeep—Put two cards from a single graveyard ..." (Jötun Grunt, CR 702.24a).
+  if (ability.graveyardPairs === true) {
+    if (name !== 'cumulativeUpkeep' || ability.params.length > 0) return failure(ability);
+    const blocked = gate(ability, ['ability:keyword', 'keyword:cumulativeUpkeep']);
+    if (blocked !== null) return blocked;
+    return {
+      ok: true,
+      value: [
+        { kind: 'keyword', keyword: { kind: 'cumulativeUpkeep', cost: [], graveyardPairs: true } },
+      ],
+      rule: KEYWORD_RULE.cumulativeUpkeep,
+    };
+  }
   if (ability.flipCoin === true) {
     if (name !== 'cumulativeUpkeep' || ability.params.length > 0) return failure(ability);
     const blocked = gate(ability, ['ability:keyword', 'keyword:cumulativeUpkeep']);
