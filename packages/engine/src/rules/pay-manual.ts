@@ -35,6 +35,8 @@ export interface ManualTap {
   readonly exiled?: readonly ObjectId[];
   /** "{T}, Remove any number of storage counters from this land: Add {C} for each storage counter removed this way.": how many counters; one when it is left out. */
   readonly removed?: number;
+  /** "Sacrifice X Goats: Add X mana of any one color." (Springjack Pasture): the permanents sacrificed, none included. */
+  readonly sacrificedMany?: readonly ObjectId[];
 }
 
 /** The state after the payment, or why the taps do not pay the cost (nothing changes then). */
@@ -71,6 +73,8 @@ export function payByTapping(
       tap.tappedMany,
       tap.exiled,
       tap.removed,
+      undefined,
+      tap.sacrificedMany,
     );
     if ('error' in r) return { error: r.error };
     working = r.state;

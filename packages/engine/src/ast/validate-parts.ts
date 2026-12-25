@@ -911,6 +911,7 @@ export function checkFilter(
       f.notAttacking === true ||
       f.blocking === true ||
       f.blockingAttached === true ||
+      f.blockedBySource === true ||
       f.unblocked === true ||
       f.attackingYou !== undefined ||
       f.attackingOpponents !== undefined ||
@@ -1570,6 +1571,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.attackingOrBlocking !== undefined ||
   f.blocking !== undefined ||
   f.blockingAttached !== undefined ||
+  f.blockedBySource !== undefined ||
   f.unblocked !== undefined ||
   f.powerLessThanSource === true ||
   f.powerGreaterThanSource === true ||
@@ -7687,6 +7689,9 @@ export function checkCondition(
     case 'thisInCombat':
       // CR 702.142a (Boast): no parameters; the permanent the ability belongs to.
       break;
+    case 'defendingPlayerControlsMostCreatures':
+      // Hooded Horror: no parameters; read against the combat in progress.
+      break;
     case 'blockingOrBlockedBy':
       // CR 506.4, 509.1g (Sting, the Glinting Dagger): the creature `of` names against the creatures that block it or that it blocks, which `filter` describes.
       if (kindOf(c.of) !== 'this' && kindOf(c.of) !== 'attached') {
@@ -7726,6 +7731,7 @@ export function checkCondition(
       // CR 113.6b: no parameters; where it may stand is checked with the trigger (validate.ts).
       break;
     case 'thisInCommandOrBattlefield':
+    case 'thisInCommandZone':
       // CR 113.6b (Eminence): no parameters; where it may stand is checked with the trigger (validate.ts).
       break;
     case 'thisOnBattlefield':
@@ -12912,6 +12918,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       );
       break;
     }
+    case 'delayedLifeGainTurn':
+      // CR 603.7c, 119.9 (Vizkopa Guildmage): what the ability does may name the life gained (`triggerDamage`) and no target.
+      checkEffect(
+        e.effect,
+        `${path}.effect`,
+        { ...scope, targets: new Map(), triggerDamage: true },
+        out,
+      );
+      break;
     case 'delayedEntersTurn': {
       // CR 603.7c, 603.6a (Theoretical Duplication): the permanents that enter are named by a filter of the battlefield, relative to the controller; what the ability does may
       // name the permanent that entered (`triggerSubject`) and no target.
@@ -16195,18 +16210,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'eachPlayerMayPutFromHand':
-      // Kynaios and Tiro of Meletis (CR 101.4, 608.2d): each player of the selector chooses among the cards of their own hand; a controller of `you` only says "their hand".
+      // Kynaios and Tiro of Meletis (CR 101.4, 608.2d): each player of the selector chooses among the cards of their own hand (or, for Tempt with Immortality, graveyard); a controller
+      // of `you` only says "their".
       checkPlayerSelector(e.players, `${path}.players`, scope, out);
       checkFilter(e.filter, `${path}.filter`, out, scope);
       if (
-        e.filter.zone !== 'hand' ||
+        (e.filter.zone !== 'hand' && e.filter.zone !== 'graveyard') ||
         e.filter.owner !== undefined ||
         (e.filter.controller !== undefined && e.filter.controller !== 'you')
       ) {
         issue(
           out,
           `${path}.filter`,
-          'the cards each player chooses are in their own hand: zone "hand", no owner, a controller only of "you"',
+          'the cards each player chooses are in their own hand or graveyard: zone "hand" or "graveyard", no owner, a controller only of "you"',
         );
       }
       break;
@@ -16450,6 +16466,23 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         e.player.kind === 'all'
       ) {
         issue(out, `${path}.player`, 'an exchange is made by one player: name a single player');
+      }
+      break;
+    case 'exchangePower':
+      // CR 701.12a, 701.12g (Serene Master): two named permanents swap power.
+      checkRef(e.first, 'object', `${path}.first`, scope, out);
+      checkRef(e.second, 'object', `${path}.second`, scope, out);
+      if (e.duration !== 'thisCombat' && e.duration !== 'untilEndOfTurn') {
+        issue(out, `${path}.duration`, 'the exchange lasts this combat or until end of turn');
+      }
+      break;
+    case 'lookPayLifeRedraw':
+      // CR 119.4 (Lim-Dûl's Vault): a number of cards and of life, both positive.
+      if (!Number.isInteger(e.count) || e.count < 1) {
+        issue(out, `${path}.count`, 'the cards looked at are a whole number of 1 or more');
+      }
+      if (!Number.isInteger(e.life) || e.life < 1) {
+        issue(out, `${path}.life`, 'the life paid is a whole number of 1 or more');
       }
       break;
     case 'exchangeLifeTotals':
@@ -17841,6 +17874,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.filter.zone`, 'the permanents are on the battlefield');
       }
       break;
+    case 'eachPlayerChoosesFromNext':
     case 'eachPlayerGainsChosenFromRight':
       // CR 101.4, 608.2d (Inniaz): the permanents are on the battlefield; whose they are is the player to the right of each player, so the filter names no controller.
       checkFilter(e.filter, `${path}.filter`, out);

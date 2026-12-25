@@ -783,6 +783,12 @@ const ENTERS_THIS_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
   }),
 );
 
+/** "Whenever you gain life this turn, " (Vizkopa Guildmage): each life gain of the controller, for the rest of the turn; "that much" is the life gained. */
+const LIFE_GAIN_THIS_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
+  literal('whenever you gain life this turn, '),
+  () => ({ step: 'lifeGainThisTurn' as const, whose: 'you' as const }),
+);
+
 /** "Whenever a creature blocks this turn, " (Noxious Assault, CR 603.7, 509.1g): the creature that blocks is the subject (`triggerSubject`) of what the sentence does. */
 const BLOCKS_THIS_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
   sequence(
@@ -1044,6 +1050,8 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
     // Theoretical Duplication (CR 603.7, 603.6a): "Whenever a nontoken creature an opponent controls enters this turn, ": the permanents that enter, for the rest of the turn; the permanent
     // that entered is the subject of what the sentence does.
     ENTERS_THIS_TURN_LEAD,
+    // Vizkopa Guildmage (CR 603.7, 119.9): "Whenever you gain life this turn, ".
+    LIFE_GAIN_THIS_TURN_LEAD,
     // Noxious Assault (CR 603.7, 509.1g): "Whenever a creature blocks this turn, ": the creatures declared as blockers, for the rest of the turn; the blocker is the subject of what the sentence does.
     BLOCKS_THIS_TURN_LEAD,
     BLOCKS_UNTIL_END_OF_TURN_LEAD,
@@ -1065,9 +1073,9 @@ const PLAYER_MAY: Parser<NonNullable<IrSentence['mayBy']>> = quiet((ctx, pos) =>
   // Looked at first, so that a sentence about a player that does not say "may" stops where it always did. "Its controller may search ..." stays with `effect.search-by` (White Orchid
   // Phantom, CR 701.23a), which reads the search of that controller's own library; "Its controller may pay 1 life. If they do, they draw a card." is one instruction of its own (Gix,
   // Yawgmoth Praetor, `effect.its-controller-may-pay-draw`). "Each opponent may create a Treasure token. For each opponent who does, you create a Treasure token." (Tempting Contract) is one
-  // instruction of its own too (`effect.opponents-may-create-tokens`). "Each player may put a land card from their hand onto the battlefield, then each opponent who didn't draws a card." (Kynaios and Tiro of Meletis) is one too (`effect.each-player-may-put-from-hand-then-didnt-draw`).
+  // instruction of its own too (`effect.opponents-may-create-tokens`). "Each player may put a land card from their hand onto the battlefield, then each opponent who didn't draws a card." (Kynaios and Tiro of Meletis) is one too (`effect.each-player-may-put-from-hand-then-didnt-draw`). "that attacking player may create" (Curse of Shallow Graves) asks that player.
   const ahead = pattern(
-    /(?=(?:each (?:other )?(?:player|opponent)|target (?:player|opponent)) may (?!create [^.]*\. for each opponent who does, |put an? [^.,]* card from their hand onto the battlefield, then each opponent who didn['’]t draws a card)|(?:its|that (?:creature|permanent|land|artifact|enchantment|planeswalker)['’]s) controller may (?!search |pay [^.]*\. if they do, they draw )|(?:they|that player) may (?:tap|draw )|that attacking player may discard |each player who discarded a card this way may )/iu,
+    /(?=(?:each (?:other )?(?:player|opponent)|target (?:player|opponent)) may (?!create [^.]*\. for each opponent who does, |put an? [^.,]* card from their hand onto the battlefield, then each opponent who didn['’]t draws a card)|(?:its|that (?:creature|permanent|land|artifact|enchantment|planeswalker)['’]s) controller may (?!search |pay [^.]*\. if they do, they draw )|(?:they|that player) may (?:tap|draw )|that attacking player may (?:discard |create )|each player who discarded a card this way may )/iu,
   )(ctx, pos);
   if (!ahead.ok) return ahead;
   return map(

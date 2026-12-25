@@ -70,6 +70,7 @@ import { chooseRingBearer } from './casual-ring';
 import { chooseCardsFromZone } from './casual-search';
 import { chooseSecretRevealTarget } from './casual-secret-player';
 import { chooseSoulbondPartner } from './casual-soulbond';
+import { chooseSuccessionCreature } from './casual-succession';
 import { chooseCrewCreatures } from './casual-vehicles';
 import { chooseXAnswer, chooseXDamageTarget } from './casual-x';
 import { controlledTurn } from './controlled-turn';
@@ -203,6 +204,7 @@ export function createCasualHandlers(
                                                 ? chooseAuraHost(view, d)
                                                 : (chooseChampion(view, d) ?? // CR 702.72a: the permanent exiled to keep the creature
                                                   chooseSparedUnchosen(view, d) ??
+                                                  chooseSuccessionCreature(view, d) ?? // Order of Succession: the creature it gains
                                                   choosePermanentToReturn(view, d))
                                               : d.purpose === 'enlist'
                                                 ? chooseEnlistCreature(view, d) // CR 702.154a: the creature tapped for the attacker's +X/+0

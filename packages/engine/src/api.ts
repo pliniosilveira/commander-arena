@@ -272,6 +272,7 @@ function isOffered(options: readonly PriorityOption[], action: Action): boolean 
         o.tapped === action.tapped &&
         o.forPlayer === action.forPlayer &&
         sameIds(o.tappedMany, action.tappedMany) &&
+        sameIds(o.sacrificedMany, action.sacrificedMany) &&
         (o.removed ?? 1) === (action.removed ?? 1)
       );
     }
@@ -1285,6 +1286,7 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
             action.exiled,
             action.removed,
             action.forPlayer,
+            action.sacrificedMany,
           );
           if ('error' in why) return fail(`That is not a legal play now. ${why.error}`);
         }
@@ -1378,6 +1380,7 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
             action.exiled,
             action.removed,
             action.forPlayer,
+            action.sacrificedMany,
           );
           if ('error' in r) return fail(r.error);
           const next = {
@@ -1712,6 +1715,9 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
       // decision has (a reorder has no second pile).
       if (!isArrangement(d.cards, d.piles, action.top, action.other)) {
         return fail('Place every card exactly once');
+      }
+      if (d.purpose === 'redraw' && action.top.length > 0 && action.other.length > 0) {
+        return fail('Keep all the cards on top, or put all of them on the bottom');
       }
       // CR 614.1a, 401.4 (Abundance): in the draw step there is no resolution; the cards revealed but not taken go on the bottom in the order given.
       if (state.resolution === null && d.purpose === 'bottom') {

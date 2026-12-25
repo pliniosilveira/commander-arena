@@ -46,6 +46,7 @@ import { secretChoiceOf } from './secret-choice';
 import { matchesFilter, resolveObjects, resolvePlayers, sameTarget, targetsRead } from './select';
 import { soulbondReadyHolds } from './soulbond';
 import { objectOrLki } from './source-info';
+import { defendingPlayerHasMostCreatures } from './static-conditions';
 import { TIME_COUNTER } from './time-counter';
 
 /** CR 702.105a (D-151): `source` is attacking a player with the most life or tied for the most among the players still in the game. */
@@ -1122,6 +1123,11 @@ export function evaluateCondition(
     case 'thisAttackedThisTurn':
       // CR 702.142a (Boast): the source itself was declared as an attacker this turn (any combat phase).
       return ctx.source !== null && state.turnLog.attacked.includes(ctx.source);
+    case 'defendingPlayerControlsMostCreatures': {
+      // CR 508.5 (Hooded Horror): as a static ability reads it.
+      const source = ctx.source === null ? undefined : state.objects[ctx.source];
+      return source !== undefined && defendingPlayerHasMostCreatures(state, source);
+    }
     case 'blockingOrBlockedBy': {
       // CR 506.4, 509.1g: read from the combat in progress for the source of the ability, as a static ability reads it.
       const source = ctx.source === null ? undefined : state.objects[ctx.source];
@@ -1263,6 +1269,11 @@ export function evaluateCondition(
       // CR 113.6b, 603.4, 400.7 (Eminence): the live object, in the command zone or on the battlefield; one that changed zones is a new object elsewhere.
       const self = ctx.source === null ? undefined : state.objects[ctx.source];
       return self?.zone === 'command' || self?.zone === 'battlefield';
+    }
+    case 'thisInCommandZone': {
+      // CR 113.6b, 603.4, 400.7: the live object in the command zone; a commander that was cast is a new object elsewhere.
+      const self = ctx.source === null ? undefined : state.objects[ctx.source];
+      return self?.zone === 'command';
     }
     case 'thisOnBattlefield': {
       // CR 603.4, 400.7 (Animate Dead): "if it's on the battlefield": the live object, which is a new one elsewhere once it has left.

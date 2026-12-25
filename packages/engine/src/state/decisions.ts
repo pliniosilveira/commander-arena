@@ -117,6 +117,11 @@ export type PriorityOption =
        */
       readonly tappedMany?: readonly ObjectId[];
       /**
+       * For a mana ability whose cost sacrifices X permanents ("{T}, Sacrifice X Goats: Add X mana of any one color.", CR 107.3, 605.3b): the permanents the option sacrifices. The options
+       * hold, for each X from 1 up, the ones given up first, one per color; the engine accepts any other list that `Action.sacrificedMany` names (none included).
+       */
+      readonly sacrificedMany?: readonly ObjectId[];
+      /**
        * For a mana ability that gives its mana to a player of the controller's choice ("{T}: A player of your choice adds {C}.", "{T}: Choose a player. That player adds one mana of any color
        * they choose.", CR 605.1a, 106.4, 608.2d): one option for each other player still in the game (`Action.forPlayer`). Absent when the mana is the activator's own.
        */
@@ -1024,7 +1029,8 @@ export interface ArrangeCardsDecision extends DecisionBase {
   readonly kind: 'arrangeCards';
   /** The spell or ability on the stack that is resolving. */
   readonly source: ObjectId;
-  readonly purpose: 'scry' | 'surveil' | 'reorder' | 'bottom';
+  /** `redraw` (Lim-Dûl's Vault): every card goes to one pile: `top` keeps them on top, `other` pays life, sends them to the bottom and looks at the next ones. */
+  readonly purpose: 'scry' | 'surveil' | 'reorder' | 'bottom' | 'redraw';
   readonly cards: readonly ObjectId[];
   readonly piles: readonly ('top' | 'bottom' | 'graveyard')[];
   /** For `'reorder'` of another player's library (CR 401.2, "the top three cards of target player's library"): the player whose library the cards are in. Absent when it is `seat`'s own. */

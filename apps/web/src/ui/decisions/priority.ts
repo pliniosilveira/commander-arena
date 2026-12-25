@@ -163,14 +163,15 @@ export function clickOutcome(
       color: o.color,
       ...(o.combination === undefined ? {} : { combination: o.combination }),
       ...(o.extraColors === undefined ? {} : { extraColors: o.extraColors }),
-      label: manaChoiceLabel(
+      // CR 107.3 (Springjack Pasture): the choices differ by how many permanents "Sacrifice X ..." gives up.
+      label: `${manaChoiceLabel(
         o.abilityIndex,
         o.color,
         o.combination,
         o.extraColors,
         o.removed,
         o.forPlayer,
-      ),
+      )}${o.sacrificedMany === undefined ? '' : `, sacrificing ${o.sacrificedMany.length}`}`,
       life: lifeCostOf(index?.get(id), o.color, o.combination),
       ...(o.sacrifice === undefined
         ? {}

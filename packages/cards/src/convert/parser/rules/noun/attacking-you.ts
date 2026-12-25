@@ -259,8 +259,50 @@ export const NOUN_TARGET_CREATURE_BLOCKING_ATTACHED = defineRule<IrNoun>({
   },
 });
 
+/**
+ * `noun.target-creature-it-blocks`: "target creature it's blocking" (Serene Master, CR 509.1g, 115.1): one creature on the battlefield that the source is blocking. The engine's
+ * `ObjectFilter.blockedBySource`, read as the target is chosen and again as the ability resolves (CR 608.2b). Not read: another kind of permanent, several targets, "it's blocked by".
+ */
+export const NOUN_TARGET_CREATURE_IT_BLOCKS = defineRule<IrNoun>({
+  id: 'noun.target-creature-it-blocks',
+  family: 'noun',
+  leading: ['target'],
+  cites: ['CR 509.1g (Declare Blockers Step)', 'CR 115.1 (Targets)'],
+  examples: ["target creature it's blocking", "target creature ~'s blocking"],
+  rejects: [
+    "target creature it's blocked by",
+    "target creatures it's blocking",
+    "target permanent it's blocking",
+    "creature it's blocking",
+    'target creature blocking it',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      new RegExp(`target creature (?:it|~)['’]s blocking${BOUNDARY}(?!['’])`, 'iu'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'target',
+      filter: {
+        zone: 'battlefield',
+        types: ['creature'],
+        blockedBySource: true,
+        raw: r.value[0],
+      },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: r.pos },
+      rule: 'noun.target-creature-it-blocks',
+    };
+    return { ok: true, value: noun, pos: r.pos };
+  },
+});
+
 export const ATTACKING_YOU_NOUN_RULES = [
   NOUN_TARGET_CREATURE_BLOCKING_ATTACHED,
+  NOUN_TARGET_CREATURE_IT_BLOCKS,
   NOUN_TARGET_CREATURE_ATTACKING_YOU,
   NOUN_TARGET_CREATURE_ATTACKING_YOU_PLAIN,
   NOUN_TARGET_CREATURE_ATTACKING_THAT_PLAYER,

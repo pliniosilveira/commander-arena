@@ -8,7 +8,7 @@
 import type { ObjectFilter } from '../ast/types';
 import type { ObjectId } from '../ids';
 import { nextInt } from '../rng';
-import { objectsInZone, playerToRightOf } from '../state/ops';
+import { objectsInZone, playerToLeftOf, playerToRightOf } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import { controllerOf } from './control';
 import { gainControlOfEach } from './control-effects';
@@ -75,7 +75,8 @@ function finish(
 /**
  * `eachPlayerGainsChosenFromRight` (Inniaz, the Gale Force; CR 101.4, 608.2d, 613.1b): for each player of `seats`, in turn, the controller of the effect chooses one permanent the
  * filter matches that the player to that player's right controls (a `choosePermanent` decision, none asked when there is none); then every choice is given to the player it was chosen
- * for at once, so the permanents are the ones controlled when the choices were made.
+ * for at once, so the permanents are the ones controlled when the choices were made. `eachPlayerChoosesFromNext` (Order of Succession) is the same with `fromNext`: each player
+ * of `seats` chooses their own, from the next player that way.
  */
 function runTakeFromRight(
   state: GameState,
@@ -96,12 +97,13 @@ function runTakeFromRight(
     );
     return done(changed.state, changed.events);
   }
-  const right = playerToRightOf(state, asked);
+  const neighbour =
+    ins.fromNext === 'left' ? playerToLeftOf(state, asked) : playerToRightOf(state, asked);
   const legal = chooseEachCandidates(state, res, ins.filter).filter((id) => {
     const obj = state.objects[id];
-    return obj !== undefined && right !== null && controllerOf(state, obj) === right;
+    return obj !== undefined && neighbour !== null && controllerOf(state, obj) === neighbour;
   });
-  if (asked === right || legal.length === 0) {
+  if (asked === neighbour || legal.length === 0) {
     return done(state, [], [{ ...ins, seats: ins.seats.slice(1) }]);
   }
   return {
@@ -110,7 +112,7 @@ function runTakeFromRight(
     front: [],
     needs: {
       kind: 'choosePermanent',
-      seat: res.controller,
+      seat: ins.fromNext === undefined ? res.controller : asked,
       source: res.object,
       purpose: 'effect',
       min: 1,

@@ -338,6 +338,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Plasma Caster: the creature blocking the creature the Equipment is attached to.
   'noun.target-creature-blocking-attached': permanent((e) => `Pay {E}{E}: Choose ${e}. Exile it.`),
+  // Serene Master: the creature the source is blocking, read by the exchange of power.
+  'noun.target-creature-it-blocks': permanent(
+    (e) => `Whenever ~ blocks, exchange its power and the power of ${e} until end of combat.`,
+  ),
   'noun.enchanted-opponent': permanent((e) => `When ~ enters, ${e} creates a Junk token.`),
   'effect.player-creates-three-tokens': permanent((e) => `When ~ enters, ${e}.`),
   'noun.the-chosen-creature': permanent((e) => `Pay {E}{E}: Choose target creature. Exile ${e}.`),
@@ -495,6 +499,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Flint deck (issue 685): the count of the spell's own cost reduction.
   'amount.for-each-opponents-life-lost': spell((e) => `~ costs {1} less to cast ${e}.`),
   'amount.for-each-life-gained': spell((e) => `~ costs {1} less to cast ${e}.`),
+  // Cradle of Vitality: the life of the event that caused the trigger.
+  'amount.for-each-life-gained-event': permanent(
+    (e) => `Whenever you gain life, put a +1/+1 counter on target creature ${e}.`,
+  ),
   'amount.for-each-creature-attacked': spell((e) => `~ costs {1} less to cast ${e}.`),
   'amount.number-of-opponents-attacked': permanent(
     (e) => `{T}: Choose a color. Add an amount of mana of that color equal to ${e}.`,
@@ -1075,6 +1083,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.tap-permanents-x': permanent((e) => `{T}, ${e}: Add X mana in any combination of colors.`),
   'condition.control-your-commander': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.life-total': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
+  // Survival Cache (CR 102.2).
+  'condition.you-have-more-life': spell((e) => `You gain 2 life. Then if ${e}, draw a card.`),
+  // Oloro (CR 113.6b, 603.4).
+  'condition.this-in-command-zone': permanent(
+    (e) => `At the beginning of your upkeep, if ${e}, you gain 2 life.`,
+  ),
   'condition.life-totals-both': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.life-below-half-starting': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.this-tapped': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
@@ -2881,6 +2895,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.opponents-control-at-least': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.defending-player-more': permanent(
     (e) => `Whenever ~ attacks, if ${e}, you gain 1 life.`,
+  ),
+  // Hooded Horror: an "as long as" of the attacker itself.
+  'condition.defending-player-most-creatures': permanent(
+    (e) => `~ can't be blocked as long as ${e}.`,
   ),
   'condition.that-player-more-lands': permanent(
     (e) => `Whenever a land an opponent controls enters, if ${e}, you gain 1 life.`,

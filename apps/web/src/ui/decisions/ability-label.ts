@@ -1950,6 +1950,11 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       const inner = effectText(effect.effect, ability, self, defs);
       return inner === '' ? UNSAID : `Whenever a creature blocks this turn, ${lower(inner)}`;
     }
+    case 'delayedLifeGainTurn': {
+      // CR 603.7, 119.9: a delayed ability for the turn, for each life gain.
+      const inner = effectText(effect.effect, ability, self, defs);
+      return inner === '' ? UNSAID : `Whenever you gain life this turn, ${lower(inner)}`;
+    }
     case 'delayedEntersTurn': {
       // CR 603.7, 603.6a: a delayed ability for the turn, for each permanent that enters.
       const inner = effectText(effect.effect, ability, self, defs);

@@ -907,12 +907,15 @@ const skipUntapAction: Action = (subject, you, rule) => {
 /**
  * "gains control of ~" said of "that player" (CR 613.1b, 611.2a, 110.2: a control-changing effect with no duration lasts until the game ends or another effect changes it; the player
  * who gains control is the one the subject names): the player the event of a trigger is about, taking the permanent with the ability ("that player draws three cards and gains
- * control of ~"), or the one player a target names ("target opponent gains control of ~", Humble Defector). The engine's `gainControl` of `this` for that player. Not read: any other subject,
+ * control of ~"), the one player a target names ("target opponent gains control of ~", Humble Defector), or the controller of an earlier object ("its controller gains control of ~", Act of
+ * Authority). The engine's `gainControl` of `this` for that player. Not read: any other subject,
  * another object ("gains control of target creature"), a duration.
  */
 const gainControlOfSelfAction: Action = (subject, you, rule) =>
   you ||
   (subject.det === 'playerToRight' ||
+  // Act of Authority (CR 109.4, 608.2h): "its controller", the controller of an object an earlier instruction of the text acted on.
+  subject.det === 'controllerOf' ||
   // Riders of Rohan deck, group B (Humble Defector): "Target opponent gains control of ~." (CR 115.1, 613.1b): one chosen player takes the permanent with the ability.
   (subject.det === 'target' && subject.anyNumber !== true && !subject.upTo)
     ? false

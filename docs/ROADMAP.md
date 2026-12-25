@@ -138,6 +138,7 @@ Unbuilt designs: decision log D-117.
 ## Unread wordings and small limits
 
 - **Reinforce X**: not read.
+- **Sacrifice X mana** (Springjack Pasture): no auto-payment or AI; the web can't choose which.
 - **Splice**: only onto Arcane, and only a card whose text is a plain spell effect: spliced text with targets, modes or X, and qualities other than Arcane, are not read (CR 702.47b, 702.47d).
 - **Instant-speed equip**: the AI still equips at sorcery timing.
 - **New Way Forward**: "that source's controller" is fixed when the damage is prevented; a control change before the triggered ability resolves is not seen.
@@ -540,7 +541,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Decayed's "can't block" is read from the keyword itself; other keywords whose expansion is a static ability would need the same reading, because the index of static abilities is built from printed abilities only.
 - `effect.have-player-life` reads "have [target player or opponent, each opponent] lose or gain life": "have target player draw a card" and "have target player discard ..." are not read.
 - `replacement.escapes-with-counters` reads a number of counters only; "escapes with X counters", "escapes with a counter for each ..." and "escapes with [ability]" (CR 702.138d) are not read.
-- "Sacrifice X creatures" is the cost of an activated ability only (not a spell's additional cost, not a mana ability); the casual agent never activates one, and when asked X it announces no more than its tokens.
+- "Sacrifice X creatures" is no spell's additional cost; the casual agent never activates one, and when asked X announces at most its tokens.
 - "You may sacrifice one or more creatures" is read with the copy sentence of Plumb the Forbidden only; the same cost with another sentence, or of other permanents, is not read.
 - Plumb the Forbidden: the sacrifice question is asked with the payment, after the mana, not at the start of the cast.
 - Plumb the Forbidden: its "When you do" is a cast trigger of the spell; an effect that tells it from a reflexive trigger (stopping a cast trigger, copying a reflexive one) is not modelled.

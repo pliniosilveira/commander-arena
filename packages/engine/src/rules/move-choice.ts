@@ -200,31 +200,41 @@ export function runChooseMove(
   const hold = (objects: readonly ObjectId[], automatic: boolean): StepOutcome => {
     if (group === undefined) throw new Error('A choice with no group cannot be held');
     const held = [...group.held, { seat: chooser, cards: objects, automatic }];
+    // CR 101.4 (Tempt with Immortality, ruling 2013-10-17): a choice from a graveyard is public, so the players asked later know it.
+    const announced: GameEvent[] =
+      group.recordBy === true && instruction.filter.zone === 'graveyard' && objects.length > 0
+        ? [
+            {
+              kind: 'permanentsChosen',
+              seat: chooser,
+              source: res.object,
+              objects,
+              purpose: 'effect',
+              automatic,
+            },
+          ]
+        : [];
     const next = group.later[0];
     // CR 608.2d (Ghouls' Night Out): the same player chooses from the next graveyard, whose cards the choice offers.
     const nextGraveyard = group.laterGraveyards?.[0];
     if (next !== undefined || nextGraveyard !== undefined) {
-      return done(
-        state,
-        [],
-        [
-          {
-            ...instruction,
-            ...(next === undefined ? {} : { seat: next }),
-            ...(nextGraveyard === undefined ? {} : { graveyardOf: nextGraveyard }),
-            chosen: null,
-            together: {
-              ...(group.distinct === true ? { distinct: true as const } : {}),
-              ...(group.recordBy === true ? { recordBy: true as const } : {}),
-              ...(group.laterGraveyards === undefined
-                ? {}
-                : { laterGraveyards: group.laterGraveyards.slice(1) }),
-              later: group.later.slice(1),
-              held,
-            },
+      return done(state, announced, [
+        {
+          ...instruction,
+          ...(next === undefined ? {} : { seat: next }),
+          ...(nextGraveyard === undefined ? {} : { graveyardOf: nextGraveyard }),
+          chosen: null,
+          together: {
+            ...(group.distinct === true ? { distinct: true as const } : {}),
+            ...(group.recordBy === true ? { recordBy: true as const } : {}),
+            ...(group.laterGraveyards === undefined
+              ? {}
+              : { laterGraveyards: group.laterGraveyards.slice(1) }),
+            later: group.later.slice(1),
+            held,
           },
-        ],
-      );
+        },
+      ]);
     }
     const { together: _held, ...single } = instruction;
     // CR 603.6a (`distinct`): the cards every opponent chose enter the battlefield at the same moment, as one move.
@@ -234,7 +244,7 @@ export function runChooseMove(
       // CR 608.2c (`recordBy`, Kynaios and Tiro of Meletis): the players whose cards enter are what "each opponent who didn't" is told from.
       const putBy = held.filter((h) => h.cards.length > 0).map((h) => h.seat);
       return {
-        ...done(state, [], [{ ...single, seat: held[0]?.seat ?? chooser, chosen: all }]),
+        ...done(state, announced, [{ ...single, seat: held[0]?.seat ?? chooser, chosen: all }]),
         lastMoved: [],
         ...(group.recordBy === true ? { thisWay: { putBy, playersPut: putBy.length } } : {}),
       };

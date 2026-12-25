@@ -458,6 +458,42 @@ export const CONDITION_OPPONENT_HAS_MORE = defineRule<IrCondition>({
 });
 
 /**
+ * `condition.you-have-more-life`: "you have more life than an opponent" (Survival Cache; CR 102.2, 119.1): at least one opponent still in the game has less life than the controller of
+ * the ability, now. The engine's `amountIs` of `opponentsWithMore` life with `fewer`, at least 1.
+ */
+export const CONDITION_YOU_HAVE_MORE_LIFE = defineRule<IrCondition>({
+  id: 'condition.you-have-more-life',
+  family: 'condition',
+  leading: ['you'],
+  cites: ['CR 102.2 (Players)', 'CR 119.1 (Life)'],
+  examples: ['you have more life than an opponent'],
+  rejects: [
+    'you have more life than each opponent',
+    'you have more life than an opponent does',
+    'you have more life than a player',
+    'you have more cards in hand than an opponent',
+    'you have less life than an opponent',
+    'you have more life',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(pattern(/you have more life than an opponent(?![\p{L}\p{N}])(?!\s+does)/iu))(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: condition('condition.you-have-more-life', pos, r.pos, {
+        kind: 'amountIs',
+        amount: { kind: 'opponentsWithMore', stat: 'life', fewer: true, span: r.value.span },
+        compare: { cmp: 'atLeast', value: 1 },
+      }),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `condition.opponent-cards-in-graveyard`: "an opponent has seven or more cards in their graveyard" (Into the Story; CR 404.1, 102.2, 603.4): some opponent's graveyard holds that
  * many cards, each opponent's own graveyard counted on its own, now. The engine's `cardsInGraveyard` of `player: 'anOpponent'`. Not read: a kind of card ("creature cards"), "each
  * opponent", "your opponents have", the sum of the graveyards, "a player", a count of one or none, a trailing period.
@@ -652,6 +688,7 @@ export const GAME_STATE_CONDITION_RULES = [
   CONDITION_TOTAL_STAT,
   CONDITION_COUNTERS_AMONG,
   CONDITION_OPPONENT_HAS_MORE,
+  CONDITION_YOU_HAVE_MORE_LIFE,
 ];
 
 /** The conditions a sentence of a body may start with: "If you're the monarch, ..." (CR 608.2c). */

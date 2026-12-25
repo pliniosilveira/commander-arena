@@ -29,8 +29,10 @@ import {
   exileCostOf,
   manaExileCandidates,
   manaSacrificeCandidates,
+  manaSacrificeXCandidates,
   manaTapCandidates,
   removableCounters,
+  sacrificeXFilterOf,
   tapXFilterOf,
 } from './mana-abilities';
 import { canActivateManaAbility, manaAbilitiesOf } from './mana-engine';
@@ -164,6 +166,22 @@ export function priorityOptions(state: GameState, seat: SeatId): PriorityOption[
       const taps = manaTapCandidates(state, seat, id, ability);
       // CR 107.3, 605.3b (Hazel of the Rootbloom): "Tap X untapped tokens you control: Add X mana in any combination of colors" has a play for every X, set of permanents and
       // combination, far too many to list: the options hold the plays that tap all of them, with the representative combinations, and `activateManaAbility` takes any other.
+      if (sacrificeXFilterOf(ability) !== null) {
+        // CR 107.3 (Springjack Pasture): for each X from 1 up, the permanents given up first and each color; any other set, and X of 0, is taken by `activateManaAbility`.
+        const give = manaSacrificeXCandidates(state, seat, id, ability);
+        for (let x = 1; x <= give.length; x += 1) {
+          for (const color of ['W', 'U', 'B', 'R', 'G'] as const) {
+            options.push({
+              kind: 'activateAbility',
+              source: id,
+              abilityIndex,
+              color,
+              sacrificedMany: give.slice(0, x),
+            });
+          }
+        }
+        continue;
+      }
       if (tapXFilterOf(ability) !== null) {
         if (taps.length === 0) continue;
         for (const combination of representativeCombinations(taps.length)) {

@@ -191,6 +191,7 @@ import { ENCHANTED_PLAYER_LOWERINGS } from './enchanted-player';
 import { END_COMBAT_PHASE, END_THE_TURN } from './end-combat-phase';
 import { ENDURING_LOWERINGS } from './enduring';
 import { ENDURING_SAGAS_LOWERINGS } from './enduring-sagas';
+import { ETERNAL_BARGAIN_B_LOWERINGS } from './eternal-bargain-b';
 import { EXCHANGE_HAND_LIBRARY_LOWERINGS } from './exchange-hand-library';
 import { EXCHANGE_SPELL_LOWERINGS } from './exchange-spell';
 import { EXILE_CARD_WITH_COUNTER_LOWERINGS } from './exile-card-with-counter';
@@ -5479,6 +5480,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   PLAY_AND_CAST_FROM_GRAVEYARD,
   EXILE_YOUR_CARDS_THIS_TURN,
   RETURN_COMBAT_PARTNERS,
+  ...ETERNAL_BARGAIN_B_LOWERINGS,
   ...ADD_MANA_COMBINATION_LOWERINGS,
   ...MAY_PLAY_THIS_WAY_FREE_LOWERINGS,
   ...EXILE_UNTIL_PUT_REST_BOTTOM_LOWERINGS,

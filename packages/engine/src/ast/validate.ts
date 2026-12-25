@@ -787,6 +787,7 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
             f.attackingOrBlocking !== undefined ||
             f.blocking !== undefined ||
             f.blockingAttached !== undefined ||
+            f.blockedBySource !== undefined ||
             f.unblocked !== undefined,
         )
       ) {
@@ -3400,7 +3401,12 @@ function checkSacrificedAsCost(face: CardFace, path: string, out: AstIssue[]): v
     a.kind === 'activated' &&
     Array.isArray(a.cost) &&
     a.cost.some((c) => c?.kind === 'sacrifice' && c.anyNumber === true && c.atLeastOne === true);
-  const readers = face.abilities.filter((a) => a.kind !== 'activated' && reads(a));
+  // CR 605.3b (Springjack Pasture): a mana ability reads the X permanents its own cost sacrificed.
+  const manaOwnCost = (a: Ability): boolean =>
+    a.kind === 'mana' && a.production?.kind === 'anyOneColorSacrificed';
+  const readers = face.abilities.filter(
+    (a) => a.kind !== 'activated' && !manaOwnCost(a) && reads(a),
+  );
   if (!optional && (readers.length > 0 || reads(face.spell))) {
     issue(
       out,
@@ -3409,7 +3415,7 @@ function checkSacrificedAsCost(face: CardFace, path: string, out: AstIssue[]): v
     );
   }
   face.abilities.forEach((a, i) => {
-    if (!reads(a)) return;
+    if (!reads(a) || manaOwnCost(a)) return;
     if (a.kind === 'activated') {
       if (!ownCost(a)) {
         issue(
@@ -4461,6 +4467,14 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           `${path}.interveningIf`,
           'thisInCommandOrBattlefield needs alsoFunctionsInCommandZone',
         );
+      }
+      // CR 113.6b: "if ~ is in the command zone" is true only for an ability that works there and nowhere else.
+      if (
+        (conditionHas(a.interveningIf, 'thisInCommandZone') ||
+          conditionHas(a.triggerCondition, 'thisInCommandZone')) &&
+        a.functionsIn !== 'command'
+      ) {
+        issue(out, `${path}.interveningIf`, "thisInCommandZone needs functionsIn: 'command'");
       }
       // CR 702.62b: "if this card is suspended" is true only for a card in exile, which the ability must say it works from (CR 113.6b).
       if (

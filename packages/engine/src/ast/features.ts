@@ -657,6 +657,12 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'setLifeTotal',
     // CR 701.12g: "Exchange target opponent's life total with this creature's toughness".
     'exchangeLifeWithPt',
+    // CR 701.12g (Serene Master): "exchange its power and the power of target creature it's blocking".
+    'exchangePower',
+    // CR 101.4, 613.1b (Order of Succession): "each player chooses a creature controlled by the next player in that direction".
+    'eachPlayerChoosesFromNext',
+    // CR 119.4, 701.24 (Lim-Dûl's Vault): look, pay life to look again, then shuffle and put the last cards on top.
+    'lookPayLifeRedraw',
     // CR 701.12a: "Two target players exchange life totals".
     'exchangeLifeTotals',
     // Reverse the Sands: "Redistribute any number of players' life totals."
@@ -963,6 +969,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'delayedCombatDamageBatchTurn',
     // Massacre Girl: "whenever a creature dies this turn, ..." (CR 603.7, 603.10a).
     'delayedDiesTurn',
+    // Vizkopa Guildmage: "whenever you gain life this turn, ..." (CR 603.7, 119.9).
+    'delayedLifeGainTurn',
     // Theoretical Duplication: "whenever a nontoken creature an opponent controls enters this turn, ..." (CR 603.7, 603.6a).
     'delayedEntersTurn',
     // Noxious Assault: "whenever a creature blocks this turn, ..." (CR 603.7, 509.1g).
@@ -1886,6 +1894,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'anyCombinationTapped',
     // CR 106.1b, 122.1 (Crucible of the Spirit Dragon): "Add X mana in any combination of colors", X the number of counters removed for the cost.
     'anyCombinationRemoved',
+    'anyOneColorSacrificed',
     // CR 106.1, 122.1 (Mage-Ring Network): the mana once for each counter the cost of the same ability removed (`perCounterRemoved`).
     'perCounterRemoved',
     // CR 605.3b, 202.3, 701.21a (Illuminor Szeras): the mana once for each point of mana value of the permanent the cost sacrificed (`perSacrificedManaValue`).
@@ -2412,6 +2421,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'blocking',
     // CR 509.1g, 301.5 (Plasma Caster): `ObjectFilter.blockingAttached`, a creature blocking the creature the source is attached to.
     'blockingAttached',
+    // CR 509.1g (Serene Master): `ObjectFilter.blockedBySource`, "target creature it's blocking".
+    'blockedBySource',
     // CR 509.1h (UNVERIFIED number; Ninjutsu): `ObjectFilter.unblocked`, an attacker no creature blocked.
     'unblocked',
     'powerLessThanSource',
@@ -2689,6 +2700,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'triggerPlayerHasMore',
     // Aerial Surveyor: "if defending player controls more lands than you" in an attacks trigger of the creature itself.
     'defendingPlayerHasMore',
+    // CR 508.5, 509.1b (Hooded Horror): "defending player controls the most creatures or is tied for the most".
+    'defendingPlayerControlsMostCreatures',
     // Tataru Taru: "if it isn't that player's turn" in a trigger about a player.
     'triggerPlayerTurn',
     // O-Kagachi: "if that player attacked you during their last turn" in a trigger about a player.
@@ -2923,6 +2936,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'thisOnBattlefield',
     // CR 113.6b (Eminence): "if ~ is in the command zone or on the battlefield".
     'thisInCommandOrBattlefield',
+    // CR 113.6b: "if ~ is in the command zone".
+    'thisInCommandZone',
     // CR 702.62b, 603.4 (Nihilith): "if this card is suspended".
     'thisSuspended',
     // CR 113.6b, 603.4 (Cosima): "if ~ is exiled".
@@ -4789,6 +4804,8 @@ export const SELECTOR_KINDS = [
   'blocking',
   /** "Creature blocking equipped creature" (Plasma Caster, CR 509.1g, 301.5): the engine's `ObjectFilter.blockingAttached`. */
   'blockingAttached',
+  /** "Target creature it's blocking" (Serene Master, CR 509.1g): the engine's `ObjectFilter.blockedBySource`. */
+  'blockedBySource',
   /** "Unblocked attackers" (Ninjutsu, CR 509.1h unverified): the engine's `ObjectFilter.unblocked`. */
   'unblocked',
   /** "With power less than this creature's power" (CR 702.134a, D-120): the engine's `ObjectFilter.powerLessThanSource`. */
@@ -5089,6 +5106,8 @@ export const CONDITION_KINDS = [
   'triggerPlayerHasMore',
   /** "If defending player controls more lands than you" (CR 508.5, 603.4; Aerial Surveyor): the engine's `defendingPlayerHasMore`. */
   'defendingPlayerHasMore',
+  /** "Defending player controls the most creatures or is tied for the most" (Hooded Horror, CR 508.5): the engine's `defendingPlayerControlsMostCreatures`. */
+  'defendingPlayerControlsMostCreatures',
   /** "If it's that player's turn", the player being the one of the event (CR 603.4, 500.1, Tataru Taru): the engine's `triggerPlayerTurn`. */
   'triggerPlayerTurn',
   /** "If that player attacked you during their last turn", the player being the one of the event (CR 508.6, 603.4, O-Kagachi): the engine's `triggerPlayerAttackedYouLastTurn`. */
@@ -5330,6 +5349,8 @@ export const CONDITION_KINDS = [
   'thisOnBattlefield',
   /** "If ~ is in the command zone or on the battlefield" (CR 113.6b, 603.4): the engine's `thisInCommandOrBattlefield`. */
   'thisInCommandOrBattlefield',
+  /** "If ~ is in the command zone" (CR 113.6b, 603.4): the engine's `thisInCommandZone`. */
+  'thisInCommandZone',
   /** "If this card is suspended" (CR 702.62b, 603.4, Nihilith): the engine's `thisSuspended`. */
   'thisSuspended',
   /** "If ~ is exiled" (CR 113.6b, 603.4, 400.7, Cosima): the engine's `thisExiled`. */
@@ -6411,6 +6432,9 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   exilePileManifest: true,
   revealRandomFromHand: true,
   exchangeLifeWithPt: true,
+  exchangePower: true,
+  eachPlayerChoosesFromNext: true,
+  lookPayLifeRedraw: true,
   exchangeLifeTotals: true,
   redistributeLifeTotals: true,
   loseLife: true,
@@ -6573,6 +6597,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   delayedCombatDamageToPlayer: true,
   delayedCombatDamageBatchTurn: true,
   delayedDiesTurn: true,
+  delayedLifeGainTurn: true,
   delayedEntersTurn: true,
   delayedBlocksTurn: true,
   delayedAttacksTurn: true,
@@ -7089,6 +7114,7 @@ const MANA_PRODUCTION_TABLE: KindTable<ManaProduction['kind']> = {
   anyCombinationAmount: true,
   anyCombinationTapped: true,
   anyCombinationRemoved: true,
+  anyOneColorSacrificed: true,
   perCounterRemoved: true,
   perSacrificedManaValue: true,
   eachColorAmong: true,

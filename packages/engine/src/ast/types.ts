@@ -1942,6 +1942,11 @@ export interface ObjectFilter {
    */
   readonly blockingAttached?: true;
   /**
+   * "Target creature it's blocking" (Serene Master; CR 509.1g, 115.1): only attacking creatures that the source of the ability is declared as blocking and that are still in combat.
+   * Read where `blockingAttached` is read, and refused where it is refused; with the source not blocking, nothing matches.
+   */
+  readonly blockedBySource?: true;
+  /**
    * Only unblocked attackers (CR 509.1h): a creature declared as an attacker that is still in combat and no creature blocked, once the blockers are declared (the declare blockers step
    * and later; before it no attacker is unblocked). Read where `attacking` is read, and refused where it is refused. UNVERIFIED rule number: the CR text is not in the repository.
    * The engine writes it for the return cost of Ninjutsu.
@@ -6576,6 +6581,16 @@ export type Effect =
       readonly effect: Effect;
     }
   /**
+   * "Whenever you gain life this turn, each opponent loses that much life." (CR 603.7, 603.7b, 603.7c, 119.9, 514.2, Vizkopa Guildmage): a delayed triggered ability of the
+   * controller of the spell or ability, created as it resolves (a gain before that is not seen), that triggers once for each life gain event of that controller until the end of the
+   * turn, and ends with the turn (CR 514.2). Several such abilities each trigger. Its source is the source of the spell or ability that made it, which may be gone. `effect` runs
+   * each time, with the controller as "you" and the life gained as `triggerDamage`; it names no target and reads nothing of the spell.
+   */
+  | {
+      readonly kind: 'delayedLifeGainTurn';
+      readonly effect: Effect;
+    }
+  /**
    * "Whenever a nontoken creature an opponent controls enters this turn, create a token that's a copy of that creature." (CR 603.7, 603.7c, 603.6a, 514.2, Theoretical Duplication): a
    * delayed triggered ability of the controller of the spell or ability, created as it resolves (a creature that enters before, while the spell is still on the stack, does not trigger it),
    * that triggers each time a permanent `filter` names (read as it is on the battlefield, relative to the controller of the ability: "an opponent controls" is any player but them)
@@ -7657,6 +7672,17 @@ export type Effect =
       readonly player: PlayerSelector;
       readonly object: ObjectRef;
       readonly stat: 'power' | 'toughness';
+    }
+  /**
+   * "Exchange its power and the power of target creature it's blocking until end of combat." (Serene Master; CR 701.12a, 701.12g, 613.4b): as this resolves, each of the two creatures
+   * gets the other's power, as it is then (modifiers included), set in layer 7b for `duration`, so later and other modifiers apply on top. Nothing happens unless both are creatures on
+   * the battlefield. `first` and `second` name one permanent each.
+   */
+  | {
+      readonly kind: 'exchangePower';
+      readonly first: ObjectRef;
+      readonly second: ObjectRef;
+      readonly duration: 'thisCombat' | 'untilEndOfTurn';
     }
   /**
    * CR 701.26a (Tap). `objects` may (D-139) be a `choose` selector, "you may tap X untapped Myr you control" (`anyNumber`, the
@@ -9424,6 +9450,24 @@ export type Effect =
    */
   | { readonly kind: 'eachPlayerGainsChosenFromRight'; readonly filter: ObjectFilter }
   /**
+   * "Starting with you and proceeding in the chosen direction, each player chooses a creature controlled by the next player in that direction. Each player gains control of the creature
+   * they chose." (Order of Succession; CR 101.4, 608.2d, 613.1b, 800.4): each player in the game, from the controller of the effect going `direction` around the table (`left`: the
+   * next seat; `right`: the one before), chooses one permanent `filter` matches that the next player that way controls (a `choosePermanent` decision of their own, knowing the choices
+   * before); then all gain control of what they chose at once (layer 2 effects with no duration). Nothing is asked of a player whose neighbour has none; nothing is targeted.
+   */
+  | {
+      readonly kind: 'eachPlayerChoosesFromNext';
+      readonly filter: ObjectFilter;
+      readonly direction: 'left' | 'right';
+    }
+  /**
+   * "Look at the top five cards of your library. As many times as you choose, you may pay 1 life, put those cards on the bottom of your library in any order, then look at the top five
+   * cards of your library. Then shuffle and put the last cards you looked at this way on top in any order." (Lim-Dûl's Vault; CR 119.4, 701.24, 401.4): an `arrangeCards` decision of
+   * purpose `redraw` over the top `count` cards: all of them `top` keeps them (the rest of the library is shuffled and they go on top in that order), all of them `other` pays `life`
+   * life, puts them on the bottom in that order and looks again. With too little life (CR 119.4) only keeping is offered.
+   */
+  | { readonly kind: 'lookPayLifeRedraw'; readonly count: number; readonly life: number }
+  /**
    * "Each player shuffles all permanents they own into their library, then reveals that many cards from the top of their library. Each player puts all artifact, creature, and land cards revealed
    * this way onto the battlefield, then does the same for enchantment cards, then puts all cards revealed this way that weren't put onto the battlefield on the bottom of their library." (Warp
    * World; CR 701.24, 701.20a, 110.2a, 303.4f, 401.4, 101.4, 608.2c): each player `players` names puts every permanent they own (tokens and commanders included) into their library, the
@@ -10151,6 +10195,12 @@ export type Effect =
     };
 
 export type ManaProduction =
+  /**
+   * "{T}, Sacrifice X Goats: Add X mana of any one color." (Springjack Pasture; CR 107.3, 118.3, 601.2b, 605.1a, 605.3b, 701.21a): X is the number of permanents the activation sacrifices
+   * (`Action.sacrificedMany`, the player names them, from none), and all X mana are of the one color the activation names. Only with the one cost that sacrifices a kind of permanent
+   * `countX` (`validateCard`). The planner never pays with it: it is activated by hand. "You gain X life" reads X as `sacrificedAsCost` in `also`.
+   */
+  | { readonly kind: 'anyOneColorSacrificed' }
   /**
    * "{T}: Each player reveals the top card of their library. For each nonland card revealed this way, add {G} and you gain 1 life. Then each player draws a card." (Selvala, Explorer
    * Returned; issue 128; CR 605.1a, 605.3b, 701.20a): a mana ability that makes its mana only through its effects (`ManaAbility.also`, run at once, in order, as a short resolution
@@ -13054,6 +13104,11 @@ export type Condition =
    */
   | { readonly kind: 'defendingPlayerHasMore'; readonly stat: PlayerStat }
   /**
+   * "As long as defending player controls the most creatures or is tied for the most" (Hooded Horror; CR 508.5, 509.1b, 611.3a): no player in the game controls more creatures than the
+   * player the permanent with this static ability is attacking. False while it attacks nobody. Read as the blockers are declared, so blocks already declared stay (CR 509.1b).
+   */
+  | { readonly kind: 'defendingPlayerControlsMostCreatures' }
+  /**
    * "Draw a card if you control that creature. If you don't control it, its controller loses 1 life." (Auntie Ool, Cursewretch; CR 603.10a, 608.2h, 109.4): the controller of this
    * ability controls the permanent whose event caused the trigger, read as it is or as it last was once it has left (the controller it had then). `not` of it is "if you don't
    * control it". Read in a conditional effect, or as the intervening "if", of a trigger about a permanent (`entersBattlefield`, `dies`, `countersAdded` and the like); false where
@@ -14036,6 +14091,11 @@ export type Condition =
    * triggered ability with `alsoFunctionsInCommandZone`.
    */
   | { readonly kind: 'thisInCommandOrBattlefield' }
+  /**
+   * "If ~ is in the command zone" (CR 113.6b, 603.4, 400.7): the source of the ability is, right now, an object of the command zone. Only in the intervening "if" of a
+   * triggered ability with `functionsIn: 'command'`.
+   */
+  | { readonly kind: 'thisInCommandZone' }
   /**
    * "If this card is suspended" (CR 702.62b, 603.4): the card the condition belongs to is in exile, has a Suspend ability and has a time counter on it. Read from the object itself
    * (once the card leaves exile it is a new object, CR 400.7), as the event happens and again as the ability resolves. Only for an ability that works from exile (`functionsIn: 'exile'`).
@@ -17348,8 +17408,10 @@ export type Ability =
        * is still in the graveyard as the same object, CR 400.7); the controller of the ability is the owner of the card.
        * `exile` ("Whenever a card is put into an opponent's graveyard from anywhere, if this card is suspended, you may remove a time counter from this card", CR 113.6b, 702.62b): the
        * ability triggers while its card is in exile (checked by the intervening `thisSuspended`), where "this" is that card and the controller of the ability is its owner (CR 108.4).
+       * `command` ("At the beginning of your upkeep, if ~ is in the command zone, you gain 2 life", CR 113.6b, 903.8): the ability triggers only while its card is in the command zone
+       * (intervening `thisInCommandZone`), never on the battlefield; "you" is the owner of the card.
        */
-      readonly functionsIn?: 'graveyard' | 'exile';
+      readonly functionsIn?: 'graveyard' | 'exile' | 'command';
       /**
        * Eminence (CR 113.6b, 903.3): the ability also works while its card is in the command zone, besides the battlefield ("if ~ is in the command zone or on the battlefield", its
        * intervening "if", `thisInCommandOrBattlefield`); "you" is the owner of the card there. Its trigger is about other things, never `this` or `attached`. Not with `functionsIn`.
