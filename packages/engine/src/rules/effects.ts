@@ -911,6 +911,9 @@ export function runInstruction(
         needs: {
           kind: 'confirmOptional',
           seat: instruction.seat,
+          ...(instruction.effect.kind === 'repeatProcess'
+            ? { purpose: 'repeatProcess' as const }
+            : {}),
           source: res.object,
           sourceName: info?.name ?? '',
           sourceOracleText: info?.oracleText ?? '',
@@ -3011,6 +3014,12 @@ function runEffect(
         }),
       );
     }
+
+    case 'repeatProcess':
+      // CR 608.2c: the whole process again.
+      return res.repeatEffect === undefined
+        ? done(state)
+        : done(state, [], [{ kind: 'effect', effect: res.repeatEffect }]);
 
     case 'repeatable':
       // CR 608.2c: the process runs; an `unlessPays` with `repeat` inside it asks to run it again.

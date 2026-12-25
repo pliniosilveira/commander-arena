@@ -7570,6 +7570,11 @@ export type Effect =
    */
   | { readonly kind: 'repeatable'; readonly effect: Effect }
   /**
+   * "That opponent may repeat this process as many times as they choose" (Trade Secrets; CR 608.2c, 608.2d): runs the enclosing `repeatable` again. Only as the effect of a `playersMay`
+   * inside a `repeatable`: the player asked decides, each time the process has run, and the question carries the purpose `repeatProcess`.
+   */
+  | { readonly kind: 'repeatProcess' }
+  /**
    * `upTo` (D-217, CR 121.1, 608.2d): "may draw up to two cards": the player the selector names (one player) chooses how many, from none to `count`, as the
    * instruction comes up (a `chooseX` decision of purpose `drawUpTo`, asked of that player, not of the controller of the effect).
    */

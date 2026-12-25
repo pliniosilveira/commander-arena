@@ -99,7 +99,15 @@ const GOMAZOA = parsed(
   { manaCost: '{2}{U}', power: '0', toughness: '7' },
 );
 
+const SECRETS = parsed(
+  'SYNTHETIC Parsed Secrets',
+  'Sorcery',
+  'Target opponent draws two cards, then you draw up to four cards. That opponent may repeat this process as many times as they choose.',
+  { manaCost: '{U}' },
+);
+
 const DEFINED = [
+  SECRETS,
   GOMAZOA,
   STROKE,
   BURST,
@@ -512,5 +520,32 @@ describe('Gomazoa', () => {
     g.passAll();
     g.expect.librarySize(0, 6);
     g.expect.zone(BEAR.name, 'battlefield', { seat: 1, count: 1 });
+  });
+});
+
+describe('Trade Secrets', () => {
+  test('the targeted opponent decides whether the draws happen again', () => {
+    const g = game(3)
+      .seat(0)
+      .hand(SECRETS.name)
+      .battlefield('Island')
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(SECRETS.name, { pay: true, targets: [{ player: 2 }] });
+    g.passAll();
+    g.act(0).chooseX(1);
+    g.passAll();
+    g.expect.handSize(2, 2);
+    g.expect.handSize(0, 1);
+    g.expect.pending('confirmOptional', 2);
+    g.act(2).accept();
+    g.passAll();
+    g.act(0).chooseX(0);
+    g.passAll();
+    g.expect.handSize(2, 4);
+    g.act(2).decline();
+    g.passAll();
+    g.expect.handSize(2, 4);
+    g.expect.handSize(0, 1);
   });
 });

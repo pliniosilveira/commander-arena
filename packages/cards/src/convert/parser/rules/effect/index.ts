@@ -485,6 +485,7 @@ import { RECURSION_EFFECT_RULES } from './recursion';
 import { REDISTRIBUTE_LIFE_EFFECT_RULES } from './redistribute-life';
 import { REGENERATE_RULES } from './regenerate';
 import { REMOVE_ALL_OF_THEM_EFFECT_RULES } from './remove-all-of-them';
+import { EFFECT_DRAWS_REPEATED_BY_OPPONENT } from './repeat-by-opponent';
 import { REPEAT_UNLESS_EFFECT_RULES } from './repeat-unless';
 import { RESTRICT_RULES } from './restrict';
 import { RETARGET_SPELL_OR_ABILITY_EFFECT_RULES } from './retarget-spell-or-ability';
@@ -3030,6 +3031,8 @@ export const EFFECT_RULES = [
   ...RETURN_AS_AURA_EARLY_EFFECT_RULES,
   // Desecrate Reality (Eldrazi Unbound deck, group B): "return a permanent card with an odd mana value from your graveyard to the battlefield", a rule of its own that `effect.return` reads no part of.
   ...UNBOUND_B_EFFECT_RULES,
+  // Before the plain draws, whose words are a prefix of these.
+  EFFECT_DRAWS_REPEATED_BY_OPPONENT,
   // Before the plain return, whose words are a prefix of these.
   EFFECT_RETURN_OR_TOP_IF_WON,
   EFFECT_RETURN,

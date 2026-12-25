@@ -1187,7 +1187,9 @@ export interface ConfirmOptionalDecision extends DecisionBase {
     | 'anyOpponentMay'
     // CR 103.6: "If this card is in your opening hand, you may begin the game with it on the battlefield": `source` is the card in `seat`'s hand; accepting puts it onto the battlefield.
     | 'openingHand'
-    | 'searchPut';
+    | 'searchPut'
+    // Trade Secrets (CR 608.2c, 608.2d): "that opponent may repeat this process": `seat` decides whether the whole process runs again.
+    | 'repeatProcess';
   /** For purpose `'conspire'` (CR 702.78a): the untapped creatures the caster controls that each share a color with the spell, any two of which may be tapped for the conspire cost. */
   readonly tapCandidates?: readonly ObjectId[];
   /**

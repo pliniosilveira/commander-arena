@@ -175,6 +175,38 @@ export const RETURN_OR_TOP_IF_WON: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * `drawsRepeatedByOpponent` (Trade Secrets, CR 608.2c): the engine's `repeatable` of the opponent's two cards, the caster's up to four and the opponent's `playersMay` to
+ * `repeatProcess`. The target is the one opponent.
+ */
+export const DRAWS_REPEATED_BY_OPPONENT: Lowering<IrClause, Effects> = {
+  head: 'drawsRepeatedByOpponent',
+  id: 'lower.draws-repeated-by-opponent',
+  needs: ['effect:repeatable', 'effect:repeatProcess', 'effect:playersMay', 'effect:draw'],
+  lower: (clause, ctx) => {
+    if (ctx.targets.length > 0) return failure(clause);
+    ctx.targets.push({ id: 't1', what: { kind: 'player', filter: 'opponent' } });
+    const opponent = { kind: 'target', id: 't1' } as const;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'repeatable',
+          effect: {
+            kind: 'sequence',
+            effects: [
+              { kind: 'draw', player: opponent, count: 2 },
+              { kind: 'draw', player: { kind: 'you' }, count: 4, upTo: true },
+              { kind: 'playersMay', players: opponent, effect: { kind: 'repeatProcess' } },
+            ],
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * `flipCoinUntilLose`: "flip a coin until you lose a flip" (CR 705.2): the flip of `flipCoin`, done again while the controller wins it. The engine's `repeatWhile` of the flip.
  */
 export const FLIP_COIN_UNTIL_LOSE: Lowering<IrClause, Effects> = {
@@ -325,6 +357,7 @@ export const ARDEN_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   RETURN_ROW_GROUP,
   EACH_PLAYER_ROLLS_BAR_HIGHEST,
   CLASH,
+  DRAWS_REPEATED_BY_OPPONENT,
   NEXT_MAIN_COLORLESS_BY_VALUE,
   CLASH_CREATURES_HELD,
   RETURN_OR_TOP_IF_WON,

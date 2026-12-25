@@ -11673,6 +11673,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 118.12a, 608.2c (Crooked Scales): the process that an `unlessPays` with `repeat` runs again.
       checkEffect(e.effect, `${path}.effect`, { ...scope, repeatable: true }, out);
       break;
+    case 'repeatProcess':
+      if (scope.repeatable !== true)
+        issue(out, path, 'repeatProcess is only inside a repeatable process');
+      break;
     case 'unlessPays':
       // CR 118.12a: "[do something] unless [a player] pays [cost]".
       if (e.repeat !== undefined && (e.repeat !== true || scope.repeatable !== true)) {
