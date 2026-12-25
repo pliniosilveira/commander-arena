@@ -1121,6 +1121,20 @@ export function lowerKeyword(
       rule: 'keyword.partner-with',
     };
   }
+  // CR 702.72a: "Champion an Elf": the keyword with the object it champions; the engine builds its two linked abilities.
+  if (ability.name === 'champion') {
+    const names = ability.params.flatMap((p) => (p.kind === 'name' ? [p.name] : []));
+    if (names.length === 0 || names.length !== ability.params.length) return failure(ability);
+    const blocked = gate(ability, ['ability:keyword', 'keyword:champion']);
+    if (blocked !== null) return blocked;
+    const filter: ObjectFilter =
+      names[0] === 'creature' ? { types: ['creature'] } : { subtypes: names };
+    return {
+      ok: true,
+      value: [{ kind: 'keyword', keyword: { kind: 'champion', filter } }],
+      rule: 'keyword.champion',
+    };
+  }
   // CR 702.124i: "Partner—Character select": a deck-construction line with no effect in a game.
   if (ability.name === 'partnerCharacterSelect') {
     if (ability.params.length !== 0) return failure(ability);
@@ -2847,6 +2861,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:canBeCommander',
   'keyword:startYourEngines',
   'keyword:hideaway',
+  'keyword:champion',
   'keyword:vanishing',
   'keyword:escalate',
   'keyword:entwine',

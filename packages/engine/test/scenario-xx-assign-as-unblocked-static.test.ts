@@ -120,8 +120,11 @@ describe('the permission of a group while the source attacks (CR 506.4, 611.3a)'
     const bad = creature('SYNTHETIC Bad Herd', [
       {
         ...herdAbility,
-        condition: { kind: 'thisMatches', filter: { attacking: true, power: { min: 1 } } },
-      } as Ability,
+        condition: {
+          kind: 'thisMatches',
+          filter: { attacking: true, power: { cmp: 'atLeast', value: 1 } },
+        },
+      },
     ]);
     expect(validateCard(bad).length).toBeGreaterThan(0);
   });

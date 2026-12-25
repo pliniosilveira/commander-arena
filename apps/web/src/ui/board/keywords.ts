@@ -98,6 +98,11 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   extort: ['Ext', 'Extort'],
   // Exploit (CR 702.110a).
   exploit: ['Exp', 'Exploit (When this creature enters, you may sacrifice a creature.)'],
+  // Champion (CR 702.72a).
+  champion: [
+    'Chm',
+    'Champion (When this creature enters, sacrifice it unless you exile another of the kind it names; it returns when this creature leaves.)',
+  ],
   // Ravenous (CR 702.156a).
   ravenous: [
     'Rav',

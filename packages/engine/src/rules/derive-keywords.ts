@@ -1322,6 +1322,52 @@ const JOB_SELECT_ABILITY: Ability = {
 };
 
 /**
+ * CR 702.72a, 702.72b, 607.2k (Champion): the two linked abilities. "Sacrifice it unless you exile another [object] you control": the exile is a choice the player may decline
+ * (`moveToZone` with `linked` remembers the card on the permanent), and the permanent is sacrificed when nothing went to exile. A permanent that has left the battlefield
+ * remembers nothing and is not sacrificed. The second returns what it remembers, read from the last-known information of the permanent that left (CR 603.10a), under its
+ * owner's control.
+ */
+function championAbilities(filter: ObjectFilter): Ability[] {
+  return [
+    {
+      kind: 'triggered',
+      trigger: { kind: 'entersBattlefield', what: { kind: 'this' } },
+      effect: {
+        kind: 'sequence',
+        effects: [
+          {
+            kind: 'moveToZone',
+            objects: {
+              kind: 'choose',
+              filter: { ...filter, zone: 'battlefield', controller: 'you', other: true },
+              optional: true,
+            },
+            to: 'exile',
+            linked: true,
+          },
+          {
+            kind: 'conditional',
+            // "Unless you exile": nothing was exiled by the choice before (CR 608.2c).
+            condition: { kind: 'not', term: { kind: 'didPrevious' } },
+            effect: { kind: 'sacrifice', objects: { kind: 'this' } },
+          },
+        ],
+      },
+    },
+    {
+      kind: 'triggered',
+      trigger: { kind: 'leavesBattlefield', what: { kind: 'this' } },
+      effect: {
+        kind: 'moveToZone',
+        objects: { kind: 'linkedExile' },
+        to: 'battlefield',
+        controller: 'owner',
+      },
+    },
+  ];
+}
+
+/**
  * CR 702.110a (Exploit; the rules text was not available to check the number): "When this creature enters, you may sacrifice a creature." The creature may sacrifice itself; what is
  * sacrificed is exploited by this creature (CR 702.110b), which its "When this creature exploits a creature" abilities read.
  */
@@ -1541,6 +1587,8 @@ export function expansionOf(ability: Ability): Ability[] {
       return [FOR_MIRRODIN_ABILITY];
     case 'exploit':
       return [EXPLOIT_ABILITY];
+    case 'champion':
+      return championAbilities(ability.keyword.filter);
     case 'ravenous':
       return [RAVENOUS_ABILITY];
     case 'hideaway':

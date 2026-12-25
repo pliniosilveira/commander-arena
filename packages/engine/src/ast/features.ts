@@ -1653,6 +1653,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'livingWeapon',
     // CR 702.110: Exploit.
     'exploit',
+    // CR 702.72: Champion.
+    'champion',
     // CR 702.156: Ravenous.
     'ravenous',
     // D-206: Job select (CR 702.182).
@@ -6863,6 +6865,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   gift: true,
   livingWeapon: true,
   exploit: true,
+  champion: true,
   ravenous: true,
   jobSelect: true,
   forMirrodin: true,

@@ -7,6 +7,7 @@ import { ALT_COST_KEYWORD_RULES } from './alt-costs';
 import { ATTACHMENT_KEYWORD_RULES } from './attachments';
 import { BUSHIDO_X_KEYWORD_RULES } from './bushido-x';
 import { CASTING_KEYWORD_RULES } from './casting';
+import { CHAMPION_KEYWORD_RULES } from './champion';
 import { COMMANDER_KEYWORD_RULES } from './commander';
 import { COMPANION_KEYWORD_RULES } from './companion';
 import { COPY_KEYWORD_RULES } from './copies';
@@ -515,6 +516,7 @@ export const KEYWORD_RULES = [
   // Creative Energy deck, group F (issue 114): "Unearth—Pay eight {E}.", "Reconfigure—Pay {2} or {E}{E}{E}."
   ...CREATIVE_ENERGY_F_KEYWORD_RULES,
   ...CASTING_KEYWORD_RULES,
+  ...CHAMPION_KEYWORD_RULES,
   ...ALT_COST_KEYWORD_RULES,
   // Eldrazi Incursion deck, group F (issue 115): "Emerge {5}{U}{U}".
   ...EMERGE_RULES,
