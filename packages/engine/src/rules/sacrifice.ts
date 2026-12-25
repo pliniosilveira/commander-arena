@@ -99,9 +99,7 @@ export function sacrificeCandidates(
     sacrificed,
     targets,
     triggerSubject,
-  ).filter(
-    (id) => !cantBeSacrificed(state, id),
-  );
+  ).filter((id) => !cantBeSacrificed(state, id));
 }
 
 /**

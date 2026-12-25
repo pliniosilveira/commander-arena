@@ -56,7 +56,27 @@ const CADETS = parsed(
   { manaCost: '{R}', power: '2', toughness: '1' },
 );
 
-const DEFINED = [CADETS, CRESCENDO, INSURRECT, HUSSAR, BOND, BEAR, RELIC, ARTIFACT_BEAR, AURA, SLAY, WIPE];
+const ADVOCATE = parsed(
+  'SYNTHETIC Parsed Advocate',
+  'Creature — Human Nomad',
+  "{T}: Return two target cards from an opponent's graveyard to their hand. Destroy target attacking creature.",
+  { manaCost: '{W}', power: '1', toughness: '1' },
+);
+
+const DEFINED = [
+  ADVOCATE,
+  CADETS,
+  CRESCENDO,
+  INSURRECT,
+  HUSSAR,
+  BOND,
+  BEAR,
+  RELIC,
+  ARTIFACT_BEAR,
+  AURA,
+  SLAY,
+  WIPE,
+];
 const LIBRARY = ['Island', 'Forest', 'Plains', 'Swamp', 'Mountain'] as const;
 
 /** The names of the cards in a seat's graveyard. */
@@ -102,10 +122,7 @@ describe('Court Hussar', () => {
 
 describe("Martyr's Bond", () => {
   const kill = (seats: number, spell: string, target: string) => {
-    let b = game(seats)
-      .seat(0)
-      .hand(spell)
-      .battlefield(BOND.name, BEAR.name, 'Swamp');
+    let b = game(seats).seat(0).hand(spell).battlefield(BOND.name, BEAR.name, 'Swamp');
     for (let s = 1; s < seats; s += 1) {
       b = b.seat(s as 0).battlefield(BEAR.name, RELIC.name, AURA.name, 'Forest');
     }
@@ -242,5 +259,32 @@ describe('Goblin Cadets', () => {
     g.expect.zone(CADETS.name, 'battlefield', { seat: 2 });
     g.expect.combat({ attackers: [] });
     g.expect.life(1, 40);
+  });
+});
+
+describe('Spurnmage Advocate', () => {
+  const game3 = (graves: readonly string[][]) => {
+    let b = game(3).seat(0).battlefield(ADVOCATE.name).seat(1).battlefield(BEAR.name);
+    for (const [i, cards] of graves.entries()) b = b.seat((i + 1) as 1).graveyard(...cards);
+    const g = b.at('precombatMain', { active: 1 }).build();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(1).attack(BEAR.name, { player: 0 });
+    g.act(1).pass();
+    g.act(2).pass();
+    return g;
+  };
+
+  test('two cards of one opponent go back to their hand and the attacker is destroyed', () => {
+    const g = game3([[RELIC.name, AURA.name], []]);
+    g.act(0).activate(ADVOCATE.name, { targets: [RELIC.name, AURA.name, BEAR.name] });
+    g.passAll();
+    g.expect.zone(RELIC.name, 'hand', { seat: 1 });
+    g.expect.zone(AURA.name, 'hand', { seat: 1 });
+    expect(inGraveyard(g, 1)).toEqual([BEAR.name]);
+  });
+
+  test('cards of two different opponents are not a legal pair', () => {
+    const g = game3([[RELIC.name], [AURA.name]]);
+    expect(g.act(0).try.activate(ADVOCATE.name).ok).toBe(false);
   });
 });
