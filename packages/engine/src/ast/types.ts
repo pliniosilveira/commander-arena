@@ -3888,6 +3888,11 @@ export type AlternativeCost =
        */
       readonly cost: readonly Cost[];
       /**
+       * `payMana` only: "rather than pay this spell's mana cost, you may have an opponent gain 3 life" (Invigorate, CR 118.9, 119.7): the life an opponent gains as the cost is paid, a
+       * positive whole number. The caster names the opponent when more than one can gain life; with none that can, the cost cannot be paid.
+       */
+      readonly opponentGainsLife?: number;
+      /**
        * `evoke` and `payMana` (Force of Negation: "If it's not your turn, you may exile a blue card from your hand rather than pay this spell's mana cost", CR 118.9; evoke: CR 702.74a, 601.2b, 601.2h, "Evoke—Exile a red card from your hand"): besides the `cost` (mana, {0} when it has none) the caster exiles one other card
        * from their hand that matches the filter, chosen as the spell is cast (`chooseCards`, purpose `additionalExile`). The cost can be paid only while such a card is in the hand; the
        * card cast is never that card (it is on the stack by then, CR 601.2a).

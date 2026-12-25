@@ -29,7 +29,7 @@ import type { CardFace } from '../cards/definition';
 import type { CardId, ObjectId, SeatId } from '../ids';
 import { manaValue, type PaymentPlan, type PaymentSource } from '../mana';
 import type { ManaColor } from '../mana/types';
-import { definitionOf, getSeat, patchSeat, printedCard } from '../state/ops';
+import { definitionOf, getSeat, opponentsOf, patchSeat, printedCard } from '../state/ops';
 import type {
   CastingContext,
   ChosenTarget,
@@ -94,6 +94,7 @@ import { energyOf } from './pay-unless';
 import { playPermissionAnyColor, playPermissionAnyType } from './play-permission-color';
 import { playPermissionLess } from './play-permission-cost';
 import { lifeTotalIsLocked } from './player-lock';
+import { cannotGainLife } from './player-protection';
 import { removableCounters, removeCountersReductionOf } from './remove-counters-reduction';
 import { removalPicks } from './remove-counters-spec';
 import { sacrificeCandidates, tapCandidates } from './sacrifice';
@@ -125,6 +126,8 @@ export interface SpellCost {
   readonly taxLife: number;
   /** Life paid: the kicker's and the additional costs' (CR 119.4). */
   readonly life: number;
+  /** "Have an opponent gain 3 life" as part of the alternative cost (Invigorate, CR 118.9): the life that opponent gains; absent for none. */
+  readonly opponentGainsLife?: number;
   /** Energy counters paid: the alternative cost of `grantEnergyAlternative` (issue 105, CR 107.14, 118.9); 0 for any other cast. */
   readonly energy: number;
   /** The permanent to sacrifice, by filter, or null. */
@@ -1090,6 +1093,15 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
       ? altExileOf(face, alternative)
       : undefined;
   if (evokeExile !== undefined) exileFromHand = evokeExile;
+  // CR 118.9 (Invigorate): the alternative cost has an opponent gain life.
+  const manaAlternative =
+    alternative === 'payMana'
+      ? face?.alternativeCosts?.find((a) => a.kind === 'payMana')
+      : undefined;
+  const opponentGainsLife =
+    manaAlternative !== undefined && 'opponentGainsLife' in manaAlternative
+      ? manaAlternative.opponentGainsLife
+      : undefined;
   // CR 702.34a, 118.9, 601.2h, 701.21a: "Flashback—Sacrifice three creatures" also sacrifices that many permanents the caster controls, chosen after the targets like an additional cost's sacrifice.
   const flashbackSacrifice =
     alternative === 'flashback'
@@ -1137,6 +1149,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     tax,
     taxLife,
     life,
+    ...(opponentGainsLife === undefined ? {} : { opponentGainsLife }),
     energy:
       (alternative === 'energyGrant' ? (grantedEnergyOf(state, seat, spell, zone) ?? 0) : 0) +
       // CR 118.9, 107.14 (Amped Raptor: "by paying an amount of {E} equal to its mana value rather than paying its mana cost"): the energy of a free cast's alternative cost.
@@ -1374,6 +1387,14 @@ function costColorsOf(state: GameState, obj: GameObject): readonly ManaColor[] {
   return found;
 }
 
+/** The opponents of `seat` who can gain life now (CR 119.7): the ones a cost that has an opponent gain life may name. */
+export function opponentsWhoCanGain(state: GameState, seat: SeatId): SeatId[] {
+  return opponentsOf(state, seat).filter(
+    (who) =>
+      !getSeat(state, who).hasLost && !cannotGainLife(state, who) && !lifeTotalIsLocked(state, who),
+  );
+}
+
 /**
  * Whether `seat` can pay `cost` for `spell` (CR 118.3, 601.2h): the life (CR 119.4: at least as much life as is paid; the mana planner
  * then has no life of its own left to spend, `lifeAvailable` in `mana-sources.ts`), the cards to discard, a permanent to sacrifice and the mana.
@@ -1390,6 +1411,10 @@ export function canPaySpellCost(
   // CR 119.4: life can be paid only if the life total is at least the payment; paying all of it is allowed (the player then has 0 life and
   // loses when state-based actions are next checked, CR 704.5a).
   if (cost.life > 0 && (lifeTotalIsLocked(state, seat) || life < cost.life)) return false;
+  // CR 119.7: a cost that has a player gain life can't be paid if that player can't gain life.
+  if (cost.opponentGainsLife !== undefined && opponentsWhoCanGain(state, seat).length === 0) {
+    return false;
+  }
   // CR 107.14, 118.3 (issue 105): energy is paid by removing counters the player has.
   if (cost.energy > (getSeat(state, seat).energy ?? 0)) return false;
   if (cost.discard > discardableFor(state, seat, spell.id, cost.discardFilter).length) return false;
@@ -1513,6 +1538,8 @@ export interface AlternativeCostInfo {
   readonly exileFromHand?: ObjectFilter;
   /** For a blitz cost (CR 702.152a): how many cards of the hand are discarded too. */
   readonly discard?: number;
+  /** For a `payMana` cost that has an opponent gain life (Invigorate): how much. */
+  readonly opponentGainsLife?: number;
 }
 
 /**
@@ -1576,15 +1603,23 @@ export function alternativeCostsOf(state: GameState, obj: GameObject): Alternati
     const blitzHere =
       alt.kind === 'blitz' && zone === 'graveyard' && mayCastBlitzFromGraveyard(face ?? null);
     if (home !== (zone === 'command' ? 'hand' : zone) && !blitzHere) continue;
-    const { symbols, exile, tap, sacrifice, sacrificeCount, exileFromHand, exileFromHandRequired } =
-      spellCost(state, {
-        seat: obj.owner,
-        spell,
-        zone,
-        alternative: alt.kind,
-        kicked: false,
-        excluded: obj.id,
-      });
+    const {
+      symbols,
+      exile,
+      tap,
+      sacrifice,
+      sacrificeCount,
+      exileFromHand,
+      exileFromHandRequired,
+      opponentGainsLife,
+    } = spellCost(state, {
+      seat: obj.owner,
+      spell,
+      zone,
+      alternative: alt.kind,
+      kicked: false,
+      excluded: obj.id,
+    });
     const blitzDiscard =
       alt.kind === 'blitz' ? (alternativeOf(face ?? null, 'blitz')?.discard ?? 0) : 0;
     out.push({
@@ -1593,6 +1628,7 @@ export function alternativeCostsOf(state: GameState, obj: GameObject): Alternati
       ...(exile > 0 ? { exile } : {}),
       ...(tap === null ? {} : { tap }),
       ...(alt.kind === 'payLife' ? { life: alt.life } : {}),
+      ...(opponentGainsLife === undefined ? {} : { opponentGainsLife }),
       ...(blitzDiscard > 0 ? { discard: blitzDiscard } : {}),
       ...(exileFromHandRequired === true && exileFromHand !== null ? { exileFromHand } : {}),
       ...((alt.kind === 'sacrificeFromGraveyard' || alt.kind === 'sacrificePermanents') &&

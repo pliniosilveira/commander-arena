@@ -3109,6 +3109,7 @@ describe('unmatched abilities', () => {
       'static.additional-cost',
       'static.free-cast',
       'static.pay-life-alt-cost',
+      'static.opponent-gains-life-alt-cost',
       'static.exile-hand-alt-cost',
       'static.eminence-cost-reduction',
       'static.each-spell-cost-reduction',

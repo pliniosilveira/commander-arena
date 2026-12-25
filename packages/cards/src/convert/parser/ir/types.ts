@@ -3352,7 +3352,13 @@ export type IrStaticEffect =
    * "If you control a Swamp, you may pay 4 life rather than pay ~'s mana cost." (Snuff Out, CR 118.9, 118.4, 601.2b): an alternative cost of the face that pays no mana and `life` life,
    * when the `condition` (read for the caster as the spell is cast) holds. The subject is `~`.
    */
-  | { readonly kind: 'lifeAlternative'; readonly life: number; readonly condition?: IrCondition }
+  // `opponentGains`: "you may have an opponent gain 3 life rather than pay ~'s mana cost" (Invigorate), `life` is what that opponent gains.
+  | {
+      readonly kind: 'lifeAlternative';
+      readonly life: number;
+      readonly opponentGains?: true;
+      readonly condition?: IrCondition;
+    }
   // Force of Will, Force of Negation (CR 118.9, 118.3, 601.2b): "You may pay 1 life and exile a blue card from your hand rather than pay ~'s mana cost", "If it's not your turn, you may exile a blue card from your hand rather than ...": the color of the card exiled from the hand, the life paid with it and whether the cost is only open on a turn that is not the caster's.
   | {
       readonly kind: 'exileHandAlternative';

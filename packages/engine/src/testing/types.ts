@@ -234,6 +234,7 @@ export interface CastHandle {
     | 'payment'
     | 'behold'
     | 'additionalExile'
+    | 'costOpponent'
     | 'linkedExile'
     | 'harmonize'
     | 'emerge'

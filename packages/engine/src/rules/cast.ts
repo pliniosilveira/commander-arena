@@ -106,6 +106,7 @@ import {
   isNamedAlternative,
   largestSpellX,
   replicateCostFor,
+  opponentsWhoCanGain,
   spellCost,
   spellXCostOf,
   splicedRequest,
@@ -207,6 +208,7 @@ import { becomeUnprepared } from './prepare';
 import { grantPriority } from './priority';
 import { fail, ok, type Result } from './result';
 import { sacrificeCandidates, tapCandidates } from './sacrifice';
+import { gainLife } from './life-gain';
 import { matchesFilter, type SelectContext } from './select';
 import { setPending } from './set-pending';
 import { SNEAK_RETURN_FILTER } from './sneak';
@@ -1642,6 +1644,28 @@ export function answerGiftChoice(state: GameState, accept: boolean): Result {
   return answerGift(state, accept, toCostChoice);
 }
 
+/** The answer to "which opponent gains life?" (CR 118.9, Invigorate): kept on the spell, and the cost is worked out again and paid. */
+export function answerCostOpponent(state: GameState, option: string): Result {
+  const casting = state.casting;
+  const d = state.pending;
+  if (
+    casting?.stage !== 'costOpponent' ||
+    d?.kind !== 'chooseOption' ||
+    d.purpose !== 'chooseOpponent' ||
+    !d.options.includes(option)
+  ) {
+    return fail('No opponent is being chosen');
+  }
+  const stack = getObject(state, casting.object).stack;
+  if (!stack) return fail('The spell is not on the stack');
+  const next = patchObject({ ...state, pending: null }, casting.object, {
+    stack: { ...stack, costOpponent: Number(option.slice('seat:'.length)) },
+  });
+  return toPayment(next, [
+    { kind: 'optionChosen', seat: d.seat, source: d.source, purpose: d.purpose, option },
+  ]);
+}
+
 /**
  * CR 601.2f: determine the total cost and lock it in, then ask for payment (CR 601.2g-h). The total
  * is the mana cost, the flashback cost instead of it (CR 118.9, 702.34a) or nothing (the `free`
@@ -1670,6 +1694,26 @@ function toPayment(state: GameState, events: GameEvent[]): Result {
     // CR 601.2f: the X announced at 601.2b is part of the cost determined here (D-103).
     x: stack?.x ?? 0,
   });
+  // CR 118.9, 601.2h (Invigorate): the caster names the opponent who gains the life when more than one can, before anything is paid.
+  const gainers =
+    cost.opponentGainsLife === undefined ? [] : opponentsWhoCanGain(state, casting.seat);
+  if (gainers.length > 1 && stack?.costOpponent === undefined) {
+    return ok(
+      setPending(
+        { ...state, casting: { ...casting, stage: 'costOpponent' } },
+        {
+          kind: 'chooseOption',
+          seat: casting.seat,
+          source: casting.object,
+          purpose: 'chooseOpponent',
+          options: gainers.map((who) => `seat:${who}`),
+          sourceName: sourceInfo(state, casting.object)?.name ?? '',
+          sourceOracleText: sourceInfo(state, casting.object)?.oracleText ?? '',
+        },
+      ),
+      events,
+    );
+  }
   const symbols = cost.symbols;
   let next: GameState = {
     ...state,
@@ -1721,6 +1765,21 @@ function toPayment(state: GameState, events: GameEvent[]): Result {
     const life = getSeat(next, casting.seat).life;
     next = loseLifeBy(next, casting.seat, cost.life);
     events.push({ kind: 'lifeChanged', seat: casting.seat, from: life, to: life - cost.life });
+  }
+  if (cost.opponentGainsLife !== undefined) {
+    const who = stack?.costOpponent ?? gainers[0];
+    if (who === undefined) return fail('No opponent can gain life to pay for the spell');
+    // Replacement effects on the gain are applied in turn; nothing is asked while a cost is paid (`docs/ROADMAP.md`).
+    const gained = gainLife(
+      next,
+      who,
+      cost.opponentGainsLife,
+      { ask: false, answers: [], used: 0 },
+      casting.object,
+    );
+    if (gained.kind !== 'gained') return fail('The life cannot be gained');
+    next = gained.state;
+    events.push(...gained.events);
   }
   // CR 702.51b, 702.126b, 702.66b: Convoke, Improvise and Delve apply after the total cost is determined.
   return askPayOptions(next, events, payMechanismsOf(next, spell, faceOf(next, spell)));

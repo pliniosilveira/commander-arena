@@ -1058,6 +1058,8 @@ export interface StackData {
    * chosen, which `splitCostExiled` reads. Absent for every other object.
    */
   readonly exiledAsCost?: readonly ObjectId[];
+  /** Invigorate (CR 118.9): the opponent the caster named to gain life as part of the cost. */
+  readonly costOpponent?: SeatId;
   /**
    * For a spell cast for its escape cost (CR 702.138a), or whose additional cost exiled graveyard cards that it links (Redemptor Dreadnought, CR 607.2a): the cards the cost exiled, as they
    * are in exile (new objects, CR 400.7). The permanent the spell becomes has them as its `linkedExile` ("cards exiled with this creature").
@@ -1683,6 +1685,8 @@ export interface CastingContext {
     | 'payment'
     | 'behold'
     | 'additionalExile'
+    // Invigorate (CR 118.9): the opponent who gains life for the alternative cost is being named (`chooseOption`, purpose 'chooseOpponent').
+    | 'costOpponent'
     | 'linkedExile'
     | 'harmonize'
     | 'emerge'

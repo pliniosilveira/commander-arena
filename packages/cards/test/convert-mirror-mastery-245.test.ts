@@ -1,5 +1,5 @@
-// Avatar of Fury, Firespout, Magus of the Vineyard and Vengeful Rebirth (issue 245, Mirror Mastery). The REAL Oracle texts (the golden corpus's golden.jsonl) go through the grammar with no override and are
-// played at a table of three seats. Pins: CR 601.2f, 118.7a, 505.1, 603.2, 608.2b, 608.2c, 601.2h (2016-06-08 rulings of Firespout).
+// Avatar of Fury, Firespout, Invigorate, Magus of the Vineyard and Vengeful Rebirth (issue 245, Mirror Mastery). The REAL Oracle texts (the golden corpus's golden.jsonl) go through the grammar with no override and are
+// played at a table of three seats. Pins: CR 601.2f, 118.7a, 505.1, 603.2, 608.2b, 608.2c, 118.9, 119.7, 601.2h (2016-06-08 rulings of Firespout).
 import { readFileSync } from 'node:fs';
 import type { CardDefinition } from '@commander-arena/engine';
 import { validateCard } from '@commander-arena/engine';
@@ -141,5 +141,48 @@ describe('Firespout', () => {
     const g = run(['Forest', 'Forest', 'Mountain']);
     g.expect.zone('Grizzly Bears', 'graveyard');
     expect(g.object('Serra Angel').damage).toBe(3);
+  });
+});
+
+describe('Invigorate', () => {
+  const game = (lands: readonly string[], seats: 2 | 3 = 3) => {
+    const card = real('Invigorate');
+    let s = scenario({ seats })
+      .define(card)
+      .seat(0)
+      .hand(card.name)
+      .battlefield('Grizzly Bears', ...lands);
+    s = s.seat(1).battlefield('Grizzly Bears');
+    return s.at('precombatMain', { active: 0, turn: 3 }).build();
+  };
+
+  test('with a Forest, a chosen opponent gains 3 life and no mana is paid', () => {
+    const g = game(['Forest']);
+    g.act(0).cast('Invigorate', { targets: ['Grizzly Bears[0]'], alternative: 'payMana' });
+    g.act(0).chooseOption('seat:2');
+    g.act(0).payAuto();
+    g.passAll();
+    g.expect.life(1, 40);
+    g.expect.life(2, 43);
+    expect(g.object('Grizzly Bears[0]').damage).toBe(0);
+    expect(g.state.seats[0]?.manaPool).toEqual([]);
+    expect(g.object('Forest').tapped).toBe(false);
+    g.expect.zone('Invigorate', 'graveyard');
+  });
+
+  test('a single opponent is not asked about', () => {
+    const g = game(['Forest'], 2);
+    g.act(0).cast('Invigorate', {
+      targets: ['Grizzly Bears[0]'],
+      alternative: 'payMana',
+      pay: true,
+    });
+    g.passAll();
+    g.expect.life(1, 43);
+    g.expect.zone('Invigorate', 'graveyard');
+  });
+
+  test('without a Forest the alternative cost is not offered', () => {
+    game(['Mountain']).expect.illegal(0, { cast: 'Invigorate', alternative: 'payMana' });
   });
 });

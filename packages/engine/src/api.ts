@@ -35,6 +35,7 @@ import {
   answerCastBehold,
   answerCastBlight,
   answerCastChooseOpponent,
+  answerCostOpponent,
   answerCastConspire,
   answerCastDiscard,
   answerCastExile,
@@ -778,6 +779,8 @@ function answerChooseOption(
     if (!d.options.includes(option)) return fail('That is not one of the options');
     // CR 601.2c, 109.4 (Magus of the Arena): an activation waiting for the opponent who chooses a target.
     if (state.casting?.targetsSoFar !== undefined) return answerCastChooseOpponent(state, option);
+    // CR 118.9 (Invigorate): a cast waiting for the opponent who gains life for its alternative cost.
+    if (state.casting?.stage === 'costOpponent') return answerCostOpponent(state, option);
     return finishResolutionAnswer(answerResolutionChooseOpponent(state, option));
   }
   if (d.purpose === 'dungeonRoom' || d.purpose === 'dungeon') {

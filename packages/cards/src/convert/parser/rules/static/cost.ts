@@ -1532,6 +1532,57 @@ export const STATIC_PAY_LIFE_ALT_COST = defineRule<IrStatic>({
 });
 
 /**
+ * `static.opponent-gains-life-alt-cost`: "If you control a Forest, rather than pay ~'s mana cost, you may have an opponent gain 3 life." (Invigorate; CR 118.9: an alternative cost, chosen
+ * as the spell is cast, CR 601.2b; CR 119.7: it can't be paid if no opponent can gain life). The condition is what the caster controls, as for `static.pay-life-alt-cost`. Not read: a
+ * life that is not a number of one or more, "an opponent" said another way ("target opponent", "each opponent"), a cost that pays mana too, the words in the other order.
+ */
+export const STATIC_OPPONENT_GAINS_LIFE_ALT_COST = defineRule<IrStatic>({
+  id: 'static.opponent-gains-life-alt-cost',
+  family: 'static',
+  leading: ['if'],
+  cites: ['CR 118.9 (Costs)', 'CR 119.7 (Life)', 'CR 601.2b (Casting Spells)'],
+  examples: [
+    "If you control a Forest, rather than pay ~'s mana cost, you may have an opponent gain 3 life.",
+  ],
+  rejects: [
+    "If you control a Forest, rather than pay ~'s mana cost, you may have an opponent gain 3 life",
+    "If you control a Forest, rather than pay ~'s mana cost, you may have an opponent gain 0 life.",
+    "If you control a Forest, rather than pay ~'s mana cost, you may have an opponent gain X life.",
+    "If you control a Forest, rather than pay ~'s mana cost, you may have target opponent gain 3 life.",
+    "If you control a Forest, rather than pay ~'s mana cost, you may have each opponent gain 3 life.",
+    "If you control a Forest, rather than pay ~'s mana cost, you may have an opponent gain 3 life and draw a card.",
+    "If an opponent controls a Forest, rather than pay ~'s mana cost, you may have an opponent gain 3 life.",
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.opponent-gains-life-alt-cost';
+    const r = sequence(
+      literal('if '),
+      family<IrCondition>('condition', { only: LIFE_ALT_CONDITIONS }),
+      literal(", rather than pay ~'s mana cost, you may have an opponent gain "),
+      satisfy(
+        map(pattern(/(\d+)(?![\p{L}\p{N}])/u), (m) => Number(m[1])),
+        (n) => n >= 1,
+      ),
+      literal(' life'),
+      PERIOD,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, condition, , life] = r.value;
+    const effect = {
+      kind: 'lifeAlternative' as const,
+      life,
+      opponentGains: true as const,
+      condition,
+    };
+    return {
+      ok: true,
+      value: statement(id, selfNoun(id, ctx.text.indexOf('~', pos)), effect, pos, r.pos),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `static.additional-cost-sacrifice-copies`: "As an additional cost to cast ~, you may sacrifice one or more creatures. When you do, copy ~ for each creature sacrificed this
  * way." (Plumb the Forbidden; CR 118.8, 601.2b, 601.2h, 603.12, 707.10: the optional additional cost of sacrificing any number of creatures, and the copies of the spell, one for each
  * creature sacrificed). Two sentences read as one statement: the second is about the first. The face's additional cost and a "When you cast this spell" ability of the spell.
@@ -1889,5 +1940,6 @@ export const COST_STATIC_RULES = [
   STATIC_ADDITIONAL_COST,
   STATIC_FREE_CAST,
   STATIC_PAY_LIFE_ALT_COST,
+  STATIC_OPPONENT_GAINS_LIFE_ALT_COST,
   STATIC_EXILE_HAND_ALT_COST,
 ];

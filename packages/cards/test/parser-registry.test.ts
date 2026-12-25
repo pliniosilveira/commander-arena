@@ -407,6 +407,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.nth-spell-cost-reduction': asIs,
   'static.first-typed-spell-cost-reduction': asIs,
   'static.pay-life-alt-cost': asIs,
+  'static.opponent-gains-life-alt-cost': asIs,
   'static.exile-hand-alt-cost': asIs,
   'static.pay-mana-alt-cost': asIs,
   'static.grant-mana-alt-cost': asIs,

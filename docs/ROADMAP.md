@@ -19,7 +19,7 @@ Every limit under "Deferred engine features" and "Deferred grammar" is refused o
 - **M9 leftovers.** Performance budgets (save, resume and replay were dropped as a player feature, D-165). Precons: the menu lists the snapshots in `apps/web/src/precons/snapshots/`; the Dragons snapshot was committed after `reports/decks.md` was last generated (parser version 38, 70%), so rerun `pnpm corpus:decks` to confirm the deck is fully supported and replace the placeholder blurb in `dragons.json`.
 - **Korvold deck: every slice built.** All 43 supported cards of the analysis (`docs/proposals/korvold-deck-analysis.md`) read: control change, damage redirection, voting and the Ring. Needed from the owner: `decks/korvold.txt`, the cards to swap out, and optionally the golden extraction.
 - **Stack legibility, deferred (D-199).** (a) A *defined* X on the stack ("where X is the number of Dragons you control"): the announced X is shown, a computed one is not, as the web has no `Amount` evaluator; the engine would have to put the value in the view (a public API change and an `ENGINE_VERSION` bump). (b) A short highlight on the permanents a resolution touched (no animation layer; the log names them). (c) Stopping for an opponent's board-wiping or costly activated abilities: only spells stop by default; abilities keep the D-138 stops.
-- **v2, multiplayer** (design for it now, build it after v1; nothing in v1 assumes exactly two players). M10 engine: built for two to six seats (soaks with 3, 4 and 6 seats); left: a player who leaves the game (CR 800.4i, "Unread wordings and small limits"). M11: table layout, opponent focus, threat assessment, performance with 5 AIs.
+- **v2, multiplayer** (after v1; nothing assumes exactly two players). M10 engine: built for two to six seats (soaks with 3, 4 and 6 seats); left: a player who leaves the game (CR 800.4i, "Unread wordings and small limits"). M11: table layout, opponent focus, threat assessment, performance with 5 AIs.
 - **Face-down permanents**: Morph, Megamorph and Disguise are built.
 - **Cockatrice `.cod` import** (low priority): pasted text only.
 - **XMage scenarios** (removed; see the git history): none is ported.
@@ -137,6 +137,7 @@ Unbuilt designs: decision log D-117.
 
 ## Unread wordings and small limits
 
+- **Invigorate**: a life gain paid as a cost asks no replacement order (616.1).
 - **Reinforce X**: not read.
 - **Sacrifice X mana** (Springjack Pasture): no auto-payment or AI; the web can't choose which.
 - **Splice**: only onto Arcane, and only a card whose text is a plain spell effect: spliced text with targets, modes or X, and qualities other than Arcane, are not read (CR 702.47b, 702.47d).

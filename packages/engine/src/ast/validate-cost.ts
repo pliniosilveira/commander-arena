@@ -442,6 +442,18 @@ export function checkAlternativeCosts(
     } else if (life !== undefined) {
       issue(out, `${p}.life`, `only payLife names life (${alt.kind} has none)`);
     }
+    // CR 118.9, 119.7 (Invigorate): only a payMana cost has an opponent gain life, a positive whole number.
+    const gains = (alt as { readonly opponentGainsLife?: unknown }).opponentGainsLife;
+    if (
+      gains !== undefined &&
+      (alt.kind !== 'payMana' || !Number.isSafeInteger(gains) || (gains as number) < 1)
+    ) {
+      issue(
+        out,
+        `${p}.opponentGainsLife`,
+        'only a payMana cost has an opponent gain life, a positive whole number',
+      );
+    }
     // CR 702.138a (D-124): an escape cost exiles at least one other card; no other kind has the field.
     const exile = (alt as { readonly exile?: unknown }).exile;
     if (alt.kind === 'escape') {

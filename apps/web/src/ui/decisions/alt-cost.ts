@@ -27,6 +27,14 @@ export function alternativeLabel(kind: NamedAlternative, card: ObjectView | unde
   }
   // CR 118.9, 118.4 (Snuff Out): "Cast by paying 4 life instead of mana" (`AlternativeCostView.life`).
   if (kind === 'payLife') return payLifeLabel(entry);
+  // CR 118.9 (Invigorate): "you may have an opponent gain 3 life" rather than pay the mana cost.
+  if (entry.opponentGainsLife !== undefined) {
+    const mana = withX(entry.cost, 0).filter((s) => s !== '0');
+    const gain = `an opponent gain ${entry.opponentGainsLife} life`;
+    return mana.length === 0
+      ? `Cast by having ${gain} instead of mana`
+      : `Cast for ${symbolsText(mana)} and have ${gain}`;
+  }
   // CR 702.74a: "Evoke—Exile a red card from your hand": no mana, the exile of a card of the hand.
   if (entry.exileFromHand !== undefined) return evokeExileLabel(entry);
   const label = `${ALTERNATIVE_NAMES[kind]} ${symbolsText(withX(entry.cost, 0))}`;
