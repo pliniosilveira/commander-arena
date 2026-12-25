@@ -773,6 +773,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // An intervening "if" (CR 603.4): the condition follows the trigger, after "if".
   'condition.control-none': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'condition.none-on-battlefield': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
+  'condition.no-creatures-attacked': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'condition.prowl-cost-paid': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'amount.damage-dealt-to-opponents-this-turn': permanent(
     (e) =>

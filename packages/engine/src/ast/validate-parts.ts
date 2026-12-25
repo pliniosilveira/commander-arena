@@ -3975,6 +3975,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'creaturesAttackedThisTurn':
     case 'creaturesDealtCombatDamageThisTurn':
     case 'opponentsAttackedThisTurn':
+    case 'opponentsCombatDamagedThisTurn':
     case 'energyPaidOrLostThisTurn':
     case 'lifeGainedThisTurn':
     case 'controllerLifeLostThisTurn':
@@ -5019,6 +5020,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
     case 'creaturesAttackedThisTurn':
     case 'creaturesDealtCombatDamageThisTurn':
     case 'opponentsAttackedThisTurn':
+    case 'opponentsCombatDamagedThisTurn':
     case 'energyPaidOrLostThisTurn':
       break;
     case 'damageToThisThisTurn':
@@ -10313,6 +10315,23 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.count`, 'chooseObjects count must be positive');
       if (e.exactly !== undefined && e.exactly !== true)
         issue(out, `${path}.exactly`, 'exactly must be true when present');
+      if (
+        e.hostsSource !== undefined &&
+        (e.hostsSource !== true ||
+          (e.filter?.zone !== undefined && e.filter.zone !== 'battlefield') ||
+          e.chooser !== undefined ||
+          e.perVote !== undefined ||
+          e.perChoice !== undefined ||
+          e.perPlayer !== undefined ||
+          e.perOpponent !== undefined ||
+          e.anyNumber !== undefined ||
+          e.damageSource !== undefined)
+      )
+        issue(
+          out,
+          `${path}.hostsSource`,
+          'hostsSource is true, for one choice of the controller among permanents on the battlefield',
+        );
       // CR 608.2d (Kathril, Aspect Warper): the engine makes a choice that has no alternative; a plain "choose exactly this many".
       if (e.automatic !== undefined) {
         if (
@@ -16773,6 +16792,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'cantBlock',
           // Overencumbered (CR 508.1a, 611.2c): "Creatures can't attack this combat."
           'cantAttack',
+          // Brutal Hordechief (CR 509.1c, 611.2c): "Creatures your opponents control block this turn if able."
+          'mustBlock',
         ])
       ) {
         issue(
@@ -17665,6 +17686,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.duration !== undefined && e.duration !== 'combat') {
         issue(out, `${path}.duration`, "controlBlocks duration can only be 'combat'");
       }
+      if (e.defenders !== undefined && (e.defenders !== 'opponents' || e.duration !== undefined)) {
+        issue(out, `${path}.defenders`, "defenders can only be 'opponents', for the whole turn");
+      }
       break;
     case 'pickDieResult':
       // The choice of one of two dice belongs to the engine (`rollDie` with `count` 2); a card writes the roll.
@@ -17740,6 +17764,30 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         }
       }
       break;
+    case 'exileThenControllersRevealUntil': {
+      // CR 701.13, 701.20a (Divergent Transformations): the permanents exiled, and the cards revealed from a library (no zone, controller or owner).
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      checkFilter(e.reveal, `${path}.reveal`, out);
+      if (
+        filterSome(
+          e.reveal,
+          (g) =>
+            g.zone !== undefined ||
+            g.controller !== undefined ||
+            g.owner !== undefined ||
+            g.stackKind !== undefined ||
+            g.other !== undefined ||
+            readsCombatOrSource(g),
+        )
+      ) {
+        issue(
+          out,
+          `${path}.reveal`,
+          'no zone, controller, owner, stackKind, other, or anything read from the game',
+        );
+      }
+      break;
+    }
     case 'shuffleOwnedRevealUntil': {
       // CR 701.24, 701.20a, 110.2a (Collision of Realms): the players, the permanents they own that are shuffled in (`what`, `ifShuffled`: filters of the battlefield, whose owner is the
       // player; no zone, controller or owner of their own) and the cards revealed from a library (no zone, controller or owner either).

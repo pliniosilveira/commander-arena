@@ -319,6 +319,8 @@ import {
   triggerDamagedRecipientOf,
 } from './nouns';
 import { OBSCURA_G2_LOWERINGS } from './obscura-g2';
+import { OPEN_HOSTILITY_A_LOWERINGS } from './open-hostility-a';
+import { OPEN_HOSTILITY_B_LOWERINGS } from './open-hostility-b';
 import { OPPONENT_REVEALS_PUT_LOWERINGS } from './opponent-reveals-put';
 import { OWNER_SHUFFLE_EXILE_LOWERINGS } from './owner-shuffle-exile';
 import {
@@ -5187,6 +5189,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...RECRUIT_LOWERINGS,
   ...CATS_DOGS_G5_LOWERINGS,
   ...UPGRADES_SORCERIES_LOWERINGS,
+  ...OPEN_HOSTILITY_B_LOWERINGS,
   revealEachTokenLowering(lowerCreateToken),
   payIfAttachedLowering(lowerCreateToken),
   revealCopyCreaturesLowering(lowerCreateToken),
@@ -5293,6 +5296,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...COUNTER_INTELLIGENCE_G2_LOWERINGS,
   ...COUNTER_INTELLIGENCE_G3_LOWERINGS,
   ...BERSERKER_LOWERINGS,
+  ...OPEN_HOSTILITY_A_LOWERINGS,
   ...DIFFERENT_POWERS_LOWERINGS,
   ...VEHICLE_ANIMATE_LOWERINGS,
   ...QUANDRIX_LOWERINGS,

@@ -812,6 +812,11 @@ export type Amount =
    */
   | { readonly kind: 'opponentsAttackedThisTurn' }
   /**
+   * "The number of opponents that were dealt combat damage this turn" (Tymna the Weaver; CR 510.2, 120.2a): the different opponents of the controller dealt combat damage this turn by any
+   * source (`TurnLog.combatDamaged`); one who has since left the game still counts (ruling of 2020-11-10). Read as the amount is evaluated. Not for a static ability's power or toughness.
+   */
+  | { readonly kind: 'opponentsCombatDamagedThisTurn' }
+  /**
    * "For each {E} you've paid or lost this turn" (Blaster Hulk, Izzet Generatorium; CR 107.14, 601.2f): the energy counters the controller of the spell or ability (the caster, for a
    * cost reduction) paid or otherwise lost this turn, on any player's turn (`TurnLog.energyPaidOrLost`): a cost paid with {E}, a "you may pay {E}" and counters an effect removes all
    * count. Read as the amount is evaluated (a cost reduction reads it as the cost is determined, so no energy paid while casting the spell counts). Not for a static ability's power or
@@ -4420,6 +4425,11 @@ export type Effect =
       readonly count: number;
       /** "Put two +1/+1 counters on a creature you control" (D-653): the controller must choose `count` permanents (or all there are when fewer), not up to that many. */
       readonly exactly?: true;
+      /**
+       * "Attach this Aura to a creature you control" (Breath of Fury, CR 701.3, 701.3b, 608.2d): only the permanents the permanent with the ability could be attached to are offered (its
+       * enchant ability and protection allow it), since one it could not be attached to does not move. Valid only for permanents on the battlefield, one choice by the controller.
+       */
+      readonly hostsSource?: true;
       /**
        * "Put a flying counter on any creature you control" once for each of several keywords (Kathril, Aspect Warper; CR 608.2d): when the player has no more candidates than the `count`
        * they must choose, there is no choice to make, so the engine chooses them without a question (and says so, a `permanentsChosen` event with `automatic`). Only with `exactly`, and
@@ -8668,7 +8678,9 @@ export type Effect =
         | 'canAttackAsThoughNoDefender'
         | 'assignsDamageByToughness'
         | 'cantBlock'
-        | 'cantAttack';
+        | 'cantAttack'
+        /** "Creatures your opponents control block this turn if able" (Brutal Hordechief, CR 509.1c): a creature that matches later is required too. */
+        | 'mustBlock';
       /** `thisCombat` (Overencumbered, "creatures can't attack this combat", CR 508.1a, 511.3): the rule change ends as the end of combat step ends. */
       readonly duration: 'untilEndOfTurn' | 'thisCombat';
     }
@@ -9111,6 +9123,12 @@ export type Effect =
        * (the chosen player is kept in the combat state, so an additional combat starts without it); absent, it lasts the turn.
        */
       readonly duration?: 'combat';
+      /**
+       * "Creatures your opponents control block this turn if able, and you choose how those creatures block." (Brutal Hordechief, CR 509.1a): only the blocks of the defending players who
+       * are opponents of the controller are theirs; the controller still declares their own. Each opponent's latest such effect decides, so a second player's effect leaves the first
+       * one's choice for that second player's own creatures. Not with `duration` `combat`.
+       */
+      readonly defenders?: 'opponents';
     }
   /**
    * "Each player rolls a d20. If one or more opponents had the highest result, this creature can't attack those players or planeswalkers they control this combat." (CR 706.1, 706.2,
@@ -9370,6 +9388,18 @@ export type Effect =
       readonly players: PlayerSelector;
       readonly what: ObjectFilter;
       readonly ifShuffled: ObjectFilter;
+      readonly reveal: ObjectFilter;
+    }
+  /**
+   * "Exile two target creatures. For each of those creatures, its controller reveals cards from the top of their library until they reveal a creature card, puts that card onto the
+   * battlefield, then shuffles the rest into their library." (Divergent Transformations; CR 701.13, 701.20a, 701.24, 101.4, 608.2b, 608.2c): every permanent `objects` names (the
+   * legal targets) is exiled together, its controller remembered as it was. Then, in turn order from the active player, each of those controllers does, once for each of their
+   * permanents exiled: reveals from the top of their library until one card `reveal` matches (a filter for cards in a library: no zone, controller or owner), puts it onto the
+   * battlefield under their control, and shuffles; with none, the whole library was revealed and is shuffled. See rules/exile-reveal-until.ts.
+   */
+  | {
+      readonly kind: 'exileThenControllersRevealUntil';
+      readonly objects: ObjectSelector;
       readonly reveal: ObjectFilter;
     }
   /**

@@ -478,6 +478,40 @@ export const CONDITION_NONE_ON_BATTLEFIELD = defineRule<IrCondition>({
   },
 });
 
+/**
+ * `condition.no-creatures-attacked`: "no creatures attacked this turn" (Charging Cinderhorn; CR 508.1, 508.4, 603.4): no creature of any player was declared as an attacker this turn, the
+ * engine's `amountIs` of `creaturesAttackedThisTurn`. A creature put onto the battlefield attacking never attacked. Not read: "you attacked", a controller, "this combat".
+ */
+export const CONDITION_NO_CREATURES_ATTACKED = defineRule<IrCondition>({
+  id: 'condition.no-creatures-attacked',
+  family: 'condition',
+  leading: ['no'],
+  cites: ['CR 508.1 (Declare Attackers Step)', 'CR 603.4 (Handling Triggered Abilities)'],
+  examples: ['no creatures attacked this turn'],
+  rejects: [
+    'no creature attacked this turn',
+    'no creatures attacked you this turn',
+    'no creatures you control attacked this turn',
+    'no creatures attacked this combat',
+    'no creatures attacked this turn and',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/no creatures attacked this turn(?![\p{L}\p{N}]| and)/iu)(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const id = 'condition.no-creatures-attacked';
+    return {
+      ok: true,
+      value: condition(id, span, {
+        kind: 'amountIs',
+        amount: { kind: 'creaturesAttackedThisTurn', span },
+        compare: { cmp: 'atMost', value: 0 },
+      }),
+      pos: r.pos,
+    };
+  },
+});
+
 const LAND_TYPE = map(
   pattern(new RegExp(`(${Object.keys(BASIC_LAND_TYPES).join('|')})(?![\\p{L}\\p{N}])`, 'u')),
   (m) => m[1] ?? '',
@@ -820,6 +854,7 @@ export const CONDITION_RULES = [
   CONDITION_CONTROL_AT_MOST,
   CONDITION_CONTROL_NONE,
   CONDITION_NONE_ON_BATTLEFIELD,
+  CONDITION_NO_CREATURES_ATTACKED,
   CONDITION_CONTROL_LAND_TYPE,
   CONDITION_OPPONENT_POISON_AT_LEAST,
   CONDITION_CREATURE_DIED_THIS_TURN,

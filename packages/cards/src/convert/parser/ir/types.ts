@@ -932,6 +932,8 @@ export type IrAmount =
   | { readonly kind: 'creaturesDealtCombatDamageThisTurn'; readonly span: Span }
   // "the number of opponents you attacked this turn" (Korok, Liberated Rage, CR 508.1b, 508.6): the different opponents attacked as players this turn
   | { readonly kind: 'opponentsAttackedThisTurn'; readonly span: Span }
+  // "the number of opponents that were dealt combat damage this turn" (Tymna the Weaver, CR 510.2)
+  | { readonly kind: 'opponentsCombatDamagedThisTurn'; readonly span: Span }
   // "for each {E} you've paid or lost this turn" (Blaster Hulk, CR 107.14): the energy the controller paid or lost this turn
   // "the revealed card's mana value / power" (Disaster Radius, CR 608.2h): the card the spell's additional cost revealed from the hand, the engine's `revealedCard`.
   | { readonly kind: 'revealedCard'; readonly stat: 'manaValue' | 'power'; readonly span: Span }
@@ -4423,6 +4425,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'creaturesAttackedThisTurn',
   'creaturesDealtCombatDamageThisTurn',
   'opponentsAttackedThisTurn',
+  'opponentsCombatDamagedThisTurn',
   'energyPaidOrLostThisTurn',
   'revealedCard',
   'experienceCounters',

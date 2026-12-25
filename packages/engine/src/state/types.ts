@@ -1863,6 +1863,8 @@ export type Instruction =
       readonly filter: ObjectFilter;
       readonly count: number;
       readonly exactly?: true;
+      /** Only what the source permanent could be attached to is offered (CR 701.3b). */
+      readonly hostsSource?: true;
       /** `chooseObjects.automatic` (CR 608.2d): chosen by the engine, with no question, when there are no more candidates than `count`. */
       readonly automatic?: true;
       /** The player who chooses (`chooseObjects.chooser`): the controller of the effect when absent. */
@@ -3939,6 +3941,8 @@ export interface CombatState {
    * the combat. Absent unless an effect set it; when the turn also has one, this one is read first.
    */
   readonly blocksChosenBy?: SeatId;
+  /** Defending players whose blocks a later turn effect took over from `blocksChosenBy` (CR 509.1a: the latest decides). */
+  readonly blocksSuperseded?: readonly SeatId[];
 }
 
 /**
@@ -4299,7 +4303,8 @@ export type ContinuousChange =
         | 'canAttackAsThoughNoDefender'
         | 'assignsDamageByToughness'
         | 'cantBlock'
-        | 'cantAttack';
+        | 'cantAttack'
+        | 'mustBlock';
     }
   /**
    * "During target opponent's next turn, creatures that player controls attack this planeswalker if able" (`requireAttackSource`, CR 508.1d, 611.2c): no layer and no
@@ -4630,6 +4635,11 @@ export interface TurnLog {
    * deciding. Absent unless an effect set it, so the state of a game without one hashes as before. The turn log starts afresh each turn, which ends the effect.
    */
   readonly blocksChosenBy?: SeatId;
+  /**
+   * Per defending player, who declares their blocks this turn when an effect named only its controller's opponents (`controlBlocks` with `defenders` `opponents`, CR 509.1a); it overrides
+   * `blocksChosenBy`, which an effect that names everyone resets along with this.
+   */
+  readonly blockChooserFor?: Readonly<Partial<Record<SeatId, SeatId>>>;
   /**
    * The player who declares the attackers this turn (Master Warcraft, `controlAttacks`, CR 508.1): they answer the declare attackers decision of the active player in each combat phase of
    * the turn, the latest effect deciding. Absent unless an effect set it, so the state of a game without one hashes as before. The turn log starts afresh each turn, which ends the effect.

@@ -663,6 +663,12 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'creaturesDealtCombatDamageThisTurn' }, rule };
     }
+    case 'opponentsCombatDamagedThisTurn': {
+      // CR 510.2, 120.2a (Tymna the Weaver): the different opponents dealt combat damage this turn, read from the turn log.
+      const blocked = needs('opponentsCombatDamagedThisTurn');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'opponentsCombatDamagedThisTurn' }, rule };
+    }
     case 'opponentsAttackedThisTurn': {
       // CR 508.1b, 508.6 (Korok, Liberated Rage): the different opponents attacked as players this turn, counted as the ability resolves.
       const blocked = needs('opponentsAttackedThisTurn');
@@ -2241,6 +2247,7 @@ export const AMOUNT_NEEDS = [
   'amount:greatestDamageThisTurn',
   'amount:creaturesAttackedThisTurn',
   'amount:creaturesDealtCombatDamageThisTurn',
+  'amount:opponentsCombatDamagedThisTurn',
   'amount:opponentsAttackedThisTurn',
   'amount:energyPaidOrLostThisTurn',
   'amount:revealedCard',

@@ -752,7 +752,7 @@ export const EFFECT_ADD_COUNTERS_OTHER_AND_SELF = defineRule<Clauses>({
  * creature" (Incremental Blight; CR 122.6, 608.2c, 115.1, 115.3): two or three instructions of one sentence, each its own number of counters of its own kind on its own target.
  * "Another" and "a third" make each target differ from the ones before it (a target noun without them may share a target). Only a target creature or permanent of one kind of noun
  * each, "target ..." first, "another target ..." second and, with three, "a third target ..." last. Not read: another order or number of items, a plain "target" after the first,
- * "a second target", a trailing clause, objects that are not a single target.
+ * "a second target", a trailing clause, objects that are not a single target. Without "another", two items only when one noun is "you control" and the other "an opponent controls".
  */
 export const EFFECT_ADD_COUNTERS_DISTINCT_TARGETS = defineRule<Clauses>({
   id: 'effect.add-counters-distinct-targets',
@@ -766,6 +766,7 @@ export const EFFECT_ADD_COUNTERS_DISTINCT_TARGETS = defineRule<Clauses>({
   examples: [
     'put a -1/-1 counter on target creature, two -1/-1 counters on another target creature, and three -1/-1 counters on a third target creature',
     'put a +1/+1 counter on target creature and two +1/+1 counters on another target creature',
+    'put three +1/+1 counters on target creature you control and three +1/+1 counters on target creature an opponent controls',
     'put a -1/-1 counter on target creature, a +1/+1 counter on another target creature, and a charge counter on a third target permanent',
   ],
   rejects: [
@@ -773,6 +774,9 @@ export const EFFECT_ADD_COUNTERS_DISTINCT_TARGETS = defineRule<Clauses>({
     'put a -1/-1 counter on target creature, two -1/-1 counters on another target creature, and three -1/-1 counters on target creature',
     'put a -1/-1 counter on target creature, two -1/-1 counters on another target creature, and three -1/-1 counters on a second target creature',
     'put a -1/-1 counter on target creature, two -1/-1 counters on a third target creature',
+    'put a +1/+1 counter on target creature you control and a +1/+1 counter on target creature you control',
+    'put a +1/+1 counter on target creature you control and a +1/+1 counter on target creature',
+    'put a +1/+1 counter on target creature and a +1/+1 counter on target creature an opponent controls',
     'put a -1/-1 counter on target creature and two -1/-1 counters on a third target creature',
     'put a -1/-1 counter on another target creature, two -1/-1 counters on another target creature',
     'put a -1/-1 counter on target creature, two -1/-1 counters on another target creature, and three -1/-1 counters on a third target creature and draw a card',
@@ -783,6 +787,10 @@ export const EFFECT_ADD_COUNTERS_DISTINCT_TARGETS = defineRule<Clauses>({
   ],
   parse: (ctx, pos) => {
     const id = 'effect.add-counters-distinct-targets';
+    const disjoint = (a: IrNoun, b: IrNoun) => {
+      const sides = [a.filter.controller, b.filter.controller];
+      return sides.includes('you') && sides.includes('opponent');
+    };
     type Item = readonly [readonly [IrAmount, IrCounterSpec], IrNoun];
     const oneTarget = (noun: IrNoun) =>
       noun.det === 'target' &&
@@ -835,6 +843,13 @@ export const EFFECT_ADD_COUNTERS_DISTINCT_TARGETS = defineRule<Clauses>({
     const rest = choice(
       // Two items: "..., and two ... on another target creature".
       map(sequence(literal(' and '), counters(), another), ([, c, n]): readonly Item[] => [[c, n]]),
+      // Evolutionary Escalation (CR 115.3): no "another" is said where the two nouns cannot name the same permanent, one "you control" and one "an opponent controls".
+      map(
+        satisfy(sequence(literal(' and '), counters(), plain), ([, , n]) =>
+          disjoint(first.value[2], n),
+        ),
+        ([, c, n]): readonly Item[] => [[c, n]],
+      ),
       // Three: ", two ... on another target creature, and three ... on a third target creature".
       map(
         sequence(literal(', '), counters(), another, literal(', and '), counters(), third),

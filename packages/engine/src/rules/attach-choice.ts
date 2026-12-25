@@ -38,6 +38,13 @@ function attachCandidates(
   });
 }
 
+/** Whether the source permanent could be attached to `host` as things stand (CR 701.3b): a chooser of a host is offered only those. */
+export function couldHost(state: GameState, source: ObjectId | null, host: ObjectId): boolean {
+  const attachment = source === null ? undefined : state.objects[source];
+  const target = state.objects[host];
+  return attachment !== undefined && target !== undefined && canAttach(state, attachment, target);
+}
+
 export function runChooseAttach(
   state: GameState,
   res: ResolutionContext,

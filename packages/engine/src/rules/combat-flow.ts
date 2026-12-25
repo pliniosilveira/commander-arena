@@ -9,6 +9,7 @@
  * Skipping (CR 508.8): with no attackers declared, the declare blockers and combat damage steps are
  * skipped; the other combat steps still give priority (CR 508.2, 511.1).
  */
+
 import type { ObjectId, SeatId } from '../ids';
 import type { AttackTarget, DamageAssignment, DamageChoice } from '../state/combat-types';
 import type { DamageResume, NewDecision, PendingDecision } from '../state/decisions';
@@ -44,6 +45,7 @@ import {
   validateBlocks,
 } from './combat-legality';
 import { attackLimitsAgainst, blockersLeft, combatCreatureLimit } from './combat-limits';
+import { blocksChooserOf } from './control-blocks';
 import { askingFlow } from './damage-order';
 import { attackerDefender } from './defending';
 import { applyEnlists, enlistCandidates, hasEnlist, tapEnlisted } from './enlist';
@@ -314,7 +316,7 @@ function blockDecision(
     candidates.map((c) => c.blocker),
   );
   // CR 509.1a (Berserker's Frenzy, `controlBlocks`): another player chooses the blocks of this defender's creatures, so that player is the one asked.
-  const chooser = state.combat?.blocksChosenBy ?? state.turnLog.blocksChosenBy;
+  const chooser = blocksChooserOf(state, defender);
   const asked =
     chooser !== undefined && state.seats[chooser]?.hasLost !== true ? chooser : defender;
   return {
