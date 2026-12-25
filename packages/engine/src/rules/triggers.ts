@@ -61,6 +61,7 @@ import { attackerDefender, defenderOf } from './defending';
 import { derive } from './derive';
 import { findDungeonTriggers } from './dungeon';
 import { emblemsOf } from './emblem';
+import { entryDoesNotTrigger } from './enter-silence';
 import { findInitiativeTriggers } from './initiative';
 import { findLaterTriggers } from './later-triggers';
 import { isLoyaltyAbility } from './loyalty';
@@ -322,6 +323,21 @@ function occurrences(
     index: 0,
   },
 ): Occurrence[] {
+  // CR 603.6a (`entersDontTrigger`): an entry that causes no ability to trigger is no occurrence of an entering trigger.
+  if (
+    (trigger.kind === 'entersBattlefield' ||
+      trigger.kind === 'entersBatch' ||
+      trigger.kind === 'landfall') &&
+    (event.kind === 'zoneChanged' || event.kind === 'tokenCreated')
+  ) {
+    const entering = event.kind === 'zoneChanged' ? event.to : event.object;
+    if (
+      (event.kind === 'tokenCreated' || event.toZone === 'battlefield') &&
+      entryDoesNotTrigger(state, entering, batch.events, batch.index)
+    ) {
+      return [];
+    }
+  }
   switch (trigger.kind) {
     case 'entersBattlefield':
     case 'landfall':
@@ -2640,8 +2656,8 @@ function enteredBatchCards(
   events: readonly GameEvent[],
   candidate: Candidate,
 ): ObjectId[] {
-  return events.flatMap((e) =>
-    occurrences(state, trigger, e, null).flatMap((occ) =>
+  return events.flatMap((e, index) =>
+    occurrences(state, trigger, e, null, { events, index }).flatMap((occ) =>
       occ.subject !== null && matches(state, trigger, occ, candidate) ? [occ.subject] : [],
     ),
   );

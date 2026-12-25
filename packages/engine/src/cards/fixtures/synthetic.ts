@@ -287,6 +287,7 @@ import { SYNTHETIC_SOURCE_DAMAGE_LIST } from './synthetic-source-damage';
 import { SYNTHETIC_SPELL_GAINS_LIST } from './synthetic-spell-gains';
 import { SYNTHETIC_SPLICE_LIST } from './synthetic-splice';
 import { SYNTHETIC_SQUIRREL_G1_LIST } from './synthetic-squirrel-g1';
+import { SYNTHETIC_STALWART_B_LIST } from './synthetic-stalwart-b';
 import { SYNTHETIC_STASH_LIST } from './synthetic-stash';
 import { SYNTHETIC_STATICS_ARTIFACTS_LIST } from './synthetic-statics-artifacts';
 import { SYNTHETIC_STATION_LIST } from './synthetic-station';
@@ -657,6 +658,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_ENERGY_LIST,
   ...SYNTHETIC_HEAVENLY_B_LIST,
   ...SYNTHETIC_JOIN_FORCES_LIST,
+  ...SYNTHETIC_STALWART_B_LIST,
   ...SYNTHETIC_FEATHER_G2_LIST,
   ...SYNTHETIC_PARTY_LIST,
   ...SYNTHETIC_GISA_G5_LIST,

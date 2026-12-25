@@ -3826,6 +3826,8 @@ export type IrStaticEffect =
   | { readonly kind: 'damageCantBePrevented' }
   /** "All damage is dealt as though its source had wither." (CR 702.80a, 120.3d): the permanent changes a rule of the game. */
   | { readonly kind: 'damageAsThoughWither' }
+  /** "Creatures entering don't cause abilities to trigger." (Hushwing Gryff, CR 603.6a): the engine's `entersDontTrigger` of creatures. */
+  | { readonly kind: 'creaturesEnteringDontTrigger' }
   /** "Damage doesn't cause you to lose life." (Archon of Coronation, CR 120.3a). The subject is `you`, the controller of the permanent. */
   | { readonly kind: 'damageNoLifeLoss' }
   /** "Activated abilities of sources with the chosen name can't be activated." (Phyrexian Revoker, CR 602.5, 607.2d): the permanent changes a rule of the game, for the name it chose as it entered. */

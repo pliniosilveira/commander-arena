@@ -381,6 +381,7 @@ import { NIV_EFFECT_RULES } from './niv';
 import { NIV_GROUP_2B_B_EFFECT_RULES } from './niv-group-2b-b';
 import { NIV_GROUP_3_A_EFFECT_RULES } from './niv-group-3-a';
 import { NIV_GROUP_3_C_EFFECT_RULES } from './niv-group-3-c';
+import { OATH_REVEAL_EFFECT_RULES } from './oath-reveal';
 import { OBSCURA_G2_EFFECT_RULES, OBSCURA_G2_LATE_EFFECT_RULES } from './obscura-g2';
 import { OBSCURA_G3_EFFECT_RULES } from './obscura-g3';
 import { OMENKEEL_EFFECT_RULES } from './omenkeel';
@@ -2658,6 +2659,7 @@ export const EFFECT_RULES = [
   ...CHOOSE_PER_OPPONENT_EFFECT_RULES,
   ...CONTROLLERS_MAY_EXILE_EFFECT_RULES,
   ...EXILE_GROUP_SEARCH_THAT_MANY_EFFECT_RULES,
+  ...OATH_REVEAL_EFFECT_RULES,
   // Shellshock: "For each opponent, choose up to one target creature that player controls. ~ deals X damage to each of those creatures."
   ...CHOOSE_PER_OPPONENT_DAMAGE_EFFECT_RULES,
   // Comet Storm: "Choose any target, then choose another target for each time ~ was kicked. ~ deals X damage to each of them."

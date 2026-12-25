@@ -13,6 +13,12 @@
 
 /** Three sentences that are one instruction. */
 export const REVEAL_UNTIL_TRIPLE_JOINS: readonly (readonly [RegExp, RegExp, RegExp])[] = [
+  // Oath of Druids (CR 115.1, 701.20a): the second and third sentences are about the player the first names (`effect.opponent-ahead-on-creatures-reveals`).
+  [
+    /(?:^|, )that player chooses target player who controls more creatures than they do and is their opponent\.$/i,
+    /^the first player may reveal cards from the top of their library until they reveal a creature card\.$/i,
+    /^if the first player does, that player puts that card onto the battlefield and all other cards revealed this way into their graveyard\.$/i,
+  ],
   [
     /^that player reveals cards from the top of their library until they reveal an? [^.]+ card\.$/i,
     /^put that card onto the battlefield under your control\.$/i,

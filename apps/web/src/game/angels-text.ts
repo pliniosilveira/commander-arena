@@ -167,6 +167,10 @@ export function angelsStaticWording(effect: StaticEffect, noun: string): string 
       return "Damage doesn't cause you to lose life";
     case 'damageAsThoughWither':
       return 'All damage is dealt as though its source had wither';
+    case 'entersDontTrigger':
+      return effect.filter.types?.join() === 'creature'
+        ? "Creatures entering don't cause abilities to trigger"
+        : null;
     case 'opponentsCantCastOnYourTurn':
       // D-179 (CR 101.2): the condition, if there is one, is said by `conditionalWording`.
       return "Your opponents can't cast spells during your turn";

@@ -318,6 +318,7 @@ import {
   recipientOf,
   triggerDamagedRecipientOf,
 } from './nouns';
+import { OATH_REVEAL_LOWERINGS } from './oath-reveal';
 import { OBSCURA_G2_LOWERINGS } from './obscura-g2';
 import { OPEN_HOSTILITY_A_LOWERINGS } from './open-hostility-a';
 import { OPEN_HOSTILITY_B_LOWERINGS } from './open-hostility-b';
@@ -5343,6 +5344,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...CHOOSE_PER_OPPONENT_LOWERINGS,
   ...CONTROLLERS_MAY_EXILE_LOWERINGS,
   ...EXILE_GROUP_SEARCH_THAT_MANY_LOWERINGS,
+  ...OATH_REVEAL_LOWERINGS,
   ...COUNTER_BLITZ_C_LOWERINGS,
   ...COUNTER_BLITZ_E_LOWERINGS,
   ...REPEAT_UNLESS_LOWERINGS,

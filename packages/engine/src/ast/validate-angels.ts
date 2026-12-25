@@ -991,6 +991,16 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
     case 'controlOpponentsSearching':
     case 'opponentSearchExiles':
       return true;
+    case 'entersDontTrigger':
+      checkFilter(s.filter, `${path}.filter`, out);
+      if (filterSome(s.filter, (f) => f.zone !== undefined || f.stackKind !== undefined)) {
+        issue(
+          out,
+          `${path}.filter`,
+          'the permanents are battlefield permanents: no zone or stackKind',
+        );
+      }
+      return true;
     case 'cantSearchLibraries':
       if (
         s.ignore !== undefined &&

@@ -75,6 +75,7 @@ export type AngelStaticEffect = Extract<
       | 'cantGainLife'
       | 'damageCantBePrevented'
       | 'damageAsThoughWither'
+      | 'creaturesEnteringDontTrigger'
       | 'damageNoLifeLoss'
       | 'roomAbilitiesTriggerAgain'
       | 'cantActivateChosenName'
@@ -110,6 +111,7 @@ export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffe
     effect.kind === 'cantGainLife' ||
     effect.kind === 'damageCantBePrevented' ||
     effect.kind === 'damageAsThoughWither' ||
+    effect.kind === 'creaturesEnteringDontTrigger' ||
     effect.kind === 'damageNoLifeLoss' ||
     effect.kind === 'roomAbilitiesTriggerAgain' ||
     effect.kind === 'cantActivateChosenName' ||
@@ -454,6 +456,17 @@ export function lowerAngelStatic(
         abilities.push({ kind: 'static', static: { kind: effect.kind } });
         break;
       }
+      case 'creaturesEnteringDontTrigger': {
+        // CR 603.6a (Hushwing Gryff): a rule of the game, whoever controls the permanent; the line is its own statement.
+        if (effects.length !== 1) return failure(ability);
+        const blocked = missingFeatures(['ability:static', 'static:entersDontTrigger']);
+        if (blocked.length > 0) return failure(ability, blocked);
+        abilities.push({
+          kind: 'static',
+          static: { kind: 'entersDontTrigger', filter: { types: ['creature'] } },
+        });
+        break;
+      }
       case 'loyaltyCostIncrease': {
         // CR 606.4, 606.5 (Carth the Lion): a rule of the loyalty abilities the controller activates; the line is its own statement.
         if (effects.length !== 1) return failure(ability);
@@ -792,6 +805,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:cantGainLife',
   'static:damageCantBePrevented',
   'static:damageAsThoughWither',
+  'static:entersDontTrigger',
   'static:damageNoLifeLoss',
   'static:roomAbilitiesTriggerAgain',
   'static:cantActivateChosenName',
