@@ -2,12 +2,12 @@
  * Effect rules of the dice (D-271, CR 706): the instruction "roll a four-sided die". One die, rolled by the controller; the result is read by the
  * sentences after it ("If the result is 1, ..."), which the lowering joins to the roll.
  */
-import { fail, pattern, sequence } from '../../combinators';
-import type { IrAmount } from '../../ir/types';
+import { fail, literal, pattern, satisfy, sequence } from '../../combinators';
+import type { IrAmount, IrNoun } from '../../ir/types';
 import { thoseCardsNoun } from '../amount/those-cards-value';
 import { BOUNDARY } from '../noun/phrases';
 import { defineRule, family, quietly, spanned } from '../registry';
-import { type Clauses, makeClause } from './operands';
+import { type Clauses, makeClause, single } from './operands';
 
 /** The sizes the number word of "a six-sided die" can name; any other size is written "a d7" or with digits. */
 const SIDE_WORDS: Readonly<Record<string, number>> = {
@@ -625,6 +625,42 @@ export const EFFECT_FLIP_COIN_EACH_OPPONENT = defineRule<Clauses>({
       pos: r.pos,
     };
   },
+});
+
+/**
+ * `effect.return-or-top-if-won`: "return target creature to its owner's hand. if you win, you may put that creature on top of its owner's library instead" (Whirlpool Whelm, after its
+ * clash; CR 701.30d, 608.2c, 614.1a). One rule for the two sentences: the second changes what the first does. Not read: another object, another place, without "you may".
+ */
+export const EFFECT_RETURN_OR_TOP_IF_WON = defineRule<Clauses>({
+  id: 'effect.return-or-top-if-won',
+  family: 'effect',
+  leading: ['return'],
+  cites: ['CR 701.30d (Clash)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: [
+    "return target creature to its owner's hand. if you win, you may put that creature on top of its owner's library instead",
+    'Return target creature to its owner’s hand. If you win, you may put that creature on top of its owner’s library instead',
+  ],
+  rejects: [
+    "return target creature to its owner's hand. if you win, put that creature on top of its owner's library instead",
+    "return target creature to its owner's hand. if you win, you may put that creature on the bottom of its owner's library instead",
+    "return target creature to its owner's hand. if you do, you may put that creature on top of its owner's library instead",
+    "return target creature card to its owner's hand. if you win, you may put that creature on top of its owner's library instead",
+    "return ~ to its owner's hand. if you win, you may put that creature on top of its owner's library instead",
+  ],
+  parse: single(
+    'effect.return-or-top-if-won',
+    sequence(
+      literal('return '),
+      satisfy(
+        family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+        (n) => n.det === 'target',
+      ),
+      pattern(
+        / to its owner['’]s hand\. if you win, you may put that creature on top of its owner['’]s library instead/iu,
+      ),
+    ),
+    ([, objects]) => ({ verb: 'returnOrTopIfWon', args: { objects } }),
+  ),
 });
 
 export const ARDEN_EFFECT_RULES = [

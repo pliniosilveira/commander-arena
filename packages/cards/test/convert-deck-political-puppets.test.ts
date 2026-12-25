@@ -70,7 +70,15 @@ const MURMURS = parsed(
   { manaCost: '{U}' },
 );
 
+const WHELM = parsed(
+  'SYNTHETIC Parsed Whelm',
+  'Sorcery',
+  "Clash with an opponent, then return target creature to its owner's hand. If you win, you may put that creature on top of its owner's library instead.",
+  { manaCost: '{U}' },
+);
+
 const DEFINED = [
+  WHELM,
   MURMURS,
   ADVOCATE,
   CADETS,
@@ -316,5 +324,47 @@ describe('Murmurs from Beyond', () => {
     g.expect.handSize(0, 2);
     g.expect.zone('Forest', 'graveyard', { seat: 0 });
     g.expect.librarySize(0, 2);
+  });
+});
+
+describe('Whirlpool Whelm', () => {
+  // The clash compares the top cards: the Bear has a mana value, a Forest none.
+  const clash = (mine: string, theirs: string) => {
+    // No default library: the card named first is the one the clash reveals.
+    let b = scenario({ seats: 3 });
+    for (const def of DEFINED) b = b.define(def);
+    const g = b
+      .seat(0)
+      .library(mine, 'Island')
+      .hand(WHELM.name)
+      .battlefield('Island')
+      .seat(1)
+      .library(theirs, 'Island')
+      .battlefield(BEAR.name)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(WHELM.name, { pay: true, targets: [{ name: BEAR.name, seat: 1 }] });
+    g.passAll();
+    g.act(0).chooseOption('seat:1');
+    g.passAll();
+    g.act(0).decline();
+    g.act(1).decline();
+    g.passAll();
+    return g;
+  };
+
+  test('a lost clash returns the creature to the hand', () => {
+    const g = clash('Forest', RELIC.name);
+    g.expect.zone(BEAR.name, 'hand', { seat: 1, count: 1 });
+  });
+
+  test('a won clash lets the caster put it on top of the library instead', () => {
+    const g = clash(RELIC.name, 'Forest');
+    g.expect.pending('chooseOption', 0);
+    g.act(0).chooseOption("the top of its owner's library");
+    g.passAll();
+    g.expect.zone(BEAR.name, 'battlefield', { seat: 1, count: 0 });
+    g.expect.zone(BEAR.name, 'hand', { seat: 1, count: 0 });
+    g.expect.librarySize(1, 3);
   });
 });

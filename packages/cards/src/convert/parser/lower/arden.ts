@@ -2,9 +2,10 @@
  * Lowering of the die roll (D-271, CR 706): "roll a four-sided die" is the engine's `rollDie`. The sentences after it that read the result are
  * conditional sentences, whose condition `condition.die-result` the lowering of conditions checks against the sides this lowering records.
  */
+import type { Effect } from '@commander-arena/engine';
 import { type IrClause, isIrAmount } from '../ir/types';
 import { lowerAmount } from './amounts';
-import { type Effects, failure } from './clauses';
+import { type Effects, eachObject, failure } from './clauses';
 import { missingFeatures } from './features';
 import type { Lowering } from './types';
 
@@ -92,6 +93,37 @@ export const CLASH: Lowering<IrClause, Effects> = {
     if (ctx.clashed) return failure(clause);
     ctx.clashed = true;
     return { ok: true, value: [{ kind: 'clash' }], rule: clause.rule };
+  },
+};
+
+/**
+ * `returnOrTopIfWon` (Whirlpool Whelm, CR 701.30d, 608.2c): after the clash, the creature goes to its owner's hand, or, when the clash was won, to the top of their library if the
+ * controller so chooses (the engine's `chooseOne` of the two moves).
+ */
+export const RETURN_OR_TOP_IF_WON: Lowering<IrClause, Effects> = {
+  head: 'returnOrTopIfWon',
+  id: 'lower.return-or-top-if-won',
+  needs: ['effect:moveToZone', 'effect:chooseOne', 'condition:clashWon'],
+  lower: (clause, ctx) => {
+    if (!ctx.clashed) return failure(clause);
+    return eachObject(clause, ctx, (objects) => {
+      const toHand: Effect = { kind: 'moveToZone', objects, to: 'hand' };
+      return {
+        kind: 'conditional',
+        condition: { kind: 'clashWon' },
+        effect: {
+          kind: 'chooseOne',
+          options: [
+            {
+              label: "the top of its owner's library",
+              effect: { kind: 'moveToZone', objects, to: 'library', position: 'top' },
+            },
+            { label: "its owner's hand", effect: toHand },
+          ],
+        },
+        else: toHand,
+      };
+    });
   },
 };
 
@@ -246,6 +278,7 @@ export const ARDEN_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   RETURN_ROW_GROUP,
   EACH_PLAYER_ROLLS_BAR_HIGHEST,
   CLASH,
+  RETURN_OR_TOP_IF_WON,
   FLIP_COIN_EACH_OPPONENT,
   FLIP_COIN,
   FLIP_COIN_UNTIL_LOSE,
