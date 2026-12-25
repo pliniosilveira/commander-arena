@@ -506,6 +506,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileFromGraveyardX',
     // CR 107.3a, 202.3 (Osgir, the Reconstructor): "{X}, {T}, Exile an artifact card with mana value X from your graveyard: ..." (`Cost` `exileFromGraveyard` whose filter says `manaValueX`, the card named by `moved` in the effect).
     'exileFromGraveyardManaValueX',
+    // Night Soil (CR 118.3, 404.1): "Exile two creature cards from a single graveyard" (`Cost` `exileFromGraveyard` with `singleGraveyard`).
+    'exileFromSingleGraveyard',
+    // Primal Vigor (CR 614.1a, 111.2): a doubling of the tokens every player would create (`tokensInstead` with `everyPlayer`).
+    'tokensInsteadEveryPlayer',
     // Issue 114 (Sphinx of the Revelation): "{W}{U}{U}, {T}, Pay X {E}: ..." (`Cost` `energy` with `countX`, CR 107.3a, 107.14, 602.2b).
     'energyCostX',
     // Issue 101: "{4}{B}{B}{B}, Discard X cards: ..." (`Cost` `discard` with `countX`, CR 107.3a, 602.2b).
@@ -4208,6 +4212,10 @@ export const ABILITY_FEATURES = [
   'exileFromGraveyardX',
   /** "Exile an artifact card with mana value X from your graveyard" in the cost of an activated ability (Osgir, CR 107.3a, 202.3, 602.2b): an `exileFromGraveyard` cost whose filter says `manaValueX`. */
   'exileFromGraveyardManaValueX',
+  /** "Exile two creature cards from a single graveyard" in the cost of an activated ability (Night Soil, CR 118.3, 404.1): an `exileFromGraveyard` cost with `singleGraveyard`. */
+  'exileFromSingleGraveyard',
+  /** "If one or more tokens would be created, twice that many ... are created instead" (Primal Vigor, CR 614.1a, 111.2): `tokensInstead` in `double` mode with `everyPlayer`. */
+  'tokensInsteadEveryPlayer',
   /** "Pay X {E}" in the cost of an activated ability (issue 114, CR 107.3a, 107.14, 118.3, 602.2b): an `energy` cost with `countX`. */
   'energyCostX',
   /** "Discard X cards" in the cost of an activated ability (issue 101, CR 107.3a, 602.2b): a `discard` cost with `countX`. */
@@ -6337,6 +6345,8 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   tapCostX: true,
   exileFromGraveyardX: true,
   exileFromGraveyardManaValueX: true,
+  exileFromSingleGraveyard: true,
+  tokensInsteadEveryPlayer: true,
   energyCostX: true,
   discardCostX: true,
   discardManaValueOfTarget: true,

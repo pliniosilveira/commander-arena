@@ -130,6 +130,8 @@ export interface CostBreakdown {
     readonly linked: boolean;
     /** Where the cards come from: the graveyard, or the hand ("Exile a nonland card from your hand", Jhoira of the Ghitu, CR 118.3). */
     readonly zone: ExileCostZone;
+    /** "From a single graveyard": any player's, but all of one (`Cost` `exileFromGraveyard.singleGraveyard`, CR 118.3, 404.1). */
+    readonly single?: true;
   } | null;
   /** "Put a creature card exiled with ~ into its owner's graveyard" (CR 607.2a): the filter of the cards the permanent exiled that may be chosen, or null for no such cost. */
   readonly linkedExile: ObjectFilter | null;
@@ -338,6 +340,7 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
           xFilter: cost.filter.manaValueX === true,
           linked: cost.linked === true,
           zone: 'graveyard',
+          ...(cost.singleGraveyard === true ? { single: true as const } : {}),
         };
         break;
       case 'exileHandCards':
@@ -963,9 +966,12 @@ export function costRefusal(
       parts.exileCards.filter,
       x === undefined || openFilter ? undefined : x,
       parts.exileCards.zone,
+      parts.exileCards.single === true ? parts.exileCards.count : undefined,
     ).length;
     if (found < parts.exileCards.count) {
-      return `you have fewer than ${parts.exileCards.count} matching cards in your ${parts.exileCards.zone} to exile`;
+      return parts.exileCards.single === true
+        ? `no graveyard has ${parts.exileCards.count} matching cards to exile`
+        : `you have fewer than ${parts.exileCards.count} matching cards in your ${parts.exileCards.zone} to exile`;
     }
   }
   if (parts.linkedExile !== null) {

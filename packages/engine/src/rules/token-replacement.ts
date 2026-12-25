@@ -97,16 +97,13 @@ function tokenEffects(state: GameState, seat: SeatId): readonly TokenEffect[] {
   const found: { readonly timestamp: number; readonly effect: TokenEffect }[] = [];
   for (const id of state.battlefield) {
     const permanent = state.objects[id];
-    if (
-      permanent === undefined ||
-      controllerOf(state, permanent) !== seat ||
-      !mayReplaceTokens(state, permanent)
-    ) {
-      continue;
-    }
+    if (permanent === undefined || !mayReplaceTokens(state, permanent)) continue;
+    // CR 111.2: only the tokens its controller would create, unless the effect names every player (Primal Vigor, `everyPlayer`).
+    const own = controllerOf(state, permanent) === seat;
     const d = derive(state, permanent);
     d.abilities.forEach((ability, index) => {
       if (ability.kind !== 'replacement' || ability.replacement.kind !== 'tokensInstead') return;
+      if (!own && !('everyPlayer' in ability.replacement)) return;
       // Esix (CR 614.1a): an optional copy of a creature, only on the first creation of tokens of its controller in their own turn.
       if (ability.replacement.mode === 'copyChosen') {
         if (

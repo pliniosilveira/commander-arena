@@ -5759,9 +5759,32 @@ export function validateCardStructure(def: CardDefinition): AstIssue[] {
     }
   });
   out.push(...layoutStructureIssues(def));
+  checkSingleGraveyardCosts(def, out);
   // CR 702.102b: a split card with Fuse is also checked as the one spell it is cast as.
   if (hasFuse(def)) checkFace(fusedFace(def), 'fused', def.support === 'supported', out);
   return out;
+}
+
+/**
+ * CR 118.3, 404.1: the cost "exile cards from a single graveyard" is paid only as an activated ability is activated (`rules/activate.ts`): refused in any other cost list, which would
+ * read it as the payer's own graveyard. An ability quoted by another (a granted or a token's one) is an activated ability like any other.
+ */
+function checkSingleGraveyardCosts(def: CardDefinition, out: AstIssue[]): void {
+  const walk = (node: unknown, path: string, allowed: boolean): void => {
+    if (typeof node !== 'object' || node === null) return;
+    const record = node as Record<string, unknown>;
+    if (record.kind === 'exileFromGraveyard' && record.singleGraveyard === true && !allowed) {
+      issue(out, path, 'from a single graveyard is only read in the cost of an activated ability');
+    }
+    for (const [key, value] of Object.entries(record)) {
+      // The array of an activated ability's costs allows its elements.
+      const inside = allowed && Array.isArray(node);
+      walk(value, `${path}.${key}`, inside || (key === 'cost' && record.kind === 'activated'));
+    }
+  };
+  def.faces.forEach((face, i) => {
+    walk(face, `faces[${i}]`, false);
+  });
 }
 
 /**

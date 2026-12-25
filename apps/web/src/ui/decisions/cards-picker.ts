@@ -34,6 +34,7 @@ type Range = Pick<ChooseCardsDecision, 'min' | 'max'> &
     Pick<
       ChooseCardsDecision,
       | 'orSingle'
+      | 'sameGraveyard'
       | 'shareLandType'
       | 'minCardTypes'
       | 'minTotalManaValue'
@@ -68,6 +69,12 @@ function isPayableSet(
   return sets.some((set) => set.length === chosen.length && chosen.every((id) => set.includes(id)));
 }
 
+/** Whether the picks are in one graveyard, where the decision asks that (CR 404.1). */
+function oneGraveyard(chosen: readonly ObjectId[], decision: Range): boolean {
+  const owners = decision.sameGraveyard;
+  return owners === undefined || new Set(chosen.map((id) => owners[id])).size <= 1;
+}
+
 /** True when the picks have a mana value over the limit the decision sets (none: false). */
 function overTotal(chosen: readonly ObjectId[], decision: Range): boolean {
   return [decision.totalManaValue, decision.maxTotalManaValue, decision.maxTotalPower].some(
@@ -90,6 +97,8 @@ export function foundReady(chosen: readonly ObjectId[], decision: Range): boolea
   if (decision.shareLandType !== undefined && !sharesLandType(chosen, decision.shareLandType)) {
     return false;
   }
+  // CR 404.1: "from a single graveyard": the cards picked are all in one player's graveyard.
+  if (!oneGraveyard(chosen, decision)) return false;
   // CR 205.2a: "any number of cards ... with four or more card types among them": the cards picked together need that many card types (none is declining), which the engine would
   // refuse otherwise.
   if (decision.minCardTypes !== undefined && !coversCardTypes(chosen, decision.minCardTypes)) {
@@ -139,6 +148,7 @@ export function foundHint(chosen: readonly ObjectId[], decision: Range): string 
   ) {
     return 'Choose lands that share a land type';
   }
+  if (!oneGraveyard(chosen, decision)) return 'Choose cards from one graveyard';
   // CR 702.47a, 601.2f (Splice): the splice costs of the cards picked have to be payable together with the cost of the spell.
   if (decision.payableSets !== undefined) {
     return 'Choose cards whose splice costs you can pay together with the spell’s cost';
