@@ -2525,8 +2525,15 @@ export function declareTargets(
       if (spec.everyController !== true) {
         issue(out, `${p}.everyController`, 'everyController must be true when present');
       }
-      if (spec.differentControllers !== true || spec.anyNumber !== true) {
-        issue(out, p, 'everyController goes with differentControllers and anyNumber');
+      if (
+        (spec.differentControllers !== true || spec.anyNumber !== true) &&
+        spec.onePerOpponent !== true
+      ) {
+        issue(
+          out,
+          p,
+          'everyController goes with differentControllers and anyNumber, or onePerOpponent',
+        );
       }
     }
     if (spec.differentFrom !== undefined) {
@@ -10942,6 +10949,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      if (e.unpreventable !== undefined && e.unpreventable !== true) {
+        issue(out, `${path}.unpreventable`, 'unpreventable must be true when present');
+      }
       // Fireball (CR 608.2b): divided evenly among the targets still legal as it resolves.
       if (e.dividedEvenly !== undefined) {
         if (e.dividedEvenly !== true)
@@ -11882,6 +11892,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         if (!SINGLE_PLAYER_KINDS.includes(e.player.kind)) {
           issue(out, `${path}.player`, 'gainControl names one player who gains control');
         }
+      }
+      // CR 112.2 (Aethersnatch): control of a spell on the stack is given for good, to the controller of the effect.
+      if (
+        named === 'target' &&
+        scope.stackTargets?.has((e.objects as { id: string }).id) === true &&
+        (e.duration !== 'permanent' ||
+          e.player !== undefined ||
+          e.whileTapped !== undefined ||
+          e.whileHasCounter !== undefined)
+      ) {
+        issue(out, path, 'gainControl of a spell is for good, by the controller of the effect');
       }
       if (
         !isOneOf(e.duration, [
@@ -17972,6 +17993,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.count !== undefined) {
         if (e.anyNumber === true) issue(out, `${path}.count`, 'count is not read with anyNumber');
         checkAmount(e.count, `${path}.count`, scope, out);
+      }
+      if (
+        e.all !== undefined &&
+        (e.all !== true || e.anyNumber === true || e.count !== undefined)
+      ) {
+        issue(out, `${path}.all`, 'all is true when present, and not with anyNumber or count');
       }
       break;
     case 'choosePlayer':

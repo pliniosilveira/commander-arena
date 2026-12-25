@@ -3044,7 +3044,8 @@ export interface TargetSpec {
   /**
    * "For each player, choose target nonenchantment, nonland permanent that player controls" (CR 115.1, 601.2c, 603.3d, Guff Rewrites History): with `differentControllers`, the slot must take
    * a target for each player who controls a legal one, not just any number of them (so exactly one for every player who has a choice, and none for a player who has none). The spell or
-   * ability is still put on the stack when no player has a legal target. Only with `differentControllers` and `anyNumber`.
+   * ability is still put on the stack when no player has a legal target. Only with `differentControllers` and `anyNumber`. Also with `onePerOpponent` ("For each opponent, gain
+   * control of target permanent that player controls", Blatant Thievery): one target for every opponent who has a legal one.
    */
   readonly everyController?: true;
   /**
@@ -4893,6 +4894,11 @@ export type Effect =
        * names then (the targets still legal), each dealt the same share rounded down. Only with `to` a `target` of an `anyTarget` slot, and not with `from`, `trampleExcess` or `randomOpponent`.
        */
       readonly dividedEvenly?: true;
+      /**
+       * "... and the damage can't be prevented" (CR 615.12; Urza's Rage): no prevention effect or protection prevents this damage; each prevention effect still applies to it once. Only
+       * the damage of this instruction, not other damage of the turn (`damageCantBePreventedThisTurn` is for that).
+       */
+      readonly unpreventable?: true;
     }
   /**
    * The damage a spell divided as it was cast (CR 601.2d, 120.3, D-145): each target of the slot `to` names, if it is still legal as the
@@ -9784,7 +9790,13 @@ export type Effect =
    * `count` ("put two cards from your hand ... on the bottom of your library", Dream Cache, CR 401.4): the controller chooses that many cards of their hand (all of it when it holds
    * fewer) and the order they go on the bottom in, the first chosen ending deepest. Not with `anyNumber`.
    */
-  | { readonly kind: 'putFromHandOnBottom'; readonly anyNumber?: true; readonly count?: Amount }
+  | {
+      readonly kind: 'putFromHandOnBottom';
+      readonly anyNumber?: true;
+      readonly count?: Amount;
+      /** "Put the cards in your hand on the bottom of your library in any order" (CR 401.4; Arjun): every card of the hand, in the controller's order; they are `moved` for the effects after it. Not with `anyNumber` or `count`. */
+      readonly all?: true;
+    }
   | {
       readonly kind: 'choosePlayer';
       /** `mostLife`: "Choose a player with the most life or tied for most life" (CR 608.2d, 119.1): the controller of the effect chooses among the players with the greatest life total; one candidate is chosen without asking. */
@@ -10867,6 +10879,8 @@ export type Trigger =
        * entered (`GameObject.chosen.players`); only on a face with an `asEntersChoose` of `twoPlayers`.
        */
       readonly who: 'you' | 'opponent' | 'player' | 'enteredChosenPlayers';
+      /** "A source an opponent controls deals damage to you" (CR 120.3, 113.7a; Awaken the Sky Tyrant): only sources the controller of this ability does not control, read as for `dealtDamage`. */
+      readonly sourceController?: 'opponent';
     }
   /**
    * "Whenever damage that would be dealt to you is prevented" (Selfless Squire; CR 615.6, 120.2, 603.2c): damage of any kind, from any source, that would have been dealt to a player `who`

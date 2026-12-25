@@ -599,10 +599,10 @@ describe('the engine refuses what it cannot run', () => {
     ).toMatch(/cannot change this text/);
   });
 
-  test('a target on the stack or in exile cannot be overloaded (one in a graveyard can: issue 121, Mizzix’s Mastery)', () => {
+  test('a target in exile or an ability on the stack cannot be overloaded (a spell or a graveyard card can: Counterflux, issue 121)', () => {
     for (const filter of [
       { zone: 'exile', types: ['creature'] },
-      { zone: 'stack', stackKind: 'spell' },
+      { zone: 'stack', stackKind: 'triggeredAbility' },
     ]) {
       const card = face({
         spell: {
