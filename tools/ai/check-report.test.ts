@@ -1,6 +1,6 @@
-// tools/ai/try-move.ts (issue 627): the engine check of the AI coach lists the legal actions of a reported decision and plays the
-// reported action and an alternative out from it. A short game of the hidden test decks (fixtures, some cards SYNTHETIC), as in
-// report.test.ts; one sample and one turn keep it fast.
+// tools/ai/check-report.ts (issue 627): the engine check of the AI coach lists the legal actions of a reported decision and
+// asks the detectors of the blunder rate about the reported move and about this tree's move there. A short game of the hidden
+// test decks (fixtures, some cards SYNTHETIC), as in report.test.ts.
 
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -14,7 +14,7 @@ import { expect, test } from 'vitest';
 import { dumbMoveIssue } from '../../apps/web/src/game/ai-report.ts';
 import { deckFor, preconById } from '../../apps/web/src/game/precons.ts';
 
-const SCRIPT = fileURLToPath(new URL('./try-move.ts', import.meta.url));
+const SCRIPT = fileURLToPath(new URL('./check-report.ts', import.meta.url));
 const version = { commit: 'test', date: '', engine: ENGINE_VERSION, parser: PARSER_VERSION };
 
 async function bodyFile(): Promise<string> {
@@ -46,7 +46,7 @@ async function bodyFile(): Promise<string> {
     comment: '',
     version,
   });
-  const file = path.join(mkdtempSync(path.join(tmpdir(), 'try-move-')), 'issue.md');
+  const file = path.join(mkdtempSync(path.join(tmpdir(), 'check-report-')), 'issue.md');
   writeFileSync(file, issue.body);
   return file;
 }
@@ -54,7 +54,7 @@ async function bodyFile(): Promise<string> {
 const run = (args: readonly string[]): string =>
   execFileSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 120_000 });
 
-test('lists the legal actions, and plays the reported one and an alternative out', async () => {
+test("lists the legal actions, and checks the reported move and this tree's move with the detectors", async () => {
   const file = await bodyFile();
   const options = run(['--body', file, '--options'])
     .trim()
@@ -62,18 +62,11 @@ test('lists the legal actions, and plays the reported one and an alternative out
     .map((line) => JSON.parse(line) as { index: number; summary: string; action: unknown });
   expect(options.length).toBeGreaterThan(0);
   expect(options[0]).toMatchObject({ index: 0 });
-  const alternative = JSON.stringify(options.at(-1)?.action);
-  const table = run(['--body', file, '--samples', '1', '--turns', '1', '--try', alternative]);
-  expect(table).toContain('| Action | Wins | Losses | Mean score | Lowest | Highest |');
-  expect(table).toMatch(/\| reported: /);
-  // The reported row and the alternative's row.
+  const text = run(['--body', file]);
+  // The reported decision is a priority decision: both answers are judged by the play detector.
+  expect(text).toMatch(/^reported: /m);
+  expect(text).toMatch(/^this tree now: /m);
   expect(
-    table
-      .trim()
-      .split('\n')
-      .filter(
-        (line) =>
-          line.startsWith('| ') && !line.startsWith('| Action') && !line.startsWith('| ---'),
-      ),
+    text.match(/play that only cost something: (pass|fine|self-harm|undecided)/g),
   ).toHaveLength(2);
 }, 180_000);

@@ -6,7 +6,7 @@ import type { Action } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { turnUpGain } from '../src/casual-face-down';
-import { CasualAgent, GreedyAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
+import { CasualAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { answer, expectLegal } from './casual-helpers';
 import { askHeuristic, lastReason } from './heuristic-helpers';
 
@@ -125,7 +125,7 @@ describe('the Casual agent', () => {
 
   test('the other agents answer legally with a face-down creature on the table', async () => {
     const g = main((b) => forests(b.seat(0).battlefield(BRUTE, { faceDown: true }), 4).seat(0));
-    for (const agent of [new GreedyAgent({ seed: 3 }), new RandomLegalAgent({ seed: 4 })]) {
+    for (const agent of [new RandomLegalAgent({ seed: 4 })]) {
       const action: Action = await answer(g, agent);
       expectLegal(g, action);
     }

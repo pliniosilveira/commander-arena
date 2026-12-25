@@ -17,7 +17,7 @@ const options = (agents: TableOptions['agents'], games: number): TableOptions =>
   baseSeed: 1,
   limits: { maxTurns: 10, maxActions: 800 },
 });
-const three = [AGENT_FACTORIES.random, AGENT_FACTORIES.casual, AGENT_FACTORIES.greedy];
+const three = [AGENT_FACTORIES.random, AGENT_FACTORIES.casual, AGENT_FACTORIES.casual];
 
 describe('playTable', () => {
   test('each seed is played once for each rotation, so every agent sits in every seat', async () => {
@@ -28,7 +28,7 @@ describe('playTable', () => {
       [1, 1],
       [1, 2],
     ]);
-    expect(r.labels).toEqual(['random', 'casual', 'greedy']);
+    expect(r.labels).toEqual(['random', 'casual', 'casual']);
   }, 60_000);
 
   test('every game is a win, a draw or unfinished, and the tallies agree', async () => {

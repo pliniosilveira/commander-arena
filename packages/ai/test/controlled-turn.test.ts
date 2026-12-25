@@ -2,13 +2,7 @@
 import { applyAction, type CardDefinition, determinize, getView } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import {
-  type Agent,
-  CasualAgent,
-  GreedyAgent,
-  HeuristicAgent,
-  RandomLegalAgent,
-} from '../src/index';
+import { type Agent, CasualAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { CTX } from './helpers';
 
 const sorcery = (
@@ -51,7 +45,6 @@ const PILES = sorcery('SYNTHETIC Fickle Piles', 'SYNTHETIC piles.', {
 const AGENTS: readonly (() => Agent)[] = [
   () => new RandomLegalAgent({ seed: 1 }),
   () => new CasualAgent({ seed: 1 }),
-  () => new GreedyAgent({ seed: 1 }),
   () => new HeuristicAgent({ seed: 1 }),
 ];
 

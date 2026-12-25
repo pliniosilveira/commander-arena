@@ -47,6 +47,8 @@ const DRAG_SLOP = 5;
 const INTERACTIVE = 'a, input, select, textarea, [draggable="true"]';
 /** The ground may be pulled this far past its edges (a share of the view), so what a panel covers can be brought out. */
 const SLACK = 0.3;
+/** The least a duel's mats take of the view's width, on the whole table: cards widen them. */
+const DUEL_MIN_SHARE = 0.6;
 /** How long the ground keeps its size before the camera takes its start place, in milliseconds. */
 const START_SETTLE_MS = 250;
 /** The free zoom goes from the whole table (or half size, when the whole table is larger) to this. */
@@ -279,12 +281,15 @@ export function useUniverseCamera(
       ground.style.setProperty('--u-view-h', `${view.clientHeight}px`);
       // One column (a duel): when the mats are taller than the view the whole table is drawn
       // scaled down, and a column only one view wide would be a narrow strip in the middle of it.
-      // The column is as wide as the view is once scaled back up, so the mats fill the view at the
-      // whole stop, as the two-player board does. The height does not depend on this width.
+      // The column is at least a share of the view once scaled back up, so an early table is not
+      // mostly empty; its cards widen it from there. The height does not depend on this width.
       if (ground.classList.contains('u-cols-1')) {
         const scale =
           ground.offsetHeight > 0 ? Math.min(1, view.clientHeight / ground.offsetHeight) : 1;
-        ground.style.setProperty('--u-col-min', `${Math.floor(view.clientWidth / scale)}px`);
+        ground.style.setProperty(
+          '--u-col-min',
+          `${Math.floor((view.clientWidth * DUEL_MIN_SHARE) / scale)}px`,
+        );
       }
       // The rows measure themselves after the first layout: the start waits until the ground has
       // kept its size for a moment.

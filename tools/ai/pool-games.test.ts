@@ -5,7 +5,7 @@
 // property is proven on small boards by the unit test of the package (`packages/ai/test/heuristic-plan-pool.test.ts`);
 // this is the same on the 100-card decks, where plannings are cut by the work budget.
 import {
-  GreedyAgent,
+  CasualAgent,
   HeuristicAgent,
   type PlanJobSpec,
   PlanService,
@@ -55,7 +55,7 @@ gamesDescribe('a precon game with a pool of workers', () => {
       const heuristic = new HeuristicAgent({ seed: 3 });
       const game = await runGame(
         { seed: 5, decks: [deck, deck] },
-        [heuristic, new GreedyAgent({ seed: 4 })],
+        [heuristic, new CasualAgent({ seed: 4 })],
         {
           maxTurns: 7,
           maxActions: 1500,

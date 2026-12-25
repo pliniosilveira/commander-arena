@@ -66,8 +66,9 @@ export function PlanView({ state, estimate, onAsk, onAccept, busy }: PlanViewPro
           <PlanCard plan={plan} />
           <p className="cmp-help cmp-estimate">
             Estimated cost of the story: about {dollars(estimate(plan.scenes))} for {plan.scenes}{' '}
-            scenes, a rough guess until real campaigns are measured. Building each enemy deck, and
-            letting Claude play a boss, cost extra.
+            scenes, a rough guess until real campaigns are measured. Not included: building{' '}
+            {plan.battles === 1 ? 'the enemy deck' : `${plan.battles} enemy decks`}, one per battle,
+            and letting Claude play a boss.
           </p>
         </>
       )}

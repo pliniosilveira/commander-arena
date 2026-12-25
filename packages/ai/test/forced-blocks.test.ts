@@ -3,7 +3,7 @@
 import { type Action, applyAction, type GameState, getView } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import { CasualAgent, GreedyAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
+import { CasualAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { CTX } from './helpers';
 
 const BIG = 'SYNTHETIC Vanilla 5/5';
@@ -51,7 +51,6 @@ describe('the agent that chose the blocks of the defender uses them against it',
 
   for (const [name, make] of [
     ['CasualAgent', () => new CasualAgent({ seed: 1 })],
-    ['GreedyAgent', () => new GreedyAgent({ seed: 1 })],
     ['HeuristicAgent', () => new HeuristicAgent({ seed: 1 })],
   ] as const) {
     test(`${name} puts a defender's creature in front of the 5/5, and the engine accepts it`, async () => {

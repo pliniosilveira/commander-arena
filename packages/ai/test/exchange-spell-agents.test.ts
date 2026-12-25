@@ -6,7 +6,7 @@ import { applyAction } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { worthCasting } from '../src/casual-priority';
-import { CasualAgent, GreedyAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
+import { CasualAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { answer, expectLegal } from './casual-helpers';
 import { MAIM, maim, SUB, substitution } from './faceless-menace-cards';
 import { ctxFor } from './heuristic-helpers';
@@ -155,7 +155,6 @@ describe('every agent answers legally', () => {
     const agents = [
       new RandomLegalAgent({ seed: 5 }),
       new CasualAgent({ seed: 5 }),
-      new GreedyAgent({ seed: 5 }),
       new HeuristicAgent({ seed: 5 }),
     ];
     for (const agent of agents) {

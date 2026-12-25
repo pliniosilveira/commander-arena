@@ -1,9 +1,9 @@
-// CasualAgent, HeuristicAgent, GreedyAgent and RandomLegalAgent answer "which room do you move your venture marker into" (CR 701.49b, 309.5a; a `chooseOption` of purpose `dungeonRoom`) with
+// CasualAgent, HeuristicAgent and RandomLegalAgent answer "which room do you move your venture marker into" (CR 701.49b, 309.5a; a `chooseOption` of purpose `dungeonRoom`) with
 // an option the engine lists and accepts, on a real engine state built with the scenario DSL and the SYNTHETIC cards of the engine's fixtures. The casual agent picks the most useful room.
 import { type Action, applyAction, getLegalActions } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import { CasualAgent, GreedyAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
+import { CasualAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { CTX } from './helpers';
 
 const DELVE = 'SYNTHETIC Delve Into Undercity';
@@ -27,7 +27,7 @@ function asked(room: 'secretEntrance' | 'lostWell' | 'forge', creature: boolean)
 
 async function decide(
   g: ScenarioGame,
-  agent: CasualAgent | GreedyAgent | HeuristicAgent | RandomLegalAgent,
+  agent: CasualAgent | HeuristicAgent | RandomLegalAgent,
 ): Promise<Action> {
   const view = g.view(0);
   if (view.pending === null) throw new Error('the seat does not see its decision');
@@ -37,7 +37,6 @@ async function decide(
 describe('the room chosen when two arrows leave the room', () => {
   test.each([
     ['casual', () => new CasualAgent({ seed: 1 })],
-    ['greedy', () => new GreedyAgent({ seed: 1 })],
     ['heuristic', () => new HeuristicAgent({ seed: 1 })],
     ['random', () => new RandomLegalAgent({ seed: 1 })],
   ])('the %s agent answers with an option the engine accepts', async (_name, make) => {
@@ -150,7 +149,6 @@ describe('venturing into the dungeon (CR 701.49a): the dungeon chosen and the ro
 
   test.each([
     ['casual', () => new CasualAgent({ seed: 1 })],
-    ['greedy', () => new GreedyAgent({ seed: 1 })],
     ['heuristic', () => new HeuristicAgent({ seed: 1 })],
     ['random', () => new RandomLegalAgent({ seed: 1 })],
   ])('the %s agent names a dungeon the engine accepts', async (_name, make) => {

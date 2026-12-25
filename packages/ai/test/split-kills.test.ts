@@ -4,7 +4,7 @@ import type { Action } from '@commander-arena/engine';
 import { applyAction } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import { CasualAgent, GreedyAgent, HeuristicAgent } from '../src/index';
+import { CasualAgent, HeuristicAgent } from '../src/index';
 import { ctxFor } from './heuristic-helpers';
 
 const FIVE = 'SYNTHETIC Vanilla 5/5';
@@ -35,14 +35,10 @@ function table(lifes: [number, number], wallAtSeat2 = false) {
 
 const agents = {
   casual: () => new CasualAgent({ seed: 1 }),
-  greedy: () => new GreedyAgent({ seed: 1 }),
   heuristic: () => new HeuristicAgent({ seed: 1 }),
 };
 
-async function attackOf(
-  g: ReturnType<typeof table>,
-  make: () => CasualAgent | GreedyAgent | HeuristicAgent,
-) {
+async function attackOf(g: ReturnType<typeof table>, make: () => CasualAgent | HeuristicAgent) {
   const view = g.view(0);
   if (view.pending === null) throw new Error('no decision');
   const action: Action = await make().decide(view, view.pending, ctxFor(g));

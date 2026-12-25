@@ -1,10 +1,10 @@
 // The statistics of the AI benchmark (issue 624, phase 1): the score of the candidate agent against the
 // baseline over paired seeds, with a 95% confidence interval and a verdict.
 //
-// A PAIR is one seed played twice with the seats swapped (`playMatch`), or at a table once for each rotation
-// (`table-duel.ts`): the unit of the sample, because the games of a pair share the deal and are not independent.
+// A PAIR is one seed played twice with the seats swapped (`playMatch`), or at a table once for each rotation:
+// the unit of the sample, because the games of a pair share the deal and are not independent.
 // The candidate's score in a duel is 1 for a win, 0 for a loss and 1/2 for a draw or a game without a result; at
-// a table it is read from the places (`table-duel.ts`). The score of a pair is the mean over its games. The
+// a table it is read from the places. The score of a pair is the mean over its games. The
 // interval is the normal approximation over the pair scores (mean +/- 1.96 standard errors), which is sound for
 // the hundreds of pairs a benchmark plays. The agent seed goes with the seat, so an agent scores exactly 50%
 // against itself and only the pairs where a decision differs move the score.
@@ -14,7 +14,7 @@ export type GameOutcome = 'win' | 'loss' | 'draw' | 'unfinished';
 
 /**
  * The games of one seed: with two seats the candidate in seat 0, then in seat 1; at a table of three to six seats (`--seats`), one game for
- * each rotation (`table-duel.ts`).
+ * each rotation.
  */
 export interface PairRecord {
   readonly seed: number;
@@ -24,7 +24,7 @@ export interface PairRecord {
   /** The turn counter at the end of each game. */
   readonly turns: readonly number[];
   /**
-   * The candidate's score in each game, when it is not read from the outcome: at a table, from the places (`table-duel.ts`, `relativeScore`).
+   * The candidate's score in each game, when it is not read from the outcome: at a table, from the places (`relativeScore`).
    * Absent for two seats.
    */
   readonly scores?: readonly number[];

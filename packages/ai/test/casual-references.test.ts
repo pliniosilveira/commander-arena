@@ -142,10 +142,13 @@ describe('the permanent to return for "Return a land you control to its owner’
     expectLegal(g, action);
   });
 
-  test('with only untapped lands besides the bounce land, the bounce land (tapped) goes back', async () => {
-    const g = bounceQuestion((b) => b.battlefield('Forest', 'Plains'));
+  test('with only untapped lands besides the bounce land, one of them goes back, not the bounce land', async () => {
+    // Returning the bounce land itself spends the land play of the turn and changes nothing (CR 305.2).
+    const g = bounceQuestion((b) =>
+      b.battlefield('Forest', { label: 'forest' }).battlefield('Plains'),
+    );
     const action = await answer(g);
-    expect(action).toEqual({ kind: 'choosePermanents', objects: [g.id(BOUNCE)] });
+    expect(action).toEqual({ kind: 'choosePermanents', objects: [g.id('forest')] });
     expectLegal(g, action);
   });
 

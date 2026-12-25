@@ -3,7 +3,7 @@
 // with a decision context that hands out a determinized sample like the runner does (`runGame`, A31). Every game finishes with a result, no fallback, no rejected action and
 // consistent state after every action (the invariants include "a pair is a link from both sides by one player"); the action log replays to the same final state; and the
 // rules of the slice are restated from the events and the views, apart from the engine: each pairing is of two creatures of the player who made it, both unpaired before;
-// a creature is in one pair at most and both views agree; the question of soulbond lists unpaired creatures of the player and the casual, greedy and heuristic agents always
+// a creature is in one pair at most and both views agree; the question of soulbond lists unpaired creatures of the player and the casual and heuristic agents always
 // pair, with the strongest one; a pair stands until a creature of it left the battlefield, changed hands or stopped being a creature (a creature that phased out keeps it), and
 // is ended with the event that says so; a creature that came back is unpaired. The count is `soakGames()` (D-126); the path checks run from 100 games up.
 import {
@@ -26,7 +26,6 @@ import {
   type Agent,
   CasualAgent,
   type DecideContext,
-  GreedyAgent,
   HeuristicAgent,
   RandomLegalAgent,
   replayGame,
@@ -38,17 +37,15 @@ const GAMES = soakGames();
 const MAX_TURNS = 150;
 const MAX_ACTIONS = 5000;
 
-type Kind = 'random' | 'casual' | 'greedy' | 'heuristic';
-const KINDS: readonly Kind[] = ['random', 'casual', 'greedy', 'heuristic'];
+type Kind = 'random' | 'casual' | 'heuristic';
+const KINDS: readonly Kind[] = ['random', 'casual', 'heuristic'];
 
 function make(kind: Kind, seed: number): Agent & { fallbacks: readonly unknown[] } {
   return kind === 'casual'
     ? new CasualAgent({ seed })
-    : kind === 'greedy'
-      ? new GreedyAgent({ seed })
-      : kind === 'heuristic'
-        ? new HeuristicAgent({ seed })
-        : new RandomLegalAgent({ seed });
+    : kind === 'heuristic'
+      ? new HeuristicAgent({ seed })
+      : new RandomLegalAgent({ seed });
 }
 
 interface Tally {
@@ -110,7 +107,7 @@ function checkPairs(t: Tally, kinds: readonly [Kind, Kind], step: Step): void {
   const fieldBefore = fieldOf(before, 0);
   const fieldAfter = fieldOf(after, 0);
   const findAfter = (id: string) => fieldAfter.find((o) => o.id === id);
-  // The question of soulbond: unpaired creatures of the player, other than the creature; a casual, greedy or heuristic agent always pairs, with the strongest one.
+  // The question of soulbond: unpaired creatures of the player, other than the creature; a casual or heuristic agent always pairs, with the strongest one.
   const asked = before.pending;
   if (asked?.kind === 'choosePermanent' && asked.purpose === 'soulbond') {
     t.asked += 1;
@@ -137,7 +134,7 @@ function checkPairs(t: Tally, kinds: readonly [Kind, Kind], step: Step): void {
       const toughness = (id: string) => fieldBefore.find((o) => o.id === id)?.toughness ?? 0;
       t.askedWithCandidate += 1;
       if (step.action.objects.length === 0) t.declined += 1;
-      if (kind === 'casual' || kind === 'greedy' || kind === 'heuristic') {
+      if (kind === 'casual' || kind === 'heuristic') {
         expect(step.action.objects, `${kind} declined to pair`).toHaveLength(1);
         const picked = step.action.objects[0] as string;
         const top = Math.max(...asked.legal.map(power));
@@ -298,7 +295,7 @@ test(
     console.log(`${GAMES} soulbond games: ${JSON.stringify(total)} (${SOULBOND_NAMES.join(', ')})`);
     expectPath(total.paired, 'two creatures becoming paired');
     expectPath(total.asked, 'the question which creature to pair with');
-    expectPath(total.askedCasual, 'a casual or greedy answer to it');
+    expectPath(total.askedCasual, 'a casual answer to it');
     expectPath(total.askedHeuristic, 'a heuristic answer to it');
     expectPath(total.pairsSeen, 'a pair standing across an action');
     expectPath(total.left, 'a pair ended because a creature of it left');

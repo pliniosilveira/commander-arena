@@ -24,7 +24,6 @@ import {
 import {
   type Agent,
   CasualAgent,
-  GreedyAgent,
   HeuristicAgent,
   PlannedAgent,
   RandomLegalAgent,
@@ -123,7 +122,6 @@ function attackDecision(state: GameState): DeclareAttackersDecision {
 
 const AGENTS: readonly (readonly [string, () => Agent])[] = [
   ['CasualAgent', () => new CasualAgent({ seed: 1 })],
-  ['GreedyAgent', () => new GreedyAgent({ seed: 1 })],
   ['HeuristicAgent', () => new HeuristicAgent({ seed: 1 })],
   ['RandomLegalAgent', () => new RandomLegalAgent({ seed: 5 })],
 ];
@@ -180,7 +178,7 @@ describe('first stage: the caster chooses the attackers of the active player', (
   test('a creature the caster’s blocker kills without dying is sent, aimed at the caster', async () => {
     const g = cast({ board: { 0: [BEARS, BEARS], 1: [BIG] } });
     const d = attackDecision(g.state);
-    for (const [name, make] of AGENTS.slice(0, 3)) {
+    for (const [name, make] of AGENTS.slice(0, 2)) {
       const action = await make().decide(getView(g.state, 1), d, CTX);
       expect(attacksOf(action), name).toHaveLength(2);
       for (const a of attacksOf(action)) expect(a.target).toEqual(player(1));
@@ -190,7 +188,7 @@ describe('first stage: the caster chooses the attackers of the active player', (
   test('a creature nothing of the caster kills stays home; a required one attacks anyway', async () => {
     const wall = cast({ board: { 0: [BEARS, BEARS], 1: [WALL] } });
     const required = cast({ board: { 0: [BEARS, `${BERSERKER}:b`], 1: [WALL] } });
-    for (const [name, make] of AGENTS.slice(0, 3)) {
+    for (const [name, make] of AGENTS.slice(0, 2)) {
       expect(
         attacksOf(await make().decide(getView(wall.state, 1), attackDecision(wall.state), CTX)),
         name,
@@ -264,7 +262,7 @@ describe('second stage: the active player aims the chosen creatures', () => {
   test('the agents aim at the opposing player, not the planeswalker', async () => {
     const g = second();
     const d = attackDecision(g.state);
-    for (const [name, make] of AGENTS.slice(0, 3)) {
+    for (const [name, make] of AGENTS.slice(0, 2)) {
       const action = await make().decide(getView(g.state, 0), d, CTX);
       for (const a of attacksOf(action)) expect(a.target, name).toEqual(player(1));
     }

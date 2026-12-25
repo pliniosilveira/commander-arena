@@ -21,6 +21,6 @@ docs/rules/*.tmp
 reports/*.md
 reports/families.json
 !reports/README.md
-# The baseline and candidate agent code of the AI benchmark (tools/ai/baseline.ts)
+# The agent code of another commit, for the blunder rate (tools/ai/baseline.ts)
 tools/ai/.baseline/
 tools/ai/.candidate/

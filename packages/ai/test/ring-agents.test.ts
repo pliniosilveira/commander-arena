@@ -1,6 +1,6 @@
 // Every agent answers the question of the Ring (CR 701.54a, D-196: `choosePermanent` with purpose 'ringBearer', asked when the Ring tempts a player who
 // controls two or more creatures) with a creature the engine lists and accepts, on real engine states built with the scenario DSL and the SYNTHETIC
-// cards of the engine's `synthetic-ring.ts`. The casual and greedy agents take the creature with the most power (the first of the list on a tie), the
+// cards of the engine's `synthetic-ring.ts`. The casual agent takes the creature with the most power (the first of the list on a tie), the
 // heuristic agent weighs what the designation adds (the opposing creatures it keeps from blocking, keywords that help it connect, toughness), the
 // random agent picks one of the creatures.
 import {
@@ -11,13 +11,7 @@ import {
 } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import {
-  type Agent,
-  CasualAgent,
-  GreedyAgent,
-  HeuristicAgent,
-  RandomLegalAgent,
-} from '../src/index';
+import { type Agent, CasualAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { CTX } from './helpers';
 import { askHeuristic } from './heuristic-helpers';
 
@@ -70,7 +64,6 @@ const chosen = (g: ScenarioGame, action: Action): string | undefined =>
 
 const agents: readonly [string, () => Agent][] = [
   ['casual', () => new CasualAgent({ seed: 3 })],
-  ['greedy', () => new GreedyAgent({ seed: 3 })],
   ['heuristic', () => new HeuristicAgent({ seed: 3 })],
   ['random', () => new RandomLegalAgent({ seed: 3 })],
 ];
@@ -92,14 +85,14 @@ describe('every agent chooses a Ring-bearer the engine accepts', () => {
   });
 });
 
-describe('the casual and greedy agents take the creature with the most power', () => {
-  test.each([
-    ['casual', () => new CasualAgent({ seed: 3 })],
-    ['greedy', () => new GreedyAgent({ seed: 3 })],
-  ] as const)('%s', async (_name, make) => {
-    const g = temptation([V22, V55, V33]);
-    expect(chosen(g, await decide(g, make()))).toBe(V55);
-  });
+describe('the casual agent takes the creature with the most power', () => {
+  test.each([['casual', () => new CasualAgent({ seed: 3 })]] as const)(
+    '%s',
+    async (_name, make) => {
+      const g = temptation([V22, V55, V33]);
+      expect(chosen(g, await decide(g, make()))).toBe(V55);
+    },
+  );
 
   test('the first creature the engine lists wins a tie', async () => {
     const g = temptation([V33, V33]);

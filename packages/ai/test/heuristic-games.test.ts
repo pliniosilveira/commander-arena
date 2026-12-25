@@ -1,4 +1,4 @@
-// HeuristicAgent in whole games (M7c, SPEC 9, 12, D-163): against RandomLegalAgent, GreedyAgent,
+// HeuristicAgent in whole games (M7c, SPEC 9, 12, D-163): against RandomLegalAgent,
 // CasualAgent and itself, in both seat orders (the seat alternates by game), over the deck styles the
 // casual games use, which put every decision kind in front of it. No fallback, no rejected action, no
 // agent error, no stuck run, no concession, and no decision answered the same way three times in a row
@@ -11,7 +11,6 @@ import {
   ARENA_DECKS,
   CasualAgent,
   type DecideContext,
-  GreedyAgent,
   HeuristicAgent,
   playMatch,
   RandomLegalAgent,
@@ -23,10 +22,10 @@ import { soakGames, soakTimeout } from './soak';
 const TIMEOUT_MS = 600_000;
 const GAMES = soakGames();
 const LIMITS = { maxTurns: 150, maxActions: 5000 };
-/** Better than chance on the unbalanced soak decks (greedy-games.test.ts uses the same kind of floor). */
+/** Better than chance on the unbalanced soak decks. */
 const SOAK_FLOOR = 0.6;
 
-type Kind = 'heuristic' | 'random' | 'greedy' | 'casual';
+type Kind = 'heuristic' | 'random' | 'casual';
 
 /** Wraps the agent under test to count decisions answered identically three times in a row. */
 class Watch implements Agent {
@@ -69,11 +68,9 @@ class Watch implements Agent {
 const other = (kind: Exclude<Kind, 'heuristic'> | 'heuristic', seed: number): Agent =>
   kind === 'random'
     ? new RandomLegalAgent({ seed })
-    : kind === 'greedy'
-      ? new GreedyAgent({ seed })
-      : kind === 'casual'
-        ? new CasualAgent({ seed })
-        : new HeuristicAgent({ seed });
+    : kind === 'casual'
+      ? new CasualAgent({ seed })
+      : new HeuristicAgent({ seed });
 
 async function play(game: number, opponent: Kind) {
   const config: GameConfig = smallGameConfig(game, stylesFor(game));
@@ -86,7 +83,7 @@ async function play(game: number, opponent: Kind) {
 }
 
 describe('HeuristicAgent games run clean', () => {
-  for (const opponent of ['random', 'greedy', 'casual', 'heuristic'] as const) {
+  for (const opponent of ['random', 'casual', 'heuristic'] as const) {
     test(
       `${GAMES} games against ${opponent}, both seat orders`,
       async () => {
@@ -147,7 +144,7 @@ describe('HeuristicAgent in the match harness', () => {
   test(
     'plays paired games against every other agent and itself with no fault',
     async () => {
-      for (const b of ['random', 'greedy', 'casual', 'heuristic'] as const) {
+      for (const b of ['random', 'casual', 'heuristic'] as const) {
         const r = await playMatch({
           a: AGENT_FACTORIES.heuristic,
           b: AGENT_FACTORIES[b],

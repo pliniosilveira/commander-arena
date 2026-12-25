@@ -12,13 +12,7 @@ import {
 } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import {
-  type Agent,
-  CasualAgent,
-  GreedyAgent,
-  HeuristicAgent,
-  RandomLegalAgent,
-} from '../src/index';
+import { type Agent, CasualAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { CTX } from './helpers';
 
 const BEARS = 'Grizzly Bears';
@@ -105,7 +99,6 @@ function expectLegal(g: ScenarioGame, action: Action) {
 
 const agents: readonly [string, () => Agent][] = [
   ['casual', () => new CasualAgent({ seed: 3 })],
-  ['greedy', () => new GreedyAgent({ seed: 3 })],
   ['heuristic', () => new HeuristicAgent({ seed: 3 })],
   ['random', () => new RandomLegalAgent({ seed: 3 })],
 ];

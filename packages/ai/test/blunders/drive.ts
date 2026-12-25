@@ -15,7 +15,7 @@ import { askHeuristic } from '../heuristic-helpers';
 /**
  * The weights the suite plays with: the defaults, or a partial AgentWeights read from the JSON file that the
  * environment variable AI_WEIGHTS names (`AI_WEIGHTS=tuned.json pnpm test:focus -- packages/ai/test/blunders`),
- * so a tuned file (tools/ai/tune.ts) can be checked against the suite. Only the tests read it, never src.
+ * so a file of weights can be checked against the suite. Only the tests read it, never src.
  */
 const WEIGHTS: AgentWeights | undefined = process.env.AI_WEIGHTS
   ? withWeights(JSON.parse(readFileSync(process.env.AI_WEIGHTS, 'utf8')) as PartialWeights)

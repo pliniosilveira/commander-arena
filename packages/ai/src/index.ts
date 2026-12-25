@@ -28,7 +28,6 @@ export {
   lifeValue,
   type ScoreTerm,
 } from './evaluate';
-export { GreedyAgent, type GreedyAgentOptions } from './greedy-agent';
 export { HeuristicAgent, type HeuristicAgentOptions, simAgentsOf } from './heuristic-agent';
 export type { Cut, SearchWork } from './heuristic-budget';
 export { PlanService } from './heuristic-plan-runner';

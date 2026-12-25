@@ -6,7 +6,7 @@ import { type Action, applyAction } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { turnUpGain } from '../src/casual-face-down';
-import { CasualAgent, GreedyAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
+import { CasualAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { answer, expectLegal } from './casual-helpers';
 import { SHAPER, shaper } from './faceless-menace-cards';
 import { askHeuristic } from './heuristic-helpers';
@@ -143,11 +143,7 @@ describe('the ability that turns the copy face down', () => {
 
   test('every agent answers it legally', async () => {
     const g = atUpkeep();
-    for (const agent of [
-      new RandomLegalAgent({ seed: 3 }),
-      new GreedyAgent({ seed: 4 }),
-      new HeuristicAgent({ seed: 5 }),
-    ]) {
+    for (const agent of [new RandomLegalAgent({ seed: 3 }), new HeuristicAgent({ seed: 5 })]) {
       const a: Action = await answer(g, agent);
       expect(applyAction(g.state, 0, a).ok, agent.name).toBe(true);
     }
@@ -159,7 +155,6 @@ describe('every agent answers the question legally', () => {
     for (const agent of [
       new RandomLegalAgent({ seed: 3 }),
       new CasualAgent({ seed: 4 }),
-      new GreedyAgent({ seed: 5 }),
       new HeuristicAgent({ seed: 6 }),
     ]) {
       const g = main((b) => b.battlefield(BEARS).seat(1).battlefield(ANGEL).seat(0));

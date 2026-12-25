@@ -2,7 +2,7 @@
 // card is cast as itself; every agent answers legally. Cards are SYNTHETIC (the engine's synthetic-morph.ts).
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import { GreedyAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
+import { HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { answer, expectLegal } from './casual-helpers';
 
 const BEAR = 'SYNTHETIC Morph Bear'; // {2}{G}{G} 4/4, morph {1}{G}
@@ -35,11 +35,7 @@ describe('casting a card face down with disguise (CR 702.168)', () => {
     const g = main((b) =>
       b.seat(0).hand(DISGUISE_BEAR).battlefield('Forest', { count: 3 }).seat(0),
     );
-    for (const agent of [
-      new GreedyAgent({ seed: 3 }),
-      new RandomLegalAgent({ seed: 4 }),
-      new HeuristicAgent({ seed: 5 }),
-    ]) {
+    for (const agent of [new RandomLegalAgent({ seed: 4 }), new HeuristicAgent({ seed: 5 })]) {
       expectLegal(g, await answer(g, agent));
     }
   });
@@ -62,11 +58,7 @@ describe('casting a card face down', () => {
 
   test('every agent answers legally with the option on the table', async () => {
     const g = main((b) => b.seat(0).hand(BEAR).battlefield('Forest', { count: 3 }).seat(0));
-    for (const agent of [
-      new GreedyAgent({ seed: 3 }),
-      new RandomLegalAgent({ seed: 4 }),
-      new HeuristicAgent({ seed: 5 }),
-    ]) {
+    for (const agent of [new RandomLegalAgent({ seed: 4 }), new HeuristicAgent({ seed: 5 })]) {
       expectLegal(g, await answer(g, agent));
     }
   });

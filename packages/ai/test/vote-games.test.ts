@@ -3,7 +3,7 @@
 // sample like the runner does (`runGame`, A31), so the HeuristicAgent plays its votes out on a sample; the shared `stepGame` has none. Every game finishes with a
 // result, no fallback, no rejected action and consistent state after every action; the action log replays to the same final state; and the rules of the slice are
 // restated from the events and the state, apart from the engine: a vote is asked of one player at a time, starting with the controller and in turn order, each
-// player votes once and for an option the decision offers, the decision carries exactly the votes cast so far, a casual or greedy agent follows its rule
+// player votes once and for an option the decision offers, the decision carries exactly the votes cast so far, a casual agent follows its rule
 // (the controller votes for the first option, another player for the option with the fewest votes), and when the last vote is in what the card does matches the
 // tally (Treasure tokens twice the profit votes, counters on each creature of the controller equal to the security votes, life, cards and life lost for the rite).
 // The count is `soakGames()` (D-126); the path checks run from 100 games up.
@@ -25,7 +25,6 @@ import {
   type Agent,
   CasualAgent,
   type DecideContext,
-  GreedyAgent,
   HeuristicAgent,
   RandomLegalAgent,
   replayGame,
@@ -39,17 +38,15 @@ const MAX_ACTIONS = 5000;
 const EMISSARY = 'SYNTHETIC Emissary Green';
 const RITE = 'SYNTHETIC Ballot Rite';
 
-type Kind = 'random' | 'casual' | 'greedy' | 'heuristic';
-const KINDS: readonly Kind[] = ['random', 'casual', 'greedy', 'heuristic'];
+type Kind = 'random' | 'casual' | 'heuristic';
+const KINDS: readonly Kind[] = ['random', 'casual', 'heuristic'];
 
 function make(kind: Kind, seed: number): Agent & { fallbacks: readonly unknown[] } {
   return kind === 'casual'
     ? new CasualAgent({ seed })
-    : kind === 'greedy'
-      ? new GreedyAgent({ seed })
-      : kind === 'heuristic'
-        ? new HeuristicAgent({ seed })
-        : new RandomLegalAgent({ seed });
+    : kind === 'heuristic'
+      ? new HeuristicAgent({ seed })
+      : new RandomLegalAgent({ seed });
 }
 
 interface Tally {
@@ -152,8 +149,8 @@ function checkVote(
     else t.opponentVotes += 1;
     const kind = kinds[asked.seat];
     if (kind === 'heuristic') t.heuristicVotes += 1;
-    // The rule of the casual and greedy agents (`casual-vote.ts`).
-    if (kind === 'casual' || kind === 'greedy') {
+    // The rule of the casual agent (`casual-vote.ts`).
+    if (kind === 'casual') {
       if (asked.seat === q.controller) {
         expect(step.action.option).toBe(asked.options[0]);
       } else {

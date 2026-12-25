@@ -4,7 +4,7 @@ import { applyAction, type CardDefinition } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { affordableAnswer } from '../src/affordable-targets';
-import { CasualAgent, GreedyAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
+import { CasualAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { CTX } from './helpers';
 
 const HUNT: CardDefinition = {
@@ -75,7 +75,6 @@ const table = (forests: number) => {
 
 const AGENTS = [
   ['CasualAgent', () => new CasualAgent({ seed: 1 })],
-  ['GreedyAgent', () => new GreedyAgent({ seed: 1 })],
   ['HeuristicAgent', () => new HeuristicAgent({ seed: 1 })],
   ['RandomLegalAgent', () => new RandomLegalAgent({ seed: 1 })],
 ] as const;

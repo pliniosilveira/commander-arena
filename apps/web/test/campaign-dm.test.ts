@@ -148,6 +148,7 @@ describe('the prompt and the request', () => {
       state: { ...state, summary: 'The hero arrived.' },
       recent: [{ seq: 1, scene: { input: null, narration: 'Fog.', choices: [], battle: null } }],
       scenesLeft: 1,
+      seq: 2,
       input: 'I ring the bell',
     });
     expect(block).toContain('The hero arrived.');
@@ -190,7 +191,7 @@ describe('a campaign session', () => {
     const { campaigns } = await backend();
     const session = await CampaignSession.create(
       { dm, campaigns },
-      { deck: DECK, length: 'short', request: 'A sea mystery' },
+      { deck: DECK, length: 'short', frequency: 'normal', request: 'A sea mystery' },
     );
     if (session === null) throw new Error('no session');
     expect(session.commander).toBe('Synthetic Wanderer');
@@ -331,7 +332,12 @@ describe('a campaign session', () => {
   test('the fourth campaign is refused', async () => {
     const dm = new RecordedDm();
     const { campaigns } = await backend();
-    const input = { deck: DECK, length: 'short' as const, request: 'r' };
+    const input = {
+      deck: DECK,
+      length: 'short' as const,
+      frequency: 'normal' as const,
+      request: 'r',
+    };
     for (let n = 0; n < 3; n += 1) {
       expect(await CampaignSession.create({ dm, campaigns }, input)).not.toBeNull();
     }

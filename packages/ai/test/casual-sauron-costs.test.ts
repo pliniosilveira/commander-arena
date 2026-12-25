@@ -4,7 +4,7 @@
 import { applyAction, type CardDefinition, type Effect } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import { CasualAgent, GreedyAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
+import { CasualAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { CTX } from './helpers';
 
 const creature = { types: ['creature'] } as const;
@@ -70,7 +70,6 @@ describe('"Choose up to two creatures, then destroy the rest"', () => {
   test('every agent answers a choice the engine accepts', async () => {
     const agents = [
       new CasualAgent({ seed: 1 }),
-      new GreedyAgent({ seed: 1 }),
       new HeuristicAgent({ seed: 1 }),
       new RandomLegalAgent({ seed: 1 }),
     ];
@@ -138,7 +137,6 @@ describe('"Ward—Sacrifice a creature"', () => {
   test('every agent answers the question with a choice the engine accepts', async () => {
     const agents = [
       new CasualAgent({ seed: 1 }),
-      new GreedyAgent({ seed: 1 }),
       new HeuristicAgent({ seed: 1 }),
       new RandomLegalAgent({ seed: 1 }),
     ];

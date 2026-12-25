@@ -37,10 +37,12 @@ test('a four-player game starts on the table board and the AIs play in turn', as
 });
 
 /**
- * A duel on the table board (`?board=table`): the two mats fill the width of the view, as the 1v1
- * board does, not a narrow strip in the middle of the table once the whole table is drawn scaled down.
+ * A duel starts on a table narrower than the view (its mats would be mostly empty), in the middle of it;
+ * `table-board.e2e.ts` checks that cards widen it.
  */
-test('a duel on the table board draws both mats across the whole view', async ({ page }) => {
+test('a duel starts with both mats narrower than the view, in the middle of it', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto('/?autostart=white-knights,swamp-forest&seed=3');
   await expect(page.getByText('Your opening hand')).toBeVisible({ timeout: 30_000 });
@@ -54,5 +56,10 @@ test('a duel on the table board draws both mats across the whole view', async ({
       return { x: r.x, width: r.width };
     }),
   );
-  for (const mat of mats) expect(mat.width).toBeGreaterThan((view?.width ?? 0) - 16);
+  if (view === null) throw new Error('no view');
+  for (const mat of mats) {
+    expect(mat.width / view.width).toBeGreaterThan(0.55);
+    expect(mat.width / view.width).toBeLessThan(0.65);
+    expect(Math.abs(mat.x + mat.width / 2 - (view.x + view.width / 2))).toBeLessThan(4);
+  }
 });

@@ -1,5 +1,5 @@
 // The agent controls an opponent's search (Opposition Agent, CR 723.2, 723.5): the decision it is asked is the opponent's library, with `control: 'search'`. Every agent answers it with a
-// legal answer; the CasualAgent (and the HeuristicAgent and GreedyAgent, which use its handlers) finds the best cards when the cards go to exile for it to play (CR 609.4b), and as few as it
+// legal answer; the CasualAgent (and the HeuristicAgent, which uses its handlers) finds the best cards when the cards go to exile for it to play (CR 609.4b), and as few as it
 // must otherwise. The cards are SYNTHETIC (the engine's `synthetic-opposition-agent.ts`) or real fixtures.
 import { applyAction, type ChooseCardsDecision } from '@commander-arena/engine';
 import {
@@ -8,13 +8,7 @@ import {
   scenario,
 } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import {
-  type Agent,
-  CasualAgent,
-  GreedyAgent,
-  HeuristicAgent,
-  RandomLegalAgent,
-} from '../src/index';
+import { type Agent, CasualAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { CTX } from './helpers';
 
 const AGENT = 'SYNTHETIC Opposition Agent';
@@ -71,7 +65,6 @@ describe('every agent answers the controlled search with an answer the engine ac
 
   test.each([
     ['CasualAgent', (): Agent => new CasualAgent({ seed: 1 })],
-    ['GreedyAgent', (): Agent => new GreedyAgent({ seed: 1 })],
     ['HeuristicAgent', (): Agent => new HeuristicAgent({ seed: 1 })],
   ])('%s', async (_name, make) => {
     for (const [agentCard, tutor] of [

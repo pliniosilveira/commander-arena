@@ -1,14 +1,14 @@
 // Entry point of `pnpm ai:arena`: plays two agents against each other on paired seeds with the seats
 // swapped (D-162) and prints the table.
 //
-//   node tools/ai/arena.ts --a casual --b greedy --games 200 --seed 1
+//   node tools/ai/arena.ts --a heuristic --b casual --games 200 --seed 1
 //
-// --a, --b   random | casual | greedy | heuristic (default casual and greedy)
+// --a, --b   random | casual | heuristic (default heuristic and casual)
 // --seats    2 (default) to 6. With 3 to 6 seats `--agents` lists one agent for each seat of the first game
 //            (default: `--a` and `--b` cycled), every seed is played once for each rotation of the agents so each
 //            agent sits in every seat, and `--games` is a multiple of the number of seats (issue 482). `--pairing`
 //            is for two seats.
-// --agents   with --seats 3 to 6: a comma-separated list, e.g. casual,greedy,heuristic
+// --agents   with --seats 3 to 6: a comma-separated list, e.g. casual,random,heuristic
 // --games    total games, an even number: each seed is played twice (default 200)
 // --seed     the first game seed (default 1)
 // --precons  play on the real precons of apps/web/src/precons/snapshots instead of the arena decks (D-164). With
@@ -55,13 +55,13 @@ import {
   percentile,
 } from './format.ts';
 
-const KINDS = ['random', 'casual', 'greedy', 'heuristic'] as const;
+const KINDS = ['random', 'casual', 'heuristic'] as const;
 type Kind = (typeof KINDS)[number];
 
 const { values } = parseArgs({
   options: {
-    a: { type: 'string', default: 'casual' },
-    b: { type: 'string', default: 'greedy' },
+    a: { type: 'string', default: 'heuristic' },
+    b: { type: 'string', default: 'casual' },
     games: { type: 'string', default: '200' },
     seed: { type: 'string', default: '1' },
     'real-clock': { type: 'boolean', default: false },

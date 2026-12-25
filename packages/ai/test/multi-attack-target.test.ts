@@ -4,7 +4,7 @@ import type { Action } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { rankOpponents } from '../src/attack-targets';
-import { CasualAgent, GreedyAgent, HeuristicAgent } from '../src/index';
+import { CasualAgent, HeuristicAgent } from '../src/index';
 import { ctxFor } from './heuristic-helpers';
 
 const SPIDER = 'Giant Spider'; // 2/4 reach: used as a plain attacker here, power 2
@@ -30,13 +30,12 @@ function threeSeats(lifes: [number, number], blockersAtSeat1 = 0) {
 
 const agents = {
   casual: () => new CasualAgent({ seed: 1 }),
-  greedy: () => new GreedyAgent({ seed: 1 }),
   heuristic: () => new HeuristicAgent({ seed: 1 }),
 };
 
 async function targetsOf(
   g: ReturnType<typeof threeSeats>,
-  make: () => CasualAgent | GreedyAgent | HeuristicAgent,
+  make: () => CasualAgent | HeuristicAgent,
 ) {
   const view = g.view(0);
   if (view.pending === null) throw new Error('no decision');

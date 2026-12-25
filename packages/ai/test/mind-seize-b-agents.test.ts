@@ -2,7 +2,7 @@
 import { applyAction, type CardDefinition } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import { CasualAgent, GreedyAgent, HeuristicAgent } from '../src/index';
+import { CasualAgent, HeuristicAgent } from '../src/index';
 import { CTX } from './helpers';
 
 const EYE: CardDefinition = {
@@ -43,7 +43,6 @@ const EYE: CardDefinition = {
 describe('the permanent that gets a doom counter', () => {
   test.each([
     ['casual', () => new CasualAgent({ seed: 1 })],
-    ['greedy', () => new GreedyAgent({ seed: 1 })],
     ['heuristic', () => new HeuristicAgent({ seed: 1 })],
   ])('%s picks the best permanent of the opponent', async (_name, make) => {
     const g = scenario()

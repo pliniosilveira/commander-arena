@@ -1,10 +1,10 @@
-// Extracts the AI agents of another commit for the benchmark (issue 624, phase 1):
+// Extracts the AI agents of another commit, to compare with this tree's on the same positions:
 //
 //   node tools/ai/baseline.ts --ref main [--out tools/ai/.baseline]
 //
 // writes the files of `packages/ai/src` at `--ref` into `--out` (git ignores the default folder), plus a
-// `REF` file with the commit. `node tools/ai/benchmark.ts --baseline <out>` then plays the agent of the
-// working tree against that one. The baseline is the agent code of the other commit played on the
+// `REF` file with the commit. `node tools/ai/blunder-rate.ts --baseline <out>` then asks that agent the
+// same positions as the agent of the working tree. The baseline is the agent code of the other commit played on the
 // engine of the working tree: its imports of `@commander-arena/engine` resolve to this checkout, so both
 // agents play the same rules and a difference in the result is a difference of the agents. A baseline
 // whose agent code does not compile against today's engine API fails to load; extract a newer one.

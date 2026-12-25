@@ -1,5 +1,5 @@
 // The command of tools/ai/human-compare.ts: reads the file, compares every game this tree replays, and prints the disagreement rate
-// overall and by decision kind, then the disagreements (with their play-out verdict under --playout). Exit 0 when at least one game
+// overall and by decision kind, then the disagreements. Exit 0 when at least one game
 // was compared, 1 when none was, 2 on bad arguments.
 
 import { readFile } from 'node:fs/promises';
@@ -14,7 +14,6 @@ import {
   NAMED_KINDS,
   readHistoryFile,
 } from './human-compare-core.ts';
-import { type Judgement, judge, playOut } from './human-compare-playout.ts';
 
 export interface Io {
   readonly out: (text: string) => void;
@@ -22,12 +21,9 @@ export interface Io {
 }
 
 export const USAGE =
-  'usage: node tools/ai/human-compare.ts --file <commander-arena-games.json.gz> [--playout <samples>] [--horizon <turns>] [--list <n>]';
+  'usage: node tools/ai/human-compare.ts --file <commander-arena-games.json.gz> [--list <n>]';
 
 export interface Options {
-  /** Copies per move in the play-out of each disagreement; 0 plays none. */
-  readonly playout: number;
-  readonly horizon: number;
   /** How many disagreements to list at most. */
   readonly list: number;
 }
@@ -35,7 +31,6 @@ export interface Options {
 interface Listed {
   readonly game: number;
   readonly decision: Decision;
-  readonly judgement?: Judgement | 'refused';
 }
 
 const pct = (part: number, whole: number) =>
@@ -102,26 +97,7 @@ export async function compareText(
     }
     for (const d of disagreements) {
       if (listed.length >= options.list) break;
-      let judgement: Judgement | 'refused' | undefined;
-      if (options.playout > 0 && d.ai !== null) {
-        progress(`game ${n}: playing out action ${d.index}`);
-        const human = await playOut(
-          d.before,
-          HISTORY_HUMAN_SEAT,
-          d.human,
-          options.playout,
-          options.horizon,
-        );
-        const ai = await playOut(
-          d.before,
-          HISTORY_HUMAN_SEAT,
-          d.ai,
-          options.playout,
-          options.horizon,
-        );
-        judgement = human === null || ai === null ? 'refused' : judge(human, ai);
-      }
-      listed.push({ game: n, decision: d, ...(judgement === undefined ? {} : { judgement }) });
+      listed.push({ game: n, decision: d });
     }
   }
 
@@ -149,40 +125,28 @@ export async function compareText(
     );
   }
   if (listed.length > 0) {
-    lines.push('', disagreementsHeading(listed.length, disagreements, options));
+    lines.push('', disagreementsHeading(listed.length, disagreements));
     for (const l of listed) lines.push(listedLine(l));
   }
   return { text: lines.join('\n'), code: compared > 0 ? 0 : 1 };
 }
 
-function disagreementsHeading(shown: number, all: number, options: Options): string {
-  const which = shown < all ? `The first ${shown} of ${all} disagreements` : 'The disagreements';
-  const how =
-    options.playout > 0
-      ? ` (each move played out on ${options.playout} copies for ${options.horizon} turns: win rate of the human seat, then the mean evaluator gap, human minus AI)`
-      : '';
-  return `${which}${how}:`;
+function disagreementsHeading(shown: number, all: number): string {
+  return shown < all ? `The first ${shown} of ${all} disagreements:` : 'The disagreements:';
 }
 
 function listedLine(l: Listed): string {
   const d = l.decision;
-  const head = `- Game ${l.game}, action ${d.index}, turn ${d.turn} (${d.step}), ${d.kind}: human: ${d.humanText}; AI: ${d.aiText}`;
-  const j = l.judgement;
-  if (j === undefined) return head;
-  if (j === 'refused') return `${head}. Play-out: a move was refused on a redrawn copy.`;
-  const rate = (xs: readonly number[]) => (xs.reduce((a, b) => a + b, 0) / xs.length).toFixed(2);
-  return `${head}. Play-out: human ${rate(j.human.results)}, AI ${rate(j.ai.results)}, score gap ${j.scoreGap.toFixed(1)}: ${j.verdict}.`;
+  return `- Game ${l.game}, action ${d.index}, turn ${d.turn} (${d.step}), ${d.kind}: human: ${d.humanText}; AI: ${d.aiText}`;
 }
 
 export async function main(argv: readonly string[], io: Io): Promise<number> {
-  let values: { file?: string; playout?: string; horizon?: string; list?: string };
+  let values: { file?: string; list?: string };
   try {
     values = parseArgs({
       args: [...argv],
       options: {
         file: { type: 'string' },
-        playout: { type: 'string', default: '0' },
-        horizon: { type: 'string', default: '6' },
         list: { type: 'string', default: '100' },
       },
     }).values;
@@ -190,22 +154,14 @@ export async function main(argv: readonly string[], io: Io): Promise<number> {
     io.err(`${messageOf(error)}\n${USAGE}`);
     return 2;
   }
-  const playout = Number(values.playout);
-  const horizon = Number(values.horizon);
   const list = Number(values.list);
   if (values.file === undefined) {
     io.err(USAGE);
     return 2;
   }
-  for (const [name, n, min] of [
-    ['--playout', playout, 0],
-    ['--horizon', horizon, 1],
-    ['--list', list, 0],
-  ] as const) {
-    if (!Number.isInteger(n) || n < min) {
-      io.err(`${name} must be a whole number >= ${min}`);
-      return 2;
-    }
+  if (!Number.isInteger(list) || list < 0) {
+    io.err('--list must be a whole number >= 0');
+    return 2;
   }
   let bytes: Uint8Array;
   try {
@@ -214,7 +170,7 @@ export async function main(argv: readonly string[], io: Io): Promise<number> {
     io.err(`cannot read ${values.file}: ${messageOf(error)}`);
     return 2;
   }
-  const { text, code } = await compareText(bytes, { playout, horizon, list }, io.err);
+  const { text, code } = await compareText(bytes, { list }, io.err);
   io.out(text);
   return code;
 }
