@@ -1351,6 +1351,8 @@ export type StaticPtSumPart = number | Extract<Amount, { readonly kind: 'cardTyp
 /** What a characteristic-defining ability sets a power or toughness to: a count, or a multiple of one (CR 604.3). */
 export type DefinedPtAmount =
   | CountAmount
+  /** "~'s power and toughness are each equal to the number of experience counters you have" (Daxos the Returned's Spirit; CR 604.3, 122.1): the counters of the controller of the object. */
+  | { readonly kind: 'experienceCounters'; readonly factor?: number }
   | Extract<Amount, { readonly kind: 'cardTypesAmong' }>
   | Extract<Amount, { readonly kind: 'devotion' }>
   /** "~'s power is equal to the number of creatures in your party" (CR 700.8, 604.3): the party size of the controller of the object, read through layers 1 and 4. */
@@ -10379,6 +10381,17 @@ export type Trigger =
       readonly kind: 'dies';
       readonly what: TriggerSubject;
       readonly graveyardOwner?: 'you' | 'opponent';
+    }
+  /**
+   * "Whenever a spell or ability an opponent controls destroys a noncreature permanent you control" (Karmic Justice; CR 701.8a, 603.2, 603.10a): a permanent `what` matches, as it
+   * last was, is destroyed by the resolution of a spell or ability whose controller is `by` relative to the controller of this ability. Not an exile, a sacrifice or a destruction by
+   * a state-based action (CR 701.8b), and not a destruction a replacement turned into another move. It looks back in time, so it sees itself and what left together. `triggerPlayer`
+   * is the controller of that spell or ability.
+   */
+  | {
+      readonly kind: 'destroyedByEffect';
+      readonly what: TriggerSubject;
+      readonly by: 'you' | 'opponent' | 'any';
     }
   /**
    * "When you cycle this card" (CR 702.29c, 702.29f, D-179): the ability of a card that was just cycled, that is, discarded to pay an activation cost of a

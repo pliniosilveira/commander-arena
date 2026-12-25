@@ -1139,11 +1139,21 @@ export function runInstruction(
       ...attached.events,
     ];
     // CR 701.8a, 614.1 (Cobra Trap): a permanent a spell or ability destroyed is logged as it really dies, as it last existed on the battlefield.
-    const destroyLogged =
-      instruction.destroyedBy !== undefined &&
-      moveEvents.some((e) => e.kind === 'died' && e.object === subject.id)
-        ? logDestroyed(attached.state, state, subject.id, instruction.destroyedBy)
-        : attached.state;
+    const destroyer = instruction.destroyedBy;
+    const destroyed =
+      destroyer !== undefined &&
+      moveEvents.some((e) => e.kind === 'died' && e.object === subject.id);
+    const destroyLogged = destroyed
+      ? logDestroyed(attached.state, state, subject.id, destroyer)
+      : attached.state;
+    // The move carries who destroyed, for "whenever a spell or ability an opponent controls destroys ..." (`destroyedByEffect`).
+    const announced = destroyed
+      ? moveEvents.map((e) =>
+          e.kind === 'zoneChanged' && e.from === subject.id && e.toZone === 'graveyard'
+            ? { ...e, destroyedBy: destroyer }
+            : e,
+        )
+      : moveEvents;
     const created =
       instruction.alt === 'unearth' && result.newObject !== null
         ? {
@@ -1226,7 +1236,7 @@ export function runInstruction(
       });
       return {
         ...done(played, [
-          ...moveEvents,
+          ...announced,
           {
             kind: 'landPlayed',
             seat: res.controller,
@@ -1295,7 +1305,7 @@ export function runInstruction(
         : hidden;
     // D-135: an object that moved is something done, for "if you do".
     return {
-      ...done(granted, moveEvents),
+      ...done(granted, announced),
       lastMoved,
       lastMovedFrom,
       performed: 1,

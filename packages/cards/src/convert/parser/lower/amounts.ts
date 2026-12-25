@@ -2063,6 +2063,12 @@ export function lowerDefinedPt(
     }
     return { ok: true, value: { kind: 'lifeTotalOf', player: { kind: 'you' } }, rule };
   }
+  // CR 122.1, 604.3 (Daxos the Returned): "equal to the number of experience counters you have", the controller's.
+  if (count.kind === 'experienceCounters') {
+    const missing = missingFeatures(['amount:experienceCounters']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    return { ok: true, value: { kind: 'experienceCounters' }, rule };
+  }
   // CR 607.2a, 202.3, 604.3 (Living Lore): "equal to the exiled card's mana value": the card the permanent exiled with its linked ability, the engine's `linkedExileManaValue`. The
   // ability that exiles it is linked to this one by the face's pass (`linkExile`); a face with no such ability is refused there.
   if (count.kind === 'manaValueOf' && count.of.det === 'linkedExile' && count.total !== true) {

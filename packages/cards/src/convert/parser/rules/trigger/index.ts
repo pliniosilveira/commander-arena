@@ -56,6 +56,7 @@ import { DEALS_DAMAGE_TRIGGER_RULES } from './deals-damage';
 import { DEALT_DAMAGE_BY_DIES_TRIGGER_RULES } from './dealt-damage-by-dies';
 import { DEATH_TOLL_B_TRIGGER_RULES } from './death-toll-b';
 import { DEATH_TOLL_D_TRIGGER_RULES } from './death-toll-d';
+import { DESTROYED_BY_TRIGGER_RULES } from './destroyed-by';
 import { DINOSAUR_TRIGGER_RULES } from './dinosaurs';
 import { DRAGON_TRIGGER_RULES } from './dragons';
 import { EDHREC_TRIGGER_RULES } from './edhrec';
@@ -2625,6 +2626,8 @@ export const TRIGGER_RULES = [
   TRIGGER_PERMANENT_PUT_INTO_GRAVEYARD,
   TRIGGER_PERMANENT_PUT_INTO_OPPONENTS_GRAVEYARD,
   TRIGGER_DIES,
+  // Karmic Justice (CR 701.8a): destruction by a spell or ability.
+  ...DESTROYED_BY_TRIGGER_RULES,
   // Before the plain event: "attacks" is a prefix of "attacks alone" and of "attacks you or a planeswalker you control"
   // (stage P29), and the first rule that reads a prefix wins.
   TRIGGER_ATTACKS_YOU,

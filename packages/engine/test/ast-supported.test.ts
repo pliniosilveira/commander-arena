@@ -493,6 +493,7 @@ describe('supported feature gate', () => {
         'commanderToCommandZone',
         'countersAdded',
         'crimeCommitted',
+        'destroyedByEffect',
         'dies',
         'diesBatch',
         'discarded',

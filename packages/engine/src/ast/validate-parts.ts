@@ -5662,12 +5662,14 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     }
     return;
   }
-  // CR 122.1 (Kelsien, the Plague): "for each experience counter you have": plain (+N/+N) only.
+  // CR 122.1: "for each experience counter you have" (Kelsien, the Plague; +N/+N) and "equal to the number of experience counters you have" (a characteristic-defining
+  // ability, which has no factor: CR 604.3).
   if (amount?.kind === 'experienceCounters') {
-    if (!plain) {
-      issue(out, path, 'a characteristic-defining ability counts objects, not experience counters');
-    }
     const factor = (a as { factor?: unknown }).factor;
+    if (!plain && factor !== undefined) {
+      issue(out, `${path}.factor`, 'a characteristic-defining ability has no factor');
+      return;
+    }
     if (factor !== undefined && (!Number.isSafeInteger(factor) || factor === 0)) {
       issue(out, `${path}.factor`, 'factor is a whole number other than 0');
     }

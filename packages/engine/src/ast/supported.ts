@@ -859,6 +859,7 @@ function triggerSubjectFilter(t: Trigger): ObjectFilter | null {
   switch (t.kind) {
     case 'entersBattlefield':
     case 'dies':
+    case 'destroyedByEffect':
     case 'attacks':
     case 'becomesTapped':
     case 'becomesUntapped':

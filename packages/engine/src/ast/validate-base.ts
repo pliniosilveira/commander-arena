@@ -83,6 +83,8 @@ export function triggerHasPlayer(t: Trigger): boolean {
     case 'revealsDrawn':
     case 'becomesMonarch':
     case 'losesGame':
+    // CR 701.8a: the controller of the spell or ability that destroyed the permanent.
+    case 'destroyedByEffect':
       return true;
     // The active player of the step (CR 102.1, 603.2b): "that player" in "at the beginning of each opponent's end step".
     case 'step':

@@ -917,6 +917,8 @@ export const TOKEN_DEFINED_PT = defineRule<IrToken>({
     'a green Treefolk creature token with "~\'s power and toughness are each equal to the number of lands you control."',
     // Doomed Artisan (issue 205): an artifact creature token.
     'a colorless Sculpture artifact creature token with "~\'s power and toughness are each equal to the number of Sculptures you control."',
+    // Daxos the Returned: an enchantment creature token.
+    'a white and black Spirit enchantment creature token with "~\'s power and toughness are each equal to the number of experience counters you have."',
   ],
   rejects: [
     'a green Treefolk creature token',
@@ -939,9 +941,10 @@ export const TOKEN_DEFINED_PT = defineRule<IrToken>({
         COLORS,
         literal(' '),
         SUBTYPES,
-        // "a colorless Sculpture artifact creature token" (Doomed Artisan): an artifact creature, the type line's order (CR 205.2a).
+        // "a colorless Sculpture artifact creature token" (Doomed Artisan) and "a white and black Spirit enchantment creature token" (Daxos the Returned): an artifact or enchantment creature, the type line's order (CR 205.2a).
         choice(
           map(literal(' artifact creature'), () => ['artifact', 'creature']),
+          map(literal(' enchantment creature'), () => ['enchantment', 'creature']),
           map(literal(' creature'), () => ['creature']),
         ),
         satisfy(TOKEN_WORD, (plural) => !plural),
