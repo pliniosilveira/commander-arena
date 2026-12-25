@@ -419,6 +419,8 @@ import { PEACE_OFFERING_EFFECT_RULES } from './peace-offering';
 import { PEACE_OFFERING_FISHER_EFFECT_RULES } from './peace-offering-fisher';
 import { PHASE_OUT_SOME_EFFECT_RULES } from './phase-out-some';
 import { PILES_EFFECT_RULES } from './piles';
+import { SEARCH_REPEAT_EFFECT_RULES } from './search-repeat';
+import { SELF_BASE_PT_EFFECT_RULES } from './self-base-pt';
 import { PLANESWALKER_EFFECT_RULES } from './planeswalker';
 import { PLANESWALKER_PARTY_EFFECT_RULES } from './planeswalker-party';
 import {
@@ -3120,6 +3122,8 @@ export const EFFECT_RULES = [
   ...FEATHER_G1_EFFECT_RULES,
   // D-303: "Reveal the top five cards of your library. An opponent separates those cards into two piles. ..." (three sentences kept together).
   ...PILES_EFFECT_RULES,
+  ...SEARCH_REPEAT_EFFECT_RULES,
+  ...SELF_BASE_PT_EFFECT_RULES,
   ...RANDOM_PILES_EFFECT_RULES,
   // D-396 (CR 701.20a): "Reveal the top five cards of your library. You may put a creature or enchantment card from among them into your hand. Put the rest into your graveyard."
   ...REVEAL_TAKE_EFFECT_RULES,

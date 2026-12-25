@@ -70,6 +70,7 @@ import { GRANT_STATIC_RULES } from './grants';
 import { GRAVEYARD_UNTARGETABLE_STATIC_RULES } from './graveyard-untargetable';
 import { GROUP_CONDITIONAL_ALSO_STATIC_RULES } from './group-conditional-also';
 import { GROUP_LOSES_EARLY_STATIC_RULES, GROUP_LOSES_STATIC_RULES } from './group-loses';
+import { CHOSEN_COLOR_COST_STATIC_RULES } from './chosen-color-cost';
 import { HAND_SIZE_STATIC_RULES } from './hand-size';
 import { HASHATON_G2_STATIC_RULES } from './hashaton-group-2';
 import { HASHATON_G3_STATIC_RULES } from './hashaton-group-3';
@@ -179,6 +180,7 @@ export const STATIC_NO_MAXIMUM_HAND_SIZE = defineRule<IrStatic>({
 export const STATIC_RULES = [
   STATIC_NO_MAXIMUM_HAND_SIZE,
   // Peace Offering deck (Twenty-Toed Toad): "Your maximum hand size is twenty."
+  ...CHOSEN_COLOR_COST_STATIC_RULES,
   ...HAND_SIZE_STATIC_RULES,
   ...DEVOTION_BONUS_STATIC_RULES,
   STATIC_BEGIN_GAME_ON_BATTLEFIELD,

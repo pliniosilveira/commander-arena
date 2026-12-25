@@ -450,7 +450,10 @@ export const SET_PT: Lowering<IrClause, Effects> = {
     const lasting =
       clause.duration === undefined &&
       noun?.kind === 'noun' &&
-      (noun.det === 'anaphor' || noun.anyNumber === true);
+      (noun.det === 'anaphor' ||
+        noun.anyNumber === true ||
+        // Gigantoplasm (CR 611.2a, 613.4b): "~ has base power and toughness X/X" with no duration lasts while the permanent does.
+        (noun.det === 'self' && base?.kind === 'basePt' && base.x === true));
     // Will Kenrith (CR 611.2a, 500.1): "until your next turn" ends as the next turn of the controller begins.
     const nextTurn = endsWithYourNextTurn(clause);
     if (base?.kind !== 'basePt' || (!endsWithTurn(clause) && !lasting && !nextTurn)) {

@@ -126,6 +126,8 @@ function reduction(): Parser<IrAmount> {
           'amount.for-each-died',
           // Magnus the Red (CR 111.1, 601.2f): "costs {1} less to cast for each creature token you control".
           'amount.for-each-token',
+          // Mizzix of the Izmagnus (CR 122.1): "costs {1} less to cast for each experience counter you have".
+          'amount.for-each-experience-counter',
         ],
       }),
     ),
