@@ -1639,6 +1639,7 @@ describe('unmatched abilities', () => {
       'effect.lead-may-become-artifact-creature',
       'effect.have-player-lose-life',
       'effect.have-target-gain-keyword',
+      'effect.have-target-pump',
       'effect.lead-gain-mana-ability-all',
       'effect.until-next-turn-self-gains-trigger',
       'effect.lead-pump-grant-ability-all',
