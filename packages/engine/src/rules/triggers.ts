@@ -120,6 +120,8 @@ interface Occurrence {
   readonly chapter?: number;
   /** For `dealsCombatDamage`: what the damage was dealt to. */
   readonly damaged?: DamageRecipient;
+  /** For `entersBattlefield` with `attachedToCreature`: the creature the permanent entered attached to. */
+  readonly attachedHost?: ObjectId;
   /** For `leftGraveyard`: the card as it was in the graveyard it left (CR 400.7), which the trigger's filter reads. */
   readonly card?: ObjectId;
   /** For `leavesBattlefield`: the zone the permanent went to. */
@@ -313,6 +315,30 @@ function milledNamed(
 }
 
 /** The trigger occurrences an event contains for a trigger kind. */
+/** CR 603.6a (Infinite Reflection): the creature `id` is attached to, what "that creature" of an `attachedToCreature` trigger names; undefined for none. */
+function creatureHostOf(state: GameState, id: ObjectId): ObjectId | undefined {
+  const at = state.objects[id]?.attachedTo;
+  const host = at == null ? undefined : state.objects[at];
+  return host?.zone === 'battlefield' && derive(state, host).types.includes('creature')
+    ? host.id
+    : undefined;
+}
+
+/** The occurrence of a token that enters, for an enters trigger; none for an `attachedToCreature` trigger of a token that enters attached to no creature. */
+function tokenEntryOccurrence(
+  state: GameState,
+  trigger: Trigger,
+  token: ObjectId,
+  seat: SeatId,
+): Occurrence[] {
+  const occurrence = { subject: token, seat, player: seat };
+  if (trigger.kind !== 'entersBattlefield' || trigger.attachedToCreature !== true) {
+    return [occurrence];
+  }
+  const host = creatureHostOf(state, token);
+  return host === undefined ? [] : [{ ...occurrence, attachedHost: host }];
+}
+
 function occurrences(
   state: GameState,
   trigger: Trigger,
@@ -366,8 +392,21 @@ function occurrences(
           return [];
         }
         const entered = state.objects[event.to];
+        // Infinite Reflection (CR 303.4, 603.6a): "enters attached to a creature": the creature it is attached to as it enters is what "that creature" names.
+        const host =
+          trigger.kind === 'entersBattlefield' && trigger.attachedToCreature === true
+            ? creatureHostOf(state, event.to)
+            : undefined;
+        if (
+          trigger.kind === 'entersBattlefield' &&
+          trigger.attachedToCreature === true &&
+          host === undefined
+        ) {
+          return [];
+        }
         return [
           {
+            ...(host === undefined ? {} : { attachedHost: host }),
             subject: event.to,
             seat: null,
             ...(entered === undefined ? {} : { player: controllerOf(state, entered) }),
@@ -387,7 +426,7 @@ function occurrences(
             trigger.fromExile === true ||
             trigger.fromYourHand === true)
         )
-        ? [{ subject: event.object, seat: event.seat, player: event.seat }]
+        ? tokenEntryOccurrence(state, trigger, event.object, event.seat)
         : [];
     case 'entersBatch':
       // CR 603.2c, 603.6a (D-218): every permanent that enters in these events is an occurrence; `findTriggers` keeps the first one that the filter names.
@@ -2947,6 +2986,7 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
             // CR 702.25a: "the blocking creature" is the creature this occurrence is about.
             ...(occ.blocker === undefined ? {} : { cards: [occ.blocker] }),
             ...(occ.blocked === undefined ? {} : { cards: [occ.blocked] }),
+            ...(occ.attachedHost === undefined ? {} : { cards: [occ.attachedHost] }),
             // CR 603.2, 113.7a (Vraska the Unseen): "destroy that creature" is the source of the damage this occurrence is about.
             ...(ability.trigger.kind === 'dealtDamage' && occ.damageSource !== undefined
               ? { cards: [occ.damageSource] }

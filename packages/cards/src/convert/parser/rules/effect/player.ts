@@ -24,6 +24,7 @@ import { EQUAL_AMOUNTS, FOR_EACH_TAIL as FOR_EACH, scaled } from '../amount/scal
 import { CARD_TYPES, typeWords } from '../noun/phrases';
 import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
 import { defineRule, family, spanned } from '../registry';
+import { makeNoun } from '../trigger/subjects';
 import { type Clauses, connectorOf, listWithJoins, makeClause, VERB_LIST_JOIN } from './operands';
 import {
   exileGraveyardCardsAction,
@@ -919,7 +920,15 @@ const gainControlOfSelfAction: Action = (subject, you, rule) =>
     ? (ctx, pos) => fail(ctx, pos)
     : map(
         spanned(
-          sequence(literal('gains control of '), family<IrNoun>('noun', { only: ['noun.self'] })),
+          sequence(
+            literal('gains control of '),
+            // Crown of Doom: after "other than ~'s owner", the only object named is the permanent itself, so "it" is it.
+            subject.filter.player === 'otherThanSourceOwner'
+              ? map(spanned(literal('it')), ({ span }) =>
+                  makeNoun(rule, span, 'self', { raw: '~' }),
+                )
+              : family<IrNoun>('noun', { only: ['noun.self'] }),
+          ),
         ),
         ({ value, span }) =>
           actionClause(rule, 'gainControl', { player: subject, objects: value[1] }, span),

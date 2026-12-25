@@ -265,12 +265,18 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         const blocked = missingFeatures(['trigger:entersBattlefieldNotFromYourHand']);
         if (blocked.length > 0) return failure(t, blocked);
       }
+      // Infinite Reflection (CR 303.4, 603.6a): "enters attached to a creature".
+      if (t.attachedToCreature === true) {
+        const blocked = missingFeatures(['trigger:entersBattlefieldAttachedToCreature']);
+        if (blocked.length > 0) return failure(t, blocked);
+      }
       // "enters untapped", "enters tapped" (stage P30, D-135, CR 603.6a): how it entered, as the event is noticed.
       return ok({
         kind: 'entersBattlefield',
         what: what.value,
         ...(t.notFromYourHand === true ? { notFromYourHand: true as const } : {}),
         ...(t.fromYourHand === true ? { fromYourHand: true as const } : {}),
+        ...(t.attachedToCreature === true ? { attachedToCreature: true as const } : {}),
         ...(t.entersTapped === undefined ? {} : { tapped: t.entersTapped }),
         ...(t.fromGraveyard === true ? { fromGraveyard: true as const } : {}),
         ...(t.fromExile === true ? { fromExile: true as const } : {}),
@@ -2961,6 +2967,9 @@ function lowerTriggeredAbility(
         (t.what.kind === 'this' || t.what.kind === 'attached'),
     );
   ctx.entersTrigger = triggers.length > 0 && triggers.every((t) => t.kind === 'entersBattlefield');
+  ctx.entersAttachedCreature =
+    triggers.length > 0 &&
+    triggers.every((t) => t.kind === 'entersBattlefield' && t.attachedToCreature === true);
   ctx.tapsTrigger = triggers.length > 0 && triggers.every((t) => t.kind === 'becomesTapped');
   // Athreos (CR 400.7, 603.10a): "dies or is put into exile ... return that card": the card is looked for in each zone the events name.
   ctx.triggerCardZones = triggerCardZonesOf(triggers);

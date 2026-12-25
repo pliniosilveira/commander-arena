@@ -411,6 +411,8 @@ export interface LowerContext {
   blockerTrigger: boolean;
   /** True in the body of a trigger whose every event is a permanent entering (Tiller Engine, CR 603.6a): "that land" is the permanent that entered, which is still on the battlefield. */
   entersTrigger: boolean;
+  /** Every event of the trigger is "~ enters attached to a creature" (Infinite Reflection): "that creature" is the one it entered attached to, the engine's `triggerHost`. */
+  entersAttachedCreature?: boolean | undefined;
   /** True in the body of a trigger whose every event is a permanent becoming tapped (Captain America, Living Legend, CR 701.26a): "untap it" is the permanent that became tapped, still on the battlefield. */
   tapsTrigger: boolean;
   /**

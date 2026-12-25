@@ -2163,6 +2163,14 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           issue(out, `${path}.fromYourHand`, 'fromYourHand names one zone: no other zone with it');
         }
       }
+      // Infinite Reflection (CR 303.4, 603.6a): "enters attached to a creature" is about the permanent itself.
+      if (t.kind === 'entersBattlefield' && t.attachedToCreature !== undefined) {
+        if (t.attachedToCreature !== true)
+          issue(out, `${path}.attachedToCreature`, 'attachedToCreature must be true when present');
+        if (!('kind' in t.what && t.what.kind === 'this')) {
+          issue(out, `${path}.attachedToCreature`, 'attachedToCreature needs the permanent itself');
+        }
+      }
       // The Lost and the Damned (CR 603.6a): "enters from anywhere other than your hand" belongs to the enters trigger and names no one zone.
       if (t.kind === 'entersBattlefield' && t.notFromYourHand !== undefined) {
         if (t.notFromYourHand !== true)
@@ -3909,6 +3917,13 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         JSON.stringify(a.effect ?? null).includes('"counterOfTrigger"')
       ) {
         issue(out, `${path}.effect`, "counterOfTrigger needs a 'countersAdded' trigger");
+      }
+      // Infinite Reflection (CR 603.6a): "that creature" is the one an `attachedToCreature` trigger recorded.
+      if (
+        !(a.trigger?.kind === 'entersBattlefield' && a.trigger.attachedToCreature === true) &&
+        JSON.stringify(a.effect ?? null).includes('"triggerHost"')
+      ) {
+        issue(out, `${path}.effect`, "triggerHost needs a trigger with 'attachedToCreature'");
       }
       // CR 113.6b (Sproutback Trudge): "cast this card from your graveyard" names the card in the graveyard its ability works from.
       if (

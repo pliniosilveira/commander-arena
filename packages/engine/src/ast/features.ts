@@ -1402,6 +1402,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'entersBattlefieldNotFromYourHand',
     // Thousand-Faced Shadow (CR 603.6a): "When this creature enters from your hand" (`entersBattlefield` with `fromYourHand`).
     'entersBattlefieldFromYourHand',
+    // Infinite Reflection (CR 303.4, 603.6a): "When this Aura enters attached to a creature" (`entersBattlefield` with `attachedToCreature`).
+    'entersBattlefieldAttachedToCreature',
     // Issue 102 (Kishla Skimmer): "Whenever a card leaves your graveyard during your turn" (`leftGraveyard` with `duringTurn`).
     'leftGraveyardDuringYourTurn',
     // CR 700.4 (Dour Port-Mage, Three Tree Scribe): "leave the battlefield without dying" (`leavesBattlefield` or `leavesBatch` with `withoutDying`).
@@ -1797,6 +1799,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'groupEntersUntapped',
     // D-602: "Creatures your opponents control enter tapped".
     'groupEntersTapped',
+    // Infinite Reflection (CR 614.12): the permanents that enter as a copy of the enchanted creature.
+    'othersEnterAsCopyOfAttached',
     // D-151: "As this enters, you may have it become a copy of any creature on the battlefield until end of turn".
     'entersAsCopy',
     // D-192: "All damage that would be dealt to you and other permanents you control is dealt to this creature instead."
@@ -2317,6 +2321,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'moved',
     // CR 608.2h, 113.7a (First Responder): "that creature's power" after the creature was returned to its owner's hand (`ObjectRef` `movedFrom`).
     'movedFrom',
+    // CR 603.6a (Infinite Reflection): the creature the source entered attached to (`ObjectRef` `triggerHost`).
+    'triggerHost',
     // CR 608.2c: "each creature that had a double strike counter put on it this way" (`ObjectRef` `putCountersOn`).
     'putCountersOn',
     // CR 608.2c (Illusionist's Gambit): "remove all attacking creatures from combat and untap them" (`ObjectRef` `removedFromCombat`).
@@ -3334,6 +3340,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'greatestPowerAmong',
     // CR 607.2a (Drach'Nyen): "the exiled card's power" (a static ability's +X/+0).
     'linkedExilePower',
+    // Phyrexian Ingester (CR 208.1): the toughness, and only of creature cards.
+    'linkedExileCreaturePt',
     // CR 607.2a, 202.3, 604.3 (Living Lore): "the exiled card's mana value" (a characteristic-defining ability's amount).
     'linkedExileManaValue',
     // Strata Scythe (CR 201.2, 607.2a): "for each land on the battlefield with the same name as the exiled card".
@@ -4304,6 +4312,8 @@ export const TRIGGER_FEATURES = [
   'entersBattlefieldNotFromYourHand',
   /** "When this creature enters from your hand" (CR 603.6a, 400.3): `entersBattlefield` with `fromYourHand`. */
   'entersBattlefieldFromYourHand',
+  /** "When this Aura enters attached to a creature" (CR 603.6a): `entersBattlefield` with `attachedToCreature`. */
+  'entersBattlefieldAttachedToCreature',
   /** "Whenever you tap an untapped creature an opponent controls" (CR 701.26a, D-510): the engine's `becomesTapped` with `by`. */
   'tappedBy',
   /** "Whenever a creature becomes tapped, if it isn't being declared as an attacker" (CR 508.1f, D-510): the engine's `becomesTapped` with `notAsAttacker`. */
@@ -4448,6 +4458,8 @@ export const SELECTOR_KINDS = [
   'moved',
   /** "That creature's power" after it was returned to its owner's hand (CR 608.2h, 113.7a): the engine's `movedFrom`. */
   'movedFrom',
+  /** "That creature" the source entered attached to (CR 603.6a, 608.2h): `ObjectRef` `triggerHost`. */
+  'triggerHost',
   /** "Each creature that had a counter put on it this way" (CR 608.2c): the engine's `putCountersOn`. */
   'putCountersOn',
   /** "Remove all attacking creatures from combat and untap them" (CR 608.2c): the engine's `removedFromCombat`. */
@@ -5797,6 +5809,8 @@ export const AMOUNT_KINDS = [
   'greatestPowerAmong',
   /** "The exiled card's power" (CR 607.2a, 613.4c): the engine's `linkedExilePower`, a static ability's +X/+0. */
   'linkedExilePower',
+  /** "The exiled creature card's power and Y is its toughness" (CR 208.1): `linkedExilePower` with `stat` and `creatureCards`. */
+  'linkedExileCreaturePt',
   /** "The exiled card's mana value" (CR 607.2a, 202.3, 604.3): the engine's `linkedExileManaValue`, a characteristic-defining ability's amount. */
   'linkedExileManaValue',
   /** "For each land on the battlefield with the same name as the exiled card" (Strata Scythe, CR 201.2, 607.2a): the engine's `linkedExileNameCount`. */
@@ -6801,6 +6815,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   entersBattlefieldFromExile: true,
   entersBattlefieldNotFromYourHand: true,
   entersBattlefieldFromYourHand: true,
+  entersBattlefieldAttachedToCreature: true,
   tappedBy: true,
   notAsAttacker: true,
   becomesTappedDuringYourTurn: true,
@@ -7035,6 +7050,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   tokensInstead: true,
   groupEntersUntapped: true,
   groupEntersTapped: true,
+  othersEnterAsCopyOfAttached: true,
   entersAsCopy: true,
   redirectDamage: true,
   damageBonus: true,

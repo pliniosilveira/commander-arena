@@ -460,6 +460,8 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
       return 'the discarded card';
     case 'attached':
       return attachedText(self);
+    case 'triggerHost':
+      return 'that creature';
     case 'linkedExile':
       // D-145: the card this permanent exiled with a linked ability (Hideaway).
       return 'the exiled card';
@@ -726,6 +728,7 @@ function recipientText(
     case 'sacrificed':
     case 'attached':
     case 'linkedExile':
+    case 'triggerHost':
     case 'putWithThis':
     case 'assimilatedWithThis':
     case 'createdWithThis':

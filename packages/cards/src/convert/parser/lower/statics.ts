@@ -75,6 +75,7 @@ import {
   lowerTypedActivationLock,
 } from './graveyard-untargetable';
 import { isGraveyardPlayStatic, lowerGraveyardPlayStatic } from './hofri';
+import { isEnterAsCopyOfEnchanted, lowerEnterAsCopyOfEnchanted } from './infinite-reflection';
 import { isGraveyardFlashbackStatic, lowerGraveyardFlashbackStatic } from './jeskai-flashback';
 import { isKorvoldStatic, lowerKorvoldStatic } from './korvold';
 import {
@@ -753,6 +754,22 @@ function effectOf(
         power: effect.power ? { kind: 'timesAttacked' } : 0,
         toughness: effect.toughness ? { kind: 'timesAttacked' } : 0,
       });
+    case 'ptExiledCreatureCard': {
+      // Phyrexian Ingester (CR 607.2a, 208.1, 613.4c): the cards the permanent exiled with its linked ability; the face's pass (`linkExile`) links the exile or refuses this.
+      if (subject.kind !== 'this') return failure(at);
+      const blocked = missingFeatures([
+        'static:modifyPt',
+        'amount:linkedExilePower',
+        'amount:linkedExileCreaturePt',
+      ]);
+      if (blocked.length > 0) return failure(at, blocked);
+      return ok({
+        kind: 'modifyPt',
+        subject,
+        power: { kind: 'linkedExilePower', creatureCards: true },
+        toughness: { kind: 'linkedExilePower', stat: 'toughness', creatureCards: true },
+      });
+    }
     case 'ptAmount': {
       // Hancock, Ghoulish Mayor (CR 122.1, 613.4c): "+X/+X, where X is the number of counters on ~": the counters on the permanent with the ability, as `ptCountersOnSource` reads them.
       if (
@@ -1085,6 +1102,10 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:restrictionUnless'];
     case 'ptAmount':
       return ['static:modifyPt', 'amount:commanderManaValue', 'amount:linkedExilePower'];
+    case 'ptExiledCreatureCard':
+      return ['static:modifyPt', 'amount:linkedExilePower', 'amount:linkedExileCreaturePt'];
+    case 'entersAsCopyOfEnchanted':
+      return ['replacement:othersEnterAsCopyOfAttached'];
     case 'ptTimesAttacked':
       return ['static:modifyPt', 'amount:timesAttacked'];
     case 'ptSharedCreatureTypes':
@@ -2316,6 +2337,8 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   if (isGraveyardPlayStatic(first)) return lowerGraveyardPlayStatic(ability, ctx);
   // Stage P37 (D-180): lands that enter untapped, opponents that can't cast spells during your turn (with a condition, perhaps).
   if (isKorvoldStatic(first)) return lowerKorvoldStatic(ability, ctx);
+  // Infinite Reflection (CR 614.12): the creatures that enter as a copy of the enchanted one.
+  if (isEnterAsCopyOfEnchanted(first)) return lowerEnterAsCopyOfEnchanted(ability, ctx);
   // Stage P43 (D-193): damage that stays through cleanup steps.
   if (isKeepsDamage(first)) return lowerKeepsDamage(ability);
   if (isKeepsCounters(first)) return lowerKeepsCounters(ability);

@@ -304,6 +304,7 @@ import { HYLDA_G2_EFFECT_RULES } from './hylda-g2';
 import { HYLDA_G3_EFFECT_RULES } from './hylda-g3';
 import { IMPULSE_EXILE_EFFECT_RULES } from './impulse-exile';
 import { INCUBATE_EFFECT_RULES } from './incubate';
+import { EFFECT_EACH_OTHER_NONTOKEN_BECOMES_COPY } from './infinite-reflection';
 import { IRMA_EFFECT_RULES } from './irma';
 import { IT_HAS_EQUIPMENT_RULES } from './it-has-equipment';
 import { IXHEL_EFFECT_RULES } from './ixhel';
@@ -2472,6 +2473,7 @@ export const EFFECT_RULES = [
   // V.A.T.S.: "Choose any number of target creatures with equal toughness. Destroy the chosen creatures." starts like `effect.choose-any-number-target`, and is tried first.
   ...VATS_EFFECT_RULES,
   ...PRISMARI_G1_EFFECT_RULES,
+  EFFECT_EACH_OTHER_NONTOKEN_BECOMES_COPY,
   ...PUT_END_STEP_EFFECT_RULES,
   ...HATE_MIRAGE_EFFECT_RULES,
   ...HEAVENLY_B_EFFECT_RULES,

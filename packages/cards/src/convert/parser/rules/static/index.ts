@@ -60,6 +60,7 @@ import {
 import { EQUIPMENT_KIT_STATIC_RULES } from './equipment-kit';
 import { ETERNAL_MIGHT_STATIC_RULES } from './eternal-might';
 import { EXILE_SPELL_GRANT_STATIC_RULES } from './exile-spell-grant';
+import { EXILED_CARD_PT_STATIC_RULES } from './exiled-card-pt';
 import { F144_STATIC_RULES } from './f144';
 import { FACE_DOWN_COUNTER_STATIC_RULES } from './face-down-counters';
 import { FOR_EACH_UNBLOCKED_STATIC_RULES } from './for-each-unblocked';
@@ -212,6 +213,8 @@ export const STATIC_RULES = [
   // Multiclass Baldric: "Equipped creature has lifelink if you control a Cleric, deathtouch if ...", "As long as you have a full party, prevent all damage that would be dealt to equipped creature."
   ...ATTACHED_CONDITION_STATIC_RULES,
   ...PT_COUNT_STATIC_RULES,
+  // Phyrexian Ingester and Infinite Reflection (issue 235).
+  ...EXILED_CARD_PT_STATIC_RULES,
   // Call for Unity: "Creatures you control get +1/+1 for each unity counter on ~."
   ...PT_COUNTERS_ON_SOURCE_STATIC_RULES,
   ...PT_COUNTERS_ON_AFFECTED_STATIC_RULES,
