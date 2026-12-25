@@ -1,13 +1,46 @@
 /**
  * SYNTHETIC HEAVENLY INFERNO (GROUP B) CARDS. NOT REAL MAGIC CARDS.
  *
- * Invented for the tests of `abilityActivatedTimes` with a delayed sacrifice of the source. Names start with "SYNTHETIC "; oracleId is null. The text describes what the
+ * Invented for the tests of `abilityActivatedTimes` with a delayed sacrifice of the source, and of tokens for every player but a target. Names start with "SYNTHETIC "; oracleId is null. The text describes what the
  * AST does; it is not Oracle text.
  */
+import type { TokenDefinition } from '../../ast/types';
 import type { CardDefinition } from '../definition';
 import { singleFace } from './helpers';
 
+const DRAGON: TokenDefinition = {
+  name: 'SYNTHETIC Wyrmling',
+  manaCost: null,
+  supertypes: [],
+  types: ['creature'],
+  subtypes: ['Dragon'],
+  colors: ['R'],
+  power: 5,
+  toughness: 5,
+  loyalty: null,
+  defense: null,
+  oracleText: '',
+  abilities: [{ kind: 'keyword', keyword: { kind: 'flying' } }],
+};
+
 export const SYNTHETIC_HEAVENLY_B_LIST: readonly CardDefinition[] = [
+  singleFace({
+    name: 'SYNTHETIC Gift of Wings',
+    manaCost: ['R'],
+    types: ['sorcery'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    oracleText: 'Each player other than target player creates a token.',
+    spell: {
+      targets: [{ id: 't1', what: { kind: 'player', filter: 'any' } }],
+      effect: {
+        kind: 'createToken',
+        token: { kind: 'custom', definition: DRAGON },
+        count: 1,
+        controller: { kind: 'eachPlayerExcept', except: { kind: 'target', id: 't1' } },
+      },
+    },
+  }),
   singleFace({
     name: 'SYNTHETIC Overheating Whelp',
     manaCost: ['2', 'R', 'R'],

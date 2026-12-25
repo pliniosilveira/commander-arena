@@ -73,3 +73,39 @@ describe('activated four or more times this turn: timing and identity', () => {
     g.expect.zone(WHELP, 'battlefield');
   });
 });
+
+describe('each player other than target player creates a token (CR 102.1, 115.1)', () => {
+  const GIFT = 'SYNTHETIC Gift of Wings';
+  const WYRM = 'SYNTHETIC Wyrmling';
+  const gift = () =>
+    scenario({ seats: 4 }).seat(0).hand(GIFT).battlefield('Mountain').build();
+  const wyrmsOf = (g: ReturnType<typeof gift>) =>
+    Object.values(g.state.objects)
+      .filter((o) => o.zone === 'battlefield' && o.token !== null)
+      .map((o) => o.controller)
+      .sort();
+
+  test('every other player gets one, the target none', () => {
+    const g = gift();
+    g.act(0).cast(GIFT, { targets: [{ player: 2 }] }).pay();
+    g.passAll();
+    expect(wyrmsOf(g)).toEqual([0, 1, 3]);
+  });
+
+  test('targeting yourself gives each opponent one', () => {
+    const g = gift();
+    g.act(0).cast(GIFT, { targets: [{ player: 0 }] }).pay();
+    g.passAll();
+    expect(wyrmsOf(g)).toEqual([1, 2, 3]);
+  });
+
+  test('if the target is illegal as it resolves, nobody gets a token', () => {
+    const g = gift();
+    g.act(0).cast(GIFT, { targets: [{ player: 2 }] }).pay();
+    g.act(0).pass();
+    g.act(1).pass();
+    g.act(2).concede();
+    g.passAll();
+    expect(wyrmsOf(g)).toEqual([]);
+  });
+});
