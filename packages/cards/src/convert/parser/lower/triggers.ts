@@ -3576,6 +3576,15 @@ function lowerTriggeredAbility(
     );
     if (self || ctx.usedGraveyardSource || fromExile) return failure(ability);
   }
+  // CR 113.6b: "if ~ is in the command zone" makes an ability that works only from the command zone; its trigger is about other things.
+  const commandOnly = JSON.stringify(interveningIf ?? null).includes('"thisInCommandZone"');
+  if (commandOnly) {
+    const blockedCommand = missingFeatures(['ability:functionsInCommandZone']);
+    if (blockedCommand.length > 0) return failure(ability, blockedCommand);
+    if (triggers.some((t) => 'what' in t) || ctx.usedGraveyardSource || fromExile) {
+      return failure(ability);
+    }
+  }
   const targets = ctx.targets.length > 0 ? { targets: [...ctx.targets] } : {};
   return {
     ok: true,
@@ -3592,6 +3601,7 @@ function lowerTriggeredAbility(
       ...(ctx.usedGraveyardSource ? { functionsIn: 'graveyard' as const } : {}),
       ...(fromExile ? { functionsIn: 'exile' as const } : {}),
       ...(eminence ? { alsoFunctionsInCommandZone: true as const } : {}),
+      ...(commandOnly ? { functionsIn: 'command' as const } : {}),
     })),
     rule: ability.trigger.rule,
   };

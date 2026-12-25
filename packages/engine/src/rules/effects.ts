@@ -1418,6 +1418,8 @@ export function runImmediateEffects(
   controller: SeatId,
   source: ObjectId,
   effects: readonly Effect[],
+  /** The permanents a cost of the mana ability sacrificed (`sacrificedAsCost`, "you gain X life"). */
+  costSacrificed?: readonly ObjectId[],
 ): { state: GameState; events: GameEvent[] } {
   const res: ResolutionContext = {
     object: source,
@@ -1425,6 +1427,7 @@ export function runImmediateEffects(
     controller,
     queue: [],
     legalTargets: [],
+    ...(costSacrificed === undefined ? {} : { costSacrificed }),
   };
   let next = state;
   const events: GameEvent[] = [];
@@ -3812,6 +3815,25 @@ function runEffect(
                 effect.kind === 'delayedAttacksTurn'
                   ? { kind: 'attacks' as const, what: effect.filter }
                   : { kind: 'blocks' as const, what: effect.filter },
+              effect: effect.effect,
+            },
+          },
+        ],
+      });
+    case 'delayedLifeGainTurn':
+      // CR 603.7, 603.7b, 119.9, 514.2 (Vizkopa Guildmage): a delayed ability of the controller that triggers once for each life gain of theirs until the end of the turn.
+      return done({
+        ...state,
+        delayedTriggers: [
+          ...state.delayedTriggers,
+          {
+            source: res.source,
+            controller: res.controller,
+            repeat: true as const,
+            untilEndOfTurn: true as const,
+            ability: {
+              kind: 'triggered' as const,
+              trigger: { kind: 'lifeGained' as const, who: 'you' as const },
               effect: effect.effect,
             },
           },

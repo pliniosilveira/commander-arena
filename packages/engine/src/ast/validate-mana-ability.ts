@@ -113,7 +113,11 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
         'a mana ability pays a fixed number of energy counters: no X (it uses no stack to announce one)',
       );
     }
-    if (c?.kind === 'sacrifice' && c.countX !== undefined) {
+    if (
+      c?.kind === 'sacrifice' &&
+      c.countX !== undefined &&
+      a.production?.kind !== 'anyOneColorSacrificed'
+    ) {
       issue(
         out,
         `${path}.cost[${i}].countX`,
@@ -208,6 +212,30 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
       out,
       `${path}.cost`,
       'a mana ability that taps X permanents has no other choice to make: no sacrifice, other tap cost, counters or replacing production',
+    );
+  }
+  // CR 107.3, 605.3b (Springjack Pasture): "Add X mana of any one color" counts the permanents the one "Sacrifice X ..." cost gives up, so each needs the other and no other choice comes with it.
+  const sacrificesX = (Array.isArray(a.cost) ? a.cost : []).filter(
+    (c) => c?.kind === 'sacrifice' && c.countX === true,
+  );
+  const paired = a.production?.kind === 'anyOneColorSacrificed';
+  if (
+    (paired || sacrificesX.length > 0) &&
+    !(
+      paired &&
+      sacrificesX.length === 1 &&
+      (a.cost ?? []).every((c) => c?.kind === 'tap' || c === sacrificesX[0]) &&
+      sacrificesX[0]?.kind === 'sacrifice' &&
+      !('kind' in sacrificesX[0].what) &&
+      a.instead === undefined &&
+      a.putCounter === undefined &&
+      a.toChosenPlayer === undefined
+    )
+  ) {
+    issue(
+      out,
+      `${path}.production`,
+      'the production of X mana of one color goes with one cost that sacrifices X permanents of a kind, and {T}',
     );
   }
   // CR 605.1a, 608.2d (Victory Chimes): the mana of a player of the controller's choice is plain: a fixed amount of mana or one mana of any color, nothing that reads the source or changes it.
@@ -551,6 +579,13 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
         }
         if (a.production?.kind === 'byEffects') {
           checkByEffectsAlso(e, `${path}.also[${i}]`, out);
+        } else if (
+          // Springjack Pasture: "You gain X life", X the permanents the cost sacrificed.
+          a.production?.kind === 'anyOneColorSacrificed' &&
+          e?.kind === 'gainLife' &&
+          kindOf(e.amount) === 'sacrificedAsCost'
+        ) {
+          checkManaAbilityAlso({ ...e, amount: 1 }, `${path}.also[${i}]`, out);
         } else {
           checkManaAbilityAlso(e, `${path}.also[${i}]`, out);
         }

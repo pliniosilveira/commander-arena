@@ -32,6 +32,7 @@ import {
   manaExileCandidates,
   manaSacrificeCandidates,
   manaSacrificeChoice,
+  manaSacrificeXCandidates,
   manaTapCandidates,
   outcomeColor,
   payManaAbilityCosts,
@@ -40,6 +41,7 @@ import {
   removableCounters,
   removeAnyCounterOf,
   sacrificeFilterOf,
+  sacrificeXFilterOf,
   showCost,
   tapFilterOf,
   tapXFilterOf,
@@ -248,6 +250,8 @@ export function namesUnlistedCombination(
   // CR 107.3, 605.3b (Hazel of the Rootbloom): "Tap X untapped tokens you control: Add X mana in any combination of colors" has a play for every X, set of permanents and
   // combination: the options hold a few, and any activation of it is taken to `activateManaAbility`, which checks it against the game as it is now.
   if (tapXFilterOf(found.ability) !== null) return true;
+  // CR 107.3, 605.3b (Springjack Pasture): "Sacrifice X Goats": every set of permanents and color is a play.
+  if (sacrificeXFilterOf(found.ability) !== null) return true;
   // CR 106.1b, 122.1 (Crucible of the Spirit Dragon): the same for "Remove X storage counters: Add X mana in any combination of colors": a play for every X and combination.
   if (found.ability.production.kind === 'anyCombinationRemoved') return true;
   return (
@@ -285,6 +289,8 @@ export function activateManaAbility(
   removed?: number,
   /** The player who gets the mana of an ability that gives it to a player of the controller's choice (`ManaAbility.toChosenPlayer`); absent for the activator themselves. */
   forPlayer?: SeatId,
+  /** The permanents a cost "Sacrifice X Goats" sacrifices (Springjack Pasture): X of them, named by the player, none included; the color names all X mana. */
+  sacrificedMany?: readonly ObjectId[],
 ): ActivationResult {
   // CR 605.1a, 605.3a (Channel): the mana ability an effect gave the player belongs to no permanent.
   if (isPlayerManaAbility(abilityIndex)) return activatePlayerMana(state, seat, source);
@@ -410,6 +416,25 @@ export function activateManaAbility(
     }
     xChosen = canonicalCombination(named);
   }
+  // CR 107.3, 601.2b, 605.3b (Springjack Pasture): "Sacrifice X Goats: Add X mana of any one color": the player chooses X by naming the permanents, and the one color.
+  const sacrificesX = sacrificeXFilterOf(found.ability) !== null;
+  if (!sacrificesX && sacrificedMany !== undefined && sacrificedMany.length > 0) {
+    return refuse(`${name} sacrifices no number of permanents`);
+  }
+  let sacrificedColors: ManaColor[] | null = null;
+  if (sacrificesX) {
+    const many = sacrificedMany ?? [];
+    const legal = manaSacrificeXCandidates(state, seat, source, found.ability);
+    if (sacrifice !== undefined) return refuse(`${name} sacrifices the permanents of a list`);
+    if (combination !== null) return refuse(`${name} makes mana of one color`);
+    if (new Set(many).size !== many.length || !many.every((id) => legal.includes(id))) {
+      return refuse(`${name} cannot sacrifice those permanents`);
+    }
+    if (many.length > 0 && (color === null || color === 'C')) {
+      return refuse(`${name} adds mana of one color: choose W, U, B, R or G`);
+    }
+    sacrificedColors = many.map(() => color as ManaColor);
+  }
   // CR 605.3b, 202.3, 701.21a (Illuminor Szeras): "Add an amount of {B} equal to the sacrificed creature's mana value": the permanent the cost gives up, read before it goes.
   const perValue =
     found.ability.production.kind === 'perSacrificedManaValue' ? found.ability.production : null;
@@ -439,30 +464,33 @@ export function activateManaAbility(
             manaDoublings(state, obj, found.ability),
           ),
         }
-      : xChosen !== null
-        ? // CR 614.1a (Mana Reflection): the mana the permanents tapped as the cost name is made twice as much too.
-          { chosen: doubledOutcome(xChosen, manaDoublings(state, obj, found.ability)) }
-        : removesAny && found.ability.production.kind === 'anyCombinationRemoved'
-          ? // CR 614.1a (Mana Reflection): the mana the counters removed as the cost name is made twice as much too.
-            {
-              chosen: doubledOutcome(
-                canonicalCombination(combination ?? []),
-                manaDoublings(state, obj, found.ability),
-              ),
-            }
-          : removesAny
-            ? // CR 614.1a (Mana Reflection): the outcome of this many counters, doubled as every mana the permanent makes is.
-              { chosen: [...(productionOutcomes(state, obj, found.ability)[removing - 1] ?? [])] }
-            : pickOutcome(
-                name,
-                found.ability,
-                productionOutcomes(state, obj, found.ability),
-                color,
-                combination,
-                combination === null
-                  ? null
-                  : acceptedCombination(state, obj, found.ability, combination),
-              );
+      : sacrificedColors !== null
+        ? // CR 614.1a (Mana Reflection): the mana the sacrificed permanents name is made twice as much too.
+          { chosen: doubledOutcome(sacrificedColors, manaDoublings(state, obj, found.ability)) }
+        : xChosen !== null
+          ? // CR 614.1a (Mana Reflection): the mana the permanents tapped as the cost name is made twice as much too.
+            { chosen: doubledOutcome(xChosen, manaDoublings(state, obj, found.ability)) }
+          : removesAny && found.ability.production.kind === 'anyCombinationRemoved'
+            ? // CR 614.1a (Mana Reflection): the mana the counters removed as the cost name is made twice as much too.
+              {
+                chosen: doubledOutcome(
+                  canonicalCombination(combination ?? []),
+                  manaDoublings(state, obj, found.ability),
+                ),
+              }
+            : removesAny
+              ? // CR 614.1a (Mana Reflection): the outcome of this many counters, doubled as every mana the permanent makes is.
+                { chosen: [...(productionOutcomes(state, obj, found.ability)[removing - 1] ?? [])] }
+              : pickOutcome(
+                  name,
+                  found.ability,
+                  productionOutcomes(state, obj, found.ability),
+                  color,
+                  combination,
+                  combination === null
+                    ? null
+                    : acceptedCombination(state, obj, found.ability, combination),
+                );
   if ('error' in picked) return picked;
   const chosen = picked.chosen;
   const snow = derive(state, obj).supertypes.includes('snow');
@@ -492,6 +520,7 @@ export function activateManaAbility(
     tappedMany,
     exiled,
     removesAny ? removing : undefined,
+    sacrificedMany,
   );
   // CR 605.4a (D-139): the triggered mana abilities of "whenever you tap a permanent for {C}" resolve at once, into the same pool.
   // Mana given to another player is not the tapping player's: the additional mana of those triggers is not asked for it (a limit, `docs/ROADMAP.md`).
@@ -540,7 +569,13 @@ export function activateManaAbility(
   if (made.length > 0) events.push({ kind: 'manaAdded', seat: poolSeat, count: made.length });
   const also = found.ability.also ?? [];
   if (also.length > 0) {
-    const extra = runImmediateEffects(next, seat, source, also);
+    const extra = runImmediateEffects(
+      next,
+      seat,
+      source,
+      also,
+      sacrificesX ? (sacrificedMany ?? []) : undefined,
+    );
     next = extra.state;
     events.push(...extra.events);
   }

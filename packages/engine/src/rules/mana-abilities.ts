@@ -106,9 +106,40 @@ export const hasCost = (ability: ManaAbility, kind: 'tap' | 'sacrifice' | 'exert
  */
 export function sacrificeFilterOf(ability: ManaAbility): ObjectFilter | null {
   for (const c of ability.cost) {
-    if (c.kind === 'sacrifice' && !('kind' in c.what)) return c.what;
+    if (c.kind === 'sacrifice' && c.countX !== true && !('kind' in c.what)) return c.what;
   }
   return null;
+}
+
+/**
+ * The kind of permanent the ability's cost sacrifices X of ("{T}, Sacrifice X Goats: Add X mana of any one color.", CR 107.3, 605.3b, 701.21a), or null. X is how many the player
+ * names (`Action.sacrificedMany`), none included.
+ */
+export function sacrificeXFilterOf(ability: ManaAbility): ObjectFilter | null {
+  for (const c of ability.cost) {
+    if (c.kind === 'sacrifice' && c.countX === true && !('kind' in c.what)) return c.what;
+  }
+  return null;
+}
+
+/** The permanents the player may name for a cost that sacrifices X of a kind, the ones it would give up first at the front (as `manaSacrificeChoice` ranks them). */
+export function manaSacrificeXCandidates(
+  state: GameState,
+  seat: SeatId,
+  source: ObjectId,
+  ability: ManaAbility,
+): readonly ObjectId[] {
+  const filter = sacrificeXFilterOf(ability);
+  if (filter === null) return [];
+  const rest = [...sacrificeCandidates(state, seat, source, filter)];
+  const ranked: ObjectId[] = [];
+  while (rest.length > 0) {
+    const next = manaSacrificeChoice(state, seat, source, filter, undefined, ranked);
+    if (next === null) break;
+    ranked.push(next);
+    rest.splice(rest.indexOf(next), 1);
+  }
+  return ranked;
 }
 
 /**
@@ -137,8 +168,12 @@ export function manaSacrificeChoice(
   source: ObjectId,
   filter: ObjectFilter,
   preferred?: ObjectId,
+  /** Permanents already picked (the ranking of a cost that sacrifices X). */
+  excluded: readonly ObjectId[] = [],
 ): ObjectId | null {
-  const candidates = sacrificeCandidates(state, seat, source, filter);
+  const candidates = sacrificeCandidates(state, seat, source, filter).filter(
+    (id) => !excluded.includes(id),
+  );
   if (preferred !== undefined && candidates.includes(preferred)) return preferred;
   const rank = (id: ObjectId): [number, number, number] => {
     const obj = state.objects[id];
@@ -490,7 +525,12 @@ export function physicalRefusal(
     return `you control nothing to sacrifice for ${name}`;
   }
   // CR 701.21a, 101.2: "Sacrifice this" can't be paid by a permanent that can't be sacrificed.
-  if (kind === null && hasCost(ability, 'sacrifice') && cantBeSacrificed(state, obj.id)) {
+  if (
+    kind === null &&
+    sacrificeXFilterOf(ability) === null &&
+    hasCost(ability, 'sacrifice') &&
+    cantBeSacrificed(state, obj.id)
+  ) {
     return `${name} can't be sacrificed`;
   }
   // CR 118.3 (D-625): "Tap an untapped creature you control" needs one besides the source.
@@ -529,6 +569,8 @@ export function payManaAbilityCosts(
   exiled?: readonly ObjectId[],
   /** The counters a cost "Remove any number of storage counters" removes (the caller has checked the number against the counters there are): one when left out. */
   removed?: number,
+  /** The permanents a cost "Sacrifice X Goats" sacrifices, as the player named them (the caller has checked them). */
+  sacrificedMany?: readonly ObjectId[],
 ): { state: GameState; events: GameEvent[] } {
   let next = state;
   const events: GameEvent[] = [];
@@ -625,7 +667,16 @@ export function payManaAbilityCosts(
     next = milled.state;
     events.push(...milled.events);
   }
-  if (hasCost(ability, 'sacrifice')) {
+  // CR 701.21a (Springjack Pasture): the X permanents of the cost, each sacrificed.
+  if (sacrificeXFilterOf(ability) !== null) {
+    for (const given of sacrificedMany ?? []) {
+      const sacrificed = sacrificePermanent(next, given, seat);
+      if (sacrificed) {
+        next = sacrificed.state;
+        events.push(...sacrificed.events);
+      }
+    }
+  } else if (hasCost(ability, 'sacrifice')) {
     const kind = sacrificeFilterOf(ability);
     const given = kind === null ? id : manaSacrificeChoice(next, seat, id, kind, sacrifice);
     const sacrificed = given === null ? null : sacrificePermanent(next, given, seat);

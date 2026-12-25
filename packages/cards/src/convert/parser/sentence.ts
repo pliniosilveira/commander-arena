@@ -783,6 +783,12 @@ const ENTERS_THIS_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
   }),
 );
 
+/** "Whenever you gain life this turn, " (Vizkopa Guildmage): each life gain of the controller, for the rest of the turn; "that much" is the life gained. */
+const LIFE_GAIN_THIS_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
+  literal('whenever you gain life this turn, '),
+  () => ({ step: 'lifeGainThisTurn' as const, whose: 'you' as const }),
+);
+
 /** "Whenever a creature blocks this turn, " (Noxious Assault, CR 603.7, 509.1g): the creature that blocks is the subject (`triggerSubject`) of what the sentence does. */
 const BLOCKS_THIS_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
   sequence(
@@ -1044,6 +1050,8 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
     // Theoretical Duplication (CR 603.7, 603.6a): "Whenever a nontoken creature an opponent controls enters this turn, ": the permanents that enter, for the rest of the turn; the permanent
     // that entered is the subject of what the sentence does.
     ENTERS_THIS_TURN_LEAD,
+    // Vizkopa Guildmage (CR 603.7, 119.9): "Whenever you gain life this turn, ".
+    LIFE_GAIN_THIS_TURN_LEAD,
     // Noxious Assault (CR 603.7, 509.1g): "Whenever a creature blocks this turn, ": the creatures declared as blockers, for the rest of the turn; the blocker is the subject of what the sentence does.
     BLOCKS_THIS_TURN_LEAD,
     BLOCKS_UNTIL_END_OF_TURN_LEAD,

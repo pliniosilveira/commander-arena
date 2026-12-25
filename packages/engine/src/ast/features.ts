@@ -963,6 +963,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'delayedCombatDamageBatchTurn',
     // Massacre Girl: "whenever a creature dies this turn, ..." (CR 603.7, 603.10a).
     'delayedDiesTurn',
+    // Vizkopa Guildmage: "whenever you gain life this turn, ..." (CR 603.7, 119.9).
+    'delayedLifeGainTurn',
     // Theoretical Duplication: "whenever a nontoken creature an opponent controls enters this turn, ..." (CR 603.7, 603.6a).
     'delayedEntersTurn',
     // Noxious Assault: "whenever a creature blocks this turn, ..." (CR 603.7, 509.1g).
@@ -1886,6 +1888,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'anyCombinationTapped',
     // CR 106.1b, 122.1 (Crucible of the Spirit Dragon): "Add X mana in any combination of colors", X the number of counters removed for the cost.
     'anyCombinationRemoved',
+    'anyOneColorSacrificed',
     // CR 106.1, 122.1 (Mage-Ring Network): the mana once for each counter the cost of the same ability removed (`perCounterRemoved`).
     'perCounterRemoved',
     // CR 605.3b, 202.3, 701.21a (Illuminor Szeras): the mana once for each point of mana value of the permanent the cost sacrificed (`perSacrificedManaValue`).
@@ -2923,6 +2926,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'thisOnBattlefield',
     // CR 113.6b (Eminence): "if ~ is in the command zone or on the battlefield".
     'thisInCommandOrBattlefield',
+    // CR 113.6b: "if ~ is in the command zone".
+    'thisInCommandZone',
     // CR 702.62b, 603.4 (Nihilith): "if this card is suspended".
     'thisSuspended',
     // CR 113.6b, 603.4 (Cosima): "if ~ is exiled".
@@ -5330,6 +5335,8 @@ export const CONDITION_KINDS = [
   'thisOnBattlefield',
   /** "If ~ is in the command zone or on the battlefield" (CR 113.6b, 603.4): the engine's `thisInCommandOrBattlefield`. */
   'thisInCommandOrBattlefield',
+  /** "If ~ is in the command zone" (CR 113.6b, 603.4): the engine's `thisInCommandZone`. */
+  'thisInCommandZone',
   /** "If this card is suspended" (CR 702.62b, 603.4, Nihilith): the engine's `thisSuspended`. */
   'thisSuspended',
   /** "If ~ is exiled" (CR 113.6b, 603.4, 400.7, Cosima): the engine's `thisExiled`. */
@@ -6573,6 +6580,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   delayedCombatDamageToPlayer: true,
   delayedCombatDamageBatchTurn: true,
   delayedDiesTurn: true,
+  delayedLifeGainTurn: true,
   delayedEntersTurn: true,
   delayedBlocksTurn: true,
   delayedAttacksTurn: true,
@@ -7089,6 +7097,7 @@ const MANA_PRODUCTION_TABLE: KindTable<ManaProduction['kind']> = {
   anyCombinationAmount: true,
   anyCombinationTapped: true,
   anyCombinationRemoved: true,
+  anyOneColorSacrificed: true,
   perCounterRemoved: true,
   perSacrificedManaValue: true,
   eachColorAmong: true,

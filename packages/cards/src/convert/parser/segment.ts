@@ -148,6 +148,8 @@ const DELAYED_COMBAT_BATCH_LEAD =
   /^whenever one or more creatures you control deal combat damage to one or more players this turn, /i;
 /** "Whenever a nontoken creature an opponent controls enters this turn, " (Theoretical Duplication, CR 603.7): the lead of a spell's sentence that creates a delayed triggered ability for the turn. */
 const DELAYED_ENTERS_LEAD = /^whenever an? [^,.]+ enters this turn, /i;
+/** "Whenever you gain life this turn, " (Vizkopa Guildmage, CR 603.7): the lead of a spell's sentence that creates a delayed triggered ability for the turn. */
+const DELAYED_LIFE_GAIN_LEAD = /^whenever you gain life this turn, /i;
 /** "Whenever a creature you control attacks this turn, " (Indulge, CR 603.7, 508.1): the lead of a spell's sentence that creates a delayed triggered ability for the turn. */
 const DELAYED_ATTACKS_LEAD = /^whenever an? [^,.]+ attacks this turn, /i;
 /** "At the beginning of the next main phase this turn, " (Vivien's Stampede, CR 603.7, 603.7a): the lead of a spell's sentence that creates a delayed triggered ability for the turn. */
@@ -4250,6 +4252,7 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     !DELAYED_CAST_LEAD.test(text) &&
     !DELAYED_COMBAT_BATCH_LEAD.test(text) &&
     !DELAYED_ENTERS_LEAD.test(text) &&
+    !DELAYED_LIFE_GAIN_LEAD.test(text) &&
     !DELAYED_ATTACKS_LEAD.test(text) &&
     !DELAYED_MAIN_LEAD.test(text) &&
     !DELAYED_UPKEEP_PAY_LEAD.test(text)

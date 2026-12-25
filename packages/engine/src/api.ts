@@ -272,6 +272,7 @@ function isOffered(options: readonly PriorityOption[], action: Action): boolean 
         o.tapped === action.tapped &&
         o.forPlayer === action.forPlayer &&
         sameIds(o.tappedMany, action.tappedMany) &&
+        sameIds(o.sacrificedMany, action.sacrificedMany) &&
         (o.removed ?? 1) === (action.removed ?? 1)
       );
     }
@@ -1285,6 +1286,7 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
             action.exiled,
             action.removed,
             action.forPlayer,
+            action.sacrificedMany,
           );
           if ('error' in why) return fail(`That is not a legal play now. ${why.error}`);
         }
@@ -1378,6 +1380,7 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
             action.exiled,
             action.removed,
             action.forPlayer,
+            action.sacrificedMany,
           );
           if ('error' in r) return fail(r.error);
           const next = {

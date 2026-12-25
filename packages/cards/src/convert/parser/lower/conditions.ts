@@ -515,6 +515,13 @@ export function lowerCondition(
       if (ctx?.interveningCondition !== true) return failure(c, []);
       return ok({ kind: 'thisInCommandOrBattlefield' });
     }
+    case 'thisInCommandZone': {
+      // CR 113.6b, 603.4: only the intervening "if" of a triggered ability, which the lowering of the trigger then makes work from the command zone.
+      const blocked = missingFeatures(['condition:thisInCommandZone']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.interveningCondition !== true) return failure(c, []);
+      return ok({ kind: 'thisInCommandZone' });
+    }
     case 'thisOnBattlefield': {
       // CR 603.4, 400.7 (issue 89, Animate Dead): "if it's on the battlefield" is read only as the intervening "if" of a trigger about the source itself, where "it" is the source.
       const blocked = missingFeatures(['condition:thisOnBattlefield']);
@@ -2216,6 +2223,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:thisExiled',
   'condition:thisOnBattlefield',
   'condition:thisInCommandOrBattlefield',
+  'condition:thisInCommandZone',
   'condition:ownsAndControlsNamed',
   'condition:enteredThisTurn',
   'condition:yourMainPhase',

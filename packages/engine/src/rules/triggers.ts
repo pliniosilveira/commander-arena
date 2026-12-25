@@ -1389,7 +1389,11 @@ function triggeredOf(
   return abilities.flatMap((ability, index) =>
     ability.kind === 'triggered' &&
     // CR 113.6b (Eminence): from the command zone only an ability that says it works there.
-    (where !== 'command' || ability.alsoFunctionsInCommandZone === true) &&
+    (where !== 'command' ||
+      ability.alsoFunctionsInCommandZone === true ||
+      ability.functionsIn === 'command') &&
+    // CR 113.6b: an ability that works from the command zone alone works nowhere else.
+    (ability.functionsIn !== 'command' || where === 'command') &&
     // CR 113.6b, 702.62b (Nihilith): an ability that works from exile works only there.
     (((ability.functionsIn === 'graveyard') === inGraveyard &&
       (ability.functionsIn === 'exile') === (where === 'exile')) ||
@@ -1438,14 +1442,19 @@ function graveyardTriggerCards(state: GameState): ObjectId[] {
       out.push(id);
     }
   }
-  // CR 113.6b (Eminence): the cards of the command zones with a triggered ability that also works there.
+  // CR 113.6b (Eminence, Oloro): the cards of the command zones with a triggered ability that works there.
   for (const seat of state.seats) {
     for (const id of seat.command) {
       const card = state.objects[id]?.card;
       const definition = card === null || card === undefined ? undefined : state.cards[card];
       const face =
         definition === undefined ? undefined : state.definitions[definition.definition]?.faces[0];
-      if (face?.abilities.some((a) => a.kind === 'triggered' && a.alsoFunctionsInCommandZone)) {
+      if (
+        face?.abilities.some(
+          (a) =>
+            a.kind === 'triggered' && (a.alsoFunctionsInCommandZone || a.functionsIn === 'command'),
+        )
+      ) {
         out.push(id);
       }
     }

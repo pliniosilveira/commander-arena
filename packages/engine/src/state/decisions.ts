@@ -117,6 +117,11 @@ export type PriorityOption =
        */
       readonly tappedMany?: readonly ObjectId[];
       /**
+       * For a mana ability whose cost sacrifices X permanents ("{T}, Sacrifice X Goats: Add X mana of any one color.", CR 107.3, 605.3b): the permanents the option sacrifices. The options
+       * hold, for each X from 1 up, the ones given up first, one per color; the engine accepts any other list that `Action.sacrificedMany` names (none included).
+       */
+      readonly sacrificedMany?: readonly ObjectId[];
+      /**
        * For a mana ability that gives its mana to a player of the controller's choice ("{T}: A player of your choice adds {C}.", "{T}: Choose a player. That player adds one mana of any color
        * they choose.", CR 605.1a, 106.4, 608.2d): one option for each other player still in the game (`Action.forPlayer`). Absent when the mana is the activator's own.
        */
