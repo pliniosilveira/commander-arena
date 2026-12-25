@@ -14066,6 +14066,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       ) {
         issue(out, `${path}.bottomInstead`, 'bottomInstead is true, and not with exileInstead');
       }
+      if (
+        e.topOrBottomInstead !== undefined &&
+        (e.topOrBottomInstead !== true ||
+          e.exileInstead !== undefined ||
+          e.bottomInstead !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.topOrBottomInstead`,
+          'topOrBottomInstead is true, and not with exileInstead or bottomInstead',
+        );
+      }
       break;
     case 'turnFaceDown':
     case 'reselectAttack':

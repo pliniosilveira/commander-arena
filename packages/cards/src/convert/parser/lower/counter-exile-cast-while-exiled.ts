@@ -67,8 +67,23 @@ export const COUNTER_BOTTOM_INSTEAD: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "... put that card on your choice of the top or bottom of its owner's library ..." (Hinder, CR 701.6a, 614.1a, 608.2d): the engine's `counter` with `topOrBottomInstead`. */
+export const COUNTER_TOP_OR_BOTTOM_INSTEAD: Lowering<IrClause, Effects> = {
+  head: 'counterTopOrBottomInstead',
+  id: 'lower.counter-top-or-bottom-instead',
+  needs: ['effect:counter'],
+  lower(clause, ctx) {
+    return eachObject(clause, ctx, (objects) => ({
+      kind: 'counter',
+      objects,
+      topOrBottomInstead: true,
+    }));
+  },
+};
+
 export const COUNTER_EXILE_CAST_WHILE_EXILED_LOWERINGS = [
   COUNTER_BOTTOM_INSTEAD,
+  COUNTER_TOP_OR_BOTTOM_INSTEAD,
   COUNTER_EXILE_CAST_WHILE_EXILED,
   COUNTER_EXILE_INSTEAD,
 ];

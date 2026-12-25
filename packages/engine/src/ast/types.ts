@@ -7493,6 +7493,12 @@ export type Effect =
        * Never with `exileInstead`.
        */
       readonly bottomInstead?: true;
+      /**
+       * "If that spell is countered this way, put that card on your choice of the top or bottom of its owner's library instead of into that player's graveyard" (Hinder, CR 701.6a, 614.1a,
+       * 608.2d): the controller of the effect, not the spell's owner, chooses for each card countered, as this resolves. A copy of a spell has no card and ceases to exist, so
+       * nothing is asked. Never with `exileInstead` or `bottomInstead`.
+       */
+      readonly topOrBottomInstead?: true;
     }
   /**
    * "Counter [it] unless its controller pays [cost]" (CR 702.21a Ward, 701.6): the controller of

@@ -1789,6 +1789,7 @@ describe('unmatched abilities', () => {
       'effect.counter-exile-cast',
       'effect.destroyed-controller-exile-cast',
       'effect.counter-bottom-instead',
+      'effect.counter-top-or-bottom-instead',
       'effect.counter-exile-cast-while-exiled',
       'effect.counter-exile-instead',
       'effect.exile-face-down-play-while-remains',

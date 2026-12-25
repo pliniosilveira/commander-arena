@@ -747,6 +747,9 @@ const EXILE_COUNTERED_INSTEAD =
   /^if that spell is countered this way, exile it instead of putting it into its owner['’]s graveyard\.$/i;
 const BOTTOM_COUNTERED_INSTEAD =
   /^if that spell is countered this way, put it on the bottom of its owner['’]s library instead of into that player['’]s graveyard\.$/i;
+/** Hinder (CR 701.6a, 614.1a): the card countered goes where the counter's controller chooses, top or bottom (`effect.counter-top-or-bottom-instead`). */
+const TOP_OR_BOTTOM_COUNTERED_INSTEAD =
+  /^if that spell is countered this way, put that card on your choice of the top or bottom of its owner['’]s library instead of into that player['’]s graveyard\.$/i;
 const MAY_CAST_FREE_WHILE_EXILED =
   /^you may cast that card without paying its mana cost for as long as it remains exiled\.$/i;
 const CAST_FROM_AMONG_FREE = /^you may cast [^.]* from among them without paying its mana cost\.$/i;
@@ -3553,6 +3556,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           said(b, EXILE_COUNTERED_INSTEAD) &&
           !(c !== undefined && said(c, MAY_CAST_FREE_WHILE_EXILED))) ||
         (said(a, COUNTER_TARGET_SPELL) && said(b, BOTTOM_COUNTERED_INSTEAD)) ||
+        (said(a, COUNTER_TARGET_SPELL) && said(b, TOP_OR_BOTTOM_COUNTERED_INSTEAD)) ||
         (said(a, SHUFFLE_THEN_REVEAL_UNTIL) && said(b, EXILE_THAT_CARD_REST_BOTTOM)) ||
         (said(a, WHENEVER_COPY_EXILED_CARD) && said(b, MAY_CAST_THE_COPY)) ||
         (said(a, MAY_CAST_IN_A_GRAVEYARD) && said(b, WHEN_CAST_IT_GAINS_ABILITIES)) ||
