@@ -1674,6 +1674,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.you-win-clash': spell(
     (e) => `You lose 1 life, then clash with an opponent. If ${e}, you gain 1 life.`,
   ),
+  // Scattering Stroke: the sentence follows a clash; alone, "At the beginning of ..." would be a triggered ability.
+  'effect.next-main-colorless-by-spell-value': spell(
+    (e) => `Counter target spell. Clash with an opponent. If you win, ${e}.`,
+  ),
   'effect.player-flips-coin': permanent((e) => `Whenever a player casts a spell, ${e}.`),
   'effect.counter-that-spell': permanent(
     (e) =>

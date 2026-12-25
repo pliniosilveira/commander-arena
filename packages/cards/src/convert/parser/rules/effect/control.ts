@@ -343,8 +343,8 @@ export const EFFECT_GAIN_CONTROL_PER_OPPONENT = defineRule<Clauses>({
 const isOwnPermanent = (n: IrNoun): boolean =>
   !n.plural && !n.upTo && n.filter.controller === 'you';
 
-/** "it" or "~": the permanent with the ability, or what an earlier word of the text named. */
-const isItself = (n: IrNoun): boolean => n.det === 'anaphor' || n.det === 'self';
+/** "it": the permanent with the ability, or what an earlier word of the text named ("~" is read by `effect.player`). */
+const isItself = (n: IrNoun): boolean => n.det === 'anaphor';
 
 /**
  * "Target player gains control of up to N target creatures" (CR 613.1b, 611.2c): one target player controls the chosen target group. Zedruu the Greathearted: "Target opponent gains
@@ -373,6 +373,7 @@ export const EFFECT_GAIN_CONTROL_FOR_PLAYER = defineRule<Clauses>({
     'target player gains control of up to three creatures until end of turn',
     'target opponent gains control of it until end of turn',
     'target opponent gains control of them',
+    'target player gains control of it',
   ],
   parse: single(
     `${RULE}-for-player`,
@@ -398,11 +399,15 @@ export const EFFECT_GAIN_CONTROL_FOR_PLAYER = defineRule<Clauses>({
             (_n, _ctx, start) => start,
           ),
           // Goblin Cadets (CR 613.1b, 611.2a): "target opponent gains control of it", the permanent with the ability, given for good.
-          family<IrNoun>('noun', { only: ['noun.it', 'noun.self'] }),
+          family<IrNoun>('noun', { only: ['noun.it'] }),
         ),
         DURATION,
       ),
-      ([, , objects, ended]) => (!isOwnPermanent(objects) && !isItself(objects)) || ended === null,
+      ([player, , objects, ended]) =>
+        // "It" is read only for "target opponent": other player words before it have rules of their own.
+        isItself(objects)
+          ? ended === null && player.filter.player === 'opponent'
+          : !isOwnPermanent(objects) || ended === null,
       (_v, _ctx, start) => start,
     ),
     ([player, , objects, ended]) => {
