@@ -1,5 +1,5 @@
 // The Deathdancer Xira deck (issue 247), group 1: the REAL cards of the golden corpus, read through the grammar only and played through applyAction. Genesis (CR 113.6b, 603.4),
-// Wild Mongrel (CR 105.3, 613.1e), Massacre (CR 118.9, 205.3i), Edge of Autumn (CR 702.29a, 608.2c) and Constant Mists (CR 702.27a).
+// Wild Mongrel (CR 105.3, 613.1e), Massacre (CR 118.9, 205.3i), Edge of Autumn (CR 702.29a, 608.2c), Constant Mists (CR 702.27a) and Grim Harvest (CR 702.59a).
 import { readFileSync } from 'node:fs';
 import type { CardDefinition } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
@@ -24,6 +24,7 @@ const MONGREL = real('Wild Mongrel');
 const MASSACRE = real('Massacre');
 const EDGE = real('Edge of Autumn');
 const MISTS = real('Constant Mists');
+const HARVEST = real('Grim Harvest');
 
 const FILLER = Array.from({ length: 10 }, () => 'Plains');
 
@@ -212,5 +213,70 @@ describe('Constant Mists', () => {
     g.passAll();
     g.expect.zone('Constant Mists', 'hand');
     g.expect.zone('Forest', 'graveyard', { count: 1 });
+  });
+});
+
+describe('Grim Harvest', () => {
+  function game(extra: { readonly harvest: 'graveyard' | 'hand' }) {
+    const b = scenario({ seats: 3 })
+      .define(HARVEST)
+      .seat(0)
+      .battlefield('Swamp', 'Swamp', 'Swamp', 'Grizzly Bears')
+      .hand('Lightning Bolt')
+      .library(...FILLER);
+    const placed =
+      extra.harvest === 'graveyard' ? b.graveyard('Grim Harvest') : b.hand('Grim Harvest');
+    return placed
+      .battlefield('Mountain')
+      .seat(1)
+      .hand('Lightning Bolt')
+      .battlefield('Mountain', 'Grizzly Bears')
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER)
+      .at('precombatMain')
+      .build();
+  }
+
+  const boltMine = (g: ReturnType<typeof game>) => {
+    g.act(0).cast('Lightning Bolt', { targets: [{ name: 'Grizzly Bears', seat: 0 }], pay: true });
+    g.passAll();
+  };
+
+  test('when a creature of mine dies, paying {2}{B} returns it from the graveyard to my hand', () => {
+    const g = game({ harvest: 'graveyard' });
+    boltMine(g);
+    g.act(0).accept();
+    g.act(0).payAuto();
+    g.expect.zone('Grim Harvest', 'hand');
+    g.expect.zone('Grizzly Bears', 'graveyard', { seat: 0 });
+  });
+
+  test('declining exiles the card', () => {
+    const g = game({ harvest: 'graveyard' });
+    boltMine(g);
+    g.act(0).decline();
+    g.expect.zone('Grim Harvest', 'exile');
+  });
+
+  test("another player's creature dying does not trigger it", () => {
+    const g = game({ harvest: 'graveyard' });
+    g.act(0).cast('Lightning Bolt', { targets: [{ name: 'Grizzly Bears', seat: 1 }], pay: true });
+    g.passAll();
+    g.expect.stack([]);
+    g.expect.zone('Grim Harvest', 'graveyard');
+  });
+
+  test('in the hand it does not trigger, and its spell returns a creature card', () => {
+    const g = game({ harvest: 'hand' });
+    boltMine(g);
+    g.expect.zone('Grim Harvest', 'hand');
+    g.act(0).cast('Grim Harvest', {
+      targets: [{ name: 'Grizzly Bears', zone: 'graveyard' }],
+      pay: true,
+    });
+    g.passAll();
+    g.expect.zone('Grizzly Bears', 'hand', { seat: 0 });
+    g.expect.zone('Grim Harvest', 'graveyard');
   });
 });

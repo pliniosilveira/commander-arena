@@ -1279,6 +1279,9 @@ function walkAbility(
           out,
           a.keyword.kind === 'buyback' ? ['mana', 'sacrifice'] : ['mana'],
         );
+      } else if (a.keyword.kind === 'recover') {
+        // CR 702.59a: paid as the trigger resolves ("you may pay"), mana only.
+        activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
       } else if (a.keyword.kind === 'suspend') {
         // CR 702.62a: paid as the special action is taken (rules/special-actions.ts); mana only (D-128). CR 107.3d: "Suspend X" announces the {X} then.
         activationCostIssues(

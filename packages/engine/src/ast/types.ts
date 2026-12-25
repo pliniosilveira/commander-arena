@@ -12433,6 +12433,12 @@ export type Keyword =
    */
   | { readonly kind: 'soulshift'; readonly count: number }
   /**
+   * CR 702.59a (Recover): "Recover [cost]" means "When a creature is put into your graveyard from the battlefield, you may pay [cost]. If you do, return this card from your
+   * graveyard to your hand. Otherwise, exile this card." A triggered ability the engine writes when it derives the object's abilities (`rules/derive-keywords.ts`); it
+   * functions only while the card is in a graveyard. `cost` is mana without X. Printed only.
+   */
+  | { readonly kind: 'recover'; readonly cost: readonly Cost[] }
+  /**
    * CR 702.43a (Modular): "Modular N" means "This permanent enters with N +1/+1 counters on it" and "When this permanent is put into a graveyard from the battlefield, you may put a
    * +1/+1 counter on target artifact creature for each +1/+1 counter on this permanent." The static half is applied by `entersWithCounters` (`rules/enters.ts`), the triggered half
    * is written by `rules/derive-keywords.ts`; each instance works separately (CR 702.43b). `count` is N, a positive integer. Printed only.

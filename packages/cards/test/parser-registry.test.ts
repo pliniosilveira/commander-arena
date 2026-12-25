@@ -2150,6 +2150,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Locke, Treasure Hunter (issue 97): a spell cast from among the cards a mill before it milled.
   'effect.may-cast-one-from-among-those': spell((e) => `${cap(e)}.`),
   'keyword.buyback': asIs,
+  'keyword.recover': asIs,
   'keyword.offspring': asIs,
   'keyword.squad': asIs,
   'keyword.splice': asIs,

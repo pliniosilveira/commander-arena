@@ -55,4 +55,33 @@ export const KEYWORD_BUYBACK = defineRule<readonly IrKeyword[]>({
   ),
 });
 
-export const GALADRIEL_G3_KEYWORD_RULES = [KEYWORD_BUYBACK];
+/**
+ * `keyword.recover`: "Recover {2}{B}" (Grim Harvest; CR 702.59a: "When a creature is put into your graveyard from the battlefield, you may pay [cost]. If you do, return this card from your
+ * graveyard to your hand. Otherwise, exile this card."). The line is the cost and nothing else: a plain mana cost without {X}. Not read: a cost of another kind after an em dash.
+ */
+export const KEYWORD_RECOVER = defineRule<readonly IrKeyword[]>({
+  id: 'keyword.recover',
+  family: 'keyword',
+  leading: ['recover'],
+  cites: ['CR 702.59a (Recover)', 'CR 118.8 (Costs)'],
+  examples: ['Recover {2}{B}', 'Recover {1}{U}', 'recover {3}'],
+  rejects: [
+    'Recover',
+    'Recover {X}',
+    'Recover—Pay half your life, rounded up.',
+    'Recover {2}{B}.',
+    'Recover {2}{B}, haste',
+    'Recover {2} {1}',
+    'Recovers {2}',
+  ],
+  parse: map(
+    node<readonly IrCost[], IrKeyword>(
+      'keyword.recover',
+      map(sequence(literal('recover '), MANA_COST), ([, cost]): readonly IrCost[] => [cost]),
+      (cost) => ({ kind: 'keyword', name: 'recover', params: [], cost }),
+    ),
+    (keyword): readonly IrKeyword[] => [keyword],
+  ),
+});
+
+export const GALADRIEL_G3_KEYWORD_RULES = [KEYWORD_BUYBACK, KEYWORD_RECOVER];

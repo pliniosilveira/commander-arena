@@ -365,6 +365,20 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
         });
       }
       return true;
+    case 'recover':
+      // CR 702.59a: a mana cost paid as the trigger resolves, without X.
+      checkCosts(k.cost, `${path}.cost`, out);
+      if (Array.isArray(k.cost)) {
+        if (k.cost.length === 0) issue(out, `${path}.cost`, 'recover needs a cost to pay');
+        k.cost.forEach((c, i) => {
+          if (c?.kind !== 'mana') {
+            issue(out, `${path}.cost[${i}]`, 'a recover cost may be mana only in this engine');
+          } else if (c.symbols?.includes('X')) {
+            issue(out, `${path}.cost[${i}]`, 'X in a recover cost is not supported');
+          }
+        });
+      }
+      return true;
     case 'splice':
       // CR 702.47a: the splice cost is an additional cost paid as the spell it is spliced onto is cast: mana, no X. Only "Arcane" is read.
       if (k.onto !== 'Arcane') issue(out, `${path}.onto`, 'splice is onto Arcane spells only');

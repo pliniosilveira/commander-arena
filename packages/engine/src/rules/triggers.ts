@@ -1421,7 +1421,14 @@ function graveyardTriggerCards(state: GameState): ObjectId[] {
       const definition = card === null || card === undefined ? undefined : state.cards[card];
       const face =
         definition === undefined ? undefined : state.definitions[definition.definition]?.faces[0];
-      if (face?.abilities.some((a) => a.kind === 'triggered' && a.functionsIn === 'graveyard')) {
+      if (
+        face?.abilities.some(
+          (a) =>
+            (a.kind === 'triggered' && a.functionsIn === 'graveyard') ||
+            // CR 702.59a: recover is a triggered ability of the card in the graveyard, written by `derive` from the keyword.
+            (a.kind === 'keyword' && a.keyword.kind === 'recover'),
+        )
+      ) {
         out.push(id);
       }
     }

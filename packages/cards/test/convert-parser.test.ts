@@ -365,6 +365,7 @@ describe('unmatched abilities', () => {
       'keyword.self-has-bushido-x',
       'keyword.level-up',
       'keyword.buyback',
+      'keyword.recover',
       'keyword.offspring',
       'keyword.squad',
       'keyword.splice',
