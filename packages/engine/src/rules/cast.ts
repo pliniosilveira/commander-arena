@@ -171,6 +171,7 @@ import {
 } from './linked-exile-play';
 import { applyPaymentPlan, payableSources } from './mana-engine';
 import { manaValueOfCost } from './mana-value';
+import { unmaskBeforeTap } from './masked';
 import { mayCastHandFree } from './may-effects';
 import {
   legalModeSets,
@@ -255,6 +256,8 @@ export function beginCast(
     readonly creatureGains?: readonly Ability[];
     /** Silent-Blade Oni, Extract Brain (CR 608.2g, 402.3): the card is cast from a hand that is not the caster's (`castFree.fromHand`). */
     readonly fromHand?: boolean;
+    /** Illusionary Mask (CR 708.4): the card is turned face down before it is put onto the stack, and is cast as the 2/2 creature spell. */
+    readonly faceDownAs?: 'mask';
   } = {},
   /** The permanent type a card cast from the graveyard by `playFromGraveyardEachType` counts as (a card with several types: the player chooses one). */
   permanentType?: CardType,
@@ -269,7 +272,9 @@ export function beginCast(
       ? !canCastDuringResolution(
           state,
           seat,
-          obj,
+          riders.faceDownAs === undefined
+            ? obj
+            : { ...obj, ...faceDownSpellFields(riders.faceDownAs, 1) },
           alternative === 'madness' || alternative === 'miracle'
             ? alternative
             : alternative === undefined
@@ -361,9 +366,9 @@ export function beginCast(
     controller: seat,
     // CR 702.37c, 708.4: a card cast with its morph ability is turned face down before it is put onto the stack: the spell has the face-down characteristics, and the
     // permanent it becomes is a face-down permanent (`finish` in rules/stack.ts).
-    ...(faceDownByAlternative(alternative) !== null
+    ...((riders.faceDownAs ?? faceDownByAlternative(alternative)) !== null
       ? faceDownSpellFields(
-          faceDownByAlternative(alternative) ?? 'morph',
+          riders.faceDownAs ?? faceDownByAlternative(alternative) ?? 'morph',
           nextFaceDownNumber(unprepared),
         )
       : {}),
@@ -2306,6 +2311,7 @@ function answerHarmonize(state: GameState, chosen: readonly ObjectId[]): Result 
       purpose: 'tap',
       automatic: false,
     });
+    next = unmaskBeforeTap(next, [creature], events);
     next = patchObject(next, creature, { tapped: true });
     events.push({ kind: 'tapped', object: creature, by: casting.seat });
   }
@@ -2632,6 +2638,7 @@ export function answerPayment(
           applied.spent,
           applied.spentSnow,
           applied.spentColors,
+          applied.spentSnowUnits,
         ),
         casting,
         plan.lifePaid - (plan.permissionLifePaid ?? 0),
@@ -2651,6 +2658,7 @@ export function answerPayment(
         paid.spent,
         paid.spentSnow,
         paid.spentColors,
+        paid.spentSnowUnits,
       ),
       casting,
       paid.phyrexianLifePaid,
@@ -2927,6 +2935,7 @@ function withManaSpent(
   spent: readonly (readonly string[])[],
   spentSnow: number,
   spentColors: readonly ManaColor[],
+  spentSnowUnits: readonly boolean[],
 ): GameState {
   const stack = state.objects[casting.object]?.stack;
   // CR 601.2h, 602.2b (Mr. House): the ability on the stack remembers the mana spent to activate it as a spell does.
@@ -2947,6 +2956,12 @@ function withManaSpent(
       ...stack,
       manaSpent: {
         total: spent.length,
+        // Illusionary Mask (CR 107.3a): the mana spent on the {X} of an activated ability, one unit each, to tell which card it could pay for.
+        ...(casting.activation !== null && stack.x !== null
+          ? {
+              units: spentColors.map((color, i) => ({ color, snow: spentSnowUnits[i] === true })),
+            }
+          : {}),
         fromTypes,
         ...(Object.keys(fromSubtypes).length === 0 ? {} : { fromSubtypes }),
         // D-260: the mana from a snow source (CR 107.4h); left out when there was none, so a spell that was paid without snow keeps its shape.

@@ -749,6 +749,16 @@ const EXILE_COUNTERED_INSTEAD =
   /^if that spell is countered this way, exile it instead of putting it into its owner['’]s graveyard\.$/i;
 const BOTTOM_COUNTERED_INSTEAD =
   /^if that spell is countered this way, put it on the bottom of its owner['’]s library instead of into that player['’]s graveyard\.$/i;
+/** Hinder (CR 701.6a, 614.1a): the card countered goes where the counter's controller chooses, top or bottom (`effect.counter-top-or-bottom-instead`). */
+/** Illusionary Mask (CR 608.2g, 708.4, 614.1): the three sentences of its ability, joined. */
+const MASK_CHOOSE_PAYABLE_CREATURE =
+  /^you may choose a creature card in your hand whose mana cost could be paid by /iu;
+const MASK_MAY_CAST_FACE_DOWN = /^if you do, you may cast that card face down /iu;
+const MASK_TURNED_UP_INSTEAD =
+  /^if the creature that spell becomes as it resolves has not been turned face up /iu;
+
+const TOP_OR_BOTTOM_COUNTERED_INSTEAD =
+  /^if that spell is countered this way, put that card on your choice of the top or bottom of its owner['’]s library instead of into that player['’]s graveyard\.$/i;
 const MAY_CAST_FREE_WHILE_EXILED =
   /^you may cast that card without paying its mana cost for as long as it remains exiled\.$/i;
 const CAST_FROM_AMONG_FREE = /^you may cast [^.]* from among them without paying its mana cost\.$/i;
@@ -2425,6 +2435,18 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       i += 2;
       continue;
     }
+    // Illusionary Mask: the choice of a card the mana spent on {X} could pay for, the face-down cast and the replacement on the permanent.
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, MASK_CHOOSE_PAYABLE_CREATURE) &&
+      said(b, MASK_MAY_CAST_FACE_DOWN) &&
+      said(c, MASK_TURNED_UP_INSTEAD)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+      continue;
+    }
     // Vault 11: Voter's Dilemma: the vote for up to one creature, the draw if nobody was voted for and the destruction otherwise.
     if (
       a !== undefined &&
@@ -3558,6 +3580,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           said(b, EXILE_COUNTERED_INSTEAD) &&
           !(c !== undefined && said(c, MAY_CAST_FREE_WHILE_EXILED))) ||
         (said(a, COUNTER_TARGET_SPELL) && said(b, BOTTOM_COUNTERED_INSTEAD)) ||
+        (said(a, COUNTER_TARGET_SPELL) && said(b, TOP_OR_BOTTOM_COUNTERED_INSTEAD)) ||
         (said(a, SHUFFLE_THEN_REVEAL_UNTIL) && said(b, EXILE_THAT_CARD_REST_BOTTOM)) ||
         (said(a, WHENEVER_COPY_EXILED_CARD) && said(b, MAY_CAST_THE_COPY)) ||
         (said(a, MAY_CAST_IN_A_GRAVEYARD) && said(b, WHEN_CAST_IT_GAINS_ABILITIES)) ||
@@ -4435,6 +4458,10 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
         text,
       ) &&
       !/^if you would lose unspent mana, that mana becomes colorless instead\.$/iu.test(text) &&
+      // Illusionary Mask: an activated ability whose text goes on to describe the replacement on the creature it casts.
+      !/^\{x\}: you may choose a creature card in your hand whose mana cost could be paid by /iu.test(
+        text,
+      ) &&
       // Aven Mindcensor: "If an opponent would search a library, that player searches the top four cards of that library instead." is a static ability of the permanent (`static.opponent-search-top-only`).
       !/^if an opponent would search a library, that player searches the top \w+ cards of that library instead\.$/iu.test(
         text,

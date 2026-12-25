@@ -547,6 +547,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.pay-life': permanent((e) => `${e}: Draw a card.`),
   // Stage P16: X in the cost of an activated ability, read with an X in its effect.
   'cost.mana-x': permanent((e) => `${e}, {T}: Draw X cards.`),
+  'effect.cast-face-down-masked': permanent((e) => `{X}: ${cap(e)}.`),
   'cost.pay-x-life': permanent((e) => `${e}: Draw X cards.`),
   // Group 10 of the Hashaton deck (D-386): "discard X cards" is an additional cost of a spell, and "X target creature cards" the targets that read the X it announces.
   'cost.discard-x': permanent((e) => `${e}: Draw X cards.`),

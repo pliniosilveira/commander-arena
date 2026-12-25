@@ -1102,6 +1102,12 @@ const PLAYER_MAY: Parser<NonNullable<IrSentence['mayBy']>> = quiet((ctx, pos) =>
   )(ctx, pos);
 });
 
+/** "Target opponent may ..." at the start of an activated ability's sentence (CR 602.2, 608.2d): the other players a "may" names stay a trigger's or a spell's. */
+const TARGET_PLAYER_MAY: Parser<NonNullable<IrSentence['mayBy']>> = (ctx, pos) => {
+  const ahead = quiet(pattern(/(?=target (?:player|opponent) may )/iu))(ctx, pos);
+  return ahead.ok ? PLAYER_MAY(ctx, pos) : ahead;
+};
+
 /** "Each player may discard ..." at the start of a spell's sentence (CR 608.2d, 101.4): each player is asked whether to discard, and the rest of the sentence is theirs if they do. */
 const EACH_PLAYER_MAY_DISCARD: Parser<NonNullable<IrSentence['mayBy']>> = (ctx, pos) => {
   const ahead = quiet(pattern(/(?=each player may discard )/iu))(ctx, pos);
@@ -1412,7 +1418,8 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
                   },
                   () => 'you' as const,
                 ),
-                ...(options.may === 'afterTest' ? [] : [PLAYER_MAY]),
+                // An activated ability asks only a targeted player ("Target opponent may draw a card.", CR 602.2, 608.2d).
+                options.may === 'afterTest' ? TARGET_PLAYER_MAY : PLAYER_MAY,
               ),
               null,
             )

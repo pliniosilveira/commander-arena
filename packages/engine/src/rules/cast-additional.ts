@@ -37,6 +37,7 @@ import { derive } from './derive';
 import { discardCostDecision, discardObjects } from './discard-cost';
 import { exileCostDecision, exileKindPrompt, exileObjects } from './exile-cost';
 import { manaValueOfCost } from './mana-value';
+import { unmaskBeforeTap } from './masked';
 import { fail, ok, type Result } from './result';
 import {
   controlledCandidates,
@@ -99,6 +100,7 @@ function tapChosen(
     purpose: 'tap',
     automatic,
   });
+  next = unmaskBeforeTap(next, chosen, events);
   for (const id of chosen) {
     next = patchObject(next, id, { tapped: true });
     events.push({ kind: 'tapped', object: id, by: casting.seat });

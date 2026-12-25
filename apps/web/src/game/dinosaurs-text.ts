@@ -165,6 +165,10 @@ export function revealUntilText(effect: Extract<Effect, { kind: 'revealUntil' }>
 export function castFreeText(effect: Extract<Effect, { kind: 'castFree' }>): string | null {
   const verb = effect.play === true ? 'play' : 'cast';
   const { objects } = effect;
+  // Illusionary Mask (CR 708.4): the creature card is cast face down.
+  if (effect.masked === true) {
+    return 'You may cast a creature card from your hand face down as a 2/2 creature spell without paying its mana cost';
+  }
   // D-660 (CR 608.2g): "You may cast up to two spells from among the cards without paying their mana costs", "... any number of spells ...".
   if (effect.max !== undefined) {
     const spells = effect.max === 'any' ? 'any number of spells' : `up to ${effect.max} spells`;

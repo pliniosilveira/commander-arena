@@ -31,6 +31,7 @@ import { getSeat, patchObject } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
+import { unmaskBeforeTap } from './masked';
 import { moveObject } from './zones';
 
 export type PayMechanism = 'convoke' | 'improvise' | 'delve' | 'waterbend';
@@ -313,6 +314,7 @@ export function usePayOptions(
       events.push(...moved.events);
       if (moved.newObject !== null) delved.push(moved.newObject);
     } else {
+      next = unmaskBeforeTap(next, [id], events);
       next = patchObject(next, id, { tapped: true });
       events.push({
         kind: 'tapped',

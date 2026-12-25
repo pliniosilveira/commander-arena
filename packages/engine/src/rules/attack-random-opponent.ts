@@ -9,6 +9,7 @@ import type { RngState } from '../rng/types';
 import type { GameEvent } from '../state/events';
 import { allocateTimestamp, opponentsOf, patchObject } from '../state/ops';
 import type { GameState } from '../state/types';
+import { unmaskBeforeTap } from './masked';
 import { done, type StepOutcome } from './step-outcome';
 
 /** One item of a non-empty list, chosen by the game's generator (a list of one draws nothing). */
@@ -76,8 +77,9 @@ export function runAttackRandomOpponent(
   if (candidates.length === 0) {
     if (node.anyOpponent === true) return done(state);
     if (creature.tapped) return done(state);
+    const up = unmaskBeforeTap(state, [source], events);
     events.push({ kind: 'tapped', object: source, by: controller });
-    return done(patchObject(state, source, { tapped: true }), events);
+    return done(patchObject(up, source, { tapped: true }), events);
   }
   const [opponent, rng] = pickRandom(candidates, state.rng);
   const [stamp, next] = allocateTimestamp({ ...state, rng });

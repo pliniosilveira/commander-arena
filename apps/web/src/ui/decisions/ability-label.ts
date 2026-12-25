@@ -1891,6 +1891,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'becomeCopy':
       return becomeCopyText(effect, ability, self);
     case 'counter':
+      if (effect.topOrBottomInstead === true) {
+        return `Counter ${object(effect.objects)} and put it on the top or bottom of its owner's library`;
+      }
       return effect.bottomInstead === true
         ? `Counter ${object(effect.objects)} and put it on the bottom of its owner's library`
         : `Counter ${object(effect.objects)}`;

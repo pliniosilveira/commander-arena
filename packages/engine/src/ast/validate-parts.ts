@@ -14111,6 +14111,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       ) {
         issue(out, `${path}.bottomInstead`, 'bottomInstead is true, and not with exileInstead');
       }
+      if (
+        e.topOrBottomInstead !== undefined &&
+        (e.topOrBottomInstead !== true ||
+          e.exileInstead !== undefined ||
+          e.bottomInstead !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.topOrBottomInstead`,
+          'topOrBottomInstead is true, and not with exileInstead or bottomInstead',
+        );
+      }
       break;
     case 'turnFaceDown':
     case 'reselectAttack':
@@ -15391,6 +15403,27 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 608.2g (D-145): a card chosen from the hand, or the card an earlier effect or a linked exile names; `play` also allows a land.
       if (e.play !== undefined && e.play !== true)
         issue(out, `${path}.play`, 'play must be true when present');
+      // Illusionary Mask: a creature card of the hand, cast face down (CR 708.4), and nothing else about the cast.
+      if (e.masked !== undefined) {
+        const filter =
+          kindOf(e.objects) === 'choose' ? (e.objects as ChooseSelector).filter : undefined;
+        const others = Object.keys(e).filter(
+          (k) => k !== 'kind' && k !== 'objects' && k !== 'masked',
+        );
+        if (
+          e.masked !== true ||
+          others.length > 0 ||
+          filter?.zone !== 'hand' ||
+          filter.types?.length !== 1 ||
+          filter.types[0] !== 'creature'
+        ) {
+          issue(
+            out,
+            `${path}.masked`,
+            'masked casts a creature card of the hand face down, with no other rider',
+          );
+        }
+      }
       // D-660 (CR 608.2g): "up to two spells", "any number of spells": the cards an earlier effect moved, spells only (a land is played, one at a time).
       if (e.max !== undefined) {
         if (e.max !== 'any' && !(Number.isSafeInteger(e.max) && e.max >= 2)) {

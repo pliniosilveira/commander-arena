@@ -16,6 +16,7 @@ import { controllerOf } from './control';
 import { dealDamageAsking } from './damage';
 import type { Asked, OrderFlow } from './damage-order';
 import { derive } from './derive';
+import { turnUpMasked } from './masked';
 import { done, type StepOutcome } from './step-outcome';
 
 type FightPairs = Extract<Instruction, { kind: 'fightPairs' }>;
@@ -38,6 +39,12 @@ export function fightOnce(
 ): { state: GameState; events: GameEvent[]; fought: boolean } | Asked {
   if (a === b || !isFightingCreature(state, a) || !isFightingCreature(state, b)) {
     return { state, events: [], fought: false };
+  }
+  // Illusionary Mask (CR 614.1): a creature it cast face down is turned face up before it deals damage, so its own power is what it deals.
+  const unmasked = turnUpMasked(state, [a, b]);
+  if (unmasked.events.length > 0) {
+    const r = fightOnce(unmasked.state, a, b, flow);
+    return 'kind' in r ? r : { ...r, events: [...unmasked.events, ...r.events] };
   }
   // CR 701.14a: both amounts are the powers the creatures have as the fight begins.
   const [objA, objB] = [state.objects[a], state.objects[b]];

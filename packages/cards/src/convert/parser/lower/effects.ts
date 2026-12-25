@@ -63,6 +63,7 @@ import { CASE_LOWERINGS } from './case-solved';
 import { CAST_ELSEWHERE_LOWERINGS } from './cast-elsewhere';
 import { CAST_FREE_BOUNDED_LOWERINGS } from './cast-free-bounded';
 import { CAST_HAND_OR_GRAVEYARD_FOR_LIFE } from './cast-hand-graveyard-life';
+import { CAST_MASKED_LOWERINGS } from './cast-masked';
 import {
   MAY_CAST_SPELL_FROM_THAT_PLAYERS_GRAVEYARD,
   MAY_CAST_SPELL_FROM_YOUR_GRAVEYARD,
@@ -5138,6 +5139,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   revealTopBranchesLowering(lowerCreateToken),
   ...JESKAI_CASTFREE_LOWERINGS,
   ...COUNTER_EXILE_CAST_WHILE_EXILED_LOWERINGS,
+  ...CAST_MASKED_LOWERINGS,
   ...ANGEL_LOWERINGS,
   ...PREVENT_REFLECT_LOWERINGS,
   ...QUANDRIX_D1_LOWERINGS,

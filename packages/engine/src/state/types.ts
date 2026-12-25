@@ -521,9 +521,10 @@ export interface GameObject {
 
 /**
  * What made a permanent (or a spell on the stack) face down (D-308): `manifest` (CR 701.40a) or `cloak` (CR 701.58a: a manifest that also has ward {2}), `morph` (CR 702.37c: the card was cast face down for {3} with its morph ability;
- * it is turned face up for its morph cost). `disguise` (CR 702.168a: cast face down like a morph, with ward {2}). Megamorph is a morph.
+ * it is turned face up for its morph cost). `disguise` (CR 702.168a: cast face down like a morph, with ward {2}). Megamorph is a morph. `mask` (Illusionary Mask): cast face down
+ * without paying, and turned face up instead of assigning or dealing damage, being dealt damage or becoming tapped (`rules/masked.ts`).
  */
-export type FaceDownBy = 'manifest' | 'cloak' | 'morph' | 'disguise' | 'forestLand';
+export type FaceDownBy = 'manifest' | 'cloak' | 'morph' | 'disguise' | 'forestLand' | 'mask';
 
 /** A player chosen secretly for a permanent (`GameObject.secretChoice`): who is chosen, who chose, and whether it was revealed since. */
 export interface SecretChoice {
@@ -610,6 +611,8 @@ export interface ManaSpent {
   readonly colors?: readonly Color[];
   /** Desecrate Reality (CR 106.1, 601.2h): how many of the mana spent was colorless (generic mana paid with {C}); left out when none was. */
   readonly colorless?: number;
+  /** Each mana spent, with its color and whether a snow source made it: kept only for an activated ability with an {X} (Illusionary Mask reads it, `rules/masked-mana.ts`). */
+  readonly units?: readonly { readonly color: Color | 'C'; readonly snow: boolean }[];
 }
 
 /** The exceptions to the copiable values of a copy of a spell (CR 707.9b; `copySpell.except`): its power and toughness, and creature types it has besides the ones it copies. */
@@ -3555,6 +3558,8 @@ export type Instruction =
       readonly kind: 'castFree';
       readonly objects: Extract<Effect, { kind: 'castFree' }>['objects'];
       readonly play: boolean;
+      /** `castFree.masked` (Illusionary Mask): the card is cast face down, without paying its mana cost. */
+      readonly masked?: true;
       /** "If that spell would be put into your graveyard, exile it instead" (`castFree.exileInstead`, issue 102): the rider of the spell cast. */
       readonly exileInstead?: true;
       /** `castFree.anyGraveyard` (Spectral Arcanist): the cards are those of every graveyard. */

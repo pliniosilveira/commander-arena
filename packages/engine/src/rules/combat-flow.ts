@@ -51,6 +51,7 @@ import { attackerDefender } from './defending';
 import { applyEnlists, enlistCandidates, hasEnlist, tapEnlisted } from './enlist';
 import { applyExerts, canExert, type ExertAttack } from './exert';
 import { applyPaymentPlan, payableSources, planFor } from './mana-engine';
+import { turnUpMasked } from './masked';
 import { type ManualTap, payByTapping } from './pay-manual';
 import { grantPriority, type Outcome } from './priority';
 import { blockLimitOf, hasRestriction } from './restrictions';
@@ -361,9 +362,20 @@ function askDamage(
 }
 
 function runDamageStep(state: GameState, step: DamageStep): Outcome {
-  const plan = buildDamagePlan(state, step);
-  if (plan.choices.length > 0) return askDamage(state, step, plan.choices, []);
-  return dealBatch(state, step, plan.auto, []);
+  const planned = buildDamagePlan(state, step);
+  // Illusionary Mask (CR 614.1): a creature it cast face down that would assign damage is turned face up first, and the division is planned again with it face up.
+  const unmasked = turnUpMasked(state, [
+    ...new Set([...planned.auto, ...planned.choices].map((d) => d.source)),
+  ]);
+  if (unmasked.events.length === 0) {
+    if (planned.choices.length > 0) return askDamage(state, step, planned.choices, []);
+    return dealBatch(state, step, planned.auto, []);
+  }
+  const plan = buildDamagePlan(unmasked.state, step);
+  if (plan.choices.length === 0)
+    return dealBatch(unmasked.state, step, plan.auto, [], unmasked.events);
+  const asked = askDamage(unmasked.state, step, plan.choices, []);
+  return { ...asked, events: [...unmasked.events, ...asked.events] };
 }
 
 /**

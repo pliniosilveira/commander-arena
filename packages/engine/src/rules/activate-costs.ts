@@ -41,6 +41,7 @@ import { discardCandidates } from './discard-cost';
 import { loseEnergy } from './energy';
 import { discardOne } from './madness';
 import { isSummoningSickToActivate, planFor } from './mana-engine';
+import { unmaskBeforeTap } from './masked';
 import { millCards } from './mill';
 import { lifeTotalIsLocked } from './player-lock';
 import { type RemoveCountersSpec, removeCountersRefusal } from './remove-counters-spec';
@@ -606,6 +607,7 @@ export function payImmediateCosts(
   const events: GameEvent[] = [];
   let rolled: number | undefined;
   if (costs.tap) {
+    state = unmaskBeforeTap(state, [source], events);
     state = patchObject(state, source, { tapped: true });
     events.push({ kind: 'tapped', object: source, by: seat });
   }

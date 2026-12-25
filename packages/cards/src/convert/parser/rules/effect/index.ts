@@ -83,6 +83,7 @@ import { CAST_ELSEWHERE_EFFECT_RULES } from './cast-elsewhere';
 import { CAST_FREE_BOUNDED_EFFECT_RULES } from './cast-free-bounded';
 import { CAST_FREE_HAND_VALUE_EFFECT_RULES } from './cast-free-hand-value';
 import { EFFECT_CAST_HAND_OR_GRAVEYARD_FOR_LIFE } from './cast-hand-graveyard-life';
+import { CAST_MASKED_EFFECT_RULES } from './cast-masked';
 import { CAST_MILLED_EFFECT_RULES } from './cast-milled';
 import { EFFECT_CAST_A_SPELL_FROM_YOUR_GRAVEYARD } from './cast-spell-from-your-graveyard';
 import { EFFECT_CAST_SPELL_FROM_THAT_PLAYERS_GRAVEYARD_ANY_COLOR } from './cast-spell-that-players-graveyard';
@@ -2807,6 +2808,7 @@ export const EFFECT_RULES = [
   ...JESKAI_CASTFREE_EFFECT_RULES,
   // "Counter target spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard. You may cast that card ... for as long as it remains exiled": starts like the plain counter.
   ...COUNTER_EXILE_CAST_WHILE_EXILED_EFFECT_RULES,
+  ...CAST_MASKED_EFFECT_RULES,
   // Stage P34 (D-152): the top cards exiled and played, an extra combat, Discover, revealing the top card, Behold and the rider of mana.
   // Expert-Level Safe: 'exile the top two cards of your library face down' starts like `effect.exile-top`, and 'you and target opponent each secretly choose 1, 2, or 3' like the plain player rules.
   // Before `effect.exile-top-own-face-down`, which reads the first of its three sentences.

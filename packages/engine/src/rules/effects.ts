@@ -218,6 +218,7 @@ import { runLoseLifeManaValue } from './lose-life-mana-value';
 import { spendRestrictionOf } from './mana-outcomes';
 import { manaValueOfCost } from './mana-value';
 import { runManifest } from './manifest';
+import { unmaskBeforeTap } from './masked';
 import {
   runGainActivatedAbilitiesOf,
   runMayCast,
@@ -2901,6 +2902,11 @@ function runEffect(
       // CR 701.6a, 614.1a: "put it on the bottom of its owner's library instead of into that player's graveyard".
       if (effect.bottomInstead === true) {
         return done(state, events, moveInstructions(ids, 'library', 'bottom'));
+      }
+      // CR 701.6a, 614.1a, 608.2d (Hinder): "your choice of the top or bottom of its owner's library": the controller of this effect chooses as it resolves, one spell after
+      // the other. Bottom is listed first, the usual wish against an opponent's spell.
+      if (effect.topOrBottomInstead === true) {
+        return counterToLibraryChoice(state, events, ids);
       }
       // CR 113.7a, 701.6a (Green Slime): "If a permanent's ability is countered this way, destroy that permanent": the permanents on the battlefield that were the sources of the abilities
       // countered are what `moved` names afterwards. A countered spell names nothing (it is a card that goes to a graveyard, and no instruction reads it).
@@ -5845,6 +5851,7 @@ function runEffect(
           events.push(...r.events);
           continue;
         }
+        next = unmaskBeforeTap(next, [id], events);
         next = patchObject(next, id, { tapped });
         events.push({ kind: 'tapped', object: id, by: res.controller });
         changed += 1;
@@ -7517,6 +7524,7 @@ function runEffect(
             kind: 'castFree',
             objects: chosenFrom,
             play: effect.play === true,
+            ...(effect.masked === true ? { masked: true as const } : {}),
             ...(effect.exileInstead === true ? { exileInstead: true as const } : {}),
             ...(effect.anyGraveyard === true ? { anyGraveyard: true as const } : {}),
             ...(caster === undefined ? {} : { seat: caster }),
@@ -8757,4 +8765,37 @@ function bindThisWay<T>(value: T, counts: ThisWayCounts | undefined): T {
   return Object.fromEntries(
     Object.entries(record).map(([key, item]) => [key, bindThisWay(item, counts)]),
   ) as T;
+}
+
+/**
+ * The countered spells that go to the top or the bottom of their owner's library (CR 701.6a, 614.1a, 401.4): a choice for each card; a copy or an ability has no card and
+ * is countered as usual.
+ */
+function counterToLibraryChoice(
+  state: GameState,
+  events: GameEvent[],
+  ids: readonly ObjectId[],
+): StepOutcome {
+  const cards = ids.filter((id) => (state.objects[id]?.card ?? null) !== null);
+  const others = ids.filter((id) => !cards.includes(id));
+  const choices = cards.map((id): Instruction => {
+    const objects = { kind: 'boundObjects' as const, ids: [id], zone: 'stack' as const };
+    const move = (position: 'top' | 'bottom'): Effect => ({
+      kind: 'moveToZone',
+      objects,
+      to: 'library',
+      position,
+    });
+    return {
+      kind: 'effect',
+      effect: {
+        kind: 'chooseOne',
+        options: [
+          { label: "on the bottom of its owner's library", effect: move('bottom') },
+          { label: "on top of its owner's library", effect: move('top') },
+        ],
+      },
+    };
+  });
+  return done(state, events, [...moveInstructions(others, 'graveyard'), ...choices]);
 }

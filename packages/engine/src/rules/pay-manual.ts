@@ -54,6 +54,7 @@ export function payByTapping(
       spent: readonly (readonly string[])[];
       spentSnow: number;
       spentColors: readonly ManaColor[];
+      spentSnowUnits: readonly boolean[];
       phyrexianLifePaid: number;
     }
   | { error: string } {
@@ -100,6 +101,7 @@ export function payByTapping(
     spent: applied.spent,
     spentSnow: applied.spentSnow,
     spentColors: applied.spentColors,
+    spentSnowUnits: applied.spentSnowUnits,
     phyrexianLifePaid: plan.lifePaid - (plan.permissionLifePaid ?? 0),
   };
 }

@@ -30,8 +30,15 @@ export function turnUpCostSymbols(state: GameState, obj: GameObject): readonly s
   const face = definitionOf(state, obj.card).faces[0];
   // CR 702.37e: a face-down permanent cast with its morph ability is turned face up for the morph cost the card lists.
   // CR 702.168d: the same with the disguise cost.
-  if (by === 'morph' || by === 'disguise') {
-    const cost = namedAlternativeCostOf(face ?? null, by);
+  // Illusionary Mask (the 2009-10-01 ruling): a card it cast face down is turned face up for the morph or disguise cost it lists, if it lists one.
+  const morphLike =
+    by === 'mask'
+      ? namedAlternativeCostOf(face ?? null, 'morph') !== null
+        ? 'morph'
+        : 'disguise'
+      : by;
+  if (morphLike === 'morph' || morphLike === 'disguise') {
+    const cost = namedAlternativeCostOf(face ?? null, morphLike);
     return cost === null ? null : manaSymbolsOf(cost);
   }
   // CR 701.40b: a manifested permanent; CR 701.58 (Cloak): a cloaked one is turned face up the same way (the CR text was not available to check 701.58b).
@@ -64,8 +71,14 @@ export function largestTurnUpX(state: GameState, seat: SeatId, symbols: readonly
  * cost is mana only (every cost but a morph cost that names one).
  */
 export function turnUpSacrificeOf(state: GameState, obj: GameObject): ObjectFilter | null {
-  if (obj.zone !== 'battlefield' || obj.card === null || faceDownBy(obj) !== 'morph') return null;
+  if (obj.zone !== 'battlefield' || obj.card === null || !turnsUpByMorph(obj)) return null;
   return turnUpSacrificeOfFace(definitionOf(state, obj.card).faces[0] ?? null);
+}
+
+/** CR 702.37e: a permanent turned face up for a morph cost: one face down by `morph`, or by Illusionary Mask whose card has one. */
+function turnsUpByMorph(obj: GameObject): boolean {
+  const by = faceDownBy(obj);
+  return by === 'morph' || by === 'mask';
 }
 
 /** The permanents `seat` may sacrifice to turn `obj` face up (CR 701.21a: its own, and not one that can't be sacrificed); none when the cost has no sacrifice. */
@@ -88,7 +101,7 @@ export function turnUpReturnOf(
   state: GameState,
   obj: GameObject,
 ): { readonly filter: ObjectFilter; readonly count: number } | null {
-  if (obj.zone !== 'battlefield' || obj.card === null || faceDownBy(obj) !== 'morph') return null;
+  if (obj.zone !== 'battlefield' || obj.card === null || !turnsUpByMorph(obj)) return null;
   return turnUpReturnOfFace(definitionOf(state, obj.card).faces[0] ?? null);
 }
 
