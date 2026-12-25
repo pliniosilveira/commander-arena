@@ -147,7 +147,7 @@ import { assignSector } from './rules/sectors';
 import { setPending } from './rules/set-pending';
 import { sharesLandType } from './rules/share-type';
 import { sourceInfo } from './rules/source-info';
-import { answerSpecialPayment, beginSpecialAction } from './rules/special-actions';
+import { answerSpecialPayment, answerSuspendX, beginSpecialAction } from './rules/special-actions';
 import {
   answerResolutionArrange,
   answerResolutionAssign,
@@ -206,7 +206,12 @@ import { answerUnlockDoorPayment, beginUnlockDoor } from './rules/unlock-actions
 import { answerResolutionVote } from './rules/vote-answer';
 import { moveObject } from './rules/zones';
 import type { Action } from './state/actions';
-import type { ChooseOptionDecision, PendingDecision, PriorityOption } from './state/decisions';
+import type {
+  ChooseOptionDecision,
+  NewDecision,
+  PendingDecision,
+  PriorityOption,
+} from './state/decisions';
 import type { GameEvent } from './state/events';
 import { getObject, getSeat, patchSeat } from './state/ops';
 import type { ChosenValues, GameState } from './state/types';
@@ -406,7 +411,17 @@ function playLand(
 }
 
 function concede(state: GameState, seat: SeatId): Result {
-  const asked = state.pending;
+  let asked = state.pending;
+  // CR 723.6, 800.4a: a decision asked of the controller of `seat` (or of `seat`, the controller, for another) belongs to the player it is for; the controller leaving
+  // ends the control and the player is asked themselves, so their spell being cast goes on.
+  let returned: PendingDecision | null = null;
+  if (asked?.control === 'turn' && asked.onBehalfOf !== undefined) {
+    const { onBehalfOf, control: _control, ...rest } = asked;
+    const own = { ...rest, seat: onBehalfOf } as PendingDecision;
+    if (seat === onBehalfOf) asked = own;
+    else if (seat === asked.seat) returned = own;
+  }
+  if (returned !== null) return concedeControllerOf(state, seat, returned);
   // A spell being cast or a trigger being put on the stack when they left is not a question of the resolution (rules/leave-resume.ts).
   const midCast = state.casting !== null || state.triggering !== null;
   // CR 104.3a: a player can concede at any time and loses immediately.
@@ -432,6 +447,31 @@ function concede(state: GameState, seat: SeatId): Result {
   // seat in turn order gets priority).
   const resumed = goOnAfterLeaving(end.state, asked, events, midCast);
   return ok(resumed.state, [...events, ...resumed.events]);
+}
+
+/** The controller of a player leaves while asked about them: the game goes on with that player asked their own decision (CR 800.4a). */
+function concedeControllerOf(state: GameState, seat: SeatId, asked: PendingDecision): Result {
+  const next = patchSeat({ ...state, pending: null }, seat, { hasLost: true });
+  const events: GameEvent[] = [
+    { kind: 'conceded', seat },
+    { kind: 'playerLost', seat, reason: 'concede' },
+  ];
+  const left = leaveGame(next, [seat]);
+  events.push(...left.events);
+  const monarchHanded = monarchAfterLoss(left.state);
+  events.push(...monarchHanded.events);
+  const initiative = initiativeAfterLoss(monarchHanded.state);
+  events.push(...initiative.events);
+  const end = evaluateGameEnd(initiative.state);
+  events.push(...end.events);
+  if (end.state.result) return ok(end.state, events);
+  // Priority is offered afresh (the leaving player's objects are gone); any other question is asked again as it was.
+  if (asked.kind === 'priority' && end.state.casting === null) {
+    const granted = grantPriority(end.state, asked.seat);
+    return ok(granted.state, [...events, ...granted.events]);
+  }
+  const { id: _id, ...again } = asked;
+  return ok(setPending(end.state, again as NewDecision), events);
 }
 
 function resumeAfterSbaDecision(state: GameState, prior: readonly GameEvent[] = []): Result {
@@ -1162,11 +1202,15 @@ export function applyAction(state: GameState, seat: SeatId, action: Action): App
   if (state.result) return fail('The game is over');
   const d = state.pending;
   if (d === null) return fail('The engine is not waiting for a decision');
+  // CR 723.6: a player another controls may concede while their decision is asked of the controller.
+  if (action.kind === 'concede' && d.control === 'turn' && d.onBehalfOf === seat) {
+    return withCount(state, concede(state, seat));
+  }
   if (d.seat !== seat) return fail('It is not your decision');
   if (action.kind === 'concede') return withCount(state, concede(state, seat));
   // CR 800.4g, 800.4i: a stand-in makes the choice of a player who has left the game; the answer is taken as theirs, so the question is answered as it was asked of them.
   if (d.onBehalfOf !== undefined) {
-    const { onBehalfOf: left, ...rest } = d;
+    const { onBehalfOf: left, control: _control, ...rest } = d;
     const asked = { ...rest, seat: left } as PendingDecision;
     return withCount(
       state,
@@ -1716,12 +1760,17 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
       if (d.purpose === 'turnFaceUp' && action.kind === 'cancel') {
         return answerTurnFaceUpX(state, seat, d, action);
       }
+      // CR 107.3d: the X of a suspend cost, asked the same way.
+      if (d.purpose === 'suspend' && action.kind === 'cancel') {
+        return answerSuspendX(state, seat, d, action);
+      }
       if (action.kind === 'cancel') return cancelCast(state);
       if (action.kind !== 'chooseX') return fail('Choose the value of X or cancel');
       if (!Number.isInteger(action.value) || action.value < d.min || action.value > d.max) {
         return fail(`X must be a whole number from ${d.min} to ${d.max}`);
       }
       if (d.purpose === 'turnFaceUp') return answerTurnFaceUpX(state, seat, d, action);
+      if (d.purpose === 'suspend') return answerSuspendX(state, seat, d, action);
       if (d.values !== undefined && !d.values.includes(action.value)) {
         return fail('No legal target has that mana value: choose another X');
       }

@@ -234,6 +234,7 @@ import { runOpponentsChoose, startOpponentsChoose } from './opponents-choose';
 import { runArrangeOwnerPlaced, runOwnerLibraryChoice } from './owner-library-choice';
 import { partyInstruction, runChooseParty } from './party-choice';
 import { runPayLifeOrPutOnTop } from './pay-or-top';
+import { runPermanentPiles, startPermanentPiles } from './permanent-piles';
 import { phaseOut } from './phasing';
 import { runPileSeparate, startMovedPileSeparate, startPileSeparate } from './pile-separate';
 import { runYouCantAttackPlayers, runYouCantSacrifice } from './player-bans';
@@ -318,6 +319,7 @@ import { TIME_COUNTER } from './time-counter';
 import { makeSettled } from './token-batch';
 import type { TokenBatch } from './token-replacement';
 import { runTransform } from './transform';
+import { addTurnControl } from './turn-control';
 import { runTurnFaceDown } from './turn-face-down';
 import { runTurnFaceUp } from './turn-face-up';
 import { reverseTurnOrder } from './turn-order';
@@ -330,6 +332,15 @@ import { moveObject } from './zones';
 
 /** The counter Cumulative upkeep puts on the permanent (CR 702.24a). */
 export const AGE_COUNTER = 'age';
+
+/** The instruction offered by a `playersMay` whose effect is "do this, and if you did, ...": the first of the two, null for any other shape. */
+function offerThenIfDone(effect: Effect): Effect | null {
+  if (effect.kind !== 'sequence' || effect.effects.length !== 2) return null;
+  const [first, second] = effect.effects;
+  return second?.kind === 'conditional' && second.condition.kind === 'didPrevious'
+    ? (first ?? null)
+    : null;
+}
 
 /** Every instruction but the "unless pays" ones, Cascade, castExiled, copySpell and changeTarget, which the stack runs (rules/stack.ts). */
 export type EffectInstruction = Exclude<
@@ -746,6 +757,7 @@ export function runInstruction(
   if (instruction.kind === 'pileSeparate') return runPileSeparate(state, res, instruction);
   if (instruction.kind === 'exilePiles') return runExilePiles(state, res, instruction);
   if (instruction.kind === 'creaturePiles') return runCreaturePiles(state, res, instruction);
+  if (instruction.kind === 'permanentPiles') return runPermanentPiles(state, res, instruction);
   if (instruction.kind === 'exileAnyNumber') return runExileAnyNumber(state, res, instruction);
   if (instruction.kind === 'opponentsChoose') return runOpponentsChoose(state, res, instruction);
   if (instruction.kind === 'opponentChoosesCard') {
@@ -840,15 +852,17 @@ export function runInstruction(
         if (group !== undefined) return hold(true);
         return done(state, [], [{ ...instruction, answer: true }]);
       }
+      // Chain of Vapor (CR 608.2d): "may sacrifice a land. If the player does, they may copy ...": with no permanent to sacrifice the offer cannot be taken, so nobody is asked.
+      const first = offerThenIfDone(offered) ?? offered;
       if (
-        (offered.kind === 'sacrifice' &&
-          offered.objects.kind === 'choose' &&
-          offered.player === undefined &&
+        (first.kind === 'sacrifice' &&
+          first.objects.kind === 'choose' &&
+          first.player === undefined &&
           sacrificeCandidates(
             state,
             player,
             res.source,
-            offered.objects.filter,
+            first.objects.filter,
             res.sacrificed,
             res.legalTargets,
           ).length === 0) ||
@@ -895,6 +909,8 @@ export function runInstruction(
     if (chosen === undefined) return { ...done(state), ...accepted };
     const as = instruction.answer ? instruction.as : undefined;
     return {
+      // CR 608.2c: "if the player does" after the offer reads only what the accepted effect did, not what the spell did before it (the return of Chain of Vapor).
+      ...(instruction.answer && offerThenIfDone(chosen) !== null ? { resetPerformed: true } : {}),
       ...done(
         state,
         [],
@@ -5008,6 +5024,19 @@ function runEffect(
       if (skips.includes(effect.part)) return done(state);
       return done({ ...state, turn: { ...state.turn, skips: [...skips, effect.part] } });
     }
+
+    case 'controlNextTurn': {
+      // CR 723.1: only the decisions of the turn change hands (CR 723.3); a player who has left the game neither controls nor is controlled (CR 800.4a).
+      const [seat] = resolvePlayers(state, effect.player, ctx, targets);
+      const [by] =
+        effect.by === undefined ? [ctx.controller] : resolvePlayers(state, effect.by, ctx, targets);
+      if (seat === undefined || by === undefined) return done(state);
+      if (getSeat(state, seat).hasLost || getSeat(state, by).hasLost) return done(state);
+      return done(addTurnControl(state, seat, by), [{ kind: 'turnControlSet', seat, by }]);
+    }
+
+    case 'sacrificeRandomPile':
+      return startPermanentPiles(state, ctx.controller, effect.piles);
 
     case 'skipTurns': {
       // CR 614.10: the turns are skipped as the turn order reaches the player (`rules/flow.ts`, `rules/skip-turns.ts`); a player who has left the game has none.

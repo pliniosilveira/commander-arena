@@ -269,7 +269,7 @@ const discardUpToAction: Action = (subject, you, rule) =>
       ),
   );
 
-const discardAction: Action = (subject, you, rule) =>
+export const discardAction: Action = (subject, you, rule) =>
   choice(
     discardHandAction(subject, you, rule),
     discardUpToAction(subject, you, rule),

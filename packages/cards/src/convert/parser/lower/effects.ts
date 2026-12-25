@@ -127,7 +127,13 @@ import { COPY_EACH_CHOSEN_LOWERINGS } from './copy-each-chosen';
 import { COPY_EACH_OTHER_TARGET_LOWERINGS } from './copy-each-other-target';
 import { COPY_LOYALTY_LOWERINGS } from './copy-loyalty';
 import { COPY_ONE_OF_THEM_LOWERINGS } from './copy-one-of-them';
-import { COPY_SPELL, COUNTER_THAT_SPELL, EXILE_ON_RESOLVE, RETURN_THAT_SPELL } from './copy-spell';
+import {
+  COPY_SPELL,
+  COUNTER_THAT_SPELL,
+  EXILE_ON_RESOLVE,
+  RETURN_THAT_SPELL,
+  SACRIFICE_LAND_TO_COPY,
+} from './copy-spell';
 import { lowerCost } from './costs';
 import { COUNCIL_VOTES_LOWERINGS } from './council-votes';
 import { COUNTER_BLITZ_C_LOWERINGS } from './counter-blitz-c';
@@ -410,6 +416,7 @@ import { lowerTokenAbility, tokenRulesText } from './tokens';
 import { TRICKY_TERRAIN_MISC_LOWERINGS } from './tricky-terrain-misc';
 import { TROYAN_G4_LOWERINGS } from './troyan-g4';
 import { TURF_WAR_LOWERINGS } from './turf-war';
+import { TURN_CONTROL_LOWERINGS } from './turn-control';
 import type { LowerContext, LowerFailure, Lowering, LowerResult } from './types';
 import { UNBOUND_I_LOWERINGS } from './unbound-i';
 import { UNDEAD_UNLEASHED_D_LOWERINGS } from './undead-unleashed-d';
@@ -4994,6 +5001,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   UNATTACH,
   COPY_SPELL,
   COUNTER_THAT_SPELL,
+  SACRIFICE_LAND_TO_COPY,
   RETURN_THAT_SPELL,
   SPELL_GAINS_KEYWORD,
   SPELL_GAINS_KEYWORDS,
@@ -5239,6 +5247,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...EXCHANGE_SPELL_LOWERINGS,
   ...GRAVEYARD_CHOICE_LOWERINGS,
   ...PILES_LOWERINGS,
+  ...TURN_CONTROL_LOWERINGS,
   ...REVEAL_TAKE_LOWERINGS,
   ...LOOK_ELSE_LOWERINGS,
   ...REVEAL_UNTIL_CAST_LOWERINGS,

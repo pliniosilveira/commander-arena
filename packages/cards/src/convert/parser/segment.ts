@@ -41,6 +41,7 @@ import {
 } from './segment-counter-group-a';
 import { DAMAGE_MULTIPLIER_SPELL } from './segment-damage-multiplier';
 import { SEARCH_BECOME_COPY_TRIPLE_JOINS, SPARE_ONE_DESTROY_REST_JOIN } from './segment-draconic-d';
+import { ENTROPIC_PAIR_JOINS } from './segment-entropic';
 import {
   EXILE_INSTEAD_RETURN_PAIR_JOINS,
   EXILE_INSTEAD_RETURN_SPELL,
@@ -1645,6 +1646,18 @@ const PUT_ALL_FROM_CHOSEN_PILE =
  */
 const OPPONENTS_SEPARATE_CREATURES =
   /^each opponent separates the creatures they control into two piles\.$/i;
+/**
+ * "Choose target player and another target player. The first player controls the second player during ..." (Cruel Entertainment, CR 723.1) and "Starting with you, each player
+ * separates all permanents they control into three piles. Then each player chooses one of their piles at random ..." (Whims of the Fates, CR 700.3): two sentences that are one
+ * instruction, kept together so `effect.mutual-turn-control` and `effect.separate-piles-sacrifice-random` read them whole. Only both in a row.
+ */
+const CHOOSE_TWO_PLAYERS = /^choose target player and another target player\.$/i;
+const CONTROL_EACH_OTHER =
+  /^the first player controls the second player during the second player['’]s next turn, /i;
+const SEPARATES_ALL_PERMANENTS =
+  /^starting with you, each player separates all permanents they control into three piles\.$/i;
+const SACRIFICE_RANDOM_PILE =
+  /^then each player chooses one of their piles at random and sacrifices those permanents\.$/i;
 const YOU_CHOOSE_ONE_OF_THEIR_PILES = /^for each opponent, you choose one of their piles\.$/i;
 const SACRIFICE_CHOSEN_PILE = /^each opponent sacrifices the creatures in their chosen pile\.$/i;
 /**
@@ -1921,6 +1934,8 @@ const FOR_EACH_REVEALED_THIS_WAY = /^for each [^.]*? card revealed this way, [^.
  */
 const OTHERWISE_PUT_INTO_HAND =
   /^otherwise, (?:put (?:that card|it) into your hand|you may put (?:that card|it) (?:on the bottom of your library|into your graveyard))\.$/i;
+/** "Otherwise, draw a card." (Thrasios, Triton Hero, CR 121.1): the third sentence of the same instruction. */
+const OTHERWISE_DRAW_A_CARD = /^otherwise, draw a card\.$/i;
 /**
  * "Reveal the top card of your library. You may cast it without paying its mana cost if it's a spell with lesser mana value. If you don't cast it, put it into your hand."
  * (CR 701.20a, 608.2g): three sentences that are one instruction (what is revealed, what may be cast and what happens to the card when it is not), kept together so
@@ -3059,7 +3074,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       c !== undefined &&
       said(a, REVEAL_TOP_CARD) &&
       said(b, IF_REVEALED_CARD) &&
-      said(c, OTHERWISE_PUT_INTO_HAND)
+      (said(c, OTHERWISE_PUT_INTO_HAND) || said(c, OTHERWISE_DRAW_A_CARD))
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
@@ -3099,6 +3114,14 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
+    } else if (
+      a !== undefined &&
+      b !== undefined &&
+      ((said(a, CHOOSE_TWO_PLAYERS) && said(b, CONTROL_EACH_OTHER)) ||
+        (said(a, SEPARATES_ALL_PERMANENTS) && said(b, SACRIFICE_RANDOM_PILE)))
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
     } else if (
       a !== undefined &&
       c !== undefined &&
@@ -3417,6 +3440,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...SUSPEND_GRANT_PAIR_JOINS,
           ...SEARCH_OPPONENT_PAIR_JOINS,
           ...EXILE_UNTIL_COUNT_PAIR_JOINS,
+          ...ENTROPIC_PAIR_JOINS,
           ...FACELESS_MENACE_PAIR_JOINS,
           ...SECRET_NUMBERS_PAIR_JOINS,
           ...REVEAL_UNTIL_PAIR_JOINS,

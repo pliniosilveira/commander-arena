@@ -16,8 +16,11 @@ import { done, type StepOutcome } from './step-outcome';
 
 type RevealTop = Extract<Effect, { kind: 'revealTop' }>;
 
+const DRAW_A_CARD: Effect = { kind: 'draw', player: { kind: 'you' }, count: 1 };
+
 /** Where a card that does not match goes: the hand, the bottom of its owner's library (CR 401.4), or its owner's graveyard (CR 404.1). */
-function otherwiseMove(top: ObjectId, to: 'hand' | 'bottom' | 'graveyard'): Effect {
+function otherwiseMove(top: ObjectId, to: 'hand' | 'bottom' | 'graveyard' | 'draw'): Effect {
+  if (to === 'draw') return DRAW_A_CARD;
   const objects = { kind: 'boundObjects', ids: [top], zone: 'library' } as const;
   return to === 'bottom'
     ? { kind: 'moveToZone', objects, to: 'library', position: 'bottom' }
@@ -37,7 +40,12 @@ export function runRevealTop(
   for (const seat of seats) {
     const top = getSeat(state, seat).library[0];
     const card = top === undefined ? undefined : state.objects[top];
-    if (top === undefined || card === undefined || card.card === null) continue;
+    if (top === undefined || card === undefined || card.card === null) {
+      // CR 121.4, 704.5b: no land card was revealed from an empty library, so the player draws all the same.
+      if (effect.otherwiseTo === 'draw')
+        moves.push({ kind: 'effect', as: seat, effect: DRAW_A_CARD });
+      continue;
+    }
     events.push({
       kind: 'cardsRevealed',
       seat,
@@ -98,6 +106,9 @@ export function runRevealTop(
           ),
         );
       }
+    } else if (effect.otherwiseTo === 'draw') {
+      // "Otherwise, draw a card" (CR 121.1): the card revealed is still on top, so it is the one drawn.
+      moves.push({ kind: 'effect', as: seat, effect: DRAW_A_CARD });
     } else if (effect.otherwiseTo !== undefined) {
       // "Otherwise, put that card into your hand" (issue 310): the card revealed is not of the kind, so it leaves the top of the library for the hand of the player who revealed it.
       if (effect.otherwiseOptional === true) {

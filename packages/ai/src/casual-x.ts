@@ -17,6 +17,7 @@
  *    that keeps it alive (`minXToSurvive`): a 0/0 that enters with no counter dies at once (CR 704.5f).
  * The view carries only rules text, so what X does is read from it, as in `casual-helpful.ts`.
  */
+
 import type {
   Action,
   ChooseXDecision,
@@ -27,6 +28,7 @@ import type {
 } from '@commander-arena/engine';
 import { expendableCount } from './casual-costs';
 import { PAY_LIFE_ABOVE } from './casual-permanents';
+import { SUSPEND_X_WANTED } from './casual-suspend-x';
 import {
   effectiveCost,
   findObject,
@@ -195,6 +197,8 @@ export function chooseXAnswer(view: GameView, d: ChooseXDecision): Action {
   if (d.purpose === 'chooseNumber') return { kind: 'chooseX', value: bestSweepNumber(view, d) };
   // CR 702.37e: the X of a morph cost, announced as the agent turns one of its face-down permanents face up.
   if (d.purpose === 'turnFaceUp') return { kind: 'chooseX', value: turnUpXAnswer(view, d) };
+  // CR 107.3d: "Suspend X": a few turns of its time counter triggers, then the card arrives.
+  if (d.purpose === 'suspend') return { kind: 'chooseX', value: Math.min(d.max, SUSPEND_X_WANTED) };
   const source = findObject(view, d.source);
   const text = source?.oracleText ?? '';
   let want = d.max;

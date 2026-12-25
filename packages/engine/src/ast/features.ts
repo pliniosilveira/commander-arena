@@ -210,6 +210,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'nextSpellAffinity',
     // World War Hulk: "The next red or green creature spell you cast this turn can be cast without paying its mana cost" (`nextSpellModifier.free`, CR 118.9).
     'nextSpellFree',
+    // Yidris, Maelstrom Wielder: "As you cast spells from your hand this turn, they gain cascade" (`nextSpellModifier.every`, CR 702.85a, 702.85c).
+    'nextSpellEvery',
     // CR 605.1a, 608.2d: "{T}: A player of your choice adds {C}." (`ManaAbility.toChosenPlayer`).
     'manaToChosenPlayer',
     // Sunken Palace: "When you spend this mana to cast a spell or activate an ability, copy that spell or ability" (`spentRider.orAbility`, CR 707.10).
@@ -909,6 +911,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'reverseTurnOrder',
     // CR 614.10: "you skip your next two turns".
     'skipTurns',
+    'controlNextTurn',
+    'sacrificeRandomPile',
     'skipThisTurn',
     // Issue 97 (Kefka): "each player who owns a spell you cast this way loses life equal to its mana value".
     'loseLifeManaValue',
@@ -3834,6 +3838,8 @@ export const ABILITY_FEATURES = [
   'nextSpellAffinity',
   /** CR 118.9 (World War Hulk): `nextSpellModifier.free`: the next spell of the kind the controller casts this turn may be cast without paying its mana cost. */
   'nextSpellFree',
+  /** CR 702.85a (Yidris): `nextSpellModifier.every`: every matching spell this turn is given the keyword, not only the next. */
+  'nextSpellEvery',
   /** "{T}: A player of your choice adds {C}." (Victory Chimes, CR 605.1a, 608.2d): `ManaAbility.toChosenPlayer`, the mana goes to a player the controller names as the ability is activated. */
   'manaToChosenPlayer',
   /** "Target permanent you control gains protection from each of your opponents until end of turn" (Cliffside Rescuer, CR 702.16k): the engine's `grantProtectionFromPlayer` with no `player`, the permanents of `objects` only. */
@@ -6065,6 +6071,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   nextSpellUncounterable: true,
   nextSpellAffinity: true,
   nextSpellFree: true,
+  nextSpellEvery: true,
   manaToChosenPlayer: true,
   mayPlayFromGraveyard: true,
   chooseAmongMoved: true,
@@ -6454,6 +6461,8 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   extraTurn: true,
   reverseTurnOrder: true,
   skipTurns: true,
+  controlNextTurn: true,
+  sacrificeRandomPile: true,
   skipThisTurn: true,
   loseLifeManaValue: true,
   delayedTrigger: true,

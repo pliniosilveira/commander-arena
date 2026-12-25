@@ -38,9 +38,9 @@ interface DecisionBase {
   readonly onBehalfOf?: SeatId;
   /**
    * CR 723.2, 723.5 (Opposition Agent): `seat` controls `onBehalfOf` while that player searches their library and makes this choice for them. Absent for a stand-in (CR 800.4g)
-   * and for every decision a player makes themselves.
+   * and for every decision a player makes themselves. `'turn'` (CR 723.1): `seat` controls `onBehalfOf` during that player's turn.
    */
-  readonly control?: 'search';
+  readonly control?: 'search' | 'turn';
 }
 
 /** What a seat holding priority may do (CR 117.1). */
@@ -382,6 +382,8 @@ export interface PayManaDecision extends DecisionBase {
   readonly door?: number;
   /** For purpose `'turnFaceUp'` with an {X} in the morph cost (CR 702.37e): the X announced, already in `totalCost`; the permanent remembers it once it is turned face up. Absent for X = 0 or a cost without {X}. */
   readonly turnUpX?: number;
+  /** Purpose `suspend`: the X chosen for "Suspend X" (CR 107.3d), which is the number of time counters the card gets. Absent for a printed number. */
+  readonly suspendX?: number;
   readonly subject?: ObjectId;
   /**
    * For purpose `'unlessPays'` when the payment is the one of an upkeep keyword (D-127): `'echo'` (CR 702.30a:
@@ -877,6 +879,8 @@ export interface ChooseCardsDecision extends DecisionBase {
   readonly max: number;
   readonly reveal: boolean;
   readonly prompt: string;
+  /** With `separate` of permanents: the piles not yet made, this one included (the last is what is left); the permanents of `legal` are split among them. */
+  readonly pilesLeft?: number;
   /**
    * For a discard "unless you discard an artifact card" (D-139): the cards of `legal` that alone are a legal answer. The answer is either
    * exactly `max` cards, or one single card of this list (`min` is 1: the fewest cards an answer has). Absent for every other question.
@@ -1789,7 +1793,9 @@ export interface ChooseXDecision extends DecisionBase {
     | 'chooseNumber'
     // CR 702.37e, 107.3: the X of a morph cost with an {X} ("Morph {X}{B}{B}"), announced before the cost is paid as a face-down permanent is turned face up; `source` is the permanent
     // (`sourceName` and `sourceOracleText` are those of its card, which only its controller sees), `perX.mana` the generic mana one X costs. `cancel` is legal and takes the special action back.
-    | 'turnFaceUp';
+    | 'turnFaceUp'
+    // CR 107.3d: the X of "Suspend X—{X}..." (at least 1), announced before the suspend cost is paid; `source` is the card in the hand. `cancel` is legal and takes the special action back.
+    | 'suspend';
   readonly min: number;
   readonly max: number;
   /** `payAnyAmount` of a `payTogether` (join forces): the controller of the spell or ability whose effect every player pays into. Absent for any other question. */

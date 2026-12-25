@@ -6,6 +6,7 @@
  * `suspend` or `foretell`, the card in the hand as `source`) exactly as an attack tax is paid (D-125): `payAuto` or
  * `payManual` pays and takes the action; `cancel` takes nothing, and nothing has happened, so it gives priority back.
  * A cost of {0} (Suspend 4-{0}) needs no payment and the action is taken at once.
+ * "Suspend X" (CR 107.3d) first asks for X, a `chooseX` decision of purpose `suspend` from 1 up (`cancel` takes the action back), then the payment with that X as generic mana.
  *
  * - Suspend: the card goes to exile face up with N time counters (`suspended` event, then the `counterAdded` event).
  *   Its upkeep and cast abilities are found from there (`rules/later-triggers.ts`).
@@ -15,7 +16,7 @@
  * - Plot: the card goes to exile face up, and remembers the turn it was plotted in (`GameObject.plottedTurn`): it may be cast from there for free, at sorcery timing, in a later turn.
  */
 import type { ObjectId, SeatId } from '../ids';
-import type { PayManaDecision } from '../state/decisions';
+import type { ChooseXDecision, PayManaDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
 import { getObject, patchObject } from '../state/ops';
 import type { GameState } from '../state/types';
@@ -32,10 +33,12 @@ import {
   canSuspend,
   foretellActionCost,
   ignoreLockSymbols,
+  largestSuspendX,
   plotSymbols,
   suspendOf,
   suspendSymbols,
 } from './special-legality';
+import { withX, xSymbolCount } from './x-value';
 import { moveObject } from './zones';
 
 export type SpecialKind = 'suspend' | 'foretell' | 'plot' | 'ignoreSearchLock';
@@ -92,8 +95,41 @@ export function beginSpecialAction(
     );
   }
   const symbols = costOf(state, seat, kind, object, byManaCost);
+  if (kind === 'suspend' && suspendIsX(state, object)) {
+    const face = faceOf(state, getObject(state, object));
+    return ok(
+      setPending(state, {
+        kind: 'chooseX',
+        seat,
+        source: object,
+        sourceName: face?.name ?? '',
+        sourceOracleText: face?.oracleText ?? '',
+        purpose: 'suspend',
+        min: 1,
+        max: largestSuspendX(state, seat, symbols),
+        perX: { mana: xSymbolCount(symbols), life: 0 },
+      }),
+      [],
+    );
+  }
+  return askSpecialPayment(state, seat, kind, object, symbols, 0);
+}
+
+function suspendIsX(state: GameState, object: ObjectId): boolean {
+  return suspendOf(faceOf(state, getObject(state, object)))?.count === 'X';
+}
+
+/** The cost is known (`symbols`; the X of a suspend X already paid as generic mana): pays it, or takes the action at once when it costs nothing. */
+function askSpecialPayment(
+  state: GameState,
+  seat: SeatId,
+  kind: SpecialKind,
+  object: ObjectId,
+  symbols: readonly string[],
+  x: number,
+): Result {
   if (symbols.length === 0)
-    return takeSpecialAction({ ...state, pending: null }, seat, kind, object, []);
+    return takeSpecialAction({ ...state, pending: null }, seat, kind, object, [], x);
   const decision: Omit<PayManaDecision, 'id'> = {
     kind: 'payMana',
     seat,
@@ -101,8 +137,36 @@ export function beginSpecialAction(
     totalCost: symbols,
     manaSources: payableSources(state, seat),
     purpose: kind,
+    ...(x > 0 ? { suspendX: x } : {}),
   };
   return ok(setPending(state, decision), []);
+}
+
+/** The answer to the X of a suspend cost (CR 107.3d): `cancel` gives priority back with nothing announced or paid; a value (checked against the decision's range) asks for the payment. */
+export function answerSuspendX(
+  state: GameState,
+  seat: SeatId,
+  d: ChooseXDecision,
+  action: { readonly kind: 'cancel' } | { readonly kind: 'chooseX'; readonly value: number },
+): Result {
+  const open = { ...state, pending: null };
+  if (action.kind === 'cancel') {
+    return ok(
+      setPending(open, { kind: 'priority', seat, options: priorityOptions(open, seat) }),
+      [],
+    );
+  }
+  if (!allowed(open, seat, 'suspend', d.source, false))
+    return fail('That card cannot be suspended now');
+  const symbols = costOf(open, seat, 'suspend', d.source, false);
+  return askSpecialPayment(
+    open,
+    seat,
+    'suspend',
+    d.source,
+    withX(symbols, action.value),
+    action.value,
+  );
 }
 
 /**
@@ -142,7 +206,14 @@ export function answerSpecialPayment(
     if (plan === null) return fail('You cannot pay that cost');
     paid = applyPaymentPlan(state, seat, plan, plan.lifePaid);
   }
-  return takeSpecialAction({ ...paid.state, pending: null }, seat, kind, d.source, paid.events);
+  return takeSpecialAction(
+    { ...paid.state, pending: null },
+    seat,
+    kind,
+    d.source,
+    paid.events,
+    d.suspendX ?? 0,
+  );
 }
 
 /** The cost is paid: exile the card (CR 702.62a, 702.143a; CR 702.170f: from the zone it is in, the hand or the top of the library), then the player gets priority again (CR 116.1). */
@@ -152,6 +223,7 @@ function takeSpecialAction(
   kind: SpecialKind,
   object: ObjectId,
   paidEvents: readonly GameEvent[],
+  x: number,
 ): Result {
   if (kind === 'ignoreSearchLock') return ignoreSearchLock(state, seat, object, paidEvents);
   const moved = moveObject(state, { object, to: 'exile' });
@@ -161,7 +233,8 @@ function takeSpecialAction(
   const events: GameEvent[] = [...paidEvents, ...moved.events];
   let next = moved.state;
   if (kind === 'suspend') {
-    const count = suspendOf(faceOf(next, getObject(next, card)))?.count ?? 0;
+    const printed = suspendOf(faceOf(next, getObject(next, card)))?.count ?? 0;
+    const count = printed === 'X' ? x : printed;
     next = patchObject(next, card, { counters: { time: count } });
     events.push({ kind: 'suspended', seat, object: card, count });
     events.push({ kind: 'counterAdded', object: card, counter: 'time', count });

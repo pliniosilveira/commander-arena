@@ -73,4 +73,63 @@ export const TRIGGER_REMOVE_COUNTER_EXILED = defineRule<IrTrigger>({
   },
 });
 
-export const EXILE_COUNTER_TRIGGER_RULES = [TRIGGER_REMOVE_COUNTER_EXILED].map(quietly);
+/**
+ * `trigger.counter-removed-exiled`: "a time counter is removed from ~ while it's exiled" (Aeon Chronicler, CR 122.1, 113.6b, 603.2c): whoever removes it. Only ~ itself, only a time
+ * counter, only while the card is exiled. Not read: "one or more", another permanent or kind of counter, another zone, a missing "while".
+ */
+export const TRIGGER_COUNTER_REMOVED_EXILED = defineRule<IrTrigger>({
+  id: 'trigger.counter-removed-exiled',
+  family: 'trigger',
+  leading: ['a'],
+  cites: [
+    'CR 122.1 (Counters)',
+    'CR 113.6b (Abilities)',
+    'CR 603.2c (Handling Triggered Abilities)',
+  ],
+  examples: [
+    "a time counter is removed from ~ while it's exiled",
+    'a time counter is removed from this card while it’s exiled',
+  ],
+  rejects: [
+    'a time counter is removed from ~',
+    'a time counter is removed from this card',
+    "one or more time counters are removed from ~ while it's exiled",
+    "a +1/+1 counter is removed from ~ while it's exiled",
+    "a time counter is removed from a card while it's exiled",
+    "a time counter is put on ~ while it's exiled",
+    "a time counter is removed from ~ while it's on the battlefield",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /a time counter is removed from (~|this card) while it['’]s exiled(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const from = pos + 'a time counter is removed from '.length;
+    const subject = makeNoun(
+      'trigger.counter-removed-exiled',
+      { start: from, end: from + (r.value[1] ?? '').length },
+      'self',
+      { raw: '~' },
+    );
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'countersRemoved',
+        subject,
+        counter: 'time',
+        whileExiled: true,
+        byAnyone: true,
+        args: {},
+        span: { start: pos, end: r.pos },
+        rule: 'trigger.counter-removed-exiled',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const EXILE_COUNTER_TRIGGER_RULES = [
+  TRIGGER_REMOVE_COUNTER_EXILED,
+  TRIGGER_COUNTER_REMOVED_EXILED,
+].map(quietly);

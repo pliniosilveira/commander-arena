@@ -1274,8 +1274,14 @@ function walkAbility(
         // CR 702.27a: the buyback cost, an additional cost paid as the spell is cast; mana only, no X (Galadriel group 3).
         activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
       } else if (a.keyword.kind === 'suspend') {
-        // CR 702.62a: paid as the special action is taken (rules/special-actions.ts); mana only, no X (D-128).
-        activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
+        // CR 702.62a: paid as the special action is taken (rules/special-actions.ts); mana only (D-128). CR 107.3d: "Suspend X" announces the {X} then.
+        activationCostIssues(
+          a.keyword.cost,
+          `${path}.keyword.cost`,
+          out,
+          ['mana'],
+          a.keyword.count === 'X',
+        );
       } else if (a.keyword.kind === 'encore') {
         // CR 702.141a: paid like any activation cost from the graveyard; mana only (D-185).
         activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);

@@ -6,6 +6,7 @@
  * never throws: a failing handler falls back to the first safe legal action and the fallback is
  * recorded, exactly like RandomLegalAgent.
  */
+
 import {
   type Action,
   createRng,
@@ -71,6 +72,7 @@ import { chooseSecretRevealTarget } from './casual-secret-player';
 import { chooseSoulbondPartner } from './casual-soulbond';
 import { chooseCrewCreatures } from './casual-vehicles';
 import { chooseXAnswer, chooseXDamageTarget } from './casual-x';
+import { controlledTurn } from './controlled-turn';
 import { chooseForcedAttack } from './forced-attacks';
 import { chooseBlocksForDefender } from './forced-blocks';
 import { firstSafeAction } from './legal';
@@ -287,7 +289,13 @@ export class CasualAgent implements Agent {
     return value;
   }
 
-  decide(view: GameView, decision: PendingDecision, _ctx: DecideContext): Promise<Action> {
+  decide(view: GameView, decision: PendingDecision, ctx: DecideContext): Promise<Action> {
+    const held = controlledTurn(view, decision);
+    if (held !== null) {
+      return held.action === null
+        ? this.decide(held.view, held.decision, ctx)
+        : Promise.resolve(held.action);
+    }
     try {
       return Promise.resolve(handleDecision(decision, this.decisionHandlers(view)));
     } catch (error) {

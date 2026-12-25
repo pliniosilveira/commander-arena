@@ -1252,6 +1252,8 @@ export interface ExileInsteadOfGraveyard {
 }
 
 export interface TurnState {
+  /** CR 723.1: the player who controls the active player during this turn. Absent with none. */
+  readonly controlledBy?: SeatId;
   /** 1-based turn counter for the whole game. */
   readonly number: number;
   readonly activeSeat: SeatId;
@@ -2639,6 +2641,22 @@ export type Instruction =
       readonly picks: readonly (1 | 2)[];
       readonly chosen: readonly ObjectId[] | null;
       readonly pick?: 1 | 2;
+    }
+  /**
+   * "Each player separates all permanents they control into N piles. Then each player chooses one of their piles at random and sacrifices those permanents" (CR 700.3, 701.21, 101.4):
+   * `seats` in turn order from the controller, `separated` the piles of those done, `building` the piles of the player now separating (all but the last are asked for), `chosen` the
+   * answer to the question now asked. See rules/permanent-piles.ts.
+   */
+  | {
+      readonly kind: 'permanentPiles';
+      readonly count: number;
+      readonly seats: readonly SeatId[];
+      readonly separated: readonly {
+        readonly seat: SeatId;
+        readonly piles: readonly (readonly ObjectId[])[];
+      }[];
+      readonly building: readonly (readonly ObjectId[])[];
+      readonly chosen: readonly ObjectId[] | null;
     }
   /**
    * "Target opponent chooses X cards from their hand" (`handCards`, Extract Brain, CR 608.2d, 402.3): `seat` chooses `count` of the `cards` of their hand, a `chooseCards` decision of
@@ -4087,6 +4105,8 @@ export type ContinuousChange =
       readonly uncounterable?: true;
       /** "Can be cast without paying its mana cost" (World War Hulk, CR 118.9): the spell may be cast for the alternative cost `free` (`rules/legality.ts`). */
       readonly free?: true;
+      /** Every spell that matches is changed until the turn ends, not only the first (Yidris, `nextSpellModifier.every`): a cast never uses the effect up. */
+      readonly every?: true;
       /** What the source of the effect had chosen as the effect was made, for `chosenType` in `spells` (CR 607.2d). */
       readonly sourceChosen?: ChosenValues;
     }
@@ -5126,6 +5146,8 @@ export interface GameState {
    * current turn and the most recently created one is taken first, so the next turn is the last of the list. Absent when there are none.
    */
   readonly extraTurns?: readonly SeatId[];
+  /** CR 723.1: players whose next turn another player controls (`by`), at most one per `seat` (CR 723.1a). Absent with none (rules/turn-control.ts). */
+  readonly turnControls?: readonly { readonly seat: SeatId; readonly by: SeatId }[];
   /**
    * Present, and `true`, while the game's turn order is the reverse of the default one (CR 103.1: the default begins with the starting player and proceeds clockwise; Aeon
    * Engine, rulings of 2019-08-23). Read only through the turn-order helpers of `state/ops.ts` (`turnOrderStep`). Absent in the default order: reversing again removes the key

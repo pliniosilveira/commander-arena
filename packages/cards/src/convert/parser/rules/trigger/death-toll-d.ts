@@ -127,7 +127,58 @@ export const TRIGGER_PLAY_LAND_OR_CAST_SPELL_FROM_EXILE = defineRule<IrTrigger>(
   },
 });
 
+/**
+ * `trigger.play-land`: "an opponent plays a land" (Burgeoning, CR 305.1, 603.2; also "you play a land" and "a player plays a land"): a land play, never a land put onto the battlefield by an
+ * effect. The engine's `playsCard` with `landsOnly`. Not read: a kind of land, a zone ("from exile"), "a land or casts a spell", "plays their second land".
+ */
+export const TRIGGER_PLAY_LAND = defineRule<IrTrigger>({
+  id: 'trigger.play-land',
+  family: 'trigger',
+  leading: ['an', 'a', 'you'],
+  cites: ['CR 305.1 (Lands)', 'CR 603.2 (Handling Triggered Abilities)'],
+  examples: ['an opponent plays a land', 'you play a land', 'a player plays a land'],
+  rejects: [
+    'an opponent plays a land from exile',
+    'an opponent plays a basic land',
+    'an opponent plays a land or casts a spell',
+    'you play a land card',
+    'an opponent plays their second land each turn',
+    'an opponent played a land',
+    'a land enters under an opponent’s control',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/(an opponent plays|a player plays|you play) a land(?=$|,)/iu)(ctx, pos);
+    if (!r.ok) return r;
+    const words = (r.value[1] ?? '').toLowerCase();
+    const who = words.startsWith('an opponent')
+      ? 'opponent'
+      : words.startsWith('a player')
+        ? 'any'
+        : 'you';
+    const actor = makeNoun(
+      'trigger.play-land',
+      { start: pos, end: pos + words.lastIndexOf(' ') },
+      who === 'opponent' ? 'eachOpponent' : who === 'any' ? 'eachPlayer' : 'you',
+      { raw: words.slice(0, words.lastIndexOf(' ')) },
+    );
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'playsCard',
+        actor,
+        landsOnly: true,
+        args: {},
+        span: { start: pos, end: r.pos },
+        rule: 'trigger.play-land',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const DEATH_TOLL_D_TRIGGER_RULES = [
+  TRIGGER_PLAY_LAND,
   TRIGGER_PLAY_CARD,
   TRIGGER_PLAY_LAND_OR_CAST_SPELL_FROM_EXILE,
 ].map(quietly);

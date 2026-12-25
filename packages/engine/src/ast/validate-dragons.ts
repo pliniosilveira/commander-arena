@@ -527,6 +527,19 @@ export function checkDragonsEffect(
           'a spell is given storm, cascade or undaunted only: the keywords that work as it is cast',
         );
       }
+      // Yidris (CR 702.85a, 702.85c): an effect that is not used up only gives a keyword; a reduction, a flash or a free cast of "every spell" is not a shape of this node.
+      if (
+        e.every !== undefined &&
+        (e.every !== true ||
+          e.grants === undefined ||
+          e.lessGeneric !== undefined ||
+          e.affinity !== undefined ||
+          e.flash !== undefined ||
+          e.uncounterable !== undefined ||
+          e.free !== undefined)
+      ) {
+        issue(out, `${path}.every`, 'every is true and only gives a keyword to the spells');
+      }
       return true;
     }
     case 'exileUntilCast':
@@ -790,12 +803,14 @@ export function checkDragonsEffect(
       }
       if (
         e.otherwiseTo !== undefined &&
-        (!isOneOf(e.otherwiseTo, ['hand', 'bottom', 'graveyard']) || e.to === undefined)
+        (!isOneOf(e.otherwiseTo, ['hand', 'bottom', 'graveyard', 'draw']) ||
+          e.to === undefined ||
+          (e.otherwiseTo === 'draw' && (e.otherwiseOptional ?? e.optional) !== undefined))
       ) {
         issue(
           out,
           `${path}.otherwiseTo`,
-          'otherwiseTo is "hand", "bottom" or "graveyard", and only with `to` (a card that matches onMatch stays on top)',
+          'otherwiseTo is "hand", "bottom", "graveyard" or "draw" (never optional), and only with `to` (a card that matches onMatch stays on top)',
         );
       }
       if (

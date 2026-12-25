@@ -325,6 +325,13 @@ export function buildModel(
       },
     };
   }
+  // CR 723.1: the player controls the one whose turn it is.
+  if (pending.control === 'turn') {
+    return {
+      ...model,
+      bar: { ...model.bar, prompt: `For ${other}, whose turn you control: ${model.bar.prompt}` },
+    };
+  }
   // CR 800.4g: the player makes this choice for a player who has left the game, as the controller of the spell or ability chose.
   return {
     ...model,

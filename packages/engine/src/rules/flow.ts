@@ -69,6 +69,7 @@ import { drawStepIsSkipped, extraTurnIsSkipped, skipTurnIfOwed } from './skip-tu
 import { resolveTop } from './stack';
 import { keepsDamage, maximumHandSizeOf } from './statics';
 import { collectTriggers } from './triggers';
+import { takeTurnControl } from './turn-control';
 import { untapPermanent } from './untap';
 import { untapForOthers } from './untap-others';
 
@@ -193,12 +194,19 @@ export function startTurn(
   // CR 500.1, 611.2a (D-179): "until your next turn" ends as that turn begins.
   const expired = expireTurnStartEffects(next, seat);
   next = expired.state;
+  // CR 723.1: another player controls this turn when an effect says so; it lasts until the next turn begins.
+  const control = takeTurnControl(next, seat);
+  next =
+    control.by === null
+      ? control.state
+      : { ...control.state, turn: { ...control.state.turn, controlledBy: control.by } };
   const events: GameEvent[] = [
     {
       kind: 'turnBegan',
       seat,
       turn: next.turn.number,
       ...(extra === undefined ? {} : { extra: true as const }),
+      ...(control.by === null ? {} : { controlledBy: control.by }),
     },
     ...expired.events,
   ];
