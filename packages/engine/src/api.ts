@@ -147,7 +147,7 @@ import { assignSector } from './rules/sectors';
 import { setPending } from './rules/set-pending';
 import { sharesLandType } from './rules/share-type';
 import { sourceInfo } from './rules/source-info';
-import { answerSpecialPayment, beginSpecialAction } from './rules/special-actions';
+import { answerSpecialPayment, answerSuspendX, beginSpecialAction } from './rules/special-actions';
 import {
   answerResolutionArrange,
   answerResolutionAssign,
@@ -1716,12 +1716,17 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
       if (d.purpose === 'turnFaceUp' && action.kind === 'cancel') {
         return answerTurnFaceUpX(state, seat, d, action);
       }
+      // CR 107.3d: the X of a suspend cost, asked the same way.
+      if (d.purpose === 'suspend' && action.kind === 'cancel') {
+        return answerSuspendX(state, seat, d, action);
+      }
       if (action.kind === 'cancel') return cancelCast(state);
       if (action.kind !== 'chooseX') return fail('Choose the value of X or cancel');
       if (!Number.isInteger(action.value) || action.value < d.min || action.value > d.max) {
         return fail(`X must be a whole number from ${d.min} to ${d.max}`);
       }
       if (d.purpose === 'turnFaceUp') return answerTurnFaceUpX(state, seat, d, action);
+      if (d.purpose === 'suspend') return answerSuspendX(state, seat, d, action);
       if (d.values !== undefined && !d.values.includes(action.value)) {
         return fail('No legal target has that mana value: choose another X');
       }

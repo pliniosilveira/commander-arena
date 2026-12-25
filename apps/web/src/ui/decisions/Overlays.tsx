@@ -461,7 +461,12 @@ export function DockPanel(props: OverlayProps): ReactNode {
           ) : null}
           {d.purpose === 'suspend' || d.purpose === 'foretell' || d.purpose === 'plot' ? (
             <p className="dec-sub dec-left" data-special-pay>
-              {specialPayDetail(d.purpose, nameOf(index, d.source), index.get(d.source))}
+              {specialPayDetail(
+                d.purpose,
+                nameOf(index, d.source),
+                index.get(d.source),
+                d.suspendX,
+              )}
             </p>
           ) : null}
           <p className="dec-sub">

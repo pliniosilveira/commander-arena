@@ -485,8 +485,8 @@ export interface SpecialActionView {
   readonly kind: 'suspend' | 'foretell' | 'plot';
   /** The mana the action costs now: the suspend cost, {2} for foretell, or the plot cost. */
   readonly cost: readonly string[];
-  /** For suspend: how many time counters the card gets (N). */
-  readonly counters?: number;
+  /** For suspend: how many time counters the card gets (N); `'X'` for "Suspend X", chosen as the action is taken. */
+  readonly counters?: number | 'X';
   /** For foretell: the foretell cost the card is cast for from exile later. */
   readonly castCost?: readonly string[];
   /** For plot: the plot whose cost is the card's mana cost, which the top card of the library has from a permanent (CR 702.170a, `topCardHasPlotOfManaCost`). */

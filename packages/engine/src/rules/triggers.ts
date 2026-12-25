@@ -140,6 +140,8 @@ interface Occurrence {
   readonly targetCount?: number;
   /** For `playsCard`: the zone the land was played from or the spell was cast from (CR 305.1, 601.2a), for "from exile". */
   readonly fromZone?: Zone;
+  /** For `playsCard` with `landsOnly`: the card was played as a land (CR 305.1), not cast. */
+  readonly landPlay?: true;
   /** For `playsCard` with `fromLinkedExile`: the permanent whose `playFromLinkedExile` permission the card was played with (Share the Spoils, CR 607.2a). */
   readonly viaLinkedExile?: ObjectId;
   /** For `castSpell` with `viaSource`: the permanent whose `castFromTopOfLibrary` permission the spell was cast with (Galea, Kindler of Hope, CR 601.3). */
@@ -962,6 +964,7 @@ function occurrences(
             seat: event.seat,
             player: event.seat,
             fromZone: event.fromZone ?? 'hand',
+            landPlay: true,
             ...(event.viaLinkedExile === undefined ? {} : { viaLinkedExile: event.viaLinkedExile }),
           },
         ];
@@ -2060,6 +2063,8 @@ function matches(
           : trigger.who === 'any' || occ.seat !== candidate.controller) &&
         // Share the Spoils (CR 607.2a): a card played with the permission of this very permanent.
         (trigger.fromLinkedExile !== true || occ.viaLinkedExile === candidate.id) &&
+        // CR 305.1 (Burgeoning): "plays a land" is a land play, never a spell.
+        (trigger.landsOnly !== true || occ.landPlay === true) &&
         // Urianger Augurelt (CR 305.1, 601.2a): "a land from exile or a spell from exile".
         (trigger.fromExile !== true || occ.fromZone === 'exile') &&
         // Shanid, Sleepers' Scourge (CR 205.4a): a legendary land or a legendary spell.

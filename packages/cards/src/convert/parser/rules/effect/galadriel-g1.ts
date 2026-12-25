@@ -49,6 +49,9 @@ const OTHERWISE_MAY_GRAVEYARD = new RegExp(
   'iu',
 );
 
+/** ". Otherwise, draw a card" (Thrasios, Triton Hero, CR 121.1): the player draws when the card is not of the kind. */
+const OTHERWISE_DRAW = new RegExp(`\\.\\s+otherwise, draw a card${BOUNDARY}`, 'iu');
+
 /** What is done when the card revealed is of the kind: the effects of `effect.reveal-top-then`. */
 type Then = 'draw' | 'battlefield' | 'battlefieldTapped' | 'hand';
 
@@ -85,6 +88,8 @@ export const EFFECT_REVEAL_TOP_THEN = defineRule<Clauses>({
     "reveal the top card of your library. If it's a creature or land card, draw a card",
     // Issue 310 (Coiling Oracle, CR 608.2c): the card that is not of the kind goes into the hand.
     "reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put that card into your hand",
+    // Thrasios, Triton Hero (CR 121.1): the card that is not of the kind is drawn.
+    "reveal the top card of your library. If it's a land card, put it onto the battlefield tapped. Otherwise, draw a card",
     // Nissa, Sage Animist (CR 608.2c): the same card, said "it".
     "reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put it into your hand",
     // Lurking Predators (CR 608.2d, 401.4): the card that is not of the kind may go to the bottom.
@@ -170,14 +175,17 @@ export const EFFECT_REVEAL_TOP_THEN = defineRule<Clauses>({
     // "... put it into your hand. Otherwise, you may put it into your graveyard." (Kellan, Daring Traveler): after a card put somewhere, not after a draw (that card stays on top).
     const mayGraveyard =
       then.value === 'draw' ? null : pattern(OTHERWISE_MAY_GRAVEYARD)(ctx, then.pos);
+    const elseDraw = onBattlefield ? pattern(OTHERWISE_DRAW)(ctx, then.pos) : null;
     const end =
-      otherwise?.ok === true
-        ? otherwise.pos
-        : mayBottom?.ok === true
-          ? mayBottom.pos
-          : mayGraveyard?.ok === true
-            ? mayGraveyard.pos
-            : then.pos;
+      elseDraw?.ok === true
+        ? elseDraw.pos
+        : otherwise?.ok === true
+          ? otherwise.pos
+          : mayBottom?.ok === true
+            ? mayBottom.pos
+            : mayGraveyard?.ok === true
+              ? mayGraveyard.pos
+              : then.pos;
     if (MORE_AFTER.test(ctx.text.slice(end))) return fail(ctx, pos);
     const span = { start: pos, end };
     const args: Record<string, IrArg> = {
@@ -186,6 +194,7 @@ export const EFFECT_REVEAL_TOP_THEN = defineRule<Clauses>({
       ...(then.value === 'draw' ? {} : { hand: flag(id, then.value === 'hand', span) }),
       ...(then.value === 'battlefieldTapped' ? { tapped: flag(id, true, span) } : {}),
       ...(otherwise?.ok === true ? { otherwise: flag(id, true, span) } : {}),
+      ...(elseDraw?.ok === true ? { otherwiseDraw: flag(id, true, span) } : {}),
       ...(mayBottom?.ok === true ? { otherwiseBottom: flag(id, true, span) } : {}),
       ...(mayGraveyard?.ok === true ? { otherwiseGraveyard: flag(id, true, span) } : {}),
     };

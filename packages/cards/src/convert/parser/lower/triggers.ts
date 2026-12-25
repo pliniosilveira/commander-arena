@@ -380,14 +380,22 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     }
     case 'countersRemoved': {
       // "Whenever you remove a time counter from this card while it's exiled" (Watcher of Hours, CR 122.1, 702.62a): the owner removes it from the card itself, in exile.
-      if (t.whileExiled !== true || t.counter === undefined || whoOf(t.actor) !== 'you') {
+      if (
+        t.whileExiled !== true ||
+        t.counter === undefined ||
+        (t.byAnyone !== true && whoOf(t.actor) !== 'you')
+      ) {
         return failure(t);
       }
       if (t.subject?.det !== 'self') return failure(t);
       const blocked = missingFeatures(['trigger:removesCounterWhileExiled']);
       return blocked.length > 0
         ? failure(t, blocked)
-        : ok({ kind: 'removesCounterWhileExiled', counter: t.counter });
+        : ok({
+            kind: 'removesCounterWhileExiled',
+            counter: t.counter,
+            ...(t.byAnyone === true ? { byAnyone: true as const } : {}),
+          });
     }
     case 'countersTakenOff': {
       // "Whenever one or more time counters are removed from ~" (Regenerations Restored, CR 122.1, 603.2): counters come off the permanent itself.
@@ -841,9 +849,13 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     case 'playsCard': {
       // "Whenever you play a card with two or more card types" (Death Toll deck, group D, CR 305.1, 601.2, 205.2a): the player is the controller of the ability.
       // Urianger Augurelt: "you play a land from exile or cast a spell from exile" names no number of card types, only the zone.
+      // Burgeoning (CR 305.1): "an opponent plays a land" names only the player and the land play.
+      const landWho = t.landsOnly === true ? whoOf(t.actor) : null;
       if (
-        t.actor?.det !== 'you' ||
-        (t.atLeast === undefined && t.fromExile !== true && t.legendary !== true)
+        t.landsOnly === true
+          ? landWho === null
+          : t.actor?.det !== 'you' ||
+            (t.atLeast === undefined && t.fromExile !== true && t.legendary !== true)
       ) {
         return failure(t);
       }
@@ -855,6 +867,8 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
             ...(t.atLeast === undefined ? {} : { minCardTypes: t.atLeast }),
             ...(t.fromExile === true ? { fromExile: true as const } : {}),
             ...(t.legendary === true ? { legendary: true as const } : {}),
+            ...(t.landsOnly === true ? { landsOnly: true as const } : {}),
+            ...(landWho === null || landWho === 'you' ? {} : { who: landWho }),
           });
     }
     case 'exploits': {

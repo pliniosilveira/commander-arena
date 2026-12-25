@@ -486,6 +486,8 @@ export const EFFECT_REVEAL_UNTIL = defineRule<Clauses>({
     'reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield and the rest on the bottom of your library in a random order',
     'reveal cards from the top of your library until you reveal a nonland card. Put that card into your hand and the rest on the bottom of your library in a random order',
     'reveal cards from the top of your library until you reveal a creature card. Put that card into your hand and the rest on the bottom of your library in a random order',
+    // Gamekeeper (CR 404.1): the other cards revealed go to the graveyard.
+    'reveal cards from the top of your library until you reveal a creature card. Put that card onto the battlefield and put all other cards revealed this way into your graveyard',
     // Bag of Tricks (CR 706.2, 202.3): the mana value is the result of the die rolled before.
     'reveal cards from the top of your library until you reveal a creature card with mana value equal to the result. Put that card onto the battlefield and the rest on the bottom of your library in a random order',
     // Reality Scramble (CR 205.2a, 608.2h): the card types of the permanent put away before.
@@ -496,6 +498,7 @@ export const EFFECT_REVEAL_UNTIL = defineRule<Clauses>({
     'reveal cards from the top of your library until you reveal a card that shares a card type with that permanent. Put that card into your graveyard and the rest on the bottom of your library in a random order',
     'reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield tapped',
     'reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield tapped and the rest into your graveyard',
+    'reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield and put all other cards revealed this way into your hand',
     'reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield and attacking and the rest on the bottom of your library in a random order',
     'reveal cards from the top of your library until you reveal a land card. Put that card into your hand tapped and attacking and the rest on the bottom of your library in a random order',
     'reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield tapped and the rest on the bottom of your library in any order',
@@ -540,11 +543,25 @@ export const EFFECT_REVEAL_UNTIL = defineRule<Clauses>({
           map(literal('into your hand'), () => ({ zone: 'hand' as const, tapped: false })),
         ),
       ),
-      literal(' and the rest on the bottom of your library in a random order'),
+      choice(
+        map(literal(' and the rest on the bottom of your library in a random order'), () => false),
+        // Gamekeeper (CR 404.1): every other card revealed goes to the graveyard.
+        map(literal(' and put all other cards revealed this way into your graveyard'), () => true),
+      ),
     ),
-    ([, card, , where]) => ({
+    ([, card, , where, toGraveyard]) => ({
       verb: 'revealUntil',
       args: {
+        ...(toGraveyard
+          ? {
+              rest: {
+                kind: 'flag' as const,
+                value: true,
+                span: where.span,
+                rule: 'effect.reveal-until',
+              },
+            }
+          : {}),
         card: { ...card, upTo: false, plural: false },
         to: zoneArg(
           'effect.reveal-until',

@@ -6,24 +6,27 @@
  * and two abilities the engine runs itself. The reminder text in parentheses is dropped before the line is read.
  *
  * The cost is a plain mana cost, the only one the engine pays for these (`validateCard` refuses any other and an
- * {X}), and the only one the corpus has (`reports/templates.json`: `Suspend N—{M}` 65 cards, `Madness {M}` 56,
- * `Foretell {M}` 50). A cost with an {X}, a hybrid symbol or a non-mana part is not read. Each line stands alone,
+ * {X}) apart from the {X} of "Suspend X" (CR 107.3d), and the only one the corpus has (`reports/templates.json`: `Suspend N—{M}` 65 cards, `Madness {M}` 56,
+ * `Foretell {M}` 50). Any other cost with an {X}, a hybrid symbol or a non-mana part is not read. Each line stands alone,
  * never in a keyword list.
  */
-import { literal, map, sequence } from '../../combinators';
+import { choice, literal, map, pattern, sequence } from '../../combinators';
 import type { IrAmount, IrCost, IrKeyword } from '../../ir/types';
-import { defineRule, family, node } from '../registry';
+import { defineRule, family, node, spanned } from '../registry';
 import { altCostKeyword } from './alt-costs';
 import { CREW_POWER } from './ward-crew';
 
 const MANA_COST = family<IrCost>('cost', { only: ['cost.mana'] });
+/** The {X} cost of "Suspend X" (CR 107.3d). */
+const MANA_COST_X = family<IrCost>('cost', { only: ['cost.mana-x'] });
 
 /**
  * `keyword.suspend`: "Suspend 2—{1}{B}" (CR 702.62a: a static special action that pays the cost and exiles the
  * card from the hand with N time counters, and two triggered abilities that work from exile: one removes a
  * counter each upkeep, one casts the card for free when the last is gone). The engine runs all three from the
  * keyword (D-128, `rules/later-triggers.ts`). The number is a positive whole number in digits and is the one
- * parameter; the dash is the long one the Oracle text uses. 65 cards of the owner's run.
+ * parameter; the dash is the long one the Oracle text uses. 65 cards of the owner's run. "Suspend X—{X}{3}{U}. X can't be 0."
+ * (CR 107.3d) has `x` for the number, an {X} in the cost and that sentence.
  */
 export const KEYWORD_SUSPEND = defineRule<readonly IrKeyword[]>({
   id: 'keyword.suspend',
@@ -36,6 +39,8 @@ export const KEYWORD_SUSPEND = defineRule<readonly IrKeyword[]>({
     'Suspend 3—{R}',
     'Suspend 10—{2}{U}{U}',
     'suspend 1—{G}',
+    "Suspend X—{X}{3}{U}. X can't be 0.",
+    'Suspend X—{X}{G}{G}. X can’t be 0.',
   ],
   rejects: [
     'Suspend',
@@ -45,6 +50,10 @@ export const KEYWORD_SUSPEND = defineRule<readonly IrKeyword[]>({
     'Suspend 2-{1}{B}',
     'Suspend 0—{1}{B}',
     'Suspend X—{1}{B}',
+    'Suspend X—{X}{3}{U}',
+    "Suspend X—{3}{U}. X can't be 0.",
+    "Suspend 2—{X}{3}{U}. X can't be 0.",
+    "Suspend X—{X}{3}{U}. X can't be 1.",
     'Suspend two—{1}{B}',
     'Suspend 2—{X}{B}',
     'Suspend 2—{W/U}',
@@ -61,12 +70,24 @@ export const KEYWORD_SUSPEND = defineRule<readonly IrKeyword[]>({
   parse: map(
     node<{ count: IrAmount; cost: IrCost }, IrKeyword>(
       'keyword.suspend',
-      map(
-        sequence(literal('suspend '), CREW_POWER, literal('—'), MANA_COST),
-        ([, count, , cost]) => ({
-          count,
-          cost,
-        }),
+      choice(
+        map(
+          sequence(literal('suspend '), CREW_POWER, literal('—'), MANA_COST),
+          ([, count, , cost]) => ({
+            count,
+            cost,
+          }),
+        ),
+        map(
+          sequence(
+            literal('suspend '),
+            spanned(literal('x')),
+            literal('—'),
+            MANA_COST_X,
+            pattern(/\. x can['’]t be 0\./iu),
+          ),
+          ([, x, , cost]) => ({ count: { kind: 'x' as const, span: x.span }, cost }),
+        ),
       ),
       ({ count, cost }) => ({ kind: 'keyword', name: 'suspend', params: [count], cost: [cost] }),
     ),

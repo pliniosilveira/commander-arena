@@ -585,7 +585,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       return `Whenever ${trigger.who === 'you' ? 'you surveil' : `${BY_WORDS[trigger.who]} surveils`}${trigger.firstEachTurn === true ? ' for the first time each turn' : ''}`;
     case 'removesCounterWhileExiled':
       // CR 122.1, 702.62a (Watcher of Hours): the card's own ability, from exile.
-      return `Whenever you remove a ${trigger.counter} counter from this card while it's exiled`;
+      return trigger.byAnyone === true
+        ? `Whenever a ${trigger.counter} counter is removed from this card while it's exiled`
+        : `Whenever you remove a ${trigger.counter} counter from this card while it's exiled`;
     case 'votingFinished':
       // CR 701.38a (Erestor of the Council): once each time every player has voted in a vote.
       return 'Whenever players finish voting';
@@ -950,6 +952,7 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
             : 'you play';
       const from =
         trigger.fromLinkedExile === true ? ' from among the cards exiled with this permanent' : '';
+      if (trigger.landsOnly === true) return `Whenever ${who} a land${from}`;
       return trigger.minCardTypes === undefined || trigger.minCardTypes <= 1
         ? `Whenever ${who} a card${from}`
         : `Whenever ${who} a card with ${trigger.minCardTypes} or more card types${from}`;

@@ -619,10 +619,13 @@ function lowerCostedKeyword(
 function lowerSuspend(ability: IrKeyword): LowerResult<readonly Ability[]> {
   const [count, ...rest] = ability.params;
   const [only, ...more] = ability.cost ?? [];
-  if (count?.kind !== 'number' || rest.length > 0) return failure(ability);
-  if (!Number.isSafeInteger(count.value) || count.value < 1) return failure(ability);
+  if ((count?.kind !== 'number' && count?.kind !== 'x') || rest.length > 0) return failure(ability);
+  if (count.kind === 'number' && (!Number.isSafeInteger(count.value) || count.value < 1)) {
+    return failure(ability);
+  }
   if (only?.kind !== 'mana' || more.length > 0) return failure(ability);
-  const cost = lowerCost(only);
+  // CR 107.3d: only "Suspend X" may have an {X} in its cost.
+  const cost = lowerCost(only, { x: count.kind === 'x' });
   if (!cost.ok) return cost;
   const blocked = gate(ability, [
     'ability:keyword',
@@ -635,7 +638,14 @@ function lowerSuspend(ability: IrKeyword): LowerResult<readonly Ability[]> {
   return {
     ok: true,
     value: [
-      { kind: 'keyword', keyword: { kind: 'suspend', count: count.value, cost: [cost.value] } },
+      {
+        kind: 'keyword',
+        keyword: {
+          kind: 'suspend',
+          count: count.kind === 'x' ? 'X' : count.value,
+          cost: [cost.value],
+        },
+      },
     ],
     rule: 'keyword.suspend',
   };

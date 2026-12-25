@@ -107,15 +107,16 @@ export function findLaterTriggers(
     } else if (event.kind === 'counterRemoved') {
       const card = state.objects[event.object];
       if (card?.zone !== 'exile') continue;
-      // CR 113.6b, 122.1 (Watcher of Hours): "Whenever you remove a time counter from this card while it's exiled": the card's own ability, found for the player who removed the counter
-      // (the owner, who controls the abilities of a card in exile, CR 108.4), in the order the card prints them.
-      if (event.by === card.owner) {
-        for (const ability of faceOf(state, card)?.abilities ?? []) {
-          if (
-            ability.kind === 'triggered' &&
-            ability.trigger.kind === 'removesCounterWhileExiled' &&
-            ability.trigger.counter === event.counter
-          ) {
+      // CR 113.6b, 122.1, 603.2c (Watcher of Hours, Aeon Chronicler): "Whenever [you remove] a time counter [is removed] from this card while it's exiled": the card's own ability, controlled by
+      // its owner (CR 108.4), once for each counter removed, in the order the card prints them. "You remove" counts only the owner's removals, "is removed" every one.
+      for (const ability of faceOf(state, card)?.abilities ?? []) {
+        if (
+          ability.kind === 'triggered' &&
+          ability.trigger.kind === 'removesCounterWhileExiled' &&
+          ability.trigger.counter === event.counter &&
+          (ability.trigger.byAnyone === true || event.by === card.owner)
+        ) {
+          for (let i = 0; i < event.count; i += 1) {
             found.push(trigger(card.id, card.owner, ability));
           }
         }

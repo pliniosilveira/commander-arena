@@ -546,17 +546,26 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
       }
       return true;
     case 'suspend':
-      // CR 702.62a (D-128): "Suspend N—[cost]": N time counters, and a mana cost with no {X} paid to exile the card.
-      if (!isCount(k.count) || k.count < 1) {
+      // CR 702.62a, 107.3d (D-128): "Suspend N—[cost]": N time counters and a mana cost with no {X}, or "Suspend X—{X}...": the X of the cost is the number of counters.
+      if (k.count !== 'X' && (!isCount(k.count) || k.count < 1)) {
         issue(out, `${path}.count`, 'suspend needs a positive number of time counters');
+      }
+      if (
+        k.count === 'X' &&
+        !(
+          Array.isArray(k.cost) &&
+          k.cost.some((c) => c?.kind === 'mana' && c.symbols?.includes('X'))
+        )
+      ) {
+        issue(out, `${path}.cost`, 'a suspend X cost needs an {X}');
       }
       checkCosts(k.cost, `${path}.cost`, out);
       if (Array.isArray(k.cost)) {
         k.cost.forEach((c, i) => {
           if (c?.kind !== 'mana') {
             issue(out, `${path}.cost[${i}]`, 'a suspend cost may be mana only in this engine');
-          } else if (c.symbols?.includes('X')) {
-            issue(out, `${path}.cost[${i}]`, 'X in a suspend cost is not supported');
+          } else if (c.symbols?.includes('X') && k.count !== 'X') {
+            issue(out, `${path}.cost[${i}]`, 'X in a suspend cost needs "Suspend X"');
           }
         });
       }

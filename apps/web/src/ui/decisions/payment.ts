@@ -312,6 +312,7 @@ export function payBarPrompt(d: PayManaDecision, index: Index, seatCount = 2): s
       d.totalCost,
       nameOf(index, d.source),
       index.get(d.source),
+      d.suspendX,
     );
     return `${prompt}: tap your mana sources.`;
   }

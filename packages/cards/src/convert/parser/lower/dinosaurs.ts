@@ -212,6 +212,8 @@ export const REVEAL_UNTIL: Lowering<IrClause, Effects> = {
           filter,
           put: to.zone,
           ...(to.tapped === true && to.zone === 'battlefield' ? { tapped: true as const } : {}),
+          // Gamekeeper (CR 404.1): "put all other cards revealed this way into your graveyard".
+          ...(arg(clause, 'rest') === undefined ? {} : { rest: 'graveyard' as const }),
         },
         ...(attacking
           ? [{ kind: 'enterAttacking' as const, objects: { kind: 'moved' as const } }]

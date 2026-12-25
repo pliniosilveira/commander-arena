@@ -2899,6 +2899,10 @@ export interface IrTrigger extends IrNode {
    * card with the ability while it is in exile; the card is the subject (`~`).
    */
   readonly whileExiled?: true;
+  /** 'countersRemoved' with `whileExiled`, "a time counter is removed from this card" (Aeon Chronicler): whoever removes it. */
+  readonly byAnyone?: true;
+  /** 'playsCard' (Burgeoning, CR 305.1): "plays a land", only a land play. */
+  readonly landsOnly?: true;
   /**
    * 'countersAdded': the kind of counter ("+1/+1", "page"), none for "counters" of any kind (stage P33, D-150, CR 122.6); `by` is who put
    * them: `you` ("Whenever you put one or more +1/+1 counters on ~") or `any` ("Whenever one or more +1/+1 counters are put on ~").
