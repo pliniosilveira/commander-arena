@@ -15,6 +15,7 @@ import {
   identityOf,
   ineligibility,
 } from './candidates';
+import { landFitsIdentity, spellFitsIdentity } from './fill';
 import { cardRoles, type DeckRole } from './roles';
 
 export interface ReportEntry {
@@ -107,7 +108,13 @@ export function checkDeck(input: ReportInput): DeckReport {
   ];
   const tutors = [...new Set(cards.filter((c) => rolesOf(c).includes('tutor')).map((c) => c.name))];
   const pool = [...(input.pool ?? [])].sort(byPopularity);
+  // Never suggest a card the filler itself would leave out.
+  const fits = (card: StoredCard) =>
+    rolesOf(card).includes('land')
+      ? landFitsIdentity(card, identity)
+      : spellFitsIdentity(card, identity);
   const eligible = (candidate: CandidateCard) =>
+    fits(candidate.stored) &&
     ineligibility(candidate, {
       identity,
       inDeck,
