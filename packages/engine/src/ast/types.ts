@@ -3547,6 +3547,11 @@ export type Cost =
        */
       readonly linked?: true;
       /**
+       * "{1}, Exile two creature cards from a single graveyard: ..." (Night Soil; CR 118.3, 404.1, 602.2b): the cards are those of any one player's graveyard, not only the
+       * activator's, all of the same one (`chooseCards.sameGraveyard`). Only in the cost of an activated ability that is no mana ability, with a fixed `count` of 2 or more.
+       */
+      readonly singleGraveyard?: true;
+      /**
        * "As an additional cost to cast this spell, you may exile a creature card from your graveyard" (Redemptor Dreadnought; CR 118.8, 601.2b, 601.2h): the caster may exile `count` (1)
        * cards of the kind `filter` names from their graveyard as the cost is paid, or none: the spell is castable without. Only an additional cost of a spell, with a `count` of 1. With
        * `linked` the card is exiled with the permanent the spell becomes (CR 607.2a: "a card exiled with it").
@@ -14635,7 +14640,13 @@ export type Replacement =
       readonly mode: 'thatMany' | 'plus' | 'plusOne' | 'plusThatMany' | 'swap';
       readonly token: Extract<TokenSpec, { readonly kind: 'preset' | 'custom' }>;
     }
-  | { readonly kind: 'tokensInstead'; readonly what: ObjectFilter; readonly mode: 'double' }
+  /** `everyPlayer` (Primal Vigor, "If one or more tokens would be created, ..."): the tokens any player would create, not only those of the permanent's controller (CR 614.1a, 111.2). */
+  | {
+      readonly kind: 'tokensInstead';
+      readonly what: ObjectFilter;
+      readonly mode: 'double';
+      readonly everyPlayer?: true;
+    }
   /**
    * "If one or more creature tokens would be created under your control, three times that many of those tokens are created instead." (Ojer Taq, Deepest Foundation; CR 614.1a, 614.5,
    * 111.2): as `double`, with three times as many: the tokens `what` matches stay what they are and are made three times over, there is no `token`. Applied once to one event (CR 614.5), so

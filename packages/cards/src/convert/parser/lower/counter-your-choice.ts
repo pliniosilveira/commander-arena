@@ -104,9 +104,80 @@ function playerMayPutOrRemoveCounter(
   };
 }
 
+/**
+ * "Put a plague counter on ~ or remove a plague counter from it." (Plague Boiler; CR 122.1, 608.2d): the controller's choice as the effect resolves, the engine's `chooseOne` of the
+ * two one-instruction effects. CR 608.2d: with no such counter on the permanent the removal cannot be chosen, so the choice is made only when it has one and otherwise the counter
+ * is just put.
+ */
+function putOrRemoveCounter(addCounters: Lowering<IrClause, Effects>): Lowering<IrClause, Effects> {
+  return {
+    head: 'putOrRemoveCounter',
+    id: 'lower.put-or-remove-counter',
+    needs: [
+      'effect:chooseOne',
+      'effect:conditional',
+      'condition:amountIs',
+      'amount:countersOn',
+      'effect:addCounters',
+      'effect:removeCounters',
+    ],
+    lower(clause, ctx) {
+      const counter = arg(clause, 'counter');
+      const count = arg(clause, 'count');
+      const objects = arg(clause, 'objects');
+      const from = arg(clause, 'from');
+      if (
+        counter?.kind !== 'counterSpec' ||
+        count === undefined ||
+        objects === undefined ||
+        from === undefined
+      ) {
+        return failure(clause);
+      }
+      const put = addCounters.lower({ ...clause, args: { objects, count, counter } }, ctx);
+      if (!put.ok) return put;
+      const take = REMOVE_COUNTERS_SELF.lower({ ...clause, args: { counter, count, from } }, ctx);
+      if (!take.ok) return take;
+      const [putOnly, ...putMore] = put.value;
+      const [takeOnly, ...takeMore] = take.value;
+      if (
+        putOnly?.kind !== 'addCounters' ||
+        takeOnly?.kind !== 'removeCounters' ||
+        putMore.length > 0 ||
+        takeMore.length > 0
+      ) {
+        return failure(clause);
+      }
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'conditional',
+            condition: {
+              kind: 'amountIs',
+              amount: { kind: 'countersOn', of: { kind: 'this' }, counter: counter.name },
+              compare: { cmp: 'atLeast', value: 1 },
+            },
+            effect: {
+              kind: 'chooseOne',
+              options: [
+                { label: `Put a ${counter.name} counter on it`, effect: putOnly },
+                { label: `Remove a ${counter.name} counter from it`, effect: takeOnly },
+              ],
+            },
+            else: putOnly,
+          },
+        ],
+        rule: clause.rule,
+      };
+    },
+  };
+}
+
 export const counterYourChoiceLowerings = (
   addCounters: Lowering<IrClause, Effects>,
 ): readonly Lowering<IrClause, Effects>[] => [
   putCounterChoice(addCounters),
+  putOrRemoveCounter(addCounters),
   playerMayPutOrRemoveCounter(addCounters),
 ];

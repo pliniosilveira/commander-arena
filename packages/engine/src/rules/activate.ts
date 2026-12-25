@@ -64,6 +64,7 @@ import {
   activationLinkedExileDecision,
   exileChosen,
   exileCostCandidates,
+  graveyardOwners,
   linkedExileCandidates,
   linkedExileToGraveyard,
   opponentExileCandidates,
@@ -291,6 +292,8 @@ export function toActivationX(state: GameState, events: GameEvent[]): Result {
   // CR 107.3a, 602.2b: "X can't be 0" (the legal actions offered the ability only when X = 1 can be paid).
   const least = ability.xNotZero === true ? 1 : 0;
   const values: number[] = (paidX ?? []).filter((x) => x >= least);
+  if (paidX !== null && values.length === 0)
+    return fail('No X leaves legal targets and a cost that can be paid');
   if (exactX && paidX === null) {
     for (let x = least; x <= max; x += 1) {
       if (refusalAt(x, false) === null) values.push(x);
@@ -949,6 +952,7 @@ function payExileCards(state: GameState, events: GameEvent[]): Result {
     // CR 107.3a, 202.3: "with mana value X" is the X announced for the ability.
     casting.activation?.x ?? 0,
     costs.exileCards.zone,
+    costs.exileCards.single === true ? costs.exileCards.count : undefined,
   );
   if (legal.length < costs.exileCards.count) {
     return fail(`You do not have enough cards in your ${costs.exileCards.zone} to exile`);
@@ -963,6 +967,7 @@ function payExileCards(state: GameState, events: GameEvent[]): Result {
       legal,
       costs.exileCards.count,
       costs.exileCards.zone,
+      costs.exileCards.single === true ? graveyardOwners(state, legal) : undefined,
     ),
   );
 }

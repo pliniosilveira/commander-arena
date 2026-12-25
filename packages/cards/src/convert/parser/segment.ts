@@ -3487,6 +3487,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, EXILE_AT_RANDOM) && said(b, PLAY_THE_EXILED_CARD)) ||
         (said(a, CHOOSE_EXILED_WITH) && said(b, MAY_CAST_THAT_FREE)) ||
         (said(a, CHOOSE_GRAVEYARD_CARD_SENTENCE) && said(b, MAY_CAST_IT_THIS_TURN)) ||
+        // Jar of Eyeballs (CR 107.3c): the count "X, where X is ..." of the first sentence, the rest on the bottom in an order the player chooses.
+        (said(a, LOOK_TOP_X_WHERE) && said(b, PUT_HAND_REST_BOTTOM)) ||
         (said(a, LOOK_AT_TOP) &&
           (said(b, PUT_HAND_REST_BOTTOM) ||
             said(b, PUT_HAND_REST_TOP) ||

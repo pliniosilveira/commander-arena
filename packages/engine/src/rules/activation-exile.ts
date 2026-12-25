@@ -33,17 +33,38 @@ export function exileCostCandidates(
    */
   x?: number,
   zone: ExileCostZone = 'graveyard',
+  /**
+   * "... from a single graveyard" (`Cost` `exileFromGraveyard.singleGraveyard`, CR 118.3, 404.1): that many cards of any one player's graveyard, so only the graveyards of players
+   * still in the game that hold at least that many matching cards offer theirs. Left out, the cards of `seat`'s own zone.
+   */
+  single?: number,
 ): ObjectId[] {
   const { controller: _you, ...described } = filter;
   const reading = x === undefined ? { xUnannounced: true as const } : { x };
-  return zoneList(state, zone, seat).filter((id) => {
-    const card = state.objects[id];
-    return (
-      card !== undefined &&
-      id !== source &&
-      matchesFilter(state, card, { ...described, zone }, { controller: seat, source, ...reading })
-    );
-  });
+  const matching = (owner: SeatId): ObjectId[] =>
+    zoneList(state, zone, owner).filter((id) => {
+      const card = state.objects[id];
+      return (
+        card !== undefined &&
+        id !== source &&
+        matchesFilter(state, card, { ...described, zone }, { controller: seat, source, ...reading })
+      );
+    });
+  if (single === undefined) return matching(seat);
+  return state.seats
+    .filter((s) => !s.hasLost)
+    .flatMap((s) => {
+      const cards = matching(s.id);
+      return cards.length >= single ? cards : [];
+    });
+}
+
+/** The graveyard (its player) each card of `legal` is in, which "from a single graveyard" needs the answer to agree on. */
+export function graveyardOwners(
+  state: GameState,
+  legal: readonly ObjectId[],
+): Record<ObjectId, SeatId> {
+  return Object.fromEntries(legal.map((id) => [id, state.objects[id]?.owner ?? 0]));
 }
 
 /**
@@ -165,6 +186,8 @@ export function activationExileDecision(
   legal: readonly ObjectId[],
   count: number,
   zone: ExileCostZone = 'graveyard',
+  /** "From a single graveyard": whose graveyard each legal card is in; the answer's cards are all of one (`chooseCards.sameGraveyard`). */
+  owners?: Record<ObjectId, SeatId>,
 ): NewDecision {
   return {
     kind: 'chooseCards',
@@ -177,8 +200,9 @@ export function activationExileDecision(
     max: count,
     // A graveyard is public; the cards of a hand are offered to their owner alone (they are seen once in exile, face up).
     reveal: zone === 'graveyard',
-    prompt: `Exile ${count === 1 ? 'a card' : `${count} cards`} from your ${zone}.`,
+    prompt: `Exile ${count === 1 ? 'a card' : `${count} cards`} from ${owners === undefined ? `your ${zone}` : 'a single graveyard'}.`,
     forCost: true,
+    ...(owners === undefined ? {} : { sameGraveyard: owners }),
   };
 }
 

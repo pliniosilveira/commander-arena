@@ -889,6 +889,11 @@ export interface ChooseCardsDecision extends DecisionBase {
   /** With `separate` of permanents: the piles not yet made, this one included (the last is what is left); the permanents of `legal` are split among them. */
   readonly pilesLeft?: number;
   /**
+   * For the cost "Exile two creature cards from a single graveyard" (CR 118.3, 404.1): whose graveyard each card of `legal` is in; the cards chosen together are all in one graveyard.
+   * Absent for every other question.
+   */
+  readonly sameGraveyard?: Readonly<Record<ObjectId, SeatId>>;
+  /**
    * For a discard "unless you discard an artifact card" (D-139): the cards of `legal` that alone are a legal answer. The answer is either
    * exactly `max` cards, or one single card of this list (`min` is 1: the fewest cards an answer has). Absent for every other question.
    */

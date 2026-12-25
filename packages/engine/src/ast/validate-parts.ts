@@ -2212,7 +2212,9 @@ export function declareTargets(
           typeof spec.upToAmount === 'object' &&
           READS_NO_OBJECT.has(spec.upToAmount.kind) &&
           !(upToEntersX && spec.upToAmount.kind === 'enteredX') &&
-          !(upToMonstrousX && spec.upToAmount.kind === 'monstrousX')
+          !(upToMonstrousX && spec.upToAmount.kind === 'monstrousX') &&
+          // CR 602.2b, 113.7a (Vile Requiem): the counters on the source, read as the ability is activated, before its costs are paid.
+          !(spec.upToAmount.kind === 'countersOn' && spec.upToAmount.of.kind === 'this')
         ) {
           issue(out, `${p}.upToAmount`, 'the number of targets reads the game, not an object');
         }
@@ -6587,6 +6589,22 @@ export function checkCost(
       // CR 607.2a (Ludevic, Necrogenius): the cards exiled are remembered by the permanent the ability belongs to.
       if (cost.linked !== undefined && cost.linked !== true) {
         issue(out, `${path}.linked`, 'linked must be true when present');
+      }
+      // CR 118.3, 404.1: "from a single graveyard" is a fixed number of two or more cards of one graveyard.
+      if (
+        cost.singleGraveyard !== undefined &&
+        (cost.singleGraveyard !== true ||
+          cost.countX !== undefined ||
+          cost.linked !== undefined ||
+          cost.optional !== undefined ||
+          costX !== undefined ||
+          cost.count < 2)
+      ) {
+        issue(
+          out,
+          `${path}.singleGraveyard`,
+          'singleGraveyard is true, with a fixed count of 2 or more and nothing else',
+        );
       }
       break;
     }

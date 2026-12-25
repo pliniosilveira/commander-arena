@@ -1320,7 +1320,12 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
     ctx.owner === 'ability' &&
     // Endurance Bobblehead (CR 602.2b, 107.3c): "up to X target creatures you control, where X is the number of Bobbleheads you control as you activate this ability": in an activated
     // ability, and only with that wording (an X read as the ability resolves is not the number of targets of an activated ability, which announces its X).
-    (ctx.xIs.amount.kind === 'asActivated' ? !ctx.triggeredBody : ctx.triggeredBody);
+    (ctx.xIs.amount.kind === 'asActivated'
+      ? !ctx.triggeredBody
+      : ctx.triggeredBody ||
+        // Vile Requiem (CR 601.2c, 602.2b, 113.7a): "up to X target ..., where X is the number of verse counters on ~" in an activated ability: the number of targets is read as it is
+        // activated, before the costs are paid, so the permanent the cost sacrifices still has its counters.
+        (ctx.xIs.amount.kind === 'countersOn' && ctx.xIs.amount.of.det === 'self'));
   // CR 107.3m (Blitzball Stadium: "When this artifact enters, support X"): in the enters trigger of the permanent itself, up to as many targets as the X of the spell it came from.
   const upToEnteredX =
     noun.det === 'target' &&

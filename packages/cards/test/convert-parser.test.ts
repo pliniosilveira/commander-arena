@@ -1976,6 +1976,7 @@ describe('unmatched abilities', () => {
       'effect.exile-assimilated-return',
       'effect.for-each-counter-kind',
       'effect.put-same-number-each-kind',
+      'effect.put-or-remove-counter',
       'effect.put-your-choice-of-counter',
       'effect.that-player-may-put-or-remove-counter',
       'effect.exile-that-many-from-top',

@@ -548,6 +548,13 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
       } else {
         checkReplacementToken(r.token, `${path}.token`, out);
       }
+      // CR 614.1a, 111.2: only a doubling replaces the creation of every player's tokens.
+      {
+        const every: unknown = (r as { everyPlayer?: unknown }).everyPlayer;
+        if (every !== undefined && (every !== true || r.mode !== 'double')) {
+          issue(out, `${path}.everyPlayer`, 'everyPlayer is true, for a doubling');
+        }
+      }
       return true;
     case 'othersEnterWithCounters':
       checkEnteringFilter(r.what, `${path}.what`, out);
