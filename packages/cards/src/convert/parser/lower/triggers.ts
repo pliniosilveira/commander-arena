@@ -2634,6 +2634,7 @@ function lowerTriggeredAbility(
     triggers.length > 0 &&
     triggers.every((t) => t.kind === 'dealsCombatDamage' && t.to === 'player');
   ctx.triggeredBody = true;
+  ctx.diesTrigger = triggers.length > 0 && triggers.every((t) => t.kind === 'dies');
   ctx.deathOfOther =
     triggers.length > 0 && triggers.every((t) => t.kind === 'dies' && !('kind' in t.what));
   ctx.hadCountersTrigger = false;

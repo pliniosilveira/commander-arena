@@ -3583,6 +3583,7 @@ const SACRIFICE: Lowering<IrClause, Effects> = {
     // "Each opponent sacrifices a creature of their choice for each card discarded this way" (Malfegor, CR 608.2c): only the cards discarded this way are counted, and one
     // permanent for each. Read before `thisWay` names what this sacrifice does.
     if (clause.args.forEach !== undefined) return lowerSacrificeForEachDiscarded(clause, what, ctx);
+    const sacrificedBefore = ctx.sacrificedEarlier;
     ctx.thisWay = 'sacrificed';
     ctx.couldntAfter = 'sacrifice';
     // "Each player sacrifices all permanents they control that are one or more colors" (stage P31, D-140, CR 701.21a): every
@@ -3729,9 +3730,13 @@ const SACRIFICE: Lowering<IrClause, Effects> = {
       count === 1 && xCount === undefined && what.anyNumber !== true && !what.plural
         ? (what.ref ?? null)
         : null;
+    // Martyr's Bond (CR 603.10a, 205.2a): with no sacrifice before it, "shares a card type with it" in a dies trigger is about the permanent that died.
     const chosen: ChooseSelector = {
       kind: 'choose',
-      filter: filter.value,
+      filter:
+        filter.value.sharesCardTypeWith === 'sacrificed' && ctx.diesTrigger && !sacrificedBefore
+          ? { ...filter.value, sharesCardTypeWith: 'triggerSubject' }
+          : filter.value,
       ...(what.anyNumber === true ? { anyNumber: true as const } : {}),
       ...(what.atLeastOne === true ? { atLeastOne: true as const } : {}),
       ...(what.upTo === true ? { upTo: true as const } : {}),

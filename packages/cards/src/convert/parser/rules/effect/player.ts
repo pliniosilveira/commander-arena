@@ -764,6 +764,8 @@ const sacrificeAction: Action = (subject, you, rule) =>
                   'noun.a-creature-that-dealt-damage-to-you',
                   // Sheoldred's Edict (CR 111.1): "a creature token of their choice", before the plain noun, which would stop after "a creature".
                   'noun.a-token',
+                  // Martyr's Bond (CR 205.2a): "a permanent of their choice that shares a card type with it", before the plain noun, which would stop after "a permanent".
+                  'noun.a-permanent-sharing-type',
                   'noun.a-permanent',
                   // Gluttonous Hellkite (CR 107.3a, 701.21a): "each player sacrifices X creatures", the X of the spell.
                   'noun.x-permanents',

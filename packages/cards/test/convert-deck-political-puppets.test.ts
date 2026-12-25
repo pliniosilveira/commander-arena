@@ -1,0 +1,133 @@
+// Political Puppets deck: Court Hussar and Martyr's Bond. SYNTHETIC cards with the Oracle wording of those, read by the grammar and played by the engine. CR 401.4, 603.10a,
+// 205.2a, 701.21a, 101.4.
+import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
+import { describe, expect, test } from 'vitest';
+import { parsed } from './convert-grammar-helpers';
+
+const HUSSAR = parsed(
+  'SYNTHETIC Parsed Hussar',
+  'Creature — Vedalken Knight',
+  'Vigilance\nWhen ~ enters, look at the top three cards of your library, then put one of them into your hand and the rest on the bottom of your library in any order.\nWhen ~ enters, sacrifice it unless {W} was spent to cast it.',
+  { manaCost: '{2}{U}', power: '1', toughness: '3' },
+);
+const BOND = parsed(
+  'SYNTHETIC Parsed Bond',
+  'Enchantment',
+  'Whenever ~ or another nonland permanent you control is put into a graveyard from the battlefield, each opponent sacrifices a permanent of their choice that shares a card type with it.',
+  { manaCost: '{4}{W}{W}' },
+);
+const BEAR = parsed('SYNTHETIC Parsed Bear', 'Creature — Bear', '', {
+  manaCost: '{1}{G}',
+  power: '2',
+  toughness: '2',
+});
+const RELIC = parsed('SYNTHETIC Parsed Relic', 'Artifact', '', { manaCost: '{4}' });
+const ARTIFACT_BEAR = parsed('SYNTHETIC Parsed Golem', 'Artifact Creature — Golem', '', {
+  manaCost: '{3}',
+  power: '2',
+  toughness: '2',
+});
+const AURA = parsed('SYNTHETIC Parsed Shrine', 'Enchantment', '', { manaCost: '{2}' });
+const SLAY = parsed('SYNTHETIC Parsed Slay', 'Sorcery', 'Destroy target creature.', {
+  manaCost: '{B}',
+});
+const WIPE = parsed('SYNTHETIC Parsed Wipe', 'Sorcery', 'Destroy target enchantment.', {
+  manaCost: '{B}',
+});
+
+const DEFINED = [HUSSAR, BOND, BEAR, RELIC, ARTIFACT_BEAR, AURA, SLAY, WIPE];
+const LIBRARY = ['Island', 'Forest', 'Plains', 'Swamp', 'Mountain'] as const;
+
+/** The names of the cards in a seat's graveyard. */
+const inGraveyard = (g: ScenarioGame, seat: 0 | 1 | 2) =>
+  (g.state.seats[seat]?.graveyard ?? []).map((id) => {
+    const card = g.state.objects[id]?.card;
+    const def = card === null || card === undefined ? undefined : g.state.cards[card]?.definition;
+    return g.state.definitions[def ?? -1]?.name;
+  });
+
+const game = (seats = 2) => {
+  let b = scenario({ seats });
+  for (const def of DEFINED) b = b.define(def);
+  for (let s = 0; s < seats; s += 1) b = b.seat(s as 0).library(...LIBRARY);
+  return b;
+};
+
+describe('Court Hussar', () => {
+  const cast = (lands: string[]) => {
+    const g = game()
+      .seat(0)
+      .hand(HUSSAR.name)
+      .battlefield(...lands)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(HUSSAR.name, { pay: true });
+    g.passAll();
+    return g;
+  };
+
+  test('one of the top three goes to the hand, the others to the bottom; kept with {W} spent', () => {
+    const g = cast(['Plains', 'Island', 'Island']);
+    for (let i = 0; i < 4 && g.state.pending?.kind !== 'priority'; i += 1) {
+      if (g.state.pending?.kind === 'orderTriggers') g.act(0).orderTriggers(0, 1);
+      else if (g.state.pending?.kind === 'chooseCards') g.act(0).chooseCards('Forest');
+      else break;
+      g.passAll();
+    }
+    g.expect.zone('Forest', 'hand');
+    g.expect.zone(HUSSAR.name, 'battlefield');
+  });
+});
+
+describe("Martyr's Bond", () => {
+  const kill = (seats: number, spell: string, target: string) => {
+    let b = game(seats)
+      .seat(0)
+      .hand(spell)
+      .battlefield(BOND.name, BEAR.name, 'Swamp');
+    for (let s = 1; s < seats; s += 1) {
+      b = b.seat(s as 0).battlefield(BEAR.name, RELIC.name, AURA.name, 'Forest');
+    }
+    const g = b.at('precombatMain', { active: 0 }).build();
+    g.act(0).cast(spell, { targets: [{ name: target, seat: 0 }], pay: true });
+    g.passAll();
+    return g;
+  };
+
+  test('each opponent sacrifices a permanent that shares a type with the creature that died', () => {
+    const g = kill(3, SLAY.name, BEAR.name);
+    for (const seat of [1, 2] as const) {
+      expect(inGraveyard(g, seat)).toEqual([BEAR.name]);
+    }
+  });
+
+  test('its own death makes each opponent sacrifice an enchantment', () => {
+    const g = kill(3, WIPE.name, BOND.name);
+    for (const seat of [1, 2] as const) {
+      expect(inGraveyard(g, seat)).toEqual([AURA.name]);
+    }
+  });
+
+  test('an artifact creature asks for either type, and only one permanent', () => {
+    const g = game()
+      .seat(0)
+      .hand(SLAY.name)
+      .battlefield(BOND.name, ARTIFACT_BEAR.name, 'Swamp')
+      .seat(1)
+      .battlefield(BEAR.name, RELIC.name, AURA.name)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(SLAY.name, { targets: [ARTIFACT_BEAR.name], pay: true });
+    g.passAll();
+    g.expect.pending('choosePermanent', 1);
+    const d = g.state.pending;
+    expect(d?.kind === 'choosePermanent' ? d.legal.length : 0).toBe(2);
+    g.act(1).choosePermanents(RELIC.name);
+    g.passAll();
+    expect(inGraveyard(g, 1)).toEqual([RELIC.name]);
+  });
+
+  test('a land of yours going to the graveyard is not one of its events', () => {
+    expect(JSON.stringify(BOND.faces[0]?.abilities)).toContain('"notTypes":["land"]');
+  });
+});

@@ -877,6 +877,7 @@ export function runInstruction(
             first.objects.filter,
             res.sacrificed,
             res.legalTargets,
+            res.triggerSubject,
           ).length === 0) ||
         // CR 701.9 (Discard): a player with no card in hand cannot discard one, so they do not and the "if they don't" instruction is done for them (Professor Onyx's last
         // loyalty ability rules: an opponent with an empty hand loses the life). Nobody is asked about a discard of nothing when "if they don't" follows; without it the question is
