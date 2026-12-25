@@ -16,7 +16,7 @@
 // --steps      engine steps one proof may take (default 20000); a proof that needs more is reported as undecided
 // --cases      print each position where an agent made a proven blunder, with what every agent did there (default: on)
 //
-// The positions are the decisions "declare attackers" of those games, and the priority decisions where a play was made. Each agent is asked each position once, as a
+// The positions are the decisions "declare attackers" and "declare blockers" of those games, and the priority decisions where a play was made. Each agent is asked each position once, as a
 // new agent, and three detectors read its answer (tools/ai/blunders/detectors.ts):
 //   missed lethal    an attack wins the game against every block, and the agent declared one that does not
 //   suicidal attack  after the agent's turn the opponents have a forced kill before its next turn, and they have none
@@ -25,6 +25,8 @@
 //                    nothing else in the game changed (tools/ai/blunders/self-harm.ts)
 //   wasted play      a spell, ability or land play without which the turn ends the same, apart from what it cost
 //                    (tools/ai/blunders/wasted-play.ts)
+//   fatal block      the agent's blocks lose the game in this combat, and another declaration of blocks survives it
+//                    (tools/ai/blunders/fatal-block.ts)
 //   lost for nothing an attacker is removed by blockers with nothing else to block, and the combat ends as if it had
 //                    stayed home (tools/ai/blunders/wasted.ts)
 // All are proven by playing the combat through the engine, on the board as it stands (no spell or ability by anyone),
@@ -70,15 +72,19 @@ const { loadPreconDecks, mirrorPairs } = await import('./precons.ts');
 const {
   collectPositions,
   formatCases,
+  formatBlockCases,
+  formatBlocks,
   formatPlayCases,
   formatPlays,
   formatRates,
   judge,
+  judgeBlock,
   judgePlay,
 } = await import('./blunders/rate.ts');
 type AgentFactory = import('./blunders/rate.ts').AgentFactory;
 type Row = import('./blunders/rate.ts').Row;
 type PlayRow = import('./blunders/rate.ts').PlayRow;
+type BlockRow = import('./blunders/rate.ts').BlockRow;
 
 /** The HeuristicAgent of a folder that holds a copy of `packages/ai/src`. */
 async function agentOf(folder: string): Promise<AgentFactory> {
@@ -121,6 +127,15 @@ for (const [i, position] of positions.entries()) {
   if ((i + 1) % 25 === 0) process.stderr.write(`judged ${i + 1}/${positions.length}\n`);
 }
 
+const blocks = collected.filter((p) => p.kind === 'block');
+const blockRows: BlockRow[][] = agents.map(() => []);
+for (const [i, position] of blocks.entries()) {
+  for (const [a, agent] of agents.entries()) {
+    blockRows[a]?.push(await judgeBlock(position, agent, steps));
+  }
+  if ((i + 1) % 25 === 0) process.stderr.write(`judged blocks ${i + 1}/${blocks.length}\n`);
+}
+
 const playRows: PlayRow[][] = agents.map(() => []);
 for (const [i, position] of plays.entries()) {
   for (const [a, agent] of agents.entries()) {
@@ -131,13 +146,16 @@ for (const [i, position] of plays.entries()) {
 
 const labels = agents.map((a) => a.label);
 process.stdout.write(
-  `Blunder rate on ${positions.length} attack positions and ${plays.length} play positions (${games} games from seed ${seed}, played by ${(baseline ?? tree).label})\n\n`,
+  `Blunder rate on ${positions.length} attack positions, ${blocks.length} block positions and ${plays.length} play positions (${games} games from seed ${seed}, played by ${(baseline ?? tree).label})\n\n`,
 );
 process.stdout.write(`${formatRates(labels, rowsByAgent)}\n`);
+if (blocks.length > 0) process.stdout.write(`${formatBlocks(labels, blockRows)}\n`);
 if (plays.length > 0) process.stdout.write(`${formatPlays(labels, playRows)}\n`);
 if (values.cases) {
   const cases = formatCases(labels, positions, rowsByAgent);
   if (cases !== '') process.stdout.write(`\n${cases}\n`);
+  const blockCases = formatBlockCases(labels, blocks, blockRows);
+  if (blockCases !== '') process.stdout.write(`\n${blockCases}\n`);
   const playCases = formatPlayCases(labels, plays, playRows);
   if (playCases !== '') process.stdout.write(`\n${playCases}\n`);
 }

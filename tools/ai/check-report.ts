@@ -6,9 +6,10 @@
 // (tools/ai/blunders/) about two answers to it: the move the report is about, followed by the AI seat's own
 // recorded actions for as long as the engine accepts them, and the move this tree's HeuristicAgent makes there now.
 //   an attack declaration: a win missed, a suicidal attack, an attacker lost for nothing;
+//   a block declaration: a fatal block (it loses in this combat, and another block survives);
 //   a play at priority (a spell, an ability, a land): a play that only cost something, or was wasted by the end of the turn.
 // Nothing is played out to a result and no evaluator is read: a verdict is a line of play the engine carried
-// through, or "undecided". Any other kind of decision (a target, a mode, a block) has no detector: the coach
+// through, or "undecided". Any other kind of decision (a target, a mode) has no detector: the coach
 // judges it by the cards and the rules and writes the position as a blunder-suite test.
 //
 // --options  list the legal actions of the reported decision as JSON lines, and stop
@@ -44,7 +45,7 @@ const { reportOfBody, replayReport } = await import('./report-replay.ts');
 const { scryfallLookup } = await import('./report-cards.ts');
 const { applyAction, getLegalActions, getView } = await import('@commander-arena/engine');
 const { HeuristicAgent, summarizeAction } = await import('@commander-arena/ai');
-const { decideWith, judgePlayWith, judgeWith } = await import('./blunders/rate.ts');
+const { decideWith, judgeBlockWith, judgePlayWith, judgeWith } = await import('./blunders/rate.ts');
 
 const report = reportOfBody(await readFile(path.resolve(values.body as string), 'utf8'));
 const replay = await replayReport(report, scryfallLookup);
@@ -99,6 +100,15 @@ if (kind === 'declareAttackers') {
     lines.push(
       `${label}: ${row.summary}`,
       `  win missed: ${row.lethal}; suicidal attack: ${row.suicide}; attacker lost for nothing: ${row.waste}`,
+      ...(row.proof === undefined ? [] : [`  proof: ${row.proof}`]),
+    );
+  }
+} else if (kind === 'declareBlockers') {
+  for (const [label, decide] of answers) {
+    const row = await judgeBlockWith({ ...position, kind: 'block' }, decide(), steps);
+    lines.push(
+      `${label}: ${row.summary}`,
+      `  fatal block: ${row.block}`,
       ...(row.proof === undefined ? [] : [`  proof: ${row.proof}`]),
     );
   }

@@ -90,7 +90,13 @@ test('the positions of a game are its attacks with a creature to attack with, an
   expect(positions.some((p) => p.kind === 'play')).toBe(true);
   for (const p of positions) {
     const d = p.state.pending;
-    expect(d?.kind).toBe(p.kind === 'attack' ? 'declareAttackers' : 'priority');
+    expect(d?.kind).toBe(
+      p.kind === 'attack'
+        ? 'declareAttackers'
+        : p.kind === 'block'
+          ? 'declareBlockers'
+          : 'priority',
+    );
     expect(d?.seat).toBe(p.seat);
     if (d?.kind === 'declareAttackers') expect(d.candidates.length).toBeGreaterThan(0);
   }
