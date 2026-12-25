@@ -1751,6 +1751,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'shuffleIntoLibraryInsteadOfGraveyard',
     // Primeval Spawn: "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead".
     'exileUnlessCastWithMana',
+    // Containment Priest: "If a nontoken creature would enter and it wasn't cast, exile it instead".
+    'exileUncastEnteringInstead',
     // D-149: "If you would gain life, you gain that much life plus 1 instead", "each other Angel you control enters with an
     // additional +1/+1 counter on it".
     'lifeGainBonus',
@@ -6999,6 +7001,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   shuffleIntoLibraryInsteadOfGraveyard: true,
   exileInsteadOfYourGraveyard: true,
   exileUnlessCastWithMana: true,
+  exileUncastEnteringInstead: true,
   lifeGainBonus: true,
   lifeGainDouble: true,
   lifeGainToLoss: true,

@@ -14421,6 +14421,12 @@ export type Replacement =
    * not mana). It works while the object has the face with the ability up, as it is as it would enter.
    */
   | { readonly kind: 'exileUnlessCastWithMana' }
+  /**
+   * "If a nontoken creature would enter and it wasn't cast, exile it instead." (Containment Priest; CR 614.1a, 614.12, 616.1): a replacement effect of a permanent on the battlefield
+   * for every permanent matching `what` (read as it would exist on the battlefield) that would enter without being cast: it is exiled instead. A token (also a copy of a permanent
+   * spell, CR 707.10) is left alone when `what` says `token: false`.
+   */
+  | { readonly kind: 'exileUncastEnteringInstead'; readonly what: ObjectFilter }
   | {
       readonly kind: 'exileInsteadOfOpponentGraveyard';
       /** The counter the card is exiled with ("with a void counter on it"). */
