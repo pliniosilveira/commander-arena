@@ -365,6 +365,17 @@ function checkSetColors(
     if (!isOneOf(c, COLORS)) issue(out, `${path}.colors[${i}]`, `unknown color ${String(c)}`);
   });
   if (new Set(e.colors).size !== e.colors.length) issue(out, `${path}.colors`, 'duplicate color');
+  // "Becomes the color of your choice": the color comes from the choice made as the effect resolves, never from the list.
+  if (
+    e.chosenColor !== undefined &&
+    (e.chosenColor !== true || e.colors.length > 0 || e.additive)
+  ) {
+    issue(
+      out,
+      `${path}.chosenColor`,
+      'chosenColor is true when present, with no colors and not additive',
+    );
+  }
   // Issue 159: "in addition to its other colors" adds colors, so an empty list would add nothing.
   if (e.additive !== undefined && e.additive !== true) {
     issue(out, `${path}.additive`, 'additive is true or absent');

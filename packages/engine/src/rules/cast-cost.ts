@@ -758,7 +758,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   if (squad !== null) {
     for (let i = 0; i < squads; i += 1) symbols.push(...manaSymbolsOf(squad));
   }
-  // CR 702.27a: the buyback cost is an additional cost, paid once when the caster chose to (mana only).
+  // CR 702.27a: the buyback cost is an additional cost, paid once when the caster chose to (its mana here; a sacrifice in it is read with the other sacrifices below).
   const buyback = (request.bought ?? spell.stack?.boughtBack === true) ? buybackCostOf(face) : null;
   if (buyback !== null) symbols.push(...manaSymbolsOf(buyback));
   // CR 702.175a: the offspring cost is an additional cost, paid once when the caster chose to (mana only).
@@ -1113,6 +1113,12 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   const kickerSacrifice = kicker?.find((c) => c.kind === 'sacrifice') ?? null;
   if (kickerSacrifice?.kind === 'sacrifice' && !('kind' in kickerSacrifice.what)) {
     sacrifice = kickerSacrifice.what;
+    sacrificeCount = 1;
+  }
+  // CR 702.27a, 118.8, 601.2h, 701.21a: "Buyback—Sacrifice a land." is paid when the spell is bought back, as an additional cost's sacrifice is.
+  const buybackSacrifice = buyback?.find((c) => c.kind === 'sacrifice') ?? null;
+  if (buybackSacrifice?.kind === 'sacrifice' && !('kind' in buybackSacrifice.what)) {
+    sacrifice = buybackSacrifice.what;
     sacrificeCount = 1;
   }
   // Hostage Taker (CR 609.4b): the card still in exile is read as the permission that lets it be cast says.

@@ -1143,13 +1143,13 @@ function walkAbility(
           message: `keyword "${a.keyword.kind}" is not implemented by the engine yet`,
         });
       } else if (a.keyword.kind === 'cycling') {
-        // CR 702.29a: the cost is paid like any activation cost; only mana and life are run. Issue 81 (Shark Typhoon): its {X} is announced as the cycling ability is activated
+        // CR 702.29a: the cost is paid like any activation cost; mana, life and a sacrifice ("Cycling—Sacrifice a land") are run. Issue 81 (Shark Typhoon): its {X} is announced as the cycling ability is activated
         // (CR 107.3, 602.2b), and "When you cycle this card" reads it (`triggerCycleX`).
         activationCostIssues(
           a.keyword.cost,
           `${path}.keyword.cost`,
           out,
-          ['mana', 'payLife'],
+          ['mana', 'payLife', 'sacrifice'],
           true,
         );
       } else if (
@@ -1272,8 +1272,13 @@ function walkAbility(
         a.keyword.kind === 'entwine' ||
         a.keyword.kind === 'splice'
       ) {
-        // CR 702.27a: the buyback cost, an additional cost paid as the spell is cast; mana only, no X (Galadriel group 3).
-        activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
+        // CR 702.27a: the buyback cost, an additional cost paid as the spell is cast; mana with no X (Galadriel group 3), and for buyback a sacrifice (Constant Mists).
+        activationCostIssues(
+          a.keyword.cost,
+          `${path}.keyword.cost`,
+          out,
+          a.keyword.kind === 'buyback' ? ['mana', 'sacrifice'] : ['mana'],
+        );
       } else if (a.keyword.kind === 'suspend') {
         // CR 702.62a: paid as the special action is taken (rules/special-actions.ts); mana only (D-128). CR 107.3d: "Suspend X" announces the {X} then.
         activationCostIssues(

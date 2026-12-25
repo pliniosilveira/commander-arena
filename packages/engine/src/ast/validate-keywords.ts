@@ -341,13 +341,24 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
       }
       return true;
     case 'buyback':
-      // CR 702.27a (Galadriel group 3): an additional cost paid as the spell is cast: mana, no X.
+      // CR 702.27a (Galadriel group 3): an additional cost paid as the spell is cast: mana with no X, or a sacrifice of permanents of a kind (Constant Mists: "Sacrifice a land").
       checkCosts(k.cost, `${path}.cost`, out);
       if (Array.isArray(k.cost)) {
         if (k.cost.length === 0) issue(out, `${path}.cost`, 'buyback needs a cost to pay');
+        if (k.cost.filter((c) => c?.kind === 'sacrifice').length > 1) {
+          issue(out, `${path}.cost`, 'a buyback sacrifices once');
+        }
         k.cost.forEach((c, i) => {
-          if (c?.kind !== 'mana') {
-            issue(out, `${path}.cost[${i}]`, 'a buyback cost may be mana only in this engine');
+          if (c?.kind !== 'mana' && c?.kind !== 'sacrifice') {
+            issue(
+              out,
+              `${path}.cost[${i}]`,
+              'a buyback cost may be mana only, or a sacrifice, in this engine',
+            );
+          } else if (c.kind === 'sacrifice') {
+            if ('kind' in (c.what ?? {}) || c.count !== undefined || c.countX !== undefined) {
+              issue(out, `${path}.cost[${i}]`, 'a buyback sacrifices one permanent of a kind');
+            }
           } else if (c.symbols?.includes('X')) {
             issue(out, `${path}.cost[${i}]`, 'X in a buyback cost is not supported');
           }

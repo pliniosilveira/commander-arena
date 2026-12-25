@@ -8178,6 +8178,8 @@ export type Effect =
       readonly duration: Duration;
       /** "... is a black Zombie in addition to its other colors and types" (issue 159, CR 105.3, 613.1e): the colors are added to the ones the object has instead of replacing them. */
       readonly additive?: true;
+      /** "... becomes the color of your choice" (CR 105.1, 608.2d): the color is the one a `chooseColor` of this resolution chose; `colors` is then empty and not `additive`. With none chosen nothing changes. */
+      readonly chosenColor?: true;
     }
   /**
    * "Change the text of that creature by replacing all instances of one creature type with Vampire." (New Blood, CR 612.1, 612.2, 613.1c, 611.2a): layer 3, for the rest of the game

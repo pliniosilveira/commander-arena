@@ -8631,6 +8631,13 @@ function runEffect(
     case 'grantAbility':
     case 'grantKeyword':
     case 'restrict':
+      // CR 105.1, 608.2d: "becomes the color of your choice": the color `chooseColor` chose earlier in this resolution is fixed into the effect (CR 611.2c).
+      if (effect.kind === 'setColors' && effect.chosenColor === true) {
+        const color = ctx.sourceChosen?.color;
+        if (color === undefined) return done(state);
+        const { chosenColor: _chosen, ...fixed } = effect;
+        return runContinuous(state, { ...fixed, colors: [color] }, ctx, targets);
+      }
       // CR 702.16k (Guardian Archon): "gains protection from the chosen player" is protection from the player the source chose secretly, read as the effect resolves.
       if (
         effect.kind === 'grantKeyword' &&

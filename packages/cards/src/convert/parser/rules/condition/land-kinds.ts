@@ -5,7 +5,7 @@
  */
 import { BASIC_LAND_TYPES } from '@commander-arena/engine';
 import { map, pattern, satisfy, separatedBy1, sequence } from '../../combinators';
-import type { IrCondition } from '../../ir/types';
+import type { IrCondition, IrNoun, Span } from '../../ir/types';
 import { defineRule, spanned } from '../registry';
 
 /** The land types (CR 205.3i) a land kind may name, besides the basic ones. */
@@ -86,4 +86,79 @@ export const CONDITION_CONTROL_LAND_KINDS = defineRule<IrCondition>({
   },
 });
 
-export const LAND_KIND_CONDITION_RULES = [CONDITION_CONTROL_LAND_KINDS];
+/** One land of a type, as a `control` or `opponentControls` test of the noun read from `kind`. */
+function landNoun(id: string, kind: { span: Span; subtypes: string[]; raw: string }): IrNoun {
+  return {
+    kind: 'noun',
+    det: 'a',
+    filter: { subtypes: kind.subtypes, raw: kind.raw },
+    upTo: false,
+    plural: false,
+    other: false,
+    span: kind.span,
+    rule: id,
+  };
+}
+
+/**
+ * `condition.opponent-and-you-control-lands`: "an opponent controls a Plains and you control a Swamp" (Massacre; CR 118.9, 205.3i): some opponent controls a permanent of the first
+ * land type and the controller one of the second. Read as the `and` of an `opponentControls` test and a `control` test.
+ */
+export const CONDITION_OPPONENT_AND_YOU_LANDS = defineRule<IrCondition>({
+  id: 'condition.opponent-and-you-control-lands',
+  family: 'condition',
+  leading: ['an'],
+  cites: ['CR 205.3i (Subtypes)', 'CR 109.5 (Objects)', 'CR 102.2 (Players)'],
+  examples: [
+    'an opponent controls a Plains and you control a Swamp',
+    'an opponent controls an Island and you control a Forest',
+  ],
+  rejects: [
+    'an opponent controls a Plains',
+    'an opponent controls a Plains and you control a creature',
+    'an opponent controls a creature and you control a Swamp',
+    'an opponent controls two Plains and you control a Swamp',
+    'each opponent controls a Plains and you control a Swamp',
+    'an opponent controls a Plains or you control a Swamp',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      pattern(/an opponent controls /u),
+      LAND_KIND,
+      pattern(/ and you control /u),
+      LAND_KIND,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const id = 'condition.opponent-and-you-control-lands';
+    const [, theirs, , mine] = r.value;
+    const span = { start: pos, end: r.pos };
+    const terms: IrCondition[] = [
+      {
+        kind: 'condition',
+        test: {
+          kind: 'opponentControls',
+          noun: landNoun(id, theirs),
+          atLeast: { kind: 'number', value: 1, span: theirs.span },
+        },
+        span: theirs.span,
+        rule: id,
+      },
+      {
+        kind: 'condition',
+        test: { kind: 'control', noun: landNoun(id, mine) },
+        span: mine.span,
+        rule: id,
+      },
+    ];
+    return {
+      ok: true,
+      value: { kind: 'condition', test: { kind: 'and', terms }, span, rule: id },
+      pos: r.pos,
+    };
+  },
+});
+
+export const LAND_KIND_CONDITION_RULES = [
+  CONDITION_CONTROL_LAND_KINDS,
+  CONDITION_OPPONENT_AND_YOU_LANDS,
+];
