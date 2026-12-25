@@ -109,3 +109,52 @@ describe('each player other than target player creates a token (CR 102.1, 115.1)
     expect(wyrmsOf(g)).toEqual([]);
   });
 });
+
+describe('each opponent sacrifices a creature for each card discarded this way (CR 101.4, 701.21a)', () => {
+  const FIEND = 'SYNTHETIC Toll Fiend';
+  const table = (hand: number) =>
+    scenario({ seats: 4 })
+      .seat(0)
+      .hand(FIEND, ...Array.from({ length: hand }, () => 'Island'))
+      .battlefield('Swamp')
+      .seat(1)
+      .battlefield('Grizzly Bears', 'Grizzly Bears', 'Grizzly Bears')
+      .seat(2)
+      .battlefield('Grizzly Bears')
+      .seat(3)
+      .battlefield('Grizzly Bears', 'Grizzly Bears')
+      .build();
+  const resolveFiend = (g: ReturnType<typeof table>) => {
+    g.act(0).cast(FIEND).pay();
+    g.passAll();
+    g.passAll();
+  };
+  const bears = (g: ReturnType<typeof table>, seat: number) =>
+    Object.values(g.state.objects).filter(
+      (o) => o.zone === 'battlefield' && o.controller === seat && o.card !== null,
+    ).length;
+
+  test('each opponent chooses in turn order, then all are sacrificed at once', () => {
+    const g = table(2);
+    resolveFiend(g);
+    g.expect.handSize(0, 0);
+    // Seat 1 has more creatures than the number: it chooses. Nothing is sacrificed yet.
+    expect(g.state.pending).toMatchObject({ kind: 'choosePermanent', seat: 1, min: 2, max: 2 });
+    expect(bears(g, 1)).toBe(3);
+    g.act(1).choosePermanents(
+      { name: 'Grizzly Bears', seat: 1, nth: 0 },
+      { name: 'Grizzly Bears', seat: 1, nth: 1 },
+    );
+    // Seats 2 and 3 have no more creatures than the number: all of theirs go.
+    expect(bears(g, 1)).toBe(1);
+    expect(bears(g, 2)).toBe(0);
+    expect(bears(g, 3)).toBe(0);
+  });
+
+  test('an empty hand sacrifices nothing', () => {
+    const g = table(0);
+    resolveFiend(g);
+    expect(g.state.pending?.kind).toBe('priority');
+    expect([bears(g, 1), bears(g, 2), bears(g, 3)]).toEqual([3, 1, 2]);
+  });
+});

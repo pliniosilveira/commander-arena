@@ -25,6 +25,42 @@ const DRAGON: TokenDefinition = {
 
 export const SYNTHETIC_HEAVENLY_B_LIST: readonly CardDefinition[] = [
   singleFace({
+    name: 'SYNTHETIC Toll Fiend',
+    manaCost: ['B'],
+    types: ['creature'],
+    colors: ['B'],
+    colorIdentity: ['B'],
+    power: 6,
+    toughness: 6,
+    oracleText:
+      'When it enters, discard your hand. Each opponent sacrifices a creature for each card discarded this way.',
+    abilities: [
+      {
+        kind: 'triggered',
+        trigger: { kind: 'entersBattlefield', what: { kind: 'this' } },
+        effect: {
+          kind: 'sequence',
+          effects: [
+            {
+              kind: 'discard',
+              player: { kind: 'you' },
+              count: { kind: 'countOf', filter: { zone: 'hand', controller: 'you' } },
+            },
+            {
+              kind: 'sacrifice',
+              objects: {
+                kind: 'choose',
+                filter: { types: ['creature'] },
+                count: { kind: 'thisWay', what: 'discarded' },
+              },
+              player: { kind: 'eachOpponent' },
+            },
+          ],
+        },
+      },
+    ],
+  }),
+  singleFace({
     name: 'SYNTHETIC Gift of Wings',
     manaCost: ['R'],
     types: ['sorcery'],

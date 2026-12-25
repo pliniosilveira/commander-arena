@@ -773,12 +773,23 @@ const sacrificeAction: Action = (subject, you, rule) =>
               }),
               // Nobody chooses when every permanent of the kind goes ("all ... they control").
               optional(literal(' of their choice'), null),
+              // CR 608.2c (Malfegor): "for each card discarded this way": that many times as many as named.
+              optional(FOR_EACH, null),
             ),
             ([, noun, choosing]) => choosing === null || noun.det !== 'each',
           ),
         ),
         ({ value, span }) =>
-          actionClause(rule, 'sacrifice', { player: subject, objects: value[1] }, span),
+          actionClause(
+            rule,
+            'sacrifice',
+            {
+              player: subject,
+              objects: value[1],
+              ...(value[3] === null ? {} : { forEach: value[3] }),
+            },
+            span,
+          ),
       );
 
 /**
