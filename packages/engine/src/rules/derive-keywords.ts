@@ -726,6 +726,19 @@ function typecyclingAbility(filter: ObjectFilter, cost: readonly Cost[]): Abilit
 }
 
 /**
+ * CR 702.77a: "Reinforce N—[cost]" means "[Cost], Discard this card: Put N +1/+1 counters on target creature." It functions only from the hand, and is not cycling.
+ */
+function reinforceAbility(count: number, cost: readonly Cost[]): Ability {
+  return {
+    kind: 'activated',
+    cost: [...cost, { kind: 'discardThis' }],
+    targets: [{ id: 't1', what: { kind: 'object', filter: { types: ['creature'] } } }],
+    effect: { kind: 'addCounters', objects: { kind: 'target', id: 't1' }, counter: '+1/+1', count },
+    functionsIn: 'hand',
+  };
+}
+
+/**
  * CR 702.53a: "Transmute [cost]" means "[Cost], Discard this card: Search your library for a card with the same mana value as the discarded card, reveal it, put it into your hand,
  * then shuffle. Activate only as a sorcery." It functions only from the hand. The mana value is the one the card had in the hand (the discard is a cost, so the ability reads it
  * as it last was, CR 400.7, 608.2h); finding nothing is allowed (CR 701.23b) and the library is shuffled anyway. Not cycling (CR 702.29): nothing triggers "when you cycle".
@@ -1322,6 +1335,52 @@ const JOB_SELECT_ABILITY: Ability = {
 };
 
 /**
+ * CR 702.72a, 702.72b, 607.2k (Champion): the two linked abilities. "Sacrifice it unless you exile another [object] you control": the exile is a choice the player may decline
+ * (`moveToZone` with `linked` remembers the card on the permanent), and the permanent is sacrificed when nothing went to exile. A permanent that has left the battlefield
+ * remembers nothing and is not sacrificed. The second returns what it remembers, read from the last-known information of the permanent that left (CR 603.10a), under its
+ * owner's control.
+ */
+function championAbilities(filter: ObjectFilter): Ability[] {
+  return [
+    {
+      kind: 'triggered',
+      trigger: { kind: 'entersBattlefield', what: { kind: 'this' } },
+      effect: {
+        kind: 'sequence',
+        effects: [
+          {
+            kind: 'moveToZone',
+            objects: {
+              kind: 'choose',
+              filter: { ...filter, zone: 'battlefield', controller: 'you', other: true },
+              optional: true,
+            },
+            to: 'exile',
+            linked: true,
+          },
+          {
+            kind: 'conditional',
+            // "Unless you exile": nothing was exiled by the choice before (CR 608.2c).
+            condition: { kind: 'not', term: { kind: 'didPrevious' } },
+            effect: { kind: 'sacrifice', objects: { kind: 'this' } },
+          },
+        ],
+      },
+    },
+    {
+      kind: 'triggered',
+      trigger: { kind: 'leavesBattlefield', what: { kind: 'this' } },
+      effect: {
+        kind: 'moveToZone',
+        objects: { kind: 'linkedExile' },
+        to: 'battlefield',
+        controller: 'owner',
+      },
+    },
+  ];
+}
+
+/**
  * CR 702.110a (Exploit; the rules text was not available to check the number): "When this creature enters, you may sacrifice a creature." The creature may sacrifice itself; what is
  * sacrificed is exploited by this creature (CR 702.110b), which its "When this creature exploits a creature" abilities read.
  */
@@ -1410,6 +1469,8 @@ export function expansionOf(ability: Ability): Ability[] {
       ];
     case 'fortify':
       return [fortifyAbility(ability.keyword.cost)];
+    case 'reinforce':
+      return [reinforceAbility(ability.keyword.count, ability.keyword.cost)];
     case 'reconfigure':
       return [
         ...reconfigureAbilities(ability.keyword.cost),
@@ -1541,6 +1602,8 @@ export function expansionOf(ability: Ability): Ability[] {
       return [FOR_MIRRODIN_ABILITY];
     case 'exploit':
       return [EXPLOIT_ABILITY];
+    case 'champion':
+      return championAbilities(ability.keyword.filter);
     case 'ravenous':
       return [RAVENOUS_ABILITY];
     case 'hideaway':

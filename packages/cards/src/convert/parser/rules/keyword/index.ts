@@ -7,6 +7,7 @@ import { ALT_COST_KEYWORD_RULES } from './alt-costs';
 import { ATTACHMENT_KEYWORD_RULES } from './attachments';
 import { BUSHIDO_X_KEYWORD_RULES } from './bushido-x';
 import { CASTING_KEYWORD_RULES } from './casting';
+import { CHAMPION_KEYWORD_RULES } from './champion';
 import { COMMANDER_KEYWORD_RULES } from './commander';
 import { COMPANION_KEYWORD_RULES } from './companion';
 import { COPY_KEYWORD_RULES } from './copies';
@@ -35,6 +36,7 @@ import { PARTNER_VARIANT_KEYWORD_RULES } from './partner-variants';
 import { PARTNER_WITH_KEYWORD_RULES } from './partner-with';
 import { PLOT_KEYWORD_RULES } from './plot';
 import { protectionKeyword } from './protection';
+import { REINFORCE_KEYWORD_RULES } from './reinforce';
 import { simpleKeyword } from './simple';
 import { SPEED_KEYWORD_RULES } from './speed';
 import { SPLICE_KEYWORD_RULES } from './splice';
@@ -515,6 +517,7 @@ export const KEYWORD_RULES = [
   // Creative Energy deck, group F (issue 114): "Unearth—Pay eight {E}.", "Reconfigure—Pay {2} or {E}{E}{E}."
   ...CREATIVE_ENERGY_F_KEYWORD_RULES,
   ...CASTING_KEYWORD_RULES,
+  ...CHAMPION_KEYWORD_RULES,
   ...ALT_COST_KEYWORD_RULES,
   // Eldrazi Incursion deck, group F (issue 115): "Emerge {5}{U}{U}".
   ...EMERGE_RULES,
@@ -552,6 +555,7 @@ export const KEYWORD_RULES = [
   // CR 702.107a (Outlast): "Outlast {W}".
   ...OUTLAST_KEYWORD_RULES,
   ...FORTIFY_KEYWORD_RULES,
+  ...REINFORCE_KEYWORD_RULES,
   // CR 702.179a (Start your engines!), issue 144.
   ...SPEED_KEYWORD_RULES,
 ];

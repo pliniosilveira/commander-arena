@@ -21,6 +21,7 @@ import { ARTIFACT_STATIC_RULES } from './artifacts';
 import { ARWEN_STATIC_RULES } from './arwen';
 import { ATTACHED_ASSIGN_AS_UNBLOCKED_STATIC_RULES } from './attached-assign-as-unblocked';
 import { STATIC_ATTACHED_BECOMES_WITH_ABILITY } from './attached-becomes-ability';
+import { STATIC_ATTACHED_BECOMES_LAND } from './attached-becomes-land';
 import { STATIC_ATTACHED_BECOMES_VEHICLE } from './attached-becomes-vehicle';
 import { ATTACHED_CONDITION_STATIC_RULES } from './attached-conditions';
 import { ATTACHED_TAXES_STATIC_RULES } from './attached-taxes';
@@ -245,6 +246,8 @@ export const STATIC_RULES = [
   STATIC_ATTACHED_BECOMES_WITH_ABILITY,
   // Swift Reconfiguration (Buckle Up deck, issue 176): "Enchanted permanent is a Vehicle artifact with crew 5 and it loses all other card types."
   STATIC_ATTACHED_BECOMES_VEHICLE,
+  // Song of the Dryads: "Enchanted permanent is a colorless Forest land."
+  STATIC_ATTACHED_BECOMES_LAND,
   // Issue 160 (D-628): "Creatures with power less than ~'s power can't block creatures you control."
   ...BLOCK_POWER_STATIC_RULES,
   // Abzan Armor deck: "Creatures your opponents control without flying or reach can't block creatures with power 2 or less."

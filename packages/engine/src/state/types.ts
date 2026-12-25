@@ -2447,6 +2447,8 @@ export type Instruction =
       readonly faceDown?: true;
       /** `eachOpponentChoosesGraveyardCard` with `own`: the cards are in the graveyard of whoever chooses (`seat`), not in one fixed graveyard. */
       readonly ownGraveyard?: true;
+      /** `eachPlayerReturnsFromGraveyard`: `chosenType` of the filter is the creature type the chooser (`seat`) chose (`ResolutionContext.chosenCreatureTypeBySeat`). */
+      readonly ownChosenType?: true;
       /** The player who chooses among the cards they own (`exileOwnGraveyardCard`, D-231): the controller of the effect when left out. */
       readonly seat?: SeatId;
       /**
@@ -3555,6 +3557,8 @@ export interface ResolutionContext {
   readonly chosenOpponent?: SeatId;
   /** Every creature type chosen by a resolving "each player chooses a creature type" (CR 101.4), in the order they were chosen; `chosenCreatureType` is the last. */
   readonly chosenCreatureTypes?: readonly string[];
+  /** The same choices by the player who made each, what `eachPlayerReturnsFromGraveyard` reads for each player. */
+  readonly chosenCreatureTypeBySeat?: Readonly<Record<number, string>>;
   /** Objects chosen by resolving instructions, keyed by their bound text reference. */
   readonly chosenObjects?: Readonly<Record<string, readonly ObjectId[]>>;
   readonly queue: readonly Instruction[];
@@ -3844,6 +3848,8 @@ export interface ThisWayCounts {
   readonly destroyedCreaturesBy?: Readonly<Record<number, number>>;
   /** The lands each player controlled, by seat, that `destroy` effects destroyed, as they were just before they were destroyed (From the Ashes: "for each land destroyed this way, its controller"). */
   readonly destroyedLandsBy?: Readonly<Record<number, number>>;
+  /** The lands each player sacrificed, by seat, to `sacrifice` effects ("For each land sacrificed this way, its controller"); left out until there is one. */
+  readonly sacrificedLandsBy?: Readonly<Record<number, number>>;
   /** Never set: each player's own number is read from `destroyedCreaturesBy` (`rules/life-amounts.ts`); the key only lets the `thisWay` readers index every `ThisWayKind`. */
   readonly destroyedCreaturesOfAffected?: number;
   /** The permanents a `controllersMayExile` effect named (Disorienting Choice: "the chosen permanents"), each as the object it was; `chosenStillOnBattlefield` counts those still on the battlefield. */

@@ -1252,6 +1252,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.attached-becomes': asIs,
   'static.attached-becomes-with-ability': asIs,
   'static.attached-becomes-vehicle': asIs,
+  'static.attached-becomes-land': asIs,
   'static.pt-amount': asIs,
   'trigger.attacks-while': whenever,
   'trigger.cast-while': whenever,
@@ -2117,6 +2118,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.transmute': asIs,
   'keyword.outlast': asIs,
   'keyword.fortify': asIs,
+  'keyword.reinforce': asIs,
   'token.equipment-named': permanent((e) => `When ~ enters, create ${e}.`),
   'token.land-named': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary': permanent((e) => `When ~ enters, create ${e}.`),
@@ -3058,7 +3060,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'keyword.partner-with': asIs,
   'keyword.deck-limit': asIs,
+  'keyword.champion': asIs,
   'keyword.companion': asIs,
+  // Guided by Nature: the as-though-unblocked permission of a permanent for itself.
+  'static.may-assign-as-unblocked': asIs,
   // D-492: the optional sacrifice and the copies are one statement of a spell.
   'static.additional-cost-sacrifice-copies': spell((e) => e),
   // Hierophant Bio-Titan (CR 118.8, 601.2f): the optional removal of counters and the reduction it brings are one statement of a spell.

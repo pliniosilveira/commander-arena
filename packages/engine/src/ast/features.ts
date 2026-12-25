@@ -608,6 +608,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'returnUnlessDraw',
     // Kynaios and Tiro of Meletis: "each player may put a land card from their hand onto the battlefield".
     'eachPlayerMayPutFromHand',
+    // CR 101.4, 205.3m (Grave Sifter): each player returns cards of the creature type they chose.
+    'eachPlayerReturnsFromGraveyard',
     // D-231: Tragic Arrogance's choices of the permanents to keep and the sacrifice of the rest.
     'sparePermanents',
     // D-232: Coin of Fate's "An opponent chooses one of the exiled cards ...".
@@ -1487,6 +1489,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'equip',
     // Fortify (CR 702.67a, unverified).
     'fortify',
+    // Reinforce N (CR 702.77a).
+    'reinforce',
     // CR 702.151a: Reconfigure.
     'reconfigure',
     // CR 702.87a: Level up.
@@ -1653,6 +1657,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'livingWeapon',
     // CR 702.110: Exploit.
     'exploit',
+    // CR 702.72: Champion.
+    'champion',
     // CR 702.156: Ravenous.
     'ravenous',
     // D-206: Job select (CR 702.182).
@@ -6271,6 +6277,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   eachOpponentChoosesGraveyardCard: true,
   returnUnlessDraw: true,
   eachPlayerMayPutFromHand: true,
+  eachPlayerReturnsFromGraveyard: true,
   sparePermanents: true,
   splitCostExiled: true,
   returnGraveyardPair: true,
@@ -6755,6 +6762,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   enchant: true,
   equip: true,
   fortify: true,
+  reinforce: true,
   reconfigure: true,
   levelUp: true,
   kicker: true,
@@ -6863,6 +6871,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   gift: true,
   livingWeapon: true,
   exploit: true,
+  champion: true,
   ravenous: true,
   jobSelect: true,
   forMirrodin: true,

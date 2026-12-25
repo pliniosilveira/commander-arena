@@ -641,6 +641,30 @@ function lowerSuspend(ability: IrKeyword): LowerResult<readonly Ability[]> {
   };
 }
 
+/** "Reinforce 3—{3}{G}" (CR 702.77a): the keyword with its number of counters and its mana cost; the engine expands it into an activated ability that works from the hand. */
+function lowerReinforce(ability: IrKeyword): LowerResult<readonly Ability[]> {
+  const [count, ...rest] = ability.params;
+  const [only, ...more] = ability.cost ?? [];
+  if (count?.kind !== 'number' || rest.length > 0) return failure(ability);
+  if (!Number.isSafeInteger(count.value) || count.value < 1) return failure(ability);
+  if (only?.kind !== 'mana' || more.length > 0) return failure(ability);
+  const cost = lowerCost(only);
+  if (!cost.ok) return cost;
+  const blocked = gate(ability, [
+    'ability:keyword',
+    'keyword:reinforce',
+    `cost:${cost.value.kind}` as FeatureRef,
+  ]);
+  if (blocked !== null) return blocked;
+  return {
+    ok: true,
+    value: [
+      { kind: 'keyword', keyword: { kind: 'reinforce', count: count.value, cost: [cost.value] } },
+    ],
+    rule: 'keyword.reinforce',
+  };
+}
+
 /**
  * "Storm" (CR 702.40a, stage P27, D-129): the keyword with no data; the engine expands it into the trigger of the
  * spell that copies it for each spell cast before it this turn. Whether the face can have it is `validateCard`'s
@@ -1059,6 +1083,7 @@ export function lowerKeyword(
   // CR 702.47a: "Splice onto Arcane {1}{R}".
   if (ability.name === 'splice') return lowerSplice(ability);
   if (ability.name === 'suspend') return lowerSuspend(ability);
+  if (ability.name === 'reinforce') return lowerReinforce(ability);
   if (ability.name === 'storm' || ability.name === 'gravestorm') return lowerStorm(ability);
   if (ability.name === 'gift') return lowerGift(ability);
   if (
@@ -1119,6 +1144,20 @@ export function lowerKeyword(
       ok: true,
       value: [{ kind: 'keyword', keyword: { kind: 'partnerWith', name: named.name } }],
       rule: 'keyword.partner-with',
+    };
+  }
+  // CR 702.72a: "Champion an Elf": the keyword with the object it champions; the engine builds its two linked abilities.
+  if (ability.name === 'champion') {
+    const names = ability.params.flatMap((p) => (p.kind === 'name' ? [p.name] : []));
+    if (names.length === 0 || names.length !== ability.params.length) return failure(ability);
+    const blocked = gate(ability, ['ability:keyword', 'keyword:champion']);
+    if (blocked !== null) return blocked;
+    const filter: ObjectFilter =
+      names[0] === 'creature' ? { types: ['creature'] } : { subtypes: names };
+    return {
+      ok: true,
+      value: [{ kind: 'keyword', keyword: { kind: 'champion', filter } }],
+      rule: 'keyword.champion',
     };
   }
   // CR 702.124i: "Partner—Character select": a deck-construction line with no effect in a game.
@@ -2847,6 +2886,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:canBeCommander',
   'keyword:startYourEngines',
   'keyword:hideaway',
+  'keyword:champion',
   'keyword:vanishing',
   'keyword:escalate',
   'keyword:entwine',
@@ -2861,6 +2901,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:transmute',
   'keyword:outlast',
   'keyword:fortify',
+  'keyword:reinforce',
   'keyword:echo',
   'keyword:cumulativeUpkeep',
   'keyword:ward',

@@ -200,7 +200,14 @@ export function staticConditionHolds(
             ? { ...typeViewOf(state, source), modified: modifiedBeforeLayers(state, source) }
             : typeViewOf(state, source),
         { ...condition.filter, zone: source.zone },
-        { controller: controllerOf(state, source), source: source.id },
+        {
+          controller: controllerOf(state, source),
+          source: source.id,
+          // CR 506.4 (Siege Behemoth): "as long as ~ is attacking": the creatures declared as attackers in the combat in progress, which no layer changes.
+          ...(condition.filter.attacking === true
+            ? { attackers: (state.combat?.attackers ?? []).map((a) => a.object) }
+            : {}),
+        },
       );
     case 'objectMatches': {
       // D-179: "as long as this Equipment is attached to a creature": the permanent the source is attached to, against the filter (read as a

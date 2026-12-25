@@ -16011,6 +16011,23 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         );
       }
       break;
+    case 'eachPlayerReturnsFromGraveyard':
+      // CR 101.4, 205.3m, 608.2d: each player chooses among the cards of their own graveyard of the type they chose.
+      checkPlayerSelector(e.players, `${path}.players`, scope, out);
+      checkFilter(e.filter, `${path}.filter`, out, scope);
+      if (
+        e.filter.zone !== 'graveyard' ||
+        e.filter.chosenType !== true ||
+        e.filter.owner !== undefined ||
+        e.filter.controller !== undefined
+      ) {
+        issue(
+          out,
+          `${path}.filter`,
+          'the cards each player returns are of the type they chose, in their own graveyard: zone "graveyard", chosenType, no owner or controller',
+        );
+      }
+      break;
     case 'draw':
     case 'discard':
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
@@ -17934,10 +17951,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'search':
       checkSearch(e, path, scope, out);
-      // From the Ashes (CR 608.2c): each player who controlled a destroyed land may search, once for each.
-      if (e.perDestroyedLand !== undefined) {
+      // From the Ashes (CR 608.2c): each player who controlled a destroyed land may search, once for each. The same for lands sacrificed (`perSacrificedLand`).
+      if (e.perDestroyedLand !== undefined || e.perSacrificedLand !== undefined) {
         if (
-          e.perDestroyedLand !== true ||
+          (e.perDestroyedLand ?? e.perSacrificedLand) !== true ||
+          (e.perDestroyedLand !== undefined && e.perSacrificedLand !== undefined) ||
           kindOf(e.player) !== 'eachPlayer' ||
           e.optional !== true ||
           e.max !== 1 ||
@@ -17951,7 +17969,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           issue(
             out,
             `${path}.perDestroyedLand`,
-            'perDestroyedLand is a may search of each player for one card a land, with nothing else that sets how many',
+            'a search for each land is a may search of each player for one card a land, with nothing else that sets how many',
           );
         }
       }
