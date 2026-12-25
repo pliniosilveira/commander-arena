@@ -60,7 +60,12 @@ export function lowerQuotedCopyActivated(
   const lowered = general.activated(bound.ability, ctx);
   if (!lowered.ok) return failure(at, lowered.needs);
   const [only, ...more] = lowered.value;
-  if (only === undefined || more.length > 0 || ctx.usesX) return failure(at);
+  if (only === undefined || more.length > 0) return failure(at);
   if (only.kind !== 'activated' && only.kind !== 'mana') return failure(at);
+  // CR 107.3a (Gigantoplasm): an ability that reads X is given only when its own cost says {X}.
+  const ownX =
+    only.kind === 'activated' &&
+    only.cost.some((c) => c.kind === 'mana' && c.symbols.includes('X'));
+  if (ctx.usesX && !ownX) return failure(at);
   return { ok: true, value: [only], rule: at.rule };
 }

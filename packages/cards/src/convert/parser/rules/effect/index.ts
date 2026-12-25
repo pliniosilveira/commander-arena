@@ -527,12 +527,14 @@ import { SEARCH_INSTEAD_EFFECT_RULES } from './search-instead';
 import { SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES } from './search-instead-evidence';
 import { SEARCH_OPPONENT_LIBRARY_EFFECT_RULES } from './search-opponent-library';
 import { SEARCH_PAIR_RULES } from './search-pair';
+import { SEARCH_REPEAT_EFFECT_RULES } from './search-repeat';
 import { SECRET_CHOICES_EFFECT_RULES } from './secret-choices';
 import { SECRET_NUMBERS_EFFECT_RULES } from './secret-numbers';
 import { SECRET_PLAYER_EFFECT_RULES } from './secret-player';
 import { SECRET_VOTES_EFFECT_RULES } from './secret-votes';
 import { SEEK_OUT_EFFECT_RULES } from './seek-out';
 import { SEIZE_CONTROL_EFFECT_RULES } from './seize-control';
+import { SELF_BASE_PT_EFFECT_RULES } from './self-base-pt';
 import { SELF_GAINS_KEYWORDS_EFFECT_RULES } from './self-gains-keywords-if-control';
 import { SHARE_KEYWORDS_EFFECT_RULES } from './share-keywords';
 import { SHELL_GAME_EFFECT_RULES } from './shell-game';
@@ -3122,6 +3124,8 @@ export const EFFECT_RULES = [
   ...FEATHER_G1_EFFECT_RULES,
   // D-303: "Reveal the top five cards of your library. An opponent separates those cards into two piles. ..." (three sentences kept together).
   ...PILES_EFFECT_RULES,
+  ...SEARCH_REPEAT_EFFECT_RULES,
+  ...SELF_BASE_PT_EFFECT_RULES,
   ...RANDOM_PILES_EFFECT_RULES,
   // D-396 (CR 701.20a): "Reveal the top five cards of your library. You may put a creature or enchantment card from among them into your hand. Put the rest into your graveyard."
   ...REVEAL_TAKE_EFFECT_RULES,

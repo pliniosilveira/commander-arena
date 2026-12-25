@@ -2440,7 +2440,8 @@ export interface IrChoiceArg extends IrNode {
     // CR 614.12a, 101.4 (Pramikon, Sky Rampart): "As ~ enters, choose left or right."
     | 'direction'
     // CR 614.12a, 607.2d (Bitter Feud): "As ~ enters, choose two players."
-    | 'twoPlayers';
+    | 'twoPlayers'
+    | 'twoColors';
   /** `option` (stage P34, D-152, CR 614.12, 607.2d): "As ~ enters, choose Khans or Dragons", the names the card gives, as it writes them. */
   readonly options?: readonly string[];
   /** `color` (issue 184, Thriving Isle): "choose a color other than blue", the color that cannot be chosen, as its letter. */
@@ -2701,6 +2702,8 @@ export interface IrTrigger extends IrNode {
   readonly event: string;
   /** What enters, dies, attacks ("~", "another creature you control"). */
   readonly subject?: IrNoun;
+  /** 'cast' (Mizzix of the Izmagnus, CR 202.3, 122.1): "with mana value greater than the number of experience counters you have". */
+  readonly manaValueAboveExperience?: true;
   /** 'dies' (One with the Kami, CR 603.2c): "enchanted creature or another modified creature you control dies": a second subject, any one of which dying triggers the ability once. */
   readonly alsoSubject?: IrNoun;
   /** Who does it ("you sacrifice", "a player sacrifices"). */
@@ -3214,6 +3217,8 @@ export type IrStaticEffect =
       readonly inCommandZone?: true;
       /** "~ costs {X} less to cast this way" (Visions of Glory, CR 702.34a): the reduction is for the flashback cost only. */
       readonly thisWay?: 'flashback';
+      /** "costs {1} less to cast for each of the chosen colors it is" (Seal of the Guildpact, CR 105.2, 601.2f, 607.2d): `amount` once for each color the permanent's controller chose that the spell has. The engine's `perChosenColor`. */
+      readonly perChosenColor?: true;
     }
   /** D-149 (CR 601.2f): "Spells your opponents cast that target ~ cost {2} more to cast.": the engine's `costIncrease`, generic mana only. */
   // Terror of the Peaks: "cost an additional 3 life to cast" (`life`: the amount is life, not generic mana).

@@ -154,6 +154,8 @@ export interface FilterContext {
   readonly attackersOfYou?: readonly ObjectId[];
   /** The creatures attacking the controller as a player or a planeswalker the controller controls, for `attackingYou: 'orPlaneswalkers'` (CR 508.1b, 506.3). */
   readonly attackersOfYouOrPlaneswalkers?: readonly ObjectId[];
+  /** The number `manaValueAbove` stands for (CR 202.3), worked out by the caller that has the state. */
+  readonly manaValueFloor?: number;
   /** The number `manaValueAtMost` stands for (D-230), worked out by the caller that has the state. */
   readonly manaValueLimit?: number;
   /** The permanent whose event caused the trigger, for `attachedTo` `triggerSubject` (CR 113.7a, 603.10a): read from the resolution by the caller; absent matches nothing. */
@@ -766,6 +768,16 @@ export function matchesFilterWith(
     if (d.manaValue > ctx.manaValueLimit) return false;
     // CR 202.3: "with mana value equal to that spell's mana value": the limit is the exact value (`manaValueExact`).
     if (filter.manaValueExact === true && d.manaValue !== ctx.manaValueLimit) return false;
+  }
+  // CR 202.3, 122.1: "with mana value greater than ...": the floor is worked out by the caller (`select.ts`); without it the filter fails closed.
+  if (
+    filter.manaValueAbove !== undefined &&
+    (ctx.manaValueFloor === undefined ||
+      d.manaValue === null ||
+      d.manaValue === undefined ||
+      d.manaValue <= ctx.manaValueFloor)
+  ) {
+    return false;
   }
   // CR 107.3a, 202.3 (D-139): "with mana value X", the X of the ability that is resolving.
   if (filter.manaValueX === true) {

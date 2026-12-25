@@ -1807,6 +1807,11 @@ export interface ObjectFilter {
   readonly toughness?: NumberComparison;
   readonly manaValue?: NumberComparison;
   /**
+   * "With mana value greater than the number of experience counters you have" (CR 202.3, 122.1; Mizzix of the Izmagnus): the object's mana value, as it is now (the X of a spell on the
+   * stack counted, CR 202.3e), is more than the amount, read for "you" as the filter is read. The amount is a whole number or `experienceCounters`.
+   */
+  readonly manaValueAbove?: Amount;
+  /**
    * "Return each creature with power of the chosen quality" (Zimone's Hypothesis, after "choose odd or even"): the object's power now is an odd number or an even number (zero is even).
    * An object with no power matches neither.
    */
@@ -14262,6 +14267,8 @@ export type Replacement =
         | 'opponentControl'
         | 'direction'
         | 'twoPlayers'
+        /** "As this artifact enters, choose two colors" (CR 105.1, 614.12a): two different colors, kept as `GameObject.chosen.colors` and read by `costReduction.perChosenColor`. */
+        | 'twoColors'
         | 'eachPlayerOption';
       /**
        * `eachPlayerOption` ("As this creature enters, each player chooses war or peace", Archangel of Strife, CR 614.12a, 101.4, 607.2d): every player still in the game, the active player
@@ -15754,6 +15761,11 @@ export type StaticEffect =
        * of its owner's commanders in the command zone, with that player as "you". Only with a filter of spells, not `this`.
        */
       readonly inCommandZone?: true;
+      /**
+       * "Each spell you cast costs {1} less to cast for each of the chosen colors it is." (CR 105.2, 601.2f, 118.7a, 607.2d): `amount` once for each color of `GameObject.chosen.colors` that
+       * the spell has as its cost is determined. Only with a filter of spells and a face that asks `asEntersChoose` of `twoColors`.
+       */
+      readonly perChosenColor?: true;
     }
   /**
    * "Spells your opponents cast that target this creature cost {2} more to cast." (CR 601.2f, 601.2c, 604.2, 113.6, D-149): a static ability of a permanent (its own, or one a

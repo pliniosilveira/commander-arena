@@ -1637,6 +1637,17 @@ const ESCAPE_COST_IS_MANA_COST_PLUS =
  */
 const REVEAL_THE_TOP = /^reveal the top [^.]* cards of your library\.$/i;
 const SEPARATES_INTO_PILES = /^an opponent separates those cards into two piles\.$/i;
+/** Steam Augury (CR 700.3): the reveal and the split by the controller are one sentence, the opponent's choice the next and the two piles the third. */
+const REVEAL_AND_SEPARATE_OWN =
+  /^reveal the top [^.]* cards of your library and separate them into two piles\.$/i;
+const SEARCH_WITH_MANA_VALUE =
+  /^search your library for an? \w+ card with mana value \d+, reveal it, and put it into your hand\.$/i;
+/** Firemind's Foresight (CR 701.23): the repeats and the one shuffle are sentences of the same instruction. */
+const REPEAT_FOR_MANA_VALUES =
+  /^then repeat this process for \w+ cards with mana values \d+ and \d+\.$/i;
+const THEN_SHUFFLE_ONLY = /^then shuffle\.$/i;
+const PUT_THAT_PILE_HAND_OTHER_GRAVEYARD =
+  /^put that pile into your hand and the other into your graveyard\.$/i;
 /**
  * "Exile up to five target creature cards from graveyards. An opponent separates those cards into two piles. Put all cards from the pile of your choice onto the battlefield under your
  * control and the rest into their owners' graveyards." (Boneyard Parley, CR 700.3): the last two sentences are one instruction on the cards the first exiled
@@ -3113,9 +3124,13 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     } else if (
       a !== undefined &&
       c !== undefined &&
-      said(a, REVEAL_THE_TOP) &&
-      said(b, SEPARATES_INTO_PILES) &&
-      said(c, PUT_ONE_PILE)
+      ((said(a, REVEAL_THE_TOP) && said(b, SEPARATES_INTO_PILES) && said(c, PUT_ONE_PILE)) ||
+        (said(a, REVEAL_AND_SEPARATE_OWN) &&
+          said(b, OPPONENT_CHOOSES_ONE_PILE) &&
+          said(c, PUT_THAT_PILE_HAND_OTHER_GRAVEYARD)) ||
+        (said(a, SEARCH_WITH_MANA_VALUE) &&
+          said(b, REPEAT_FOR_MANA_VALUES) &&
+          said(c, THEN_SHUFFLE_ONLY)))
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;

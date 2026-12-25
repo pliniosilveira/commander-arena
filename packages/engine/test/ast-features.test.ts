@@ -393,6 +393,7 @@ describe('the dimensions', () => {
       'grantAbility',
       'restriction',
       'costReduction',
+      'costReductionPerChosenColor',
       'costIncrease',
       // D-641 (CR 601.2f): strive, "costs {2}{R} more to cast for each target beyond the first".
       'costPerExtraTarget',

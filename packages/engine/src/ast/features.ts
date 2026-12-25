@@ -2383,6 +2383,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaValueExact',
     // Issue 100: "a spell with lesser mana value that shares a card type with it" (`manaValueBelow`, `sharesCardTypeWith`).
     'manaValueBelow',
+    // "With mana value greater than the number of experience counters you have" (CR 202.3, 122.1): `ObjectFilter.manaValueAbove`.
+    'manaValueAbove',
     'sharesCardTypeWith',
     // CR 105.1, 109.4 (Ringsight): "a card that shares a color with a legendary creature you control" (`ObjectFilter.sharesColorWith`).
     'sharesColorWith',
@@ -3018,6 +3020,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'grantAbility',
     'restriction',
     'costReduction',
+    // CR 105.2, 601.2f (Seal of the Guildpact): a reduction for each of the permanent's chosen colors the spell is.
+    'costReductionPerChosenColor',
     // D-149: "Spells your opponents cast that target this creature cost {2} more to cast" (CR 601.2f).
     'costIncrease',
     // D-641: "Strive — ~ costs {2}{R} more to cast for each target beyond the first" (CR 601.2f).
@@ -4740,6 +4744,8 @@ export const SELECTOR_KINDS = [
   'manaValueExact',
   /** "A spell with lesser mana value" (CR 202.3, issue 100): the engine's `ObjectFilter.manaValueBelow`. */
   'manaValueBelow',
+  /** "With mana value greater than ..." (CR 202.3): the engine's `ObjectFilter.manaValueAbove`. */
+  'manaValueAbove',
   /** "That shares a card type with it" (CR 205.2a, issue 100): the engine's `ObjectFilter.sharesCardTypeWith`. */
   'sharesCardTypeWith',
   /** "A card that shares a color with a legendary creature you control" (CR 105.1, 109.4, Ringsight): the engine's `ObjectFilter.sharesColorWith`. */
@@ -5431,6 +5437,8 @@ export const STATIC_KINDS = [
   'untapInOthersUntapStep',
   /** "~ costs {1} less to cast for each ...", "Artifact spells you cast cost {1} less" (D-095): the engine's `costReduction`. */
   'costReduction',
+  /** "... costs {1} less to cast for each of the chosen colors it is" (CR 105.2, 601.2f): the engine's `costReduction.perChosenColor`. */
+  'costReductionPerChosenColor',
   /** "Spells your opponents cast that target this creature cost {2} more to cast." (CR 601.2f, D-149): the engine's `costIncrease`. */
   'costIncrease',
   /** "Strive — ~ costs {2}{R} more to cast for each target beyond the first" (CR 601.2f, D-641): the engine's `costPerExtraTarget`. */

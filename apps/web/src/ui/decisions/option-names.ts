@@ -179,6 +179,8 @@ export function namedOptionPrompt(
   if (isPlayerChoice(d)) return `As ${d.sourceName} enters, choose a player.`;
   // CR 614.12a (Sower of Discord): one answer for each pair of different players.
   if (d.purpose === 'twoPlayers') return `As ${d.sourceName} enters, choose two players.`;
+  // CR 105.2, 614.12a (Seal of the Guildpact): one answer for each pair of different colors.
+  if (d.purpose === 'twoColors') return `As ${d.sourceName} enters, choose two colors.`;
   // CR 101.4 (Archangel of Strife): every player answers, one after another.
   if (d.purpose === 'eachPlayerOption')
     return `As ${d.sourceName} enters, each player chooses. Your choice: ${optionList(d.options)}.`;
@@ -480,6 +482,13 @@ export function namedOptionRows(
     return d.options.map((option) => ({
       option,
       label: optionText('twoPlayers', option).replace(/^p/, 'P'),
+      detail: null,
+    }));
+  }
+  if (d.purpose === 'twoColors') {
+    return d.options.map((option) => ({
+      option,
+      label: optionText('twoColors', option),
       detail: null,
     }));
   }

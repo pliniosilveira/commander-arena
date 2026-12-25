@@ -535,6 +535,8 @@ export interface ChosenValues {
   /** Every creature type a resolving "each player chooses a creature type" chose (CR 101.4); `creatureType` is the last of them. */
   readonly creatureTypes?: readonly Subtype[];
   readonly color?: Color;
+  /** The two colors "As this enters, choose two colors" chose (CR 105.1, 614.12a), in the order W, U, B, R, G. */
+  readonly colors?: readonly [Color, Color];
   /** A card type of CR 205.2a that the engine models (`CARD_TYPES`): "choose a card type" (D-376, Serra's Emissary). */
   readonly cardType?: CardType;
   /** A planeswalker type of CR 205.3j, spelled as `PLANESWALKER_TYPES` lists it: "choose a planeswalker type" (Deification). */

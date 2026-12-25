@@ -230,6 +230,7 @@ export function validatePlacement(p: Placement, def: CardDefinition, seatCount =
         cardName,
         direction,
         players,
+        colors,
         playerOptions,
       } = o.chosen;
       if (kind === null) {
@@ -271,7 +272,9 @@ export function validatePlacement(p: Placement, def: CardDefinition, seatCount =
                           ? players === undefined
                             ? undefined
                             : `seat:${players[0]}+seat:${players[1]}`
-                          : color;
+                          : kind === 'twoColors'
+                            ? colors?.join('+')
+                            : color;
       const others = [
         creatureType,
         color,
@@ -283,6 +286,7 @@ export function validatePlacement(p: Placement, def: CardDefinition, seatCount =
         cardName,
         direction,
         players,
+        colors,
       ].filter((x) => x !== undefined).length;
       if (kind !== 'eachPlayerOption' && (given === undefined || others !== 1)) {
         throw new ScenarioError(

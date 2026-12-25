@@ -37,6 +37,7 @@ import { ATTACKS_YOU_OR_WALKERS_TRIGGER_RULES } from './attacks-you-or-walkers';
 import { AVENGERS_TRIGGERS_TRIGGER_RULES } from './avengers-triggers';
 import { BLOCKED_BY_TRIGGER_RULES, BLOCKS_OR_BLOCKED_BY_TRIGGER_RULES } from './blocked-by';
 import { BRAINSTEALER_G9_TRIGGER_RULES } from './brainstealer-g9';
+import { CAST_ABOVE_EXPERIENCE_TRIGGER_RULES } from './cast-above-experience';
 import { CAST_AND_DRAW_TRIGGER_RULES } from './cast-and-draw';
 import { CAST_DURING_TURN_TRIGGER_RULES } from './cast-during-turn';
 import { CAST_WHILE_TRIGGER_RULES } from './cast-while';
@@ -2543,6 +2544,7 @@ export const TRIGGER_RULES = [
   // Boneyard Scourge: "a Dragon you control dies while this card is in your graveyard", of which `trigger.dies` is a prefix.
   ...WHILE_IN_GRAVEYARD_TRIGGER_RULES,
   // Azula deck (issue 597): "you cast a spell while ~ is attacking", of which "you cast a spell" is a prefix.
+  ...CAST_ABOVE_EXPERIENCE_TRIGGER_RULES,
   ...CAST_WHILE_TRIGGER_RULES,
   TRIGGER_CAST,
   TRIGGER_LANDFALL,

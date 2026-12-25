@@ -27,6 +27,7 @@ import { choosePile } from './casual-piles';
 import { chooseProtectionCardType, chooseProtectionColor } from './casual-protection';
 import { chooseResolvingCardType } from './casual-resolving-type';
 import { chooseReturnUnlessDraw } from './casual-return-unless-draw';
+import { chooseTwoColors } from './casual-two-colors';
 import { chooseTwoPlayers, drainsOtherChosenPlayer } from './casual-two-players';
 import { isLand, ownCommandZone, ownHand } from './casual-view';
 import { chooseColorWord, chooseVote } from './casual-vote';
@@ -221,6 +222,8 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
     }
     return { kind: 'chooseOption', option: best ?? d.options[0] ?? '' };
   }
+  // CR 105.2, 614.12a (Seal of the Guildpact): the two colors its own cards have most of (casual-two-colors.ts).
+  if (d.purpose === 'twoColors') return chooseTwoColors(view, d);
   // CR 106.1b (Spectral Searchlight): the color of the one mana the agent gets; any of the five does.
   if (d.purpose === 'manaColor') return chooseFirstReplacement(d);
   // CR 701.49b, 309.5a: the room to move a venture marker into (casual-dungeon.ts).

@@ -1388,9 +1388,14 @@ function lowerCostReduction(
   ctx: LowerContext,
   inCommandZone?: true,
   thisWay?: 'flashback',
+  perChosenColor?: true,
 ): LowerResult<readonly Ability[]> {
   const { subject } = ability.statement;
-  const missing = missingFeatures(['ability:static', 'static:costReduction']);
+  const missing = missingFeatures([
+    'ability:static',
+    'static:costReduction',
+    ...(perChosenColor === true ? (['static:costReductionPerChosenColor'] as const) : []),
+  ]);
   // Visions of Glory (CR 702.34a): "this way" is the spell's own reduction, for its flashback cost.
   if (thisWay !== undefined && subject.det !== 'self') return failure(subject);
   if (missing.length > 0) return failure(ability, missing);
@@ -1422,6 +1427,7 @@ function lowerCostReduction(
           // Eminence (issue 81, CR 113.6): the reduction works in the command zone too.
           ...(inCommandZone === true ? { inCommandZone: true as const } : {}),
           ...(thisWay === undefined ? {} : { forAlternative: thisWay }),
+          ...(perChosenColor === true ? { perChosenColor } : {}),
         },
       },
     ],
@@ -2909,7 +2915,14 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     if (first.colors !== undefined) {
       return lowerColorCostReduction(ability, first.colors, first.payLife);
     }
-    return lowerCostReduction(ability, first.amount, ctx, first.inCommandZone, first.thisWay);
+    return lowerCostReduction(
+      ability,
+      first.amount,
+      ctx,
+      first.inCommandZone,
+      first.thisWay,
+      first.perChosenColor,
+    );
   }
   // "Equip abilities you activate that target enchanted creature cost {3} less to activate." (Danitha group 3, D-428, CR 601.2f, 602.2b, 702.6a).
   if (first.kind === 'abilityCostReduction')

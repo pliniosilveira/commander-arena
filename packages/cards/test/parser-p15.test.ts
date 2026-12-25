@@ -795,7 +795,7 @@ describe('the choice made as a permanent enters and what reads it (D-100; CR 614
 
   test.each([
     ['As ~ enters, choose a color other than gold.', ', choose a color other than gold.'],
-    ['As ~ enters, choose two colors.', ', choose two colors.'],
+    ['As ~ enters, choose three colors.', ', choose three colors.'],
     ['As ~ enters, choose a basic land type.', ', choose a basic land type.'],
     ['As ~ enters, choose a card name.', ', choose a card name.'],
     // Group 4 of the Vraska deck reads "you may" as the lead of the reveal replacement.

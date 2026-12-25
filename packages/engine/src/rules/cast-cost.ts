@@ -354,7 +354,14 @@ function reductionFor(
       ...(assumed === undefined ? {} : { spellTargetsAssumed: assumed }),
     };
     if (!matchesFilter(state, spell, { ...source.spells, zone: 'stack' }, ctx)) continue;
-    total += amountOf(state, source.amount, ctx, []);
+    // CR 105.2, 607.2d: "for each of the chosen colors it is": the colors the spell has among those the permanent chose.
+    const times =
+      source.perChosenColor === true
+        ? (source.object.chosen?.colors ?? []).filter((c) =>
+            matchesFilter(state, spell, { zone: 'stack', colors: [c] }, ctx),
+          ).length
+        : 1;
+    total += times * amountOf(state, source.amount, ctx, []);
   }
   // Issue 121: "The next instant or sorcery spell you cast this turn costs {X} less to cast" (`nextSpellModifier`).
   total += nextSpellReduction(state, seat, spell);

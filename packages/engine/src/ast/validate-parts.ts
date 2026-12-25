@@ -1349,6 +1349,19 @@ export function checkFilter(
       checkFilter(inner, `${path}.sharesColorWith`, out);
     }
   }
+  const above = f.manaValueAbove as { kind?: string; factor?: unknown } | number | undefined;
+  if (
+    above !== undefined &&
+    !(typeof above === 'number'
+      ? Number.isSafeInteger(above) && above >= 0
+      : above.kind === 'experienceCounters' && above.factor === undefined)
+  ) {
+    issue(
+      out,
+      `${path}.manaValueAbove`,
+      'manaValueAbove is a whole number or the experience counters of the controller',
+    );
+  }
   if (f.manaValueExact === true && f.manaValueAtMost === undefined) {
     issue(out, `${path}.manaValueExact`, 'manaValueExact needs the manaValueAtMost it makes exact');
   }
@@ -3989,6 +4002,8 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'partySize':
     case 'opponentsPoisonCounters':
     case 'radCounters':
+    // CR 122.1: the experience counters of the controller, read as the amount is.
+    case 'experienceCounters':
     case 'countersOnPlayers':
     case 'cardTypesAmong':
     case 'differentManaValuesAmong':
