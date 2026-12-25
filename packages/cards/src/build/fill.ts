@@ -94,6 +94,43 @@ export function landFitsIdentity(card: StoredCard, identity: readonly ColorLette
   );
 }
 
+const COLOR_WORDS: Readonly<Record<string, ColorLetter>> = {
+  white: 'W',
+  blue: 'U',
+  black: 'B',
+  red: 'R',
+  green: 'G',
+};
+
+/** The words right before "spell(s)" that say which spells: "red or green instant or sorcery", "blue". */
+const SPELL_KIND =
+  /\b((?:(?:white|blue|black|red|green|colorless|multicolored|artifact|creature|enchantment|planeswalker|instant|sorcery|and\/or|and|or),?\s+)+)spells?\b/g;
+
+/**
+ * Whether a card that helps the spells its controller casts helps any this deck has. Ruby Medallion ("Red spells you cast
+ * cost {1} less") has no color identity (a color word is not a mana symbol, CR 903.4), so it is legal in a green-blue deck,
+ * where it does nothing: when every such line asks for a color, one must be the deck's. Only the cards the game chooses are
+ * held to this; the player's and Claude's picks are not.
+ */
+export function spellFitsIdentity(card: StoredCard, identity: readonly ColorLetter[]): boolean {
+  let colored = false;
+  const text = card.faces.map((face) => face.oracleText).join('\n');
+  for (const sentence of text.toLowerCase().split(/[.\n]/)) {
+    if (!/\byou cast\b/.test(sentence)) continue;
+    for (const [, kind = ''] of sentence.matchAll(SPELL_KIND)) {
+      const words = kind.split(/[\s,]+/);
+      // "Artifact and red spells": the artifacts count in any deck.
+      if (words.some((w) => w === 'artifact' || w === 'colorless' || w === 'multicolored')) {
+        return true;
+      }
+      const colors = words.flatMap((w) => COLOR_WORDS[w] ?? []);
+      if (colors.some((color) => identity.includes(color))) return true;
+      if (colors.length > 0) colored = true;
+    }
+  }
+  return !colored;
+}
+
 /** A spell job counts as full past its target plus this share of it, so the rest of the spells is not all ramp. */
 const ROLE_OVERFLOW = 0.3;
 
@@ -211,7 +248,10 @@ export function fillDeck(input: FillInput): FillResult {
   named(input.mustInclude ?? [], true);
   named(input.picks ?? [], false);
 
-  const eligibleSpells = () => ranked.filter((c) => !isLand(c.stored) && reasonFor(c) === null);
+  const eligibleSpells = () =>
+    ranked.filter(
+      (c) => !isLand(c.stored) && spellFitsIdentity(c.stored, identity) && reasonFor(c) === null,
+    );
 
   // 2. The jobs every deck needs.
   for (const role of ROLE_ORDER) {

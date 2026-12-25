@@ -5,6 +5,7 @@ import {
   colorWeights,
   fillDeck,
   landFitsIdentity,
+  spellFitsIdentity,
   splitByWeight,
 } from '../src/build/index';
 import { isBasicLand, validateDeck } from '../src/validate/index';
@@ -152,6 +153,37 @@ describe('fillDeck', () => {
     const names = result.main.map((e) => e.card.name);
     expect(names).toContain('Synthetic Right Fetch');
     expect(names).not.toContain('Synthetic Wrong Fetch');
+  });
+
+  test('leaves out a card that only helps spells of other colors, unless it is picked', () => {
+    const helper = (name: string, text: string) =>
+      ranked(`Synthetic ${name}`, 0, { typeLine: 'Artifact', text });
+    const red = helper('Red Medal', 'Red spells you cast cost {1} less to cast.');
+    const black = helper('Black Medal', 'Black spells you cast cost {1} less to cast.');
+    const result = (picks: string[]) =>
+      fillDeck({
+        commanders: [commander],
+        pool: [candidate(red), candidate(black), ...fullPool()],
+        picks,
+      }).main.map((e) => e.card.name);
+    expect(result([])).toContain('Synthetic Black Medal');
+    expect(result([])).not.toContain('Synthetic Red Medal');
+    expect(result(['Synthetic Red Medal'])).toContain('Synthetic Red Medal');
+  });
+
+  test.each([
+    ['Red spells you cast cost {1} less to cast.', false],
+    ['Whenever you cast a white spell, you gain 1 life.', false],
+    ['Blue spells and red spells you cast cost {1} less to cast.', false],
+    ['Green spells and red spells you cast cost {1} less to cast.', true],
+    ['Each red or green instant or sorcery spell you cast has conspire.', true],
+    ['Artifact spells you cast cost {1} less to cast.', true],
+    ['Artifact and red spells you cast cost {1} less to cast.', true],
+    ['Whenever you cast a spell, create a 1/1 white Bird creature token.', true],
+    ['Red spells your opponents cast cost {2} more to cast.', true],
+    ['Destroy target white creature.', true],
+  ])('in a black-green deck, "%s" fits: %s', (text, fits) => {
+    expect(spellFitsIdentity(card('Synthetic Helper', { text }), ['B', 'G'])).toBe(fits);
   });
 
   test('splits the basic lands by the colored mana symbols of the spells', () => {
