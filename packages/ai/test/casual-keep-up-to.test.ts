@@ -3,7 +3,7 @@
 import { applyAction, type CardDefinition } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import { CasualAgent, GreedyAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
+import { CasualAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { CTX } from './helpers';
 
 const KEEP_TWO: CardDefinition = {
@@ -69,7 +69,6 @@ describe('"Choose up to two creatures you control, then sacrifice the rest"', ()
   test('every agent answers a choice the engine accepts, of at most two creatures', async () => {
     const agents = [
       new CasualAgent({ seed: 1 }),
-      new GreedyAgent({ seed: 1 }),
       new HeuristicAgent({ seed: 1 }),
       new RandomLegalAgent({ seed: 1 }),
     ];

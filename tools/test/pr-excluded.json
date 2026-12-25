@@ -33,7 +33,6 @@
   "gisa-g3-games.test.ts",
   "gisa-g4-games.test.ts",
   "gisa-g5-games.test.ts",
-  "greedy-games.test.ts",
   "hashaton-g1-games.test.ts",
   "hashaton-g10-games.test.ts",
   "hashaton-g2-games.test.ts",

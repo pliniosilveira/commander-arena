@@ -5,7 +5,7 @@ import type { Action } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { splicesOnlyMana } from '../src/casual-splice';
-import { CasualAgent, GreedyAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
+import { CasualAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { CTX } from './helpers';
 
 const HOST = 'SYNTHETIC Arcane Draw';
@@ -32,7 +32,6 @@ function game(hand: readonly string[], islands: number, mountains: number): Scen
 const AGENTS = [
   ['RandomLegalAgent', (seed: number) => new RandomLegalAgent({ seed })],
   ['CasualAgent', (seed: number) => new CasualAgent({ seed })],
-  ['GreedyAgent', (seed: number) => new GreedyAgent({ seed })],
   ['HeuristicAgent', (seed: number) => new HeuristicAgent({ seed })],
 ] as const;
 

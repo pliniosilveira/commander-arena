@@ -14,7 +14,6 @@ import { expect, test } from 'vitest';
 import {
   type Agent,
   CasualAgent,
-  GreedyAgent,
   HeuristicAgent,
   RandomLegalAgent,
   replayGame,
@@ -52,7 +51,6 @@ function deck(seed: number): DeckConfig {
 const kinds = [
   (seed: number): Agent => new RandomLegalAgent({ seed }),
   (seed: number): Agent => new CasualAgent({ seed }),
-  (seed: number): Agent => new GreedyAgent({ seed }),
   (seed: number): Agent => new HeuristicAgent({ seed }),
 ] as const;
 

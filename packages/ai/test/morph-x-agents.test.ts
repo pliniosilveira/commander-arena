@@ -4,7 +4,7 @@
 import { applyAction, getView } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import { CasualAgent, GreedyAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
+import { CasualAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { answer, expectLegal } from './casual-helpers';
 import { CTX } from './helpers';
 
@@ -76,11 +76,7 @@ describe('the agents answer the X of a morph cost', () => {
 
   test('every agent answers legally', async () => {
     const g = asking(mine, (b) => b.battlefield('Grizzly Bears'));
-    for (const agent of [
-      new GreedyAgent({ seed: 3 }),
-      new RandomLegalAgent({ seed: 4 }),
-      new HeuristicAgent({ seed: 5 }),
-    ]) {
+    for (const agent of [new RandomLegalAgent({ seed: 4 }), new HeuristicAgent({ seed: 5 })]) {
       expectLegal(g, await answer(g, agent));
     }
   });

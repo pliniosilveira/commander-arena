@@ -5,7 +5,7 @@ import { getView } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { chooseTurnFaceUp } from '../src/casual-face-down';
-import { CasualAgent, GreedyAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
+import { CasualAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { answer, expectLegal } from './casual-helpers';
 
 const GIFT = 'SYNTHETIC Morph Gift';
@@ -42,7 +42,6 @@ describe('the agents and "Morph—Sacrifice another creature."', () => {
   test('every agent answers the choice of the creature to sacrifice, and of what to attach to, legally', async () => {
     for (const agent of [
       new CasualAgent({ seed: 1 }),
-      new GreedyAgent({ seed: 3 }),
       new RandomLegalAgent({ seed: 4 }),
       new HeuristicAgent({ seed: 5 }),
     ]) {

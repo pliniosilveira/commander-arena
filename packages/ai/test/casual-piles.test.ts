@@ -6,7 +6,7 @@ import type { Action, GameView, ObjectId } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { pileCardWorth } from '../src/casual-piles';
-import { CasualAgent, GreedyAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
+import { CasualAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { answer, expectLegal } from './casual-helpers';
 import { ctxFor } from './heuristic-helpers';
 
@@ -194,11 +194,8 @@ describe('exiled cards put onto the battlefield (Boneyard Parley, `separateMoved
     },
   );
 
-  test('every agent, random and greedy included, answers both questions with an action the engine accepts', async () => {
-    for (const make of [
-      () => new RandomLegalAgent({ seed: 5 }),
-      () => new GreedyAgent({ seed: 5 }),
-    ]) {
+  test('every agent, random included, answers both questions with an action the engine accepts', async () => {
+    for (const make of [() => new RandomLegalAgent({ seed: 5 })]) {
       const g = parley();
       const first = await ask(g, make());
       // The legal-action list does not enumerate every subset of cards: the engine accepting the answer is the check.

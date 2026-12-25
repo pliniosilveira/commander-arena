@@ -1,6 +1,6 @@
 // Every agent answers a vote (CR 701.38a, D-194: `chooseOption` with purpose 'vote') with an option the engine lists and accepts, for the player who
 // controls the effect and for the other player, on real engine states built with the scenario DSL and the SYNTHETIC cards of the engine's
-// `synthetic-vote.ts` (Emissary Green with the card's real wording, and a three-option sorcery). The casual and greedy agents follow a fixed rule
+// `synthetic-vote.ts` (Emissary Green with the card's real wording, and a three-option sorcery). The casual agent follows a fixed rule
 // (the controller votes for the first option, another player for the option with the fewest votes so far, the later one on a tie), the heuristic
 // agent plays each option out on a sample and scores the board (so it never votes itself dead and takes a win when one is there), the random agent
 // picks among the options.
@@ -15,13 +15,7 @@ import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { chooseColorWord, chooseVote } from '../src/casual-vote';
 import { evaluate } from '../src/evaluate';
-import {
-  type Agent,
-  CasualAgent,
-  GreedyAgent,
-  HeuristicAgent,
-  RandomLegalAgent,
-} from '../src/index';
+import { type Agent, CasualAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { CTX } from './helpers';
 import { askHeuristic } from './heuristic-helpers';
 
@@ -89,7 +83,6 @@ function expectLegal(g: ScenarioGame, action: Action) {
 
 const agents: readonly [string, () => Agent][] = [
   ['casual', () => new CasualAgent({ seed: 3 })],
-  ['greedy', () => new GreedyAgent({ seed: 3 })],
   ['heuristic', () => new HeuristicAgent({ seed: 3 })],
   ['random', () => new RandomLegalAgent({ seed: 3 })],
 ];
@@ -123,16 +116,16 @@ describe('every agent answers the vote of the controller and of the other player
   });
 });
 
-describe('the casual and greedy agents', () => {
+describe('the casual agent', () => {
   test('the controller votes for the first option the card lists', async () => {
-    for (const make of [() => new CasualAgent({ seed: 3 }), () => new GreedyAgent({ seed: 3 })]) {
+    for (const make of [() => new CasualAgent({ seed: 3 })]) {
       const g = emissaryVote();
       expect(await decide(g, make())).toEqual({ kind: 'chooseOption', option: 'profit' });
     }
   });
 
   test('the other player votes for the option the controller did not choose', async () => {
-    for (const make of [() => new CasualAgent({ seed: 3 }), () => new GreedyAgent({ seed: 3 })]) {
+    for (const make of [() => new CasualAgent({ seed: 3 })]) {
       const g = emissaryVote();
       g.act(0).chooseOption('profit');
       expect(await decide(g, make())).toEqual({ kind: 'chooseOption', option: 'security' });

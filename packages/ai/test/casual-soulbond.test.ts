@@ -1,6 +1,6 @@
 // Every agent answers the question of soulbond (CR 702.95a, D-286: `choosePermanent` with purpose 'soulbond', min 0, asked when a creature with soulbond enters and the agent
 // controls another unpaired creature, or when another creature enters) with an answer the engine lists and accepts, on real engine states built with the scenario DSL and the
-// SYNTHETIC cards of the engine's `synthetic-soulbond.ts`. The casual, greedy and heuristic agents always pair, with the creature with the most power, then the most toughness, the
+// SYNTHETIC cards of the engine's `synthetic-soulbond.ts`. The casual and heuristic agents always pair, with the creature with the most power, then the most toughness, the
 // first listed on a tie; the random agent picks none or one of the creatures. A `soulbond` decision must never reach the fallback of the other optional choices
 // (`chooseAnyNumberToSacrifice`), which would pair only tokens.
 import {
@@ -11,13 +11,7 @@ import {
 } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import {
-  type Agent,
-  CasualAgent,
-  GreedyAgent,
-  HeuristicAgent,
-  RandomLegalAgent,
-} from '../src/index';
+import { type Agent, CasualAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { CTX } from './helpers';
 
 const SQUIRE = 'SYNTHETIC Soulbound Squire';
@@ -69,7 +63,6 @@ const chosen = (g: ScenarioGame, action: Action): string | undefined =>
 
 const agents: readonly [string, () => Agent][] = [
   ['casual', () => new CasualAgent({ seed: 3 })],
-  ['greedy', () => new GreedyAgent({ seed: 3 })],
   ['heuristic', () => new HeuristicAgent({ seed: 3 })],
   ['random', () => new RandomLegalAgent({ seed: 3 })],
 ];
@@ -97,7 +90,7 @@ describe('every agent answers the soulbond question with an answer the engine ac
   });
 });
 
-describe('the casual, greedy and heuristic agents always pair, with the strongest creature', () => {
+describe('the casual and heuristic agents always pair, with the strongest creature', () => {
   const always = agents.filter(([name]) => name !== 'random');
 
   test.each(always)('%s: the creature with the most power', async (_name, make) => {

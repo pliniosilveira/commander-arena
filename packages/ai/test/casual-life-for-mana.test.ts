@@ -4,7 +4,7 @@
 import type { Action } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import { CasualAgent, GreedyAgent, HeuristicAgent } from '../src/index';
+import { CasualAgent, HeuristicAgent } from '../src/index';
 import { CTX } from './helpers';
 
 const CASTER = 'SYNTHETIC Life Caster';
@@ -25,10 +25,7 @@ function armed(life: number, mana = ''): ScenarioGame {
   return g;
 }
 
-async function answer(
-  g: ScenarioGame,
-  agent: CasualAgent | GreedyAgent | HeuristicAgent,
-): Promise<Action> {
+async function answer(g: ScenarioGame, agent: CasualAgent | HeuristicAgent): Promise<Action> {
   const decision = g.state.pending;
   if (decision === null) throw new Error('nothing is pending');
   const view = g.view(decision.seat);
@@ -40,7 +37,6 @@ async function answer(
 
 const agents = {
   casual: () => new CasualAgent({ seed: 1 }),
-  greedy: () => new GreedyAgent({ seed: 1 }),
   heuristic: () => new HeuristicAgent({ seed: 1 }),
 };
 

@@ -5,7 +5,7 @@
 // action log replays to the same final state; and the rules of the slice are restated from the events and the state, apart from the engine: a loyalty ability is
 // activated at most once for each permanent each turn (CR 606.3), in a main phase of its controller's turn with an empty stack (CR 606.3), and the loyalty
 // counters change as its cost says (CR 606.4); no planeswalker stays on the battlefield with 0 loyalty after the state-based actions (CR 704.5i); the casual,
-// greedy and heuristic agents activate loyalty abilities of their own planeswalkers; an emblem stays in the command zone of its owner for the rest of the game
+// heuristic agents activate loyalty abilities of their own planeswalkers; an emblem stays in the command zone of its owner for the rest of the game
 // (CR 114.5). The count is `soakGames()` (D-126); the path checks run from 100 games up.
 import {
   type Action,
@@ -25,7 +25,6 @@ import {
   type Agent,
   CasualAgent,
   type DecideContext,
-  GreedyAgent,
   HeuristicAgent,
   RandomLegalAgent,
   replayGame,
@@ -37,17 +36,15 @@ const GAMES = soakGames();
 const MAX_TURNS = 150;
 const MAX_ACTIONS = 5000;
 
-type Kind = 'random' | 'casual' | 'greedy' | 'heuristic';
-const KINDS: readonly Kind[] = ['random', 'casual', 'greedy', 'heuristic'];
+type Kind = 'random' | 'casual' | 'heuristic';
+const KINDS: readonly Kind[] = ['random', 'casual', 'heuristic'];
 
 function make(kind: Kind, seed: number): Agent & { fallbacks: readonly unknown[] } {
   return kind === 'casual'
     ? new CasualAgent({ seed })
-    : kind === 'greedy'
-      ? new GreedyAgent({ seed })
-      : kind === 'heuristic'
-        ? new HeuristicAgent({ seed })
-        : new RandomLegalAgent({ seed });
+    : kind === 'heuristic'
+      ? new HeuristicAgent({ seed })
+      : new RandomLegalAgent({ seed });
 }
 
 interface Tally {
@@ -66,7 +63,7 @@ interface Tally {
 
 const newTally = (): Tally => ({
   activations: 0,
-  byKind: { random: 0, casual: 0, greedy: 0, heuristic: 0 },
+  byKind: { random: 0, casual: 0, heuristic: 0 },
   plus: 0,
   minus: 0,
   zero: 0,
@@ -232,7 +229,6 @@ test(
     );
     expectPath(total.activations, 'a loyalty ability activated');
     expectPath(total.byKind.casual, 'a casual agent activating one');
-    expectPath(total.byKind.greedy, 'a greedy agent activating one');
     expectPath(total.byKind.heuristic, 'a heuristic agent activating one');
     expectPath(total.plus, 'a [+N] ability');
     expectPath(total.minus, 'a [-N] ability');

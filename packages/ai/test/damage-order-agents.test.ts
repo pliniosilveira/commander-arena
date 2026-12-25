@@ -1,6 +1,6 @@
 // Every agent answers the question of the order of prevention effects on a damage event (CR 616.1, D-191, `chooseOption` with purpose
 // 'replacement') with an option the engine lists and accepts, on real engine states built with the scenario DSL and the SYNTHETIC shields
-// of the engine's `synthetic-damage-order.ts` (and the existing `synthetic-prevention.ts`). The casual and greedy agents take the first option
+// of the engine's `synthetic-damage-order.ts` (and the existing `synthetic-prevention.ts`). The casual agent takes the first option
 // (prevent first), the heuristic agent reads what each choice leads to and breaks ties toward the first, the random agent picks among the
 // options; and games in which the question is asked, for spell damage and for combat damage, play on and end the same on replay.
 import {
@@ -17,7 +17,6 @@ import {
   AGENT_FACTORIES,
   type Agent,
   CasualAgent,
-  GreedyAgent,
   HeuristicAgent,
   RandomLegalAgent,
 } from '../src/index';
@@ -95,7 +94,6 @@ const question = (g: ScenarioGame): ChooseOptionDecision => {
 describe('the question is asked of the player who would take the damage, and is answered by every agent', () => {
   const agents: readonly [string, () => Agent][] = [
     ['casual', () => new CasualAgent({ seed: 3 })],
-    ['greedy', () => new GreedyAgent({ seed: 3 })],
     ['heuristic', () => new HeuristicAgent({ seed: 3 })],
     ['random', () => new RandomLegalAgent({ seed: 3 })],
   ];
@@ -114,8 +112,8 @@ describe('the question is asked of the player who would take the damage, and is 
     expectLegal(g, a);
   });
 
-  test('the casual and greedy agents take the first option, the default order: prevent first', async () => {
-    for (const make of [() => new CasualAgent({ seed: 3 }), () => new GreedyAgent({ seed: 3 })]) {
+  test('the casual agent takes the first option, the default order: prevent first', async () => {
+    for (const make of [() => new CasualAgent({ seed: 3 })]) {
       const g = boltQuestion();
       const first = question(g).options[0];
       expect(await decide(g, make())).toEqual({ kind: 'chooseOption', option: first });
@@ -261,7 +259,7 @@ describe('the heuristic agent chooses by what each choice leads to', () => {
 });
 
 describe('games in which the question is asked play on and replay', () => {
-  test.each(['casual', 'greedy', 'heuristic', 'random'] as const)(
+  test.each(['casual', 'heuristic', 'random'] as const)(
     '%s answers the combat question and the game goes on to the end of combat',
     async (kind) => {
       const g = combatQuestion();
@@ -322,7 +320,6 @@ describe('a redirection among the choices (D-192): every agent answers, the heur
 
   const agents: readonly [string, () => Agent][] = [
     ['casual', () => new CasualAgent({ seed: 3 })],
-    ['greedy', () => new GreedyAgent({ seed: 3 })],
     ['heuristic', () => new HeuristicAgent({ seed: 3 })],
     ['random', () => new RandomLegalAgent({ seed: 3 })],
   ];
@@ -335,8 +332,8 @@ describe('a redirection among the choices (D-192): every agent answers, the heur
     expectLegal(g, a);
   });
 
-  test('the casual and greedy agents take the first option: prevention before the redirection', async () => {
-    for (const make of [() => new CasualAgent({ seed: 3 }), () => new GreedyAgent({ seed: 3 })]) {
+  test('the casual agent takes the first option: prevention before the redirection', async () => {
+    for (const make of [() => new CasualAgent({ seed: 3 })]) {
       const g = redirectQuestion();
       expect(await decide(g, make())).toEqual({
         kind: 'chooseOption',
@@ -450,7 +447,6 @@ describe('the damage a shield prevents when two creatures attack at once (CR 615
 
   test.each([
     ['casual', () => new CasualAgent({ seed: 3 })],
-    ['greedy', () => new GreedyAgent({ seed: 3 })],
     ['heuristic', () => new HeuristicAgent({ seed: 3 })],
     ['random', () => new RandomLegalAgent({ seed: 3 })],
   ] as const)('%s: a legal answer', async (_name, make) => {

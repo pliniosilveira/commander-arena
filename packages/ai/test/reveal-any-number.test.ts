@@ -3,13 +3,7 @@
 import { type Action, syntheticCard } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import {
-  type Agent,
-  CasualAgent,
-  GreedyAgent,
-  HeuristicAgent,
-  RandomLegalAgent,
-} from '../src/index';
+import { type Agent, CasualAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { CTX } from './helpers';
 
 const ASSASSIN = 'SYNTHETIC Reveal Assassin';
@@ -59,7 +53,6 @@ describe('which cards to reveal', () => {
 
   test.each([
     ['random', () => new RandomLegalAgent({ seed: 3 })],
-    ['greedy', () => new GreedyAgent({ seed: 3 })],
     ['heuristic', () => new HeuristicAgent({ seed: 3 })],
   ] as const)(
     'the %s agent answers with a legal action and the game goes on',

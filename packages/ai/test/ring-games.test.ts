@@ -3,8 +3,8 @@
 // determinized sample like the runner does (`runGame`, A31). Every game finishes with a result, no fallback, no rejected action and consistent state after every
 // action (the invariants include "a Ring-bearer is a permanent of a player the Ring tempted, one at most"); the action log replays to the same final state; and
 // the rules of the slice are restated from the events and the state, apart from the engine: each time the Ring tempts a player the count goes up by one, the emblem
-// is given on the first time, the Ring-bearer chosen is a creature of that player's (none when they control none) and is the Ring-bearer afterwards; a casual or
-// greedy agent chooses the creature with the most power; a Ring-bearer is not blocked by a creature with greater power; the abilities of the Ring triggered as often
+// is given on the first time, the Ring-bearer chosen is a creature of that player's (none when they control none) and is the Ring-bearer afterwards; a casual
+// agent chooses the creature with the most power; a Ring-bearer is not blocked by a creature with greater power; the abilities of the Ring triggered as often
 // as the level and the events say (a loot when the bearer attacks from two tempts, a sacrifice for each blocker from three, a loss of life when it connects from
 // four); and no delayed sacrifice of the Ring outlives its combat. The count is `soakGames()` (D-126); the path checks run from 100 games up.
 import {
@@ -25,7 +25,6 @@ import {
   type Agent,
   CasualAgent,
   type DecideContext,
-  GreedyAgent,
   HeuristicAgent,
   RandomLegalAgent,
   replayGame,
@@ -37,17 +36,15 @@ const GAMES = soakGames();
 const MAX_TURNS = 150;
 const MAX_ACTIONS = 5000;
 
-type Kind = 'random' | 'casual' | 'greedy' | 'heuristic';
-const KINDS: readonly Kind[] = ['random', 'casual', 'greedy', 'heuristic'];
+type Kind = 'random' | 'casual' | 'heuristic';
+const KINDS: readonly Kind[] = ['random', 'casual', 'heuristic'];
 
 function make(kind: Kind, seed: number): Agent & { fallbacks: readonly unknown[] } {
   return kind === 'casual'
     ? new CasualAgent({ seed })
-    : kind === 'greedy'
-      ? new GreedyAgent({ seed })
-      : kind === 'heuristic'
-        ? new HeuristicAgent({ seed })
-        : new RandomLegalAgent({ seed });
+    : kind === 'heuristic'
+      ? new HeuristicAgent({ seed })
+      : new RandomLegalAgent({ seed });
 }
 
 interface Tally {
@@ -107,7 +104,7 @@ const bearerOf = (s: GameState, seat: SeatId) =>
 
 function checkRing(t: Tally, kinds: readonly [Kind, Kind], step: Step): void {
   const { before, after, events } = step;
-  // The question of the Ring: one of the creatures of the player; a casual or greedy agent takes the one with the most power.
+  // The question of the Ring: one of the creatures of the player; a casual agent takes the one with the most power.
   const asked = before.pending;
   if (asked?.kind === 'choosePermanent' && asked.purpose === 'ringBearer') {
     t.asked += 1;
@@ -123,7 +120,7 @@ function checkRing(t: Tally, kinds: readonly [Kind, Kind], step: Step): void {
       const view = getView(before, asked.seat).battlefield;
       const power = (id: string) => view.find((o) => o.id === id)?.power ?? 0;
       const picked = step.action.objects[0] as string;
-      if (kind === 'casual' || kind === 'greedy') {
+      if (kind === 'casual') {
         t.askedCasual += 1;
         expect(power(picked)).toBe(Math.max(...asked.legal.map(power)));
         // the first of the list on a tie
@@ -278,7 +275,7 @@ test(
     expectPath(total.tempts, 'the Ring tempting a player');
     expectPath(total.firstTempts, 'the first time the Ring tempts a player');
     expectPath(total.asked, 'the question which creature is the Ring-bearer');
-    expectPath(total.askedCasual, 'a casual or greedy answer to it');
+    expectPath(total.askedCasual, 'a casual answer to it');
     expectPath(total.askedHeuristic, 'a heuristic answer to it');
     expectPath(total.bearerAttacks, 'a Ring-bearer attacking');
     expectPath(total.loots, 'the loot of a Ring-bearer that attacks');

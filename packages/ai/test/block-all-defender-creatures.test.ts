@@ -3,7 +3,7 @@
 import { applyAction, type CardDefinition } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import { CasualAgent, GreedyAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
+import { CasualAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { creature, ctxFor } from './heuristic-helpers';
 
 const base = creature('SYNTHETIC All Must Block', 5, 5);
@@ -52,7 +52,6 @@ describe('agents declare legal blocks against an attacker that needs every block
       const agents = [
         new RandomLegalAgent({ seed: 3 }),
         new CasualAgent({ seed: 3 }),
-        new GreedyAgent({ seed: 3 }),
         new HeuristicAgent({ seed: 3 }),
       ];
       for (const agent of agents) {

@@ -3,20 +3,13 @@
 import { applyAction } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import {
-  type Agent,
-  CasualAgent,
-  GreedyAgent,
-  HeuristicAgent,
-  RandomLegalAgent,
-} from '../src/index';
+import { type Agent, CasualAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { CTX } from './helpers';
 
 const GRIFFIN = 'SYNTHETIC Choosing Griffin';
 
 const agents: readonly (readonly [string, () => Agent])[] = [
   ['casual', () => new CasualAgent({ seed: 1 })],
-  ['greedy', () => new GreedyAgent({ seed: 1 })],
   ['heuristic', () => new HeuristicAgent({ seed: 1 })],
   ['random', () => new RandomLegalAgent({ seed: 1 })],
 ];

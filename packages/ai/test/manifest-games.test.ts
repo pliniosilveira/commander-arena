@@ -31,7 +31,6 @@ import {
   type Agent,
   CasualAgent,
   type DecideContext,
-  GreedyAgent,
   HeuristicAgent,
   RandomLegalAgent,
   replayGame,
@@ -43,17 +42,15 @@ const GAMES = soakGames();
 const MAX_TURNS = 150;
 const MAX_ACTIONS = 5000;
 
-type Kind = 'random' | 'casual' | 'greedy' | 'heuristic';
-const KINDS: readonly Kind[] = ['random', 'casual', 'greedy', 'heuristic'];
+type Kind = 'random' | 'casual' | 'heuristic';
+const KINDS: readonly Kind[] = ['random', 'casual', 'heuristic'];
 
 function make(kind: Kind, seed: number): Agent & { fallbacks: readonly unknown[] } {
   return kind === 'casual'
     ? new CasualAgent({ seed })
-    : kind === 'greedy'
-      ? new GreedyAgent({ seed })
-      : kind === 'heuristic'
-        ? new HeuristicAgent({ seed })
-        : new RandomLegalAgent({ seed });
+    : kind === 'heuristic'
+      ? new HeuristicAgent({ seed })
+      : new RandomLegalAgent({ seed });
 }
 
 interface Tally {
@@ -249,7 +246,7 @@ function checkRules(t: Tally, kinds: readonly [Kind, Kind], step: Step): void {
       expect(is?.counters).toEqual(was?.counters);
       expect(is?.tapped).toBe(was?.tapped);
       const kind = kinds[e.seat];
-      if (kind === 'casual' || kind === 'greedy') t.turnedUpCasual += 1;
+      if (kind === 'casual') t.turnedUpCasual += 1;
       if (kind === 'heuristic') t.turnedUpHeuristic += 1;
     }
     if (e.kind === 'zoneChanged' && e.fromZone === 'battlefield') {
@@ -366,7 +363,7 @@ test(
     expect(total.secretsChecked).toBeGreaterThan(0);
     expect(total.eventsChecked).toBeGreaterThan(0);
     expectPath(total.turnedUp, 'a face-down creature turned face up');
-    expectPath(total.turnedUpCasual, 'a casual or greedy agent turning one up');
+    expectPath(total.turnedUpCasual, 'a casual agent turning one up');
     expectPath(total.turnedUpHeuristic, 'a heuristic agent turning one up');
     expectPath(total.offered, 'the option to turn one up');
     expectPath(total.opponentViews, 'the view of a face-down permanent of the other seat');

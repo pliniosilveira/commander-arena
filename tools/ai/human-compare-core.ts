@@ -1,7 +1,6 @@
 // The work of tools/ai/human-compare.ts: read a "Share my games" file, replay each game, and at each decision of the human seat ask
-// the HeuristicAgent what it would have done from the human's own view (`getView(state, human)`, never the full state). Optionally the
-// human's move and the AI's move are both played out on the same redrawn copies (human-compare-playout.ts), so a human move is judged,
-// not assumed right.
+// the HeuristicAgent what it would have done from the human's own view (`getView(state, human)`, never the full state).
+// A disagreement is listed, not judged: a human move is not assumed right.
 //
 // A game made by another engine or card parser than this tree's is not replayed here: it is reported with the commit to replay it at.
 // Nothing of the file is executed: each game is data checked by its schema, and each action goes through the engine.
@@ -142,8 +141,6 @@ export interface Decision {
   readonly aiText: string;
   readonly agree: boolean;
   readonly error?: string;
-  /** The state before the human's action: kept for a play-out of a disagreement. */
-  readonly before: GameState;
 }
 
 export type GameComparison =
@@ -209,7 +206,6 @@ export async function compareGame(
         aiText: ai === null ? `(no answer: ${error ?? 'unknown'})` : describeAction(view, ai),
         agree: ai !== null && sameAction(ai, step.action),
         ...(error === undefined ? {} : { error }),
-        before: state,
       });
     }
     const applied = applyAction(state, step.seat, step.action);

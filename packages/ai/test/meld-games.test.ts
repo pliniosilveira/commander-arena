@@ -3,7 +3,7 @@
 // no fallback, no rejected action and consistent state after every action; the action log replays to the same final state; and the rules of the slice are restated from the events and the
 // state, apart from the engine: two cards that meld become one object that both represent (the second card has no object of its own), a melded permanent that leaves the battlefield
 // is one `died` or one departure and two cards arrive, and the question of the order of the two cards (CR 712.21a, 712.21b) goes to their owner and is answered with one of
-// its options, the first for a casual or greedy agent. The count is `soakGames()` (D-126); the path checks run from 100 games up.
+// its options, the first for a casual agent. The count is `soakGames()` (D-126); the path checks run from 100 games up.
 import {
   type Action,
   applyAction,
@@ -17,7 +17,6 @@ import { expect, test } from 'vitest';
 import {
   type Agent,
   CasualAgent,
-  GreedyAgent,
   HeuristicAgent,
   RandomLegalAgent,
   replayGame,
@@ -52,17 +51,15 @@ function startState(variant: number): GameState {
   return b.at('precombatMain', { active: 0, priority: 0 }).build().state;
 }
 
-type Kind = 'random' | 'casual' | 'greedy' | 'heuristic';
-const KINDS: readonly Kind[] = ['random', 'casual', 'greedy', 'heuristic'];
+type Kind = 'random' | 'casual' | 'heuristic';
+const KINDS: readonly Kind[] = ['random', 'casual', 'heuristic'];
 
 function make(kind: Kind, seed: number): Agent & { fallbacks: readonly unknown[] } {
   return kind === 'casual'
     ? new CasualAgent({ seed })
-    : kind === 'greedy'
-      ? new GreedyAgent({ seed })
-      : kind === 'heuristic'
-        ? new HeuristicAgent({ seed })
-        : new RandomLegalAgent({ seed });
+    : kind === 'heuristic'
+      ? new HeuristicAgent({ seed })
+      : new RandomLegalAgent({ seed });
 }
 
 interface Tally {
@@ -121,7 +118,7 @@ function checkRules(t: Tally, kinds: readonly [Kind, Kind], step: StepInfo): voi
       t.diedOnce += 1;
     }
   }
-  // The order of the two cards: asked of their owner, answered with an option, the first by a casual or greedy agent (CR 712.21a, 712.21b).
+  // The order of the two cards: asked of their owner, answered with an option, the first by a casual agent (CR 712.21a, 712.21b).
   const asked = before.pending;
   if (asked?.kind === 'chooseOption' && asked.purpose === 'meldOrder') {
     t.orderAsked += 1;
@@ -130,7 +127,7 @@ function checkRules(t: Tally, kinds: readonly [Kind, Kind], step: StepInfo): voi
     if (step.action.kind !== 'chooseOption') throw new Error(`answered with ${step.action.kind}`);
     expect(asked.options).toContain(step.action.option);
     const kind = kinds[step.seat];
-    if (kind === 'casual' || kind === 'greedy') expect(step.action.option).toBe(asked.options[0]);
+    if (kind === 'casual') expect(step.action.option).toBe(asked.options[0]);
   }
   if (asked?.kind === 'commanderZone') t.commanderAsked += 1;
   void after;

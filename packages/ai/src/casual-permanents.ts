@@ -325,8 +325,9 @@ export function chooseCounterHost(view: GameView, d: ChoosePermanentDecision): A
  * "Return a land you control to its owner's hand" (a `choosePermanent` with `purpose: 'effect'`): the
  * agent returns a tapped permanent first, since its mana is already spent this turn and it can be
  * played again, then the one it wants least (`permanentValue`, so a surplus land before a needed
- * one), then the first in the engine's order, which is the oldest. A bounce land that has just
- * entered is tapped too, so with another tapped land the older one goes back.
+ * one), then the first in the engine's order, which is the oldest. The land whose own ability asks
+ * (a bounce land that has just entered, which is tapped too) is returned only when no other land can
+ * be: returning it spends the land play of the turn and changes nothing (CR 305.2).
  */
 export function choosePermanentToReturn(view: GameView, d: ChoosePermanentDecision): Action {
   // Issue 105 (Druid of Purification, CR 608.2d): "each player may choose a permanent ... destroy each permanent chosen": an optional choice of one. The agent chooses the best permanent of
@@ -348,7 +349,15 @@ export function choosePermanentToReturn(view: GameView, d: ChoosePermanentDecisi
     const best = [...owned].sort((a, b) => permanentValue(view, b) - permanentValue(view, a));
     return { kind: 'choosePermanents', objects: best.slice(0, d.max).map((o) => o.id) };
   }
-  const ranked = d.legal
+  // The permanent the resolving ability belongs to (CR 603.3), when it is a land that may return another land.
+  const asking = findObject(view, d.source)?.abilitySource;
+  const askingLand = d.legal.find((id) => {
+    const o = findObject(view, id);
+    return id === asking && o !== undefined && isLand(o);
+  });
+  const others = d.legal.filter((id) => id !== askingLand);
+  const pool = askingLand !== undefined && others.length >= d.min ? others : d.legal;
+  const ranked = pool
     .map((id, index) => {
       const o = findObject(view, id);
       return {

@@ -13,7 +13,7 @@ import {
   noteChoice,
   withoutTried,
 } from '../src/casual-no-target';
-import { CasualAgent, GreedyAgent, HeuristicAgent } from '../src/index';
+import { CasualAgent, HeuristicAgent } from '../src/index';
 import { CTX } from './helpers';
 
 function murderGame() {
@@ -55,7 +55,6 @@ describe('a targets decision with no legal target for a slot that needs one', ()
 
 describe.each([
   ['CasualAgent', () => new CasualAgent({ seed: 1 })],
-  ['GreedyAgent', () => new GreedyAgent({ seed: 1 })],
   ['HeuristicAgent', () => new HeuristicAgent({ seed: 1 })],
 ])('%s does not choose the same cast again in the same turn', (_name, make) => {
   test('the first time it casts, and after a cancel it does not cast that object again', async () => {
@@ -147,7 +146,6 @@ function walkerOption(g: ReturnType<typeof walkerGame>) {
 
 describe.each([
   ['CasualAgent', () => new CasualAgent({ seed: 1 })],
-  ['GreedyAgent', () => new GreedyAgent({ seed: 1 })],
   ['HeuristicAgent', () => new HeuristicAgent({ seed: 1 })],
 ])(
   '%s does not choose again in the turn an activation whose targets could not be chosen',

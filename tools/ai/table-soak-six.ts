@@ -2,11 +2,11 @@
 // only a full table uses: five defending players, leaving the game (CR 800.4a) several times in one game, APNAP around six seats.
 // Each of the two seeds is a test file of its own (`table-soak-six-1.test.ts`, `-2`), apart from the 3 and 4 seat soak (`table-soak.test.ts`):
 // vitest runs files at the same time but the games of one file one by one, and both seeds in one file held a nightly shard past its limit. Each seat
-// keeps its own precon (`tableSets`); casual and greedy agents alternate (two kinds, so the six rotations of a seed are six different
+// keeps its own precon (`tableSets`); casual agents with two different seeds alternate (two kinds, so the six rotations of a seed are six different
 // games; the heuristic agent takes about two minutes a six-seat game on a laptop, too slow for a nightly shard). The default logical
 // clock keeps the result independent of the machine.
 // Skipped in the pull request tier like the other soaks; `pnpm test` and the nightly `Full` workflow run it.
-import { AGENT_FACTORIES, playTable } from '@commander-arena/ai';
+import { AGENT_FACTORIES, type AgentFactory, playTable } from '@commander-arena/ai';
 import { describe, expect, test } from 'vitest';
 import { newLostSeatCounters, watchedFactory } from './lost-seat-counters.ts';
 import { loadPreconDecks, tableSets } from './precons.ts';
@@ -26,7 +26,11 @@ export function soakSixSeats(seed: number): void {
       async () => {
         const { decks } = await loadPreconDecks();
         const counters = newLostSeatCounters();
-        const kinds = [AGENT_FACTORIES.casual, AGENT_FACTORIES.greedy];
+        const second: AgentFactory = {
+          label: 'casual-b',
+          create: (s) => AGENT_FACTORIES.casual.create(s + 1000),
+        };
+        const kinds = [AGENT_FACTORIES.casual, second];
         const agents = Array.from({ length: SEATS }, (_, k) =>
           watchedFactory(kinds[k % kinds.length] ?? AGENT_FACTORIES.casual, counters),
         );

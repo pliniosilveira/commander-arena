@@ -4,7 +4,7 @@
 import type { Action, CardDefinition, ConfirmOptionalDecision } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import { type Agent, CasualAgent, GreedyAgent, HeuristicAgent } from '../src/index';
+import { type Agent, CasualAgent, HeuristicAgent } from '../src/index';
 import { CTX } from './helpers';
 
 const SERAPH = 'SYNTHETIC Soulbound Seraph';
@@ -68,7 +68,6 @@ async function decide(g: ScenarioGame, agent: Agent): Promise<Action> {
 
 const agents: readonly [string, () => Agent][] = [
   ['casual', () => new CasualAgent({ seed: 3 })],
-  ['greedy', () => new GreedyAgent({ seed: 3 })],
   ['heuristic', () => new HeuristicAgent({ seed: 3 })],
 ];
 

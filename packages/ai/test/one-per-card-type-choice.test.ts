@@ -8,7 +8,7 @@ import {
 } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import { CasualAgent, GreedyAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
+import { CasualAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { CTX } from './helpers';
 
 const SPELL: CardDefinition = {
@@ -87,7 +87,6 @@ describe('RandomLegalAgent', () => {
 
 describe.each([
   ['CasualAgent', () => new CasualAgent({ seed: 1 })],
-  ['GreedyAgent', () => new GreedyAgent({ seed: 1 })],
   ['HeuristicAgent', () => new HeuristicAgent({ seed: 1 })],
 ])('%s', (_name, make) => {
   test('returns at most one card of each card type, and legal', async () => {

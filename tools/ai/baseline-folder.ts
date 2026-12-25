@@ -1,5 +1,5 @@
-// The default folder of the benchmark's baseline agent code (git ignores it): `tools/ai/baseline.ts`
-// writes it, `tools/ai/benchmark.ts` reads it.
+// The default folder of the baseline agent code (git ignores it): `tools/ai/baseline.ts` writes it,
+// `tools/ai/blunder-rate.ts` reads it.
 
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

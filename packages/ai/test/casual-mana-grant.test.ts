@@ -3,7 +3,7 @@
 import type { Action } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import { CasualAgent, GreedyAgent, HeuristicAgent } from '../src/index';
+import { CasualAgent, HeuristicAgent } from '../src/index';
 import { CTX } from './helpers';
 
 const PATRON = {
@@ -82,7 +82,6 @@ async function answer(g: ScenarioGame, agent: CasualAgent): Promise<Action> {
 
 const agents = {
   casual: () => new CasualAgent({ seed: 1 }),
-  greedy: () => new GreedyAgent({ seed: 1 }),
   heuristic: () => new HeuristicAgent({ seed: 1 }),
 };
 

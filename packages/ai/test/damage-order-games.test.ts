@@ -4,7 +4,7 @@
 // player with damage to meet them (the soak of the 'prevention' style never asked the question in 100 games), so the games begin there. Every game finishes with a result, no fallback, no rejected action and consistent state after
 // every action; the action log replays to the same final state; and the rules of the question are restated from the state, apart from the engine: it
 // goes to the player who would take the damage, its options are the effects that apply (two or more, with their keys in the order of the engine), the
-// answer is one of them, a casual or greedy agent takes the first, damage of a combat step is not dealt before its questions are answered, and
+// answer is one of them, a casual agent takes the first, damage of a combat step is not dealt before its questions are answered, and
 // what an effect leads to is never more damage than is left of the event.
 // The count is `soakGames()` (D-126); the path checks run from 100 games up.
 import {
@@ -17,13 +17,7 @@ import {
 } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { expect, test } from 'vitest';
-import {
-  type Agent,
-  CasualAgent,
-  GreedyAgent,
-  HeuristicAgent,
-  RandomLegalAgent,
-} from '../src/index';
+import { type Agent, CasualAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { smallGameConfig, stepGame } from './helpers';
 import { expectPath, soakGames, soakTimeout } from './soak';
 
@@ -94,17 +88,15 @@ function startState(variant: number): GameState {
   return g.state;
 }
 
-type Kind = 'random' | 'casual' | 'greedy' | 'heuristic';
-const KINDS: readonly Kind[] = ['random', 'casual', 'greedy', 'heuristic'];
+type Kind = 'random' | 'casual' | 'heuristic';
+const KINDS: readonly Kind[] = ['random', 'casual', 'heuristic'];
 
 function make(kind: Kind, seed: number): Agent & { fallbacks: readonly unknown[] } {
   return kind === 'casual'
     ? new CasualAgent({ seed })
-    : kind === 'greedy'
-      ? new GreedyAgent({ seed })
-      : kind === 'heuristic'
-        ? new HeuristicAgent({ seed })
-        : new RandomLegalAgent({ seed });
+    : kind === 'heuristic'
+      ? new HeuristicAgent({ seed })
+      : new RandomLegalAgent({ seed });
 }
 
 interface Tally {
@@ -112,7 +104,7 @@ interface Tally {
   spell: number;
   combat: number;
   rounds: number;
-  firstByCasualOrGreedy: number;
+  firstByCasual: number;
   byKind: Map<Kind, number>;
   answeredByOptions: number;
 }
@@ -122,7 +114,7 @@ const newTally = (): Tally => ({
   spell: 0,
   combat: 0,
   rounds: 0,
-  firstByCasualOrGreedy: 0,
+  firstByCasual: 0,
   byKind: new Map(),
   answeredByOptions: 0,
 });
@@ -173,10 +165,10 @@ function note(
   });
   const kind = kinds[step.seat] ?? 'random';
   tally.byKind.set(kind, (tally.byKind.get(kind) ?? 0) + 1);
-  if (kind === 'casual' || kind === 'greedy') {
+  if (kind === 'casual') {
     // The first option: prevent first.
     expect(step.action.option).toBe(asked.options[0]);
-    tally.firstByCasualOrGreedy += 1;
+    tally.firstByCasual += 1;
   }
   // A combat question is asked before any of its batch is dealt: the plan is in the decision, nothing was dealt in the step that asked it.
   if (q.event.combat) {
@@ -234,7 +226,7 @@ test(
       total.spell += tally.spell;
       total.combat += tally.combat;
       total.rounds += tally.rounds;
-      total.firstByCasualOrGreedy += tally.firstByCasualOrGreedy;
+      total.firstByCasual += tally.firstByCasual;
       total.answeredByOptions += tally.answeredByOptions;
       for (const [k, n] of tally.byKind) total.byKind.set(k, (total.byKind.get(k) ?? 0) + n);
     }
