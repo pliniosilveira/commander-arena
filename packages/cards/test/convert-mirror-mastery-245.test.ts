@@ -1,5 +1,5 @@
-// Avatar of Fury, Firespout, Invigorate, Magus of the Vineyard and Vengeful Rebirth (issue 245, Mirror Mastery). The REAL Oracle texts (the golden corpus's golden.jsonl) go through the grammar with no override and are
-// played at a table of three seats. Pins: CR 601.2f, 118.7a, 505.1, 603.2, 608.2b, 608.2c, 118.9, 119.7, 601.2h (2016-06-08 rulings of Firespout).
+// Avatar of Fury, Firespout, Invigorate, Magus of the Vineyard, Ray of Command and Vengeful Rebirth (issue 245, Mirror Mastery). The REAL Oracle texts (the golden corpus's golden.jsonl) go through the grammar with no override and are
+// played at a table of three seats. Pins: CR 601.2f, 118.7a, 505.1, 603.2, 608.2b, 608.2c, 118.9, 119.7, 603.7, 613.1b, 601.2h (2016-06-08 rulings of Firespout).
 import { readFileSync } from 'node:fs';
 import type { CardDefinition } from '@commander-arena/engine';
 import { validateCard } from '@commander-arena/engine';
@@ -184,5 +184,45 @@ describe('Invigorate', () => {
 
   test('without a Forest the alternative cost is not offered', () => {
     game(['Mountain']).expect.illegal(0, { cast: 'Invigorate', alternative: 'payMana' });
+  });
+});
+
+describe('Ray of Command', () => {
+  const game = (active: 0 | 2) => {
+    const card = real('Ray of Command');
+    return scenario({ seats: 3 })
+      .define(card)
+      .seat(0)
+      .hand(card.name)
+      .battlefield('Island', 'Island', 'Island', 'Island')
+      .library('Plains', 'Plains')
+      .seat(1)
+      .battlefield('Grizzly Bears', { tapped: true })
+      .library('Plains', 'Plains')
+      .seat(2)
+      .library('Plains', 'Plains')
+      .at('precombatMain', { active, turn: 3 })
+      .build();
+  };
+
+  test('untaps and steals with haste', () => {
+    const g = game(0);
+    g.act(0).cast('Ray of Command', { targets: ['Grizzly Bears'], pay: true });
+    g.passAll();
+    expect(g.object('Grizzly Bears').tapped).toBe(false);
+    g.advanceTo('declareAttackers');
+    g.act(0).attack('Grizzly Bears', { player: 2 });
+    g.advanceTo('postcombatMain');
+    g.expect.life(2, 38);
+  });
+
+  test('taps the creature as control goes back at the end of the turn', () => {
+    const g = game(2);
+    g.act(2).pass();
+    g.act(0).cast('Ray of Command', { targets: ['Grizzly Bears'], pay: true });
+    g.passAll();
+    g.expect.tapped('Grizzly Bears', false);
+    g.advanceTo('upkeep', { turn: 4 });
+    g.expect.tapped('Grizzly Bears', true);
   });
 });

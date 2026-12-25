@@ -3473,7 +3473,10 @@ function findDelayedTriggers(
                 (delayed.watchedCard === undefined ||
                   (occ.subject !== null &&
                     state.objects[occ.subject]?.card === delayed.watchedCard)) &&
-                matches(state, each, occ, candidate) &&
+                // CR 603.7 (Ray of Command): "When you lose control of the creature": the object watched passed from the controller of the ability, who is not the object's own ability.
+                (each.kind === 'losesControlOfThis'
+                  ? occ.seat === delayed.controller
+                  : matches(state, each, occ, candidate)) &&
                 delayedConditionsHold(state, delayed, occ),
             )
             .map((occ) => ({ occ, index: events.indexOf(event) })),

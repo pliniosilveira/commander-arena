@@ -994,6 +994,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'delayedDies',
     // Lucius the Eternal (CR 603.7, 603.7c): "When that creature leaves the battlefield, return this card from exile to the battlefield."
     'delayedLeaves',
+    // Ray of Command (CR 603.7, 613.1b): "When you lose control of the creature, tap it."
+    'delayedLosesControl',
     'forEachPlayer',
     // CR 705.2, 101.4 (Mutalith Vortex Beast): "Flip a coin for each opponent you have. For each flip you win, ... For each flip you lose, ..."
     'coinFlipPerOpponent',
@@ -6638,6 +6640,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   delayedCombatDamage: true,
   delayedDies: true,
   delayedLeaves: true,
+  delayedLosesControl: true,
   forEachPlayer: true,
   coinFlipPerOpponent: true,
   repeat: true,

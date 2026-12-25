@@ -3726,6 +3726,26 @@ function runEffect(
         ],
       });
     }
+    case 'delayedLosesControl':
+      // CR 603.7, 603.7c, 603.7e (Ray of Command): one delayed ability of the controller for each permanent the effect names as it resolves, about that object only (`watched`), once.
+      return done({
+        ...state,
+        delayedTriggers: [
+          ...state.delayedTriggers,
+          ...resolveObjects(state, effect.objects, ctx, targets)
+            .filter((id) => state.objects[id]?.zone === 'battlefield')
+            .map((watched) => ({
+              source: res.source,
+              controller: res.controller,
+              watched,
+              ability: {
+                kind: 'triggered' as const,
+                trigger: { kind: 'losesControlOfThis' as const },
+                effect: effect.effect,
+              },
+            })),
+        ],
+      });
     case 'delayedAttacksPlayerWith':
       // CR 603.7, 603.7c, 508.1b, 514.2 (Okoye): "Whenever that creature attacks the monarch this turn, ...": one delayed ability of the controller for each permanent the effect names as it
       // resolves, about that object only (`watched`), that triggers each time it is declared as an attacker of a player who holds the designation, until the end of the turn.

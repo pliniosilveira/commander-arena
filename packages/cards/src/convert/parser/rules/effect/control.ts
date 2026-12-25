@@ -751,7 +751,51 @@ export const EFFECT_CHOOSE_ATTACKED_SELF_ATTACKS = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.delayed-tap-when-control-lost`: "When you lose control of the creature, tap it." (Ray of Command; CR 603.7, 613.1b): the delayed triggered ability the spell creates about the
+ * one creature it targeted. Not read: another verb, "that creature", "~", "when a player loses control", a second instruction.
+ */
+export const EFFECT_DELAYED_TAP_WHEN_CONTROL_LOST = defineRule<Clauses>({
+  id: 'effect.delayed-tap-when-control-lost',
+  family: 'effect',
+  leading: ['when'],
+  cites: [
+    'CR 603.7 (Handling Triggered Abilities)',
+    'CR 613.1b (Interaction of Continuous Effects)',
+  ],
+  examples: ['when you lose control of the creature, tap it'],
+  rejects: [
+    'when you lose control of the creature, untap it',
+    'when you lose control of the creature, sacrifice it',
+    'when you lose control of ~, tap it',
+    'when you lose control of the creature, tap it and draw a card',
+    'when an opponent loses control of the creature, tap it',
+    'when you lose control of the artifact, tap it',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(pattern(/when you lose control of the creature, tap it(?![\p{L}\p{N}])/iu))(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    if (!/^(?:\.|$)/u.test(ctx.text.slice(r.pos))) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.delayed-tap-when-control-lost',
+          'delayedTapOnControlLost',
+          {},
+          r.value.span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const CONTROL_EFFECT_RULES = [
+  EFFECT_DELAYED_TAP_WHEN_CONTROL_LOST,
   EFFECT_GAIN_CONTROL,
   EFFECT_GAIN_CONTROL_WHILE_COUNTER,
   EFFECT_LEAD_GAIN_CONTROL,

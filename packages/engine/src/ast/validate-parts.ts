@@ -13063,6 +13063,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     }
+    case 'delayedLosesControl':
+      // CR 603.7, 603.7c (Ray of Command): the permanents are named as the effect resolves; what the delayed ability does names no target and may name the permanent.
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      checkEffect(
+        e.effect,
+        `${path}.effect`,
+        { ...scope, targets: new Map(), triggerSubject: 'permanent' },
+        out,
+      );
+      break;
     case 'delayedAttacksPlayerWith':
       // CR 603.7, 603.7c, 508.1b (Okoye): the creature is named as the effect resolves; what the delayed ability does names no target and may name the creature that attacked.
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);

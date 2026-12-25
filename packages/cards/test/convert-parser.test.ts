@@ -2047,6 +2047,7 @@ describe('unmatched abilities', () => {
       'effect.choose-target-dies-return-from-owner',
       'effect.choose-targets-destroy-at-random',
       'effect.that-player-puts-hand-card-on-top',
+      'effect.delayed-tap-when-control-lost',
       'effect.gain-control',
       'effect.gain-control-while-counter',
       'effect.lead-gain-control',

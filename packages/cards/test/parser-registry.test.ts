@@ -441,6 +441,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.pay-energy-amount': permanent(
     (e) => `At the beginning of your upkeep, you may ${e}. If you do, draw a card.`,
   ),
+  'effect.delayed-tap-when-control-lost': spell(
+    (e) => `Gain control of target creature until end of turn. ${cap(e)}.`,
+  ),
   'noun.target-spell-activated-or-triggered-ability': spell((e) => `Counter ${e}.`),
   'noun.target-instant-sorcery-spell-or-ability': spell((e) => `Counter ${e}.`),
   'static.triggers-additional-time-entering-types': asIs,

@@ -4814,6 +4814,16 @@ export type Effect =
       readonly until?: 'yourNextTurn' | 'endOfTurn';
     }
   /**
+   * "When you lose control of the creature, tap it." (Ray of Command; CR 603.7, 603.7c, 603.7e, 613.1b): for each permanent `objects` names as this resolves, a delayed triggered
+   * ability of the controller that triggers once, the first time that permanent passes from the controller to another player (also as an "until end of turn" effect ends), about
+   * that permanent only. `effect` names it as `triggerSubject`.
+   */
+  | {
+      readonly kind: 'delayedLosesControl';
+      readonly objects: ObjectSelector;
+      readonly effect: Effect;
+    }
+  /**
    * "Exile it and choose target creature an opponent controls. When that creature leaves the battlefield, return this card from exile to the battlefield under its owner's control."
    * (Lucius the Eternal; CR 603.7, 603.7c, 603.7e, 603.6c, 400.7, 111.8): after an effect that exiled cards (`moved`), for each permanent `objects` names as this resolves, a delayed
    * triggered ability of the controller that triggers once when that permanent leaves the battlefield, with no other end. It is about that permanent only (CR 603.7c: a later object is
