@@ -374,4 +374,25 @@ describe("All Hallow's Eve", () => {
       expect(g.object({ name: 'Grizzly Bears', seat, zone: 'battlefield' }).controller).toBe(seat);
     }
   });
+
+  test('exiled without a scream counter it never triggers (CR 603.4)', () => {
+    const g = scenario({ seats: 3 })
+      .define(EVE)
+      .seat(0)
+      .exile("All Hallow's Eve")
+      .graveyard('Grizzly Bears')
+      .library(...FILLER)
+      .seat(1)
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER)
+      .at('precombatMain')
+      .build();
+    for (let i = 0; i < 3; i += 1) {
+      g.advanceTo('upkeep', { turn: 'next' });
+      g.expect.stack([]);
+      g.advanceTo('precombatMain');
+    }
+    g.expect.zone('Grizzly Bears', 'graveyard', { seat: 0 });
+  });
 });
