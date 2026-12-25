@@ -5,7 +5,7 @@
 import type { Effect } from '@commander-arena/engine';
 import { type IrClause, isIrAmount } from '../ir/types';
 import { lowerAmount } from './amounts';
-import { type Effects, eachObject, failure } from './clauses';
+import { amountArg, type Effects, eachObject, failure } from './clauses';
 import { missingFeatures } from './features';
 import type { Lowering } from './types';
 
@@ -109,6 +109,38 @@ export const CLASH_CREATURES_HELD: Lowering<IrClause, Effects> = {
           rule: clause.rule,
         }
       : failure(clause),
+};
+
+/**
+ * `nextMainColorlessByValue` (Scattering Stroke, CR 603.7, 202.3): the engine's `delayedTrigger` at the controller's next main phase, of a `may` `addMana` of {C} once for each of the
+ * countered spell's mana value, which the engine reads as the ability is created.
+ */
+export const NEXT_MAIN_COLORLESS_BY_VALUE: Lowering<IrClause, Effects> = {
+  head: 'nextMainColorlessByValue',
+  id: 'lower.next-main-colorless-by-value',
+  needs: ['effect:delayedTrigger', 'effect:may', 'effect:addMana', 'amount:manaValueOf'],
+  lower: (clause, ctx) => {
+    const amount = amountArg(clause, 'amount', ctx);
+    if (!amount.ok) return amount;
+    const value = amount.value;
+    if (typeof value !== 'object' || value.kind !== 'manaValueOf' || value.of.kind !== 'target') {
+      return failure(clause);
+    }
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'delayedTrigger',
+          at: { step: 'nextMain', whose: 'you' },
+          effect: {
+            kind: 'may',
+            effect: { kind: 'addMana', mana: { kind: 'fixed', mana: ['C'], times: value } },
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
 };
 
 /**
@@ -293,6 +325,7 @@ export const ARDEN_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   RETURN_ROW_GROUP,
   EACH_PLAYER_ROLLS_BAR_HIGHEST,
   CLASH,
+  NEXT_MAIN_COLORLESS_BY_VALUE,
   CLASH_CREATURES_HELD,
   RETURN_OR_TOP_IF_WON,
   FLIP_COIN_EACH_OPPONENT,

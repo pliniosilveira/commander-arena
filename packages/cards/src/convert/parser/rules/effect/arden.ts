@@ -702,6 +702,35 @@ export const EFFECT_CLASH_OPPONENT_CREATURES_HELD = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.next-main-colorless-by-spell-value`: "at the beginning of your next main phase, you may add an amount of {C} equal to that spell's mana value" (Scattering Stroke; CR 603.7,
+ * 106.1b, 202.3): a delayed ability of the controller that may add the mana, all or none of it. "That spell" is read by the lowering. Not read: another mana, without "you may".
+ */
+export const EFFECT_NEXT_MAIN_COLORLESS_BY_SPELL_VALUE = defineRule<Clauses>({
+  id: 'effect.next-main-colorless-by-spell-value',
+  family: 'effect',
+  leading: ['at'],
+  cites: ['CR 603.7 (Handling Triggered Abilities)', 'CR 202.3 (Mana Value)'],
+  examples: [
+    "at the beginning of your next main phase, you may add an amount of {C} equal to that spell's mana value",
+    'At the beginning of your next main phase, you may add an amount of {C} equal to that spell’s mana value',
+  ],
+  rejects: [
+    "at the beginning of your next main phase, add an amount of {C} equal to that spell's mana value",
+    "at the beginning of your next main phase, you may add an amount of {R} equal to that spell's mana value",
+    "at the beginning of your next upkeep, you may add an amount of {C} equal to that spell's mana value",
+    "at the beginning of your next main phase, you may add an amount of {C} equal to that creature's power",
+  ],
+  parse: single(
+    'effect.next-main-colorless-by-spell-value',
+    sequence(
+      pattern(/at the beginning of your next main phase, you may add an amount of \{c\} /iu),
+      family<IrAmount>('amount', { only: ['amount.mana-value-of'] }),
+    ),
+    ([, amount]) => ({ verb: 'nextMainColorlessByValue', args: { amount } }),
+  ),
+});
+
 export const ARDEN_EFFECT_RULES = [
   // Before `effect.roll-die`, whose words are a prefix of these.
   EFFECT_ROLL_TWO_DICE_CHOOSE,
@@ -711,6 +740,7 @@ export const ARDEN_EFFECT_RULES = [
   EFFECT_ROLL_DIE_ADD_TOTAL_MANA_VALUE,
   EFFECT_ROLL_DIE,
   EFFECT_CLASH,
+  EFFECT_NEXT_MAIN_COLORLESS_BY_SPELL_VALUE,
   EFFECT_CLASH_OPPONENT_CREATURES_HELD,
   // Before `effect.flip-coin`, whose words are a prefix of these.
   EFFECT_FLIP_COIN_EACH_OPPONENT,

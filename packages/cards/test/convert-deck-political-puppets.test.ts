@@ -84,7 +84,17 @@ const LULLABY = parsed(
   { manaCost: '{W}' },
 );
 
+const STROKE = parsed(
+  'SYNTHETIC Parsed Stroke',
+  'Instant',
+  "Counter target spell. Clash with an opponent. If you win, at the beginning of your next main phase, you may add an amount of {C} equal to that spell's mana value.",
+  { manaCost: '{U}' },
+);
+const BURST = parsed('SYNTHETIC Parsed Burst', 'Sorcery', 'Draw X cards.', { manaCost: '{X}{U}' });
+
 const DEFINED = [
+  STROKE,
+  BURST,
   LULLABY,
   WHELM,
   MURMURS,
@@ -413,5 +423,46 @@ describe('Pollen Lullaby', () => {
   test('a lost clash does not', () => {
     const g = lullaby('Island');
     g.expect.tapped({ name: BEAR.name, seat: 1 }, false);
+  });
+});
+
+describe('Scattering Stroke', () => {
+  test("a won clash adds {C} for the countered spell's mana value, its X counted, at the caster's next main phase", () => {
+    let b = scenario({ seats: 3 });
+    for (const def of DEFINED) b = b.define(def);
+    const g = b
+      .seat(0)
+      .library(RELIC.name, ...LIBRARY)
+      .hand(STROKE.name)
+      .battlefield('Island')
+      .seat(1)
+      .library(...LIBRARY)
+      .hand(BURST.name)
+      .battlefield('Island', 'Island', 'Island', 'Island')
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 1 })
+      .build();
+    g.act(1).cast(BURST.name, { x: 3, pay: true });
+    g.act(1).pass();
+    g.act(2).pass();
+    g.act(0).cast(STROKE.name, { pay: true, targets: [BURST.name] });
+    g.passAll();
+    g.act(0).chooseOption('seat:1');
+    g.passAll();
+    g.act(1).decline();
+    g.act(0).decline();
+    g.passAll();
+    g.expect.zone(BURST.name, 'graveyard', { seat: 1 });
+    // Seat 2's turn comes first; the mana is added in seat 0's own precombat main phase.
+    g.advanceTo('end', { attack: false });
+    g.advanceTo('upkeep', { attack: false });
+    g.advanceTo('end', { attack: false });
+    g.advanceTo('upkeep', { attack: false });
+    g.advanceTo('precombatMain', { attack: false });
+    g.passAll();
+    g.expect.pending('confirmOptional', 0);
+    g.act(0).accept();
+    g.expect.pool(0, { C: 4 });
   });
 });

@@ -5,6 +5,7 @@
  * It implements exactly the effect kinds in SUPPORTED_FEATURES. There is no "not implemented"
  * path: a card using any other kind is rejected by validateCard before it can be supported.
  */
+
 import type {
   CountersAmount,
   Effect,
@@ -16,6 +17,7 @@ import type {
   Trigger,
   Zone,
 } from '../ast/types';
+import { isManaOfTargetValue } from '../ast/validate-later';
 import {
   type CardType,
   COLORS,
@@ -3946,6 +3948,24 @@ function runEffect(
         step,
         whose: effect.at.whose === 'owner' ? ('each' as const) : effect.at.whose,
       } as const;
+      // Scattering Stroke (CR 603.7c, 608.2h): the mana value of the spell is read now, from its last-known information if it was countered, and is what the ability adds.
+      if (effect.effect.kind === 'may' && isManaOfTargetValue(effect.effect.effect)) {
+        const add = effect.effect.effect as Extract<Effect, { kind: 'addMana' }>;
+        const mana = add.mana as Extract<typeof add.mana, { kind: 'fixed' }>;
+        const times = amountOf(state, mana.times ?? 0, ctx, targets);
+        const ability: TriggeredAbility = {
+          kind: 'triggered',
+          trigger,
+          effect: { kind: 'may', effect: { kind: 'addMana', mana: { ...mana, times } } },
+        };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            { source: res.source, controller: res.controller, ability },
+          ],
+        });
+      }
       // CR 603.7, 603.7c, 400.7j (The Eternal Wanderer): "Return that card to the battlefield under its owner's control at the beginning of that player's next end step": one delayed
       // ability for each card the exile before it moved (one that is a token has ceased to exist, CR 111.8), about that card as it is now, in exile, and waiting for the end step of its owner.
       if (
