@@ -541,6 +541,40 @@ export function checkAlternativeCosts(
         }
       }
     }
+    // CR 702.37e, 118.3 ("Morph—Return two Islands you control to their owner's hand."): the permanents returned as the permanent is turned face up.
+    const returned = (alt as { readonly turnUpReturn?: { filter: ObjectFilter; count: number } })
+      .turnUpReturn;
+    if (returned !== undefined) {
+      const at = `${p}.turnUpReturn`;
+      if (alt.kind !== 'morph') {
+        issue(
+          out,
+          at,
+          `only a morph cost returns permanents as it is turned face up (${alt.kind} has none)`,
+        );
+      } else {
+        checkFilter(returned.filter, `${at}.filter`, out);
+        if (!Number.isSafeInteger(returned.count) || returned.count < 1) {
+          issue(out, `${at}.count`, 'a morph cost returns a positive whole number of permanents');
+        }
+        const onlyZero =
+          alt.cost.length === 1 &&
+          alt.cost[0]?.kind === 'mana' &&
+          alt.cost[0].symbols.length === 1 &&
+          alt.cost[0].symbols[0] === '0';
+        if (
+          !onlyZero ||
+          sacrifice !== undefined ||
+          ('megamorph' in alt && alt.megamorph === true)
+        ) {
+          issue(
+            out,
+            at,
+            'a morph cost that returns permanents has {0} for its mana, no sacrifice and is not a megamorph cost',
+          );
+        }
+      }
+    }
     if (alt.condition !== undefined) checkCondition(alt.condition, `${p}.condition`, out);
   });
 }

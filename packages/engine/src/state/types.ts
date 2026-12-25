@@ -1168,6 +1168,8 @@ export interface SeatState {
    * each time the turn order reaches this player, an extra turn included.
    */
   readonly turnsToSkip?: number;
+  /** CR 614.10, 614.10a: how many untap steps this player would next begin are still to be skipped (absent when none); `rules/skip-turns.ts` counts one off as the step is about to begin. */
+  readonly untapStepsToSkip?: number;
   readonly hasLost: boolean;
   /**
    * The companion this player revealed before the game (CR 103.2b, 702.139): `definition` indexes `GameState.definitions`, and the card is
@@ -5223,6 +5225,15 @@ export interface GameState {
   /** Number of actions applied so far; the length of the action log. */
   readonly actionCount: number;
   /** The one decision the engine is waiting on (SPEC 17.1 A2), or null when the game is over. */
+  /**
+   * While turning a permanent face up returns permanents to their owners' hands (CR 702.37e) and a commander among them waits for its owner's answer (CR 903.9b): the permanent turned up
+   * and the permanents still to return, the first being the commander. Absent otherwise.
+   */
+  readonly turnUpReturn?: {
+    readonly seat: SeatId;
+    readonly source: ObjectId;
+    readonly queue: readonly ObjectId[];
+  };
   readonly pending: PendingDecision | null;
   readonly result: GameResult | null;
 }

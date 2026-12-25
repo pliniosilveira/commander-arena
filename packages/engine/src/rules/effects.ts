@@ -5073,6 +5073,19 @@ function runEffect(
     case 'sacrificeRandomPile':
       return startPermanentPiles(state, ctx.controller, effect.piles);
 
+    case 'skipNextUntapStep': {
+      // CR 614.10, 614.10a: one more untap step of each named player is skipped (`rules/flow.ts`); a player who has left the game has none.
+      const named = resolvePlayers(state, effect.player, ctx, targets);
+      let next = state;
+      for (const seat of seatsInOrder(state, state.turn.activeSeat)) {
+        if (!named.includes(seat)) continue;
+        next = patchSeat(next, seat, {
+          untapStepsToSkip: (getSeat(next, seat).untapStepsToSkip ?? 0) + 1,
+        });
+      }
+      return done(next);
+    }
+
     case 'skipTurns': {
       // CR 614.10: the turns are skipped as the turn order reaches the player (`rules/flow.ts`, `rules/skip-turns.ts`); a player who has left the game has none.
       const named = resolvePlayers(state, effect.player, ctx, targets);

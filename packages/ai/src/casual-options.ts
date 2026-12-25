@@ -25,6 +25,7 @@ import { chooseRiot, chooseUnleash } from './casual-keywords';
 import { chooseLifePaid } from './casual-life-paid';
 import { choosePile } from './casual-piles';
 import { chooseProtectionCardType, chooseProtectionColor } from './casual-protection';
+import { choosePumpChange } from './casual-pump-choice';
 import { chooseResolvingCardType } from './casual-resolving-type';
 import { chooseReturnUnlessDraw } from './casual-return-unless-draw';
 import { chooseTwoColors } from './casual-two-colors';
@@ -231,7 +232,8 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   // CR 701.49a, 701.49c: the dungeon to enter (casual-dungeon.ts).
   if (d.purpose === 'dungeon') return chooseDungeon(d);
   if (d.purpose === 'attackTarget') return chooseAttackTargetAnswer(view, d);
-  if (d.purpose === 'effect') return chooseOfferedInstruction(d);
+  // CR 608.2d: "+2/-2 or -2/+2" (casual-pump-choice.ts).
+  if (d.purpose === 'effect') return choosePumpChange(view, d) ?? chooseOfferedInstruction(d);
   // CR 122.1, 122.5, 608.2d: the counter to remove or move next (casual-counter-pick.ts).
   if (d.purpose === 'counterPick') return chooseCounterPick(view, d);
   // CR 702.136a (D-185): the counter or haste of riot.

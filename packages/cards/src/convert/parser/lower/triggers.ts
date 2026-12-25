@@ -44,6 +44,7 @@ type Triggered = Extract<IrAbility, { kind: 'triggered' }>;
 const ON_A_PERMANENT: ReadonlySet<string> = new Set([
   'addCounters',
   'modifyPt',
+  'modifyPtEither',
   'setPt',
   'grantKeyword',
   'becomes',
@@ -2820,6 +2821,8 @@ function lowerTriggeredAbility(
       return failure(ifWritten, []);
     }
   }
+  // CR 702.62b (Deep-Sea Kraken): "if this card is suspended, ... from it": "it" is the card.
+  ctx.suspendedIt = interveningIf?.kind === 'thisSuspended';
   // "When ~ enters during the declare attackers step" (stage P31, D-140, CR 603.4): the step is checked as the event happens and as the
   // ability resolves, which is the engine's intervening `duringStep`, joined with any "if" the text has.
   const during = ability.trigger.during;
@@ -3458,7 +3461,12 @@ function lowerTriggeredAbility(
     const blockedExile = missingFeatures(['ability:functionsInExile']);
     if (blockedExile.length > 0) return failure(ability, blockedExile);
     if (ctx.usedGraveyardSource) return failure(ability);
-    if (suspended && !triggers.every((t) => t.kind === 'putIntoGraveyard')) {
+    if (
+      suspended &&
+      !triggers.every(
+        (t) => t.kind === 'putIntoGraveyard' || (t.kind === 'castSpell' && t.self !== true),
+      )
+    ) {
       return failure(ability);
     }
     if (
