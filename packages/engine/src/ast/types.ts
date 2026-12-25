@@ -6911,6 +6911,11 @@ export type Effect =
        * "flip a coin" is), so as many coins are flipped as there are age counters; the controller flips them all or sacrifices the permanent. `cost` is then empty.
        */
       readonly flipCoin?: true;
+      /**
+       * "Cumulative upkeep—Put two cards from a single graveyard on the bottom of their owner's library." (Jötun Grunt, CR 702.24a): for each age counter the controller picks two cards
+       * of one graveyard (any player's, a different one each time if they like), all or none; the cards go to the bottom together once all are picked. `cost` is then empty.
+       */
+      readonly graveyardPairs?: true;
     }
   /**
    * "Copy all spells you control, then copy all other activated and triggered abilities you control. You may choose new targets for the copies." (Ulalek, Fused Atrocity; CR 707.10,
@@ -7584,6 +7589,11 @@ export type Effect =
    * when its payment is made (CR 118.12a, 608.2c). The targets of the ability stay the same (ruling 2004-10-04).
    */
   | { readonly kind: 'repeatable'; readonly effect: Effect }
+  /**
+   * "That opponent may repeat this process as many times as they choose" (Trade Secrets; CR 608.2c, 608.2d): runs the enclosing `repeatable` again. Only as the effect of a `playersMay`
+   * inside a `repeatable`: the player asked decides, each time the process has run, and the question carries the purpose `repeatProcess`.
+   */
+  | { readonly kind: 'repeatProcess' }
   /**
    * `upTo` (D-217, CR 121.1, 608.2d): "may draw up to two cards": the player the selector names (one player) chooses how many, from none to `count`, as the
    * instruction comes up (a `chooseX` decision of purpose `drawUpTo`, asked of that player, not of the controller of the effect).
@@ -9290,6 +9300,18 @@ export type Effect =
    */
   | { readonly kind: 'clash'; readonly against?: { readonly kind: 'defendingPlayer' } }
   /**
+   * "Creatures that player controls don't untap during the player's next untap step" (Pollen Lullaby, CR 502.3, 611.2a, 611.2c): a rule about the untap step, not a set of permanents,
+   * so it holds whatever creatures the opponent the latest `clash` of the resolution was with (CR 701.30b) controls as that step comes, later ones included. A skipped step waits
+   * (CR 614.10a). Only after a `clash`; does nothing when none happened.
+   */
+  | { readonly kind: 'creaturesDontUntap'; readonly player: 'clashOpponent' }
+  /**
+   * "Put this creature and each creature it's blocking on top of their owners' libraries, then those players shuffle" (Gomazoa; CR 701.24, 509.1g): the permanent with the ability, if
+   * it is still that permanent on the battlefield, and every attacking creature it is declared as blocking, moved together into their owners' libraries; then each of those owners
+   * shuffles (an owner of a token too). With no block, only the permanent itself.
+   */
+  | { readonly kind: 'shuffleSelfAndBlocked' }
+  /**
    * CR 701.22 (Scry): look at the top `count` cards of the library, put any number of them on the
    * bottom in any order and the rest on top in any order. `player` is left out or `you`: the
    * controller of the effect scries (another player's scry is not supported, `docs/ROADMAP.md`).
@@ -9892,8 +9914,17 @@ export type Effect =
    * library (fewer when it holds fewer; they stay in the library while chosen from). Each opponent still in the game, in turn order starting with the one after the controller, chooses
    * one card the `filter` matches that no earlier opponent chose (a card library filter: no zone, controller or owner); an opponent with no card left to choose chooses none. The chosen
    * cards go into the controller's hand and the rest to the bottom of the controller's library in a random order. With one card left to choose nothing is asked.
+   * `picker` `oneOpponent` (Murmurs from Beyond: "Reveal the top three cards of your library. An opponent chooses one of them. Put that card into your graveyard and the rest into your hand."):
+   * one opponent, the controller's choice with several (CR 608.2d), chooses one card; it goes to `chosenTo` and the others to `restTo`. The three fields come together.
    */
-  | { readonly kind: 'revealOpponentsChoose'; readonly count: Amount; readonly filter: ObjectFilter }
+  | {
+      readonly kind: 'revealOpponentsChoose';
+      readonly count: Amount;
+      readonly filter: ObjectFilter;
+      readonly picker?: 'oneOpponent';
+      readonly chosenTo?: 'graveyard';
+      readonly restTo?: 'hand';
+    }
   /**
    * "Put N cards from your hand on top of your library in any order" (Brainstorm's second half): the
    * controller chooses `count` cards from their hand (all of it when it holds fewer) and puts them on
@@ -12834,6 +12865,11 @@ export type Keyword =
        * "flip a coin" is), so as many coins are flipped as there are age counters; the controller flips them all or sacrifices the permanent. `cost` is then empty.
        */
       readonly flipCoin?: true;
+      /**
+       * "Cumulative upkeep—Put two cards from a single graveyard on the bottom of their owner's library." (Jötun Grunt, CR 702.24a): for each age counter the controller picks two cards
+       * of one graveyard (any player's, a different one each time if they like), all or none; the cards go to the bottom together once all are picked. `cost` is then empty.
+       */
+      readonly graveyardPairs?: true;
     }
   /**
    * CR 702.62a (Suspend, D-128): "Suspend N—[cost]". Three abilities the engine runs itself

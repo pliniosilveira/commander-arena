@@ -6,6 +6,7 @@ import type { ControlDuration, Effect } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { arg, type Effects, eachObject, failure, operand } from './clauses';
 import { missingFeatures } from './features';
+import { namesKindOnly } from './kind-only';
 import { objectSelectorOf, playerSelectorOf } from './nouns';
 import type { Lowering } from './types';
 
@@ -95,6 +96,16 @@ export const GAIN_CONTROL: Lowering<IrClause, Effects> = {
           ? playerSelectorOf(playerArg, ctx)
           : failure(clause);
     if (player !== undefined && !player.ok) return player;
+    // Insurrection (CR 608.2c, 611.2c): "gain control of them" is the group the instruction before named, taken again as it stands now. Only a group named by its kind of
+    // permanent is taken again: what "tapped" or "can block" names is not the same group once that instruction has run.
+    const named = operand(clause, 'objects');
+    const group =
+      named?.kind === 'noun' && named.det === 'anaphor' && named.ref !== undefined
+        ? ctx.eachMentions.get(named.ref)
+        : undefined;
+    if (group !== undefined && !(group.kind === 'each' && namesKindOnly(group.filter))) {
+      return failure(clause);
+    }
     const lowered = eachObject(
       clause,
       ctx,
@@ -106,7 +117,7 @@ export const GAIN_CONTROL: Lowering<IrClause, Effects> = {
         ...(tapped ? { whileTapped: true as const } : {}),
       }),
       'objects',
-      TRIGGER_SUBJECT,
+      { ...TRIGGER_SUBJECT, eachMention: true },
     );
     // Spinal Embrace (CR 701.21a, 613.1b): after control of a target is taken for good, "sacrifice it" is the controller's to do.
     const taken = operand(clause, 'objects');

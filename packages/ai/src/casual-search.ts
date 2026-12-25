@@ -305,6 +305,12 @@ export function chooseCardsFromZone(view: GameView, d: ChooseCardsDecision): Act
   if (d.purpose === 'separate') return chooseSeparation(view, d);
   // CR 608.2d (D-661): the card an opponent sets aside among the cards exiled (Plargg and Nassari).
   if (d.purpose === 'opponentChoice') return chooseCardToSetAside(view, d);
+  // Jötun Grunt's upkeep: always paid, with an opponent's cards first so their graveyards shrink.
+  if (d.purpose === 'graveyardUpkeep') {
+    const theirs = d.legal.find((id) => findObject(view, id)?.owner !== view.viewer);
+    const card = theirs ?? d.legal[0];
+    return { kind: 'chooseCards', objects: card === undefined ? [] : [card] };
+  }
   // CR 608.2d, 402.3 (Extract Brain): the cards of the agent's own hand an opponent will look at and may cast: the cards wanted least, as for a discard.
   if (d.purpose === 'handChoice') {
     // CR 701.20a (Vault 21: House Gambit): "reveal up to five cards from your hand": revealing costs nothing, so name as many as are allowed.

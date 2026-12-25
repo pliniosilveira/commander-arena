@@ -671,6 +671,8 @@ const WAITING_WORDS: Readonly<Record<NonNullable<GameView['waitingOn']>['purpose
   pile: 'choosing one of two piles of cards',
   // CR 608.2d (D-660): an opponent chooses one of the cards exiled.
   opponentChoice: 'choosing one of the exiled cards',
+  // CR 702.24a (Jötun Grunt).
+  graveyardUpkeep: 'choosing cards from a graveyard to pay an upkeep cost',
   // CR 608.2d, 402.3 (Extract Brain): cards of their own hand another player will look at and may cast.
   handChoice: 'choosing cards from their hand',
   // CR 614.11 (Out of the Tombs): a creature card of their graveyard returns in place of a draw from an empty library.

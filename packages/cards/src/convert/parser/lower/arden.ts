@@ -2,9 +2,10 @@
  * Lowering of the die roll (D-271, CR 706): "roll a four-sided die" is the engine's `rollDie`. The sentences after it that read the result are
  * conditional sentences, whose condition `condition.die-result` the lowering of conditions checks against the sides this lowering records.
  */
+import type { Effect } from '@commander-arena/engine';
 import { type IrClause, isIrAmount } from '../ir/types';
 import { lowerAmount } from './amounts';
-import { type Effects, failure } from './clauses';
+import { amountArg, type Effects, eachObject, failure } from './clauses';
 import { missingFeatures } from './features';
 import type { Lowering } from './types';
 
@@ -92,6 +93,116 @@ export const CLASH: Lowering<IrClause, Effects> = {
     if (ctx.clashed) return failure(clause);
     ctx.clashed = true;
     return { ok: true, value: [{ kind: 'clash' }], rule: clause.rule };
+  },
+};
+
+/** `clashCreaturesHeld` (Pollen Lullaby, CR 502.3): "that player" is the opponent of the clash before it. */
+export const CLASH_CREATURES_HELD: Lowering<IrClause, Effects> = {
+  head: 'clashCreaturesHeld',
+  id: 'lower.clash-creatures-held',
+  needs: ['effect:creaturesDontUntap'],
+  lower: (clause, ctx) =>
+    ctx.clashed
+      ? {
+          ok: true,
+          value: [{ kind: 'creaturesDontUntap', player: 'clashOpponent' }],
+          rule: clause.rule,
+        }
+      : failure(clause),
+};
+
+/**
+ * `nextMainColorlessByValue` (Scattering Stroke, CR 603.7, 202.3): the engine's `delayedTrigger` at the controller's next main phase, of a `may` `addMana` of {C} once for each of the
+ * countered spell's mana value, which the engine reads as the ability is created.
+ */
+export const NEXT_MAIN_COLORLESS_BY_VALUE: Lowering<IrClause, Effects> = {
+  head: 'nextMainColorlessByValue',
+  id: 'lower.next-main-colorless-by-value',
+  needs: ['effect:delayedTrigger', 'effect:may', 'effect:addMana', 'amount:manaValueOf'],
+  lower: (clause, ctx) => {
+    const amount = amountArg(clause, 'amount', ctx);
+    if (!amount.ok) return amount;
+    const value = amount.value;
+    if (typeof value !== 'object' || value.kind !== 'manaValueOf' || value.of.kind !== 'target') {
+      return failure(clause);
+    }
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'delayedTrigger',
+          at: { step: 'nextMain', whose: 'you' },
+          effect: {
+            kind: 'may',
+            effect: { kind: 'addMana', mana: { kind: 'fixed', mana: ['C'], times: value } },
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
+ * `returnOrTopIfWon` (Whirlpool Whelm, CR 701.30d, 608.2c): after the clash, the creature goes to its owner's hand, or, when the clash was won, to the top of their library if the
+ * controller so chooses (the engine's `chooseOne` of the two moves).
+ */
+export const RETURN_OR_TOP_IF_WON: Lowering<IrClause, Effects> = {
+  head: 'returnOrTopIfWon',
+  id: 'lower.return-or-top-if-won',
+  needs: ['effect:moveToZone', 'effect:chooseOne', 'condition:clashWon'],
+  lower: (clause, ctx) => {
+    if (!ctx.clashed) return failure(clause);
+    return eachObject(clause, ctx, (objects) => {
+      const toHand: Effect = { kind: 'moveToZone', objects, to: 'hand' };
+      return {
+        kind: 'conditional',
+        condition: { kind: 'clashWon' },
+        effect: {
+          kind: 'chooseOne',
+          options: [
+            {
+              label: "the top of its owner's library",
+              effect: { kind: 'moveToZone', objects, to: 'library', position: 'top' },
+            },
+            { label: "its owner's hand", effect: toHand },
+          ],
+        },
+        else: toHand,
+      };
+    });
+  },
+};
+
+/**
+ * `drawsRepeatedByOpponent` (Trade Secrets, CR 608.2c): the engine's `repeatable` of the opponent's two cards, the caster's up to four and the opponent's `playersMay` to
+ * `repeatProcess`. The target is the one opponent.
+ */
+export const DRAWS_REPEATED_BY_OPPONENT: Lowering<IrClause, Effects> = {
+  head: 'drawsRepeatedByOpponent',
+  id: 'lower.draws-repeated-by-opponent',
+  needs: ['effect:repeatable', 'effect:repeatProcess', 'effect:playersMay', 'effect:draw'],
+  lower: (clause, ctx) => {
+    if (ctx.targets.length > 0) return failure(clause);
+    ctx.targets.push({ id: 't1', what: { kind: 'player', filter: 'opponent' } });
+    const opponent = { kind: 'target', id: 't1' } as const;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'repeatable',
+          effect: {
+            kind: 'sequence',
+            effects: [
+              { kind: 'draw', player: opponent, count: 2 },
+              { kind: 'draw', player: { kind: 'you' }, count: 4, upTo: true },
+              { kind: 'playersMay', players: opponent, effect: { kind: 'repeatProcess' } },
+            ],
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
   },
 };
 
@@ -246,6 +357,10 @@ export const ARDEN_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   RETURN_ROW_GROUP,
   EACH_PLAYER_ROLLS_BAR_HIGHEST,
   CLASH,
+  DRAWS_REPEATED_BY_OPPONENT,
+  NEXT_MAIN_COLORLESS_BY_VALUE,
+  CLASH_CREATURES_HELD,
+  RETURN_OR_TOP_IF_WON,
   FLIP_COIN_EACH_OPPONENT,
   FLIP_COIN,
   FLIP_COIN_UNTIL_LOSE,

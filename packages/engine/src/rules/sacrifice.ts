@@ -59,6 +59,8 @@ export function controlledCandidates(
   sacrificed?: readonly ObjectId[],
   /** The targets of the ability that is resolving (`sharesCardTypeWith: 'target'`, Spirit-Sister's Call). */
   targets?: readonly ChosenTarget[],
+  /** The object the trigger that is resolving is about (`sharesCardTypeWith: 'triggerSubject'`, Martyr's Bond). */
+  triggerSubject?: ObjectId,
 ): ObjectId[] {
   const scoped: ObjectFilter = { ...filter, zone: 'battlefield', controller: 'you' };
   return objectsInZone(state, 'battlefield').filter((id) => {
@@ -70,6 +72,7 @@ export function controlledCandidates(
         source,
         ...(sacrificed === undefined ? {} : { sacrificed }),
         ...(targets === undefined ? {} : { targets }),
+        ...(triggerSubject === undefined ? {} : { triggerSubject }),
       })
     );
   });
@@ -86,10 +89,17 @@ export function sacrificeCandidates(
   filter: ObjectFilter,
   sacrificed?: readonly ObjectId[],
   targets?: readonly ChosenTarget[],
+  triggerSubject?: ObjectId,
 ): ObjectId[] {
-  return controlledCandidates(state, seat, source, filter, sacrificed, targets).filter(
-    (id) => !cantBeSacrificed(state, id),
-  );
+  return controlledCandidates(
+    state,
+    seat,
+    source,
+    filter,
+    sacrificed,
+    targets,
+    triggerSubject,
+  ).filter((id) => !cantBeSacrificed(state, id));
 }
 
 /**

@@ -15,6 +15,7 @@ import type { ObjectId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { getSeat, opponentsOf, turnOrderRank } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
+import { opponentOf } from './choose-opponent';
 import { derive } from './derive';
 import { moveInstructions } from './effect-support';
 import { bottomInRandomOrder } from './look-take';
@@ -40,10 +41,17 @@ export function startOpponentsChoose(
       card !== undefined && matchesFilter(state, card, { ...effect.filter, zone: 'library' }, ctx)
     );
   });
-  // CR 101.4: the opponents choose in turn order starting with the player after the controller.
-  const opponents = opponentsOf(state, res.controller).sort(
-    (a, b) => turnOrderRank(state, res.controller, a) - turnOrderRank(state, res.controller, b),
-  );
+  // CR 101.4: the opponents choose in turn order starting with the player after the controller. "An opponent chooses one of them" is the one the controller chose (CR 608.2d).
+  const one = effect.picker === 'oneOpponent' ? opponentOf(state, res) : undefined;
+  const opponents =
+    effect.picker === 'oneOpponent'
+      ? one === undefined
+        ? []
+        : [one]
+      : opponentsOf(state, res.controller).sort(
+          (a, b) =>
+            turnOrderRank(state, res.controller, a) - turnOrderRank(state, res.controller, b),
+        );
   const event: GameEvent = {
     kind: 'cardsRevealed',
     seat: res.controller,
@@ -60,7 +68,17 @@ export function startOpponentsChoose(
   return done(
     state,
     [event],
-    [{ kind: 'opponentsChoose', cards, eligible, opponents, taken: [], chosen: null }],
+    [
+      {
+        kind: 'opponentsChoose',
+        ...(effect.chosenTo === 'graveyard' ? { toGraveyard: true as const } : {}),
+        cards,
+        eligible,
+        opponents,
+        taken: [],
+        chosen: null,
+      },
+    ],
   );
 }
 
@@ -78,6 +96,13 @@ export function runOpponentsChoose(
     // Step 3: the cards chosen go into the hand, the rest to the bottom in a random order.
     const taken = ins.taken.filter(inLibrary);
     const rest = cards.filter((id) => !taken.includes(id));
+    if (ins.toGraveyard === true) {
+      return done(
+        state,
+        [],
+        [...moveInstructions(taken, 'graveyard'), ...moveInstructions(rest, 'hand')],
+      );
+    }
     const bottomed = bottomInRandomOrder(state, res.controller, rest);
     return done(bottomed.state, bottomed.events, [
       ...moveInstructions(taken, 'hand'),
@@ -102,8 +127,9 @@ export function runOpponentsChoose(
         min: 1,
         max: 1,
         reveal: true,
-        receiver: res.controller,
-        prompt: `Choose a card revealed by ${info?.name ?? 'this effect'}; its controller puts it into their hand.`,
+        // The receiver is who is given the card; with the card going to the graveyard nobody is, and the chooser takes away the best one.
+        ...(ins.toGraveyard === true ? {} : { receiver: res.controller }),
+        prompt: `Choose a card revealed by ${info?.name ?? 'this effect'}; its controller puts it into their ${ins.toGraveyard === true ? 'graveyard' : 'hand'}.`,
       },
     };
   }

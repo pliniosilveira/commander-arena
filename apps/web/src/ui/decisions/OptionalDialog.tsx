@@ -47,6 +47,7 @@ const DIALOG_LABELS: Readonly<
   anyOpponentMay: 'Deny the revealed card',
   openingHand: 'Opening hand',
   searchPut: 'Search',
+  repeatProcess: 'Repeat the process',
 };
 
 /**

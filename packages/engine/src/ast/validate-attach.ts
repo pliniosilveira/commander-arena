@@ -93,6 +93,8 @@ export function checkStaticSubject(
           // (`derive-statics.ts` applies it once every goad of a static ability has been), never by an ability that changes characteristics.
           const {
             attacking: _attacking,
+            // CR 509.1g (Crescendo of War): "blocking creatures" are read from the combat in progress, as `attacking` is (`subjectAffects`).
+            blocking: _blocking,
             modified: _modified,
             goaded,
             powerLessThanSource,

@@ -71,6 +71,8 @@ const GAIN_CONTROL_OBJECT = // One permanent: a target, or "that artifact" and "
         'noun.target-permanent-power-at-most-amassed',
         'noun.that-object',
         'noun.it',
+        // Insurrection (CR 608.2c): "gain control of them", the group the instruction before it named.
+        'noun.them',
         'noun.self',
         // Frenzied Fugue (CR 303.4b): "gain control of enchanted permanent", what the Aura with the ability is attached to.
         'noun.attached-permanent',
@@ -81,6 +83,7 @@ const GAIN_CONTROL_OBJECT = // One permanent: a target, or "that artifact" and "
         n.rule === 'noun.all-permanents-of-that-player' ||
         n.rule === 'noun.all-permanents-of-target-player' ||
         n.rule === 'noun.each-permanent' ||
+        n.rule === 'noun.them' ||
         (n.rule === 'noun.all-permanents' &&
           // Mob Rule (CR 208.1, 613.1b): "all creatures with power 4 or greater", a group the comparison names, whoever controls it.
           (n.filter.goadedOrSuspected === true ||
@@ -134,6 +137,7 @@ export const EFFECT_GAIN_CONTROL = defineRule<Clauses>({
     'gain control of that artifact until the end of your next turn',
     'gain control of that creature until end of turn',
     'gain control of it until end of turn',
+    'gain control of them until end of turn',
     'gain control of target creature for as long as you control ~',
     'gain control of target creature for as long as you control ~ and ~ remains tapped',
     // Pyreswipe Hawk (CR 601.2c, 611.2b): one target, or none.
@@ -339,6 +343,9 @@ export const EFFECT_GAIN_CONTROL_PER_OPPONENT = defineRule<Clauses>({
 const isOwnPermanent = (n: IrNoun): boolean =>
   !n.plural && !n.upTo && n.filter.controller === 'you';
 
+/** "it": the permanent with the ability, or what an earlier word of the text named ("~" is read by `effect.player`). */
+const isItself = (n: IrNoun): boolean => n.det === 'anaphor';
+
 /**
  * "Target player gains control of up to N target creatures" (CR 613.1b, 611.2c): one target player controls the chosen target group. Zedruu the Greathearted: "Target opponent gains
  * control of target permanent you control.", one permanent the controller controls, given for good.
@@ -356,6 +363,7 @@ export const EFFECT_GAIN_CONTROL_FOR_PLAYER = defineRule<Clauses>({
   examples: [
     'target player gains control of up to three target nonattacking creatures until end of turn',
     'target opponent gains control of target permanent you control',
+    'target opponent gains control of it',
   ],
   rejects: [
     'target opponent gains control of target permanent',
@@ -363,6 +371,9 @@ export const EFFECT_GAIN_CONTROL_FOR_PLAYER = defineRule<Clauses>({
     'target opponent gains control of target permanent you control until end of turn',
     'target player gains control of target creature until end of turn',
     'target player gains control of up to three creatures until end of turn',
+    'target opponent gains control of it until end of turn',
+    'target opponent gains control of them',
+    'target player gains control of it',
   ],
   parse: single(
     `${RULE}-for-player`,
@@ -375,20 +386,28 @@ export const EFFECT_GAIN_CONTROL_FOR_PLAYER = defineRule<Clauses>({
           (_n, _ctx, start) => start,
         ),
         literal(' gains control of '),
-        refuseAt(
-          family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
-          (n) =>
-            n.det === 'target' &&
-            ((n.plural &&
-              n.filter.types?.length === 1 &&
-              n.filter.types[0] === 'creature' &&
-              n.upTo === true) ||
-              isOwnPermanent(n)),
-          (_n, _ctx, start) => start,
+        choice(
+          refuseAt(
+            family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+            (n) =>
+              n.det === 'target' &&
+              ((n.plural &&
+                n.filter.types?.length === 1 &&
+                n.filter.types[0] === 'creature' &&
+                n.upTo === true) ||
+                isOwnPermanent(n)),
+            (_n, _ctx, start) => start,
+          ),
+          // Goblin Cadets (CR 613.1b, 611.2a): "target opponent gains control of it", the permanent with the ability, given for good.
+          family<IrNoun>('noun', { only: ['noun.it'] }),
         ),
         DURATION,
       ),
-      ([, , objects, ended]) => !isOwnPermanent(objects) || ended === null,
+      ([player, , objects, ended]) =>
+        // "It" is read only for "target opponent": other player words before it have rules of their own.
+        isItself(objects)
+          ? ended === null && player.filter.player === 'opponent'
+          : !isOwnPermanent(objects) || ended === null,
       (_v, _ctx, start) => start,
     ),
     ([player, , objects, ended]) => {

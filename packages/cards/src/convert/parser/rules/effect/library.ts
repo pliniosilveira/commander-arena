@@ -1027,8 +1027,11 @@ export const EFFECT_LOOK_TAKE_BOTTOM = defineRule<Clauses>({
     'look at the top three cards of your library. put one of those cards into your hand and the rest on the bottom of your library in any order',
     // Jar of Eyeballs: X defined by the counters its cost removed.
     'look at the top x cards of your library, where X is the number of eyeball counters removed this way. put one of them into your hand and the rest on the bottom of your library in any order',
+    // Court Hussar: one sentence.
+    'look at the top three cards of your library, then put one of them into your hand and the rest on the bottom of your library in any order',
   ],
   rejects: [
+    'look at the top three cards of your library, then put one of them into your hand and the rest into your graveyard',
     'look at the top five cards of your library. put two of them into your hand and the rest on the bottom of your library',
     'look at the top five cards of your library. put two of them into your hand and the rest on the bottom of your library in a random order',
     'look at the top five cards of your library. put two of them into your hand and the rest into your graveyard',
@@ -1049,22 +1052,34 @@ export const EFFECT_LOOK_TAKE_BOTTOM = defineRule<Clauses>({
         sequence(
           literal('look at the top '),
           AT_LEAST(2),
-          literal(' cards of your library. put '),
+          literal(' cards of your library'),
+          // Court Hussar: the two instructions in one sentence, joined by ", then".
+          choice(literal('. put '), literal(', then put ')),
           AT_LEAST(1),
           TAKE_BOTTOM_TAIL,
         ),
-        ([, count, , taken]) => numberOf(taken) < numberOf(count),
+        ([, count, , , taken]) => numberOf(taken) < numberOf(count),
       ),
       // "the top X cards of your library, where X is ..." (Jar of Eyeballs, CR 107.3c): X is read as the effect resolves; fewer cards than are taken are all taken.
-      sequence(
-        literal('look at the top x cards of your library, '),
-        family<IrAmount>('amount', { only: ['amount.where-x'] }),
-        literal('. put '),
-        AT_LEAST(1),
-        TAKE_BOTTOM_TAIL,
+      map(
+        sequence(
+          literal('look at the top x cards of your library, '),
+          family<IrAmount>('amount', { only: ['amount.where-x'] }),
+          literal('. put '),
+          AT_LEAST(1),
+          TAKE_BOTTOM_TAIL,
+        ),
+        ([head, count, put, taken, tail]): [
+          string,
+          IrArg,
+          string,
+          string,
+          IrArg,
+          RegExpExecArray,
+        ] => [head, count, put, put, taken, tail],
       ),
     ),
-    ([, count, , taken]) => ({ verb: 'lookTakeBottom', args: { count, taken } }),
+    ([, count, , , taken]) => ({ verb: 'lookTakeBottom', args: { count, taken } }),
   ),
 });
 

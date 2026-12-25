@@ -5,6 +5,7 @@
  * It implements exactly the effect kinds in SUPPORTED_FEATURES. There is no "not implemented"
  * path: a card using any other kind is rejected by validateCard before it can be supported.
  */
+
 import type {
   CountersAmount,
   Effect,
@@ -16,6 +17,7 @@ import type {
   Trigger,
   Zone,
 } from '../ast/types';
+import { isManaOfTargetValue } from '../ast/validate-later';
 import {
   type CardType,
   COLORS,
@@ -192,6 +194,7 @@ import { runMayCastEachType } from './free-cast-effect';
 import { runEndGoad, runGoad } from './goad';
 import { landCardsToGraveyard } from './graveyard-lands';
 import { runGraveyardPair, startGraveyardPair } from './graveyard-pair';
+import { runGraveyardUpkeep } from './graveyard-upkeep';
 import { runHandCards, startHandCards } from './hand-cards';
 import { runHeldByCounter } from './held-by-counter';
 import { hideawayFields, mayLookAtExiled } from './hideaway-look';
@@ -308,6 +311,7 @@ import {
   type SelectContext,
 } from './select';
 import { runShareKeywords } from './share-keywords';
+import { shuffleSelfAndBlocked } from './shuffle-blocked';
 import { runWarpReveal, startShuffleOwned } from './shuffle-owned';
 import { runShuffledRevealUntil, startShuffleOwnedUntil } from './shuffle-owned-until';
 import { recordTogether } from './simultaneous';
@@ -771,6 +775,9 @@ export function runInstruction(
   if (instruction.kind === 'creaturePiles') return runCreaturePiles(state, res, instruction);
   if (instruction.kind === 'permanentPiles') return runPermanentPiles(state, res, instruction);
   if (instruction.kind === 'exileAnyNumber') return runExileAnyNumber(state, res, instruction);
+  if (instruction.kind === 'graveyardUpkeep') {
+    return runGraveyardUpkeep(state, res, instruction);
+  }
   if (instruction.kind === 'opponentsChoose') return runOpponentsChoose(state, res, instruction);
   if (instruction.kind === 'opponentChoosesCard') {
     return runOpponentChoosesCard(state, res, instruction);
@@ -877,6 +884,7 @@ export function runInstruction(
             first.objects.filter,
             res.sacrificed,
             res.legalTargets,
+            res.triggerSubject,
           ).length === 0) ||
         // CR 701.9 (Discard): a player with no card in hand cannot discard one, so they do not and the "if they don't" instruction is done for them (Professor Onyx's last
         // loyalty ability rules: an opponent with an empty hand loses the life). Nobody is asked about a discard of nothing when "if they don't" follows; without it the question is
@@ -907,6 +915,9 @@ export function runInstruction(
         needs: {
           kind: 'confirmOptional',
           seat: instruction.seat,
+          ...(instruction.effect.kind === 'repeatProcess'
+            ? { purpose: 'repeatProcess' as const }
+            : {}),
           source: res.object,
           sourceName: info?.name ?? '',
           sourceOracleText: info?.oracleText ?? '',
@@ -3008,6 +3019,12 @@ function runEffect(
       );
     }
 
+    case 'repeatProcess':
+      // CR 608.2c: the whole process again.
+      return res.repeatEffect === undefined
+        ? done(state)
+        : done(state, [], [{ kind: 'effect', effect: res.repeatEffect }]);
+
     case 'repeatable':
       // CR 608.2c: the process runs; an `unlessPays` with `repeat` inside it asks to run it again.
       return {
@@ -3057,6 +3074,12 @@ function runEffect(
               ],
             },
           },
+        ]);
+      }
+      // Jötun Grunt: the cost is cards of graveyards, picked in stages (rules/graveyard-upkeep.ts).
+      if (effect.graveyardPairs === true) {
+        return done(next, events, [
+          { kind: 'graveyardUpkeep' as const, seat: res.controller, age, taken: [], chosen: null },
         ]);
       }
       return done(next, events, [
@@ -3965,6 +3988,24 @@ function runEffect(
         step,
         whose: effect.at.whose === 'owner' ? ('each' as const) : effect.at.whose,
       } as const;
+      // Scattering Stroke (CR 603.7c, 608.2h): the mana value of the spell is read now, from its last-known information if it was countered, and is what the ability adds.
+      if (effect.effect.kind === 'may' && isManaOfTargetValue(effect.effect.effect)) {
+        const add = effect.effect.effect as Extract<Effect, { kind: 'addMana' }>;
+        const mana = add.mana as Extract<typeof add.mana, { kind: 'fixed' }>;
+        const times = amountOf(state, mana.times ?? 0, ctx, targets);
+        const ability: TriggeredAbility = {
+          kind: 'triggered',
+          trigger,
+          effect: { kind: 'may', effect: { kind: 'addMana', mana: { ...mana, times } } },
+        };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            { source: res.source, controller: res.controller, ability },
+          ],
+        });
+      }
       // CR 603.7, 603.7c, 400.7j (The Eternal Wanderer): "Return that card to the battlefield under its owner's control at the beginning of that player's next end step": one delayed
       // ability for each card the exile before it moved (one that is a token has ceased to exist, CR 111.8), about that card as it is now, in exile, and waiting for the end step of its owner.
       if (
@@ -6375,6 +6416,14 @@ function runEffect(
     case 'exilePileManifest':
       return runExilePileManifest(state, res, effect, ctx, targets);
 
+    case 'shuffleSelfAndBlocked':
+      return shuffleSelfAndBlocked(state, res);
+    case 'creaturesDontUntap': {
+      // CR 502.3, 611.2c (Pollen Lullaby): a rule about the untap step of the clashed opponent.
+      const seat = res.clashOpponent;
+      if (seat === undefined || getSeat(state, seat).hasLost) return done(state);
+      return done(patchSeat(state, seat, { creaturesHeld: true }));
+    }
     case 'clash': {
       // CR 701.30b: the controller clashes with an opponent, in stages (rules/clash.ts); who won is what `clashWon` reads.
       if (effect.against === undefined) return done(state, [], [newClash()]);

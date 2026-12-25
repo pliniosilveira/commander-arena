@@ -732,6 +732,7 @@ export interface GameView {
       | 'separate'
       | 'pile'
       | 'opponentChoice'
+      | 'graveyardUpkeep'
       | 'handChoice'
       | 'entersExile'
       | 'entersDiscard'

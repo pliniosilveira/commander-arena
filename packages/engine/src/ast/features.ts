@@ -838,8 +838,14 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'coinFlip',
     // "... unless you pay {3} and repeat this process" (Crooked Scales, CR 118.12a).
     'repeatable',
+    // Trade Secrets (CR 608.2c): another player's "may repeat this process".
+    'repeatProcess',
     // CR 701.30: "clash with an opponent" and, read by `clashWon`, "if you win".
     'clash',
+    // Pollen Lullaby (CR 502.3): "creatures that player controls don't untap", the clashed player's.
+    'creaturesDontUntap',
+    // Gomazoa (CR 701.24): itself and the creatures it blocks into their owners' libraries.
+    'shuffleSelfAndBlocked',
     'scry',
     'surveil',
     // Issue 81 (Map token, Restless Anchorage): "target creature you control explores" (CR 701.44).
@@ -6553,7 +6559,10 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   controlAttacks: true,
   coinFlip: true,
   repeatable: true,
+  repeatProcess: true,
   clash: true,
+  creaturesDontUntap: true,
+  shuffleSelfAndBlocked: true,
   scry: true,
   surveil: true,
   explore: true,

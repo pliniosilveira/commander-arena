@@ -738,6 +738,7 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
         ...(out.diceResults === undefined ? {} : { diceResults: out.diceResults }),
         ...(out.otherDieResult === undefined ? {} : { otherDieResult: out.otherDieResult }),
         ...(out.clashWon === undefined ? {} : { clashWon: out.clashWon }),
+        ...(out.clashOpponent === undefined ? {} : { clashOpponent: out.clashOpponent }),
         ...(out.coinFlipWon === undefined ? {} : { coinFlipWon: out.coinFlipWon }),
         ...(out.repeatEffect === undefined ? {} : { repeatEffect: out.repeatEffect }),
         ...(out.coinTally === undefined ? {} : { coinTally: out.coinTally }),
@@ -1484,6 +1485,7 @@ export function answerResolutionCards(
       head.kind !== 'permanentPiles' &&
       head.kind !== 'opponentChoosesCard' &&
       head.kind !== 'opponentsChoose' &&
+      head.kind !== 'graveyardUpkeep' &&
       head.kind !== 'handCards' &&
       head.kind !== 'castFree' &&
       head.kind !== 'behold' &&

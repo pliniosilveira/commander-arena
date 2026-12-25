@@ -1168,11 +1168,20 @@ function echoAbility(cost: readonly Cost[]): Ability {
  * don't, sacrifice it." The effect (`rules/effects.ts`) checks that the permanent is still there as it resolves; two
  * instances each count all the age counters there are when they resolve (CR 702.24b).
  */
-function cumulativeUpkeepAbility(cost: readonly Cost[], flipCoin?: true): Ability {
+function cumulativeUpkeepAbility(
+  cost: readonly Cost[],
+  flipCoin?: true,
+  graveyardPairs?: true,
+): Ability {
   return {
     kind: 'triggered',
     trigger: { kind: 'upkeep', whose: 'you' },
-    effect: { kind: 'cumulativeUpkeep', cost, ...(flipCoin === true ? { flipCoin } : {}) },
+    effect: {
+      kind: 'cumulativeUpkeep',
+      cost,
+      ...(flipCoin === true ? { flipCoin } : {}),
+      ...(graveyardPairs === true ? { graveyardPairs } : {}),
+    },
   };
 }
 
@@ -1589,7 +1598,13 @@ export function expansionOf(ability: Ability): Ability[] {
     case 'echo':
       return [echoAbility(ability.keyword.cost)];
     case 'cumulativeUpkeep':
-      return [cumulativeUpkeepAbility(ability.keyword.cost, ability.keyword.flipCoin)];
+      return [
+        cumulativeUpkeepAbility(
+          ability.keyword.cost,
+          ability.keyword.flipCoin,
+          ability.keyword.graveyardPairs,
+        ),
+      ];
     case 'gift':
       return [giftAbility(ability.keyword.gift)];
     case 'offspring':

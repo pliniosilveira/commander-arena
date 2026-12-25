@@ -46,7 +46,7 @@ import { ANIMATE_LAND_EFFECT_RULES } from './animate-land';
 import { ANIMATE_LANDS_EFFECT_RULES } from './animate-lands';
 import { ANOTHER_TOKEN_PER_PLAYER_EFFECT_RULES } from './another-token-per-player';
 import { ARCANUM_EFFECT_RULES } from './arcanum';
-import { ARDEN_EFFECT_RULES } from './arden';
+import { ARDEN_EFFECT_RULES, EFFECT_RETURN_OR_TOP_IF_WON } from './arden';
 import { ARTIFACT_EFFECT_RULES } from './artifacts';
 import { ARVINOX_EFFECT_RULES } from './arvinox';
 import { ASSIMILATE_EFFECT_RULES } from './assimilate';
@@ -486,6 +486,7 @@ import { RECURSION_EFFECT_RULES } from './recursion';
 import { REDISTRIBUTE_LIFE_EFFECT_RULES } from './redistribute-life';
 import { REGENERATE_RULES } from './regenerate';
 import { REMOVE_ALL_OF_THEM_EFFECT_RULES } from './remove-all-of-them';
+import { EFFECT_DRAWS_REPEATED_BY_OPPONENT } from './repeat-by-opponent';
 import { REPEAT_UNLESS_EFFECT_RULES } from './repeat-unless';
 import { RESTRICT_RULES } from './restrict';
 import { RETARGET_SPELL_OR_ABILITY_EFFECT_RULES } from './retarget-spell-or-ability';
@@ -1935,6 +1936,28 @@ const RETURN_FROM_ANY_GRAVEYARD_TO_OWNERS_HAND: Parser<{
 );
 
 /**
+ * "return two target cards from an opponent's graveyard to their hand" (Spurnmage Advocate, CR 115.1, 400.3, 404.1): two or more cards of one opponent's graveyard (their hand is the
+ * owner's). One graveyard for all of them (`TargetSpec.singleGraveyard`). Not read: "up to", one card, your own or any graveyard.
+ */
+const RETURN_FROM_AN_OPPONENTS_GRAVEYARD_TO_THEIR_HAND: Parser<{
+  objects: IrNoun | IrNounList;
+  to: IrZoneSpec;
+}> = map(
+  sequence(
+    literal('return '),
+    operands(['noun.target-graveyard-card'], 'effect.return', {
+      accept: (noun) => noun.plural && noun.upTo !== true && noun.filter.controller === 'opponent',
+      locate: (noun) => noun.span.start,
+    }),
+    spanned(pattern(/ to their hand(?![\p{L}\p{N}])/iu)),
+  ),
+  ([, objects, to]) => ({
+    objects: objects.kind === 'noun' ? { ...objects, singleGraveyard: true as const } : objects,
+    to: zone('effect.return', to.span, 'hand', { whose: 'owner' }),
+  }),
+);
+
+/**
  * `effect.return`: "Return target creature to its owner's hand" and "Return target creature card
  * from a graveyard to the battlefield [tapped] [under your control | under its owner's control]".
  * A card put onto the battlefield enters under the control of the player performing the effect
@@ -1968,6 +1991,8 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     // Pulse of Murasa (CR 400.3): one card of any graveyard, to its owner's hand.
     "return target creature or land card from a graveyard to its owner's hand",
     "return target creature card from an opponent's graveyard to its owner's hand",
+    // Spurnmage Advocate (CR 115.1, 404.1): two cards of one opponent's graveyard.
+    "return two target cards from an opponent's graveyard to their hand",
     'return target creature card from a graveyard to the battlefield under your control',
     // Open the Vaults (CR 110.2a, 404.1): every card of the kind from every graveyard, each under its owner's control.
     "return all artifact and enchantment cards from all graveyards to the battlefield under their owners' control",
@@ -2104,6 +2129,9 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     "return target creature card from an opponent's graveyard to your hand",
     'return target creature card from a graveyard to your hand',
     'return target creature card from your graveyard to your hand under your control',
+    "return up to two target cards from an opponent's graveyard to their hand",
+    "return target card from an opponent's graveyard to their hand",
+    'return two target cards from your graveyard to their hand',
     'return X target creature cards from a graveyard to your hand',
     "return two target creature cards from a graveyard to its owner's hand",
     "return up to one target creature card from a graveyard to its owner's hand",
@@ -2160,6 +2188,7 @@ export const EFFECT_RETURN = defineRule<Clauses>({
       RETURN_TO_YOUR_HAND_TARGET,
       RETURN_DESTINATION_FIRST,
       RETURN_FROM_ANY_GRAVEYARD_TO_OWNERS_HAND,
+      RETURN_FROM_AN_OPPONENTS_GRAVEYARD_TO_THEIR_HAND,
       RETURN_THAT_CARD,
       RETURN_THE_CHOSEN_CARDS,
       RETURN_THEM_UNDER_OWNERS_CONTROL,
@@ -3007,6 +3036,10 @@ export const EFFECT_RULES = [
   ...RETURN_AS_AURA_EARLY_EFFECT_RULES,
   // Desecrate Reality (Eldrazi Unbound deck, group B): "return a permanent card with an odd mana value from your graveyard to the battlefield", a rule of its own that `effect.return` reads no part of.
   ...UNBOUND_B_EFFECT_RULES,
+  // Before the plain draws, whose words are a prefix of these.
+  EFFECT_DRAWS_REPEATED_BY_OPPONENT,
+  // Before the plain return, whose words are a prefix of these.
+  EFFECT_RETURN_OR_TOP_IF_WON,
   EFFECT_RETURN,
   // Before the plain counter: its phrase is a prefix of this one.
   EFFECT_COUNTER_UNLESS,

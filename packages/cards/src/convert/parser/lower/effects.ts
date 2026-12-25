@@ -278,6 +278,7 @@ import { KEFKA_LOWERINGS } from './kefka';
 import { KENRITH_LOWERINGS } from './kenrith';
 import { KEYWORD_COUNTERS_GRAVEYARD_LOWERINGS } from './keyword-counters-graveyard';
 import { KIMAHRI_LOWERINGS } from './kimahri';
+import { namesKindOnly } from './kind-only';
 import { KORVOLD_LOWERINGS } from './korvold';
 import { LANDING_PARTY_LOWERINGS } from './landing-party';
 import { LANDING_PARTY_D_LOWERINGS } from './landing-party-d';
@@ -3000,7 +3001,15 @@ function playerVerb(
             ? { kind: 'discard', player: player.value, count: amount.value }
             : verb === 'mill'
               ? { kind: 'mill', player: player.value, count: amount.value }
-              : { kind: verb, player: player.value, amount: amount.value };
+              : verb === 'gainLife'
+                ? { kind: 'gainLife', player: player.value, amount: amount.value }
+                : verb === 'loseLife'
+                  ? { kind: 'loseLife', player: player.value, amount: amount.value }
+                  : verb === 'gainEnergy'
+                    ? { kind: 'gainEnergy', player: player.value, amount: amount.value }
+                    : verb === 'gainExperience'
+                      ? { kind: 'gainExperience', player: player.value, amount: amount.value }
+                      : { kind: 'gainRad', player: player.value, amount: amount.value };
       return { ok: true, value: [effect], rule: clause.rule };
     },
   };
@@ -3585,6 +3594,7 @@ const SACRIFICE: Lowering<IrClause, Effects> = {
     // "Each opponent sacrifices a creature of their choice for each card discarded this way" (Malfegor, CR 608.2c): only the cards discarded this way are counted, and one
     // permanent for each. Read before `thisWay` names what this sacrifice does.
     if (clause.args.forEach !== undefined) return lowerSacrificeForEachDiscarded(clause, what, ctx);
+    const sacrificedBefore = ctx.sacrificedEarlier;
     ctx.thisWay = 'sacrificed';
     ctx.couldntAfter = 'sacrifice';
     // "Each player sacrifices all permanents they control that are one or more colors" (stage P31, D-140, CR 701.21a): every
@@ -3731,9 +3741,13 @@ const SACRIFICE: Lowering<IrClause, Effects> = {
       count === 1 && xCount === undefined && what.anyNumber !== true && !what.plural
         ? (what.ref ?? null)
         : null;
+    // Martyr's Bond (CR 603.10a, 205.2a): with no sacrifice before it, "shares a card type with it" in a dies trigger is about the permanent that died.
     const chosen: ChooseSelector = {
       kind: 'choose',
-      filter: filter.value,
+      filter:
+        filter.value.sharesCardTypeWith === 'sacrificed' && ctx.diesTrigger && !sacrificedBefore
+          ? { ...filter.value, sharesCardTypeWith: 'triggerSubject' }
+          : filter.value,
       ...(what.anyNumber === true ? { anyNumber: true as const } : {}),
       ...(what.atLeastOne === true ? { atLeastOne: true as const } : {}),
       ...(what.upTo === true ? { upTo: true as const } : {}),
@@ -4040,20 +4054,6 @@ export const ADD_COUNTERS: Lowering<IrClause, Effects> = {
     );
   },
 };
-
-/** The keys of a filter that name a kind of permanent and its controller, and nothing a +1/+1 counter, damage or a keyword could change. */
-const KIND_KEYS: ReadonlySet<string> = new Set([
-  'types',
-  'notTypes',
-  'subtypes',
-  'supertypes',
-  'controller',
-  'zone',
-  'token',
-  'colors',
-]);
-const namesKindOnly = (filter: object): boolean =>
-  Object.keys(filter).every((key) => KIND_KEYS.has(key));
 
 /**
  * "Double the number of +1/+1 counters on target creature you control" (CR 701.10, 122.6): the engine's `doubleCounters`, one for each object

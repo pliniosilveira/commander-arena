@@ -853,6 +853,8 @@ export interface ChooseCardsDecision extends DecisionBase {
     | 'pair'
     | 'separate'
     | 'opponentChoice'
+    // Jötun Grunt's cumulative upkeep (CR 702.24a): one card of a graveyard at a time, any player's (`zone` 'graveyard').
+    | 'graveyardUpkeep'
     | 'handChoice'
     /**
      * Living Lore (CR 614.12, 607.2a, "As this creature enters, exile an instant or sorcery card from your graveyard"): exactly one of `legal`, the cards of the graveyard of `seat` (`zone`
@@ -1187,7 +1189,9 @@ export interface ConfirmOptionalDecision extends DecisionBase {
     | 'anyOpponentMay'
     // CR 103.6: "If this card is in your opening hand, you may begin the game with it on the battlefield": `source` is the card in `seat`'s hand; accepting puts it onto the battlefield.
     | 'openingHand'
-    | 'searchPut';
+    | 'searchPut'
+    // Trade Secrets (CR 608.2c, 608.2d): "that opponent may repeat this process": `seat` decides whether the whole process runs again.
+    | 'repeatProcess';
   /** For purpose `'conspire'` (CR 702.78a): the untapped creatures the caster controls that each share a color with the spell, any two of which may be tapped for the conspire cost. */
   readonly tapCandidates?: readonly ObjectId[];
   /**

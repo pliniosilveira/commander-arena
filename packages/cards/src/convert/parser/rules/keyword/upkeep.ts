@@ -127,7 +127,44 @@ export const KEYWORD_CUMULATIVE_UPKEEP_FLIP_COIN = defineRule<readonly IrKeyword
   ),
 });
 
+/**
+ * `keyword.cumulative-upkeep-graveyard-pairs`: "Cumulative upkeep—Put two cards from a single graveyard on the bottom of their owner's library." (Jötun Grunt; CR 702.24a).
+ */
+export const KEYWORD_CUMULATIVE_UPKEEP_GRAVEYARD_PAIRS = defineRule<readonly IrKeyword[]>({
+  id: 'keyword.cumulative-upkeep-graveyard-pairs',
+  family: 'keyword',
+  leading: ['cumulative'],
+  cites: ['CR 702.24a (Cumulative Upkeep)'],
+  examples: [
+    "Cumulative upkeep—Put two cards from a single graveyard on the bottom of their owner's library.",
+    'cumulative upkeep—put two cards from a single graveyard on the bottom of their owner’s library.',
+  ],
+  rejects: [
+    "Cumulative upkeep—Put two cards from your graveyard on the bottom of their owner's library.",
+    "Cumulative upkeep—Put a card from a single graveyard on the bottom of their owner's library.",
+    "Cumulative upkeep—Put two cards from a single graveyard on top of their owner's library.",
+    "Cumulative upkeep—Put two cards from a single graveyard on the bottom of their owner's library",
+  ],
+  parse: map(
+    pattern(
+      /cumulative upkeep—put two cards from a single graveyard on the bottom of their owner['’]s library\.(?![\p{L}\p{N}])/iu,
+    ),
+    (m): readonly IrKeyword[] => [
+      {
+        kind: 'keyword',
+        name: 'cumulativeUpkeep',
+        params: [],
+        cost: [],
+        graveyardPairs: true,
+        span: { start: 0, end: m[0].length },
+        rule: 'keyword.cumulative-upkeep-graveyard-pairs',
+      },
+    ],
+  ),
+});
+
 export const UPKEEP_KEYWORD_RULES = [
+  KEYWORD_CUMULATIVE_UPKEEP_GRAVEYARD_PAIRS,
   KEYWORD_ECHO,
   KEYWORD_CUMULATIVE_UPKEEP,
   KEYWORD_CUMULATIVE_UPKEEP_FLIP_COIN,

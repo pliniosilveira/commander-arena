@@ -1,0 +1,13 @@
+/** The keys of a filter that name a kind of permanent and its controller, and nothing a +1/+1 counter, damage or a keyword could change. */
+const KIND_KEYS: ReadonlySet<string> = new Set([
+  'types',
+  'notTypes',
+  'subtypes',
+  'supertypes',
+  'controller',
+  'zone',
+  'token',
+  'colors',
+]);
+export const namesKindOnly = (filter: object): boolean =>
+  Object.keys(filter).every((key) => KIND_KEYS.has(key));

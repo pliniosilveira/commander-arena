@@ -3,6 +3,7 @@
  * ability all ask, and how the answer is checked. The three paths differ in what comes next (the
  * cost, or the stack), not in the choice, so the decision and its check live here.
  */
+
 import type { TargetSpec } from '../ast/types';
 import type { ObjectId } from '../ids';
 import type { ChosenTarget } from '../state/chosen';
@@ -21,6 +22,7 @@ import {
   targetBounds,
 } from './select';
 import { objectOrLki } from './source-info';
+import { oneGraveyardHolds } from './target-distinct';
 
 /**
  * What the caster divides among the targets of this slot, read now, as the spell is cast (CR 601.2d, D-145), or null when the slot divides
@@ -59,6 +61,7 @@ export function slotCanBeFilled(state: GameState, spec: TargetSpec, ctx: SelectC
     );
     if (controllers.size < min) return false;
   }
+  if (!oneGraveyardHolds(spec, legal, min)) return false;
   const total = divideTotal(state, spec, ctx);
   return total === null || total >= min;
 }
