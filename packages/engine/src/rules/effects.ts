@@ -167,6 +167,7 @@ import { auraTokenCanEnterAttached, runEnterToken } from './enter-token';
 import { runGrantEntersWithCounters } from './enters-group';
 import { runGainEscape, runGainEscapeFromManaCost } from './escape-grant';
 import { runExchangeLifeWithPt } from './exchange-life';
+import { runExchangePower } from './exchange-power';
 import { runExileAnyNumber } from './exile-any-number';
 import { markExileOnResolve } from './exile-on-resolve';
 import { runExilePileManifest } from './exile-pile-manifest';
@@ -7069,6 +7070,7 @@ function runEffect(
     case 'eachPlayerMayPutFromHand': {
       // CR 101.4, 608.2d, 603.6a (Kynaios and Tiro of Meletis): each player named, in order, may choose a matching card of their own hand (nothing is asked of a player with none), and all
       // the cards chosen enter together, each under its owner's control, once the last has chosen (rules/move-choice.ts, `together` with `distinct`); the players whose card entered are kept.
+      // A graveyard filter (Tempt with Immortality) offers the cards of each player's own graveyard, which everyone may see: each choice is announced as it is made.
       const [first, ...later] = resolvePlayers(state, effect.players, ctx, targets);
       if (first === undefined) return done(state);
       const { controller: _own, ...described } = effect.filter;
@@ -7918,6 +7920,50 @@ function runEffect(
           },
         ],
       );
+
+    case 'eachPlayerChoosesFromNext': {
+      // CR 101.4, 608.2d, 613.1b (Order of Succession): from the controller around the table in the chosen direction, the next seats for `left`, the previous ones for `right`.
+      const n = state.seats.length;
+      const step = effect.direction === 'left' ? 1 : -1;
+      const seats = Array.from({ length: n }, (_, i) => (res.controller + step * i + n) % n).filter(
+        (seat) => state.seats[seat]?.hasLost === false,
+      );
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'chooseEach',
+            filter: effect.filter,
+            fromRight: true,
+            fromNext: effect.direction,
+            takes: [],
+            seats,
+            picked: [],
+            chosen: null,
+          },
+        ],
+      );
+    }
+
+    case 'lookPayLifeRedraw':
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'arrange',
+            purpose: 'redraw',
+            seat: res.controller,
+            count: effect.count,
+            life: effect.life,
+            arranged: null,
+          },
+        ],
+      );
+
+    case 'exchangePower':
+      return runExchangePower(state, effect, ctx, targets);
 
     case 'shuffleOwnedRevealPut':
       // CR 701.24, 701.20a (Warp World): every permanent a player owns goes into their library, then the rest in stages (rules/shuffle-owned.ts).

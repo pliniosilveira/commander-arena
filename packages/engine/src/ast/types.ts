@@ -1942,6 +1942,11 @@ export interface ObjectFilter {
    */
   readonly blockingAttached?: true;
   /**
+   * "Target creature it's blocking" (Serene Master; CR 509.1g, 115.1): only attacking creatures that the source of the ability is declared as blocking and that are still in combat.
+   * Read where `blockingAttached` is read, and refused where it is refused; with the source not blocking, nothing matches.
+   */
+  readonly blockedBySource?: true;
+  /**
    * Only unblocked attackers (CR 509.1h): a creature declared as an attacker that is still in combat and no creature blocked, once the blockers are declared (the declare blockers step
    * and later; before it no attacker is unblocked). Read where `attacking` is read, and refused where it is refused. UNVERIFIED rule number: the CR text is not in the repository.
    * The engine writes it for the return cost of Ninjutsu.
@@ -7659,6 +7664,17 @@ export type Effect =
       readonly stat: 'power' | 'toughness';
     }
   /**
+   * "Exchange its power and the power of target creature it's blocking until end of combat." (Serene Master; CR 701.12a, 701.12g, 613.4b): as this resolves, each of the two creatures
+   * gets the other's power, as it is then (modifiers included), set in layer 7b for `duration`, so later and other modifiers apply on top. Nothing happens unless both are creatures on
+   * the battlefield. `first` and `second` name one permanent each.
+   */
+  | {
+      readonly kind: 'exchangePower';
+      readonly first: ObjectRef;
+      readonly second: ObjectRef;
+      readonly duration: 'thisCombat' | 'untilEndOfTurn';
+    }
+  /**
    * CR 701.26a (Tap). `objects` may (D-139) be a `choose` selector, "you may tap X untapped Myr you control" (`anyNumber`, the
    * controller chooses none, some or all of the untapped permanents they control that match, so the X is how many they chose) or
    * "tap two untapped creatures you control" (`count`): the choice is the controller's (CR 608.2d), the filter says `controller`
@@ -9423,6 +9439,24 @@ export type Effect =
    * to the player it was chosen for (layer 2 effects with no duration, CR 613.7b), the permanents being read as they are controlled when the choices were made. See rules/choose-each.ts.
    */
   | { readonly kind: 'eachPlayerGainsChosenFromRight'; readonly filter: ObjectFilter }
+  /**
+   * "Starting with you and proceeding in the chosen direction, each player chooses a creature controlled by the next player in that direction. Each player gains control of the creature
+   * they chose." (Order of Succession; CR 101.4, 608.2d, 613.1b, 800.4): each player in the game, from the controller of the effect going `direction` around the table (`left`: the
+   * next seat; `right`: the one before), chooses one permanent `filter` matches that the next player that way controls (a `choosePermanent` decision of their own, knowing the choices
+   * before); then all gain control of what they chose at once (layer 2 effects with no duration). Nothing is asked of a player whose neighbour has none; nothing is targeted.
+   */
+  | {
+      readonly kind: 'eachPlayerChoosesFromNext';
+      readonly filter: ObjectFilter;
+      readonly direction: 'left' | 'right';
+    }
+  /**
+   * "Look at the top five cards of your library. As many times as you choose, you may pay 1 life, put those cards on the bottom of your library in any order, then look at the top five
+   * cards of your library. Then shuffle and put the last cards you looked at this way on top in any order." (Lim-Dûl's Vault; CR 119.4, 701.24, 401.4): an `arrangeCards` decision of
+   * purpose `redraw` over the top `count` cards: all of them `top` keeps them (the rest of the library is shuffled and they go on top in that order), all of them `other` pays `life`
+   * life, puts them on the bottom in that order and looks again. With too little life (CR 119.4) only keeping is offered.
+   */
+  | { readonly kind: 'lookPayLifeRedraw'; readonly count: number; readonly life: number }
   /**
    * "Each player shuffles all permanents they own into their library, then reveals that many cards from the top of their library. Each player puts all artifact, creature, and land cards revealed
    * this way onto the battlefield, then does the same for enchantment cards, then puts all cards revealed this way that weren't put onto the battlefield on the bottom of their library." (Warp
@@ -13053,6 +13087,11 @@ export type Condition =
    * "if" of an `attacks` trigger of `this` (`validateCard`); false when the creature is not in the combat.
    */
   | { readonly kind: 'defendingPlayerHasMore'; readonly stat: PlayerStat }
+  /**
+   * "As long as defending player controls the most creatures or is tied for the most" (Hooded Horror; CR 508.5, 509.1b, 611.3a): no player in the game controls more creatures than the
+   * player the permanent with this static ability is attacking. False while it attacks nobody. Read as the blockers are declared, so blocks already declared stay (CR 509.1b).
+   */
+  | { readonly kind: 'defendingPlayerControlsMostCreatures' }
   /**
    * "Draw a card if you control that creature. If you don't control it, its controller loses 1 life." (Auntie Ool, Cursewretch; CR 603.10a, 608.2h, 109.4): the controller of this
    * ability controls the permanent whose event caused the trigger, read as it is or as it last was once it has left (the controller it had then). `not` of it is "if you don't

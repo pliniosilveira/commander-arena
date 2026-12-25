@@ -1713,6 +1713,9 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
       if (!isArrangement(d.cards, d.piles, action.top, action.other)) {
         return fail('Place every card exactly once');
       }
+      if (d.purpose === 'redraw' && action.top.length > 0 && action.other.length > 0) {
+        return fail('Keep all the cards on top, or put all of them on the bottom');
+      }
       // CR 614.1a, 401.4 (Abundance): in the draw step there is no resolution; the cards revealed but not taken go on the bottom in the order given.
       if (state.resolution === null && d.purpose === 'bottom') {
         const r = answerDrawRevealArrange(state, action.other);

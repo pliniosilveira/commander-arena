@@ -1024,7 +1024,8 @@ export interface ArrangeCardsDecision extends DecisionBase {
   readonly kind: 'arrangeCards';
   /** The spell or ability on the stack that is resolving. */
   readonly source: ObjectId;
-  readonly purpose: 'scry' | 'surveil' | 'reorder' | 'bottom';
+  /** `redraw` (Lim-Dûl's Vault): every card goes to one pile: `top` keeps them on top, `other` pays life, sends them to the bottom and looks at the next ones. */
+  readonly purpose: 'scry' | 'surveil' | 'reorder' | 'bottom' | 'redraw';
   readonly cards: readonly ObjectId[];
   readonly piles: readonly ('top' | 'bottom' | 'graveyard')[];
   /** For `'reorder'` of another player's library (CR 401.2, "the top three cards of target player's library"): the player whose library the cards are in. Absent when it is `seat`'s own. */

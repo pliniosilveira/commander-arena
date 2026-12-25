@@ -363,6 +363,7 @@ export function checkAngelsTrigger(t: Trigger, path: string, out: AstIssue[]): b
               f.attackingOrBlocking !== undefined ||
               f.blocking !== undefined ||
               f.blockingAttached !== undefined ||
+              f.blockedBySource !== undefined ||
               f.unblocked !== undefined,
           )
         ) {

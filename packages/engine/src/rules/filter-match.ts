@@ -168,6 +168,8 @@ export interface FilterContext {
   readonly blockers?: readonly ObjectId[];
   /** The creatures declared as blockers that block the creature the source is attached to, for `blockingAttached` (CR 509.1g, 301.5): read from the combat in progress by the caller. */
   readonly blockersOfAttached?: readonly ObjectId[];
+  /** The attackers the source is declared as blocking, for `blockedBySource` (CR 509.1g): read from the combat in progress by the caller. */
+  readonly attackersBlockedBySource?: readonly ObjectId[];
   /** The attackers no creature blocked once the blockers were declared, for `unblocked` (CR 509.1h, unverified number): read from the combat in progress by the caller; without it the flag matches nothing. */
   readonly unblockedAttackers?: readonly ObjectId[];
   /** The creatures that are attacking or blocking, for `attackingOrBlocking` (D-229): read from the combat in progress by the caller. */
@@ -546,6 +548,10 @@ export function matchesFilterWith(
   if (filter.notAttacking === true && (ctx.attackers ?? []).includes(obj.id)) return false;
   // CR 509.1g: a blocking creature is one declared as a blocker that is still in combat.
   if (filter.blocking === true && !(ctx.blockers ?? []).includes(obj.id)) return false;
+  // CR 509.1g (Serene Master): "creature it's blocking" is an attacker the source is declared as blocking.
+  if (filter.blockedBySource === true && !(ctx.attackersBlockedBySource ?? []).includes(obj.id)) {
+    return false;
+  }
   // CR 509.1g, 301.5 (Plasma Caster): "blocking equipped creature" is a blocker of the creature the source is attached to.
   if (filter.blockingAttached === true && !(ctx.blockersOfAttached ?? []).includes(obj.id)) {
     return false;
