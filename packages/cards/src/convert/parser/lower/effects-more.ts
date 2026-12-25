@@ -218,6 +218,8 @@ export const SEARCH: Lowering<IrClause, Effects> = {
       if (!lowered.ok) return lowered;
       amountValue = lowered.value;
     }
+    // Collective Voyage (CR 107.3c): "the total amount of mana paid this way" is only the X of a join forces.
+    if (arg(clause, 'paidX') !== undefined && ctx.paidTogether !== true) return failure(clause);
     const anyOf = anyNumber === true;
     const rest = xCount || totalMV !== undefined || anyOf;
     if (

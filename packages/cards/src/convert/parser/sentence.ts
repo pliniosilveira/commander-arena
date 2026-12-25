@@ -553,6 +553,8 @@ const TRAILING_CONDITIONS = [
   'condition.they-have-no-rad-counters',
   // Veil of Summer (CR 601.2i, 608.2c): "Draw a card if an opponent has cast a blue or black spell this turn."
   'condition.opponent-cast-spell-this-turn',
+  // Ludevic, Necro-Alchemist (CR 119.3, 608.2c): "that player may draw a card if a player other than you lost life this turn".
+  'condition.a-player-lost-life-this-turn',
 ] as const;
 
 /**

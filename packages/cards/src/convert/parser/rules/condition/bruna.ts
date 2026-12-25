@@ -268,8 +268,11 @@ export const CONDITION_A_PLAYER_LOST_LIFE_THIS_TURN = defineRule<IrCondition>({
     'a player lost life this turn',
     'an opponent lost 3 or more life this turn',
     'an opponent lost life this turn',
+    'a player other than you lost life this turn',
   ],
   rejects: [
+    'a player other than them lost life this turn',
+    'a player other than you gained life this turn',
     'a player lost 4 or more life',
     'a player lost 4 life this turn',
     'a player lost 4 or less life this turn',
@@ -287,9 +290,10 @@ export const CONDITION_A_PLAYER_LOST_LIFE_THIS_TURN = defineRule<IrCondition>({
     'a players lost 4 or more life this turn',
   ],
   parse: (ctx, pos) => {
-    const who = pattern(/(a player|an opponent) lost /iu)(ctx, pos);
+    const who = pattern(/(a player other than you|a player|an opponent) lost /iu)(ctx, pos);
     if (!who.ok) return who;
-    const opponent = /^an opponent$/iu.test(who.value[1] ?? '');
+    // CR 102.2 (Ludevic, Necro-Alchemist): "a player other than you" is the same group as "an opponent" here: every player but the controller.
+    const opponent = /^(?:an opponent|a player other than you)$/iu.test(who.value[1] ?? '');
     const bare = pattern(new RegExp(`life this turn${BOUNDARY}`, 'iu'))(ctx, who.pos);
     const r = bare.ok
       ? { ...bare, value: 1 }

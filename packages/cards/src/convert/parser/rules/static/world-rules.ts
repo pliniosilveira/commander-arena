@@ -393,7 +393,52 @@ export const STATIC_ZERO_LOYALTY_KEPT = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.creatures-entering-dont-trigger`: "Creatures entering don't cause abilities to trigger." (Hushwing Gryff; "Creatures entering the battlefield ..." on older text, Torpor Orb;
+ * CR 603.6a, 604.1): the engine's `entersDontTrigger`. Not read: another kind of permanent, "dying" or "leaving", a player or a controller, a duration or a condition, and more words.
+ */
+export const STATIC_CREATURES_ENTERING_DONT_TRIGGER = defineRule<IrStatic>({
+  id: 'static.creatures-entering-dont-trigger',
+  family: 'static',
+  leading: ['creatures'],
+  cites: ['CR 603.6a (Zone-Change Triggers)', 'CR 604.1 (Handling Static Abilities)'],
+  examples: [
+    "Creatures entering don't cause abilities to trigger.",
+    'Creatures entering the battlefield don’t cause abilities to trigger.',
+  ],
+  rejects: [
+    "Creatures entering don't cause abilities to trigger",
+    "Creatures dying don't cause abilities to trigger.",
+    "Creatures entering or dying don't cause abilities to trigger.",
+    "Artifacts entering don't cause abilities to trigger.",
+    "Creatures your opponents control entering don't cause abilities to trigger.",
+    "Creatures entering don't cause abilities of creatures to trigger.",
+    "Creatures entering don't cause abilities to trigger until end of turn.",
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      spanned(literal('creatures')),
+      pattern(/ entering(?: the battlefield)? don['’]t cause abilities to trigger\./iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [who] = r.value;
+    const id = 'static.creatures-entering-dont-trigger';
+    return {
+      ok: true,
+      value: staticOf(
+        id,
+        subjectNoun('you', 'creatures', who.span, id),
+        [{ kind: 'creaturesEnteringDontTrigger' }],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
 export const WORLD_RULES_STATIC_RULES = [
+  STATIC_CREATURES_ENTERING_DONT_TRIGGER,
   STATIC_OPPONENT_SEARCH_TOP_ONLY,
   STATIC_PLAYERS_CANT_GAIN_LIFE,
   STATIC_DAMAGE_CANT_BE_PREVENTED,
