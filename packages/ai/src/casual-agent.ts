@@ -198,9 +198,12 @@ export function createCasualHandlers(
                                           : d.purpose === 'spare'
                                             ? chooseSparedPermanent(view, d) // D-231: the permanents Tragic Arrogance keeps
                                             : d.purpose === 'effect'
-                                              ? (chooseChampion(view, d) ?? // CR 702.72a: the permanent exiled to keep the creature
-                                                chooseSparedUnchosen(view, d) ??
-                                                choosePermanentToReturn(view, d))
+                                              ? // CR 701.3 (Breath of Fury): a host for the Aura the decision is about (`subject`).
+                                                d.subject !== undefined
+                                                ? chooseAuraHost(view, d)
+                                                : (chooseChampion(view, d) ?? // CR 702.72a: the permanent exiled to keep the creature
+                                                  chooseSparedUnchosen(view, d) ??
+                                                  choosePermanentToReturn(view, d))
                                               : d.purpose === 'enlist'
                                                 ? chooseEnlistCreature(view, d) // CR 702.154a: the creature tapped for the attacker's +X/+0
                                                 : d.purpose === 'tap'

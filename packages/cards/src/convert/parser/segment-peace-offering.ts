@@ -35,6 +35,11 @@ export const PEACE_OFFERING_PAIR_JOINS: readonly (readonly [RegExp, RegExp])[] =
     /^up to one target opponent may also copy that spell\.$/i,
     /^they may choose new targets for that copy\.?$/i,
   ],
+  // Breath of Fury (`effect.sacrifice-it-reattach`, CR 701.3): the second sentence happens only when the first did.
+  [
+    /sacrifice it and attach ~ to a creature you control\.$/i,
+    /^if you do, untap all creatures you control and after this phase, there is an additional combat phase\.$/i,
+  ],
   // Xander's Pact (`effect.may-cast-spells-among-pay-life`).
   [
     /^you may cast spells from among those cards this turn\.$/i,
