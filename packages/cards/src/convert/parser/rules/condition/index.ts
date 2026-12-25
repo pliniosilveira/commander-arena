@@ -79,6 +79,7 @@ import { FEDERATION_D_CONDITION_RULES } from './federation-d';
 import { FLINT_CONDITION_RULES } from './flint';
 import { CONDITION_FORETOLD } from './foretold';
 import { GALADRIEL_G1_CONDITION_RULES } from './galadriel-g1';
+import { HEAVENLY_B_CONDITION_RULES } from './heavenly-b';
 import { GAME_STATE_CONDITION_RULES } from './game-state';
 import { GISA_G1_CONDITION_RULES } from './gisa-g1';
 import { GRAND_LARCENY_C_CONDITION_RULES } from './grand-larceny-c';
@@ -925,6 +926,7 @@ export const CONDITION_RULES = [
   ...THE_PLAYER_CONDITION_RULES,
   // Galadriel deck, group 1 (issue 43): "this is the second time this ability has resolved this turn", "you chose a creature other than ~ as your Ring-bearer".
   ...GALADRIEL_G1_CONDITION_RULES,
+  ...HEAVENLY_B_CONDITION_RULES,
   CONDITION_KICKED,
   CONDITION_FORETOLD,
   ...GRAND_LARCENY_C_CONDITION_RULES,

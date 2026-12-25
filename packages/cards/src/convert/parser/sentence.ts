@@ -298,6 +298,7 @@ const TRIGGER_SPELL_CONDITIONS = ['condition.that-spells-stat'] as const;
  */
 const RESOLUTION_CONDITIONS = [
   'condition.resolved-times',
+  'condition.activated-times',
   'condition.ring-bearer-and-tempted',
   'condition.this-is-ring-bearer',
   'condition.ring-tempted-times',
@@ -541,6 +542,7 @@ const TRAILING_CONDITIONS = [
   'condition.card-types-among',
   // Zimone, Mystery Unraveler: "manifest dread if this is the first time this ability has resolved this turn. Otherwise, ..." (CR 608.2c).
   'condition.resolved-times',
+  'condition.activated-times',
   // Twenty-Toed Toad: "you win the game if there are twenty or more counters on it or you have twenty or more cards in hand" (CR 122.1, 402.1, 608.2c).
   'condition.or',
   'condition.there-are-counters-on-it',

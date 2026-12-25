@@ -2794,6 +2794,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackedPlayerHasDesignation',
     // Galadriel group 1: "if this is the second time this ability has resolved this turn", "if you chose a creature other than ~ as your Ring-bearer".
     'abilityResolvedTimes',
+    'abilityActivatedTimes',
     'ringBearerChosen',
     'ownTurnNumber',
     'sameNameAtLeast',
@@ -5147,6 +5148,8 @@ export const CONDITION_KINDS = [
   'attackedPlayerHasDesignation',
   /** "If this is the second time this ability has resolved this turn" (CR 608.2c, Galadriel group 1): the engine's `abilityResolvedTimes`. */
   'abilityResolvedTimes',
+  /** "If this ability has been activated four or more times this turn" (CR 608.2c, Dragon Whelp): the engine's `abilityActivatedTimes`. */
+  'abilityActivatedTimes',
   /** "If you chose a creature other than ~ as your Ring-bearer" (CR 701.54a, Galadriel group 1): the engine's `ringBearerChosen`. */
   'ringBearerChosen',
   /** "During your first, second, or third turn of the game" (CR 500.1, D-149): the engine's `ownTurnNumber`. */

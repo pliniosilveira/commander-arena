@@ -54,6 +54,22 @@ export function resolutionKey(ability: {
   return JSON.stringify([ability.effect, ability.modes ?? null]);
 }
 
+/** Whether an activated ability reads how often it has been activated this turn (the condition `abilityActivatedTimes`, Dragon Whelp). */
+export function readsActivationCount(ability: StackAbility): boolean {
+  if (ability.kind !== 'activated') return false;
+  return JSON.stringify([ability.effect, ability.modes ?? null]).includes('"abilityActivatedTimes"');
+}
+
+/** How many times the activated ability resolving as `object` was activated this turn by its source, this activation included (0 for anything else). CR 602.2, 608.2c. */
+export function activationCount(state: GameState, object: ObjectId): number {
+  const stack = state.objects[object]?.stack;
+  const ability = stack?.ability ?? null;
+  if (ability === null || stack?.source === null || stack?.source === undefined) return 0;
+  const key = resolutionKey(ability);
+  const source = stack.source;
+  return state.turnLog.activated.filter((a) => a.object === source && a.counted === key).length;
+}
+
 /** What `readsResolutionCount` found for an ability object: the text of an ability is scanned once (every triggered ability that resolves asks). */
 const READS_COUNT = new WeakMap<object, boolean>();
 

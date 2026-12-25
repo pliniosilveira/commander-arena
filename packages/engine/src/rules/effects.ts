@@ -3972,6 +3972,25 @@ function runEffect(
           ],
         });
       }
+      // Dragon Whelp (CR 603.7c, 701.21a, 400.7): "sacrifice this creature at the beginning of the next end step": the permanent as it is now; one that has left the
+      // battlefield by then is a new object and nothing happens to it.
+      if (effect.effect.kind === 'sacrifice' && effect.effect.objects.kind === 'this') {
+        if (res.source === null || state.objects[res.source]?.zone !== 'battlefield') {
+          return done(state);
+        }
+        const ability: TriggeredAbility = {
+          kind: 'triggered',
+          trigger,
+          effect: { ...effect.effect, objects: { kind: 'boundObjects', ids: [res.source] } },
+        };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            { source: res.source, controller: res.controller, ability },
+          ],
+        });
+      }
       // CR 603.7, 603.7c, 603.7e, 701.8 (Gorgon Recluse): "Whenever ~ blocks or becomes blocked by a nonblack creature, destroy that creature at end of combat": one delayed ability about
       // the creature the trigger names (`triggerSources`: the other creature of the combat; `triggerSubject`: the permanent the event is about), bound as it is now (`boundObjects`: one
       // that has left the battlefield since is a new object and is not destroyed, CR 400.7). It is the ability of the source whatever becomes of it (CR 603.7e) and does not look at the

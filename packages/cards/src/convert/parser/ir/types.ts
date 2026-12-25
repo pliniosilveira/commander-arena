@@ -1382,6 +1382,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'xExactly'; readonly value: number }
     // "this is the second time this ability has resolved this turn" (Galadriel deck group 1, CR 608.2c): the resolutions of the triggered ability, this one included
     | { readonly kind: 'abilityResolvedTimes'; readonly times: number }
+    // "this ability has been activated four or more times this turn" (Dragon Whelp, CR 602.2, 608.2c)
+    | { readonly kind: 'abilityActivatedTimes'; readonly atLeast: number }
     // "you chose a creature other than ~ as your Ring-bearer" (Galadriel deck group 1, CR 701.54a): the creature the Ring tempted the controller to choose, not the permanent itself
     | { readonly kind: 'ringBearerChosen' }
     // "it isn't being declared as an attacker" (Hylda deck group 1, D-510, CR 508.1f): part of the event of "becomes tapped", read by the trigger's lowering

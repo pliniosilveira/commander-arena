@@ -45,6 +45,7 @@ import {
   payImmediateCosts,
   sacrificeGroups,
 } from './activate-costs';
+import { readsActivationCount, resolutionKey } from './action-taken';
 import { activatedAbilitiesOf, activationRefusal, limitKeyOf } from './activate-legality';
 import {
   answerRemoveCountersCost,
@@ -1159,6 +1160,10 @@ function finishActivation(state: GameState, events: GameEvent[]): Result {
           abilityIndex: activation.abilityIndex,
           // CR 602.5b: the ability, for its limits ("Activate only once each turn").
           ...(activation.limitKey === undefined ? {} : { ability: activation.limitKey }),
+          // Dragon Whelp (CR 602.2, 608.2c): counted for "activated four or more times this turn".
+          ...(readsActivationCount(activation.ability)
+            ? { counted: resolutionKey(activation.ability) }
+            : {}),
           // CR 606.3 (D-200): a loyalty ability of this permanent was activated this turn.
           ...(isLoyaltyAbility(activation.ability.cost)
             ? { loyalty: true as const, activator: casting.seat }

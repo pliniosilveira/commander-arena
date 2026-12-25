@@ -471,6 +471,9 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
           ? 'this creature and another creature'
           : 'that creature and this one'
       } and both are unpaired`;
+    case 'abilityActivatedTimes':
+      // Dragon Whelp (CR 602.2): "if this ability has been activated four or more times this turn".
+      return `this ability ${negate ? "hasn't" : 'has'} been activated ${condition.atLeast} or more times this turn`;
     case 'abilityResolvedTimes':
       // Galadriel group 1 (CR 608.2c): "if this is the second time this ability has resolved this turn".
       return `this ${negate ? 'is not' : 'is'} the ${ORDINAL_TIMES[condition.times] ?? `${condition.times}th`} time this ability has resolved this turn`;

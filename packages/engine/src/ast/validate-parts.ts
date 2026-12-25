@@ -7703,6 +7703,13 @@ export function checkCondition(
         issue(out, `${path}.other`, 'other must be true when present');
       }
       break;
+    case 'abilityActivatedTimes':
+      issue(
+        out,
+        path,
+        'abilityActivatedTimes counts the activations of an activated ability: it is only valid in a conditional effect of one',
+      );
+      break;
     case 'abilityResolvedTimes':
       issue(
         out,
@@ -9794,6 +9801,14 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
         );
       }
       checkCondition(c, path, out);
+      break;
+    case 'abilityActivatedTimes':
+      if (scope.activatedAbility !== true) {
+        issue(out, path, 'abilityActivatedTimes is only valid in the effect of an activated ability');
+      }
+      if (!isCount(c.atLeast) || c.atLeast < 1) {
+        issue(out, `${path}.atLeast`, 'atLeast is a whole number from 1');
+      }
       break;
     case 'abilityResolvedTimes':
       // Galadriel group 1 (CR 608.2c): "if this is the second time this ability has resolved this turn": a whole number from 1, in the effect of a triggered ability.

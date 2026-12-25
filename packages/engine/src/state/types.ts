@@ -4628,6 +4628,8 @@ export interface TurnLog {
      * limit stays with the ability even when an ability before it is lost and its index moves. Absent for an ability with no such limit.
      */
     readonly ability?: string;
+    /** Dragon Whelp (CR 602.2, 608.2c): for an ability that reads how often it was activated this turn (`abilityActivatedTimes`), its effect's text, by which the activations are counted. */
+    readonly counted?: string;
     readonly loyalty?: true;
     /** The player who activated the loyalty ability (The Chain Veil: "if you didn't activate a loyalty ability of a planeswalker this turn"). */
     readonly activator?: SeatId;

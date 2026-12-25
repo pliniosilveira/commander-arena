@@ -253,6 +253,7 @@ import { HASHATON_G7_LOWERINGS } from './hashaton-g7';
 import { HASHATON_G9_LOWERINGS } from './hashaton-g9';
 import { HASHATON_GROUP_4_LOWERINGS } from './hashaton-group-4';
 import { HATE_MIRAGE_LOWERINGS } from './hate-mirage';
+import { HEAVENLY_B_LOWERINGS } from './heavenly-b';
 import { HOFRI_LOWERINGS } from './hofri';
 import { HYLDA_G2_LOWERINGS } from './hylda-g2';
 import { HYLDA_G3_LOWERINGS } from './hylda-g3';
@@ -5139,6 +5140,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...THE_TOKEN_LOWERINGS,
   ...PRISMARI_G1_LOWERINGS,
   ...HATE_MIRAGE_LOWERINGS,
+  ...HEAVENLY_B_LOWERINGS,
   ...WILD_RICOCHET_LOWERINGS,
   ...KIMAHRI_LOWERINGS,
   ...SHREDDER_LOWERINGS,
