@@ -31,7 +31,7 @@ import {
   type GameState,
 } from '@commander-arena/engine';
 import { deckFor, isHiddenDeckId, preconById } from '../../apps/web/src/game/precons.ts';
-import { buildDeck, readSnapshots, SNAPSHOT_FOLDER } from './precons.ts';
+import { buildDeck, readSnapshot, SNAPSHOT_FOLDER } from './precons.ts';
 import { type CardLookup, withCards } from './report-cards.ts';
 
 /** Where the challenge opponents' snapshots live, beside the precons'. */
@@ -76,14 +76,8 @@ export function versionWarnings(report: Pick<AiReport, 'engine' | 'parser'>): st
   return out;
 }
 
-let challengeAndPrecons: readonly PreconSnapshot[] | undefined;
-
 function shippedSnapshot(id: string): PreconSnapshot | undefined {
-  challengeAndPrecons ??= [
-    ...readSnapshots(SNAPSHOT_FOLDER).snapshots,
-    ...readSnapshots(CHALLENGE_FOLDER).snapshots,
-  ];
-  return challengeAndPrecons.find((s) => s.id === id);
+  return readSnapshot(id, SNAPSHOT_FOLDER) ?? readSnapshot(id, CHALLENGE_FOLDER);
 }
 
 /**
