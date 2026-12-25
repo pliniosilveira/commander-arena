@@ -159,6 +159,34 @@ test('the blockers worth trying: one of each kind, and of the plain ones only th
   expect(names.sort()).toEqual([FLIER, V5].sort());
 });
 
+test("removal on the opponent's commander is fine: where it goes is their choice, and either way it left", async () => {
+  const s = scenario()
+    .seat(0)
+    .hand(MURDER)
+    .battlefield('Swamp', { count: 5 })
+    .library('Island', { count: 10 })
+    .seat(1)
+    .battlefield(V5, { commander: true })
+    .library('Island', { count: 10 })
+    .at('precombatMain', { active: 0 })
+    .build().state;
+  expect((await wastedPlay(s, 0, plan(MURDER, [{ name: V5, at: 1 }]))).kind).toBe('fine');
+});
+
+test('with eight cards in hand the spell is not a loss: without it a card is discarded at the end of the turn', async () => {
+  const s = scenario()
+    .seat(0)
+    .hand(BOLT, ...Array.from({ length: 7 }, () => 'Island'))
+    .battlefield('Mountain', { count: 5 })
+    .library('Island', { count: 10 })
+    .seat(1)
+    .battlefield(V5)
+    .library('Island', { count: 10 })
+    .at('precombatMain', { active: 0 })
+    .build().state;
+  expect((await wastedPlay(s, 0, plan(BOLT, [{ name: V5, at: 1 }]))).kind).toBe('fine');
+});
+
 test('doing nothing is not a play', async () => {
   const s = position(MURDER, 'Swamp', [V3], [V5]);
   expect((await wastedPlay(s, 0, plan(null))).kind).toBe('pass');
