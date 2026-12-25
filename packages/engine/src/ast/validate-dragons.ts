@@ -527,6 +527,19 @@ export function checkDragonsEffect(
           'a spell is given storm, cascade or undaunted only: the keywords that work as it is cast',
         );
       }
+      // Yidris (CR 702.85a, 702.85c): an effect that is not used up only gives a keyword; a reduction, a flash or a free cast of "every spell" is not a shape of this node.
+      if (
+        e.every !== undefined &&
+        (e.every !== true ||
+          e.grants === undefined ||
+          e.lessGeneric !== undefined ||
+          e.affinity !== undefined ||
+          e.flash !== undefined ||
+          e.uncounterable !== undefined ||
+          e.free !== undefined)
+      ) {
+        issue(out, `${path}.every`, 'every is true and only gives a keyword to the spells');
+      }
       return true;
     }
     case 'exileUntilCast':

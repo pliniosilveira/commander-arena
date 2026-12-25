@@ -331,6 +331,15 @@ import { moveObject } from './zones';
 /** The counter Cumulative upkeep puts on the permanent (CR 702.24a). */
 export const AGE_COUNTER = 'age';
 
+/** The instruction offered by a `playersMay` whose effect is "do this, and if you did, ...": the first of the two, null for any other shape. */
+function offerThenIfDone(effect: Effect): Effect | null {
+  if (effect.kind !== 'sequence' || effect.effects.length !== 2) return null;
+  const [first, second] = effect.effects;
+  return second?.kind === 'conditional' && second.condition.kind === 'didPrevious'
+    ? (first ?? null)
+    : null;
+}
+
 /** Every instruction but the "unless pays" ones, Cascade, castExiled, copySpell and changeTarget, which the stack runs (rules/stack.ts). */
 export type EffectInstruction = Exclude<
   Instruction,
@@ -840,15 +849,17 @@ export function runInstruction(
         if (group !== undefined) return hold(true);
         return done(state, [], [{ ...instruction, answer: true }]);
       }
+      // Chain of Vapor (CR 608.2d): "may sacrifice a land. If the player does, they may copy ...": with no permanent to sacrifice the offer cannot be taken, so nobody is asked.
+      const first = offerThenIfDone(offered) ?? offered;
       if (
-        (offered.kind === 'sacrifice' &&
-          offered.objects.kind === 'choose' &&
-          offered.player === undefined &&
+        (first.kind === 'sacrifice' &&
+          first.objects.kind === 'choose' &&
+          first.player === undefined &&
           sacrificeCandidates(
             state,
             player,
             res.source,
-            offered.objects.filter,
+            first.objects.filter,
             res.sacrificed,
             res.legalTargets,
           ).length === 0) ||
@@ -895,6 +906,8 @@ export function runInstruction(
     if (chosen === undefined) return { ...done(state), ...accepted };
     const as = instruction.answer ? instruction.as : undefined;
     return {
+      // CR 608.2c: "if the player does" after the offer reads only what the accepted effect did, not what the spell did before it (the return of Chain of Vapor).
+      ...(instruction.answer && offerThenIfDone(chosen) !== null ? { resetPerformed: true } : {}),
       ...done(
         state,
         [],

@@ -6234,6 +6234,11 @@ export type Effect =
        * or not it was cast that way.
        */
       readonly free?: true;
+      /**
+       * "As you cast spells from your hand this turn, they gain cascade." (Yidris, Maelstrom Wielder, CR 702.85a, 611.2a, 514.2): every spell that matches, not only the next one:
+       * the effect is not used up and lasts until end of turn. Each effect gives its own instance, so two of them make two cascade triggers (CR 702.85c). Only with `grants`.
+       */
+      readonly every?: true;
     }
   /**
    * "Until your next turn, instant, sorcery, and planeswalker spells that player casts cost {2} less to cast." (CR 601.2f, 118.7a, 611.2a, 500.1; Will Kenrith): each player `player` names
