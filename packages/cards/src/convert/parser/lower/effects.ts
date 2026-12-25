@@ -410,6 +410,7 @@ import { lowerTokenAbility, tokenRulesText } from './tokens';
 import { TRICKY_TERRAIN_MISC_LOWERINGS } from './tricky-terrain-misc';
 import { TROYAN_G4_LOWERINGS } from './troyan-g4';
 import { TURF_WAR_LOWERINGS } from './turf-war';
+import { TURN_CONTROL_LOWERINGS } from './turn-control';
 import type { LowerContext, LowerFailure, Lowering, LowerResult } from './types';
 import { UNBOUND_I_LOWERINGS } from './unbound-i';
 import { UNDEAD_UNLEASHED_D_LOWERINGS } from './undead-unleashed-d';
@@ -5239,6 +5240,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...EXCHANGE_SPELL_LOWERINGS,
   ...GRAVEYARD_CHOICE_LOWERINGS,
   ...PILES_LOWERINGS,
+  ...TURN_CONTROL_LOWERINGS,
   ...REVEAL_TAKE_LOWERINGS,
   ...LOOK_ELSE_LOWERINGS,
   ...REVEAL_UNTIL_CAST_LOWERINGS,

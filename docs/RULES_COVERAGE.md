@@ -346,7 +346,7 @@ Rule numbers shift by one from 713 up after the October 19, 2026 bulletin (`docs
 | 702.139a, 702.139b | Companion | Partial (the keyword and the deck check; the special action is not in this row) | `Keyword` `companion { condition }`: no effect in the game (702.139a). Deck check: `packages/cards/src/validate/companion.ts`; the starting deck includes the commanders (702.139b). One condition is known (Jegantha). |
 | 733 | Handling illegal actions | Partial | A cast that is cancelled before payment completes restores the exact prior state. Illegal actions are rejected before they change anything. |
 | 800.4a to 800.4h, 800.4j, 800.4k, 800.4m, 806 | Leaving the game; free-for-all | Partly implemented | `leaveGame` (`rules/leave-game.ts`): control effects for the seat end, what it owns leaves the game, what it controls is exiled, its triggers are dropped. 800.4c: `rules/left-controller.ts`. 800.4f: a cost they would pay is not paid; a concession mid-resolution, mid-blockers, mid-discard or pre-game goes on (`rules/leave-resume.ts`). 800.4g: a non-cost choice of theirs goes to an opponent the controller picks (`rules/stand-in.ts`). 800.4h: rule choices concern their own objects, gone. 800.4j: no draw; the view says no active player. 800.4m: issue 507. Not: 800.4i. Two to six seats, free-for-all. |
-| 723.2, 723.5 | Control during a search | Partial | An opponent's library search (`rules/player-control.ts`). Not 723.1. |
+| 723.1, 723.2, 723.5 | Control of players | Partial | Turns and searches (`rules/turn-control.ts`). |
 
 ## Known deviations from the CR
 

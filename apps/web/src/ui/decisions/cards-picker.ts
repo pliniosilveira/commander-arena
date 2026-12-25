@@ -438,7 +438,7 @@ export function foundDetail(decision: ChooseCardsDecision, chosen: readonly Obje
  */
 export function foundBadge(
   decision: Pick<ChooseCardsDecision, 'purpose' | 'max'> &
-    Partial<Pick<ChooseCardsDecision, 'prompt' | 'to' | 'minCardTypes'>>,
+    Partial<Pick<ChooseCardsDecision, 'prompt' | 'to' | 'minCardTypes' | 'pilesLeft'>>,
   chosen: readonly ObjectId[],
   id: ObjectId,
   to: TakeTo = 'hand',
@@ -453,7 +453,8 @@ export function foundBadge(
   if (decision.purpose === 'split') return 'To the bottom';
   if (decision.purpose === 'copy') return 'Copy';
   if (decision.purpose === 'pair') return 'Chosen';
-  if (decision.purpose === 'separate') return 'Pile 1';
+  if (decision.purpose === 'separate')
+    return decision.pilesLeft === undefined ? 'Pile 1' : 'In pile';
   if (decision.purpose === 'handChoice' || decision.purpose === 'drawEmpty') return 'Chosen';
   if (decision.purpose === 'entersExile') return 'Exile';
   if (decision.purpose === 'entersDiscard') return 'Discard';
@@ -875,6 +876,9 @@ export function discardTitle(decision: ChooseCardsDecision, index: Index): strin
     return `${MOVE_TITLE[moveDestination(decision)]} for ${nameOf(index, decision.source)}`;
   }
   // D-303 (CR 700.3): the cards revealed by Fact or Fiction and its kind.
+  if (decision.purpose === 'separate' && decision.pilesLeft !== undefined) {
+    return `Make a pile of your permanents (${stackName(index, decision.source)})`;
+  }
   if (decision.purpose === 'separate' && decision.zone === 'battlefield') {
     return `Separate the creatures you control into two piles (${stackName(index, decision.source)})`;
   }

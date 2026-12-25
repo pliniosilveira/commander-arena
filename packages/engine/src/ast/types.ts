@@ -7009,6 +7009,21 @@ export type Effect =
    */
   | { readonly kind: 'skipThisTurn'; readonly part: 'drawStep' | 'mainPhases' | 'combatPhase' }
   /**
+   * "Target player controls another during that player's next turn" (CR 723.1, Cruel Entertainment): `by` (the controller of the effect when absent) controls `player` during the next
+   * turn `player` takes; a later effect for the same player replaces it (CR 723.1a). Each selector names one player; with either gone nothing happens.
+   */
+  | {
+      readonly kind: 'controlNextTurn';
+      readonly player: PlayerSelector;
+      readonly by?: PlayerSelector;
+    }
+  /**
+   * "Starting with you, each player separates all permanents they control into N piles. Then each player chooses one of their piles at random and sacrifices those permanents." (CR 700.3,
+   * 701.21, 101.4; Whims of the Fates): in turn order from the controller, each player makes `piles` piles of their permanents (any may be empty), then one of each player's piles is
+   * picked by the seeded generator, each pile as likely as the others, and all picked permanents are sacrificed at once. `piles` is at least 2.
+   */
+  | { readonly kind: 'sacrificeRandomPile'; readonly piles: number }
+  /**
    * "You skip your next two turns", "target player skips their next turn" (CR 614.10, 500.7): each player the selector names will skip that many of the turns they would
    * next begin (one when `count` is absent); the turns are counted off as the turn order reaches them, an extra turn included, and the other players' turns go on. See `rules/skip-turns.ts`.
    */

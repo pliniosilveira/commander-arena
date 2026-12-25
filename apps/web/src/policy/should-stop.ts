@@ -219,6 +219,8 @@ export function shouldStop(view: GameView, settings: StopSettings): boolean {
   // (choosePermanent, orderTriggers, confirmOptional): only the player can answer them, whatever
   // the stop settings or Full Control say, and the store's autopilot never sends them.
   if (decision.kind !== 'priority') return true;
+  // CR 723.5: a priority of a player the viewer controls is never passed for them.
+  if (decision.onBehalfOf !== undefined) return true;
   if (settings.fullControl) return true;
 
   const relevant = hasRelevantAction(view, decision);

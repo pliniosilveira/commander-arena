@@ -909,6 +909,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'reverseTurnOrder',
     // CR 614.10: "you skip your next two turns".
     'skipTurns',
+    'controlNextTurn',
+    'sacrificeRandomPile',
     'skipThisTurn',
     // Issue 97 (Kefka): "each player who owns a spell you cast this way loses life equal to its mana value".
     'loseLifeManaValue',
@@ -6454,6 +6456,8 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   extraTurn: true,
   reverseTurnOrder: true,
   skipTurns: true,
+  controlNextTurn: true,
+  sacrificeRandomPile: true,
   skipThisTurn: true,
   loseLifeManaValue: true,
   delayedTrigger: true,

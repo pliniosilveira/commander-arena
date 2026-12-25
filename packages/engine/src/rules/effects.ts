@@ -234,6 +234,7 @@ import { runOpponentsChoose, startOpponentsChoose } from './opponents-choose';
 import { runArrangeOwnerPlaced, runOwnerLibraryChoice } from './owner-library-choice';
 import { partyInstruction, runChooseParty } from './party-choice';
 import { runPayLifeOrPutOnTop } from './pay-or-top';
+import { runPermanentPiles, startPermanentPiles } from './permanent-piles';
 import { phaseOut } from './phasing';
 import { runPileSeparate, startMovedPileSeparate, startPileSeparate } from './pile-separate';
 import { runYouCantAttackPlayers, runYouCantSacrifice } from './player-bans';
@@ -318,6 +319,7 @@ import { TIME_COUNTER } from './time-counter';
 import { makeSettled } from './token-batch';
 import type { TokenBatch } from './token-replacement';
 import { runTransform } from './transform';
+import { addTurnControl } from './turn-control';
 import { runTurnFaceDown } from './turn-face-down';
 import { runTurnFaceUp } from './turn-face-up';
 import { reverseTurnOrder } from './turn-order';
@@ -746,6 +748,7 @@ export function runInstruction(
   if (instruction.kind === 'pileSeparate') return runPileSeparate(state, res, instruction);
   if (instruction.kind === 'exilePiles') return runExilePiles(state, res, instruction);
   if (instruction.kind === 'creaturePiles') return runCreaturePiles(state, res, instruction);
+  if (instruction.kind === 'permanentPiles') return runPermanentPiles(state, res, instruction);
   if (instruction.kind === 'exileAnyNumber') return runExileAnyNumber(state, res, instruction);
   if (instruction.kind === 'opponentsChoose') return runOpponentsChoose(state, res, instruction);
   if (instruction.kind === 'opponentChoosesCard') {
@@ -5008,6 +5011,19 @@ function runEffect(
       if (skips.includes(effect.part)) return done(state);
       return done({ ...state, turn: { ...state.turn, skips: [...skips, effect.part] } });
     }
+
+    case 'controlNextTurn': {
+      // CR 723.1: only the decisions of the turn change hands (CR 723.3); a player who has left the game neither controls nor is controlled (CR 800.4a).
+      const [seat] = resolvePlayers(state, effect.player, ctx, targets);
+      const [by] =
+        effect.by === undefined ? [ctx.controller] : resolvePlayers(state, effect.by, ctx, targets);
+      if (seat === undefined || by === undefined) return done(state);
+      if (getSeat(state, seat).hasLost || getSeat(state, by).hasLost) return done(state);
+      return done(addTurnControl(state, seat, by), [{ kind: 'turnControlSet', seat, by }]);
+    }
+
+    case 'sacrificeRandomPile':
+      return startPermanentPiles(state, ctx.controller, effect.piles);
 
     case 'skipTurns': {
       // CR 614.10: the turns are skipped as the turn order reaches the player (`rules/flow.ts`, `rules/skip-turns.ts`); a player who has left the game has none.
