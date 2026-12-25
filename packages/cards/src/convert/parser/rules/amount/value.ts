@@ -61,6 +61,7 @@ import { MANA_SPENT_AMOUNT } from './mana-spent';
 import { MOVED_TOTAL_AMOUNT } from './moved-total';
 import { TIMES_MUTATED_VALUE } from './mutated';
 import { NUMBER_OF_OPPONENTS_WHO_CONTROL } from './opponents-who-control';
+import { NUMBER_OF_OPPONENTS_WITH_CARDS_IN_HAND } from './opponents-with-cards-in-hand';
 import { NUMBER_OF_OPPONENTS_WITH_POISON } from './opponents-with-poison';
 import { PARTY_SIZE_VALUE } from './party';
 import { NUMBER_OF_PLAYERS_WHO } from './players-who';
@@ -997,6 +998,8 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     NUMBER_OF_OPPONENTS_WHO_CONTROL,
     // Corrupted (Glissa's Retriever): "the number of opponents who have three or more poison counters".
     NUMBER_OF_OPPONENTS_WITH_POISON,
+    // Wolfcaller's Howl: "the number of your opponents with four or more cards in hand".
+    NUMBER_OF_OPPONENTS_WITH_CARDS_IN_HAND,
     // Hordewing Skaab (CR 603.2c): "the number of opponents dealt damage this way".
     NUMBER_OF_OPPONENTS_DEALT_DAMAGE_THIS_WAY,
     COMMANDER_MANA_VALUE,
@@ -1501,6 +1504,9 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     "where X is the greatest mana value among instant and sorcery spells you've cast this turn",
     // Mana Cannons (CR 105.2, 601.2i): how many colors the spell that caused a cast trigger has.
     'where X is the number of colors that spell is',
+    // Wolfcaller's Howl (CR 402.1, 102.2): the opponents with a hand of a size.
+    'where X is the number of your opponents with four or more cards in hand',
+    'where X is the number of opponents who have one or fewer cards in hand',
     // Stage P39 (D-184, CR 601.2h): the mana spent to cast the spell the ability is on.
     'where X is the amount of mana spent to cast it',
     // Issue 310 (Converge, CR 105.1): how many of the five colors the mana spent had.
