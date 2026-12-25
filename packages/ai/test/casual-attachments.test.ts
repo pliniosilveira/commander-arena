@@ -283,3 +283,66 @@ describe('an Aura that enchants a creature card in a graveyard (CR 303.4a)', () 
     expect(target?.kind === 'object' && cardName(g, target.id)).toBe(BIG);
   });
 });
+
+// Song of the Dryads (issue 219): an Aura that turns the enchanted permanent into a land is aimed at an opponent's nonland permanent.
+const WOODS: CardDefinition = {
+  name: 'SYNTHETIC Woods Aura',
+  oracleId: null,
+  layout: 'normal',
+  faces: [
+    {
+      name: 'SYNTHETIC Woods Aura',
+      manaCost: ['2', 'G'],
+      supertypes: [],
+      types: ['enchantment'],
+      subtypes: ['Aura'],
+      colors: ['G'],
+      power: null,
+      toughness: null,
+      loyalty: null,
+      defense: null,
+      oracleText: 'Enchant permanent\nEnchanted permanent is a colorless Forest land.',
+      abilities: [
+        { kind: 'keyword', keyword: { kind: 'enchant', filter: {} } },
+        {
+          kind: 'static',
+          static: {
+            kind: 'setTypes',
+            subject: { kind: 'attached' },
+            types: ['land'],
+            subtypes: ['Forest'],
+          },
+        },
+      ],
+      spell: null,
+    },
+  ],
+  colorIdentity: ['G'],
+  support: 'supported',
+};
+
+describe('an Aura that makes the enchanted permanent a land', () => {
+  const build = (theirs: string[]) => {
+    const b = scenario().define(WOODS).seat(0).hand(WOODS.name).battlefield('Forest', 'Forest');
+    b.battlefield('Forest', MID).seat(1);
+    for (const name of theirs) b.battlefield(name);
+    return b.build();
+  };
+
+  test("goes on the opponent's best nonland permanent", async () => {
+    const g = build(['Swamp', SMALL, BIG]);
+    g.act(0).cast(WOODS.name);
+    expect(chosenName(g, await answer(g))).toEqual([BIG]);
+  });
+
+  test('takes a noncreature permanent before a land', async () => {
+    const g = build(['Swamp', BLADE]);
+    g.act(0).cast(WOODS.name);
+    expect(chosenName(g, await answer(g))).toEqual([BLADE]);
+  });
+
+  test('is not cast when the opponents have only lands', async () => {
+    const g = build(['Swamp']);
+    expect(await answer(g)).toEqual({ kind: 'pass' });
+  });
+});

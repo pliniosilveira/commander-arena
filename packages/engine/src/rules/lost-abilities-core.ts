@@ -9,7 +9,7 @@
 import type { ObjectId } from '../ids';
 import type { ContinuousEffect, GameState } from '../state/types';
 import { copiableValues } from './copiable';
-import { landTypeSetIds } from './land-types';
+import { areBasicLandTypes, landTypeSetIds } from './land-types';
 
 interface Cached {
   readonly battlefield: GameState['battlefield'];
@@ -77,9 +77,57 @@ export function hasLostAbilitiesBase(state: GameState, id: ObjectId): boolean {
  * other effects give it stay (layer 6 comes after), which `derive` keeps by not removing them.
  */
 export function landLostRulesText(state: GameState, id: ObjectId): boolean {
+  if (attachedLandTypeSetIds(state).has(id)) return true;
   if (!landSetBy(state.continuousEffects).has(id)) return false;
   const obj = state.objects[id];
   return obj !== undefined && copiableValues(state, obj).characteristics.types.includes('land');
+}
+
+const attachedSetCache = new WeakMap<object, Cached>();
+
+/**
+ * CR 305.7, 613.1d (Song of the Dryads): the permanents an attached Aura's static `setTypes` makes a land of a basic land type, replacing their types. An attached permanent that
+ * another one so made a land has lost its own rules text, so it makes no land of its host.
+ */
+export function attachedLandTypeSetIds(state: GameState): ReadonlySet<ObjectId> {
+  const hit = attachedSetCache.get(state.objects);
+  if (
+    hit !== undefined &&
+    hit.battlefield === state.battlefield &&
+    hit.definitions === state.definitions &&
+    hit.effects === state.continuousEffects
+  ) {
+    return hit.lost;
+  }
+  const setters: { source: ObjectId; host: ObjectId }[] = [];
+  for (const id of state.battlefield) {
+    const obj = state.objects[id];
+    if (obj === undefined || obj.attachedTo === null) continue;
+    if (state.objects[obj.attachedTo]?.zone !== 'battlefield') continue;
+    const sets = copiableValues(state, obj).abilities.some(
+      (a) =>
+        a.kind === 'static' &&
+        a.static.kind === 'setTypes' &&
+        a.static.chosenType === undefined &&
+        a.static.additive !== true &&
+        a.static.subject.kind === 'attached' &&
+        a.static.types?.includes('land') === true &&
+        areBasicLandTypes(a.static.subtypes),
+    );
+    if (sets) setters.push({ source: id, host: obj.attachedTo });
+  }
+  let found: ReadonlySet<ObjectId> = NONE;
+  if (setters.length > 0) {
+    const hosts = new Set(setters.map((s) => s.host));
+    found = new Set(setters.filter((s) => !hosts.has(s.source)).map((s) => s.host));
+  }
+  attachedSetCache.set(state.objects, {
+    battlefield: state.battlefield,
+    definitions: state.definitions,
+    effects: state.continuousEffects,
+    lost: found,
+  });
+  return found;
 }
 
 const landSetByEffects = new WeakMap<readonly ContinuousEffect[], ReadonlySet<ObjectId>>();

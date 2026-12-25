@@ -21,10 +21,13 @@ import type {
   ObjectView,
   TargetsDecision,
 } from '@commander-arena/engine';
-import { findObject, isCreature, powerOf } from './casual-view';
+import { findObject, isCreature, isLand, powerOf } from './casual-view';
 
 /** Aura text that hurts the enchanted permanent. */
-const HOSTILE_AURA = /gets? -\d|can't attack|can't block|doesn't untap|loses /i;
+const HOSTILE_AURA =
+  /gets? -\d|can't attack|can't block|doesn't untap|loses |is a colorless \w+ land/i;
+/** "Enchanted permanent is a colorless Forest land": what it enchants is turned into a land, so a land of the other side is no target worth it. */
+const MAKES_LAND = /enchanted permanent is a colorless \w+ land/i;
 
 export const isAura = (o: ObjectView): boolean => o.subtypes.includes('Aura');
 export const isEquipment = (o: ObjectView): boolean => o.subtypes.includes('Equipment');
@@ -145,8 +148,10 @@ export function auraHasHost(view: GameView, aura: ObjectView): boolean {
     );
   }
   const hostile = auraIsHostile(aura);
+  const makesLand = MAKES_LAND.test(aura.oracleText);
   return view.battlefield.some(
     (o) =>
+      !(makesLand && isLand(o)) &&
       (noun === 'permanent' || o.types.some((t) => t === noun)) &&
       targetable(view, o) &&
       (hostile ? o.controller !== view.viewer : o.controller === view.viewer),
@@ -208,7 +213,14 @@ export function chooseAuraHost(
   const mine = all.filter((c) => c.view.controller === view.viewer);
   const theirs = all.filter((c) => c.view.controller !== view.viewer);
   const [meant, other] = hostile ? [theirs, mine] : [mine, theirs];
-  const pick = meant.length > 0 ? byPower(meant, true) : byPower(other, false);
+  // A land turned into a land loses little: the other side's nonland permanents first.
+  const worth = MAKES_LAND.test(aura.oracleText) ? meant.filter((c) => !isLand(c.view)) : meant;
+  const pick =
+    worth.length > 0
+      ? byPower(worth, true)
+      : meant.length > 0
+        ? byPower(meant, true)
+        : byPower(other, false);
   const chosen = pick?.target ?? slot.legal[0];
   return chosen === undefined ? [] : [chosen];
 }

@@ -39,6 +39,8 @@ export const HAND_COMPARE: Parser<IrComparison> = (ctx, pos) => {
 export interface HandHead {
   readonly words: string;
   readonly group: 'eachPlayer' | 'eachOpponent';
+  /** "the number of your opponents who have": the verb is "have". */
+  readonly plural?: boolean;
 }
 
 const HEADS: readonly HandHead[] = [
@@ -56,7 +58,7 @@ export function playersWithCardsInHand(
   return (ctx, pos) => {
     for (const head of heads) {
       const r = sequence(
-        pattern(new RegExp(`${head.words}(?: who has| with) `, 'iu')),
+        pattern(new RegExp(`${head.words}(?: who ${head.plural ? 'have' : 'has'}| with) `, 'iu')),
         HAND_COMPARE,
       )(ctx, pos);
       if (!r.ok) continue;

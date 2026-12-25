@@ -64,6 +64,7 @@ import { grantedStaticSources, grantedStaticsOn } from './granted-statics';
 import { keywordCounterAbilities } from './keyword-counters';
 import { landTypeAbilities, landTypeSetIds } from './land-types';
 import { hasLostAbilities } from './lost-abilities';
+import { attachedLandTypeSetIds } from './lost-abilities-core';
 import { manaValueOfCost } from './mana-value';
 import { hasNoAbilities } from './no-abilities';
 import { isRingBearerOf } from './ring-bearer';
@@ -340,7 +341,12 @@ function finish(
   // The abilities of an evoked permanent (D-121) are appended too, and "loses all abilities" removes them.
   // CR 305.6, 305.7 (D-474): a land whose basic land types an effect set loses the abilities of its rules text; a land that has basic land types it did not
   // print, from an effect, has their mana abilities (appended after what it keeps).
-  const land = landTypeAbilities(input, line, landTypeSetIds(effects).has(obj.id));
+  const land = landTypeAbilities(
+    input,
+    line,
+    landTypeSetIds(effects).has(obj.id),
+    obj.zone === 'battlefield' && attachedLandTypeSetIds(state).has(obj.id),
+  );
   const printed = land.dropsRulesText ? [] : expandKeywords(input.abilities);
   // CR 702.175a, 613.1f: the permanent of a spell that paid an offspring cost a static ability gave it has the trigger the keyword stands for.
   const own = land.dropsRulesText
