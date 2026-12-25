@@ -9,6 +9,7 @@ import type { ObjectId, SeatId } from '../ids';
 import { patchObject } from '../state/ops';
 import type { GameState } from '../state/types';
 import { controllerOf } from './control';
+import { derive } from './derive';
 
 /**
  * The fields of a card the permanent `source` exiles face down with Hideaway, as it is exiled: the permanent, and the players who may look at it: `lookedBy`, who looked at it,
@@ -41,4 +42,16 @@ export function allowHideawayLook(state: GameState, source: ObjectId): GameState
     if (!lookers.includes(seat)) next = patchObject(next, id, { lookers: [...lookers, seat] });
   }
   return next;
+}
+
+/** Whether the permanent `source` says its controller may look at the cards it exiles (`playFromLinkedExile.mayLook`, Kheru Mind-Eater, CR 406.3, 607.2a). */
+export function mayLookAtExiled(state: GameState, source: ObjectId): boolean {
+  const permanent = state.objects[source];
+  return (
+    permanent?.zone === 'battlefield' &&
+    derive(state, permanent).abilities.some(
+      (a) =>
+        a.kind === 'static' && a.static.kind === 'playFromLinkedExile' && a.static.mayLook === true,
+    )
+  );
 }

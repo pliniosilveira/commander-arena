@@ -889,7 +889,8 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
         filter: c.filter,
         ...(c.linked === true ? { linked: true as const } : {}),
       };
-    } else if (c.kind === 'exileFromGraveyard') {
+    } else if (c.kind === 'exileFromGraveyard' && c.countX !== true) {
+      // "Exile X cards from your graveyard" (CR 107.3a) is counted with the other X cards below (`perX.exile`).
       exileGraveyard = {
         filter: c.filter,
         count: c.count,
@@ -1033,6 +1034,11 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   // CR 702.34a, 107.3a, 601.2b: "Flashback—..., Exile X cards from your graveyard" exiles the X announced, besides what an escape cost or a permission asks.
   const exile =
     (alternative === 'escape' ? (escapeCost?.exile ?? 0) : permissionExile) + (perX.exile ?? 0) * x;
+  // CR 702.33a, 118.3, 701.26a: "Kicker—Tap an untapped Vampire you control." taps them as an additional cost, chosen once the mana is paid.
+  const kickerTap = kicker?.find((c) => c.kind === 'tapPermanents') ?? null;
+  if (kickerTap?.kind === 'tapPermanents') {
+    additionalTap = { filter: kickerTap.filter, count: kickerTap.count };
+  }
   // D-149: a `tapPermanents` alternative cost also taps that many untapped permanents the caster controls.
   const tapAlt = alternative === 'tapPermanents' ? alternativeOf(face, 'tapPermanents') : null;
   // CR 702.120a, 118.3 (Collective Effort): "Escalate—Tap an untapped creature you control." taps that many permanents once for each mode chosen beyond the first.

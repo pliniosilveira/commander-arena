@@ -2159,6 +2159,19 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
         rule: ability.rule,
       };
     }
+    // Kheru Mind-Eater (CR 607.2a, 406.3): "You may look at cards exiled with ~, and you may play lands and cast spells from among those cards."
+    if (first.mayLook === true) {
+      if (more.length > 0 || statement.condition !== undefined || statement.also !== undefined) {
+        return failure(ability);
+      }
+      const missing = missingFeatures(['ability:static', 'static:playFromLinkedExile']);
+      if (missing.length > 0) return failure(ability, missing);
+      return {
+        ok: true,
+        value: [{ kind: 'static', static: { kind: 'playFromLinkedExile', mayLook: true } }],
+        rule: ability.rule,
+      };
+    }
     if (first.anyManaColor === true) {
       if (more.length > 0 || statement.condition !== undefined || statement.also !== undefined) {
         return failure(ability);

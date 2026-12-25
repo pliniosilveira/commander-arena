@@ -1232,7 +1232,15 @@ function restrictionsOf(
     }
     if (restriction.perTurn !== undefined) {
       if (!allowOnce || oncePerTurn || restriction.perTurn !== 1) return failure(restriction);
-      if (restriction.condition !== undefined) return failure(restriction);
+      // Licia (CR 602.5b): "Activate only during your turn and only once each turn." carries the turn test too, on an ordinary activation only.
+      if (restriction.condition !== undefined) {
+        if (!allowTiming || activateOnlyIf !== undefined) return failure(restriction);
+        const testBlocked = gate(restriction, ['ability:activateOnlyIf']);
+        if (testBlocked !== null) return testBlocked;
+        const condition = lowerCondition(restriction.condition);
+        if (!condition.ok) return condition;
+        activateOnlyIf = condition.value;
+      }
       // Issue 345 (Invigorating Hot Spring): "Activate only as a sorcery and only once each turn." says both in one sentence.
       if (restriction.timing !== undefined) {
         if (!allowTiming || timing !== undefined) return failure(restriction);

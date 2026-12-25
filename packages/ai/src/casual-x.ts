@@ -41,6 +41,8 @@ import {
 
 const DAMAGE_X = /deals X damage/i;
 const DRAW_X = /draw X cards?/i;
+/** "You draw X cards and you lose X life." (Skeletal Scrying): the X costs life as the spell resolves. */
+const LOSE_X = /you (?:draw X cards? and )?(?:you )?lose X life/i;
 /** "deals 4 damage to each of X targets" (Meteor Blast): exactly X targets, so no more than it has things to hurt. */
 const EACH_OF_X = /to each of X targets/i;
 const CAN_HIT_PLAYER = /any target|target (player|opponent)/i;
@@ -205,6 +207,7 @@ export function chooseXAnswer(view: GameView, d: ChooseXDecision): Action {
     const library = view.seats.find((s) => s.id === view.viewer)?.libraryCount ?? 0;
     want = Math.min(want, Math.max(0, library - 1));
   }
+  if (LOSE_X.test(text)) want = Math.min(want, Math.max(0, ownLife(view) - PAY_LIFE_ABOVE - 1));
   if (d.perX.life > 0) {
     const spare = Math.max(0, ownLife(view) - PAY_LIFE_ABOVE - 1);
     want = Math.min(want, Math.floor(spare / d.perX.life));

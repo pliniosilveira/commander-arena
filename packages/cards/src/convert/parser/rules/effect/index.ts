@@ -2718,6 +2718,8 @@ export const EFFECT_RULES = [
   ...COUNCIL_EFFECT_RULES,
   // Maestros Massacre deck, group 3 (issue 173): copies, piles, friend or foe; before `effect.for-each-create`, whose token phrase would stop at "that creature".
   ...MAESTROS_G3_EFFECT_RULES,
+  // Kindred Charge, March of Progress: before `effect.for-each-create`, which would read the first words.
+  ...COPY_EACH_CHOSEN_EFFECT_RULES,
   ...DINOSAUR_EFFECT_RULES,
   // Troyan deck, group 4 (issue 337): "Exile the top eight cards of your library. You may put a land card ..." starts like the plain exile of the top cards, and is tried first.
   ...TROYAN_G4_EFFECT_RULES,
@@ -2885,7 +2887,6 @@ export const EFFECT_RULES = [
   // Enduring Enchantments deck, group A (issue 131): "for each creature card exiled this way, you gain 1 life".
   ...ENDURING_SAGAS_EFFECT_RULES,
   // March of Progress: "For each creature chosen this way, create a token that's a copy of it."
-  ...COPY_EACH_CHOSEN_EFFECT_RULES,
   // Painbow deck, group 1 (Jared Carthalion): "For each of them, put a number of +1/+1 counters on it equal to the number of colors it is."
   ...COLOR_COUNTERS_EFFECT_RULES,
   ...MOVE_COUNTERS_EFFECT_RULES,

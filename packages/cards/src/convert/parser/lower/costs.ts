@@ -496,14 +496,14 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
     case 'exile': {
       // "Exile two creature cards from your graveyard" (stage P72, D-232, CR 118.1, 406.1): the engine's `exileFromGraveyard`, the cost of an ordinary activated ability.
       // CR 702.34a, 107.3a (Summons of Saruman, "Flashback—{3}{U}{R}, Exile X cards from your graveyard"): in a flashback cost only the X announced as the spell is cast.
-      // CR 118.8, 601.2b (Skaab Ruinator, "As an additional cost to cast this spell, exile three creature cards from your graveyard"): a fixed number of the kind, chosen as the spell is cast.
+      // CR 118.8, 601.2b (Skaab Ruinator, "As an additional cost to cast this spell, exile three creature cards from your graveyard"): a fixed number of the kind, chosen as the spell is cast, or X cards of any kind.
       // CR 118.3, 406.1, 605.3b (Sunken Palace, "{1}{U}, {T}, Exile seven cards from your graveyard: Add {U}."): a fixed number of cards as the cost of a mana ability, never an X.
       const manaCost = options.mana === true && cost.what.count?.kind === 'number';
       if (
         options.ordinary !== true &&
         !manaCost &&
         !(options.flashback === true && cost.what.count?.kind === 'x') &&
-        !(options.additional === true && cost.what.count?.kind !== 'x')
+        options.additional !== true
       )
         return failure(cost);
       const blocked = missingFeatures([
@@ -533,6 +533,12 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
         Object.keys(filter.value).length > 0
       )
         return failure(cost);
+      // CR 107.3a, 601.2b (Skeletal Scrying): "exile X cards from your graveyard" as an additional cost counts any cards, not a kind of card.
+      if (options.additional === true && countX) {
+        const missing = missingFeatures(['ability:additionalExileX']);
+        if (missing.length > 0) return failure(cost, missing);
+        if (filter.ok && Object.keys(filter.value).length > 0) return failure(cost);
+      }
       return filter.ok
         ? ok({
             kind: 'exileFromGraveyard',

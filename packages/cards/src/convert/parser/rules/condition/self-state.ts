@@ -156,6 +156,47 @@ export const CONDITION_LIFE_TOTAL = defineRule<IrCondition>({
 });
 
 /**
+ * `condition.life-totals-both`: "you have 30 or more life and an opponent has 10 or less life" (Blood Baron of Vizkopa; CR 119.1, 611.3a): two life total
+ * tests that must both hold, the engine's `and` of `lifeTotal`. An opponent is any one of the controller's opponents still in the game (CR 102.2). Each
+ * half is `condition.life-total`; the first is about "you" and the second about "an opponent".
+ */
+export const CONDITION_LIFE_TOTALS_BOTH = defineRule<IrCondition>({
+  id: 'condition.life-totals-both',
+  family: 'condition',
+  leading: ['you'],
+  cites: ['CR 119.1 (Life)', 'CR 102.2 (Players)', 'CR 611.3a (Continuous Effects)'],
+  examples: ['you have 30 or more life and an opponent has 10 or less life'],
+  rejects: [
+    'you have 30 or more life',
+    'you have 30 or more life and you have 10 or less life',
+    'you have 30 or more life or an opponent has 10 or less life',
+    'you have 30 or more life and each opponent has 10 or less life',
+    'you have 30 or more life and an opponent has 10 or less',
+    'an opponent has 10 or less life and you have 30 or more life',
+    'you have 30 or more life and an opponent has 10 or less life.',
+  ],
+  parse: (ctx, pos) => {
+    // Looked for first, so a sentence with another second test stops where it stopped before (at "and").
+    const seen = pattern(/(?=you have [^,.]*? and an opponent has )/iu)(ctx, pos);
+    if (!seen.ok) return seen;
+    const first = CONDITION_LIFE_TOTAL.parse(ctx, pos);
+    if (!first.ok) return first;
+    const and = literal(' and ')(ctx, first.pos);
+    if (!and.ok) return and;
+    const second = CONDITION_LIFE_TOTAL.parse(ctx, and.pos);
+    if (!second.ok) return second;
+    return {
+      ok: true,
+      value: condition('condition.life-totals-both', pos, second.pos, {
+        kind: 'and',
+        terms: [first.value, second.value],
+      }),
+      pos: second.pos,
+    };
+  },
+});
+
+/**
  * `condition.this-tapped`: "~ is untapped", "it's untapped", "it is untapped", "~ is tapped" (CR 701.26: a permanent is
  * tapped or untapped). The permanent is the one the ability is on: `~`, or "it" in an ability about itself. The engine's
  * `thisMatches` with the tapped status, read each time the effects of the permanent are worked out.
@@ -657,6 +698,7 @@ export const CONDITION_THIS_IS_TOKEN = defineRule<IrCondition>({
 
 export const SELF_STATE_CONDITION_RULES = [
   CONDITION_CONTROL_YOUR_COMMANDER,
+  CONDITION_LIFE_TOTALS_BOTH,
   CONDITION_LIFE_TOTAL,
   CONDITION_THIS_TAPPED,
   CONDITION_THIS_ATTACKING,

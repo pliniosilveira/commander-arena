@@ -489,6 +489,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Flint deck (issue 685): the count of the spell's own cost reduction.
   'amount.for-each-opponents-life-lost': spell((e) => `~ costs {1} less to cast ${e}.`),
+  'amount.for-each-life-gained': spell((e) => `~ costs {1} less to cast ${e}.`),
   'amount.for-each-creature-attacked': spell((e) => `~ costs {1} less to cast ${e}.`),
   'amount.number-of-opponents-attacked': permanent(
     (e) => `{T}: Choose a color. Add an amount of mana of that color equal to ${e}.`,
@@ -551,6 +552,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Gisa deck, group 4 (D-459 to D-462): the restriction of the turn and the cost of the reveal of Tetzimoc, the reduction of Embalmer's Tools, and the sentences of Whip of
   // Erebos and Ghost Vacuum that need the instruction before them (a return from the graveyard, the exile that links).
   'restriction.during-your-turn': permanent((e) => `{1}: Draw a card. ${e}`),
+  'restriction.during-your-turn-once-each-turn': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.during-your-turn-and-if': permanent((e) => `{1}: Draw a card. ${e}`),
   // Defenders of Humanity: the mirror order, the condition first.
   'restriction.if-and-during-your-turn': permanent((e) => `{1}: Draw a card. ${e}`),
@@ -1057,6 +1059,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.tap-permanents-x': permanent((e) => `{T}, ${e}: Add X mana in any combination of colors.`),
   'condition.control-your-commander': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.life-total': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
+  'condition.life-totals-both': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.life-below-half-starting': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.this-tapped': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.your-permanent-is-attacking': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
@@ -2579,6 +2582,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.play-not-owned-exiled-with-counters': asIs,
   'static.play-linked-exile-any-color': asIs,
   'static.each-player-play-exiled-by-them': asIs,
+  'static.look-and-play-linked-exile': asIs,
   'replacement.as-enters-get-emblem': asIs,
   'replacement.as-enters-exile-from-graveyard': asIs,
   'replacement.as-enters-turn-face-down': asIs,
