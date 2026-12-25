@@ -335,7 +335,14 @@ export const EFFECT_GAIN_CONTROL_PER_OPPONENT = defineRule<Clauses>({
   },
 });
 
-/** "Target player gains control of up to N target creatures" (CR 613.1b, 611.2c): one target player controls the chosen target group. */
+/** "target permanent you control": one target permanent the controller controls (Zedruu the Greathearted). */
+const isOwnPermanent = (n: IrNoun): boolean =>
+  !n.plural && !n.upTo && n.filter.controller === 'you';
+
+/**
+ * "Target player gains control of up to N target creatures" (CR 613.1b, 611.2c): one target player controls the chosen target group. Zedruu the Greathearted: "Target opponent gains
+ * control of target permanent you control.", one permanent the controller controls, given for good.
+ */
 export const EFFECT_GAIN_CONTROL_FOR_PLAYER = defineRule<Clauses>({
   id: `${RULE}-for-player`,
   family: 'effect',
@@ -348,31 +355,41 @@ export const EFFECT_GAIN_CONTROL_FOR_PLAYER = defineRule<Clauses>({
   ],
   examples: [
     'target player gains control of up to three target nonattacking creatures until end of turn',
+    'target opponent gains control of target permanent you control',
   ],
   rejects: [
+    'target opponent gains control of target permanent',
+    'target opponent gains control of target permanent an opponent controls',
+    'target opponent gains control of target permanent you control until end of turn',
     'target player gains control of target creature until end of turn',
     'target player gains control of up to three creatures until end of turn',
   ],
   parse: single(
     `${RULE}-for-player`,
-    sequence(
-      refuseAt(
-        family<IrNoun>('noun', { only: ['noun.player'] }),
-        (n) => n.det === 'target' && n.filter.player !== undefined,
-        (_n, _ctx, start) => start,
+    // One permanent of the controller (Zedruu) is given for good: no duration is read for it.
+    refuseAt(
+      sequence(
+        refuseAt(
+          family<IrNoun>('noun', { only: ['noun.player'] }),
+          (n) => n.det === 'target' && n.filter.player !== undefined,
+          (_n, _ctx, start) => start,
+        ),
+        literal(' gains control of '),
+        refuseAt(
+          family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+          (n) =>
+            n.det === 'target' &&
+            ((n.plural &&
+              n.filter.types?.length === 1 &&
+              n.filter.types[0] === 'creature' &&
+              n.upTo === true) ||
+              isOwnPermanent(n)),
+          (_n, _ctx, start) => start,
+        ),
+        DURATION,
       ),
-      literal(' gains control of '),
-      refuseAt(
-        family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
-        (n) =>
-          n.plural &&
-          n.det === 'target' &&
-          n.filter.types?.length === 1 &&
-          n.filter.types[0] === 'creature' &&
-          n.upTo === true,
-        (_n, _ctx, start) => start,
-      ),
-      DURATION,
+      ([, , objects, ended]) => !isOwnPermanent(objects) || ended === null,
+      (_v, _ctx, start) => start,
     ),
     ([player, , objects, ended]) => {
       const duration: IrDuration | undefined =

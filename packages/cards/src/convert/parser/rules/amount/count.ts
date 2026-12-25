@@ -91,6 +91,11 @@ const SHARES_CREATURE_TYPE_WITH_IT = pattern(
 /** " that entered this turn" (Tromell, Seymour's Butler, CR 400.7): the permanents that entered the battlefield during this turn and are still the same objects. */
 const ENTERED_THIS_TURN = pattern(new RegExp(` that entered this turn${BOUNDARY}`, 'iu'));
 
+/** " you own that your opponents control" (Zedruu the Greathearted, CR 108.3, 109.4): permanents the player owns that an opponent controls now. */
+const OWNED_BUT_OPPONENTS_CONTROL = pattern(
+  new RegExp(` you own that (?:your opponents control|an opponent controls)${BOUNDARY}`, 'iu'),
+);
+
 /** " but don't own" (The Horus Heresy, CR 108.3, 109.4): the permanents the player controls and does not own, counted from the owner of each (the engine's `notOwnedByYou`). */
 const BUT_DONT_OWN = pattern(new RegExp(` but don['’]t own${BOUNDARY}`, 'iu'));
 
@@ -207,6 +212,23 @@ function battlefield(plural: boolean): Parser<{ filter: IrFilter; other: boolean
         ok: true,
         value: { filter: { ...filter, raw: ctx.text.slice(pos, end) }, other: other.value },
         pos: end,
+      };
+    }
+    const ownedOut =
+      filter.controller === undefined ? quiet(OWNED_BUT_OPPONENTS_CONTROL)(ctx, end) : null;
+    if (ownedOut?.ok === true) {
+      return {
+        ok: true,
+        value: {
+          filter: {
+            ...filter,
+            controller: 'opponent',
+            ownedByYou: true,
+            raw: ctx.text.slice(pos, ownedOut.pos),
+          },
+          other: other.value,
+        },
+        pos: ownedOut.pos,
       };
     }
     const attacking = optional(ATTACKING_YOU, null)(ctx, end);
@@ -914,6 +936,8 @@ export const AMOUNT_NUMBER_OF = defineRule<IrAmount>({
     'equal to the number of cards in all players’ hands',
     'equal to the number of creature cards in your graveyard',
     'equal to the number of other creatures you control',
+    // Zedruu the Greathearted (CR 108.3): permanents the player owns that an opponent controls.
+    'the number of permanents you own that your opponents control',
     'equal to the number of artifacts you control',
     'equal to the number of Elves you control',
     'equal to the number of Treasures you control',
