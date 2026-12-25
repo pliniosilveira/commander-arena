@@ -9877,8 +9877,17 @@ export type Effect =
    * library (fewer when it holds fewer; they stay in the library while chosen from). Each opponent still in the game, in turn order starting with the one after the controller, chooses
    * one card the `filter` matches that no earlier opponent chose (a card library filter: no zone, controller or owner); an opponent with no card left to choose chooses none. The chosen
    * cards go into the controller's hand and the rest to the bottom of the controller's library in a random order. With one card left to choose nothing is asked.
+   * `picker` `oneOpponent` (Murmurs from Beyond: "Reveal the top three cards of your library. An opponent chooses one of them. Put that card into your graveyard and the rest into your hand."):
+   * one opponent, the controller's choice with several (CR 608.2d), chooses one card; it goes to `chosenTo` and the others to `restTo`. The three fields come together.
    */
-  | { readonly kind: 'revealOpponentsChoose'; readonly count: Amount; readonly filter: ObjectFilter }
+  | {
+      readonly kind: 'revealOpponentsChoose';
+      readonly count: Amount;
+      readonly filter: ObjectFilter;
+      readonly picker?: 'oneOpponent';
+      readonly chosenTo?: 'graveyard';
+      readonly restTo?: 'hand';
+    }
   /**
    * "Put N cards from your hand on top of your library in any order" (Brainstorm's second half): the
    * controller chooses `count` cards from their hand (all of it when it holds fewer) and puts them on

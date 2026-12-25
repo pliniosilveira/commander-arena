@@ -2727,6 +2727,8 @@ export type Instruction =
    */
   | {
       readonly kind: 'opponentsChoose';
+      /** Murmurs from Beyond: the chosen card goes to the graveyard and the rest to the hand. Absent: the chosen to the hand, the rest to the bottom. */
+      readonly toGraveyard?: true;
       readonly cards: readonly ObjectId[];
       readonly eligible: readonly ObjectId[];
       readonly opponents: readonly SeatId[];

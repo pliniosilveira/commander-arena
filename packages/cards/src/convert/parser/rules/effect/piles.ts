@@ -259,7 +259,44 @@ export const EFFECT_REVEAL_OPPONENTS_CHOOSE = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.reveal-opponent-chooses-one`: "reveal the top three cards of your library. an opponent chooses one of them. put that card into your graveyard and the rest into your hand"
+ * (Murmurs from Beyond; CR 701.20a, 608.2d). The engine's `revealOpponentsChoose` with one opponent. Not read: "target opponent", "each opponent", two cards chosen, another place.
+ */
+export const EFFECT_REVEAL_OPPONENT_CHOOSES_ONE = defineRule<Clauses>({
+  id: 'effect.reveal-opponent-chooses-one',
+  family: 'effect',
+  leading: ['reveal'],
+  cites: ['CR 701.20a (Reveal)', 'CR 608.2d (Resolving Spells and Abilities)'],
+  examples: [
+    'reveal the top three cards of your library. an opponent chooses one of them. put that card into your graveyard and the rest into your hand',
+    'Reveal the top five cards of your library. An opponent chooses one of them. Put that card into your graveyard and the rest into your hand',
+  ],
+  rejects: [
+    'reveal the top three cards of your library. an opponent chooses one of them',
+    'reveal the top three cards of your library. target opponent chooses one of them. put that card into your graveyard and the rest into your hand',
+    'reveal the top three cards of your library. each opponent chooses one of them. put that card into your graveyard and the rest into your hand',
+    'reveal the top three cards of your library. an opponent chooses two of them. put those cards into your graveyard and the rest into your hand',
+    'reveal the top three cards of your library. an opponent chooses one of them. put that card into your hand and the rest into your graveyard',
+    'reveal the top three cards of your library. an opponent chooses one of them. put that card into your graveyard and the rest on the bottom of your library',
+    'reveal the top x cards of your library. an opponent chooses one of them. put that card into your graveyard and the rest into your hand',
+    'reveal the top one card of your library. an opponent chooses one of them. put that card into your graveyard and the rest into your hand',
+  ],
+  parse: single(
+    'effect.reveal-opponent-chooses-one',
+    sequence(
+      literal('reveal the top '),
+      TWO_OR_MORE,
+      literal(
+        ' cards of your library. an opponent chooses one of them. put that card into your graveyard and the rest into your hand',
+      ),
+    ),
+    ([, count]) => ({ verb: 'revealOpponentChoosesOne', args: { count } }),
+  ),
+});
+
 export const PILES_EFFECT_RULES = [
+  EFFECT_REVEAL_OPPONENT_CHOOSES_ONE,
   EFFECT_REVEAL_SEPARATE_PILES,
   EFFECT_REVEAL_SEPARATE_OWN_PILES,
   EFFECT_REVEAL_OPPONENTS_CHOOSE,

@@ -1919,6 +1919,10 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       // CR 700.3, 406.3 (D-664).
       return `Exile the top ${effect.count} cards of your library in a face-down pile, then exile the top ${effect.count} cards of your library in a face-up pile. An opponent chooses one of those piles. Put that pile into your graveyard. Look at the cards in the other pile`;
     case 'revealOpponentsChoose':
+      // CR 608.2d (Murmurs from Beyond).
+      if (effect.picker === 'oneOpponent') {
+        return `Reveal the top ${effect.count} cards of your library. An opponent chooses one of them. Put that card into your graveyard and the rest into your hand`;
+      }
       // CR 101.4, 608.2d (Manifold Insights).
       return `Reveal the top ${effect.count} cards of your library. Starting with the next opponent in turn order, each opponent chooses a different card from among them. Put the chosen cards into your hand and the rest on the bottom of your library in a random order`;
     case 'separateMovedPiles':

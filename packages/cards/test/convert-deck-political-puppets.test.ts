@@ -63,7 +63,15 @@ const ADVOCATE = parsed(
   { manaCost: '{W}', power: '1', toughness: '1' },
 );
 
+const MURMURS = parsed(
+  'SYNTHETIC Parsed Murmurs',
+  'Instant',
+  'Reveal the top three cards of your library. An opponent chooses one of them. Put that card into your graveyard and the rest into your hand.',
+  { manaCost: '{U}' },
+);
+
 const DEFINED = [
+  MURMURS,
   ADVOCATE,
   CADETS,
   CRESCENDO,
@@ -286,5 +294,27 @@ describe('Spurnmage Advocate', () => {
   test('cards of two different opponents are not a legal pair', () => {
     const g = game3([[RELIC.name], [AURA.name]]);
     expect(g.act(0).try.activate(ADVOCATE.name).ok).toBe(false);
+  });
+});
+
+describe('Murmurs from Beyond', () => {
+  test('the opponent the caster picks chooses one for the graveyard; the other two go to the hand', () => {
+    const g = game(3)
+      .seat(0)
+      .hand(MURMURS.name)
+      .battlefield('Island')
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(MURMURS.name, { pay: true });
+    g.passAll();
+    g.expect.pending('chooseOption', 0);
+    g.act(0).chooseOption('seat:2');
+    g.passAll();
+    g.expect.pending('chooseCards', 2);
+    g.act(2).chooseCards({ name: 'Forest', seat: 0 });
+    g.passAll();
+    g.expect.handSize(0, 2);
+    g.expect.zone('Forest', 'graveyard', { seat: 0 });
+    g.expect.librarySize(0, 2);
   });
 });
