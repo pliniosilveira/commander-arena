@@ -462,12 +462,17 @@
   border-radius: 12px;
 }
 
-/* Issue 786: the creatures, other-permanents and lands zones are always shown; empty, they keep room
-   for a few cards. All three share one floor, so the zones of neighbouring mats line up. */
+/* Issue 786: the creatures, other-permanents and lands zones are always shown. Empty, they are three
+   cards wide and the first two are low, so the table starts small and its cards are drawn large; they
+   get the height of a card once a mat of their row has one there (universe.css). The lands zone always
+   has it: the first land comes on turn 1. */
 .board-zone.board-zone-creatures,
 .board-zone.board-back-others,
 .board-zone.board-back-lands {
-  min-width: calc(900px * var(--text-scale, 1));
+  min-width: calc(620px * var(--text-scale, 1));
+  min-height: calc(150px * var(--text-scale, 1));
+}
+.board-zone.board-back-lands {
   min-height: calc(280px * var(--text-scale, 1));
 }
 
