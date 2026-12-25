@@ -73,6 +73,31 @@ export const SYNTHETIC_FORGED_IN_STONE_LIST: readonly CardDefinition[] = [
     },
   }),
   singleFace({
+    name: 'SYNTHETIC Raise As Beast',
+    manaCost: ['B'],
+    types: ['sorcery'],
+    colors: ['B'],
+    colorIdentity: ['B'],
+    oracleText: 'Return target card from your graveyard to the battlefield as a 2/2 creature.',
+    spell: {
+      targets: [
+        {
+          id: 't1',
+          min: 1,
+          max: 1,
+          what: { kind: 'object', filter: { zone: 'graveyard', controller: 'you' } },
+        },
+      ],
+      effect: {
+        kind: 'moveToZone',
+        objects: { kind: 'target', id: 't1' },
+        to: 'battlefield',
+        controller: 'you',
+        asCreature: { power: 2, toughness: 2 },
+      },
+    },
+  }),
+  singleFace({
     name: 'SYNTHETIC Copying Idol',
     manaCost: ['3'],
     types: ['artifact'],
@@ -101,5 +126,40 @@ export const SYNTHETIC_FORGED_IN_STONE_LIST: readonly CardDefinition[] = [
     power: 1,
     toughness: 1,
     oracleText: '(A land creature.)',
+  }),
+  singleFace({
+    name: 'SYNTHETIC Echo Scythe',
+    manaCost: ['1'],
+    types: ['artifact'],
+    subtypes: ['Equipment'],
+    colors: [],
+    colorIdentity: [],
+    oracleText:
+      'When this enters, search your library for a land card, exile it, then shuffle. Equipped creature gets +1/+1 for each land on the battlefield named like that card. Equip {1}',
+    abilities: [
+      {
+        kind: 'triggered',
+        trigger: { kind: 'entersBattlefield', what: { kind: 'this' } },
+        effect: {
+          kind: 'search',
+          player: { kind: 'you' },
+          filter: { types: ['land'] },
+          destinations: [{ zone: 'exile', count: 1, linked: true }],
+          max: 1,
+          reveal: false,
+          shuffle: true,
+        },
+      },
+      {
+        kind: 'static',
+        static: {
+          kind: 'modifyPt',
+          subject: { kind: 'attached' },
+          power: { kind: 'linkedExileNameCount', cardType: 'land' },
+          toughness: { kind: 'linkedExileNameCount', cardType: 'land' },
+        },
+      },
+      { kind: 'keyword', keyword: { kind: 'equip', cost: [{ kind: 'mana', symbols: ['1'] }] } },
+    ],
   }),
 ];

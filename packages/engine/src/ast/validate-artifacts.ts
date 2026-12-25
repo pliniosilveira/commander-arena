@@ -128,6 +128,9 @@ function hasLinkedExile(e: unknown): boolean {
       // CR 607.2a: "exile the top card of your library" whose card another ability of the face reads as "exiled with this enchantment".
       JSON.stringify(e ?? null).includes('"kind":"exileTop"')) &&
       withoutTokenLinks(e).includes('"linked":true')) ||
+    // Strata Scythe (CR 607.2a, 701.23): a search whose found card is exiled and remembered.
+    (JSON.stringify(e ?? null).includes('"kind":"search"') &&
+      JSON.stringify(e).includes('"linked":true')) ||
     // Urianger Augurelt (CR 607.2a, 406.3): "Look at the top card of your library. You may exile it face down.": a `lookAtTop` taking the card into exile face down remembers it, as Hideaway does.
     (JSON.stringify(e ?? null).includes('"kind":"lookAtTop"') &&
       JSON.stringify(e).includes('"to":"exileFaceDown"')) ||
@@ -162,6 +165,9 @@ function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
           // Drach'Nyen (CR 607.2a): "Equipped creature gets +X/+0, where X is the exiled card's power" reads the cards the permanent exiled.
           (a.static?.kind === 'modifyPt' &&
             JSON.stringify(a.static).includes('"linkedExilePower"')) ||
+          // Strata Scythe (CR 607.2a, 201.2): "the same name as the exiled card".
+          (a.static?.kind === 'modifyPt' &&
+            JSON.stringify(a.static).includes('"linkedExileNameCount"')) ||
           // Living Lore (CR 607.2a, 604.3): "equal to the exiled card's mana value".
           (a.static?.kind === 'characteristicPt' &&
             JSON.stringify(a.static).includes('"linkedExileManaValue"')) ||

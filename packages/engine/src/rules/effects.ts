@@ -1057,6 +1057,7 @@ export function runInstruction(
       entersPaid: res.entersPaid ?? null,
       entersChosen: res.entersChosen ?? null,
       ...(res.entersCopy === undefined ? {} : { entersCopy: res.entersCopy }),
+      ...(instruction.asCreature === undefined ? {} : { asCreature: instruction.asCreature }),
       ...(res.entersCopyOther === undefined ? {} : { entersCopyOther: res.entersCopyOther }),
       ...(res.entersAuraHost === undefined ? {} : { entersAuraHost: res.entersAuraHost }),
       ...(res.entersProtector === undefined ? {} : { entersProtector: res.entersProtector }),

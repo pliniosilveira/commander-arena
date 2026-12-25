@@ -271,7 +271,9 @@ export const SEARCH: Lowering<IrClause, Effects> = {
         place.zone !== 'graveyard' &&
         place.zone !== 'library' &&
         // Sunforger (CR 608.2g, 118.9): "cast that card without paying its mana cost".
-        place.zone !== 'cast'
+        place.zone !== 'cast' &&
+        // Strata Scythe (CR 607.2a): "exile it", only of an ability of a permanent, whose other ability reads "the exiled card" (`validateCard` refuses the face without one).
+        !(place.zone === 'exile' && ctx.owner === 'ability' && player.kind === 'you')
       ) {
         const needs = missingFeatures([`searchDestination:${place.zone}`]);
         return { ok: false, needs, at: place.span, rule: place.rule };
@@ -294,6 +296,7 @@ export const SEARCH: Lowering<IrClause, Effects> = {
       destinations.push({
         zone: place.zone,
         ...(nth ? { position: place.position as number } : {}),
+        ...(place.zone === 'exile' ? { linked: true as const } : {}),
         ...(place.tapped === true ? { tapped: true } : {}),
         count:
           place.rest === true || (rest && !oneAndRest)

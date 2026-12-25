@@ -2940,6 +2940,7 @@ describe('unmatched abilities', () => {
       'amount.for-each-opponent-with-count',
       'amount.for-each-opponent-below-half-life',
       'amount.for-each-player-lost',
+      'amount.for-each-same-name-as-exiled',
       'amount.for-each-graveyard-with-cards',
       'amount.for-every-n',
       'amount.for-each-opponents-poison',

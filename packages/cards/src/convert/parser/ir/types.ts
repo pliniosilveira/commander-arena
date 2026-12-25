@@ -1072,6 +1072,8 @@ export type IrAmount =
   | { readonly kind: 'opponentCount'; readonly span: Span }
   // "for each player who has lost the game" (CR 104.3, 800.4a): the players, the controller included, who have lost; read by a static ability's +N/+N only
   | { readonly kind: 'playersLost'; readonly span: Span }
+  /** "For each land on the battlefield with the same name as the exiled card" (Strata Scythe, CR 201.2, 607.2a). */
+  | { readonly kind: 'linkedExileNameCount'; readonly cardType: 'land'; readonly span: Span }
   // "for each graveyard with seven or more cards in it" (Master's Councillors, CR 404.1): the graveyards of all players that hold that many cards; read by a static ability's +N/+N only
   | { readonly kind: 'graveyardsWithAtLeast'; readonly atLeast: number; readonly span: Span }
   // "for every seven cards in your graveyard" (Dark Matter Manipulator, CR 107.1a): the whole groups of `per` objects `of` counts; read by a static ability's +N/+N only
@@ -4455,6 +4457,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'commanderColors',
   'opponentCount',
   'playersLost',
+  'linkedExileNameCount',
   'graveyardsWithAtLeast',
   'perEvery',
   'opponentsPoison',

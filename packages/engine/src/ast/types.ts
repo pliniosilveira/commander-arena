@@ -1205,6 +1205,12 @@ export type StaticPtAmount =
    */
   | { readonly kind: 'linkedExileManaValue' }
   /**
+   * "For each land on the battlefield with the same name as the exiled card" (Strata Scythe, CR 201.2, 607.2a, 613.4c): the permanents on the battlefield of the card type, whoever
+   * controls them, whose name is the name of a card the source permanent exiled with its linked ability that is still in exile; 0 with none. Names are the copiable ones (a face-down
+   * permanent has none, CR 708.2). Plain (+N/+N) only.
+   */
+  | { readonly kind: 'linkedExileNameCount'; readonly cardType: CardType }
+  /**
    * "~ gets +X/+0, where X is the greatest mana value among artifacts you control" (Glint Raker, CR 202.3, 613.4c, 107.3c): the largest mana value the battlefield permanents `filter`
    * matches have, read through the layers 1, 4 and 5 like a count (`typeViewOf`: a copy, a token that copies a card, counts its copied mana value, CR 202.3, 707.2; a token that is no
    * copy has no mana cost, so 0, CR 202.1b), so it follows the board and reads nothing of layer 7 (a mana value is no layer 7 characteristic, CR 613.8). No object matched is 0. `filter`
@@ -4355,6 +4361,8 @@ export interface SearchDestination {
   readonly zone: 'battlefield' | 'hand' | 'graveyard' | 'library' | 'exile' | 'cast';
   readonly tapped?: boolean;
   readonly count: number | 'rest';
+  /** "Search your library for a land card, exile it" with a linked ability reading "the exiled card" (CR 607.2a): the permanent that searches remembers the card. Only with `zone` `exile`. */
+  readonly linked?: true;
   /**
    * "Shuffle and put that card third from the top" (CR 701.24b, 401.7; Long-Term Plans): with `zone` `library`, the place the card found takes once the rest is shuffled, counted from
    * the top: 2 or more (without it the card goes on top). Only with `zone` `library`.

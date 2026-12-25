@@ -3332,6 +3332,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'linkedExilePower',
     // CR 607.2a, 202.3, 604.3 (Living Lore): "the exiled card's mana value" (a characteristic-defining ability's amount).
     'linkedExileManaValue',
+    // Strata Scythe (CR 201.2, 607.2a): "for each land on the battlefield with the same name as the exiled card".
+    'linkedExileNameCount',
     // CR 202.3, 613.4c: "the greatest mana value among artifacts you control" (a static ability's +X/+0).
     'greatestManaValueAmong',
     // CR 122.1, 604.3 (Toph, the Blind Bandit): "the number of +1/+1 counters on lands you control" (a characteristic-defining ability's amount).
@@ -5791,6 +5793,8 @@ export const AMOUNT_KINDS = [
   'linkedExilePower',
   /** "The exiled card's mana value" (CR 607.2a, 202.3, 604.3): the engine's `linkedExileManaValue`, a characteristic-defining ability's amount. */
   'linkedExileManaValue',
+  /** "For each land on the battlefield with the same name as the exiled card" (Strata Scythe, CR 201.2, 607.2a): the engine's `linkedExileNameCount`. */
+  'linkedExileNameCount',
   /** "The greatest mana value among artifacts you control" (CR 202.3, 613.4c): the engine's `greatestManaValueAmong`, a static ability's +X/+0. */
   'greatestManaValueAmong',
   /** "The number of +1/+1 counters on lands you control" (CR 122.1, 604.3): the engine's `countersAmong`, a characteristic-defining ability's amount or a static ability's +N/+N. */

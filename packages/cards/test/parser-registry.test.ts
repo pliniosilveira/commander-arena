@@ -3482,6 +3482,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
   ),
   'amount.for-each-player-lost': permanent((e) => `~ gets +10/+10 ${e}.`),
+  'amount.for-each-same-name-as-exiled': permanent((e) => `Equipped creature gets +1/+1 ${e}.`),
   // Master's Councillors (CR 404.1, 613.4c).
   'amount.for-each-graveyard-with-cards': permanent((e) => `~ gets +2/+0 ${e}.`),
   // Dark Matter Manipulator (CR 107.1a, 613.4c).

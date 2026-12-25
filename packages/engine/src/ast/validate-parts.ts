@@ -7,8 +7,10 @@ import { TOKEN_PRESETS } from '../cards/tokens';
 import {
   BASIC_LAND_TYPES,
   CARD_TYPES,
+  type CardType,
   COLORS,
   isNonCreatureSubtype,
+  isPermanentType,
   LAND_TYPES,
   SUPERTYPES,
 } from '../characteristics';
@@ -5632,6 +5634,16 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     }
     return;
   }
+  // CR 607.2a, 201.2 (Strata Scythe): "for each land ... with the same name as the exiled card": plain (+N/+N) only.
+  if (amount?.kind === 'linkedExileNameCount') {
+    if (!plain) {
+      issue(out, path, 'a characteristic-defining ability counts objects, not an exiled name');
+    }
+    if (!isPermanentType((amount as { cardType?: unknown }).cardType as CardType)) {
+      issue(out, `${path}.cardType`, 'cardType is a permanent card type');
+    }
+    return;
+  }
   // CR 402.1 (Righteous Authority): "for each card in its controller's hand": plain (+N/+N) only, the hand of the controller of the permanent each effect affects.
   if (amount?.kind === 'affectedControllerHandSize') {
     if (!plain) {
@@ -9428,6 +9440,12 @@ function checkSearch(
     issue(out, `${path}.destinations`, 'a search needs at least one destination');
     return;
   }
+  // CR 607.2a: a linked destination is an exile.
+  if (
+    e.destinations.some((d) => d?.linked !== undefined && (d.linked !== true || d.zone !== 'exile'))
+  ) {
+    issue(out, `${path}.destinations`, 'linked is true, on an exile destination');
+  }
   // CR 701.23a (Jace, Architect of Thought): the controller searches the library of each player named and exiles the cards found. CR 110.2a (Inevitable Betrayal): or puts the card
   // found onto the battlefield under their own control.
   if (e.byController !== undefined) {
@@ -9466,12 +9484,25 @@ function checkSearch(
       );
     }
   }
-  if (e.destinations.some((d) => d?.zone === 'exile') && e.byController !== true) {
+  // CR 607.2a (Strata Scythe): or a search of your own whose exile is `linked`: the permanent remembers the one card it exiled.
+  if (
+    e.destinations.some((d) => d?.zone === 'exile' && d.linked !== true) &&
+    e.byController !== true
+  ) {
     issue(
       out,
       `${path}.destinations`,
-      'a search exiles the card only when the controller searches (byController)',
+      'a search exiles the card only when the controller searches (byController) or the exile is linked',
     );
+  }
+  if (
+    e.destinations.some((d) => d?.linked === true) &&
+    (e.player?.kind !== 'you' ||
+      e.byController !== undefined ||
+      e.destinations.length !== 1 ||
+      e.max !== 1)
+  ) {
+    issue(out, `${path}.destinations`, 'a linked search exiles one card of your own');
   }
   // CR 608.2g, 118.9 (Sunforger): "cast that card without paying its mana cost" casts the one card the controller found in their own library, as the search resolves.
   if (e.destinations.some((d) => d?.zone === 'cast')) {

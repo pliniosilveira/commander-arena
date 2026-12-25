@@ -46,6 +46,7 @@ import {
   setObject,
 } from '../state/ops';
 import type {
+  AsCreature,
   ChosenValues,
   FaceDownBy,
   GameObject,
@@ -193,6 +194,8 @@ export interface MoveRequest {
    * copies, or null for none. Absent means "not asked yet". Ignored for a permanent that asks nothing.
    */
   readonly entersCopy?: ObjectId | null;
+  /** `moveToZone.asCreature` (CR 205.1b): what the permanent is made besides its types as it is put there, read by the replacement that asks whether a creature would enter (CR 614.12). */
+  readonly asCreature?: AsCreature;
   /** The answer to the second question of `entersAsCopy.exileTwoFromGraveyards` (The Mimeoplasm): the other card exiled, whose power is the number of counters. Absent means "not asked yet". */
   readonly entersCopyOther?: ObjectId;
   /** The permanent that enters as a copy of an Aura (Mirrormade, CR 303.4f) chose to enchant, once asked. Absent means "not asked yet". */

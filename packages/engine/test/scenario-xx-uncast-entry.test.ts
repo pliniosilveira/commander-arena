@@ -9,6 +9,7 @@ const WARDEN = 'SYNTHETIC Uncast Warden';
 const ONE = 'SYNTHETIC Raise One';
 const ALL = 'SYNTHETIC Raise All';
 const IDOL = 'SYNTHETIC Copying Idol';
+const AS_BEAST = 'SYNTHETIC Raise As Beast';
 const SPRITE = 'SYNTHETIC Grove Sprite';
 const BEARS = 'Grizzly Bears';
 const RING = 'Sol Ring';
@@ -38,6 +39,20 @@ describe('exiling what enters without being cast', () => {
     g.act(0).cast(ONE).targets([BEARS]).pay();
     g.passAll();
     g.expect.zone(BEARS, 'exile');
+  });
+
+  test('a noncreature card returned as a creature is exiled', () => {
+    const g = table(2)
+      .seat(1)
+      .battlefield(WARDEN)
+      .seat(0)
+      .hand(AS_BEAST)
+      .graveyard(RING)
+      .battlefield(...SWAMPS)
+      .build();
+    g.act(0).cast(AS_BEAST).targets([RING]).pay();
+    g.passAll();
+    g.expect.zone(RING, 'exile');
   });
 
   test('a cast creature enters', () => {

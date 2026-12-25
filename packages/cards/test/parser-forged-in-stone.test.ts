@@ -98,4 +98,43 @@ describe('Forged in Stone', () => {
     expect(JSON.stringify(blade?.token?.abilities)).toContain('"kind":"indestructible"');
     expect(JSON.stringify(blade?.token?.abilities)).toContain('"kind":"doubleStrike"');
   });
+
+  const IMPRINT =
+    'Imprint — When ~ enters, search your library for a land card, exile it, then shuffle.\n';
+  const BONUS =
+    'Equipped creature gets +1/+1 for each land on the battlefield with the same name as the exiled card.\n';
+
+  test('the imprint search and the count of the lands named like the exiled card', () => {
+    const imported = card('Artifact — Equipment', `${IMPRINT}${BONUS}Equip {3}`);
+    expect(imported.support).toMatchObject({ status: 'supported', unparsed: [] });
+    const abilities = JSON.stringify(imported.definition.faces[0]?.abilities);
+    expect(abilities).toContain('{"zone":"exile","linked":true,"count":1}');
+    expect(abilities).toContain('{"kind":"linkedExileNameCount","cardType":"land"}');
+  });
+
+  test('one of the two abilities without the other is not supported', () => {
+    expect(card('Artifact — Equipment', `${IMPRINT}Equip {3}`).support.status).toBe('unsupported');
+    expect(card('Artifact — Equipment', `${BONUS}Equip {3}`).support.status).toBe('unsupported');
+  });
+
+  test('the lands of the whole table are counted once the land is exiled', () => {
+    const scythe = card('Artifact — Equipment', `${IMPRINT}${BONUS}Equip {3}`).definition;
+    const g = scenario({ seats: 4 })
+      .define(scythe)
+      .seat(0)
+      .library('Forest', 'Island')
+      .hand('SYNTHETIC Probe')
+      .battlefield('Grizzly Bears', 'Forest', 'Forest', 'Forest', 'Plains', 'Plains', 'Plains')
+      .seat(3)
+      .library('Island')
+      .battlefield('Forest')
+      .build();
+    g.act(0).cast('SYNTHETIC Probe').pay();
+    g.passAll();
+    g.act(0).chooseCards(g.id({ name: 'Forest', zone: 'library', seat: 0 }));
+    g.act(0).activate('SYNTHETIC Probe').targets(['Grizzly Bears']).pay();
+    g.passAll();
+    // Three Forests of seat 0 and one of seat 3: the exiled Forest is not on the battlefield.
+    g.expect.pt('Grizzly Bears', 6, 6);
+  });
 });
