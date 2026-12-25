@@ -2312,7 +2312,8 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   }
   // CR 701.24a (Blightsteel Colossus): the library the card was put into is shuffled, with the card in it.
   if (shuffleAfter && to === 'library' && toSeat !== null) {
-    const shuffled = shuffleLibrary(next, toSeat);
+    // The shuffle is the doing of the object's own replacement ability, so of its controller (CR 614.1a).
+    const shuffled = shuffleLibrary(next, toSeat, [], controllerOf(state, old));
     next = shuffled.state;
     events.push(...shuffled.events);
   }

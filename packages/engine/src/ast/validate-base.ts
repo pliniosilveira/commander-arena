@@ -72,6 +72,8 @@ export function triggerHasPlayer(t: Trigger): boolean {
     case 'activatesAbility':
     // D-513: the player who scried.
     case 'scries':
+    // Widespread Panic: the player who shuffled.
+    case 'ownShuffle':
     case 'surveils':
     case 'milled':
     // CR 706.1a (Galadriel group 3): the player who rolled the die.

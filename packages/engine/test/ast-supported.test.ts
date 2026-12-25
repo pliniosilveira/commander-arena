@@ -541,6 +541,7 @@ describe('supported feature gate', () => {
         'milled',
         'mutates',
         'noncombatDamageDealt',
+        'ownShuffle',
         'dealtDamageToPlayer',
         'damageToPlayerPrevented',
         'permanentSacrificed',

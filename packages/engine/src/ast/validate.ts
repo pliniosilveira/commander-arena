@@ -2431,6 +2431,9 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'votingFinished':
       // CR 701.38a: "whenever players finish voting": no parameter, any vote of any spell or ability.
       break;
+    case 'ownShuffle':
+      // Widespread Panic: no parameter.
+      break;
     case 'crimeCommitted':
     case 'givesGift':
     case 'tokenCreated':

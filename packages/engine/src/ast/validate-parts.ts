@@ -12231,6 +12231,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.cantBeRegenerated !== undefined && e.cantBeRegenerated !== true) {
         issue(out, `${path}.cantBeRegenerated`, 'cantBeRegenerated must be true when present');
       }
+      if (e.oneAtRandomWith !== undefined) {
+        if (!Array.isArray(e.oneAtRandomWith) || e.oneAtRandomWith.length === 0) {
+          issue(out, `${path}.oneAtRandomWith`, 'oneAtRandomWith is a non-empty list of targets');
+        } else {
+          e.oneAtRandomWith.forEach((ref: ObjectRef, i: number) => {
+            checkRef(ref, 'object', `${path}.oneAtRandomWith[${i}]`, scope, out);
+          });
+        }
+      }
       break;
     case 'attackRandomOpponent':
       // CR 508.1d: the creature of the ability, which is a permanent: not a spell.
@@ -18104,6 +18113,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.from !== undefined) checkPlayerSelector(e.from, `${path}.from`, scope, out);
       break;
     case 'putFromHandOnTop':
+      checkAmount(e.count, `${path}.count`, scope, out);
+      if (e.player !== undefined) checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      break;
     case 'putFromGraveyardOnTop':
       checkAmount(e.count, `${path}.count`, scope, out);
       break;

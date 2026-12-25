@@ -230,7 +230,8 @@ export type GameEvent =
       readonly source: ObjectId;
       readonly card?: ObjectId;
     }
-  | { readonly kind: 'libraryShuffled'; readonly seat: SeatId }
+  /** CR 701.24. `by`: the controller of the spell or ability that caused the shuffle (Widespread Panic); absent when none did. */
+  | { readonly kind: 'libraryShuffled'; readonly seat: SeatId; readonly by?: SeatId }
   /**
    * CR 706.1, 706.2 (D-271): `seat` rolled a die of `sides` sides; `result` is the natural result, drawn from the seeded generator of the game, and `modifier` (Danse Macabre) the
    * number the roll added to it, when it did (the result the abilities read is the sum). A random event: the host does not let the player undo past it, as for a draw or a shuffle.

@@ -293,6 +293,7 @@ const SAMPLES: Record<Trigger['kind'], Trigger> = {
     what: { types: ['creature'] },
   },
   scries: { kind: 'scries', who: 'you' },
+  ownShuffle: { kind: 'ownShuffle' },
   surveils: { kind: 'surveils', who: 'you' },
   milled: { kind: 'milled', who: 'any', filter: { types: ['creature'] } },
   rollsHighest: { kind: 'rollsHighest', who: 'you' },
