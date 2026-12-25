@@ -600,6 +600,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cost-per-extra-target': spell((e) => e),
   'static.spells-cost-increase-targeting-self': asIs,
   'static.opponents-spells-cost-increase': asIs,
+  'static.spells-cost-increase': asIs,
   'static.spells-cost-increase-targeting-kind': asIs,
   'static.abilities-cost-increase-targeting-kind': asIs,
   'static.opponents-tax-during-your-turn': asIs,

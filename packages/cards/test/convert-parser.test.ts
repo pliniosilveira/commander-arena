@@ -3334,6 +3334,7 @@ describe('unmatched abilities', () => {
       'static.cost-per-extra-target',
       'static.spells-cost-increase-targeting-self',
       'static.opponents-spells-cost-increase',
+      'static.spells-cost-increase',
       'static.spells-cost-increase-targeting-kind',
       'static.abilities-cost-increase-targeting-kind',
       'static.opponents-tax-during-your-turn',
