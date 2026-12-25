@@ -18,6 +18,7 @@ export {
   landFitsIdentity,
   nonbasicLandCap,
   type SkippedCard,
+  spellFitsIdentity,
   splitByWeight,
 } from './fill';
 export {

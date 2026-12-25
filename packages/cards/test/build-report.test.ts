@@ -47,6 +47,22 @@ describe('checkDeck', () => {
     expect(main.some((e) => e.card.stored.name === replacement)).toBe(false);
   });
 
+  test('does not suggest a card that only helps other colors', () => {
+    const text = `Red spells you cast cost {1} less to cast.\n${REMOVAL_TEXT}`;
+    const medal = candidate(ranked('Synthetic Red Medal', 0, { typeLine: 'Artifact', text }));
+    const pool = [medal, ...fullPool()];
+    const report = checkDeck({
+      commanders: [commander],
+      main: deckFrom(pool),
+      pool,
+      targets: { removal: 20 },
+      suggestions: 50,
+    });
+    const candidates = report.short.find((s) => s.role === 'removal')?.candidates ?? [];
+    expect(candidates).not.toHaveLength(0);
+    expect(candidates).not.toContain('Synthetic Red Medal');
+  });
+
   test('lists a short job with cards that would fill it', () => {
     const pool = fullPool();
     const main = deckFrom(pool).filter((e) => !e.card.stored.name.startsWith('Synthetic Wipe'));
