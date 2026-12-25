@@ -9541,12 +9541,13 @@ function checkSearch(
   // CR 607.2a (Strata Scythe): or a search of your own whose exile is `linked`: the permanent remembers the one card it exiled.
   if (
     e.destinations.some((d) => d?.zone === 'exile' && d.linked !== true) &&
-    e.byController !== true
+    e.byController !== true &&
+    !(e.anyNumber === true && e.player?.kind === 'you')
   ) {
     issue(
       out,
       `${path}.destinations`,
-      'a search exiles the card only when the controller searches (byController) or the exile is linked',
+      'a search exiles the card only when the controller searches (byController), the exile is linked or any number of your own are exiled',
     );
   }
   if (

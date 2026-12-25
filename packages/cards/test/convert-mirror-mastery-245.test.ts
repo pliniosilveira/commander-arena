@@ -1,4 +1,4 @@
-// Avatar of Fury, Firespout, Invigorate, Magus of the Vineyard, Ray of Command and Vengeful Rebirth (issue 245, Mirror Mastery). The REAL Oracle texts (the golden corpus's golden.jsonl) go through the grammar with no override and are
+// Avatar of Fury, Firespout, Invigorate, Magus of the Vineyard, Ray of Command, Trench Gorger and Vengeful Rebirth (issue 245, Mirror Mastery). The REAL Oracle texts (the golden corpus's golden.jsonl) go through the grammar with no override and are
 // played at a table of three seats. Pins: CR 601.2f, 118.7a, 505.1, 603.2, 608.2b, 608.2c, 118.9, 119.7, 603.7, 613.1b, 601.2h (2016-06-08 rulings of Firespout).
 import { readFileSync } from 'node:fs';
 import type { CardDefinition } from '@commander-arena/engine';
@@ -224,5 +224,50 @@ describe('Ray of Command', () => {
     g.expect.tapped('Grizzly Bears', false);
     g.advanceTo('upkeep', { turn: 4 });
     g.expect.tapped('Grizzly Bears', true);
+  });
+});
+
+describe('Trench Gorger', () => {
+  const game = () => {
+    const card = real('Trench Gorger');
+    const g = scenario({ seats: 3 })
+      .define(card)
+      .seat(0)
+      .hand(card.name)
+      .battlefield('Island', 'Island', 'Island', 'Island', 'Island', 'Island', 'Island', 'Island')
+      .library('Forest', 'Plains', 'Grizzly Bears', 'Mountain')
+      .seat(1)
+      .seat(2)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast('Trench Gorger', { pay: true });
+    g.passAll();
+    return g;
+  };
+
+  test('takes base power and toughness from the land cards exiled', () => {
+    const g = game();
+    g.act(0).accept();
+    g.act(0).chooseCards('Forest', 'Plains');
+    g.passAll();
+    g.expect.pt('Trench Gorger', 2, 2);
+    g.expect.zone('Forest', 'exile');
+    g.expect.zone('Plains', 'exile');
+    g.expect.zone('Mountain', 'library');
+  });
+
+  test('stays 6/6 when the player does not search', () => {
+    const g = game();
+    g.act(0).decline();
+    g.passAll();
+    g.expect.pt('Trench Gorger', 6, 6);
+  });
+
+  test('is 0/0 and dies when the search exiles nothing', () => {
+    const g = game();
+    g.act(0).accept();
+    g.act(0).chooseCards();
+    g.passAll();
+    g.expect.zone('Trench Gorger', 'graveyard');
   });
 });

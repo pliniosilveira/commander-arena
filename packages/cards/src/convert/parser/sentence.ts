@@ -1403,8 +1403,9 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
                     // the whole of it (`effect.additional-land-this-turn`).
                     // CR 707.10c (Malicious Affliction): "you may copy ~ and may choose a new target for the copy" is one instruction of two choices, read whole
                     // by `effect.copy-this-spell`.
+                    // Trench Gorger (CR 608.2d): "you may search ... exile them, then shuffle. If you do, ..." is one instruction (`effect.search-exile-set-pt`).
                     return pattern(
-                      /you may (?!play (?:an|x) additional lands? this turn(?![\p{L}\p{N}])|copy ~ and may choose a new target for the copy)/iu,
+                      /you may (?!play (?:an|x) additional lands? this turn(?![\p{L}\p{N}])|copy ~ and may choose a new target for the copy|search your library for any number of [a-z]+ cards, exile them, then shuffle\. if you do, ~ has base power)/iu,
                     )(c, p);
                   },
                   () => 'you' as const,

@@ -2036,6 +2036,7 @@ describe('unmatched abilities', () => {
       'effect.remove-chosen-counters',
       'effect.remove-exact-counters-from-among',
       'effect.move-counter',
+      'effect.search-exile-set-pt',
       'effect.search-pair',
       'effect.attach-to-that-player',
       'effect.opponent-attacking-untaps',

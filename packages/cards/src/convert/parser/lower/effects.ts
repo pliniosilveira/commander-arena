@@ -119,6 +119,7 @@ import {
   GAIN_CONTROL,
   GAIN_CONTROL_WHILE_COUNTER,
 } from './control';
+import { SEARCH_EXILE_SET_PT } from './search-set-pt';
 import { CONTROLLER_DAMAGE_LOWERINGS } from './controller-damage';
 import { CONTROLLERS_MAY_EXILE_LOWERINGS } from './controllers-may-exile';
 import { lowerCopyToken } from './copies';
@@ -5111,6 +5112,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   DELAYED_RETURN_THIS_CARD,
   DELAYED_RETURN_THIS_CARD_ATTACHED,
   SEARCH,
+  SEARCH_EXILE_SET_PT,
   PREVENT_DAMAGE,
   PREVENT_DAMAGE_PER_PREVENTED,
   PREVENT_DAMAGE_GAIN_LIFE,

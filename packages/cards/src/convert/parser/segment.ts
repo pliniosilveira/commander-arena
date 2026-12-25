@@ -31,6 +31,7 @@ import {
   SEARCH_PUT_IF_TYPE_OTHERWISE_HAND_JOIN,
   SEARCH_PUT_OTHERWISE_HAND_JOIN,
 } from './segment-counter-blitz-e';
+import { SEARCH_SET_PT_PAIR_JOINS } from './segment-search-set-pt';
 import {
   CHOOSE_ANOTHER_ARTIFACT_CREATURE,
   CHOOSE_LAND_YOU_CONTROL,
@@ -3464,6 +3465,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...EXILE_INSTEAD_RETURN_PAIR_JOINS,
           ...SUSPEND_GRANT_PAIR_JOINS,
           ...SEARCH_OPPONENT_PAIR_JOINS,
+          ...SEARCH_SET_PT_PAIR_JOINS,
           ...EXILE_UNTIL_COUNT_PAIR_JOINS,
           ...ENTROPIC_PAIR_JOINS,
           ...FACELESS_MENACE_PAIR_JOINS,

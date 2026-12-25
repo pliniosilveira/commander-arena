@@ -533,6 +533,7 @@ import { SEARCH_INSTEAD_EFFECT_RULES } from './search-instead';
 import { SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES } from './search-instead-evidence';
 import { SEARCH_OPPONENT_LIBRARY_EFFECT_RULES } from './search-opponent-library';
 import { SEARCH_PAIR_RULES } from './search-pair';
+import { EFFECT_SEARCH_EXILE_SET_PT } from './search-set-pt';
 import { SEARCH_REPEAT_EFFECT_RULES } from './search-repeat';
 import { SECRET_CHOICES_EFFECT_RULES } from './secret-choices';
 import { SECRET_NUMBERS_EFFECT_RULES } from './secret-numbers';
@@ -2936,6 +2937,7 @@ export const EFFECT_RULES = [
   ...COLOR_COUNTERS_EFFECT_RULES,
   ...MOVE_COUNTERS_EFFECT_RULES,
   ...COUNTER_CHOICE_RULES,
+  EFFECT_SEARCH_EXILE_SET_PT,
   ...SEARCH_PAIR_RULES,
   ...ENCHANTED_PLAYER_EFFECT_RULES,
   ...BLOCK_LIMIT_EFFECT_RULES,

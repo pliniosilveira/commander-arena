@@ -180,7 +180,12 @@ export function describeSearch(search: SearchEffect, exiled = false): string {
   }
   if (search.anyNumber === true) {
     const place = search.destinations[0];
-    const where = place === undefined ? '' : `; they go ${whereWords(place)}`;
+    const where =
+      place === undefined
+        ? ''
+        : place.zone === 'exile'
+          ? '; they are exiled'
+          : `; they go ${whereWords(place)}`;
     const shuffle = search.shuffle ? ' Then your library is shuffled.' : '';
     return `Choose any number of ${what === '' ? '' : `${what} `}cards${where}.${shuffle}`;
   }
