@@ -1187,6 +1187,11 @@ function manaValueOfObject(state: GameState, id: ObjectId): number {
   return live === undefined ? 0 : manaValueOfCost(derive(state, live).manaCost, live);
 }
 
+function ownerOfSource(state: GameState, source: ObjectId | null): SeatId | undefined {
+  if (source === null) return undefined;
+  return (state.objects[source] ?? state.lki[source]?.object)?.owner;
+}
+
 function legalTargetsOf(state: GameState, spec: TargetSpec, ctx: SelectContext): ChosenTarget[] {
   const out: ChosenTarget[] = [];
   const specId = spec.id;
@@ -1197,8 +1202,11 @@ function legalTargetsOf(state: GameState, spec: TargetSpec, ctx: SelectContext):
           filter === 'any' ||
           filter === 'otherThanTriggerPlayer' ||
           filter === 'opponentOfTriggerPlayer' ||
+          filter === 'otherThanSourceOwner' ||
           s !== ctx.controller,
       )
+      // CR 108.3, 115.1 (Crown of Doom): "other than ~'s owner": the owner of the source, or of it as it last was.
+      .filter((s) => filter !== 'otherThanSourceOwner' || s !== ownerOfSource(state, ctx.source))
       // CR 102.2, 115.1 (Oath of Druids): an opponent of the player the trigger is about, with more of the stat than that player has now.
       .filter(
         (s) =>
@@ -1662,6 +1670,9 @@ export function resolveObjects(
     case 'triggerSources':
       // CR 400.7, 603.2c: the creatures that dealt the damage, only while each is still the permanent that did.
       return (ctx.triggerCards ?? []).filter((id) => state.objects[id]?.zone === 'battlefield');
+    case 'triggerHost':
+      // CR 603.6a, 608.2h (Infinite Reflection): the creature the source entered attached to, by its id then; a reader uses its last-known information once it left.
+      return (ctx.triggerCards ?? []).slice(0, 1);
     case 'triggerDamagedObject': {
       // CR 510.2, 400.7: the creature the combat damage of this trigger was dealt to, only while it is still that permanent.
       const damaged = ctx.triggerDamagedObject;

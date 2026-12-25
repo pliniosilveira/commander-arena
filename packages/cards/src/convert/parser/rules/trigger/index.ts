@@ -1297,6 +1297,42 @@ export const TRIGGER_ENTERS_FROM_YOUR_HAND = defineRule<IrTrigger>({
 });
 
 /**
+ * `trigger.enters-attached`: "~ enters attached to a creature" (Infinite Reflection; CR 303.4, 603.6a): the permanent itself, and only as it enters attached to a creature, which
+ * "that creature" then names (the engine's `attachedToCreature`). Not read: another permanent, "attached to a permanent" or to a player.
+ */
+export const TRIGGER_ENTERS_ATTACHED = defineRule<IrTrigger>({
+  id: 'trigger.enters-attached',
+  family: 'trigger',
+  leading: ['~'],
+  cites: ['CR 603.6a (Handling Triggered Abilities)', 'CR 303.4 (Auras)'],
+  examples: ['~ enters attached to a creature'],
+  rejects: [
+    '~ enters attached to a permanent',
+    '~ enters attached to a player',
+    '~ enters attached to a creature you control',
+    'another Aura enters attached to a creature',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /~ enters(?: the battlefield)? attached to a creature(?![\p{L}\p{N}])(?! \p{L})/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const id = 'trigger.enters-attached';
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: {
+        ...trigger(id, span, 'enters', {
+          subject: makeNoun(id, { start: pos, end: pos + 1 }, 'self', { raw: '~' }),
+        }),
+        attachedToCreature: true,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `trigger.enters-from-graveyard`: "~ or another permanent enters from a graveyard" (issue 102, River Kelpie; CR 603.6a, 603.2c, 400.7), "~ or another creature enters from your graveyard"
  * (Flayer of the Hatebound; CR 404.1: a graveyard is its owner's): one ability that triggers for the permanent itself and for any other permanent (or creature) that came onto the
  * battlefield from a graveyard (the zone it moved from; a token or a spell cast from a graveyard is not that). As for `trigger.or-subjects`, each subject is an engine ability of its
@@ -2530,6 +2566,7 @@ export const TRIGGER_RULES = [
   ...CLASS_TRIGGER_RULES,
   TRIGGER_ENTERS_FROM_GRAVEYARD,
   TRIGGER_ENTERS_FROM_YOUR_HAND,
+  TRIGGER_ENTERS_ATTACHED,
   // Gorgon Recluse: "~ blocks or becomes blocked by a nonblack creature" starts like `trigger.or`, which stops before the rest.
   ...BLOCKS_OR_BLOCKED_BY_TRIGGER_RULES,
   TRIGGER_OR,

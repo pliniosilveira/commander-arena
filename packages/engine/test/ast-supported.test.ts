@@ -640,6 +640,7 @@ describe('supported feature gate', () => {
       // The Lost and the Damned: "a land you control enters from anywhere other than your hand".
       'entersBattlefieldNotFromYourHand',
       'entersBattlefieldFromYourHand',
+      'entersBattlefieldAttachedToCreature',
       'leftGraveyardDuringYourTurn',
       // Dour Port-Mage, Three Tree Scribe: "leave the battlefield without dying".
       'leavesWithoutDying',

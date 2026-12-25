@@ -265,6 +265,7 @@ import { HOFRI_LOWERINGS } from './hofri';
 import { HYLDA_G2_LOWERINGS } from './hylda-g2';
 import { HYLDA_G3_LOWERINGS } from './hylda-g3';
 import { IMPULSE_EXILE_LOWERINGS } from './impulse-exile';
+import { EACH_OTHER_NONTOKEN_BECOMES_COPY_OF_HOST } from './infinite-reflection';
 import { JESKAI_CASTFREE_LOWERINGS } from './jeskai-castfree';
 import { JESKAI_FLASHBACK_LOWERINGS } from './jeskai-flashback';
 import { JUDITH_MANA_LOWERINGS } from './judith-mana';
@@ -5214,6 +5215,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...AHOY_G8_LOWERINGS,
   ...THE_TOKEN_LOWERINGS,
   ...PRISMARI_G1_LOWERINGS,
+  EACH_OTHER_NONTOKEN_BECOMES_COPY_OF_HOST,
   ...HATE_MIRAGE_LOWERINGS,
   ...HEAVENLY_B_LOWERINGS,
   ...WILD_RICOCHET_LOWERINGS,
