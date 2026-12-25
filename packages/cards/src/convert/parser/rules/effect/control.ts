@@ -72,6 +72,8 @@ const GAIN_CONTROL_OBJECT = // One permanent: a target, or "that artifact" and "
         'noun.that-object',
         'noun.it',
         'noun.self',
+        // Frenzied Fugue (CR 303.4b): "gain control of enchanted permanent", what the Aura with the ability is attached to.
+        'noun.attached-permanent',
       ],
     }),
     (n) =>
@@ -126,6 +128,7 @@ export const EFFECT_GAIN_CONTROL = defineRule<Clauses>({
   ],
   examples: [
     'gain control of target creature until end of turn',
+    'gain control of enchanted permanent until end of turn',
     'gain control of target creature',
     'gain control of target artifact until the end of your next turn',
     'gain control of that artifact until the end of your next turn',

@@ -2360,10 +2360,12 @@ export function objectRefOf(
     const types = noun.filter.types ?? [];
     if (
       !ctx.faceSubtypes.includes(needed) ||
-      types.length !== 1 ||
+      // Frenzied Fugue (CR 303.4b): "enchanted permanent" says no type, the host is whatever the Aura is attached to.
+      (types.length === 0 ? noun.det !== 'enchanted' : types.length !== 1) ||
       // Issue 128 (Mechanized Production): the host of an Aura with "Enchant artifact" may be an artifact too.
       // Teferi's Talent (CR 303.4b): the host of an Aura with "Enchant planeswalker" is a planeswalker.
-      (types[0] !== 'creature' &&
+      (types.length === 1 &&
+        types[0] !== 'creature' &&
         !((types[0] === 'artifact' || types[0] === 'planeswalker') && noun.det === 'enchanted')) ||
       (noun.filter.supertypes?.length ?? 0) > 0
     ) {

@@ -20,7 +20,7 @@ import { grantedKeyword } from '../rules/keyword/vocabulary';
 import { amountArg, arg, type Effects, failure } from './clauses';
 import { lowerCondition } from './conditions';
 import { missingFeatures } from './features';
-import { lowerFilter, objectRefOf } from './nouns';
+import { lowerFilter, objectRefOf, playerSelectorOf } from './nouns';
 import { lowerTokenAbility } from './tokens';
 import type { Lowering } from './types';
 
@@ -46,6 +46,59 @@ export const RETURN_THAT_SPELL: Lowering<IrClause, Effects> = {
     value: [{ kind: 'moveToZone', objects: { kind: 'triggerSubject' }, to: 'hand' }],
     rule: clause.rule,
   }),
+};
+
+/**
+ * "That permanent's controller may sacrifice a land of their choice. If the player does, they may copy ~ and may choose a new target for that copy." (Chain of Vapor; CR 701.21a,
+ * 707.10, 707.10c, 608.2d): `playersMay` of the controller of the permanent (read from last-known information once it has left), run as that player: sacrifice a land and, when one
+ * was sacrificed, the offer to copy the spell, whose copy is theirs.
+ */
+export const SACRIFICE_LAND_TO_COPY: Lowering<IrClause, Effects> = {
+  head: 'sacrificeLandToCopy',
+  id: 'lower.sacrifice-land-to-copy',
+  needs: ['effect:playersMay', 'effect:sacrifice', 'effect:copySpell', 'selector:copyChooser'],
+  lower(clause, ctx) {
+    const noun = arg(clause, 'controller');
+    if (noun?.kind !== 'noun') return failure(clause);
+    const players = playerSelectorOf(noun, ctx);
+    if (!players.ok) return players;
+    // Only the controller of what the sentence before returned: a target.
+    if (players.value.kind !== 'controllerOf' || players.value.of.kind !== 'target') {
+      return failure(clause);
+    }
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'playersMay',
+          players: players.value,
+          runsAs: 'chooser',
+          effect: {
+            kind: 'sequence',
+            effects: [
+              { kind: 'sacrifice', objects: { kind: 'choose', filter: { types: ['land'] } } },
+              {
+                kind: 'conditional',
+                condition: { kind: 'didPrevious' },
+                effect: {
+                  kind: 'playersMay',
+                  players: { kind: 'you' },
+                  runsAs: 'chooser',
+                  effect: {
+                    kind: 'copySpell',
+                    spell: { kind: 'thisSpell' },
+                    newTargets: 'may',
+                    copier: 'chooser',
+                  },
+                },
+              },
+            ],
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
 };
 
 export const COPY_SPELL: Lowering<IrClause, Effects> = {

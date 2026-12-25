@@ -6,7 +6,7 @@ import { chain, literal, map, satisfy, sequence } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
 import { defineRule, family } from '../registry';
 import type { Clauses } from './operands';
-import { lifeAction, millAction } from './player';
+import { discardAction, lifeAction, millAction } from './player';
 
 /**
  * `effect.have-player-life`: "have target player lose life equal to the number of Zombies on the battlefield", "have each opponent lose 2 life", "have target opponent gain 3
@@ -90,4 +90,49 @@ export const EFFECT_HAVE_PLAYER_MILL = defineRule<Clauses>({
   ),
 });
 
-export const GISA_G5_EFFECT_RULES = [EFFECT_HAVE_PLAYER_LIFE, EFFECT_HAVE_PLAYER_MILL];
+/**
+ * `effect.have-player-discard`: "have target opponent discard a card at random" (Nath of the Gilt-Leaf; CR 701.9, 701.9b, 608.2d), the discard instruction of a player that
+ * another player's ability makes them follow, read like `effect.have-player-mill`; the "you may" before it is the sentence's. One player noun other than "you", one discard of
+ * a number of cards in the base form, at random or by the player's choice. Not read: "their hand", "up to", "unless", "you".
+ */
+export const EFFECT_HAVE_PLAYER_DISCARD = defineRule<Clauses>({
+  id: 'effect.have-player-discard',
+  family: 'effect',
+  leading: ['have'],
+  cites: ['CR 701.9 (Discard)', 'CR 608.2d (Resolving Spells and Abilities)', 'CR 115.1 (Targets)'],
+  examples: [
+    'have target opponent discard a card at random',
+    'have target player discard two cards',
+    'have each opponent discard a card',
+  ],
+  rejects: [
+    'have target player discards a card',
+    'have target player discard',
+    'have you discard a card',
+    'have target creature discard a card',
+    'have target player discard their hand',
+    'have target player discard up to two cards',
+    'have target player discard a card unless they discard a land card',
+    'target player discard a card',
+  ],
+  parse: map(
+    chain(
+      sequence(
+        literal('have '),
+        satisfy(family<IrNoun>('noun', { only: ['noun.player'] }), (noun) => noun.det !== 'you'),
+        literal(' '),
+      ),
+      ([, subject]) =>
+        satisfy(discardAction(subject, true, 'effect.have-player-discard'), (clause) =>
+          Object.keys(clause.args).every((k) => ['player', 'amount', 'random'].includes(k)),
+        ),
+    ),
+    (clause): Clauses => [clause],
+  ),
+});
+
+export const GISA_G5_EFFECT_RULES = [
+  EFFECT_HAVE_PLAYER_LIFE,
+  EFFECT_HAVE_PLAYER_MILL,
+  EFFECT_HAVE_PLAYER_DISCARD,
+];
