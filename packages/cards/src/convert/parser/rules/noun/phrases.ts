@@ -663,7 +663,8 @@ export function counterSuffix(plural: boolean): Parser<true | string> {
   const kind = '([+-]\\d+\\/[+-]\\d+|[a-z]+)';
   const re = plural
     ? new RegExp(` with (?:${kind} )?counters on them${BOUNDARY}`, 'iu')
-    : new RegExp(` with an? (?:${kind} )?counter on it${BOUNDARY}`, 'iu');
+    : // Slurrk, All-Ingesting: "each creature you control that has a +1/+1 counter on it" says what "with a +1/+1 counter on it" says.
+      new RegExp(` (?:with|that has) an? (?:${kind} )?counter on it${BOUNDARY}`, 'iu');
   return map(pattern(re), (m): true | string => (m[1] === undefined ? true : m[1].toLowerCase()));
 }
 
@@ -673,8 +674,9 @@ export function counterSuffix(plural: boolean): Parser<true | string> {
  */
 export function noCounterSuffix(plural: boolean): Parser<true | string> {
   const kind = '([+-]\\d+\\/[+-]\\d+|[a-z]+)';
+  // Hindervines: "with no +1/+1 counters on them" says what "without +1/+1 counters on them" says, of the plural only.
   const re = plural
-    ? new RegExp(` without (?:${kind} )?counters on them${BOUNDARY}`, 'iu')
+    ? new RegExp(` (?:without|with no) (?:${kind} )?counters on them${BOUNDARY}`, 'iu')
     : new RegExp(` without an? (?:${kind} )?counter on it${BOUNDARY}`, 'iu');
   return map(pattern(re), (m): true | string => (m[1] === undefined ? true : m[1].toLowerCase()));
 }

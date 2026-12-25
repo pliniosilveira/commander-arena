@@ -26,6 +26,8 @@ const ALHARU = real('Alharu, Solemn Ritualist');
 const STRONGHOLD = real('Bretagard Stronghold');
 const MENTOR = real('Conclave Mentor');
 const EXTERMINATOR = real('Falkenrath Exterminator');
+const HINDERVINES = real('Hindervines');
+const SLURRK = real('Slurrk, All-Ingesting');
 
 const BEARS = 'Grizzly Bears';
 const LIB = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
@@ -33,7 +35,7 @@ const PLAINS = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
 
 const table = () => {
   let s = scenario({ seats: 3 });
-  for (const card of [ALHARU, STRONGHOLD, MENTOR, EXTERMINATOR]) s = s.define(card);
+  for (const card of [ALHARU, STRONGHOLD, MENTOR, EXTERMINATOR, HINDERVINES, SLURRK]) s = s.define(card);
   return s;
 };
 
@@ -147,5 +149,68 @@ describe('Falkenrath Exterminator', () => {
     g.passAll();
     expect(g.find({ name: BEARS })).toHaveLength(1);
     expect(g.find({ name: BEARS })[0]?.zone).toBe('graveyard');
+  });
+});
+
+describe('Hindervines', () => {
+  test('only creatures without +1/+1 counters are stopped', () => {
+    const g = table()
+      .seat(0)
+      .library(...LIB)
+      .battlefield(BEARS, { label: 'plain' })
+      .battlefield(BEARS, { label: 'big', counters: { '+1/+1': 1 } })
+      .seat(1)
+      .library(...LIB)
+      .hand(HINDERVINES.name)
+      .battlefield('Forest', 'Forest', 'Forest')
+      .seat(2)
+      .library(...LIB)
+      .build();
+    g.pass(0);
+    g.act(1).cast(HINDERVINES.name, { pay: true });
+    g.passAll();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).declareAttackers([
+      { attacker: 'plain', target: { player: 1 } },
+      { attacker: 'big', target: { player: 2 } },
+    ]);
+    g.advanceTo('postcombatMain');
+    g.expect.life(1, 40);
+    g.expect.life(2, 37);
+  });
+});
+
+describe('Slurrk, All-Ingesting', () => {
+  const board = (counters: number) =>
+    table()
+      .seat(0)
+      .hand('Lightning Bolt')
+      .library(...LIB)
+      .battlefield('Mountain')
+      .battlefield(SLURRK.name, { counters: { '+1/+1': 2 } })
+      .battlefield(BEARS, { label: 'a', counters: { '+1/+1': 1 } })
+      .battlefield(BEARS, { label: 'b', counters: { '+1/+1': counters } })
+      .seat(1)
+      .library(...LIB)
+      .seat(2)
+      .library(...LIB)
+      .build();
+
+  test('its own death puts a counter on each creature with one', () => {
+    const g = board(0);
+    g.act(0).cast('Lightning Bolt', { targets: [SLURRK.name], pay: true });
+    g.passAll();
+    g.passAll();
+    expect(g.object('a').counters['+1/+1']).toBe(2);
+    expect(g.object('b').counters['+1/+1'] ?? 0).toBe(0);
+    g.expect.invariants();
+  });
+
+  test('another creature with a counter dying does it, one without does not', () => {
+    const g = board(0);
+    g.act(0).cast('Lightning Bolt', { targets: ['b'], pay: true });
+    g.passAll();
+    g.passAll();
+    expect(g.object('a').counters['+1/+1']).toBe(1);
   });
 });
