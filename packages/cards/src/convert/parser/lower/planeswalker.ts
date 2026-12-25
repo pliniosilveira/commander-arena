@@ -50,6 +50,18 @@ export const SET_LIFE_TOTAL: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Redistribute any number of players' life totals." (Reverse the Sands, CR 119.5): the engine's `redistributeLifeTotals`. */
+export const REDISTRIBUTE_LIFE_TOTALS: Lowering<IrClause, Effects> = {
+  head: 'redistributeLifeTotals',
+  id: 'lower.redistribute-life-totals',
+  needs: ['effect:redistributeLifeTotals'],
+  lower: (clause) => ({
+    ok: true,
+    value: [{ kind: 'redistributeLifeTotals' }],
+    rule: clause.rule,
+  }),
+};
+
 /**
  * "Exchange target opponent's life total with ~'s toughness." (CR 701.12g): the engine's `exchangeLifeWithPt`, for one player the noun names and the permanent the ability is on.
  */
@@ -576,6 +588,7 @@ export const PLANESWALKER_NEEDS: readonly FeatureRef[] = [
   'effect:exileTop',
   'effect:dealDamageFromEach',
   'effect:setLifeTotal',
+  'effect:redistributeLifeTotals',
   'effect:exchangeLifeWithPt',
   'ability:static',
   'ability:triggered',
@@ -600,5 +613,6 @@ export const PLANESWALKER_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REMOVE_COUNTER_FROM_EACH_CHOSEN,
   EXILE_TOP_THAT_MANY,
   SET_LIFE_TOTAL,
+  REDISTRIBUTE_LIFE_TOTALS,
   EXCHANGE_LIFE_PT,
 ];

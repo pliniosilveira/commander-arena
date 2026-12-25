@@ -6,6 +6,7 @@
 import {
   type Action,
   applyAction,
+  type CardDefinition,
   type ChooseOptionDecision,
   getLegalActions,
 } from '@commander-arena/engine';
@@ -45,6 +46,55 @@ function expectLegal(g: ScenarioGame, action: Action) {
   ).toBe(true);
   expect(applyAction(g.state, 0, action).ok).toBe(true);
 }
+
+describe('CasualAgent redistributes life totals (Reverse the Sands)', () => {
+  const SANDS = 'SYNTHETIC Shifting Sands';
+  const sands: CardDefinition = {
+    oracleId: null,
+    name: SANDS,
+    layout: 'normal',
+    colorIdentity: ['W'],
+    support: 'supported',
+    faces: [
+      {
+        name: SANDS,
+        manaCost: ['W'],
+        supertypes: [],
+        types: ['sorcery'],
+        subtypes: [],
+        colors: ['W'],
+        power: null,
+        toughness: null,
+        loyalty: null,
+        defense: null,
+        oracleText: 'SYNTHETIC: Redistribute any number of players\u2019 life totals.',
+        abilities: [],
+        spell: { effect: { kind: 'redistributeLifeTotals' } },
+      },
+    ],
+  };
+
+  test('it takes the highest total for itself and gives the others the lowest', async () => {
+    const g = scenario({ seats: 3 })
+      .define(sands)
+      .seat(0)
+      .life(5)
+      .hand(SANDS)
+      .battlefield('Plains')
+      .seat(1)
+      .life(30)
+      .seat(2)
+      .life(17)
+      .build();
+    g.act(0).cast(SANDS, { pay: true });
+    g.passAll();
+    const mine = await answer(g);
+    expect(mine).toEqual({ kind: 'chooseOption', option: 'life:30' });
+    expectLegal(g, mine);
+    g.act(0).chooseOption('life:30');
+    expect(await answer(g)).toEqual({ kind: 'chooseOption', option: 'life:5' });
+  });
+});
 
 describe('CasualAgent chooses a creature type', () => {
   test('the type most of its hand and creatures share', async () => {

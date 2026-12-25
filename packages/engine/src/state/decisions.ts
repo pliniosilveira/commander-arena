@@ -1283,6 +1283,7 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'option'
     | 'attackTarget'
     | 'assignOpponent'
+    | 'redistributeLife'
     | 'effect'
     | 'riot'
     // CR 702.98a (Unleash): the counter or none, as the permanent enters; the answers share `riotSoFar` with riot's.
@@ -1410,6 +1411,8 @@ export interface ChooseOptionDecision extends DecisionBase {
   readonly attacker?: ObjectId;
   /** For purpose `'assignOpponent'` (issue 81, Dack Fayden): the permanent an opponent is being chosen for; `options` are `seat:<n>` for the opponents not yet chosen. */
   readonly assignFor?: ObjectId;
+  /** For purpose `'redistributeLife'` (Reverse the Sands): the player a life total is being chosen for; `options` are `life:<total>`. */
+  readonly lifeFor?: SeatId;
   readonly attackTargets?: readonly AttackTarget[];
   /**
    * For purpose `'meldOrder'` (D-279, CR 712.21a, 712.21b, 730.3a, 730.3b): a melded or merged permanent left the battlefield for a graveyard, a library or exile, and `seat`

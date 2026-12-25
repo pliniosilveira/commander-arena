@@ -20,6 +20,8 @@ import type { FeatureRef } from './features';
 export interface LowerContext {
   /** 'spell' for the text of an instant or sorcery (`thisSpell`), 'ability' otherwise (`this`). */
   readonly owner: 'ability' | 'spell';
+  /** The sentence that says what the mana of a join forces buys is being lowered (`payTogether`): "where X is the total amount of mana paid this way" is that total. */
+  paidTogether?: boolean | undefined;
   readonly faceTypes: readonly string[];
   /** The face's subtypes ("Aura", "Equipment", "Elf"): what an attached static ability needs. */
   readonly faceSubtypes: readonly string[];

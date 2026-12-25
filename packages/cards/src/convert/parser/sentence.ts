@@ -553,6 +553,8 @@ const TRAILING_CONDITIONS = [
   'condition.they-have-no-rad-counters',
   // Veil of Summer (CR 601.2i, 608.2c): "Draw a card if an opponent has cast a blue or black spell this turn."
   'condition.opponent-cast-spell-this-turn',
+  // Ludevic, Necro-Alchemist (CR 119.3, 608.2c): "that player may draw a card if a player other than you lost life this turn".
+  'condition.a-player-lost-life-this-turn',
 ] as const;
 
 /**
@@ -787,6 +789,20 @@ const BLOCKS_THIS_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
     literal('whenever '),
     triggerSubject('sentence.delayed-blocks'),
     literal(' blocks this turn, '),
+  ),
+  ([, subject]) => ({
+    step: 'creatureBlocks' as const,
+    whose: 'you' as const,
+    spell: subject,
+  }),
+);
+
+/** "Until end of turn, whenever a creature an opponent controls blocks, " (Benefactor's Draught, CR 603.7, 509.1g, 514.2): the same delayed ability of the turn, said with the duration first. */
+const BLOCKS_UNTIL_END_OF_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
+  sequence(
+    literal('until end of turn, whenever '),
+    triggerSubject('sentence.delayed-blocks'),
+    literal(' blocks, '),
   ),
   ([, subject]) => ({
     step: 'creatureBlocks' as const,
@@ -1030,6 +1046,7 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
     ENTERS_THIS_TURN_LEAD,
     // Noxious Assault (CR 603.7, 509.1g): "Whenever a creature blocks this turn, ": the creatures declared as blockers, for the rest of the turn; the blocker is the subject of what the sentence does.
     BLOCKS_THIS_TURN_LEAD,
+    BLOCKS_UNTIL_END_OF_TURN_LEAD,
     // Indulge (CR 603.7, 508.1): "Whenever a creature you control attacks this turn, ": the creatures declared as attackers, for the rest of the turn.
     ATTACKS_THIS_TURN_LEAD,
     // D-336 (CR 603.7, 603.7a): "When you next cast an instant or sorcery spell this turn, ": the next spell of that kind its controller casts.

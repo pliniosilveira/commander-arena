@@ -462,6 +462,8 @@ describe('the dimensions', () => {
       'combatCreatureLimit',
       'damageCantBePrevented',
       'damageAsThoughWither',
+      // Hushwing Gryff (CR 603.6a): creatures entering cause no ability to trigger.
+      'entersDontTrigger',
       'opponentSearchTopOnly',
       'cantSearchLibraries',
       'controlOpponentsSearching',

@@ -1874,7 +1874,10 @@ function lowerPayTogether(
     sentence.condition !== undefined ||
     sentence.where !== undefined ||
     sentence.reflexive === true ||
-    next?.where?.kind !== 'x' ||
+    next === undefined ||
+    // Collective Voyage: the definition of X is read inside the search ("... for up to X basic land cards, where X is the total amount of mana paid this way, puts them ...").
+    (next.where?.kind !== 'x' &&
+      !next.clauses.some((c) => c.verb === 'search' && c.args.paidX !== undefined)) ||
     next.condition !== undefined ||
     next.instead === true ||
     next.reflexive === true ||
@@ -1889,7 +1892,10 @@ function lowerPayTogether(
   // The X of the sentence is the total paid, which the effect defines: the spell has no X of its own to announce (CR 107.3f).
   const usedX = ctx.usesX;
   ctx.usesX = false;
+  const wasPaid = ctx.paidTogether;
+  ctx.paidTogether = true;
   const after = lowerClauses(next.clauses, ctx);
+  ctx.paidTogether = wasPaid;
   const readX = ctx.usesX;
   ctx.usesX = usedX;
   if (!after.ok) return after;
@@ -7140,7 +7146,12 @@ function lowerPlayersMay(
     ];
     const start = Math.min(...spans.map((n) => n.span.start));
     const end = Math.max(...spans.map((n) => n.span.end));
-    if (ctx.text === '' || CONTROLLER_WORD.test(ctx.text.slice(start, end))) {
+    // Ludevic, Necro-Alchemist: the test at the end of the sentence is read by the controller, outside what the asked player does, so its "you" is the controller's.
+    const acted =
+      trailing === undefined
+        ? ctx.text.slice(start, end)
+        : ctx.text.slice(start, trailing.span.start) + ctx.text.slice(trailing.span.end, end);
+    if (ctx.text === '' || CONTROLLER_WORD.test(acted)) {
       return refused(refuse(sentence));
     }
     // D-287: the same for a word relative to the controller that is not "you": "each opponent may draw a card for each creature an opponent controls" counts the creatures of the

@@ -22,12 +22,18 @@ export function optionPrompt(
         | 'meldOrder'
         | 'forCost'
         | 'standInFor'
+        | 'lifeFor'
       >
     >,
 ): string {
   // Issue 81 (Dack Fayden): "choose a different opponent" for each permanent put onto the battlefield.
   if (d.purpose === 'assignOpponent') {
     return `Choose a different opponent to gain control of a permanent (${d.sourceName}).`;
+  }
+  // Reverse the Sands: which of the life totals a player receives (seats are numbered from 1).
+  if (d.purpose === 'redistributeLife') {
+    const who = d.lifeFor === undefined || d.lifeFor === d.seat ? 'you' : `player ${d.lifeFor + 1}`;
+    return `Choose the life total ${who} receive${who === 'you' ? '' : 's'} (${d.sourceName}).`;
   }
   // CR 701.30b: "clash with an opponent".
   if (d.purpose === 'clashOpponent') return `Choose an opponent to clash with (${d.sourceName}).`;

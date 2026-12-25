@@ -683,6 +683,8 @@ export const EFFECT_SEARCH_THEIR_LIBRARY = defineRule<Clauses>({
     'search their library for a basic land card, reveal it, put it into their hand, then shuffle',
     'search their library for a basic land card, put it onto the battlefield tapped, then shuffle',
     'search their library for a creature card, put that card into their hand, then shuffle',
+    // Veteran Explorer (CR 701.23b): up to two cards onto the battlefield, the same for every player asked.
+    'search their library for up to two basic land cards, put them onto the battlefield, then shuffle',
   ],
   rejects: [
     'search their library for a basic land card, reveal it, put it into your hand, then shuffle',
@@ -697,14 +699,21 @@ export const EFFECT_SEARCH_THEIR_LIBRARY = defineRule<Clauses>({
   parse: single(
     'effect.search-their-library',
     (ctx, pos) => {
+      // Veteran Explorer: several cards only as "up to N", and only onto the battlefield.
       const head = sequence(
         literal('search their library for '),
-        satisfy(family<IrNoun>('noun', { only: [NOUN] }), (noun) => !noun.plural),
+        satisfy(
+          family<IrNoun>('noun', { only: [NOUN] }),
+          (noun) => !noun.plural || noun.count?.kind === 'number',
+        ),
       )(ctx, pos);
       if (!head.ok) return head;
       const cards = head.value[1];
       const tail = tailFor(cards, true, false, true)(ctx, head.pos);
       if (!tail.ok) return tail;
+      if (cards.plural && tail.value.destinations.items.some((d) => d.zone !== 'battlefield')) {
+        return fail(ctx, pos);
+      }
       return {
         ok: true,
         value: { cards, their: flag(true, { start: pos, end: head.pos }), ...tail.value },

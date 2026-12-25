@@ -1845,14 +1845,15 @@ export function declareTargets(
     if (spec.chosenBy !== undefined) {
       if (
         (spec.chosenBy !== 'triggerPlayer' && spec.chosenBy !== 'opponent') ||
-        (spec.chosenBy === 'triggerPlayer' && (!chosenByAllowed || spec.what?.kind !== 'object')) ||
+        (spec.chosenBy === 'triggerPlayer' &&
+          (!chosenByAllowed || (spec.what?.kind !== 'object' && spec.what?.kind !== 'player'))) ||
         (spec.chosenBy === 'opponent' && !chosenByOpponentAllowed) ||
         specs.length !== 1
       ) {
         issue(
           out,
           `${p}.chosenBy`,
-          'chosenBy is "triggerPlayer", for the one object target of a triggered ability with no modes whose event is about a player, or "opponent", for the one target of a triggered ability with no modes',
+          'chosenBy is "triggerPlayer", for the one object or player target of a triggered ability with no modes whose event is about a player, or "opponent", for the one target of a triggered ability with no modes',
         );
       }
     }
@@ -1894,9 +1895,34 @@ export function declareTargets(
         break;
       case 'player':
         if (
-          !isOneOf(what.filter, ['any', 'opponent', 'opponentWhoseTurn', 'otherThanTriggerPlayer'])
+          !isOneOf(what.filter, [
+            'any',
+            'opponent',
+            'opponentWhoseTurn',
+            'otherThanTriggerPlayer',
+            'opponentOfTriggerPlayer',
+          ])
         ) {
           issue(out, `${p}.what.filter`, `unknown player filter ${JSON.stringify(what.filter)}`);
+        }
+        // Oath of Druids (CR 115.1, 102.2): both read the player the trigger's event is about, who must exist.
+        if (what.filter === 'opponentOfTriggerPlayer' && !chosenByAllowed) {
+          issue(
+            out,
+            `${p}.what.filter`,
+            'opponentOfTriggerPlayer needs a triggered ability with no modes whose event is about a player',
+          );
+        }
+        if (
+          what.moreThanTriggerPlayer !== undefined &&
+          (what.filter !== 'opponentOfTriggerPlayer' ||
+            !isOneOf(what.moreThanTriggerPlayer, PLAYER_STATS))
+        ) {
+          issue(
+            out,
+            `${p}.what.moreThanTriggerPlayer`,
+            'moreThanTriggerPlayer is a player stat, with the filter opponentOfTriggerPlayer',
+          );
         }
         break;
       case 'anyTarget':
@@ -16569,6 +16595,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'the tokens that are created twice over are named by type, color, controller and the like: no zone, owner, stackKind, tapped, combat or trigger player',
         );
       }
+      break;
+    case 'redistributeLifeTotals':
+      // Reverse the Sands: the controller chooses as it resolves; there is nothing to name.
       break;
     case 'redirectOpponentTokens':
       // Crafty Cutpurse: a replacement effect of the game with nothing to name (every token an opponent would create, until the turn ends).

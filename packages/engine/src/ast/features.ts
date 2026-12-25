@@ -649,6 +649,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exchangeLifeWithPt',
     // CR 701.12a: "Two target players exchange life totals".
     'exchangeLifeTotals',
+    // Reverse the Sands: "Redistribute any number of players' life totals."
+    'redistributeLifeTotals',
     'loseLife',
     // D-269: "Each player this creature attacked this turn loses the game." (CR 104.3e).
     'loseGame',
@@ -2529,6 +2531,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'sameControllerAs',
     // Bladegriff Prototype (CR 603.3d): "target nonland permanent of that player's choice" (`TargetSpec.chosenBy`).
     'targetChosenBy',
+    // Oath of Druids (CR 102.2, 115.1): "target player who controls more creatures than they do and is their opponent" (`PlayerFilter` `opponentOfTriggerPlayer`, `moreThanTriggerPlayer`).
+    'targetOpponentOfTriggerPlayer',
     // Explosion of Riches (CR 115.1, 603.3d): "target opponent chosen at random from among your opponents" (`TargetSpec.random`).
     'targetRandom',
     'greatest',
@@ -3095,6 +3099,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 615.12, 702.80a, 120.3d: "Damage can't be prevented.", "All damage is dealt as though its source had wither."
     'damageCantBePrevented',
     'damageAsThoughWither',
+    'entersDontTrigger',
     // CR 701.23, 614.1a: "If an opponent would search a library, that player searches the top four cards of that library instead."
     'opponentSearchTopOnly',
     // CR 701.23, 116.2d (Leonin Arbiter): "Players can't search libraries", with the special action that ignores it.
@@ -4885,6 +4890,8 @@ export const SELECTOR_KINDS = [
   'sameControllerAs',
   /** "Target nonland permanent of that player's choice" (CR 603.3d, Bladegriff Prototype): the engine's `TargetSpec.chosenBy`. */
   'targetChosenBy',
+  /** "Target player who controls more creatures than they do and is their opponent" (Oath of Druids, CR 102.2, 115.1): the engine's `opponentOfTriggerPlayer` and `moreThanTriggerPlayer`. */
+  'targetOpponentOfTriggerPlayer',
   /** "Target opponent chosen at random from among your opponents" (CR 115.1, 603.3d, Explosion of Riches): the engine's `TargetSpec.random`, a slot the generator fills as the ability goes on the stack. */
   'targetRandom',
   /** "A creature with the greatest power among creatures they control" (D-135): the engine's `ChooseSelector.greatest`. */
@@ -5503,6 +5510,8 @@ export const STATIC_KINDS = [
   /** "Damage can't be prevented" (CR 615.12) and "All damage is dealt as though its source had wither" (CR 702.80a): `damageCantBePrevented` and `damageAsThoughWither`. */
   'damageCantBePrevented',
   'damageAsThoughWither',
+  /** "Creatures entering don't cause abilities to trigger" (Hushwing Gryff, CR 603.6a): the engine's `entersDontTrigger`. */
+  'entersDontTrigger',
   /** "If an opponent would search a library, that player searches the top four cards of that library instead" (Aven Mindcensor, CR 701.23): the engine's `opponentSearchTopOnly`. */
   'opponentSearchTopOnly',
   /** "Players can't search libraries. Any player may pay {2} for that player to ignore this effect until end of turn" (Leonin Arbiter, CR 701.23, 116.2d): the engine's `cantSearchLibraries`. */
@@ -6339,6 +6348,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   revealRandomFromHand: true,
   exchangeLifeWithPt: true,
   exchangeLifeTotals: true,
+  redistributeLifeTotals: true,
   loseLife: true,
   loseGame: true,
   winGame: true,

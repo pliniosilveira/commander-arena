@@ -36,6 +36,7 @@ export function optionText(
     | 'eachPlayerOption'
     | 'attackTarget'
     | 'assignOpponent'
+    | 'redistributeLife'
     | 'clashOpponent'
     | 'returnUnlessDraw'
     | 'playerChoice'
@@ -77,6 +78,8 @@ export function optionText(
     return option === 'draw' ? 'to have a card drawn' : 'to let the creature return';
   }
   if (purpose === 'unleash') return unleashAnswerText(option);
+  // Reverse the Sands: "life:30" is a life total.
+  if (purpose === 'redistributeLife') return `${option.slice('life:'.length)} life`;
   // Issue 81 (Dack Fayden): "seat:1" is the opponent in that seat (seats count from 0).
   if (
     purpose === 'assignOpponent' ||
@@ -122,6 +125,7 @@ export function purposeNoun(
     | 'eachPlayerOption'
     | 'attackTarget'
     | 'assignOpponent'
+    | 'redistributeLife'
     | 'clashOpponent'
     | 'returnUnlessDraw'
     | 'playerChoice'
@@ -167,6 +171,7 @@ export function purposeNoun(
   if (purpose === 'replacement') return 'effect to apply first';
   if (purpose === 'attackTarget') return 'player or permanent to attack';
   if (purpose === 'assignOpponent') return 'opponent to gain control';
+  if (purpose === 'redistributeLife') return 'life total';
   if (purpose === 'clashOpponent') return 'opponent to clash with';
   if (purpose === 'returnUnlessDraw') return 'draw or return';
   if (purpose === 'playerChoice' || purpose === 'player') return 'player';
