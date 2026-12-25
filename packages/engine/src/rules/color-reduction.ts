@@ -71,6 +71,25 @@ export function lifeReductionOffers(
   return offers;
 }
 
+/** Whether a permanent offers `spell` the additional cost of any amount of mana as it is cast (`payAnyManaForCounters`, CR 118.8, 601.2b). */
+export function offersAnyMana(
+  state: GameState,
+  spell: GameObject,
+  excluded: ObjectId | undefined,
+  castFrom: CastFrom | undefined,
+): boolean {
+  return costReductionSources(state).some((source) => {
+    if (source.anyMana !== true) return false;
+    const ctx: SelectContext = {
+      controller: controllerOf(state, source.object),
+      source: source.object.id,
+      ...(excluded === undefined ? {} : { excluded }),
+      ...(castFrom === undefined ? {} : { castFrom }),
+    };
+    return matchesFilter(state, spell, { ...source.spells, zone: 'stack' }, ctx);
+  });
+}
+
 /** The colors a hybrid symbol may be paid with ("W/U": W and U; "2/W" and "C/W": W), or none for any other symbol. */
 function hybridColors(symbol: string): Color[] {
   const parts = symbol.split('/');

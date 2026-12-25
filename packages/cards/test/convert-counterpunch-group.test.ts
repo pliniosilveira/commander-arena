@@ -1,4 +1,4 @@
-// Counterpunch deck (issue 242): Acorn Catapult, Footbottom Feast, Sigil Captain, Vish Kal and Nemesis Trap. SYNTHETIC cards with the Oracle wording of those, read by the grammar and
+// Counterpunch deck (issue 242): Acorn Catapult, Footbottom Feast, Sigil Captain, Vish Kal, Nemesis Trap and Chorus of the Conclave. SYNTHETIC cards with the Oracle wording of those, read by the grammar and
 // played by the engine. CR 109.4, 118.9, 122.1, 208.1, 401.4, 506.4, 601.2b, 603.4, 608.2c, 608.2h, 702.19.
 import { getLegalActions, type SeatId } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
@@ -267,5 +267,66 @@ describe('Nemesis Trap', () => {
     g.act(1).pass();
     g.act(2).pass();
     expect(castable(g)).toBe(false);
+  });
+});
+
+const CHORUS = parsed(
+  'SYNTHETIC Parsed Chorus',
+  'Legendary Creature — Dryad',
+  'As an additional cost to cast creature spells, you may pay any amount of mana. If you do, that creature enters with that many additional +1/+1 counters on it.',
+  { manaCost: '{4}{G}{G}{W}{W}', power: '3', toughness: '8' },
+);
+
+describe('Chorus of the Conclave', () => {
+  const start = (lands: number, chorusSeat: SeatId = 0) => {
+    let b = scenario({ seats: 3 });
+    for (const def of [CHORUS, BEAR, FEAST]) b = b.define(def);
+    for (let s = 0; s < 3; s += 1) b = b.seat(s as SeatId).library('Island', 'Forest');
+    return b
+      .seat(chorusSeat)
+      .battlefield(CHORUS.name)
+      .seat(0)
+      .battlefield(...Array.from({ length: lands }, () => 'Forest'), 'Swamp')
+      .hand(BEAR.name, FEAST.name)
+      .at('precombatMain', { active: 0 })
+      .build();
+  };
+  const asked = (g: ReturnType<typeof start>) =>
+    g.state.pending?.kind === 'chooseX' ? g.state.pending : null;
+
+  test('the mana paid becomes +1/+1 counters, up to what can be paid', () => {
+    const g = start(4);
+    g.act(0).cast(BEAR.name);
+    expect(asked(g)?.purpose).toBe('anyMana');
+    expect(asked(g)?.max).toBe(3);
+    g.choose({ kind: 'chooseX', value: 3 });
+    g.act(0).payAuto();
+    g.passAll();
+    g.expect.counters(BEAR.name, { '+1/+1': 3 });
+    g.expect.pt(BEAR.name, 5, 5);
+  });
+
+  test('paying nothing adds nothing', () => {
+    const g = start(5);
+    g.act(0).cast(BEAR.name);
+    g.choose({ kind: 'chooseX', value: 0 });
+    g.act(0).payAuto();
+    g.passAll();
+    g.expect.counters(BEAR.name, {});
+  });
+
+  test('not asked with no spare mana', () => {
+    const g = start(1);
+    g.act(0).cast(BEAR.name);
+    expect(asked(g)).toBeNull();
+  });
+
+  test('only the creature spells of its controller', () => {
+    const other = start(5, 2);
+    other.act(0).cast(BEAR.name);
+    expect(asked(other)).toBeNull();
+    const mine = start(5);
+    mine.act(0).cast(FEAST.name, { targets: [] });
+    expect(asked(mine)).toBeNull();
   });
 });

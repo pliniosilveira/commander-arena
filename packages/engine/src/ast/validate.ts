@@ -58,6 +58,7 @@ import {
   checkCostPerExtraTarget,
   checkCostReduction,
   checkNamedAlternativeCost,
+  checkPayAnyManaForCounters,
 } from './validate-cost';
 import { checkCrossZoneSlots } from './validate-cross-zone';
 import { checkDinosaursFace, checkDinosaursStatic } from './validate-dinosaurs';
@@ -1601,6 +1602,9 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       break;
     case 'costIncrease':
       checkCostIncrease(s, path, out);
+      break;
+    case 'payAnyManaForCounters':
+      checkPayAnyManaForCounters(s, path, out);
       break;
     case 'colorCostReduction':
     case 'payLifeColorReduction':

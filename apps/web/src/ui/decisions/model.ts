@@ -148,7 +148,9 @@ import {
 import type { UiState } from './ui-state';
 import { isUntapChoice, UNTAP_PROMPT, untapButtonLabel, untapDetail } from './untap';
 import {
+  anyManaButtonText,
   drawUpToButtonText,
+  isAnyMana,
   isChooseNumber,
   isDrawUpTo,
   isMultikicker,
@@ -745,15 +747,17 @@ function handlers(
                 ? replicateButtonText(ui.x)
                 : isSquad(d)
                   ? squadButtonText(ui.x)
-                  : isRemoveCountersReduction(d)
-                    ? removeCountersButtonText(ui.x)
-                    : isPayAnyAmount(d)
-                      ? payAmountButtonText(d, ui.x)
-                      : isDrawUpTo(d)
-                        ? drawUpToButtonText(ui.x)
-                        : isChooseNumber(d)
-                          ? `Choose ${ui.x}`
-                          : `Choose X = ${ui.x}`,
+                  : isAnyMana(d)
+                    ? anyManaButtonText(ui.x)
+                    : isRemoveCountersReduction(d)
+                      ? removeCountersButtonText(ui.x)
+                      : isPayAnyAmount(d)
+                        ? payAmountButtonText(d, ui.x)
+                        : isDrawUpTo(d)
+                          ? drawUpToButtonText(ui.x)
+                          : isChooseNumber(d)
+                            ? `Choose ${ui.x}`
+                            : `Choose X = ${ui.x}`,
             () => act({ kind: 'chooseX', value: ui.x }),
             { primary: true },
           ),

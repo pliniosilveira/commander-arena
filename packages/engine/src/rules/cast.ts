@@ -93,6 +93,7 @@ import {
   payAdditionalCosts,
 } from './cast-additional';
 import { castAmountOf } from './cast-amount';
+import { answerAnyMana, toAnyMana } from './cast-any-mana';
 import {
   alternativeOfStack,
   type CastAlternative,
@@ -1039,6 +1040,7 @@ function toBuyback(state: GameState, events: GameEvent[]): Result {
     ...splicedRequest(stack),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
     ...(stack.squads === undefined ? {} : { squads: stack.squads }),
+    ...(stack.anyManaPaid === undefined ? {} : { anyMana: stack.anyManaPaid }),
   } as const;
   if (!canPayRequest(before, casting.seat, request.spell, { ...request, bought: true })) {
     return toOffspring(state, events, afterOffspring);
@@ -1089,9 +1091,18 @@ function afterWaterbend(state: GameState, events: GameEvent[]): Result {
   return toLifeReductions(state, events, afterLifeReductions);
 }
 
-/** The cast goes on after the optional life payments: to the counters of the cost that lowers it, then the gift, the cost choice, X and the targets. */
+/** The cast goes on after the optional life payments: to the mana paid for counters (CR 118.8), then the counters of the cost that lowers it, the gift, the cost choice, X and the targets. */
 function afterLifeReductions(state: GameState, events: GameEvent[]): Result {
+  return toAnyMana(state, events, afterAnyMana);
+}
+
+function afterAnyMana(state: GameState, events: GameEvent[]): Result {
   return toRemoveCounters(state, events, afterRemoveCounters);
+}
+
+/** The answer to "how much mana for counters?" (CR 118.8, 601.2b); `rules/cast-any-mana.ts`. */
+export function answerAnyManaChoice(state: GameState, value: number): Result {
+  return answerAnyMana(state, value, afterAnyMana);
 }
 
 /** The answer to "pay 2 life for this spell?" (CR 118.8, 601.2b); `rules/cast-life-reduction.ts`. */
@@ -1221,6 +1232,7 @@ function toCostChoice(state: GameState, events: GameEvent[]): Result {
         ...splicedRequest(stack),
         ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
         ...(stack.squads === undefined ? {} : { squads: stack.squads }),
+        ...(stack.anyManaPaid === undefined ? {} : { anyMana: stack.anyManaPaid }),
         ...(stack.countersRemoved === undefined ? {} : { countersRemoved: stack.countersRemoved }),
         offspring: stack.offspringPaid === true,
       } as const;
@@ -1280,6 +1292,7 @@ function toCostChoice(state: GameState, events: GameEvent[]): Result {
     ...splicedRequest(stack),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
     ...(stack.squads === undefined ? {} : { squads: stack.squads }),
+    ...(stack.anyManaPaid === undefined ? {} : { anyMana: stack.anyManaPaid }),
     ...(stack.countersRemoved === undefined ? {} : { countersRemoved: stack.countersRemoved }),
     offspring: stack.offspringPaid === true,
   } as const;
@@ -1424,6 +1437,7 @@ function toX(state: GameState, events: GameEvent[]): Result {
     ...splicedRequest(stack),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
     ...(stack.squads === undefined ? {} : { squads: stack.squads }),
+    ...(stack.anyManaPaid === undefined ? {} : { anyMana: stack.anyManaPaid }),
   };
   // CR 601.2f: "X target creatures" with a discount or a tax by the target: each X is looked at with the targets it can have.
   const readsTargets =
@@ -1667,6 +1681,7 @@ function toPayment(state: GameState, events: GameEvent[]): Result {
     ...splicedRequest(stack),
     ...(stack?.replicated === undefined ? {} : { replicas: stack.replicated }),
     ...(stack?.squads === undefined ? {} : { squads: stack?.squads }),
+    ...(stack?.anyManaPaid === undefined ? {} : { anyMana: stack?.anyManaPaid }),
     // CR 601.2f: the X announced at 601.2b is part of the cost determined here (D-103).
     x: stack?.x ?? 0,
   });
@@ -1960,6 +1975,7 @@ function toEmerge(state: GameState, events: GameEvent[]): Result {
     ...splicedRequest(stack),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
     ...(stack.squads === undefined ? {} : { squads: stack.squads }),
+    ...(stack.anyManaPaid === undefined ? {} : { anyMana: stack.anyManaPaid }),
     ...(stack.costOption === undefined ? {} : { costOption: stack.costOption }),
   } as const;
   const legal = emergeCandidates(state, casting.seat, casting.object, faceOf(state, spell)).filter(
@@ -2014,6 +2030,7 @@ function toOffering(state: GameState, events: GameEvent[]): Result {
     ...splicedRequest(stack),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
     ...(stack.squads === undefined ? {} : { squads: stack.squads }),
+    ...(stack.anyManaPaid === undefined ? {} : { anyMana: stack.anyManaPaid }),
     ...(stack.costOption === undefined ? {} : { costOption: stack.costOption }),
   } as const;
   const legal = offeringCandidates(
@@ -2194,6 +2211,7 @@ function toHarmonize(state: GameState, events: GameEvent[]): Result {
     ...splicedRequest(stack),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
     ...(stack.squads === undefined ? {} : { squads: stack.squads }),
+    ...(stack.anyManaPaid === undefined ? {} : { anyMana: stack.anyManaPaid }),
     ...(stack.costOption === undefined ? {} : { costOption: stack.costOption }),
   } as const;
   // Tapped, a creature can no longer pay mana: the rest of the cost must still be payable.

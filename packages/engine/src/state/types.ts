@@ -713,6 +713,8 @@ export interface StackData {
    * one whose caster paid none. A copy of the spell has it too (CR 707.10), which makes no difference to it: only casting triggers Conspire.
    */
   readonly conspired?: number;
+  /** The generic mana paid as the optional additional cost of `payAnyManaForCounters` (CR 118.8, 601.2b), at least 1 when present. */
+  readonly anyManaPaid?: number;
   /** How many times the squad cost was paid (CR 702.157a), at least 1 when present; the permanent the spell becomes remembers it (`GameObject.squads`). */
   readonly squads?: number;
   /**

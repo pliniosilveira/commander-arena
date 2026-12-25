@@ -16101,6 +16101,15 @@ export type StaticEffect =
       readonly spells: ObjectFilter;
       readonly colors: readonly Color[];
     }
+  | {
+      /**
+       * "As an additional cost to cast creature spells, you may pay any amount of mana. If you do, that creature enters with that many additional +1/+1 counters on it." (Chorus of
+       * the Conclave; CR 118.8, 601.2b, 614.1c): a static ability of a permanent on the battlefield offering the optional cost to the spells of its controller that `spells`
+       * describes. `rules/cast-any-mana.ts`.
+       */
+      readonly kind: 'payAnyManaForCounters';
+      readonly spells: ObjectFilter;
+    }
   /**
    * "As an additional cost to cast blue permanent spells, you may pay 2 life. Those spells cost {U} less to cast if you paid life this way. This effect reduces only the amount of blue mana
    * you pay." (the Defiler cycle; CR 118.8, 118.8b, 601.2b, 601.2f, 604.2): a static ability of a permanent on the battlefield that gives each spell `spells` describes (a spell its

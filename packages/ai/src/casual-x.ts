@@ -179,6 +179,8 @@ export function chooseXAnswer(view: GameView, d: ChooseXDecision): Action {
   if (d.purpose === 'replicate') return chooseReplicasAnswer(view, d);
   // CR 702.157a: every payment makes a token copy, so it pays as often as it can, as for Replicate.
   if (d.purpose === 'squad') return chooseSquadAnswer(view, d);
+  // Chorus of the Conclave (CR 118.8, 601.2b): each mana is a counter, so all it can pay.
+  if (d.purpose === 'anyMana') return { kind: 'chooseX', value: d.max };
   // CR 118.8, 601.2f ("you may remove any number of +1/+1 counters ... This spell costs {2} less to cast for each counter removed this way"): counters are what makes its creatures big, so it
   // removes the fewest that leave the spell castable (the engine's `min`, 0 when it can pay the whole cost) and keeps the rest.
   if (d.purpose === 'removeCountersReduction') return { kind: 'chooseX', value: d.min };

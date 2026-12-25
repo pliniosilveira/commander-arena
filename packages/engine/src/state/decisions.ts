@@ -1802,6 +1802,8 @@ export interface ChooseXDecision extends DecisionBase {
     | 'replicate'
     // CR 702.157a: the number of times the squad cost is paid, asked after the replicate question.
     | 'squad'
+    // CR 118.8, 601.2b (`payAnyManaForCounters`, Chorus of the Conclave): the generic mana paid as an additional cost of the spell, each giving one +1/+1 counter; `cost` is that mana.
+    | 'anyMana'
     // CR 118.8, 601.2f: how many counters to remove from among the permanents the cost names ("you may remove any number of +1/+1 counters from among creatures you control. This spell costs {2} less to cast for each counter removed this way"), from `min` (the fewest that leave the cost payable) to `max` (the counters there are); `cost` is that cost.
     | 'removeCountersReduction'
     | 'payAnyAmount'

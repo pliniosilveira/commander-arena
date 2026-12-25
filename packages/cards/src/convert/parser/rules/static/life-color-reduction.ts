@@ -96,4 +96,61 @@ export const STATIC_PAY_LIFE_COLOR_REDUCTION = defineRule<IrStatic>({
   },
 });
 
-export const LIFE_COLOR_REDUCTION_STATIC_RULES = [STATIC_PAY_LIFE_COLOR_REDUCTION];
+/**
+ * `static.pay-any-mana-counters`: "As an additional cost to cast creature spells, you may pay any amount of mana. If you do, that creature enters with that many additional +1/+1
+ * counters on it." (Chorus of the Conclave; CR 118.8, 118.8b, 601.2b, 614.1c). The optional cost is given to the spells the controller casts, which a cost reduction reads as
+ * "creature spells": the engine's `payAnyManaForCounters`. Not read: another counter, a fixed or bounded amount, a type of mana, no second sentence, "other creature spells".
+ */
+export const STATIC_PAY_ANY_MANA_COUNTERS = defineRule<IrStatic>({
+  id: 'static.pay-any-mana-counters',
+  family: 'static',
+  leading: ['as'],
+  cites: ['CR 118.8 (Costs)', 'CR 601.2b (Casting Spells)', 'CR 614.1c (Replacement Effects)'],
+  examples: [
+    'As an additional cost to cast creature spells, you may pay any amount of mana. If you do, that creature enters with that many additional +1/+1 counters on it.',
+  ],
+  rejects: [
+    'As an additional cost to cast creature spells, you may pay any amount of mana.',
+    'As an additional cost to cast creature spells, you may pay any amount of {G}. If you do, that creature enters with that many additional +1/+1 counters on it.',
+    'As an additional cost to cast creature spells, you may pay any amount of mana. If you do, that creature enters with that many additional charge counters on it.',
+    'As an additional cost to cast creature spells, you may pay any amount of mana. If you do, that creature enters with that many +1/+1 counters on it.',
+    'As an additional cost to cast creature spells, pay any amount of mana. If you do, that creature enters with that many additional +1/+1 counters on it.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.pay-any-mana-counters';
+    const head = sequence(
+      literal('as an additional cost to cast '),
+      spanned(spellSubject()),
+      pattern(
+        /, you may pay any amount of mana\. If you do, that creature enters with that many additional \+1\/\+1 counters on it\./iu,
+      ),
+    )(ctx, pos);
+    if (!head.ok) return head;
+    const [, subjectRead] = head.value;
+    // Only creature spells: "that creature" names what the spell becomes.
+    if (
+      subjectRead.value.types?.length !== 1 ||
+      subjectRead.value.types[0] !== 'creature' ||
+      Object.keys(subjectRead.value).some((k) => k !== 'types' && k !== 'raw')
+    ) {
+      return fail(ctx, pos);
+    }
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: { ...subjectRead.value, controller: 'you' },
+      upTo: false,
+      plural: true,
+      other: false,
+      span: subjectRead.span,
+      rule: id,
+    };
+    const effect = { kind: 'payAnyManaForCounters' as const };
+    return { ok: true, value: statement(id, subject, effect, pos, head.pos), pos: head.pos };
+  },
+});
+
+export const LIFE_COLOR_REDUCTION_STATIC_RULES = [
+  STATIC_PAY_LIFE_COLOR_REDUCTION,
+  STATIC_PAY_ANY_MANA_COUNTERS,
+];
