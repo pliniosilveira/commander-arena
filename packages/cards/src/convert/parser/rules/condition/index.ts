@@ -429,6 +429,54 @@ export const CONDITION_CONTROL_NONE = defineRule<IrCondition>({
   },
 });
 
+/**
+ * `condition.none-on-battlefield`: "no creatures are on the battlefield" (Pyrohemia; CR 603.4 (intervening "if"), 109.1): the permanents of every player that match are zero, the engine's
+ * `amountIs` of their `countOf`. A plural phrase only, with no controller ("no creatures you control are on the battlefield" is not read).
+ */
+export const CONDITION_NONE_ON_BATTLEFIELD = defineRule<IrCondition>({
+  id: 'condition.none-on-battlefield',
+  family: 'condition',
+  leading: ['no'],
+  cites: ['CR 603.4 (Handling Triggered Abilities)', 'CR 109.1 (Objects)'],
+  examples: ['no creatures are on the battlefield', 'no artifacts are on the battlefield'],
+  rejects: [
+    'no creature is on the battlefield',
+    'no creatures are on the battlefield.',
+    'no creatures you control are on the battlefield',
+    'no creatures are in a graveyard',
+    'no creatures were on the battlefield',
+    'no other creatures are on the battlefield',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('no '),
+      satisfy(
+        map(permanentPhrase(true, 'notBasicLand'), withoutZone),
+        (filter) => filter.controller === undefined,
+      ),
+      pattern(/ are on the battlefield(?![\p{L}\p{N}.])/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, filter] = r.value;
+    const span = { start: pos, end: r.pos };
+    const id = 'condition.none-on-battlefield';
+    const amount: IrAmount = {
+      kind: 'countOf',
+      of: permanents(id, span, filter, false, true),
+      span,
+    };
+    return {
+      ok: true,
+      value: condition(id, span, {
+        kind: 'amountIs',
+        amount,
+        compare: { cmp: 'atMost', value: 0 },
+      }),
+      pos: r.pos,
+    };
+  },
+});
+
 const LAND_TYPE = map(
   pattern(new RegExp(`(${Object.keys(BASIC_LAND_TYPES).join('|')})(?![\\p{L}\\p{N}])`, 'u')),
   (m) => m[1] ?? '',
@@ -770,6 +818,7 @@ export const CONDITION_RULES = [
   CONDITION_CONTROL_A,
   CONDITION_CONTROL_AT_MOST,
   CONDITION_CONTROL_NONE,
+  CONDITION_NONE_ON_BATTLEFIELD,
   CONDITION_CONTROL_LAND_TYPE,
   CONDITION_OPPONENT_POISON_AT_LEAST,
   CONDITION_CREATURE_DIED_THIS_TURN,

@@ -772,6 +772,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.opponents-at-least': permanent((e) => `~ enters tapped unless ${e}.`),
   // An intervening "if" (CR 603.4): the condition follows the trigger, after "if".
   'condition.control-none': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
+  'condition.none-on-battlefield': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'condition.prowl-cost-paid': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'amount.damage-dealt-to-opponents-this-turn': permanent(
     (e) =>
@@ -2711,6 +2712,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Echoing Return: the target card and the cards with its name, returned together.
   'noun.target-card-and-same-name': spell((e) => `Return ${e} to your hand.`),
+  'noun.target-and-color-sharers': spell((e) => `~ deals 2 damage to ${e}.`),
   'noun.target-permanent-and-same-name-tokens': spell((e) => `Exile ${e}.`),
   'noun.target-permanent-and-same-name-permanents': spell((e) => `Destroy ${e}.`),
   'noun.target-permanent-and-same-name-others': spell((e) => `Exile ${e}.`),
