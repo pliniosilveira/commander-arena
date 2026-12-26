@@ -232,6 +232,7 @@ export class PlannedAgent implements Agent {
   private notes: PlanNote[] = [];
   private shadowEntries: ShadowEntry[] = [];
   private agreements = 0;
+  private followedNow: { readonly rationale: string } | null = null;
   private skipped = 0;
 
   constructor(options: PlannedAgentOptions) {
@@ -267,6 +268,11 @@ export class PlannedAgent implements Agent {
     return out;
   }
 
+  /** Claude's rationale when the last decision followed its plan (or its mulligan answer); null when the built-in AI decided. */
+  get lastFollowed(): { readonly rationale: string } | null {
+    return this.followedNow;
+  }
+
   /**
    * The time the last decision spent waiting on the advisor, by the context's clock: the host leaves it out of its
    * watchdog (A28), which times the agent's own thinking, not the network.
@@ -290,6 +296,7 @@ export class PlannedAgent implements Agent {
   }
 
   async decide(view: GameView, decision: PendingDecision, ctx: DecideContext): Promise<Action> {
+    this.followedNow = null;
     // CR 723.1: a controlled turn follows no plan.
     const held = controlledTurn(view, decision);
     if (held !== null) return this.executor.decide(view, decision, ctx);
@@ -328,6 +335,7 @@ export class PlannedAgent implements Agent {
     }
     if (followed === null) return this.executor.decide(view, decision, ctx);
     await this.shadowOf(view, decision, ctx, followed, started);
+    this.followedNow = { rationale: this.rationaleOf(followed) };
     return followed.action;
   }
 
@@ -1086,6 +1094,10 @@ export class PlannedAgent implements Agent {
     return { action, from: step };
   }
 
+  private rationaleOf(followed: Followed): string {
+    return followed.rationale ?? this.plan?.rationale ?? '';
+  }
+
   // ---- shadow ----
 
   private async shadowOf(
@@ -1122,7 +1134,7 @@ export class PlannedAgent implements Agent {
       claude: followed.action,
       heuristic,
       planStep: followed.from,
-      rationale: followed.rationale ?? this.plan?.rationale ?? '',
+      rationale: this.rationaleOf(followed),
       names: namesIn(view, [followed.action, heuristic, followed.from]),
     });
   }

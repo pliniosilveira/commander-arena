@@ -1033,8 +1033,8 @@ export class GameHost implements GameClient {
 
   /**
    * Writes the game-log lines of what a Claude opponent did with its advisor in the decision just answered, and keeps
-   * its status switches and shadow disagreements for the game's record. A disagreement is kept only when the host
-   * applied the plan's action (`kept`), which is then the next action of the log.
+   * its status switches, the plan's moves and the shadow disagreements for the game's record. A move or a
+   * disagreement is kept only when the host applied the plan's action (`kept`), which is then the next action of the log.
    */
   private claudeNotes(agent: PlannedAgent, seat: number, state: GameState, kept: boolean): void {
     const index = this.actions.length;
@@ -1048,6 +1048,8 @@ export class GameHost implements GameClient {
     for (const entry of agent.drainShadow()) {
       if (kept) this.claudeLog.disagreement(entry, index);
     }
+    const followed = agent.lastFollowed;
+    if (kept && followed !== null) this.claudeLog.followed(followed.rationale, seat, index);
   }
 
   /** A line of the log written by the host itself (not by an event), saved with the game: the same words for every human seat. */

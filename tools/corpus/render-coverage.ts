@@ -1,7 +1,7 @@
 // reports/coverage.md
 
 import type { Backlog } from './backlog.ts';
-import type { ReasonBreakdownRow, StopRow } from './coverage.ts';
+import { MISSING_IN_TOP, missingInTop, type ReasonBreakdownRow, type StopRow } from './coverage.ts';
 import { cell, code, groupDigits, table } from './markdown.ts';
 import { type CorpusResult, type CoverageStats, percent } from './types.ts';
 
@@ -23,6 +23,7 @@ export function renderCoverage(
   const population = result.allCards
     ? 'every card in the file'
     : 'Commander-legal cards (legal or restricted)';
+  const missing = missingInTop(result.cards);
   const out: string[] = [
     '# Card coverage',
     '',
@@ -35,16 +36,26 @@ export function renderCoverage(
     ...table(
       ['Population', 'Supported', 'Cards', 'Share'],
       [
-        ['All', stats.all, 'all'],
         ['Top 500 by EDHREC rank', stats.top500, 'top500'],
         ['Top 1,000 by EDHREC rank', stats.top1000, 'top1000'],
+        ['Top 1,500 by EDHREC rank', stats.top1500, 'top1500'],
+        ['All', stats.all, 'all'],
       ].map(([label, share]) => {
         const s = share as typeof stats.all;
         return [String(label), groupDigits(s.supported), groupDigits(s.total), percent(s)];
       }),
     ),
     '',
-    `The top lists take the cards with the lowest \`edhrecRank\`. ${groupDigits(stats.unranked)} of ${groupDigits(result.cards.length)} cards have no rank and are excluded from those two rows (${groupDigits(stats.ranked)} ranked cards).`,
+    `The top lists take the cards with the lowest \`edhrecRank\`. ${groupDigits(stats.unranked)} of ${groupDigits(result.cards.length)} cards have no rank and are excluded from those rows (${groupDigits(stats.ranked)} ranked cards).`,
+    '',
+    `## Unsupported in the top ${groupDigits(MISSING_IN_TOP)}`,
+    '',
+    ...(missing.length === 0
+      ? ['None.']
+      : table(
+          ['Place', 'Card'],
+          missing.map((card) => [groupDigits(card.place), cell(card.name)]),
+        )),
     '',
     '## Input',
     '',

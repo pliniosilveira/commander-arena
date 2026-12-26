@@ -18,6 +18,12 @@ export const toughnessOf = (o: ObjectView): number => o.toughness ?? 0;
  */
 export const withoutReminder = (text: string): string => text.replace(/\([^)]*\)/g, '');
 
+const FINDS_LAND =
+  /search your library for (?:a|an|up to \w+) (?:basic )?(?:land|forest|island|swamp|mountain|plains)/i;
+
+/** "Search your library for a basic land card, put it onto the battlefield" or "... into your hand": a card that finds a land. */
+export const findsLand = (o: ObjectView): boolean => FINDS_LAND.test(withoutReminder(o.oracleText));
+
 /** Mana value from the printed cost (CR 202.3). Commander tax is not included. */
 export const manaValueOf = (o: ObjectView): number =>
   o.manaCost === null ? 0 : manaValue(o.manaCost);
