@@ -21,6 +21,7 @@ export function optionPrompt(
         | 'seat'
         | 'meldOrder'
         | 'forCost'
+        | 'addsCounters'
         | 'standInFor'
         | 'lifeFor'
       >
@@ -95,6 +96,7 @@ export function optionPrompt(
       sourceName: d.sourceName,
       ...(d.riotSoFar === undefined ? {} : { riotSoFar: d.riotSoFar }),
       ...(d.forCost === undefined ? {} : { forCost: d.forCost }),
+      ...(d.addsCounters === undefined ? {} : { addsCounters: d.addsCounters }),
       ...(d.replacement === undefined ? {} : { replacement: d.replacement }),
       ...(d.vote === undefined ? {} : { vote: d.vote }),
       ...(d.meldOrder === undefined ? {} : { meldOrder: d.meldOrder }),
