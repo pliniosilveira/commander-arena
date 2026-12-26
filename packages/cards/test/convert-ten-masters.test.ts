@@ -483,3 +483,21 @@ describe('Doomsday Confluence', () => {
     expect(getView(g.state, 0).battlefield.filter((o) => o.tapped).length).toBe(5);
   });
 });
+
+describe('Zygon Infiltrator', () => {
+  test('is a copy while the other creature stays tapped, and stops when it untaps', () => {
+    const s = table(['Zygon Infiltrator']);
+    s.seat(0).battlefield('Zygon Infiltrator', 'Island', 'Island', 'Island');
+    s.seat(1).battlefield('Serra Angel');
+    const g = s.at('precombatMain').build();
+    g.act(0).activate('Zygon Infiltrator', { pay: true, targets: ['Serra Angel'] });
+    g.passAll();
+    const names = () => getView(g.state, 0).battlefield.map((o) => o.name);
+    expect(names().filter((n) => n === 'Serra Angel')).toHaveLength(2);
+    // The stun counter keeps it tapped through its controller's untap step, the next untap releases it.
+    g.advanceTo('upkeep', { turn: 4 });
+    expect(names().filter((n) => n === 'Serra Angel')).toHaveLength(2);
+    g.advanceTo('upkeep', { turn: 7 });
+    expect(names()).toContain('Zygon Infiltrator');
+  });
+});

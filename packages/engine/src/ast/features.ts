@@ -3010,6 +3010,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'forAsLongAsThisRemains',
     // CR 611.2b (Immovable Rod): "for as long as this artifact remains tapped".
     'forAsLongAsThisRemainsTapped',
+    // Zygon Infiltrator: `becomeCopy.duration`, "for as long as that creature remains tapped".
+    'whileCopiedRemainsTapped',
     'untilNextUntapStep',
     'thisCombat',
     // CR 500.5a, 611.2a (Tahngarth, First Mate): `gainControl`, "until end of combat".
@@ -5454,6 +5456,8 @@ export type ConditionKind = (typeof CONDITION_KINDS)[number];
 export const DURATION_KINDS = [
   'untilEndOfTurn',
   'untilYourNextTurn',
+  /** "For as long as that creature remains tapped" (CR 611.2b): `becomeCopy.duration`. */
+  'whileCopiedRemainsTapped',
   /** "For as long as that creature has a shadow counter on it" (CR 611.2b): `setTypes.whileHasCounter`. */
   'whileHasCounter',
   'untilEndOfNextTurn',

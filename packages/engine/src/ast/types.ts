@@ -9184,7 +9184,8 @@ export type Effect =
        * `untilYourNextTurn` (Shapesharer, "becomes a copy of target creature until your next turn"; CR 500.1, 611.2a): it ends as the next turn of the controller of the effect begins,
        * the turn it resolves in not counted even when it is theirs.
        */
-      readonly duration: Duration | 'untilYourNextTurn';
+      /** `whileCopiedRemainsTapped` (Zygon Infiltrator, CR 611.2b): "for as long as that creature remains tapped", the object `of` names; nothing happens if it is not tapped. */
+      readonly duration: Duration | 'untilYourNextTurn' | 'whileCopiedRemainsTapped';
       /**
        * "..., except its name is Gogo, Mysterious Mime" (D-212, CR 707.9a): each permanent that becomes the copy keeps the name it has now; every other
        * copiable value is the original's. Only `true`.

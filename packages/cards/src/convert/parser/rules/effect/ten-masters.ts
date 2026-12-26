@@ -136,6 +136,39 @@ export const EFFECT_CHOOSE_NAME_THEN_GOAD = defineRule<Clauses>({
   ),
 });
 
+const COPY_TAPPED_ID = 'effect.becomes-copy-while-that-creature-tapped';
+
+/**
+ * `effect.becomes-copy-while-that-creature-tapped`: "~ becomes a copy of that creature for as long as that creature remains tapped" (Zygon Infiltrator; CR 707.2, 611.2b, 613.2a):
+ * the engine's `becomeCopy` with `whileCopiedRemainsTapped`. Not read: another duration or subject, an exception.
+ */
+export const EFFECT_BECOMES_COPY_WHILE_TAPPED = defineRule<Clauses>({
+  id: COPY_TAPPED_ID,
+  family: 'effect',
+  leading: ['~'],
+  cites: ['CR 707.2 (Copying Objects)', 'CR 611.2b (Continuous Effects)'],
+  examples: ['~ becomes a copy of that creature for as long as that creature remains tapped'],
+  rejects: [
+    '~ becomes a copy of that creature for as long as ~ remains tapped',
+    '~ becomes a copy of that creature while it remains tapped',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('~ becomes a copy of '),
+      family<IrNoun>('noun', { only: ['noun.that-object'] }),
+      pattern(/ for as long as that creature remains tapped(?![\p{L}\p{N}])/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, of] = r.value;
+    if (of.det !== 'anaphor') return { ok: false };
+    return {
+      ok: true,
+      value: [makeClause(COPY_TAPPED_ID, 'becomeCopyWhileTapped', { of }, { start: pos, end: r.pos })],
+      pos: r.pos,
+    };
+  },
+});
+
 const NOT_CREATURE_ID = 'effect.self-isnt-creature';
 
 /**
@@ -173,4 +206,5 @@ export const TEN_MASTERS_EFFECT_RULES = [
   EFFECT_SELF_ISNT_CREATURE,
   EFFECT_OFFER_CONTROL_AND_GOAD,
   EFFECT_CHOOSE_NAME_THEN_GOAD,
+  EFFECT_BECOMES_COPY_WHILE_TAPPED,
 ];

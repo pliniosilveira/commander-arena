@@ -438,8 +438,14 @@ export function copyEffect(
   /** The controller of the effect: whose next turn "until your next turn" ends with. */
   controller?: SeatId,
 ): StepOutcome {
+  // CR 611.2b (Zygon Infiltrator): a duration that is over before it begins makes no effect.
+  if (node.duration === 'whileCopiedRemainsTapped' && !(source.zone === 'battlefield' && source.tapped)) {
+    return done(state);
+  }
   const until: EffectEnd =
-    node.duration === 'untilEndOfTurn'
+    node.duration === 'whileCopiedRemainsTapped'
+      ? { kind: 'whileTapped', source: source.id }
+      : node.duration === 'untilEndOfTurn'
       ? 'endOfTurn'
       : node.duration === 'untilYourNextTurn' && controller !== undefined
         ? // CR 500.1, 611.2a (Shapesharer): it ends as the next turn of the controller begins, the turn it resolves in not counted.

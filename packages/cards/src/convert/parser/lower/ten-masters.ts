@@ -105,10 +105,37 @@ const CHOOSE_NAME_THEN_GOAD: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "~ becomes a copy of that creature for as long as that creature remains tapped." (Zygon Infiltrator): "that creature" is the target tapped before. */
+const BECOME_COPY_WHILE_TAPPED: Lowering<IrClause, Effects> = {
+  head: 'becomeCopyWhileTapped',
+  id: 'lower.become-copy-while-tapped',
+  needs: ['effect:becomeCopy'],
+  lower(clause, ctx) {
+    const noun = operand(clause, 'of');
+    if (noun?.kind !== 'noun') return failure(clause);
+    const of = objectRefOf(noun, ctx);
+    if (!of.ok) return of;
+    if (of.value.kind !== 'target') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'becomeCopy',
+          objects: { kind: 'this' },
+          of: of.value,
+          duration: 'whileCopiedRemainsTapped',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const TEN_MASTERS_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   OWNER_SHUFFLES_TARGET,
   SELF_ISNT_CREATURE,
   OFFER_CONTROL_AND_GOAD,
   CHOOSE_NAME_THEN_GOAD,
+  BECOME_COPY_WHILE_TAPPED,
 ];
 
