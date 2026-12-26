@@ -767,6 +767,8 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - "Faces a villainous choice" is read for "that player" only, with two options; the choice of each player of a group (CR 701.55d) and a choice whose option names a target are not read.
 - "Adds an additional {U}" (High Tide, any triggered mana ability): the extra mana takes the tapped land's snow and spending restrictions, though its source is not the land (CR 106.3).
 - The computer players never activate Lion's Eye Diamond, never empty their library with Demonic Consultation to win, and do not plan with High Tide's extra mana.
+- Bargain: "if it was bargained" on permanents and "costs less if it's bargained" are not read.
+- A free cast from a search (Beseech the Mirror) offers a card's front face only, judged by its mana value in exile: not a split card's cheap half or a modal card's back spell.
 - Twinning Staff adds no extra copy to a spell copied once per possible target (a `retarget` copy).
 - Granted blitz: hand or command zone casts only. Grime Gorger unverified.
 - Struggle for Project Purity: "that many" counts only the creatures attacking you, not those attacking another player.

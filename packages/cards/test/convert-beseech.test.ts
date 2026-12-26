@@ -24,6 +24,7 @@ function real(name: string): CardDefinition {
 const BESEECH = real('Beseech the Mirror');
 const WALL = real('Wall of Omens');
 const ANGEL = real('Serra Angel');
+const REVERSAL = real("Narset's Reversal");
 
 /** Seat 0 holds Beseech with four Swamps; `fodder` adds an artifact it may bargain. The library holds a cheap creature and a dear one. */
 function game(setup: { fodder?: boolean } = {}): ScenarioGame {
@@ -128,5 +129,37 @@ describe('Beseech the Mirror', () => {
     const g = game();
     beseech(g, ANGEL.name, true);
     g.expect.zone(ANGEL.name, 'hand', { seat: 0 });
+  });
+
+  test('a copy of a bargained spell is bargained too: its controller may cast the card found (CR 702.166b, 707.10)', () => {
+    for (const bargain of [true, false]) {
+      const s = scenario({ seats: 3 }).define(BESEECH).define(WALL).define(REVERSAL);
+      s.seat(0)
+        .hand(BESEECH.name)
+        .library('Island', 'Island')
+        .battlefield('Swamp', 'Swamp', 'Swamp', 'Swamp', 'Sol Ring');
+      s.seat(1).hand(REVERSAL.name).library(WALL.name, 'Island').battlefield('Island', 'Island');
+      const g = s.seat(2).library('Island', 'Island').build();
+      g.act(0).cast(BESEECH.name).pay();
+      g.act(0).choosePermanents(...(bargain ? ['Sol Ring'] : []));
+      g.act(0).pass();
+      g.act(1)
+        .cast(REVERSAL.name, { targets: [BESEECH.name] })
+        .pay();
+      g.passAll();
+      g.expect.zone(BESEECH.name, 'hand', { seat: 0 });
+      // The copy belongs to seat 1, who searches their own library.
+      g.passAll();
+      g.expect.pending('chooseCards', 1);
+      g.act(1).chooseCards(WALL.name);
+      if (!bargain) {
+        g.expect.zone(WALL.name, 'hand', { seat: 1 });
+        continue;
+      }
+      g.expect.pending('chooseCards', 1);
+      g.act(1).chooseCards(WALL.name);
+      g.passAll();
+      g.expect.zone(WALL.name, 'battlefield', { seat: 1 });
+    }
   });
 });
