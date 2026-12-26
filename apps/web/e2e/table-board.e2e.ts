@@ -322,8 +322,8 @@ for (const [width, height] of [
         expect(Math.abs(stripBox.x + stripBox.width - (matBox.x + matBox.width))).toBeLessThan(
           slack,
         );
-      // The column is narrower than a third of the mat and lies beside the battlefield, not over it.
-      expect(stripBox.width).toBeLessThan(matBox.width / 3);
+      // The column, two full-size cards wide, leaves most of the mat to the battlefield beside it.
+      expect(stripBox.width).toBeLessThan(matBox.width * 0.4);
       const field = await mat.locator('.board-field').boundingBox();
       if (!field) throw new Error('missing field');
       if (col === 1) expect(field.x).toBeGreaterThanOrEqual(stripBox.x + stripBox.width - 1);
@@ -370,6 +370,12 @@ for (const [width, height] of [
     const pile = await box('[data-zone-name="Library"] .board-pile');
     if (!pile) throw new Error('missing pile');
     expect(Math.abs(chip.width - pile.width)).toBeLessThanOrEqual(2);
+    // The cards of the column are as large as the ones of the battlefield.
+    const land = await page.locator('.board-back-lands .board-tile').first().boundingBox();
+    if (!land) throw new Error('missing land');
+    expect(Math.abs(pile.width - land.width)).toBeLessThanOrEqual(2);
+    // The names of the graveyard and the exile stand clear of the library.
+    expect(graveyard.y - (pile.y + pile.height)).toBeGreaterThan(pile.height * 0.08);
     if (width === 1440) await page.screenshot({ path: 'test-results/table-strip.png' });
   });
 }
