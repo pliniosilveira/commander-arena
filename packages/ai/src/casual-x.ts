@@ -124,6 +124,15 @@ function bestSweepNumber(view: GameView, d: ChooseXDecision): number {
   return best;
 }
 
+/**
+ * Wheel of Misfortune: 0 keeps a hand worth keeping (it is the lowest, so it is not discarded, and it is never the highest damage that hurts); with few cards in hand the agent wants
+ * seven new ones, so it asks for 1, the least that is not the lowest when another player says 0.
+ */
+function secretNumberWanted(view: GameView): number {
+  const hand = view.seats.find((s) => s.id === view.viewer)?.handCount ?? 0;
+  return hand >= 4 ? 0 : 1;
+}
+
 /** "Target creature gets -X/-X": one creature shrinks, by as much as is paid. */
 const SHRINK_TARGET = /target creature gets -X\/-X/i;
 
@@ -196,6 +205,7 @@ export function chooseXAnswer(view: GameView, d: ChooseXDecision): Action {
   if (d.purpose === 'chooseNumber' && d.manaColor !== undefined) {
     return { kind: 'chooseX', value: manaColorAnswer(view, d) };
   }
+  if (d.secret === true) return { kind: 'chooseX', value: secretNumberWanted(view) };
   if (d.purpose === 'chooseNumber') return { kind: 'chooseX', value: bestSweepNumber(view, d) };
   // CR 702.37e: the X of a morph cost, announced as the agent turns one of its face-down permanents face up.
   if (d.purpose === 'turnFaceUp') return { kind: 'chooseX', value: turnUpXAnswer(view, d) };

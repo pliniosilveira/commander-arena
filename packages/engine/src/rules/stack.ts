@@ -432,6 +432,7 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
         ...(out.votes === undefined ? {} : { votes: out.votes }),
         // CR 701.38a: who voted for what, for the amounts and selectors that read the votes of a player.
         ...(out.voteCast === undefined ? {} : { voteCast: out.voteCast }),
+        ...(out.secretNumbers === undefined ? {} : { secretNumbers: out.secretNumbers }),
         // D-131: what this instruction did, for "for each creature sacrificed this way" and the like.
         ...(out.thisWay === undefined
           ? {}
@@ -1569,7 +1570,8 @@ export function answerResolutionPayAmount(state: GameState, amount: number): Res
     (head?.kind !== 'payAmount' &&
       head?.kind !== 'payTogether' &&
       head?.kind !== 'drawUpTo' &&
-      head?.kind !== 'chooseNumber')
+      head?.kind !== 'chooseNumber' &&
+      head?.kind !== 'secretNumbers')
   )
     return null;
   const updated: Instruction = { ...head, amount };
@@ -1585,18 +1587,27 @@ export function answerResolutionPayAmount(state: GameState, amount: number): Res
         queue: [updated, ...res.queue.slice(1)],
       },
     },
-    // The choice of a number is public.
-    head.kind === 'chooseNumber' && asked?.kind === 'chooseX'
+    // The choice of a number is public; a secret one says only that it was made (Wheel of Misfortune).
+    head.kind === 'secretNumbers' && asked?.kind === 'chooseX'
       ? [
           {
-            kind: 'optionChosen',
+            kind: 'secretlyChose',
             seat: asked.seat,
-            source: asked.source,
-            purpose: 'number',
-            option: String(amount),
+            object: res.source ?? asked.source,
+            what: 'number',
           },
         ]
-      : [],
+      : head.kind === 'chooseNumber' && asked?.kind === 'chooseX'
+        ? [
+            {
+              kind: 'optionChosen',
+              seat: asked.seat,
+              source: asked.source,
+              purpose: 'number',
+              option: String(amount),
+            },
+          ]
+        : [],
   );
 }
 

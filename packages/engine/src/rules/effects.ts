@@ -319,6 +319,7 @@ import { runChooseSacrifice, sacrificeInstructions } from './sacrifice-choice';
 import { runDiscard, runSearch } from './search';
 import { rememberSecretChoice, secretChoiceOf } from './secret-choice';
 import { runSecretNumberGuess } from './secret-number';
+import { runSecretNumbers, secretNumbersInstruction } from './secret-numbers';
 import { runBlockSameSector } from './sector-block';
 import {
   apnapOrder,
@@ -530,6 +531,7 @@ export function runInstruction(
   }
   if (instruction.kind === 'exileTopOrTake') return runExileTopOrTake(state, res, instruction);
   if (instruction.kind === 'exchangeTopCards') return runExchangeTopCards(state, res);
+  if (instruction.kind === 'secretNumbers') return runSecretNumbers(state, res, instruction);
   if (instruction.kind === 'orderReturnedCards') {
     return runOrderReturnedCards(state, res, instruction);
   }
@@ -1670,6 +1672,7 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
     ...(res.thisWay === undefined ? {} : { thisWay: res.thisWay }),
     ...(res.votes === undefined ? {} : { votes: res.votes }),
     ...(res.voteCast === undefined ? {} : { voteCast: res.voteCast }),
+    ...(res.secretNumbers === undefined ? {} : { secretNumbers: res.secretNumbers }),
     ...(res.dieResult === undefined ? {} : { dieResult: res.dieResult }),
     ...(res.diceResults === undefined ? {} : { diceResults: res.diceResults }),
     ...(res.coinTally === undefined ? {} : { coinTally: res.coinTally }),
@@ -8039,6 +8042,9 @@ function runEffect(
         [{ kind: 'putOnTop', seat: res.controller, count, fromGraveyard: true, chosen: null }],
       );
     }
+
+    case 'secretNumbers':
+      return done(state, [], [secretNumbersInstruction(state)]);
 
     case 'exchangeHandWithLibraryTop':
       return exchangeHandWithLibraryTop(state, res);

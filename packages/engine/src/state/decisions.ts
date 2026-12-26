@@ -1855,6 +1855,8 @@ export interface ChooseXDecision extends DecisionBase {
     | 'suspend';
   readonly min: number;
   readonly max: number;
+  /** A `chooseNumber` asked in secret (Wheel of Misfortune): nobody else is told until every player has chosen. */
+  readonly secret?: true;
   /** `payAnyAmount` of a `payTogether` (join forces): the controller of the spell or ability whose effect every player pays into. Absent for any other question. */
   readonly sharedBy?: SeatId;
   /** `chooseNumber` of `addManaCombination` (CR 106.1b): the color of the mana being counted, "how many {W}". Absent for any other number. */

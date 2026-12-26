@@ -3,7 +3,13 @@ import type { Effect } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { NewDecision, VoteCast } from '../state/decisions';
 import type { GameEvent } from '../state/events';
-import type { CoinTally, GameState, Instruction, ThisWayCounts } from '../state/types';
+import type {
+  CoinTally,
+  GameState,
+  Instruction,
+  SecretNumber,
+  ThisWayCounts,
+} from '../state/types';
 
 export interface StepOutcome {
   readonly state: GameState;
@@ -39,6 +45,8 @@ export interface StepOutcome {
   readonly votes?: Readonly<Record<string, number>>;
   /** Who voted for what in a vote this instruction finished, which becomes `ResolutionContext.voteCast` (CR 701.38a). */
   readonly voteCast?: readonly VoteCast[];
+  /** The numbers a `secretNumbers` revealed, which become `ResolutionContext.secretNumbers`. */
+  readonly secretNumbers?: readonly SecretNumber[];
   /** How much this instruction did, added to `ResolutionContext.performed` for `didPrevious` and `reflexive` (D-135). */
   readonly performed?: number;
   /** The number picked at random by this instruction, which becomes `ResolutionContext.chosenNumber` ("Choose 1, 2, or 3 at random"). */

@@ -148,6 +148,8 @@ export interface Scope {
   readonly voteChoices?: 'words' | 'players' | 'objects';
   /** The options of the latest `eachPlayerChooses` earlier in the same sequence: `eachPlayerWhoChose` and `chooseObjects.perChoice` read who chose one of them (CR 101.4). */
   readonly choiceOptions?: readonly string[];
+  /** A `secretNumbers` earlier in the same sequence: `highestSecretNumber` and `eachPlayerByNumber` read its numbers. */
+  readonly secretNumbers?: true;
   /** True in an ability whose trigger is `votingFinished`: it reads the record of the vote that finished (CR 701.38a), whatever the vote was for. */
   readonly voteTrigger?: boolean;
   /** True in the ability "When you cast this spell" (`castSpell` with `self`), the only place `cascade` may stand. */
@@ -3290,6 +3292,7 @@ export function selectsSeveralPlayers(sel: PlayerSelector | undefined): boolean 
     case 'eachPlayerWithoutVotes':
     case 'eachOpponentWhoVoted':
     case 'eachPlayerWhoChose':
+    case 'eachPlayerByNumber':
       return true;
     case 'all':
       // "That player or that permanent's controller": a target is a player or an object, never both, so this names at most one.
@@ -3620,6 +3623,15 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
         );
       }
       break;
+    case 'eachPlayerByNumber':
+      if (scope.secretNumbers !== true) {
+        issue(
+          out,
+          path,
+          "'eachPlayerByNumber' needs a secretNumbers effect before it in the same sequence",
+        );
+      }
+      break;
     case 'eachPlayerWhoChose':
       // CR 101.4, 608.2d (Seize the Spotlight): who chose an option of an `eachPlayerChooses` earlier in the same sequence.
       if (typeof sel.option !== 'string' || sel.option.trim() === '') {
@@ -3838,6 +3850,7 @@ export const PLAYER_ONLY = [
   'eachPlayerWithoutVotes',
   'eachOpponentWhoVoted',
   'eachPlayerWhoChose',
+  'eachPlayerByNumber',
 ];
 
 export function checkDamageRecipient(
@@ -5384,6 +5397,15 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           out,
           path,
           'discardedByAffected is the whole count of a draw effect (alone or less a number), not part of another amount',
+        );
+      }
+      break;
+    case 'highestSecretNumber':
+      if (scope.secretNumbers !== true) {
+        issue(
+          out,
+          path,
+          "'highestSecretNumber' needs a secretNumbers effect before it in the same sequence",
         );
       }
       break;
@@ -11297,6 +11319,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           if (child?.kind === 'eachPlayerChooses' && Array.isArray(child.options)) {
             after = { ...after, choiceOptions: child.options };
           }
+          if (child?.kind === 'secretNumbers') after = { ...after, secretNumbers: true };
           // CR 701.38b: after a vote for players or permanents, the votes for each can be read; no option word is named.
           if (child?.kind === 'voteFor') {
             after = {
@@ -18834,6 +18857,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       checkAmount(e.count, `${path}.count`, scope, out);
       break;
     case 'exchangeHandWithLibraryTop':
+    case 'secretNumbers':
       break;
     case 'putFromHandOnBottom':
       if (e.anyNumber !== undefined && e.anyNumber !== true) {

@@ -124,6 +124,39 @@ const SEARCH_OPPONENT_PICKS: Lowering<IrClause, Effects> = {
   },
 };
 
+/** Wheel of Misfortune (CR 101.4, 608.2c): the secret numbers, the damage to those who chose the highest, then those not lowest discard their hands and draw. */
+const SECRET_NUMBER_WHEEL: Lowering<IrClause, Effects> = {
+  head: 'secretNumberWheel',
+  id: 'lower.secret-number-wheel',
+  needs: [
+    'effect:secretNumbers',
+    'effect:dealDamage',
+    'effect:discard',
+    'effect:draw',
+    'selector:eachPlayerByNumber',
+    'amount:highestSecretNumber',
+  ],
+  lower(clause) {
+    const draw = arg(clause, 'draw');
+    if (clause.optional || draw?.kind !== 'number') return failure(clause);
+    const notLowest = { kind: 'eachPlayerByNumber', number: 'notLowest' } as const;
+    return {
+      ok: true,
+      value: [
+        { kind: 'secretNumbers' },
+        {
+          kind: 'dealDamage',
+          amount: { kind: 'highestSecretNumber' },
+          to: { kind: 'eachPlayerByNumber', number: 'highest' },
+        },
+        { kind: 'discard', player: notLowest, count: 0, hand: true },
+        { kind: 'draw', player: notLowest, count: draw.value },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 /**
  * "For each player, choose up to one target creature card in that player's graveyard. Put those cards onto the battlefield under your control." (issue 102, Afterlife from the Loam,
  * CR 115.1, 404.1, 110.2a): the engine's `moveToZone` of a slot of targets with different owners (`differentControllers`, one card of each graveyard) onto the battlefield under the
@@ -212,6 +245,7 @@ export const LOREHOLD_G1_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   PUT_BATCH_ONTO_BATTLEFIELD,
   EXCHANGE_HAND_WITH_LIBRARY_TOP,
   SEARCH_OPPONENT_PICKS,
+  SECRET_NUMBER_WHEEL,
   PUT_ONE_PER_GRAVEYARD,
   PLAY_VOID_CARD,
   SHUFFLE_INTO_LIBRARY,

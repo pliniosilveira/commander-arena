@@ -2035,6 +2035,13 @@ export type Instruction =
     }
   /** `exchangeHandWithLibraryTop` (Scroll Rack), after the choice: that many cards of the top go to the hand and the exiled cards back on top. */
   | { readonly kind: 'exchangeTopCards' }
+  /** `secretNumbers` (Wheel of Misfortune): `seats` are still to be asked (the first is asked now), `amount` is its answer. */
+  | {
+      readonly kind: 'secretNumbers';
+      readonly seats: readonly SeatId[];
+      readonly chosen: readonly SecretNumber[];
+      readonly amount: number | null;
+    }
   /** ... then the cards that came back are ordered: those the library holds beyond `below`, its size once the cards were taken. */
   | { readonly kind: 'orderReturnedCards'; readonly below: number }
   /**
@@ -3747,6 +3754,12 @@ export type Instruction =
       readonly chosen: readonly ObjectId[] | null;
     };
 
+/** One player's number of a `secretNumbers`. */
+export interface SecretNumber {
+  readonly seat: SeatId;
+  readonly value: number;
+}
+
 /**
  * A spell or ability that is resolving (CR 608.2). Effects run one instruction at a time so the
  * engine can stop for a decision in the middle and resume from the same place.
@@ -3904,6 +3917,8 @@ export interface ResolutionContext {
   readonly triggerCards?: readonly ObjectId[];
   /** Who voted for what in the vote that triggered this ability (CR 701.38a, `StackData.triggerVotes`), or in the latest vote of this resolution: what the vote amounts and selectors read. */
   readonly voteCast?: readonly VoteCast[];
+  /** The numbers of the `secretNumbers` of this resolution, once all are revealed. */
+  readonly secretNumbers?: readonly SecretNumber[];
   /**
    * What `sacrificed` means (D-177): the ids the permanents had when the `sacrifice` instructions of this resolution sacrificed them, in order, or,
    * for a reflexive ability, those of the resolution that created it (`StackData.sacrificedBefore`).

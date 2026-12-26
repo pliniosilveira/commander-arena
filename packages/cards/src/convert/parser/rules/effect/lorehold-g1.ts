@@ -185,7 +185,51 @@ const WORD_NUMBERS: Readonly<Record<string, number>> = {
   three: 3,
   four: 4,
   five: 5,
+  six: 6,
+  seven: 7,
 };
+
+/**
+ * `effect.secret-number-wheel` (Wheel of Misfortune; CR 101.4, 608.2c): the three sentences of the secret numbers, the damage to those who chose the highest and the wheel for those who
+ * didn't choose the lowest, joined by the segmenter. Not read: another range, another reward or penalty.
+ */
+export const EFFECT_SECRET_NUMBER_WHEEL = defineRule<Clauses>({
+  id: 'effect.secret-number-wheel',
+  family: 'effect',
+  leading: ['each'],
+  cites: [
+    'CR 101.4 (Handling Simultaneous Decisions)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    "each player secretly chooses a number 0 or greater, then all players reveal those numbers simultaneously and determine the highest and lowest numbers revealed this way. ~ deals damage equal to the highest number to each player who chose that number. Each player who didn't choose the lowest number discards their hand, then draws seven cards",
+  ],
+  rejects: [
+    'each player secretly chooses a number 0 or greater, then all players reveal those numbers simultaneously',
+    "each player secretly chooses a number 0 or greater, then all players reveal those numbers simultaneously and determine the highest and lowest numbers revealed this way. ~ deals damage equal to the lowest number to each player who chose that number. Each player who didn't choose the lowest number discards their hand, then draws seven cards",
+  ],
+  parse: single(
+    'effect.secret-number-wheel',
+    spanned(
+      pattern(
+        new RegExp(
+          `each player secretly chooses a number 0 or greater, then all players reveal those numbers simultaneously and determine the highest and lowest numbers revealed this way\\. ~ deals damage equal to the highest number to each player who chose that number\\. each player who didn['’]t choose the lowest number discards their hand, then draws (two|three|four|five|six|seven) cards${NOT_IN_WORD}`,
+          'iu',
+        ),
+      ),
+    ),
+    ({ value: m, span }) => ({
+      verb: 'secretNumberWheel',
+      args: {
+        draw: {
+          kind: 'number' as const,
+          value: WORD_NUMBERS[m[1]?.toLowerCase() ?? ''] ?? 0,
+          span,
+        },
+      },
+    }),
+  ),
+});
 
 /**
  * `effect.exile-one-of-them`: "exile one of them from your graveyard" (CR 603.2c, 608.2d, 400.7: of the cards a trigger about one or more cards is about, the controller exiles one that is
@@ -472,6 +516,7 @@ export const LOREHOLD_G1_EFFECT_RULES = [
   quietly(EFFECT_PUT_BATCH_ONTO_BATTLEFIELD_TAPPED),
   quietly(EFFECT_EXCHANGE_HAND_WITH_LIBRARY_TOP),
   quietly(EFFECT_SEARCH_OPPONENT_PICKS),
+  quietly(EFFECT_SECRET_NUMBER_WHEEL),
   quietly(EFFECT_EXILE_ONE_OF_THEM),
   quietly(EFFECT_PUT_ONE_PER_GRAVEYARD),
   quietly(EFFECT_PLAY_CHOSEN_VOID_CARD),

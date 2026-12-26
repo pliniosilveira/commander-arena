@@ -36,6 +36,7 @@ import type {
   CoinTally,
   GameObject,
   GameState,
+  SecretNumber,
   ThisWayCounts,
 } from '../state/types';
 import { chosenOf, sameCreatureType } from './chosen';
@@ -166,6 +167,8 @@ export interface SelectContext {
   readonly votes?: Readonly<Record<string, number>>;
   /** Who voted for what in the latest vote of this resolution, or in the vote that triggered the ability (CR 701.38a): what `votesReceived`, `votedObjects`, `eachOpponentWhoVoted` and `perVote` read. */
   readonly voteCast?: readonly VoteCast[];
+  /** The numbers revealed by the `secretNumbers` of this resolution (Wheel of Misfortune). */
+  readonly secretNumbers?: readonly SecretNumber[];
   /** The natural result of the latest die the resolution rolled, for the amount `dieResult` (CR 706.2, Galadriel group 3). Absent where none was rolled: the amount is 0. */
   readonly dieResult?: number;
   /** The results of the dice the resolution rolled together, for the amount `diceResultCount` (CR 706.1). Absent where none were rolled: the amount is 0. */
@@ -2181,6 +2184,21 @@ export function resolvePlayers(
         ),
       );
     }
+    case 'eachPlayerByNumber': {
+      // CR 101.4 (Wheel of Misfortune): the players still in the game with the highest number, or with any number but the lowest.
+      const numbers = ctx.secretNumbers ?? [];
+      const values = numbers.map((n) => n.value);
+      const wanted =
+        selector.number === 'highest'
+          ? (v: number) => v === Math.max(...values)
+          : (v: number) => v !== Math.min(...values);
+      return apnapOrder(
+        state,
+        numbers
+          .filter((n) => wanted(n.value) && !getSeat(state, n.seat).hasLost)
+          .map((n) => n.seat),
+      );
+    }
     case 'eachPlayerWhoChose': {
       // CR 101.4, 608.2d (Seize the Spotlight): the players still in the game who chose the option in the latest `eachPlayerChooses` of this resolution.
       const cast = ctx.voteCast ?? [];
@@ -2436,6 +2454,7 @@ export function isPlayerSelector(sel: ObjectSelector | PlayerSelector): sel is P
     sel.kind === 'lifeBelowHalfStarting' ||
     sel.kind === 'combatDamagedThisTurn' ||
     sel.kind === 'giftRecipient' ||
-    sel.kind === 'eachPlayerWhoChose'
+    sel.kind === 'eachPlayerWhoChose' ||
+    sel.kind === 'eachPlayerByNumber'
   );
 }

@@ -2377,10 +2377,10 @@ export function describeEvent(
       // The log says that a player chose, never whom: the choice is the chooser's own until it is revealed.
       return line(
         'major',
-        `${who(event.seat)} secretly ${verb(event.seat, 'choose', 'chooses')} a player (${label(event.object)}).`,
+        `${who(event.seat)} secretly ${verb(event.seat, 'choose', 'chooses')} a ${event.what ?? 'player'} (${label(event.object)}).`,
         event.seat,
         [event.object],
-        'CR 102.2',
+        event.what === 'number' ? 'CR 608.2d' : 'CR 102.2',
       );
     case 'playerRevealed':
       // CR 701.20a: the player chosen secretly is shown to every player as the cost is paid.

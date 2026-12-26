@@ -600,6 +600,13 @@ const PUT_CHOSEN_INTO_GRAVEYARD =
   /^put the chosen cards into your graveyard and the rest into your hand\.$/i;
 const THEN_SHUFFLE = /^then shuffle\.$/i;
 
+const SECRET_NUMBERS_SENTENCE =
+  /^each player secretly chooses a number 0 or greater, then all players reveal those numbers simultaneously and determine the highest and lowest numbers revealed this way\.$/i;
+const DAMAGE_TO_CHOSE_HIGHEST =
+  /^~ deals damage equal to the highest number to each player who chose that number\.$/i;
+const NOT_LOWEST_DISCARDS =
+  /^each player who didn['’]t choose the lowest number discards their hand, then draws \w+ cards\.$/i;
+
 /** "Round up each time." (Saw in Half, CR 107.1a): the rounding of the halves the copy exception before it says, so it stays with that sentence. */
 const ROUND_UP_SENTENCE = /^round up each time\.$/i;
 const ROUND_DOWN_SENTENCE = /^round down each time\.$/i;
@@ -3535,6 +3542,16 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, REVEAL_TOP_CARD) &&
       said(b, MAY_CAST_IF_SHARES) &&
       said(c, ELSE_CAST_ONTO_BOTTOM)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      // Wheel of Misfortune (CR 608.2c): the numbers, the damage and the wheel are one instruction.
+      a !== undefined &&
+      c !== undefined &&
+      said(a, SECRET_NUMBERS_SENTENCE) &&
+      said(b, DAMAGE_TO_CHOSE_HIGHEST) &&
+      said(c, NOT_LOWEST_DISCARDS)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;

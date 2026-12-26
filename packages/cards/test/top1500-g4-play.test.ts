@@ -470,3 +470,50 @@ describe('Palantír of Orthanc', () => {
     g.expect.life(1, 40);
   });
 });
+
+describe('Wheel of Misfortune', () => {
+  const cast = () => {
+    const card = real('Wheel of Misfortune');
+    let b = scenario({ seats: 3 }).define(card).seat(0).hand(card.name, 'Forest').pool('RRR');
+    for (const seat of [1, 2]) b = b.seat(seat).hand('Forest');
+    for (const seat of [0, 1, 2]) {
+      b = b
+        .seat(seat)
+        .life(20)
+        .library(...Array.from({ length: 8 }, () => 'Plains'));
+    }
+    const g = b.at('precombatMain', { active: 0, turn: 3 }).build();
+    g.act(0).cast(card.name, { pay: true });
+    g.passAll();
+    return g;
+  };
+
+  test('the highest take the damage; all but the lowest discard and draw seven', () => {
+    const g = cast();
+    const first = g.state.pending;
+    expect(first?.kind === 'chooseX' && first.secret).toBe(true);
+    g.act(0).chooseX(0);
+    // Nobody else is told before every number is chosen.
+    expect(g.state.pending?.seat).toBe(1);
+    g.act(1).chooseX(5);
+    g.act(2).chooseX(5);
+    settle(g);
+    g.expect.life(0, 20);
+    g.expect.life(1, 15);
+    g.expect.life(2, 15);
+    // Seat 0 chose the lowest: it keeps its Forest. The others discard one and draw seven.
+    expect(size(g, 0, 'hand')).toBe(1);
+    expect([size(g, 1, 'hand'), size(g, 2, 'hand')]).toEqual([7, 7]);
+    expect([size(g, 1, 'graveyard'), size(g, 2, 'graveyard')]).toEqual([1, 1]);
+  });
+
+  test('when everyone chooses the same number all take it and nobody discards', () => {
+    const g = cast();
+    for (const seat of [0, 1, 2]) g.act(seat).chooseX(3);
+    settle(g);
+    for (const seat of [0, 1, 2]) {
+      g.expect.life(seat, 17);
+      expect(size(g, seat, 'hand')).toBe(1);
+    }
+  });
+});

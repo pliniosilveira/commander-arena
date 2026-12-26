@@ -30,6 +30,8 @@ export type Zone = (typeof ZONES)[number];
 // ---- Amounts
 
 export type Amount =
+  /** The highest number revealed by the `secretNumbers` of this resolution (Wheel of Misfortune); 0 with none. */
+  | { readonly kind: 'highestSecretNumber' }
   | number
   /**
    * The X announced for the spell or activated ability this amount belongs to (CR 107.3a, 601.2b,
@@ -2773,6 +2775,11 @@ export type PlayerSelector =
    */
   | { readonly kind: 'eachPlayerWhoChose'; readonly option: string }
   /**
+   * Wheel of Misfortune (CR 101.4, 608.2c): after `secretNumbers`, "each player who chose that number" (`highest`: the players who chose the highest) and "each player who didn't
+   * choose the lowest number" (`notLowest`), of the players still in the game, in the order of CR 101.4. Valid only after such an effect in the same sequence (`validateCard`).
+   */
+  | { readonly kind: 'eachPlayerByNumber'; readonly number: 'highest' | 'notLowest' }
+  /**
    * "Each opponent who voted for a choice you voted for" / "who voted for a choice you didn't vote for" (CR 701.38a, 701.38d, Erestor of the Council, Model of Unity): the opponents of the
    * controller still in the game who, in the vote of this resolution or the vote that triggered this ability (the record of who voted for what), voted for at least one choice the
    * controller voted for (`same`) or for at least one the controller did not vote for (`different`); with several votes a player may be both. In the order of CR 101.4. Valid only
@@ -5370,6 +5377,8 @@ export type Effect =
    * already cast (a vote is public as it is made). The tally is kept for the rest of this resolution; a second `vote` in one sequence replaces it.
    * `startingWith` is `you`, the controller of the spell or ability, the only wording the engine reads today.
    */
+  /** "Each player secretly chooses a number 0 or greater, then all players reveal those numbers" (Wheel of Misfortune; CR 101.4, 608.2d): `rules/secret-numbers.ts`. */
+  | { readonly kind: 'secretNumbers' }
   | {
       /**
        * "Secretly choose a number between `min` and `max` that hasn't been chosen. If you do, an opponent guesses which number you chose, then you reveal the number you chose. If they
