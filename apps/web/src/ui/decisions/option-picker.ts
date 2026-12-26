@@ -67,6 +67,7 @@ export function optionPrompt(
     (d.purpose === 'option' ||
       d.purpose === 'cardType' ||
       d.purpose === 'effect' ||
+      d.purpose === 'villainousChoice' ||
       d.purpose === 'riot' ||
       d.purpose === 'unleash' ||
       d.purpose === 'replacement' ||

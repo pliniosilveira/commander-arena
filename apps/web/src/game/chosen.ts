@@ -40,6 +40,7 @@ export function optionText(
     | 'redistributeLife'
     | 'clashOpponent'
     | 'returnUnlessDraw'
+    | 'villainousChoice'
     | 'playerChoice'
     | 'protector'
     | 'chooseOpponent'
@@ -132,6 +133,7 @@ export function purposeNoun(
     | 'redistributeLife'
     | 'clashOpponent'
     | 'returnUnlessDraw'
+    | 'villainousChoice'
     | 'playerChoice'
     | 'protector'
     | 'chooseOpponent'
@@ -189,6 +191,8 @@ export function purposeNoun(
   if (purpose === 'dungeonRoom') return 'room';
   if (purpose === 'dungeon') return 'dungeon';
   if (purpose === 'option' || purpose === 'eachPlayerOption' || purpose === 'effect')
+    return 'option';
+  if (purpose === 'villainousChoice')
     return 'option';
   if (purpose === 'cardType') return 'card type';
   if (purpose === 'planeswalkerType') return 'planeswalker type';

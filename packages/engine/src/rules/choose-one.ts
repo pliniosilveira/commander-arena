@@ -37,10 +37,11 @@ export function runChooseOne(
       kind: 'optionChosen',
       seat: instruction.chooser ?? res.controller,
       source: res.object,
-      purpose: 'effect',
+      purpose: instruction.villainous === true ? 'villainousChoice' : 'effect',
       option: picked.label,
     };
-    return done(state, [event], [{ kind: 'effect', effect: picked.effect }]);
+    const moved = instruction.moved === undefined ? {} : { moved: instruction.moved };
+    return done(state, [event], [{ kind: 'effect', effect: picked.effect, ...moved }]);
   }
   const info = sourceInfo(state, res.source);
   return {
@@ -50,7 +51,7 @@ export function runChooseOne(
     needs: {
       kind: 'chooseOption',
       seat: instruction.chooser ?? res.controller,
-      purpose: 'effect',
+      purpose: instruction.villainous === true ? 'villainousChoice' : 'effect',
       options: [
         ...options.map((option) => option.label),
         ...(instruction.optional === true ? [DECLINE_OPTION] : []),

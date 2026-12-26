@@ -79,6 +79,7 @@ import { bakeChosenKind, bakeChosenRemoval, runChooseCounterKind } from './choos
 import { runChooseEach } from './choose-each';
 import { runChooseNumber } from './choose-number';
 import { runChooseOne } from './choose-one';
+import { runVillainFace, runVillainousChoice } from './villainous';
 import { askBeforeEffect, opponentOf, runChooseOpponent } from './choose-opponent';
 import { ownedCardNames } from './chosen';
 import { newClash, runClash } from './clash';
@@ -734,6 +735,7 @@ export function runInstruction(
   if (instruction.kind === 'clash') return runClash(state, res, instruction);
   if (instruction.kind === 'returnUnlessDraw') return runReturnUnlessDraw(state, res, instruction);
   if (instruction.kind === 'chooseOne') return runChooseOne(state, res, instruction);
+  if (instruction.kind === 'villainFace') return runVillainFace(state, instruction);
   if (instruction.kind === 'protectionColor') {
     return runProtectionColor(state, res, instruction, contextOf(state, res), targets);
   }
@@ -8540,6 +8542,10 @@ function runEffect(
     case 'restrictGroup':
       // CR 609.4, 611.2c: a rule change on a group of creatures, read where the rule acts (attackers declared, combat damage assigned).
       return runRestrictGroup(state, effect, ctx);
+
+    case 'villainousChoice':
+      // CR 701.55 (rules/villainous.ts).
+      return runVillainousChoice(state, effect, ctx, targets);
 
     case 'choosePlayer':
       // CR 608.2d (The Black Gate): the controller chooses a player with the most life; the answer is what "that player" means for the rest of the resolution.

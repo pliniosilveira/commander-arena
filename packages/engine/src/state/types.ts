@@ -3362,6 +3362,20 @@ export type Instruction =
       readonly chosen: number | null;
       /** D-229: the player who chooses, when it is not the controller ("Target player adds one mana of any color"). */
       readonly chooser?: SeatId;
+      /** CR 701.55a: the choice is a villainous one (the decision's purpose says so). */
+      readonly villainous?: true;
+      /** What `moved` names while the chosen instruction runs (a villainous choice made for each of some objects). */
+      readonly moved?: readonly ObjectId[];
+    }
+  /**
+   * One player about to face a villainous choice (CR 701.55a, 701.55d): as it comes up the number of times is counted (CR 701.55c) and, that many times, the player
+   * chooses one of the two options and it is performed (`chooseOne` with `villainous`, "that player" being `seat`).
+   */
+  | {
+      readonly kind: 'villainFace';
+      readonly seat: SeatId;
+      readonly options: readonly InlineChoice[];
+      readonly moved?: readonly ObjectId[];
     }
   /**
    * "Target creature gains protection from the color of your choice until end of turn" (CR 702.16, 608.2d; D-451): the controller chooses one of the five colors

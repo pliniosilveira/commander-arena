@@ -1344,6 +1344,9 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
     case 'unspentManaBecomesColorless':
       // CR 106.4, 614.1a (issue 81, Omnath): no parameters; the permanent's own ability.
       return true;
+    case 'extraVillainousChoice':
+      // CR 701.55c (The Valeyard): no parameters; the permanent's own ability.
+      return true;
     case 'extraVote':
       // CR 701.38d (Tivit, Seller of Secrets): no parameters; the permanent's own ability.
       return true;

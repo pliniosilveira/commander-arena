@@ -17198,6 +17198,34 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       });
       break;
     }
+    case 'villainousChoice': {
+      // CR 701.55a, 701.55d: the facing players, or the objects whose controllers face it, and two offered instructions.
+      if ((e.players === undefined) === (e.forEach === undefined)) {
+        issue(out, path, 'a villainous choice names the players, or the objects, not both or neither');
+      }
+      if (e.players !== undefined) checkPlayerSelector(e.players, `${path}.players`, scope, out);
+      if (e.forEach !== undefined) checkObjectSelector(e.forEach, `${path}.forEach`, scope, out);
+      const options = Array.isArray(e.options) ? e.options : [];
+      if (options.length !== 2) {
+        issue(out, `${path}.options`, 'a villainous choice lists two options (CR 701.55a)');
+      }
+      if (new Set(options.map((o) => o?.label)).size !== options.length) {
+        issue(out, `${path}.options`, 'the two options need different words');
+      }
+      options.forEach((option, i) => {
+        const at = `${path}.options[${i}]`;
+        if (typeof option?.label !== 'string' || option.label.trim() === '') {
+          issue(out, `${at}.label`, 'an offered instruction needs the words shown to the player');
+        }
+        checkEffect(
+          option?.effect,
+          `${at}.effect`,
+          e.forEach === undefined ? scope : { ...scope, movedAvailable: true },
+          out,
+        );
+      });
+      break;
+    }
     case 'vote': {
       // CR 701.38a, 701.38b (D-194): two to eight options, each a word with no rules meaning, distinct; the voting starts with the controller.
       const options = Array.isArray(e.options) ? e.options : [];

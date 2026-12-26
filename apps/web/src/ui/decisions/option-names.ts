@@ -158,6 +158,10 @@ export function namedOptionPrompt(
       ? `Choose a counter to remove as a cost for ${d.sourceName}.`
       : `Choose a counter for ${d.sourceName}.`;
   }
+  // CR 701.55a: the two options of a villainous choice, as the card words them.
+  if (d.purpose === 'villainousChoice') {
+    return `${d.sourceName}: you face a villainous choice. ${capitalised(optionList(d.options))}?`;
+  }
   if (isEffectChoice(d)) {
     // D-585 (CR 105.1, 608.2d): "Choose a color." offers the five colors of the game.
     return d.options.join(',') === 'white,blue,black,red,green'

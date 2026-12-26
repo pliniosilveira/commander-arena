@@ -5155,6 +5155,19 @@ export type Effect =
       readonly chooser?: PlayerSelector;
     }
   /**
+   * "Each opponent faces a villainous choice — That player sacrifices a creature of their choice, or you create a 3/3 black Dalek ..." (CR 701.55a, 701.55d): each player who
+   * faces it, one at a time in APNAP order, chooses one of the two `options` and all of its actions are performed before the next player chooses. The facing player is the player
+   * `chosenPlayer` ("that player", "they") names in the option; "you" stays the controller of the effect. A player may choose an option that can't be performed (CR 701.55b).
+   * The facing players are `players`, or with `forEach` ("for each of them, that creature's controller faces ...") the controller of each of those objects, in APNAP order of
+   * the controllers, with `moved` naming that one object in the option. Exactly one of the two. A player faces it one more time for each `extraVillainousChoice` (CR 701.55c).
+   */
+  | {
+      readonly kind: 'villainousChoice';
+      readonly players?: PlayerSelector;
+      readonly forEach?: ObjectSelector;
+      readonly options: readonly InlineChoice[];
+    }
+  /**
    * "Starting with you, each player votes for profit or security" (CR 701.38a, 701.38b, D-194): each player still in the game, starting with the
    * player `startingWith` names and proceeding in turn order, chooses one of the `options` (two to eight words with no rules meaning, distinct,
    * each connected to an effect the rest of the text gives: the amount `votesFor` counts the votes for one). One vote for each player (CR 701.38d,
@@ -15681,6 +15694,8 @@ export type StaticEffect =
    * together, before the next player votes. It changes no choice other than a vote: a choice that is not a vote (`eachPlayerChooses`) is unaffected.
    */
   | { readonly kind: 'extraVote' }
+  /** "If an opponent would face a villainous choice, they face that choice an additional time." (CR 701.55c, The Valeyard). */
+  | { readonly kind: 'extraVillainousChoice' }
   /**
    * "You may look at the top card of your library any time." (CR 401.5, D-125): while the permanent is on the
    * battlefield with the ability, its controller may look at the top card of their own library. Nothing is

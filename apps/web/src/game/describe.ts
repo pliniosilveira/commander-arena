@@ -1543,6 +1543,16 @@ export function describeEvent(
           'CR 702.98a',
         );
       }
+      // CR 701.55a: "Opponent faces a villainous choice and chooses: discard a card (Davros, Dalek Creator)."
+      if (event.purpose === 'villainousChoice') {
+        return line(
+          'major',
+          `${who(event.seat)} ${verb(event.seat, 'face', 'faces')} a villainous choice and ${verb(event.seat, 'choose', 'chooses')}: ${event.option} (${label(event.source)}).`,
+          event.seat,
+          [],
+          'CR 701.55a',
+        );
+      }
       // CR 608.2d (D-175): "You choose to create a Food token (Tireless Provisioner)." The instruction is worded as the card words it.
       if (event.purpose === 'effect') {
         return line(

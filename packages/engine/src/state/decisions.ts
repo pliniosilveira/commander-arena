@@ -1330,6 +1330,8 @@ export interface ChooseOptionDecision extends DecisionBase {
     // CR 101.4, 608.2d (Decoy Gambit): an opponent whose creature a spell targeted chooses "you draw a card" or the return of that creature: the options are `draw` and `return`; `source` is the
     // spell and `punisher` says whose creature it is and what the opponents before this one chose. The answer cannot be taken back.
     | 'returnUnlessDraw'
+    // CR 701.55a: "faces a villainous choice": the player facing it picks one of the two options of the text, which are the labels.
+    | 'villainousChoice'
     // The Black Gate (CR 608.2d): "Choose a player with the most life or tied for most life": the options are `seat:<n>`.
     | 'playerChoice'
     // CR 608.2d, 801.5b: "an opponent separates / chooses / copies ...": the controller of the effect chooses which opponent (`source` is the spell or ability): the options are `seat:<n>`.
