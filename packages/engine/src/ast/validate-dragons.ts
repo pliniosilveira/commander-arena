@@ -820,12 +820,12 @@ export function checkDragonsEffect(
       }
       if (
         e.otherwiseOptional !== undefined &&
-        (e.otherwiseOptional !== true || e.otherwiseTo === undefined || e.optional !== undefined)
+        (e.otherwiseOptional !== true || e.otherwiseTo === undefined)
       ) {
         issue(
           out,
           `${path}.otherwiseOptional`,
-          'otherwiseOptional is true, and only with `otherwiseTo`, not with `optional`',
+          'otherwiseOptional is true, and only with `otherwiseTo`',
         );
       }
       if (

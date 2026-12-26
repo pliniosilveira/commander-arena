@@ -13,6 +13,7 @@ const THIEF = real('Schema Thief');
 const EXCISE = real('Excise the Imperfect');
 const VECTOR = real('Filigree Vector');
 const RISE = real('Rise and Shine');
+const AID = real('Aid from the Cowl');
 const REPLICATION = real('Masterful Replication');
 const HARVESTER = real('Vulpine Harvester');
 const RELIC = parsed('SYNTHETIC Parsed Relic', 'Artifact', '{T}: You gain 1 life.', {
@@ -61,6 +62,7 @@ const DEFINED = [
   HARVESTER,
   RELIC,
   REPLICATION,
+  AID,
 ];
 
 type Game = ReturnType<ReturnType<typeof table>['build']>;
@@ -341,5 +343,47 @@ describe('Masterful Replication', () => {
       .find({ name: TRINKET.name, zone: 'battlefield' })
       .find((o) => o.controller === 2);
     g.expect.illegal(2, { activate: theirs?.id as never, abilityIndex: 0 });
+  });
+});
+
+describe('Aid from the Cowl', () => {
+  const start = (top: string) => {
+    let b = scenario({ seats: 3 });
+    for (const def of DEFINED) b = b.define(def);
+    for (const s of [1, 2] as const) b = b.seat(s).library('Island', 'Forest');
+    const g = b
+      .seat(0)
+      .hand(KILL.name)
+      .battlefield(AID.name, BEAR.name, 'Swamp')
+      .library(top, 'Island', 'Forest')
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(KILL.name, { targets: [BEAR.name], pay: true });
+    g.passAll();
+    g.advanceTo('end');
+    g.pass().pass().pass();
+    return g;
+  };
+
+  test('a permanent card may enter', () => {
+    const g = start(TRINKET.name);
+    g.expect.pending('confirmOptional', 0);
+    g.act(0).accept();
+    g.expect.zone(TRINKET.name, 'battlefield');
+  });
+
+  test('a declined permanent card may go to the bottom, or stay on top (ruling)', () => {
+    const kept = start(TRINKET.name);
+    kept.act(0).decline();
+    kept.act(0).decline();
+    const top = kept.state.seats[0]?.library[0] as string;
+    expect(kept.state.objects[top]?.card).not.toBeNull();
+    kept.expect.zone(TRINKET.name, 'library');
+
+    const moved = start(TRINKET.name);
+    moved.act(0).decline();
+    moved.act(0).accept();
+    const lib = moved.state.seats[0]?.library ?? [];
+    expect(lib.at(-1)).toBe(moved.id(TRINKET.name));
   });
 });

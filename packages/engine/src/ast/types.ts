@@ -6131,7 +6131,7 @@ export type Effect =
       readonly otherwiseTo?: 'hand' | 'bottom' | 'graveyard' | 'draw';
       /**
        * "Otherwise, you may put that card on the bottom of your library" (Lurking Predators, CR 701.20a, 608.2d, 401.4): the card that does not match is moved to `otherwiseTo` only if the player who
-       * revealed it says so; otherwise it stays on top, revealed. Only with `to` and `otherwiseTo`, and not with `optional`.
+       * revealed it says so; otherwise it stays on top, revealed. Only with `to` and `otherwiseTo`; with `optional` (Aid from the Cowl) a matching card that is declined is offered that move too.
        */
       readonly otherwiseOptional?: true;
       /**
