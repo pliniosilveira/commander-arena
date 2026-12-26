@@ -73,7 +73,34 @@ const BRUTE = importCard(
 
 const CADUCEUS = real('Caduceus, Staff of Hermes');
 
-const CARDS = [CADUCEUS, GLEAM, HALIYA, SUNBORN, ARDENT, MUSTER, GIVER, VOID, RED, SKRELV, BRUTE];
+const TEZZERET = real('Tezzeret, Cruel Captain');
+// SYNTHETIC: an artifact that is not a creature.
+const TRINKET = importCard(
+  syntheticCard({
+    name: 'SYNTHETIC Trinket',
+    manaCost: '{1}',
+    typeLine: 'Artifact',
+    oracleText: '',
+  }),
+  undefined,
+  NO_OVERRIDES,
+).definition;
+
+const CARDS = [
+  TEZZERET,
+  TRINKET,
+  CADUCEUS,
+  GLEAM,
+  HALIYA,
+  SUNBORN,
+  ARDENT,
+  MUSTER,
+  GIVER,
+  VOID,
+  RED,
+  SKRELV,
+  BRUTE,
+];
 const LIBRARY = Array.from({ length: 20 }, () => 'Plains');
 
 function table(
@@ -328,5 +355,38 @@ describe('Caduceus, Staff of Hermes', () => {
     g.expect.zone('Grizzly Bears', 'battlefield');
     expect(seat(g, 0).life).toBe(31);
     expect(Object.values(g.state.objects).some((o) => o.damage === 3)).toBe(true);
+  });
+});
+
+describe('Tezzeret, Cruel Captain', () => {
+  test('the emblem: counters on an artifact, which becomes a 0/0 Robot creature once', () => {
+    const g = table((b) =>
+      b
+        .seat(0)
+        .battlefield(TEZZERET.name, { counters: { loyalty: 8 } })
+        .battlefield(TRINKET.name, { label: 'trinket' }),
+    );
+    g.act(0).activate(TEZZERET.name, { ability: 3 });
+    settle(g);
+    g.advanceTo('beginningOfCombat');
+    settle(g);
+    g.expect.pt(TRINKET.name, 3, 3);
+    g.expect.derived(TRINKET.name, { types: ['artifact', 'creature'], subtypes: ['Robot'] });
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+
+  test('the emblem on an artifact that is a creature already only adds the counters', () => {
+    const g = table((b) =>
+      b
+        .seat(0)
+        .battlefield(TEZZERET.name, { counters: { loyalty: 8 } })
+        .battlefield(SKRELV.name),
+    );
+    g.act(0).activate(TEZZERET.name, { ability: 3 });
+    settle(g);
+    g.advanceTo('beginningOfCombat');
+    settle(g);
+    g.expect.pt(SKRELV.name, 4, 4);
+    g.expect.derived(SKRELV.name, { subtypes: ['Phyrexian', 'Mite'] });
   });
 });

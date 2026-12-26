@@ -48,6 +48,35 @@ export const EFFECT_BECOMES_ARTIFACT_CREATURE_FOR_GOOD = defineRule<Clauses>({
 });
 
 /**
+ * `effect.not-a-creature-becomes-robot`: "if it's not a creature, it becomes a 0/0 Robot artifact creature" (the emblem of Tezzeret, Cruel Captain; CR 608.2c, 613.1d, 613.4b,
+ * 205.1b): said of the target of the sentence before, with no duration. Not read: another condition, size or type.
+ */
+export const EFFECT_NOT_A_CREATURE_BECOMES_ROBOT = defineRule<Clauses>({
+  id: 'effect.not-a-creature-becomes-robot',
+  family: 'effect',
+  leading: ['if'],
+  cites: [
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 613.1d (Interaction of Continuous Effects)',
+    'CR 613.4b (Interaction of Continuous Effects)',
+  ],
+  examples: ["if it's not a creature, it becomes a 0/0 Robot artifact creature"],
+  rejects: [
+    "if it's not a creature, it becomes a 1/1 Robot artifact creature",
+    "if it's not a creature, it becomes a 0/0 Robot artifact creature until end of turn",
+    "if it's an artifact, it becomes a 0/0 Robot artifact creature",
+    'it becomes a 0/0 Robot artifact creature',
+  ],
+  parse: single(
+    'effect.not-a-creature-becomes-robot',
+    pattern(
+      /if it['’]s not a creature, it becomes a 0\/0 robot artifact creature(?! until)(?![\p{L}\p{N}])/iu,
+    ),
+    () => ({ verb: 'becomeRobotIfNotCreature', args: {} }),
+  ),
+});
+
+/**
  * `effect.counters-on-became-creature`: "put four +1/+1 counters on each artifact that became a creature this way" (CR 608.2c, 122.6): the counters go on the objects the sentence
  * before changed. Not read: another counter, another noun, "a creature" said of something else.
  */
@@ -225,6 +254,7 @@ export const EFFECT_EXILE_OPPONENT_TOP_TREASURE_CAST = defineRule<Clauses>({
 export const TEN_MOM_EFFECT_RULES = [
   EFFECT_BECOMES_ARTIFACT_CREATURE_FOR_GOOD,
   EFFECT_COUNTERS_ON_BECAME_CREATURE,
+  EFFECT_NOT_A_CREATURE_BECOMES_ROBOT,
   EFFECT_RETURN_WITHIN_TOTAL_POWER,
   EFFECT_EACH_OTHER_ARTIFACT_BECOMES_COPY,
   EFFECT_EXILE_OPPONENT_TOP_TREASURE_CAST,

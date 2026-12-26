@@ -1633,6 +1633,7 @@ describe('unmatched abilities', () => {
       'effect.incubate',
       'effect.becomes-artifact-creature-for-good',
       'effect.counters-on-became-creature',
+      'effect.not-a-creature-becomes-robot',
       'effect.return-if-mana-value-within-total-power',
       'effect.each-other-artifact-becomes-copy-of-that',
       'effect.exile-opponent-top-treasure-cast',
