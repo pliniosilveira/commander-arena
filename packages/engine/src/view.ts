@@ -101,6 +101,8 @@ export interface ObjectView {
   readonly level?: number;
   /** The monstrous designation of a permanent on the battlefield (CR 701.37b, D-445). Absent otherwise. */
   readonly monstrous?: true;
+  /** The harnessed designation of a permanent on the battlefield (CR 701.64b). Absent otherwise. */
+  readonly harnessed?: true;
   /** The renowned designation of a permanent on the battlefield (CR 702.112b). Absent otherwise. */
   readonly renowned?: true;
   /** The flipped status of a face-up permanent of a flip card on the battlefield (CR 110.5, 710.2, 710.3: it must be clear whether it is flipped): its alternative half is up, `face` is 1. Absent otherwise. */
@@ -1058,6 +1060,7 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
       ? { level: obj.level ?? 1 }
       : {}),
     ...(obj.zone === 'battlefield' && obj.monstrous === true ? { monstrous: true as const } : {}),
+    ...(obj.zone === 'battlefield' && obj.harnessed === true ? { harnessed: true as const } : {}),
     ...(obj.zone === 'battlefield' && obj.renowned === true ? { renowned: true as const } : {}),
     ...(obj.zone === 'battlefield' && down === null && isFlipped(obj)
       ? { flipped: true as const }

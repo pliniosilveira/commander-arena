@@ -1024,6 +1024,9 @@ export function evaluateCondition(
     case 'enteredThisTurn':
       // D-151: permanents that entered under the controller's control this turn (Celebration).
       return enteredThisTurnHolds(state, ctx.controller, condition, ctx.source);
+    case 'thisHarnessed':
+      // CR 701.64b: the source is a permanent with the harnessed designation.
+      return ctx.source !== null && state.objects[ctx.source]?.harnessed === true;
     case 'thisMonstrous':
       // CR 701.37b: the source is a permanent with the monstrous designation.
       return ctx.source !== null && state.objects[ctx.source]?.monstrous === true;

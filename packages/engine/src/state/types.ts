@@ -256,6 +256,8 @@ export interface GameObject {
    * ability and is not a copiable value; a new object after any zone change (CR 400.7) is not monstrous.
    */
   readonly monstrous?: true;
+  /** The harnessed designation (CR 701.64b): set by the harness action, kept until the permanent leaves the battlefield. A marker only, not copiable; a new object (CR 400.7) is not harnessed. */
+  readonly harnessed?: true;
   /**
    * The renowned designation (CR 702.112b): set when renown puts its counters on the creature, kept until the permanent leaves the battlefield. Like `monstrous` it is only a marker, not an
    * ability and not a copiable value; a new object after any zone change (CR 400.7) is not renowned.

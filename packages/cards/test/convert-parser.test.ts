@@ -2436,6 +2436,7 @@ describe('unmatched abilities', () => {
       'effect.that-player-chooses-attacking-creature',
       'effect.damage-same-source',
       'effect.monstrosity',
+      'effect.harness',
       'effect.have-player-life',
       'effect.have-player-mill',
       'effect.have-player-discard',

@@ -299,6 +299,7 @@ import { GUESS_HAND_CARD_EFFECT_RULES } from './guess-hand-card';
 import { GYCAST_EFFECT_RULES } from './gycast';
 import { HALDIR_EFFECT_RULES } from './haldir';
 import { HAND_BOTTOM_ANY_EFFECT_RULES } from './hand-bottom-any';
+import { HARNESS_EFFECT_RULES } from './harness';
 import { HASHATON_G5_EFFECT_RULES } from './hashaton-g5';
 import { HASHATON_G7_EFFECT_RULES } from './hashaton-g7';
 import { HASHATON_G8_EFFECT_RULES } from './hashaton-g8';
@@ -3233,6 +3234,7 @@ export const EFFECT_RULES = [
   ...PLAYER_CHOOSES_ATTACKER_EFFECT_RULES,
   // Issue 27 (D-445, D-446): "Monstrosity 5" and the second damage of "~ deals 4 damage to X and 2 damage to Y".
   ...FEATHER_G2_EFFECT_RULES,
+  ...HARNESS_EFFECT_RULES,
   // Issue 41 (D-481): "you may have target player lose life equal to the number of Zombies on the battlefield".
   ...GISA_G5_EFFECT_RULES,
   // Issue 223: Chain of Vapor's copy for a land, Yidris's cascade for the spells from the hand.

@@ -10,6 +10,7 @@ import type { UnparsedAbility } from '../../types';
 import { caseLine, solvedAbility, toSolveTrigger } from './case-labels';
 import { type CompileOptions, compileLine } from './compile';
 import { unparsedAbility } from './diagnostics';
+import { infinityAbilities, infinityText } from './infinity-label';
 import { linkCreatedTokens } from './link-created-tokens';
 import { linkPutWith } from './link-put-with';
 import { expandAllAbove } from './lower/do-all-above';
@@ -228,8 +229,11 @@ export function parseFaceText(
     const exhaust = exhaustWord !== undefined;
     // CR 719.3, 702.169 (Case): "To solve — [condition]" and "Solved — [ability]" are read as what they stand for; a line with either word on a card that is not a Case is read as written.
     const caseText = faceSubtypes.includes('Case') && !maxSpeedLine ? caseLine(body) : null;
+    // CR 702.186a: "∞ — [ability]" is the ability as long as the permanent is harnessed; the label is read here.
+    const infinity = maxSpeedLine ? null : infinityText(body);
     const reading =
-      caseText !== null ? caseText.text : exhaust ? body.slice(exhaustWord.length) : body;
+      infinity ??
+      (caseText !== null ? caseText.text : exhaust ? body.slice(exhaustWord.length) : body);
     const asWritten = compileLine(reading, lineOptions);
     // CR 207.2d (D-204): a flavor word has no rules meaning, but no list names them, so the label is taken off only when the line did not
     // read as written, and the line is read again without it. A line that reads today never changes; a wrong strip can only turn an unread
@@ -254,6 +258,27 @@ export function parseFaceText(
       } else {
         abilities[band.open] = { ...held, abilities: [...held.abilities, ...result.abilities] };
       }
+    } else if (infinity !== null) {
+      // CR 702.186b: anything that is not an ability a static ability can give refuses the line as a whole.
+      const built =
+        result.kind === 'abilities' && threshold === null
+          ? infinityAbilities(result.abilities)
+          : null;
+      const blocked = missingFeatures(['static:grantAbility', 'condition:thisHarnessed']);
+      if (built === null || blocked.length > 0) {
+        unparsed.push(
+          unparsedAbility(faceIndex, index, text, {
+            reason: 'notRunnable',
+            stoppedAt: text,
+            closestRule: result.ruleId,
+            recognised: [],
+            ...(blocked.length > 0 ? { needs: blocked } : {}),
+          }),
+        );
+        continue;
+      }
+      abilities.push(...built);
+      for (const _ of built) lineOf.push({ index, text, ruleId: result.ruleId });
     } else if (caseText !== null) {
       // CR 719.3a: the trigger of "To solve" with "and this Case is not solved"; CR 702.169: the abilities of "Solved" are gated on the designation. Anything else is refused whole.
       const built =

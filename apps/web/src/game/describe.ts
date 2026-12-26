@@ -828,6 +828,15 @@ export function describeEvent(
         [event.object],
         'CR 702.140',
       );
+    case 'becameHarnessed':
+      // CR 701.64a: the permanent is harnessed until it leaves the battlefield.
+      return line(
+        'major',
+        `${label(event.object)} became harnessed.`,
+        null,
+        [event.object],
+        'CR 701.64',
+      );
     case 'becameMonstrous':
       // CR 701.37a, 701.37b (D-445): the monstrosity action finished; the permanent is monstrous until it leaves the battlefield.
       return line(

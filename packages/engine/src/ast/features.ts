@@ -656,6 +656,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'becomeForetold',
     // D-445: "Monstrosity N" (CR 701.37).
     'monstrosity',
+    // CR 701.64: "Harness ~."
+    'harness',
     'renown',
     'exileRandomFromGraveyard',
     'chooseRandomFromGraveyard',
@@ -2945,6 +2947,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'thisEnteredThisTurn',
     // CR 701.37b: "as long as this creature is monstrous".
     'thisMonstrous',
+    // CR 702.186b: "∞ — [ability]" is the ability as long as the permanent is harnessed.
+    'thisHarnessed',
     // CR 702.112b: "as long as this creature is renowned".
     'thisRenowned',
     'playerDealtDamage',
@@ -5438,6 +5442,8 @@ export const CONDITION_KINDS = [
   'thisEnteredThisTurn',
   /** "As long as this creature is monstrous" (CR 701.37b): the engine's `thisMonstrous`. */
   'thisMonstrous',
+  /** "∞ — [ability]" (CR 702.186b): the engine's `thisHarnessed`. */
+  'thisHarnessed',
   /** "As long as this creature is renowned" (CR 702.112b): the engine's `thisRenowned`. */
   'thisRenowned',
   /** "An opponent was dealt 7 or more damage this turn" (D-151): the engine's `playerDealtDamage`. */
@@ -6630,6 +6636,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   solve: true,
   becomeForetold: true,
   monstrosity: true,
+  harness: true,
   renown: true,
   exileRandomFromGraveyard: true,
   chooseRandomFromGraveyard: true,

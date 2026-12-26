@@ -5922,6 +5922,12 @@ export type Effect =
    */
   | { readonly kind: 'monstrosity'; readonly count: Amount }
   /**
+   * "Harness ~." (CR 701.64a, 701.64b): the permanent the ability belongs to becomes harnessed if it is not; nothing happens when it has left the battlefield or is harnessed already.
+   * Harnessed is a designation (`GameObject.harnessed`) with no rules meaning but to be read (`thisHarnessed`, the "∞ — [ability]" keyword, CR 702.186b); it stays until the permanent leaves
+   * the battlefield and is not copiable. Only in an ability of a permanent.
+   */
+  | { readonly kind: 'harness' }
+  /**
    * "Put N +1/+1 counters on it and it becomes renowned" (CR 702.112a, 702.112b): what renown does. `count` is N, an amount read as the effect resolves. The permanent is the one the ability
    * belongs to; nothing happens when it has left the battlefield or is renowned already. Renowned is a designation (`GameObject.renowned`) that stays until the permanent leaves the
    * battlefield and is not copiable. A permanent that can't have +1/+1 counters still becomes renowned. Only in an ability of a permanent.
@@ -14312,6 +14318,11 @@ export type Condition =
    * monstrosity and is still the same object, CR 701.37b, 400.7). Reads the designation only, which no layer changes, so a static ability may use it in any layer.
    */
   | { readonly kind: 'thisMonstrous' }
+  /**
+   * "∞ — [ability]" (CR 702.186b: "As long as this permanent is harnessed, it has [ability]"): the permanent the condition belongs to has the harnessed designation (CR 701.64b). Reads the
+   * designation only, which no layer changes, so a static ability may use it in any layer.
+   */
+  | { readonly kind: 'thisHarnessed' }
   /**
    * "As long as this creature is renowned", "if it's renowned" (CR 702.112b, 611.3a): the permanent the condition belongs to has the renowned designation (it became renowned by renown and is
    * still the same object, CR 400.7). Reads the designation only, which no layer changes, so a static ability may use it in any layer.

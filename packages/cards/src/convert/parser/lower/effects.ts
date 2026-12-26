@@ -265,6 +265,7 @@ import { GUFF_LOWERINGS } from './guff';
 import { GUIDED_NATURE_LOWERINGS } from './guided-nature';
 import { GYCAST_LOWERINGS } from './gycast';
 import { HAND_BOTTOM_ANY_LOWERINGS } from './hand-bottom-any';
+import { HARNESS_LOWERINGS } from './harness';
 import { HASHATON_G5_LOWERINGS } from './hashaton-g5';
 import { HASHATON_G7_LOWERINGS } from './hashaton-g7';
 import { HASHATON_G9_LOWERINGS } from './hashaton-g9';
@@ -5305,6 +5306,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...MANA_THAT_PLAYER_LOWERINGS,
   ...EXPAND_SPHERE_LOWERINGS,
   ...CASE_LOWERINGS,
+  ...HARNESS_LOWERINGS,
   ...ENDURING_LOWERINGS,
   ...CHOOSE_COPY_PAY_LOWERINGS,
   // Witherbloom Witchcraft, group C (issue 190): "for each permanent type, return up to one card of that type from your graveyard to the battlefield".

@@ -7419,6 +7419,9 @@ export function checkCondition(
         issue(out, `${path}.times`, 'ringTemptedAtLeast times is a whole number of 1 or more');
       }
       break;
+    case 'thisHarnessed':
+      // CR 701.64b: the permanent the condition belongs to is harnessed; no operand.
+      break;
     case 'thisMonstrous':
       // CR 701.37b: the permanent the condition belongs to is monstrous; no operand.
       break;
@@ -16380,6 +16383,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 719.3a: no fields; the permanent the ability belongs to.
       if (scope.owner !== 'ability') {
         issue(out, path, 'only an ability of a permanent becomes solved');
+      }
+      break;
+    case 'harness':
+      // CR 701.64a: no fields; the permanent the ability belongs to.
+      if (scope.owner !== 'ability') {
+        issue(out, path, 'only an ability of a permanent becomes harnessed');
       }
       break;
     case 'monstrosity':
