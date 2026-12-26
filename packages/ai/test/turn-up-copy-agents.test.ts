@@ -91,6 +91,19 @@ describe('what it copies as it is turned face up', () => {
     expectLegal(g, action);
   });
 
+  test('not the creature that is big only by its counters: a copy has none (CR 707.2)', async () => {
+    const g = await questionAfterTurnUp((b) =>
+      b
+        .battlefield(BEARS, { counters: { '+1/+1': 8 } })
+        .seat(1)
+        .battlefield(ANGEL)
+        .seat(0),
+    );
+    const action = await answer(g);
+    expect(action).toEqual({ kind: 'choosePermanents', objects: [g.id(ANGEL)] });
+    expectLegal(g, action);
+  });
+
   test('a face-up creature before a face-down one, which is a 2/2 and nothing else in the view', async () => {
     const g = await questionAfterTurnUp((b) =>
       b.battlefield(SPIDER, { faceDown: 'morph' }).battlefield('SYNTHETIC Vanilla 1/1'),

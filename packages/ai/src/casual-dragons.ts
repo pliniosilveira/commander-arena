@@ -11,7 +11,11 @@ import type {
   GameView,
   ObjectId,
 } from '@commander-arena/engine';
+import { copiedBody, copyDies } from './casual-copied-body';
 import { findObject, isLand, manaValueOf, powerOf, toughnessOf } from './casual-view';
+
+/** What puts a copy that dies as it enters behind every other. */
+const DEAD_COPY = 1000;
 
 /** The lands on the agent's side after which a land in the hand is worth less than a fresh card. */
 const LANDS_ENOUGH = 6;
@@ -29,14 +33,20 @@ export function chooseNamedOption(d: ChooseOptionDecision): Action {
   return { kind: 'chooseOption', option };
 }
 
-/** "You may have it become a copy of any creature": the creature with the most power and toughness, the first listed on a tie. */
+/**
+ * "You may have it become a copy of any creature": the creature with the most power and toughness as a copy (`copiedBody`: no
+ * counters), the first listed on a tie; one whose copy would die only when there is nothing else. Cipher (CR 702.99) copies
+ * nothing: it wants the creature that is the strongest as it is.
+ */
 export function chooseEntersCopy(view: GameView, d: ChoosePermanentDecision): Action {
   let best: ObjectId | undefined;
-  let bestScore = -1;
+  let bestScore = Number.NEGATIVE_INFINITY;
   for (const id of d.legal) {
     const o = findObject(view, id);
     if (o === undefined) continue;
-    const score = powerOf(o) * 2 + toughnessOf(o);
+    const asItIs = d.purpose === 'cipher';
+    const body = asItIs ? { power: powerOf(o), toughness: toughnessOf(o) } : copiedBody(o);
+    const score = body.power * 2 + body.toughness - (!asItIs && copyDies(o) ? DEAD_COPY : 0);
     if (score > bestScore) {
       best = id;
       bestScore = score;
