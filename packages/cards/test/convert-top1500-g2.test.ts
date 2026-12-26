@@ -162,3 +162,74 @@ describe('Vivi Ornitier', () => {
     g.expect.life(2, 39);
   });
 });
+
+describe('Forensic Gadgeteer', () => {
+  const card = real('Forensic Gadgeteer');
+  const face = card.faces[0] as CardDefinition['faces'][number];
+  const RELAY: CardDefinition = {
+    ...card,
+    name: 'SYNTHETIC Relay',
+    oracleId: 'synthetic-relay',
+    faces: [
+      {
+        ...face,
+        name: 'SYNTHETIC Relay',
+        manaCost: ['1'],
+        power: null,
+        toughness: null,
+        types: ['artifact'],
+        subtypes: [],
+        colors: [],
+        oracleText: '{2}, {T}: Draw a card.\n{3}: Add {G}.',
+        abilities: [
+          {
+            kind: 'activated',
+            cost: [{ kind: 'mana', symbols: ['2'] }, { kind: 'tap' }],
+            effect: { kind: 'draw', player: { kind: 'you' }, count: 1 },
+          },
+          {
+            kind: 'mana',
+            cost: [{ kind: 'mana', symbols: ['3'] }],
+            production: { kind: 'fixed', mana: ['G'] },
+          },
+        ],
+      },
+    ],
+  };
+  const game = () =>
+    scenario({ seats: 3 })
+      .define(card)
+      .define(RELAY)
+      .seat(0)
+      .battlefield(card.name, 'SYNTHETIC Relay', 'Forest', 'Forest')
+      .library('Island', 'Island')
+      .at('precombatMain', { active: 0, turn: 4 })
+      .build();
+
+  test('takes one off activation costs, mana abilities too, keeping one mana', () => {
+    const g = game();
+    g.act(0).tapForMana('Forest[0]');
+    g.act(0).activate('SYNTHETIC Relay', { pay: true });
+    g.passAll();
+    g.expect.handSize(0, 1);
+    const h = game();
+    h.act(0).tapForMana('Forest[0]');
+    h.act(0).tapForMana('Forest[1]');
+    h.act(0).tapForMana('SYNTHETIC Relay', { ability: 1 });
+    h.expect.pool(0, 'G');
+  });
+
+  test('investigates when its controller casts an artifact spell', () => {
+    const g = scenario()
+      .define(card)
+      .define(RELAY)
+      .seat(0)
+      .hand('SYNTHETIC Relay')
+      .battlefield(card.name, 'Forest')
+      .at('precombatMain', { active: 0, turn: 4 })
+      .build();
+    g.act(0).cast('SYNTHETIC Relay', { pay: true });
+    g.passAll();
+    g.expect.zone('Clue', 'battlefield');
+  });
+});

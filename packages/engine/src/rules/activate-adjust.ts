@@ -143,6 +143,24 @@ export function abilityManaCost(
 }
 
 /**
+ * CR 601.2f, 602.2b, 605.1a (Forensic Gadgeteer, Training Grounds): the mana a mana ability of `source` costs `seat`, after the reductions of "activated abilities of ... you
+ * control" (a mana ability is an activated ability). `symbols` are the mana of its cost as written; the same array when nothing reduces them.
+ */
+export function manaAbilityCostSymbols(
+  state: GameState,
+  seat: SeatId,
+  source: GameObject,
+  symbols: string[],
+): string[] {
+  if (symbols.length === 0) return symbols;
+  const reductions = objectsReductionsFor(state, seat, source);
+  if (reductions.length === 0) return symbols;
+  const floored = reductions.filter((r) => r.floor > 0);
+  const free = reductions.reduce((n, r) => n + (r.floor > 0 ? 0 : r.by), 0);
+  return cheapestTotal(symbols, floored, free);
+}
+
+/**
  * CR 601.2f: the mana left once the reductions are applied in the order that leaves the least to pay (the player may apply them in any order). Every reduction takes
  * generic mana only (CR 118.7a), so every order leaves the same colored symbols and the orders differ only in how much generic mana is left: no order is better for the
  * player in another way. A reduction with a floor ("can't reduce the mana in that cost to less than one mana", issue 345) takes the most while the cost is still large, so
