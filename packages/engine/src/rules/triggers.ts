@@ -3567,6 +3567,30 @@ function limitOncePerTurn(
 }
 
 /**
+ * Danny Pink (CR 122.6, 603.2): "for the first time each turn" keeps the trigger of a permanent that had no counter put on it before these events (`recorded`, before they are logged),
+ * once for that permanent however many kinds were put at once.
+ */
+function firstCountersOnly(
+  recorded: GameState,
+  found: readonly PendingTrigger[],
+): readonly PendingTrigger[] {
+  const first = (t: PendingTrigger): boolean =>
+    t.ability.trigger.kind === 'countersAdded' && t.ability.trigger.firstTimeEachTurn === true;
+  if (!found.some(first)) return found;
+  const seen = new Set<string>();
+  return found.filter((t) => {
+    if (!first(t)) return true;
+    const object = t.subject;
+    if (object === null) return false;
+    if ((recorded.turnLog.countersPutOn ?? []).some((e) => e.object === object)) return false;
+    const key = `${t.source} ${abilityKey(t.ability)} ${object}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/**
  * CR 122.6 (Lasting Tarfire: "if you put a counter on a creature this turn"): records, in the turn log, every counter a player put on a permanent in these events, with the card
  * types the permanent has as it got them. A counter no player put (`counterAdded` with no `by`) and a permanent that is gone are not recorded.
  */
@@ -3624,7 +3648,7 @@ function recordTapped(state: GameState, events: readonly GameEvent[]): GameState
 /** Adds the triggers the events cause to the pending list (CR 603.2, 603.3). */
 export function collectTriggers(recorded: GameState, events: readonly GameEvent[]): GameState {
   const input = recordCountersPut(recorded, events);
-  const limited = limitOncePerTurn(input, findTriggers(input, events));
+  const limited = limitOncePerTurn(input, firstCountersOnly(recorded, findTriggers(input, events)));
   // CR 702.179d: the inherent speed ability, which belongs to no object; its once-each-turn count is in the turn log.
   const speeding = findSpeedTriggers(recordTapped(limited.state, events), events);
   const state = speeding.state;

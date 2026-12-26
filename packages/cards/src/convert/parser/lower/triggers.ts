@@ -1339,6 +1339,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...(t.reaches === undefined ? {} : { reaches: t.reaches }),
         ...(t.perCounter === true ? { each: true as const } : {}),
         ...(t.batch === true ? { batch: true as const } : {}),
+        ...(t.firstEachTurn === true ? { firstTimeEachTurn: true as const } : {}),
       });
     }
     case 'playerAttacksOpponent': {

@@ -385,6 +385,18 @@ function checkCountersAddedSubject(
   path: string,
   out: AstIssue[],
 ): void {
+  // Danny Pink: "for the first time each turn" is of the first counters on the permanent, whoever put them and whatever their kind.
+  if (
+    t.firstTimeEachTurn !== undefined &&
+    (t.firstTimeEachTurn !== true ||
+      t.by !== 'any' ||
+      t.counter !== undefined ||
+      t.each !== undefined ||
+      t.batch !== undefined ||
+      t.reaches !== undefined)
+  ) {
+    issue(out, `${path}.firstTimeEachTurn`, 'firstTimeEachTurn is true and goes with `by: any` alone');
+  }
   const what = t.what as unknown;
   if (what === null || typeof what !== 'object') {
     issue(out, `${path}.what`, 'countersAdded names the permanent that gets the counters');

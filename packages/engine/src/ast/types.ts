@@ -11910,6 +11910,11 @@ export type Trigger =
        * events put on any number of the permanents `what` names, not one for each permanent. Not with `each` or `reaches`, and `what` is a filter (one permanent is one event).
        */
       readonly batch?: true;
+      /**
+       * "Whenever one or more counters are put on ~ for the first time each turn" (Danny Pink, CR 122.6, 603.2): only the first instance of putting counters on that permanent in the turn,
+       * whoever put them and whenever this ability was gained. Once for each permanent. Not with `by` other than "any", `counter`, `each`, `batch` or `reaches`.
+       */
+      readonly firstTimeEachTurn?: true;
     }
   /**
    * "When the last time counter is removed from this permanent" (CR 702.63a, Vanishing, 603.2): once each time an instance of removing counters takes the last counter of kind `counter` off

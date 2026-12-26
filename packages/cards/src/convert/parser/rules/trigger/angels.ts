@@ -290,6 +290,7 @@ export const TRIGGER_COUNTERS_ADDED = defineRule<IrTrigger>({
     // Invisible Woman, Sue Storm (CR 603.2c): once for the counters put on any number of the permanents at once.
     'you put one or more +1/+1 counters on one or more other Heroes you control',
     'you put one or more +1/+1 counters on one or more creatures you control',
+    'one or more counters are put on ~ for the first time each turn',
   ],
   rejects: [
     'an opponent puts one or more counters on a creature',
@@ -407,6 +408,12 @@ export const TRIGGER_COUNTERS_ADDED = defineRule<IrTrigger>({
     if (head === null) return fail(ctx, pos);
     const subject = triggerSubject(id)(ctx, head.pos);
     if (!subject.ok) return subject;
+    // Danny Pink: "... for the first time each turn", only of counters put on by anyone.
+    const first =
+      head.by === 'any' && !each
+        ? optional(literal(' for the first time each turn'), null)(ctx, subject.pos)
+        : null;
+    const end = first?.ok === true ? first.pos : subject.pos;
     // The subject says what the counters are put on, not who puts them: "you" and a count are other wordings.
     return {
       ok: true,
@@ -417,11 +424,12 @@ export const TRIGGER_COUNTERS_ADDED = defineRule<IrTrigger>({
         by: head.by,
         ...(head.counter === undefined ? {} : { counter: head.counter }),
         ...(each ? { perCounter: true as const } : {}),
+        ...(end > subject.pos ? { firstEachTurn: true as const } : {}),
         args: {},
-        span: { start: pos, end: subject.pos },
+        span: { start: pos, end },
         rule: id,
       },
-      pos: subject.pos,
+      pos: end,
     };
   },
 });
