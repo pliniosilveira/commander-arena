@@ -318,3 +318,43 @@ describe('Anim Pakal (CR 508.4, 603.2c, 608.2h)', () => {
     expect(gnomes(g)).toHaveLength(0);
   });
 });
+
+const KARLACH = real('Karlach, Fury of Avernus');
+
+describe('Karlach (CR 500.8, 505.1a, 611.2c)', () => {
+  test('read', () => {
+    expect(KARLACH.support.status).toBe('supported');
+    expect(validateCard(KARLACH.definition)).toEqual([]);
+  });
+
+  test.each([3, 4] as const)('%i seats: untap, first strike and one more combat', (seats) => {
+    let b = scenario({ seats }).define(KARLACH.definition).define(BEAR);
+    b = b
+      .seat(0)
+      .library(...FILLER)
+      .battlefield(KARLACH.definition.name, BEAR.name);
+    b = b
+      .seat(1)
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER);
+    if (seats === 4) b = b.seat(3).library(...FILLER);
+    const g = b.at('precombatMain', { active: 0, turn: 3 }).build();
+    g.advanceTo('declareAttackers', { attack: false });
+    // Karlach stays home: she need not attack.
+    g.act(0).declareAttackers([{ attacker: BEAR.name, target: { player: 1 } }]);
+    g.expect.tapped(BEAR.name, true);
+    g.passAll();
+    g.expect.tapped(BEAR.name, false);
+    g.expect.derived(BEAR.name, { keywords: ['firstStrike'] });
+    g.advanceTo('endOfCombat');
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).declareAttackers([{ attacker: BEAR.name, target: { player: 2 } }]);
+    g.passAll();
+    // The second combat phase: no untap, and no third combat.
+    g.expect.tapped(BEAR.name, true);
+    g.advanceTo('postcombatMain');
+    g.expect.life(1, 38);
+    g.expect.life(2, 38);
+  });
+});
