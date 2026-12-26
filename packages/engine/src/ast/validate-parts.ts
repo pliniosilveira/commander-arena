@@ -13987,6 +13987,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.times`, 'times is a whole number of 2 or more');
       }
       break;
+    case 'turnManaTrigger': {
+      // CR 605.1b: mana of fixed types for whoever taps a permanent of the battlefield that matches.
+      if (
+        !Array.isArray(e.mana) ||
+        e.mana.length === 0 ||
+        !e.mana.every((m) => ['W', 'U', 'B', 'R', 'G', 'C'].includes(m))
+      ) {
+        issue(out, `${path}.mana`, 'turnManaTrigger adds one or more mana of fixed types');
+      }
+      checkFilter(e.what, `${path}.what`, out);
+      break;
+    }
     case 'forgetLoyaltyActivations':
       if (kindOf(e.objects) !== 'each') {
         issue(out, `${path}.objects`, 'forgetLoyaltyActivations names a group (each)');

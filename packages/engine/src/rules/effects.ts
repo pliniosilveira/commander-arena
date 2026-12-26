@@ -4954,6 +4954,24 @@ function runEffect(
       });
     }
 
+    case 'turnManaTrigger': {
+      // CR 605.1b, 611.2a: it lasts until the cleanup step ends and follows no object (`rules/mana-triggers.ts` reads it as mana is made).
+      const [timestamp, stamped] = allocateTimestamp(state);
+      return done({
+        ...stamped,
+        continuousEffects: [
+          ...stamped.continuousEffects,
+          {
+            id: `ce${timestamp}`,
+            timestamp,
+            objects: [],
+            until: 'endOfTurn',
+            change: { kind: 'turnManaTrigger', what: effect.what, mana: effect.mana },
+          },
+        ],
+      });
+    }
+
     case 'forgetLoyaltyActivations': {
       // CR 606.3 (The Chain Veil): the loyalty activations of these permanents this turn no longer count toward the limit of one.
       const ids = new Set(resolveObjects(state, effect.objects, ctx, targets));

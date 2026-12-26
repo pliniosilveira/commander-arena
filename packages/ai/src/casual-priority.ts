@@ -61,6 +61,7 @@ import { chooseUnlockDoor } from './casual-rooms';
 import { chooseIgnoreSearchLock } from './casual-search-lock';
 import { chooseSecretReveal } from './casual-secret-player';
 import { chooseTapForMana } from './casual-tap-mana';
+import { turnManaWorthCasting } from './casual-turn-mana';
 import {
   asFace,
   effectiveCost,
@@ -145,6 +146,9 @@ export function worthCasting(view: GameView, spell: ObjectView): boolean {
   }
   if (!isNonPermanentSpell(spell)) return championWorthCasting(view, spell);
   if (isPreventionSpell(spell)) return worthCastingPrevention(view, spell);
+  // High Tide: only when the extra mana pays for something the agent wants (`casual-turn-mana.ts`).
+  const tide = turnManaWorthCasting(view, spell, (other) => worthCasting(view, other));
+  if (tide !== null) return tide;
   // A modal spell (D-114): worth casting when some mode is worth choosing now; the other modes' targets
   // do not matter (the engine offers it only when a legal set of modes exists).
   if (isModalText(spell.oracleText)) return hasWorthwhileMode(view, spell.oracleText);

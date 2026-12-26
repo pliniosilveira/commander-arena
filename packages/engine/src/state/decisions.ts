@@ -87,6 +87,8 @@ export type PriorityOption =
       readonly kind: 'activateAbility';
       readonly source: ObjectId;
       readonly abilityIndex: number;
+      /** A mana ability whose cost discards the player's whole hand (CR 118.3): the web client says so and an agent leaves it alone. */
+      readonly discardsHand?: true;
       /** For mana abilities with a choice of color (any color, commander identity, "could produce"). */
       readonly color: ManaColor | null;
       /**

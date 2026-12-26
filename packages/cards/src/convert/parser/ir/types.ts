@@ -3070,7 +3070,8 @@ export interface IrTrigger extends IrNode {
 export interface IrRestriction extends IrNode {
   readonly kind: 'restriction';
   /** Activate only as a sorcery. */
-  readonly timing?: 'sorcery';
+  /** `instant`: "Activate only as an instant.", read for a mana ability only (CR 605.3a). */
+  readonly timing?: 'sorcery' | 'instant';
   /** Activate only once each turn. */
   readonly perTurn?: number;
   /** "Activate only once." (Stalking Leonin): once in the life of the object. */

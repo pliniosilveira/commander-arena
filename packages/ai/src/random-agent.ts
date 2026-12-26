@@ -131,7 +131,15 @@ function shuffled(n: number, draw: (n: number) => number): number[] {
 /** The default handler per decision kind. The record type makes a missing kind a compile error. */
 export function createRandomHandlers(draw: (n: number) => number): DecisionHandlers<Action> {
   return {
-    priority: (d) => pick(preferredActions(d), draw),
+    // A mana ability that discards the hand (CR 118.3) is never taken: it would throw the hand away for nothing.
+    priority: (d) =>
+      pick(
+        preferredActions({
+          ...d,
+          options: d.options.filter((o) => o.kind !== 'activateAbility' || o.discardsHand !== true),
+        }),
+        draw,
+      ),
     mulligan: (d) => {
       // Taking one more mulligan keeps one card fewer (CR 103.5, London mulligan).
       const keepsAfterMulligan = d.hand.length - d.bottomCount - 1;

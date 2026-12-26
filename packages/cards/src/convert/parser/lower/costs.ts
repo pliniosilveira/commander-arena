@@ -357,8 +357,8 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
         ? ok({ kind: 'mill', count: cost.amount.value })
         : failure(cost);
     case 'discardHand':
-      // D-626 (CR 701.9, 118.3): the whole hand, the cost of an ordinary activated ability.
-      return options.ordinary === true
+      // D-626 (CR 701.9, 118.3): the whole hand, the cost of an ordinary activated ability, or of a mana ability (CR 605.3b).
+      return options.ordinary === true || options.mana === true
         ? ok({ kind: 'discard', count: 0, hand: true })
         : failure(cost);
     case 'discardThis':

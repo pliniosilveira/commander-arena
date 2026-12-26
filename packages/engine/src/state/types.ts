@@ -4145,6 +4145,12 @@ export type ContinuousChange =
    * `times` times this turn. `objects` is empty. No layer: read where the limit is counted (`rules/loyalty.ts`).
    */
   | { readonly kind: 'loyaltyTimesOfSeat'; readonly seat: SeatId; readonly times: number }
+  /** A triggered mana ability that lasts the turn (`turnManaTrigger`, CR 605.1b): read in `rules/mana-triggers.ts`. */
+  | {
+      readonly kind: 'turnManaTrigger';
+      readonly what: ObjectFilter;
+      readonly mana: readonly ManaColor[];
+    }
   /**
    * "You may cast spells from your hand this turn without paying their mana costs" (`mayCastHandFree`, Yusri, CR 118.9, 611.2a): `seat` may cast any spell of its hand for the
    * alternative cost `free` until the effect ends with the turn. No layer: read where casting is decided (`rules/legality.ts`, `alternativeCostAllowed`).

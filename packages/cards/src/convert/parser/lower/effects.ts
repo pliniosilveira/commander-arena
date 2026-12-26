@@ -445,6 +445,7 @@ import { TRICKY_TERRAIN_MISC_LOWERINGS } from './tricky-terrain-misc';
 import { TROYAN_G4_LOWERINGS } from './troyan-g4';
 import { TURF_WAR_LOWERINGS } from './turf-war';
 import { TURN_CONTROL_LOWERINGS } from './turn-control';
+import { TURN_MANA_TRIGGER_LOWERINGS } from './turn-mana-trigger';
 import type { LowerContext, LowerFailure, Lowering, LowerResult } from './types';
 import { UNBOUND_I_LOWERINGS } from './unbound-i';
 import { UNDEAD_UNLEASHED_D_LOWERINGS } from './undead-unleashed-d';
@@ -5639,6 +5640,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   // Sliver Swarm deck, group D (issue 133): Harsh Mercy.
   ...SLIVER_D_LOWERINGS,
   ...RETURN_ONE_OF_THEM_LOWERINGS,
+  ...TURN_MANA_TRIGGER_LOWERINGS,
   // Issue 209: "choose a card name", "each player chooses a card name. Then each player reveals ...", "each player reveals ..., loses life equal to that card's mana value, ...".
   ...CARD_NAMES_LOWERINGS,
   // Mirkwood Trapper: "that player chooses an attacking creature".
