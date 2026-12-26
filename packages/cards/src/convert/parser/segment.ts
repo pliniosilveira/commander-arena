@@ -71,7 +71,11 @@ import {
 } from './segment-prevent-reflect';
 import { RADIANCE_JOINS } from './segment-radiance';
 import { REPEAT_UNLESS_PAIR_JOINS } from './segment-repeat-unless';
-import { REVEAL_UNTIL_PAIR_JOINS, REVEAL_UNTIL_TRIPLE_JOINS } from './segment-reveal-until';
+import {
+  REVEAL_UNTIL_PAIR_JOINS,
+  REVEAL_UNTIL_QUAD_JOINS,
+  REVEAL_UNTIL_TRIPLE_JOINS,
+} from './segment-reveal-until';
 import { SEARCH_INSTEAD_TRIPLE_JOINS } from './segment-search-instead';
 import { SEARCH_OPPONENT_PAIR_JOINS } from './segment-search-opponent';
 import { SEARCH_COUNTED_SPLIT_TRIPLE_JOINS, SEARCH_SPLIT_REST_JOIN } from './segment-search-rest';
@@ -3101,7 +3105,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     } else if (
       a !== undefined &&
       d !== undefined &&
-      [...PEACE_OFFERING_QUAD_JOINS, ...SUSPEND_GRANT_QUAD_JOINS].some(
+      [...PEACE_OFFERING_QUAD_JOINS, ...SUSPEND_GRANT_QUAD_JOINS, ...REVEAL_UNTIL_QUAD_JOINS].some(
         ([first, second, third, fourth]) =>
           said(a, first) && said(b, second) && said(c, third) && said(d, fourth),
       )

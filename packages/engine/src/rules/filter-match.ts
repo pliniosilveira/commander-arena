@@ -1188,6 +1188,12 @@ export function matchesFilterWith(
     if (d.power === null || d.power === undefined) return false;
     if (ctx.x === undefined ? ctx.xUnannounced !== true : d.power > ctx.x) return false;
   }
+  // CR 201.2, 201.2a, 709.4a (Tibalt's Trickery): the two have no name in common. A reference the caller did not work out fails closed.
+  if (filter.differentNameFrom !== undefined) return false;
+  if (filter.notNamed !== undefined && filter.notNamed !== '') {
+    const theirs = filter.notNamed.split(' // ');
+    if ((d.name ?? '').split(' // ').some((n) => theirs.includes(n))) return false;
+  }
   // CR 201.2, 608.2c (Echoing Return): "with the same name as that card": the name of the object the effect names.
   if (filter.sameNameAs !== undefined) {
     const name = ctx.nameLimit;

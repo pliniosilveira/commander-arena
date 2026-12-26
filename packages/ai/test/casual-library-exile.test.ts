@@ -227,3 +227,50 @@ describe('the spell that returns creature cards with different mana values', () 
     }
   });
 });
+
+const CHEAP: CardDefinition = spell('SYNTHETIC AI Insight', 'Draw a card.', {
+  kind: 'draw',
+  player: { kind: 'you' },
+  count: 1,
+});
+const TRICK: CardDefinition = spell('SYNTHETIC AI Trickery', 'Cast it.', {
+  kind: 'sequence',
+  effects: [
+    { kind: 'exileUntilFound', players: { kind: 'you' }, filter: { notTypes: ['land'] } },
+    {
+      kind: 'castFree',
+      objects: { kind: 'moved' },
+      filter: { notTypes: ['land'] },
+      player: { kind: 'you' },
+    },
+    {
+      kind: 'moveToZone',
+      objects: { kind: 'moved' },
+      to: 'library',
+      position: 'bottom',
+      random: true,
+    },
+  ],
+});
+
+describe('the free cast of a card exiled from the library', () => {
+  test('the computer player takes the offer with an answer the engine accepts', async () => {
+    for (const agent of [new CasualAgent({ seed: 1 }), new RandomLegalAgent({ seed: 1 })]) {
+      const g = scenario()
+        .define(TRICK)
+        .define(CHEAP)
+        .seat(0)
+        .hand(TRICK.name)
+        .battlefield(...many('Swamp', 3))
+        .library('Swamp', CHEAP.name, 'Swamp', 'Swamp')
+        .seat(1)
+        .library('Island')
+        .build();
+      g.act(0).cast(TRICK.name, { pay: true });
+      g.passAll();
+      expect(g.state.pending?.kind).toBe('chooseCards');
+      await answer(g, agent);
+      expect(g.state.exile).toHaveLength(0);
+    }
+  });
+});

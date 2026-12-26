@@ -2381,6 +2381,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyChooseOne',
     // D-489, D-656: "creatures named ~" (`ObjectFilter.named`).
     'named',
+    // Tibalt's Trickery: "a different name than that spell" (`ObjectFilter.differentNameFrom`) and a number picked at random (`chooseNumber.atRandom`).
+    'differentNameFrom',
+    'chooseNumberAtRandom',
     // D-652: "for each opponent, create two 3/3 tokens that attack that opponent this turn if able" (`createToken.forEachOpponent`).
     'tokensPerOpponent',
     // Three Dog, Galaxy News DJ (CR 303.4f): "for each other attacking creature you control, create a token that's a copy of that Aura attached to that creature" (`createToken.attachToEach`).
@@ -4803,6 +4806,10 @@ export const SELECTOR_KINDS = [
   'copyChooseOne',
   /** "Creatures named Leitmotif Composer" (CR 201.2, D-489, D-656): the engine's `ObjectFilter.named`, the name of the objects as they are now. */
   'named',
+  /** "A card with a different name than that spell" (CR 201.2, Tibalt's Trickery): the engine's `ObjectFilter.differentNameFrom`. */
+  'differentNameFrom',
+  /** "Choose 1, 2, or 3 at random": the engine's `chooseNumber.atRandom`. */
+  'chooseNumberAtRandom',
   /** "For each opponent, create two 3/3 tokens that attack that opponent this turn if able" (CR 111.2, 508.1d, D-652): the engine's `createToken.forEachOpponent`. */
   'tokensPerOpponent',
   /** "For each other attacking creature you control, create a token that's a copy of that Aura attached to that creature" (CR 303.4f, 111.2; Three Dog, Galaxy News DJ): the engine's `createToken.attachToEach`. */

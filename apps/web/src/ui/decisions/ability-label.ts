@@ -1928,6 +1928,10 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       return 'Exile the top card of your library until you take one or two share a name';
     case 'exileUntilFound':
       // CR 701.13, 101.4 (D-661): each player exiles from their own library until a nonland card.
+      // Tibalt's Trickery: one player, the countered spell's controller, and a card with another name than the spell.
+      if (effect.filter.differentNameFrom !== undefined) {
+        return 'Its controller exiles cards from the top of their library until they exile a nonland card with a different name';
+      }
       return 'Each player exiles cards from the top of their library until they exile a nonland card';
     case 'opponentChoosesCard':
       // CR 608.2d (D-661): the others are the cards exiled this way that were not chosen.

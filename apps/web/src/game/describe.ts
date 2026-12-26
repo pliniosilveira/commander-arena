@@ -1546,6 +1546,16 @@ export function describeEvent(
           'CR 608.2d',
         );
       }
+      // Tibalt's Trickery: "Choose 1, 2, or 3 at random": nobody chose it.
+      if (event.purpose === 'randomNumber') {
+        return line(
+          'major',
+          `The number ${event.option} is chosen at random for ${label(event.source)}.`,
+          event.seat,
+          [],
+          'CR 608.2d',
+        );
+      }
       // CR 119.4, 614.12: "You choose to pay 4 life for Phyrexian Processor." The payment is public; the life lost is logged by its own line.
       if (event.purpose === 'lifePaid') {
         const subject =

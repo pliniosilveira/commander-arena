@@ -2,10 +2,13 @@
 import type {
   ChosenTarget,
   ConfirmOptionalDecision,
+  GameEvent,
+  GameState,
   ObjectView,
   TargetChoiceSpec,
 } from '@commander-arena/engine';
 import { expect, test } from 'vitest';
+import { describeEvent } from '../src/game/describe';
 import { revealUntilText } from '../src/game/dinosaurs-text';
 import { optionalAsk } from '../src/ui/decisions/optional';
 import { targetsWord } from '../src/ui/decisions/target-prompt';
@@ -64,4 +67,16 @@ test('targets with different mana values: a second card of one value replaces th
   expect(swapped.map((t) => (t.kind === 'object' ? t.id : ''))).toEqual(['o2']);
   expect(toggleTarget([spec], swapped, spec.legal[2] as ChosenTarget, 't1')).toHaveLength(2);
   expect(targetsWord(spec)).toContain('different mana value');
+});
+
+test('a number picked at random is logged as such', () => {
+  const state = { cards: {}, objects: {}, definitions: {}, lki: {} } as unknown as GameState;
+  const event: GameEvent = {
+    kind: 'optionChosen',
+    seat: 0,
+    source: 'o1',
+    purpose: 'randomNumber',
+    option: '2',
+  };
+  expect(describeEvent(event, state, state, 0)?.text).toContain('The number 2 is chosen at random');
 });

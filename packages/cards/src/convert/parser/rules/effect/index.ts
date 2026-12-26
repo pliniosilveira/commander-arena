@@ -507,6 +507,7 @@ import { RETURN_AS_CREATURES_EFFECT_RULES } from './return-as-creatures-if-x';
 import { RETURN_CONTROL_EFFECT_RULES } from './return-control';
 import { RETURN_IT_SELF_ATTACKING_EFFECT_RULES } from './return-it-self-attacking';
 import { RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES } from './return-it-self-graveyard';
+import { RANDOM_NUMBER_MILL_CAST_EFFECT_RULES } from './random-number-mill-cast';
 import { RETURN_DIFFERENT_MANA_VALUES_EFFECT_RULES } from './return-different-mana-values';
 import { RETURN_ONE_OF_THEM_EFFECT_RULES } from './return-one-of-them';
 import { RETURN_THEN_CHOSEN_PUT_EFFECT_RULES } from './return-then-chosen-put';
@@ -3013,6 +3014,7 @@ export const EFFECT_RULES = [
   // Kaito, Dancing Shadow: "return one of them to its owner's hand" and the loyalty permission.
   ...RETURN_ONE_OF_THEM_EFFECT_RULES,
   ...RETURN_DIFFERENT_MANA_VALUES_EFFECT_RULES,
+  ...RANDOM_NUMBER_MILL_CAST_EFFECT_RULES,
   // Issue 209: "choose a card name" (Predict), "each player chooses a card name. Then ..." (Conundrum Sphinx), Duskmantle Seer's reveal.
   ...CARD_NAMES_EFFECT_RULES,
   ...ADDITIONAL_LAND_EFFECT_RULES,

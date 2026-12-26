@@ -63,3 +63,14 @@ export const REVEAL_UNTIL_PAIR_JOINS: readonly (readonly [RegExp, RegExp])[] = [
     /^each player who shuffled an? nontoken [a-z]+ into their library this way reveals cards from the top of their library until they reveal an? [a-z]+ card, then puts that card onto the battlefield and the rest on the bottom of their library in a random order\.$/i,
   ],
 ];
+
+/** Four sentences that are one instruction. */
+export const REVEAL_UNTIL_QUAD_JOINS: readonly (readonly [RegExp, RegExp, RegExp, RegExp])[] = [
+  // Tibalt's Trickery (CR 701.17a, 701.13, 608.2g): `effect.random-number-mill-exile-cast`.
+  [
+    /^choose 1, 2, or 3 at random\.$/i,
+    /^its controller mills that many cards, then exiles cards from the top of their library until they exile a nonland card with a different name than that spell\.$/i,
+    /^they may cast that card without paying its mana cost\.$/i,
+    /^then they put the exiled cards on the bottom of their library in a random order\.$/i,
+  ],
+];

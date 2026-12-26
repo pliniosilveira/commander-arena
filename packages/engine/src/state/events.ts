@@ -983,7 +983,8 @@ export type GameEvent =
       /** "For each player, choose friend or foe" (CR 101.4): the player `seat` chose `option` for. */
       readonly forSeat?: SeatId;
       readonly source: ObjectId;
-      readonly purpose:
+      readonly purpose: // Tibalt's Trickery: a number picked at random ("Choose 1, 2, or 3 at random"), which nobody chose.
+        | 'randomNumber'
         | 'resolvingCounterChange'
         | 'creatureType'
         | 'color'

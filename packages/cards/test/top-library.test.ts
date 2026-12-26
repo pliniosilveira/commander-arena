@@ -26,10 +26,12 @@ function real(name: string): CardDefinition {
 const CONSULT = real('Demonic Consultation');
 const PACT = real('Tainted Pact');
 const AWAKENING = real("Agadeem's Awakening // Agadeem, the Undercrypt");
+const TRICKERY = real("Tibalt's Trickery");
 
 const names = (g: ScenarioGame, ids: readonly ObjectId[]): string[] =>
   ids.map((id) => {
-    const card = g.state.cards[g.state.objects[id]?.card ?? ''];
+    const held = g.state.objects[id]?.card;
+    const card = held === undefined || held === null ? undefined : g.state.cards[held];
     return card === undefined ? '?' : (g.state.definitions[card.definition]?.name ?? '?');
   });
 const zone = (g: ScenarioGame, seat: number, z: 'library' | 'hand' | 'graveyard'): string[] =>
@@ -206,7 +208,7 @@ describe("Agadeem's Awakening", () => {
 
   test('the chosen cards return together under the control of the caster', () => {
     const { g, ids, pick } = ask(4);
-    const chosen = ids.filter((id, i) => i !== 3);
+    const chosen = ids.filter((_, i) => i !== 3);
     g.choose(0, pick(chosen));
     const payment = legalActionsForDecision(g.state.pending as PendingDecision).find(
       (a) => a.kind !== 'cancel',
@@ -233,5 +235,103 @@ describe("Agadeem's Awakening", () => {
     g.act(0).playLand(AWAKENING.name, { face: 1 });
     g.act(0).accept();
     expect(g.state.seats[0]?.life).toBe(37);
+  });
+});
+
+const BOLT: CardDefinition = {
+  ...creature('SYNTHETIC Zap', 1),
+  faces: creature('SYNTHETIC Zap', 1).faces.map((f) => ({
+    ...f,
+    types: ['instant'],
+    power: null,
+    toughness: null,
+    spell: { targets: [], effect: { kind: 'draw', player: { kind: 'you' }, count: 1 } },
+  })),
+};
+const UNCOUNTERABLE = { name: 'SYNTHETIC Stubborn Insight' };
+
+describe("Tibalt's Trickery", () => {
+  // Seat 1 casts a spell, seat 0 answers it. The library of seat 1: three cards the random mill (1 to 3) may take, then a land, a card of the same name and the one that may be cast.
+  const game = (seed: number, spell: { readonly name: string }, library: string[]) => {
+    const g = scenario({ seats: 3 })
+      .seed(seed)
+      .define(TRICKERY)
+      .define(BOLT)
+      .define(ONE)
+      .seat(0)
+      .battlefield('Mountain', 'Mountain')
+      .hand(TRICKERY.name)
+      .seat(1)
+      .battlefield('Mountain', 'Forest')
+      .hand(spell.name)
+      .library(...library)
+      .seat(2)
+      .at('precombatMain', { active: 1 })
+      .build();
+    g.act(1).cast(spell.name, { pay: true });
+    g.act(1).pass();
+    g.act(2).pass();
+    const target = g.state.stack[0];
+    if (target === undefined) throw new Error('nothing to counter');
+    g.act(0).cast(TRICKERY.name).targets([target]);
+    const d = g.state.pending;
+    if (d?.kind === 'payMana') {
+      const payment = legalActionsForDecision(d).find((a) => a.kind !== 'cancel');
+      if (payment !== undefined) g.choose(0, payment);
+    }
+    g.passAll();
+    return g;
+  };
+  const LIBRARY = ['Forest', 'Forest', 'Forest', 'Island', BOLT.name, ONE.name, 'Swamp'];
+  const chosen = (g: ScenarioGame): number => {
+    const e = g.events.find((ev) => ev.kind === 'optionChosen' && ev.purpose === 'randomNumber');
+    return e?.kind === 'optionChosen' ? Number(e.option) : 0;
+  };
+
+  test('counters, mills at random, and only the first other-named nonland card is offered', () => {
+    const seen = new Set<number>();
+    for (let seed = 1; seed <= 12; seed += 1) {
+      const g = game(seed, BOLT, LIBRARY);
+      const n = chosen(g);
+      seen.add(n);
+      const d = g.state.pending;
+      if (d?.kind !== 'chooseCards') throw new Error(`expected a cast offer, got ${d?.kind}`);
+      expect(d.seat).toBe(1);
+      expect(zone(g, 1, 'graveyard')).toEqual([BOLT.name, ...LIBRARY.slice(0, n)]);
+      expect(names(g, d.legal)).toEqual([ONE.name]);
+    }
+    expect([...seen].sort()).toEqual([1, 2, 3]);
+  });
+
+  test('that player casts it and puts the other exiled cards on the bottom', () => {
+    const g = game(3, BOLT, LIBRARY);
+    const d = g.state.pending;
+    if (d?.kind !== 'chooseCards') throw new Error('expected a cast offer');
+    g.choose(1, { kind: 'chooseCards', objects: [...d.legal] });
+    g.passAll();
+    expect(names(g, g.state.battlefield)).toContain(ONE.name);
+    expect(exiled(g)).toEqual([]);
+    expect(zone(g, 1, 'library')).toHaveLength(LIBRARY.length - chosen(g) - 1);
+  });
+
+  test('declining puts every exiled card on the bottom', () => {
+    const g = game(3, BOLT, LIBRARY);
+    g.choose(1, { kind: 'chooseCards', objects: [] });
+    expect(exiled(g)).toEqual([]);
+    expect(zone(g, 1, 'library')).toHaveLength(LIBRARY.length - chosen(g));
+  });
+
+  test('a spell that cannot be countered stays, the rest still happens', () => {
+    const g = game(5, UNCOUNTERABLE, LIBRARY);
+    expect(chosen(g)).toBeGreaterThan(0);
+    expect(g.state.pending?.kind).toBe('chooseCards');
+    expect(g.state.stack.length).toBeGreaterThan(0);
+  });
+
+  test('with no other nonland card the whole library is exiled and comes back', () => {
+    const g = game(2, BOLT, ['Forest', 'Forest', 'Forest', BOLT.name, BOLT.name]);
+    expect(g.state.pending?.kind).toBe('priority');
+    expect(exiled(g)).toEqual([]);
+    expect(zone(g, 1, 'library')).toHaveLength(5 - chosen(g));
   });
 });

@@ -211,6 +211,7 @@ import { EXILE_OWN_GRAVEYARD_LOWERINGS } from './exile-own-graveyards';
 import { EXILE_OWNER_CAST_LOWERINGS } from './exile-owner-cast';
 import { EXILE_PILE_MANIFEST, EXILE_PILE_SHUFFLE_BACK } from './exile-pile-shuffle';
 import { EXILE_UNTIL_CAST_LOWERINGS } from './exile-until-cast';
+import { RANDOM_NUMBER_MILL_CAST_LOWERINGS } from './random-number-mill-cast';
 import { EXILE_UNTIL_COUNT_PUT } from './exile-until-count';
 import { EXILE_UNTIL_PUT_REST_BOTTOM_LOWERINGS } from './exile-until-put-rest-bottom';
 import { EXILECAST1_LOWERINGS } from './exilecast1';
@@ -5503,6 +5504,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   // Quandrix Unlimited deck, group D2: reveal X cards or until X cards of a kind, the cards of the kind onto the battlefield tapped.
   ...QUANDRIX_D2_LOWERINGS,
   ...EXILE_UNTIL_CAST_LOWERINGS,
+  ...RANDOM_NUMBER_MILL_CAST_LOWERINGS,
   CAST_HAND_OR_GRAVEYARD_FOR_LIFE,
   // Whispersteel Dagger: "you may cast a creature spell from that player's graveyard this turn, and you may spend mana as though it were mana of any color".
   MAY_CAST_SPELL_FROM_THAT_PLAYERS_GRAVEYARD,

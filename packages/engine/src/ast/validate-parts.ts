@@ -647,6 +647,13 @@ export function checkFilter(
   if (f.named !== undefined && (typeof f.named !== 'string' || f.named === '')) {
     issue(out, `${path}.named`, 'named must be the name of a card');
   }
+  // Tibalt's Trickery (CR 201.2): "a different name than that spell" names an object; `notNamed` is the name once read ('' for none).
+  if (f.differentNameFrom !== undefined && typeof f.differentNameFrom?.kind !== 'string') {
+    issue(out, `${path}.differentNameFrom`, 'differentNameFrom must name an object');
+  }
+  if (f.notNamed !== undefined && typeof f.notNamed !== 'string') {
+    issue(out, `${path}.notNamed`, 'notNamed must be text');
+  }
   // D-120: "attacking" and "power less than this creature's power" are flags; D-179: so is "put there from the battlefield this turn", a graveyard card's.
   for (const key of [
     'attacking',
@@ -1655,6 +1662,8 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.suspected !== undefined ||
   f.goadedOrSuspected !== undefined ||
   f.named !== undefined ||
+  f.differentNameFrom !== undefined ||
+  f.notNamed !== undefined ||
   f.targetsObject !== undefined ||
   f.abilitySource !== undefined ||
   f.targetsOnlyPermanentOrPlayer !== undefined ||
@@ -11052,6 +11061,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (!Number.isInteger(e.min) || !Number.isInteger(e.max) || e.min < 0 || e.max < e.min) {
         issue(out, path, 'chooseNumber needs whole numbers 0 <= min <= max');
       }
+      if (e.atRandom !== undefined && e.atRandom !== true) {
+        issue(out, `${path}.atRandom`, 'atRandom must be true when present');
+      }
       break;
     case 'sequence':
       if (!Array.isArray(e.effects) || e.effects.length === 0) {
@@ -12900,7 +12912,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'exileUntilFound':
       // D-660 (CR 701.13, 101.4): each player the selector names exiles from their own library until a card the filter describes (a card in a library).
       checkPlayerSelector(e.players, `${path}.players`, scope, out);
-      checkLibraryFilter(e.filter, `${path}.filter`, out, scope);
+      // Tibalt's Trickery: the name of another object (`differentNameFrom`) is the one thing it may read from the game; the engine works it out as the effect starts.
+      {
+        const { differentNameFrom, ...own } = e.filter;
+        checkLibraryFilter(own, `${path}.filter`, out, scope);
+        if (differentNameFrom !== undefined) {
+          checkRef(differentNameFrom, 'object', `${path}.filter.differentNameFrom`, scope, out);
+        }
+      }
       // Tasha's Hideous Laughter (CR 701.13, 202.3): until the cards exiled add up to a mana value; every card counts, so the filter is empty and nothing else changes the cards kept.
       if (e.totalManaValue !== undefined) {
         if (!Number.isInteger(e.totalManaValue) || e.totalManaValue < 1) {
