@@ -299,12 +299,16 @@ export const EFFECT_UNTAP_PHASE_OUT_WHILE_TAPPED = defineRule<Clauses>({
   ],
   parse: single(
     'effect.untap-phase-out-while-tapped',
-    sequence(
-      literal('untap '),
-      family<IrNoun>('noun'),
-      pattern(
-        /, then it phases out\. it can['’]t phase in for as long as ~ remains tapped\. when ~ becomes untapped or leaves the battlefield, that permanent phases in(?![\p{L}\p{N}])/iu,
+    satisfy(
+      sequence(
+        literal('untap '),
+        family<IrNoun>('noun'),
+        pattern(
+          /, then it phases out\. it can['’]t phase in for as long as ~ remains tapped\. when ~ becomes untapped or leaves the battlefield, that permanent phases in(?![\p{L}\p{N}])/iu,
+        ),
       ),
+      ([, objects]) =>
+        objects.kind === 'noun' && objects.filter.raw.toLowerCase() === 'nonland permanent',
     ),
     ([, objects]) => ({ verb: 'untapThenPhaseOutWhileTapped', args: { objects } }),
   ),
