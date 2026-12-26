@@ -68,6 +68,17 @@ const PUT_BATCH_ONTO_BATTLEFIELD: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Exile any number of cards from your hand face down. Put that many cards from the top of your library into your hand. Then ... in any order." (Scroll Rack): one engine effect. */
+const EXCHANGE_HAND_WITH_LIBRARY_TOP: Lowering<IrClause, Effects> = {
+  head: 'exchangeHandWithLibraryTop',
+  id: 'lower.exchange-hand-with-library-top',
+  needs: ['effect:exchangeHandWithLibraryTop'],
+  lower(clause) {
+    if (clause.optional) return failure(clause);
+    return { ok: true, value: [{ kind: 'exchangeHandWithLibraryTop' }], rule: clause.rule };
+  },
+};
+
 /**
  * "For each player, choose up to one target creature card in that player's graveyard. Put those cards onto the battlefield under your control." (issue 102, Afterlife from the Loam,
  * CR 115.1, 404.1, 110.2a): the engine's `moveToZone` of a slot of targets with different owners (`differentControllers`, one card of each graveyard) onto the battlefield under the
@@ -154,6 +165,7 @@ export const LOREHOLD_G1_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EXILE_ONE_OF_THEM,
   PUT_ONE_OF_THEM,
   PUT_BATCH_ONTO_BATTLEFIELD,
+  EXCHANGE_HAND_WITH_LIBRARY_TOP,
   PUT_ONE_PER_GRAVEYARD,
   PLAY_VOID_CARD,
   SHUFFLE_INTO_LIBRARY,

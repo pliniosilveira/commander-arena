@@ -2033,6 +2033,10 @@ export type Instruction =
       readonly forAttach?: ObjectId;
       readonly seat?: SeatId;
     }
+  /** `exchangeHandWithLibraryTop` (Scroll Rack), after the choice: that many cards of the top go to the hand and the exiled cards back on top. */
+  | { readonly kind: 'exchangeTopCards' }
+  /** ... then the cards that came back are ordered: those the library holds beyond `below`, its size once the cards were taken. */
+  | { readonly kind: 'orderReturnedCards'; readonly below: number }
   /**
    * `exileTopOrTake` (Tainted Pact, CR 701.13, 608.2d): the names exiled so far, and the card exiled last while the controller is asked whether to take it (a `confirmOptional` decision
    * of purpose `takeExiled`); `answer` is null until then. A new instruction with a null `card` exiles the next one.

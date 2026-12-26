@@ -18833,6 +18833,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'putFromGraveyardOnTop':
       checkAmount(e.count, `${path}.count`, scope, out);
       break;
+    case 'exchangeHandWithLibraryTop':
+      break;
     case 'putFromHandOnBottom':
       if (e.anyNumber !== undefined && e.anyNumber !== true) {
         issue(out, `${path}.anyNumber`, 'anyNumber is true when present');

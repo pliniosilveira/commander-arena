@@ -886,6 +886,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'payLifeOrPutOnTop',
     // Stillness in Motion: "put five cards from your graveyard on top of your library in any order".
     'putFromGraveyardOnTop',
+    'exchangeHandWithLibraryTop',
     // Issue 81 (Jace, Multiverse Architect): "put a card from your hand on the bottom of your library".
     'putFromHandOnBottom',
     // Issue 81 (Jace, Multiverse Architect): "creatures they control can't attack Jaces you control this turn".
@@ -6806,6 +6807,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   putFromHandOnTop: true,
   payLifeOrPutOnTop: true,
   putFromGraveyardOnTop: true,
+  exchangeHandWithLibraryTop: true,
   putFromHandOnBottom: true,
   cantAttackPlaneswalkers: true,
   youCantAttackPlayers: true,

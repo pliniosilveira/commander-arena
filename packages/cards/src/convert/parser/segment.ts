@@ -586,6 +586,13 @@ const COPY_IF_TARGETS =
  * the copy of the first targets, so the two are read as one (`effect.copy-spell`). Joined only to a sentence that ends in the copy of the spell of the trigger.
  */
 const COPY_TARGETS_TOKEN_SENTENCE = /^the copy targets that token\.$/i;
+const EXILE_ANY_NUMBER_FROM_HAND_FACE_DOWN =
+  /exile any number of cards from your hand face down\.$/i;
+const PUT_THAT_MANY_FROM_TOP_INTO_HAND =
+  /put that many cards from the top of your library into your hand\.$/i;
+const LOOK_AT_EXILED_PUT_ON_TOP =
+  /^then look at the exiled cards and put them on top of your library in any order\.$/i;
+
 /** "Round up each time." (Saw in Half, CR 107.1a): the rounding of the halves the copy exception before it says, so it stays with that sentence. */
 const ROUND_UP_SENTENCE = /^round up each time\.$/i;
 const ROUND_DOWN_SENTENCE = /^round down each time\.$/i;
@@ -3521,6 +3528,16 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, REVEAL_TOP_CARD) &&
       said(b, MAY_CAST_IF_SHARES) &&
       said(c, ELSE_CAST_ONTO_BOTTOM)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      // Scroll Rack (CR 608.2c): the three sentences are one exchange of hand cards with the top of the library.
+      a !== undefined &&
+      c !== undefined &&
+      said(a, EXILE_ANY_NUMBER_FROM_HAND_FACE_DOWN) &&
+      said(b, PUT_THAT_MANY_FROM_TOP_INTO_HAND) &&
+      said(c, LOOK_AT_EXILED_PUT_ON_TOP)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;

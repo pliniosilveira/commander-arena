@@ -204,6 +204,11 @@ import { landCardsToGraveyard } from './graveyard-lands';
 import { runGraveyardPair, startGraveyardPair } from './graveyard-pair';
 import { runGraveyardUpkeep } from './graveyard-upkeep';
 import { runHandCards, startHandCards } from './hand-cards';
+import {
+  exchangeHandWithLibraryTop,
+  runExchangeTopCards,
+  runOrderReturnedCards,
+} from './hand-library-swap';
 import { runHeldByCounter } from './held-by-counter';
 import { hideawayFields, mayLookAtExiled } from './hideaway-look';
 import { bakeStillExiled, runExileTop, runMayPlay } from './impulse';
@@ -524,6 +529,10 @@ export function runInstruction(
     };
   }
   if (instruction.kind === 'exileTopOrTake') return runExileTopOrTake(state, res, instruction);
+  if (instruction.kind === 'exchangeTopCards') return runExchangeTopCards(state, res);
+  if (instruction.kind === 'orderReturnedCards') {
+    return runOrderReturnedCards(state, res, instruction);
+  }
   if (instruction.kind === 'chooseCardName') {
     // CR 201.4, 608.2d (Predict, Conundrum Sphinx): the player names a card; the options are only suggestions, the names of the cards the chooser owns (`ownedCardNames`).
     if (instruction.chosen !== null) return done(state);
@@ -8024,6 +8033,9 @@ function runEffect(
         [{ kind: 'putOnTop', seat: res.controller, count, fromGraveyard: true, chosen: null }],
       );
     }
+
+    case 'exchangeHandWithLibraryTop':
+      return exchangeHandWithLibraryTop(state, res);
 
     case 'putFromHandOnBottom':
       // CR 401.4, 608.2d: "any number of cards from your hand on the bottom of your library": none up to the whole hand, in the order the player chooses; the cards put are what the

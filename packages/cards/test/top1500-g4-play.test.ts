@@ -245,7 +245,7 @@ describe('Hedge Shredder', () => {
     return g;
   };
   const attack = (g: ScenarioGame) => {
-    g.act(0).activate('shredder', { tap: ['bears'] });
+    g.act(0).activate('shredder');
     settle(g);
     g.advanceTo('declareAttackers');
     g.act(0).declareAttackers([{ attacker: 'shredder', target: { player: 1 } }]);
@@ -291,5 +291,73 @@ describe('Hedge Shredder', () => {
     attack(g);
     expect(g.state.pending?.kind).toBe('priority');
     expect(size(g, 0, 'library')).toBe(1);
+  });
+});
+
+describe('Scroll Rack', () => {
+  const game = (library: readonly string[]) => {
+    const card = real('Scroll Rack');
+    return scenario({ seats: 3 })
+      .define(card)
+      .seat(0)
+      .battlefield(card.name, { label: 'rack' })
+      .battlefield('Forest')
+      .hand('Lightning Bolt', 'Grizzly Bears', 'Forest')
+      .library(...library)
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+  };
+  const names = (g: ScenarioGame, zone: 'hand' | 'library' | 'exile'): string[] => {
+    const ids = zone === 'exile' ? g.state.exile : (g.state.seats[0]?.[zone] ?? []);
+    return ids.map((id) => {
+      const cardId = g.state.objects[id]?.card;
+      const card = cardId ? g.state.cards[cardId] : undefined;
+      return g.state.definitions[card?.definition ?? -1]?.name ?? '';
+    });
+  };
+  const activate = (g: ScenarioGame) => {
+    g.act(0).activate('rack').pay();
+    g.passAll();
+  };
+
+  test('exchanges the chosen cards with the top of the library, in the order chosen', () => {
+    const g = game(['Plains', 'Island', 'Swamp']);
+    activate(g);
+    g.act(0).chooseCards('Lightning Bolt', 'Grizzly Bears');
+    expect(g.state.pending?.kind).toBe('arrangeCards');
+    const cards = g.state.pending?.kind === 'arrangeCards' ? g.state.pending.cards : [];
+    expect(cards).toHaveLength(2);
+    g.act(0).arrange({ top: [...cards].reverse() });
+    settle(g);
+    expect(names(g, 'hand').sort()).toEqual(['Forest', 'Island', 'Plains']);
+    expect(names(g, 'library')).toHaveLength(3);
+    expect(names(g, 'library')[2]).toBe('Swamp');
+    expect(names(g, 'exile')).toEqual([]);
+    expect(g.state.seats[0]?.hand).toHaveLength(3);
+  });
+
+  test('a short library gives only what it has, without losing', () => {
+    const g = game(['Plains']);
+    activate(g);
+    g.act(0).chooseCards('Lightning Bolt', 'Grizzly Bears', 'Forest');
+    if (g.state.pending?.kind === 'arrangeCards') {
+      g.act(0).arrange({ top: [...g.state.pending.cards] });
+    }
+    settle(g);
+    expect(names(g, 'hand')).toEqual(['Plains']);
+    expect(names(g, 'library')).toHaveLength(3);
+  });
+
+  test('choosing no card changes nothing', () => {
+    const g = game(['Plains', 'Island']);
+    activate(g);
+    g.act(0).chooseCards();
+    settle(g);
+    expect(names(g, 'hand')).toHaveLength(3);
+    expect(names(g, 'library')).toEqual(['Plains', 'Island']);
   });
 });

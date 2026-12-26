@@ -106,6 +106,34 @@ export const EFFECT_PUT_BATCH_ONTO_BATTLEFIELD_TAPPED = defineRule<Clauses>({
 });
 
 /**
+ * `effect.exchange-hand-with-library-top` (Scroll Rack; CR 406.3, 401.4, 608.2c): the three sentences that exile cards of the hand face down, take as many from the top and put the
+ * exiled cards back on top, joined by the segmenter. Not read: another zone, a fixed number, a draw.
+ */
+export const EFFECT_EXCHANGE_HAND_WITH_LIBRARY_TOP = defineRule<Clauses>({
+  id: 'effect.exchange-hand-with-library-top',
+  family: 'effect',
+  leading: ['exile'],
+  cites: ['CR 406.3 (General)', 'CR 401.4 (General)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: [
+    'exile any number of cards from your hand face down. Put that many cards from the top of your library into your hand. Then look at the exiled cards and put them on top of your library in any order',
+  ],
+  rejects: [
+    'exile any number of cards from your hand face down',
+    'exile any number of cards from your hand. Draw that many cards. Then look at the exiled cards and put them on top of your library in any order',
+  ],
+  parse: single(
+    'effect.exchange-hand-with-library-top',
+    pattern(
+      new RegExp(
+        `exile any number of cards from your hand face down\\. put that many cards from the top of your library into your hand\\. then look at the exiled cards and put them on top of your library in any order${NOT_IN_WORD}`,
+        'iu',
+      ),
+    ),
+    () => ({ verb: 'exchangeHandWithLibraryTop', args: {} }),
+  ),
+});
+
+/**
  * `effect.exile-one-of-them`: "exile one of them from your graveyard" (CR 603.2c, 608.2d, 400.7: of the cards a trigger about one or more cards is about, the controller exiles one that is
  * still in their graveyard; the choice is the offer). "You may" is the sentence's, read before the rule. Only your graveyard, one card, and "them" (the cards of the batch); "exile them", "exile one of them
  * from a graveyard", "exile two of them" are other instructions. The lowering reads it only in the body of a batch trigger.
@@ -388,6 +416,7 @@ export const LOREHOLD_G1_EFFECT_RULES = [
   quietly(EFFECT_REPEAT_PROCESS),
   quietly(EFFECT_REPEAT_PROCESS_ANY_NUMBER),
   quietly(EFFECT_PUT_BATCH_ONTO_BATTLEFIELD_TAPPED),
+  quietly(EFFECT_EXCHANGE_HAND_WITH_LIBRARY_TOP),
   quietly(EFFECT_EXILE_ONE_OF_THEM),
   quietly(EFFECT_PUT_ONE_PER_GRAVEYARD),
   quietly(EFFECT_PLAY_CHOSEN_VOID_CARD),

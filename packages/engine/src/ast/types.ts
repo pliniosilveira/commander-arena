@@ -10349,6 +10349,12 @@ export type Effect =
    */
   | { readonly kind: 'putFromGraveyardOnTop'; readonly count: Amount }
   /**
+   * "Exile any number of cards from your hand face down. Put that many cards from the top of your library into your hand. Then look at the exiled cards and put them on top of your
+   * library in any order." (Scroll Rack; CR 406.3, 401.4, 608.2c): the controller chooses none up to every card of their hand; as many cards of the top as were exiled go to their
+   * hand (not a draw; as many as there are when the library has fewer), and the exiled cards go back on top in the order they choose. `rules/hand-library-swap.ts`.
+   */
+  | { readonly kind: 'exchangeHandWithLibraryTop' }
+  /**
    * "Put a card from your hand on the bottom of your library" (Jace, Multiverse Architect, CR 401.4, issue 81): the controller chooses one card of their hand (the hand when it holds
    * one) and puts it on the bottom of their library. Only one card: with more, the order they go in would matter and nothing asks it.
    * `anyNumber` ("Put any number of cards from your hand on the bottom of your library", CR 401.4, 608.2d): the controller chooses none up to every card of their hand, and the order
