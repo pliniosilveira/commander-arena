@@ -16326,8 +16326,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'phaseOut':
       // CR 702.26 (D-234): the permanents an object selector names phase out.
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
-      if (e.until !== undefined && (e.until !== 'sourceLeaves' || scope.owner !== 'ability')) {
-        issue(out, `${path}.until`, "until is 'sourceLeaves' in an ability of a permanent");
+      if (
+        e.until !== undefined &&
+        ((e.until !== 'sourceLeaves' && e.until !== 'whileSourceTapped') ||
+          scope.owner !== 'ability')
+      ) {
+        issue(
+          out,
+          `${path}.until`,
+          "until is 'sourceLeaves' or 'whileSourceTapped' in an ability of a permanent",
+        );
       }
       if (
         e.tappedWhenPhasedIn !== undefined &&
@@ -16335,6 +16343,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       ) {
         issue(out, `${path}.tappedWhenPhasedIn`, 'tappedWhenPhasedIn is true, with until');
       }
+      break;
+    case 'phaseIn':
+      // The Pandorica (CR 702.26c): the permanents a delayed ability was made about.
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
       break;
     case 'becomeCopyOfCard':
       // D-232: the cards a `leftGraveyard` trigger is about, one of which the permanents become a copy of until end of turn.

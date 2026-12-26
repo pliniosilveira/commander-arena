@@ -998,6 +998,12 @@ const REST_TO_BOTTOM_SENTENCE =
 const CHOOSE_UP_TO_SUBTYPE = /^choose up to (?:one|two|three|four|five) \p{L}+s\.$/iu;
 const MAY_EXILE_OTHERS = /^you may exile all other creatures\.$/i;
 const IF_DO_DAMAGE_YOU = /^if you do, ~ deals \d+ damage to you\.$/i;
+/** The three sentences of The Pandorica's ability (`effect.untap-phase-out-while-tapped`). */
+const UNTAP_THEN_PHASES_OUT =
+  /^(?:\{[^:]*: )?untap another target nonland permanent, then it phases out\.$/i;
+const CANT_PHASE_IN_WHILE_TAPPED = /^it can['’]t phase in for as long as ~ remains tapped\.$/i;
+const UNTAPPED_OR_LEAVES_PHASES_IN =
+  /^when ~ becomes untapped or leaves the battlefield, that permanent phases in\.$/i;
 const EXILE_CHOSEN_PARITY = /^exile each creature with mana value of the chosen quality\.$/i;
 const CHOSEN_PARITY_CANT_BLOCK =
   /^creatures with mana value of that quality can['’]t block this turn\.$/i;
@@ -2436,7 +2442,13 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       ((said(a, EXILE_UNTIL_LEGENDARY_SENTENCE) &&
         said(b, PLAY_WHILE_REMAINS_SENTENCE) &&
         said(c, REST_TO_BOTTOM_SENTENCE)) ||
-        (said(a, CHOOSE_UP_TO_SUBTYPE) && said(b, MAY_EXILE_OTHERS) && said(c, IF_DO_DAMAGE_YOU)))
+        (said(a, CHOOSE_UP_TO_SUBTYPE) && said(b, MAY_EXILE_OTHERS) && said(c, IF_DO_DAMAGE_YOU)) ||
+        (said(a, UNTAP_THEN_PHASES_OUT) &&
+          said(b, CANT_PHASE_IN_WHILE_TAPPED) &&
+          said(c, UNTAPPED_OR_LEAVES_PHASES_IN)) ||
+        (said(a, UNTAP_THEN_PHASES_OUT) &&
+          said(b, CANT_PHASE_IN_WHILE_TAPPED) &&
+          said(c, UNTAPPED_OR_LEAVES_PHASES_IN)))
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;

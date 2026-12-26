@@ -2535,7 +2535,7 @@ export type ObjectRef =
        * Surge to Victory's delayed ability is about the card it exiled, `exile`. `graveyard` and `stack` (Endless Detour: the owner of a card of a graveyard or of a spell chooses where it goes) name
        * the object the effect was about where it is as the effect runs.
        */
-      readonly zone?: 'exile' | 'library' | 'graveyard' | 'stack';
+      readonly zone?: 'exile' | 'library' | 'graveyard' | 'stack' | 'phased';
     }
   /**
    * "That creature", "it" for the permanent an earlier `sacrifice` effect of the same resolution sacrificed (D-177, CR 701.21, 603.12, 608.2h): in
@@ -5901,10 +5901,16 @@ export type Effect =
        * as the permanent with the ability leaves the battlefield (immediately after, as the second one-shot effect of CR 610.3 does), with what phased out indirectly with them. An ability
        * of a permanent only. Nothing phases out when the permanent has already left the battlefield as the effect resolves.
        */
-      readonly until?: 'sourceLeaves';
+      readonly until?: 'sourceLeaves' | 'whileSourceTapped';
       /** "Tap that creature as it phases in this way" (Oubliette): each permanent is tapped as it phases in. Only with `until`. */
       readonly tappedWhenPhasedIn?: true;
     }
+  /**
+   * "That permanent phases in" (The Pandorica, CR 702.26, 603.7): each phased-out permanent `objects` names phases in, with what phased out indirectly with it. Made by the delayed
+   * abilities of a `phaseOut` `until` `whileSourceTapped` ("It can't phase in for as long as ~ remains tapped. When ~ becomes untapped or leaves the battlefield, that permanent
+   * phases in."): it can't phase in while the permanent with the ability stays tapped on the battlefield.
+   */
+  | { readonly kind: 'phaseIn'; readonly objects: ObjectSelector }
   /**
    * "..., then you may have this creature become a copy of an artifact or creature card from among those cards until end of turn" (Spirit of Resilience; CR 707.2, 613.2a,
    * 400.7, D-232): the cards that made the trigger trigger ("Whenever one or more cards leave your graveyard": those cards, as they are in the zones they went to) that have one

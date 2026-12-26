@@ -1,7 +1,7 @@
 /** Lowerings of `rules/effect/timey.ts`: the phasing cards of Doctor Who. */
 import type { IrClause } from '../ir/types';
 import { amountArg, type Effects, eachObject, failure, operand } from './clauses';
-import { lowerFilter } from './nouns';
+import { lowerFilter, objectSelectorOf } from './nouns';
 import type { Lowering } from './types';
 
 /** "It phases out until ~ leaves the battlefield" (CR 702.26a, 610.3): `phaseOut` with `until`. */
@@ -174,7 +174,38 @@ const CHOOSE_THEN_EXILE_OTHERS: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Untap another target nonland permanent, then it phases out. It can't phase in for as long as ~ remains tapped. ..." (The Pandorica, CR 702.26, 611.2b, 603.7). */
+const UNTAP_THEN_PHASE_OUT_WHILE_TAPPED: Lowering<IrClause, Effects> = {
+  head: 'untapThenPhaseOutWhileTapped',
+  id: 'lower.untap-then-phase-out-while-tapped',
+  needs: ['effect:untap', 'effect:phaseOut', 'effect:phaseIn'],
+  lower: (clause, ctx) => {
+    const noun = operand(clause, 'objects');
+    if (
+      ctx.owner !== 'ability' ||
+      noun === undefined ||
+      noun.kind !== 'noun' ||
+      noun.det !== 'target' ||
+      !noun.other ||
+      noun.filter.raw.toLowerCase() !== 'nonland permanent'
+    ) {
+      return failure(clause);
+    }
+    const selector = objectSelectorOf(noun, ctx);
+    if (!selector.ok) return selector;
+    return {
+      ok: true,
+      value: [
+        { kind: 'untap', objects: selector.value },
+        { kind: 'phaseOut', objects: selector.value, until: 'whileSourceTapped' },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const TIMEY_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  UNTAP_THEN_PHASE_OUT_WHILE_TAPPED,
   EXILE_UNTIL_LEGENDARY_PLAY,
   CHOOSE_THEN_EXILE_OTHERS,
   ADDITIONAL_UPKEEP_AFTER_STEP,

@@ -1437,6 +1437,8 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'phaseOut':
       // CR 702.26 (D-234): "any number of other target creatures you control phase out".
       return `Phase out ${object(effect.objects)}`;
+    case 'phaseIn':
+      return `${object(effect.objects)} phases in`;
     case 'sequence':
       return sequenceText(effect.effects, ability, self, defs);
     case 'forEachPlayer': {

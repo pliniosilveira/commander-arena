@@ -642,6 +642,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'returnGraveyardPair',
     // D-234: "Any number of other target creatures you control phase out." (CR 702.26).
     'phaseOut',
+    'phaseIn',
     // D-235: the level bar of a Class (CR 716) and "exile a card from your graveyard at random".
     'gainLevel',
     // CR 719.3a: "this Case becomes solved".
@@ -6517,6 +6518,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   splitCostExiled: true,
   returnGraveyardPair: true,
   phaseOut: true,
+  phaseIn: true,
   gainLevel: true,
   solve: true,
   becomeForetold: true,

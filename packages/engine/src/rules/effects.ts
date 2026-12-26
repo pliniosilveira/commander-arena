@@ -244,7 +244,7 @@ import { runArrangeOwnerPlaced, runOwnerLibraryChoice } from './owner-library-ch
 import { partyInstruction, runChooseParty } from './party-choice';
 import { runPayLifeOrPutOnTop } from './pay-or-top';
 import { runPermanentPiles, startPermanentPiles } from './permanent-piles';
-import { phaseOut } from './phasing';
+import { phaseInObjects, phaseOut } from './phasing';
 import { runPileSeparate, startMovedPileSeparate, startPileSeparate } from './pile-separate';
 import { runYouCantAttackPlayers, runYouCantSacrifice } from './player-bans';
 import { grantExilePlay } from './player-control';
@@ -7002,12 +7002,17 @@ function runEffect(
       if (holder !== null && state.objects[holder]?.zone !== 'battlefield') {
         return { ...done(state, []), performed: 0 };
       }
+      // The Pandorica: with the permanent gone the permanents phase out anyway ("then it phases out"); only the restriction and the delayed abilities need it.
+      const keeper = effect.until === 'whileSourceTapped' ? ctx.source : null;
+      const keeping = keeper !== null && state.objects[keeper]?.zone === 'battlefield';
       const phased = phaseOut(
         state,
         ids,
-        holder === null
-          ? undefined
-          : { source: holder, tapped: effect.tappedWhenPhasedIn === true },
+        keeping && state.objects[keeper]?.tapped === true
+          ? { source: keeper, tapped: false, whileTapped: true }
+          : holder === null
+            ? undefined
+            : { source: holder, tapped: effect.tappedWhenPhasedIn === true },
       );
       const before = new Set(state.phased ?? []);
       const moved = (phased.phased ?? []).filter((id) => !before.has(id));
@@ -7016,11 +7021,51 @@ function runEffect(
         (id) =>
           moved.includes(id) && derive(state, getObject(state, id)).types.includes('creature'),
       ).length;
+      // "When ~ becomes untapped or leaves the battlefield, that permanent phases in" (CR 603.7): one delayed ability for each of the two events, about the permanent.
+      const waiting =
+        keeping && keeper !== null && moved.length > 0
+          ? {
+              ...phased,
+              delayedTriggers: [
+                ...phased.delayedTriggers,
+                ...(['becomesUntapped', 'leavesBattlefield'] as const).map((event) => ({
+                  source: res.source,
+                  controller: res.controller,
+                  watched: keeper,
+                  ability: {
+                    kind: 'triggered' as const,
+                    trigger: { kind: event, what: {} },
+                    effect: {
+                      kind: 'phaseIn' as const,
+                      objects: {
+                        kind: 'boundObjects' as const,
+                        ids: ids.filter((id) => moved.includes(id)),
+                        zone: 'phased' as const,
+                      },
+                    },
+                  },
+                })),
+              ],
+            }
+          : phased;
       return {
-        ...done(phased, moved.length > 0 ? [{ kind: 'phasedOut', objects: moved }] : []),
+        ...done(waiting, moved.length > 0 ? [{ kind: 'phasedOut', objects: moved }] : []),
         ...(creatures === 0 ? {} : { thisWay: { phasedOutCreatures: creatures } }),
         performed: ids.length > 0 ? 1 : 0,
       };
+    }
+
+    case 'phaseIn': {
+      // CR 702.26c, 603.7: the delayed ability's permanents phase in; the other delayed ability of the pair goes with it (they are one "when ... or ...").
+      const ids = resolveObjects(state, effect.objects, ctx, targets);
+      const same = JSON.stringify(effect);
+      const next = phaseInObjects(state, ids);
+      return done({
+        ...next,
+        delayedTriggers: next.delayedTriggers.filter(
+          (d) => JSON.stringify(d.ability.kind === 'triggered' ? d.ability.effect : null) !== same,
+        ),
+      });
     }
 
     case 'becomeCopyOfCard':

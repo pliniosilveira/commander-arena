@@ -225,6 +225,8 @@ export interface GameObject {
   readonly phasedUntil?: ObjectId;
   /** "Tap that creature as it phases in this way" (Oubliette): the permanent is tapped as it phases in. Only with `phasedUntil`. */
   readonly phasesInTapped?: true;
+  /** The Pandorica: `phasedUntil` holds only while that permanent stays tapped on the battlefield. Only with `phasedUntil`. */
+  readonly phasedWhileTapped?: true;
   /**
    * The level of the permanent (CR 716.2a-d, D-235): a designation, set by "[Cost]: Level N"; absent means level 1 (CR 716.2d). It is not a copiable value and stays as long as the
    * object does (it is a new object, at level 1, when it changes zones, CR 400.7).

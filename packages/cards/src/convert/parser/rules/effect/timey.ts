@@ -2,7 +2,7 @@
  * Effect rules of the phasing cards of Doctor Who (CR 702.26). Each rule is one phrase; the lowerings are in `lower/timey.ts`.
  */
 import { literal, pattern, satisfy, sequence } from '../../combinators';
-import type { IrToken } from '../../ir/types';
+import type { IrNoun, IrToken } from '../../ir/types';
 import { defineRule, family, spanned } from '../registry';
 import { number } from './dragons';
 import { type Clauses, makeClause, operands, single } from './operands';
@@ -275,7 +275,43 @@ export const EFFECT_CHOOSE_THEN_EXILE_OTHERS = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.untap-phase-out-while-tapped`: "untap another target nonland permanent, then it phases out. It can't phase in for as long as ~ remains tapped. When ~ becomes untapped
+ * or leaves the battlefield, that permanent phases in" (The Pandorica; CR 702.26, 611.2b, 603.7). Three sentences that `splitSentences` keeps together. Not read: another
+ * target, another condition.
+ */
+export const EFFECT_UNTAP_PHASE_OUT_WHILE_TAPPED = defineRule<Clauses>({
+  id: 'effect.untap-phase-out-while-tapped',
+  family: 'effect',
+  leading: ['untap'],
+  cites: [
+    'CR 702.26a (Phasing)',
+    'CR 611.2b (Continuous Effects)',
+    'CR 603.7 (Delayed Triggered Abilities)',
+  ],
+  examples: [
+    "untap another target nonland permanent, then it phases out. It can't phase in for as long as ~ remains tapped. When ~ becomes untapped or leaves the battlefield, that permanent phases in",
+  ],
+  rejects: [
+    'untap another target nonland permanent, then it phases out',
+    "untap another target permanent, then it phases out. It can't phase in for as long as ~ remains tapped. When ~ becomes untapped or leaves the battlefield, that permanent phases in",
+    "untap another target nonland permanent, then it phases out. It can't phase in for as long as ~ remains tapped. When ~ leaves the battlefield, that permanent phases in",
+  ],
+  parse: single(
+    'effect.untap-phase-out-while-tapped',
+    sequence(
+      literal('untap '),
+      family<IrNoun>('noun'),
+      pattern(
+        /, then it phases out\. it can['’]t phase in for as long as ~ remains tapped\. when ~ becomes untapped or leaves the battlefield, that permanent phases in(?![\p{L}\p{N}])/iu,
+      ),
+    ),
+    ([, objects]) => ({ verb: 'untapThenPhaseOutWhileTapped', args: { objects } }),
+  ),
+});
+
 export const TIMEY_EFFECT_RULES = [
+  EFFECT_UNTAP_PHASE_OUT_WHILE_TAPPED,
   EFFECT_EXILE_UNTIL_LEGENDARY_PLAY,
   EFFECT_CHOOSE_THEN_EXILE_OTHERS,
   EFFECT_ADDITIONAL_UPKEEP_AFTER_STEP,

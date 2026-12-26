@@ -36,6 +36,7 @@ const WAR = real('The War Doctor');
 const RING = real('Wedding Ring');
 const IDRIS = real('Idris, Soul of the TARDIS');
 const DAY = real('The Day of the Doctor');
+const PANDORICA = real('The Pandorica');
 
 const BEARS = 'Grizzly Bears';
 const LIBRARY = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
@@ -633,6 +634,63 @@ describe('The Day of the Doctor', () => {
     expect(g.object('doctor').zone).toBe('battlefield');
     for (const label of ['mine', 'theirs', 'third']) expect(g.object(label).zone).toBe('exile');
     expect(g.state.seats[0]?.life).toBe(40 - 13);
+    g.expect.invariants();
+  });
+});
+
+describe('The Pandorica', () => {
+  const box = (withMoment = false) => {
+    let seat = table(PANDORICA, MOMENT)
+      .seat(0)
+      .battlefield(PANDORICA.name, { label: 'box' })
+      .battlefield('Plains', { count: 2 });
+    if (withMoment) {
+      seat = seat
+        .battlefield(MOMENT.name, { label: 'moment', counters: { time: 3 } })
+        .battlefield('Island', { count: 3 });
+    }
+    const g = seat
+      .library(...LIBRARY)
+      .seat(1)
+      .battlefield(BEARS, { label: 'theirs', tapped: true })
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).activate('box', { targets: ['theirs'], pay: true });
+    g.passAll();
+    expect(g.object('theirs').zone).toBe('phased');
+    return g;
+  };
+
+  test('keeps the permanent phased out while it stays tapped, past its controller untap step', () => {
+    const g = box();
+    g.advanceTo('untap', { turn: 6 });
+    expect(g.object('theirs').zone).toBe('phased');
+    g.act(0).choose({ kind: 'choosePermanents', objects: [] });
+    expect(g.object('theirs').zone).toBe('phased');
+    g.expect.invariants();
+  });
+
+  test('phases it in, untapped, by a delayed ability when it becomes untapped', () => {
+    const g = box();
+    g.advanceTo('untap', { turn: 6 });
+    g.act(0).choose({ kind: 'choosePermanents', objects: [g.id('box')] });
+    g.passAll();
+    expect(g.object('theirs').zone).toBe('battlefield');
+    expect(g.object('theirs').tapped).toBeFalsy();
+    expect(g.state.delayedTriggers).toEqual([]);
+    g.expect.invariants();
+  });
+
+  test('phases it in when it leaves the battlefield', () => {
+    const g = box(true);
+    g.act(0).activate('moment', { ability: 2, pay: true });
+    g.passAll();
+    g.passAll();
+    expect(g.object('box').zone).toBe('graveyard');
+    expect(g.object('theirs').zone).toBe('battlefield');
     g.expect.invariants();
   });
 });
