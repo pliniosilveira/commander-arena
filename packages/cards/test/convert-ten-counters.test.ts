@@ -33,6 +33,7 @@ const KNIGHT = real('Acclaimed Contender');
 const WAVE = real('Vodalian Wave-Knight');
 const MANTLE = real('Conjurer\'s Mantle');
 const ARYEL = real('Aryel, Knight of Windgrace');
+const PALM = real('Bright-Palm, Soul Awakener');
 
 const BEARS = 'Grizzly Bears';
 const LIB = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
@@ -40,7 +41,7 @@ const PLAINS = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
 
 const table = () => {
   let s = scenario({ seats: 3 });
-  for (const card of [ALHARU, STRONGHOLD, MENTOR, EXTERMINATOR, HINDERVINES, SLURRK, ION, KNIGHT, WAVE, MANTLE, ARYEL]) s = s.define(card);
+  for (const card of [ALHARU, STRONGHOLD, MENTOR, EXTERMINATOR, HINDERVINES, SLURRK, ION, KNIGHT, WAVE, MANTLE, ARYEL, PALM]) s = s.define(card);
   return s;
 };
 
@@ -352,6 +353,35 @@ describe('Aryel, Knight of Windgrace', () => {
     g.passAll();
     expect(g.find({ name: BEARS })[0]?.zone).toBe('graveyard');
     expect(g.find({ name: KNIGHT.name }).every((o) => o.tapped)).toBe(true);
+    g.expect.invariants();
+  });
+});
+
+describe('Bright-Palm, Soul Awakener', () => {
+  test('doubles counters and keeps small creatures from blocking that creature', () => {
+    const g = table()
+      .seat(0)
+      .library(...LIB)
+      .battlefield(PALM.name)
+      .battlefield(BEARS, { label: 'bears', counters: { '+1/+1': 2 } })
+      .seat(1)
+      .library(...LIB)
+      .seat(2)
+      .library(...LIB)
+      .battlefield('Llanowar Elves', { label: 'elf' })
+      .battlefield('Serra Angel', { label: 'angel' })
+      .build();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).declareAttackers([
+      { attacker: PALM.name, target: { player: 2 } },
+      { attacker: 'bears', target: { player: 2 } },
+    ]);
+    g.act(0).chooseTargets('bears');
+    g.passAll();
+    expect(g.object('bears').counters['+1/+1']).toBe(4);
+    g.advanceTo('declareBlockers');
+    expect(() => g.act(2).declareBlockers([{ blocker: 'elf', attacker: 'bears' }])).toThrow();
+    g.act(2).declareBlockers([{ blocker: 'angel', attacker: 'bears' }]);
     g.expect.invariants();
   });
 });
