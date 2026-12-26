@@ -2979,6 +2979,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'clashWon',
     // CR 705.2: "If you win the flip" after "flip a coin".
     'coinFlipWon',
+    'chosenAtLeast',
     // CR 705.2: "If you win all the flips" (Squee's Revenge).
     'coinFlipsAllWon',
     // CR 705.2: "If you won five flips this way" (Yusri).
@@ -5436,6 +5437,8 @@ export const CONDITION_KINDS = [
   'clashWon',
   /** "If you win the flip" after "flip a coin" (CR 705.2): the engine's `coinFlipWon`. */
   'coinFlipWon',
+  /** At least this many were chosen under a choice of this resolution (Fugitive of the Judoon, CR 608.2c). */
+  'chosenAtLeast',
   /** "If you win all the flips" (Squee's Revenge, CR 705.2): the engine's `coinFlipsAllWon`. */
   'coinFlipsAllWon',
   /** "If you won five flips this way" (Yusri, CR 705.2): the engine's `coinFlipsWonAtLeast`. */

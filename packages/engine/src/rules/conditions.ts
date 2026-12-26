@@ -81,6 +81,8 @@ function attackersTotalPower(state: GameState, seat: SeatId): number {
 export interface ConditionContext {
   /** Whose "you": the controller of the permanent that is entering (CR 614.12). */
   readonly controller: SeatId;
+  /** The permanents remembered under each choice of this resolution (`chosenAtLeast`). */
+  readonly chosenObjects?: Readonly<Record<string, readonly ObjectId[]>>;
   /** The card names chosen as the effect resolves (CR 201.4, 608.2d), for a filter's `chosenName` in `objectMatches` (Predict). */
   readonly chosenCardNames?: readonly { readonly seat: SeatId; readonly name: string }[];
   /**
@@ -169,6 +171,8 @@ export function evaluateCondition(
   ctx: ConditionContext,
 ): boolean {
   switch (condition.kind) {
+    case 'chosenAtLeast':
+      return (ctx.chosenObjects?.[condition.id]?.length ?? 0) >= condition.count;
     case 'controlsAtLeast': {
       // "You control" counts the controller's permanents on the battlefield; a permanent that is
       // still entering is not on the battlefield, so it never counts itself (CR 614.12).

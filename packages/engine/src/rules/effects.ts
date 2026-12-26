@@ -1893,6 +1893,7 @@ function runEffect(
             ...(effect.fromMoved === true ? { fromMoved: true as const } : {}),
             ...(effect.damageSource === true ? { damageSource: true as const } : {}),
             ...(effect.fromChosen === undefined ? {} : { fromChosen: effect.fromChosen }),
+            ...(effect.append === true ? { joined: { first: false }, unchosen: true as const } : {}),
             ...(effect.fromTarget === undefined
               ? {}
               : {

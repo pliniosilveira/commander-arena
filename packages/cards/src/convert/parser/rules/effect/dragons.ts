@@ -13,7 +13,7 @@ import {
   satisfy,
   sequence,
 } from '../../combinators';
-import type { IrAmount, IrDuration, IrFlag, IrToken, Span } from '../../ir/types';
+import type { IrAmount, IrArg, IrDuration, IrFlag, IrToken, Span } from '../../ir/types';
 import { quantity } from '../amount/index';
 import { FOR_EACH_TAIL, scaled } from '../amount/scaled';
 import { defineRule, quietly, spanned } from '../registry';
@@ -672,7 +672,53 @@ export const EFFECT_ONLY_CHOSEN_ATTACK = defineRule<Clauses>({
   },
 });
 
+const ONE_OF_EACH = '(artifact|creature|enchantment|land|\\p{Lu}\\p{Ll}+)';
+
+/**
+ * `effect.exile-one-of-each`: "exile a Human you control and an artifact you control" (Fugitive of the Judoon; CR 608.2c, 701.13): one permanent of each kind, two different ones. A word
+ * with a capital is a subtype, another a card type.
+ */
+export const EFFECT_EXILE_ONE_OF_EACH = defineRule<Clauses>({
+  id: 'effect.exile-one-of-each',
+  family: 'effect',
+  leading: ['exile'],
+  cites: ['CR 608.2c (Resolving Spells and Abilities)', 'CR 701.13 (Exile)'],
+  examples: ['exile a Human you control and an artifact you control'],
+  rejects: [
+    'exile a Human you control',
+    'exile a Human you control and an artifact',
+    'exile a Human an opponent controls and an artifact you control',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(`exile an? ${ONE_OF_EACH} you control and an? ${ONE_OF_EACH} you control${BOUNDARY}`, 'u'),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const word = (w: string | undefined): IrArg => ({
+      kind: 'name',
+      name: w ?? '',
+      span: r.value.span,
+      rule: 'effect.exile-one-of-each',
+    });
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.exile-one-of-each',
+          'exileOneOfEach',
+          { first: word(r.value.value[1]), second: word(r.value.value[2]) },
+          r.value.span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const DRAGON_EFFECT_RULES = [
+  EFFECT_EXILE_ONE_OF_EACH,
   EFFECT_ONLY_CHOSEN_ATTACK,
   EFFECT_EXILE_UNTIL_CAST_BY_POWER,
   EFFECT_EXILE_TOP,

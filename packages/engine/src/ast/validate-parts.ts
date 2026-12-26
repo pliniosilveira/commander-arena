@@ -7768,6 +7768,9 @@ export function checkCondition(
         issue(out, `${path}.atLeast`, 'atLeast must be a positive integer');
       }
       break;
+    case 'chosenAtLeast':
+      issue(out, path, 'chosenAtLeast reads a choice earlier in the same resolution: it is only valid in a conditional effect after it');
+      break;
     case 'coinFlipsAllWon':
     case 'coinFlipsWonAtLeast':
     case 'coinFlipWon':
@@ -10141,6 +10144,11 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
       checkRef(c.of, 'object', `${path}.of`, scope, out);
       if (!(scope.thisWay ?? []).includes('destroyed')) {
         issue(out, path, 'diedThisWay needs a destroy before it in the same sequence');
+      }
+      break;
+    case 'chosenAtLeast':
+      if (!(scope.chosenObjects?.has(c.id) ?? false) || !isCount(c.count) || c.count < 1) {
+        issue(out, path, 'chosenAtLeast needs the choice it names before it in the same sequence');
       }
       break;
     case 'coinFlipsAllWon':
@@ -17325,7 +17333,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         e.effect?.kind === 'payAnyAmount' && (e.effect as { zeroPays?: unknown }).zeroPays === true;
       // "You may have target creature block it this turn if able" (Grappling Hook, CR 608.2d): the offer is one requirement on a block; nothing is "done" for an "if you do" to read.
       const requirementOffer = e.effect?.kind === 'requireBlockOf';
+      // Fugitive of the Judoon (CR 608.2d): "you may exile a Human you control and an artifact you control. If you do, ...": the choices, then what happens only if both were made. No
+      // "if you do" reads this offer.
+      const choiceOffer =
+        e.effect?.kind === 'sequence' &&
+        e.effect.effects.length > 1 &&
+        e.effect.effects.slice(0, -1).every((child) => child.kind === 'chooseObjects') &&
+        e.effect.effects.at(-1)?.kind === 'conditional' &&
+        (e.effect.effects.at(-1) as { condition?: { kind?: string } }).condition?.kind ===
+          'chosenAtLeast';
       if (
+        !choiceOffer &&
         !continuousOffer &&
         !zeroPayOffer &&
         !requirementOffer &&

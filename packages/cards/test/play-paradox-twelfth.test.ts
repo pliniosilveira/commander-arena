@@ -41,7 +41,10 @@ describe('The Twelfth Doctor', () => {
     g.act(0).cast({ name: BOLT.name, zone: 'hand' }, { pay: true, targets: [{ player: 1 }] });
     g.passAll();
     expect(doctor()).toBeUndefined();
-    g.act(0).cast({ name: BOLT.name, zone: 'graveyard', nth: 0 }, { alternative: 'flashback', pay: true, targets: [{ player: 1 }] });
+    g.act(0).cast(
+      { name: BOLT.name, zone: 'graveyard', nth: 0 },
+      { alternative: 'flashback', pay: true, targets: [{ player: 1 }] },
+    );
     g.passAll();
     g.act(0).accept();
     g.act(0).chooseTargets({ player: 1 });

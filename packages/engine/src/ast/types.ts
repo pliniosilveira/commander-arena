@@ -4600,6 +4600,11 @@ export type Effect =
        */
       readonly unchosen?: true;
       /**
+       * "... a Human you control and an artifact you control" (Fugitive of the Judoon): adds to the permanents already remembered under `id`, and offers none of them again (one permanent
+       * is never chosen twice).
+       */
+      readonly append?: true;
+      /**
        * "Starting with the next opponent in turn order, each player chooses a creature you don't control" (Sadistic Shell Game; CR 101.4, 608.2d): each player still in the game chooses `count`
        * permanents the filter matches, one player after the other, in turn order starting with the next opponent of the controller and ending with the controller, each seeing the choices before
        * theirs. The filter is read for the controller of the ability ("you don't control"), whoever chooses; all the choices are remembered under `id` (a permanent chosen by several players
@@ -14379,6 +14384,8 @@ export type Condition =
    * "If you win the flip" after "flip a coin" (CR 705.2): the controller won the latest `coinFlip` of this resolution (the call matched the result). "If you lose the flip" is `not` of it.
    * Only in a `conditional` after a coin flip of the same sequence (`validateCard` checks it); false if no coin was flipped.
    */
+  // Fugitive of the Judoon: at least `count` permanents are remembered under the choice `id` of this resolution (CR 608.2c).
+  | { readonly kind: 'chosenAtLeast'; readonly id: string; readonly count: number }
   | { readonly kind: 'coinFlipWon' }
   /**
    * "If you win all the flips" (Squee's Revenge, CR 705.2): the controller flipped at least one coin in this resolution and won every one of them. Only after a flip of the same sequence,

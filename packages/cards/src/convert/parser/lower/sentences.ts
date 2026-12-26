@@ -8,7 +8,7 @@
  * must be everything it said.
  */
 
-import type { Amount, Condition, Cost, Effect, PlayerSelector } from '@commander-arena/engine';
+import type { Amount, CardType, Condition, Cost, Effect, PlayerSelector } from '@commander-arena/engine';
 import { ATTACKERS_REF } from '../ir/bind';
 import {
   type IrAmount,
@@ -4330,6 +4330,86 @@ function lowerAfterCounters(
 }
 
 /**
+ * "You may exile a Human you control and an artifact you control. If you do, ..." (Fugitive of the Judoon, CR 608.2c, 608.2d): two different permanents, one of each kind, chosen as
+ * the ability resolves and exiled together; the sentence after "If you do" happens only when both were chosen.
+ */
+function lowerExileOneOfEach(
+  sentence: IrSentence,
+  sentences: readonly IrSentence[],
+  i: number,
+  ctx: LowerContext,
+  steps: Step[],
+  stop: (failed: LowerFailure) => StepResult,
+): StepResult {
+  const [clause, ...more] = sentence.clauses;
+  const next = sentences[i + 1];
+  const names = ['first', 'second'].map((key) => clause?.args[key]);
+  if (
+    clause === undefined ||
+    more.length > 0 ||
+    !clause.optional ||
+    sentence.condition !== undefined ||
+    next?.condition?.test.kind !== 'didPrevious' ||
+    next.instead === true ||
+    next.clauses.some((c) => c.optional)
+  ) {
+    return stop(refuse(sentence));
+  }
+  const blocked = missingFeatures([
+    'effect:may',
+    'effect:chooseObjects',
+    'effect:exile',
+    'effect:conditional',
+    'condition:chosenAtLeast',
+  ]);
+  if (blocked.length > 0) return stop({ ...refuse(sentence), needs: blocked });
+  const after = lowerClauses(next.clauses, ctx);
+  if (!after.ok) return stop(after);
+  const id = 'oneOfEach';
+  const choices = names.map((name, at): Effect | null => {
+    if (name?.kind !== 'name') return null;
+    const word = name.name;
+    return {
+      kind: 'chooseObjects',
+      id,
+      filter:
+        word.charAt(0) === word.charAt(0).toUpperCase()
+          ? { subtypes: [word], controller: 'you' }
+          : { types: [word as CardType], controller: 'you' },
+      count: 1,
+      exactly: true,
+      ...(at === 0 ? {} : { append: true as const }),
+    };
+  });
+  const [a, b] = choices;
+  if (a === null || a === undefined || b === null || b === undefined) return stop(refuse(sentence));
+  steps.push({
+    effects: [
+      {
+        kind: 'may',
+        effect: {
+          kind: 'sequence',
+          effects: [
+            a,
+            b,
+            {
+              kind: 'conditional',
+              condition: { kind: 'chosenAtLeast', id, count: 2 },
+              effect: {
+                kind: 'sequence',
+                effects: [{ kind: 'exile', objects: { kind: 'chosen', id } }, ...after.value],
+              },
+            },
+          ],
+        },
+      },
+    ],
+    replaceable: false,
+  });
+  return { last: i + 1 };
+}
+
+/**
  * "When this land enters, sacrifice it. When you do, search your library for a basic Forest card, put it onto the battlefield tapped, then
  * shuffle and you gain 1 life." (stage P36, D-178, CR 603.12): the reflexive ability of an instruction that is not an offer. The first sentence is one
  * plain instruction of a kind the engine can tell was done (`sacrifice`, a move, a draw, ...), the first of its body so that nothing earlier is
@@ -6406,6 +6486,8 @@ function lowerStep(
     steps.push({ effects: offered.value, replaceable: false });
     return { last: i };
   }
+  // Fugitive of the Judoon: "You may exile a Human you control and an artifact you control. If you do, ...".
+  if (first.verb === 'exileOneOfEach') return lowerExileOneOfEach(sentence, sentences, i, ctx, steps, stop);
   // "Roll a four-sided die." (D-271, CR 706.3b): the result is read by the instructions after the roll in the same sequence, so a roll is a plain sentence of
   // its own: not under a condition, an "otherwise", a delayed trigger, a question to a player or a reflexive ability, where the engine would not keep it for them.
   if (

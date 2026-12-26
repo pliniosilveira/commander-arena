@@ -12,7 +12,16 @@ const SPELL = synthetic('SYNTHETIC Big Spell', {
   toughness: null,
   spell: { effect: { kind: 'gainLife', player: { kind: 'you' }, amount: 3 } },
 });
-const LANDS = ['Mountain', 'Forest', 'Mountain', 'Forest', 'Mountain', 'Forest', 'Mountain', 'Forest'];
+const LANDS = [
+  'Mountain',
+  'Forest',
+  'Mountain',
+  'Forest',
+  'Mountain',
+  'Forest',
+  'Mountain',
+  'Forest',
+];
 
 describe('The Fugitive Doctor', () => {
   test('entering investigates; attacking with the Clue gives a sorcery flashback {2}{R}{G}', () => {
