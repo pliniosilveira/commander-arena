@@ -1,4 +1,12 @@
-export { colorIdentityOf, isBasicLand, isEligibleCommander } from './card-facts';
+export type { DeckIdentity } from './card-facts';
+export {
+  choosesCommanderColor,
+  colorIdentityOf,
+  deckIdentityOf,
+  isBasicLand,
+  isEligibleCommander,
+  offIdentityColors,
+} from './card-facts';
 export type { CompanionCheckInput } from './companion';
 export { companionIssues, companionsIssues, manaSymbolsOf, repeatedManaSymbols } from './companion';
 export { COMPANION_BANNED_IN_COMMANDER, isBannedCompanion } from './companion-banned';

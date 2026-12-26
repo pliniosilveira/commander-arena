@@ -182,7 +182,6 @@ export function splitByWeight(
 
 export function fillDeck(input: FillInput): FillResult {
   const targets: DeckTargets = { ...DEFAULT_TARGETS, ...input.targets };
-  const identity = identityOf(input.commanders);
   const spellSlots = COMMANDER_DECK_SIZE - input.commanders.length - targets.lands;
   const byName = new Map<string, CandidateCard>();
   for (const candidate of input.pool) {
@@ -190,6 +189,13 @@ export function fillDeck(input: FillInput): FillResult {
     if (!byName.has(key)) byName.set(key, candidate);
   }
   const ranked = [...byName.values()].sort(byPopularity);
+  const identity = identityOf(
+    input.commanders,
+    [...(input.mustInclude ?? []), ...(input.picks ?? [])].flatMap(
+      (name) => byName.get(name.toLowerCase())?.stored ?? [],
+    ),
+    ranked.filter((c) => c.supported).map((c) => c.stored),
+  );
 
   const main: StoredCard[] = [];
   const inDeck = new Set(input.commanders.map((card) => card.name.toLowerCase()));

@@ -17,7 +17,7 @@
  */
 import type { CompanionCondition } from '@commander-arena/engine';
 import type { ColorLetter, StoredCard, ValidationIssue } from '../types';
-import { colorIdentityOf, frontType, offIdentityColors } from './card-facts';
+import { deckIdentityOf, frontType, offIdentityColors } from './card-facts';
 import { isBannedCompanion } from './companion-banned';
 import { companionConditionOf, hasCompanionAbility } from './companion-conditions';
 
@@ -114,9 +114,13 @@ export function companionIssues(input: CompanionCheckInput): ValidationIssue[] {
 
   // House rule (SPEC 5.8): within the commanders' combined color identity.
   if (commanders.length > 0) {
-    const identity = colorIdentityOf(commanders);
+    const { identity, free } = deckIdentityOf(
+      commanders,
+      main.filter((e) => e.count > 0).map((e) => e.card),
+    );
     const off: ColorLetter[] = offIdentityColors(companion, identity);
-    if (off.length > 0) {
+    // CR 903.4b: a color of a commander that the deck does not need yet can be chosen for the companion.
+    if (off.length > free) {
       issues.push(
         error(
           'companion-color-identity',

@@ -2,6 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   cardRoles,
+  checkDeck,
   colorWeights,
   fillDeck,
   landFitsIdentity,
@@ -202,5 +203,43 @@ describe('fillDeck', () => {
     const result = fillDeck({ commanders: [commander], pool: fullPool() });
     const basics = result.main.filter((e) => isBasicLand(e.card));
     expect(basics.reduce((sum, e) => sum + e.count, 0)).toBeGreaterThan(0);
+  });
+});
+
+describe('a commander whose color is chosen before the game (CR 903.4b)', () => {
+  const piper = legend('Synthetic Piper', [], {
+    text: 'If Synthetic Piper is your commander, choose a color before the game begins. Synthetic Piper is the chosen color.',
+  });
+  const colorsIn = (main: ReturnType<typeof fillDeck>['main']) =>
+    [...new Set(main.flatMap((e) => e.card.colorIdentity))].sort();
+
+  test('the deck is legal, in the color most of the pool has, or the color of the named cards', () => {
+    const open = fillDeck({ commanders: [piper], pool: fullPool() });
+    expect(validateDeck({ commanders: [piper], main: open.main }).ok).toBe(true);
+    expect(colorsIn(open.main)).toEqual(['G']);
+    const named = fillDeck({
+      commanders: [piper],
+      pool: fullPool(),
+      picks: fullPool()
+        .filter((c) => c.stored.colorIdentity.includes('B'))
+        .slice(0, 1)
+        .map((c) => c.stored.name),
+      mustInclude: ['Swamp'],
+    });
+    expect(validateDeck({ commanders: [piper], main: named.main }).ok).toBe(true);
+    expect(colorsIn(named.main)).toEqual(['B']);
+  });
+
+  test('the check of a deck in one color finds it legal and suggests that color only', () => {
+    const { main } = fillDeck({ commanders: [piper], pool: fullPool() });
+    const report = checkDeck({
+      commanders: [candidate(piper)],
+      main: main.map((e) => ({ card: candidate(e.card), count: e.count })),
+      pool: fullPool(),
+    });
+    expect(report.legal).toBe(true);
+    const suggested = new Set(report.short.flatMap((s) => s.candidates));
+    const black = fullPool().filter((c) => c.stored.colorIdentity.includes('B'));
+    expect(black.some((c) => suggested.has(c.stored.name))).toBe(false);
   });
 });

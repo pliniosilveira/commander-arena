@@ -35,6 +35,7 @@ import { CAST_ONLY_DURING_STATIC_RULES } from './cast-only-during';
 import { CASUALTY_SPELL_GRANT_STATIC_RULES } from './casualty-spell-grant';
 import { CHOSEN_COLOR_COST_STATIC_RULES } from './chosen-color-cost';
 import { CHOSEN_NAME_AND_TYPE_STATIC_RULES } from './chosen-name-and-type';
+import { COMMANDER_COLOR_STATIC_RULES } from './commander-color';
 import { COMMANDER_COST_STATIC_RULES } from './commander-cost';
 import { CONDITIONAL_STATIC_RULES } from './conditional';
 import { CONSPIRE_SPELL_GRANT_STATIC_RULES } from './conspire-spell-grant';
@@ -329,6 +330,7 @@ export const STATIC_RULES = [
   ...CANT_BE_SACRIFICED_STATIC_RULES,
   // Painbow deck, group 1 (Transguild Courier): "~ is all colors."
   ...ALL_COLORS_STATIC_RULES,
+  ...COMMANDER_COLOR_STATIC_RULES,
   // Bell Borca, Spectral Sergeant: "Note the mana value of each card as it's put into exile."
   ...NOTES_EXILE_STATIC_RULES,
   // Quantum Quandrix deck (Ruxa, Patient Professor): "For each creature you control with no abilities, you may have that creature assign its combat damage as though it weren't blocked."

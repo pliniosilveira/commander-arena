@@ -633,6 +633,9 @@ function effectOf(
     case 'allColors':
       // CR 604.3: a characteristic-defining ability, said of the permanent itself.
       return subject.kind === 'this' ? ok({ kind: 'allColors' }) : failure(at);
+    case 'chosenCommanderColor':
+      // CR 607.2p, 903.4b: the two linked abilities of a commander whose color is chosen before the game begins.
+      return subject.kind === 'this' ? ok({ kind: 'chosenCommanderColor' }) : failure(at);
     case 'notesExiledManaValue':
       // CR 202.3 (Bell Borca, Spectral Sergeant): said of the permanent itself.
       return subject.kind === 'this' ? ok({ kind: 'notesExiledManaValue' }) : failure(at);
@@ -1317,6 +1320,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:cantAttackItsOwner'];
     case 'allColors':
       return ['static:allColors'];
+    case 'chosenCommanderColor':
+      return ['static:chosenCommanderColor'];
     case 'notesExiledManaValue':
       return ['static:notesExiledManaValue'];
     case 'combatCreatureLimit':
@@ -3728,6 +3733,7 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:cantBeSacrificed',
   'static:cantAttackItsOwner',
   'static:allColors',
+  'static:chosenCommanderColor',
   'static:notesExiledManaValue',
   'ability:functionsInGraveyard',
   'ability:staticCondition',

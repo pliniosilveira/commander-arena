@@ -6,13 +6,13 @@
  * Legality is `validateDeck`'s (CR 903); this module adds support (SPEC 7.1) and the deck's shape. Pure and synchronous.
  */
 import type { StoredCard, ValidationIssue } from '../types';
+import { deckIdentityOf } from '../validate/card-facts';
 import { validateDeck } from '../validate/deck';
 import {
   byPopularity,
   type CandidateCard,
   DEFAULT_TARGETS,
   type DeckTargets,
-  identityOf,
   ineligibility,
 } from './candidates';
 import { landFitsIdentity, spellFitsIdentity } from './fill';
@@ -100,7 +100,7 @@ export function checkDeck(input: ReportInput): DeckReport {
     return roles;
   };
 
-  const identity = identityOf(commanders);
+  const { identity } = deckIdentityOf(commanders, cards);
   const allCards = [...commanders, ...cards];
   const inDeck = new Set(allCards.map((card) => card.name.toLowerCase()));
   const gameChangers = [
