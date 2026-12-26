@@ -16,6 +16,7 @@ import { entryCounters } from './counter-bonus';
 import { quietFlow } from './damage-order';
 import { commandersCastCount } from './derive-count';
 import { entersAsSaga, entersTapped, entersWithCounters } from './enters';
+import { withGrantedReadAhead } from './enters-keywords';
 import {
   addCounterMaps,
   addEntrySubtypes,
@@ -27,6 +28,8 @@ import { becomePrepared } from './prepare';
 import { countMatching } from './select';
 import { tokenControllerOf } from './token-control';
 import { settleTokens, type TokenBatch } from './token-replacement';
+
+import { hypotheticalToken } from './token-object';
 
 export { hypotheticalToken } from './token-object';
 
@@ -196,7 +199,10 @@ export function makeTokens(
         // CR 614.12: an "if" of its counters looks at the battlefield without the tokens created with it.
         (condition) => evaluateCondition(before, condition, { controller: seat, source: id }),
       ),
-      abilities,
+      withGrantedReadAhead(before, abilities, {
+        ...hypotheticalToken(seat, definition),
+        id,
+      }),
       chosen ?? null,
     );
     // CR 306.5b, 310.4b (D-200): a planeswalker token enters with loyalty counters equal to its loyalty, a battle token with defense

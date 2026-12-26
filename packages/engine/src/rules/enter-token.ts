@@ -36,6 +36,7 @@ import {
   devourQualityOf,
   entryQuestion,
   entryQuestionCount,
+  withGrantedReadAhead,
   keywordEntryCounters,
   riotGivesHaste,
 } from './enters-keywords';
@@ -58,6 +59,11 @@ import { sacrificeForDevour } from './zones';
 
 type EnterToken = Extract<Instruction, { kind: 'enterToken' }>;
 
+/** The abilities a token is read with as it enters: its own, with read ahead when a permanent gives it (CR 702.155a, 614.12). */
+function tokenEntryAbilities(state: GameState, seat: SeatId, definition: TokenDefinition) {
+  return withGrantedReadAhead(state, definition.abilities, hypotheticalToken(seat, definition));
+}
+
 /**
  * Whether a token with `definition`, created for `seat`, asks a question as it enters: a choice, riot (its own or a permanent's on the battlefield
  * gives it) or devour with a creature to sacrifice.
@@ -65,7 +71,7 @@ type EnterToken = Extract<Instruction, { kind: 'enterToken' }>;
 export function tokenAsks(state: GameState, seat: SeatId, definition: TokenDefinition): boolean {
   return (
     auraEnchantFilter(definition) !== null ||
-    entersChoice(definition.abilities) !== null ||
+    entersChoice(tokenEntryAbilities(state, seat, definition)) !== null ||
     // D-225 (CR 614.12, 707.9): a token that is a copy of a permanent that may enter as a copy of a creature asks which, when there is one.
     tokenCopyCandidates(state, seat, definition, null).length > 0 ||
     // D-211 (CR 614.12): a token that is a copy of a shock land or of a land that asks for a card to reveal asks as a permanent does.
@@ -214,7 +220,8 @@ export function runEnterToken(
       },
     };
   }
-  const what = entersChoice(definition.abilities);
+  const entryAbilities = tokenEntryAbilities(state, seat, definition);
+  const what = entersChoice(entryAbilities);
   const asked = (decision: NewDecision): StepOutcome => ({
     state,
     events: [],
@@ -230,7 +237,7 @@ export function runEnterToken(
       purpose: what,
       options: optionsFor(
         what,
-        entersOptions(definition.abilities),
+        entersOptions(entryAbilities),
         entersColorExcept(definition.abilities),
         lifeTotalIsLocked(state, seat) ? 0 : getSeat(state, seat).life,
         { state, seat: chooser ?? seat },

@@ -26,6 +26,7 @@ import {
   entersOptions,
   remembersChosenPlayer,
 } from './rules/enters';
+import { finalChapterOf, hasReadAhead } from './rules/saga';
 import { hasFuse } from './rules/layouts';
 import { faceOf } from './rules/legality';
 import { cardsOf, isCommanderCardId, meldCardsIssue } from './rules/melded';
@@ -513,6 +514,12 @@ export function checkInvariants(state: GameState): string[] {
           e.change.kind === 'copy' ? [e.change.values.abilities] : [],
         ),
       ];
+      // A Saga another permanent gave read ahead (CR 702.155a) keeps the chapter it chose after that permanent is gone.
+      for (const abilities of [...abilityLists]) {
+        if (finalChapterOf(abilities) > 0 && !hasReadAhead(abilities)) {
+          abilityLists.push([...abilities, { kind: 'keyword', keyword: { kind: 'readAhead' } }]);
+        }
+      }
       const kinds = new Set(abilityLists.map(entersChoice));
       // CR 607.2d (Triarch Stalker): "choose an opponent" in a triggered ability, kept by the permanent, is a chosen player too.
       if (abilityLists.some(remembersChosenPlayer)) kinds.add('player');

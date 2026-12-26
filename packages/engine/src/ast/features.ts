@@ -3708,6 +3708,8 @@ export const GRANTABLE_KEYWORDS: readonly Keyword['kind'][] = [
   'skulk',
   // D-478: Decayed is the keyword of a token ("a 2/2 black Zombie creature token with decayed") and a keyword counter; `derive` expands a granted one (CR 702.147a).
   'decayed',
+  // CR 702.155a: "Sagas you control have read ahead", read as a permanent enters, like riot.
+  'readAhead',
   // D-185: Riot is read from the permanents on the battlefield as a permanent enters (`rules/enters-keywords.ts`), so only a static ability that
   // names a group can give it ("Nontoken creatures you control have riot"): an effect, an attached subject and an "enters as a copy" are refused.
   'riot',

@@ -1973,7 +1973,7 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
           checkGrantedKeyword(k, `${path}.gains[${i}]`, out);
         } else if (!GRANTABLE_KEYWORDS.includes(k?.kind)) {
           issue(out, `${path}.gains[${i}]`, 'only keywords without parameters can be gained');
-        } else if (k?.kind === 'riot' || k?.kind === 'unleash') {
+        } else if (k?.kind === 'riot' || k?.kind === 'unleash' || k?.kind === 'readAhead') {
           issue(
             out,
             `${path}.gains[${i}]`,

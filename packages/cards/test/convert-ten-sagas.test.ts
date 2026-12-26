@@ -1,0 +1,85 @@
+// The Sagas group of the Doctor Who precons: the REAL Oracle texts (the golden corpus's golden.jsonl) go through the grammar with no override and are played. Pins: CR 702.155a
+// and 702.155b, 714.3b (read ahead), CR 702.56a (replicate), CR 707.10f (a copy of a permanent spell becomes a token).
+import { readFileSync } from 'node:fs';
+import type { CardDefinition } from '@commander-arena/engine';
+import { validateCard } from '@commander-arena/engine';
+import { scenario } from '@commander-arena/engine/testing';
+import { describe, expect, test } from 'vitest';
+import { fromGoldenCard, importCard, parseGolden } from '../src/index';
+import { NO_OVERRIDES } from './convert-grammar-helpers';
+
+const GOLDEN = parseGolden(
+  readFileSync(new URL('./fixtures/corpus/golden.jsonl', import.meta.url), 'utf8'),
+);
+
+function real(name: string): CardDefinition {
+  const card = GOLDEN.find((c) => c.name === name);
+  if (card === undefined) throw new Error(`${name} is not in the golden corpus`);
+  const imported = importCard(fromGoldenCard(card), undefined, NO_OVERRIDES);
+  expect(imported.support.unparsed, name).toEqual([]);
+  expect(imported.support.reasons, name).toEqual([]);
+  expect(imported.support.status, name).toBe('supported');
+  expect(validateCard(imported.definition), name).toEqual([]);
+  return imported.definition;
+}
+
+const BARBARA = real('Barbara Wright');
+const IAN = real('Ian Chesterton');
+
+const CHRONICLE: CardDefinition = (() => {
+  const card = {
+    oracleId: null,
+    name: 'SYNTHETIC Plain Chronicle',
+    layout: 'saga',
+    colorIdentity: ['W'],
+    support: 'supported',
+    faces: [
+      {
+        name: 'SYNTHETIC Plain Chronicle',
+        manaCost: ['W'],
+        supertypes: [],
+        types: ['enchantment'],
+        subtypes: ['Saga'],
+        colors: ['W'],
+        power: null,
+        toughness: null,
+        loyalty: null,
+        defense: null,
+        finalChapter: 2,
+        oracleText: 'SYNTHETIC',
+        abilities: [1, 2].map((n) => ({
+          kind: 'triggered',
+          trigger: { kind: 'chapter', from: n, to: n },
+          effect: { kind: 'gainLife', player: { kind: 'you' }, amount: 10 ** (n - 1) },
+        })),
+        spell: null,
+      },
+    ],
+  };
+  return card as unknown as CardDefinition;
+})();
+
+const LIBRARY = ['Plains', 'Plains', 'Plains', 'Plains'];
+
+describe('Ian Chesterton with Barbara Wright', () => {
+  test('a replicated Saga spell makes a token copy, and each asks which chapter it starts at', () => {
+    let s = scenario({ seats: 3 }).define(CHRONICLE).define(BARBARA).define(IAN);
+    for (const seat of [0, 1, 2] as const) s = s.seat(seat).library(...LIBRARY);
+    const g = s
+      .seat(0)
+      .hand(CHRONICLE.name)
+      .battlefield(BARBARA.name, IAN.name, 'Plains', 'Plains')
+      .build();
+    g.act(0).cast(CHRONICLE.name, { replicas: 1, pay: true });
+    g.passAll();
+    // The copy resolves first (CR 405.5) and asks; it is a token Saga.
+    g.act(0).chooseOption('2');
+    expect(
+      g.state.battlefield.filter((id) => g.state.objects[id]?.token).length,
+    ).toBeGreaterThan(0);
+    g.passAll();
+    g.act(0).chooseOption('1');
+    g.passAll();
+    expect(g.state.seats[0]?.life).toBe(51);
+  });
+});
