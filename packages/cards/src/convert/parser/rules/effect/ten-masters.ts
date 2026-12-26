@@ -5,7 +5,7 @@ import { literal, pattern, satisfy, sequence } from '../../combinators';
 import type { IrFlag, IrNoun } from '../../ir/types';
 import { BOUNDARY } from '../noun/phrases';
 import { defineRule, family } from '../registry';
-import { type Clauses, makeClause } from './operands';
+import { type Clauses, makeClause, single } from './operands';
 
 const SHUFFLE_ID = 'effect.owner-shuffles-target';
 
@@ -73,6 +73,39 @@ export const EFFECT_OWNER_SHUFFLES_TARGET = defineRule<Clauses>({
   },
 });
 
+const GIVE_GOAD_ID = 'effect.offer-opponent-control-and-goad';
+
+/**
+ * `effect.offer-opponent-control-and-goad`: "you may have an opponent gain control of it. If you do, it's goaded for as long as they control it." (Vislor Turlough; CR 608.2d,
+ * 613.1b, 701.15a, 611.2b). One instruction of two sentences, joined by the segmenter. Not read: another object, a duration of the control, another end of the goad.
+ */
+export const EFFECT_OFFER_CONTROL_AND_GOAD = defineRule<Clauses>({
+  id: GIVE_GOAD_ID,
+  family: 'effect',
+  leading: ['you', 'have'],
+  cites: [
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 613.1b (Interaction of Continuous Effects)',
+    'CR 701.15a (Goad)',
+    'CR 611.2b (Continuous Effects)',
+  ],
+  examples: [
+    "you may have an opponent gain control of it. If you do, it's goaded for as long as they control it",
+  ],
+  rejects: [
+    'you may have an opponent gain control of it',
+    "you may have an opponent gain control of it. If you do, it's goaded",
+    "you may have an opponent gain control of target creature. If you do, it's goaded for as long as they control it",
+  ],
+  parse: single(
+    GIVE_GOAD_ID,
+    pattern(
+      /(?:you may )?have an opponent gain control of it\. if you do, it['’]s goaded for as long as they control it(?![\p{L}\p{N}])/iu,
+    ),
+    () => ({ verb: 'offerControlAndGoad', args: {} }),
+  ),
+});
+
 const NOT_CREATURE_ID = 'effect.self-isnt-creature';
 
 /**
@@ -105,4 +138,4 @@ export const EFFECT_SELF_ISNT_CREATURE = defineRule<Clauses>({
   },
 });
 
-export const TEN_MASTERS_EFFECT_RULES = [EFFECT_OWNER_SHUFFLES_TARGET, EFFECT_SELF_ISNT_CREATURE];
+export const TEN_MASTERS_EFFECT_RULES = [EFFECT_OWNER_SHUFFLES_TARGET, EFFECT_SELF_ISNT_CREATURE, EFFECT_OFFER_CONTROL_AND_GOAD];

@@ -12419,6 +12419,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           issue(out, `${path}.whileYouControlSource`, 'a goad has one end');
         }
       }
+      // CR 611.2b (Vislor Turlough): "for as long as they control it", the one end of the goad.
+      if (e.whileControllerKeeps !== undefined) {
+        if (e.whileControllerKeeps !== true) {
+          issue(out, `${path}.whileControllerKeeps`, 'whileControllerKeeps must be true when present');
+        }
+        if (
+          e.forever === true ||
+          e.whileSourceRemains === true ||
+          e.whileYouControlSource === true
+        ) {
+          issue(out, `${path}.whileControllerKeeps`, 'a goad has one end');
+        }
+      }
       break;
     case 'suspect':
       // CR 701.60a: each creature the selector names becomes suspected.

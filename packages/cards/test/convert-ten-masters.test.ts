@@ -345,3 +345,33 @@ describe('Sontaran General', () => {
     expect(() => g.act(1).declareBlockers([{ blocker: 'Serra Angel', attacker: 'Raging Goblin' }])).toThrow();
   });
 });
+
+describe('Vislor Turlough', () => {
+  const vislor = (g: ReturnType<ReturnType<typeof table>['build']>) =>
+    getView(g.state, 0).battlefield.find((o) => o.name === 'Vislor Turlough');
+  const cast = () => {
+    const s = table(['Vislor Turlough']);
+    s.seat(0).hand('Vislor Turlough').battlefield('Swamp', 'Swamp', 'Swamp', 'Swamp');
+    const g = s.at('precombatMain').build();
+    g.act(0).cast('Vislor Turlough', { pay: true });
+    g.passAll();
+    return g;
+  };
+
+  test('given to the chosen opponent it is goaded by its owner for as long as they have it', () => {
+    const g = cast();
+    g.act(0).accept();
+    g.act(0).chooseOption('seat:2');
+    g.passAll();
+    expect(vislor(g)?.controller).toBe(2);
+    expect(vislor(g)?.goadedBy).toEqual([0]);
+  });
+
+  test('declined, it stays and is not goaded', () => {
+    const g = cast();
+    g.act(0).decline();
+    g.passAll();
+    expect(vislor(g)?.controller).toBe(0);
+    expect(vislor(g)?.goadedBy).toBeUndefined();
+  });
+});

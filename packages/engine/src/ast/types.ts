@@ -8978,6 +8978,11 @@ export type Effect =
        * with `forever` or `whileSourceRemains`.
        */
       readonly whileYouControlSource?: true;
+      /**
+       * "it's goaded for as long as they control it" (Vislor Turlough, CR 611.2b): for each creature, the goad ends, for good, as the player who controls it as the effect resolves stops
+       * controlling it, or it leaves the battlefield. Not with `forever` or the two above.
+       */
+      readonly whileControllerKeeps?: true;
     }
   /**
    * "Suspect target creature" (CR 701.60a-d): each creature `objects` names that is on the battlefield becomes suspected: it has the designation (`GameObject.suspected`) until it

@@ -56,7 +56,9 @@ export function runGoad(
       objects: [id],
       // CR 611.2b: "for the rest of the game" has no end.
       until:
-        node.forever === true
+        node.whileControllerKeeps === true && goaded !== undefined
+          ? { kind: 'whileControlling', seat: controllerOf(state, goaded), source: id }
+          : node.forever === true
           ? 'permanent'
           : node.whileSourceRemains === true && ctx.source !== null
             ? { kind: 'whileOnBattlefield', source: ctx.source }

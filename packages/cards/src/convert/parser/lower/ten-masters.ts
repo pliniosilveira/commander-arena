@@ -58,7 +58,33 @@ const SELF_ISNT_CREATURE: Lowering<IrClause, Effects> = {
   }),
 };
 
+/** "You may have an opponent gain control of it. If you do, it's goaded for as long as they control it." (Vislor Turlough): the choice, the gift and the goad, the whole offer being optional. */
+const OFFER_CONTROL_AND_GOAD: Lowering<IrClause, Effects> = {
+  head: 'offerControlAndGoad',
+  id: 'lower.offer-control-and-goad',
+  needs: ['effect:choosePlayer', 'effect:gainControl', 'effect:goad'],
+  lower(clause) {
+    return {
+      ok: true,
+      value: [
+        { kind: 'choosePlayer', among: 'opponent' },
+        {
+          kind: 'gainControl',
+          objects: { kind: 'this' },
+          player: { kind: 'chosenPlayer' },
+          duration: 'permanent',
+        },
+        { kind: 'goad', objects: { kind: 'this' }, whileControllerKeeps: true },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+
 export const TEN_MASTERS_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   OWNER_SHUFFLES_TARGET,
   SELF_ISNT_CREATURE,
+  OFFER_CONTROL_AND_GOAD,
 ];
+
