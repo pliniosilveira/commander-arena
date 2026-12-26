@@ -23,10 +23,25 @@ describe('the grammar reads the line', () => {
     '~ enters tapped unless a player has 13 or less life and 5 or more life.',
     '~ enters tapped unless each player has 13 or less life.',
     '~ enters tapped unless a player has 13 or less life',
-    '~ enters tapped unless a player has 0 or less life.',
   ])('%s is not read', (text) => {
     expect(dropped(text, 'land')).toBeDefined();
   });
+});
+
+test('"0 or less life" is a player who has no life left (Heaven Sent; CR 119.1)', () => {
+  const zero = parsed(
+    'SYNTHETIC Parsed Last Gorge',
+    'Land',
+    '~ enters tapped unless a player has 0 or less life.',
+  );
+  expect(zero.faces[0]?.abilities).toMatchObject([
+    {
+      replacement: {
+        kind: 'entersTapped',
+        unless: { kind: 'lifeTotal', compare: { cmp: 'atMost', value: 0 }, player: 'any' },
+      },
+    },
+  ]);
 });
 
 describe('the engine plays what the grammar read', () => {

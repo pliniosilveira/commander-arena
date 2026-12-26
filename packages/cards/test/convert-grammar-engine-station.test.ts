@@ -156,19 +156,35 @@ describe('what the grammar refuses, as a whole and flagged', () => {
     }
   });
 
-  test('"Add X mana of any one color" in a spell, and without the sentence that defines X', () => {
+  test('"Add X mana of any one color" needs the words that define X, in a spell too (Carpet of Flowers)', () => {
     expect(read('Artifact', '{T}: Add X mana of any one color.').support.status).toBe(
       'unsupported',
     );
     const spell = parseOnly(
       syntheticCard({
-        name: 'SYNTHETIC Refused Spell',
+        name: 'SYNTHETIC Mana Spell',
         manaCost: '{1}{G}',
         typeLine: 'Sorcery',
         oracleText: 'Add X mana of any one color, where X is the number of creatures you control.',
       }),
     );
-    expect(spell.support.status).toBe('unsupported');
+    expect(spell.support.status).toBe('supported');
+    const effect = spell.definition.faces[0]?.spell?.effect;
+    if (effect?.kind !== 'chooseOne') throw new Error('one color is chosen for all the mana');
+    expect(effect.options).toHaveLength(5);
+    expect(effect.options[0]?.effect).toMatchObject({
+      kind: 'addMana',
+      mana: { mana: ['W'], times: { kind: 'countOf', filter: { controller: 'you' } } },
+    });
+    const bare = parseOnly(
+      syntheticCard({
+        name: 'SYNTHETIC Refused Spell',
+        manaCost: '{1}{G}',
+        typeLine: 'Sorcery',
+        oracleText: 'Add X mana of any one color.',
+      }),
+    );
+    expect(bare.support.status).toBe('unsupported');
   });
 });
 

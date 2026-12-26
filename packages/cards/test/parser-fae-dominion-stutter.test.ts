@@ -225,8 +225,19 @@ describe('choose two target creatures controlled by different players, return th
     });
   });
 
+  test('without "controlled by different players" any two creatures may be chosen', () => {
+    const def = parsed(
+      'SYNTHETIC Apart',
+      'Instant',
+      TEXT.replace(' controlled by different players', ''),
+      { manaCost: '{1}{U}' },
+    );
+    const [slot] = def.faces[0]?.spell?.targets ?? [];
+    expect(slot).toMatchObject({ min: 2, max: 2 });
+    expect(slot).not.toHaveProperty('differentControllers');
+  });
+
   test.each([
-    TEXT.replace(' controlled by different players', ''),
     TEXT.replace('different players', 'different opponents'),
     TEXT.replace('Choose two', 'Choose up to two'),
   ])('a near miss is not read: %s', (text) => {

@@ -43,7 +43,7 @@ const SPELLS: readonly Line[] = [
   {
     kind: 'instant',
     text: '~ deals damage to target creature equal to its power.',
-    expect: no('equal to its power.', 'effect.damage-count'),
+    expect: no('equal to its power.', 'noun.target-permanent'),
     note: 'an amount that depends on an object is not in the template',
   },
 

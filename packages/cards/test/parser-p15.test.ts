@@ -478,12 +478,20 @@ describe('token.custom: a token with the keywords of the engine (CR 111.4, 702)'
     expect(dropped(text, 'sorcery')).toMatchObject({ reason: 'unrecognised', stoppedAt });
   });
 
-  test("a token with ward {2} is read but not run: the token's keywords go through keywordKind, which has no cost (D-638)", () => {
+  test('a token with ward {2} has the ward with its cost (CR 702.21a, Fugitive of the Judoon)', () => {
     expect(
-      dropped('Create a 1/1 white Soldier creature token with ward {2}.', 'sorcery'),
+      token('Create a 1/1 white Soldier creature token with ward {2}.', 'sorcery'),
     ).toMatchObject({
-      reason: 'notRunnable',
-      stoppedAt: 'a 1/1 white Soldier creature token with ward {2}.',
+      token: {
+        definition: {
+          abilities: [
+            {
+              kind: 'keyword',
+              keyword: { kind: 'ward', cost: [{ kind: 'mana', symbols: ['2'] }] },
+            },
+          ],
+        },
+      },
     });
   });
 
