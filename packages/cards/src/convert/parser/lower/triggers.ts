@@ -997,6 +997,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         return failure(t);
       }
       const ofAttached = ofEquipped || ofEnchanted;
+      const targetsOnlyThis = t.event === 'activatesAbility' && flagged('targetsOnlyThis');
       const blocked = missingFeatures([
         `trigger:${t.event}`,
         ...(firstTime ? (['trigger:tokenCreatedFirstTime'] as const) : []),
@@ -1020,6 +1021,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...(ninjutsu ? { ninjutsu: true as const } : {}),
         ...(ofAttached ? { ofAttached: true as const } : {}),
         ...(ofSource === undefined ? {} : { ofSource: ofSource.value }),
+        ...(targetsOnlyThis ? { targetsOnlyThis: true as const, anySource: true as const } : {}),
       });
     }
     case 'entersCausesTrigger': {
@@ -3186,6 +3188,8 @@ function lowerTriggeredAbility(
         ...(interveningIf === undefined ? {} : { interveningIf }),
         ...(triggerCondition === undefined ? {} : { triggerCondition }),
         ...(once ? { oncePerTurn: true as const } : {}),
+        // "A or B ... This ability triggers only once each turn": the abilities of the events are the one ability, with one limit.
+        ...(once && triggers.length > 1 ? { sharedOnce: true as const } : {}),
         ...(doOnce ? { doOnlyOnceEachTurn: true as const } : {}),
       })),
       rule: ability.trigger.rule,
@@ -3659,6 +3663,8 @@ function lowerTriggeredAbility(
       ...(interveningIf === undefined ? {} : { interveningIf }),
       ...(triggerCondition === undefined ? {} : { triggerCondition }),
       ...(once ? { oncePerTurn: true as const } : {}),
+      // "A or B ... This ability triggers only once each turn": the abilities of the events are the one ability, with one limit.
+      ...(once && triggers.length > 1 ? { sharedOnce: true as const } : {}),
       ...(doOnce ? { doOnlyOnceEachTurn: true as const } : {}),
       ...(ctx.usedGraveyardSource ? { functionsIn: 'graveyard' as const } : {}),
       ...(fromExile ? { functionsIn: 'exile' as const } : {}),

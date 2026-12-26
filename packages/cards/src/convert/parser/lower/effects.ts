@@ -4704,6 +4704,18 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
       });
       continue;
     }
+    // "with ward {2}" (Fugitive of the Judoon, CR 702.21a): a ward of plain mana.
+    const ward = /^ward ((?:\{[^}]+\})+)$/.exec(word);
+    if (ward?.[1] !== undefined) {
+      const unsupportedWard = missingFeatures(['ability:keyword', 'keyword:ward']);
+      if (unsupportedWard.length > 0) return { ok: false, needs: unsupportedWard, ...at };
+      const symbols = [...ward[1].matchAll(/\{([^}]+)\}/gu)].map((m) => m[1] ?? '');
+      abilities.push({
+        kind: 'keyword',
+        keyword: { kind: 'ward', cost: [{ kind: 'mana', symbols }] },
+      });
+      continue;
+    }
     // "with flying and devour 2" (stage P40, D-186, CR 702.82a): the one keyword of a token that takes a number.
     const devour = /^devour ([1-9]\d*)$/.exec(word);
     if (devour !== null) {

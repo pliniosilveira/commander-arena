@@ -1903,6 +1903,16 @@ function matches(
       ) {
         return false;
       }
+      // CR 115.9c (Bill Potts): the ability has targets, and each one is this permanent.
+      if (trigger.kind === 'activatesAbility' && trigger.targetsOnlyThis === true) {
+        const targets = subject?.stack?.chosenTargets ?? [];
+        if (
+          targets.length === 0 ||
+          !targets.every((t) => t.kind === 'object' && t.id === candidate.id)
+        ) {
+          return false;
+        }
+      }
       // CR 602.2b, 118.3, 701.21a, 603.4 (Ashnod the Uncaring): "if one or more permanents were sacrificed to activate it": a sacrifice paid as a cost of the ability itself (a permanent
       // sacrificed for the mana of a mana ability, such as a Treasure, is a cost of that mana ability, CR 605.3a, and is not recorded here).
       if (
@@ -3563,7 +3573,11 @@ function limitOncePerTurn(
   for (const t of afterAction) {
     if (t.ability.oncePerTurn === true && t.source !== null) {
       const source = t.source;
-      const ability = abilityKey(t.ability);
+      // CR 603.2: "A or B, once each turn" is one ability, whichever of its events is read.
+      const ability =
+        t.ability.sharedOnce === true
+          ? abilityKey({ ...t.ability, trigger: { kind: 'entersBattlefield', what: { kind: 'this' } } })
+          : abilityKey(t.ability);
       if (seen.some((s) => s.object === source && s.ability === ability)) continue;
       seen.push({ object: source, ability });
     }

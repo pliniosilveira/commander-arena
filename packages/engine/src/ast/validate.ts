@@ -4203,6 +4203,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         issue(out, `${path}.giftAbility`, 'the gift ability is derived from the Gift keyword');
       }
       // D-256 (CR 603.2h): "Do this only once each turn."
+      if (a.sharedOnce !== undefined && (a.sharedOnce !== true || a.oncePerTurn !== true)) {
+        issue(out, `${path}.sharedOnce`, 'sharedOnce is true and goes with oncePerTurn');
+      }
       if (a.doOnlyOnceEachTurn !== undefined) {
         if (a.doOnlyOnceEachTurn !== true) {
           issue(out, `${path}.doOnlyOnceEachTurn`, 'doOnlyOnceEachTurn must be true');

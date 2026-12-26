@@ -79,6 +79,7 @@ import { FIGHTS_TRIGGER_RULES } from './fights';
 import { FINAL_CHAPTER_TRIGGER_RULES } from './final-chapter';
 import { FLINT_TRIGGER_RULES } from './flint';
 import { FORTIFIED_MANA_TRIGGER_RULES } from './fortified-mana';
+import { CAST_OR_ACTIVATE_SELF_TRIGGER_RULES } from './cast-or-activate-self';
 import { GALADRIEL_G1_TRIGGER_RULES } from './galadriel-g1';
 import { GALADRIEL_G3_TRIGGER_RULES } from './galadriel-g3';
 import { GIFT_TRIGGER_RULES } from './gift';
@@ -2527,6 +2528,8 @@ export const TRIGGER_ENTERS_AND_UPKEEP = quietly(
  * before "a land enters").
  */
 export const TRIGGER_RULES = [
+  // Bill Potts: a cast and an activation that target only this permanent; before `trigger.cast`, which reads the first of the two alone.
+  ...CAST_OR_ACTIVATE_SELF_TRIGGER_RULES,
   // Brainstealer Dragon: "a nonland permanent an opponent owns enters under your control" starts like `trigger.enters`, which cannot read the subject, so it comes first.
   ...BRAINSTEALER_G9_TRIGGER_RULES,
   // Thieving Amalgam: "a creature you control but don't own dies".

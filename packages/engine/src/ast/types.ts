@@ -11041,6 +11041,8 @@ export type Trigger =
        * activated with an {X} symbol in the mana of its cost ("Pay X life" and "-X" are no {X}). The condition is about the event itself, so it is read as the ability is activated.
        */
       readonly xCost?: true;
+      /** "that targets only ~" (Bill Potts, CR 115.9c): every target chosen for the ability is the permanent with this trigger. */
+      readonly targetsOnlyThis?: true;
       /**
        * "Whenever you activate an ability" (CR 602.2, 605.1a): any ability that uses the stack, also one of a card in a hand or a graveyard (cycling, a loyalty ability is included in
        * both readings), not only an ability of a permanent. Without it only an ability of a permanent counts. A mana ability is never put on the stack and never triggers it.
@@ -17756,6 +17758,11 @@ export type Ability =
        * permanent that left and came back is a new object (CR 400.7).
        */
       readonly oncePerTurn?: true;
+      /**
+       * "Whenever A or B, ... This ability triggers only once each turn.": the abilities of the events are one ability (CR 603.2), so they share the limit: it is counted by the ability
+       * without its trigger. Only with `oncePerTurn`.
+       */
+      readonly sharedOnce?: true;
       /**
        * "Whenever you gain life, you may put that many +1/+1 counters on each creature you control. Do this only once each turn." (CR 603.2h, D-256):
        * the ability triggers only if its controller has not yet taken the action it represents this turn. The action is taken as the ability resolves
