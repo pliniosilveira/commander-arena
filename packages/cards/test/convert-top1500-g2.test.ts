@@ -430,3 +430,49 @@ describe("Liberator, Urza's Battlethopter", () => {
     h.expect.counters(card.name, { '+1/+1': 1 });
   });
 });
+
+describe('Forge Anew', () => {
+  const card = real('Forge Anew');
+  const hammer = real('Swiftfoot Boots');
+  const game = (active: 0 | 1) =>
+    scenario({ seats: 3 })
+      .define(card)
+      .define(hammer)
+      .seat(0)
+      .battlefield(
+        card.name,
+        `${hammer.name}`,
+        hammer.name,
+        'Grizzly Bears',
+        'Plains',
+        'Plains',
+        'Plains',
+      )
+      .library('Island', 'Island')
+      .seat(1)
+      .library('Island', 'Island')
+      .seat(2)
+      .library('Island', 'Island')
+      .at('upkeep', { active, turn: 4 })
+      .build();
+
+  test('the first equip of your turn is free and at instant speed, the second is paid', () => {
+    const g = game(0);
+    g.act(0).activate(`${hammer.name}[0]`, { targets: ['Grizzly Bears'], pay: true });
+    g.passAll();
+    g.expect.derived('Grizzly Bears', { keywords: ['hexproof', 'haste'] });
+    // The first was free and the second costs {1}: exactly one Plains is tapped after both.
+    g.act(0).activate(`${hammer.name}[1]`, { targets: ['Grizzly Bears'], pay: true });
+    g.passAll();
+    const untapped = [0, 1, 2].filter((n) => g.act(0).try.tapForMana(`Plains[${n}]`).ok);
+    expect(untapped).toHaveLength(2);
+  });
+
+  test("on another player's turn equip is neither free nor at instant speed", () => {
+    const g = game(1);
+    g.act(1).pass();
+    g.act(2).pass();
+    for (const n of [0, 1, 2]) g.act(0).tapForMana(`Plains[${n}]`);
+    expect(g.act(0).try.activate(`${hammer.name}[0]`).ok).toBe(false);
+  });
+});

@@ -3247,6 +3247,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'instantSpeedLoyalty',
     // CR 702.6a, 602.5d (Leonin Shikari): "You may activate equip abilities any time you could cast an instant."
     'instantSpeedEquip',
+    'firstEquipCostReplacement',
     // CR 614.10, 500.7 (Trouble in Pairs): "If an opponent would begin an extra turn, that player skips that turn instead."
     'opponentsSkipExtraTurns',
     // CR 614.10, 500.7 (Gerrard's Hourglass Pendant): "If a player would begin an extra turn, that player skips that turn instead."
@@ -5795,6 +5796,8 @@ export const STATIC_KINDS = [
   'instantSpeedLoyalty',
   /** "You may activate equip abilities any time you could cast an instant" (CR 702.6a, 602.5d): the engine's `instantSpeedEquip`. */
   'instantSpeedEquip',
+  /** "You may pay {0} rather than pay the equip cost of the first equip ability you activate during each of your turns" (CR 118.9): the engine's `firstEquipCostReplacement`. */
+  'firstEquipCostReplacement',
   /** "If an opponent would begin an extra turn, that player skips that turn instead" (CR 614.10, 500.7): the engine's `opponentsSkipExtraTurns`. */
   'opponentsSkipExtraTurns',
   /** "If a player would begin an extra turn, that player skips that turn instead" (CR 614.10, 500.7): the engine's `playersSkipExtraTurns`. */

@@ -20,6 +20,7 @@ import {
   abilityReductionSources,
   cyclingReplacementSources,
 } from './derive-statics';
+import { firstEquipReplacement } from './instant-equip';
 import { loyaltyCostIncreaseFor } from './loyalty-statics';
 import { matchesFilter, powerOfObject } from './select';
 import { staticConditionHolds } from './static-conditions';
@@ -38,6 +39,9 @@ export function workedOutAbility(
   source: GameObject,
   ability: ActivatedAbility,
 ): ActivatedAbility {
+  // CR 702.6a, 118.9 (Forge Anew): the {0} the player may pay in place of the whole equip cost. It is taken whenever it applies: that activation is their first, whatever they pay.
+  const free = ability.equip === true ? firstEquipReplacement(state, seat) : null;
+  if (free !== null) return { ...ability, cost: [{ kind: 'mana', symbols: [...free] }] };
   const withLife = lifeWorkedOut(state, seat, source, ability);
   // CR 606.4, 606.5, 601.2f, 602.2b (Carth the Lion): the additional [+N] of `loyaltyCostIncrease` abilities, worked out once as the activation begins and paid with the loyalty symbol as one cost.
   const loyalty = withLife.cost.find((c) => c.kind === 'loyalty');

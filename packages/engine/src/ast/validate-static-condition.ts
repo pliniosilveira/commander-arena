@@ -512,6 +512,11 @@ export function checkStaticCondition(
     checkCondition(condition, `${path}.condition`, out);
     return;
   }
+  // Forge Anew (CR 611.3a): "During your turn, you may activate equip abilities any time ...": read as the ability is activated, which no layer changes.
+  if (s?.kind === 'instantSpeedEquip') {
+    checkCondition(condition, `${path}.condition`, out);
+    return;
+  }
   // CR 702.187b (Mayhem): "As long as you discarded this card this turn, you may cast it from your graveyard": the card's own permission, read as the spell is cast (`rules/legality.ts`,
   // with `evaluateCondition`) from the turn log, which no layer changes.
   if (s?.kind === 'castFromGraveyard' && condition?.kind === 'thisDiscardedThisTurn') {

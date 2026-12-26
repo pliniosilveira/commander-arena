@@ -16897,6 +16897,11 @@ export type StaticEffect =
    */
   | { readonly kind: 'instantSpeedEquip' }
   /**
+   * "You may pay {0} rather than pay the equip cost of the first equip ability you activate during each of your turns." (Forge Anew; CR 702.6a, 118.9): during its controller's
+   * turn, the first equip ability they activate costs no more than `cost`, in place of its whole printed cost.
+   */
+  | { readonly kind: 'firstEquipCostReplacement'; readonly cost: readonly string[] }
+  /**
    * "As long as there are fewer than eight cards in your graveyard, ~ isn't a creature" (D-229, CR 613.1d, 205.1a): in layer 4 the subject loses these card types
    * (with the permanent's timestamp). The subtypes correlated with a type that is removed go with it unless the object still has another type they belong to
    * (CR 205.1a: a creature that stops being a creature is no longer a God). Only the permanent itself (`this`).

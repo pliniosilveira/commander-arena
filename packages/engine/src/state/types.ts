@@ -4898,6 +4898,8 @@ export interface TurnLog {
      * creature you control", CR 602.2b): set as the activation is finished, from the targets chosen then. Absent when the ability had no such target.
      */
     readonly targetedOwnCreature?: SeatId;
+    /** The player who activated this equip ability (Forge Anew: "the first equip ability you activate during each of your turns", CR 702.6a). Absent for any other ability. */
+    readonly equip?: SeatId;
   }[];
   /**
    * Each combat damage event to a player this turn: the source that dealt it and the player dealt it (damage prevented entirely is not here). D-475

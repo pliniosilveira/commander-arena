@@ -17,11 +17,11 @@ import {
 import type { ManaColor } from '../mana/types';
 import { getObject, getSeat } from '../state/ops';
 import type { GameState } from '../state/types';
+import { withAnyColorMana } from './ability-any-color';
 import { manaAbilityCostSymbols } from './activate-adjust';
 import { devotionBonusOf, devotionCostOf, devotionSymbols } from './amounts';
 import { controllerOf } from './control';
 import { derive } from './derive';
-import { withAnyColorMana } from './ability-any-color';
 import { withLifeForMana } from './life-for-mana';
 import {
   canPayPhysicalCosts,

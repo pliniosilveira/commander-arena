@@ -1305,6 +1305,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:instantSpeedLoyalty'];
     case 'instantSpeedEquip':
       return ['static:instantSpeedEquip'];
+    case 'firstEquipCostReplacement':
+      return ['static:firstEquipCostReplacement'];
     case 'opponentSearchTopOnly':
       return ['static:opponentSearchTopOnly'];
     case 'cantSearchLibraries':

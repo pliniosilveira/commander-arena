@@ -86,6 +86,7 @@ export type AngelStaticEffect = Extract<
       | 'zeroLoyaltyKept'
       | 'instantSpeedLoyalty'
       | 'instantSpeedEquip'
+      | 'firstEquipCostReplacement'
       | 'opponentSearchTopOnly'
       | 'cantSearchLibraries'
       | 'controlOpponentsSearching'
@@ -124,6 +125,7 @@ export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffe
     effect.kind === 'zeroLoyaltyKept' ||
     effect.kind === 'instantSpeedLoyalty' ||
     effect.kind === 'instantSpeedEquip' ||
+    effect.kind === 'firstEquipCostReplacement' ||
     effect.kind === 'opponentSearchTopOnly' ||
     effect.kind === 'cantSearchLibraries' ||
     effect.kind === 'controlOpponentsSearching' ||
@@ -521,7 +523,21 @@ export function lowerAngelStatic(
         if (effects.length !== 1) return failure(ability);
         const blocked = missingFeatures(['ability:static', 'static:instantSpeedEquip']);
         if (blocked.length > 0) return failure(ability, blocked);
-        abilities.push({ kind: 'static', static: { kind: 'instantSpeedEquip' } });
+        abilities.push({
+          kind: 'static',
+          static: { kind: 'instantSpeedEquip' },
+          ...(effect.yourTurn === true ? { condition: { kind: 'yourTurn' as const } } : {}),
+        });
+        break;
+      }
+      case 'firstEquipCostReplacement': {
+        if (effects.length !== 1) return failure(ability);
+        const blocked = missingFeatures(['ability:static', 'static:firstEquipCostReplacement']);
+        if (blocked.length > 0) return failure(ability, blocked);
+        abilities.push({
+          kind: 'static',
+          static: { kind: 'firstEquipCostReplacement', cost: ['0'] },
+        });
         break;
       }
       case 'preventDamageToThis': {
@@ -843,6 +859,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:zeroLoyaltyKept',
   'static:instantSpeedLoyalty',
   'static:instantSpeedEquip',
+  'static:firstEquipCostReplacement',
   'static:opponentSearchTopOnly',
   'static:cantSearchLibraries',
   'static:controlOpponentsSearching',

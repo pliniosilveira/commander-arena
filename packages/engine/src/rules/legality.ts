@@ -33,8 +33,8 @@ import {
 import { onceCastGrant } from './cast-once';
 import {
   castForbiddenByOpponentsPermanent,
-  castHeldToSorceryTiming,
   castForbiddenByOwnAbility,
+  castHeldToSorceryTiming,
   leastAllowedX,
   withAnnouncedX,
 } from './cast-restrictions';

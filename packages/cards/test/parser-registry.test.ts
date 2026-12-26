@@ -2035,6 +2035,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.opponents-cant-cast-or-activate': asIs,
   'static.opponents-cast-at-sorcery-speed': asIs,
   'static.spend-mana-as-any-color': asIs,
+  'static.first-equip-free': asIs,
   'static.opponents-cant-cast-spells': asIs,
   'static.opponents-parity-cant-block': asIs,
   'static.players-cant-cast-more-than-one-noncreature-spell': asIs,

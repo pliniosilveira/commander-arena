@@ -1031,6 +1031,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       return true;
     case 'cantActivateLoyaltyAbilities':
     case 'instantSpeedEquip':
+    case 'firstEquipCostReplacement':
     case 'damageCantBePrevented':
     case 'damageAsThoughWither':
     case 'damageNoLifeLoss':

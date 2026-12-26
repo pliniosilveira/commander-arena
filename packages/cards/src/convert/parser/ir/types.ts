@@ -3985,7 +3985,10 @@ export type IrStaticEffect =
    */
   | { readonly kind: 'instantSpeedLoyalty'; readonly subtype?: string }
   /** "You may activate equip abilities any time you could cast an instant." (Leonin Shikari, CR 702.6a, 602.5d). */
-  | { readonly kind: 'instantSpeedEquip' }
+  // `yourTurn` (Forge Anew): "During your turn, you may activate ...".
+  | { readonly kind: 'instantSpeedEquip'; readonly yourTurn?: true }
+  // Forge Anew (CR 118.9): {0} in place of the equip cost of the first equip ability of each of your turns.
+  | { readonly kind: 'firstEquipCostReplacement' }
   /** "If an opponent would search a library, that player searches the top four cards of that library instead." (Aven Mindcensor, CR 701.23): the number of cards. */
   | { readonly kind: 'opponentSearchTopOnly'; readonly count: number }
   /** "Players can't search libraries. Any player may pay {2} for that player to ignore this effect until end of turn." (Leonin Arbiter, CR 116.2d): `ignore` is the mana symbols, absent with no such sentence. */
