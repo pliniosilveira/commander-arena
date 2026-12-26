@@ -3222,7 +3222,6 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'castFromTopOfLibrary',
     /** The Fourth Doctor: the engine's `playFromLibraryTopOnceEachTurn`. */
     'playFromLibraryTopOnceEachTurn',
-    'playFromLibraryTopOnceEachTurn',
     // D-232: "Once during each of your turns, you may play a land from your graveyard or cast a permanent spell ... from your graveyard."
     'playFromGraveyardOnceEachTurn',
     // Eye of Duskmantle: "You may play lands and cast spells from among cards in your graveyard you've surveilled this turn. ... you pay life equal to its mana value".

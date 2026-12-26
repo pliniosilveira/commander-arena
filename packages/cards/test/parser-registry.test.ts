@@ -146,6 +146,7 @@ const asChapter = permanent((e) => `${e} — You gain 1 life.`);
 const atStep = permanent((e) => `At ${e}, you gain 1 life.`);
 
 const EMBED: Readonly<Record<string, Embed>> = {
+  'static.play-historic-from-top-once': asIs,
   'keyword.enchant-creature-planeswalker-or-clue': asIs,
   'keyword.enchant-creature-or-vehicle': asIs,
   'replacement.lose-game-instead': asIs,

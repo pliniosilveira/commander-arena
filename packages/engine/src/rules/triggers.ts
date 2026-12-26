@@ -3005,10 +3005,15 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
                     source: id,
                   }).length,
                   // CR 508.1, 603.2c (Vrestin): "each of them" are the creatures counted (`triggerSources`).
-                  cards: attackBatchMembers(state, ability.trigger, occ, trigController, id, {
-                    controller: trigController,
-                    source: id,
-                  }),
+                  // Only for an ability that reads them: otherwise the triggers of several players stay identical and are not ordered (CR 603.3b).
+                  ...(JSON.stringify(ability.effect ?? null).includes('"triggerSources"')
+                    ? {
+                        cards: attackBatchMembers(state, ability.trigger, occ, trigController, id, {
+                          controller: trigController,
+                          source: id,
+                        }),
+                      }
+                    : {}),
                 }
               : {}),
             ...(occ.targetCount === undefined ? {} : { targetCount: occ.targetCount }),

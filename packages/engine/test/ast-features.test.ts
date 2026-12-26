@@ -500,6 +500,7 @@ describe('the dimensions', () => {
       // CR 701.55c (The Valeyard): a villainous choice is faced an additional time.
       'extraVillainousChoice',
       'castFromTopOfLibrary',
+      'playFromLibraryTopOnceEachTurn',
       'playFromGraveyardOnceEachTurn',
       // Eye of Duskmantle: play lands and cast spells from among the cards you surveilled this turn, for life.
       'playSurveiledFromGraveyard',
