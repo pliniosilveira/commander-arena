@@ -13588,7 +13588,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         if (
           typeof ex !== 'object' ||
           ex === null ||
-          (ex.setPt === undefined && ex.addSubtypes === undefined) ||
+          (ex.setPt === undefined && ex.addSubtypes === undefined && ex.notLegendary === undefined) ||
           e.count !== undefined ||
           e.forEach !== undefined ||
           e.copier !== undefined ||
@@ -13616,6 +13616,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
               ex.addSubtypes.some((t) => typeof t !== 'string'))
           ) {
             issue(out, `${path}.except.addSubtypes`, 'addSubtypes is a non-empty list of subtypes');
+          }
+          if (ex.notLegendary !== undefined && ex.notLegendary !== true) {
+            issue(out, `${path}.except.notLegendary`, 'notLegendary is true or absent');
           }
         }
       }

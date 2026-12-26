@@ -104,6 +104,14 @@ const BOTH_GAIN = map(
 const EXCEPT_SPIRIT = quiet(
   pattern(/, except the copy is a 1\/1 spirit in addition to its other types(?![\p{L}\p{N}])/iu),
 );
+/** ", except the copy isn't legendary" (The Sixth Doctor, CR 707.9b, 205.4a). */
+const EXCEPT_NOT_LEGENDARY = quiet(
+  pattern(/, except the copy isn['’]t legendary(?![\p{L}\p{N}])/iu),
+);
+const COPY_EXCEPTIONS = choice(
+  map(EXCEPT_SPIRIT, () => 'spirit' as const),
+  map(EXCEPT_NOT_LEGENDARY, () => 'notLegendary' as const),
+);
 
 /** What may follow the copied spell on the same clause: a join says a second instruction, which is not read. */
 const CLAUSE_END = pattern(/(?=\.|$)/u);
@@ -362,6 +370,8 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
     'copy it. if it\'s a permanent spell, the copy gains haste and "at the beginning of the end step, sacrifice ~."',
     // Donal, Herald of Wings (CR 707.9b, 707.10f): the copy of the spell is a 1/1 Spirit in addition to its other types.
     'copy it, except the copy is a 1/1 spirit in addition to its other types',
+    // The Sixth Doctor (CR 707.9b, 205.4a).
+    "copy it, except the copy isn't legendary",
     // Choreographed Sparks (CR 707.10f, 613.1f): the copy of a target creature spell becomes a token that has these.
     'copy target creature spell you control. the copy gains haste and "at the beginning of the end step, sacrifice ~."',
     // Spinerock Tyrant (CR 707.10, 613.1f): the spell of the trigger and its copy gain keywords.
@@ -489,7 +499,7 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
             optional(THEN_RETURN, null),
             optional(IF_TARGETS, null),
             optional(AND_NEW_TARGETS, null),
-            optional(EXCEPT_SPIRIT, null),
+            optional(COPY_EXCEPTIONS, null),
             CLAUSE_END,
             optional(
               choice<IrCondition | RegExpExecArray>(TWICE_IF_FROM_GRAVEYARD, TWICE_IF_CONDITION),
@@ -699,7 +709,14 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
                   }),
               ...(exceptSpirit === null
                 ? {}
-                : { exceptSpirit: { kind: 'flag', value: true, span, rule: 'effect.copy-spell' } }),
+                : {
+                    [exceptSpirit === 'spirit' ? 'exceptSpirit' : 'exceptNotLegendary']: {
+                      kind: 'flag',
+                      value: true,
+                      span,
+                      rule: 'effect.copy-spell',
+                    },
+                  }),
               ...(twiceIf === null
                 ? {}
                 : Array.isArray(twiceIf)

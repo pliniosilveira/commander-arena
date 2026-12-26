@@ -32,6 +32,7 @@ const VRESTIN = real('Vrestin, Menoptra Leader');
 const TWICE = real('Twice Upon a Time // Unlikely Meeting');
 const JO = real('Jo Grant');
 const FIFTH = real('The Fifth Doctor');
+const SIXTH = real('The Sixth Doctor');
 
 const synthetic = (name: string, typeLine: string, oracleText = ''): CardDefinition =>
   importCard(
@@ -298,5 +299,26 @@ describe('The Fifth Doctor', () => {
       ['The Fifth Doctor'],
     );
     g.expect.tapped('The Fifth Doctor', false);
+  });
+});
+
+describe('The Sixth Doctor', () => {
+  test('a legendary permanent spell is copied as a nonlegendary token, once each turn', () => {
+    const s = table(SIXTH, THIRD);
+    s.seat(0)
+      .hand('The Third Doctor')
+      .battlefield('The Sixth Doctor', 'Island', 'Island', 'Forest', 'Forest', 'Forest');
+    const g = s.at('precombatMain').build();
+    g.act(0).cast('The Third Doctor', { pay: true });
+    g.passAll();
+    g.act(0).chooseOption('create a Food token');
+    g.passAll();
+    g.act(0).chooseOption('create a Food token');
+    g.passAll();
+    const thirds = g.state.battlefield.filter(
+      (id) => getView(g.state, 0).battlefield.find((o) => o.id === id)?.name === 'The Third Doctor',
+    );
+    // Both stay: the legend rule leaves them alone, the copy is not legendary.
+    expect(thirds).toHaveLength(2);
   });
 });

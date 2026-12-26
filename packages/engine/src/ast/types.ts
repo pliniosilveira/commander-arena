@@ -6827,6 +6827,8 @@ export type Effect =
       readonly except?: {
         readonly setPt?: { readonly power: number; readonly toughness: number };
         readonly addSubtypes?: readonly Subtype[];
+        /** "..., except the copy isn't legendary" (The Sixth Doctor, CR 707.9b, 205.4a): the copy does not have the supertype legendary. */
+        readonly notLegendary?: true;
       };
       /**
        * "... you may copy it. If you do, those spells gain wither." (Spinerock Tyrant, CR 707.10, 613.1f): the spell of the trigger (`triggerSubject`) and each copy this effect makes gain these
