@@ -34,6 +34,7 @@ const WAVE = real('Vodalian Wave-Knight');
 const MANTLE = real('Conjurer\'s Mantle');
 const ARYEL = real('Aryel, Knight of Windgrace');
 const PALM = real('Bright-Palm, Soul Awakener');
+const UNREST = real('Uncivil Unrest');
 
 const BEARS = 'Grizzly Bears';
 const LIB = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
@@ -41,7 +42,7 @@ const PLAINS = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
 
 const table = () => {
   let s = scenario({ seats: 3 });
-  for (const card of [ALHARU, STRONGHOLD, MENTOR, EXTERMINATOR, HINDERVINES, SLURRK, ION, KNIGHT, WAVE, MANTLE, ARYEL, PALM]) s = s.define(card);
+  for (const card of [ALHARU, STRONGHOLD, MENTOR, EXTERMINATOR, HINDERVINES, SLURRK, ION, KNIGHT, WAVE, MANTLE, ARYEL, PALM, UNREST]) s = s.define(card);
   return s;
 };
 
@@ -383,5 +384,29 @@ describe('Bright-Palm, Soul Awakener', () => {
     expect(() => g.act(2).declareBlockers([{ blocker: 'elf', attacker: 'bears' }])).toThrow();
     g.act(2).declareBlockers([{ blocker: 'angel', attacker: 'bears' }]);
     g.expect.invariants();
+  });
+});
+
+describe('Uncivil Unrest', () => {
+  test('only creatures with a +1/+1 counter deal double damage', () => {
+    const g = table()
+      .seat(0)
+      .library(...LIB)
+      .battlefield(UNREST.name)
+      .battlefield(BEARS, { label: 'counted', counters: { '+1/+1': 1 } })
+      .battlefield(BEARS, { label: 'plain' })
+      .seat(1)
+      .library(...LIB)
+      .seat(2)
+      .library(...LIB)
+      .build();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).declareAttackers([
+      { attacker: 'counted', target: { player: 1 } },
+      { attacker: 'plain', target: { player: 2 } },
+    ]);
+    g.advanceTo('postcombatMain');
+    g.expect.life(1, 34);
+    g.expect.life(2, 38);
   });
 });

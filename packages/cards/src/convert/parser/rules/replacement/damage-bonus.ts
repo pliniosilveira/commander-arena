@@ -341,8 +341,10 @@ export const REPLACEMENT_DAMAGE_DOUBLE = defineRule<IrAbility>({
     'If a red source you control would deal damage to a permanent or player, it deals double that damage to that permanent or player instead.',
     'If a creature you control would deal damage to a permanent or player, it deals double that damage instead.',
     'If a Wizard you control would deal damage to a permanent or player, it deals double that damage instead.',
+    'If a creature you control with a +1/+1 counter on it would deal damage to a permanent or player, it deals double that damage instead.',
   ],
   rejects: [
+    'If a creature you control with a -1/-1 counter on it would deal damage to a permanent or player, it deals double that damage instead.',
     'If a Wizard would deal damage to a permanent or player, it deals double that damage instead.',
     'If a Wizard you control would deal combat damage to a permanent or player, it deals double that damage instead.',
     'If a Wizards you control would deal damage to a permanent or player, it deals double that damage instead.',
@@ -369,13 +371,20 @@ export const REPLACEMENT_DAMAGE_DOUBLE = defineRule<IrAbility>({
     if (!head.ok) return head;
     // "a source you control" (any color or type), or "a red source you control" / "an artifact source you control".
     const sourceStart = head.pos + 1;
+    // "a creature you control with a +1/+1 counter on it" (Uncivil Unrest, CR 122.1): only those with such a counter as they deal the damage.
+    const counted = literal(' creature you control with a +1/+1 counter on it')(ctx, head.pos);
     const creature = literal(
-      ' creature you control would deal damage to a permanent or player, it deals double that damage instead.',
-    )(ctx, head.pos);
+      `${counted.ok ? '' : ' creature you control'} would deal damage to a permanent or player, it deals double that damage instead.`,
+    )(ctx, counted.ok ? counted.pos : head.pos);
     if (creature.ok) {
       const span = { start: pos, end: creature.pos };
       const noun = { start: sourceStart, end: sourceStart + 'creature you control'.length };
-      const filter: IrFilter = { raw: 'creature', types: ['creature'], controller: 'you' };
+      const filter: IrFilter = {
+        raw: 'creature',
+        types: ['creature'],
+        controller: 'you',
+        ...(counted.ok ? { hasCounter: '+1/+1' } : {}),
+      };
       const event: IrClause = {
         kind: 'clause',
         verb: 'damageDouble',
