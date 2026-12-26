@@ -47,7 +47,7 @@ import {
   tapXFilterOf,
   withProducedMana,
 } from './mana-abilities';
-import { doubledOutcome, manaDoublings } from './mana-double';
+import { manaMultiplier, multipliedOutcome } from './mana-double';
 import {
   acceptedCombination,
   canonicalCombination,
@@ -459,23 +459,23 @@ export function activateManaAbility(
     : perValue !== null
       ? // CR 614.1a (Mana Reflection): the mana of the mana value is made twice as much too.
         {
-          chosen: doubledOutcome(
+          chosen: multipliedOutcome(
             Array.from({ length: sacrificedValue }, () => perValue.mana),
-            manaDoublings(state, obj, found.ability),
+            manaMultiplier(state, obj, found.ability),
           ),
         }
       : sacrificedColors !== null
         ? // CR 614.1a (Mana Reflection): the mana the sacrificed permanents name is made twice as much too.
-          { chosen: doubledOutcome(sacrificedColors, manaDoublings(state, obj, found.ability)) }
+          { chosen: multipliedOutcome(sacrificedColors, manaMultiplier(state, obj, found.ability)) }
         : xChosen !== null
           ? // CR 614.1a (Mana Reflection): the mana the permanents tapped as the cost name is made twice as much too.
-            { chosen: doubledOutcome(xChosen, manaDoublings(state, obj, found.ability)) }
+            { chosen: multipliedOutcome(xChosen, manaMultiplier(state, obj, found.ability)) }
           : removesAny && found.ability.production.kind === 'anyCombinationRemoved'
             ? // CR 614.1a (Mana Reflection): the mana the counters removed as the cost name is made twice as much too.
               {
-                chosen: doubledOutcome(
+                chosen: multipliedOutcome(
                   canonicalCombination(combination ?? []),
-                  manaDoublings(state, obj, found.ability),
+                  manaMultiplier(state, obj, found.ability),
                 ),
               }
             : removesAny

@@ -412,7 +412,10 @@ function insideActivationKindList(text: string, at: number): boolean {
   const ifClause = /activates? an ability of an? [a-z, ]+ on the battlefield$/iu;
   // Battlemage's Bracers (CR 602.2, 603.4, 301.5a): "an ability of equipped creature is activated, if it isn't a mana ability, ...": the comma before the intervening "if".
   const attachedIf = /an ability of (?:equipped|enchanted) creature is activated$/iu;
+  // Rings of Brighthearth (CR 602.2, 605.1a): "you activate an ability, if it isn't a mana ability, ...": the comma before the intervening "if".
+  const plainIf = /you activate an ability$/iu;
   return (
+    (plainIf.test(before) && /^, if it (?:isn['’]t|is not) a mana ability,/iu.test(after)) ||
     (head.test(before) && tail.test(after)) ||
     (ifClause.test(before) && /^, if it (?:isn['’]t|is not) a mana ability,/iu.test(after)) ||
     (attachedIf.test(before) && /^, if it (?:isn['’]t|is not) a mana ability,/iu.test(after))
@@ -488,7 +491,7 @@ const COPY_SELF_END = /(?:^|, )copy ~\.$/i;
  */
 const NEW_TARGETS_COPIES_SENTENCE = /^you may choose new targets for the copies\.$/i;
 const COPY_FOR_EACH =
-  /(?:^|, )copy (?:it|that spell) for each (?:time|kind of counter among) [^.]*\.$/i;
+  /(?:^|, )copy (?:it|that spell) for each (?:time|kind of counter among|other instant and sorcery spell) [^.]*\.$/i;
 /** "Copy target instant or sorcery spell an opponent controls twice." (issue 81, Venser, Fervent Forger): its permission to choose new targets for the copies is the next sentence. */
 const COPY_TWICE =
   /(?:^|, )(?:copy target [^.]* an opponent controls|copy target instant or sorcery spell|copy target (?:activated or )?triggered ability you control|copy ~) twice\.$/i;
@@ -4605,7 +4608,7 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
       text,
     ) ||
     // Mana Reflection (CR 106.12, 614.1a): "If you tap a permanent for mana, it produces twice as much of that mana instead."
-    /^if you tap a permanent for mana, it produces twice as much of that mana instead\.$/iu.test(
+    /^if you tap a permanent for mana, it produces (?:twice|three times) as much of that mana instead\.$/iu.test(
       text,
     ) ||
     // Issue 81 (Omnath): "If you would lose unspent mana, that mana becomes colorless instead." is a static ability of the permanent about its controller's pool (`static.unspent-mana-colorless`).

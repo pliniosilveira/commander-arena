@@ -13,6 +13,7 @@ import { spellPhrase } from '../noun/phrases';
 import { defineRule, family } from '../registry';
 import { OTHER_PERMANENTS_ENTER_UNIT } from './archelos';
 import { SELF_BECOMES_UNIT } from './dragons';
+import { EQUIPMENT_TRIGGERS_AGAIN_UNIT } from './edhrec';
 import { FOR_EACH_ASSIGN_AS_UNBLOCKED_UNIT } from './for-each-unblocked';
 import { endsInQuote, predicate, type StaticUnit, unit } from './grants';
 import { DAMAGE_NO_LIFE_LOSS_UNIT } from './hashaton-group-2';
@@ -311,6 +312,8 @@ const ANY_UNIT: Parser<StaticUnit> = choice(
   SELF_BECOMES_UNIT,
   // Stage P68 (D-229): "~ isn't a creature".
   SELF_ISNT_CREATURE_UNIT,
+  // Cloud, Midgar Mercenary (CR 603.2d): its own and its Equipment's triggered abilities trigger again.
+  EQUIPMENT_TRIGGERS_AGAIN_UNIT,
   SELF_UNIT,
   GROUP_UNIT,
   EACH_UNIT,

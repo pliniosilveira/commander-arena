@@ -4,13 +4,14 @@
  * Niv-Mizzet deck (D-339): "If you casting or copying an instant or sorcery spell causes a triggered ability of a permanent you control to trigger, that
  * ability triggers an additional time."
  */
-import { fail, literal, map, pattern, sequence } from '../../combinators';
+import { fail, literal, map, type Parser, pattern, sequence } from '../../combinators';
 import type { IrNoun, IrStatic } from '../../ir/types';
 import { CREATURE_TYPES } from '../noun/creature-types';
 import { permanentPhrase, spellPhrase, withoutZone } from '../noun/phrases';
 import { defineRule, family, quietly, spanned } from '../registry';
 import { makeNoun } from '../trigger/subjects';
 import { staticOf } from './angels-words';
+import type { StaticUnit } from './grants';
 
 const TAIL = ', that ability triggers an additional time.';
 
@@ -639,7 +640,110 @@ export const STATIC_TRIGGERS_ADDITIONAL_TIME_DAMAGED = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.triggers-additional-time-dying` (Teysa Karlov): "If a creature dying causes a triggered ability of a permanent you control to trigger, that ability triggers an additional
+ * time." (CR 603.2d, 700.4: the cause is a creature, anyone's, put into a graveyard from the battlefield). Not read: another kind of permanent, "a creature you control dying",
+ * another number of times, a second sentence.
+ */
+export const STATIC_TRIGGERS_ADDITIONAL_TIME_DYING = defineRule<IrStatic>({
+  id: 'static.triggers-additional-time-dying',
+  family: 'static',
+  leading: ['if'],
+  cites: [
+    'CR 603.2d (Handling Triggered Abilities)',
+    'CR 700.4 (General)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: [
+    'If a creature dying causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.',
+  ],
+  rejects: [
+    'If a creature dying causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time',
+    'If a permanent dying causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.',
+    'If a creature you control dying causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.',
+    'If a creature dying causes a triggered ability of a creature you control to trigger, that ability triggers an additional time.',
+    'If a creature dying causes a triggered ability of a permanent you control to trigger, that ability triggers two additional times.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.triggers-additional-time-dying';
+    const r = sequence(
+      literal(
+        'if a creature dying causes a triggered ability of a permanent you control to trigger',
+      ),
+      literal(TAIL),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: { controller: 'you', raw: 'permanent' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: r.pos },
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: staticOf(id, subject, [{ kind: 'doubleTriggers', causeDies: true }], pos, r.pos),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `static.triggers-additional-time-colorless` (Echoes of Eternity): "If a triggered ability of a colorless spell you control or another colorless permanent you control triggers,
+ * that ability triggers an additional time." (CR 603.2d, 105.2c: a spell's own triggered abilities, such as those of casting it, and those of the colorless permanents other than
+ * this one). Not read: another color, a spell or a permanent alone, another number of times.
+ */
+export const STATIC_TRIGGERS_ADDITIONAL_TIME_COLORLESS = defineRule<IrStatic>({
+  id: 'static.triggers-additional-time-colorless',
+  family: 'static',
+  leading: ['if'],
+  cites: [
+    'CR 603.2d (Handling Triggered Abilities)',
+    'CR 105.2c (Colors)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: [
+    'If a triggered ability of a colorless spell you control or another colorless permanent you control triggers, that ability triggers an additional time.',
+  ],
+  rejects: [
+    'If a triggered ability of a colorless spell you control or another colorless permanent you control triggers, that ability triggers an additional time',
+    'If a triggered ability of a colorless permanent you control triggers, that ability triggers an additional time.',
+    'If a triggered ability of a red spell you control or another red permanent you control triggers, that ability triggers an additional time.',
+    'If a triggered ability of a colorless spell you control or a colorless permanent you control triggers, that ability triggers an additional time.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.triggers-additional-time-colorless';
+    const r = sequence(
+      literal(
+        'if a triggered ability of a colorless spell you control or another colorless permanent you control triggers',
+      ),
+      literal(TAIL),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: { controller: 'you', colorless: true, raw: 'colorless permanent' },
+      upTo: false,
+      plural: false,
+      other: true,
+      span: { start: pos, end: r.pos },
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: staticOf(id, subject, [{ kind: 'doubleTriggers', spellsToo: true }], pos, r.pos),
+      pos: r.pos,
+    };
+  },
+});
+
 export const EDHREC_STATIC_RULES = [
+  STATIC_TRIGGERS_ADDITIONAL_TIME_DYING,
+  STATIC_TRIGGERS_ADDITIONAL_TIME_COLORLESS,
   STATIC_TRIGGERS_ADDITIONAL_TIME_DAMAGED,
   STATIC_TRIGGERS_ADDITIONAL_TIME_COMBAT_DAMAGE,
   STATIC_TRIGGERS_ADDITIONAL_TIME_ATTACKING,
@@ -650,3 +754,30 @@ export const EDHREC_STATIC_RULES = [
   STATIC_TRIGGERS_ADDITIONAL_TIME_ANOTHER,
   STATIC_TRIGGERS_ADDITIONAL_TIME_CAUSE,
 ].map(quietly);
+
+/**
+ * "if a triggered ability of ~ or an Equipment attached to it triggers, that ability triggers an additional time" (Cloud, Midgar Mercenary; CR 603.2d, 301.5), read only after a
+ * condition ("As long as ~ is equipped, ..."), which `static.conditional-prefix` gives it.
+ */
+export const EQUIPMENT_TRIGGERS_AGAIN_UNIT: Parser<StaticUnit> = (ctx, pos) => {
+  const r = sequence(
+    literal('if a triggered ability of ~ or an Equipment attached to it triggers'),
+    literal(', that ability triggers an additional time'),
+  )(ctx, pos);
+  if (!r.ok) return r;
+  const noun: IrNoun = {
+    kind: 'noun',
+    det: 'self',
+    filter: { raw: '~' },
+    upTo: false,
+    plural: false,
+    other: false,
+    span: { start: pos, end: pos + 2 },
+    rule: 'static.conditional-prefix',
+  };
+  return {
+    ok: true,
+    value: { noun, effects: [{ kind: 'doubleTriggers', equipmentToo: true }] },
+    pos: r.pos,
+  };
+};

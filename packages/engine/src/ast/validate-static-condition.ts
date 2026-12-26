@@ -599,6 +599,11 @@ export function checkStaticCondition(
   }
   // Issue 81 (Windcrag Siege, "Mardu — ..."; CR 607.2d): an additional trigger linked to an option the permanent chose as it entered, read by `rules/trigger-doubling.ts`. No other condition.
   if (s?.kind === 'doubleTriggers') {
+    // Cloud (CR 603.2d): "As long as ~ is equipped, ..." reads the permanent itself; `rules/trigger-doubling.ts` reads the last-known one for a look-back ability.
+    if (s.equipmentToo === true) {
+      checkCondition(condition, `${path}.condition`, out);
+      return;
+    }
     if (kindOf(condition) !== 'chosenOption') {
       issue(
         out,

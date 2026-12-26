@@ -4,6 +4,7 @@
  * if ...") holds, what it makes, and paying those costs. The mana cost of an ability, the pool and the
  * payment planner are in `mana-engine.ts` and `mana-sources.ts`.
  */
+
 import type { ManaAbility, ManaProduction, ObjectFilter } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { PaymentSource } from '../mana';
@@ -18,6 +19,7 @@ import { activationLockedByOpponentsPermanent } from './activation-lock';
 import { withArtifactActivation } from './artifact-activations';
 import { evaluateCondition } from './conditions';
 import { controlledSince, controllerOf } from './control';
+import { counterCountOn } from './counter-bonus';
 import { counterBlocked } from './counter-prevention';
 import { derive } from './derive';
 import { hasteActivationSources } from './derive-statics';
@@ -626,10 +628,12 @@ export function payManaAbilityCosts(
   for (const { counter, count } of putCounterCostsOf(ability)) {
     const obj = next.objects[id];
     if (obj === undefined || counterBlocked(next, obj, counter)) continue;
+    const put = counterCountOn(next, obj, counter, count, seat, true);
+    if (put === 0) continue;
     next = patchObject(next, id, {
-      counters: { ...obj.counters, [counter]: (obj.counters[counter] ?? 0) + count },
+      counters: { ...obj.counters, [counter]: (obj.counters[counter] ?? 0) + put },
     });
-    events.push({ kind: 'counterAdded', object: id, counter, count, by: seat });
+    events.push({ kind: 'counterAdded', object: id, counter, count: put, by: seat });
   }
   // CR 118.3, 122.1 (issue 245): the counters the cost removes from this permanent.
   for (const { counter, count } of counterCostsOf(ability)) {

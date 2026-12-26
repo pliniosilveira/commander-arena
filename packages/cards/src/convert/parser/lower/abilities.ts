@@ -1562,6 +1562,36 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'countersDouble', what: {}, byYou: true, players: true });
   }
+  if (event.verb === 'countersHalve') {
+    // "If an opponent would put one or more counters on a permanent or player, they put half that many ..." (Vorinclex, CR 614.1a): the engine's `countersHalve`.
+    if (event.condition !== undefined || Object.keys(event.args).length > 0)
+      return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:countersHalve']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'countersHalve' });
+  }
+  if (event.verb === 'countersPlusYouPut') {
+    // "If you would put one or more counters on a creature or planeswalker you control or on yourself, put that many plus one ..." (Lae'zel, CR 614.1a, 122.6a): the engine's
+    // `countersPlus` of every kind, only for the counters the controller puts.
+    if (event.condition !== undefined || Object.keys(event.args).length > 0)
+      return failure(ability);
+    const blocked = gate(ability, [
+      'ability:replacement',
+      'replacement:countersPlus',
+      'selector:countersDoubleYouPut',
+    ]);
+    if (blocked !== null) return blocked;
+    return built({
+      kind: 'countersPlus',
+      what: {
+        controller: 'you',
+        anyOf: [{ types: ['creature'] }, { types: ['planeswalker'] }],
+      },
+      extra: 1,
+      byYou: true,
+      self: true,
+    });
+  }
   if (event.verb === 'proliferateDouble') {
     // CR 701.34a, 614.1a, 614.5 (Tekuthal, Inquiry Dominus): the controller proliferates twice each time they would.
     if (event.condition !== undefined || Object.keys(event.args).length > 0)
@@ -1578,13 +1608,15 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'coinFlipTwice' });
   }
-  if (event.verb === 'manaDouble') {
+  if (event.verb === 'manaDouble' || event.verb === 'manaTriple') {
     // CR 106.12, 614.1a, 614.5 (Mana Reflection): the mana a permanent of the controller makes when it is tapped for mana is made twice.
     if (event.condition !== undefined || Object.keys(event.args).length > 0)
       return failure(ability);
     const blocked = gate(ability, ['ability:replacement', 'replacement:manaDouble']);
     if (blocked !== null) return blocked;
-    return built({ kind: 'manaDouble' });
+    return built(
+      event.verb === 'manaTriple' ? { kind: 'manaDouble', times: 3 } : { kind: 'manaDouble' },
+    );
   }
   if (event.verb === 'exploreAgain') {
     // CR 701.44a, 614.1a, 614.5 (Topography Tracker): each explore of a creature the controller controls is two.

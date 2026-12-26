@@ -344,7 +344,12 @@ function occurrences(
   trigger: Trigger,
   event: GameEvent,
   lore: { readonly before: number; readonly after: number } | null,
-  batch: { readonly events: readonly GameEvent[]; readonly index: number } = {
+  batch: {
+    readonly events: readonly GameEvent[];
+    readonly index: number;
+    /** The controller of the permanent whose ability is asked about (`entryDoesNotTrigger`); absent for an ability that is not of a permanent. */
+    readonly abilityOf?: SeatId;
+  } = {
     events: [event],
     index: 0,
   },
@@ -359,7 +364,7 @@ function occurrences(
     const entering = event.kind === 'zoneChanged' ? event.to : event.object;
     if (
       (event.kind === 'tokenCreated' || event.toZone === 'battlefield') &&
-      entryDoesNotTrigger(state, entering, batch.events, batch.index)
+      entryDoesNotTrigger(state, entering, batch.events, batch.index, batch.abilityOf)
     ) {
       return [];
     }
@@ -2953,6 +2958,10 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
         for (const occ of occurrences(state, ability.trigger, event, lore, {
           events,
           index: eventIndex,
+          // Only an ability of a permanent: a card in a graveyard or a spell on the stack is none.
+          ...(objectOrLki(state, id)?.zone === 'battlefield'
+            ? { abilityOf: candidate.controller }
+            : {}),
         })) {
           if (!matches(state, ability.trigger, occ, candidate)) continue;
           // CR 603.2, 613.1b (Khârn the Betrayer): "When you lose control of this": the ability is the one of the player who lost control, not of the one who controls the permanent now.

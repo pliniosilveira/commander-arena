@@ -4,10 +4,12 @@
  * names where the next counter goes, or none, which ends the effect. The question is asked again after each move while the source has a counter left. A permanent that can't have
  * counters of the kind (CR 122.6) is not offered. The source is the permanent of the ability: when it is gone (or has no counter) nothing is moved.
  */
+
 import type { ObjectId } from '../ids';
 import { patchObject } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import { controllerOf } from './control';
+import { counterCountOn } from './counter-bonus';
 import { counterRemovalLocked } from './counter-lock';
 import { counterBlocked } from './counter-prevention';
 import { matchesFilter } from './select';
@@ -68,20 +70,28 @@ export function runMoveCounters(
   let next = patchObject(state, res.source, {
     counters: { ...source.counters, [ins.counter]: (source.counters[ins.counter] ?? 0) - 1 },
   });
-  next = patchObject(next, target, {
-    counters: { ...to.counters, [ins.counter]: (to.counters[ins.counter] ?? 0) + 1 },
-  });
+  // CR 122.5, 614.1a: the counter is put on the second permanent, which effects that change the number put on reach.
+  const put = counterCountOn(state, to, ins.counter, 1, res.controller);
+  if (put > 0) {
+    next = patchObject(next, target, {
+      counters: { ...to.counters, [ins.counter]: (to.counters[ins.counter] ?? 0) + put },
+    });
+  }
   return done(
     next,
     [
       { kind: 'counterRemoved', object: res.source, counter: ins.counter, count: 1 },
-      {
-        kind: 'counterAdded',
-        object: target,
-        counter: ins.counter,
-        count: 1,
-        by: res.controller,
-      },
+      ...(put > 0
+        ? [
+            {
+              kind: 'counterAdded' as const,
+              object: target,
+              counter: ins.counter,
+              count: put,
+              by: res.controller,
+            },
+          ]
+        : []),
     ],
     [{ ...ins, chosen: null }],
   );

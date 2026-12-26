@@ -78,6 +78,7 @@ export type AngelStaticEffect = Extract<
       | 'damageCantBePrevented'
       | 'damageAsThoughWither'
       | 'creaturesEnteringDontTrigger'
+      | 'permanentsEnteringDontTriggerOpponents'
       | 'damageNoLifeLoss'
       | 'roomAbilitiesTriggerAgain'
       | 'cantActivateChosenName'
@@ -116,6 +117,7 @@ export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffe
     effect.kind === 'damageCantBePrevented' ||
     effect.kind === 'damageAsThoughWither' ||
     effect.kind === 'creaturesEnteringDontTrigger' ||
+    effect.kind === 'permanentsEnteringDontTriggerOpponents' ||
     effect.kind === 'damageNoLifeLoss' ||
     effect.kind === 'roomAbilitiesTriggerAgain' ||
     effect.kind === 'cantActivateChosenName' ||
@@ -470,6 +472,17 @@ export function lowerAngelStatic(
         abilities.push({
           kind: 'static',
           static: { kind: 'entersDontTrigger', filter: { types: ['creature'] } },
+        });
+        break;
+      }
+      case 'permanentsEnteringDontTriggerOpponents': {
+        // CR 603.6a (Elesh Norn, Mother of Machines): the abilities of the opponents' permanents, whatever permanent enters; the line is its own statement.
+        if (effects.length !== 1) return failure(ability);
+        const blocked = missingFeatures(['ability:static', 'static:entersDontTrigger']);
+        if (blocked.length > 0) return failure(ability, blocked);
+        abilities.push({
+          kind: 'static',
+          static: { kind: 'entersDontTrigger', filter: {}, abilitiesOfOpponents: true },
         });
         break;
       }

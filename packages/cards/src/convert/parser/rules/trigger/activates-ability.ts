@@ -227,7 +227,10 @@ export const TRIGGER_ACTIVATE_ANY_ABILITY = defineRule<IrTrigger>({
     'CR 605.1a (Activated Mana Abilities)',
     'CR 603.2 (Handling Triggered Abilities)',
   ],
-  examples: ["you activate an ability that isn't a mana ability"],
+  examples: [
+    "you activate an ability that isn't a mana ability",
+    "you activate an ability, if it isn't a mana ability",
+  ],
   rejects: [
     "an opponent activates an ability that isn't a mana ability",
     "a player activates an ability that isn't a mana ability",
@@ -245,7 +248,7 @@ export const TRIGGER_ACTIVATE_ANY_ABILITY = defineRule<IrTrigger>({
   parse: (ctx, pos) => {
     const r = pattern(
       new RegExp(
-        `(you activate) an ability that (?:isn['’]t|is not) a mana ability${NOT_IN_WORD}(?!\\s+(?:or|and)${NOT_IN_WORD})`,
+        `(you activate) an ability(?: that|, if it) (?:isn['’]t|is not) a mana ability${NOT_IN_WORD}(?!\\s+(?:or|and)${NOT_IN_WORD})`,
         'iu',
       ),
     )(ctx, pos);

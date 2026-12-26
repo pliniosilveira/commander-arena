@@ -4996,7 +4996,8 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           key !== 'ofTypes' &&
           key !== 'otherThanThis' &&
           !(key === 'notFromHand' && a.kind === 'spellsCastThisTurn') &&
-          !(key === 'everySeat' && a.kind === 'spellsCastThisTurn')
+          !(key === 'everySeat' && a.kind === 'spellsCastThisTurn') &&
+          !(key === 'beforeSubject' && a.kind === 'spellsCastThisTurn')
         ) {
           issue(
             out,
@@ -5006,6 +5007,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         }
       }
       // CR 601.2a (Surge of Brilliance): "from anywhere other than your hand" is a flag.
+      if ('beforeSubject' in a && a.beforeSubject !== true) {
+        issue(out, `${path}.beforeSubject`, 'beforeSubject is true or absent');
+      }
       if ('notFromHand' in a && a.notFromHand !== true) {
         issue(out, `${path}.notFromHand`, 'notFromHand is true or absent');
       }

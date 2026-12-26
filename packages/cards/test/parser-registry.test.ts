@@ -629,6 +629,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'restriction.not-during-combat': permanent((e) => `{1}: Draw a card. ${cap(e)}`),
   // Ancestral Communion: "copy ~" is the spell of its own cast trigger.
   'effect.copy-spell': permanent((e) => `When you cast this spell, ${e}.`),
+  'effect.copy-spell-per-earlier-spell': permanent(
+    (e) => `Whenever you cast an instant or sorcery spell, ${e}.`,
+  ),
   'restriction.opponents-only': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.any-player': permanent((e) => `{1}: Draw a card. ${e}`),
   'cost.reveal-this': permanent((e) => `{B}, ${e}: Draw a card.`),
@@ -1379,6 +1382,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.counters-double': asIs,
   'replacement.counters-double-each-kind': asIs,
   'replacement.counters-double-you-put': asIs,
+  'replacement.counters-halve': asIs,
+  'replacement.counters-plus-you-put': asIs,
   // Springheart Nantuko: the offer is a landfall trigger's "you may".
   'effect.may-pay-if-attached-copy-else-token': permanent(
     (e) => `Whenever a land you control enters, you may ${e}.`,
@@ -1430,6 +1435,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.damage-cant-be-prevented': asIs,
   'static.all-damage-as-though-wither': asIs,
   'static.creatures-entering-dont-trigger': asIs,
+  'static.permanents-entering-dont-trigger-opponents': asIs,
   // Phyrexian Revoker: the line stands alone.
   'static.activated-abilities-of-chosen-name': asIs,
   'static.players-cant-activate-loyalty-abilities': asIs,
@@ -2475,6 +2481,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.triggers-additional-time-damaged': asIs,
   'static.triggers-additional-time-combat-damage': asIs,
   'static.triggers-additional-time-entering': asIs,
+  'static.triggers-additional-time-dying': asIs,
+  'static.triggers-additional-time-colorless': asIs,
   'static.pt-unspent-mana': asIs,
   'static.unspent-mana-colorless': asIs,
   'keyword.equip-quality': asIs,

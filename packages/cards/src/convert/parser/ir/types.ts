@@ -3928,6 +3928,12 @@ export type IrStaticEffect =
       readonly causeDrawn?: true;
       /** Yarok, the Desecrated: "If a permanent entering causes a triggered ability ... to trigger". */
       readonly causeEnters?: true;
+      /** Teysa Karlov: "If a creature dying causes a triggered ability ... to trigger". */
+      readonly causeDies?: true;
+      /** Echoes of Eternity: the permanents named and the spells on the stack. */
+      readonly spellsToo?: true;
+      /** Cloud: "~ or an Equipment attached to it". */
+      readonly equipmentToo?: true;
       /** Issue 105 (Panharmonicon): with `causeEnters`, only a permanent that is one of these card types as it enters. */
       readonly causeEntersTypes?: readonly string[];
     }
@@ -3966,6 +3972,8 @@ export type IrStaticEffect =
   | { readonly kind: 'damageAsThoughWither' }
   /** "Creatures entering don't cause abilities to trigger." (Hushwing Gryff, CR 603.6a): the engine's `entersDontTrigger` of creatures. */
   | { readonly kind: 'creaturesEnteringDontTrigger' }
+  /** "Permanents entering don't cause abilities of permanents your opponents control to trigger." (CR 603.6a): `entersDontTrigger` with `abilitiesOfOpponents`. */
+  | { readonly kind: 'permanentsEnteringDontTriggerOpponents' }
   /** "Damage doesn't cause you to lose life." (Archon of Coronation, CR 120.3a). The subject is `you`, the controller of the permanent. */
   | { readonly kind: 'damageNoLifeLoss' }
   /** "Activated abilities of sources with the chosen name can't be activated." (Phyrexian Revoker, CR 602.5, 607.2d): the permanent changes a rule of the game, for the name it chose as it entered. */

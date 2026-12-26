@@ -1290,6 +1290,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'damageAsThoughWither':
       return ['static:damageAsThoughWither'];
     case 'creaturesEnteringDontTrigger':
+    case 'permanentsEnteringDontTriggerOpponents':
       return ['static:entersDontTrigger'];
     case 'damageNoLifeLoss':
       return ['static:damageNoLifeLoss'];
@@ -2615,7 +2616,12 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   ];
   // Stage P67 (D-220, CR 603.2d): "If a triggered ability of a Shaman or another Wizard you control triggers, that ability triggers an additional time."
   if (first.kind === 'doubleTriggers') {
-    if (more.length > 0 || statement.condition !== undefined || statement.also !== undefined) {
+    // Cloud: the one doubling with a condition ("As long as ~ is equipped, ...") is that of its own abilities and its Equipment's.
+    if (
+      more.length > 0 ||
+      (statement.condition !== undefined && first.equipmentToo !== true) ||
+      statement.also !== undefined
+    ) {
       return failure(ability);
     }
     const blocked = missingFeatures([
@@ -2626,8 +2632,42 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     if (blocked.length > 0) return failure(ability, blocked);
     const subject = subjectOf(statement.subject, ctx);
     if (!subject.ok) return subject;
+    if (first.equipmentToo === true) {
+      if (subject.value.kind !== 'this') return failure(ability);
+      if (statement.condition === undefined) return failure(ability);
+      const lowered = lowerCondition(statement.condition, false, ctx);
+      if (!lowered.ok) return lowered;
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'static',
+            static: { kind: 'doubleTriggers', subject: subject.value, equipmentToo: true },
+            condition: lowered.value,
+          },
+        ],
+        rule: ability.rule,
+      };
+    }
     if (subject.value.kind !== 'filter' && subject.value.kind !== 'attached')
       return failure(ability);
+    if (first.causeDies === true || first.spellsToo === true) {
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'static',
+            static: {
+              kind: 'doubleTriggers',
+              subject: subject.value,
+              ...(first.causeDies === true ? { cause: { kind: 'creatureDies' as const } } : {}),
+              ...(first.spellsToo === true ? { spellsToo: true as const } : {}),
+            },
+          },
+        ],
+        rule: ability.rule,
+      };
+    }
     // Stage P71 (D-339, CR 603.2d): "If you casting or copying an instant or sorcery spell causes a triggered ability of a permanent you control to trigger,
     // that ability triggers an additional time." The spell the cast or copy must name.
     // Issue 81 (Windcrag Siege, "• Mardu — ..."): linked to the option the permanent chose as it entered (CR 607.2d).

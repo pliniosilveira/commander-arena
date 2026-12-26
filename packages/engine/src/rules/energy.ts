@@ -16,7 +16,7 @@ import type { GameEvent } from '../state/events';
 import { getSeat, patchSeat } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
-import { playerDoublings } from './counter-bonus';
+import { playerDoublings, playerHalvings, selfBonuses } from './counter-bonus';
 import type { OrderFlow } from './damage-order';
 import { derive } from './derive';
 import { sourceInfo } from './source-info';
@@ -26,7 +26,15 @@ import { sourceInfo } from './source-info';
 // puts on a player as `energyGainDouble` does.
 type EnergyReplacement = Extract<
   Replacement,
-  { kind: 'energyGainBonus' | 'energyGainDouble' | 'playerCountersPlus' | 'countersDouble' }
+  {
+    kind:
+      | 'energyGainBonus'
+      | 'energyGainDouble'
+      | 'playerCountersPlus'
+      | 'countersDouble'
+      | 'countersPlus'
+      | 'countersHalve';
+  }
 >;
 
 interface Candidate {
@@ -61,6 +69,14 @@ function replacementsFor(state: GameState, seat: SeatId, by: SeatId): Candidate[
       }
     });
   }
+  // Lae'zel ("... or on yourself, put that many plus one"): the additions the player who puts them makes to their own.
+  for (const b of selfBonuses(state, seat, 'energy', by)) {
+    candidates.push({
+      key: `energy:${b.source}:self`,
+      object: b.source,
+      effect: selfPlus(b.extra),
+    });
+  }
   for (const id of playerDoublings(state, 'energy', by)) {
     derive(state, state.objects[id] as GameObject).abilities.forEach((ability, index) => {
       if (
@@ -73,16 +89,30 @@ function replacementsFor(state: GameState, seat: SeatId, by: SeatId): Candidate[
       }
     });
   }
+  // Vorinclex ("if an opponent would put ..., they put half that many"): an opponent's halving of the counters `by` puts.
+  playerHalvings(state, by).forEach((id, n) => {
+    candidates.push({
+      key: `energy:${id}:halve${n}`,
+      object: id,
+      effect: { kind: 'countersHalve' },
+    });
+  });
   return candidates;
 }
 
+const selfPlus = (extra: number): EnergyReplacement => ({ kind: 'playerCountersPlus', extra });
+
 function applyReplacement(amount: number, effect: EnergyReplacement): number {
-  if (effect.kind === 'playerCountersPlus') return amount + effect.extra;
+  if (effect.kind === 'countersHalve') return Math.floor(amount / 2);
+  if (effect.kind === 'playerCountersPlus' || effect.kind === 'countersPlus') {
+    return amount + effect.extra;
+  }
   return effect.kind === 'energyGainBonus' ? amount + effect.amount : amount * 2;
 }
 
 function effectText(effect: EnergyReplacement): string {
-  if (effect.kind === 'playerCountersPlus')
+  if (effect.kind === 'countersHalve') return 'Put half that many counters, rounded down';
+  if (effect.kind === 'playerCountersPlus' || effect.kind === 'countersPlus')
     return `Get ${effect.extra} more of each kind of counter`;
   if (effect.kind === 'countersDouble') return 'Put twice that many counters';
   return effect.kind === 'energyGainBonus'
@@ -110,7 +140,11 @@ export function gainEnergy(
     const orderMatters =
       new Set(
         remaining.map(({ effect }) =>
-          effect.kind === 'energyGainDouble' || effect.kind === 'countersDouble' ? 'double' : 'add',
+          effect.kind === 'energyGainDouble' || effect.kind === 'countersDouble'
+            ? 'double'
+            : effect.kind === 'countersHalve'
+              ? 'halve'
+              : 'add',
         ),
       ).size > 1;
     let selected = remaining[0] as Candidate;

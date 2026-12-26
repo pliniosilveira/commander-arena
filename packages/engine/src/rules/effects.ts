@@ -3155,12 +3155,18 @@ function runEffect(
         return done(state);
       // CR 122.6, 101.2 (D-380): a permanent that can't have age counters gets none; the cost is then for the age counters it already has (none: nothing to pay).
       const noAge = counterBlocked(state, source, AGE_COUNTER);
-      const age = (source.counters[AGE_COUNTER] ?? 0) + (noAge ? 0 : 1);
-      if (!noAge) {
+      const added = noAge ? 0 : counterCountOn(state, source, AGE_COUNTER, 1, res.controller);
+      const age = (source.counters[AGE_COUNTER] ?? 0) + added;
+      if (added > 0) {
         next = patchObject(next, source.id, {
           counters: { ...source.counters, [AGE_COUNTER]: age },
         });
-        events.push({ kind: 'counterAdded', object: source.id, counter: AGE_COUNTER, count: 1 });
+        events.push({
+          kind: 'counterAdded',
+          object: source.id,
+          counter: AGE_COUNTER,
+          count: added,
+        });
       }
       if (age === 0) return done(next, events);
       // CR 702.24a, 705.2 (Karplusan Minotaur): "Cumulative upkeep—Flip a coin.": the controller flips a coin for each age counter, calling each (once they start they flip them all), or
@@ -7047,16 +7053,18 @@ function runEffect(
       const monstrousEvents: GameEvent[] = [];
       if (count > 0 && !blocks(state, counterBlockers(state), source, '+1/+1')) {
         const put = counterCountOn(state, source, '+1/+1', count, ctx.controller);
-        afterCounters = patchObject(afterCounters, source.id, {
-          counters: { ...source.counters, '+1/+1': (source.counters['+1/+1'] ?? 0) + put },
-        });
-        monstrousEvents.push({
-          kind: 'counterAdded',
-          object: source.id,
-          counter: '+1/+1',
-          count: put,
-          by: ctx.controller,
-        });
+        if (put > 0) {
+          afterCounters = patchObject(afterCounters, source.id, {
+            counters: { ...source.counters, '+1/+1': (source.counters['+1/+1'] ?? 0) + put },
+          });
+          monstrousEvents.push({
+            kind: 'counterAdded',
+            object: source.id,
+            counter: '+1/+1',
+            count: put,
+            by: ctx.controller,
+          });
+        }
       }
       monstrousEvents.push({ kind: 'becameMonstrous', object: source.id });
       return {
@@ -7078,16 +7086,18 @@ function runEffect(
       const renownEvents: GameEvent[] = [];
       if (count > 0 && !blocks(state, counterBlockers(state), source, '+1/+1')) {
         const put = counterCountOn(state, source, '+1/+1', count, ctx.controller);
-        afterCounters = patchObject(afterCounters, source.id, {
-          counters: { ...source.counters, '+1/+1': (source.counters['+1/+1'] ?? 0) + put },
-        });
-        renownEvents.push({
-          kind: 'counterAdded',
-          object: source.id,
-          counter: '+1/+1',
-          count: put,
-          by: ctx.controller,
-        });
+        if (put > 0) {
+          afterCounters = patchObject(afterCounters, source.id, {
+            counters: { ...source.counters, '+1/+1': (source.counters['+1/+1'] ?? 0) + put },
+          });
+          renownEvents.push({
+            kind: 'counterAdded',
+            object: source.id,
+            counter: '+1/+1',
+            count: put,
+            by: ctx.controller,
+          });
+        }
       }
       renownEvents.push({ kind: 'becameRenowned', object: source.id });
       return {
@@ -8123,11 +8133,18 @@ function runEffect(
         // CR 122.1d (Fear of Sleep Paralysis): a counter that can't be removed does not move.
         if (counterRemovalLocked(state, from, counter)) continue;
         delete fromCounters[counter];
-        toCounters = { ...toCounters, [counter]: (toCounters[counter] ?? 0) + count };
-        events.push(
-          { kind: 'counterRemoved', object: from.id, counter, count },
-          { kind: 'counterAdded', object: to.id, counter, count, by: res.controller },
-        );
+        events.push({ kind: 'counterRemoved', object: from.id, counter, count });
+        // CR 122.5, 614.1a: moving a counter puts it on the second permanent, which effects that change the number put on reach.
+        const put = counterCountOn(state, to, counter, count, res.controller);
+        if (put === 0) continue;
+        toCounters = { ...toCounters, [counter]: (toCounters[counter] ?? 0) + put };
+        events.push({
+          kind: 'counterAdded',
+          object: to.id,
+          counter,
+          count: put,
+          by: res.controller,
+        });
       }
       if (events.length === 0) return done(next);
       moved = patchObject(moved, from.id, { counters: fromCounters });

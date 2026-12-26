@@ -884,6 +884,11 @@ export type Amount =
        */
       readonly otherThanThis?: true;
       /**
+       * "For each other instant and sorcery spell you've cast before it this turn" (Thousand-Year Storm; CR 601.2i, 603.2): only the spells cast before the spell the trigger is about
+       * (`triggerSubject`), so one cast in response to the trigger does not count. Only in an effect of a cast trigger.
+       */
+      readonly beforeSubject?: true;
+      /**
        * "For each spell you've cast this turn from anywhere other than your hand" (Surge of Brilliance, paradox; CR 601.2a): only the spells cast from a zone other than the
        * caster's hand (a graveyard, exile, the command zone, a library, outside the game). The spell that is resolving counts itself when it was cast that way.
        */
@@ -15413,7 +15418,8 @@ export type Replacement =
    * so two of them make four times as much. A triggered mana ability ("Whenever you tap a permanent for mana, add ...") is not affected. It is the ability of the permanent (lost with
    * "loses all abilities") and applies to the permanents of its controller only.
    */
-  | { readonly kind: 'manaDouble' }
+  /** With `times: 3` ("three times as much of that mana", Nyxbloom Ancient) the mana is made three times; left out, twice. */
+  | { readonly kind: 'manaDouble'; readonly times?: 3 }
   /**
    * "If a creature you control would explore, instead it explores, then it explores again." (Topography Tracker; CR 701.44a, 614.1a, 614.5): a replacement effect of a permanent on
    * the battlefield: each time a creature its controller controls would explore, it explores twice, one explore after the other (each reveals its own card and each is an `explored`
@@ -15473,7 +15479,7 @@ export type Replacement =
    * (`controller: 'you'` is the controller of the permanent with the ability, `other` leaves that permanent out; what is read is the permanent as it is, or as it would
    * be on the battlefield when it enters with the counters). The permanent gets `extra` more counters than would have been put on it. Each such effect applies once to
    * one putting of counters (CR 614.5) and, as they only add, their order never changes the result. Counters an effect puts, counters a permanent or a token enters
-   * with, proliferate and the like are all covered; moving a counter from one permanent to another is not (docs/ROADMAP.md). It is the ability of the permanent (lost
+   * with, moving a counter, proliferate and the like are all covered. It is the ability of the permanent (lost
    * with "loses all abilities"). `what` names no zone, owner, X, combat or stack kind.
    */
   | {
@@ -15486,6 +15492,10 @@ export type Replacement =
        */
       readonly counter?: string;
       readonly extra: number;
+      /** "If you would put ... on a creature or planeswalker you control or on yourself" (Lae'zel): only the counters the controller of the permanent with the ability puts get more. */
+      readonly byYou?: true;
+      /** "... or on yourself": the counters that player puts on themselves get more too. Only with `byYou`. */
+      readonly self?: true;
     }
   /**
    * "If you would get one or more counters, you get that many plus one of each of those kinds of counters instead." (Winding Constrictor; CR 614.1a, 122.1, 122.6, 614.5): a replacement
@@ -15500,6 +15510,12 @@ export type Replacement =
    * applies once to one putting of counters, so two make four times as many. When effects that add and effects that double both name the permanent the order changes the result (CR 616.1:
    * the player chooses it); the engine always adds first and then doubles, the order that gives the most counters (docs/ROADMAP.md).
    */
+  /**
+   * "If an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent or player instead, rounded
+   * down." (Vorinclex, Monstrous Raider; CR 614.1a, 614.5, 122.6a): every kind of counter an opponent of the permanent's controller puts on any permanent or player is halved, each kind
+   * on its own, rounded down; none are put when that is nothing. It is applied after the effects that add and double (the player is not asked, docs/ROADMAP.md).
+   */
+  | { readonly kind: 'countersHalve' }
   | {
       readonly kind: 'countersDouble';
       readonly what: ObjectFilter;
@@ -17213,8 +17229,13 @@ export type StaticEffect =
   /**
    * "Creatures entering don't cause abilities to trigger." (Hushwing Gryff, Torpor Orb; CR 603.2, 603.6a, 604.1): while the permanent has the ability, no ability triggers on the entering
    * of a permanent `filter` matches, as it is on the battlefield (`rules/enter-silence.ts`), whoever controls the ability or the permanent. Replacement effects are not stopped. No condition.
+   * With `abilitiesOfOpponents` (Elesh Norn, Mother of Machines) only the abilities of permanents that opponents of this permanent's controller control do not trigger.
    */
-  | { readonly kind: 'entersDontTrigger'; readonly filter: ObjectFilter }
+  | {
+      readonly kind: 'entersDontTrigger';
+      readonly filter: ObjectFilter;
+      readonly abilitiesOfOpponents?: true;
+    }
   /**
    * "If an opponent would search a library, that player searches the top four cards of that library instead." (Aven Mindcensor, CR 701.23, 614.1a, 604.1): while the permanent has the
    * ability, a search of a library by an opponent of its controller finds only among the top `count` cards of that library (the library is shuffled afterwards as the search says). Read from
@@ -17294,6 +17315,10 @@ export type StaticEffect =
   | {
       readonly kind: 'doubleTriggers';
       readonly subject: StaticSubject;
+      /** Echoes of Eternity: "a colorless spell you control or another colorless permanent you control": the `filter` subject names the spells on the stack too. */
+      readonly spellsToo?: true;
+      /** Cloud: "a triggered ability of ~ or an Equipment attached to it": with the subject `this`, the Equipment attached to the permanent is named too. */
+      readonly equipmentToo?: true;
       readonly cause?:
         | { readonly kind: 'castOrCopySpell'; readonly spell: ObjectFilter }
         // Issue 81 (Windcrag Siege, CR 603.2d, 508.1m): "If a creature attacking causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a creature attacking (`attacks`, `attackBatch`) counts.
@@ -17308,6 +17333,8 @@ export type StaticEffect =
         | { readonly kind: 'permanentTurnedFaceUp' }
         // Krang, the All-Powerful (CR 603.2d, 121.1): "If a player drawing a card causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a player drawing a card (`drawn`, whoever draws and whichever `who` it names) counts.
         | { readonly kind: 'cardDrawn' }
+        // Teysa Karlov (CR 603.2d, 700.4): "If a creature dying causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a creature going from the battlefield to a graveyard (`dies`, `leavesBattlefield`, `putIntoGraveyard`, the batches of them), whoever controls it, counts. A sacrifice trigger is not one.
+        | { readonly kind: 'creatureDies' }
         // Wayta, Trainer Prodigy (CR 603.2d, 120.3): "If a creature you control being dealt damage causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a creature the doubler's controller controls being dealt damage (`dealtDamage`, the creature's own "Whenever this creature is dealt damage" included) counts.
         | { readonly kind: 'creatureDealtDamage' }
         // Yarok, the Desecrated (CR 603.2d, 603.6a): "If a permanent entering causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a permanent entering the battlefield, under any player's control (`entersBattlefield`, `entersBatch`, `landfall`) counts.
