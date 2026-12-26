@@ -11113,6 +11113,10 @@ export type Trigger =
        * draw step, whether or not it is the turn-based one. Not with `nth` or `exceptFirstInDrawStep`.
        */
       readonly firstInDrawStep?: true;
+      /** "... during their turn" (Wedding Ring): only a draw made while the player who draws is the active player. */
+      readonly duringTheirTurn?: true;
+      /** "An opponent who controls an artifact named ~ draws a card" (Wedding Ring): the player who draws controls at least one permanent matching this. */
+      readonly actorControls?: ObjectFilter;
     }
   /**
    * "Whenever [a creature] deals combat damage [to a player | to a creature]" (CR 120.2a, 510.2, 603.2,
@@ -11815,6 +11819,9 @@ export type Trigger =
       readonly kind: 'lifeGained';
       readonly who: 'you' | 'opponent' | 'any';
       readonly firstEachTurn?: true;
+      /** As for `drawn` (Wedding Ring): only while the player who gains is the active player, and only one who controls a permanent matching `actorControls`. */
+      readonly duringTheirTurn?: true;
+      readonly actorControls?: ObjectFilter;
     }
   /**
    * "Whenever you investigate for the first time each turn" (CR 701.16a, 603.2, issue 128, Erdwal Illuminator): once for each time the player `who` names (relative to the controller of this

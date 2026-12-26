@@ -33,6 +33,7 @@ const ELEVENTH = real('The Eleventh Hour');
 const FIREPLACE = real('The Girl in the Fireplace');
 const NINTH = real('The Ninth Doctor');
 const WAR = real('The War Doctor');
+const RING = real('Wedding Ring');
 
 const BEARS = 'Grizzly Bears';
 const LIBRARY = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
@@ -525,5 +526,36 @@ describe('The War Doctor', () => {
     g.passAll();
     expect(g.object('theirs').zone).toBe('exile');
     expect(g.object('war').counters.time).toBe(3);
+  });
+});
+
+describe('Wedding Ring', () => {
+  test('an opponent gets a copy, and their draw on their turn draws for you', () => {
+    const g = table(RING)
+      .seat(0)
+      .hand(RING.name)
+      .battlefield('Plains', { count: 4 })
+      .library(...LIBRARY)
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast(RING.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseTargets({ player: 2 });
+    g.passAll();
+    const rings = g.view(0).battlefield.filter((o) => o.name === RING.name);
+    expect(rings.map((o) => o.controller).sort()).toEqual([0, 2]);
+    const hand = () => g.state.seats[0]?.hand.length ?? 0;
+    const before = hand();
+    // Seat 1 draws on their turn and has no Ring: nothing. Seat 2 has one.
+    g.advanceTo('precombatMain', { turn: 4 });
+    expect(hand()).toBe(before);
+    g.advanceTo('precombatMain', { turn: 5 });
+    g.passAll();
+    expect(hand()).toBe(before + 1);
+    g.expect.invariants();
   });
 });

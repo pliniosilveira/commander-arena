@@ -108,7 +108,49 @@ export const TRIGGER_PHASE_OUT_OR_EXILED_BATCH = defineRule<IrTrigger>({
   ),
 });
 
+/**
+ * `trigger.opponent-with-named-acts`: "an opponent who controls an artifact named ~ draws a card during their turn" and "... gains life during their turn" (Wedding Ring; CR 121.1,
+ * 119.9, 201.2, 603.2). Not read: another card type or name, another player or action, or no "during their turn".
+ */
+export const TRIGGER_OPPONENT_WITH_NAMED_ACTS = defineRule<IrTrigger>({
+  id: 'trigger.opponent-with-named-acts',
+  family: 'trigger',
+  leading: ['an'],
+  cites: ['CR 121.1 (Drawing a Card)', 'CR 119.9 (Life)', 'CR 201.2 (Name)'],
+  examples: [
+    'an opponent who controls an artifact named ~ draws a card during their turn',
+    'an opponent who controls an artifact named ~ gains life during their turn',
+  ],
+  rejects: [
+    'an opponent who controls an artifact named ~ draws a card',
+    'an opponent draws a card during their turn',
+    'a player who controls an artifact named ~ gains life during their turn',
+  ],
+  parse: map(
+    spanned(
+      sequence(
+        pattern(
+          /an opponent who controls an artifact named ~ (draws a card|gains life) during their turn(?![\p{L}\p{N}])/iu,
+        ),
+      ),
+    ),
+    ({ value, span }): IrTrigger => {
+      const rule = 'trigger.opponent-with-named-acts';
+      return {
+        kind: 'trigger',
+        event: value[0][1]?.toLowerCase() === 'draws a card' ? 'drawn' : 'lifeGained',
+        actor: makeNoun(rule, span, 'a', { raw: 'an opponent', controller: 'opponent' }),
+        actorControlsNamedSelf: true,
+        args: {},
+        span,
+        rule,
+      };
+    },
+  ),
+});
+
 export const TIMEY_TRIGGER_RULES = [
+  TRIGGER_OPPONENT_WITH_NAMED_ACTS,
   TRIGGER_PHASE_OUT_OR_EXILED_BATCH,
   TRIGGER_SELF_OR_PAIRED_DEALT_DAMAGE,
 ];

@@ -70,7 +70,7 @@ import { findMonarchTriggers } from './monarch';
 import { findRadTriggers } from './rad';
 import { findRingTriggers } from './ring';
 import { chaptersReached, loreChange, readAheadBlocks } from './saga';
-import { matchesFilter, type SelectContext } from './select';
+import { countMatching, matchesFilter, type SelectContext } from './select';
 import { objectOrLki } from './source-info';
 import { findSpeedTriggers } from './speed';
 import { findStateTriggers } from './state-triggers';
@@ -1596,6 +1596,28 @@ function attacksAt(
   );
 }
 
+/** Wedding Ring: "during their turn" and "an opponent who controls an artifact named ~", of the player of a `drawn` or `lifeGained` event. */
+function actorQualifies(
+  state: GameState,
+  trigger: Extract<Trigger, { kind: 'drawn' | 'lifeGained' }>,
+  seat: SeatId | null,
+  candidate: Candidate,
+): boolean {
+  if (trigger.duringTheirTurn !== true && trigger.actorControls === undefined) return true;
+  if (seat === null || (trigger.duringTheirTurn === true && state.turn.activeSeat !== seat)) {
+    return false;
+  }
+  const filter = trigger.actorControls;
+  return (
+    filter === undefined ||
+    countMatching(
+      state,
+      { ...filter, controller: 'you' },
+      { controller: seat, source: candidate.id },
+    ) > 0
+  );
+}
+
 function matches(
   state: GameState,
   trigger: Trigger,
@@ -1989,6 +2011,9 @@ function matches(
       return true;
     case 'lifeGained':
     case 'investigated':
+      if (trigger.kind === 'lifeGained' && !actorQualifies(state, trigger, occ.seat, candidate)) {
+        return false;
+      }
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
       return trigger.firstEachTurn !== true || occ.gainNth === 1;
@@ -2268,6 +2293,7 @@ function matches(
       }
       return trigger.whose === 'each' || occ.seat !== candidate.controller;
     case 'drawn':
+      if (!actorQualifies(state, trigger, occ.seat, candidate)) return false;
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
       // CR 303.4m, 121.1, 603.2 (Curse of Fool's Wisdom): "Whenever enchanted player draws a card": the player this Aura is attached to; attached to no player, no trigger.

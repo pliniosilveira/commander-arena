@@ -1234,6 +1234,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       return ok({ kind: 'discarded', who, ...another, ...batch, ...first, filter: filter.value });
     }
     case 'drawn': {
+      if (t.actorControlsNamedSelf === true) return namedSelfActorTrigger(t, 'drawn', ctx);
       // CR 303.4m, 121.1, 603.2 (Curse of Fool's Wisdom): "enchanted player draws a card" is the draw trigger of the player the Aura is attached to.
       if (t.actor?.filter.enchantedPlayer === true) {
         if (t.exceptFirstInDrawStep === true || t.firstInDrawStep === true) return failure(t);
@@ -1269,6 +1270,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     }
     case 'lifeGained': {
       // "Whenever you gain life [for the first time each turn]" (stage P33, D-150, CR 119.9): the player is relative to the controller.
+      if (t.actorControlsNamedSelf === true) return namedSelfActorTrigger(t, 'lifeGained', ctx);
       const who = whoOf(t.actor);
       if (who === null) return failure(t);
       return ok({
@@ -3955,3 +3957,22 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'selector:attached',
   'layout:saga',
 ];
+
+/** "An opponent who controls an artifact named ~ draws a card (gains life) during their turn" (Wedding Ring): the name is the card's own. */
+function namedSelfActorTrigger(
+  t: IrTrigger,
+  kind: 'drawn' | 'lifeGained',
+  ctx: LowerContext,
+): LowerResult<Trigger> {
+  if (ctx.cardName === '') return failure(t);
+  return {
+    ok: true,
+    value: {
+      kind,
+      who: 'opponent',
+      duringTheirTurn: true,
+      actorControls: { types: ['artifact'], named: ctx.cardName },
+    },
+    rule: t.rule,
+  };
+}

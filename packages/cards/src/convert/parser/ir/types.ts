@@ -2793,6 +2793,8 @@ export interface IrTrigger extends IrNode {
   readonly firstInDrawStep?: true;
   /** 'becomesUntapped' (The Ninth Doctor, CR 502.3): "during your untap step". */
   readonly untapStep?: true;
+  /** 'drawn', 'lifeGained' (Wedding Ring): "who controls an artifact named ~ ... during their turn". */
+  readonly actorControlsNamedSelf?: true;
   /** 'exiledBatch' (The War Doctor, CR 406.1): any other card put into exile from anywhere. */
   readonly otherCards?: true;
   /** 'cast': only the first spell of the kind the subject names that the actor casts each turn ("your first instant or sorcery spell each turn", CR 601.2i). */
