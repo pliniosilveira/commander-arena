@@ -116,7 +116,7 @@ describe('Valgavoth, Terror Eater', () => {
   test("an opponent's permanent you control goes to their graveyard", () => {
     const b = table();
     b.seat(0).battlefield(NAME).hand(murder.name);
-    b.seat(0).battlefield(bear.name, { owner: 1 });
+    b.seat(1).battlefield(bear.name, { controller: 0 });
     const g = b.at('precombatMain', { active: 0 }).build();
     g.act(0)
       .cast(murder.name, { targets: [bear.name] })
