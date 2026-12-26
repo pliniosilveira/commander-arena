@@ -2077,7 +2077,10 @@ export function staticEffectsOn(
             continue;
           }
           grants.push({
-            ability: mod.oncePerTurnEach === true ? onceEachTurn(ability, card.id) : ability,
+            ability:
+              mod.oncePerTurnEach === true && ability.kind !== 'triggered'
+                ? onceEachTurn(ability, card.id)
+                : ability,
             timestamp: source.object.timestamp,
           });
         }
