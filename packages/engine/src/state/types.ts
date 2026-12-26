@@ -1414,6 +1414,8 @@ export interface AddedPhase {
    * `types` gets the restriction that it can't attack, until the end of this combat.
    */
   readonly onlyAttackers?: { readonly types: readonly CardType[]; readonly controller: SeatId };
+  /** `extraCombat.onlyChosen`: the only creatures that can attack in this phase. */
+  readonly onlyChosen?: { readonly objects: readonly ObjectId[]; readonly controller: SeatId };
   readonly those?: {
     readonly objects: readonly ObjectId[];
     readonly controller: SeatId;
@@ -4425,6 +4427,8 @@ export type ContinuousChange =
   | {
       readonly kind: 'groupRestriction';
       readonly filter: ObjectFilter;
+      /** Objects the restriction leaves out, whatever the filter says. */
+      readonly except?: readonly ObjectId[];
       readonly controller: SeatId;
       readonly restriction:
         | 'canAttackAsThoughNoDefender'

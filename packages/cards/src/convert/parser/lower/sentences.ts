@@ -2238,6 +2238,26 @@ function lowerThoseGroup(
     return lowerThoseAttackers(sentence, ctx);
   }
   const [first] = group ?? [];
+  // Last Night Together: "Choose two target creatures. Untap them.": the sentence before only chose, so "them" are those targets.
+  const [only, ...rest] = ctx.targets;
+  if (
+    (before === undefined || before.effects.length === 0) &&
+    only !== undefined &&
+    rest.length === 0 &&
+    only.max === 2 &&
+    (only.min === undefined || only.min === 2) &&
+    sentence.clauses.length === 1 &&
+    sentence.clauses[0]?.verb === 'untapThose' &&
+    sentence.condition === undefined
+  ) {
+    const blocked = missingFeatures(['effect:untap']);
+    if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+    return {
+      ok: true,
+      value: [{ kind: 'untap', objects: { kind: 'target', id: only.id } }],
+      rule: sentence.rule,
+    };
+  }
   if (
     before === undefined ||
     first === null ||
@@ -6494,6 +6514,35 @@ function lowerStep(
     steps.push({
       ...before,
       effects: [...before.effects.slice(0, -1), { ...added, onlyAttackers: { types: ['land'] } }],
+    });
+    return { last: i };
+  }
+  // Last Night Together (CR 508.1c): "Only the chosen creatures can attack during that combat phase.": the combat phase just added, for the targets chosen.
+  if (sentence.clauses.some((c) => c.verb === 'onlyChosenAttackThatCombat')) {
+    const before = steps[steps.length - 1];
+    const added = before?.effects[before.effects.length - 1];
+    const chosen = ctx.targets[0]?.id;
+    if (
+      before === undefined ||
+      chosen === undefined ||
+      ctx.targets.length !== 1 ||
+      added?.kind !== 'extraCombat' ||
+      added.onlyAttackers !== undefined ||
+      added.onlyChosen !== undefined ||
+      sentence.clauses.length !== 1 ||
+      sentence.delayed !== undefined ||
+      sentence.condition !== undefined ||
+      sentence.clauses.some((c) => c.optional)
+    ) {
+      return stop(refuse(sentence));
+    }
+    steps.pop();
+    steps.push({
+      ...before,
+      effects: [
+        ...before.effects.slice(0, -1),
+        { ...added, onlyChosen: { kind: 'target', id: chosen } },
+      ],
     });
     return { last: i };
   }

@@ -570,8 +570,11 @@ export const EFFECT_EXTRA_COMBATS_AFTER_MAIN = defineRule<Clauses>({
   examples: [
     'after this main phase, there are two additional combat phases',
     'After this main phase, there are two additional combat phases',
+    // Last Night Together: one.
+    'after this main phase, there is an additional combat phase',
   ],
   rejects: [
+    'after this main phase, there is an additional combat phase followed by an additional main phase',
     'after this main phase, there are three additional combat phases',
     'after this phase, there are two additional combat phases',
     'after this main phase, there are two additional combat phases followed by an additional main phase',
@@ -580,7 +583,7 @@ export const EFFECT_EXTRA_COMBATS_AFTER_MAIN = defineRule<Clauses>({
     const r = spanned(
       pattern(
         new RegExp(
-          `after this main phase, there are two additional combat phases${BOUNDARY}`,
+          `after this main phase, there (?:are two additional combat phases|is an additional combat phase(?! followed))${BOUNDARY}`,
           'iu',
         ),
       ),
@@ -592,7 +595,8 @@ export const EFFECT_EXTRA_COMBATS_AFTER_MAIN = defineRule<Clauses>({
       {},
       r.value.span,
     );
-    return { ok: true, value: [one, one], pos: r.pos };
+    const single = /there is an/iu.test(ctx.text.slice(pos, r.pos));
+    return { ok: true, value: single ? [one] : [one, one], pos: r.pos };
   },
 });
 
@@ -633,7 +637,43 @@ export const EFFECT_ONLY_LAND_CREATURES_ATTACK = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.only-chosen-attack-that-combat`: "Only the chosen creatures can attack during that combat phase." (Last Night Together; CR 508.1c, 506.1).
+ */
+export const EFFECT_ONLY_CHOSEN_ATTACK = defineRule<Clauses>({
+  id: 'effect.only-chosen-attack-that-combat',
+  family: 'effect',
+  leading: ['only'],
+  cites: ['CR 508.1c (Declare Attackers Step)', 'CR 506.1 (Combat Phase)'],
+  examples: ['Only the chosen creatures can attack during that combat phase'],
+  rejects: [
+    'only the chosen creatures can attack this turn',
+    'only the chosen creatures can block during that combat phase',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(`only the chosen creatures can attack during that combat phase${BOUNDARY}`, 'iu'),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.only-chosen-attack-that-combat',
+          'onlyChosenAttackThatCombat',
+          {},
+          r.value.span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const DRAGON_EFFECT_RULES = [
+  EFFECT_ONLY_CHOSEN_ATTACK,
   EFFECT_EXILE_UNTIL_CAST_BY_POWER,
   EFFECT_EXILE_TOP,
   EFFECT_MAY_PLAY,

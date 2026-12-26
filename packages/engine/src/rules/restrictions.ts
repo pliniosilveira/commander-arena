@@ -58,6 +58,7 @@ function groupRestriction(state: GameState, obj: GameObject, restriction: Restri
   if (obj.zone !== 'battlefield') return false;
   for (const e of state.continuousEffects) {
     if (e.change.kind !== 'groupRestriction' || e.change.restriction !== restriction) continue;
+    if (e.change.except?.includes(obj.id) === true) continue;
     const ctx = { controller: e.change.controller, source: null };
     if (matchesFilter(state, obj, { ...e.change.filter, zone: 'battlefield' }, ctx)) return true;
   }

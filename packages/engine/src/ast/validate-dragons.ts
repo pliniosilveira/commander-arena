@@ -1052,6 +1052,9 @@ export function checkDragonsEffect(
           );
         }
       }
+      if (e.onlyChosen !== undefined && e.onlyAttackers !== undefined) {
+        issue(out, `${path}.onlyChosen`, 'onlyChosen and onlyAttackers are two restrictions');
+      }
       if (e.thenMain !== undefined && e.thenMain !== true) {
         issue(out, `${path}.thenMain`, 'thenMain must be true when present');
       }

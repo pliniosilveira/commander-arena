@@ -5417,6 +5417,14 @@ function runEffect(
                       controller: res.controller,
                     },
                   }),
+              ...(effect.onlyChosen === undefined
+                ? {}
+                : {
+                    onlyChosen: {
+                      objects: resolveObjects(state, effect.onlyChosen, ctx, targets),
+                      controller: res.controller,
+                    },
+                  }),
               // Illusionist's Gambit (CR 508.1c, 508.1d, 611.2c): "those creatures" are fixed now; what binds them is put in place as that combat begins (`rules/flow.ts`).
               ...(effect.those === undefined
                 ? {}

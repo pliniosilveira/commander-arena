@@ -6010,6 +6010,11 @@ export type Effect =
        */
       readonly onlyAttackers?: { readonly types: readonly CardType[] };
       /**
+       * "Only the chosen creatures can attack during that combat phase." (Last Night Together, CR 508.1c): the creatures `objects` names as the effect resolves are the only ones
+       * that can attack in the added combat phase. One added by this effect.
+       */
+      readonly onlyChosen?: ObjectSelector;
+      /**
        * "Each of those creatures attacks that combat if able. They can't attack you or planeswalkers you control that combat." (Illusionist's Gambit, CR 508.1c, 508.1d, 506.1): the
        * permanents `objects` names as the effect resolves (the set is fixed then, CR 611.2c) get, for the added combat phase only, the requirement to attack if able
        * (`attackIfAble`) and the restriction that they can't attack the controller of the effect or the planeswalkers that player controls (`cantAttackYou`). Both are put in
