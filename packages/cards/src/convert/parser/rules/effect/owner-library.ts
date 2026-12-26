@@ -175,8 +175,32 @@ export const EFFECT_TARGETS_OWNER_PUTS_ON_LIBRARY = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.owners-put-linked-exile-on-bottom`: "the owner of each card exiled with ~ puts that card on the bottom of their library" (Trial of a Time Lord; CR 607.2a, 401.4, 108.3). The cards the
+ * permanent exiled with its linked ability that are still in exile, each to the bottom of its owner's library. Not read: the top, a choice, another zone, a description of the cards.
+ */
+export const EFFECT_OWNERS_PUT_LINKED_EXILE_ON_BOTTOM = defineRule<Clauses>({
+  id: 'effect.owners-put-linked-exile-on-bottom',
+  family: 'effect',
+  leading: ['the'],
+  cites: ['CR 607.2a (Linked Abilities)', 'CR 401.4 (Library)', 'CR 108.3 (Owner)'],
+  examples: ['the owner of each card exiled with ~ puts that card on the bottom of their library'],
+  rejects: [
+    'the owner of each card exiled with ~ puts that card on top of their library',
+    'the owner of each card exiled with ~ puts that card into their hand',
+    'the owner of each card exiled this way puts that card on the bottom of their library',
+    'the controller of each card exiled with ~ puts that card on the bottom of their library',
+  ],
+  parse: single(
+    'effect.owners-put-linked-exile-on-bottom',
+    literal('the owner of each card exiled with ~ puts that card on the bottom of their library'),
+    () => ({ verb: 'ownersPutLinkedExileOnBottom', args: {} }),
+  ),
+});
+
 export const OWNER_LIBRARY_EFFECT_RULES = [
   EFFECT_OWNER_PUTS_ON_LIBRARY,
+  EFFECT_OWNERS_PUT_LINKED_EXILE_ON_BOTTOM,
   EFFECT_TARGETS_OWNER_PUTS_ON_LIBRARY,
   EFFECT_FOR_EACH_OWNER_PUTS_ON_LIBRARY,
   EFFECT_OWNER_SHUFFLES_DRAWS,

@@ -60,6 +60,26 @@ const OWNER_PUTS_ON_LIBRARY: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "The owner of each card exiled with ~ puts that card on the bottom of their library" (Trial of a Time Lord): the linked exile, to its owners' libraries. */
+const OWNERS_PUT_LINKED_EXILE_ON_BOTTOM: Lowering<IrClause, Effects> = {
+  head: 'ownersPutLinkedExileOnBottom',
+  id: 'lower.owners-put-linked-exile-on-bottom',
+  needs: ['effect:moveToZone'],
+  lower: (clause) => ({
+    ok: true,
+    value: [
+      {
+        kind: 'moveToZone',
+        objects: { kind: 'linkedExile' },
+        to: 'library',
+        position: 'bottom',
+        ownersArrange: true,
+      },
+    ],
+    rule: clause.rule,
+  }),
+};
+
 /**
  * "The owner of target nonland permanent shuffles it into their library, then draws two cards." (Oblation; CR 108.3, 701.24, 121.1): the permanent goes to its owner's library, that library is
  * shuffled and the owner draws, in this order, as the one effect runs. The owner is read from the target as it last was, so it is the same player after the permanent has left (CR 608.2h).
@@ -184,6 +204,7 @@ export const DAMAGE_BATCH_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   CAST_MILLED_EACH_PLAYER,
   PAY_OR_CANT_ATTACK_PLANESWALKERS,
   OWNER_PUTS_ON_LIBRARY,
+  OWNERS_PUT_LINKED_EXILE_ON_BOTTOM,
   OWNER_SHUFFLES_DRAWS,
   TAP_TRIGGER_SOURCES,
   STUN_TRIGGER_SOURCES,

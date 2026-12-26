@@ -1555,6 +1555,7 @@ describe('unmatched abilities', () => {
       'effect.exile-at-random-each-opponent-graveyard',
       'effect.owners-lose-life-spells-cast-this-way',
       'effect.owner-puts-on-library',
+      'effect.owners-put-linked-exile-on-bottom',
       'effect.targets-owner-puts-on-library',
       'effect.for-each-owner-puts-on-library',
       'effect.owner-shuffles-draws',
