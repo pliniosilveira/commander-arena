@@ -629,6 +629,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'restriction.not-during-combat': permanent((e) => `{1}: Draw a card. ${cap(e)}`),
   // Ancestral Communion: "copy ~" is the spell of its own cast trigger.
   'effect.copy-spell': permanent((e) => `When you cast this spell, ${e}.`),
+  'effect.copy-spell-per-earlier-spell': permanent(
+    (e) => `Whenever you cast an instant or sorcery spell, ${e}.`,
+  ),
   'restriction.opponents-only': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.any-player': permanent((e) => `{1}: Draw a card. ${e}`),
   'cost.reveal-this': permanent((e) => `{B}, ${e}: Draw a card.`),

@@ -190,6 +190,13 @@ export const COPY_SPELL: Lowering<IrClause, Effects> = {
       if (!lowered.ok) return lowered;
       count = lowered.value;
     }
+    // "copy it for each other instant and sorcery spell you've cast before it this turn" (Thousand-Year Storm, CR 601.2i).
+    if (arg(clause, 'castBefore') !== undefined) {
+      if (spell.kind !== 'triggerSubject') return failure(clause);
+      const missing = missingFeatures(['amount:spellsCastThisTurn']);
+      if (missing.length > 0) return failure(clause, missing);
+      count = { kind: 'spellsCastThisTurn', ofTypes: ['instant', 'sorcery'], beforeSubject: true };
+    }
     // "copy that spell for each other creature you control that the spell could target. Each copy targets a different one of those creatures." (D-438, CR 707.10e): a copy
     // for each creature the filter names, each aimed at one of them; "that player copies" is the copy of the player the trigger is about.
     let forEach: ObjectFilter | undefined;

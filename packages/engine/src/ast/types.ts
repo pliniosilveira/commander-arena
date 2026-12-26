@@ -884,6 +884,11 @@ export type Amount =
        */
       readonly otherThanThis?: true;
       /**
+       * "For each other instant and sorcery spell you've cast before it this turn" (Thousand-Year Storm; CR 601.2i, 603.2): only the spells cast before the spell the trigger is about
+       * (`triggerSubject`), so one cast in response to the trigger does not count. Only in an effect of a cast trigger.
+       */
+      readonly beforeSubject?: true;
+      /**
        * "For each spell you've cast this turn from anywhere other than your hand" (Surge of Brilliance, paradox; CR 601.2a): only the spells cast from a zone other than the
        * caster's hand (a graveyard, exile, the command zone, a library, outside the game). The spell that is resolving counts itself when it was cast that way.
        */

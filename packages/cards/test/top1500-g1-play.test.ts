@@ -329,3 +329,47 @@ describe('Rings of Brighthearth copies an activated ability', () => {
     expect(checkInvariants(g.state)).toEqual([]);
   });
 });
+
+describe('Thousand-Year Storm copies for the instants and sorceries cast before', () => {
+  const STORM = real('Thousand-Year Storm');
+  const SPARK = synthetic('SYNTHETIC Spark', 'Instant', 'You gain 1 life.');
+
+  const start = () => {
+    const g = scenario({ seats: 3 })
+      .define(STORM)
+      .define(SPARK)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(STORM.name)
+      .hand(SPARK.name, SPARK.name, SPARK.name)
+      .seat(1)
+      .library(...LIBRARY)
+      .hand(SPARK.name)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    return g;
+  };
+
+  test('one copy for each earlier spell of the controller', () => {
+    const g = start();
+    const life: number[] = [];
+    for (let i = 0; i < 3; i += 1) {
+      g.act(0).cast({ name: SPARK.name, seat: 0, zone: 'hand', nth: 0 }, { pay: true });
+      settle(g);
+      life.push(g.state.seats[0]?.life ?? 0);
+    }
+    expect(life).toEqual([41, 43, 46]);
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+
+  test('a spell cast while the trigger waits does not count for it', () => {
+    const g = start();
+    g.act(0).cast({ name: SPARK.name, seat: 0, zone: 'hand', nth: 0 }, { pay: true });
+    g.act(0).cast({ name: SPARK.name, seat: 0, zone: 'hand', nth: 0 }, { pay: true });
+    settle(g);
+    // The first: itself. The second: itself and one copy, though both were cast before any trigger resolved.
+    expect(g.state.seats[0]?.life).toBe(43);
+  });
+});

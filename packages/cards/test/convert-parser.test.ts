@@ -1573,6 +1573,7 @@ describe('unmatched abilities', () => {
       'effect.reveal-until-that-many',
       'effect.reveal-until-number-sacrificed',
       'effect.copy-spell-twice',
+      'effect.copy-spell-per-earlier-spell',
       'effect.spell-gains-sunburst',
       'effect.spell-gains-keywords',
       'effect.tap-and-stun-those-creatures',
