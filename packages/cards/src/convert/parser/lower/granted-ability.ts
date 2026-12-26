@@ -267,7 +267,7 @@ export const COMBAT_DAMAGE_TRIGGER_THIS_TURN: Lowering<IrClause, Effects> = {
       made.trigger.what === undefined ||
       'kind' in made.trigger.what ||
       made.targets === undefined ||
-      made.condition !== undefined
+      Object.keys(made).some((k) => !['kind', 'trigger', 'targets', 'effect'].includes(k))
     ) {
       return failure(clause);
     }
