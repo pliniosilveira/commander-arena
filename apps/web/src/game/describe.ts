@@ -1470,6 +1470,16 @@ export function describeEvent(
           'CR 701.38a',
         );
       }
+      // CR 903.4b: "You choose Blue as the color of SYNTHETIC Piper." The choice is public, before the opening hands.
+      if (event.purpose === 'commanderColor') {
+        return line(
+          'major',
+          `${who(event.seat)} ${verb(event.seat, 'choose', 'chooses')} ${optionText(event.purpose, event.option)} as the color of ${label(event.source)}.`,
+          event.seat,
+          [event.source],
+          'CR 903.4b',
+        );
+      }
       // CR 105.1, 608.2d (Oona, Queen of the Fae): "You choose Green for Oona." The color is public: what comes after it reads it.
       if (event.purpose === 'resolvingColor') {
         return line(

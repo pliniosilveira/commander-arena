@@ -108,6 +108,13 @@ export function optionPrompt(
     return `As ${d.sourceName} enters, secretly choose an opponent.`;
   if (d.purpose === 'opponentControl')
     return `${d.sourceName} enters under the control of an opponent of your choice. Choose one.`;
+  // CR 903.4b: asked before the opening hands. The colors offered are the ones the deck allows.
+  if (d.purpose === 'commanderColor') {
+    const some = d.options !== undefined && d.options.length < 5;
+    return `Before the game begins, choose the color of your commander ${d.sourceName}. It is that color for the whole game, and the color joins your commander's color identity.${
+      some ? ' Your deck allows only the colors shown.' : ''
+    }`;
+  }
   // CR 119.4, 614.12: "As ~ enters, pay any amount of life."
   if (d.purpose === 'lifePaid') return lifePaidPrompt(d);
   // D-303 (CR 700.3): the pile question has its own dialog and words (`piles-words.ts`); this is the plain fallback of a caller that reads the prompt anyway.

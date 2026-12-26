@@ -114,8 +114,8 @@ function library(): StoredCard[] {
   return cards;
 }
 
-function fakes() {
-  const cards = library();
+function fakes(extra: readonly StoredCard[] = []) {
+  const cards = [...library(), ...extra];
   const searches: { query: string; identity: readonly ColorLetter[]; page: number }[] = [];
   const inIdentity = (card: StoredCard, identity: readonly ColorLetter[]) =>
     card.colorIdentity.every((c) => identity.includes(c));
@@ -662,5 +662,28 @@ describe('replyBlocks', () => {
 
   test('an unpaired ** stays as text', () => {
     expect(spansOf('a ** b')).toEqual([{ text: 'a ** b', bold: false }]);
+  });
+});
+
+describe('a commander whose color is chosen before the game (CR 903.4b)', () => {
+  const piper = stored(
+    'Synthetic Piper',
+    'Legendary Creature — Bard',
+    'If Synthetic Piper is your commander, choose a color before the game begins. Synthetic Piper is the chosen color.',
+  );
+
+  test('the deck takes the color of the named cards, is legal, and searches stay open to every color', async () => {
+    const { session, searches } = fakes([piper]);
+    const result = await session.buildDeck({
+      commanders: ['Synthetic Piper'],
+      picks: ['Synthetic Theme Elf', 'Synthetic Elf Tutor'],
+    });
+    if ('error' in result) throw new Error(result.error);
+    expect(result.report.ready).toBe(true);
+    expect(result.deck).toContain('1 Synthetic Theme Elf');
+    expect(result.deck.some((l) => l.endsWith(' Forest'))).toBe(true);
+    expect(result.deck.some((l) => l.endsWith(' Plains'))).toBe(false);
+    await session.searchCards('elf');
+    expect(searches[searches.length - 1]?.identity).toEqual(['W', 'U', 'B', 'R', 'G']);
   });
 });
