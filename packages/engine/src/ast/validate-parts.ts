@@ -18984,6 +18984,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'search':
       checkSearch(e, path, scope, out);
+      if (e.opponentPicks !== undefined) {
+        checkPlayerSelector(e.opponentPicks.chooser, `${path}.opponentPicks.chooser`, scope, out);
+        if (e.player.kind !== 'you' || typeof e.destinations[0]?.count !== 'number' || !e.reveal) {
+          issue(
+            out,
+            `${path}.opponentPicks`,
+            'an opponent picks among the revealed cards you found, for a numbered first destination',
+          );
+        }
+      }
       // From the Ashes (CR 608.2c): each player who controlled a destroyed land may search, once for each. The same for lands sacrificed (`perSacrificedLand`).
       if (e.perDestroyedLand !== undefined || e.perSacrificedLand !== undefined) {
         if (

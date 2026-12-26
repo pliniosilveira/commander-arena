@@ -593,6 +593,13 @@ const PUT_THAT_MANY_FROM_TOP_INTO_HAND =
 const LOOK_AT_EXILED_PUT_ON_TOP =
   /^then look at the exiled cards and put them on top of your library in any order\.$/i;
 
+const SEARCH_DIFFERENT_NAMES =
+  /^search your library for up to \w+ cards with different names and reveal them\.$/i;
+const OPPONENT_CHOOSES_OF_THOSE = /^target opponent chooses \w+ of those cards\.$/i;
+const PUT_CHOSEN_INTO_GRAVEYARD =
+  /^put the chosen cards into your graveyard and the rest into your hand\.$/i;
+const THEN_SHUFFLE = /^then shuffle\.$/i;
+
 /** "Round up each time." (Saw in Half, CR 107.1a): the rounding of the halves the copy exception before it says, so it stays with that sentence. */
 const ROUND_UP_SENTENCE = /^round up each time\.$/i;
 const ROUND_DOWN_SENTENCE = /^round down each time\.$/i;
@@ -3531,6 +3538,17 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
+    } else if (
+      // Gifts Ungiven (CR 608.2c): the search, the opponent's pick, the two destinations and the shuffle are one instruction.
+      a !== undefined &&
+      spans[i + 3] !== undefined &&
+      said(a, SEARCH_DIFFERENT_NAMES) &&
+      said(b, OPPONENT_CHOOSES_OF_THOSE) &&
+      said(c, PUT_CHOSEN_INTO_GRAVEYARD) &&
+      said(spans[i + 3], THEN_SHUFFLE)
+    ) {
+      out.push({ start: a.start, end: (spans[i + 3] as Span).end });
+      i += 3;
     } else if (
       // Scroll Rack (CR 608.2c): the three sentences are one exchange of hand cards with the top of the library.
       a !== undefined &&

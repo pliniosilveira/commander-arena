@@ -1756,7 +1756,13 @@ function searchInstructions(
       );
     }
   }
+  // CR 608.2b (Gifts Ungiven): the opponent who picks among the cards found.
+  const [pickSeat] =
+    effect.opponentPicks === undefined
+      ? []
+      : resolvePlayers(state, effect.opponentPicks.chooser, ctx, targets);
   const one = (seat: SeatId) => ({
+    ...(pickSeat === undefined ? {} : { pickSeat }),
     kind: 'search' as const,
     search,
     seat,

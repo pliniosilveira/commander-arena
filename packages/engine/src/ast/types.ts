@@ -10463,6 +10463,14 @@ export type Effect =
        * condition on the choice as a whole: any one card may be found, two only when some land type is on both. The land cards are of `filter`; `max` is at least 2.
        */
       readonly sharedLandType?: true;
+      /** "Up to four cards with different names" (Gifts Ungiven; CR 201.2b, 701.23b): no two of the cards found share a name, and fewer may be found. */
+      readonly differentNames?: true;
+      /**
+       * "Target opponent chooses two of those cards. Put the chosen cards into your graveyard and the rest into your hand." (Gifts Ungiven; CR 608.2d, 701.23): once the cards are
+       * found and revealed, `chooser` picks as many of them as the first destination counts, and those are the ones that go there. With no more cards found than that, all of them do
+       * and nothing is asked. Only for your own library, with a numbered first destination.
+       */
+      readonly opponentPicks?: { readonly chooser: PlayerSelector };
       /**
        * "Search your graveyard, hand, and/or library for a card named God-Pharaoh's Gift" (CR 701.23a, 701.23b, 701.23d): the zones of the searcher that are searched,
        * two or more of `graveyard`, `hand` and `library` (without it, the library alone). The cards of `filter` in all of them are offered in one choice. "And/or"

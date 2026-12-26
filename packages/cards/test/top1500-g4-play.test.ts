@@ -361,3 +361,66 @@ describe('Scroll Rack', () => {
     expect(names(g, 'library')).toEqual(['Plains', 'Island']);
   });
 });
+
+describe('Gifts Ungiven', () => {
+  const game = (library: readonly string[]) => {
+    const card = real('Gifts Ungiven');
+    return scenario({ seats: 3 })
+      .define(card)
+      .seat(0)
+      .hand(card.name)
+      .library(...library)
+      .pool('UUUU')
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+  };
+  const names = (g: ScenarioGame, zone: 'hand' | 'graveyard'): string[] =>
+    (g.state.seats[0]?.[zone] ?? [])
+      .map((id) => {
+        const cardId = g.state.objects[id]?.card;
+        const card = cardId ? g.state.cards[cardId] : undefined;
+        return g.state.definitions[card?.definition ?? -1]?.name ?? '';
+      })
+      .filter((name) => name !== 'Gifts Ungiven')
+      .sort();
+  const cast = (g: ScenarioGame) => {
+    g.act(0).cast('Gifts Ungiven', { targets: [{ player: 2 }], pay: true });
+    g.passAll();
+  };
+  const offered = (g: ScenarioGame) => {
+    const d = g.state.pending;
+    if (d?.kind !== 'chooseCards') throw new Error(`no choice: ${d?.kind}`);
+    return d;
+  };
+
+  test('the targeted opponent picks two of four cards with different names', () => {
+    const g = game(['Forest', 'Forest', 'Island', 'Swamp', 'Lightning Bolt']);
+    cast(g);
+    const search = offered(g);
+    expect(search.min).toBe(0);
+    expect(new Set(Object.values(search.distinctNames ?? {})).size).toBe(4);
+    expect(() => g.act(0).chooseCards('Forest[0]', 'Forest[1]')).toThrow();
+    g.act(0).chooseCards('Forest[0]', 'Island', 'Swamp', 'Lightning Bolt');
+    const pick = offered(g);
+    expect(pick.seat).toBe(2);
+    expect([pick.min, pick.max]).toEqual([2, 2]);
+    g.act(2).chooseCards({ name: 'Lightning Bolt', seat: 0 }, { name: 'Island', seat: 0 });
+    settle(g);
+    expect(names(g, 'graveyard')).toEqual(['Island', 'Lightning Bolt']);
+    expect(names(g, 'hand')).toEqual(['Forest', 'Swamp']);
+    expect(size(g, 0, 'library')).toBe(1);
+  });
+
+  test('with two cards found or fewer they all go to the graveyard, without a question', () => {
+    const g = game(['Forest', 'Island', 'Swamp']);
+    cast(g);
+    g.act(0).chooseCards('Forest', 'Swamp');
+    settle(g);
+    expect(names(g, 'graveyard')).toEqual(['Forest', 'Swamp']);
+    expect(names(g, 'hand')).toEqual([]);
+  });
+});

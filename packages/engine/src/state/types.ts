@@ -2713,6 +2713,10 @@ export type Instruction =
       readonly controlSeat?: SeatId;
       /** `search.mayPut` (CR 608.2d): the answer of the searching player to "put that card onto the battlefield?": absent until the card is found, `null` once the search and the reveal have happened and the question is pending (or being asked), the answer after it. */
       readonly put?: boolean | null;
+      /** `search.opponentPicks` (Gifts Ungiven): the player who picks among the cards found, resolved as the search began. */
+      readonly pickSeat?: SeatId;
+      /** ... the cards found, while `pickSeat` is asked: `chosen` is then their answer. */
+      readonly pickFrom?: readonly ObjectId[];
       /** A player who couldn't search (`cantSearchLibraries`) and was held in a group search: the library is not counted as searched (CR 701.23). */
       readonly unsearched?: true;
       /**

@@ -8,6 +8,7 @@ import { literal, pattern, satisfy, sequence } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
 import { BOUNDARY } from '../noun/phrases';
 import { defineRule, family, quietly, spanned } from '../registry';
+import { makeNoun } from '../trigger/subjects';
 import { type Clauses, makeClause, single } from './operands';
 
 const NOT_IN_WORD = BOUNDARY;
@@ -132,6 +133,59 @@ export const EFFECT_EXCHANGE_HAND_WITH_LIBRARY_TOP = defineRule<Clauses>({
     () => ({ verb: 'exchangeHandWithLibraryTop', args: {} }),
   ),
 });
+
+/**
+ * `effect.search-opponent-picks` (Gifts Ungiven; CR 701.23, 201.2b, 608.2d): "search your library for up to four cards with different names and reveal them. Target opponent chooses two
+ * of those cards. Put the chosen cards into your graveyard and the rest into your hand. Then shuffle." Not read: an unnamed or non-target opponent, another destination, a filter.
+ */
+export const EFFECT_SEARCH_OPPONENT_PICKS = defineRule<Clauses>({
+  id: 'effect.search-opponent-picks',
+  family: 'effect',
+  leading: ['search'],
+  cites: ['CR 701.23 (Search)', 'CR 201.2 (Name)', 'CR 608.2d (Resolving Spells and Abilities)'],
+  examples: [
+    'search your library for up to four cards with different names and reveal them. Target opponent chooses two of those cards. Put the chosen cards into your graveyard and the rest into your hand. Then shuffle',
+  ],
+  rejects: [
+    'search your library for up to four cards with different names and reveal them. An opponent chooses two of those cards. Put the chosen cards into your graveyard and the rest into your hand. Then shuffle',
+    'search your library for up to four cards and reveal them. Target opponent chooses two of those cards. Put the chosen cards into your graveyard and the rest into your hand. Then shuffle',
+  ],
+  parse: single(
+    'effect.search-opponent-picks',
+    spanned(
+      pattern(
+        new RegExp(
+          `search your library for up to (two|three|four|five) cards with different names and reveal them\\. target opponent chooses (one|two|three) of those cards\\. put the chosen cards into your graveyard and the rest into your hand\\. then shuffle${NOT_IN_WORD}`,
+          'iu',
+        ),
+      ),
+    ),
+    ({ value: m, span }) => {
+      const number = (word: string | undefined) => ({
+        kind: 'number' as const,
+        value: WORD_NUMBERS[word?.toLowerCase() ?? ''] ?? 0,
+        span,
+      });
+      // "Target opponent" is a noun of its own, so the binding pass gives it its target.
+      const chooser = makeNoun('effect.search-opponent-picks', span, 'target', {
+        raw: 'target opponent',
+        player: 'opponent',
+      });
+      return {
+        verb: 'searchOpponentPicks',
+        args: { found: number(m[1]), picked: number(m[2]), chooser },
+      };
+    },
+  ),
+});
+
+const WORD_NUMBERS: Readonly<Record<string, number>> = {
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+};
 
 /**
  * `effect.exile-one-of-them`: "exile one of them from your graveyard" (CR 603.2c, 608.2d, 400.7: of the cards a trigger about one or more cards is about, the controller exiles one that is
@@ -417,6 +471,7 @@ export const LOREHOLD_G1_EFFECT_RULES = [
   quietly(EFFECT_REPEAT_PROCESS_ANY_NUMBER),
   quietly(EFFECT_PUT_BATCH_ONTO_BATTLEFIELD_TAPPED),
   quietly(EFFECT_EXCHANGE_HAND_WITH_LIBRARY_TOP),
+  quietly(EFFECT_SEARCH_OPPONENT_PICKS),
   quietly(EFFECT_EXILE_ONE_OF_THEM),
   quietly(EFFECT_PUT_ONE_PER_GRAVEYARD),
   quietly(EFFECT_PLAY_CHOSEN_VOID_CARD),

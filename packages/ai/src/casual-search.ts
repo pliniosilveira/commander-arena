@@ -118,6 +118,17 @@ function chooseToFind(view: GameView, d: ChooseCardsDecision): Action {
     return o === undefined ? null : basicLandColor(o);
   };
   if (d.shareLandType !== undefined) return chooseSharedLandType(d, d.shareLandType, owned);
+  // Gifts Ungiven: the opponent keeps the best cards found from the searcher's hand.
+  if (d.searchPick === true) {
+    const worth = (id: ObjectId): number => {
+      const o = cards.get(id);
+      return o === undefined || isLand(o) ? 0 : manaValueOf(o);
+    };
+    const best = d.legal.map((id, index) => ({ id, index, value: worth(id) }));
+    best.sort((a, b) => b.value - a.value || a.index - b.index);
+    const taken = new Set(best.slice(0, d.max).map((c) => c.id));
+    return { kind: 'chooseCards', objects: d.legal.filter((id) => taken.has(id)) };
+  }
   // CR 608.2g (Sunforger): "cast that card without paying its mana cost": the card found is cast, so the one worth the most (the highest mana value; the first listed on a tie).
   if (d.castFound === true) {
     const worth = (id: ObjectId): number => {

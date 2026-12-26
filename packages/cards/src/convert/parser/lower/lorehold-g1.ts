@@ -4,8 +4,8 @@
  */
 import type { Effect } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
-import { arg, type Effects, failure } from './clauses';
-import { objectSelectorOf } from './nouns';
+import { arg, type Effects, failure, operand } from './clauses';
+import { objectSelectorOf, playerSelectorOf } from './nouns';
 import type { Lowering } from './types';
 
 /**
@@ -76,6 +76,51 @@ const EXCHANGE_HAND_WITH_LIBRARY_TOP: Lowering<IrClause, Effects> = {
   lower(clause) {
     if (clause.optional) return failure(clause);
     return { ok: true, value: [{ kind: 'exchangeHandWithLibraryTop' }], rule: clause.rule };
+  },
+};
+
+/**
+ * "Search your library for up to four cards with different names and reveal them. Target opponent chooses two of those cards. ..." (Gifts Ungiven; CR 701.23, 201.2b, 115.1, 608.2d):
+ * a search whose first destination, the graveyard, takes what the targeted opponent picks, and the hand the rest.
+ */
+const SEARCH_OPPONENT_PICKS: Lowering<IrClause, Effects> = {
+  head: 'searchOpponentPicks',
+  id: 'lower.search-opponent-picks',
+  needs: ['effect:search', 'selector:target'],
+  lower(clause, ctx) {
+    const found = arg(clause, 'found');
+    const picked = arg(clause, 'picked');
+    const opponent = operand(clause, 'chooser');
+    if (
+      clause.optional ||
+      found?.kind !== 'number' ||
+      picked?.kind !== 'number' ||
+      opponent?.kind !== 'noun'
+    ) {
+      return failure(clause);
+    }
+    const chooser = playerSelectorOf(opponent, ctx);
+    if (!chooser.ok) return chooser;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'search',
+          player: { kind: 'you' },
+          filter: {},
+          max: found.value,
+          differentNames: true,
+          opponentPicks: { chooser: chooser.value },
+          destinations: [
+            { zone: 'graveyard', count: picked.value },
+            { zone: 'hand', count: 'rest' },
+          ],
+          reveal: true,
+          shuffle: true,
+        },
+      ],
+      rule: clause.rule,
+    };
   },
 };
 
@@ -166,6 +211,7 @@ export const LOREHOLD_G1_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   PUT_ONE_OF_THEM,
   PUT_BATCH_ONTO_BATTLEFIELD,
   EXCHANGE_HAND_WITH_LIBRARY_TOP,
+  SEARCH_OPPONENT_PICKS,
   PUT_ONE_PER_GRAVEYARD,
   PLAY_VOID_CARD,
   SHUFFLE_INTO_LIBRARY,
