@@ -307,6 +307,6 @@ describe('log wording of the new events', () => {
   });
 
   test('a counter that nobody was asked about reads as before', () => {
-    expect(line({ kind: 'countered', object: 'o1' }, 0)?.text).toBe('Bolt is countered.');
+    expect(line({ kind: 'countered', object: 'o1', by: 1 }, 0)?.text).toBe('Bolt is countered.');
   });
 });

@@ -75,10 +75,7 @@ describe('Zilortha, Apex of Ikoria', () => {
     b.seat(2).battlefield(ox.name, { count: 2 });
     const g = b.at('precombatMain', { active: 0 }).build();
     g.advanceTo('declareAttackers');
-    g.act(0).attack([
-      { attacker: beast.name, target: { player: 2 } },
-      { attacker: human.name, target: { player: 2 } },
-    ]);
+    g.act(0).attack([beast.name, human.name], { player: 2 });
     g.advanceTo('declareBlockers');
     g.act(2).declareBlockers([
       { blocker: `${ox.name}[0]`, attacker: beast.name },
