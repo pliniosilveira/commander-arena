@@ -150,7 +150,7 @@ export function withRequiredBlocks(
   d: DeclareBlockersDecision,
   blocks: readonly { blocker: ObjectId; attacker: ObjectId }[],
 ): { blocker: ObjectId; attacker: ObjectId }[] {
-  const kept = completeRequiredBlocks(d, blocks);
+  const kept = givingWay(d, blocks);
   // CR 509.1c (Treeshaker Chimera): a creature able to block a lure must block it, so a block the agent chose elsewhere for such a creature may have to give way:
   // the declaration that moves those creatures is used when it obeys more requirements.
   const lures = new Set(
@@ -175,6 +175,42 @@ export function withRequiredBlocks(
       : [],
   );
   return moved.score > kept.score ? moved.blocks : kept.blocks;
+}
+
+/**
+ * CR 509.1c: when an attacker that must be blocked (or blocked by one of a group) is left without its block, a creature the agent sent elsewhere gives way to it: one
+ * chosen block at a time first, then every one by a creature that could block it. The first declaration that obeys the most requirements is used.
+ */
+function givingWay(
+  d: DeclareBlockersDecision,
+  blocks: readonly { blocker: ObjectId; attacker: ObjectId }[],
+): ReturnType<typeof completeRequiredBlocks> {
+  let best = completeRequiredBlocks(d, blocks);
+  const unmet = new Set(
+    d.attackers
+      .filter((a) => {
+        const by = best.blocks.filter((b) => b.attacker === a.attacker).map((b) => b.blocker);
+        return (
+          (a.mustBeBlocked === true && by.length === 0) ||
+          a.mustBeBlockedBy?.some((ids) => !ids.some((id) => by.includes(id))) === true
+        );
+      })
+      .map((a) => a.attacker),
+  );
+  if (unmet.size === 0) return best;
+  const movable = blocks.filter(
+    (b) =>
+      !unmet.has(b.attacker) &&
+      d.candidates.some((c) => c.blocker === b.blocker && c.canBlock.some((a) => unmet.has(a))),
+  );
+  for (const leave of [...movable.map((b) => [b]), movable]) {
+    const moved = completeRequiredBlocks(
+      d,
+      blocks.filter((b) => !leave.includes(b)),
+    );
+    if (moved.score > best.score) best = moved;
+  }
+  return best;
 }
 
 /** Whether blocking with `blocker` costs mana (CR 509.1d): the decision's `blockCost` names it, or names every candidate. */
