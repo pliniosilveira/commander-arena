@@ -860,7 +860,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   // The permanent it copies (still where it was), and what it is as it enters: the copiable values of it with the abilities the exception adds (CR 707.9b).
   const copiedNow = copyRule === null || entersCopy == null ? undefined : state.objects[entersCopy];
   const copiedEntry =
-    copyRule !== null && copiedNow?.zone === copySourceZone(copyRule)
+    copyRule !== null && copiedNow !== undefined && copiedNow.zone === copySourceZone(copyRule)
       ? valuesToCopy(state, copiedNow)
       : null;
   const copyAbilities: readonly Ability[] | null =
@@ -1813,7 +1813,8 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   if (
     to === 'battlefield' &&
     copyRule !== null &&
-    copiedObject?.zone === copySourceZone(copyRule)
+    copiedObject !== undefined &&
+    copiedObject.zone === copySourceZone(copyRule)
   ) {
     // CR 707.2, 707.9b: the values of the card are taken as it is in the graveyard, before the cards are exiled.
     const pairOther =

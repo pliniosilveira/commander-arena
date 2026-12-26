@@ -466,7 +466,7 @@ describe('Day of the Moon', () => {
     expect(goaded()).toEqual(['Grizzly Bears', 'Grizzly Bears']);
     g.advanceTo('precombatMain', { turn: 6 });
     g.passAll();
-    g.act(0).choosePermanents({ name: 'Serra Angel', zone: 'exile' });
+    g.act(0).choosePermanents({ name: 'Serra Angel', seat: 2 });
     g.passAll();
     expect(goaded()).toEqual(['Grizzly Bears', 'Grizzly Bears', 'Serra Angel']);
   });
@@ -544,14 +544,14 @@ function syntheticFlicker(): CardDefinition {
   const source = fromGoldenCard(base);
   const text =
     "Exile target creature, then return it to the battlefield under its owner's control.";
-  const face = { ...source.faces?.[0], name: 'Synthetic Flicker', oracleText: text };
+  const [first] = source.faces;
+  if (first === undefined) throw new Error('no face');
   const imported = importCard(
     {
       ...source,
       name: 'Synthetic Flicker',
-      oracleText: text,
       keywords: [],
-      ...(source.faces === undefined ? {} : { faces: [face] }),
+      faces: [{ ...first, name: 'Synthetic Flicker', oracleText: text }],
     },
     undefined,
     NO_OVERRIDES,

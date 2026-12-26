@@ -80,7 +80,7 @@ import { runChooseEach } from './choose-each';
 import { runChooseNumber } from './choose-number';
 import { runChooseOne } from './choose-one';
 import { askBeforeEffect, opponentOf, runChooseOpponent } from './choose-opponent';
-import { creatureCardNames, ownedCardNames } from './chosen';
+import { ownedCardNames } from './chosen';
 import { newClash, runClash } from './clash';
 import { flipCoinReplaced } from './coin-flip';
 import { enterCombatAttacking } from './combat-enter';
@@ -124,6 +124,7 @@ import { counterRemovalLocked } from './counter-lock';
 import { runCounterPick } from './counter-pick';
 import { blocks, counterBlocked, counterBlockers } from './counter-prevention';
 import { putCountersOn } from './counter-put';
+import { creatureCardNames } from './creature-card-names';
 import { runCreaturePiles, startCreaturePiles } from './creature-piles';
 import {
   asking,

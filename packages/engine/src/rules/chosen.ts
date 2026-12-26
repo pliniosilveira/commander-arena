@@ -9,9 +9,7 @@ import { CREATURE_TYPES } from '../data/creature-types';
 import { PLANESWALKER_TYPES } from '../data/planeswalker-types';
 import type { ObjectId, SeatId } from '../ids';
 import type { ChosenValues, GameState } from '../state/types';
-import { controllerOf } from './control';
 import { copiableValues } from './copiable';
-import { derive } from './derive';
 import { isFaceDown } from './face-down';
 
 export type ChoiceKind =
@@ -91,33 +89,6 @@ export function ownedCardNames(state: GameState, seat: SeatId): readonly string[
     const byCount = (counts.get(b) ?? 0) - (counts.get(a) ?? 0);
     return byCount !== 0 ? byCount : a < b ? -1 : a > b ? 1 : 0;
   });
-}
-
-/**
- * The names suggested for "a creature card name" (CR 201.4a): the creatures on the battlefield, those the opponents of `seat` control first, then the creature cards `seat` owns.
- * A player may name any card, so these are only suggestions.
- */
-export function creatureCardNames(state: GameState, seat: SeatId): readonly string[] {
-  const names: string[] = [];
-  const onBattlefield = state.battlefield.flatMap((id) => {
-    const obj = state.objects[id];
-    if (obj === undefined || obj.token !== null) return [];
-    const d = derive(state, obj);
-    return d.types.includes('creature') && d.name !== ''
-      ? [{ name: d.name, theirs: controllerOf(state, obj) !== seat }]
-      : [];
-  });
-  for (const theirs of [true, false]) {
-    for (const entry of onBattlefield) {
-      if (entry.theirs === theirs && !names.includes(entry.name)) names.push(entry.name);
-    }
-  }
-  for (const obj of Object.values(state.objects)) {
-    if (obj.card === null || obj.token !== null || obj.owner !== seat) continue;
-    const { name, types } = copiableValues(state, obj).characteristics;
-    if (types.includes('creature') && name !== '' && !names.includes(name)) names.push(name);
-  }
-  return names;
 }
 
 /** The options of a question, in the fixed order its legal actions follow. */

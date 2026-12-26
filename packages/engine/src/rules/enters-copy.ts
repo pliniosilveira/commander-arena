@@ -3,11 +3,11 @@
  * 707.2, D-151, D-225): the permanent a replacement effect `entersAsCopy` lets the entering permanent become a copy of, and the copy effect itself. A card
  * asks as it is moved to the battlefield (`zones.ts`); a token that is a copy of such a permanent asks as it is created (`enter-token.ts`), the same question.
  */
-import type { ObjectFilter, Replacement } from '../ast/types';
+import type { ObjectFilter, Replacement, Zone } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { allocateTimestamp, patchObject, seatsInOrderAll } from '../state/ops';
-import type { CopiableValues, GameState, Zone } from '../state/types';
+import type { CopiableValues, GameState } from '../state/types';
 import { copiableValues, valuesToCopy } from './copiable';
 import { alsoOnFlip, withCopyExceptions } from './copy-exceptions';
 import { counterBlocked } from './counter-prevention';
@@ -98,7 +98,7 @@ export function becomeCopyAsItEnters(
   asTurnedUp = false,
 ): { state: GameState; events: GameEvent[]; counterEvents: GameEvent[] } {
   const original = state.objects[copied];
-  if (original?.zone !== copySourceZone(rule)) {
+  if (original === undefined || original.zone !== copySourceZone(rule)) {
     return { state, events: [], counterEvents: [] };
   }
   // CR 707.9b, 702.128b: "except if this creature was embalmed, the token has no mana cost, it's white, ...": exceptions only an embalmed token has.

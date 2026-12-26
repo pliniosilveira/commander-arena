@@ -760,11 +760,12 @@ function affordableModeSets(
 
 /** CR 601.2b (Doomsday Confluence): with `countIsX` the number of modes chosen is the X of the spell. */
 function withModeX(state: GameState, modal: ModalText | null, modes: readonly number[]): GameState {
-  if (modal?.choose.countIsX !== true) return state;
-  const stack = getObject(state, state.casting?.object ?? '').stack;
+  const id = state.casting?.object;
+  if (modal?.choose.countIsX !== true || id === undefined) return state;
+  const stack = getObject(state, id).stack;
   return stack === null || stack === undefined
     ? state
-    : patchObject(state, state.casting?.object ?? '', { stack: { ...stack, x: modes.length } });
+    : patchObject(state, id, { stack: { ...stack, x: modes.length } });
 }
 
 /**

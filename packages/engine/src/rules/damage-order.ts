@@ -44,6 +44,7 @@ import { ownerOf, redirectKey, redirectsFor } from './damage-redirect';
 export type { DamageEvent, DamageModifier } from './damage-modifier';
 
 import { damageCantBePrevented } from './global-statics';
+import { commanderCardOf } from './melded';
 import { playerHasProtectionFrom } from './player-protection';
 import {
   isShield,
@@ -54,7 +55,6 @@ import {
 } from './prevention';
 import { hasProtectionFrom } from './protection';
 import { sourceInfo } from './source-info';
-import { isCommanderCard } from './zones';
 
 /** The stable key of a modifier: the answer to the question asks for it, so it must not change between a question and its replay. */
 export const staticKey = (p: StaticPrevention): string => `static:${p.object}:${p.index}`;
@@ -287,7 +287,7 @@ function shuffleRider(
   if (p.shuffleRecipient !== true || current.to.kind !== 'object') return [];
   const obj = current.state.objects[current.to.id];
   if (obj === undefined) return [];
-  const commander = isCommanderCard(current.state, obj);
+  const commander = commanderCardOf(current.state, obj) !== null;
   return [{ shuffle: obj.id, commandZone: commander && commandZone !== false }];
 }
 
@@ -1106,7 +1106,7 @@ export function settleDamage(
       current.to.kind === 'object'
     ) {
       const obj = current.state.objects[current.to.id];
-      if (obj !== undefined && isCommanderCard(current.state, obj) && flow.ask) {
+      if (obj !== undefined && commanderCardOf(current.state, obj) !== null && flow.ask) {
         const answer = flow.answers[flow.used];
         if (answer === undefined) {
           return {
