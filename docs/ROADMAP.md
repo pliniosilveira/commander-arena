@@ -153,6 +153,7 @@ Unbuilt designs: decision log D-117.
 - **The Fourth Doctor**: another permission for the top card is used first, with no Food.
 - **The Seventh Doctor**: the guess is asked even with an empty hand.
 - **"After this step, there is an additional upkeep step"**: outside an upkeep it is added after the phase.
+- **Masterful Replication, Rashmi and Ragavan, Aid from the Cowl**: read only in their exact wordings.
 - **The War Doctor**: phasing out and exile trigger separately.
 - **The Pandorica**: two delayed abilities; countering one leaves the other.
 - **The Caves of Androzani, The Curse of Fenric**: counters (by kind) and Mutants (by player) are made one after another, not at once.

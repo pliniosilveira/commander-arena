@@ -2288,6 +2288,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.permanent-left-under-control': permanent(
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
   ),
+  'condition.subtype-died': permanent(
+    (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
+  ),
+  'trigger.cast-subtype-or-artifact-creature': whenever,
   'condition.this-is-ring-bearer': permanent(
     (e) => `Whenever ~ attacks, draw a card. Then if ${e}, scry 1.`,
   ),

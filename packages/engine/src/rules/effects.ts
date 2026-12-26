@@ -7695,6 +7695,10 @@ function runEffect(
               : {
                   manaValueLeft: amountOf(state, effect.totalManaValueAtMost, ctx, targets),
                 }),
+            // Rashmi and Ragavan (CR 202.3): "less than N" is "at most N - 1"; nothing fits below 0 artifacts.
+            ...(effect.manaValueBelow === undefined
+              ? {}
+              : { manaValueLeft: amountOf(state, effect.manaValueBelow, ctx, targets) - 1 }),
             ...(effect.remember === true ? { remember: true as const } : {}),
             ...(effect.paying === true ? { paying: true as const } : {}),
             ...(effect.anyManaType === true ? { anyManaType: true as const } : {}),
@@ -8962,6 +8966,13 @@ function runEffect(
       }
       // CR 611.2, 613: "gets +N/+N until end of turn", "loses all abilities", "becomes a Frog" and
       // the rest are continuous effects in the game state, applied by `derive` in their layers.
+      if (effect.kind === 'setTypes' && effect.remember === true) {
+        // CR 608.2c (Rise and Shine): the objects are read once, before the change, and are what "that became a creature this way" means.
+        const remembered = resolveObjects(state, effect.objects, ctx, targets).filter(
+          (id) => state.objects[id]?.zone === 'battlefield',
+        );
+        return { ...runContinuous(state, effect, ctx, targets), lastMoved: remembered };
+      }
       return runContinuous(state, effect, ctx, targets);
 
     default: {

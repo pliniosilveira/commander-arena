@@ -433,6 +433,7 @@ import { SUSPECT_LOWERINGS } from './suspect';
 import { SUSPEND_GRANT_LOWERINGS } from './suspend-grant';
 import { TAP_FOR_EACH_OPPONENT } from './tap-for-each-opponent';
 import { TEN_MASTERS_LOWERINGS } from './ten-masters';
+import { TEN_MOM_LOWERINGS } from './ten-mom';
 import { THE_TOKEN_LOWERINGS } from './the-token';
 import { THEIR_NEXT_SPELL_LOWERINGS } from './their-next-spell';
 import { THEN_MAY_RETURN_LOWERINGS } from './then-may-return';
@@ -5573,6 +5574,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...HASHATON_G7_LOWERINGS,
   ...HASHATON_GROUP_4_LOWERINGS,
   ...BOLSTER_LOWERINGS,
+  ...TEN_MOM_LOWERINGS,
   ...SHARE_KEYWORDS_LOWERINGS,
   // Symbiotic Swarm deck (issue 200, Majestic Myriarch): "~ gains flying until end of turn if you control a creature with flying. The same is true for ...".
   ...SELF_GAINS_KEYWORDS_LOWERINGS,

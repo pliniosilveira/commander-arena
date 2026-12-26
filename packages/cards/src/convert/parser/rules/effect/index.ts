@@ -574,6 +574,7 @@ import { SUSPECT_EFFECT_RULES } from './suspect';
 import { SUSPEND_GRANT_EFFECT_RULES } from './suspend-grant';
 import { TAP_FOR_EACH_OPPONENT_EFFECT_RULES } from './tap-for-each-opponent';
 import { TEN_MASTERS_EFFECT_RULES } from './ten-masters';
+import { TEN_MOM_EFFECT_RULES } from './ten-mom';
 import { THAT_MUCH_MANA_EFFECT_RULES } from './that-much-mana';
 import { THAT_SPELL_EFFECT_RULES } from './that-spell';
 import { THE_TOKEN_EFFECT_RULES } from './the-token';
@@ -2737,6 +2738,7 @@ export const EFFECT_RULES = [
   ...OWNER_LIBRARY_EFFECT_RULES,
   ...TEN_MASTERS_EFFECT_RULES,
   ...INCUBATE_EFFECT_RULES,
+  ...TEN_MOM_EFFECT_RULES,
   ...CAST_MILLED_EFFECT_RULES,
   ...DACK_EFFECT_RULES,
   ...EXILE_TOP_UNTIL_ANOTHER_EFFECT_RULES,

@@ -998,6 +998,7 @@ export const TOKEN_NONCREATURE_NAMED = defineRule<IrToken>({
     'a colorless snow artifact token named Icy Manalith with "{T}: Add one mana of any color."',
     'a colorless artifact token named Gem with "{T}: Add {C}."',
     'a colorless artifact token named Scrap',
+    'a red artifact token named Feather with "{1}, Sacrifice ~: Return target Phoenix card from your graveyard to the battlefield tapped."',
     // Replicating Ring (CR 111.4, 111.3): several tokens, each with the name and the ability.
     'eight colorless snow artifact tokens named Replicated Ring with "{T}: Add one mana of any color."',
     'two colorless snow artifact tokens named Icy Manalith with "{T}: Add one mana of any color."',
@@ -1019,7 +1020,13 @@ export const TOKEN_NONCREATURE_NAMED = defineRule<IrToken>({
       satisfy(
         sequence(
           COUNT,
-          literal(' colorless '),
+          // Everquill Phoenix (CR 111.4): "a red artifact token": a color is a characteristic of the token the effect defines (not with "snow").
+          choice(
+            map(literal(' colorless '), (): string[] => []),
+            ...['white', 'blue', 'black', 'red', 'green'].map((word) =>
+              map(literal(` ${word} `), () => [word]),
+            ),
+          ),
           optional(
             map(literal('snow '), () => true as const),
             null,
@@ -1044,11 +1051,14 @@ export const TOKEN_NONCREATURE_NAMED = defineRule<IrToken>({
           ),
         ),
         // One token is "a ... token", any other number "... tokens"; an X or "that many" is not read.
-        ([count, , , , plural]) => count.kind === 'number' && (count.value !== 1) === plural,
+        ([count, colors, snow, , plural]) =>
+          count.kind === 'number' &&
+          (count.value !== 1) === plural &&
+          (snow === null || colors.length === 0),
       ),
-      ([count, , snow, , , , named, abilities]): Bare => ({
+      ([count, colors, snow, , , , named, abilities]): Bare => ({
         kind: 'token',
-        colors: [],
+        colors,
         types: ['artifact'],
         subtypes: [],
         named,
@@ -1124,6 +1134,8 @@ const COPY_SOURCES = [
   'noun.target-permanent',
   'noun.target-creature-token',
   'noun.target-token-that-entered',
+  // Schema Thief: "target artifact that player controls", the player the trigger is about.
+  'noun.target-permanent-of-that-player',
   'noun.it',
 ] as const;
 
@@ -1161,6 +1173,7 @@ export const TOKEN_COPY = defineRule<IrToken>({
     'two tokens that are copies of target creature',
     'three tokens that are copies of ~',
     "a token that's a copy of target artifact",
+    "a token that's a copy of target artifact that player controls",
     "a token that's a copy of enchanted artifact",
     "a token that's a copy of target token you control",
     // Octomancer (issue 112, CR 707.2, 400.7).

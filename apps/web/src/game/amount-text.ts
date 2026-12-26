@@ -517,6 +517,9 @@ export function amountPhrase(amount: Amount, ctx: AmountContext = {}): string {
     case 'attackersGreatestPower':
       // CR 508.1: "Whenever you attack with one or more creatures, untap up to X lands, where X is the greatest power among those creatures".
       return 'the greatest power among the creatures that attacked';
+    case 'attackersTotalPower':
+      // Vulpine Harvester: "their total power".
+      return 'the total power of those attacking creatures';
     case 'commanderManaValue':
       // D-145 (CR 903.3, 202.3): Equipment that grows with the commander.
       return 'the greatest mana value among your commanders';

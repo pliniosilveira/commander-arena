@@ -4324,12 +4324,13 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       // CR 119.4, 614.12: the face must pay life as it enters (`chosenIssues` checks it with the other entry-time choices).
       break;
     case 'attackersGreatestPower':
+    case 'attackersTotalPower':
       // CR 508.1: the creatures of the attack event of an `attackBatch` trigger (`scope.triggerAttacked` is set only there).
       if (scope.triggerAttacked !== true) {
         issue(
           out,
           path,
-          'attackersGreatestPower reads the creatures of an attackBatch trigger: it is only valid in the effect of one',
+          `${a.kind} reads the creatures of an attackBatch trigger: it is only valid in the effect of one`,
         );
       }
       break;
@@ -8064,6 +8065,8 @@ function movesObjects(e: Effect): boolean {
   }
   // D-139: a `createToken` produces objects `moved` names too ("create a token, then attach this to it").
   return (
+    // Rise and Shine: a `setTypes` with `remember` names what it changed ("that became a creature this way").
+    (e?.kind === 'setTypes' && 'remember' in e && e.remember === true) ||
     e?.kind === 'exile' ||
     e?.kind === 'destroy' ||
     e?.kind === 'moveToZone' ||
@@ -15703,6 +15706,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
         checkAmount(e.totalManaValueAtMost, `${path}.totalManaValueAtMost`, scope, out);
+      }
+      // Rashmi and Ragavan (CR 202.3): a mana value bound under an amount read now.
+      if (e.manaValueBelow !== undefined) {
+        if (kindOf(e.objects) !== 'moved' || e.totalManaValueAtMost !== undefined) {
+          issue(
+            out,
+            `${path}.manaValueBelow`,
+            "manaValueBelow bounds a card an effect before moved ('moved'), not with totalManaValueAtMost",
+          );
+        }
+        checkAmount(e.manaValueBelow, `${path}.manaValueBelow`, scope, out);
       }
       // CR 608.2g, 101.4 (issue 81): one question for each owner of the cards an earlier effect moved: nothing else about who casts or how many.
       if (e.perOwner !== undefined) {

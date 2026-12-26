@@ -370,6 +370,12 @@ export type Amount =
    */
   | { readonly kind: 'attackersGreatestPower' }
   /**
+   * "If its mana value is less than or equal to their total power" (Vulpine Harvester; CR 508.1, 603.2c, 608.2h): the powers of the creatures of the `attackBatch` trigger that
+   * matched its `what` as it triggered, added, as the ability resolves (a creature that left is read as it last existed; one no longer matching still counts). Not below 0. Valid
+   * only in the effect of an `attackBatch` trigger (`validateCard`).
+   */
+  | { readonly kind: 'attackersTotalPower' }
+  /**
    * "You gain life equal to the greatest power among creatures sacrificed this way" (Shadowgrange Archfiend, CR 701.21a, 608.2h, 113.7a): over every permanent that the `sacrifice` effects
    * earlier in this resolution made any player sacrifice (each opponent, with several players), the largest `stat`, as the permanent last was on the battlefield. Nothing sacrificed is 0; a
    * negative result is read as 0 (CR 107.1b). Valid only in the sequence after a `sacrifice` effect, or in the reflexive ability after one (`validateCard`).
@@ -6155,7 +6161,7 @@ export type Effect =
       readonly otherwiseTo?: 'hand' | 'bottom' | 'graveyard' | 'draw';
       /**
        * "Otherwise, you may put that card on the bottom of your library" (Lurking Predators, CR 701.20a, 608.2d, 401.4): the card that does not match is moved to `otherwiseTo` only if the player who
-       * revealed it says so; otherwise it stays on top, revealed. Only with `to` and `otherwiseTo`, and not with `optional`.
+       * revealed it says so; otherwise it stays on top, revealed. Only with `to` and `otherwiseTo`; with `optional` (Aid from the Cowl) a matching card that is declined is offered that move too.
        */
       readonly otherwiseOptional?: true;
       /**
@@ -8364,6 +8370,11 @@ export type Effect =
   | {
       readonly kind: 'setTypes';
       readonly objects: ObjectSelector;
+      /**
+       * "Put four +1/+1 counters on each artifact that became a creature this way" (Rise and Shine, CR 608.2c): the objects the selector names as this runs are what `moved` names
+       * afterwards, so a later instruction reads them even when the change made them no longer match (a noncreature artifact that is now a creature).
+       */
+      readonly remember?: true;
       readonly types?: readonly CardType[];
       readonly subtypes?: readonly Subtype[];
       readonly additive?: true;
@@ -9934,6 +9945,11 @@ export type Effect =
        * its mana value in exile (an {X} in its cost counts 0) fits in what is left. Only with `max` `'any'` and `objects` `linkedExile` or `moved` (Primeval Spawn: "any number of spells with total mana value 10 or less from among them").
        */
       readonly totalManaValueAtMost?: Amount;
+      /**
+       * "... if it's a spell with mana value less than the number of artifacts you control" (Rashmi and Ragavan; CR 202.3, 608.2g): a card is offered only when its mana value in
+       * exile (an {X} counts 0) is less than this amount, read as the effect runs. Only with `objects` a `moved` reference, and not with `totalManaValueAtMost`.
+       */
+      readonly manaValueBelow?: Amount;
       /**
        * "Its controller exiles cards from the top of their library until they exile a nonland card, then they may cast that card without paying its mana cost" (CR 608.2g, 118.9):
        * the player who may cast, when it is not the controller of the effect: one player the selector names (`controllerOf` of a target, `triggerPlayer`...). They are the one asked and

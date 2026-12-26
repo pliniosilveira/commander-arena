@@ -136,6 +136,7 @@ import {
   youNoun,
 } from './subjects';
 import { SUSPECT_TRIGGER_RULES } from './suspect';
+import { TEN_MOM_TRIGGER_RULES } from './ten-mom';
 import { TIMEY_TRIGGER_RULES, TRIGGER_SELF_UNTAPPED_IN_UNTAP_STEP } from './timey';
 import { TOTAL_POWER_TRIGGER_RULES } from './total-power';
 import { TRANSFORMS_TRIGGER_RULES } from './transforms';
@@ -2642,6 +2643,7 @@ export const TRIGGER_RULES = [
   // Stage P68 (D-229): cards leaving a graveyard, exiled from a library or graveyard, "casts their second spell each turn", creatures with a mana value
   // entering together, "you create one or more creature tokens".
   ...COMMANDER_ZONE_TRIGGER_RULES,
+  ...TEN_MOM_TRIGGER_RULES,
   ...HOFRI_TRIGGER_RULES,
   // Hero of Bretagard, Ranar the Ever-Watchful: "one or more cards are put into exile from your hand or a spell or ability you control exiles one or more permanents from the battlefield".
   ...EXILE_BATCH_TRIGGER_RULES,

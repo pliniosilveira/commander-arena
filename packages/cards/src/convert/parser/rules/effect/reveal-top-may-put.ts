@@ -78,4 +78,55 @@ export const EFFECT_REVEAL_TOP_MAY_PUT = defineRule<Clauses>({
   },
 });
 
-export const REVEAL_TOP_MAY_PUT_EFFECT_RULES = [EFFECT_REVEAL_TOP_MAY_PUT].map(quietly);
+/**
+ * `effect.reveal-top-may-put-else-bottom`: "reveal the top card of your library. If it's a permanent card, you may put it onto the battlefield. Otherwise, you may put it on the
+ * bottom of your library" (Aid from the Cowl; CR 701.20a, 608.2c, 608.2d, 110.4a): a permanent card may enter; any card not put there, a declined one included, may go to the
+ * bottom or stay on top. Not read: another kind of card, "that card", another place, no "you may" in either sentence, a trailing instruction.
+ */
+export const EFFECT_REVEAL_TOP_MAY_PUT_ELSE_BOTTOM = defineRule<Clauses>({
+  id: 'effect.reveal-top-may-put-else-bottom',
+  family: 'effect',
+  leading: ['reveal'],
+  cites: [
+    'CR 701.20a (Reveal)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 110.4a (Permanents)',
+  ],
+  examples: [
+    "reveal the top card of your library. If it's a permanent card, you may put it onto the battlefield. Otherwise, you may put it on the bottom of your library",
+  ],
+  rejects: [
+    "reveal the top card of your library. If it's a creature card, you may put it onto the battlefield. Otherwise, you may put it on the bottom of your library",
+    "reveal the top card of your library. If it's a permanent card, put it onto the battlefield. Otherwise, you may put it on the bottom of your library",
+    "reveal the top card of your library. If it's a permanent card, you may put it onto the battlefield. Otherwise, put it on the bottom of your library",
+    "reveal the top card of your library. If it's a permanent card, you may put it onto the battlefield",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      new RegExp(
+        `reveal the top card of your library\\. if it['’]s a permanent card, you may put it onto the battlefield\\. otherwise, you may put it on the bottom of your library${BOUNDARY}`,
+        'iu',
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    if (/^(?:,| and\b| then\b)/iu.test(ctx.text.slice(r.pos))) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.reveal-top-may-put-else-bottom',
+          'revealTopPermanentElseBottom',
+          {},
+          { start: pos, end: r.pos },
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+export const REVEAL_TOP_MAY_PUT_EFFECT_RULES = [
+  EFFECT_REVEAL_TOP_MAY_PUT,
+  EFFECT_REVEAL_TOP_MAY_PUT_ELSE_BOTTOM,
+].map(quietly);

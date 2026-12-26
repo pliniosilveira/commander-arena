@@ -55,6 +55,7 @@ type StateAmount = Extract<
       | 'countersOn'
       | 'aggregate'
       | 'attackersGreatestPower'
+      | 'attackersTotalPower'
       | 'greatestAmongSacrificed'
       | 'devotion'
       | 'commanderColors'
@@ -173,6 +174,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'countersOn' ||
     amount.kind === 'aggregate' ||
     amount.kind === 'attackersGreatestPower' ||
+    amount.kind === 'attackersTotalPower' ||
     amount.kind === 'greatestAmongSacrificed' ||
     amount.kind === 'devotion' ||
     amount.kind === 'commanderColors' ||
@@ -930,6 +932,14 @@ export function stateAmountOf(
           : { ...ctx, controllers: resolvePlayers(state, controlled, ctx, targets) },
         targets,
       );
+    }
+    case 'attackersTotalPower': {
+      // CR 508.1, 608.2h: each matching attacker as the ability resolves (as it last existed if it left), a negative power subtracting; CR 107.1b: not below 0.
+      let sum = 0;
+      for (const id of ctx.triggerAttackers ?? []) {
+        sum += statOf(state, id, 'power') ?? state.lki[id]?.power ?? 0;
+      }
+      return Math.max(0, sum);
     }
     case 'attackersGreatestPower': {
       // CR 508.1, 608.2h: the power of each declared attacker as the ability resolves (as it last existed if it left); CR 107.1b: not below 0.

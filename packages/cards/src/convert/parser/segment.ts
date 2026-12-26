@@ -2022,6 +2022,12 @@ const OTHERWISE_DRAW_A_CARD = /^otherwise, draw a card\.$/i;
 const MAY_CAST_IF_LESSER =
   /^you may cast it without paying its mana cost if it['’]s a spell with lesser mana value\.$/i;
 const ELSE_CAST_INTO_HAND = /^if you don['’]t cast it, put it into your hand\.$/i;
+/** Rashmi and Ragavan (CR 608.2g): the exile, the offer to cast free and the later permission are one instruction about the card exiled. */
+const EXILE_OPPONENT_TOP_AND_TREASURE =
+  /(?:^|, )exile the top card of target opponent['’]s library and create a treasure token\.$/i;
+const MAY_CAST_EXILED_IF_UNDER_ARTIFACTS =
+  /^then you may cast the exiled card without paying its mana cost if it['’]s a spell with mana value less than the number of artifacts you control\.$/i;
+const ELSE_MAY_CAST_THIS_TURN = /^if you don['’]t cast it this way, you may cast it this turn\.$/i;
 /** "You may put that card onto the battlefield if it's a permanent card with mana value 3 or less." (Matter Reshaper, issue 130): the middle sentence of `effect.reveal-top-may-put`, with `OTHERWISE_PUT_INTO_HAND` after it. */
 const MAY_PUT_ONTO_IF_CARD = /^you may put that card onto the battlefield if it['’]s an? [^.]*\.$/i;
 /** Descendants' Path (CR 701.20a, 205.3m, 608.2g): the same three sentences with a creature card that shares a creature type with a creature you control, and the bottom of the library. */
@@ -3431,6 +3437,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, REVEAL_TOP_CARD) &&
       said(b, DRAW_IF_REVEALED) &&
       said(c, ELSE_PUT_COUNTERS)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, EXILE_OPPONENT_TOP_AND_TREASURE) &&
+      said(b, MAY_CAST_EXILED_IF_UNDER_ARTIFACTS) &&
+      said(c, ELSE_MAY_CAST_THIS_TURN)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
