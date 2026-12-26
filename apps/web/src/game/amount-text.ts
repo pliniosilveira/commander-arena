@@ -66,6 +66,7 @@ function possessive(ref: ObjectRef, ctx: AmountContext): string {
     case 'triggerCard':
     case 'triggerDamagedObject':
       return 'its';
+    case 'triggerCards':
     case 'triggerSources':
     case 'triggerAttackers':
     case 'convokers':
@@ -141,6 +142,7 @@ function objectPronoun(ref: ObjectRef, ctx: AmountContext): string {
       return 'it';
     case 'triggerDamagedObject':
       return 'that creature';
+    case 'triggerCards':
     case 'triggerSources':
     case 'triggerAttackers':
     case 'removedFromCombat':
@@ -227,6 +229,12 @@ function statWords(stat: PlayerStat): string {
 /** What an earlier instruction of the same resolution did (`thisWay`). */
 function thisWayPhrase(what: ThisWayKind): string {
   switch (what) {
+    case 'discardedByAffected':
+      return 'the number of cards that player discarded this way';
+    case 'exiledTopLandCards':
+      return 'the number of land cards exiled this way';
+    case 'exiledTopNonlandCards':
+      return 'the number of nonland cards exiled this way';
     case 'sacrificed':
       return 'the number of permanents sacrificed this way';
     case 'sacrificedOwn':
@@ -573,6 +581,9 @@ export function amountPhrase(amount: Amount, ctx: AmountContext = {}): string {
     case 'shortfall':
       // D-151 (CR 701.57): "the difference" between the limit and the mana value of the card found.
       return `the difference between ${amount.limit} and ${shortfallOf(amount.of)} mana value`;
+    case 'highestSecretNumber':
+      // Wheel of Misfortune.
+      return 'the highest number chosen';
     case 'votesFor':
       // D-194 (CR 701.38a): "twice the number of profit votes".
       return `the number of ${amount.option} votes`;

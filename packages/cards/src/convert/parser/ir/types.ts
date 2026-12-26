@@ -1674,7 +1674,7 @@ export interface IrCondition extends IrNode {
         readonly filter: IrFilter;
         readonly zone?: 'hand' | 'graveyard';
       }
-    | { readonly kind: 'exiledThisWay'; readonly filter: IrFilter }
+    | { readonly kind: 'exiledThisWay'; readonly filter: IrFilter; readonly any?: true }
     // "a Dinosaur is dealt damage this way" (Marauding Raptor, CR 608.2c, 120.3): the object the instruction before it dealt damage to, against a filter that says what it is
     | { readonly kind: 'dealtDamageThisWay'; readonly filter: IrFilter }
     // "at least one Zombie card is milled this way" (issue 159, CR 608.2c, 701.17a): any card the mill before it put into the graveyard is described by the filter.

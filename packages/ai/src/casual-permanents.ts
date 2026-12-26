@@ -553,14 +553,30 @@ function answerAnyOpponentMay(d: ConfirmOptionalDecision, view: GameView): Actio
   return deny ? { kind: 'acceptOptional' } : { kind: 'declineOptional' };
 }
 
+/**
+ * "You may repeat this process" (CR 608.2c, 608.2d). Asked of another player than the spell's controller (Trade Secrets: the caster would get up to four more cards for two of the
+ * opponent's), the agent stops, which also ends the loop. Asked of the controller about their own spell (Ad Nauseam: a card for life), it takes another card while it would keep a
+ * safe life total (above 12: a card costs a few life), has a card left to reveal and is not holding a full hand.
+ */
+function answerRepeatProcess(d: ConfirmOptionalDecision, view: GameView): Action {
+  const spell = view.stack.find((o) => o.id === d.source);
+  const me = view.seats.find((s) => s.id === view.viewer);
+  const again =
+    spell?.controller === view.viewer &&
+    me !== undefined &&
+    me.life > 12 &&
+    me.libraryCount > 0 &&
+    me.handCount < 12;
+  return again ? { kind: 'acceptOptional' } : { kind: 'declineOptional' };
+}
+
 export function confirmOptional(d: ConfirmOptionalDecision, view: GameView): Action {
   if (d.purpose === 'exert') return answerExert(d, view);
   if (d.purpose === 'anyOpponentMay') return answerAnyOpponentMay(d, view);
   if (d.purpose === 'clash') return answerClash(d, view);
   // Tainted Pact (CR 608.2d): take the card just exiled, or exile another (casual-library-exile.ts).
   if (d.purpose === 'takeExiled') return answerTakeExiled(d, view);
-  // Trade Secrets: asked of the opponent, who would give the caster up to four more cards for two of their own: the agent stops, which also ends the loop.
-  if (d.purpose === 'repeatProcess') return { kind: 'declineOptional' };
+  if (d.purpose === 'repeatProcess') return answerRepeatProcess(d, view);
   // "You may have ~ enter tapped. If you do, you get two rad counters" (CR 614.1d, 122.1i): rad counters mill the player and cost life, and the land would be tapped, so the
   // agent keeps it untapped and takes no counters.
   if (d.mayTapForRad !== undefined) return { kind: 'declineOptional' };

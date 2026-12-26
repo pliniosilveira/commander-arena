@@ -266,7 +266,13 @@ export type GameEvent =
    * `seat` chose a player secretly for the permanent `object` ("secretly choose an opponent", `choosePlayer.secret`): the log tells that a choice was made and nothing of which; the player is
    * kept on the permanent (`GameObject.secretChoice`), shown to `seat` only until `playerRevealed`.
    */
-  | { readonly kind: 'secretlyChose'; readonly seat: SeatId; readonly object: ObjectId }
+  | {
+      readonly kind: 'secretlyChose';
+      readonly seat: SeatId;
+      readonly object: ObjectId;
+      /** A number (Wheel of Misfortune); left out, a player. */
+      readonly what?: 'number';
+    }
   /**
    * `seat` revealed the player it had chosen secretly for the permanent `object` (the cost "Reveal the player you chose", CR 701.20a): `player` is the player chosen, now shown to every player.
    */

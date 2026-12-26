@@ -2866,6 +2866,18 @@ const CHOOSE_CREATURE_TYPE: Lowering<IrClause, Effects> = {
   }),
 };
 
+/** "That many" (of the cards discarded, alone or less a number) read as each player's own discard; null for any other amount. */
+function ownDiscardCount(amount: Amount): Amount | null {
+  if (typeof amount !== 'object') return null;
+  if (amount.kind === 'minus') {
+    const of = ownDiscardCount(amount.of);
+    return of === null ? null : { kind: 'minus', of, by: amount.by };
+  }
+  return amount.kind === 'thisWay' && amount.what === 'discarded'
+    ? { kind: 'thisWay', what: 'discardedByAffected' }
+    : null;
+}
+
 function playerVerb(
   verb:
     | 'draw'
@@ -2902,7 +2914,13 @@ function playerVerb(
         // "Each player discards their hand" (Lorehold group 3, CR 701.9a): each player discards the hand they have as their instruction comes up, so the count is not the controller's.
         // "Discard all the cards in your hand" (CR 701.9a, 608.2c): the same whole-hand discard, whose cards "that many" counts afterwards.
         if (player.value.kind !== 'you' || arg(clause, 'allCards') !== undefined) {
-          if (arg(clause, 'allCards') !== undefined) ctx.thisWay = 'discarded';
+          if (arg(clause, 'allCards') !== undefined) {
+            ctx.thisWay = 'discarded';
+            // Several players discard: "that many" of a draw by the same players is each one's own number (CR 608.2c).
+            ctx.eachDiscarded = ['eachPlayer', 'eachOpponent'].includes(player.value.kind)
+              ? JSON.stringify(player.value)
+              : null;
+          }
           return {
             ok: true,
             value: [{ kind: 'discard', player: player.value, count: 0, hand: true }],
@@ -2930,6 +2948,17 @@ function playerVerb(
       const amount = amountArg(clause, 'amount', ctx);
       ctx.theirPlayer = null;
       if (!amount.ok) return amount;
+      // Dark Deal: "Each player discards all the cards in their hand, then draws that many cards minus one": each player's own discard, not the total.
+      if (verb === 'draw' && ctx.eachDiscarded === JSON.stringify(player.value)) {
+        const own = ownDiscardCount(amount.value);
+        if (own !== null) {
+          return {
+            ok: true,
+            value: [{ kind: 'draw', player: player.value, count: own }],
+            rule: clause.rule,
+          };
+        }
+      }
       // "Each opponent loses life equal to the life that player lost this turn" (D-365, CR 119.3): the amount of another player than "you" (who is "that
       // player"), of a loss of life; each affected player's own number.
       if (

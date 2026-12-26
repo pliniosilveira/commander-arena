@@ -8,6 +8,7 @@ import { literal, pattern, satisfy, sequence } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
 import { BOUNDARY } from '../noun/phrases';
 import { defineRule, family, quietly, spanned } from '../registry';
+import { makeNoun } from '../trigger/subjects';
 import { type Clauses, makeClause, single } from './operands';
 
 const NOT_IN_WORD = BOUNDARY;
@@ -41,6 +42,192 @@ export const EFFECT_REPEAT_PROCESS = defineRule<Clauses>({
     'effect.repeat-process',
     pattern(new RegExp(`repeat this process once${NOT_IN_WORD}(?! (?:more|again))`, 'iu')),
     () => ({ verb: 'repeatProcess', args: {} }),
+  ),
+});
+
+/**
+ * `effect.repeat-process-any-number`: "you may repeat this process any number of times" (Ad Nauseam; CR 608.2c, 608.2d). The lowering runs the whole
+ * text before it again as often as the controller says yes, asked each time it has run. Not read: a number of times, "that opponent may repeat this process as many times as they
+ * choose" (Trade Secrets' own rule).
+ */
+export const EFFECT_REPEAT_PROCESS_ANY_NUMBER = defineRule<Clauses>({
+  id: 'effect.repeat-process-any-number',
+  family: 'effect',
+  leading: ['you'],
+  cites: [
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+  ],
+  examples: ['you may repeat this process any number of times'],
+  rejects: [
+    'repeat this process any number of times',
+    'you may repeat this process',
+    'you may repeat this process any number of times and draw a card',
+    'you may repeat this process twice',
+    'that opponent may repeat this process any number of times',
+  ],
+  parse: single(
+    'effect.repeat-process-any-number',
+    pattern(
+      new RegExp(
+        `you may repeat this process any number of times${NOT_IN_WORD}(?! (?:and|each))`,
+        'iu',
+      ),
+    ),
+    () => ({ verb: 'repeatProcessAnyNumber', args: {} }),
+  ),
+});
+
+/**
+ * `effect.put-batch-onto-battlefield-tapped`: "put them onto the battlefield tapped" (Hedge Shredder; CR 603.2c, 608.2c, 400.7): "them" is the batch of cards that caused the trigger,
+ * not a noun of the text, so the binding pass is not asked (the lowering refuses it anywhere else). Not read: untapped ("put them onto the battlefield", another rule), another
+ * destination, "under your control".
+ */
+export const EFFECT_PUT_BATCH_ONTO_BATTLEFIELD_TAPPED = defineRule<Clauses>({
+  id: 'effect.put-batch-onto-battlefield-tapped',
+  family: 'effect',
+  leading: ['put'],
+  cites: [
+    'CR 603.2c (Handling Triggered Abilities)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 400.7 (General)',
+  ],
+  examples: ['put them onto the battlefield tapped'],
+  rejects: [
+    'put them onto the battlefield',
+    'put it onto the battlefield tapped',
+    'put them onto the battlefield tapped and attacking',
+    'put them into your hand tapped',
+  ],
+  parse: single(
+    'effect.put-batch-onto-battlefield-tapped',
+    pattern(new RegExp(`put them onto the battlefield tapped${NOT_IN_WORD}(?! and)`, 'iu')),
+    () => ({ verb: 'putBatchOntoBattlefield', args: {} }),
+  ),
+});
+
+/**
+ * `effect.exchange-hand-with-library-top` (Scroll Rack; CR 406.3, 401.4, 608.2c): the three sentences that exile cards of the hand face down, take as many from the top and put the
+ * exiled cards back on top, joined by the segmenter. Not read: another zone, a fixed number, a draw.
+ */
+export const EFFECT_EXCHANGE_HAND_WITH_LIBRARY_TOP = defineRule<Clauses>({
+  id: 'effect.exchange-hand-with-library-top',
+  family: 'effect',
+  leading: ['exile'],
+  cites: ['CR 406.3 (General)', 'CR 401.4 (General)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: [
+    'exile any number of cards from your hand face down. Put that many cards from the top of your library into your hand. Then look at the exiled cards and put them on top of your library in any order',
+  ],
+  rejects: [
+    'exile any number of cards from your hand face down',
+    'exile any number of cards from your hand. Draw that many cards. Then look at the exiled cards and put them on top of your library in any order',
+  ],
+  parse: single(
+    'effect.exchange-hand-with-library-top',
+    pattern(
+      new RegExp(
+        `exile any number of cards from your hand face down\\. put that many cards from the top of your library into your hand\\. then look at the exiled cards and put them on top of your library in any order${NOT_IN_WORD}`,
+        'iu',
+      ),
+    ),
+    () => ({ verb: 'exchangeHandWithLibraryTop', args: {} }),
+  ),
+});
+
+/**
+ * `effect.search-opponent-picks` (Gifts Ungiven; CR 701.23, 201.2b, 608.2d): "search your library for up to four cards with different names and reveal them. Target opponent chooses two
+ * of those cards. Put the chosen cards into your graveyard and the rest into your hand. Then shuffle." Not read: an unnamed or non-target opponent, another destination, a filter.
+ */
+export const EFFECT_SEARCH_OPPONENT_PICKS = defineRule<Clauses>({
+  id: 'effect.search-opponent-picks',
+  family: 'effect',
+  leading: ['search'],
+  cites: ['CR 701.23 (Search)', 'CR 201.2 (Name)', 'CR 608.2d (Resolving Spells and Abilities)'],
+  examples: [
+    'search your library for up to four cards with different names and reveal them. Target opponent chooses two of those cards. Put the chosen cards into your graveyard and the rest into your hand. Then shuffle',
+  ],
+  rejects: [
+    'search your library for up to four cards with different names and reveal them. An opponent chooses two of those cards. Put the chosen cards into your graveyard and the rest into your hand. Then shuffle',
+    'search your library for up to four cards and reveal them. Target opponent chooses two of those cards. Put the chosen cards into your graveyard and the rest into your hand. Then shuffle',
+  ],
+  parse: single(
+    'effect.search-opponent-picks',
+    spanned(
+      pattern(
+        new RegExp(
+          `search your library for up to (two|three|four|five) cards with different names and reveal them\\. target opponent chooses (one|two|three) of those cards\\. put the chosen cards into your graveyard and the rest into your hand\\. then shuffle${NOT_IN_WORD}`,
+          'iu',
+        ),
+      ),
+    ),
+    ({ value: m, span }) => {
+      const number = (word: string | undefined) => ({
+        kind: 'number' as const,
+        value: WORD_NUMBERS[word?.toLowerCase() ?? ''] ?? 0,
+        span,
+      });
+      // "Target opponent" is a noun of its own, so the binding pass gives it its target.
+      const chooser = makeNoun('effect.search-opponent-picks', span, 'target', {
+        raw: 'target opponent',
+        player: 'opponent',
+      });
+      return {
+        verb: 'searchOpponentPicks',
+        args: { found: number(m[1]), picked: number(m[2]), chooser },
+      };
+    },
+  ),
+});
+
+const WORD_NUMBERS: Readonly<Record<string, number>> = {
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+};
+
+/**
+ * `effect.secret-number-wheel` (Wheel of Misfortune; CR 101.4, 608.2c): the three sentences of the secret numbers, the damage to those who chose the highest and the wheel for those who
+ * didn't choose the lowest, joined by the segmenter. Not read: another range, another reward or penalty.
+ */
+export const EFFECT_SECRET_NUMBER_WHEEL = defineRule<Clauses>({
+  id: 'effect.secret-number-wheel',
+  family: 'effect',
+  leading: ['each'],
+  cites: [
+    'CR 101.4 (Handling Simultaneous Decisions)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    "each player secretly chooses a number 0 or greater, then all players reveal those numbers simultaneously and determine the highest and lowest numbers revealed this way. ~ deals damage equal to the highest number to each player who chose that number. Each player who didn't choose the lowest number discards their hand, then draws seven cards",
+  ],
+  rejects: [
+    'each player secretly chooses a number 0 or greater, then all players reveal those numbers simultaneously',
+    "each player secretly chooses a number 0 or greater, then all players reveal those numbers simultaneously and determine the highest and lowest numbers revealed this way. ~ deals damage equal to the lowest number to each player who chose that number. Each player who didn't choose the lowest number discards their hand, then draws seven cards",
+  ],
+  parse: single(
+    'effect.secret-number-wheel',
+    spanned(
+      pattern(
+        new RegExp(
+          `each player secretly chooses a number 0 or greater, then all players reveal those numbers simultaneously and determine the highest and lowest numbers revealed this way\\. ~ deals damage equal to the highest number to each player who chose that number\\. each player who didn['’]t choose the lowest number discards their hand, then draws (two|three|four|five|six|seven) cards${NOT_IN_WORD}`,
+          'iu',
+        ),
+      ),
+    ),
+    ({ value: m, span }) => ({
+      verb: 'secretNumberWheel',
+      args: {
+        draw: {
+          kind: 'number' as const,
+          value: WORD_NUMBERS[m[1]?.toLowerCase() ?? ''] ?? 0,
+          span,
+        },
+      },
+    }),
   ),
 });
 
@@ -325,6 +512,11 @@ export const EFFECT_DEAL_DAMAGE_TO_ITSELF = defineRule<Clauses>({
 /** Quiet: each starts like a rule that reads other lines ("each creature ...", "shuffle ...", "exile ...") and must leave those where they were. */
 export const LOREHOLD_G1_EFFECT_RULES = [
   quietly(EFFECT_REPEAT_PROCESS),
+  quietly(EFFECT_REPEAT_PROCESS_ANY_NUMBER),
+  quietly(EFFECT_PUT_BATCH_ONTO_BATTLEFIELD_TAPPED),
+  quietly(EFFECT_EXCHANGE_HAND_WITH_LIBRARY_TOP),
+  quietly(EFFECT_SEARCH_OPPONENT_PICKS),
+  quietly(EFFECT_SECRET_NUMBER_WHEEL),
   quietly(EFFECT_EXILE_ONE_OF_THEM),
   quietly(EFFECT_PUT_ONE_PER_GRAVEYARD),
   quietly(EFFECT_PLAY_CHOSEN_VOID_CARD),

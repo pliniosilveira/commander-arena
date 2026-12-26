@@ -455,6 +455,7 @@ import {
 } from './player';
 import { PLAYER_CHOICES_EFFECT_RULES } from './player-choices';
 import { PLAYER_CHOOSES_ATTACKER_EFFECT_RULES } from './player-chooses-attacker';
+import { PLAYER_HALF_EFFECT_RULES } from './player-half';
 import { PLAYER_MANA_ABILITY_EFFECT_RULES } from './player-mana-ability';
 import { PLAYER_PROTECTION_COLOR_EFFECT_RULES } from './player-protection-color';
 import { PLAYER_PUTS_GRAVEYARD_CARD_EFFECT_RULES } from './player-puts-graveyard-card';
@@ -3293,6 +3294,7 @@ export const EFFECT_RULES = [
   // Overencumbered: "that player may pay {1} for each artifact they control. If they don't, creatures can't attack this combat." starts like `effect.player`, and is tried first.
   ...PAY_COUNT_OR_CANT_ATTACK_EFFECT_RULES,
   ...MAY_PAY_ELSE_EFFECT_RULES,
+  ...PLAYER_HALF_EFFECT_RULES,
   EFFECT_PLAYER,
   EFFECT_DRAW,
   // CR 701.49: "Venture into the dungeon."

@@ -921,6 +921,8 @@ export interface ChooseCardsDecision extends DecisionBase {
    * have one land type in common (one card, or none, always does). Absent for every other question.
    */
   readonly shareLandType?: Readonly<Record<ObjectId, readonly string[]>>;
+  /** For the opponent who picks among the cards another player's search found (Gifts Ungiven): the cards chosen are kept from the searcher's hand, so an agent takes the best. */
+  readonly searchPick?: true;
   /**
    * For `'splice'` (CR 702.47a, 601.2f): every non-empty set of the cards of `legal` whose splice costs, with the rest of the spell's cost, the caster can pay. A non-empty answer has
    * exactly the cards of one of them, in any order.
@@ -1853,6 +1855,8 @@ export interface ChooseXDecision extends DecisionBase {
     | 'suspend';
   readonly min: number;
   readonly max: number;
+  /** A `chooseNumber` asked in secret (Wheel of Misfortune): nobody else is told until every player has chosen. */
+  readonly secret?: true;
   /** `payAnyAmount` of a `payTogether` (join forces): the controller of the spell or ability whose effect every player pays into. Absent for any other question. */
   readonly sharedBy?: SeatId;
   /** `chooseNumber` of `addManaCombination` (CR 106.1b): the color of the mana being counted, "how many {W}". Absent for any other number. */

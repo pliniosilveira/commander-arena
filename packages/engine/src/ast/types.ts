@@ -30,6 +30,8 @@ export type Zone = (typeof ZONES)[number];
 // ---- Amounts
 
 export type Amount =
+  /** The highest number revealed by the `secretNumbers` of this resolution (Wheel of Misfortune); 0 with none. */
+  | { readonly kind: 'highestSecretNumber' }
   | number
   /**
    * The X announced for the spell or activated ability this amount belongs to (CR 107.3a, 601.2b,
@@ -1003,6 +1005,9 @@ export type ThisWayKind =
   | 'returnedToHandOwnNontoken'
   // Grey Host Reinforcements (CR 608.2c, 404.1): "the number of creature cards exiled this way": the creature cards (never tokens) an `exile` effect of this resolution exiled, from a graveyard or anywhere else.
   | 'exiledCreatureCards'
+  // Bonehoard Dracosaur (CR 608.2c, 205.2a): "if you exiled a land card this way": the land, and the nonland, cards the `exileTop` effects of this resolution exiled.
+  | 'exiledTopLandCards'
+  | 'exiledTopNonlandCards'
   // Canoptek Scarab Swarm (CR 608.2c, 404.1): "for each artifact or land card exiled this way": the artifact and land cards (never tokens) the `exile` effects of this resolution exiled.
   | 'exiledArtifactOrLandCards'
   // Occult Epiphany (CR 205.2a, 608.2c): "for each card type among cards discarded this way": how many different card types the cards `discard` effects discarded have.
@@ -1060,6 +1065,9 @@ export type ThisWayKind =
   // Deadly Tempest (CR 608.2c, 608.2h): "each player loses life equal to the number of creatures they controlled that were destroyed this way": the whole amount of a `loseLife`, read for
   // each player it affects as the number of creatures that player controlled (as they were just before they died) that the `destroy` effects of this resolution destroyed.
   | 'destroyedCreaturesOfAffected'
+  // Dark Deal (CR 608.2c, 701.9a): "each player discards all the cards in their hand, then draws that many cards minus one": the cards each affected player discarded to the
+  // `discard` effects of this resolution, read for each player of the `draw` whose whole `count` it is (alone or inside a `minus`).
+  | 'discardedByAffected'
   // Revival Experiment (CR 608.2c): "You lose 3 life for each card returned this way": the cards a `moveToZone` of a `choose` selector put from a graveyard onto the battlefield in this resolution.
   | 'returned'
   // Disorienting Choice (CR 608.2c, 400.7): "the chosen permanents ... still on the battlefield": the permanents a `controllersMayExile` effect of this resolution named that are, as this is read, still on the
@@ -2524,6 +2532,12 @@ export type ObjectRef =
    */
   | { readonly kind: 'triggerSources' }
   /**
+   * "Whenever one or more land cards are put into your graveyard from your library, put them onto the battlefield tapped." (Hedge Shredder; CR 603.2c, 608.2c, 400.7): "them" are the
+   * cards of the batch a `putIntoGraveyard` trigger with `batch` saw, those still in the graveyard as this is read (one that left is a new object, CR 400.7, and is skipped). Only in a
+   * triggered ability with such a trigger (`validateCard`).
+   */
+  | { readonly kind: 'triggerCards' }
+  /**
    * "That creature" in the body of a `dealsCombatDamage` trigger with `to: 'creature'` (Phage the Untouchable: "destroy that creature"; CR 510.2, 603.2, 400.7): the creature that
    * combat damage was dealt to, as long as it is still that permanent on the battlefield (one that left is a new object and is not named). Valid only in such a trigger (`validateCard`).
    */
@@ -2760,6 +2774,11 @@ export type PlayerSelector =
    * of CR 101.4. Valid only after such an effect in the same sequence that offers `option` (`validateCard`).
    */
   | { readonly kind: 'eachPlayerWhoChose'; readonly option: string }
+  /**
+   * Wheel of Misfortune (CR 101.4, 608.2c): after `secretNumbers`, "each player who chose that number" (`highest`: the players who chose the highest) and "each player who didn't
+   * choose the lowest number" (`notLowest`), of the players still in the game, in the order of CR 101.4. Valid only after such an effect in the same sequence (`validateCard`).
+   */
+  | { readonly kind: 'eachPlayerByNumber'; readonly number: 'highest' | 'notLowest' }
   /**
    * "Each opponent who voted for a choice you voted for" / "who voted for a choice you didn't vote for" (CR 701.38a, 701.38d, Erestor of the Council, Model of Unity): the opponents of the
    * controller still in the game who, in the vote of this resolution or the vote that triggered this ability (the record of who voted for what), voted for at least one choice the
@@ -3135,6 +3154,11 @@ export interface TargetSpec {
      * was cast for (its X, when it has one, is announced before the targets are chosen). A spell of the face that lists that alternative cost only.
      */
     readonly ifCastFor?: { readonly alternative: 'madness'; readonly total: Amount };
+    /**
+     * "If X is 6 or more, it deals twice X damage divided as you choose among them instead" (Shatterskull Smashing, CR 601.2d, 608.2c): when the X announced for the spell is at least `value`,
+     * the caster divides `total` (a multiple of that X) instead of the slot's own total. Read as the targets are chosen, after X is announced. Only a spell's own text.
+     */
+    readonly ifXAtLeast?: { readonly value: number; readonly total: Amount };
   };
   /**
    * "For each opponent, exile up to one target nonland permanent that player controls" (CR 115.1, 601.2c, 603.3d, D-149): the slot takes at most
@@ -5353,6 +5377,8 @@ export type Effect =
    * already cast (a vote is public as it is made). The tally is kept for the rest of this resolution; a second `vote` in one sequence replaces it.
    * `startingWith` is `you`, the controller of the spell or ability, the only wording the engine reads today.
    */
+  /** "Each player secretly chooses a number 0 or greater, then all players reveal those numbers" (Wheel of Misfortune; CR 101.4, 608.2d): `rules/secret-numbers.ts`. */
+  | { readonly kind: 'secretNumbers' }
   | {
       /**
        * "Secretly choose a number between `min` and `max` that hasn't been chosen. If you do, an opponent guesses which number you chose, then you reveal the number you chose. If they
@@ -10332,6 +10358,12 @@ export type Effect =
    */
   | { readonly kind: 'putFromGraveyardOnTop'; readonly count: Amount }
   /**
+   * "Exile any number of cards from your hand face down. Put that many cards from the top of your library into your hand. Then look at the exiled cards and put them on top of your
+   * library in any order." (Scroll Rack; CR 406.3, 401.4, 608.2c): the controller chooses none up to every card of their hand; as many cards of the top as were exiled go to their
+   * hand (not a draw; as many as there are when the library has fewer), and the exiled cards go back on top in the order they choose. `rules/hand-library-swap.ts`.
+   */
+  | { readonly kind: 'exchangeHandWithLibraryTop' }
+  /**
    * "Put a card from your hand on the bottom of your library" (Jace, Multiverse Architect, CR 401.4, issue 81): the controller chooses one card of their hand (the hand when it holds
    * one) and puts it on the bottom of their library. Only one card: with more, the order they go in would matter and nothing asks it.
    * `anyNumber` ("Put any number of cards from your hand on the bottom of your library", CR 401.4, 608.2d): the controller chooses none up to every card of their hand, and the order
@@ -10440,6 +10472,14 @@ export type Effect =
        * condition on the choice as a whole: any one card may be found, two only when some land type is on both. The land cards are of `filter`; `max` is at least 2.
        */
       readonly sharedLandType?: true;
+      /** "Up to four cards with different names" (Gifts Ungiven; CR 201.2b, 701.23b): no two of the cards found share a name, and fewer may be found. */
+      readonly differentNames?: true;
+      /**
+       * "Target opponent chooses two of those cards. Put the chosen cards into your graveyard and the rest into your hand." (Gifts Ungiven; CR 608.2d, 701.23): once the cards are
+       * found and revealed, `chooser` picks as many of them as the first destination counts, and those are the ones that go there. With no more cards found than that, all of them do
+       * and nothing is asked. Only for your own library, with a numbered first destination.
+       */
+      readonly opponentPicks?: { readonly chooser: PlayerSelector };
       /**
        * "Search your graveyard, hand, and/or library for a card named God-Pharaoh's Gift" (CR 701.23a, 701.23b, 701.23d): the zones of the searcher that are searched,
        * two or more of `graveyard`, `hand` and `library` (without it, the library alone). The cards of `filter` in all of them are offered in one choice. "And/or"

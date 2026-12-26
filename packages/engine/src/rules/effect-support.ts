@@ -74,6 +74,8 @@ export const PLAYER_ONLY_KINDS: readonly string[] = [
   'combatDamagedThisTurn',
   // CR 101.4, 608.2d (Prisoner's Dilemma): "deals 12 damage to each opponent who chose silence".
   'eachPlayerWhoChose',
+  // Wheel of Misfortune: damage, a discard and a draw for the players by their numbers.
+  'eachPlayerByNumber',
 ];
 
 /**

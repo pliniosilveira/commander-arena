@@ -48,6 +48,7 @@ import { faceDownBy, isFaceDown } from './face-down';
 import { isAdventureSpell, isOmenSpell } from './layouts';
 import { faceOf, targetSpecsOf } from './legality';
 import { discardOne } from './madness';
+import { millOfferImpossible } from './mill-offer';
 import { chosenEffect, modalOfObject } from './modes';
 import { mergeOnto, mergeRefusal, mutatePositionDecision } from './mutate';
 import { mutateTargetOf } from './mutate-target';
@@ -242,8 +243,11 @@ export function resolveTop(input: GameState): ResolveOutcome {
     events.push({ kind: 'giftGiven', seat: controllerOf(input, obj), object: id });
   }
   // CR 603.5: "you may": the controller answers when the ability resolves, before anything else.
-  if (ability?.kind === 'triggered' && ability.optional)
-    queue.unshift({ kind: 'confirmOptional', answer: null });
+  if (ability?.kind === 'triggered' && ability.optional) {
+    // CR 701.17b: "you may mill two cards" with fewer in the library can't be chosen, so nothing is asked.
+    if (millOfferImpossible(input, controllerOf(input, obj), ability.effect)) queue.length = 0;
+    else queue.unshift({ kind: 'confirmOptional', answer: null });
+  }
   // CR 603.2h (D-256): "Do this only once each turn": the action is taken as the ability begins, or, with "you may", when it is accepted.
   const begun: GameState = recordResolution(
     ability?.kind === 'triggered' && ability.optional ? input : recordActionTaken(input, id),
@@ -428,6 +432,7 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
         ...(out.votes === undefined ? {} : { votes: out.votes }),
         // CR 701.38a: who voted for what, for the amounts and selectors that read the votes of a player.
         ...(out.voteCast === undefined ? {} : { voteCast: out.voteCast }),
+        ...(out.secretNumbers === undefined ? {} : { secretNumbers: out.secretNumbers }),
         // D-131: what this instruction did, for "for each creature sacrificed this way" and the like.
         ...(out.thisWay === undefined
           ? {}
@@ -444,6 +449,23 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                   (res.thisWay?.exiledCreaturesLeft ?? 0) + (out.thisWay.exiledCreaturesLeft ?? 0),
                 exiledCreatureCards:
                   (res.thisWay?.exiledCreatureCards ?? 0) + (out.thisWay.exiledCreatureCards ?? 0),
+                // Left out until there is some, so the state of every game that never exiles off a library is what it was.
+                ...(res.thisWay?.exiledTopLandCards === undefined &&
+                out.thisWay.exiledTopLandCards === undefined
+                  ? {}
+                  : {
+                      exiledTopLandCards:
+                        (res.thisWay?.exiledTopLandCards ?? 0) +
+                        (out.thisWay.exiledTopLandCards ?? 0),
+                    }),
+                ...(res.thisWay?.exiledTopNonlandCards === undefined &&
+                out.thisWay.exiledTopNonlandCards === undefined
+                  ? {}
+                  : {
+                      exiledTopNonlandCards:
+                        (res.thisWay?.exiledTopNonlandCards ?? 0) +
+                        (out.thisWay.exiledTopNonlandCards ?? 0),
+                    }),
                 exiledArtifactOrLandCards:
                   (res.thisWay?.exiledArtifactOrLandCards ?? 0) +
                   (out.thisWay.exiledArtifactOrLandCards ?? 0),
@@ -623,6 +645,10 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                       ],
                     }),
                 ...mergeTypes(res.thisWay?.discardedTypes, out.thisWay.discardedTypes),
+                ...mergeDiscardedCounts(
+                  res.thisWay?.discardedCountBy,
+                  out.thisWay.discardedCountBy,
+                ),
                 // Issue 279: the greatest number one player discarded, not a sum.
                 discardedMost: Math.max(
                   res.thisWay?.discardedMost ?? 0,
@@ -957,6 +983,19 @@ function mergeGreatest(
     by[Number(seat)] = Math.max(by[Number(seat)] ?? 0, value);
   }
   return { discardedGreatest: Math.max(a ?? 0, b ?? 0), discardedGreatestBy: by };
+}
+
+/** The cards each player discarded, of two `thisWay` tallies, added by seat (Dark Deal); nothing when neither has any. */
+function mergeDiscardedCounts(
+  a: Readonly<Record<number, number>> | undefined,
+  b: Readonly<Record<number, number>> | undefined,
+): { readonly discardedCountBy?: Readonly<Record<number, number>> } {
+  if (a === undefined && b === undefined) return {};
+  const total: Record<number, number> = { ...a };
+  for (const [seat, n] of Object.entries(b ?? {})) {
+    total[Number(seat)] = (total[Number(seat)] ?? 0) + n;
+  }
+  return { discardedCountBy: total };
 }
 
 /** The totals of power by seat of two `thisWay` tallies, added (Oversimplify); nothing when neither has any. */
@@ -1531,7 +1570,8 @@ export function answerResolutionPayAmount(state: GameState, amount: number): Res
     (head?.kind !== 'payAmount' &&
       head?.kind !== 'payTogether' &&
       head?.kind !== 'drawUpTo' &&
-      head?.kind !== 'chooseNumber')
+      head?.kind !== 'chooseNumber' &&
+      head?.kind !== 'secretNumbers')
   )
     return null;
   const updated: Instruction = { ...head, amount };
@@ -1547,18 +1587,27 @@ export function answerResolutionPayAmount(state: GameState, amount: number): Res
         queue: [updated, ...res.queue.slice(1)],
       },
     },
-    // The choice of a number is public.
-    head.kind === 'chooseNumber' && asked?.kind === 'chooseX'
+    // The choice of a number is public; a secret one says only that it was made (Wheel of Misfortune).
+    head.kind === 'secretNumbers' && asked?.kind === 'chooseX'
       ? [
           {
-            kind: 'optionChosen',
+            kind: 'secretlyChose',
             seat: asked.seat,
-            source: asked.source,
-            purpose: 'number',
-            option: String(amount),
+            object: res.source ?? asked.source,
+            what: 'number',
           },
         ]
-      : [],
+      : head.kind === 'chooseNumber' && asked?.kind === 'chooseX'
+        ? [
+            {
+              kind: 'optionChosen',
+              seat: asked.seat,
+              source: asked.source,
+              purpose: 'number',
+              option: String(amount),
+            },
+          ]
+        : [],
   );
 }
 

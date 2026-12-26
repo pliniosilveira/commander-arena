@@ -235,15 +235,32 @@ function hideSecretChoices(
   }
 }
 
+/** How many numbers, from 0, a sample draws another player's secret number from (players seldom choose more). */
+const SAMPLED_SECRET_NUMBERS = 4;
+
 /**
  * The number another seat chose secretly and has not revealed (The Toymaker's Trap) is drawn again from the numbers it could be.
  */
 function hideSecretNumber(state: GameState, viewer: SeatId, rng: RngState): GameState {
   const res = state.resolution;
-  if (res === null || res === undefined || res.controller === viewer) return state;
+  if (res === null || res === undefined) return state;
   let changed = false;
   const queue = res.queue.map((ins) => {
-    if (ins.kind !== 'secretNumberGuess' || ins.secret === null) return ins;
+    // Wheel of Misfortune: the numbers the other players have chosen so far, each drawn again from the small numbers.
+    if (ins.kind === 'secretNumbers') {
+      let at = rng;
+      const chosen = ins.chosen.map((c) => {
+        if (c.seat === viewer) return c;
+        const [value, next] = nextInt(at, SAMPLED_SECRET_NUMBERS);
+        at = next;
+        changed = true;
+        return { ...c, value };
+      });
+      return { ...ins, chosen };
+    }
+    if (ins.kind !== 'secretNumberGuess' || ins.secret === null || res.controller === viewer) {
+      return ins;
+    }
     const left = numbersLeft(state, res.source, ins.min, ins.max);
     const [pick] = nextInt(rng, Math.max(1, left.length));
     changed = true;

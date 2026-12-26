@@ -2033,6 +2033,17 @@ export type Instruction =
       readonly forAttach?: ObjectId;
       readonly seat?: SeatId;
     }
+  /** `exchangeHandWithLibraryTop` (Scroll Rack), after the choice: that many cards of the top go to the hand and the exiled cards back on top. */
+  | { readonly kind: 'exchangeTopCards' }
+  /** `secretNumbers` (Wheel of Misfortune): `seats` are still to be asked (the first is asked now), `amount` is its answer. */
+  | {
+      readonly kind: 'secretNumbers';
+      readonly seats: readonly SeatId[];
+      readonly chosen: readonly SecretNumber[];
+      readonly amount: number | null;
+    }
+  /** ... then the cards that came back are ordered: those the library holds beyond `below`, its size once the cards were taken. */
+  | { readonly kind: 'orderReturnedCards'; readonly below: number }
   /**
    * `exileTopOrTake` (Tainted Pact, CR 701.13, 608.2d): the names exiled so far, and the card exiled last while the controller is asked whether to take it (a `confirmOptional` decision
    * of purpose `takeExiled`); `answer` is null until then. A new instruction with a null `card` exiles the next one.
@@ -2709,6 +2720,10 @@ export type Instruction =
       readonly controlSeat?: SeatId;
       /** `search.mayPut` (CR 608.2d): the answer of the searching player to "put that card onto the battlefield?": absent until the card is found, `null` once the search and the reveal have happened and the question is pending (or being asked), the answer after it. */
       readonly put?: boolean | null;
+      /** `search.opponentPicks` (Gifts Ungiven): the player who picks among the cards found, resolved as the search began. */
+      readonly pickSeat?: SeatId;
+      /** ... the cards found, while `pickSeat` is asked: `chosen` is then their answer. */
+      readonly pickFrom?: readonly ObjectId[];
       /** A player who couldn't search (`cantSearchLibraries`) and was held in a group search: the library is not counted as searched (CR 701.23). */
       readonly unsearched?: true;
       /**
@@ -3635,6 +3650,8 @@ export type Instruction =
       readonly exiledPower?: { readonly seat: SeatId; readonly power: number };
       /** A creature card that really goes to exile is counted as `thisWay` `exiledCreatureCards` (Grey Host Reinforcements, CR 608.2c). */
       readonly countsCreatureCard?: true;
+      /** A card of an `exileTop` that really goes to exile is counted as `thisWay` `exiledTopLandCards` or `exiledTopNonlandCards` ("If you exiled a land card this way", CR 608.2c). */
+      readonly countsExiledKind?: 'land' | 'nonland';
       /** An artifact or land card that really goes to exile is counted as `thisWay` `exiledArtifactOrLandCards` (Canoptek Scarab Swarm, CR 608.2c). */
       readonly countsArtifactOrLandCard?: true;
       /** A permanent destroyed by a spell or ability this player controls: logged in `TurnLog.destroyed` only if it really goes to a graveyard (CR 701.8a, 614.1; `rules/destroy-log.ts`). */
@@ -3736,6 +3753,12 @@ export type Instruction =
       readonly lifeForMana?: true;
       readonly chosen: readonly ObjectId[] | null;
     };
+
+/** One player's number of a `secretNumbers`. */
+export interface SecretNumber {
+  readonly seat: SeatId;
+  readonly value: number;
+}
 
 /**
  * A spell or ability that is resolving (CR 608.2). Effects run one instruction at a time so the
@@ -3894,6 +3917,8 @@ export interface ResolutionContext {
   readonly triggerCards?: readonly ObjectId[];
   /** Who voted for what in the vote that triggered this ability (CR 701.38a, `StackData.triggerVotes`), or in the latest vote of this resolution: what the vote amounts and selectors read. */
   readonly voteCast?: readonly VoteCast[];
+  /** The numbers of the `secretNumbers` of this resolution, once all are revealed. */
+  readonly secretNumbers?: readonly SecretNumber[];
   /**
    * What `sacrificed` means (D-177): the ids the permanents had when the `sacrifice` instructions of this resolution sacrificed them, in order, or,
    * for a reflexive ability, those of the resolution that created it (`StackData.sacrificedBefore`).
@@ -4004,6 +4029,9 @@ export interface ThisWayCounts {
   /** The creature cards (tokens never) that `exile` effects exiled, from any zone (Grey Host Reinforcements: "the number of creature cards exiled this way", CR 608.2c). */
   readonly exiledCreatureCards?: number;
   readonly exiledArtifactOrLandCards?: number;
+  /** The land and the nonland cards `exileTop` effects exiled (Bonehoard Dracosaur, CR 608.2c); left out until there is one. */
+  readonly exiledTopLandCards?: number;
+  readonly exiledTopNonlandCards?: number;
   /** The card types of the cards `discard` effects discarded, each once, and how many they are (Occult Epiphany: "for each card type among cards discarded this way", CR 205.2a). */
   readonly discardedTypes?: readonly string[];
   readonly discardedTypeCount?: number;
@@ -4022,6 +4050,8 @@ export interface ThisWayCounts {
   readonly countersPutOn?: Readonly<Record<string, readonly ObjectId[]>>;
   /** The instant and sorcery cards discarded by `discard` effects (D-358: "if you discarded an instant or sorcery card this way"). */
   readonly discardedInstantOrSorcery?: number;
+  /** The cards each player discarded to `discard` effects of this resolution, by seat (Dark Deal: "draws that many cards minus one", CR 608.2c); left out until a card is discarded. */
+  readonly discardedCountBy?: Readonly<Record<number, number>>;
   /** The most cards one player discarded to a `discard` effect of this resolution (issue 279: "draws cards equal to the greatest number of cards a player discarded this way"). */
   readonly discardedMost?: number;
   /** The greatest mana value of a card discarded by a `discard` effect of this resolution, each read in the hand (Scythe Specter: "the greatest mana value among cards discarded this way", CR 202.3); left out until a card is discarded. */
@@ -4076,6 +4106,8 @@ export interface ThisWayCounts {
   readonly sacrificedLandsBy?: Readonly<Record<number, number>>;
   /** Never set: each player's own number is read from `destroyedCreaturesBy` (`rules/life-amounts.ts`); the key only lets the `thisWay` readers index every `ThisWayKind`. */
   readonly destroyedCreaturesOfAffected?: number;
+  /** Never tallied as a number: read per player from `discardedCountBy` (kept so every `ThisWayKind` is a key here). */
+  readonly discardedByAffected?: number;
   /** The permanents a `controllersMayExile` effect named (Disorienting Choice: "the chosen permanents"), each as the object it was; `chosenStillOnBattlefield` counts those still on the battlefield. */
   readonly chosenPermanents?: readonly ObjectId[];
   /** Never set: counted from `chosenPermanents` as it is read (`thisWayCount`), so the `thisWay` readers can index every `ThisWayKind`. */

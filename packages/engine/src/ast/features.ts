@@ -886,6 +886,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'payLifeOrPutOnTop',
     // Stillness in Motion: "put five cards from your graveyard on top of your library in any order".
     'putFromGraveyardOnTop',
+    'exchangeHandWithLibraryTop',
+    'secretNumbers',
     // Issue 81 (Jace, Multiverse Architect): "put a card from your hand on the bottom of your library".
     'putFromHandOnBottom',
     // Issue 81 (Jace, Multiverse Architect): "creatures they control can't attack Jaces you control this turn".
@@ -2486,6 +2488,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'triggerCard',
     // Issue 81 (Tamiyo): "those creatures" of a combat damage batch trigger.
     'triggerSources',
+    // Hedge Shredder: "them" of a batch of cards put into a graveyard.
+    'triggerCards',
     // Phage the Untouchable: "that creature" of a trigger about combat damage dealt to a creature.
     'triggerDamagedObject',
     // Champions from Beyond: "those creatures" of an attack batch trigger.
@@ -2616,6 +2620,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'eachOpponentWhoVoted',
     // CR 101.4: "for each player who chose fame" (Seize the Spotlight).
     'eachPlayerWhoChose',
+    'eachPlayerByNumber',
     // CR 701.54e (Galadriel, Elven-Queen): "your Ring-bearer" (`ObjectRef` `ringBearer`).
     'ringBearer',
     // CR 113.6, 613.1f (Grothama, All-Devouring): the permanent that grants the ability (`ObjectRef` `granter`).
@@ -3595,6 +3600,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cardTypesAmongTriggerCards',
     // D-194: "the number of profit votes" (CR 701.38a).
     'votesFor',
+    'highestSecretNumber',
     // CR 701.38a, 701.38b: "for each vote they received" (Círdan the Shipwright), "put that many stun counters on it" (Trap the Trespassers).
     'votesReceived',
     'votesForObject',
@@ -4967,6 +4973,8 @@ export const SELECTOR_KINDS = [
   'triggerCard',
   /** "Those creatures" of a combat damage batch trigger (CR 603.2c, issue 81): the engine's `triggerSources`. */
   'triggerSources',
+  /** "Them" of a trigger about cards put into a graveyard together (CR 603.2c, Hedge Shredder): the engine's `triggerCards`. */
+  'triggerCards',
   /** "That creature" of a trigger about combat damage dealt to a creature (CR 510.2, 603.2, Phage the Untouchable): the engine's `triggerDamagedObject`. */
   'triggerDamagedObject',
   /** "Those creatures" of an attack batch trigger (CR 508.1, 603.2, Champions from Beyond): the engine's `triggerAttackers`. */
@@ -5110,6 +5118,8 @@ export const SELECTOR_KINDS = [
   'eachOpponentWhoVoted',
   /** "For each player who chose fame" (CR 101.4, Seize the Spotlight): the engine's `eachPlayerWhoChose`. */
   'eachPlayerWhoChose',
+  /** The players by the numbers of `secretNumbers` (Wheel of Misfortune): the engine's `eachPlayerByNumber`. */
+  'eachPlayerByNumber',
   /** "Put a +1/+1 counter on your Ring-bearer" (CR 701.54e, Galadriel, Elven-Queen): the engine's `ObjectRef` `ringBearer`. */
   'ringBearer',
   /** "Other creatures have \"... fight [this card].\"" (CR 113.6, 613.1f, Grothama, All-Devouring): the engine's `ObjectRef` `granter`. */
@@ -6195,6 +6205,7 @@ export const AMOUNT_KINDS = [
   'cardTypesAmongTriggerCards',
   /** "The number of profit votes" (CR 701.38a, D-194): the engine's `votesFor`. */
   'votesFor',
+  'highestSecretNumber',
   /** "For each vote they received" (CR 701.38a, Círdan the Shipwright): the engine's `votesReceived`. */
   'votesReceived',
   /** "That many stun counters" for the votes for a creature (CR 701.38a, Trap the Trespassers): the engine's `votesForObject`. */
@@ -6802,6 +6813,8 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   putFromHandOnTop: true,
   payLifeOrPutOnTop: true,
   putFromGraveyardOnTop: true,
+  exchangeHandWithLibraryTop: true,
+  secretNumbers: true,
   putFromHandOnBottom: true,
   cantAttackPlaneswalkers: true,
   youCantAttackPlayers: true,

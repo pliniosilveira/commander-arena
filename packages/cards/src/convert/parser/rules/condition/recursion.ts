@@ -155,16 +155,47 @@ export const WHAT_IT_IS: Parser<IrFilter> = (ctx, pos) => {
 export const CONDITION_EXILED_THIS_WAY = defineRule<IrCondition>({
   id: 'condition.exiled-this-way',
   family: 'condition',
-  leading: ['a', 'an'],
+  leading: ['a', 'an', 'you'],
   cites: ['CR 608.2c (Resolving Spells and Abilities)', 'CR 400.7j (General)'],
-  examples: ['a creature card is exiled this way', 'an artifact card is exiled this way'],
+  examples: [
+    'a creature card is exiled this way',
+    'an artifact card is exiled this way',
+    'you exiled a land card this way',
+    'you exiled a nonland card this way',
+  ],
   rejects: [
     'a card is exiled this way',
     'a creature card was discarded this way',
     'a creature card is exiled',
     'a creature card is exiled this way or another way',
+    'you exiled a land card',
+    'you exiled a card this way',
   ],
   parse: (ctx, pos) => {
+    // Bonehoard Dracosaur (CR 608.2c): "If you exiled a land card this way" asks whether any of the cards exiled is one (there can be several).
+    const you = sequence(
+      pattern(/you exiled a /iu),
+      choice(
+        map(
+          pattern(/nonland card/iu),
+          (): IrFilter => ({ notTypes: ['land'], raw: 'nonland card' }),
+        ),
+        map(pattern(/land card/iu), (): IrFilter => ({ types: ['land'], raw: 'land card' })),
+      ),
+      pattern(/ this way(?![\p{L}\p{N}])/iu),
+    )(ctx, pos);
+    if (you.ok) {
+      return {
+        ok: true,
+        value: {
+          kind: 'condition',
+          test: { kind: 'exiledThisWay', filter: you.value[1], any: true },
+          span: { start: pos, end: you.pos },
+          rule: 'condition.exiled-this-way',
+        },
+        pos: you.pos,
+      };
+    }
     const r = sequence(
       quiet(sequence(pattern(/an? /iu), WHAT_IT_IS)),
       pattern(/ is exiled this way(?![\p{L}\p{N}])/iu),

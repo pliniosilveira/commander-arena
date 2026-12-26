@@ -204,6 +204,11 @@ import { landCardsToGraveyard } from './graveyard-lands';
 import { runGraveyardPair, startGraveyardPair } from './graveyard-pair';
 import { runGraveyardUpkeep } from './graveyard-upkeep';
 import { runHandCards, startHandCards } from './hand-cards';
+import {
+  exchangeHandWithLibraryTop,
+  runExchangeTopCards,
+  runOrderReturnedCards,
+} from './hand-library-swap';
 import { runHeldByCounter } from './held-by-counter';
 import { hideawayFields, mayLookAtExiled } from './hideaway-look';
 import { bakeStillExiled, runExileTop, runMayPlay } from './impulse';
@@ -215,6 +220,7 @@ import { runGrantPlayFromLibraryTop } from './library-top-grant';
 import {
   costWithAmounts,
   costWithHandSizeX,
+  discardedByAffectedDraws,
   lifeAmountFor,
   millAmountFor,
   resolveMayPayCost,
@@ -239,6 +245,7 @@ import {
 import { runMeld } from './meld';
 import { successorsOf } from './melded';
 import { millCards } from './mill';
+import { millOfferImpossible } from './mill-offer';
 import { runMiracleReveal } from './miracle';
 import { becomeMonarch } from './monarch';
 import { cardCandidates, fixedLimit, isCardZoneChoice, runChooseMove } from './move-choice';
@@ -312,6 +319,7 @@ import { runChooseSacrifice, sacrificeInstructions } from './sacrifice-choice';
 import { runDiscard, runSearch } from './search';
 import { rememberSecretChoice, secretChoiceOf } from './secret-choice';
 import { runSecretNumberGuess } from './secret-number';
+import { runSecretNumbers, secretNumbersInstruction } from './secret-numbers';
 import { runBlockSameSector } from './sector-block';
 import {
   apnapOrder,
@@ -522,6 +530,11 @@ export function runInstruction(
     };
   }
   if (instruction.kind === 'exileTopOrTake') return runExileTopOrTake(state, res, instruction);
+  if (instruction.kind === 'exchangeTopCards') return runExchangeTopCards(state, res);
+  if (instruction.kind === 'secretNumbers') return runSecretNumbers(state, res, instruction);
+  if (instruction.kind === 'orderReturnedCards') {
+    return runOrderReturnedCards(state, res, instruction);
+  }
   if (instruction.kind === 'chooseCardName') {
     // CR 201.4, 608.2d (Predict, Conundrum Sphinx): the player names a card; the options are only suggestions, the names of the cards the chooser owns (`ownedCardNames`).
     if (instruction.chosen !== null) return done(state);
@@ -1004,6 +1017,8 @@ export function runInstruction(
     }
     // D-187: "you may sacrifice one or more Treasures" with no Treasure to sacrifice: there is nothing to say yes to (CR 701.21), so nothing is asked.
     const offered = instruction.effect;
+    // CR 701.17b: a mill of more cards than the library holds can't be chosen.
+    if (millOfferImpossible(state, res.controller, offered)) return done(state);
     if (
       offered.kind === 'sacrifice' &&
       offered.objects.kind === 'choose' &&
@@ -1338,6 +1353,10 @@ export function runInstruction(
       instruction.countsCreatureCard === true &&
       result.newObject !== null &&
       hidden.objects[result.newObject]?.zone === 'exile';
+    const countedKind =
+      result.newObject !== null && hidden.objects[result.newObject]?.zone === 'exile'
+        ? instruction.countsExiledKind
+        : undefined;
     const countedArtifactOrLand =
       instruction.countsArtifactOrLandCard === true &&
       result.newObject !== null &&
@@ -1378,6 +1397,7 @@ export function runInstruction(
       ...(countedNonland ||
       countedReturned ||
       countedCreatureCard ||
+      countedKind !== undefined ||
       countedArtifactOrLand ||
       countedToHand ||
       exiledPower !== undefined ||
@@ -1392,6 +1412,8 @@ export function runInstruction(
               ...(exiledCreature ? { exiledCreatures: 1 } : {}),
               ...(exiledCreatureLeft ? { exiledCreaturesLeft: 1 } : {}),
               ...(countedCreatureCard ? { exiledCreatureCards: 1 } : {}),
+              ...(countedKind === 'land' ? { exiledTopLandCards: 1 } : {}),
+              ...(countedKind === 'nonland' ? { exiledTopNonlandCards: 1 } : {}),
               ...(countedArtifactOrLand ? { exiledArtifactOrLandCards: 1 } : {}),
               ...(exiledPower === undefined
                 ? {}
@@ -1650,6 +1672,7 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
     ...(res.thisWay === undefined ? {} : { thisWay: res.thisWay }),
     ...(res.votes === undefined ? {} : { votes: res.votes }),
     ...(res.voteCast === undefined ? {} : { voteCast: res.voteCast }),
+    ...(res.secretNumbers === undefined ? {} : { secretNumbers: res.secretNumbers }),
     ...(res.dieResult === undefined ? {} : { dieResult: res.dieResult }),
     ...(res.diceResults === undefined ? {} : { diceResults: res.diceResults }),
     ...(res.coinTally === undefined ? {} : { coinTally: res.coinTally }),
@@ -1736,7 +1759,13 @@ function searchInstructions(
       );
     }
   }
+  // CR 608.2b (Gifts Ungiven): the opponent who picks among the cards found.
+  const [pickSeat] =
+    effect.opponentPicks === undefined
+      ? []
+      : resolvePlayers(state, effect.opponentPicks.chooser, ctx, targets);
   const one = (seat: SeatId) => ({
+    ...(pickSeat === undefined ? {} : { pickSeat }),
     kind: 'search' as const,
     search,
     seat,
@@ -5737,6 +5766,18 @@ function runEffect(
     }
 
     case 'draw': {
+      // Dark Deal (CR 608.2c): "that many cards minus one" is each affected player's own number of cards discarded.
+      const perSeat = discardedByAffectedDraws(effect.count, ctx);
+      if (perSeat !== null) {
+        return done(
+          state,
+          [],
+          resolvePlayers(state, effect.player, ctx, targets).flatMap((seat) => {
+            const n = perSeat(seat);
+            return n <= 0 ? [] : [{ kind: 'draw' as const, seat, count: n, commanderChoice: null }];
+          }),
+        );
+      }
       const count = amountOf(state, effect.count, ctx, targets);
       // D-217 (CR 121.1, 608.2d): "may draw up to two cards": the player who draws chooses how many.
       if (effect.upTo === true) {
@@ -8001,6 +8042,12 @@ function runEffect(
         [{ kind: 'putOnTop', seat: res.controller, count, fromGraveyard: true, chosen: null }],
       );
     }
+
+    case 'secretNumbers':
+      return done(state, [], [secretNumbersInstruction(state)]);
+
+    case 'exchangeHandWithLibraryTop':
+      return exchangeHandWithLibraryTop(state, res);
 
     case 'putFromHandOnBottom':
       // CR 401.4, 608.2d: "any number of cards from your hand on the bottom of your library": none up to the whole hand, in the order the player chooses; the cards put are what the

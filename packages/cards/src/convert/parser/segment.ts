@@ -586,9 +586,33 @@ const COPY_IF_TARGETS =
  * the copy of the first targets, so the two are read as one (`effect.copy-spell`). Joined only to a sentence that ends in the copy of the spell of the trigger.
  */
 const COPY_TARGETS_TOKEN_SENTENCE = /^the copy targets that token\.$/i;
+const EXILE_ANY_NUMBER_FROM_HAND_FACE_DOWN =
+  /exile any number of cards from your hand face down\.$/i;
+const PUT_THAT_MANY_FROM_TOP_INTO_HAND =
+  /put that many cards from the top of your library into your hand\.$/i;
+const LOOK_AT_EXILED_PUT_ON_TOP =
+  /^then look at the exiled cards and put them on top of your library in any order\.$/i;
+
+const SEARCH_DIFFERENT_NAMES =
+  /^search your library for up to \w+ cards with different names and reveal them\.$/i;
+const OPPONENT_CHOOSES_OF_THOSE = /^target opponent chooses \w+ of those cards\.$/i;
+const PUT_CHOSEN_INTO_GRAVEYARD =
+  /^put the chosen cards into your graveyard and the rest into your hand\.$/i;
+const THEN_SHUFFLE = /^then shuffle\.$/i;
+
+const SECRET_NUMBERS_SENTENCE =
+  /^each player secretly chooses a number 0 or greater, then all players reveal those numbers simultaneously and determine the highest and lowest numbers revealed this way\.$/i;
+const DAMAGE_TO_CHOSE_HIGHEST =
+  /^~ deals damage equal to the highest number to each player who chose that number\.$/i;
+const NOT_LOWEST_DISCARDS =
+  /^each player who didn['’]t choose the lowest number discards their hand, then draws \w+ cards\.$/i;
+
 /** "Round up each time." (Saw in Half, CR 107.1a): the rounding of the halves the copy exception before it says, so it stays with that sentence. */
 const ROUND_UP_SENTENCE = /^round up each time\.$/i;
+const ROUND_DOWN_SENTENCE = /^round down each time\.$/i;
 const HALF_COPY_END = /their toughness is half that creature['’]s toughness\.$/i;
+/** Peer into the Abyss (CR 107.1a): the rounding sentence after "... draws cards equal to half ... and loses half their life." covers both halves. */
+const HALF_PLAYER_END = /and loses half their life\.$/i;
 /**
  * "Whenever you cast a spell from exile, copy it. You may choose new targets for the copy. If it's a permanent spell, the copy gains haste and \"At the beginning of the end step, sacrifice this
  * permanent.\"" (Nalfeshnee, CR 707.10f): the third sentence says what the token a copy of a permanent spell becomes has, so it is read with the copy (`effect.copy-spell`).
@@ -663,7 +687,12 @@ function newTargetsOf(text: string, before: Span | undefined, span: Span): boole
   if (COPY_BOTH_GAIN_SENTENCE.test(said)) return COPY_BOTH_GAIN_BEFORE.test(beforeText);
   if (TARGET_COPY_GAINS_SENTENCE.test(said)) return COPY_TARGET_CREATURE_END.test(beforeText);
   if (COPY_GAINS_SENTENCE.test(said)) return COPY_WITH_NEW_TARGETS_END.test(beforeText);
-  if (ROUND_UP_SENTENCE.test(said)) return HALF_COPY_END.test(beforeText);
+  if (ROUND_UP_SENTENCE.test(said) || ROUND_DOWN_SENTENCE.test(said)) {
+    return (
+      HALF_PLAYER_END.test(beforeText) ||
+      (ROUND_UP_SENTENCE.test(said) && HALF_COPY_END.test(beforeText))
+    );
+  }
   if (STILL_A_TYPE_SENTENCE.test(said))
     return (
       BECOMES_CREATURE_WITH_END.test(beforeText) ||
@@ -3513,6 +3542,37 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, REVEAL_TOP_CARD) &&
       said(b, MAY_CAST_IF_SHARES) &&
       said(c, ELSE_CAST_ONTO_BOTTOM)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      // Wheel of Misfortune (CR 608.2c): the numbers, the damage and the wheel are one instruction.
+      a !== undefined &&
+      c !== undefined &&
+      said(a, SECRET_NUMBERS_SENTENCE) &&
+      said(b, DAMAGE_TO_CHOSE_HIGHEST) &&
+      said(c, NOT_LOWEST_DISCARDS)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      // Gifts Ungiven (CR 608.2c): the search, the opponent's pick, the two destinations and the shuffle are one instruction.
+      a !== undefined &&
+      spans[i + 3] !== undefined &&
+      said(a, SEARCH_DIFFERENT_NAMES) &&
+      said(b, OPPONENT_CHOOSES_OF_THOSE) &&
+      said(c, PUT_CHOSEN_INTO_GRAVEYARD) &&
+      said(spans[i + 3], THEN_SHUFFLE)
+    ) {
+      out.push({ start: a.start, end: (spans[i + 3] as Span).end });
+      i += 3;
+    } else if (
+      // Scroll Rack (CR 608.2c): the three sentences are one exchange of hand cards with the top of the library.
+      a !== undefined &&
+      c !== undefined &&
+      said(a, EXILE_ANY_NUMBER_FROM_HAND_FACE_DOWN) &&
+      said(b, PUT_THAT_MANY_FROM_TOP_INTO_HAND) &&
+      said(c, LOOK_AT_EXILED_PUT_ON_TOP)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;

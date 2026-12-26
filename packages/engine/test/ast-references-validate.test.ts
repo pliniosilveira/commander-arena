@@ -207,6 +207,7 @@ describe('amounts that read an object', () => {
       'cardTypesAmongTriggerCards',
       // D-194: "the number of profit votes" (CR 701.38a).
       'votesFor',
+      'highestSecretNumber',
       'votesReceived',
       'votesForObject',
       // D-450: "for each card you've drawn this turn" (CR 121.1).

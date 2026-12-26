@@ -4,8 +4,8 @@
  */
 import type { Effect } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
-import { arg, type Effects, failure } from './clauses';
-import { objectSelectorOf } from './nouns';
+import { arg, type Effects, failure, operand } from './clauses';
+import { objectSelectorOf, playerSelectorOf } from './nouns';
 import type { Lowering } from './types';
 
 /**
@@ -37,6 +37,123 @@ const PUT_ONE_OF_THEM: Lowering<IrClause, Effects> = {
   lower(clause, ctx) {
     if (clause.optional || !ctx.graveyardBatchTrigger) return failure(clause);
     return { ok: true, value: [{ kind: 'putOneOfTriggerCards' }], rule: clause.rule };
+  },
+};
+
+/**
+ * "Put them onto the battlefield tapped." (Hedge Shredder; CR 603.2c, 608.2c, 400.7, 110.2a): the engine's `moveToZone` of `triggerCards` (the cards of the batch still in the
+ * graveyard) onto the battlefield tapped under the controller's control. Only in the body of a trigger about a batch of cards put into a graveyard, mandatory.
+ */
+const PUT_BATCH_ONTO_BATTLEFIELD: Lowering<IrClause, Effects> = {
+  head: 'putBatchOntoBattlefield',
+  id: 'lower.put-batch-onto-battlefield',
+  needs: ['effect:moveToZone', 'selector:triggerCards'],
+  lower(clause, ctx) {
+    if (clause.optional || !ctx.graveyardBatchTrigger || ctx.targets.length > 0) {
+      return failure(clause);
+    }
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'moveToZone',
+          objects: { kind: 'triggerCards' },
+          to: 'battlefield',
+          controller: 'you',
+          tapped: true,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/** "Exile any number of cards from your hand face down. Put that many cards from the top of your library into your hand. Then ... in any order." (Scroll Rack): one engine effect. */
+const EXCHANGE_HAND_WITH_LIBRARY_TOP: Lowering<IrClause, Effects> = {
+  head: 'exchangeHandWithLibraryTop',
+  id: 'lower.exchange-hand-with-library-top',
+  needs: ['effect:exchangeHandWithLibraryTop'],
+  lower(clause) {
+    if (clause.optional) return failure(clause);
+    return { ok: true, value: [{ kind: 'exchangeHandWithLibraryTop' }], rule: clause.rule };
+  },
+};
+
+/**
+ * "Search your library for up to four cards with different names and reveal them. Target opponent chooses two of those cards. ..." (Gifts Ungiven; CR 701.23, 201.2b, 115.1, 608.2d):
+ * a search whose first destination, the graveyard, takes what the targeted opponent picks, and the hand the rest.
+ */
+const SEARCH_OPPONENT_PICKS: Lowering<IrClause, Effects> = {
+  head: 'searchOpponentPicks',
+  id: 'lower.search-opponent-picks',
+  needs: ['effect:search', 'selector:target'],
+  lower(clause, ctx) {
+    const found = arg(clause, 'found');
+    const picked = arg(clause, 'picked');
+    const opponent = operand(clause, 'chooser');
+    if (
+      clause.optional ||
+      found?.kind !== 'number' ||
+      picked?.kind !== 'number' ||
+      opponent?.kind !== 'noun'
+    ) {
+      return failure(clause);
+    }
+    const chooser = playerSelectorOf(opponent, ctx);
+    if (!chooser.ok) return chooser;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'search',
+          player: { kind: 'you' },
+          filter: {},
+          max: found.value,
+          differentNames: true,
+          opponentPicks: { chooser: chooser.value },
+          destinations: [
+            { zone: 'graveyard', count: picked.value },
+            { zone: 'hand', count: 'rest' },
+          ],
+          reveal: true,
+          shuffle: true,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/** Wheel of Misfortune (CR 101.4, 608.2c): the secret numbers, the damage to those who chose the highest, then those not lowest discard their hands and draw. */
+const SECRET_NUMBER_WHEEL: Lowering<IrClause, Effects> = {
+  head: 'secretNumberWheel',
+  id: 'lower.secret-number-wheel',
+  needs: [
+    'effect:secretNumbers',
+    'effect:dealDamage',
+    'effect:discard',
+    'effect:draw',
+    'selector:eachPlayerByNumber',
+    'amount:highestSecretNumber',
+  ],
+  lower(clause) {
+    const draw = arg(clause, 'draw');
+    if (clause.optional || draw?.kind !== 'number') return failure(clause);
+    const notLowest = { kind: 'eachPlayerByNumber', number: 'notLowest' } as const;
+    return {
+      ok: true,
+      value: [
+        { kind: 'secretNumbers' },
+        {
+          kind: 'dealDamage',
+          amount: { kind: 'highestSecretNumber' },
+          to: { kind: 'eachPlayerByNumber', number: 'highest' },
+        },
+        { kind: 'discard', player: notLowest, count: 0, hand: true },
+        { kind: 'draw', player: notLowest, count: draw.value },
+      ],
+      rule: clause.rule,
+    };
   },
 };
 
@@ -125,6 +242,10 @@ const DEAL_DAMAGE_TO_SELF: Lowering<IrClause, Effects> = {
 export const LOREHOLD_G1_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EXILE_ONE_OF_THEM,
   PUT_ONE_OF_THEM,
+  PUT_BATCH_ONTO_BATTLEFIELD,
+  EXCHANGE_HAND_WITH_LIBRARY_TOP,
+  SEARCH_OPPONENT_PICKS,
+  SECRET_NUMBER_WHEEL,
   PUT_ONE_PER_GRAVEYARD,
   PLAY_VOID_CARD,
   SHUFFLE_INTO_LIBRARY,
