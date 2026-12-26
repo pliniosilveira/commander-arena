@@ -5713,6 +5713,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'enteredFromGraveyard' ||
         kind === 'notPutWithThisAbility' ||
         kind === 'notCast' ||
+        kind === 'wasAloneInCombat' ||
         kind === 'wasAttached' ||
         kind === 'discardedCardHasKeyword' ||
         kind === 'costContainsX' ||

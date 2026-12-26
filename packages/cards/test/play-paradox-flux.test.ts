@@ -1,7 +1,7 @@
 // Impending Flux (the real card of the golden corpus): "Paradox — Impending Flux deals X damage to each opponent and each creature they control, where X is 1 plus the number of spells
 // you've cast from anywhere other than your hand this turn. Foretell {1}{R}{R}". Pins CR 601.2a, 702.143a (Foretell) and the ruling that it counts itself when cast from exile.
 import { scenario } from '@commander-arena/engine/testing';
-import { describe, expect, test } from 'vitest';
+import { describe, test } from 'vitest';
 import { real, synthetic } from './play-paradox-helpers';
 
 const FLUX = real('Impending Flux');
