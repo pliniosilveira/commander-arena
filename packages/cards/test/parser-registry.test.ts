@@ -146,8 +146,14 @@ const asChapter = permanent((e) => `${e} — You gain 1 life.`);
 const atStep = permanent((e) => `At ${e}, you gain 1 life.`);
 
 const EMBED: Readonly<Record<string, Embed>> = {
+  'effect.copy-each-entered': permanent(
+    (e) => `Whenever one or more tokens your opponents control enter, ${e}.`,
+  ),
+  'effect.lead-gains-keywords-and-quoted': spell((e) => `${e}`),
   'effect.exile-one-of-each': permanent((e) => `III — You may ${e}. If you do, draw a card.`),
   'trigger.cast-or-activate-self': whenever,
+  'replacement.enters-as-copy-keeps-own-abilities': asIs,
+  'trigger.opponents-tokens-enter': whenever,
   'static.draw-from-bottom': asIs,
   'static.first-spell-from-elsewhere-has-demonstrate': asIs,
   // The Sagas and Missy group.
@@ -357,6 +363,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'token.copy-it-not-legendary': spell((e) => `Create ${e}.`),
   // Irenicus's Vile Duplication (CR 707.9b): a token copy that has keywords and isn't legendary.
   'token.copy-token-has-and-not-legendary': spell((e) => `Create ${e}.`),
+  // Kiki-Jiki, Adagia (CR 707.9b): a token copy with haste, or that is legendary.
+  'token.copy-except-has-haste': spell((e) => `Create ${e}.`),
+  'token.copy-except-legendary': spell((e) => `Create ${e}.`),
   // Littjara Mirrorlake (CR 707.9b, 614.1c): a token copy that enters with an additional +1/+1 counter.
   'token.copy-enters-counter': spell((e) => `Create ${e}.`),
   'token.copy-that-creature': permanent((e) => `Whenever another creature enters, create ${e}.`),

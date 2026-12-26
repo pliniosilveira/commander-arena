@@ -8140,6 +8140,7 @@ function movesObjects(e: Effect): boolean {
     e?.kind === 'amass' ||
     // Twilight Diviner: the token `copyOneOfTriggerCards` made is "it".
     e?.kind === 'copyOneOfTriggerCards' ||
+    e?.kind === 'copyEachOfTriggerCards' ||
     // D-145: the card found by a `revealUntil` is "it".
     e?.kind === 'revealUntil' ||
     // D-151: the cards `exileTop` exiled are "those cards", and the card Discover found is "the discovered card".
@@ -11417,6 +11418,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           path,
           'copyOneOfTriggerCards needs a trigger about a batch of permanents (an entersBatch trigger)',
         );
+      }
+      break;
+    case 'copyEachOfTriggerCards':
+      // CR 603.2c, 707.2 (Kambal): a copy of each permanent a batch `entersBatch` trigger saw enter.
+      if (scope.triggerCards !== true) {
+        issue(
+          out,
+          path,
+          'copyEachOfTriggerCards needs a trigger about a batch of permanents (an entersBatch trigger)',
+        );
+      }
+      if (e.tapped !== undefined && e.tapped !== true) {
+        issue(out, `${path}.tapped`, 'tapped must be true when present');
       }
       break;
     case 'preventDividedDamage':

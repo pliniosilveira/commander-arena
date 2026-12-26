@@ -406,6 +406,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyEntersAddsTypes',
     // "You may have ~ enter tapped as a copy of any land on the battlefield" (`entersAsCopy.entersTapped`, CR 614.1c, 614.12).
     'copyEntersTapped',
+    // "..., except it has ~'s other abilities" (`entersAsCopy.keepsOwnAbilities`, CR 707.9a).
+    'copyEntersKeepsOwn',
     // "You may have ~ enter as a copy of any creature on the battlefield with mana value less than or equal to the amount of mana spent to cast ~" (`entersAsCopy.what.manaValueAtMost` of `manaSpent`, CR 202.3, 601.2h).
     'copyEntersManaSpent',
     // Ghired, Conclave Exile (CR 110.5b): "Populate. The token enters tapped" (`populate.tapped`).
@@ -1169,6 +1171,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'putOneOfTriggerCards',
     // Twilight Diviner: "create a token that's a copy of one of them" of the permanents a batch enters trigger saw (CR 603.2c, 707.2).
     'copyOneOfTriggerCards',
+    'copyEachOfTriggerCards',
     // D-145: "you may cast a spell ... from your hand without paying its mana cost", "you may play the exiled card" (CR 608.2g).
     'castFree',
     // D-350: "you may cast target instant or sorcery card from a graveyard, and mana of any type can be spent to cast that spell. If that spell would be put into a graveyard, exile it instead" (CR 608.2g, 609.4b).
@@ -4245,6 +4248,7 @@ export const ABILITY_FEATURES = [
   'copyEntersAddsTypes',
   /** "You may have ~ enter tapped as a copy of any land on the battlefield" (CR 614.1c, 614.12): the engine's `entersAsCopy.entersTapped`. */
   'copyEntersTapped',
+  'copyEntersKeepsOwn',
   /** "... a copy of any creature on the battlefield with mana value less than or equal to the amount of mana spent to cast ~" (CR 202.3, 601.2h): the engine's `entersAsCopy` with a `manaSpent` limit. */
   'copyEntersManaSpent',
   /** "Populate. The token enters tapped" (CR 110.5b, 701.36): the engine's `populate.tapped`. */
@@ -6523,6 +6527,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   copyEntersWithX: true,
   copyEntersAddsTypes: true,
   copyEntersTapped: true,
+  copyEntersKeepsOwn: true,
   copyEntersManaSpent: true,
   populateTapped: true,
   copyEntersFromGraveyard: true,
@@ -6914,6 +6919,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   mayPlayCounterCard: true,
   putOneOfTriggerCards: true,
   copyOneOfTriggerCards: true,
+  copyEachOfTriggerCards: true,
   fight: true,
   castFree: true,
   castCard: true,

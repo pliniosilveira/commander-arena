@@ -165,6 +165,7 @@ export const TRIGGER_YOU_ATTACK_WITH_ONE_OR_MORE = defineRule<IrTrigger>({
   examples: [
     'you attack with one or more Birds',
     'you attack with one or more legendary creatures',
+    'you attack with one or more non-Gnome creatures',
   ],
   rejects: [
     'you attack with one or more noncreature permanents',
@@ -189,7 +190,10 @@ export const TRIGGER_YOU_ATTACK_WITH_ONE_OR_MORE = defineRule<IrTrigger>({
       phrase.value.notTypes?.includes('creature') ||
       phrase.value.subtypes?.some((type) => !CREATURE_TYPES.includes(type)) ||
       // A group named by a creature type, or by "legendary creatures" (CR 205.4: a supertype); "legendary permanents" is not a group of creatures.
+      // "non-Gnome creatures" (Anim Pakal): creatures that lack a creature type (CR 205.3m).
+      phrase.value.notSubtypes?.some((type) => !CREATURE_TYPES.includes(type)) ||
       ((phrase.value.subtypes?.length ?? 0) === 0 &&
+        !(phrase.value.types?.length === 1 && (phrase.value.notSubtypes?.length ?? 0) > 0) &&
         !(
           phrase.value.types?.length === 1 &&
           phrase.value.types[0] === 'creature' &&
@@ -211,6 +215,50 @@ export const TRIGGER_YOU_ATTACK_WITH_ONE_OR_MORE = defineRule<IrTrigger>({
         subject: { ...subject, plural: true },
         args: {},
         span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `trigger.opponents-tokens-enter`: "one or more tokens your opponents control enter" (Kambal, Profiteering Mayor; CR 603.2c, 603.6a): tokens made together enter together, and
+ * the ability triggers once for them. The engine's `entersBatch` of tokens an opponent of the controller has. Not read: a kind of token, a single token, "enters".
+ */
+export const TRIGGER_OPPONENTS_TOKENS_ENTER = defineRule<IrTrigger>({
+  id: 'trigger.opponents-tokens-enter',
+  family: 'trigger',
+  leading: ['one'],
+  cites: ['CR 603.2c (Handling Triggered Abilities)', 'CR 603.6a (Handling Triggered Abilities)'],
+  examples: ['one or more tokens your opponents control enter'],
+  rejects: [
+    'one or more tokens your opponents control enters',
+    'one or more creature tokens your opponents control enter',
+    'one or more tokens you control enter',
+    'one or more tokens your opponents control enter tapped',
+    'a token your opponents control enters',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'trigger.opponents-tokens-enter';
+    const r = pattern(
+      /one or more tokens your opponents control enter(?![\p{L}\p{N}])(?!\s+(?:tapped|untapped|or|and)(?![\p{L}\p{N}]))/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'entersBatch',
+        subject: makeNoun(id, span, 'a', {
+          raw: ctx.text.slice(pos, r.pos),
+          types: [],
+          token: true,
+          controller: 'opponent',
+        }),
+        args: {},
+        span,
         rule: id,
       },
       pos: r.pos,
@@ -442,6 +490,7 @@ export const EDHREC_TRIGGER_RULES = [
   TRIGGER_ENCHANTED_BY_YOU_ATTACK,
   TRIGGER_YOU_ATTACK_WITH_ONE_OR_MORE,
   TRIGGER_ENTERS_ONE_OR_MORE,
+  TRIGGER_OPPONENTS_TOKENS_ENTER,
   TRIGGER_CAST_OR_COPY,
   TRIGGER_YOU_COPY_A_SPELL,
 ].map(quietly);

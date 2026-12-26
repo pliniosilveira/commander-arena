@@ -144,6 +144,14 @@ export function becomeCopyAsItEnters(
         });
   // CR 707.9a, 707.9b, 205.4a: "except her name is ~ and she's a legendary Trill in addition to her other types": the name the card has itself, and the supertypes added.
   const own = rule.keepName === true ? state.objects[entering] : undefined;
+  // CR 707.9a, 707.9b (Sakashima of a Thousand Faces): "except it has ~'s other abilities": the abilities the permanent has itself, but the one that lets it enter as a copy.
+  const self = rule.keepsOwnAbilities === true ? state.objects[entering] : undefined;
+  const kept =
+    self === undefined
+      ? []
+      : copiableValues(state, self).abilities.filter(
+          (a) => !(a.kind === 'replacement' && a.replacement?.kind === 'entersAsCopy'),
+        );
   // CR 707.9b, 110.5c: what the exceptions give is part of the copiable values of both halves of a flip card (`alsoOnFlip`).
   const finish = (excepted: CopiableValues): CopiableValues => {
     const characteristics =
@@ -163,6 +171,7 @@ export function becomeCopyAsItEnters(
       characteristics,
       abilities: [
         ...excepted.abilities,
+        ...kept,
         ...(rule.gains ?? []).map((keyword) => ({ kind: 'keyword' as const, keyword })),
         // CR 707.9b (Moritte of the Frost): "if it's a creature, ... has changeling": only a copy that is a creature has the keywords.
         ...(characteristics.types.includes('creature')

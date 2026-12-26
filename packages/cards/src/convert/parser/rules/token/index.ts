@@ -55,6 +55,7 @@ import {
 } from './copy-except-types';
 import { TOKEN_COPY_EXILED_CARD } from './copy-exiled-card';
 import { COPY_HAS_AND_NOT_LEGENDARY_TOKEN_RULES } from './copy-has-not-legendary';
+import { COPY_HASTE_OR_LEGENDARY_TOKEN_RULES } from './copy-haste-or-legendary';
 import { COPY_IT_NOT_LEGENDARY_TOKEN_RULES } from './copy-it-not-legendary';
 import { COPY_SACRIFICED_TOKEN_RULES } from './copy-sacrificed';
 import { TOKEN_COPY_THAT_CARD } from './copy-that-card';
@@ -1353,6 +1354,8 @@ export const TOKEN_RULES = [
   ...COPY_IT_NOT_LEGENDARY_TOKEN_RULES,
   // Irenicus's Vile Duplication: "..., except the token has flying and it isn't legendary".
   ...COPY_HAS_AND_NOT_LEGENDARY_TOKEN_RULES,
+  // Kiki-Jiki, Adagia: "..., except it has haste" and "..., except it's legendary", before the plain copies.
+  ...COPY_HASTE_OR_LEGENDARY_TOKEN_RULES,
   // Littjara Mirrorlake: "..., except it enters with an additional +1/+1 counter on it" of a token copy.
   ...COPY_ENTERS_COUNTER_TOKEN_RULES,
   // Federation Fleet deck, group A (Reg Barclay): "..., except it isn't legendary, it's an Illusion artifact in addition to its other types, and it has haste".

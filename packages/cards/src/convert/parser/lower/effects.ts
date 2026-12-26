@@ -1081,7 +1081,8 @@ function lowerDamage(clause: IrClause, ctx: LowerContext): LowerResult<Effects> 
     // "Each other creature" leaves out the source of the ability, not the creature that deals the damage: it cannot
     // be said of another source (stage P28). Stage P34 (D-152): with the creature a target, the engine says which one is left out
     // (`except`): "Target creature you control deals damage equal to its power to each other creature and each opponent."
-    if (from !== undefined && item.other) {
+    // "Each other opponent" is another than the player the event is about, not than the source (Kediss, CR 102.2): read as any recipient.
+    if (from !== undefined && item.other && item.det !== 'eachOpponent') {
       // D-446 (CR 115.3, 601.2c): "Target creature you control deals damage equal to its power to another target creature": "another" is a target that is not the target
       // of the slot before it, the creature that deals the damage; the engine's `differentFrom`.
       if (from.kind === 'target' && item.det === 'target' && itemsOf(to).length === 1) {
