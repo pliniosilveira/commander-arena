@@ -541,3 +541,22 @@ describe('"can attack players who attacked you during their last turn as though 
     expect(sentinelTargets(g)).toEqual([]);
   });
 });
+
+describe('the view of a creature that assigns combat damage by its toughness', () => {
+  test('it says so, and a creature of the other player does not (CR 510.1a)', () => {
+    const g = build((b) => {
+      b.seat(0)
+        .battlefield(ARMOR)
+        .battlefield(TOUGH)
+        .library(...FILLER);
+      b.seat(1)
+        .battlefield(BLOCKER)
+        .library(...FILLER);
+    }).build();
+    const view = g.view(1);
+    const shown = (name: string) => view.battlefield.find((o) => o.name === name);
+    expect(shown(TOUGH)?.damageByToughness).toBe(true);
+    expect(shown(TOUGH)?.power).toBe(1);
+    expect(shown(BLOCKER)?.damageByToughness).toBeUndefined();
+  });
+});

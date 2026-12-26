@@ -27,6 +27,7 @@ import {
   type SuicideFinding,
   suicidalAttack,
 } from './detectors.ts';
+import { type DominatedFinding, dominatedBlock } from './dominated-block.ts';
 import { type BlockFinding, fatalBlock } from './fatal-block.ts';
 import type { HarmFinding } from './self-harm.ts';
 import { type WasteFinding, wastedAttack } from './wasted.ts';
@@ -155,6 +156,37 @@ export function judge(
 }
 
 /** `judge` for any source of answers: an agent, or the recorded actions of a report (`check-report.ts`). */
+/** The seeds of `otherDeals`. */
+const DEAL_SEEDS = [7001, 7002] as const;
+
+/**
+ * The position as `seat` could also be in: what it sees stays, and the cards it cannot see (the libraries, the other
+ * hands) are dealt again, twice. A proof plays the real cards, so it can run through one the agent cannot know (the
+ * top of a library that a trigger exiles). A blunder counts only when it is proven on these deals too.
+ */
+export const otherDeals = (state: GameState, seat: SeatId): GameState[] =>
+  DEAL_SEEDS.map((s) => determinize(state, seat, createRng(s)));
+
+/** Whether `again` gives `verdict` on every other deal of the position. */
+async function onEveryDeal<T>(
+  state: GameState,
+  seat: SeatId,
+  verdict: T,
+  again: (deal: GameState) => T | Promise<T>,
+): Promise<boolean> {
+  for (const deal of otherDeals(state, seat)) {
+    try {
+      if ((await again(deal)) !== verdict) return false;
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** What a verdict becomes when it does not hold on the other deals. */
+const HIDDEN = 'it depends on cards the agent cannot see';
+
 export async function judgeWith(
   position: Position,
   decide: Decide,
@@ -193,12 +225,39 @@ export async function judgeWith(
     waste.kind === 'wasted' ? lostText : undefined,
   ].filter((part) => part !== undefined && part !== '');
   const proof = parts.length === 0 ? undefined : parts.join('; ');
+  // A blunder must be one on the cards the agent sees: proven again with the hidden cards dealt differently.
+  const lethalHolds =
+    lethal.kind !== 'missed' ||
+    (await onEveryDeal(
+      state,
+      seat,
+      'missed',
+      (deal) => missedLethal(deal, seat, action, steps).kind,
+    ));
+  const suicideHolds =
+    suicide.kind !== 'suicidal' ||
+    (await onEveryDeal(
+      state,
+      seat,
+      'suicidal',
+      async (deal) => (await suicidalAttack(deal, seat, action, decide, steps)).kind,
+    ));
+  const wasteHolds =
+    waste.kind !== 'wasted' ||
+    (await onEveryDeal(
+      state,
+      seat,
+      'wasted',
+      async (deal) => (await wastedAttack(deal, seat, action, decide, steps)).kind,
+    ));
+  const hidden = lethalHolds && suicideHolds && wasteHolds ? undefined : HIDDEN;
+  const notes = [proof, hidden].filter((n) => n !== undefined).join('; ');
   return {
     summary,
-    lethal: lethal.kind,
-    suicide: suicide.kind,
-    waste: waste.kind,
-    ...(proof === undefined ? {} : { proof }),
+    lethal: lethalHolds ? lethal.kind : 'undecided',
+    suicide: suicideHolds ? suicide.kind : 'undecided',
+    waste: wasteHolds ? waste.kind : 'undecided',
+    ...(notes === '' ? {} : { proof: notes }),
   };
 }
 
@@ -317,6 +376,16 @@ export async function judgePlayWith(
     const found = await wastedPlay(state, seat, decide, steps);
     const summary =
       found.played === null ? 'no play' : summarizeAction(getView(state, seat), found.played);
+    if (
+      (found.kind === 'self-harm' || found.kind === 'wasted') &&
+      !(await onEveryDeal(
+        state,
+        seat,
+        found.kind,
+        async (deal) => (await wastedPlay(deal, seat, decide, steps)).kind,
+      ))
+    )
+      return { summary, harm: 'undecided', why: HIDDEN };
     return {
       summary,
       harm: found.kind,
@@ -396,6 +465,8 @@ export function formatPlayCases(
 export interface BlockRow {
   readonly summary: string;
   readonly block: BlockFinding['kind'] | 'error';
+  /** Whether another block ends the turn the same with more left for the agent. */
+  readonly dominated: DominatedFinding['kind'] | 'error';
   /** For a blunder: how the opponents win, and the block that survives, in words. */
   readonly proof?: string;
 }
@@ -421,17 +492,44 @@ export async function judgeBlockWith(
   try {
     action = await decide(state, seat);
   } catch (error) {
-    return { summary: `threw: ${String(error)}`, block: 'error' };
+    return { summary: `threw: ${String(error)}`, block: 'error', dominated: 'error' };
   }
   const summary = summarizeAction(view, action);
   if (action.kind !== 'declareBlockers' || !applyAction(state, seat, action).ok)
-    return { summary: `refused: ${summary}`, block: 'error' };
+    return { summary: `refused: ${summary}`, block: 'error', dominated: 'error' };
   const found = fatalBlock(state, seat, action, steps);
-  const proof =
+  let beaten: DominatedFinding;
+  try {
+    beaten = await dominatedBlock(state, seat, action, decide, steps);
+  } catch {
+    beaten = { kind: 'undecided' };
+  }
+  const proofs = [
     found.kind === 'fatal' && found.saving !== undefined
       ? `survives with: ${summarizeAction(view, found.saving)}`
-      : undefined;
-  return { summary, block: found.kind, ...(proof === undefined ? {} : { proof }) };
+      : '',
+    beaten.kind === 'dominated' && beaten.better !== undefined
+      ? `better: ${summarizeAction(view, beaten.better)}, which keeps ${(beaten.lost ?? []).join(', ')}`
+      : '',
+  ].filter((p) => p !== '');
+  const fatalHolds =
+    found.kind !== 'fatal' ||
+    (await onEveryDeal(state, seat, 'fatal', (deal) => fatalBlock(deal, seat, action, steps).kind));
+  const beatenHolds =
+    beaten.kind !== 'dominated' ||
+    (await onEveryDeal(
+      state,
+      seat,
+      'dominated',
+      async (deal) => (await dominatedBlock(deal, seat, action, decide, steps)).kind,
+    ));
+  if (!fatalHolds || !beatenHolds) proofs.push(HIDDEN);
+  return {
+    summary,
+    block: fatalHolds ? found.kind : 'undecided',
+    dominated: beatenHolds ? beaten.kind : 'undecided',
+    ...(proofs.length === 0 ? {} : { proof: proofs.join('; ') }),
+  };
 }
 
 /** The table of the block detector, one column per agent. */
@@ -441,6 +539,8 @@ export function formatBlocks(
 ): string {
   const count = (rows: readonly BlockRow[], ...kinds: string[]) =>
     rows.filter((r) => kinds.includes(r.block)).length;
+  const beaten = (rows: readonly BlockRow[], kind: string) =>
+    rows.filter((r) => r.dominated === kind).length;
   const lines: [string, number[]][] = [
     ['Fatal block', []],
     [
@@ -453,6 +553,10 @@ export function formatBlocks(
     ['  no kill found (not every way tried)', rowsByAgent.map((r) => count(r, 'no-kill-found'))],
     ['  undecided (step limit)', rowsByAgent.map((r) => count(r, 'undecided'))],
     ['  agent errors', rowsByAgent.map((r) => count(r, 'error'))],
+    ['Dominated block', []],
+    ['  DOMINATED (another block keeps more)', rowsByAgent.map((r) => beaten(r, 'dominated'))],
+    ['  none found', rowsByAgent.map((r) => beaten(r, 'none-found'))],
+    ['  undecided', rowsByAgent.map((r) => beaten(r, 'undecided'))],
   ];
   const width = Math.max(...lines.map(([name]) => name.length)) + 2;
   const column = Math.max(10, ...labels.map((l) => l.length + 2));
@@ -464,7 +568,7 @@ export function formatBlocks(
     .join('\n');
 }
 
-/** The block positions where some agent made a fatal block. */
+/** The block positions where some agent made a fatal or a dominated block. */
 export function formatBlockCases(
   labels: readonly string[],
   positions: readonly Position[],
@@ -473,14 +577,14 @@ export function formatBlockCases(
   const blocks: string[] = [];
   for (const [i, position] of positions.entries()) {
     const rows = rowsByAgent.map((r) => r[i]);
-    if (!rows.some((r) => r?.block === 'fatal')) continue;
+    if (!rows.some((r) => r?.block === 'fatal' || r?.dominated === 'dominated')) continue;
     blocks.push(
       [
         `${position.label}, seat ${position.seat}`,
         ...rows.map((r, a) =>
           r === undefined
             ? ''
-            : `  ${labels[a]}: ${r.summary} -> ${r.block}${r.proof === undefined ? '' : ` (${r.proof})`}`,
+            : `  ${labels[a]}: ${r.summary} -> ${r.block}, ${r.dominated}${r.proof === undefined ? '' : ` (${r.proof})`}`,
         ),
       ].join('\n'),
     );

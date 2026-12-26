@@ -10,7 +10,9 @@
  * The chosen line becomes a `TurnPlan`: the agent's decisions on the base scenario, each with the board
  * print it expected (`heuristic-plan-print.ts`). At a later decision of a window, a step whose print
  * equals the real one and whose action the engine lists is taken at once (reason `plan`), with no search;
- * otherwise the agent plans again from where it is (reason `replan`). After blockers and at the opponent's
+ * otherwise the agent plans again from where it is (reason `replan`). A plan made after blockers is not followed into
+ * the main phase after combat: its lines differ only in that combat, so the casts it wrote down there were never compared with
+ * holding them, nor vetted on the sample (issue 1298); that phase makes its own plan. After blockers and at the opponent's
  * end step only planned activations are followed (everything else there is today's window rules), and a
  * window with activated abilities is planned on its own when today's rules would pass there.
  */
@@ -23,6 +25,7 @@ import { planScore } from './heuristic-plan-score';
 import {
   isListed,
   type Line,
+  MAIN_WINDOWS,
   type PlanStep,
   playLine,
   type SimAgents,
@@ -43,6 +46,8 @@ export type { PlanRequest } from './heuristic-plan-types';
 export interface TurnPlan {
   /** The turn the plan was made in. */
   readonly turn: number;
+  /** The window the plan was made in. */
+  readonly window: Window;
   readonly steps: readonly PlanStep[];
   /** The index of the next step to look for. */
   next: number;
@@ -82,6 +87,7 @@ export function followPlan(
   when: Window,
 ): PlanStep | null {
   if (plan === null) return null;
+  if (MAIN_WINDOWS.includes(when) && !MAIN_WINDOWS.includes(plan.window)) return null;
   const print: BoardPrint = boardPrint(view);
   for (let i = plan.next; i < plan.steps.length; i += 1) {
     const step = plan.steps[i] as PlanStep;
@@ -254,6 +260,7 @@ export function* planning(
   };
   const plan: TurnPlan = {
     turn: view.turn,
+    window: now,
     steps: best.steps,
     next: 1,
     line: record.chosen,

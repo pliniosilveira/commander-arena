@@ -5,6 +5,7 @@
 
 import {
   type Action,
+  type CardDefinition,
   type GameState,
   getLegalActions,
   getView,
@@ -24,6 +25,38 @@ const BEARS = 'Grizzly Bears'; // 2/2, {1}{G}
 const PINGER = 'SYNTHETIC Pinger'; // 1/1, {T}: deals 1 damage to any target
 const TREASURER = 'SYNTHETIC Dies Treasure Creature'; // 2/2, "When this creature dies, create a Treasure token."
 const BOLT = 'SYNTHETIC Bolt Two'; // instant {R}: 2 damage to each opponent, you gain 2 life
+
+/** SYNTHETIC: a 1/1 with "Whenever this creature attacks, exile the top card of your library." */
+const DIGGER: CardDefinition = {
+  oracleId: null,
+  name: 'SYNTHETIC Digger',
+  layout: 'normal',
+  faces: [
+    {
+      name: 'SYNTHETIC Digger',
+      manaCost: ['1'],
+      supertypes: [],
+      types: ['creature'],
+      subtypes: ['Construct'],
+      colors: [],
+      power: 1,
+      toughness: 1,
+      loyalty: null,
+      defense: null,
+      oracleText: 'Whenever this creature attacks, exile the top card of your library.',
+      abilities: [
+        {
+          kind: 'triggered',
+          trigger: { kind: 'attacks', what: { kind: 'this' } },
+          effect: { kind: 'exileTop', count: 1 },
+        },
+      ],
+      spell: null,
+    },
+  ],
+  colorIdentity: [],
+  support: 'supported',
+};
 
 interface Setup {
   readonly mine: readonly string[];
@@ -214,6 +247,22 @@ describe('attacker lost for nothing', () => {
   test('next to a flier the ground blocker has nothing else to block: wasted', async () => {
     const s = position({ mine: [V1, ANGEL], theirs: [V5] });
     expect(await kind(s, [V1, ANGEL])).toBe('wasted');
+  });
+
+  test('an attack trigger that exiles a card is not nothing: the game is not as if it had stayed home', async () => {
+    // Found in a precon game (Pako, Arcane Retriever): the attack exiled cards the agent may play later.
+    const g = scenario()
+      .define(DIGGER)
+      .seat(0)
+      .battlefield(DIGGER.name)
+      .library('Island', { count: 10 })
+      .seat(1)
+      .battlefield(V5)
+      .library('Island', { count: 10 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.advanceTo('declareAttackers', { attack: false });
+    expect(await kind(g.state, [DIGGER.name])).toBe('none');
   });
 
   test('what the agent does after the block counts: a spell it casts changes the combat', async () => {

@@ -26,6 +26,7 @@ function position(): { view: GameView; d: PendingDecision; exiled: GameView } {
 
 const planOf = (view: GameView): TurnPlan => ({
   turn: view.turn,
+  window: 'main1',
   steps: [{ when: 'main1', action: { kind: 'pass' }, expect: boardPrint(view), reserve: null }],
   next: 0,
   line: 'nothing',

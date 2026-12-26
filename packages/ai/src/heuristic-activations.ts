@@ -32,6 +32,7 @@
  * even when no planning runs, or when the planning is cut before it reaches the ability lines.
  */
 import type { Action, GameView, ObjectId, PriorityDecision } from '@commander-arena/engine';
+import { proliferateHelps } from './casual-counters';
 import { selectionValue } from './evaluate';
 import { chooseHeuristicAttack } from './heuristic-attacks';
 import { defaultPlan } from './heuristic-blockplan';
@@ -67,7 +68,8 @@ const abilityOf = (view: GameView, a: Activation) =>
  * Whether activating `a` now changes nothing but its cost: an ability whose whole effect is "Untap this permanent" (CR 701.26b) on a
  * permanent that is untapped (Leyline Dowser's "Tap an untapped legendary creature you control: Untap this artifact" with the artifact
  * untapped). Its play-out differs from passing's only by the cost and by chance, and in the AI pilot games the chance won: the agent
- * tapped its two blockers to untap an untapped artifact.
+ * tapped its two blockers to untap an untapped artifact. And "Proliferate" (CR 701.34a) when no counter is one the agent would add to (`proliferateHelps`):
+ * in a precon game the agent paid 3 life to Staff of Compleation with +1/+1 counters on the opponent's creatures only, and then chose nothing.
  */
 export function doesNothing(view: GameView, a: Activation): boolean {
   const effect = abilityOf(view, a)?.effect;
@@ -75,6 +77,7 @@ export function doesNothing(view: GameView, a: Activation): boolean {
   if (effect?.kind === 'harness') {
     return view.battlefield.find((o) => o.id === a.object)?.harnessed === true;
   }
+  if (effect?.kind === 'proliferate') return !proliferateHelps(view);
   if (effect?.kind !== 'untap' || effect.objects.kind !== 'this') return false;
   return view.battlefield.find((o) => o.id === a.object)?.tapped === false;
 }

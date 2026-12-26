@@ -127,6 +127,16 @@ function sweeperWorthCasting(view: GameView, lost: (o: ObjectView) => boolean): 
   return side(false).length > side(true).length && worth(false) > worth(true);
 }
 
+/** "Each opponent sacrifices an artifact or enchantment of their choice." as the whole text of a spell (Tribute to the Wild). */
+const EDICT = /^each opponent sacrifices an? ([a-z ]+?)(?: of their choice)?\.$/i;
+const EDICT_TYPES: readonly string[] = [
+  'artifact',
+  'enchantment',
+  'creature',
+  'planeswalker',
+  'land',
+];
+
 /**
  * Whether casting `spell` now is sensible. Permanents (creatures, artifacts, ...) are always cast.
  * An instant or sorcery that needs a hostile target is cast only when one will exist:
@@ -139,6 +149,7 @@ function sweeperWorthCasting(view: GameView, lost: (o: ObjectView) => boolean): 
  * Spells without such a target (burn that may go face, draw, life gain, discard) are cast freely.
  * A board wipe is cast only when the opponents lose more creatures than we do, and creatures worth more (`sweeperWorthCasting`).
  * A damage prevention spell (a Fog) is cast only to survive combat damage (`casual-prevention.ts`).
+ * "Each opponent sacrifices an artifact or enchantment" is cast only when an opponent has one.
  */
 export function worthCasting(view: GameView, spell: ObjectView): boolean {
   // An Aura needs a host on the right side: the cast cannot be cancelled once it has started.
@@ -174,6 +185,15 @@ export function worthCasting(view: GameView, spell: ObjectView): boolean {
     return ONE_SIDED.test(rules)
       ? opposingCreatures(view).length > 0
       : sweeperWorthCasting(view, () => true);
+  }
+  // An edict with nothing to take: no opponent has a permanent of the types it names.
+  const edict = EDICT.exec(rules.trim());
+  if (edict !== null) {
+    const types = (edict[1] ?? '').toLowerCase().split(/ or /);
+    if (types.every((t) => EDICT_TYPES.includes(t)))
+      return view.battlefield.some(
+        (o) => o.controller !== view.viewer && types.some((t) => o.types.includes(t as never)),
+      );
   }
   // D-129: a spell that copies a spell helps only when the spell on top is one of ours.
   if (copiesTargetSpell(spell.oracleText)) return copyWorthCasting(view);

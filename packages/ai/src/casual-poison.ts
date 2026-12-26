@@ -29,13 +29,18 @@ export function toxicValue(o: ObjectView): number {
   return total;
 }
 
+/** The combat damage the creature assigns: its power, or its toughness under "assigns combat damage equal to its toughness" (CR 510.1a). */
+export const combatDamageOf = (o: ObjectView): number =>
+  o.damageByToughness === true ? (o.toughness ?? 0) : powerOf(o);
+
 /** Damage the creature deals to a player that comes off their life total (not infect damage). */
-export const lifeDamageOf = (o: ObjectView): number => (hasKeyword(o, 'infect') ? 0 : powerOf(o));
+export const lifeDamageOf = (o: ObjectView): number =>
+  hasKeyword(o, 'infect') ? 0 : combatDamageOf(o);
 
 /** Poison counters the creature gives with combat damage to a player: infect damage plus toxic. */
 export function poisonDamageOf(o: ObjectView): number {
-  if (powerOf(o) <= 0) return 0;
-  return (hasKeyword(o, 'infect') ? powerOf(o) : 0) + toxicValue(o);
+  if (combatDamageOf(o) <= 0) return 0;
+  return (hasKeyword(o, 'infect') ? combatDamageOf(o) : 0) + toxicValue(o);
 }
 
 /** The poison counters a seat has. */

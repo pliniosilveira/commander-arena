@@ -3,6 +3,7 @@
 // the judged position is built with the engine's SYNTHETIC combat cards.
 
 import { type Agent, CasualAgent } from '@commander-arena/ai';
+import type { GameState } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { expect, test } from 'vitest';
 import { deckFor, preconById } from '../../../apps/web/src/game/precons.ts';
@@ -11,6 +12,7 @@ import {
   formatCases,
   formatRates,
   judge,
+  otherDeals,
   type Position,
   type Row,
 } from './rate.ts';
@@ -109,4 +111,29 @@ test('the positions of a game are its attacks with a creature to attack with, an
     limits: { maxTurns: 8, maxActions: 3000 },
   });
   expect(again.map((p) => p.label)).toEqual(positions.map((p) => p.label));
+});
+
+test('the other deals keep what the seat sees and deal the cards it cannot see again', () => {
+  const state = scenario()
+    .seat(0)
+    .battlefield('SYNTHETIC Vanilla 3/3')
+    .hand('Forest')
+    .library('Island')
+    .library('Mountain', { count: 30 })
+    .seat(1)
+    .library('Island', { count: 10 })
+    .build().state;
+  const top = (s: GameState) => {
+    const id = s.seats[0]?.library[0];
+    return id === undefined ? undefined : s.objects[id]?.card;
+  };
+  const deals = otherDeals(state, 0);
+  expect(deals).toHaveLength(2);
+  for (const deal of deals) {
+    expect(deal.battlefield).toEqual(state.battlefield);
+    expect(deal.seats[0]?.hand).toEqual(state.seats[0]?.hand);
+    expect(deal.seats[0]?.library).toHaveLength(31);
+  }
+  // One Island among 31 cards: it is not on top in both deals.
+  expect(deals.every((deal) => top(deal) === top(state))).toBe(false);
 });

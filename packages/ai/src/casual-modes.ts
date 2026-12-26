@@ -60,6 +60,12 @@ export const modeLines = (text: string): string[] =>
     .slice(1)
     .map((line) => line.replace(/\s+/g, ' ').trim());
 
+/** Whether `modeScore` reads the text of a mode; one it does not read is worth the same as any other such mode. */
+export const readsMode = (text: string): boolean =>
+  [DESTROY_CREATURE, DAMAGE, LOSE_LIFE, DRAW, GAIN_LIFE, OTHER_TARGET, HELP_OWN].some((words) =>
+    words.test(text),
+  );
+
 /** What a mode is worth to the agent now: below 0 means avoid it (see the file comment). */
 export function modeScore(view: GameView, text: string): number {
   const foes = opposingCreatures(view);

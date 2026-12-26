@@ -12,13 +12,15 @@ import type { Action, GameState, GameView, PendingDecision, SeatId } from '@comm
 import type { Play } from './casual-priority';
 import { evaluate } from './evaluate';
 import type { Engine, Think } from './heuristic-budget';
+import { chooseModesByOutcome } from './heuristic-modes';
 import { applyOrNull, playOut, type SimPolicy, within } from './heuristic-sim';
 
 export type Answer = (view: GameView, pending: PendingDecision) => Action;
 
 /**
  * Applies `first` for `me` on `state` and answers the follow-up questions of the same seat (targets, payment)
- * with `answer`, up to the next priority decision; null when the engine refuses a step.
+ * with `answer`, up to the next priority decision; null when the engine refuses a step. With `think`, modes are
+ * chosen by what they do (`heuristic-modes.ts`), as at the real decision.
  */
 export function applyAnswering(
   state: GameState,
@@ -26,6 +28,7 @@ export function applyAnswering(
   first: Action,
   answer: Answer,
   engine: Engine,
+  think?: Pick<Think, 'budget' | 'weights'>,
 ): GameState | null {
   let current = applyOrNull(state, me, first, engine);
   if (current === null) return null;
@@ -34,7 +37,19 @@ export function applyAnswering(
     if (pending === null || pending.seat !== me || pending.kind === 'priority') break;
     let next: GameState | null;
     try {
-      next = applyOrNull(current, me, answer(engine.view(current, me), pending), engine);
+      const plain = answer(engine.view(current, me), pending);
+      const given =
+        think !== undefined && pending.kind === 'chooseModes'
+          ? chooseModesByOutcome(
+              current,
+              pending,
+              plain,
+              engine,
+              think.weights,
+              () => think.budget.over() !== null,
+            )
+          : plain;
+      next = applyOrNull(current, me, given, engine);
     } catch {
       return null;
     }
@@ -74,7 +89,7 @@ export function scoreCast(
 ): number | null {
   if (sample === undefined) return null;
   const engine = think.budget.engine;
-  const state = play === null ? sample : applyAnswering(sample, me, play, answer, engine);
+  const state = play === null ? sample : applyAnswering(sample, me, play, answer, engine, think);
   if (state === null) return null;
   // Played on to the start of the next turn (or of the agent's next turn), so effects that last until end of turn
   // (a pump) and marked damage are gone and only what lasts is scored.

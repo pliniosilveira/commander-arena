@@ -23,6 +23,7 @@ const BEARS = 'Grizzly Bears'; // 2/2
 const SPIDER = 'Giant Spider'; // 2/4 reach
 const RATS = 'Typhoid Rats'; // 1/1 deathtouch
 const HAWK = "Healer's Hawk"; // 1/1 flying lifelink
+const WALL = 'Wall of Stone'; // 0/8 defender
 
 /** Seat 1 attacks seat 0 (the agent, at `life`) with `attackers`; seat 0 holds `blockers`. */
 function blockSetup(
@@ -133,5 +134,76 @@ describe('take the good trades', () => {
     const boss = creature('SYNTHETIC Boss 2/2', 2, 2, [], { cost: ['3'] });
     const g = blockSetup([boss.name, V3], [BEARS], 3, { defs: [boss], theirCommander: boss.name });
     expect(await blocks(g)).toEqual([[BEARS, V3]]);
+  });
+});
+
+describe('take the free block', () => {
+  // Found by the blunder rate in a precon game: at 38 life the agent let 8 trample damage through with an untapped
+  // 1/14 at home. The blocker cannot die and the attacker loses nothing, so not blocking only costs life.
+  test('at 30 life, the 0/8 wall blocks the 3/3: nothing dies and 3 life is kept', async () => {
+    const g = blockSetup([V3], [WALL], 30);
+    expect(await blocks(g)).toEqual([[WALL, V3]]);
+  });
+
+  test('at 30 life, the 0/8 wall blocks the 4/4 trampler: no damage tramples over 8 toughness', async () => {
+    const g = blockSetup([TRAMPLER], [WALL], 30);
+    expect(await blocks(g)).toEqual([[WALL, TRAMPLER]]);
+  });
+});
+
+describe('damage by toughness', () => {
+  // Found by the blunder rate in a precon game (Felothar the Steadfast): six attackers with 25 power in all dealt
+  // 50 damage, the agent at 27 life counted their power, made one block and died with two more blockers at home.
+  const BULWARK = creature('SYNTHETIC Bulwark 1/6', 1, 6);
+  const OATH: CardDefinition = {
+    oracleId: null,
+    name: 'SYNTHETIC Steadfast Oath',
+    layout: 'normal',
+    faces: [
+      {
+        name: 'SYNTHETIC Steadfast Oath',
+        manaCost: ['1'],
+        supertypes: [],
+        types: ['enchantment'],
+        subtypes: [],
+        colors: [],
+        power: null,
+        toughness: null,
+        loyalty: null,
+        defense: null,
+        oracleText:
+          'Each creature you control assigns combat damage equal to its toughness rather than its power.',
+        abilities: [
+          {
+            kind: 'static',
+            static: {
+              kind: 'restriction',
+              subject: { kind: 'filter', filter: { types: ['creature'], controller: 'you' } },
+              restriction: 'assignsDamageByToughness',
+            },
+          },
+        ],
+        spell: null,
+      },
+    ],
+    colorIdentity: [],
+    support: 'supported',
+  };
+
+  test('at 12 life against three 1/6s that deal 6 each, two of the three 1/1s block', async () => {
+    // Wrong to take it: 3 power looks harmless, but 18 damage kills a player at 12.
+    let b = scenario().define(BULWARK).define(OATH).seat(0).life(12);
+    b = b.battlefield(V1, V1, V1).library('Island', { count: 10 }).seat(1);
+    b = b.battlefield(OATH.name).battlefield(BULWARK.name, { count: 3 });
+    const g = b.library('Island', { count: 10 }).at('precombatMain', { active: 1 }).build();
+    g.advanceTo('declareAttackers');
+    g.act(1).attack(
+      [0, 1, 2].map((nth) => ({ name: BULWARK.name, seat: 1, zone: 'battlefield', nth })),
+    );
+    g.advanceTo('declareBlockers', { block: false });
+    const action = await askHeuristic(g, blunderAgent());
+    if (action.kind !== 'declareBlockers')
+      throw new Error(`declareBlockers expected: ${action.kind}`);
+    expect(action.blocks.length).toBeGreaterThanOrEqual(2);
   });
 });

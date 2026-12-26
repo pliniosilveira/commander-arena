@@ -62,6 +62,7 @@ import {
 } from './heuristic-budget';
 import type { LookRecord } from './heuristic-combat-look';
 import { choosePriorityHeuristic, type PriorityChoice, spareAbility } from './heuristic-main';
+import { chooseModesByOutcome } from './heuristic-modes';
 import { chooseHeuristicMulligan } from './heuristic-mulligan';
 import {
   choosePlan,
@@ -459,8 +460,20 @@ export class HeuristicAgent implements ExplainingAgent {
         if (shielded !== null) return { kind: 'chooseTargets', targets: shielded };
         return casual.targets(d);
       },
-      // A modal protection spell cast in response to an opponent's object takes its protect modes.
-      chooseModes: (d) => protectionModes(view, d) ?? casual.chooseModes(d),
+      // A modal protection spell cast in response to an opponent's object takes its protect modes; a mode whose text the
+      // casual rule cannot read is judged by what it does on the sample (`heuristic-modes.ts`).
+      chooseModes: (d) =>
+        protectionModes(view, d) ??
+        this.keepingDraws(() =>
+          chooseModesByOutcome(
+            think.sample(),
+            d,
+            casual.chooseModes(d),
+            think.budget.engine,
+            this.weights,
+            () => think.budget.over() !== null,
+          ),
+        ),
       // The attack is not taken from the plan: the plan's play-out chose it from the view alone, and the
       // attack search on the sample (`heuristic-attacks.ts`) is the stronger rule and costs little.
       declareAttackers: (d) => {
