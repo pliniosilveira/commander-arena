@@ -7818,6 +7818,8 @@ export function checkCondition(
       break;
     case 'attachedControlledByAnother': // CR 303.4e, 613.1b (Dog Umbra): no fields
       break;
+    case 'attachedIsAttacking': // CR 508.1 (Ace's Baseball Bat): no fields
+      break;
     case 'attackingAlone':
       // CR 506.5 (Security Bypass): the creature `of` names against the other attackers of the combat.
       if (kindOf(c.of) !== 'this' && kindOf(c.of) !== 'attached') {
@@ -13584,6 +13586,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         const ex = e.except as {
           setPt?: { power?: unknown; toughness?: unknown };
           addSubtypes?: unknown;
+          notLegendary?: unknown;
         };
         if (
           typeof ex !== 'object' ||

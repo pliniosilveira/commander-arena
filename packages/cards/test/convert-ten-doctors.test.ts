@@ -33,6 +33,7 @@ const TWICE = real('Twice Upon a Time // Unlikely Meeting');
 const JO = real('Jo Grant');
 const FIFTH = real('The Fifth Doctor');
 const SIXTH = real('The Sixth Doctor');
+const BAT = real("Ace's Baseball Bat");
 
 const synthetic = (name: string, typeLine: string, oracleText = ''): CardDefinition =>
   importCard(
@@ -320,5 +321,35 @@ describe('The Sixth Doctor', () => {
     );
     // Both stay: the legend rule leaves them alone, the copy is not legendary.
     expect(thirds).toHaveLength(2);
+  });
+});
+
+describe("Ace's Baseball Bat", () => {
+  const dalek = synthetic('SYNTHETIC Dalek', 'Artifact Creature — Dalek', 'Vigilance');
+
+  test('attacking: first strike, +3/+0 and a Dalek must block when one can', () => {
+    const s = table(BAT, dalek);
+    s.seat(0).battlefield(BEARS, { label: 'bears' }).battlefield("Ace's Baseball Bat", { attachedTo: 'bears' });
+    s.seat(1).battlefield('SYNTHETIC Dalek', 'Llanowar Elves');
+    const g = s.at('precombatMain').build();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(BEARS, { player: 1 });
+    g.advanceTo('declareBlockers', { block: false });
+    expect(() => g.act(1).declareBlockers([])).toThrow();
+    expect(() =>
+      g.act(1).declareBlockers([{ blocker: 'Llanowar Elves', attacker: BEARS }]),
+    ).toThrow();
+    g.act(1).declareBlockers([{ blocker: 'SYNTHETIC Dalek', attacker: BEARS }]);
+  });
+
+  test('with no Dalek nothing is required', () => {
+    const s = table(BAT);
+    s.seat(0).battlefield(BEARS, { label: 'bears' }).battlefield("Ace's Baseball Bat", { attachedTo: 'bears' });
+    s.seat(1).battlefield('Llanowar Elves');
+    const g = s.at('precombatMain').build();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(BEARS, { player: 1 });
+    g.advanceTo('declareBlockers', { block: false });
+    g.act(1).declareBlockers([]);
   });
 });

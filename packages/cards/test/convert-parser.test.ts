@@ -930,6 +930,7 @@ describe('unmatched abilities', () => {
       'condition.that-was-token',
       'condition.blocking-or-blocked-by',
       'condition.attacking-alone',
+      'condition.host-is-attacking',
       'condition.another-player-controls-host',
       'condition.returned-land-had-nonbasic-land-type',
       'condition.discarded-card-matches',

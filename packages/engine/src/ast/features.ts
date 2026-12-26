@@ -2928,6 +2928,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'blockingOrBlockedBy',
     // CR 506.5 (Security Bypass): "as long as enchanted creature is attacking alone".
     'attackingAlone',
+    // Ace's Baseball Bat: "as long as equipped creature is attacking".
+    'attachedIsAttacking',
     // CR 303.4e, 613.1b (Dog Umbra): "as long as another player controls enchanted creature".
     'attachedControlledByAnother',
     // CR 702.187b: "Mayhem" ("As long as you discarded this card this turn").
@@ -3105,6 +3107,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // card exiled with it", "You may cast artifact spells as though they had flash".
     'setPt',
     'cantBeBlockedBy',
+    // Ace's Baseball Bat: "must be blocked by a Dalek if able".
+    'mustBeBlockedBy',
     'takeFromLinkedExile',
     // Issue 144: "As long as the top card of your library is a Goblin card, this creature has all activated abilities of that card."
     'grantActivatedAbilitiesOfTopCard',
@@ -5361,6 +5365,8 @@ export const CONDITION_KINDS = [
   'blockingOrBlockedBy',
   /** "As long as enchanted creature is attacking alone" (CR 506.5, Security Bypass): the engine's `attackingAlone`. */
   'attackingAlone',
+  /** "Equipped creature is attacking" (CR 508.1, Ace's Baseball Bat). */
+  'attachedIsAttacking',
   /** "As long as another player controls enchanted creature" (CR 303.4e, 613.1b, Dog Umbra): the engine's `attachedControlledByAnother`. */
   'attachedControlledByAnother',
   /** "Mayhem {cost}" (CR 702.187b): "As long as you discarded this card this turn", the engine's `thisDiscardedThisTurn`. */
@@ -5565,6 +5571,8 @@ export const STATIC_KINDS = [
   'setPt',
   /** "Juggernauts you control can't be blocked by Walls" (CR 509.1b, D-139): the engine's `cantBeBlockedBy`. */
   'cantBeBlockedBy',
+  /** "Must be blocked by a Dalek if able" (CR 509.1c, Ace's Baseball Bat). */
+  'mustBeBlockedBy',
   /** "... has the power, toughness, and creature types of the last creature card exiled with it" (CR 607.2a, D-139). */
   'takeFromLinkedExile',
   /** "As long as the top card of your library is a Goblin card, this creature has all activated abilities of that card" (CR 613.1f, issue 144): the engine's `grantActivatedAbilitiesOfTopCard`. */

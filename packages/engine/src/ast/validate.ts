@@ -1909,6 +1909,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       break;
     case 'setPt':
     case 'cantBeBlockedBy':
+    case 'mustBeBlockedBy':
     case 'takeFromLinkedExile':
     case 'grantActivatedAbilitiesOfTopCard':
     case 'grantActivatedAbilitiesOfLinkedExile':

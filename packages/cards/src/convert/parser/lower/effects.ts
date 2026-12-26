@@ -5723,7 +5723,8 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'coinFlipLost' ||
         kind === 'selfOnBattlefield' ||
         kind === 'controlsNamed' ||
-        kind === 'castThisWay'
+        kind === 'castThisWay' ||
+        kind === 'hostAttacking'
         ? []
         : kind === 'ownEarlyTurn'
           ? missingFeatures(['condition:ownTurnNumber'])

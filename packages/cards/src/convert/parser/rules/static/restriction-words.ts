@@ -62,6 +62,18 @@ const BLOCKED_BY: Parser<IrStaticEffect> = map(
 );
 
 /**
+ * "must be blocked by a Dalek if able" (Ace's Baseball Bat, CR 509.1c): a creature of the creature type named must block the subject when one can. Only one creature type, said of the
+ * permanent an Aura or Equipment is attached to or of `~`.
+ */
+const MUST_BE_BLOCKED_BY: Parser<IrStaticEffect> = map(
+  pattern(new RegExp(`must be blocked by an? (\\p{Lu}[\\p{L}'’-]+) if able${END}`, 'u')),
+  (match): IrStaticEffect => ({
+    kind: 'mustBeBlockedBy',
+    blockers: { types: ['creature'], subtypes: [match[1] ?? ''], raw: match[1] ?? '' },
+  }),
+);
+
+/**
  * "can't be blocked except by Slivers" (Shifting Sliver, CR 509.1b): no creature but those of the kind named can block the subject, which is the engine's `cantBeBlockedBy` of the
  * creatures that are not of that creature type (`notSubtypes`). Only a plural creature type, with no other quality and no controller: the complement of any other group (colors,
  * keywords, a controller) is not read.
@@ -241,6 +253,7 @@ export function restrictionPhrase(subject: RestrictionSubject): Parser<IrStaticE
     ...(subject === 'attached' ? [phrase('is goaded', 'goaded')] : []),
     // CR 509.1c (Predatory Impetus): "must be blocked if able", said of the permanent an Aura is attached to; a requirement on each defending player, as for `~`.
     ...(subject === 'attached' ? [phrase('must be blocked if able', 'mustBeBlocked')] : []),
+    ...(subject === 'attached' ? [MUST_BE_BLOCKED_BY] : []),
     // Before the plain "can't be blocked", whose words are a prefix of these (stage P29, D-133, CR 509.1b).
     phrase("can['’]t be blocked by more than one creature", 'cantBeBlockedByMoreThanOne'),
     phrase(
@@ -384,4 +397,4 @@ export const AND_THEY_RESTRICTION = /,\sand they (?=can['’]t )/i;
  * additional creature each combat" ends the list with what the creature can block.
  */
 export const AND_RESTRICTION =
-  /\sand (?=can['’]t |can attack as though |can block |attacks? |doesn['’]t |is goaded|must be blocked if able|its activated abilities )|,\sand (?=can['’]t |can block |its activated abilities )|,\s(?=can['’]t |must be blocked if able)/i;
+  /\sand (?=can['’]t |can attack as though |can block |attacks? |doesn['’]t |is goaded|must be blocked if able|must be blocked by an? |its activated abilities )|,\sand (?=can['’]t |can block |its activated abilities )|,\s(?=can['’]t |must be blocked if able)/i;

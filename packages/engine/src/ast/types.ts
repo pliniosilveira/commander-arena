@@ -14172,6 +14172,11 @@ export type Condition =
       readonly of: { readonly kind: 'this' } | { readonly kind: 'attached' };
     }
   /**
+   * "As long as equipped creature is attacking, ..." (Ace's Baseball Bat; CR 508.1, 506.4, 611.3a): the permanent the source is attached to is an attacking creature of the combat in
+   * progress (`CombatState.attackers`, which no layer changes). Never holds outside combat. Only for a static ability of an Aura or an Equipment.
+   */
+  | { readonly kind: 'attachedIsAttacking' }
+  /**
    * "As long as another player controls enchanted creature" (Dog Umbra; CR 303.4e, 611.3a, 613.1b): the permanent the source is attached to is controlled by a player other than the
    * controller of the source, both read after layer 2. Looked at all the time, so a change of control of either permanent changes it (Scryfall ruling 2024-06-07). Never holds while the
    * source is attached to nothing.
@@ -16532,6 +16537,15 @@ export type StaticEffect =
    */
   | {
       readonly kind: 'cantBeBlockedBy';
+      readonly subject: StaticSubject;
+      readonly blockers: ObjectFilter;
+    }
+  /**
+   * "Must be blocked by a Dalek if able" (Ace's Baseball Bat; CR 509.1c): a requirement on the defending player for each object the subject names: a creature that `blockers` matches
+   * (read as the blockers are declared, `controller` relative to the controller of the permanent with this ability) must block it, when one can. It is gone with the ability (CR 613.11).
+   */
+  | {
+      readonly kind: 'mustBeBlockedBy';
       readonly subject: StaticSubject;
       readonly blockers: ObjectFilter;
     }

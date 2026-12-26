@@ -1598,6 +1598,8 @@ export interface IrCondition extends IrNode {
         readonly who: 'self' | 'it' | 'host';
         readonly via?: 'enchanted' | 'equipped';
       }
+    // "equipped creature is attacking" (Ace's Baseball Bat, CR 508.1)
+    | { readonly kind: 'hostAttacking'; readonly via: 'enchanted' | 'equipped' }
     // "another player controls enchanted creature" (Dog Umbra, CR 303.4e, 613.1b): the permanent the Aura or Equipment is attached to (`via` its word) is controlled by another player
     | { readonly kind: 'attachedControlledByAnother'; readonly via: 'enchanted' | 'equipped' }
     // "~ is attached to a creature" (stage P37, D-180, CR 301.5, 303.4): the permanent this one is attached to, against a filter (`creature`); D-427 (Danitha group 3):
@@ -3536,6 +3538,8 @@ export type IrStaticEffect =
     }
   /** "can't be blocked by Walls", "can't be blocked by creatures with power 2 or less" (stage P31, CR 509.1b): the blockers excluded. */
   | { readonly kind: 'cantBeBlockedBy'; readonly blockers: IrFilter }
+  /** "must be blocked by a Dalek if able" (Ace's Baseball Bat, CR 509.1c): a creature of the kind must block the subject when one can. */
+  | { readonly kind: 'mustBeBlockedBy'; readonly blockers: IrFilter }
   /** "have base power and toughness 5/3" (stage P31, CR 613.4b): the subject's power and toughness are set in layer 7b. */
   | { readonly kind: 'basePt'; readonly power: number; readonly toughness: number }
   /**

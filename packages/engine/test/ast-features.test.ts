@@ -300,6 +300,7 @@ describe('the dimensions', () => {
       'thisInCombat',
       'blockingOrBlockedBy',
       'attackingAlone',
+      'attachedIsAttacking',
       // CR 303.4e, 613.1b (Dog Umbra): "as long as another player controls enchanted creature".
       'attachedControlledByAnother',
       'thisDiscardedThisTurn',
@@ -415,6 +416,7 @@ describe('the dimensions', () => {
       'animate',
       'setPt',
       'cantBeBlockedBy',
+      'mustBeBlockedBy',
       'takeFromLinkedExile',
       // Issue 144: "As long as the top card of your library is a Goblin card, this creature has all activated abilities of that card."
       'grantActivatedAbilitiesOfTopCard',

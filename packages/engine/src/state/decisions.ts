@@ -535,6 +535,10 @@ export interface DeclareBlockersDecision extends DecisionBase {
     readonly mustBeBlockedByExactlyOne?: true;
     /** "All creatures able to block this creature do so" (CR 509.1c, Treeshaker Chimera): each creature of the decision that can block it must, as far as the other rules allow. */
     readonly mustBeBlockedByAll?: true;
+    /**
+     * "Must be blocked by a Dalek if able" (CR 509.1c): for each such requirement, the creatures of the decision that obey it by blocking this attacker. Never holds an empty list.
+     */
+    readonly mustBeBlockedBy?: readonly (readonly ObjectId[])[];
   }[];
   /** "No more than one creature can block each combat" (CR 509.1b, Silent Arbiter): the most creatures this declaration may block with (the limit less those already declared). Absent with no limit. */
   readonly maxBlockers?: number;

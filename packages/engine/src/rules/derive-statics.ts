@@ -74,6 +74,7 @@ type Modifier = Extract<
       | 'goaded'
       | 'setPt'
       | 'cantBeBlockedBy'
+      | 'mustBeBlockedBy'
       | 'takeFromLinkedExile'
       | 'grantActivatedAbilitiesOfTopCard'
       | 'grantActivatedAbilitiesOfLinkedExile'
@@ -598,6 +599,7 @@ function isModifier(a: Ability): a is Extract<Ability, { kind: 'static' }> & { s
       a.static.kind === 'goaded' ||
       a.static.kind === 'setPt' ||
       a.static.kind === 'cantBeBlockedBy' ||
+      a.static.kind === 'mustBeBlockedBy' ||
       a.static.kind === 'takeFromLinkedExile' ||
       a.static.kind === 'grantActivatedAbilitiesOfTopCard' ||
       a.static.kind === 'grantActivatedAbilitiesOfLinkedExile' ||
@@ -1564,6 +1566,8 @@ export interface StaticEffects {
   readonly sets: readonly StaticSet[];
   /** The creatures this one can't be blocked by (CR 509.1b, D-139). */
   readonly blockLimits: readonly BlockLimit[];
+  /** The creatures that must block it if able (`mustBeBlockedBy`, CR 509.1c): one requirement each. */
+  readonly blockNeeds: readonly BlockLimit[];
   /**
    * The restrictions its static abilities, and those of the permanents that affect it, give it
    * (D-094; `derive` adds the ones continuous effects give). Read where the rule acts, not in a layer.
@@ -1726,6 +1730,7 @@ function otherZoneEffects(grants: readonly StaticGrant[]): StaticEffects {
     toughness: 0,
     sets: [],
     blockLimits: [],
+    blockNeeds: [],
     restrictions: [],
     goadedBy: [],
     affectedBy: NONE,
@@ -1908,6 +1913,7 @@ export function staticEffectsOn(
   const affectedBy: ObjectId[] = [];
   const sets: StaticSet[] = [];
   const blockLimits: BlockLimit[] = [];
+  const blockNeeds: BlockLimit[] = [];
   const apply = (source: ModifierSource, mod: Modifier, view: FilterSubject): boolean => {
     if (mod.animate !== undefined) {
       // CR 613.6: the same set of objects as in layer 4, which the type line of the target settled (asked first, so the answer is there).
@@ -2011,6 +2017,13 @@ export function staticEffectsOn(
         timestamp: source.object.timestamp,
         power: value ?? mod.power,
         toughness: value ?? mod.toughness,
+      });
+    } else if (mod.kind === 'mustBeBlockedBy') {
+      // CR 509.1c (Ace's Baseball Bat): read where blockers are declared, not in a layer.
+      blockNeeds.push({
+        filter: mod.blockers,
+        controller: controllerOf(state, source.object),
+        source: source.object.id,
       });
     } else if (mod.kind === 'cantBeBlockedBy') {
       // CR 509.1b (D-139): read where blockers are declared, not in a layer.
@@ -2212,6 +2225,7 @@ export function staticEffectsOn(
     toughness,
     sets,
     blockLimits,
+    blockNeeds,
     restrictions,
     goadedBy,
     affectedBy,
