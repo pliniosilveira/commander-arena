@@ -125,19 +125,11 @@ describe('a Saga that is not supported says why', () => {
     );
   });
 
-  test('a list that skips a number ("I, III") is recognised and not run', () => {
+  test('a list that skips a number ("I, III") triggers on both chapters (CR 714.2b)', () => {
     const imported = importIt(
       saga('SYNTHETIC Skip Tale', 'I, III — You gain 1 life.\nII — Draw a card.'),
     );
-    expect(imported.support.status).toBe('unsupported');
-    const [dropped] = imported.support.unparsed;
-    expect(dropped).toMatchObject({
-      reason: 'notRunnable',
-      closestRule: 'trigger.chapter',
-      text: 'I, III — You gain 1 life.',
-    });
-    // The dropped line is the only cause: the engine does not also blame the missing chapters.
-    expect(imported.support.reasons).toEqual([]);
+    expect(imported.support.status).toBe('supported');
     expect(imported.definition.faces[0]?.finalChapter).toBe(3);
   });
 
