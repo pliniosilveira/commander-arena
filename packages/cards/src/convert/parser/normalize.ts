@@ -90,6 +90,7 @@ export const ABILITY_WORDS: readonly string[] = [
   'vivid',
   'void',
   'will of the council',
+  'will of the planeswalkers',
 ];
 
 /** "Landfall — " at the start of a line: an ability word, an em dash and the ability. */
@@ -109,11 +110,11 @@ export function stripAbilityWord(line: string): string {
 /**
  * A flavor word (CR 207.2d): "Rage — Whenever ~ attacks, ...", "The Allagan Eye — ...", "A Test of Your Reflexes! — ...". Like an ability word it "has no
  * special rules meaning", but the CR does not list them ("each flavor word is tailored to the specific ability it appears with"), so no list can
- * name them. A label is a capitalized phrase of one to six words (letters, apostrophes, hyphens, "!" and "?"; no digit, comma, period, colon, brace or
- * bullet), an em dash with a space on each side and the ability.
+ * name them. A label is a capitalized phrase of one to six words (letters, apostrophes, hyphens, "!" and "?"; no comma, colon, brace or bullet; a digit only
+ * after a hyphen in the first word, "Nitro-9", and a period only as the "..." of a later word, "Would You Like A...?"), an em dash with a space on each side and the ability.
  */
 const FLAVOR_LABEL =
-  /^((?:\p{Lu}[\p{L}'’!?-]*|~(?= \p{Lu}))(?: (?:[\p{L}'’!?-]+|~)){0,5}) — (?=\S)/u;
+  /^((?:\p{Lu}[\p{L}'’!?-]*(?:-\d+)?|~(?= \p{Lu}))(?: (?:[\p{L}'’!?-]+(?:\.\.\.\??)?|~)){0,5}) — (?=\S)/u;
 
 /**
  * Labels that look like a flavor word and are not (CR 207.2d only covers italic labels without a rules meaning): the head of a mode list
@@ -121,6 +122,9 @@ const FLAVOR_LABEL =
  * the ability that follows, CR 702.142a; "Forecast —", "Companion —", "Solved —", "Level N —", "To solve —" and "Max speed —" (CR 702.179: the ability works only at max speed) have rules meaning too). The keyword
  * forms written with no spaces ("Escape—", "Ward—", "Equip—") never match the pattern above. A line with one of these is left as it is.
  */
+/** A flavor word said one capitalized word at a time, "I. AM. TALKING!" (The Eleventh Doctor): periods between the words, so `FLAVOR_LABEL` does not see it. */
+const STACCATO_LABEL = /^(?:\p{Lu}+[.!] )+\p{Lu}+[.!] — (?=\S)/u;
+
 const NOT_A_FLAVOR_WORD =
   /^(?:choose\b|boast$|forecast$|companion$|solved$|level\b|to solve$|max speed$)/i;
 const CHAPTER_NUMERAL = /^[IVX]+$/;
@@ -130,6 +134,8 @@ const CHAPTER_NUMERAL = /^[IVX]+$/;
  * reads as written is never changed, so `parseFaceText` reads the line again without the label only when the whole line did not read (D-204).
  */
 export function stripFlavorWord(line: string): string {
+  const staccato = STACCATO_LABEL.exec(line);
+  if (staccato !== null) return line.slice(staccato[0].length);
   const m = FLAVOR_LABEL.exec(line);
   const label = m?.[1] ?? '';
   if (m === null || NOT_A_FLAVOR_WORD.test(label) || CHAPTER_NUMERAL.test(label)) return line;

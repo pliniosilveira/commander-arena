@@ -99,7 +99,17 @@ export const PUT_COUNTER_OF_CHOSEN_KIND: Lowering<IrClause, Effects> = {
   },
 };
 
+export const ADD_CHOSEN_COUNTERS: Lowering<IrClause, Effects> = {
+  head: 'addChosenCounters',
+  id: 'lower.add-chosen-counters',
+  needs: ['effect:addChosenCounters'],
+  lower(clause, ctx) {
+    return eachObject(clause, ctx, (objects): Effect => ({ kind: 'addChosenCounters', objects }));
+  },
+};
+
 export const COUNTER_KIND_CHOICE_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   CHOOSE_COUNTER_KIND,
   PUT_COUNTER_OF_CHOSEN_KIND,
+  ADD_CHOSEN_COUNTERS,
 ];

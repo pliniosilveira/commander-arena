@@ -161,6 +161,7 @@ export const TRIGGER_CAST_NTH = defineRule<IrTrigger>({
     'you cast your second spell each turn',
     'a player casts their third spell each turn',
     "you cast your first spell during each opponent's turn",
+    'you cast your first spell during each of your turns',
     // "Your first spell each turn" is the caster's first spell of the turn (the engine's nth of 1).
     'you cast your first spell each turn',
     // Mind's Dilation (Grand Larceny deck, group B): the same count for another caster, each one's own first spell.
@@ -169,6 +170,8 @@ export const TRIGGER_CAST_NTH = defineRule<IrTrigger>({
   ],
   rejects: [
     "an opponent casts their first spell during each opponent's turn",
+    'an opponent casts their first spell during each of your turns',
+    'you cast your first spell during each of your turn',
     'an opponent casts their second spell',
     'an opponent casts their second creature spell each turn',
     'an opponent casts your second spell each turn',
@@ -203,6 +206,11 @@ export const TRIGGER_CAST_NTH = defineRule<IrTrigger>({
           pattern(/ during each opponent's turn(?![\p{L}\p{N}])(?!\s+and)/iu),
           () => 'opponent' as const,
         ),
+        // Rashmi and Ragavan (CR 601.2i, 603.2): "your first spell during each of your turns", only on the controller's own turns.
+        map(
+          pattern(/ during each of your turns(?![\p{L}\p{N}])(?!\s+and)/iu),
+          () => 'you' as const,
+        ),
         map(pattern(/ each turn(?![\p{L}\p{N}])(?!\s+and)/iu), () => undefined),
       ),
     )(ctx, pos);
@@ -215,7 +223,7 @@ export const TRIGGER_CAST_NTH = defineRule<IrTrigger>({
     }
     const n = ORDINALS[(ordinal[1] ?? '').toLowerCase()];
     if (n === undefined) return fail(ctx, pos);
-    // "During each opponent's turn" is read for the controller's own first spell only (the engine's `duringTurn: 'opponent'` goes with `by: 'you'` and `nth: 1`).
+    // "During each opponent's turn" and "during each of your turns" are read for the controller's own first spell only (the engine's `duringTurn` goes with `by: 'you'` and `nth: 1`).
     if (duringTurn !== undefined && !(n === 1 && actor.det === 'you')) return fail(ctx, pos);
     const subject = makeNoun(id, spell.span, 'a', filter);
     return {

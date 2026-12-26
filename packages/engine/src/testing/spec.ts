@@ -314,6 +314,9 @@ export function validatePlacement(p: Placement, def: CardDefinition, seatCount =
       }
     }
   }
+  if (o.chosenColor !== undefined && o.commander !== true) {
+    throw new ScenarioError(`${where}: chosenColor only applies to a commander (commander: true)`);
+  }
   if (o.casts !== undefined && o.commander !== true) {
     throw new ScenarioError(`${where}: casts only applies to a commander (commander: true)`);
   }

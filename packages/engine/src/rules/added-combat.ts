@@ -40,6 +40,7 @@ export function bindThoseCreatures(state: GameState, phase: AddedPhase): GameSta
  * has none of the card types named can't attack, whoever controls it and whenever it entered, until that combat ends (a group restriction, read as attackers are declared).
  */
 function restrictAttackers(state: GameState, phase: AddedPhase): GameState {
+  if (phase.onlyChosen !== undefined) return restrictToChosen(state, phase.onlyChosen);
   const only = phase.onlyAttackers;
   if (only === undefined) return state;
   const [timestamp, stamped] = allocateTimestamp(state);
@@ -51,6 +52,28 @@ function restrictAttackers(state: GameState, phase: AddedPhase): GameState {
     change: {
       kind: 'groupRestriction',
       filter: { types: ['creature'], notTypes: only.types },
+      controller: only.controller,
+      restriction: 'cantAttack',
+    },
+  };
+  return { ...stamped, continuousEffects: [...stamped.continuousEffects, created] };
+}
+
+/** Last Night Together (CR 508.1c): no creature but the chosen ones can attack until this combat ends. */
+function restrictToChosen(
+  state: GameState,
+  only: NonNullable<AddedPhase['onlyChosen']>,
+): GameState {
+  const [timestamp, stamped] = allocateTimestamp(state);
+  const created: ContinuousEffect = {
+    id: `ce${timestamp}`,
+    timestamp,
+    objects: [],
+    until: 'endOfCombat',
+    change: {
+      kind: 'groupRestriction',
+      filter: { types: ['creature'] },
+      except: only.objects,
       controller: only.controller,
       restriction: 'cantAttack',
     },

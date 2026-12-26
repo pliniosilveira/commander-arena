@@ -177,6 +177,7 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
         ...(cost.x ? { countX: true as const } : {}),
         ...(filter === null ? {} : { among: filter.value }),
         ...(cost.fromOne ? { fromOne: true as const } : {}),
+        ...(cost.kinds === undefined ? {} : { kinds: cost.kinds }),
       });
     }
     case 'removeCountersAmong': {

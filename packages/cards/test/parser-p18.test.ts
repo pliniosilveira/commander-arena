@@ -223,18 +223,25 @@ describe('combat damage dealt (CR 120.2a, 510.2, 603.2)', () => {
   });
 
   test.each([
-    ['Whenever ~ deals damage to a creature, you gain 1 life.', 'a creature, you gain 1 life.'],
     // D-373: "to a player or planeswalker" is read (parser-hashaton-g1.test.ts); a creature in its place is not.
     [
       'Whenever ~ deals combat damage to a creature or planeswalker, you gain 1 life.',
       'or planeswalker, you gain 1 life.',
     ],
-    [
-      'Whenever enchanted creature deals damage to a creature, you gain 1 life.',
-      'a creature, you gain 1 life.',
-    ],
   ])('%s stays unread', (text, stoppedAt) => {
     expect(dropped(text, 'creature')).toMatchObject({ reason: 'unrecognised', stoppedAt });
+  });
+
+  test('"deals damage to a creature" is read for ~ alone (CR 120.2)', () => {
+    expect(
+      abilities('Whenever ~ deals damage to a creature, you gain 1 life.', 'creature'),
+    ).toMatchObject([{ trigger: { kind: 'dealsDamage', what: { kind: 'this' }, to: 'creature' } }]);
+    expect(
+      dropped(
+        'Whenever enchanted creature deals damage to a creature, you gain 1 life.',
+        'creature',
+      ),
+    ).toMatchObject({ reason: 'notRunnable' });
   });
 
   test('"that player" after a hit is the engine\'s `triggerPlayer` (stage P29, D-133)', () => {

@@ -98,6 +98,47 @@ export function colorIdentityOf(commanders: readonly StoredCard[]): ColorLetter[
 }
 
 /**
+ * "If ~ is your commander, choose a color before the game begins. ~ is the chosen color." (CR 607.2p, 903.4b): as a commander the card adds one color its player chooses to the color
+ * identity of the deck, and the choice applies during deck construction.
+ */
+export function choosesCommanderColor(card: StoredCard): boolean {
+  const text = frontFace(card)?.oracleText ?? '';
+  return /\bif .+ is your commander, choose a color before the game begins\. .+ is the chosen color\./i.test(
+    text,
+  );
+}
+
+export interface DeckIdentity {
+  /** The commanders' combined color identity, with the colors chosen for them that the cards need. */
+  readonly identity: readonly ColorLetter[];
+  /** How many colors can still be chosen: no card needs them, so any color would do. */
+  readonly free: number;
+}
+
+/**
+ * The color identity a deck of `cards` has under its commanders (CR 702.124c, 903.4). A commander whose color is chosen before the game (CR 903.4b) takes a color the cards need; when they
+ * need more colors than can be chosen, the ones most of them need are taken, so that what is still outside is the least there is to change.
+ */
+export function deckIdentityOf(
+  commanders: readonly StoredCard[],
+  cards: Iterable<StoredCard>,
+): DeckIdentity {
+  const base = colorIdentityOf(commanders);
+  const choices = commanders.filter(choosesCommanderColor).length;
+  if (choices === 0) return { identity: base, free: 0 };
+  const needed = new Map<ColorLetter, number>();
+  for (const card of cards) {
+    for (const color of offIdentityColors(card, base)) {
+      needed.set(color, (needed.get(color) ?? 0) + 1);
+    }
+  }
+  const chosen = COLOR_ORDER.filter((color) => needed.has(color))
+    .sort((a, b) => (needed.get(b) ?? 0) - (needed.get(a) ?? 0))
+    .slice(0, choices);
+  return { identity: sortColors([...base, ...chosen]), free: choices - chosen.length };
+}
+
+/**
  * Colors by which a card breaks the deck's identity (CR 903.5c), plus colors it could produce as a
  * basic-land-typed card (CR 903.5d). Empty when the card may be in the deck.
  */

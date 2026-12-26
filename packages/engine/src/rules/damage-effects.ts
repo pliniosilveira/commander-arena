@@ -341,7 +341,7 @@ export function runDealDamageFromEach(
 ): StepOutcome {
   const dealers = [
     ...resolveObjects(state, effect.sources, ctx, targets),
-    ...resolveObjects(state, effect.to, ctx, targets),
+    ...(effect.to.kind === 'chosenPlayer' ? [] : resolveObjects(state, effect.to, ctx, targets)),
   ];
   return withTurnedUp(state, dealers, (s) => dealDamageFromEachOne(s, effect, ctx, targets, flow));
 }
@@ -356,7 +356,14 @@ function dealDamageFromEachOne(
   const sources = resolveObjects(state, effect.sources, ctx, targets).filter(
     (id) => state.objects[id]?.zone === 'battlefield',
   );
-  const recipients = resolveObjects(state, effect.to, ctx, targets);
+  const recipients =
+    effect.to.kind === 'chosenPlayer'
+      ? resolvePlayers(state, effect.to, ctx, targets).map(
+          (seat) => ({ kind: 'player', seat }) as const,
+        )
+      : resolveObjects(state, effect.to, ctx, targets).map(
+          (id) => ({ kind: 'object', id }) as const,
+        );
   let next = state;
   const events: GameEvent[] = [];
   // CR 702.15b, 702.15e: each source with lifelink gains its controller life once, for all it deals to the recipients at the same time.
@@ -364,15 +371,13 @@ function dealDamageFromEachOne(
   // CR 608.2h, 120.8 (The Bears of Littjara): "equal to its power" is read for every source before any damage is dealt; a source with power 0 or less deals none.
   const batch = sources.flatMap((source) => {
     const amount = effect.amount === 'power' ? powerOf(state, source) : effect.amount;
-    return amount <= 0
-      ? []
-      : recipients.map((id) => ({ source, to: { kind: 'object', id } as const, amount }));
+    return amount <= 0 ? [] : recipients.map((to) => ({ source, to, amount }));
   });
   // CR 615.7: the sources deal their damage at the same time, so a shielded creature's controller chooses which damage the shield prevents.
   const ordered = orderForShields(state, batch, false, flow);
   if (ordered.kind === 'asked') return asking(state, ordered);
   for (const { source, to, amount } of ordered.batch) {
-    if (next.objects[to.id]?.zone !== 'battlefield') continue;
+    if (to.kind === 'object' && next.objects[to.id]?.zone !== 'battlefield') continue;
     const r = dealDamageAsking(next, source, to, amount, false, flow, tally);
     if (r.kind === 'asked') return asking(state, r);
     next = r.state;

@@ -16,11 +16,11 @@ import type { OrderFlow } from './damage-order';
 import { derive } from './derive';
 import { replacementSources } from './die-replacement';
 import { isFirstDrawOfDrawStep } from './draw-replace';
-import { drawSkippedBy, drawWinBy, emptyLibraryReturnBy } from './draw-skip';
+import { drawSkippedBy, drawsFromBottom, drawWinBy, emptyLibraryReturnBy } from './draw-skip';
 import { layoutParts } from './layouts';
 import { gainLife, type LifeGainResult } from './life-gain';
 import { lifeLossAfterReplacements } from './life-loss';
-import { lifeTotalIsLocked } from './player-lock';
+import { lifeLossIsLocked } from './player-lock';
 import { drawLimitReached } from './player-protection';
 import { prepareCardOf } from './prepare';
 import { resolveObjects, type SelectContext } from './select';
@@ -185,7 +185,8 @@ export function drawCard(
     state = { ...state, turn: { ...state.turn, drewInDrawStep: true } };
   }
   const library = getSeat(state, seat).library;
-  const top = library[0];
+  // River Song: the draw takes the bottom card while its controller's permanent says so.
+  const top = drawsFromBottom(state, seat) ? library.at(-1) : library[0];
   if (top === undefined) {
     return {
       kind: 'done',
@@ -234,7 +235,7 @@ export function loseLifeOf(
   amount: number,
 ): StepOutcomeLike & { readonly lost: number } {
   const s = getSeat(state, seat);
-  if (amount <= 0 || lifeTotalIsLocked(state, seat)) return { state, events: [], lost: 0 };
+  if (amount <= 0 || lifeLossIsLocked(state, seat)) return { state, events: [], lost: 0 };
   const lost = lifeLossAfterReplacements(state, seat, amount);
   return {
     state: loseLifeBy(state, seat, lost),

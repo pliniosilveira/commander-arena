@@ -14,7 +14,7 @@ import { defineRule } from '../registry';
 export const DIFFERENT_NAMES_COUNT: Parser<IrAmount> = (ctx, pos) => {
   const r = sequence(
     literal('the number of differently named '),
-    map(permanentPhrase(true, 'all'), withoutZone),
+    map(permanentPhrase(true, 'all', true), withoutZone),
   )(ctx, pos);
   if (!r.ok) return r;
   const filter = r.value[1];
@@ -47,6 +47,8 @@ export const AMOUNT_NUMBER_OF_DIFFERENT_NAMES = defineRule<IrAmount>({
     'the number of differently named lands you control',
     'the number of differently named creatures you control',
     'the number of differently named artifacts your opponents control',
+    // Gimbal, Sandsteppe War Riders (CR 111.4): tokens have names, so their names are counted as any permanent's are.
+    'the number of differently named artifact tokens you control',
   ],
   rejects: [
     'the number of differently named lands',

@@ -31,7 +31,7 @@ import { manaValueOfCost } from './mana-value';
 import { unmaskBeforeTap } from './masked';
 import { millCards } from './mill';
 import { activationLockedByName } from './name-locks';
-import { lifeTotalIsLocked } from './player-lock';
+import { lifeLossIsLocked } from './player-lock';
 import { hasRestriction } from './restrictions';
 import { sacrificeCandidates, sacrificePermanent, tapCandidates } from './sacrifice';
 import { cantBeSacrificed } from './sacrifice-prevention';
@@ -418,7 +418,7 @@ export function canPayPhysicalCosts(
   ability: ManaAbility,
   seat: SeatId,
 ): boolean {
-  if (lifeCostOf(ability) > 0 && lifeTotalIsLocked(state, seat)) return false;
+  if (lifeCostOf(ability) > 0 && lifeLossIsLocked(state, seat)) return false;
   return physicalRefusal(state, obj, ability, seat) === null;
 }
 

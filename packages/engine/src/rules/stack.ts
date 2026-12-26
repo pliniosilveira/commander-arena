@@ -10,13 +10,14 @@
  */
 
 import { overloadedText } from '../ast/overload';
-import { isPermanentType, type PartyType } from '../characteristics';
+import { COLORS, isPermanentType, type PartyType } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { getObject, getSeat, patchObject } from '../state/ops';
 import type { ChosenValues, GameState, Instruction, ResolutionContext } from '../state/types';
 import { recordActionTaken, recordResolution } from './action-taken';
 import { attachEntered, attachEnteredToPlayer, auraTargetSpec, ENCHANT_TARGET_ID } from './attach';
+import { withAttachAnswer } from './attach-answers';
 import { awakenCountersOf, awakenEffect } from './awaken';
 import { runCascade } from './cascade';
 import { runCastCard } from './cast-card';
@@ -405,6 +406,9 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
       resolution: {
         ...res,
         queue: [...out.front, ...res.queue.slice(1)],
+        ...(out.forgetDiscarded === true && res.thisWay !== undefined
+          ? { thisWay: { ...res.thisWay, discarded: 0 } }
+          : {}),
         ...(out.lastMoved === undefined
           ? {}
           : { lastMoved: out.lastMoved, lastMovedFrom: out.lastMovedFrom ?? [] }),
@@ -494,6 +498,14 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                       landCardsToGraveyard:
                         (res.thisWay?.landCardsToGraveyard ?? 0) +
                         (out.thisWay.landCardsToGraveyard ?? 0),
+                    }),
+                ...(res.thisWay?.phasedOutCreatures === undefined &&
+                out.thisWay.phasedOutCreatures === undefined
+                  ? {}
+                  : {
+                      phasedOutCreatures:
+                        (res.thisWay?.phasedOutCreatures ?? 0) +
+                        (out.thisWay.phasedOutCreatures ?? 0),
                     }),
                 ...(res.thisWay?.returnedToHand === undefined &&
                 out.thisWay.returnedToHand === undefined
@@ -1374,6 +1386,8 @@ export function answerResolutionChoice(
     head.kind !== 'chooseEach' &&
     head.kind !== 'fightPairs' &&
     head.kind !== 'proliferate' &&
+    head.kind !== 'timeTravel' &&
+    head.kind !== 'removeSuspendedTime' &&
     head.kind !== 'auraEntry' &&
     head.kind !== 'ringTempts' &&
     head.kind !== 'pair' &&
@@ -2288,6 +2302,16 @@ export function answerResolutionColor(state: GameState, option: string): Resolve
     purpose: d.purpose,
     option,
   };
+  if (head.forAttach !== undefined) {
+    // Sanctuary Blade: the color goes on the instruction that attaches the Equipment.
+    const color = COLORS.find((c) => c === option);
+    if (color === undefined) return null;
+    const queue = withAttachAnswer(res.queue.slice(1), head.forAttach, { color });
+    return continueResolution(
+      { ...state, pending: null, resolution: { ...res, queue: [updated, ...queue] } },
+      [event],
+    );
+  }
   return continueResolution(
     {
       ...state,
@@ -2312,6 +2336,37 @@ export function answerResolutionCounterKind(
     head.chosen !== null ||
     d?.kind !== 'chooseOption' ||
     d.purpose !== 'resolvingCounterKind' ||
+    !d.options.includes(option)
+  )
+    return null;
+  const updated: Instruction = { ...head, chosen: option };
+  const event: GameEvent = {
+    kind: 'optionChosen',
+    seat: d.seat,
+    source: d.source,
+    purpose: d.purpose,
+    option,
+  };
+  return continueResolution(
+    { ...state, pending: null, resolution: { ...res, queue: [updated, ...res.queue.slice(1)] } },
+    [event],
+  );
+}
+
+/** Records the counter change chosen by a resolving `changeChosenCounter` (CR 122.1, 608.2d) and continues the resolution; null when no such question is waiting. */
+export function answerResolutionCounterChange(
+  state: GameState,
+  option: string,
+): ResolveOutcome | null {
+  const res = state.resolution;
+  const head = res?.queue[0];
+  const d = state.pending;
+  if (
+    !res ||
+    head?.kind !== 'changeChosenCounter' ||
+    head.chosen !== null ||
+    d?.kind !== 'chooseOption' ||
+    d.purpose !== 'resolvingCounterChange' ||
     !d.options.includes(option)
   )
     return null;
@@ -2396,6 +2451,14 @@ export function answerResolutionCreatureType(
     purpose: d.purpose,
     option,
   };
+  if (head.forAttach !== undefined) {
+    // Psychic Paper: the creature type goes on the instruction that attaches the Equipment.
+    const queue = withAttachAnswer(res.queue.slice(1), head.forAttach, { creatureType: option });
+    return continueResolution(
+      { ...state, pending: null, resolution: { ...res, queue: [updated, ...queue] } },
+      [event],
+    );
+  }
   return continueResolution(
     {
       ...state,

@@ -82,6 +82,7 @@ import {
   answerEnlist,
   answerExert,
 } from './rules/combat-flow';
+import { answerCommanderColor } from './rules/commander-color-choice';
 import { bringCompanion } from './rules/companion';
 import { controllerOf } from './rules/control';
 import { answerCopyTargets } from './rules/copy-spell-answer';
@@ -121,6 +122,8 @@ import { leaveGame } from './rules/leave-game';
 import { goOnAfterLeaving } from './rules/leave-resume';
 import { canPlayLand } from './rules/legality';
 import { applyLegendRule } from './rules/legend-rule';
+import { useLibraryOnce } from './rules/library-once';
+import { libraryLandOnceUse, unlimitedLibraryLand } from './rules/library-play';
 import { linkedExileTurnUse, markLinkedExileTurnUse } from './rules/linked-exile-play';
 import {
   activateManaAbility,
@@ -146,6 +149,7 @@ import { fail, ok, type Result } from './rules/result';
 import { answerResolutionReturnUnlessDraw } from './rules/return-unless-draw-answer';
 import { matchesGroups } from './rules/sacrifice-groups';
 import { evaluateGameEnd } from './rules/sba';
+import { answerResolutionSecretNumber } from './rules/secret-number-answer';
 import { assignSector } from './rules/sectors';
 import { setPending } from './rules/set-pending';
 import { sharesLandType } from './rules/share-type';
@@ -165,6 +169,7 @@ import {
   answerResolutionColor,
   answerResolutionCommanderChoice,
   answerResolutionCommanderValue,
+  answerResolutionCounterChange,
   answerResolutionCounterKind,
   answerResolutionCounterPick,
   answerResolutionCreatureType,
@@ -355,6 +360,11 @@ function playLand(
     graveyardUse === null ? undefined : slotOf(state, seat, obj, graveyardUse, true, permanentType);
   // Share the Spoils (CR 607.2a, 305.1): a land from exile played with the permission of the player whose turn it is uses it for this turn.
   const linkedUse = obj.zone === 'exile' ? linkedExileTurnUse(state, seat, obj, true) : null;
+  // The Fourth Doctor: a land from the top of the library uses a once-each-turn permission only when no other permission gives it.
+  const libraryUse =
+    obj.zone === 'library' && !unlimitedLibraryLand(state, seat, obj)
+      ? libraryLandOnceUse(state, seat, obj)
+      : null;
   // CR 305.1: playing a land is a special action that does not use the stack (CR 116.2a). A modal
   // double-faced card enters with the face the player chose up (CR 712.12).
   const moved = moveObject(state, {
@@ -391,6 +401,7 @@ function playLand(
   // Nashi (CR 305.1): "you may play one of those cards": playing one of them from exile ends the permissions for the others.
   if (obj.zone === 'exile') next = endOneOfPermissions(next, seat, object);
   if (linkedUse !== null) next = markLinkedExileTurnUse(next, linkedUse.object.id);
+  if (libraryUse !== null) next = useLibraryOnce(next, seat, libraryUse);
   if (graveyardUse !== null) {
     // A permission that is not used up ("You may play Forests from your graveyard") is not marked.
     if (graveyardUse.unlimited !== true) {
@@ -750,6 +761,11 @@ function answerChooseOption(
     const granted = grantPriority(added.state, activator, added.events);
     return ok(granted.state, [...added.events, ...granted.events]);
   }
+  if (d.purpose === 'commanderColor') {
+    // CR 903.4b: the color of a commander, chosen before the opening hands are drawn.
+    const r = answerCommanderColor(state, d, option);
+    return r === null ? fail('That is not one of the options') : ok(r.state, r.events);
+  }
   if (d.purpose === 'meldOrder') return answerMeldOrder(state, d, option);
   // CR 702.140c: over or under the creature a mutating creature spell merges with.
   if (d.purpose === 'mutatePosition') {
@@ -774,6 +790,11 @@ function answerChooseOption(
     // CR 800.4g: the player the controller chose to make the choice of a player who has left the game.
     if (!d.options.includes(option)) return fail('That is not one of the options');
     return finishResolutionAnswer(answerResolutionStandIn(state, option));
+  }
+  if (d.purpose === 'secretNumber' || d.purpose === 'numberGuess') {
+    // The Toymaker's Trap: the number chosen secretly, then the opponent's guess.
+    if (!d.options.includes(option)) return fail('That is not one of the options');
+    return finishResolutionAnswer(answerResolutionSecretNumber(state, option));
   }
   if (d.purpose === 'chooseOpponent') {
     // CR 608.2d, 801.5b: the opponent the controller chose for "an opponent separates / chooses / copies ...".
@@ -836,7 +857,7 @@ function answerChooseOption(
     if (!d.options.includes(option)) return fail('That is not one of the options');
     return finishResolutionAnswer(answerResolutionRedistribute(state, option));
   }
-  if (d.purpose === 'effect') {
+  if (d.purpose === 'effect' || d.purpose === 'villainousChoice') {
     // CR 608.2d (D-175): the instruction of a resolving effect that the controller chose among the ones it offered.
     if (!d.options.includes(option)) return fail('That is not one of the options');
     return finishResolutionAnswer(answerResolutionChooseOne(state, option));
@@ -873,6 +894,11 @@ function answerChooseOption(
     // CR 122.1, 608.2d (Aven Courier): the kind of counter the controller chose for "Choose a kind of counter ...".
     if (!d.options.includes(option)) return fail('That is not one of the options');
     return finishResolutionAnswer(answerResolutionCounterKind(state, option));
+  }
+  if (d.purpose === 'resolvingCounterChange') {
+    // CR 122.1, 608.2d (Clockspinning): remove a counter of the target or put another.
+    if (!d.options.includes(option)) return fail('That is not one of the options');
+    return finishResolutionAnswer(answerResolutionCounterChange(state, option));
   }
   if (d.purpose === 'resolvingValue') {
     // CR 903.3, 608.2d (Stinging Study): the commander mana value the controller chose.

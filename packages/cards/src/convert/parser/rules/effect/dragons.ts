@@ -13,7 +13,7 @@ import {
   satisfy,
   sequence,
 } from '../../combinators';
-import type { IrAmount, IrDuration, IrFlag, IrToken, Span } from '../../ir/types';
+import type { IrAmount, IrArg, IrDuration, IrFlag, IrToken, Span } from '../../ir/types';
 import { quantity } from '../amount/index';
 import { FOR_EACH_TAIL, scaled } from '../amount/scaled';
 import { defineRule, quietly, spanned } from '../registry';
@@ -520,6 +520,52 @@ export const EFFECT_EXILE_UNTIL_CAST = defineRule<Clauses>({
 });
 
 /**
+ * `effect.exile-until-cast-by-power`: "exile cards from the top of your library until you exile a nonland card. You may cast the exiled card without paying its mana cost if it's a spell with
+ * mana value less than or equal to ~'s power. Put the exiled cards not cast this way on the bottom of your library in a random order." (Ryan Sinclair; CR 608.2g, 401.4: one instruction, kept
+ * together by the segmenter).
+ */
+export const EFFECT_EXILE_UNTIL_CAST_BY_POWER = defineRule<Clauses>({
+  id: 'effect.exile-until-cast-by-power',
+  family: 'effect',
+  leading: ['exile'],
+  cites: ['CR 608.2g (Resolving Spells and Abilities)', 'CR 401.4 (Library)'],
+  examples: [
+    "exile cards from the top of your library until you exile a nonland card. you may cast the exiled card without paying its mana cost if it's a spell with mana value less than or equal to ~'s power. put the exiled cards not cast this way on the bottom of your library in a random order",
+  ],
+  rejects: [
+    "exile cards from the top of your library until you exile a nonland card. you may cast the exiled card without paying its mana cost if it's a spell with mana value less than or equal to ~'s power",
+    "exile cards from the top of your library until you exile a nonland card. you may cast the exiled card without paying its mana cost if it's a spell with mana value less than ~'s power. put the exiled cards not cast this way on the bottom of your library in a random order",
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      pattern(/exile cards from the top of your library until you exile a nonland card\. /iu),
+      pattern(
+        /you may cast the exiled card without paying its mana cost if it['’]s a spell with mana value less than or equal to ~['’]s power\. /iu,
+      ),
+      pattern(
+        /put the exiled cards not cast this way on the bottom of your library in a random order/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.exile-until-cast-by-power',
+          'exileUntilCastByPower',
+          {},
+          {
+            start: pos,
+            end: r.pos,
+          },
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `effect.extra-combats-after-main`: "After this main phase, there are two additional combat phases." (Full Throttle; CR 500.8: each added phase directly follows the main phase
  * going on). One `extraCombat` clause for each phase, added only when the spell resolves in a main phase. Said in the text of a sorcery (`validateCard`).
  */
@@ -531,8 +577,11 @@ export const EFFECT_EXTRA_COMBATS_AFTER_MAIN = defineRule<Clauses>({
   examples: [
     'after this main phase, there are two additional combat phases',
     'After this main phase, there are two additional combat phases',
+    // Last Night Together: one.
+    'after this main phase, there is an additional combat phase',
   ],
   rejects: [
+    'after this main phase, there is an additional combat phase followed by an additional main phase',
     'after this main phase, there are three additional combat phases',
     'after this phase, there are two additional combat phases',
     'after this main phase, there are two additional combat phases followed by an additional main phase',
@@ -541,7 +590,7 @@ export const EFFECT_EXTRA_COMBATS_AFTER_MAIN = defineRule<Clauses>({
     const r = spanned(
       pattern(
         new RegExp(
-          `after this main phase, there are two additional combat phases${BOUNDARY}`,
+          `after this main phase, there (?:are two additional combat phases|is an additional combat phase(?! followed))${BOUNDARY}`,
           'iu',
         ),
       ),
@@ -553,7 +602,8 @@ export const EFFECT_EXTRA_COMBATS_AFTER_MAIN = defineRule<Clauses>({
       {},
       r.value.span,
     );
-    return { ok: true, value: [one, one], pos: r.pos };
+    const single = /there is an/iu.test(ctx.text.slice(pos, r.pos));
+    return { ok: true, value: single ? [one] : [one, one], pos: r.pos };
   },
 });
 
@@ -594,7 +644,96 @@ export const EFFECT_ONLY_LAND_CREATURES_ATTACK = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.only-chosen-attack-that-combat`: "Only the chosen creatures can attack during that combat phase." (Last Night Together; CR 508.1c, 506.1).
+ */
+export const EFFECT_ONLY_CHOSEN_ATTACK = defineRule<Clauses>({
+  id: 'effect.only-chosen-attack-that-combat',
+  family: 'effect',
+  leading: ['only'],
+  cites: ['CR 508.1c (Declare Attackers Step)', 'CR 506.1 (Combat Phase)'],
+  examples: ['Only the chosen creatures can attack during that combat phase'],
+  rejects: [
+    'only the chosen creatures can attack this turn',
+    'only the chosen creatures can block during that combat phase',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `only the chosen creatures can attack during that combat phase${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.only-chosen-attack-that-combat',
+          'onlyChosenAttackThatCombat',
+          {},
+          r.value.span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+const ONE_OF_EACH = '(artifact|creature|enchantment|land|\\p{Lu}\\p{Ll}+)';
+
+/**
+ * `effect.exile-one-of-each`: "exile a Human you control and an artifact you control" (Fugitive of the Judoon; CR 608.2c, 701.13): one permanent of each kind, two different ones. A word
+ * with a capital is a subtype, another a card type.
+ */
+export const EFFECT_EXILE_ONE_OF_EACH = defineRule<Clauses>({
+  id: 'effect.exile-one-of-each',
+  family: 'effect',
+  leading: ['exile'],
+  cites: ['CR 608.2c (Resolving Spells and Abilities)', 'CR 701.13 (Exile)'],
+  examples: ['exile a Human you control and an artifact you control'],
+  rejects: [
+    'exile a Human you control',
+    'exile a Human you control and an artifact',
+    'exile a Human an opponent controls and an artifact you control',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `exile an? ${ONE_OF_EACH} you control and an? ${ONE_OF_EACH} you control${BOUNDARY}`,
+          'u',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const word = (w: string | undefined): IrArg => ({
+      kind: 'name',
+      name: w ?? '',
+      span: r.value.span,
+      rule: 'effect.exile-one-of-each',
+    });
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.exile-one-of-each',
+          'exileOneOfEach',
+          { first: word(r.value.value[1]), second: word(r.value.value[2]) },
+          r.value.span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const DRAGON_EFFECT_RULES = [
+  EFFECT_EXILE_ONE_OF_EACH,
+  EFFECT_ONLY_CHOSEN_ATTACK,
+  EFFECT_EXILE_UNTIL_CAST_BY_POWER,
   EFFECT_EXILE_TOP,
   EFFECT_MAY_PLAY,
   EFFECT_EXTRA_COMBAT,

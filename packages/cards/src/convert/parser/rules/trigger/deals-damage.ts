@@ -33,13 +33,13 @@ export const TRIGGER_DEALS_DAMAGE = defineRule<IrTrigger>({
     '~ deals damage',
     'a permanent deals damage to you',
     'a creature an opponent controls deals damage to you',
+    '~ deals damage to a creature',
   ],
   rejects: [
     '~ deals combat damage to an opponent',
     '~ deals noncombat damage to an opponent',
     '~ deals damage to you and',
     '~ deals damage to your opponents',
-    '~ deals damage to a creature',
     '~ deals damage to target creature',
     '~ deals damage to an opponent or planeswalker',
     '~ deals damage to a player or planeswalker',
@@ -74,11 +74,27 @@ export const TRIGGER_DEALS_DAMAGE = defineRule<IrTrigger>({
     const dealt = sequence(
       permanentOrAttachedSubject(rule),
       pattern(/ deals damage to /iu),
-      spanned(pattern(new RegExp(`(an opponent|a player|you)${NOT_IN_WORD}`, 'iu'))),
+      spanned(pattern(new RegExp(`(an opponent|a player|a creature|you)${NOT_IN_WORD}`, 'iu'))),
     )(ctx, pos);
     if (!dealt.ok) return dealt;
     const [subject, , who] = dealt.value;
     const target = (who.value[0] ?? '').toLowerCase();
+    // CR 120.3 (Strax): "deals damage to a creature".
+    if (target === 'a creature') {
+      return {
+        ok: true,
+        value: {
+          kind: 'trigger',
+          event: 'dealsDamage',
+          subject,
+          damaged: 'creature',
+          args: {},
+          span: { start: pos, end: dealt.pos },
+          rule,
+        },
+        pos: dealt.pos,
+      };
+    }
     // CR 120.2, 113.7a (Dissipation Field): "deals damage to you" is damage to the controller of the ability; "you" is no antecedent for "that player".
     if (target === 'you') {
       return {

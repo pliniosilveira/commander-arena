@@ -333,6 +333,7 @@ export function ModalOverlay(props: OverlayProps): ReactNode {
         d.purpose === 'direction' ||
         d.purpose === 'cardType' ||
         d.purpose === 'effect' ||
+        d.purpose === 'villainousChoice' ||
         d.purpose === 'riot' ||
         d.purpose === 'unleash' ||
         d.purpose === 'replacement' ||
@@ -343,6 +344,7 @@ export function ModalOverlay(props: OverlayProps): ReactNode {
         d.purpose === 'manaColor' ||
         d.purpose === 'resolvingValue' ||
         d.purpose === 'resolvingCounterKind' ||
+        d.purpose === 'resolvingCounterChange' ||
         d.purpose === 'protectionCardType' ||
         d.purpose === 'resolvingCardType' ||
         d.purpose === 'counterPick' ||

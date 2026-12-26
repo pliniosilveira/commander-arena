@@ -19,6 +19,7 @@
  *   enters, whatever put it there (a resolving spell, an effect, a land played from the hand); the
  *   caller asks and calls again with `entersChosen` set, and the answer is stored on the new object.
  */
+
 import type { Ability, EntryCounter, Zone } from '../ast/types';
 import { TOKEN_PRESETS } from '../cards/tokens';
 import type { CardId, ObjectId, SeatId } from '../ids';
@@ -58,6 +59,7 @@ import type {
 import { amountOf, historyCount } from './amounts';
 import { attachEntered, auraTargetSpec } from './attach';
 import { protectorChoices, protectorOption } from './battle-protector';
+import { isAloneInCombat } from './blocked-by';
 import { optionsFor } from './chosen';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
@@ -90,12 +92,13 @@ import {
   entersWithCounters,
   lifeOf,
 } from './enters';
-import { becomeChosenAsItEnters } from './enters-become';
+import { becomeChosenAsItEnters, becomeGroupCreatureAsItEnters } from './enters-become';
 import {
   becomeCopyAsItEnters,
-  copiesFromGraveyard,
   copyCandidates,
   copyPairOthers,
+  copySourceZone,
+  vanishingException,
 } from './enters-copy';
 import { attachedCopySources, COPY_OF_ATTACHED } from './enters-copy-attached';
 import { entersDiscardCandidates, entersDiscardDecision, entersDiscardOf } from './enters-discard';
@@ -118,6 +121,7 @@ import {
   keywordEntryCounters,
   riotGivesHaste,
   sunburstCounters,
+  withGrantedReadAhead,
 } from './enters-keywords';
 import {
   entersRemoveCountersOf,
@@ -146,7 +150,7 @@ import { manaSpentOf } from './mana-spent';
 import { commanderCardOf, isCommanderCardId, meldPairIssue } from './melded';
 import { isModified } from './modified';
 import { gainRadCounters } from './player-counters';
-import { lifeTotalIsLocked } from './player-lock';
+import { lifeLossIsLocked } from './player-lock';
 import { becomePrepared, dropPrepareCopy } from './prepare';
 import { rollDie } from './roll-die';
 import { recordSacrificed } from './sacrifice-log';
@@ -159,7 +163,7 @@ import { keepsCounters } from './statics';
 import { createTokens } from './tokens';
 import { returnDelayedFor, turnExileReplacementFor } from './turn-exile-replacement';
 import { turnFaceDownAll } from './turn-face-down';
-import { exiledForNotBeingCast } from './uncast-entry';
+import { exiledForNotBeingCast, type UncastEntry, wouldEnterAsCreature } from './uncast-entry';
 import { xSymbolCount } from './x-value';
 
 export interface MoveRequest {
@@ -332,6 +336,17 @@ export type MoveResult =
  * Records what the object looks like now as its last-known information (CR 113.7a, 603.10a). `rules/simultaneous.ts` calls it for every permanent
  * of an event in which several leave together, against the state as the event began (D-283).
  */
+/** The power a creature that died had as it left (CR 208.1), for the turn log; nothing for another permanent. */
+function diedPower(
+  state: GameState,
+  obj: GameObject,
+  last: { readonly types: readonly string[]; readonly power?: unknown } | undefined,
+): { power?: number } {
+  const look = last ?? derive(state, obj);
+  if (!look.types.includes('creature') || typeof look.power !== 'number') return {};
+  return { power: look.power };
+}
+
 export function recordLastKnown(
   state: GameState,
   obj: GameObject,
@@ -376,6 +391,7 @@ function recordLki(
     ...(attachments.length === 0 ? {} : { attachments }),
     // CR 700.9, 113.7a (One with the Kami: "another modified creature you control dies"): whether it was modified, read while its counters and attachments are still there.
     ...(isModified(state, obj) ? { modified: true as const } : {}),
+    ...(isAloneInCombat(state, obj.id) ? { aloneInCombat: true as const } : {}),
     // CR 113.7a: what it was just before it left, including who controlled it then (a control-changing effect, CR 613.1b, is not kept).
     object: { ...obj, controller: controllerOf(state, obj) },
     characteristics: {
@@ -849,8 +865,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   // The permanent it copies (still where it was), and what it is as it enters: the copiable values of it with the abilities the exception adds (CR 707.9b).
   const copiedNow = copyRule === null || entersCopy == null ? undefined : state.objects[entersCopy];
   const copiedEntry =
-    copyRule !== null &&
-    copiedNow?.zone === (copiesFromGraveyard(copyRule) ? 'graveyard' : 'battlefield')
+    copyRule !== null && copiedNow !== undefined && copiedNow.zone === copySourceZone(copyRule)
       ? valuesToCopy(state, copiedNow)
       : null;
   const copyAbilities: readonly Ability[] | null =
@@ -862,30 +877,56 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
           ...(copyRule.addStatics ?? []),
           ...(copyRule.addActivated ?? []),
           ...(copyRule.addTriggered ?? []),
+          ...(copiedNow === undefined ? [] : vanishingException(state, copyRule, copiedNow)),
         ];
-  const entering = copyAbilities === null ? ownEntering : { abilities: copyAbilities };
+  const baseEntering = copyAbilities === null ? ownEntering : { abilities: copyAbilities };
+  // CR 702.155a, 614.12: read ahead another permanent gives ("Sagas you control have read ahead") is applied as this one enters.
+  const readAheadView: GameObject = {
+    ...old,
+    zone: 'battlefield',
+    zoneOwner: null,
+    controller: enterController,
+    face: faceIndex,
+  };
+  const entering =
+    baseEntering === null || to !== 'battlefield'
+      ? baseEntering
+      : { abilities: withGrantedReadAhead(before, baseEntering.abilities, readAheadView) };
+  // CR 614.12: the permanent as it would be on the battlefield, for the replacement effects that read it there.
+  const entryLook = (): UncastEntry => ({
+    entering: {
+      ...old,
+      ...downEntry,
+      zone: 'battlefield',
+      zoneOwner: null,
+      controller: enterController,
+      face: faceIndex,
+    },
+    ...(copyRule === null || copiedEntry === null || entersCopy == null
+      ? {}
+      : { copy: { rule: copyRule, copied: entersCopy, controller: enterController } }),
+    ...(request.asCreature === undefined ? {} : { asCreature: request.asCreature }),
+  });
+  // CR 614.1a, 601.2a, 701.24 (Don't Blink): a creature entering from exile, or from a spell that was cast from exile, is shuffled into its owner's library instead.
+  if (
+    to === 'battlefield' &&
+    state.turn.shuffleEnteringFromExile === true &&
+    old.card !== null &&
+    (old.zone === 'exile' || (old.zone === 'stack' && old.stack?.castFrom === 'exile')) &&
+    wouldEnterAsCreature(before, entryLook())
+  ) {
+    const moved = moveOne(state, { object: old.id, to: 'library', toSeat: old.owner });
+    if (moved.kind !== 'done') return moved;
+    const shuffled = shuffleLibrary(moved.state, old.owner);
+    return { ...moved, state: shuffled.state, events: [...moved.events, ...shuffled.events] };
+  }
   // CR 614.1a, 614.12, 616.1c (Containment Priest): "If a nontoken creature would enter and it wasn't cast, exile it instead", once what it enters as is known.
   if (
     to === 'battlefield' &&
     old.card !== null &&
     old.copyOf === undefined &&
     !(old.zone === 'stack' && old.stack?.kind === 'spell') &&
-    exiledForNotBeingCast(before, {
-      entering: {
-        ...old,
-        ...downEntry,
-        zone: 'battlefield',
-        zoneOwner: null,
-        controller: enterController,
-        face: faceIndex,
-      },
-      ...(copyRule === null || copiedEntry === null || entersCopy == null
-        ? {}
-        : {
-            copy: { rule: copyRule, copied: entersCopy, controller: enterController },
-          }),
-      ...(request.asCreature === undefined ? {} : { asCreature: request.asCreature }),
-    })
+    exiledForNotBeingCast(before, entryLook())
   ) {
     // A card already in exile that would leave it becomes a new exiled object (CR 406.7).
     return moveOne(state, { object: old.id, to: 'exile' });
@@ -945,7 +986,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     request.tapped !== true &&
     !entersTapped(before, entering.abilities, enterCtx) &&
     (lifeOf(payment) <= 0 ||
-      (!lifeTotalIsLocked(state, enterController) &&
+      (!lifeLossIsLocked(state, enterController) &&
         getSeat(state, enterController).life >= lifeOf(payment)));
   // D-208 (CR 614.12, 701.20, 701.4): "you may reveal a Mountain or Plains card from your hand. If you don't, it enters tapped": the same question as a shock
   // land's, with nothing to pay. Nothing is asked when it enters tapped anyway or when no card (or permanent) qualifies.
@@ -1074,7 +1115,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
           entering === null ? [] : entersOptions(entering.abilities),
           entering === null ? undefined : entersColorExcept(entering.abilities),
           // CR 119.4, 119.8: a player whose life total cannot change can pay only 0.
-          lifeTotalIsLocked(before, enterController) ? 0 : getSeat(before, enterController).life,
+          lifeLossIsLocked(before, enterController) ? 0 : getSeat(before, enterController).life,
           { state: before, seat: asked },
         ),
         source: old.id,
@@ -1306,7 +1347,11 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       counters = { ...counters, defense: face.defense };
     }
     // CR 707.9, 614.12a: a permanent that enters as a copy has the abilities of what it copies as it enters: its "enters tapped" and "enters with counters" apply.
-    const abilities = copyAbilities ?? face?.abilities ?? [];
+    const abilities = withGrantedReadAhead(
+      nextBefore,
+      copyAbilities ?? face?.abilities ?? [],
+      readAheadView,
+    );
     // CR 614.12: its conditions look at the battlefield without it, which is what `next` is.
     if (entersTapped(nextBefore, abilities, enterCtx)) tapped = true;
     // CR 614.1c, 614.12 (Vesuva): "enter tapped as a copy of any land": tapped only when it did enter as a copy.
@@ -1599,6 +1644,12 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     ...(to === 'battlefield' && old.stack?.kind === 'spell' && (old.stack.x ?? 0) > 0
       ? { castX: old.stack.x ?? 0 }
       : {}),
+    // CR 702.119a, 608.2h (Adipose Offspring): "if this creature's emerge cost was paid".
+    ...(to === 'battlefield' &&
+    old.stack?.kind === 'spell' &&
+    old.stack.emergeToughness !== undefined
+      ? { emergeToughness: old.stack.emergeToughness }
+      : {}),
     // CR 400.7d, 601.2h (Patagia Viper): "unless {U} was spent to cast it": a permanent remembers the colors of the mana spent on the spell it came from.
     ...(to === 'battlefield' &&
     old.stack?.kind === 'spell' &&
@@ -1616,6 +1667,10 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     // CR 702.157a: a permanent that came from a spell whose squad cost was paid remembers how many times ("for each time its squad cost was paid").
     ...(to === 'battlefield' && (old.stack?.squads ?? 0) > 0
       ? { squads: old.stack?.squads ?? 0 }
+      : {}),
+    // CR 702.51c, 400.7d: a permanent remembers the creatures that convoked the spell it came from.
+    ...(to === 'battlefield' && old.stack?.convokedBy !== undefined
+      ? { convokedBy: old.stack.convokedBy }
       : {}),
     // CR 702.175a: a permanent that came from a spell whose offspring cost was paid remembers it ("if its offspring cost was paid").
     ...(to === 'battlefield' && old.stack?.offspringPaid === true
@@ -1790,7 +1845,8 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   if (
     to === 'battlefield' &&
     copyRule !== null &&
-    copiedObject?.zone === (copiesFromGraveyard(copyRule) ? 'graveyard' : 'battlefield')
+    copiedObject !== undefined &&
+    copiedObject.zone === copySourceZone(copyRule)
   ) {
     // CR 707.2, 707.9b: the values of the card are taken as it is in the graveyard, before the cards are exiled.
     const pairOther =
@@ -1853,6 +1909,8 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   }
   // CR 614.12a, 613.2a, 707.2 (Corrupted Shapeshifter): "As this creature enters, it becomes your choice of a 3/3 creature with flying, ...": after the copy effect it may enter with.
   if (to === 'battlefield') next = becomeChosenAsItEnters(next, newId);
+  // CR 614.12, 613.2a (Displaced Dinosaurs): a historic permanent its controller has enter is a 7/7 Dinosaur creature too.
+  if (to === 'battlefield') next = becomeGroupCreatureAsItEnters(next, newId);
   // CR 707.9b, 614.12, 122.6 (Spark Double): "except it enters with an additional +1/+1 counter on it if it's a creature, ... an additional loyalty counter on it if it's a planeswalker".
   if (to === 'battlefield' && copyRule?.extraCounters !== undefined && copiedObject !== undefined) {
     const types = derive(next, getObject(next, newId)).types;
@@ -1997,6 +2055,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
             // CR 700.9, 603.10a: modified as it left (`state` is still the battlefield with its counters and attachments).
             modified: isModified(state, old),
             subtypes: last?.characteristics.subtypes ?? derive(state, old).subtypes,
+            ...diedPower(state, old, last?.characteristics),
             // CR 108.3, 400.3: the graveyard it went to is its owner's; kept only when that is not the player who controlled it.
             ...(old.owner === diedUnder ? {} : { owner: old.owner }),
           },

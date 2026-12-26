@@ -104,6 +104,7 @@ const SAYABLE: ReadonlySet<string> = new Set([
   // D-139: "with two or more colors", "with mana value X", "whose controller was dealt combat damage by this creature this turn".
   'colorCount',
   'manaValueX',
+  'powerAtMostX',
   // Quandrix Unlimited group E (CR 107.3, 601.2i): "a spell with {X} in its mana cost" and "your first such spell each turn", said by `withText` and the cast trigger.
   'xInManaCost',
   // CR 115.1 (Spinerock Tyrant): "a spell with a single target", said by `withText`.
@@ -210,6 +211,7 @@ export function withText(filter: ObjectFilter): string {
     filter.toughness === undefined ? '' : comparisonText('toughness', filter.toughness),
     filter.manaValue === undefined ? '' : comparisonText('mana value', filter.manaValue),
     filter.manaValueX === true ? 'mana value X' : '',
+    filter.powerAtMostX === true ? 'power X or less' : '',
     filter.xInManaCost === true ? '{X} in its mana cost' : '',
     filter.singleTarget === true ? 'a single target' : '',
     filter.colorCount === undefined ? '' : colorCountText(filter.colorCount),
@@ -595,6 +597,8 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'ownShuffle':
       // CR 701.24 (Widespread Panic).
       return 'Whenever a spell or ability causes its controller to shuffle their library';
+    case 'searchesLibrary':
+      return `Whenever ${trigger.who === 'you' ? 'you search your library' : `${BY_WORDS[trigger.who]} searches their library`}`;
     case 'surveils':
       // CR 701.25 (Galadriel group 1): once each time the player surveils.
       return `Whenever ${trigger.who === 'you' ? 'you surveil' : `${BY_WORDS[trigger.who]} surveils`}${trigger.firstEachTurn === true ? ' for the first time each turn' : ''}`;
@@ -796,11 +800,17 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       return 'Whenever one or more cards are put into exile from your library and/or your graveyard';
     case 'exiledBatch':
       // CR 603.2c, 406.1 (Hero of Bretagard, Ranar the Ever-Watchful).
+      if (trigger.otherCards === true) {
+        return 'Whenever one or more other cards are put into exile from anywhere';
+      }
       return trigger.fromYourHand === true && trigger.permanentsByYou === true
         ? 'Whenever one or more cards are put into exile from your hand or a spell or ability you control exiles one or more permanents from the battlefield'
         : trigger.fromYourHand === true
           ? 'Whenever one or more cards are put into exile from your hand'
           : 'Whenever a spell or ability you control exiles one or more permanents from the battlefield';
+    case 'phasedOutBatch':
+      // CR 702.26 (The War Doctor).
+      return 'Whenever one or more other permanents phase out';
     case 'putIntoGraveyard': {
       // CR 603.2, 603.2c: "Whenever a land card is put into your graveyard from anywhere", "one or more land cards ... for the first time each turn".
       const base = discardedCardWords(trigger.filter);

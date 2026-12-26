@@ -996,6 +996,18 @@ const createAction: Action = (subject, you, rule) =>
       actionClause(rule, 'createToken', { player: subject, token: value[1] }, span),
   );
 
+/** Excise the Imperfect: "its controller incubates X" (CR 701.53a): the player named creates the Incubator token. */
+const incubateAction: Action = (subject, you, rule) =>
+  map(
+    spanned(
+      sequence(
+        pattern(you ? /incubate /iu : /incubates /iu),
+        family<IrArg>('amount', { only: ['amount.number', 'amount.x'] }),
+      ),
+    ),
+    ({ value, span }) => actionClause(rule, 'incubate', { player: subject, count: value[1] }, span),
+  );
+
 /** The nouns that can be the subject of a player verb: a player or players, or the controller of an earlier object. */
 export const PLAYER_SUBJECTS = [
   // Fraying Sanity: "enchanted player mills X cards, where X is ...".
@@ -1062,6 +1074,8 @@ export const PLAYER_SUBJECTS = [
   'noun.each-exiled-controller',
   // Terastodon: "for each permanent put into a graveyard this way, its controller creates a 3/3 green Elephant creature token".
   'noun.each-graveyarded-controller',
+  // The Curse of Fenric.
+  'noun.each-destroyed-creature-controller',
   'noun.that-player',
   // Archfiend of Spite: "that source's controller loses that much life", the controller of the source of the damage that caused the trigger.
   'noun.that-sources-controller',
@@ -1176,6 +1190,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'you gain life equal to its power',
     'you lose life equal to that card’s mana value',
     'its controller creates a 3/3 green Beast creature token',
+    'its controller incubates X',
     // Issue 145 (Bramble Sovereign, CR 111.2): the controller of the creature makes the copy of it.
     'its controller creates a token that’s a copy of it',
     'that creature’s controller creates a token that’s a copy of that creature',
@@ -1528,6 +1543,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
         alone('effect.player.investigate', investigateAction),
         alone('effect.player.shuffle', shuffleAction),
         part('effect.player.create-token', createAction),
+        alone('effect.player.incubate', incubateAction),
         alone('effect.player.monarch', monarchAction),
         alone('effect.player.initiative', initiativeAction),
         alone('effect.player.extra-turn', extraTurnAction),

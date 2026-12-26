@@ -259,7 +259,21 @@ const ONE_CREATURE = [
   'noun.attached-permanent',
 ] as const;
 /** The creature fought: a target, or (Grothama, All-Devouring) the permanent that grants the ability the fight is in. Hivespine Wolverine (CR 111.1): a target creature token. */
-const AGAINST = ['noun.target-permanent', 'noun.granter', 'noun.target-creature-token'] as const;
+const AGAINST = [
+  'noun.target-permanent',
+  'noun.granter',
+  'noun.target-creature-token',
+  // Strax: "fights another target creature that player controls".
+  'noun.target-permanent-of-that-player',
+  // Strax: "another target creature that player controls".
+  'noun.another-target-of-same-controller',
+] as const;
+
+/** The creature fought: one named ("another target creature named Fenric") is read first, since the permanent rule reads it up to the name. */
+const AGAINST_NOUN = choice(
+  family<IrNoun>('noun', { only: ['noun.target-named'] }),
+  family<IrNoun>('noun', { only: AGAINST }),
+);
 const isOne = (noun: IrNoun): boolean => !noun.plural && !noun.upTo && noun.count === undefined;
 /** "Up to one target creature" (Primal Might): the creature fought is optional, and nothing is fought when no target was chosen (CR 701.14b, 115.1). */
 const isOneOrUpToOne = (noun: IrNoun): boolean =>
@@ -330,7 +344,7 @@ export const EFFECT_FIGHT = defineRule<Clauses>({
         sequence(
           satisfy(family<IrNoun>('noun', { only: ONE_CREATURE }), isOneOrUpToOne),
           literal(' fights '),
-          satisfy(family<IrNoun>('noun', { only: AGAINST }), isOneOrUpToOne),
+          satisfy(AGAINST_NOUN, isOneOrUpToOne),
         ),
         // Only one of the two creatures may be an "up to one" target: with neither chosen nothing would be said.
         ([fighter, , against]) => !(fighter.upTo && against.upTo),
@@ -341,7 +355,7 @@ export const EFFECT_FIGHT = defineRule<Clauses>({
           literal('have '),
           satisfy(family<IrNoun>('noun', { only: ONE_CREATURE }), isOne),
           literal(' fight '),
-          satisfy(family<IrNoun>('noun', { only: AGAINST }), isOne),
+          satisfy(AGAINST_NOUN, isOne),
         ),
         ([, fighter, , against]): [IrNoun, string, IrNoun] => [fighter, ' fights ', against],
       ),
@@ -486,6 +500,8 @@ export const EFFECT_REVEAL_UNTIL = defineRule<Clauses>({
     'reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield and the rest on the bottom of your library in a random order',
     'reveal cards from the top of your library until you reveal a nonland card. Put that card into your hand and the rest on the bottom of your library in a random order',
     'reveal cards from the top of your library until you reveal a creature card. Put that card into your hand and the rest on the bottom of your library in a random order',
+    // An Unearthly Child: any of a subtype or a keyword.
+    "reveal cards from the top of your library until you reveal a Doctor card, a card with doctor's companion, or a Vehicle card. Put that card into your hand and the rest on the bottom of your library in a random order",
     // Foster (CR 404.1): the card goes to the hand and the rest into the graveyard.
     'reveal cards from the top of your library until you reveal a creature card. Put that card into your hand and the rest into your graveyard',
     // Gamekeeper (CR 404.1): the other cards revealed go to the graveyard.
@@ -525,6 +541,7 @@ export const EFFECT_REVEAL_UNTIL = defineRule<Clauses>({
               only: ['noun.library-card-shares-type-with-that-permanent'],
             }),
           ),
+          quiet(family<IrNoun>('noun', { only: ['noun.library-card-list'] })),
           family<IrNoun>('noun', { only: ['noun.library-card'] }),
         ),
         literal('. put that card '),
@@ -1112,6 +1129,37 @@ export const EFFECT_DAMAGE_DIVIDED = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.prevent-divided`: "prevent the next 5 damage that would be dealt this turn to any number of targets, divided as you choose" (Angel of Salvation; CR 601.2d, 615.7). Not read: another
+ * number of targets, combat damage only, no division.
+ */
+export const EFFECT_PREVENT_DIVIDED = defineRule<Clauses>({
+  id: 'effect.prevent-divided',
+  family: 'effect',
+  leading: ['prevent'],
+  cites: ['CR 601.2d (Casting Spells)', 'CR 615.7 (Prevention Effects)'],
+  examples: [
+    'prevent the next 5 damage that would be dealt this turn to any number of targets, divided as you choose',
+  ],
+  rejects: [
+    'prevent the next 5 damage that would be dealt this turn to any number of targets',
+    'prevent the next X damage that would be dealt this turn to any number of targets, divided as you choose',
+    'prevent the next 5 combat damage that would be dealt this turn to any number of targets, divided as you choose',
+    'prevent the next 5 damage that would be dealt this turn to target creature, divided as you choose',
+  ],
+  parse: single(
+    'effect.prevent-divided',
+    sequence(
+      literal('prevent the next '),
+      family<IrAmount>('amount', { only: ['amount.number'] }),
+      literal(' damage that would be dealt this turn to '),
+      family<IrNoun>('noun', { only: ['noun.any-number-of-targets', 'noun.any-number-targets'] }),
+      literal(', divided as you choose'),
+    ),
+    ([, amount, , to]) => ({ verb: 'preventDividedDamage', args: { amount, to } }),
+  ),
+});
+
 export const DINOSAUR_EFFECT_RULES = [
   EFFECT_DOUBLE_PT,
   EFFECT_FIGHT,
@@ -1123,4 +1171,5 @@ export const DINOSAUR_EFFECT_RULES = [
   EFFECT_CAST_FREE,
   EFFECT_FOR_EACH_CREATE,
   EFFECT_DAMAGE_DIVIDED,
+  EFFECT_PREVENT_DIVIDED,
 ];

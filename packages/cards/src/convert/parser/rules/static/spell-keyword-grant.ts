@@ -148,6 +148,59 @@ export const STATIC_SPELLS_YOU_CAST_HAVE_KEYWORD = defineRule<IrStatic>({
 });
 
 /**
+ * `static.first-historic-spell-has-convoke`: "The first historic spell you cast each turn has convoke." (Peri Brown, CR 700.6, 601.2i, 702.51a, 613.1f). The engine's `grantKeywordToSpells` of
+ * `convoke` over the historic spells with `firstHistoricThisTurn`. Not read: another caster, another quality, another keyword, "the second".
+ */
+export const STATIC_FIRST_HISTORIC_SPELL_HAS_CONVOKE = defineRule<IrStatic>({
+  id: 'static.first-historic-spell-has-convoke',
+  family: 'static',
+  leading: ['the'],
+  cites: [
+    'CR 700.6 (Historic)',
+    'CR 702.51a (Convoke)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+  ],
+  examples: ['The first historic spell you cast each turn has convoke.'],
+  rejects: [
+    'The first historic spell you cast each turn has cascade.',
+    'The first historic spell each opponent casts each turn has convoke.',
+    'The second historic spell you cast each turn has convoke.',
+    'The first historic spell you cast has convoke.',
+  ],
+  parse: (ctx, pos) => {
+    const r = literal('the first historic spell you cast each turn has convoke.')(ctx, pos);
+    if (!r.ok) return r;
+    const id = 'static.first-historic-spell-has-convoke';
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: {
+        raw: 'historic spell',
+        historic: true,
+        firstHistoricThisTurn: true,
+        controller: 'you',
+      },
+      upTo: false,
+      plural: true,
+      other: false,
+      span: { start: pos + 4, end: pos + 24 },
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [{ kind: 'spellKeyword', keyword: 'convoke' }],
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `static.spells-you-control-have-split-second`: "Instant and sorcery spells you control have split second." (Samut, Tyrant of Naktamun; CR 702.61a: as long as a spell with split
  * second is on the stack, players can't cast spells or activate abilities that aren't mana abilities; CR 613.1f, 604.2). The spells on the stack the controller controls that the subject
  * names have the keyword, a copy of a spell too (CR 707.10: a copy is a spell its controller controls, only not cast). The engine's `grantKeywordToSpells` of `splitSecond` with
@@ -307,6 +360,8 @@ export const STATIC_EACH_SPELL_YOU_CAST_HAS_REPLICATE = defineRule<IrStatic>({
     'Each Sliver spell you cast has replicate. The replicate cost is equal to its mana cost.',
     'Each creature spell you cast has replicate. The replicate cost is equal to its mana cost.',
     'Each red creature spell you cast has replicate. The replicate cost is equal to its mana cost.',
+    // Ian Chesterton (CR 205.3h: Saga is an enchantment type).
+    'Each Saga spell you cast has replicate. The replicate cost is equal to its mana cost.',
   ],
   rejects: [
     'Each Sliver spell you cast has replicate.',
@@ -775,6 +830,7 @@ export const SPELL_KEYWORD_GRANT_STATIC_RULES = [
   STATIC_SPELLS_YOU_CAST_HAVE_REPLICATE,
   STATIC_SPELLS_YOU_CAST_HAVE_KEYWORD,
   STATIC_SPELLS_YOU_CONTROL_HAVE_SPLIT_SECOND,
+  STATIC_FIRST_HISTORIC_SPELL_HAS_CONVOKE,
   STATIC_SPELLS_YOU_CONTROL_HAVE_DEATHTOUCH,
   STATIC_EACH_SPELL_YOU_CAST_HAS_REPLICATE,
   STATIC_PERMANENT_SPELLS_FROM_HAND_GAIN_EVOKE,

@@ -292,6 +292,17 @@ function lowerGrantedAbilities(
       subject.types?.includes('planeswalker') === true ||
       (ctx.attachedBecomes !== undefined && ctx.attachedBecomes.length > 0)) &&
     inner.kind === 'activated';
+  // Bigger on the Inside (CR 613.1f): "Enchanted permanent has ..." of an ability that says nothing about the permanent that has it (mana for a target player and the next spell
+  // they cast), so its types do not matter.
+  const attachedAnyActivated =
+    subject.kind === 'attached' &&
+    subject.types === undefined &&
+    inner.kind === 'activated' &&
+    inner.body.sentences.every((s) =>
+      s.clauses.every(
+        (c) => c.verb === 'addAnyOneColorToPlayer' || c.verb === 'theirNextSpellCascade',
+      ),
+    );
   if (
     subject.kind !== 'this' &&
     ((subject.kind !== 'filter' &&
@@ -300,7 +311,8 @@ function lowerGrantedAbilities(
         // creature or land the subject names): the creature has it as its own, so its controller activates it (`scenario-xx-granted-activated.test.ts`).
         (subject.kind === 'attached' && inner.kind === 'triggered') ||
         (subject.kind === 'pair' && inner.kind === 'triggered') ||
-        attachedLandActivated
+        attachedLandActivated ||
+        attachedAnyActivated
       )) ||
       ctx.namedInQuotes)
   ) {
@@ -407,6 +419,11 @@ function effectOf(
       // CR 702.122a, 613.1f (Kotori, Pilot Prodigy; Swift Reconfiguration): a Crew ability given to the subject; the engine expands the keyword where it derives the abilities.
       return ok({ kind: 'grantKeyword', subject, keyword: { kind: 'crew', power: effect.power } });
     }
+    case 'chosenNameAndType':
+      // CR 612.8, 607.2d (Psychic Paper): only the permanent the Equipment is attached to is given its chosen name and type.
+      return subject.kind === 'attached'
+        ? ok({ kind: 'nameAndTypeAsChosen', subject })
+        : failure(at);
     case 'grantUmbraArmor': {
       // CR 702.89a, 613.1f (Umbra Mystic): the engine's `grantAbility` of a replacement `umbraArmor` to a group of Auras; `validateCard` holds the subject to Auras.
       return ok({
@@ -569,6 +586,7 @@ function effectOf(
         ...(effect.youOwn === true ? { youOwn: true as const } : {}),
         ...(effect.oncePerTurnEach === true ? { oncePerTurnEach: true as const } : {}),
         ...(effect.onBattlefield === true ? { onBattlefield: true as const } : {}),
+        ...(effect.triggered === true ? { triggered: true as const } : {}),
       });
     }
     case 'grantKeywordsOfCards': {
@@ -615,6 +633,9 @@ function effectOf(
     case 'allColors':
       // CR 604.3: a characteristic-defining ability, said of the permanent itself.
       return subject.kind === 'this' ? ok({ kind: 'allColors' }) : failure(at);
+    case 'chosenCommanderColor':
+      // CR 607.2p, 903.4b: the two linked abilities of a commander whose color is chosen before the game begins.
+      return subject.kind === 'this' ? ok({ kind: 'chosenCommanderColor' }) : failure(at);
     case 'notesExiledManaValue':
       // CR 202.3 (Bell Borca, Spectral Sergeant): said of the permanent itself.
       return subject.kind === 'this' ? ok({ kind: 'notesExiledManaValue' }) : failure(at);
@@ -636,6 +657,7 @@ function effectOf(
             ...(effect.discard === undefined ? {} : { discard: effect.discard }),
             ...(effect.exileCreatureCard === true ? { exileCreatureCard: true as const } : {}),
             ...(effect.orExile === true ? { orExile: true as const } : {}),
+            ...(effect.onlyFromGraveyard === true ? { onlyFromGraveyard: true as const } : {}),
           })
         : failure(at);
     case 'chosenType':
@@ -658,6 +680,22 @@ function effectOf(
       });
       return blockers.ok
         ? ok({ kind: 'cantBeBlockedBy', subject, blockers: blockers.value })
+        : blockers;
+    }
+    case 'mustBeBlockedBy': {
+      // "Must be blocked by a Dalek if able" (Ace's Baseball Bat, CR 509.1c).
+      const blockers = lowerFilter({
+        kind: 'noun',
+        det: 'a',
+        filter: effect.blockers,
+        upTo: false,
+        plural: false,
+        other: false,
+        span: at.span,
+        rule: at.rule,
+      });
+      return blockers.ok
+        ? ok({ kind: 'mustBeBlockedBy', subject, blockers: blockers.value })
         : blockers;
     }
     case 'basePt':
@@ -969,6 +1007,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'grantKeyword':
       // D-186: riot is read by the engine from the group's static ability as a permanent enters, and listed as a keyword of its own.
       if (effect.keyword === 'riot') return ['static:grantKeyword', 'keyword:riot'];
+      // CR 702.155a: read ahead is read the same way, as a Saga enters.
+      if (effect.keyword === 'read ahead') return ['static:grantKeyword', 'keyword:readAhead'];
       // CR 702.98a: the same for unleash.
       if (effect.keyword === 'unleash') return ['static:grantKeyword', 'keyword:unleash'];
       // D-472, D-473: the keyword node of a granted afflict or landwalk is a kind of its own for the engine.
@@ -1003,6 +1043,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:grantKeyword', 'keyword:ward'];
     case 'grantUmbraArmor':
       return ['static:grantAbility', 'replacement:umbraArmor'];
+    case 'chosenNameAndType':
+      return ['static:nameAndTypeAsChosen'];
     case 'grantProtection':
       return ['static:grantKeyword', 'keyword:protection'];
     case 'grantQuoted':
@@ -1034,6 +1076,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:castFromGraveyard'];
     case 'cantBeBlockedBy':
       return ['static:cantBeBlockedBy'];
+    case 'mustBeBlockedBy':
+      return ['static:mustBeBlockedBy'];
     case 'basePt':
       return ['static:setPt'];
     case 'addTypes':
@@ -1172,6 +1216,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:grantKeywordToSpells', 'keyword:offspring'];
     case 'spellReplicate':
       return ['static:grantKeywordToSpells', 'keyword:replicate'];
+    case 'tokensSafeFromOwnTriggers':
+      return ['static:creatureTokensSafeFromOwnTriggers'];
     case 'legendRuleDoesntApply':
     case 'chosenTypeGroups':
     case 'creaturesAreTypesEverywhere':
@@ -1182,10 +1228,12 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'additionalLandDrops':
     case 'lookAtTopOfLibrary':
     case 'revealTopOfLibrary':
+    case 'drawFromBottom':
     case 'playLandsFromTopOfLibrary':
     case 'playLandsFromGraveyard':
     case 'playFromExiledByYou':
     case 'graveyardPlayEachType':
+    case 'playFromTopOnce':
     case 'activateAsThoughHaste':
     case 'loyaltyActivationLimit':
     case 'boastActivationLimit':
@@ -1272,6 +1320,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:cantAttackItsOwner'];
     case 'allColors':
       return ['static:allColors'];
+    case 'chosenCommanderColor':
+      return ['static:chosenCommanderColor'];
     case 'notesExiledManaValue':
       return ['static:notesExiledManaValue'];
     case 'combatCreatureLimit':
@@ -1312,6 +1362,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:surveilLookAdditional'];
     case 'extraVote':
       return ['static:extraVote'];
+    case 'extraVillainousChoice':
+      return ['static:extraVillainousChoice'];
     case 'playSurveiledFromGraveyard':
       return ['static:playSurveiledFromGraveyard'];
     case 'playFromGraveyardYourTurn':
@@ -1341,6 +1393,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
           : []),
       ];
     case 'groupEntersUntapped':
+    case 'groupEntersAsCreature':
+      return ['replacement:groupEntersAsCreature'];
     case 'groupEntersTapped':
       return ['replacement:groupEntersUntapped'];
     case 'opponentsCantCast':
@@ -1631,6 +1685,8 @@ function takesCondition(effect: IrStaticEffect): boolean {
     case 'addTypes':
     case 'basePt':
     case 'setColors':
+      return true;
+    case 'mustBeBlockedBy':
       return true;
     case 'restriction':
       return effect.restriction !== 'cantBeCountered' && effect.restriction !== 'cantBeCopied';
@@ -2532,6 +2588,14 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   if (isSpellReplicateStatic(first)) return lowerSpellOffspringStatic(ability);
   // Issue 133 (CR 704.5j, 613.1d, 702.141a): the legend rule that does not apply, a chosen type for groups, Encore for the cards of a graveyard.
   if (isSliverLordStatic(first)) return lowerSliverLordStatic(ability);
+  // The Master, Multiplied (CR 101.2): the creature tokens a player's own triggered abilities can't sacrifice or exile.
+  if (first.kind === 'tokensSafeFromOwnTriggers') {
+    return {
+      ok: true,
+      value: [{ kind: 'static', static: { kind: 'creatureTokensSafeFromOwnTriggers' } }],
+      rule: ability.rule,
+    };
+  }
   // CR 702.34a, 118.9, 613.1f: "Each instant and sorcery card in your graveyard has flashback. The flashback cost is equal to that card's mana cost."
   if (isGraveyardFlashbackStatic(first)) return lowerGraveyardFlashbackStatic(ability, ctx);
   // CR 702.94a, 702.138a, 118.9: "Each enchantment card in your hand has miracle. Its miracle cost is equal to its mana cost reduced by {4}.", the escape of a graveyard.
@@ -3643,6 +3707,7 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   ...SLIVER_LORD_NEEDS,
   'static:castFromGraveyard',
   'static:cantBeBlockedBy',
+  'static:mustBeBlockedBy',
   'static:setPt',
   'static:castAsThoughFlash',
   'static:opponentsCantCastSpells',
@@ -3668,6 +3733,7 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:cantBeSacrificed',
   'static:cantAttackItsOwner',
   'static:allColors',
+  'static:chosenCommanderColor',
   'static:notesExiledManaValue',
   'ability:functionsInGraveyard',
   'ability:staticCondition',

@@ -270,6 +270,8 @@ export interface FilterContext {
    * The subtypes of the object the trigger is about, as it last was (`sharesCreatureTypeWith`, D-261, CR 603.10a, 113.7a): read by the caller; absent fails the flag closed.
    */
   readonly subjectSubtypes?: readonly Subtype[];
+  /** The creature types of the creatures that convoked the resolving spell (`noTypeSharedWithConvokers`, CR 702.51c): read by the caller; absent fails the flag closed. */
+  readonly convokerSubtypes?: readonly Subtype[];
   /** The colors of the permanents `sharesColorWith` names (CR 105.1), read from the battlefield by the caller; absent fails the flag closed. */
   readonly sharedColors?: readonly Color[];
   /** The card types of the spell the trigger is about (`sharesCardTypeWith`, CR 205.2a): read by the caller; absent fails the flag closed. */
@@ -423,6 +425,12 @@ export function matchesFilterWith(
   if (filter.isSource === true && (ctx.source === null || obj.id !== ctx.source)) return false;
   if (filter.controller === 'you' && controllerOf(state, obj) !== ctx.controller) return false;
   if (filter.controller === 'opponent' && controllerOf(state, obj) === ctx.controller) return false;
+  // CR 310.9: the protector is chosen for a battle and is no controller.
+  if (
+    filter.protectedByOpponent === true &&
+    (obj.protector === null || obj.protector === undefined || obj.protector === ctx.controller)
+  )
+    return false;
   // D-151: "that opponent": the player the event that triggered the ability is about; no such player, nothing matches.
   if (filter.controller === 'triggerPlayer' && controllerOf(state, obj) !== ctx.triggerPlayer)
     return false;
@@ -627,6 +635,14 @@ export function matchesFilterWith(
     const chosen = ctx.chosenCardNames?.find((c) => c.seat === ctx.controller)?.name;
     if (chosen === undefined || d.name === '' || d.name !== chosen) return false;
   }
+  // CR 607.2d, 201.2 (Day of the Moon): a name the source of the ability chose and keeps.
+  if (filter.nameChosenBySource === true) {
+    const chooser =
+      ctx.source === null
+        ? undefined
+        : (state.objects[ctx.source] ?? state.lki[ctx.source]?.object);
+    if (!d.name || chooser?.chosen?.cardNames?.includes(d.name) !== true) return false;
+  }
   if (filter.types && !filter.types.every((t) => d.types.includes(t))) return false;
   if (filter.notTypes?.some((t) => d.types.includes(t))) return false;
   if (filter.supertypes && !filter.supertypes.every((t) => d.supertypes.includes(t))) return false;
@@ -673,8 +689,11 @@ export function matchesFilterWith(
   // CR 708.2, 701.40: "face-down" (true) or "face-up" (false) is the status the permanent has now.
   if (
     filter.facing !== undefined &&
-    (d.isFaceDown ??
-      (obj.zone === 'battlefield' || obj.zone === 'stack' ? isFaceDown(obj) : undefined)) !==
+    // CR 406.3: a card in exile is face down only when an effect exiled it so.
+    (obj.zone === 'exile'
+      ? obj.exiledFaceDown === true
+      : (d.isFaceDown ??
+        (obj.zone === 'battlefield' || obj.zone === 'stack' ? isFaceDown(obj) : undefined))) !==
       (filter.facing === 'down')
   ) {
     return false;
@@ -936,6 +955,21 @@ export function matchesFilterWith(
   ) {
     return false;
   }
+  // CR 601.2i (The Twelfth Doctor): "the first spell you cast from anywhere other than your hand each turn".
+  if (filter.firstCastNotFromHandThisTurn === true) {
+    const from =
+      ctx.castFrom ??
+      (obj.zone === 'stack' && obj.stack?.kind === 'spell' ? obj.stack.castFrom : undefined);
+    if (
+      from === undefined ||
+      from === 'hand' ||
+      state.turnLog.castSpells.some(
+        (e) => e.fromHand !== true && e.seat === controllerOf(state, obj) && e.object !== obj.id,
+      )
+    ) {
+      return false;
+    }
+  }
   // CR 601.2h (Rain of Riches): "a spell that mana from a Treasure was spent to cast": a spell on the stack that was paid, in part, with mana a source of the subtype made.
   if (
     filter.manaSpentFromSubtype !== undefined &&
@@ -984,11 +1018,26 @@ export function matchesFilterWith(
         e.seat === controllerOf(state, obj) &&
         e.object !== obj.id &&
         (filter.facing !== 'down' || e.faceDown === true) &&
+        // CR 205.4d: with "nonlegendary", an earlier legendary spell is no spell of the kind.
+        (filter.notSupertypes?.includes('legendary') !== true || e.legendary !== true) &&
         e.types.some((t) => firstOfTypes.includes(t)),
     )
   ) {
     return false;
   }
+  // CR 700.6, 601.2i (Peri Brown): "your first historic spell each turn": no historic spell cast by the caster before this one.
+  if (filter.firstHistoricThisTurn === true) {
+    const mine = state.turnLog.castSpells.findIndex((e) => e.object === obj.id);
+    const before = mine < 0 ? state.turnLog.castSpells : state.turnLog.castSpells.slice(0, mine);
+    if (before.some((e) => e.historic === true && e.seat === controllerOf(state, obj)))
+      return false;
+  }
+  // CR 602.2, 606.1 (Cut Short): an ability of this very object was activated this turn.
+  if (
+    filter.activatedThisTurn === true &&
+    !state.turnLog.activated.some((a) => a.object === obj.id)
+  )
+    return false;
   // CR 400.7: "that entered this turn" is the same object that entered the battlefield during this turn.
   if (filter.enteredThisTurn === true && !(ctx.entered ?? []).includes(obj.id)) return false;
   // CR 400.7: "that didn't enter this turn": not an object that entered the battlefield during this turn. The log is read by the caller; absent, nothing is known and the flag fails closed.
@@ -1003,6 +1052,13 @@ export function matchesFilterWith(
   // CR 508.1 (Own the Day): "creatures that attacked this turn".
   if (filter.attackedThisTurn === true && !(ctx.attackedObjects ?? []).includes(obj.id))
     return false;
+  // CR 508.1 (The Fifth Doctor): "that didn't attack this turn". The log is read by the caller; absent, nothing is known and the flag fails closed.
+  if (
+    filter.notAttackedThisTurn === true &&
+    (ctx.attackedObjects === undefined || ctx.attackedObjects.includes(obj.id))
+  ) {
+    return false;
+  }
   if (filter.dealtDamageThisTurn === true && !(ctx.damagedObjects ?? []).includes(obj.id)) {
     return false;
   }
@@ -1063,6 +1119,14 @@ export function matchesFilterWith(
     }
     if (!(d.power < power)) return false;
   }
+  // CR 208.1 (The Master, Mesmerist): "with power less than or equal to ~'s power".
+  if (filter.powerAtMostSource === true) {
+    const power = ctx.sourcePower;
+    if (power === null || power === undefined || d.power === null || d.power === undefined) {
+      return false;
+    }
+    if (!(d.power <= power)) return false;
+  }
   // CR 208.1, 608.2c (Conformer Shuriken): "has greater power than this creature": more than the power of this ability's source.
   if (filter.powerGreaterThanSource === true) {
     const power = ctx.sourcePower;
@@ -1112,6 +1176,11 @@ export function matchesFilterWith(
   if (filter.powerX === true) {
     if (ctx.x === undefined || d.power === null || d.power === undefined) return false;
     if (d.power !== ctx.x) return false;
+  }
+  // CR 107.3a, 208.1, 602.2b (Aryel): "with power X or less". While X is not yet announced (the ability is only being checked), any power may still be allowed by a large enough X.
+  if (filter.powerAtMostX === true) {
+    if (d.power === null || d.power === undefined) return false;
+    if (ctx.x === undefined ? ctx.xUnannounced !== true : d.power > ctx.x) return false;
   }
   // CR 201.2, 608.2c (Echoing Return): "with the same name as that card": the name of the object the effect names.
   if (filter.sameNameAs !== undefined) {
@@ -1223,6 +1292,17 @@ export function matchesFilterWith(
           theirs.some((t) => sameCreatureType(t, s)),
       );
     if (!shared) return false;
+  }
+  // CR 702.51c, 205.3m (Everything Comes to Dust): no creature type in common with any creature that convoked the spell.
+  if (filter.noTypeSharedWithConvokers === true) {
+    const theirs = ctx.convokerSubtypes;
+    if (theirs === undefined) return false;
+    const shared = d.subtypes.some(
+      (s) =>
+        CREATURE_TYPES.some((c) => sameCreatureType(c, s)) &&
+        theirs.some((t) => sameCreatureType(t, s)),
+    );
+    if (shared) return false;
   }
   // CR 205.2a, 603.3d: "that shares a card type with it": a card type that both have.
   if (filter.sharesCardTypeWith !== undefined) {

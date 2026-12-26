@@ -2,7 +2,7 @@
  * A group of permanents that are made Equipment and given what an Equipment has (Gemcutter Buccaneer, issue 134): `Treasures you control are Equipment in addition to their
  * other types and have "Equipped creature gets +2/+0," equip Pirate {1}, and equip {3}.`
  */
-import { fail, literal, pattern, satisfy } from '../../combinators';
+import { fail, literal, type ParseResult, pattern, satisfy } from '../../combinators';
 import type { IrCost, IrNoun, IrStatic } from '../../ir/types';
 import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
 import { defineRule, family } from '../registry';
@@ -19,7 +19,17 @@ const PLAIN_MANA = /^(\d+|[WUBRGC])$/u;
 export const STATIC_GROUP_IS_EQUIPMENT = defineRule<IrStatic>({
   id: 'static.group-is-equipment',
   family: 'static',
-  leading: ['treasures', 'clues', 'foods', 'artifacts', 'blood', 'treasure', 'clue', 'food'],
+  leading: [
+    'treasures',
+    'clues',
+    'foods',
+    'artifacts',
+    'blood',
+    'treasure',
+    'clue',
+    'food',
+    'noncreature',
+  ],
   cites: [
     'CR 613.1d (Interaction of Continuous Effects)',
     'CR 613.1f (Interaction of Continuous Effects)',
@@ -29,6 +39,7 @@ export const STATIC_GROUP_IS_EQUIPMENT = defineRule<IrStatic>({
     'CR 301.5 (Artifacts)',
   ],
   examples: [
+    'Noncreature, non-Equipment artifacts you control are Equipment in addition to their other types and have "Equipped creature gets +1/+0" and equip {1}.',
     'Treasures you control are Equipment in addition to their other types and have "Equipped creature gets +2/+0," equip Pirate {1}, and equip {3}.',
     'Treasures you control are Equipment in addition to their other types and have "Equipped creature gets +1/+1," and equip {2}.',
     // Issue 128 (Armed with Proof): the comma may come after the quotation or not at all.
@@ -53,9 +64,33 @@ export const STATIC_GROUP_IS_EQUIPMENT = defineRule<IrStatic>({
   ],
   parse: (ctx, pos) => {
     const rule = 'static.group-is-equipment';
-    const subject = family<IrNoun>('noun', {
-      only: ['noun.plain-permanents', 'noun.artifact-subtype-token-permanents'],
-    })(ctx, pos);
+    // Dan Lewis (CR 205.1b): "Noncreature, non-Equipment artifacts you control": the artifacts that are neither creatures nor Equipment already.
+    const bare = pattern(/noncreature, non-Equipment artifacts you control/iu)(ctx, pos);
+    const subject: ParseResult<IrNoun> = bare.ok
+      ? {
+          ok: true,
+          value: {
+            kind: 'noun',
+            det: 'each',
+            filter: {
+              types: ['artifact'],
+              notTypes: ['creature'],
+              notSubtypes: ['Equipment'],
+              controller: 'you',
+              zone: 'battlefield',
+              raw: 'noncreature, non-Equipment artifacts you control',
+            },
+            upTo: false,
+            plural: true,
+            other: false,
+            span: { start: pos, end: bare.pos },
+            rule,
+          },
+          pos: bare.pos,
+        }
+      : family<IrNoun>('noun', {
+          only: ['noun.plain-permanents', 'noun.artifact-subtype-token-permanents'],
+        })(ctx, pos);
     if (!subject.ok) return subject;
     const lead = pattern(
       / are Equipment in addition to their other types and have ["“]Equipped creature gets ([+\-−]\d+)\/([+\-−]\d+),?["”]/iu,

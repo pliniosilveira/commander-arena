@@ -10,6 +10,7 @@ import { type Clauses, makeClause, operands, SELF_OR_PERMANENT_OPERANDS } from '
 
 const CHOOSE_ID = 'effect.choose-counter-kind';
 const PUT_ID = 'effect.put-counter-of-chosen-kind';
+const EACH_ID = 'effect.additional-counter-on-each';
 
 /** What may follow the instruction on the same clause: a join says a second instruction, which is not read. */
 const CLAUSE_END = pattern(/(?=\.|$)/u);
@@ -164,7 +165,49 @@ export const EFFECT_PUT_COUNTER_OF_CHOSEN_KIND = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.additional-counter-on-each`: "for each non-Saga permanent, choose a counter on it. You may put an additional counter of that kind on that permanent." (The Caves of
+ * Androzani; CR 122.1, 608.2d): the engine's `addChosenCounters` of the permanents "each ..." names. Not read: the choice with no additional counter, a mandatory one, or a
+ * counter of another kind.
+ */
+export const EFFECT_ADDITIONAL_COUNTER_ON_EACH = defineRule<Clauses>({
+  id: EACH_ID,
+  family: 'effect',
+  leading: ['for'],
+  cites: ['CR 122.1 (Counters)', 'CR 608.2d (Resolving Spells and Abilities)'],
+  examples: [
+    'for each non-Saga permanent, choose a counter on it. You may put an additional counter of that kind on that permanent',
+    'for each creature you control, choose a counter on it. You may put an additional counter of that kind on that creature',
+  ],
+  rejects: [
+    'for each non-Saga permanent, choose a counter on it. Put an additional counter of that kind on that permanent',
+    'for each non-Saga permanent, choose a counter on it',
+    'for each player, choose a counter on it. You may put an additional counter of that kind on that permanent',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      sequence(
+        literal('for '),
+        operands(['noun.each-permanent'], EACH_ID),
+        pattern(
+          /, choose a counter on it\. you may put an additional counter of that kind on that (?:permanent|creature)(?![\p{L}\p{N}])/iu,
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, objects] = r.value.value;
+    const clause = makeClause(
+      EACH_ID,
+      'addChosenCounters',
+      { objects: objects as IrNoun },
+      r.value.span,
+    );
+    return { ok: true, value: [clause], pos: r.pos };
+  },
+});
+
 export const COUNTER_KIND_CHOICE_EFFECT_RULES = [
   EFFECT_CHOOSE_COUNTER_KIND,
   EFFECT_PUT_COUNTER_OF_CHOSEN_KIND,
+  EFFECT_ADDITIONAL_COUNTER_ON_EACH,
 ];

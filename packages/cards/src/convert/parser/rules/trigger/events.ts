@@ -463,6 +463,7 @@ export const TRIGGER_COMBAT_DAMAGE = defineRule<IrTrigger>({
     'equipped creature deals combat damage to a player',
     'enchanted creature deals combat damage to a player',
     'a creature deals combat damage to a creature',
+    'a creature deals combat damage to its owner',
     // Archivist of Gondor (CR 903.3, 120.2a): the commander its owner designated, which the controller owns.
     'your commander deals combat damage to a player',
   ],
@@ -511,6 +512,8 @@ export const TRIGGER_COMBAT_DAMAGE = defineRule<IrTrigger>({
         // Furnace Reins (CR 120.2a, 506.3): a battle is damaged by an attacker like a planeswalker.
         damagedWords('playerOrBattle', ' to a player or battle'),
         damagedWords('player', ' to a player'),
+        // The Beast, Deathless Prince (CR 108.3): the player who owns the creature.
+        damagedWords('owner', ' to its owner'),
         damagedWords('opponent', ' to an opponent'),
         // Issue 101 (Gix, Yawgmoth Praetor): "one of your opponents" is an opponent of the controller.
         damagedWords('opponent', ' to one of your opponents'),

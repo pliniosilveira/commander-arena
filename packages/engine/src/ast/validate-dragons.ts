@@ -60,6 +60,7 @@ export function checkDragonsEffect(
           owner !== 'target' &&
           owner !== 'eachPlayer' &&
           owner !== 'triggerPlayer' &&
+          owner !== 'chosenPlayer' &&
           owner !== 'triggerDamagedPlayers' &&
           owner !== 'eachOpponent' &&
           // Ixhel, Scion of Atraxa: "each opponent who has three or more poison counters exiles the top card of their library".
@@ -470,6 +471,9 @@ export function checkDragonsEffect(
       // CR 118.9, 601.2b: no fields: the controller's next spell this turn may be cast by paying life equal to its mana value.
       return true;
     case 'nextSpellModifier': {
+      if (e.player !== undefined && e.player.kind !== 'target') {
+        issue(out, `${path}.player`, 'the next spell of another player is that of a target player');
+      }
       // Issue 121 (CR 601.2f, 702.40a, 702.85a): the next spell the controller casts that the filter describes, in this turn: a spell being cast (no zone), a reduction of generic
       // mana read as the effect resolves, and/or Storm or Cascade, the keywords that work as the spell is cast.
       const { targetsObject, ...spell } = (e.spells ?? {}) as ObjectFilter;
@@ -519,12 +523,13 @@ export function checkDragonsEffect(
         e.grants !== undefined &&
         e.grants !== 'storm' &&
         e.grants !== 'cascade' &&
+        e.grants !== 'convoke' &&
         e.grants !== 'undaunted'
       ) {
         issue(
           out,
           `${path}.grants`,
-          'a spell is given storm, cascade or undaunted only: the keywords that work as it is cast',
+          'a spell is given storm, cascade, convoke or undaunted only: the keywords that work as it is cast',
         );
       }
       // Yidris (CR 702.85a, 702.85c): an effect that is not used up only gives a keyword; a reduction, a flash or a free cast of "every spell" is not a shape of this node.
@@ -554,8 +559,15 @@ export function checkDragonsEffect(
           checkAmount(e.foundAtMost, `${path}.foundAtMost`, scope, out);
         }
       }
-      if (e.castAtMost !== undefined && (!Number.isSafeInteger(e.castAtMost) || e.castAtMost < 0)) {
-        issue(out, `${path}.castAtMost`, 'castAtMost must be a non-negative whole number');
+      if (e.castAtMost !== undefined) {
+        if (typeof e.castAtMost !== 'number') {
+          checkAmount(e.castAtMost, `${path}.castAtMost`, scope, out);
+        } else if (!Number.isSafeInteger(e.castAtMost) || e.castAtMost < 0) {
+          issue(out, `${path}.castAtMost`, 'castAtMost must be a non-negative whole number');
+        }
+      }
+      if (e.notCast !== undefined && (e.notCast !== 'bottom' || e.rest !== 'bottomRandom')) {
+        issue(out, `${path}.notCast`, 'notCast is "bottom" and goes with rest "bottomRandom"');
       }
       if (!isOneOf(e.rest, ['bottomRandom', 'stayExiled'])) {
         issue(out, `${path}.rest`, `unknown place for the rest ${JSON.stringify(e.rest)}`);
@@ -815,12 +827,12 @@ export function checkDragonsEffect(
       }
       if (
         e.otherwiseOptional !== undefined &&
-        (e.otherwiseOptional !== true || e.otherwiseTo === undefined || e.optional !== undefined)
+        (e.otherwiseOptional !== true || e.otherwiseTo === undefined)
       ) {
         issue(
           out,
           `${path}.otherwiseOptional`,
-          'otherwiseOptional is true, and only with `otherwiseTo`, not with `optional`',
+          'otherwiseOptional is true, and only with `otherwiseTo`',
         );
       }
       if (
@@ -965,6 +977,11 @@ export function checkDragonsEffect(
     case 'extraBeginningPhase':
       // CR 500.8 (D-356): "after this phase": the postcombat main phase the trigger is about; the phase added is a beginning phase, which ends in the draw step.
       // Obeka (CR 500.10): an added upkeep step follows the combat phase a combat damage trigger resolves in.
+      // The Ninth Doctor (CR 500.9): "after this step" is an added upkeep step, wherever the ability resolves.
+      if (e.afterStep !== undefined && (e.afterStep !== true || e.upkeepOnly !== true)) {
+        issue(out, `${path}.afterStep`, 'afterStep must be true, on an added upkeep step');
+      }
+      if (e.afterStep === true) return true;
       if (
         e.upkeepOnly === true
           ? scope.combatDamageTrigger !== true
@@ -1040,6 +1057,9 @@ export function checkDragonsEffect(
           );
         }
       }
+      if (e.onlyChosen !== undefined && e.onlyAttackers !== undefined) {
+        issue(out, `${path}.onlyChosen`, 'onlyChosen and onlyAttackers are two restrictions');
+      }
       if (e.thenMain !== undefined && e.thenMain !== true) {
         issue(out, `${path}.thenMain`, 'thenMain must be true when present');
       }
@@ -1104,7 +1124,7 @@ export function checkDragonsEffect(
             'amongAttacked does not go with thatPlayerOrTheirPlaneswalkers',
           );
         }
-      } else if (kindOf(e.objects) !== 'moved') {
+      } else if (kindOf(e.objects) !== 'moved' && kindOf(e.objects) !== 'chosen') {
         issue(out, `${path}.objects`, "the creatures that enter attacking are what moved: 'moved'");
       } else {
         checkRef(e.objects, 'object', `${path}.objects`, scope, out);
@@ -1344,6 +1364,9 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
     case 'unspentManaBecomesColorless':
       // CR 106.4, 614.1a (issue 81, Omnath): no parameters; the permanent's own ability.
       return true;
+    case 'extraVillainousChoice':
+      // CR 701.55c (The Valeyard): no parameters; the permanent's own ability.
+      return true;
     case 'extraVote':
       // CR 701.38d (Tivit, Seller of Secrets): no parameters; the permanent's own ability.
       return true;
@@ -1365,6 +1388,32 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
         });
         if (new Set(s.colors).size !== s.colors.length) {
           issue(out, `${path}.colors`, 'a color is named once');
+        }
+      }
+      return true;
+    case 'playFromLibraryTopOnceEachTurn':
+      checkFilter(s.lands, `${path}.lands`, out);
+      checkFilter(s.spells, `${path}.spells`, out);
+      for (const [key, filter] of [
+        ['lands', s.lands],
+        ['spells', s.spells],
+      ] as const) {
+        if (
+          filterSome(
+            filter,
+            (f) =>
+              f.zone !== undefined ||
+              f.owner !== undefined ||
+              f.controller !== undefined ||
+              f.stackKind !== undefined ||
+              readsCombatOrSource(f),
+          )
+        ) {
+          issue(
+            out,
+            `${path}.${key}`,
+            'a card on top of your library: no zone, owner, controller, stackKind, or anything read from the game',
+          );
         }
       }
       return true;
@@ -1659,6 +1708,14 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
       if (s.cast === undefined && s.land !== true) {
         issue(out, path, 'the permission names the spells to cast, a land to play, or both');
       }
+      // The Eighth Doctor (CR 700.6): "a historic land".
+      if (s.lands !== undefined) {
+        if (s.land !== true) issue(out, `${path}.lands`, 'lands is only with land');
+        else checkFilter(s.lands, `${path}.lands`, out);
+      }
+      if (s.exileIfLeaves !== undefined && s.exileIfLeaves !== true) {
+        issue(out, `${path}.exileIfLeaves`, 'exileIfLeaves must be true when present');
+      }
       // Issue 102 (Kotis): "by exiling three other cards from your graveyard": an additional cost of the spell cast this way.
       if (
         s.exileOthers !== undefined &&
@@ -1792,7 +1849,8 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
           !(
             (r.fromGraveyard === true || r.exileTwoFromGraveyards !== undefined) &&
             f.zone === 'graveyard'
-          )) ||
+          ) &&
+          !(r.fromExile === true && f.zone === 'exile')) ||
         f.stackKind !== undefined ||
         f.attacking !== undefined ||
         f.attackingYou !== undefined ||
@@ -1844,6 +1902,21 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
   // Federation Fleet deck (CR 614.12, 707.9, 700.4): "... a copy of any creature card in your graveyard that was put there from the battlefield this turn".
   if (r.fromGraveyard !== undefined && r.fromGraveyard !== true) {
     issue(out, `${path}.fromGraveyard`, 'fromGraveyard is true when present');
+  }
+  // The Master, Formed Anew (CR 406.1): the card copied is in exile.
+  if (
+    r.fromExile !== undefined &&
+    (r.fromExile !== true ||
+      r.what?.zone !== 'exile' ||
+      r.fromGraveyard !== undefined ||
+      r.exileTwoFromGraveyards !== undefined ||
+      r.orTurnedFaceUp !== undefined)
+  ) {
+    issue(
+      out,
+      `${path}.fromExile`,
+      'fromExile is true, with what in the zone exile and no other source',
+    );
   }
   // Voq, Torchbearer (issue 77, CR 404.1): "a creature card in a graveyard": any player's graveyard.
   if (r.anyGraveyard !== undefined && (r.anyGraveyard !== true || r.fromGraveyard !== true)) {
@@ -1949,7 +2022,7 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
           checkGrantedKeyword(k, `${path}.gains[${i}]`, out);
         } else if (!GRANTABLE_KEYWORDS.includes(k?.kind)) {
           issue(out, `${path}.gains[${i}]`, 'only keywords without parameters can be gained');
-        } else if (k?.kind === 'riot' || k?.kind === 'unleash') {
+        } else if (k?.kind === 'riot' || k?.kind === 'unleash' || k?.kind === 'readAhead') {
           issue(
             out,
             `${path}.gains[${i}]`,
@@ -2106,11 +2179,18 @@ export function checkDragonsFace(face: CardFace, path: string, out: AstIssue[]):
     }
     // The player of the event is the trigger's: a filter that says `controller: "triggerPlayer"` outside such an ability matches nothing.
     // Nihiloor (CR 603.12): the reflexive ability of `tapForEachOpponent` is about the opponent each permanent was tapped for, its own trigger player.
-    const ownPlayer = JSON.stringify(a ?? null, (_key, v: unknown) =>
-      typeof v === 'object' && v !== null && (v as { kind?: unknown }).kind === 'tapForEachOpponent'
-        ? { ...v, reflexive: undefined }
-        : v,
-    );
+    // The Sea Devils: the delayed ability of `delayedCombatDamageTurn` with `anySource` is about the player damaged; it is validated as an ability of its own.
+    const ownPlayer = JSON.stringify(a ?? null, (_key, v: unknown) => {
+      if (typeof v !== 'object' || v === null) return v;
+      const node = v as { kind?: unknown; anySource?: unknown; chosenAsTriggerPlayer?: unknown };
+      if (node.kind === 'tapForEachOpponent') return { ...v, reflexive: undefined };
+      // Strax (CR 603.12): the reflexive ability whose player is one chosen at random has that trigger player of its own.
+      if (node.kind === 'reflexive' && node.chosenAsTriggerPlayer === true) return undefined;
+      if (node.kind === 'delayedCombatDamageTurn' && node.anySource === true) {
+        return { ...v, targets: undefined, effect: undefined };
+      }
+      return v;
+    });
     if (ownPlayer.includes('"controller":"triggerPlayer"')) {
       if (!triggered || !triggerHasPlayer(a.trigger)) {
         issue(

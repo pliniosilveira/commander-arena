@@ -18,6 +18,8 @@ export interface RemoveCountersSpec {
   readonly count: number;
   readonly filter: ObjectFilter | null;
   readonly fromOne: boolean;
+  /** The only kinds that may come off ("a +1/+1 counter or a charge counter"); left out, `counter` says. */
+  readonly kinds?: readonly string[] | undefined;
 }
 
 /**
@@ -65,7 +67,8 @@ export function removalPicks(
     if (obj === undefined) continue;
     const here: CounterPickOption[] = [];
     for (const [counter, count] of Object.entries(obj.counters)) {
-      if (count > 0 && (spec.counter === undefined || spec.counter === counter)) {
+      const named = spec.kinds === undefined || spec.kinds.includes(counter);
+      if (count > 0 && named && (spec.counter === undefined || spec.counter === counter)) {
         here.push({ object: id, counter, count });
       }
     }
@@ -95,7 +98,12 @@ export function removeCountersRefusal(
   }
   const { total } = removalPicks(state, seat, source, spec, spec.count, undefined);
   if (total >= spec.count) return null;
-  const kind = spec.counter === undefined ? '' : `${spec.counter} `;
+  const kind =
+    spec.kinds !== undefined
+      ? `${spec.kinds.join(' or ')} `
+      : spec.counter === undefined
+        ? ''
+        : `${spec.counter} `;
   return spec.fromOne
     ? `no permanent you control has ${spec.count} ${kind}counters to remove`
     : `you control too few ${kind}counters to remove`;

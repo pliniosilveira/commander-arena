@@ -162,7 +162,10 @@ function checkResolved(tally: Tally, step: StepInfo, id: ObjectId): void {
   }
   if (name === 'SYNTHETIC Seek And Shuffle' && targetObj?.zone === 'battlefield') {
     const shuffled = events.filter((e) => e.kind === 'libraryShuffled');
-    expect(shuffled, name).toEqual([{ kind: 'libraryShuffled', seat: targetObj.owner }]);
+    // `by`: the player whose spell caused the shuffle.
+    expect(shuffled, name).toEqual([
+      { kind: 'libraryShuffled', seat: targetObj.owner, by: obj.controller },
+    ]);
     tally.seekShuffle += 1;
   }
   if (
@@ -309,7 +312,10 @@ function note(tally: Tally, casual: ReadonlySet<number>, step: StepInfo): void {
     }
   }
   if (d?.kind === 'choosePermanent' && d.purpose === 'effect' && casual.has(seat)) {
-    const tapped = d.legal.filter((id) => before.objects[id]?.tapped === true);
+    // The land whose own ability asks has just entered tapped: returning it would only waste the land play, so it is not one of those to return first.
+    const asker = before.objects[d.source]?.stack;
+    const own = asker?.kind === 'ability' ? asker.source : undefined;
+    const tapped = d.legal.filter((id) => id !== own && before.objects[id]?.tapped === true);
     if (action.kind === 'choosePermanents' && tapped.length > 0) {
       const first = action.objects[0];
       if (first === undefined || !tapped.includes(first)) tally.casualViolations += 1;

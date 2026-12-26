@@ -62,7 +62,13 @@ import { runArrange, runArrangeMoved, runPutOnTop } from './arrange';
 import { runAssignControl } from './assign-control';
 import { runAssimilate } from './assimilate';
 import { attachEntered, attachObject, attachToPlayer, canEnchantPlayer, unattach } from './attach';
-import { attachInstructions, runAttachNow } from './attach-as-choose';
+import {
+  asksAsAttached,
+  attachInstructions,
+  keepAttachedChoice,
+  runAttachNow,
+  withAttachQuestions,
+} from './attach-as-choose';
 import { couldHost, runChooseAttach } from './attach-choice';
 import { pickRandom, runAttackRandomOpponent } from './attack-random-opponent';
 import { entryAttachment, runAuraEntry, withAsAuraEntries, withAuraEntries } from './aura-entry';
@@ -124,6 +130,7 @@ import { counterRemovalLocked } from './counter-lock';
 import { runCounterPick } from './counter-pick';
 import { blocks, counterBlocked, counterBlockers } from './counter-prevention';
 import { putCountersOn } from './counter-put';
+import { creatureCardNames } from './creature-card-names';
 import { runCreaturePiles, startCreaturePiles } from './creature-piles';
 import {
   asking,
@@ -217,7 +224,7 @@ import { loseTheGame } from './lose-game';
 import { runLoseLifeManaValue } from './lose-life-mana-value';
 import { spendRestrictionOf } from './mana-outcomes';
 import { manaValueOfCost } from './mana-value';
-import { runManifest } from './manifest';
+import { runManifest, runPutTopFaceDown } from './manifest';
 import { unmaskBeforeTap } from './masked';
 import {
   runGainActivatedAbilitiesOf,
@@ -240,11 +247,12 @@ import { nextMainStep, nextMainStepThisTurn } from './next-main';
 import { runNextSpellModifier } from './next-spell';
 import { runNextSpellPayLife } from './next-spell-life';
 import { runOpponentsChoose, startOpponentsChoose } from './opponents-choose';
+import { sparedFromOwnTrigger } from './own-trigger-ban';
 import { runArrangeOwnerPlaced, runOwnerLibraryChoice } from './owner-library-choice';
 import { partyInstruction, runChooseParty } from './party-choice';
 import { runPayLifeOrPutOnTop } from './pay-or-top';
 import { runPermanentPiles, startPermanentPiles } from './permanent-piles';
-import { phaseOut } from './phasing';
+import { phaseInObjects, phaseOut } from './phasing';
 import { runPileSeparate, startMovedPileSeparate, startPileSeparate } from './pile-separate';
 import { runYouCantAttackPlayers, runYouCantSacrifice } from './player-bans';
 import { grantExilePlay } from './player-control';
@@ -255,6 +263,7 @@ import {
   runNoMaxHandSizeUntilNextTurn,
   runPlayerCantCast,
   runPlayerCantGainLife,
+  runPlayerCantLose,
   runPlayerLock,
   runPlayerProtectionFromChosen,
   runPlayerProtectionFromChosenColor,
@@ -301,6 +310,7 @@ import {
 import { runChooseSacrifice, sacrificeInstructions } from './sacrifice-choice';
 import { runDiscard, runSearch } from './search';
 import { rememberSecretChoice, secretChoiceOf } from './secret-choice';
+import { runSecretNumberGuess } from './secret-number';
 import { runBlockSameSector } from './sector-block';
 import {
   apnapOrder,
@@ -324,9 +334,11 @@ import { runPlayerSpellsCostLess } from './spell-discount';
 import { runSpellEntersWithCounters } from './spell-enters-counters';
 import { done, type StepOutcome } from './step-outcome';
 import { runSuspect } from './suspect';
+import { hasSuspendAbility } from './suspended-cards';
 import { runChooseTap } from './tap-choice';
 import { runExchangeTextBoxes } from './text-exchange';
 import { TIME_COUNTER } from './time-counter';
+import { runChangeChosenCounter, runRemoveSuspendedTime, runTimeTravel } from './time-travel';
 import { makeSettled } from './token-batch';
 import type { TokenBatch } from './token-replacement';
 import { runTransform } from './transform';
@@ -337,6 +349,7 @@ import { reverseTurnOrder } from './turn-order';
 import { runTurnUpAttach } from './turn-up-attach';
 import { runTurnUpCopy } from './turn-up-copy';
 import { untapPermanent } from './untap';
+import { runVillainFace, runVillainousChoice } from './villainous';
 import { runVote } from './vote';
 import { winTheGame } from './win-game';
 import { moveObject } from './zones';
@@ -424,9 +437,17 @@ export function runInstruction(
                 playerStatOf(state, seat, instruction.moreThanYou) >
                   playerStatOf(state, res.controller, instruction.moreThanYou),
             )
-        : instruction.among === 'player'
-          ? alive // "choose a player at random" (Wildfire Devils): any player still in the game, the controller too
-          : alive.filter((seat) => getSeat(state, seat).life === top);
+        : instruction.among === 'opponentMostLife'
+          ? opponentsOf(state, res.controller)
+              .filter((seat) => !getSeat(state, seat).hasLost)
+              .filter(
+                (seat, _, all) =>
+                  getSeat(state, seat).life ===
+                  Math.max(...all.map((other) => getSeat(state, other).life)),
+              )
+          : instruction.among === 'player'
+            ? alive // "choose a player at random" (Wildfire Devils): any player still in the game, the controller too
+            : alive.filter((seat) => getSeat(state, seat).life === top);
     // No opponent qualifies: nobody is chosen and the instruction is over (what reads "that player" reads nobody).
     if (candidates.length === 0) return done(state);
     const [only] = candidates;
@@ -490,7 +511,7 @@ export function runInstruction(
       front: [],
       needs: {
         kind: 'chooseOption',
-        seat: res.controller,
+        seat: instruction.seat ?? res.controller,
         purpose: 'resolvingColor',
         options: COLORS,
         source: res.object,
@@ -511,7 +532,10 @@ export function runInstruction(
         kind: 'chooseOption',
         seat: instruction.seat,
         purpose: 'resolvingCardName',
-        options: ownedCardNames(state, instruction.seat),
+        options:
+          instruction.creature === true
+            ? creatureCardNames(state, instruction.seat)
+            : ownedCardNames(state, instruction.seat),
         source: res.object,
         sourceName: info?.name ?? '',
         sourceOracleText: info?.oracleText ?? '',
@@ -550,10 +574,15 @@ export function runInstruction(
   if (instruction.kind === 'chooseObjects') {
     if (instruction.chosen !== null) return done(state);
     // CR 701.38a (`perVote`): the filter is read for the voter, who is "you" in it.
-    const readFor =
+    const read =
       instruction.asVoter === undefined && instruction.asChooser !== true
         ? contextOf(state, res)
         : { ...contextOf(state, res), controller: instruction.seat ?? res.controller };
+    // CR 108.3: "another creature they own": the owner the filter names is read now.
+    const readFor =
+      instruction.filter.owner === undefined
+        ? read
+        : { ...read, owners: resolvePlayers(state, instruction.filter.owner, read, []) };
     // CR 608.2c (Ripples of Potential): "permanents you control that had a counter put on them this way": only the permanents the effect before it produced (`moved`).
     // Benthic Anomaly (CR 608.2d): "one of those creatures": only the permanents an earlier choice of this resolution remembered under the id.
     const among =
@@ -716,7 +745,7 @@ export function runInstruction(
   if (instruction.kind === 'chooseMove') return runChooseMove(state, res, instruction);
   if (instruction.kind === 'chooseTap') return runChooseTap(state, res, instruction);
   if (instruction.kind === 'chooseAttach') return runChooseAttach(state, res, instruction);
-  if (instruction.kind === 'attachNow') return runAttachNow(state, res, instruction);
+  if (instruction.kind === 'attachNow') return runAttachNow(state, instruction);
   if (instruction.kind === 'turnUpAttach') return runTurnUpAttach(state, res, instruction);
   if (instruction.kind === 'turnUpCopy') return runTurnUpCopy(state, res, instruction);
   if (instruction.kind === 'chooseEach') return runChooseEach(state, res, instruction);
@@ -725,6 +754,13 @@ export function runInstruction(
     return runShuffledRevealUntil(state, res, instruction);
   }
   if (instruction.kind === 'proliferate') return runProliferate(state, res, instruction, flow);
+  if (instruction.kind === 'timeTravel') return runTimeTravel(state, res, instruction);
+  if (instruction.kind === 'removeSuspendedTime') {
+    return runRemoveSuspendedTime(state, res, instruction);
+  }
+  if (instruction.kind === 'changeChosenCounter') {
+    return runChangeChosenCounter(state, res, instruction);
+  }
   if (instruction.kind === 'auraEntry') return runAuraEntry(state, res, instruction);
   if (instruction.kind === 'reselectAttack') return runReselectAttack(state, res, instruction);
   if (instruction.kind === 'assignControl') return runAssignControl(state, res, instruction);
@@ -734,6 +770,7 @@ export function runInstruction(
   if (instruction.kind === 'clash') return runClash(state, res, instruction);
   if (instruction.kind === 'returnUnlessDraw') return runReturnUnlessDraw(state, res, instruction);
   if (instruction.kind === 'chooseOne') return runChooseOne(state, res, instruction);
+  if (instruction.kind === 'villainFace') return runVillainFace(state, instruction);
   if (instruction.kind === 'protectionColor') {
     return runProtectionColor(state, res, instruction, contextOf(state, res), targets);
   }
@@ -741,6 +778,9 @@ export function runInstruction(
     return runProtectionCardType(state, res, instruction, contextOf(state, res), targets);
   }
   if (instruction.kind === 'vote') return runVote(state, res, instruction);
+  if (instruction.kind === 'secretNumberGuess') {
+    return runSecretNumberGuess(state, res, instruction);
+  }
   if (instruction.kind === 'ringTempts') return runRingTempts(state, res, instruction);
   if (instruction.kind === 'pair') return runPair(state, res, instruction);
   if (instruction.kind === 'empowerJace') return runEmpowerJace(state, res, instruction);
@@ -1144,6 +1184,13 @@ export function runInstruction(
       instruction.attachTo !== undefined && result.newObject !== null
         ? attachEntered(asCreature, result.newObject, instruction.attachTo)
         : { state: asCreature, events: [] as GameEvent[] };
+    // CR 607.2d (Psychic Paper): what it chose as it became attached is kept by the permanent it became, when it did become attached.
+    const attachedState =
+      instruction.asAttached !== undefined &&
+      result.newObject !== null &&
+      attached.events.some((e) => e.kind === 'attached')
+        ? keepAttachedChoice(attached.state, result.newObject, instruction.asAttached)
+        : attached.state;
     // CR 603.6a (D-272): the cards of a `together` run enter as one event, which `findTriggers` reads from this mark.
     const moveEvents = [
       ...(instruction.together === true
@@ -1161,8 +1208,8 @@ export function runInstruction(
       destroyer !== undefined &&
       moveEvents.some((e) => e.kind === 'died' && e.object === subject.id);
     const destroyLogged = destroyed
-      ? logDestroyed(attached.state, state, subject.id, destroyer)
-      : attached.state;
+      ? logDestroyed(attachedState, state, subject.id, destroyer)
+      : attachedState;
     // The move carries who destroyed, for "whenever a spell or ability an opponent controls destroys ..." (`destroyedByEffect`).
     const announced = destroyed
       ? moveEvents.map((e) =>
@@ -1865,6 +1912,9 @@ function runEffect(
             ...(effect.fromMoved === true ? { fromMoved: true as const } : {}),
             ...(effect.damageSource === true ? { damageSource: true as const } : {}),
             ...(effect.fromChosen === undefined ? {} : { fromChosen: effect.fromChosen }),
+            ...(effect.append === true
+              ? { joined: { first: false }, unchosen: true as const }
+              : {}),
             ...(effect.fromTarget === undefined
               ? {}
               : {
@@ -1891,7 +1941,13 @@ function runEffect(
         (effect.players === undefined
           ? [res.controller]
           : apnapOrder(state, resolvePlayers(state, effect.players, ctx, targets))
-        ).map((seat) => ({ kind: 'chooseCardName' as const, seat, chosen: null })),
+        ).map((seat) => ({
+          kind: 'chooseCardName' as const,
+          seat,
+          chosen: null,
+          ...(effect.creature === true ? { creature: true as const } : {}),
+          ...(effect.remember === true ? { remember: true as const } : {}),
+        })),
       );
     case 'chooseCounterKind':
       return done(
@@ -1996,6 +2052,28 @@ function runEffect(
 
     case 'dealDividedDamage':
       return runDealDividedDamage(state, res, effect, targets, flow);
+
+    case 'preventDividedDamage': {
+      // CR 601.2d, 615.7: one shield for each target still legal, of the share the caster gave it.
+      let next = state;
+      for (const t of targets) {
+        if (t.specId !== effect.to.id || t.share === undefined) continue;
+        const made = runPreventDamage(
+          next,
+          {
+            kind: 'preventDamage',
+            scope: 'all',
+            amount: t.share,
+            to: effect.to,
+            duration: 'untilEndOfTurn',
+          },
+          ctx,
+          [t],
+        );
+        next = made.state;
+      }
+      return done(next);
+    }
 
     case 'dealDamageFromEach':
       // CR 120.3 (Sarkhan the Masterless): each source deals its own damage.
@@ -2324,7 +2402,8 @@ function runEffect(
         .filter(
           (id) =>
             state.objects[id] !== undefined &&
-            (effect.fromZone === undefined || state.objects[id]?.zone === effect.fromZone),
+            (effect.fromZone === undefined || state.objects[id]?.zone === effect.fromZone) &&
+            !sparedFromOwnTrigger(state, id),
         );
       // Issue 121 (Arcane Bombardment, CR 701.13, 701.9b analogue): "exile an instant or sorcery card at random from your graveyard": the one card is picked by the game's seeded generator.
       // Issue 97 (Kefka, CR 101.4): `perOwner`: one pick for each owner, the owners in APNAP order, each pick drawing from the generator in turn.
@@ -2847,22 +2926,27 @@ function runEffect(
         // also when the object is gone (`rules/aura-entry.ts`).
         return moving(
           state,
-          moves.flatMap((m): Instruction[] => {
-            if (m.kind !== 'move') return [m];
-            const card = state.objects[m.object];
-            if (card === undefined) return [m];
-            const how = entryAttachment(
-              state,
-              card,
-              hostObject,
-              m.controller === 'owner' ? card.owner : res.controller,
-            );
-            return how === 'stay'
-              ? []
-              : how === 'attach' && host !== undefined
-                ? [{ ...m, attachTo: host }]
-                : [m];
-          }),
+          // CR 614.12a (Psychic Paper): a card that chooses as it becomes attached is asked before it enters.
+          withAttachQuestions(
+            state,
+            moves.flatMap((m): Instruction[] => {
+              if (m.kind !== 'move') return [m];
+              const card = state.objects[m.object];
+              if (card === undefined) return [m];
+              const how = entryAttachment(
+                state,
+                card,
+                hostObject,
+                m.controller === 'owner' ? card.owner : res.controller,
+              );
+              return how === 'stay'
+                ? []
+                : how === 'attach' && host !== undefined
+                  ? [{ ...m, attachTo: host }]
+                  : [m];
+            }),
+            res.controller,
+          ),
         );
       }
       // Harold and Bob (CR 303.4f, 613.1d, 613.1f): "It's an Aura enchantment with enchant Forest you control and ...": each card enters as an Aura, choosing what it enchants by the
@@ -3842,6 +3926,7 @@ function runEffect(
                 // Issue 77 (Right of Vengeance, CR 510.2): combat damage dealt to the controller of the delayed ability.
                 to: effect.to ?? ('player' as const),
               },
+              ...(effect.targets === undefined ? {} : { targets: effect.targets }),
               effect: baked,
             },
           },
@@ -5073,6 +5158,9 @@ function runEffect(
             },
       );
 
+    case 'shuffleEnteringFromExileThisTurn':
+      return done({ ...state, turn: { ...state.turn, shuffleEnteringFromExile: true } });
+
     case 'exileInsteadOfGraveyardThisTurn':
       // CR 614.1a, 611.2a (Cosmic Intervention): for the rest of this turn the permanents the filter names are exiled instead of dying (`rules/turn-exile-replacement.ts`).
       return done({
@@ -5104,6 +5192,10 @@ function runEffect(
       }
       return done(next);
     }
+
+    case 'planechase':
+      // CR 701.31a, 901: a player may planeswalk only in a Planechase game, and there is no plane or planar die here, so nothing happens.
+      return done(state);
 
     case 'becomeMonarch': {
       // CR 725.1, 725.3 (D-127): the designation moves to the one player the selector names (nobody when that
@@ -5245,6 +5337,21 @@ function runEffect(
         ),
       );
 
+    case 'secretNumberGuess':
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'secretNumberGuess',
+            min: effect.min,
+            max: effect.max,
+            secret: null,
+            guesser: null,
+            guess: null,
+          },
+        ],
+      );
     case 'vote':
       // CR 701.38a (D-194): each player votes in turn order from the controller (rules/vote.ts).
       return done(
@@ -5348,6 +5455,14 @@ function runEffect(
                       controller: res.controller,
                     },
                   }),
+              ...(effect.onlyChosen === undefined
+                ? {}
+                : {
+                    onlyChosen: {
+                      objects: resolveObjects(state, effect.onlyChosen, ctx, targets),
+                      controller: res.controller,
+                    },
+                  }),
               // Illusionist's Gambit (CR 508.1c, 508.1d, 611.2c): "those creatures" are fixed now; what binds them is put in place as that combat begins (`rules/flow.ts`).
               ...(effect.those === undefined
                 ? {}
@@ -5378,6 +5493,11 @@ function runEffect(
         return done(state);
       const count = effect.count === undefined ? 1 : amountOf(state, effect.count, ctx, targets);
       if (count <= 0) return done(state);
+      // CR 500.9 (The Ninth Doctor): "after this step", in an upkeep step, is before the draw step of the same phase.
+      if (effect.afterStep === true && state.turn.step === 'upkeep') {
+        const extraUpkeeps = (state.turn.extraUpkeeps ?? 0) + count;
+        return done({ ...state, turn: { ...state.turn, extraUpkeeps } });
+      }
       const after = state.turn.addedAfter ?? state.turn.phase;
       // CR 500.10, 500.11: an added upkeep step is a beginning phase whose untap and draw steps are skipped (`rules/flow.ts`).
       const phase: AddedPhase =
@@ -5409,7 +5529,7 @@ function runEffect(
       return runMayPlay(state, res, effect, ctx);
     case 'nextSpellModifier':
       // Issue 121 (CR 601.2f, 702.40a): "the next instant or sorcery spell you cast this turn costs {X} less / has storm" (rules/next-spell.ts).
-      return runNextSpellModifier(state, res, effect, ctx);
+      return runNextSpellModifier(state, res, effect, ctx, targets);
     case 'playerSpellsCostLess':
       // CR 601.2f, 118.7a, 611.2a: "Until your next turn, ... spells that player casts cost {2} less to cast" (rules/spell-discount.ts).
       return runPlayerSpellsCostLess(state, effect, ctx, targets);
@@ -5651,6 +5771,10 @@ function runEffect(
     case 'turnFaceUp':
       // CR 701.40g, 708.8: a face-down permanent is turned face up by the effect, at no cost.
       return runTurnFaceUp(state, effect, ctx, targets);
+
+    case 'putTopFaceDown':
+      // CR 708.3 (rules/manifest.ts).
+      return runPutTopFaceDown(state, effect, ctx, targets);
 
     case 'turnFaceDown':
       // CR 708.2a, 708.2b: a face-up permanent becomes a face-down 2/2 creature.
@@ -5935,6 +6059,21 @@ function runEffect(
       ).flat();
       if (added.length === 0) return done(state);
       next = setSeat(next, { ...seat, manaPool: [...seat.manaPool, ...added] });
+      // Carpet of Flowers: an ability with "if you haven't added mana with this ability this turn" has now added mana.
+      const own = state.objects[res.object]?.stack?.ability;
+      if (
+        res.source !== null &&
+        own?.kind === 'triggered' &&
+        own.interveningIf?.kind === 'notAddedManaWithThisAbility'
+      ) {
+        next = {
+          ...next,
+          turnLog: {
+            ...next.turnLog,
+            manaFromAbility: [...(next.turnLog.manaFromAbility ?? []), res.source],
+          },
+        };
+      }
       return {
         ...done(next, [{ kind: 'manaAdded', seat: adder, count: added.length }]),
         performed: 1,
@@ -5970,6 +6109,8 @@ function runEffect(
                 amountOf(state, effect.count, { ...ctx, eachObject: id }, targets)
               : count;
         if (own <= 0) continue;
+        if (effect.ifSuspend === true && (obj === undefined || !hasSuspendAbility(state, obj)))
+          continue;
         const put = putCountersOn(
           state,
           next,
@@ -6277,15 +6418,22 @@ function runEffect(
           performed: created.length,
         };
       }
+      // CR 608.2c (The Curse of Fenric): "for each creature destroyed this way, its controller creates a token": each creator's own number.
+      const ownCount =
+        typeof effect.count === 'object' &&
+        effect.count.kind === 'thisWay' &&
+        effect.count.what === 'destroyedCreaturesOfAffected';
       for (const attachHost of attachHosts) {
         for (const seat of creators) {
+          const made0 = ownCount ? (ctx.thisWay?.destroyedCreaturesBy?.[seat] ?? 0) : count;
+          if (ownCount && made0 === 0) continue;
           // D-221 (CR 616.1): the replacement effects of the creation are settled with the creator's answers; then the tokens are made, those that ask (D-185:
           // a choice, riot, devour, a land copy's question) one instruction each.
           const made = makeSettled(
             next,
             res,
             seat,
-            [{ definition, count, original: true }],
+            [{ definition, count: made0, original: true }],
             effect.tapped === true,
             flow,
             effect.token.kind === 'copyOf' && effect.token.embalmed === true,
@@ -6966,19 +7114,70 @@ function runEffect(
       if (holder !== null && state.objects[holder]?.zone !== 'battlefield') {
         return { ...done(state, []), performed: 0 };
       }
+      // The Pandorica: with the permanent gone the permanents phase out anyway ("then it phases out"); only the restriction and the delayed abilities need it.
+      const keeper = effect.until === 'whileSourceTapped' ? ctx.source : null;
+      const keeping = keeper !== null && state.objects[keeper]?.zone === 'battlefield';
       const phased = phaseOut(
         state,
         ids,
-        holder === null
-          ? undefined
-          : { source: holder, tapped: effect.tappedWhenPhasedIn === true },
+        keeping && state.objects[keeper]?.tapped === true
+          ? { source: keeper, tapped: false, whileTapped: true }
+          : holder === null
+            ? undefined
+            : { source: holder, tapped: effect.tappedWhenPhasedIn === true },
       );
       const before = new Set(state.phased ?? []);
       const moved = (phased.phased ?? []).filter((id) => !before.has(id));
+      // "For each creature that phased out this way" (Out of Time): the ones named and on the battlefield, read before they left; not what phased out with them.
+      const creatures = ids.filter(
+        (id) =>
+          moved.includes(id) && derive(state, getObject(state, id)).types.includes('creature'),
+      ).length;
+      // "When ~ becomes untapped or leaves the battlefield, that permanent phases in" (CR 603.7): one delayed ability for each of the two events, about the permanent.
+      const waiting =
+        keeping && keeper !== null && moved.length > 0
+          ? {
+              ...phased,
+              delayedTriggers: [
+                ...phased.delayedTriggers,
+                ...(['becomesUntapped', 'leavesBattlefield'] as const).map((event) => ({
+                  source: res.source,
+                  controller: res.controller,
+                  watched: keeper,
+                  ability: {
+                    kind: 'triggered' as const,
+                    trigger: { kind: event, what: {} },
+                    effect: {
+                      kind: 'phaseIn' as const,
+                      objects: {
+                        kind: 'boundObjects' as const,
+                        ids: ids.filter((id) => moved.includes(id)),
+                        zone: 'phased' as const,
+                      },
+                    },
+                  },
+                })),
+              ],
+            }
+          : phased;
       return {
-        ...done(phased, moved.length > 0 ? [{ kind: 'phasedOut', objects: moved }] : []),
+        ...done(waiting, moved.length > 0 ? [{ kind: 'phasedOut', objects: moved }] : []),
+        ...(creatures === 0 ? {} : { thisWay: { phasedOutCreatures: creatures } }),
         performed: ids.length > 0 ? 1 : 0,
       };
+    }
+
+    case 'phaseIn': {
+      // CR 702.26c, 603.7: the delayed ability's permanents phase in; the other delayed ability of the pair goes with it (they are one "when ... or ...").
+      const ids = resolveObjects(state, effect.objects, ctx, targets);
+      const same = JSON.stringify(effect);
+      const next = phaseInObjects(state, ids);
+      return done({
+        ...next,
+        delayedTriggers: next.delayedTriggers.filter(
+          (d) => JSON.stringify(d.ability.kind === 'triggered' ? d.ability.effect : null) !== same,
+        ),
+      });
     }
 
     case 'becomeCopyOfCard':
@@ -7170,12 +7369,14 @@ function runEffect(
       // CR 701.13, 402.1, 101.4 (Arcane Artisan): each player named chooses a card of their own hand, in turn order from the active player, and it is exiled; with several players the cards
       // go together once the last has chosen. A hand of one card is exiled without a choice and an empty hand exiles nothing (`runChooseMove`).
       const seats = resolvePlayers(state, effect.players, ctx, targets);
+      const { controller: _own, ...filter } = effect.filter ?? { zone: 'hand' as const };
       const exile = (seat: SeatId) => ({
         kind: 'chooseMove' as const,
-        filter: { zone: 'hand' as const },
+        filter,
         count: 1,
         to: 'exile' as const,
         position: 'top' as const,
+        ...(effect.optional === true ? { optional: true as const } : {}),
         seat,
         chosen: null,
       });
@@ -7538,6 +7739,10 @@ function runEffect(
               : {
                   manaValueLeft: amountOf(state, effect.totalManaValueAtMost, ctx, targets),
                 }),
+            // Rashmi and Ragavan (CR 202.3): "less than N" is "at most N - 1"; nothing fits below 0 artifacts.
+            ...(effect.manaValueBelow === undefined
+              ? {}
+              : { manaValueLeft: amountOf(state, effect.manaValueBelow, ctx, targets) - 1 }),
             ...(effect.remember === true ? { remember: true as const } : {}),
             ...(effect.paying === true ? { paying: true as const } : {}),
             ...(effect.anyManaType === true ? { anyManaType: true as const } : {}),
@@ -7547,6 +7752,7 @@ function runEffect(
             ...(effect.payInstead === undefined ? {} : { payInstead: effect.payInstead }),
             ...(effect.energyForMana === true ? { energyForMana: true as const } : {}),
             ...(effect.lifeForMana === true ? { lifeForMana: true as const } : {}),
+            ...(effect.suspendCost === true ? { suspendCost: true as const } : {}),
             chosen: null,
           },
         ],
@@ -7763,9 +7969,9 @@ function runEffect(
       const hostId = resolveObjects(state, effect.to, ctx, targets)[0];
       if (hostId === undefined) return done(state);
       const toAttach = resolveObjects(state, effect.object, ctx, targets);
-      // CR 614.12, 614.12a (Sanctuary Blade): "As this Equipment becomes attached to a creature, choose a color": the controller chooses before it is attached.
+      // CR 614.12, 614.12a (Sanctuary Blade, Psychic Paper): "As this Equipment becomes attached to a creature, choose ...": the controller chooses before it is attached.
       const asking = attachInstructions(state, toAttach, hostId);
-      if (asking.some((i) => i.kind === 'chooseColor')) return done(state, [], asking);
+      if (asksAsAttached(asking)) return done(state, [], asking);
       let attached = 0;
       for (const id of toAttach) {
         const r = attachObject(next, id, hostId);
@@ -7915,6 +8121,25 @@ function runEffect(
         ],
       );
     }
+
+    case 'addChosenCounters':
+      // CR 122.1, 608.2d: the controller picks a kind for each permanent they like (rules/counter-pick.ts).
+      return done(
+        next,
+        [],
+        [
+          {
+            kind: 'counterPick',
+            mode: 'add',
+            objects: resolveObjects(state, effect.objects, ctx, targets),
+            to: null,
+            left: null,
+            removed: 0,
+            chosen: null,
+            added: [],
+          },
+        ],
+      );
 
     case 'removeChosenCounters': {
       // CR 122.1, 608.2d: the controller takes counters off the permanents the selector names, one at a time (rules/counter-pick.ts).
@@ -8175,6 +8400,32 @@ function runEffect(
       };
     }
 
+    case 'timeTravel':
+      // CR 701.56a: each time is its own pair of choices (rules/time-travel.ts).
+      return done(
+        state,
+        [],
+        Array.from({ length: effect.times ?? 1 }, () => ({
+          kind: 'timeTravel' as const,
+          remove: null,
+          chosen: null,
+        })),
+      );
+
+    case 'changeChosenCounter': {
+      const [object] = resolveObjects(state, effect.on, ctx, targets);
+      return object === undefined
+        ? done(state)
+        : done(state, [], [{ kind: 'changeChosenCounter', object, chosen: null }]);
+    }
+
+    case 'removeSuspendedTime': {
+      const count = amountOf(state, effect.count, ctx, targets);
+      return count <= 0
+        ? done(state)
+        : done(state, [], [{ kind: 'removeSuspendedTime', count, chosen: null }]);
+    }
+
     case 'proliferate':
       // CR 701.34a (D-149): the controller chooses the permanents and players to give counters to (rules/proliferate.ts).
       // "Proliferate X times": each time is its own choice, read once as the effect starts.
@@ -8263,7 +8514,11 @@ function runEffect(
 
     case 'ownerPutsOnLibrary':
       // CR 108.3, 401.4: the owner of each permanent chooses the top or the bottom of their library (rules/owner-library-choice.ts).
-      return runOwnerLibraryChoice(state, resolveObjects(state, effect.objects, ctx, targets));
+      return runOwnerLibraryChoice(
+        state,
+        resolveObjects(state, effect.objects, ctx, targets),
+        effect.nth,
+      );
 
     case 'explore':
       // CR 701.44 (issue 81): the permanents explore one at a time (rules/explore.ts).
@@ -8339,8 +8594,11 @@ function runEffect(
               ...(effect.foundAtMost === undefined
                 ? {}
                 : { foundAtMost: amountOf(state, effect.foundAtMost, ctx, targets) }),
-              ...(effect.castAtMost === undefined ? {} : { castAtMost: effect.castAtMost }),
+              ...(effect.castAtMost === undefined
+                ? {}
+                : { castAtMost: amountOf(state, effect.castAtMost, ctx, targets) }),
               rest: effect.rest,
+              ...(effect.notCast === undefined ? {} : { notCast: effect.notCast }),
             },
           },
         ],
@@ -8501,6 +8759,10 @@ function runEffect(
       // CR 702.16, 608.2d (Seht's Tiger): protection from the color a `chooseColor` of this resolution chose (`rules/player-lock.ts`).
       return runPlayerProtectionFromChosenColor(state, effect, ctx, targets);
 
+    case 'playerCantLose':
+      // CR 101.2, 611.2a (Everybody Lives!): the players can't lose life, lose or win this turn (`rules/player-lock.ts`).
+      return runPlayerCantLose(state, effect, ctx, targets);
+
     case 'playerCantGainLife':
       // CR 119.7, 611.2a: the players can't gain life until end of turn (`rules/player-lock.ts`).
       return runPlayerCantGainLife(state, effect, ctx, targets);
@@ -8540,6 +8802,10 @@ function runEffect(
     case 'restrictGroup':
       // CR 609.4, 611.2c: a rule change on a group of creatures, read where the rule acts (attackers declared, combat damage assigned).
       return runRestrictGroup(state, effect, ctx);
+
+    case 'villainousChoice':
+      // CR 701.55 (rules/villainous.ts).
+      return runVillainousChoice(state, effect, ctx, targets);
 
     case 'choosePlayer':
       // CR 608.2d (The Black Gate): the controller chooses a player with the most life; the answer is what "that player" means for the rest of the resolution.
@@ -8747,6 +9013,13 @@ function runEffect(
       }
       // CR 611.2, 613: "gets +N/+N until end of turn", "loses all abilities", "becomes a Frog" and
       // the rest are continuous effects in the game state, applied by `derive` in their layers.
+      if (effect.kind === 'setTypes' && effect.remember === true) {
+        // CR 608.2c (Rise and Shine): the objects are read once, before the change, and are what "that became a creature this way" means.
+        const remembered = resolveObjects(state, effect.objects, ctx, targets).filter(
+          (id) => state.objects[id]?.zone === 'battlefield',
+        );
+        return { ...runContinuous(state, effect, ctx, targets), lastMoved: remembered };
+      }
       return runContinuous(state, effect, ctx, targets);
 
     default: {

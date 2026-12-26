@@ -10,7 +10,7 @@ import type { CardType } from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
 import type { ObjectId, SeatId } from '../ids';
 import { definitionOf, getObject, getSeat, opponentsOf, zoneList } from '../state/ops';
-import type { GameObject, GameState } from '../state/types';
+import type { GameObject, GameState, LibraryOnceUse } from '../state/types';
 import { grantedBlitzOf, grantedEnergyOf, grantedEvokeOf, grantedManaOf } from './alt-cost-grant';
 import {
   alternativeOf,
@@ -592,14 +592,23 @@ export function libraryCastPermission(
   readonly source: ObjectId;
   /** CR 601.3b (Elsha of the Infinite): a permission that matches says "you may cast it as though it had flash". */
   readonly asThoughFlash: boolean;
+  /** The Fourth Doctor: only a once-each-turn permission matches, so the cast uses it. */
+  readonly once?: LibraryOnceUse;
 } | null {
   if (obj.zone !== 'library' || obj.owner !== seat || obj.card === null) return null;
   if (getSeat(state, seat).library[0] !== obj.id) return null;
   let gainsHaste = false;
   let asThoughFlash = false;
   let allowed: ObjectId | null = null;
+  let once: LibraryOnceUse | undefined;
   for (const source of libraryCastSources(state)) {
     if (controllerOf(state, source.object) !== seat) continue;
+    if (
+      source.once === true &&
+      (state.turnLog.oncePerTurnGrants ?? []).includes(source.object.id)
+    ) {
+      continue;
+    }
     if (
       source.condition !== undefined &&
       !evaluateCondition(state, source.condition, { controller: seat, source: source.object.id })
@@ -607,11 +616,19 @@ export function libraryCastPermission(
       continue;
     }
     if (!librarySpellMatches(state, seat, obj, source.spells, source.object.id, x)) continue;
+    if (source.once === true) {
+      once ??= {
+        source: source.object.id,
+        ...(source.createsToken === undefined ? {} : { createsToken: source.createsToken }),
+      };
+      continue;
+    }
     allowed ??= source.object.id;
     if (source.gainsHaste) gainsHaste = true;
     if (source.asThoughFlash) asThoughFlash = true;
   }
-  return allowed === null ? null : { gainsHaste, source: allowed, asThoughFlash };
+  if (allowed !== null) return { gainsHaste, source: allowed, asThoughFlash };
+  return once === undefined ? null : { gainsHaste, source: once.source, asThoughFlash, once };
 }
 
 /** The greatest X tried for a mana-value filter of a permission to cast from the top of a library (the engine's own bound on X, `MAX_X`, is far above it). */
@@ -682,6 +699,19 @@ export function libraryXAllowed(
  * (CR 702.138a, D-124) it is the owner's graveyard too, for a card whose front face lists an escape cost, of any
  * card type but a land; the other named alternatives are cast from the hand and the command zone only.
  */
+/** CR 113.6b, 101.2 (Haakon, Stromgald Scourge): the card says it is cast from the graveyard "but not from anywhere else", read from the face being cast. */
+function onlyCastFromGraveyard(state: GameState, obj: GameObject, faceIndex: number): boolean {
+  if (obj.zone === 'graveyard' || obj.card === null) return false;
+  return (
+    definitionOf(state, obj.card).faces[faceIndex]?.abilities.some(
+      (a) =>
+        a.kind === 'static' &&
+        a.static.kind === 'castFromGraveyard' &&
+        a.static.onlyFromGraveyard === true,
+    ) ?? false
+  );
+}
+
 export function castZone(
   state: GameState,
   seat: SeatId,
@@ -698,6 +728,7 @@ export function castZone(
       ? 'exile'
       : null;
   }
+  if (onlyCastFromGraveyard(state, obj, faceIndex)) return null;
   // CR 601.2, 305.1 (D-187): a card in exile that another player owns may be cast by a player an effect let ("You may look at and play those cards"),
   // and an Adventure the player cast from a card they do not own is theirs to cast from exile (CR 715.3d: its controller exiles it, and that player may
   // play it).
@@ -1234,6 +1265,13 @@ export function canCast(
       return false;
     }
   }
+  // CR 702.138a, 601.2h (Lunar Hatchling): an escape cost that exiles a permanent can be paid only with one to exile.
+  if (alternative === 'escape') {
+    const printed = alternativeOf(faceOf(state, obj), 'escape')?.exilePermanent;
+    if (printed !== undefined && controlledCandidates(state, seat, obj.id, printed).length === 0) {
+      return false;
+    }
+  }
   // CR 702.170d: a plotted card is cast during its owner's main phase while the stack is empty, whatever its types (flash does not change that), unless another permission lets it
   // be cast now.
   if (
@@ -1383,6 +1421,7 @@ export function canCastDuringResolution(
 ): boolean {
   // D-654 (CR 707.12): the copy of a card an effect made in exile is cast as the effect resolves, like the card itself.
   if (obj.card === null && obj.cardCopy !== true) return false;
+  if (onlyCastFromGraveyard(state, obj, face)) return false;
   if (alternative === 'normal' || alternative === 'freeGraveyard') {
     // D-350 (CR 608.2g, 601.2): "you may cast target instant or sorcery card from a graveyard", paying its mana cost: the card is in a graveyard, whoever's it is (the
     // effect names it); the spell is cast from there and its owner stays the card's owner. Summon: Esper Valigarmanda (`castFree.paying`): or a card in exile, as the effect names it.

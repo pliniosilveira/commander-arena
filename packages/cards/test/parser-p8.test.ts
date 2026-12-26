@@ -134,8 +134,14 @@ describe('lowering to the engine chapter trigger (CR 714.2b, 714.2c)', () => {
     expect(JSON.stringify(ability)).toContain('"kind":"this"');
   });
 
-  test.each([['I, III — Draw a card.'], ['II, I — Draw a card.'], ['I, I — Draw a card.']])(
-    '%s: a list that is not consecutive numerals in order is recognised, not run',
+  test('"I, III" is one ability over the chapters it names, 2 left out (CR 714.2c)', () => {
+    expect(abilityOf('I, III — Draw a card.')).toMatchObject([
+      { trigger: { kind: 'chapter', from: 1, to: 3, only: [1, 3] }, effect: { kind: 'draw' } },
+    ]);
+  });
+
+  test.each([['II, I — Draw a card.'], ['I, I — Draw a card.']])(
+    '%s: a list whose numerals are not in order is recognised, not run',
     (text) => {
       const result = chapter(text);
       expect(result.ok).toBe(false);

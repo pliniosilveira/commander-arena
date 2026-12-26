@@ -2,7 +2,16 @@
  * Static rules of the Eternal Might deck (issue 104): "Creatures you control are every creature type. The same is true for creature spells you control and creature
  * cards you own that aren't on the battlefield." (Maskwood Nexus, CR 205.3m, 613.1d, 604.3).
  */
-import { fail, literal, type Parser, pattern, quiet, sequence } from '../../combinators';
+import {
+  choice,
+  fail,
+  literal,
+  map,
+  type Parser,
+  pattern,
+  quiet,
+  sequence,
+} from '../../combinators';
 import type { IrCost, IrNoun, IrStatic } from '../../ir/types';
 import { CARD_TYPES, typeWords } from '../noun/phrases';
 import { defineRule, family } from '../registry';
@@ -100,6 +109,8 @@ export const STATIC_HAND_CARDS_HAVE_CYCLING = defineRule<IrStatic>({
     'Each creature card in your hand has cycling {2}.',
     'Each artifact creature card in your hand has cycling {1}.',
     'Each land card in your hand has cycling {W}.',
+    // Jo Grant (CR 700.6).
+    'Each historic card in your hand has cycling {2}{W}.',
   ],
   rejects: [
     'Each creature card in your hand has cycling {1}{U}',
@@ -128,7 +139,10 @@ function handCardsHave(keyword: 'cycling' | 'ninjutsu', rule: string): Parser<Ir
       quiet(
         sequence(
           literal('each '),
-          typeWords(CARD_TYPES, false),
+          choice(
+            typeWords(CARD_TYPES, false),
+            map(literal('historic'), (): readonly string[] => []),
+          ),
           literal(` card in your hand has ${keyword} `),
         ),
       ),
@@ -160,6 +174,7 @@ function handCardsHave(keyword: 'cycling' | 'ninjutsu', rule: string): Parser<Ir
           {
             kind: 'handCycling',
             cardTypes: types,
+            ...(types.length === 0 ? { historic: true as const } : {}),
             cost,
             ...(keyword === 'ninjutsu' ? { keyword: 'ninjutsu' as const } : {}),
           },

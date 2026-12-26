@@ -21,10 +21,11 @@ import type { ObjectId } from '../ids';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import { derive } from './derive';
 import { faceDownSpellFields } from './face-down';
-import { canCastDuringResolution, canPlayLandByEffect } from './legality';
+import { canCastDuringResolution, canPlayLandByEffect, faceOf } from './legality';
 import { manaValueOfCost } from './mana-value';
 import { payableWithSpent } from './masked-mana';
 import { matchesFilter, resolveObjects, type SelectContext } from './select';
+import { suspendOf } from './special-legality';
 import { done, type StepOutcome } from './step-outcome';
 
 export type CastFreeInstruction = Extract<Instruction, { kind: 'castFree' }>;
@@ -36,9 +37,13 @@ export type CastFreeInstruction = Extract<Instruction, { kind: 'castFree' }>;
  */
 export function payInsteadFor(
   state: GameState,
-  ins: Pick<CastFreeInstruction, 'payInstead' | 'energyForMana' | 'lifeForMana'>,
+  ins: Pick<CastFreeInstruction, 'payInstead' | 'energyForMana' | 'lifeForMana' | 'suspendCost'>,
   card: ObjectId,
 ): readonly Cost[] | undefined {
+  if (ins.suspendCost === true) {
+    const found = state.objects[card];
+    return found === undefined ? undefined : suspendOf(faceOf(state, found))?.cost;
+  }
   if (ins.energyForMana !== true && ins.lifeForMana !== true) return ins.payInstead;
   const obj = state.objects[card];
   const count = obj === undefined ? 0 : manaValueOfCost(derive(state, obj).manaCost, obj);
@@ -76,6 +81,7 @@ export function freeCandidates(
     | 'anyManaType'
     | 'fromHand'
     | 'energyForMana'
+    | 'suspendCost'
     | 'lifeForMana'
     | 'manaValueLeft'
     | 'anyGraveyard'
@@ -143,6 +149,11 @@ export function freeCandidates(
     }
     // Silent-Blade Oni, Extract Brain (CR 402.3): a card looked at in a hand is cast from there while it is still in it.
     if (ins.fromHand === true && card.zone !== 'hand') return false;
+    // The Face of Boe (CR 702.62a): only a card with a printed suspend ability, whose cost is a fixed one.
+    if (ins.suspendCost === true) {
+      const suspend = suspendOf(faceOf(state, card));
+      if (suspend === null || suspend.count === 'X') return false;
+    }
     // Rod of Absorption (CR 608.2g, 202.3): only a card whose mana value fits in the total still left.
     if (ins.manaValueLeft !== undefined && freeManaValue(state, id) > ins.manaValueLeft)
       return false;
@@ -269,13 +280,15 @@ export function runCastFree(
                   ? 'by paying its mana cost'
                   : ins.energyForMana === true
                     ? 'by paying energy equal to its mana value rather than paying its mana cost'
-                    : ins.lifeForMana === true
-                      ? "by paying life equal to the spell's mana value rather than paying its mana cost"
-                      : ins.payInstead === undefined
-                        ? 'without paying its mana cost'
-                        : ins.payInstead.some((c) => c.kind === 'discard')
-                          ? 'by discarding a card rather than paying its mana cost'
-                          : 'by paying its alternative cost'
+                    : ins.suspendCost === true
+                      ? 'by paying its suspend cost rather than its mana cost'
+                      : ins.lifeForMana === true
+                        ? "by paying life equal to the spell's mana value rather than paying its mana cost"
+                        : ins.payInstead === undefined
+                          ? 'without paying its mana cost'
+                          : ins.payInstead.some((c) => c.kind === 'discard')
+                            ? 'by discarding a card rather than paying its mana cost'
+                            : 'by paying its alternative cost'
               }`
             : ins.mandatory === true
               ? 'Cast one of the copies without paying its mana cost'

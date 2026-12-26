@@ -51,6 +51,21 @@ const GOAD_MOVED_FOREVER: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "The tokens are goaded for as long as ~ remains on the battlefield." (The War Games; CR 701.15a, 611.2b): right after the creation, of every token it made. */
+const GOAD_CREATED_TOKENS: Lowering<IrClause, Effects> = {
+  head: 'goadCreatedTokens',
+  id: 'lower.goad-created-tokens',
+  needs: ['effect:goad', 'selector:moved'],
+  lower(clause, ctx) {
+    if (ctx.lastEffectKind !== 'createToken') return failure(clause);
+    return {
+      ok: true,
+      value: [{ kind: 'goad', objects: { kind: 'moved' }, whileSourceRemains: true }],
+      rule: clause.rule,
+    };
+  },
+};
+
 /** "For each of those permanents, choose a different opponent. Each opponent gains control of the permanent for which they were chosen." (CR 613.1b, 101.4). */
 const ASSIGN_CONTROL_TO_OPPONENTS: Lowering<IrClause, Effects> = {
   head: 'assignControlToOpponents',
@@ -69,5 +84,6 @@ const ASSIGN_CONTROL_TO_OPPONENTS: Lowering<IrClause, Effects> = {
 export const DACK_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_UNTIL_OPPONENTS,
   GOAD_MOVED_FOREVER,
+  GOAD_CREATED_TOKENS,
   ASSIGN_CONTROL_TO_OPPONENTS,
 ];

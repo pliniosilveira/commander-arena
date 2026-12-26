@@ -135,13 +135,14 @@ function payReturn(state: GameState, events: GameEvent[], finish: Finish): Resul
   const filter = casting.extra?.returnToHand ?? null;
   if (filter === null) return payBehold(state, events, finish);
   const legal = controlledCandidates(state, casting.seat, casting.object, filter);
-  if (legal.length === 0) return fail('You control no permanent the cost can return');
+  const exiles = casting.extra?.returnExiles === true;
+  if (legal.length === 0) return fail('You control no permanent the cost can take');
   if (legal.length === 1) return returnChosen(state, events, legal, true, finish);
   return pause({ ...state, casting: { ...casting, stage: 'bounce' } }, events, {
     kind: 'choosePermanent',
     seat: casting.seat,
     source: casting.object,
-    purpose: 'bounce',
+    purpose: exiles ? 'exileCost' : 'bounce',
     min: 1,
     max: 1,
     legal,
@@ -169,19 +170,24 @@ function returnChosen(
   ) {
     return fail("That permanent cannot be returned to its owner's hand");
   }
+  const exiles = casting.extra?.returnExiles === true;
   if (answer === null) {
     events.push({
       kind: 'permanentsChosen',
       seat: casting.seat,
       source: casting.object,
       objects: chosen,
-      purpose: 'bounce',
+      purpose: exiles ? 'exileCost' : 'bounce',
       automatic,
     });
   }
   // CR 702.190b: what the returned attacker was attacking is written on the spell before it leaves combat; the permanent the spell becomes attacks the same.
   const remembered = rememberAttack(state, casting.object, id);
-  const moved = moveObject(remembered, { object: id, to: 'hand', commanderChoice: answer });
+  const moved = moveObject(remembered, {
+    object: id,
+    to: exiles ? 'exile' : 'hand',
+    commanderChoice: answer,
+  });
   if (moved.kind === 'needsDecision') {
     const paused: GameState = {
       ...remembered,
@@ -370,6 +376,14 @@ function sacrificeChosen(
     purpose: 'sacrifice',
     automatic,
   });
+  // CR 702.119a, 608.2h (Emerge): the toughness of the creature as it last was on the battlefield, which the permanent remembers.
+  const emergeId = state.objects[casting.object]?.stack?.emergeSacrifice;
+  const emerged =
+    casting.activation === null && emergeId !== undefined && chosen.includes(emergeId)
+      ? next.objects[emergeId]
+      : undefined;
+  const emergeToughness =
+    emerged === undefined ? undefined : (derive(next, emerged).toughness ?? 0);
   // D-283 (CR 603.10a): permanents sacrificed together keep the last-known information recorded before the first leaves.
   next = recordObjectsTogether(next, chosen);
   for (const id of chosen) {
@@ -381,7 +395,13 @@ function sacrificeChosen(
   // CR 118.8, 608.2h, 113.7a ("the sacrificed creature's power"): the spell remembers what was sacrificed for it, which `sacrificedCost` reads from last-known information.
   const stack = next.objects[casting.object]?.stack;
   if (stack !== undefined && stack !== null && casting.activation === null) {
-    next = patchObject(next, casting.object, { stack: { ...stack, sacrificedAsCost: chosen } });
+    next = patchObject(next, casting.object, {
+      stack: {
+        ...stack,
+        sacrificedAsCost: chosen,
+        ...(emergeToughness === undefined ? {} : { emergeToughness }),
+      },
+    });
   }
   return payOptionalSacrifice(next, events, finish);
 }

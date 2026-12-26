@@ -12,7 +12,7 @@ import { getSeat, opponentsOf, turnOrderRank } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import type { OrderFlow } from './damage-order';
 import { gainLifeOf, loseLifeOf } from './effect-support';
-import { lifeTotalIsLocked } from './player-lock';
+import { lifeLossIsLocked, lifeTotalIsLocked } from './player-lock';
 import { cannotGainLife } from './player-protection';
 import { sourceInfo } from './source-info';
 import { done, type StepOutcome } from './step-outcome';
@@ -44,6 +44,7 @@ export function startRedistribute(
 function mayReceive(state: GameState, seat: SeatId, total: number): boolean {
   const life = getSeat(state, seat).life;
   if (total > life && cannotGainLife(state, seat)) return false;
+  if (total < life && lifeLossIsLocked(state, seat)) return false;
   return total === life || !lifeTotalIsLocked(state, seat);
 }
 

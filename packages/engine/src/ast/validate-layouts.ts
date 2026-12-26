@@ -23,10 +23,19 @@ function hasAftermath(face: CardFace): boolean {
 }
 
 /** The chapter abilities of a face: the trigger's range and where the ability is. */
-function chapterAbilities(face: CardFace): { from: number; to: number; index: number }[] {
+function chapterAbilities(
+  face: CardFace,
+): { from: number; to: number; only?: readonly number[]; index: number }[] {
   return face.abilities.flatMap((a, index) =>
     a.kind === 'triggered' && a.trigger.kind === 'chapter'
-      ? [{ from: a.trigger.from, to: a.trigger.to, index }]
+      ? [
+          {
+            from: a.trigger.from,
+            to: a.trigger.to,
+            ...(a.trigger.only === undefined ? {} : { only: a.trigger.only }),
+            index,
+          },
+        ]
       : [],
   );
 }
@@ -89,8 +98,9 @@ function sagaSupportIssues(def: CardDefinition, out: AstIssue[]): void {
       return;
     }
     const covered = new Map<number, number>();
-    for (const { from, to, index } of chapters) {
+    for (const { from, to, only, index } of chapters) {
       for (let n = from; n <= to; n += 1) {
+        if (only !== undefined && !only.includes(n)) continue;
         if (covered.has(n)) {
           out.push({
             path: `${path}.abilities[${index}].trigger`,

@@ -7,3 +7,9 @@ test('a permanent that is all colors says so', () => {
     'This creature is all colors',
   );
 });
+
+test('a permanent that is the color chosen before the game says when it is (CR 607.2p, 903.4b)', () => {
+  expect(lordWording({ kind: 'chosenCommanderColor' }, { noun: 'creature' })).toBe(
+    'If this creature is your commander, it is the color chosen before the game began',
+  );
+});

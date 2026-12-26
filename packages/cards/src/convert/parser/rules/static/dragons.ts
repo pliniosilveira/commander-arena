@@ -247,6 +247,43 @@ export const STATIC_EXTRA_VOTE = defineRule<IrStatic>({
 });
 
 /**
+ * `static.extra-villainous-choice`: "If an opponent would face a villainous choice, they face that choice an additional time." (The Valeyard; CR 701.55c, 604.1). Not read: another
+ * player, another number of times, a condition.
+ */
+export const STATIC_EXTRA_VILLAINOUS_CHOICE = defineRule<IrStatic>({
+  id: 'static.extra-villainous-choice',
+  family: 'static',
+  leading: ['if'],
+  cites: ['CR 701.55c (Face a Villainous Choice)', 'CR 604.1 (Handling Static Abilities)'],
+  examples: [
+    'If an opponent would face a villainous choice, they face that choice an additional time.',
+  ],
+  rejects: [
+    'If an opponent would face a villainous choice, they face that choice an additional time',
+    'If a player would face a villainous choice, they face that choice an additional time.',
+    'If an opponent would face a villainous choice, they face that choice twice.',
+    'If an opponent would face a villainous choice, they face that choice an additional time. Draw a card.',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /if an opponent would face a villainous choice, they face that choice an additional time\./iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject: youNoun('static.extra-villainous-choice', pos),
+        effects: [{ kind: 'extraVillainousChoice' }],
+        span: { start: pos, end: r.pos },
+        rule: 'static.extra-villainous-choice',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `static.play-surveiled-graveyard`: "You may play lands and cast spells from among cards in your graveyard you've surveilled this turn. If you cast a spell this way, you pay life equal to its
  * mana value rather than paying its mana cost." (Eye of Duskmantle; CR 701.25a, 601.2a, 305.1, 118.9: the cards a surveil of the controller put into the graveyard this turn, played at the
  * timing of their types, the spells paid for with life). Both sentences, as the card prints them. Not read: another player's graveyard, another span than "this turn", only lands or only
@@ -695,6 +732,7 @@ export const DRAGON_STATIC_RULES = [
   STATIC_ATTACK_ONLY_NEAREST_CHOSEN,
   STATIC_SURVEIL_LOOK_ADDITIONAL,
   STATIC_EXTRA_VOTE,
+  STATIC_EXTRA_VILLAINOUS_CHOICE,
   STATIC_SPACE_SCULPTOR,
   STATIC_PLAY_SURVEILED_GRAVEYARD,
   STATIC_PLAY_CARDS_FROM_GRAVEYARD_YOUR_TURN,

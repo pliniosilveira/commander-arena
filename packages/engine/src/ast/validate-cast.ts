@@ -412,6 +412,20 @@ export function checkCastFace(
     if (abilities.some((a) => a.kind === 'keyword' && a.keyword.kind === 'delve')) {
       issue(out, `${path}.alternativeCosts`, 'escape with delve is not supported (D-124)');
     }
+    for (const a of alternatives) {
+      const f = a?.kind === 'escape' ? a.exilePermanent : undefined;
+      // Lunar Hatchling: the permanent is one the caster controls, so the filter names no zone, controller or owner.
+      if (
+        f !== undefined &&
+        (f.zone !== undefined || f.controller !== undefined || f.owner !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.alternativeCosts`,
+          'the permanent an escape cost exiles is a filter of card characteristics',
+        );
+      }
+    }
   } else if (mentionsEscaped(abilities) || mentionsEscaped(spell)) {
     // CR 702.138b: without an escape cost nothing can have escaped; the condition would never hold.
     issue(out, path, 'the escaped condition and "escapes with" need an escape cost (CR 702.138b)');

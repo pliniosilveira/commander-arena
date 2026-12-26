@@ -4,7 +4,7 @@
  * CR 613.1d), `grantAbility` of a static "+N/+N" for the permanent the one that has it is attached to (given in layer 6 and applied in layer 7c, CR 613.1f, 613.4c) and a
  * `grantKeyword` of each equip ability (CR 702.6a, 702.6c).
  */
-import type { Ability, StaticSubject } from '@commander-arena/engine';
+import type { Ability, Keyword, StaticSubject } from '@commander-arena/engine';
 import type { IrAbility, IrStaticEffect } from '../ir/types';
 import { lowerCost } from './costs';
 import { type FeatureRef, missingFeatures } from './features';
@@ -52,6 +52,10 @@ export function lowerEquipmentKitStatic(
     'keyword:equip',
   ]);
   if (blocked.length > 0) return failure(ability, blocked);
+  // Dan Lewis (CR 613.6): "non-Equipment artifacts ... are Equipment": the set is what layer 4 found before it made them Equipment, so the parts are one effect (the engine's `animate`).
+  if (subject.filter.notSubtypes?.includes('Equipment') === true) {
+    return oneSetKit(ability, effect, subject);
+  }
   const out: Ability[] = [
     {
       kind: 'static',
@@ -91,4 +95,53 @@ export function lowerEquipmentKitStatic(
     });
   }
   return { ok: true, value: out, rule: ability.rule };
+}
+
+function oneSetKit(
+  ability: Static,
+  effect: EquipmentKit,
+  subject: Extract<StaticSubject, { kind: 'filter' }>,
+): LowerResult<readonly Ability[]> {
+  const blocked = missingFeatures(['static:animate']);
+  if (blocked.length > 0) return failure(ability, blocked);
+  const keywords: Keyword[] = [];
+  for (const equip of effect.equips) {
+    const cost = lowerCost(equip.cost);
+    if (!cost.ok) return cost;
+    keywords.push({
+      kind: 'equip',
+      cost: [cost.value],
+      ...(equip.subtype === undefined ? {} : { restriction: { subtypes: [equip.subtype] } }),
+    });
+  }
+  return {
+    ok: true,
+    value: [
+      {
+        kind: 'static',
+        static: {
+          kind: 'animate',
+          subject,
+          types: [],
+          subtypes: ['Equipment'],
+          keepPt: true,
+          power: 0,
+          toughness: 0,
+          keywords,
+          abilities: [
+            {
+              kind: 'static',
+              static: {
+                kind: 'modifyPt',
+                subject: { kind: 'attached' },
+                power: effect.power,
+                toughness: effect.toughness,
+              },
+            },
+          ],
+        },
+      },
+    ],
+    rule: ability.rule,
+  };
 }

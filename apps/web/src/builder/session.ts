@@ -12,6 +12,7 @@ import {
   type ColorLetter,
   cardRoles,
   checkDeck,
+  choosesCommanderColor,
   type DeckReport,
   type DeckTargets,
   fillDeck,
@@ -142,11 +143,15 @@ export class BuilderSession {
     return this.result;
   }
 
-  /** The commander's color identity, or all five colors before a commander is chosen. */
+  /**
+   * The commander's color identity, or all five colors before a commander is chosen and for a commander whose color the deck decides (CR 903.4b: `build_deck` takes the color most of the
+   * cards named need).
+   */
   get identity(): readonly ColorLetter[] {
-    return this.commanderCards.length === 0
+    const commanders = this.commanderCards.map((c) => c.stored);
+    return commanders.length === 0 || commanders.some(choosesCommanderColor)
       ? ALL_COLORS
-      : identityOf(this.commanderCards.map((c) => c.stored));
+      : identityOf(commanders);
   }
 
   private async add(cards: readonly StoredCard[]): Promise<CandidateCard[]> {
@@ -265,9 +270,17 @@ export class BuilderSession {
     }).issues.filter((issue) => issue.code === 'commander' || issue.code === 'partner');
     if (refused.length > 0) return { error: refused.map((issue) => issue.message).join(' ') };
     this.commanderCards = commanders;
-    const identity = identityOf(commanders.map((c) => c.stored));
-    await this.loadStaples(identity);
     const named = [...(request.mustInclude ?? []), ...(request.picks ?? [])];
+    const stored = commanders.map((c) => c.stored);
+    // CR 903.4b: the color of such a commander is the one the named cards need, so they are looked up first.
+    const wanted = stored.some(choosesCommanderColor) ? (await this.lookUp(named)).found : [];
+    const pool = [...new Set(this.pool.values())].filter((c) => c.supported).map((c) => c.stored);
+    const identity = identityOf(
+      stored,
+      wanted.map((c) => c.stored),
+      pool,
+    );
+    await this.loadStaples(identity);
     const { missing: notFound } = await this.lookUp(named);
 
     this.request = request;

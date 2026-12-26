@@ -214,6 +214,40 @@ describe('the card check', () => {
   });
 });
 
+describe('the card check with a commander whose color is chosen before the game (CR 903.4b)', () => {
+  const base = card('Synthetic Piper', []);
+  const piper: StoredCard = {
+    ...base,
+    faces: base.faces.map((f) => ({
+      ...f,
+      typeLine: 'Legendary Creature — Synthetic',
+      oracleText:
+        'If Synthetic Piper is your commander, choose a color before the game begins. Synthetic Piper is the chosen color.',
+    })),
+  };
+  const colorCheck = createCardCheck({ client: fakeClient([...CARDS, piper]), support });
+  const deckWith = (line: string) =>
+    ['Commander:', '1 Synthetic Piper', '', 'Deck:', line, '1 Synthetic Old Map'].join('\n');
+  const ok = async (line: string, names: string[]) =>
+    (await colorCheck(names, { ...held(), deck: deckWith(line) })).map((v) => v.ok);
+
+  test('the color the deck has is the only one', async () => {
+    expect(await ok('97 Forest', ['Synthetic Elf Scout'])).toEqual([true]);
+    const green = await ok('1 Synthetic Grove Guard', [
+      'Synthetic Elf Scout',
+      'Synthetic Fire Imp',
+    ]);
+    expect(green).toEqual([true, false]);
+  });
+
+  test('a colorless deck takes a card of any one color, and the next one of that color only', async () => {
+    expect(await ok('1 Synthetic Lantern', ['Synthetic Fire Imp', 'Synthetic Elf Scout'])).toEqual([
+      true,
+      false,
+    ]);
+  });
+});
+
 describe('the world’s cards', () => {
   const ok = (name: string): CardVerdict => ({ ok: true, name });
 

@@ -32,6 +32,13 @@ describe('the counter question', () => {
     );
   });
 
+  test('a counter to add another of says so (The Caves of Androzani)', () => {
+    const add = { ...asked, sourceName: 'The Caves of Androzani', addsCounters: true as const };
+    const words = 'Choose a counter to add another of for The Caves of Androzani.';
+    expect(namedOptionPrompt(add)).toBe(words);
+    expect(optionPrompt(add)).toBe(words);
+  });
+
   test('"the number of counters among creatures you control" reads as the words say', () => {
     expect(
       amountPhrase({

@@ -8,6 +8,7 @@
  * Every amount is a whole number that is never negative (CR 107.1b: a negative number counts as 0 where a number of
  * objects or an amount of life or cards is needed).
  */
+
 import type { Amount, ObjectFilter, PlayerStat, ThisWayKind } from '../ast/types';
 import { BASIC_LAND_TYPES, isPermanentType } from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
@@ -40,6 +41,7 @@ import {
   type SelectContext,
 } from './select';
 import { objectOrLki } from './source-info';
+import { suspendedCards } from './suspended-cards';
 import { timesMutatedOf } from './times-mutated';
 import { objectOption, seatOption } from './vote-options';
 
@@ -53,6 +55,7 @@ type StateAmount = Extract<
       | 'countersOn'
       | 'aggregate'
       | 'attackersGreatestPower'
+      | 'attackersTotalPower'
       | 'greatestAmongSacrificed'
       | 'devotion'
       | 'commanderColors'
@@ -84,10 +87,12 @@ type StateAmount = Extract<
       | 'energyCounters'
       | 'damagedExcessThisTurn'
       | 'partySize'
+      | 'suspendedCards'
       | 'spellsCastThisTurn'
       | 'greatestManaValueCast'
       | 'cardsToGraveyardThisTurn'
       | 'sacrificedAsCost'
+      | 'emergeSacrificedToughness'
       | 'casualtyPaid'
       | 'conspirePaid'
       | 'tappedAsCostPower'
@@ -141,7 +146,7 @@ export function historyCount(
   const notSubtype = amount.kind === 'diedThisTurn' ? amount.notSubtype : undefined;
   // CR 400.3, 108.3 (Caller of the Claw): "put into your graveyard": the permanents the controller of the effect owned, whoever controlled them.
   const owned = amount.kind === 'diedThisTurn' && amount.intoYourGraveyard === true;
-  return entries.filter(
+  const matching = entries.filter(
     (e) =>
       (amount.controller === 'any' || e.controller === controller) &&
       (!owned || ownerOfDeath(e) === controller) &&
@@ -149,7 +154,17 @@ export function historyCount(
       (notSubtype === undefined || !subtypesOf(e).includes(notSubtype)) &&
       (amount.types === undefined || amount.types.every((t) => e.types.includes(t))) &&
       (amount.token === undefined || amount.token === e.token),
-  ).length;
+  );
+  if (amount.kind === 'diedThisTurn' && amount.stat === 'power') {
+    return Math.max(
+      0,
+      matching.reduce(
+        (sum, e) => sum + ('power' in e && typeof e.power === 'number' ? e.power : 0),
+        0,
+      ),
+    );
+  }
+  return matching.length;
 }
 
 /** The amount kinds `stateAmountOf` reads. */
@@ -159,6 +174,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'countersOn' ||
     amount.kind === 'aggregate' ||
     amount.kind === 'attackersGreatestPower' ||
+    amount.kind === 'attackersTotalPower' ||
     amount.kind === 'greatestAmongSacrificed' ||
     amount.kind === 'devotion' ||
     amount.kind === 'commanderColors' ||
@@ -190,10 +206,12 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'energyCounters' ||
     amount.kind === 'damagedExcessThisTurn' ||
     amount.kind === 'partySize' ||
+    amount.kind === 'suspendedCards' ||
     amount.kind === 'spellsCastThisTurn' ||
     amount.kind === 'greatestManaValueCast' ||
     amount.kind === 'cardsToGraveyardThisTurn' ||
     amount.kind === 'sacrificedAsCost' ||
+    amount.kind === 'emergeSacrificedToughness' ||
     amount.kind === 'casualtyPaid' ||
     amount.kind === 'conspirePaid' ||
     amount.kind === 'tappedAsCostPower' ||
@@ -915,6 +933,14 @@ export function stateAmountOf(
         targets,
       );
     }
+    case 'attackersTotalPower': {
+      // CR 508.1, 608.2h: each matching attacker as the ability resolves (as it last existed if it left), a negative power subtracting; CR 107.1b: not below 0.
+      let sum = 0;
+      for (const id of ctx.triggerAttackers ?? []) {
+        sum += statOf(state, id, 'power') ?? state.lki[id]?.power ?? 0;
+      }
+      return Math.max(0, sum);
+    }
     case 'attackersGreatestPower': {
       // CR 508.1, 608.2h: the power of each declared attacker as the ability resolves (as it last existed if it left); CR 107.1b: not below 0.
       let best = 0;
@@ -1133,6 +1159,8 @@ export function stateAmountOf(
     case 'energyPaidOrLostThisTurn':
       // CR 107.14 (Blaster Hulk): the energy the controller of the effect paid or lost this turn (`TurnLog.energyPaidOrLost`, `rules/energy.ts`).
       return energyPaidOrLostThisTurn(state, ctx.controller);
+    case 'suspendedCards':
+      return suspendedCards(state, ctx.controller).length;
     case 'partySize':
       // CR 700.8a, 700.8b: the creatures the controller of the effect controls, read as they are now.
       return partySizeOf(
@@ -1218,6 +1246,11 @@ export function stateAmountOf(
     case 'countersRemovedAsCost':
       // CR 602.2b, 608.2h: the counters the cost of the ability that is resolving took off its source, as it was paid.
       return ctx.costCountersRemoved ?? 0;
+    case 'emergeSacrificedToughness': {
+      // CR 702.119a, 608.2h (Adipose Offspring): the toughness of the creature sacrificed for the emerge cost, which the permanent remembers.
+      const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      return source?.emergeToughness ?? source?.stack?.emergeToughness ?? 0;
+    }
     case 'sacrificedAsCost': {
       // CR 602.2b, 701.21a (D-584): "for each artifact sacrificed this way" in an activated ability whose cost sacrificed one or more permanents: the ability on the stack carries
       // them, and its resolution reads them (`ResolutionContext.costSacrificed`, which an ability without such a cost does not have).

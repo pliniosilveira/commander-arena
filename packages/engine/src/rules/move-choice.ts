@@ -11,6 +11,7 @@ import type { GameEvent } from '../state/events';
 import { objectsInZone, seatsInOrder, zoneList } from '../state/ops';
 import type { ChosenTarget, GameState, Instruction, ResolutionContext } from '../state/types';
 import { amountOf } from './amounts';
+import { withAttachQuestions } from './attach-as-choose';
 import { entryAttachment, withAuraEntries, withNamedHost } from './aura-entry';
 import { derive } from './derive';
 import { moveInstructions } from './effect-support';
@@ -387,7 +388,12 @@ export function runChooseMove(
     const entries =
       instruction.to === 'battlefield'
         ? named
-          ? withNamedHost(together.state, together.instructions, namedHost, chooser)
+          ? // CR 614.12a (Psychic Paper): a card that chooses as it becomes attached is asked before it enters.
+            withAttachQuestions(
+              together.state,
+              withNamedHost(together.state, together.instructions, namedHost, chooser),
+              chooser,
+            )
           : withAuraEntries(together.state, together.instructions)
         : together.instructions;
     return { ...done(together.state, [event], entries), lastMoved: [], ...restart };

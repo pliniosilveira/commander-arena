@@ -237,6 +237,7 @@ export const EFFECT_ADD_COUNTERS_TWO_GROUPS = defineRule<Clauses>({
     'put a +1/+1 counter on each creature you control and a +1/+1 counter on each planeswalker you control',
     'put five +1/+1 counters on each creature you control and five loyalty counters on each other planeswalker you control',
     'put two +1/+1 counters on each creature you control and a loyalty counter on each other planeswalker you control',
+    'put a +1/+1 counter on each of any number of target creatures and a charge counter on each of any number of target artifacts',
   ],
   rejects: [
     'put a +1/+1 counter on each creature you control',
@@ -264,7 +265,8 @@ export const EFFECT_ADD_COUNTERS_TWO_GROUPS = defineRule<Clauses>({
           }),
         ),
         pattern(/ counters? on /i),
-        operands(['noun.each-permanent'], id),
+        // Filigree Vector: "on each of any number of target creatures", a target slot of its own for each group (CR 601.2c, 122.6).
+        operands(['noun.each-permanent', 'noun.each-of-any-number-targets'], id),
       );
     const r = sequence(one(literal('put ')), one(literal(' and ')))(ctx, pos);
     if (!r.ok) return r;

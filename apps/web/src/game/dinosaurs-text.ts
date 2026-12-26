@@ -286,6 +286,7 @@ export function targetsPlural(spec: TargetSpec): string | null {
     case 'playerOrObject':
     case 'objectOrGraveyardCard':
     case 'objectOrSpell':
+    case 'permanentOrSuspendedCard':
       return null;
     case 'player':
       return spec.what.filter === 'opponent' ? 'target opponents' : 'target players';

@@ -185,7 +185,10 @@ export function startTurn(
     ...next,
     ...(extra === undefined ? {} : { extraTurnsTaken: (state.extraTurnsTaken ?? 0) + 1 }),
     // D-139: "once each turn" and "this turn" start over.
-    turnLog: EMPTY_TURN_LOG,
+    turnLog:
+      state.monarch === null
+        ? EMPTY_TURN_LOG
+        : { ...EMPTY_TURN_LOG, monarchAsTurnBegan: state.monarch },
     turn: {
       number: state.turn.number + 1,
       activeSeat: seat,
@@ -723,6 +726,15 @@ export function endStep(input: GameState): Outcome {
   if (step === 'cleanup') {
     // Priority was given during cleanup, so another cleanup step begins (CR 514.3a).
     return join({ state, events }, beginStep(state, 'cleanup'));
+  }
+  // CR 500.9 (The Ninth Doctor): an upkeep step added "after this step" begins as this one ends.
+  if (step === 'upkeep' && state.turn.extraUpkeeps !== undefined) {
+    const { extraUpkeeps, ...turn } = state.turn;
+    state = {
+      ...state,
+      turn: extraUpkeeps > 1 ? { ...turn, extraUpkeeps: extraUpkeeps - 1 } : turn,
+    };
+    return join({ state, events }, beginStep(state, 'upkeep'));
   }
   // The combat phase ends with its end step: everything is removed from combat (CR 511.3).
   if (step === 'endOfCombat') {

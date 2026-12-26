@@ -67,6 +67,7 @@ import { SYNTHETIC_COUNTERS_PLUS_LIST } from './synthetic-counters-plus';
 import { SYNTHETIC_CROSS_ZONE_LIST } from './synthetic-cross-zone';
 import { SYNTHETIC_CRUCIBLE_G4_LIST } from './synthetic-crucible-g4';
 import { SYNTHETIC_CURSE_LIST } from './synthetic-curse';
+import { SYNTHETIC_CYBERMAN_LIST } from './synthetic-cyberman';
 import { SYNTHETIC_CYCLES_CARD_LIST } from './synthetic-cycles-card';
 import { SYNTHETIC_D1_LIST } from './synthetic-d1';
 import { SYNTHETIC_DAMAGE_BONUS_LIST } from './synthetic-damage-bonus';
@@ -299,6 +300,7 @@ import { SYNTHETIC_TAP_CHOICE_LIST } from './synthetic-tap-choice';
 import { SYNTHETIC_TAP_COST_LIST } from './synthetic-tap-cost';
 import { SYNTHETIC_TAP_X_LIST } from './synthetic-tap-x';
 import { SYNTHETIC_TARGETING_LIST } from './synthetic-targeting';
+import { SYNTHETIC_TIME_TRAVEL_LIST } from './synthetic-time-travel';
 import { SYNTHETIC_TOKEN_FIRST_LIST } from './synthetic-token-first';
 import { SYNTHETIC_TRIGGER_TARGET_LIST } from './synthetic-trigger-targets';
 import { SYNTHETIC_TRIGGER_LIST } from './synthetic-triggers';
@@ -322,6 +324,7 @@ import { SYNTHETIC_UPGRADES_SORCERIES_LIST } from './synthetic-upgrades-sorcerie
 import { SYNTHETIC_UPKEEP_LIST } from './synthetic-upkeep';
 import { SYNTHETIC_URZA_LANDS_LIST } from './synthetic-urza-lands';
 import { SYNTHETIC_VEHICLE_LIST } from './synthetic-vehicles';
+import { SYNTHETIC_VILLAINOUS_LIST } from './synthetic-villainous';
 import { SYNTHETIC_VOTE_LIST } from './synthetic-vote';
 import { SYNTHETIC_VRASKA_LIST } from './synthetic-vraska';
 import { SYNTHETIC_WARD_LIST } from './synthetic-ward';
@@ -607,6 +610,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_COMMANDER_TRIGGER_LIST,
   ...SYNTHETIC_BUCKLE_UP_LIST,
   ...SYNTHETIC_COUNTER_DOUBLING_LIST,
+  ...SYNTHETIC_TIME_TRAVEL_LIST,
   ...SYNTHETIC_REMOVE_COUNTERS_MANA_LIST,
   ...SYNTHETIC_CRUCIBLE_G4_LIST,
   ...SYNTHETIC_MANA_RESTRICTED_LIST,
@@ -756,6 +760,8 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_LOOK_PAY_LIFE_LIST,
   ...SYNTHETIC_RESELECT_LIST,
   ...SYNTHETIC_CHOOSE_ONE_LIST,
+  ...SYNTHETIC_VILLAINOUS_LIST,
+  ...SYNTHETIC_CYBERMAN_LIST,
   ...SYNTHETIC_TAP_CHOICE_LIST,
   ...SYNTHETIC_TURNLOG_LIST,
   ...SYNTHETIC_FETCH_GRANTS_LIST,

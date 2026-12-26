@@ -14,9 +14,9 @@ import { defineRule, quietly } from '../registry';
 export const CONDITION_WAS_CAST = defineRule<IrCondition>({
   id: 'condition.was-cast',
   family: 'condition',
-  leading: ['you'],
+  leading: ['you', 'it'],
   cites: ['CR 601.2a (Casting Spells)', 'CR 603.4 (Handling Triggered Abilities)'],
-  examples: ['you cast it', 'You cast it'],
+  examples: ['it was cast', 'you cast it', 'You cast it'],
   rejects: [
     'you cast it during your main phase',
     'you cast a spell',
@@ -26,7 +26,7 @@ export const CONDITION_WAS_CAST = defineRule<IrCondition>({
     'you didn’t cast it',
   ],
   parse: (ctx, pos) => {
-    const r = pattern(/you cast it(?![\p{L}\p{N}])/iu)(ctx, pos);
+    const r = pattern(/(?:you cast it|it was cast)(?![\p{L}\p{N}])/iu)(ctx, pos);
     if (!r.ok) return r;
     return {
       ok: true,

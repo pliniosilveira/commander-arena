@@ -154,7 +154,7 @@ const BECOMES_IN_ADDITION: Lowering<IrClause, Effects> = {
       {
         kind: 'setTypes',
         objects: moved,
-        subtypes: [...types.subtypes],
+        ...(types.subtypes.length === 0 ? {} : { subtypes: [...types.subtypes] }),
         // A base power and toughness go with the type creature (the engine's rule): "Each of them is a 1/1 Spirit" names a creature type, which only a creature has (CR 205.3d).
         ...(types.cardTypes !== undefined
           ? { types: types.cardTypes as CardType[] }
@@ -664,6 +664,25 @@ export function lowerGraveyardPlayStatic(
     if (!lowered.ok) return lowered;
     cast = lowered.value;
   }
+  // The Eighth Doctor (CR 700.6): "a historic land".
+  let lands: ObjectFilter | undefined;
+  if (effect.lands !== undefined) {
+    const { zone, stackKind, ...described } = effect.lands;
+    void zone;
+    void stackKind;
+    const lowered = lowerFilter({
+      kind: 'noun',
+      det: 'a',
+      filter: described,
+      upTo: false,
+      plural: false,
+      other: false,
+      span: ability.span,
+      rule: ability.rule,
+    });
+    if (!lowered.ok) return lowered;
+    lands = lowered.value;
+  }
   // Exploration Broodship (CR 601.2b, 118.8): the permanent a spell cast this way sacrifices as an additional cost.
   let sacrifice: ObjectFilter | undefined;
   if (effect.sacrifice !== undefined) {
@@ -705,6 +724,8 @@ export function lowerGraveyardPlayStatic(
           kind: 'playFromGraveyardOnceEachTurn',
           ...(cast === undefined ? {} : { cast }),
           ...(effect.land ? { land: true as const } : {}),
+          ...(lands === undefined ? {} : { lands }),
+          ...(effect.exileIfLeaves === true ? { exileIfLeaves: true as const } : {}),
           ...(effect.entersTapped ? { entersTapped: true as const } : {}),
           ...(gains === undefined ? {} : { gains }),
           ...(effect.exileOthers === undefined ? {} : { exileOthers: effect.exileOthers }),

@@ -14,7 +14,12 @@ import { getSeat, seatsInOrder } from '../state/ops';
 import type { GameState, Instruction } from '../state/types';
 import { done, type StepOutcome } from './step-outcome';
 
-export function runOwnerLibraryChoice(state: GameState, ids: readonly ObjectId[]): StepOutcome {
+export function runOwnerLibraryChoice(
+  state: GameState,
+  ids: readonly ObjectId[],
+  /** CR 401.7: with a number, the top choice is that far from the top. */
+  nth?: number,
+): StepOutcome {
   const queue: Instruction[] = [];
   const placed: CardId[] = [];
   // APNAP: the active player's creatures first, then each other player's in turn order (a stable sort keeps the order within one owner).
@@ -42,7 +47,7 @@ export function runOwnerLibraryChoice(state: GameState, ids: readonly ObjectId[]
       ids: [id],
       ...(object.zone === 'graveyard' || object.zone === 'stack' ? { zone: object.zone } : {}),
     };
-    const move = (position: 'top' | 'bottom'): Effect => ({
+    const move = (position: 'top' | 'bottom' | number): Effect => ({
       kind: 'moveToZone',
       objects: bound,
       to: 'library',
@@ -55,7 +60,13 @@ export function runOwnerLibraryChoice(state: GameState, ids: readonly ObjectId[]
         // The owner chooses, not the controller of the effect (CR 108.3).
         chooser: { kind: 'ownerOf', of: bound },
         options: [
-          { label: 'on top of your library', effect: move('top') },
+          nth === undefined
+            ? { label: 'on top of your library', effect: move('top') }
+            : {
+                label:
+                  nth === 2 ? 'second from the top of your library' : `${nth} cards from the top`,
+                effect: move(nth),
+              },
           { label: 'on the bottom of your library', effect: move('bottom') },
         ],
       },

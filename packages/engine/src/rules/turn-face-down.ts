@@ -23,7 +23,11 @@ export function runTurnFaceDown(
   ctx: SelectContext,
   targets: readonly ChosenTarget[],
 ): StepOutcome {
-  const turned = turnFaceDownAll(state, resolveObjects(state, effect.objects, ctx, targets));
+  const turned = turnFaceDownAll(
+    state,
+    resolveObjects(state, effect.objects, ctx, targets),
+    effect.as ?? 'morph',
+  );
   return { ...done(turned.state, turned.events), performed: turned.count };
 }
 
@@ -34,20 +38,27 @@ export function runTurnFaceDown(
 export function turnFaceDownAll(
   state: GameState,
   ids: readonly ObjectId[],
+  by: 'morph' | 'cyberman' = 'morph',
 ): { state: GameState; events: GameEvent[]; count: number } {
   let next = state;
   const events: GameEvent[] = [];
   let count = 0;
   for (const id of ids) {
     const obj = next.objects[id];
-    if (obj === undefined || obj.zone !== 'battlefield' || obj.card === null) continue;
+    if (obj === undefined || obj.zone !== 'battlefield') continue;
+    // A token has no card to hide, so only an effect that gives it characteristics of its own (a Cyberman) turns it face down (docs/ROADMAP.md).
+    if (obj.card === null && (by !== 'cyberman' || obj.token === null || obj.emblem === true)) {
+      continue;
+    }
     if (isFaceDown(obj)) continue; // CR 708.2b
-    if (obj.meldedWith !== undefined || isDoubleFaced(definitionOf(next, obj.card))) continue; // CR 712.16
+    // CR 712.16: a double-faced permanent, a token with a back face included, can't be turned face down.
+    if (obj.meldedWith !== undefined || obj.token?.back !== undefined) continue;
+    if (obj.card !== null && isDoubleFaced(definitionOf(next, obj.card))) continue;
     if (obj.merged !== undefined) continue; // CR 730.2f, 730.2j: a merged permanent is not turned face down (docs/ROADMAP.md)
     // CR 613.7f: turned face down, it gets a new timestamp; its controller has controlled it as long as before (CR 302.6).
     const [stamp, stamped] = allocateTimestamp(next);
     next = setObject(stamped, {
-      ...withFaceDown(stamped, obj, 'morph'),
+      ...withFaceDown(stamped, obj, by),
       ...restampPatch(obj, stamp),
     });
     // CR 611.2a, 708.8 (Vesuvan Shapeshifter): "until ~ is turned face down": the copy effect that lasts until then ends as it is turned down, and it is face down with the values of

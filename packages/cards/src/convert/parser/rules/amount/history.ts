@@ -109,7 +109,7 @@ export const HISTORY_VALUE: Parser<IrAmount> = (ctx, pos) => {
   }
   // D-638 (Prismari deck group 1, CR 601.2i): the spells the controller has cast this turn.
   const spells = pattern(
-    /the number of (instant and sorcery )?spells you(?:['’]ve| have) cast this turn(?![\p{L}\p{N}])/iu,
+    /the number of (instant and sorcery )?spells you(?:['’]ve| have) cast( from anywhere other than your hand)? this turn(?![\p{L}\p{N}])/iu,
   )(ctx, pos);
   if (spells.ok) {
     return {
@@ -117,6 +117,8 @@ export const HISTORY_VALUE: Parser<IrAmount> = (ctx, pos) => {
       value: {
         kind: 'spellsCastThisTurn',
         ...(spells.value[1] === undefined ? {} : { ofTypes: ['instant', 'sorcery'] }),
+        // Impending Flux (paradox, CR 601.2a): only the spells cast from a zone other than the hand.
+        ...(spells.value[2] === undefined ? {} : { notFromHand: true as const }),
         span: { start: pos, end: spells.pos },
       },
       pos: spells.pos,

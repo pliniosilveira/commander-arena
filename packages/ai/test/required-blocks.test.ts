@@ -58,6 +58,29 @@ describe('withinBlockBudget adds the blocks a requirement asks for (CR 509.1c)',
     expect(blocks).toContainEqual({ blocker: id(2), attacker: id(3) });
   });
 
+  test('the only creature able to block it leaves the attacker the agent chose', () => {
+    const d = decision([{ id: 1, must: true }, { id: 3 }], [{ blocker: 2, canBlock: [1, 3] }]);
+    expect(withinBlockBudget(d, [{ blocker: id(2), attacker: id(3) }])).toEqual([
+      { blocker: id(2), attacker: id(1) },
+    ]);
+  });
+
+  test('only as many chosen blocks give way as the requirement needs', () => {
+    const d = decision(
+      [{ id: 1, must: true }, { id: 3 }],
+      [
+        { blocker: 2, canBlock: [1, 3] },
+        { blocker: 4, canBlock: [1, 3] },
+      ],
+    );
+    const blocks = withinBlockBudget(d, [
+      { blocker: id(2), attacker: id(3) },
+      { blocker: id(4), attacker: id(3) },
+    ]);
+    expect(blocks).toHaveLength(2);
+    expect(blocks.filter((b) => b.attacker === id(1))).toHaveLength(1);
+  });
+
   test('menace needs two blockers: both are added, or none when there are not two', () => {
     const two = decision(
       [{ id: 1, must: true, min: 2 }],

@@ -18,6 +18,7 @@ const CHOOSE_PLAYER_AT_RANDOM: Lowering<IrClause, Effects> = {
   needs: ['effect:choosePlayer'],
   lower(clause, ctx) {
     ctx.choseAPlayer = true;
+    ctx.choseRandomPlayer = true;
     const effect: Effect = { kind: 'choosePlayer', among: 'player', random: true };
     return { ok: true, value: [effect], rule: clause.rule };
   },

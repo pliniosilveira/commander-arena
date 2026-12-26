@@ -13,7 +13,7 @@ import type { IrClause, IrToken } from '../ir/types';
 import { arg, type Effects, failure } from './clauses';
 import { missingFeatures } from './features';
 import { objectRefOf } from './nouns';
-import { lowerTokenAbility, tokenRulesText } from './tokens';
+import { lowerTokenAbilities, tokenRulesText } from './tokens';
 import type { LowerContext, LowerResult } from './types';
 
 /**
@@ -94,9 +94,9 @@ export function lowerAuraToken(
     abilities.push({ kind: 'replacement', replacement: { kind: 'umbraArmor' } });
   }
   for (const quoted of token.abilities ?? []) {
-    const own = lowerTokenAbility(quoted, types, subtypes, ctx, true);
+    const own = lowerTokenAbilities(quoted, types, subtypes, ctx, true);
     if (!own.ok) return own;
-    abilities.push(own.value);
+    abilities.push(...own.value);
   }
   const named = token.named;
   const onto = objectRefOf(host, ctx);

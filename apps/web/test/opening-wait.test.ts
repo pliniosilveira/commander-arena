@@ -1,7 +1,11 @@
 import { deckOf, getView } from '@commander-arena/engine';
 import { startGame } from '@commander-arena/engine/testing';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
+import { OpeningWaitDialog } from '../src/ui/decisions/OpeningWaitDialog';
 import { openingWait } from '../src/ui/decisions/opening-wait';
+import { piperDeck } from './commander-color-deck';
 
 const deck = (commander: string, land: string) => ({
   cards: deckOf([
@@ -76,5 +80,24 @@ describe('openingWait', () => {
     expect(openingWait(getView(g.state, 1), undefined)).toBeNull();
     for (let i = 0; i < 3; i += 1) g.act(g.state.pending?.seat ?? 0).keep();
     expect(openingWait(getView(g.state, 1), players)).toBeNull();
+  });
+});
+
+describe('before the hands are dealt (CR 903.4b)', () => {
+  test('the others see who chooses a color, not an opening hand; afterwards the usual screen', () => {
+    const own = piperDeck('Plains');
+    const plain = deck('Yargle, Glutton of Urborg', 'Swamp');
+    const g = startGame({ seed: 1, decks: [plain, own, plain] });
+    const view = getView(g.state, 0);
+    const wait = openingWait(view, players);
+    if (wait === null) throw new Error('no waiting screen');
+    expect(wait.dealt).toBe(false);
+    expect(wait.deciding).toBe('Bo');
+    const html = renderToStaticMarkup(createElement(OpeningWaitDialog, { view, wait }));
+    expect(html).toContain('Bo chooses the color of their commander');
+    expect(html).not.toContain('Your opening hand');
+    g.act(1).chooseOption('W');
+    const waiting = [0, 1, 2].find((s) => s !== g.state.pending?.seat) ?? 0;
+    expect(openingWait(getView(g.state, waiting), players)?.dealt).toBe(true);
   });
 });

@@ -211,11 +211,13 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:enteredThisTurn',
   'selector:notEnteredThisTurn',
   'selector:enteredUnderYourControl',
+  'selector:selfOrPaired',
   'selector:dealtDamageThisTurn',
   'selector:dealtDamageBySourceThisTurn',
   'selector:dealtDamageThisTurnBy',
   'selector:turnedFaceUpThisTurn',
   'selector:attackedThisTurn',
+  'selector:notAttackedThisTurn',
   'selector:dealtDamageToYouThisTurn',
   'selector:controllerDealtCombatDamageByAtLeast',
   'selector:modified',
@@ -416,8 +418,19 @@ function lowerFilterAt(
     const kinds: Keyword['kind'][] = [];
     for (const word of words ?? []) {
       // Runic Repetition (CR 702.34a): "a card with flashback" is a card whose abilities have the keyword (the engine's `keywords` reads every keyword ability).
-      if (word === 'toxic' || word === 'flash' || word === 'cascade' || word === 'flashback') {
+      if (
+        word === 'toxic' ||
+        word === 'flash' ||
+        word === 'cascade' ||
+        word === 'convoke' ||
+        word === 'flashback'
+      ) {
         kinds.push(word);
+        continue;
+      }
+      // CR 702.124m: "a card with doctor's companion" (An Unearthly Child).
+      if (word === "doctor's companion") {
+        kinds.push('doctorsCompanion');
         continue;
       }
       const kind = keywordKind(word);
@@ -455,6 +468,7 @@ function lowerFilterAt(
   if (filter.blockedBySource === true) parts.push('selector:blockedBySource');
   if (filter.unblocked === true) parts.push('selector:unblocked');
   if (filter.powerLessThanSource === true) parts.push('selector:powerLessThanSource');
+  if (filter.powerAtMostSource === true) parts.push('selector:powerAtMostSource');
   // "with lesser mana value" is read only by the target of a trigger (`declareTarget`), which takes the flag off; anywhere else the comparison would be dropped.
   if (filter.lesserThanTriggerSubject === true) return bad([]);
   if (filter.manaValueBelowSourcePower === true) parts.push('selector:manaValueBelow');
@@ -580,6 +594,10 @@ function lowerFilterAt(
     if (inner) return bad([]);
     parts.push('selector:firstCastFromExileThisTurn');
   }
+  if (filter.firstCastNotFromHandThisTurn === true) {
+    if (inner) return bad([]);
+    parts.push('selector:firstCastNotFromHandThisTurn');
+  }
   // Rain of Riches: "the first spell you cast each turn that mana from a Treasure was spent to cast" (CR 601.2h, 601.2i), a spell on the stack.
   if (filter.manaSpentFromSubtype !== undefined) {
     if (inner) return bad([]);
@@ -590,6 +608,7 @@ function lowerFilterAt(
     parts.push('selector:firstManaSpentFromSubtypeThisTurn');
   }
   // Artifact Class: "the first artifact spell you cast each turn" (CR 601.2i), a spell on the stack.
+  if (filter.firstHistoricThisTurn === true) parts.push('selector:firstHistoricThisTurn');
   if (filter.firstOfTypeThisTurn === true) {
     if (inner) return bad([]);
     parts.push('selector:firstOfTypeThisTurn');
@@ -605,10 +624,16 @@ function lowerFilterAt(
     parts.push('selector:manaValueParity');
   }
   // Group 4 of the Vraska deck: "that entered this turn" (CR 400.7), read where the filter is matched against the game (a target slot, an `each` selector).
+  if (filter.activatedThisTurn === true) parts.push('selector:activatedThisTurn');
   if (filter.enteredThisTurn === true) {
     if (inner) return bad([]);
     parts.push('selector:enteredThisTurn');
     if (filter.enteredUnderYourControl === true) parts.push('selector:enteredUnderYourControl');
+  }
+  // Donna Noble: "~ or a creature it's paired with" (CR 702.95b).
+  if (filter.selfOrPaired === true) {
+    if (inner) return bad([]);
+    parts.push('selector:selfOrPaired');
   }
   // Let the Galaxy Burn: "that didn't enter this turn" (CR 400.7), read where the filter is matched against the game.
   if (filter.notEnteredThisTurn === true) {
@@ -639,6 +664,10 @@ function lowerFilterAt(
   if (filter.attackedThisTurn === true) {
     if (inner) return bad([]);
     parts.push('selector:attackedThisTurn');
+  }
+  if (filter.notAttackedThisTurn === true) {
+    if (inner) return bad([]);
+    parts.push('selector:notAttackedThisTurn');
   }
   // Otherworldly Escort: "that dealt damage to you this turn" (CR 120.3), read where the filter is matched against the game; never a member of a choice.
   if (filter.dealtDamageToYouThisTurn === true) {
@@ -937,6 +966,8 @@ function lowerFilterAt(
   // "with mana value X or less" (stage P68, D-230): only a target reads it, and `declareTarget` takes the flag off once it has the amount (a filter that still has it is
   // not lowered: an `each` selector or a member would drop the limit).
   if (filter.manaValueAtMostX === true) return bad([]);
+  // "with power X or less": only a target reads it, which takes the flag off and adds the engine's own.
+  if (filter.powerAtMostX === true) return bad([]);
   // "with toughness X or less" (Scourge of Fleets): only the group of an effect reads it, which writes the amount (`selectorOf`); anywhere else the limit would be dropped.
   if (filter.toughnessAtMostX === true) return bad([]);
   // "historic" (stage P68, D-230, CR 700.6): an artifact, a legendary permanent or a Saga.
@@ -1023,6 +1054,7 @@ function lowerFilterAt(
     ...(filter.blockedBySource === true ? { blockedBySource: true as const } : {}),
     ...(filter.unblocked === true ? { unblocked: true as const } : {}),
     ...(filter.powerLessThanSource === true ? { powerLessThanSource: true as const } : {}),
+    ...(filter.powerAtMostSource === true ? { powerAtMostSource: true as const } : {}),
     ...(filter.manaValueBelowSourcePower === true
       ? { manaValueBelow: { kind: 'powerOf' as const, of: { kind: 'this' as const } } }
       : {}),
@@ -1082,6 +1114,9 @@ function lowerFilterAt(
     ...(filter.xInManaCost === true ? { xInManaCost: true as const } : {}),
     ...(filter.modal === true ? { modal: true as const } : {}),
     ...(filter.firstXSpellThisTurn === true ? { firstXSpellThisTurn: true as const } : {}),
+    ...(filter.firstCastNotFromHandThisTurn === true
+      ? { firstCastNotFromHandThisTurn: true as const }
+      : {}),
     ...(filter.firstCastFromExileThisTurn === true
       ? { firstCastFromExileThisTurn: true as const }
       : {}),
@@ -1092,9 +1127,12 @@ function lowerFilterAt(
       ? { firstManaSpentFromSubtypeThisTurn: true as const }
       : {}),
     ...(filter.firstOfTypeThisTurn === true ? { firstOfTypeThisTurn: true as const } : {}),
+    ...(filter.firstHistoricThisTurn === true ? { firstHistoricThisTurn: true as const } : {}),
     ...(filter.enteredThisTurn === true ? { enteredThisTurn: true as const } : {}),
+    ...(filter.activatedThisTurn === true ? { activatedThisTurn: true as const } : {}),
     ...(filter.notEnteredThisTurn === true ? { notEnteredThisTurn: true as const } : {}),
     ...(filter.enteredUnderYourControl === true ? { enteredUnderYourControl: true as const } : {}),
+    ...(filter.selfOrPaired === true ? { selfOrPaired: true as const } : {}),
     ...(filter.dealtDamageThisTurn === true ? { dealtDamageThisTurn: true as const } : {}),
     ...(filter.dealtDamageBySourceThisTurn === true
       ? { dealtDamageBySourceThisTurn: true as const }
@@ -1111,6 +1149,7 @@ function lowerFilterAt(
     ...(filter.manaCostOneOf === undefined ? {} : { manaCostOneOf: filter.manaCostOneOf }),
     ...(filter.turnedFaceUpThisTurn === true ? { turnedFaceUpThisTurn: true as const } : {}),
     ...(filter.attackedThisTurn === true ? { attackedThisTurn: true as const } : {}),
+    ...(filter.notAttackedThisTurn === true ? { notAttackedThisTurn: true as const } : {}),
     ...(filter.dealtDamageToYouThisTurn === true
       ? { dealtDamageToYouThisTurn: true as const }
       : {}),
@@ -1210,7 +1249,12 @@ export function lowerFilter(
   // (the engine's `triggerPlayer`): `controller: 'triggerAttackedPlayer'`.
   const bound = noun.filter.controller;
   if (noun.det === 'target' && typeof bound === 'object') {
-    if (bound.noun.ref !== 'trigActor' || bound.orPlaneswalkerController === true) {
+    // Strax: "that player" of a reflexive ability after "choose a player at random" is the chosen player (the engine's `triggerPlayer` of that ability).
+    const chosenHere = bound.noun.ref === 'chosen' && thatPlayer === 'chosenPlayer';
+    if (
+      (bound.noun.ref !== 'trigActor' && !chosenHere) ||
+      bound.orPlaneswalkerController === true
+    ) {
       return failure(noun, ['selector:controllerRef']);
     }
     const { controller: _player, ...rest } = noun.filter;
@@ -1242,9 +1286,15 @@ export function declareDividedTarget(
   total: Amount,
   /** "Distribute up to that many ...": the controller may give out fewer than the total (CR 601.2d). */
   upTo = false,
+  /** The division is of damage prevented (`preventDividedDamage`). */
+  prevents = false,
 ): LowerResult<string> {
   const id = noun.ref;
-  const divide = { total, ...(upTo ? { upTo: true as const } : {}) };
+  const divide = {
+    total,
+    ...(upTo ? { upTo: true as const } : {}),
+    ...(prevents ? { prevents: true as const } : {}),
+  };
   if (id === undefined || noun.det !== 'target' || noun.filter.player !== undefined) {
     return failure(noun, []);
   }
@@ -1289,6 +1339,29 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
   // CR 508.6 (Echoing Assault): "attacking that player" is the one player a trigger with an occurrence for each player attacked is about; anywhere else the words name no player.
   if (noun.filter.attackingOpponents === 'triggerAttacked' && ctx.eachAttackedPlayer === null) {
     return failure(noun, []);
+  }
+  // Strax: after "choose a player at random", "another target creature that player controls" names that player (CR 109.4), and there is no target before it: "another" is not the source.
+  if (
+    noun.sameControllerAsPrevious === true &&
+    ctx.targets.length === 0 &&
+    ctx.thatPlayer?.selector.kind === 'chosenPlayer'
+  ) {
+    const { otherTarget: _other, sameControllerAsPrevious: _same, ...rest } = noun;
+    const player: IrNoun = {
+      kind: 'noun',
+      det: 'anaphor',
+      filter: { raw: 'that player' },
+      ref: 'chosen',
+      upTo: false,
+      plural: false,
+      other: false,
+      span: noun.span,
+      rule: noun.rule,
+    };
+    return declareTarget(
+      { ...rest, other: true, filter: { ...noun.filter, controller: { noun: player } } },
+      ctx,
+    );
   }
   // Issue 81 (Plan for All Outcomes): "up to one other target nonland permanent" as the first target of an ability of a permanent: there is no slot before it to be different
   // from, so "other" is the permanent with the ability (CR 115.1, 109.1), as in "another target ...".
@@ -1843,8 +1916,24 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         void _limitMana;
         subject = { ...subject, filter: rest };
       }
-      const lowered = lowerFilter(subject, ctx.thatPlayer?.selector.kind);
-      if (!lowered.ok) return lowered;
+      // "Destroy target creature with power X or less" (Aryel, CR 107.3a, 602.2b): the X the ability announces (its cost taps X permanents), read as the target is chosen; only in an activated ability, whose
+      // values of X the engine narrows to those that leave a target; not a spell or a trigger, or a sentence that defines X itself.
+      let powerAtMostX = false;
+      if (subject.filter.powerAtMostX === true) {
+        const blockedPower = missingFeatures(['selector:powerAtMostX']);
+        if (blockedPower.length > 0) return failure(noun, blockedPower);
+        if (!ctx.activatedBody || ctx.xIs !== null) return failure(noun, []);
+        ctx.usesX = true;
+        const { powerAtMostX: _p, ...rest } = subject.filter;
+        void _p;
+        subject = { ...subject, filter: rest };
+        powerAtMostX = true;
+      }
+      const loweredFilter = lowerFilter(subject, ctx.thatPlayer?.selector.kind);
+      if (!loweredFilter.ok) return loweredFilter;
+      const lowered = powerAtMostX
+        ? { ...loweredFilter, value: { ...loweredFilter.value, powerAtMostX: true as const } }
+        : loweredFilter;
       const withExcept = exceptDying
         ? { ...lowered, value: { ...lowered.value, notTriggerCard: true as const } }
         : lowered;
@@ -2516,8 +2605,13 @@ function selectorOf(
   options: RefOptions = {},
 ): LowerResult<ObjectSelector> {
   // Radiance (CR 105.1, 115.1, 608.2c): the one target and each other creature sharing a color with it: the engine's `each` of the creatures, `sharingColorWith` and `plus` the target.
-  if (noun.det === 'targetAndColorSharers') {
-    const blocked = gate(noun, ['selector:each', 'selector:eachPlus', 'selector:eachSharingColor']);
+  if (noun.det === 'targetAndColorSharers' || noun.det === 'targetAndTypeSharers') {
+    const byType = noun.det === 'targetAndTypeSharers';
+    const blocked = gate(noun, [
+      'selector:each',
+      'selector:eachPlus',
+      byType ? 'selector:eachSharingCreatureType' : 'selector:eachSharingColor',
+    ]);
     if (blocked !== null) return blocked;
     const target = selectorOf({ ...noun, det: 'target', plural: false }, ctx, options);
     if (!target.ok) return target;
@@ -2529,7 +2623,9 @@ function selectorOf(
       value: {
         kind: 'each',
         filter: filter.value,
-        sharingColorWith: target.value,
+        ...(byType
+          ? { sharingCreatureTypeWith: target.value }
+          : { sharingColorWith: target.value }),
         plus: target.value,
       },
       rule: noun.rule,
@@ -2732,7 +2828,7 @@ function selectorOf(
       void _t;
       eachNoun = { ...eachNoun, filter: rest };
     }
-    // "Destroy each nonland permanent with mana value equal to the number of charge counters on ~" (Blast Zone, CR 202.3, 122.1, 113.7a): the exact mana value is the counters of that
+    // "Destroy each nonland permanent with mana value (less than or) equal to the number of charge counters on ~" (Blast Zone, The Moment, CR 202.3, 122.1, 113.7a): the mana value is compared with the counters of that
     // kind on the permanent with the ability, as it is or as it last was (it is sacrificed as a cost); no other amount is the limit of a group.
     let eachExact = false;
     const eachAmount = noun.filter.manaValueAtMostAmount;
@@ -2747,13 +2843,12 @@ function selectorOf(
         eachAmount.kind !== 'countersOn' ||
         eachAmount.of.det !== 'self' ||
         eachAmount.counter === undefined ||
-        noun.filter.manaValueExact !== true ||
         eachLimit !== undefined
       ) {
         return failure(noun, []);
       }
       eachLimit = { kind: 'countersOn', of: { kind: 'this' }, counter: eachAmount.counter };
-      eachExact = true;
+      eachExact = noun.filter.manaValueExact === true;
       const { manaValueAtMostAmount: _amount, manaValueExact: _exact, ...rest } = eachNoun.filter;
       void _amount;
       void _exact;
@@ -2842,7 +2937,13 @@ function selectorOf(
   }
   // CR 603.2c, 510.2 (Heroes in a Half Shell): "those creatures" of "Whenever one or more Mutants you control deal combat damage to a player" are the creatures that dealt the damage,
   // the engine's `triggerSources`; the `triggerSubject` of such a trigger names no one object.
-  if (ctx.damageBatchTrigger && noun.det === 'triggerSubject' && noun.plural) {
+  // Vrestin, Menoptra Leader (CR 508.1, 603.2c): "each of them" of "Whenever you attack with one or more Insects" are the Insects the declaration counted, the engine's
+  // `triggerSources` of an `attackBatch` trigger.
+  if (
+    (ctx.damageBatchTrigger || ctx.attackBatchKind) &&
+    noun.det === 'triggerSubject' &&
+    noun.plural
+  ) {
     if (options.triggerSubject !== true) return failure(noun, []);
     return (
       gate(noun, ['selector:triggerSources']) ?? {

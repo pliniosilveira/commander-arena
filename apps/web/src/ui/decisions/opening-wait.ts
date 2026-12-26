@@ -21,6 +21,8 @@ export interface OpeningRow {
 export interface OpeningWait {
   readonly rows: readonly OpeningRow[];
   readonly mine: OpeningState;
+  /** False while a player chooses the color of their commander (CR 903.4b), before the opening hands are drawn. */
+  readonly dealt: boolean;
   /** Who the viewer waits for now, as a name. */
   readonly deciding: string;
 }
@@ -73,6 +75,8 @@ export function openingWait(
   return {
     rows,
     mine,
+    // The seat that is asked for a color is asked before any hand is drawn; no player can have kept by then.
+    dealt: round === undefined || round.kept.length > 0 || view.seats.some((s) => s.handCount > 0),
     deciding:
       players.find((p) => p.seat === deciding)?.name ?? midNameOf(deciding, view.viewer, count),
   };

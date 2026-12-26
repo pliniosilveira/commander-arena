@@ -372,6 +372,28 @@ export const DISCOVER: Lowering<IrClause, Effects> = {
   },
 };
 
+/** Ryan Sinclair: the card may be cast when its mana value is at most the power of this creature; what is not cast goes to the bottom. */
+export const EXILE_UNTIL_CAST_BY_POWER: Lowering<IrClause, Effects> = {
+  head: 'exileUntilCastByPower',
+  id: 'lower.exile-until-cast-by-power',
+  needs: ['effect:exileUntilCast'],
+  lower(clause, ctx) {
+    ctx.exiled = 'cast';
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'exileUntilCast',
+          castAtMost: { kind: 'powerOf', of: { kind: 'this' } },
+          rest: 'bottomRandom',
+          notCast: 'bottom',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 /** "Exile cards from the top of your library until you exile a nonland card. You may cast it ... mana value is 8 or less ..." (CR 701.57). */
 export const EXILE_UNTIL_CAST: Lowering<IrClause, Effects> = {
   head: 'exileUntilCast',
@@ -450,6 +472,7 @@ export const DRAGON_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EXTRA_COMBAT_AFTER_SECOND_MAIN,
   DISCOVER,
   EXILE_UNTIL_CAST,
+  EXILE_UNTIL_CAST_BY_POWER,
   SHUFFLE_REVEAL_TOP,
   BEHOLD,
 ];
@@ -472,6 +495,7 @@ export const DRAGON_NEEDS: readonly FeatureRef[] = [
   'static:unspentManaBecomesColorless',
   'static:surveilLookAdditional',
   'static:extraVote',
+  'static:extraVillainousChoice',
   'static:playSurveiledFromGraveyard',
   'static:playFromGraveyardYourTurn',
   'static:playFromGraveyardsPutFromLibraries',
@@ -489,6 +513,7 @@ type DragonStaticEffect = Extract<
       | 'unspentManaBecomesColorless'
       | 'surveilLookAdditional'
       | 'extraVote'
+      | 'extraVillainousChoice'
       | 'playSurveiledFromGraveyard'
       | 'playFromGraveyardYourTurn'
       | 'spaceSculptor'
@@ -504,6 +529,7 @@ export function isDragonStatic(effect: IrStaticEffect): effect is DragonStaticEf
     effect.kind === 'unspentManaBecomesColorless' ||
     effect.kind === 'surveilLookAdditional' ||
     effect.kind === 'extraVote' ||
+    effect.kind === 'extraVillainousChoice' ||
     effect.kind === 'playSurveiledFromGraveyard' ||
     effect.kind === 'playFromGraveyardYourTurn' ||
     effect.kind === 'spaceSculptor' ||
@@ -588,6 +614,15 @@ export function lowerDragonStatic(
     return {
       ok: true,
       value: [{ kind: 'static', static: { kind: 'extraVote' } }],
+      rule: ability.rule,
+    };
+  }
+  if (effect.kind === 'extraVillainousChoice') {
+    const blockedChoice = missingFeatures(['ability:static', 'static:extraVillainousChoice']);
+    if (blockedChoice.length > 0) return staticFailure(ability, blockedChoice);
+    return {
+      ok: true,
+      value: [{ kind: 'static', static: { kind: 'extraVillainousChoice' } }],
       rule: ability.rule,
     };
   }

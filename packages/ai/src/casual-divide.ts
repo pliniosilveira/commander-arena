@@ -28,20 +28,30 @@ const hostile = (view: GameView, t: ChosenTarget): boolean => {
   return o !== undefined && o.controller !== view.viewer && isCreature(o);
 };
 
+/** The viewer's creature with the most power among the legal targets of the slot. */
+function strongestOwn(view: GameView, spec: TargetChoiceSpec): ChosenTarget | undefined {
+  return spec.legal
+    .flatMap((t) => {
+      const o = t.kind === 'object' ? findObject(view, t.id) : undefined;
+      return o !== undefined && o.controller === view.viewer && isCreature(o) ? [{ t, o }] : [];
+    })
+    .sort((x, y) => powerOf(y.o) - powerOf(x.o))[0]?.t;
+}
+
 /** The targets of one slot with the shares that add up to its total, or none when the total is 0. */
 function divideSlot(view: GameView, spec: TargetChoiceSpec): ChosenTarget[] {
   const total = spec.divide ?? 0;
   if (total <= 0 || spec.max <= 0) return [];
   // "Up to that many" (CR 601.2d) is a gift of counters: all of it on the strongest creature of its own, or nothing when it has none.
   if (spec.divideUpTo === true && spec.min === 0) {
-    const mine = spec.legal
-      .flatMap((t) => {
-        const o = t.kind === 'object' ? findObject(view, t.id) : undefined;
-        return o !== undefined && o.controller === view.viewer && isCreature(o) ? [{ t, o }] : [];
-      })
-      .sort((x, y) => powerOf(y.o) - powerOf(x.o));
-    const best = mine[0];
-    return best === undefined ? [] : [{ ...best.t, share: total }];
+    const best = strongestOwn(view, spec);
+    return best === undefined ? [] : [{ ...best, share: total }];
+  }
+  // Damage prevented (Angel of Salvation): all of it on itself, or else on its strongest creature, then what the slot needs.
+  if (spec.dividePrevents === true) {
+    const self = spec.legal.find((t) => t.kind === 'player' && t.seat === view.viewer);
+    const best = self ?? strongestOwn(view, spec);
+    if (best !== undefined) return [{ ...best, share: total }];
   }
   const ranked = spec.legal
     .map((t, index) => ({ t, index, need: toKill(view, t), foe: hostile(view, t) }))

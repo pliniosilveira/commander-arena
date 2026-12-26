@@ -141,22 +141,31 @@ export function namedOptionPrompt(
     ChooseOptionDecision,
     'purpose' | 'options' | 'sourceName' | 'riotSoFar' | 'replacement'
   > &
-    Partial<Pick<ChooseOptionDecision, 'vote' | 'seat' | 'meldOrder' | 'forCost'>>,
+    Partial<Pick<ChooseOptionDecision, 'vote' | 'seat' | 'meldOrder' | 'forCost' | 'addsCounters'>>,
 ): string {
   // CR 702.140c: the controller of a mutating creature spell chooses over or under.
   if (d.purpose === 'mutatePosition')
     return `Put ${d.sourceName} over or under the creature it merges with?`;
   if (isMeldOrderChoice(d)) return meldOrderPrompt(d.sourceName, d.meldOrder?.zone);
   if (isVoteChoice(d)) return votePrompt(d.options, d.vote, d.seat);
+  // The Toymaker's Trap: the number chosen secretly, and the guess of it.
+  if (d.purpose === 'secretNumber') return `Secretly choose a number for ${d.sourceName}.`;
+  if (d.purpose === 'numberGuess') return `Guess the number chosen for ${d.sourceName}.`;
   if (isRiotChoice(d)) return riotPrompt(d.sourceName, d.riotSoFar ?? []);
   if (isUnleashChoice(d)) return unleashPrompt(d.sourceName, d.riotSoFar ?? []);
   if (isReplacementChoice(d)) return replacementPrompt(d.replacement);
   // CR 122.1, 122.5: the permanent and kind of counter taken, asked again while another may be.
   // CR 118.3, 602.2b: the counters removed to pay the cost of an ability, one at a time; Cancel takes the activation back.
   if (isCounterPickChoice(d)) {
+    // The Caves of Androzani: one more counter of the kind picked is put there.
+    if (d.addsCounters === true) return `Choose a counter to add another of for ${d.sourceName}.`;
     return d.forCost === true
       ? `Choose a counter to remove as a cost for ${d.sourceName}.`
       : `Choose a counter for ${d.sourceName}.`;
+  }
+  // CR 701.55a: the two options of a villainous choice, as the card words them.
+  if (d.purpose === 'villainousChoice') {
+    return `${d.sourceName}: you face a villainous choice. ${capitalised(optionList(d.options))}?`;
   }
   if (isEffectChoice(d)) {
     // D-585 (CR 105.1, 608.2d): "Choose a color." offers the five colors of the game.

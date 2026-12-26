@@ -46,7 +46,7 @@ import {
   unlistedCombinationSize,
 } from './mana-outcomes';
 import { additionalManaOptions } from './mana-triggers';
-import { lifeTotalIsLocked } from './player-lock';
+import { lifeLossIsLocked } from './player-lock';
 import { activatablePlayerMana, PLAYER_MANA_ABILITY, playerManaSources } from './player-mana';
 
 const sourcesBySeat = new WeakMap<GameState, Map<SeatId, readonly PaymentSource[]>>();
@@ -190,7 +190,7 @@ function planWithout(
     x: 0,
     pool: getSeat(state, seat).manaPool,
     sources,
-    lifeAvailable: lifeTotalIsLocked(state, seat) ? 0 : Math.max(0, getSeat(state, seat).life - 1),
+    lifeAvailable: lifeLossIsLocked(state, seat) ? 0 : Math.max(0, getSeat(state, seat).life - 1),
     ...withLifeForMana(state, seat),
     energyAvailable: getSeat(state, seat).energy ?? 0,
     spell,

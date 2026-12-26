@@ -19,8 +19,8 @@ import {
   type SeatState,
 } from '../state/types';
 import { ENGINE_VERSION } from '../version';
+import { askCommanderColor } from './commander-color-choice';
 import { createEmblem } from './emblem';
-import { askMulligan, drawOpeningHand } from './mulligan';
 import type { Outcome } from './priority';
 
 export interface DeckConfig {
@@ -78,7 +78,7 @@ function emptySeat(id: SeatId): SeatState {
   };
 }
 
-/** Creates a game and stops at the first mulligan decision (CR 103.5). */
+/** Creates a game and stops at the first mulligan decision (CR 103.5), or before it at the color of a commander that has one chosen (CR 903.4b). */
 export function createGame(config: GameConfig): Outcome {
   // Two to six seats (SPEC section 2: free-for-all Commander with 2 to 6 seats; nothing may assume exactly two
   // players). Leaving the game (CR 800.4a) and the multiplayer rules are in `leaveGame` and the rules.
@@ -210,8 +210,6 @@ export function createGame(config: GameConfig): Outcome {
     state = made.state;
     events.push(...made.events);
   }
-  for (const s of state.seats) state = drawOpeningHand(state, s.id);
-  // CR 103.5: the starting player declares first.
-  state = { ...state, mulliganRound: { kept: [], declared: [] } };
-  return { state: askMulligan(state, starter), events };
+  // CR 103.2c, 903.4b: a commander whose color is chosen before the game begins; then CR 103.5, the opening hands.
+  return { state: askCommanderColor(state), events };
 }

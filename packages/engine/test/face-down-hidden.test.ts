@@ -284,6 +284,7 @@ const OBJECT_VIEW_FIELDS: Readonly<Record<keyof ObjectView, FieldClass>> = {
   solved: 'public',
   suspected: 'public',
   secretChoice: 'controllerOnly',
+  numbersChosen: 'public',
   isCommander: 'masked',
   commanderTax: 'masked', // absent, as `isCommander` is false, for the viewers who may not look
   summoningSick: 'public',
@@ -343,6 +344,7 @@ const OBJECT_VIEW_FIELDS: Readonly<Record<keyof ObjectView, FieldClass>> = {
   exiledFaceDown: 'public',
   x: 'public',
   chosen: 'public',
+  commanderColor: 'public',
   castCost: 'public',
   castCostLife: 'public',
   additionalCosts: 'public',

@@ -1,0 +1,82 @@
+Commander
+1x Brimaz, Blight of Oreskos (moc) 2
+
+Mainboard
+10x Plains (mom) 277
+13x Swamp (mom) 279
+1x Ambition's Cost (moc) 246
+1x Ancient Stone Idol (moc) 347
+1x Angel of the Ruins (moc) 171
+1x Arcane Signet (moc) 348
+1x Bitterthorn, Nissa's Animus (moc) 45
+1x Blade Splicer (moc) 175
+1x Blight Titan (moc) 25
+1x Bloodline Pretender (moc) 350
+1x Bojuka Bog (moc) 391
+1x Bone Shredder (moc) 247
+1x Burnished Hart (moc) 351
+1x Cataclysmic Gearhulk (moc) 176
+1x Command Tower (moc) 396
+1x Commander's Sphere (moc) 352
+1x Compleated Huntmaster (mom) 96
+1x Coveted Jewel (moc) 353
+1x Darksteel Splicer (moc) 13
+1x Despark (moc) 322
+1x Duplicant (moc) 355
+1x Evolving Wilds (moc) 397
+1x Excise the Imperfect (moc) 14
+1x Exotic Orchard (moc) 398
+1x Fetid Heath (moc) 399
+1x Filigree Vector (moc) 15
+1x First-Sphere Gargantua (moc) 248
+1x Fractured Powerstone (moc) 357
+1x Go for the Throat (moc) 250
+1x Goldmire Bridge (moc) 407
+1x Graveshifter (moc) 251
+1x Hedron Archive (moc) 359
+1x Ichor Elixir (moc) 46
+1x Karn's Bastion (moc) 409
+1x Keskit, the Flesh Sculptor (moc) 254
+1x Massacre Wurm (moc) 256
+1x Master Splicer (moc) 194
+1x Meteor Golem (moc) 363
+1x Mind Stone (moc) 364
+1x Moira and Teshar (moc) 7
+1x Mortify (moc) 337
+1x Myr Battlesphere (moc) 366
+1x Nettlecyst (moc) 367
+1x Night's Whisper (moc) 259
+1x Noxious Gearhulk (moc) 260
+1x Orzhov Locket (moc) 368
+1x Orzhov Signet (moc) 369
+1x Path of Ancestry (moc) 418
+1x Path of the Schemer (moc) 115
+1x Phyrexian Delver (moc) 263
+1x Phyrexian Gargantua (mom) 121
+1x Phyrexian Ghoul (moc) 264
+1x Phyrexian Rager (moc) 265
+1x Phyrexian Rebirth (moc) 199
+1x Phyrexian Scriptures (moc) 266
+1x Phyrexian Triniform (moc) 370
+1x Psychosis Crawler (moc) 371
+1x Scrap Trawler (moc) 373
+1x Sculpting Steel (moc) 374
+1x Scytheclaw (moc) 375
+1x Shattered Angel (moc) 206
+1x Shimmer Myr (moc) 376
+1x Shineshadow Snarl (moc) 422
+1x Silverquill Campus (moc) 423
+1x Sol Ring (ltc) 284
+1x Soul of New Phyrexia (moc) 382
+1x Spire of Industry (moc) 426
+1x Swords to Plowshares (moc) 211
+1x Tainted Field (moc) 429
+1x Talisman of Hierarchy (moc) 385
+1x Temple of Silence (moc) 436
+1x Terramorphic Expanse (moc) 439
+1x Utter End (moc) 341
+1x Vault of the Archangel (moc) 443
+1x Victimize (moc) 270
+1x Vulpine Harvester (moc) 19
+1x Wayfarer's Bauble (moc) 389
+1x Yawgmoth's Vile Offering (moc) 271

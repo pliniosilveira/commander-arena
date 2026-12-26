@@ -34,6 +34,8 @@ import { STATIC_CAST_FROM_HAND_FREE, STATIC_CAST_ONCE_EACH_TURN } from './cast-o
 import { CAST_ONLY_DURING_STATIC_RULES } from './cast-only-during';
 import { CASUALTY_SPELL_GRANT_STATIC_RULES } from './casualty-spell-grant';
 import { CHOSEN_COLOR_COST_STATIC_RULES } from './chosen-color-cost';
+import { CHOSEN_NAME_AND_TYPE_STATIC_RULES } from './chosen-name-and-type';
+import { COMMANDER_COLOR_STATIC_RULES } from './commander-color';
 import { COMMANDER_COST_STATIC_RULES } from './commander-cost';
 import { CONDITIONAL_STATIC_RULES } from './conditional';
 import { CONSPIRE_SPELL_GRANT_STATIC_RULES } from './conspire-spell-grant';
@@ -112,6 +114,7 @@ import { PREVENT_TOKENS_STATIC_RULES } from './prevent-tokens';
 import { PRISMARI_G1_STATIC_RULES } from './prismari-g1';
 import { PT_COUNT_STATIC_RULES } from './pt-count';
 import { PT_COUNTERS_ON_AFFECTED_STATIC_RULES } from './pt-counters-on-affected';
+import { PT_COUNTERS_ON_IT_STATIC_RULES } from './pt-counters-on-it';
 import { PT_COUNTERS_ON_SOURCE_STATIC_RULES } from './pt-counters-on-source';
 import { RADIATION_STATIC_RULES } from './radiation';
 import { RESTRICTION_STATIC_RULES } from './restrictions';
@@ -124,6 +127,7 @@ import { CREATURES_ARE_TYPES_EVERYWHERE_RULES, SLIVER_LORDS_STATIC_RULES } from 
 import { SPELL_KEYWORD_GRANT_STATIC_RULES } from './spell-keyword-grant';
 import { STASH_PLAY_STATIC_RULES } from './stash-play';
 import { STUN_LOCK_STATIC_RULES } from './stun-lock';
+import { TEN_MASTERS_STATIC_RULES } from './ten-masters';
 import { TREASURE_SPELL_GRANT_STATIC_RULES } from './treasure-spell-grant';
 import { TURN_HISTORY_LOCK_STATIC_RULES } from './turn-history-locks';
 import { TURN_UP_DOUBLING_STATIC_RULES } from './turn-up-doubling';
@@ -206,6 +210,7 @@ export const STATIC_RULES = [
   ...GROUP_CONDITIONAL_ALSO_STATIC_RULES,
   // Legends' Legacy deck (issue 165, Tenza, Godo's Maul): "Equipped creature gets +1/+1. As long as it's legendary, it gets an additional +2/+2. ...", before `static.attached`, which reads its first sentence.
   ...LEGENDS_LEGACY_STATIC_RULES,
+  ...CHOSEN_NAME_AND_TYPE_STATIC_RULES,
   ...ANGEL_PLANESWALKER_GRANT_RULES,
   // Treeshaker Chimera: "All creatures able to block ~ do so.", whose first words are those of `static.permanents`.
   ...LURE_STATIC_RULES,
@@ -221,6 +226,7 @@ export const STATIC_RULES = [
   ...EXILED_CARD_PT_STATIC_RULES,
   // Call for Unity: "Creatures you control get +1/+1 for each unity counter on ~."
   ...PT_COUNTERS_ON_SOURCE_STATIC_RULES,
+  ...PT_COUNTERS_ON_IT_STATIC_RULES,
   ...PT_COUNTERS_ON_AFFECTED_STATIC_RULES,
   // CR 702.103: "~ and enchanted creature each get +1/+1 for each creature you control ..." (a bestow card).
   ...BESTOW_PT_STATIC_RULES,
@@ -324,6 +330,7 @@ export const STATIC_RULES = [
   ...CANT_BE_SACRIFICED_STATIC_RULES,
   // Painbow deck, group 1 (Transguild Courier): "~ is all colors."
   ...ALL_COLORS_STATIC_RULES,
+  ...COMMANDER_COLOR_STATIC_RULES,
   // Bell Borca, Spectral Sergeant: "Note the mana value of each card as it's put into exile."
   ...NOTES_EXILE_STATIC_RULES,
   // Quantum Quandrix deck (Ruxa, Patient Professor): "For each creature you control with no abilities, you may have that creature assign its combat damage as though it weren't blocked."
@@ -336,6 +343,7 @@ export const STATIC_RULES = [
   ...UMBRA_ARMOR_GROUP_STATIC_RULES,
   // Mocking Doppelganger: "Other creatures with the same name as ~ are goaded."
   ...SAME_NAME_GOADED_STATIC_RULES,
+  ...TEN_MASTERS_STATIC_RULES,
   // Baeloth Barrityl: "Creatures your opponents control with power less than ~'s power are goaded."
   ...POWER_LESS_GOADED_STATIC_RULES,
   ...OPPONENTS_PARITY_CANT_BLOCK_STATIC_RULES,

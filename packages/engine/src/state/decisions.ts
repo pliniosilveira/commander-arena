@@ -252,6 +252,8 @@ export interface TargetChoiceSpec {
   readonly divide?: number;
   /** With `divide`: "up to" that many (CR 601.2d): the shares may add up to less than `divide`, and no target may be chosen. */
   readonly divideUpTo?: true;
+  /** With `divide`: what is divided is damage prevented, not dealt (Angel of Salvation). */
+  readonly dividePrevents?: true;
   /**
    * For a slot of a copy of a spell that divides something (`forCopy`, D-149, CR 707.10, 115.7f): the original division cannot be changed, so the
    * answer holds as many targets as the copy has now (`min` = `max`) and names no share (`divide` is absent). A target left as it is keeps its
@@ -535,6 +537,10 @@ export interface DeclareBlockersDecision extends DecisionBase {
     readonly mustBeBlockedByExactlyOne?: true;
     /** "All creatures able to block this creature do so" (CR 509.1c, Treeshaker Chimera): each creature of the decision that can block it must, as far as the other rules allow. */
     readonly mustBeBlockedByAll?: true;
+    /**
+     * "Must be blocked by a Dalek if able" (CR 509.1c): for each such requirement, the creatures of the decision that obey it by blocking this attacker. Never holds an empty list.
+     */
+    readonly mustBeBlockedBy?: readonly (readonly ObjectId[])[];
   }[];
   /** "No more than one creature can block each combat" (CR 509.1b, Silent Arbiter): the most creatures this declaration may block with (the limit less those already declared). Absent with no limit. */
   readonly maxBlockers?: number;
@@ -655,7 +661,11 @@ export interface ChoosePermanentDecision extends DecisionBase {
     // CR 701.3, 608.2d (Cass, Hand of Vengeance): "attach any number of Equipment that were attached to it to that creature": `legal` are the permanents that could be attached to `subject`, `min` 0.
     | 'attach'
     // CR 708.11, 707.9 (Vesuvan Shapeshifter): the creature a permanent being turned face up becomes a copy of ("As ~ enters or is turned face up, you may choose another creature"): `subject` and `source` the permanent, `min` 0, `max` 1; asked by the special action (with `turnUp`, no `cancel`: the cost is paid) and by an effect that turns it up.
-    | 'turnUpCopy';
+    | 'turnUpCopy'
+    // CR 701.56a: the permanents and suspended cards (in exile) that lose a time counter, then those (of the others) that gain one; `min` 0. And the suspended card time counters come off (`min` = `max` = 1).
+    | 'timeTravelRemove'
+    | 'timeTravelAdd'
+    | 'suspendedRemove';
   /**
    * For `'fight'` (D-145, CR 701.14: "Each of those tokens fights a different one of those creatures"): `seat` (the controller of the effect)
    * chooses which creature of `legal` the creature `subject` fights; exactly one (`min` = `max` = 1). For `'auraHost'` (D-149, CR 303.4f):
@@ -1322,6 +1332,8 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'resolvingCardType'
     // CR 122.1, 608.2d (Aven Courier, Contractual Safeguard): "Choose a kind of counter ..." as an effect resolves: the options are the kinds of counter; the answer is kept for the rest of the resolution.
     | 'resolvingCounterKind'
+    // CR 122.1, 608.2d (Clockspinning): a counter of the target and whether to remove one or put another: the options are "Remove a time counter" and "Put a time counter" for each kind.
+    | 'resolvingCounterChange'
     // CR 903.3, 608.2d (Stinging Study): "the mana value of a commander you own": the options are the distinct mana values of the commanders, least first, as numbers.
     | 'resolvingValue'
     | 'protectionCardType'
@@ -1330,10 +1342,15 @@ export interface ChooseOptionDecision extends DecisionBase {
     // CR 101.4, 608.2d (Decoy Gambit): an opponent whose creature a spell targeted chooses "you draw a card" or the return of that creature: the options are `draw` and `return`; `source` is the
     // spell and `punisher` says whose creature it is and what the opponents before this one chose. The answer cannot be taken back.
     | 'returnUnlessDraw'
+    // CR 701.55a: "faces a villainous choice": the player facing it picks one of the two options of the text, which are the labels.
+    | 'villainousChoice'
     // The Black Gate (CR 608.2d): "Choose a player with the most life or tied for most life": the options are `seat:<n>`.
     | 'playerChoice'
     // CR 608.2d, 801.5b: "an opponent separates / chooses / copies ...": the controller of the effect chooses which opponent (`source` is the spell or ability): the options are `seat:<n>`.
     | 'chooseOpponent'
+    // The Toymaker's Trap: the number the controller chooses secretly, and the number an opponent guesses. `options` are the numbers.
+    | 'secretNumber'
+    | 'numberGuess'
     // CR 800.4g: a resolving spell or ability asks a player who has left the game (`standInFor`) a choice that is not about a cost: its controller chooses the player who makes it
     // instead, an opponent still in the game when the player who left was an opponent; the options are `seat:<n>`, and `source` is the spell or ability.
     | 'standIn'
@@ -1347,8 +1364,13 @@ export interface ChooseOptionDecision extends DecisionBase {
     // dungeons (one already completed included).
     | 'dungeon'
     // CR 614.1a (Abundance): "choose land or nonland": the options are `land` and `nonland`; `source` is the permanent whose replacement is used, which is on the battlefield. The answer reveals the cards from the top of the library (`rules/draw-reveal.ts`); the question cannot be taken back.
-    | 'drawRevealKind';
+    | 'drawRevealKind'
+    // CR 607.2p, 903.4b: "If ~ is your commander, choose a color before the game begins": asked before the opening hands are drawn. The options are the colors that keep the deck legal, among
+    // `W`, `U`, `B`, `R`, `G`; `source` is the commander in the command zone, and `deckColors` what the rest of the deck needs.
+    | 'commanderColor';
   readonly options: readonly string[];
+  /** For purpose `'commanderColor'`: how many cards of the player's own deck, its commanders left out, have each color in their color identity. Absent for the other purposes. */
+  readonly deckColors?: Readonly<Record<Color, number>>;
   /** For purpose `'standIn'` (CR 800.4g): the player who has left the game whose choice the player chosen makes. Absent for the other purposes. */
   readonly standInFor?: SeatId;
   /**
@@ -1368,6 +1390,8 @@ export interface ChooseOptionDecision extends DecisionBase {
    * legal answer that rewinds the activation (CR 733). Absent for every other question.
    */
   readonly forCost?: true;
+  /** For purpose `'counterPick'` of `addChosenCounters`: the counter picked is one to put (an additional one of the kind), not one to take off. */
+  readonly addsCounters?: true;
   /**
    * For purpose `'protectionColor'` (D-451, CR 702.16, 608.2d, "gains protection from the color of your choice"): the controller of the resolving spell or
    * ability chooses one of the five colors (`options` are `W`, `U`, `B`, `R`, `G`, in that order) and the permanents in `protects` gain protection from it

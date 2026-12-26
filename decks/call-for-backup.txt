@@ -1,0 +1,93 @@
+Commander
+1x Bright-Palm, Soul Awakener (moc) 1
+
+Mainboard
+1x Abzan Battle Priest (moc) 164
+1x Abzan Falconer (moc) 165
+1x Alharu, Solemn Ritualist (moc) 168
+1x Arcane Signet (moc) 348
+1x Armorcraft Judge (moc) 291
+1x Brawn (moc) 292
+1x Bretagard Stronghold (moc) 392
+1x Canopy Vista (moc) 393
+1x Champion of Lambholt (moc) 293
+1x Cinder Glade (moc) 395
+1x Command Tower (moc) 396
+1x Commander's Sphere (moc) 352
+1x Conclave Mentor (moc) 320
+1x Conclave Sledge-Captain (moc) 36
+1x Constable of the Realm (moc) 179
+1x Cultivate (moc) 295
+1x Death-Greeter's Champion (moc) 30
+1x Dromoka's Command (moc) 323
+1x Elite Scaleguard (moc) 181
+1x Emergent Woodwurm (moc) 37
+1x Enduring Scalelord (moc) 325
+1x Evolving Wilds (moc) 397
+1x Exotic Orchard (moc) 398
+1x Falkenrath Exterminator (moc) 276
+1x Fertilid (j22) 660
+1x Field of Ruin (moc) 400
+1x Flamerush Rider (moc) 279
+1x Flameshadow Conjuring (moc) 280
+1x Forgotten Ancient (dmr) 161
+1x Fortified Village (moc) 401
+1x Fractured Powerstone (moc) 357
+1x Furycalm Snarl (moc) 404
+1x Game Trail (moc) 405
+1x Gavony Township (moc) 406
+1x Generous Gift (moc) 187
+1x Genesis Hydra (nec) 118
+1x Good-Fortune Unicorn (moc) 326
+1x Guardian Scalelord (moc) 16
+1x Gyre Sage (moc) 300
+1x Hamza, Guardian of Arashin (moc) 327
+1x Heaven // Earth (moc) 328
+1x High Sentinels of Arashin (moc) 189
+1x Hindervines (moc) 301
+1x Ichor Elixir (moc) 46
+1x Incubation Druid (moc) 302
+1x Inscription of Abundance (moc) 303
+1x Inspiring Call (moc) 304
+1x Ion Storm (moc) 286
+1x Jungle Shrine (moc) 408
+1x Juniper Order Ranger (moc) 330
+1x Kalonian Hydra (moc) 305
+1x Kessig Wolf Run (moc) 410
+1x Kodama's Reach (moc) 306
+1x Krenko, Tin Street Kingpin (moc) 287
+1x Krosan Verge (moc) 412
+1x Llanowar Reborn (moc) 413
+1x Managorger Hydra (moc) 307
+1x Mikaeus, the Lunarch (moc) 197
+1x Mindless Automaton (moc) 365
+1x Mirror-Style Master (moc) 32
+1x Mossfire Valley (moc) 414
+1x Mosswort Bridge (moc) 415
+1x Path of Ancestry (moc) 418
+1x Path of the Pyromancer (moc) 34
+1x Pridemalkin (moc) 308
+1x Restoration Angel (moc) 201
+1x Return to Nature (moc) 309
+1x Rishkar, Peema Renegade (moc) 310
+1x Rogue's Passage (moc) 421
+1x Semester's End (moc) 204
+1x Shalai and Hallar (moc) 10
+1x Slurrk, All-Ingesting (moc) 312
+1x Sol Ring (ltc) 284
+1x Strionic Resonator (moc) 384
+1x Sungrass Prairie (moc) 427
+1x Sunscorch Regent (moc) 209
+1x Swords to Plowshares (moc) 211
+1x Temple of Abandon (moc) 430
+1x Temple of Plenty (moc) 435
+1x Temple of Triumph (moc) 438
+1x Temple of the False God (moc) 437
+1x Terramorphic Expanse (moc) 439
+1x Together Forever (moc) 212
+1x Triskelion (moc) 387
+1x Uncivil Unrest (moc) 35
+1x Wood Elves (moc) 316
+2x Mountain (mom) 280
+5x Plains (mom) 277
+6x Forest (mom) 281

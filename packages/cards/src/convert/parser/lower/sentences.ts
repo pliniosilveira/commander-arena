@@ -8,7 +8,14 @@
  * must be everything it said.
  */
 
-import type { Amount, Condition, Cost, Effect, PlayerSelector } from '@commander-arena/engine';
+import type {
+  Amount,
+  CardType,
+  Condition,
+  Cost,
+  Effect,
+  PlayerSelector,
+} from '@commander-arena/engine';
 import { ATTACKERS_REF } from '../ir/bind';
 import {
   type IrAmount,
@@ -48,6 +55,12 @@ import type { LowerContext, LowerFailure, LowerResult } from './types';
  * What a conditional sentence needs from the engine (the condition names its own features), and the
  * "unless a player pays" sentence (stage P18, D-111): the engine's `unlessPays` with a mana cost.
  */
+/** The target slot `id` of the ability may take two or more objects ("up to two target creatures"). */
+function pluralTarget(ctx: LowerContext, id: string): boolean {
+  const max = ctx.targets.find((t) => t.id === id)?.max;
+  return typeof max === 'number' && max >= 2;
+}
+
 export const SENTENCE_NEEDS: readonly FeatureRef[] = [
   'effect:conditional',
   'effect:unlessPays',
@@ -341,8 +354,14 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
       (lastLowered?.kind === 'addCounters' && ctx.movedAreExiled);
     ctx.lastExiledEachLibrary =
       lastLowered?.kind === 'exileTop' && lastLowered.from?.kind === 'eachPlayer';
+    // Bretagard Stronghold (CR 608.2c, 601.2c): "... on each of up to two target creatures you control. They gain ...": "they" is the targets of that slot, only of two or more.
+    const counteredTargets =
+      lastLowered?.kind === 'addCounters' &&
+      lastLowered.objects.kind === 'target' &&
+      pluralTarget(ctx, lastLowered.objects.id);
     ctx.lastCounteredGroup =
-      lastLowered?.kind === 'addCounters' && lastLowered.objects.kind === 'each'
+      lastLowered?.kind === 'addCounters' &&
+      (lastLowered.objects.kind === 'each' || counteredTargets)
         ? lastLowered.objects
         : // In the Darkness Bind Them (CR 608.2c, 611.2c): "For each opponent, gain control of up to one target creature ... Untap those creatures. They gain haste ...": the creatures
           // the control effect named as targets (`untapThose` does not clear it: it is not lowered as a clause).
@@ -2213,19 +2232,45 @@ function lowerThoseGroup(
       : // Thundermaw Hellkite (CR 608.2c): "deals 1 damage to each creature with flying your opponents control. Tap those creatures.": the group the damage named.
         e.kind === 'dealDamage' && e.to.kind === 'each'
         ? e.to
-        : e.kind === 'gainControl' && e.objects.kind === 'target'
+        : // The Fifth Doctor (CR 608.2c): "put a +1/+1 counter on each creature you control that didn't attack or enter this turn. Untap those creatures.": the counters change
+          // neither what attacked nor what entered, so the group the counters named is the same group again.
+          e.kind === 'addCounters' &&
+            e.objects.kind === 'each' &&
+            e.objects.filter.notAttackedThisTurn === true
           ? e.objects
-          : // Call for Aid (CR 611.2c, 400.7j): the permanents a group `gainControl` took are "those creatures": the engine's `moved`, as the filter of the group (the creatures the other player
-            // controls) no longer names them once they are controlled by you.
-            e.kind === 'gainControl' && e.objects.kind === 'each'
-            ? ({ kind: 'moved' } as const)
-            : null,
+          : e.kind === 'gainControl' && e.objects.kind === 'target'
+            ? e.objects
+            : // Call for Aid (CR 611.2c, 400.7j): the permanents a group `gainControl` took are "those creatures": the engine's `moved`, as the filter of the group (the creatures the other player
+              // controls) no longer names them once they are controlled by you.
+              e.kind === 'gainControl' && e.objects.kind === 'each'
+              ? ({ kind: 'moved' } as const)
+              : null,
   );
   // Champions from Beyond (CR 508.1): with no instruction before it, "those creatures" of an attack batch trigger are the creatures the attack declared.
   if (before === undefined && ctx.attackBatchThose) {
     return lowerThoseAttackers(sentence, ctx);
   }
   const [first] = group ?? [];
+  // Last Night Together: "Choose two target creatures. Untap them.": the sentence before only chose, so "them" are those targets.
+  const [only, ...rest] = ctx.targets;
+  if (
+    (before === undefined || before.effects.length === 0) &&
+    only !== undefined &&
+    rest.length === 0 &&
+    only.max === 2 &&
+    (only.min === undefined || only.min === 2) &&
+    sentence.clauses.length === 1 &&
+    sentence.clauses[0]?.verb === 'untapThose' &&
+    sentence.condition === undefined
+  ) {
+    const blocked = missingFeatures(['effect:untap']);
+    if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+    return {
+      ok: true,
+      value: [{ kind: 'untap', objects: { kind: 'target', id: only.id } }],
+      rule: sentence.rule,
+    };
+  }
   if (
     before === undefined ||
     first === null ||
@@ -2872,6 +2917,21 @@ function lowerMay(
     sacrificed;
   // The sentence after the offer may ask the players itself ("If you do, each opponent may ..."): `lowerPlayersMay` reads it.
   if (next === undefined || !follows) return null;
+  // Strax (CR 603.12, 701.13): "Choose a player at random. When you do, ...": the choice is not offered, it is made, and the reflexive ability's "that player" is the player chosen.
+  const [first, ...others] = sentence.clauses;
+  if (
+    next?.reflexive === true &&
+    sentences.length === i + 2 &&
+    others.length === 0 &&
+    first?.verb === 'choosePlayerAtRandom' &&
+    !first.optional
+  ) {
+    const chosen = lowerClauses(sentence.clauses, ctx);
+    if (!chosen.ok) return chosen;
+    const then = lowerReflexive(next, ctx, true);
+    if (!then.ok) return then;
+    return { ok: true, value: [...chosen.value, then.value], rule: first.rule, last: i + 1 };
+  }
   if (
     !sentence.clauses.every((c) => c.optional) ||
     sentence.clauses.some((c) => c.verb === 'pay')
@@ -3838,22 +3898,35 @@ function lowerTokenRiderOfYouDont(
  * The reflexive triggered ability of a sentence that starts with "When you do," (CR 603.12): its targets are its own, it knows nothing of the targets of
  * the ability that created it.
  */
-function lowerReflexive(next: IrSentence, ctx: LowerContext): LowerResult<Effect> {
+function lowerReflexive(
+  next: IrSentence,
+  ctx: LowerContext,
+  /** Strax: the sentence before chose a player at random, who is "that player" here. */
+  ofChosen = false,
+): LowerResult<Effect> {
   const before = ctx.targets.length;
+  // Strax (CR 603.12): "that player controls" of the targets is the player chosen at random before; it reads nothing else of that player.
+  const outerPlayer = ctx.thatPlayer;
+  if (ofChosen) {
+    ctx.thatPlayer = { selector: { kind: 'chosenPlayer' }, needs: ['selector:chosenPlayer'] };
+  }
   // Craig Boone: "... unless that creature's controller has ~ deal that much damage to them" is read by its own lowering, never by the clause's own.
   // Three Dog (CR 707.2, 303.4f): "for each other attacking creature you control, create a token that's a copy of that Aura attached to that creature" is read by its own lowering.
   const after =
     lowerUnlessDealsDamage(next, ctx) ??
     lowerAuraPerToken(next, undefined, refuse) ??
     lowerClauses(next.clauses, ctx);
+  ctx.thatPlayer = outerPlayer;
   if (!after.ok) return after;
   const own = ctx.targets.splice(before);
+  if (ofChosen && JSON.stringify(after.value).includes('"chosenPlayer"')) return refuse(next);
   return {
     ok: true,
     value: {
       kind: 'reflexive',
       ...(own.length > 0 ? { targets: own } : {}),
       effect: ownSource(oneEffect(after.value), ctx),
+      ...(ofChosen ? { chosenAsTriggerPlayer: true as const } : {}),
       // Loamcrafter Faun (CR 603.12, 701.9): "up to that many target ..." after a discard counts the cards discarded, so the ability is created only when there was one.
       ...(own.some((t) => t.upToThatMany === 'discarded')
         ? { ifThisWay: 'discarded' as const }
@@ -3976,12 +4049,13 @@ function lowerAfterSacrifice(
     return refused();
   }
   // The offer before it: the controller's own "you may sacrifice ..." of the permanents the sentence names.
-  const offer = steps[steps.length - 1]?.effects.at(-1);
+  // Nyssa of Traken (CR 701.21a): "sacrifice any number of artifacts." is no offer: the choice of none is its refusal.
+  const last = steps[steps.length - 1]?.effects.at(-1);
+  const offer = last?.kind === 'may' ? last.effect : last;
   if (
-    offer?.kind !== 'may' ||
-    offer.effect.kind !== 'sacrifice' ||
-    offer.effect.objects.kind !== 'choose' ||
-    offer.effect.player !== undefined
+    offer?.kind !== 'sacrifice' ||
+    offer.objects.kind !== 'choose' ||
+    offer.player !== undefined
   ) {
     return refused();
   }
@@ -3989,7 +4063,7 @@ function lowerAfterSacrifice(
   if (!kind.ok) return { stopped: kind };
   const { controller: _you, ...chosenKind } = kind.value;
   void _you;
-  if (JSON.stringify(chosenKind) !== JSON.stringify(offer.effect.objects.filter)) return refused();
+  if (JSON.stringify(chosenKind) !== JSON.stringify(offer.objects.filter)) return refused();
   const blocked = missingFeatures(['effect:reflexive']);
   if (blocked.length > 0) return refused(blocked);
   // "that many" after the offer is the number the sacrifice took, whichever wrapper the offer has.
@@ -4267,6 +4341,86 @@ function lowerAfterCounters(
     replaceable: false,
   });
   return { last: sentences.length - 1 };
+}
+
+/**
+ * "You may exile a Human you control and an artifact you control. If you do, ..." (Fugitive of the Judoon, CR 608.2c, 608.2d): two different permanents, one of each kind, chosen as
+ * the ability resolves and exiled together; the sentence after "If you do" happens only when both were chosen.
+ */
+function lowerExileOneOfEach(
+  sentence: IrSentence,
+  sentences: readonly IrSentence[],
+  i: number,
+  ctx: LowerContext,
+  steps: Step[],
+  stop: (failed: LowerFailure) => StepResult,
+): StepResult {
+  const [clause, ...more] = sentence.clauses;
+  const next = sentences[i + 1];
+  const names = ['first', 'second'].map((key) => clause?.args[key]);
+  if (
+    clause === undefined ||
+    more.length > 0 ||
+    !clause.optional ||
+    sentence.condition !== undefined ||
+    next?.condition?.test.kind !== 'didPrevious' ||
+    next.instead === true ||
+    next.clauses.some((c) => c.optional)
+  ) {
+    return stop(refuse(sentence));
+  }
+  const blocked = missingFeatures([
+    'effect:may',
+    'effect:chooseObjects',
+    'effect:exile',
+    'effect:conditional',
+    'condition:chosenAtLeast',
+  ]);
+  if (blocked.length > 0) return stop({ ...refuse(sentence), needs: blocked });
+  const after = lowerClauses(next.clauses, ctx);
+  if (!after.ok) return stop(after);
+  const id = 'oneOfEach';
+  const choices = names.map((name, at): Effect | null => {
+    if (name?.kind !== 'name') return null;
+    const word = name.name;
+    return {
+      kind: 'chooseObjects',
+      id,
+      filter:
+        word.charAt(0) === word.charAt(0).toUpperCase()
+          ? { subtypes: [word], controller: 'you' }
+          : { types: [word as CardType], controller: 'you' },
+      count: 1,
+      exactly: true,
+      ...(at === 0 ? {} : { append: true as const }),
+    };
+  });
+  const [a, b] = choices;
+  if (a === null || a === undefined || b === null || b === undefined) return stop(refuse(sentence));
+  steps.push({
+    effects: [
+      {
+        kind: 'may',
+        effect: {
+          kind: 'sequence',
+          effects: [
+            a,
+            b,
+            {
+              kind: 'conditional',
+              condition: { kind: 'chosenAtLeast', id, count: 2 },
+              effect: {
+                kind: 'sequence',
+                effects: [{ kind: 'exile', objects: { kind: 'chosen', id } }, ...after.value],
+              },
+            },
+          ],
+        },
+      },
+    ],
+    replaceable: false,
+  });
+  return { last: i + 1 };
 }
 
 /**
@@ -5091,6 +5245,9 @@ function countsWhatHappened(
         (word === 'permanent' || names(earlier.args.objects).every((n) => n === word))
       );
     }
+    case 'phasedOutCreatures':
+      // Out of Time (CR 702.26a, 608.2c): a `phaseOut` of creatures before it in the same text.
+      return earlier.verb === 'untapAllThenPhaseOut' && word === 'creature';
     case 'goadedCount':
       // Kaima, the Fractured Calm (CR 701.15a, 608.2c): "for each creature goaded this way": a `goad` before it in the same text.
       return earlier.verb === 'goad';
@@ -6346,6 +6503,9 @@ function lowerStep(
     steps.push({ effects: offered.value, replaceable: false });
     return { last: i };
   }
+  // Fugitive of the Judoon: "You may exile a Human you control and an artifact you control. If you do, ...".
+  if (first.verb === 'exileOneOfEach')
+    return lowerExileOneOfEach(sentence, sentences, i, ctx, steps, stop);
   // "Roll a four-sided die." (D-271, CR 706.3b): the result is read by the instructions after the roll in the same sequence, so a roll is a plain sentence of
   // its own: not under a condition, an "otherwise", a delayed trigger, a question to a player or a reflexive ability, where the engine would not keep it for them.
   if (
@@ -6454,6 +6614,35 @@ function lowerStep(
     steps.push({
       ...before,
       effects: [...before.effects.slice(0, -1), { ...added, onlyAttackers: { types: ['land'] } }],
+    });
+    return { last: i };
+  }
+  // Last Night Together (CR 508.1c): "Only the chosen creatures can attack during that combat phase.": the combat phase just added, for the targets chosen.
+  if (sentence.clauses.some((c) => c.verb === 'onlyChosenAttackThatCombat')) {
+    const before = steps[steps.length - 1];
+    const added = before?.effects[before.effects.length - 1];
+    const chosen = ctx.targets[0]?.id;
+    if (
+      before === undefined ||
+      chosen === undefined ||
+      ctx.targets.length !== 1 ||
+      added?.kind !== 'extraCombat' ||
+      added.onlyAttackers !== undefined ||
+      added.onlyChosen !== undefined ||
+      sentence.clauses.length !== 1 ||
+      sentence.delayed !== undefined ||
+      sentence.condition !== undefined ||
+      sentence.clauses.some((c) => c.optional)
+    ) {
+      return stop(refuse(sentence));
+    }
+    steps.pop();
+    steps.push({
+      ...before,
+      effects: [
+        ...before.effects.slice(0, -1),
+        { ...added, onlyChosen: { kind: 'target', id: chosen } },
+      ],
     });
     return { last: i };
   }

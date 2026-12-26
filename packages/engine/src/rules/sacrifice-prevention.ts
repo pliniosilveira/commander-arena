@@ -7,12 +7,14 @@ import type { ObjectId } from '../ids';
 import type { GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
+import { sparedFromOwnTrigger } from './own-trigger-ban';
 import { anyGrantsStatic, mayHaveStatic } from './printed-statics';
 
 /** Whether the permanent `id` has the ability `cantBeSacrificed` as `derive` has it now (a cheap check of its printed abilities comes first). */
 export function cantBeSacrificed(state: GameState, id: ObjectId): boolean {
   const obj = state.objects[id];
   if (obj === undefined) return false;
+  if (sparedFromOwnTrigger(state, id)) return true;
   // CR 701.21a, 101.2 (Call for Aid): "You can't sacrifice those creatures this turn": the player who made the effect, while they control the permanent (only its controller can sacrifice it).
   for (const e of state.continuousEffects) {
     if (

@@ -290,7 +290,7 @@ describe('what stays unread, with the gap behind each (stoppedAt, closestRule)',
     ],
     [
       'Prevent the next 0 damage that would be dealt to you this turn.',
-      '0 damage that would be dealt to you this turn.',
+      'damage that would be dealt to you this turn.',
     ],
     // CR 615.11 covers "each of a number of untargeted creatures"; a list or a plural without "each" is not that.
     [

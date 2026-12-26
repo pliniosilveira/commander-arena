@@ -301,3 +301,23 @@ describe('a decklist with a Companion section', () => {
     expect(selection.issues.map((i) => i.code)).toEqual(['companion-count']);
   });
 });
+
+describe('a companion beside a commander whose color is chosen before the game (CR 903.4b)', () => {
+  const piper = legend('Synthetic Piper', [], {
+    text: 'If Synthetic Piper is your commander, choose a color before the game begins. Synthetic Piper is the chosen color.',
+  });
+  const issues = (identity: StoredCard['colorIdentity'], spellColor: 'R' | 'G') =>
+    codes(
+      companionIssues({
+        companion: jegantha(identity),
+        commanders: [piper],
+        main: [ONE(card('Synthetic One Color', { identity: [spellColor], typeLine: 'Sorcery' }))],
+      }),
+    );
+
+  test('its colors take the choice too: the color the deck has is fine, another one is not', () => {
+    expect(issues(['R'], 'R')).toEqual([]);
+    expect(issues(['R'], 'G')).toContain('companion-color-identity');
+    expect(issues(['R', 'G'], 'G')).toContain('companion-color-identity');
+  });
+});

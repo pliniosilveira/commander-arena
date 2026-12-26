@@ -519,6 +519,7 @@ describe('supported feature gate', () => {
         'exiledFromLibraryOrGraveyard',
         // CR 603.2c (Hero of Bretagard): cards put into exile from your hand or permanents your spell or ability exiles.
         'exiledBatch',
+        'phasedOutBatch',
         'exploits',
         'gainsControlOfThis',
         'losesControlOfThis',
@@ -561,6 +562,7 @@ describe('supported feature gate', () => {
         'roomFullyUnlocked',
         // D-513: "Whenever you scry".
         'scries',
+        'searchesLibrary',
         'sourceDealsDamage',
         'state',
         'step',

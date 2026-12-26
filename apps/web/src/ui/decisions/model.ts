@@ -122,6 +122,7 @@ import { isMoveCounters, moveCountersDetail } from './permanents-move-counters';
 import { isPopulate, populateDetail } from './permanents-populate';
 import { isRingBearer, ringBearerDetail } from './permanents-ring';
 import { isSoulbond, soulbondConfirm, soulbondDetail } from './permanents-soulbond';
+import { isTimeChoice, timeDetail, timePrompt } from './permanents-time';
 import {
   clickOutcome,
   PASS_TURN_LABEL,
@@ -592,7 +593,9 @@ function handlers(
                 : null,
         }),
         bar: bar(
-          angelsPermanentPrompt(d, index) ?? choosePermanentPrompt(d, index),
+          isTimeChoice(d)
+            ? timePrompt(d, index)
+            : (angelsPermanentPrompt(d, index) ?? choosePermanentPrompt(d, index)),
           [
             button(
               'confirm',
@@ -606,25 +609,27 @@ function handlers(
             ),
           ],
           {
-            detail: isEntersCopy(d)
-              ? entersCopyDetail(ui.permanents, d, index)
-              : isRingBearer(d)
-                ? ringBearerDetail(ui.permanents, index)
-                : isAmass(d)
-                  ? amassDetail(ui.permanents, index)
-                  : isBolster(d)
-                    ? bolsterDetail(ui.permanents, index)
-                    : isPopulate(d)
-                      ? populateDetail(ui.permanents, index)
-                      : isMoveCounters(d)
-                        ? moveCountersDetail(ui.permanents, index)
-                        : isDistributeCounters(d)
-                          ? distributeCountersDetail(ui.permanents, index)
-                          : isBlight(d)
-                            ? blightDetail(ui.permanents, index)
-                            : isSoulbond(d)
-                              ? soulbondDetail(ui.permanents, index)
-                              : permanentsDetail(ui.permanents, d),
+            detail: isTimeChoice(d)
+              ? timeDetail(ui.permanents, d)
+              : isEntersCopy(d)
+                ? entersCopyDetail(ui.permanents, d, index)
+                : isRingBearer(d)
+                  ? ringBearerDetail(ui.permanents, index)
+                  : isAmass(d)
+                    ? amassDetail(ui.permanents, index)
+                    : isBolster(d)
+                      ? bolsterDetail(ui.permanents, index)
+                      : isPopulate(d)
+                        ? populateDetail(ui.permanents, index)
+                        : isMoveCounters(d)
+                          ? moveCountersDetail(ui.permanents, index)
+                          : isDistributeCounters(d)
+                            ? distributeCountersDetail(ui.permanents, index)
+                            : isBlight(d)
+                              ? blightDetail(ui.permanents, index)
+                              : isSoulbond(d)
+                                ? soulbondDetail(ui.permanents, index)
+                                : permanentsDetail(ui.permanents, d),
             // A sacrifice or a crew that is a cost of an ability being activated can be taken back:
             // Cancel rewinds the whole activation (CR 602.2b, 733), like cancelling a cast.
             cancel: d.forCost ? button('cancel', 'Cancel', () => act({ kind: 'cancel' })) : null,

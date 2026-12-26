@@ -23,6 +23,8 @@ export interface StepOutcome {
   readonly createdTokens?: readonly ObjectId[];
   /** The total mana paid to a `payTogether` once the last player has paid, which becomes `ResolutionContext.definedX`. */
   readonly definedX?: number;
+  /** The cards discarded so far this resolution are forgotten: "that many cards" of a choice faced now counts its own discard only (CR 701.55c). */
+  readonly forgetDiscarded?: true;
   /** The cards a `mill` instruction milled, which become `ResolutionContext.milledCards` (CR 701.17a). */
   readonly milledCards?: readonly ObjectId[];
   /** Every card a `revealUntil` instruction revealed, added to `ResolutionContext.revealedCards` for `bottomRevealed` (CR 701.20a). */

@@ -1442,6 +1442,25 @@ export function describeEvent(
         );
       }
       // CR 701.38a (D-194): "You vote for profit (Emissary Green)."/ "Opponent votes for security (Emissary Green)." A vote is public.
+      // The Toymaker's Trap: the guess is public; the number chosen is logged when it is revealed.
+      if (event.purpose === 'numberGuess') {
+        return line(
+          'major',
+          `${who(event.seat)} ${verb(event.seat, 'guess', 'guesses')} ${event.option} (${label(event.source)}).`,
+          event.seat,
+          [],
+          'CR 608.2d',
+        );
+      }
+      if (event.purpose === 'secretNumber') {
+        return line(
+          'major',
+          `${who(event.seat)} ${verb(event.seat, 'reveal', 'reveals')} the number ${event.option} (${label(event.source)}).`,
+          event.seat,
+          [],
+          'CR 701.20a',
+        );
+      }
       if (event.purpose === 'vote') {
         return line(
           'major',
@@ -1449,6 +1468,16 @@ export function describeEvent(
           event.seat,
           [],
           'CR 701.38a',
+        );
+      }
+      // CR 903.4b: "You choose Blue as the color of SYNTHETIC Piper." The choice is public, before the opening hands.
+      if (event.purpose === 'commanderColor') {
+        return line(
+          'major',
+          `${who(event.seat)} ${verb(event.seat, 'choose', 'chooses')} ${optionText(event.purpose, event.option)} as the color of ${label(event.source)}.`,
+          event.seat,
+          [event.source],
+          'CR 903.4b',
         );
       }
       // CR 105.1, 608.2d (Oona, Queen of the Fae): "You choose Green for Oona." The color is public: what comes after it reads it.
@@ -1541,6 +1570,16 @@ export function describeEvent(
           event.seat,
           [],
           'CR 702.98a',
+        );
+      }
+      // CR 701.55a: "Opponent faces a villainous choice and chooses: discard a card (Davros, Dalek Creator)."
+      if (event.purpose === 'villainousChoice') {
+        return line(
+          'major',
+          `${who(event.seat)} ${verb(event.seat, 'face', 'faces')} a villainous choice and ${verb(event.seat, 'choose', 'chooses')}: ${event.option} (${label(event.source)}).`,
+          event.seat,
+          [],
+          'CR 701.55a',
         );
       }
       // CR 608.2d (D-175): "You choose to create a Food token (Tireless Provisioner)." The instruction is worded as the card words it.
