@@ -4,6 +4,7 @@
  * permanent phrase), the player nouns and "any target" first because they cannot be permanents.
  */
 
+import { NOUN_TARGET_NAMED } from './target-named';
 import {
   choice,
   fail,
@@ -38,6 +39,7 @@ import { COLOR_CHOICE_NOUN_RULES } from './color-choice';
 import {
   NOUN_EACH_EXILED_CONTROLLER,
   NOUN_EACH_GRAVEYARDED_CONTROLLER,
+  NOUN_EACH_DESTROYED_CREATURE_CONTROLLER,
   NOUN_ITS_CONTROLLER,
   NOUN_ITS_CONTROLLER_OR_THAT_PLAYER,
   NOUN_ITS_OWNER,
@@ -2186,6 +2188,8 @@ export const NOUN_RULES = [
   NOUN_EACH_EXILED_CONTROLLER,
   // Terastodon: "for each permanent put into a graveyard this way, its controller".
   NOUN_EACH_GRAVEYARDED_CONTROLLER,
+  NOUN_EACH_DESTROYED_CREATURE_CONTROLLER,
+  NOUN_TARGET_NAMED,
   NOUN_ATTACKED_BY_IT,
   ...SUBJECT_NOUN_RULES,
   ...CHOOSE_NOUN_RULES,

@@ -378,3 +378,62 @@ describe('Missy', () => {
     expect(g.state.seats[0]?.hand.length).toBe(hand + 1);
   });
 });
+
+describe('The Curse of Fenric', () => {
+  const CURSE = real('The Curse of Fenric');
+
+  test('its three chapters: Mutants for what died, Fenric, and the fight', () => {
+    let s = scenario({ seats: 3 }).define(CURSE);
+    s = s
+      .seat(1)
+      .library(...LIBRARY, ...LIBRARY, ...LIBRARY)
+      .battlefield('Grizzly Bears');
+    s = s.seat(2).library(...LIBRARY, ...LIBRARY, ...LIBRARY);
+    const g = s
+      .seat(0)
+      .library(...LIBRARY, ...LIBRARY, ...LIBRARY)
+      .hand(CURSE.name)
+      .battlefield('Wall of Stone', 'Plains', 'Forest', 'Plains', 'Forest')
+      .at('precombatMain')
+      .build();
+    const settle = () => {
+      for (let i = 0; i < 200; i += 1) {
+        const kind = g.state.pending?.kind ?? '';
+        if (/targets/i.test(kind) || (g.state.stack.length === 0 && kind === 'priority')) return;
+        g.pass();
+      }
+    };
+    g.act(0).cast(CURSE.name, { pay: true });
+    settle();
+    // Chapter I: one creature of each player may be chosen; seat 2 has none.
+    g.act(0).chooseTargets('Grizzly Bears');
+    settle();
+    g.expect.zone('Grizzly Bears', 'graveyard', { seat: 1 });
+    const mutants = () =>
+      Object.values(g.state.objects).filter(
+        (o) => o.zone === 'battlefield' && o.token !== null && o.token !== undefined,
+      );
+    expect(mutants().map((m) => m.controller)).toEqual([1]);
+
+    // Walks on, answering only the combat steps, until the condition holds; a chapter that has a choice of targets is given it.
+    const walk = (done: () => boolean, ...targets: (string | { id: string })[]) => {
+      for (let i = 0; i < 400 && !done(); i += 1) {
+        const d = g.state.pending;
+        if (d?.kind === 'declareBlockers') g.act(d.seat).noBlocks();
+        else if (d?.kind === 'declareAttackers') g.act(d.seat).noAttackers();
+        else if (/targets/i.test(d?.kind ?? '')) g.act(0).chooseTargets(...targets);
+        else g.pass();
+      }
+      expect(done()).toBe(true);
+    };
+    // Chapter II: the Wall becomes Fenric, a 6/6 legendary Horror with no abilities.
+    walk(() => g.view(0).battlefield.some((o) => o.name === 'Fenric'), 'Wall of Stone');
+    g.expect.pt('Wall of Stone', 6, 6);
+    // Chapter III: the Mutant fights Fenric.
+    const [mutant] = mutants();
+    if (mutant === undefined) throw new Error('no Mutant');
+    walk(() => mutants().length === 0, { id: mutant.id }, 'Wall of Stone');
+    // The 3/3 deathtouch Mutant and the 6/6 deal damage to each other: both die.
+    g.expect.zone('Wall of Stone', 'graveyard', { seat: 0 });
+  });
+});

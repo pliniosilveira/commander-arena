@@ -11485,7 +11485,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     }
     case 'createToken':
       checkTokenSpec(e.token, `${path}.token`, scope, out);
-      checkAmount(e.count, `${path}.count`, scope, out);
+      // The Curse of Fenric (CR 608.2c): "for each creature destroyed this way, its controller creates a token": the whole amount, read for each player `controller` names.
+      if (
+        kindOf(e.count) === 'thisWay' &&
+        (e.count as { what?: unknown }).what === 'destroyedCreaturesOfAffected'
+      ) {
+        if (e.controller === undefined) {
+          issue(out, `${path}.count`, 'destroyedCreaturesOfAffected needs the players who create');
+        } else if (!(scope.thisWay ?? []).includes('destroyedCreaturesOfAffected')) {
+          issue(out, `${path}.count`, 'destroyedCreaturesOfAffected needs a destroy effect before it');
+        }
+      } else {
+        checkAmount(e.count, `${path}.count`, scope, out);
+      }
       // CR 111.2: the player who creates a token owns it and controls it.
       if (e.controller !== undefined) {
         checkPlayerSelector(e.controller, `${path}.controller`, scope, out);

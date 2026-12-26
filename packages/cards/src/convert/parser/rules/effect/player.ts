@@ -1062,6 +1062,8 @@ export const PLAYER_SUBJECTS = [
   'noun.each-exiled-controller',
   // Terastodon: "for each permanent put into a graveyard this way, its controller creates a 3/3 green Elephant creature token".
   'noun.each-graveyarded-controller',
+  // The Curse of Fenric.
+  'noun.each-destroyed-creature-controller',
   'noun.that-player',
   // Archfiend of Spite: "that source's controller loses that much life", the controller of the source of the damage that caused the trigger.
   'noun.that-sources-controller',
