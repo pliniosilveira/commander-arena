@@ -2331,6 +2331,37 @@ export function answerResolutionCounterKind(
   );
 }
 
+/** Records the counter change chosen by a resolving `changeChosenCounter` (CR 122.1, 608.2d) and continues the resolution; null when no such question is waiting. */
+export function answerResolutionCounterChange(
+  state: GameState,
+  option: string,
+): ResolveOutcome | null {
+  const res = state.resolution;
+  const head = res?.queue[0];
+  const d = state.pending;
+  if (
+    !res ||
+    head?.kind !== 'changeChosenCounter' ||
+    head.chosen !== null ||
+    d?.kind !== 'chooseOption' ||
+    d.purpose !== 'resolvingCounterChange' ||
+    !d.options.includes(option)
+  )
+    return null;
+  const updated: Instruction = { ...head, chosen: option };
+  const event: GameEvent = {
+    kind: 'optionChosen',
+    seat: d.seat,
+    source: d.source,
+    purpose: d.purpose,
+    option,
+  };
+  return continueResolution(
+    { ...state, pending: null, resolution: { ...res, queue: [updated, ...res.queue.slice(1)] } },
+    [event],
+  );
+}
+
 /** Records the commander mana value chosen by a resolving `chooseCommanderValue` (CR 608.2d) and continues the resolution; null when no such question is waiting. */
 export function answerResolutionCommanderValue(
   state: GameState,

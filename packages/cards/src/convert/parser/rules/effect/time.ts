@@ -577,6 +577,38 @@ export const EFFECT_CAST_SUSPEND_FOR_SUSPEND_COST = defineRule<Clauses>({
   ),
 });
 
+const CLOCK_ID = 'effect.change-counter-on-permanent-or-suspended';
+
+/**
+ * `effect.change-counter-on-permanent-or-suspended`: "choose a counter on target permanent or suspended card. Remove that counter from that permanent or card or put another of those counters
+ * on it." (Clockspinning; CR 115.1, 122.1, 608.2d, 702.62b).
+ */
+export const EFFECT_CHANGE_COUNTER_PERMANENT_OR_SUSPENDED = defineRule<Clauses>({
+  id: CLOCK_ID,
+  family: 'effect',
+  leading: ['choose'],
+  cites: ['CR 115.1 (Targets)', 'CR 122.1 (Counters)', 'CR 702.62b (Suspend)'],
+  examples: [
+    'choose a counter on target permanent or suspended card. remove that counter from that permanent or card or put another of those counters on it',
+  ],
+  rejects: [
+    'choose a counter on target permanent. remove that counter from that permanent or card or put another of those counters on it',
+    'choose a counter on target permanent or suspended card. remove that counter from that permanent or card',
+  ],
+  parse: single(
+    CLOCK_ID,
+    spanned(
+      pattern(
+        new RegExp(
+          `choose a counter on target permanent or suspended card\\. remove that counter from that permanent or card or put another of those counters on it${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    ),
+    () => ({ verb: 'changeCounterOnPermanentOrSuspended', args: {} }),
+  ),
+});
+
 export const TIME_EFFECT_RULES = [
   EFFECT_TIME_TRAVEL,
   EFFECT_ADD_MANA_TIME_COUNTERS,
@@ -593,4 +625,5 @@ export const TIME_EFFECT_RULES = [
   EFFECT_REMOVE_THAT_MANY_TIME_FROM_SUSPENDED,
   EFFECT_EXILE_IT_TIME_SUSPEND,
   EFFECT_CAST_SUSPEND_FOR_SUSPEND_COST,
+  EFFECT_CHANGE_COUNTER_PERMANENT_OR_SUSPENDED,
 ];

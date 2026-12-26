@@ -411,3 +411,49 @@ describe('The Face of Boe', () => {
     g.expect.invariants();
   });
 });
+
+const SPIN = real('Clockspinning');
+
+describe('Clockspinning', () => {
+  const game = () =>
+    table(SPIN)
+      .define(BEAUTY)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(SPIN.name)
+      .battlefield('Island', { count: 6 })
+      .battlefield(BEARS, { label: 'mine', counters: { '+1/+1': 1 } })
+      .seat(1)
+      .battlefield(BEARS, { label: 'blank' })
+      .seat(2)
+      .exile(BEAUTY.name, { label: 'waiting', counters: { time: 2 } })
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+
+  test("puts another time counter on an opponent's suspended card", () => {
+    const g = game();
+    g.act(0).cast(SPIN.name, { targets: ['waiting'], pay: true, bought: false });
+    g.passAll();
+    g.choose({ kind: 'chooseOption', option: 'Put another time counter' });
+    expect(exiled(g).map((o) => o.counters.time)).toEqual([3]);
+    g.expect.invariants();
+  });
+
+  test('removes a counter of a permanent, and buyback returns the card', () => {
+    const g = game();
+    g.act(0).cast(SPIN.name, { targets: ['mine'], pay: true, bought: true });
+    g.passAll();
+    g.choose({ kind: 'chooseOption', option: 'Remove a +1/+1 counter' });
+    expect(g.state.objects[g.id('mine')]?.counters['+1/+1'] ?? 0).toBe(0);
+    g.expect.zone(SPIN.name, 'hand');
+    g.expect.invariants();
+  });
+
+  test('does nothing on a permanent with no counters', () => {
+    const g = game();
+    g.act(0).cast(SPIN.name, { targets: ['blank'], pay: true, bought: false });
+    g.passAll();
+    expect(g.state.pending?.kind).toBe('priority');
+    g.expect.invariants();
+  });
+});

@@ -1326,6 +1326,8 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'resolvingCardType'
     // CR 122.1, 608.2d (Aven Courier, Contractual Safeguard): "Choose a kind of counter ..." as an effect resolves: the options are the kinds of counter; the answer is kept for the rest of the resolution.
     | 'resolvingCounterKind'
+    // CR 122.1, 608.2d (Clockspinning): a counter of the target and whether to remove one or put another: the options are "Remove a time counter" and "Put a time counter" for each kind.
+    | 'resolvingCounterChange'
     // CR 903.3, 608.2d (Stinging Study): "the mana value of a commander you own": the options are the distinct mana values of the commanders, least first, as numbers.
     | 'resolvingValue'
     | 'protectionCardType'

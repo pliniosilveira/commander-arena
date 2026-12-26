@@ -5,6 +5,7 @@
  * object (CR 400.7), so its old ObjectId no longer exists in the zone it was chosen in and is
  * simply illegal.
  */
+import { allSuspendedCards } from './time-travel';
 import type {
   Ability,
   ObjectFilter,
@@ -1272,6 +1273,16 @@ function legalTargetsOf(state: GameState, spec: TargetSpec, ctx: SelectContext):
         }
       }
     }
+    return out;
+  }
+  if (spec.what.kind === 'permanentOrSuspendedCard') {
+    // CR 115.1, 702.62b (Clockspinning): the permanents, then the suspended cards of every player.
+    for (const id of objectsInZone(state, 'battlefield')) {
+      if (canBeTargetedBy(state, getObject(state, id), ctx.controller, ctx.source)) {
+        out.push({ kind: 'object', id, specId });
+      }
+    }
+    for (const id of allSuspendedCards(state)) out.push({ kind: 'object', id, specId });
     return out;
   }
   if (spec.what.kind === 'objectOrSpell') {

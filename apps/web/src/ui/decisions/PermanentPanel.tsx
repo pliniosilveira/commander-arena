@@ -35,8 +35,8 @@ import { isMoveCounters, MOVE_COUNTERS_TITLE } from './permanents-move-counters'
 import { COPY_TRIGGER_TITLE, isPopulate, POPULATE_TITLE } from './permanents-populate';
 import { isRemoveCountersCost, removeCountersCostTitle } from './permanents-remove-counters-cost';
 import { isRingBearer, RING_BEARER_TITLE } from './permanents-ring';
-import { isTimeChoice, timeLabels, timeTitle } from './permanents-time';
 import { isSoulbond, SOULBOND_TITLE } from './permanents-soulbond';
+import { isTimeChoice, timeLabels, timeTitle } from './permanents-time';
 import { isUntapChoice, UNTAP_CHOICE_TITLE } from './permanents-untap';
 import { isUntapCost, untapCostTitle } from './permanents-untap-cost';
 import type { UiState } from './ui-state';

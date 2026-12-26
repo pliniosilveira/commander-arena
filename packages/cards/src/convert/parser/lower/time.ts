@@ -288,6 +288,22 @@ const CAST_SUSPEND_CARD: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Choose a counter on target permanent or suspended card. Remove that counter ... or put another of those counters on it." (Clockspinning): one target of two zones. */
+const CHANGE_COUNTER_ON_PERMANENT_OR_SUSPENDED: Lowering<IrClause, Effects> = {
+  head: 'changeCounterOnPermanentOrSuspended',
+  id: 'lower.change-counter-on-permanent-or-suspended',
+  needs: ['effect:changeChosenCounter', 'selector:permanentOrSuspendedCard'],
+  lower(clause, ctx) {
+    const id = `t${ctx.targets.length + 1}`;
+    ctx.targets.push({ id, what: { kind: 'permanentOrSuspendedCard' } });
+    return {
+      ok: true,
+      value: [{ kind: 'changeChosenCounter', on: { kind: 'target', id } }],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const TIME_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   TIME_TRAVEL,
   TIME_COUNTER_FOR_SUSPENDED_AND_TIMED,
@@ -300,4 +316,5 @@ export const TIME_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REMOVE_THAT_MANY_TIME_FROM_SUSPENDED,
   EXILE_SELF_SPELL_TIME_SUSPEND,
   CAST_SUSPEND_CARD,
+  CHANGE_COUNTER_ON_PERMANENT_OR_SUSPENDED,
 ];

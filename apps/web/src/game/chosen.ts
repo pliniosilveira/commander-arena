@@ -56,6 +56,7 @@ export function optionText(
     | 'manaColor'
     | 'resolvingValue'
     | 'resolvingCounterKind'
+    | 'resolvingCounterChange'
     | 'protectionCardType'
     | 'resolvingCardType'
     | 'resolvingCardName'
@@ -151,6 +152,7 @@ export function purposeNoun(
     | 'manaColor'
     | 'resolvingValue'
     | 'resolvingCounterKind'
+    | 'resolvingCounterChange'
     | 'protectionCardType'
     | 'resolvingCardType'
     | 'resolvingCardName'
@@ -169,6 +171,7 @@ export function purposeNoun(
   if (purpose === 'resolvingCardType') return 'permanent type';
   if (purpose === 'resolvingValue') return 'mana value';
   if (purpose === 'resolvingCounterKind') return 'kind of counter';
+  if (purpose === 'resolvingCounterChange') return 'counter change';
   if (purpose === 'riot') return 'riot choice';
   if (purpose === 'unleash') return 'unleash choice';
   if (purpose === 'vote') return 'vote';

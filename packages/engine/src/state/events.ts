@@ -978,6 +978,7 @@ export type GameEvent =
       readonly forSeat?: SeatId;
       readonly source: ObjectId;
       readonly purpose:
+        | 'resolvingCounterChange'
         | 'creatureType'
         | 'color'
         | 'cardType'

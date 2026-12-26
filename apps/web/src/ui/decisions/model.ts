@@ -102,7 +102,6 @@ import {
   permanentsReady,
   togglePermanent,
 } from './permanents';
-import { isTimeChoice, timeDetail, timePrompt } from './permanents-time';
 import { amassDetail, isAmass } from './permanents-amass';
 import {
   angelsBadge,
@@ -123,6 +122,7 @@ import { isMoveCounters, moveCountersDetail } from './permanents-move-counters';
 import { isPopulate, populateDetail } from './permanents-populate';
 import { isRingBearer, ringBearerDetail } from './permanents-ring';
 import { isSoulbond, soulbondConfirm, soulbondDetail } from './permanents-soulbond';
+import { isTimeChoice, timeDetail, timePrompt } from './permanents-time';
 import {
   clickOutcome,
   PASS_TURN_LABEL,

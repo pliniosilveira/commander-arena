@@ -1985,6 +1985,11 @@ export type Instruction =
    * `ResolutionContext.chosenCounterKind`, which `addCounters` with `counterKind` `chosen` reads. Asked as a `chooseOption` decision of purpose `resolvingCounterKind` (the options are the kinds).
    */
   | {
+      readonly kind: 'changeChosenCounter';
+      readonly object: ObjectId;
+      readonly chosen: string | null;
+    }
+  | {
       readonly kind: 'chooseCounterKind';
       readonly from: CounterKindSource;
       readonly random: boolean;

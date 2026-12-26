@@ -163,6 +163,7 @@ import {
   answerResolutionClash,
   answerResolutionClashOpponent,
   answerResolutionColor,
+  answerResolutionCounterChange,
   answerResolutionCommanderChoice,
   answerResolutionCommanderValue,
   answerResolutionCounterKind,
@@ -873,6 +874,11 @@ function answerChooseOption(
     // CR 122.1, 608.2d (Aven Courier): the kind of counter the controller chose for "Choose a kind of counter ...".
     if (!d.options.includes(option)) return fail('That is not one of the options');
     return finishResolutionAnswer(answerResolutionCounterKind(state, option));
+  }
+  if (d.purpose === 'resolvingCounterChange') {
+    // CR 122.1, 608.2d (Clockspinning): remove a counter of the target or put another.
+    if (!d.options.includes(option)) return fail('That is not one of the options');
+    return finishResolutionAnswer(answerResolutionCounterChange(state, option));
   }
   if (d.purpose === 'resolvingValue') {
     // CR 903.3, 608.2d (Stinging Study): the commander mana value the controller chose.

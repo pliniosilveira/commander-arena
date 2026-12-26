@@ -1990,6 +1990,8 @@ export function declareTargets(
         }
         break;
       }
+      case 'permanentOrSuspendedCard':
+        break;
       case 'objectOrGraveyardCard': {
         // D-270 (CR 115.1, 115.2): "target creatures from the battlefield and/or creature cards from graveyards": a permanent or a card of any graveyard.
         if (!crossZoneAllowed) {
@@ -2762,7 +2764,10 @@ function checkTargetRef(
   }
   if (expect === 'object' && kind === 'player') {
     issue(out, path, `target "${id}" is a player but an object is required here`);
-  } else if (expect === 'player' && (kind === 'object' || kind === 'objectOrGraveyardCard')) {
+  } else if (
+    expect === 'player' &&
+    (kind === 'object' || kind === 'objectOrGraveyardCard' || kind === 'permanentOrSuspendedCard')
+  ) {
     issue(out, path, `target "${id}" is an object but a player is required here`);
   }
 }
@@ -16362,6 +16367,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.times !== undefined && !(Number.isInteger(e.times) && e.times > 0)) {
         issue(out, `${path}.times`, 'times must be a positive whole number');
       }
+      break;
+    case 'changeChosenCounter':
+      checkRef(e.on, 'object', `${path}.on`, scope, out);
       break;
     case 'removeSuspendedTime':
       checkAmount(e.count, `${path}.count`, scope, out);

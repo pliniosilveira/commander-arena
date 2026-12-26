@@ -1148,6 +1148,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'proliferate',
     // CR 701.56a: time travel, and the suspended card time counters come off.
     'timeTravel',
+    // Clockspinning (CR 122.1, 608.2d).
+    'changeChosenCounter',
     'removeSuspendedTime',
     // Issue 105: "Starting with you, each player may choose an artifact or enchantment you don't control. Destroy each permanent chosen this way."
     'eachPlayerChoosesDestroy',
@@ -2102,6 +2104,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'playerOrObject',
     // D-270: "up to three other target creatures from the battlefield and/or creature cards from graveyards" (`exile` only).
     'objectOrGraveyardCard',
+    'permanentOrSuspendedCard',
+    'permanentOrSuspendedCard',
     // Issue 81 (Fatehold Charm): "target spell or creature".
     'objectOrSpell',
     'each',
@@ -4473,6 +4477,8 @@ export const SELECTOR_KINDS = [
   'playerOrObject',
   /** "Up to three other target creatures from the battlefield and/or creature cards from graveyards" (D-270): `TargetSpec.what` `objectOrGraveyardCard`. */
   'objectOrGraveyardCard',
+  /** "Target permanent or suspended card" (CR 115.1, 702.62b): `TargetSpec.what` `permanentOrSuspendedCard`. */
+  'permanentOrSuspendedCard',
   /** "Target spell or creature" (CR 115.1, issue 81): `TargetSpec.what` `objectOrSpell`. */
   'objectOrSpell',
   'each',
@@ -6753,6 +6759,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   exileYourCardsInsteadOfGraveyardThisTurn: true,
   proliferate: true,
   timeTravel: true,
+  changeChosenCounter: true,
   removeSuspendedTime: true,
   eachPlayerChoosesDestroy: true,
   eachPlayerChoosesCounter: true,

@@ -328,7 +328,7 @@ import { runSuspect } from './suspect';
 import { runChooseTap } from './tap-choice';
 import { runExchangeTextBoxes } from './text-exchange';
 import { TIME_COUNTER } from './time-counter';
-import { runRemoveSuspendedTime, runTimeTravel } from './time-travel';
+import { runChangeChosenCounter, runRemoveSuspendedTime, runTimeTravel } from './time-travel';
 import { makeSettled } from './token-batch';
 import type { TokenBatch } from './token-replacement';
 import { runTransform } from './transform';
@@ -730,6 +730,9 @@ export function runInstruction(
   if (instruction.kind === 'timeTravel') return runTimeTravel(state, res, instruction);
   if (instruction.kind === 'removeSuspendedTime') {
     return runRemoveSuspendedTime(state, res, instruction);
+  }
+  if (instruction.kind === 'changeChosenCounter') {
+    return runChangeChosenCounter(state, res, instruction);
   }
   if (instruction.kind === 'auraEntry') return runAuraEntry(state, res, instruction);
   if (instruction.kind === 'reselectAttack') return runReselectAttack(state, res, instruction);
@@ -8196,6 +8199,13 @@ function runEffect(
           chosen: null,
         })),
       );
+
+    case 'changeChosenCounter': {
+      const [object] = resolveObjects(state, effect.on, ctx, targets);
+      return object === undefined
+        ? done(state)
+        : done(state, [], [{ kind: 'changeChosenCounter', object, chosen: null }]);
+    }
 
     case 'removeSuspendedTime': {
       const count = amountOf(state, effect.count, ctx, targets);

@@ -61,6 +61,11 @@ export const SUSPEND_GRANT_PAIR_JOINS: readonly (readonly [RegExp, RegExp])[] = 
     /(?:^|, )exile target [^.,]+ card from your graveyard with (?:a|an|one|two|three|four|five|\d+) time counters? on it\.$/i,
     IF_NO_SUSPEND_GAINS,
   ],
+  // Clockspinning (CR 122.1, 702.62b).
+  [
+    /(?:^|, )choose a counter on target permanent or suspended card\.$/i,
+    /^remove that counter from that permanent or card or put another of those counters on it\.$/i,
+  ],
   // The Face of Boe (CR 118.9, 702.62a).
   [
     /(?:^|: )(?:you may )?cast a spell with suspend from your hand\.$/i,

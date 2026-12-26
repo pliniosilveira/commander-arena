@@ -3006,6 +3006,11 @@ export interface TargetSpec {
      * "Return target spell or creature to its owner's hand" (CR 115.1, 601.2c, 405.1, issue 81, Fatehold Charm): one slot whose target is a permanent on the battlefield that `filter`
      * matches (no zone) or a spell on the stack that `spell` matches (`stackKind: 'spell'`, no zone). The slot is legal again as the ability resolves (CR 608.2b) where each now is.
      */
+    /**
+     * "Target permanent or suspended card" (Clockspinning, CR 115.1, 702.62b): one slot whose target is a permanent on the battlefield or a suspended card (in exile with suspend and a time
+     * counter, whoever owns it).
+     */
+    | { readonly kind: 'permanentOrSuspendedCard' }
     | {
         readonly kind: 'objectOrSpell';
         readonly filter: ObjectFilter;
@@ -4614,6 +4619,12 @@ export type Effect =
    * when nothing chose one while resolving).
    */
   | { readonly kind: 'chooseColor' }
+  /**
+   * "Choose a counter on target permanent or suspended card. Remove that counter from that permanent or card or put another of those counters on it." (Clockspinning; CR 122.1, 608.2d,
+   * 702.62b): the controller chooses, as this resolves, a kind of counter on the object `on` names and whether one is removed or another is put, one `chooseOption` decision of purpose
+   * `resolvingCounterChange`. Nothing happens for an object with no counters.
+   */
+  | { readonly kind: 'changeChosenCounter'; readonly on: ObjectRef }
   /**
    * "Choose a card name" (Predict) and "each player chooses a card name" (Conundrum Sphinx) as the effect resolves (CR 201.4, 608.2d, 101.4): the controller, or with `players` each player
    * the selector names one after the other in the order of CR 101.4 (the active player first), chooses a card name, a `chooseOption` decision of purpose `resolvingCardName` (free text,
