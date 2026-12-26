@@ -184,6 +184,17 @@ function defenderCreatures(state: GameState, attacker: GameObject): GameObject[]
 }
 
 /**
+ * Become the Pilot (CR 509.1b, 508.1b): whether this attacking creature attacks its owner, or a planeswalker or battle its owner controls.
+ */
+function attacksOwner(state: GameState, attacker: GameObject): boolean {
+  const target = state.combat?.attackers.find((a) => a.object === attacker.id)?.target;
+  if (target === undefined) return false;
+  if (target.kind === 'player') return target.seat === attacker.owner;
+  const object = state.objects[target.object];
+  return object !== undefined && controllerOf(state, object) === attacker.owner;
+}
+
+/**
  * How many creatures must block `attacker` if any do: two for menace (CR 702.111b), three or six for "can't be blocked except by three (six) or more creatures" (CR 509.1b),
  * otherwise one; the larger when it has several.
  */
@@ -229,6 +240,12 @@ function evades(
 ): boolean {
   const a = derive(state, attacker);
   if (a.restrictions.includes('cantBeBlocked')) return true;
+  if (
+    a.restrictions.includes('cantBeBlockedUnlessAttackingOwner') &&
+    !attacksOwner(state, attacker)
+  ) {
+    return true;
+  }
   // CR 509.1b (Tromokratis): "can't be blocked unless all creatures defending player controls block it": if one of them could not block it (tapped, can't block, can't reach it), no declaration
   // satisfies the restriction, so nothing can block it; with every one able, the declaration is checked as a whole (`minBlockersOf`).
   if (

@@ -12173,6 +12173,8 @@ export type Restriction =
   | 'cantBeBlockedExceptByThreeOrMore'
   | 'cantBeBlockedExceptBySixOrMore'
   | 'cantBeBlockedUnlessAllDefenderCreaturesBlock'
+  // Become the Pilot (CR 509.1b): it can't be blocked while it attacks anything but its owner or a permanent its owner controls.
+  | 'cantBeBlockedUnlessAttackingOwner'
   | 'cantAttackOwner'
   | 'cantAttackPlayersAlreadyAttacked'
   | 'canBlockOnlyFlying'

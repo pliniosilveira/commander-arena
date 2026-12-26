@@ -3098,6 +3098,7 @@ export type IrRestrictionKind =
   | 'cantBeBlockedExceptBySixOrMore'
   // "~ can't be blocked unless all creatures defending player controls block it" (Tromokratis, CR 509.1b).
   | 'cantBeBlockedUnlessAllDefenderCreaturesBlock'
+  | 'cantBeBlockedUnlessAttackingOwner'
   | 'mustBeBlocked'
   // "~ must be blocked by exactly one creature if able" (Nacatl War-Pride, CR 509.1c): only of `~` itself.
   | 'mustBeBlockedByExactlyOne'

@@ -248,6 +248,11 @@ export function restrictionPhrase(subject: RestrictionSubject): Parser<IrStaticE
       'cantBeBlockedExceptByThreeOrMore',
     ),
     phrase("can['’]t be blocked except by six or more creatures", 'cantBeBlockedExceptBySixOrMore'),
+    // Become the Pilot (CR 509.1b).
+    phrase(
+      "can['’]t be blocked unless it['’]s attacking its owner or a permanent its owner controls",
+      'cantBeBlockedUnlessAttackingOwner',
+    ),
     phrase(
       "can['’]t be blocked unless all creatures defending player controls block it",
       'cantBeBlockedUnlessAllDefenderCreaturesBlock',

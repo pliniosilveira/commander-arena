@@ -3776,6 +3776,7 @@ export const RESTRICTIONS: readonly Restriction[] = [
   'cantBeBlockedExceptBySixOrMore',
   // CR 509.1b: "~ can't be blocked unless all creatures defending player controls block it."
   'cantBeBlockedUnlessAllDefenderCreaturesBlock',
+  'cantBeBlockedUnlessAttackingOwner',
   // CR 508.1a, 506.3 (Xantcha, Sleeper Agent): "~ can't attack its owner or planeswalkers its owner controls."
   'cantAttackOwner',
   // CR 508.1a, 508.6: "~ can't attack a player it has already attacked this turn."
