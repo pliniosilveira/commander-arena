@@ -41,4 +41,33 @@ export const TRIGGER_SELF_OR_PAIRED_DEALT_DAMAGE = defineRule<IrTrigger>({
   ),
 });
 
+/**
+ * `trigger.self-becomes-untapped-in-untap-step`: "~ becomes untapped during your untap step" (The Ninth Doctor; CR 502.3, 603.2e): the engine's `becomesUntapped` with
+ * `untapStep`. Not read: another subject or step.
+ */
+export const TRIGGER_SELF_UNTAPPED_IN_UNTAP_STEP = defineRule<IrTrigger>({
+  id: 'trigger.self-becomes-untapped-in-untap-step',
+  family: 'trigger',
+  leading: ['~'],
+  cites: ['CR 502.3 (Untap Step)', 'CR 603.2e (Handling Triggered Abilities)'],
+  examples: ['~ becomes untapped during your untap step'],
+  rejects: ['~ becomes untapped', '~ becomes untapped during your upkeep'],
+  parse: map(
+    spanned(sequence(pattern(/~ becomes untapped during your untap step(?![\p{L}\p{N}])/iu))),
+    ({ span }): IrTrigger => {
+      const rule = 'trigger.self-becomes-untapped-in-untap-step';
+      const subject: IrNoun = makeNoun(rule, span, 'self', { raw: '~' });
+      return {
+        kind: 'trigger',
+        event: 'becomesUntapped',
+        subject,
+        untapStep: true,
+        args: {},
+        span,
+        rule,
+      };
+    },
+  ),
+});
+
 export const TIMEY_TRIGGER_RULES = [TRIGGER_SELF_OR_PAIRED_DEALT_DAMAGE];

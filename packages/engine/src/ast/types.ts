@@ -6000,6 +6000,11 @@ export type Effect =
        * get"). Also in a triggered ability of combat damage (`dealsCombatDamage`), which resolves in the combat phase.
        */
       readonly upkeepOnly?: true;
+      /**
+       * "You get an additional upkeep step after this step." (The Ninth Doctor; CR 500.9, 500.10a): with `upkeepOnly`, resolving in an upkeep step, the added upkeep step comes
+       * right after it, before the draw step.
+       */
+      readonly afterStep?: true;
       /** "That many": how many phases are added, worked out as the effect resolves (each one directly after this phase, CR 500.8). One when absent; nothing for 0 or less. */
       readonly count?: Amount;
     }
@@ -11450,7 +11455,12 @@ export type Trigger =
    * "Whenever this artifact becomes untapped" (CR 701.26a, 603.2e, D-206): a permanent that untaps, in the untap step or by an effect. A permanent that a
    * stun counter keeps tapped (CR 122.1d) does not untap, so it triggers nothing; a permanent that enters untapped does not "become" untapped.
    */
-  | { readonly kind: 'becomesUntapped'; readonly what: TriggerSubject }
+  | {
+      readonly kind: 'becomesUntapped';
+      readonly what: TriggerSubject;
+      /** "... during your untap step" (The Ninth Doctor; CR 502.3): only as it untaps in the untap step of the controller of the ability. */
+      readonly untapStep?: true;
+    }
   /**
    * "When this creature becomes monstrous" (CR 701.37a, 701.37b, 603.2): a permanent that becomes monstrous by the monstrosity action (the event `becameMonstrous`); it triggers
    * once each time, and a permanent that is monstrous already does nothing when told to become monstrous, so it triggers nothing.

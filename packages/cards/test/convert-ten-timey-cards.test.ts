@@ -31,6 +31,7 @@ const ADIPOSE = real('Adipose Offspring');
 const EVERYBODY = real('Everybody Lives!');
 const ELEVENTH = real('The Eleventh Hour');
 const FIREPLACE = real('The Girl in the Fireplace');
+const NINTH = real('The Ninth Doctor');
 
 const BEARS = 'Grizzly Bears';
 const LIBRARY = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
@@ -441,6 +442,36 @@ describe('The Girl in the Fireplace', () => {
     g.act(0).choosePermanents('Human Noble');
     g.passAll();
     expect(find('Human Noble')).toBeUndefined();
+    g.expect.invariants();
+  });
+});
+
+describe('The Ninth Doctor', () => {
+  test('untapping in the untap step gives a second upkeep step before the draw', () => {
+    const g = table(NINTH)
+      .seat(0)
+      .battlefield(NINTH.name, { label: 'doctor', tapped: true })
+      .library(...LIBRARY)
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('end', { active: 2, turn: 3 })
+      .build();
+    g.advanceTo('upkeep', { turn: 4 });
+    expect(g.state.stack).toHaveLength(1);
+    g.passAll();
+    expect(g.state.turn.extraUpkeeps).toBe(1);
+    const hand = g.state.seats[0]?.hand.length;
+    g.act(0).pass();
+    g.act(1).pass();
+    g.act(2).pass();
+    // The added upkeep step, with no draw yet.
+    expect(g.state.turn.step).toBe('upkeep');
+    expect(g.state.turn.extraUpkeeps).toBeUndefined();
+    expect(g.state.seats[0]?.hand.length).toBe(hand);
+    g.advanceTo('precombatMain');
+    expect(g.state.seats[0]?.hand.length).toBe((hand ?? 0) + 1);
     g.expect.invariants();
   });
 });

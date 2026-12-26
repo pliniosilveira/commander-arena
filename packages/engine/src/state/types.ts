@@ -1346,6 +1346,11 @@ export interface TurnState {
    * the phase after that one, and an effect that adds a phase "after this phase" in the added one adds it after the added one.
    */
   readonly addedAfter?: PhaseId;
+  /**
+   * Upkeep steps added after the upkeep step that is going on, not begun yet (CR 500.9, The Ninth Doctor: "you get an additional upkeep step after this step"): as an upkeep step
+   * ends, another begins while this is above zero. Absent when none is waiting.
+   */
+  readonly extraUpkeeps?: number;
   /** Present while an added phase with `upkeepOnly` goes on (CR 500.10, 500.11): its draw step is skipped, so the phase ends with its upkeep step. */
   readonly upkeepOnly?: true;
   /**

@@ -136,7 +136,7 @@ import {
   youNoun,
 } from './subjects';
 import { SUSPECT_TRIGGER_RULES } from './suspect';
-import { TIMEY_TRIGGER_RULES } from './timey';
+import { TIMEY_TRIGGER_RULES, TRIGGER_SELF_UNTAPPED_IN_UNTAP_STEP } from './timey';
 import { TOTAL_POWER_TRIGGER_RULES } from './total-power';
 import { TRANSFORMS_TRIGGER_RULES } from './transforms';
 import { TROYAN2_TRIGGER_RULES } from './troyan2';
@@ -2684,6 +2684,8 @@ export const TRIGGER_RULES = [
   TRIGGER_ATTACKS_UNBLOCKED,
   TRIGGER_ATTACKS,
   TRIGGER_BECOMES_TAPPED,
+  // The Ninth Doctor: before the plain "becomes untapped", which would stop short of "during your untap step".
+  TRIGGER_SELF_UNTAPPED_IN_UNTAP_STEP,
   TRIGGER_BECOMES_UNTAPPED,
   TRIGGER_BECOMES_MONSTROUS,
   TRIGGER_BECOMES_RENOWNED,

@@ -2136,6 +2136,7 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       );
     case 'extraBeginningPhase': {
       // D-356 (CR 500.8): "After this phase, there is an additional beginning phase".
+      if (effect.afterStep === true) return 'You get an additional upkeep step after this step';
       if (effect.upkeepOnly !== true && effect.count === undefined) {
         return EXTRA_BEGINNING_PHASE_TEXT;
       }

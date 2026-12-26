@@ -148,6 +148,7 @@ const atStep = permanent((e) => `At ${e}, you gain 1 life.`);
 const EMBED: Readonly<Record<string, Embed>> = {
   // Time Travel themes (Donna Noble, The Eleventh Hour).
   'keyword.vanishing-unnumbered': asIs,
+  'trigger.self-becomes-untapped-in-untap-step': whenever,
   'replacement.enters-as-copy-vanishing': asIs,
   'trigger.self-or-paired-dealt-damage': whenever,
   'token.copy-except-legendary-named': permanent((e) => `Whenever you attack, create ${e}.`),

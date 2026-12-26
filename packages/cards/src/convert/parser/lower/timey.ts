@@ -87,7 +87,20 @@ const DELAYED_COMBAT_TIME_TRAVEL: Lowering<IrClause, Effects> = {
   }),
 };
 
+/** "You get an additional upkeep step after this step." (The Ninth Doctor, CR 500.9): the engine's `extraBeginningPhase` of an upkeep step, after the step. */
+const ADDITIONAL_UPKEEP_AFTER_STEP: Lowering<IrClause, Effects> = {
+  head: 'additionalUpkeepAfterStep',
+  id: 'lower.additional-upkeep-after-step',
+  needs: ['effect:extraBeginningPhase'],
+  lower: (clause) => ({
+    ok: true,
+    value: [{ kind: 'extraBeginningPhase', upkeepOnly: true, afterStep: true }],
+    rule: clause.rule,
+  }),
+};
+
 export const TIMEY_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  ADDITIONAL_UPKEEP_AFTER_STEP,
   DELAYED_COMBAT_TIME_TRAVEL,
   PLAYERS_GAIN_HEXPROOF,
   PLAYERS_CANT_LOSE,

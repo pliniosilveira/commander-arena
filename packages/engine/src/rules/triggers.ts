@@ -1824,6 +1824,14 @@ function matches(
       return matchesWhat(state, trigger.what, subject, candidate);
     }
     case 'becomesUntapped':
+      // CR 502.3 (The Ninth Doctor): "during your untap step".
+      if (
+        trigger.untapStep === true &&
+        !(state.turn.step === 'untap' && state.turn.activeSeat === candidate.controller)
+      ) {
+        return false;
+      }
+      return matchesWhat(state, trigger.what, subject, candidate);
     case 'becomesMonstrous':
     case 'becomesRenowned':
     case 'becomesCrewed':

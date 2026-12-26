@@ -668,6 +668,9 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (t.event === 'dies' && (t.by === 'you' || t.by === 'opponent')) {
         return ok({ kind: 'dies', what: what.value, graveyardOwner: t.by });
       }
+      if (t.event === 'becomesUntapped' && t.untapStep === true) {
+        return ok({ kind: 'becomesUntapped', what: what.value, untapStep: true });
+      }
       return ok({ kind: TRIGGER_KIND[t.event], what: what.value });
     }
     case 'leavesBattlefield': {

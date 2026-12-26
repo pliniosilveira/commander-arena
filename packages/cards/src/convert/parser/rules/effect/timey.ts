@@ -172,7 +172,28 @@ export const EFFECT_DELAYED_COMBAT_TIME_TRAVEL = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.additional-upkeep-after-step`: "you get an additional upkeep step after this step" (The Ninth Doctor; CR 500.9, 500.10a). Not read: another step, or a count.
+ */
+export const EFFECT_ADDITIONAL_UPKEEP_AFTER_STEP = defineRule<Clauses>({
+  id: 'effect.additional-upkeep-after-step',
+  family: 'effect',
+  leading: ['you'],
+  cites: ['CR 500.9 (Turn Structure)', 'CR 500.10a (Turn Structure)'],
+  examples: ['you get an additional upkeep step after this step'],
+  rejects: [
+    'you get an additional upkeep step after this phase',
+    'you get an additional draw step after this step',
+  ],
+  parse: single(
+    'effect.additional-upkeep-after-step',
+    pattern(/you get an additional upkeep step after this step(?![\p{L}\p{N}])/iu),
+    () => ({ verb: 'additionalUpkeepAfterStep', args: {} }),
+  ),
+});
+
 export const TIMEY_EFFECT_RULES = [
+  EFFECT_ADDITIONAL_UPKEEP_AFTER_STEP,
   EFFECT_DELAYED_COMBAT_TIME_TRAVEL,
   EFFECT_PLAYERS_GAIN_HEXPROOF,
   EFFECT_PLAYERS_CANT_LOSE,

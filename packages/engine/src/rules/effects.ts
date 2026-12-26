@@ -5403,6 +5403,11 @@ function runEffect(
         return done(state);
       const count = effect.count === undefined ? 1 : amountOf(state, effect.count, ctx, targets);
       if (count <= 0) return done(state);
+      // CR 500.9 (The Ninth Doctor): "after this step", in an upkeep step, is before the draw step of the same phase.
+      if (effect.afterStep === true && state.turn.step === 'upkeep') {
+        const extraUpkeeps = (state.turn.extraUpkeeps ?? 0) + count;
+        return done({ ...state, turn: { ...state.turn, extraUpkeeps } });
+      }
       const after = state.turn.addedAfter ?? state.turn.phase;
       // CR 500.10, 500.11: an added upkeep step is a beginning phase whose untap and draw steps are skipped (`rules/flow.ts`).
       const phase: AddedPhase =
