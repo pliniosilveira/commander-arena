@@ -274,7 +274,9 @@ function windowPlay(
           isInstantSpeed(p.obj) &&
           !isCounter(p.obj) &&
           (isHelpfulSpell(p.obj) ||
-            (isRemovalSpell(p.obj) && bestRemovalTarget(view, p.obj, weights) !== null)),
+            // Removal that no creature in the combat is worth waits for the end step or the agent's own turn.
+            (isRemovalSpell(p.obj) &&
+              inCombat(view, bestRemovalTarget(view, p.obj, weights)?.object.id))),
       )
       .sort((a, b) => spendOf(b) - spendOf(a) || (a.obj.id < b.obj.id ? -1 : 1))
       .slice(0, 3);
@@ -315,6 +317,11 @@ function windowPlay(
   }
   return null;
 }
+
+/** Whether the object attacks or blocks in the combat in progress. */
+const inCombat = (view: GameView, id: string | undefined): boolean =>
+  id !== undefined &&
+  (view.combat?.attackers ?? []).some((a) => a.object === id || a.blockedBy.some((b) => b === id));
 
 /** The priority decision: see the module comment. */
 export function choosePriorityHeuristic(
