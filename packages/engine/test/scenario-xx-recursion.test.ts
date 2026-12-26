@@ -258,8 +258,7 @@ describe('"you may [do something]. If you do, ..."', () => {
       .build();
     empty.act(0).cast('SYNTHETIC Mill For Life', { pay: true });
     empty.passAll();
-    empty.act(0).accept();
-    // Nothing to mill: it was not done, so "if you do" does not apply (it is not a loss to draw nothing: CR 121.4 is about drawing).
+    // CR 701.17b (Mill): a player given the choice cannot mill more cards than the library holds, so there is nothing to answer and "if you do" does not apply.
     empty.expect.life(0, 20);
   });
 });
