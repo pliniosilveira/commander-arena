@@ -106,6 +106,8 @@ describe('amounts that read an object', () => {
       'aggregate',
       // Issue 337: "the greatest power among those creatures" of an attack batch trigger.
       'attackersGreatestPower',
+      // Vulpine Harvester: "their total power" of an attack batch trigger.
+      'attackersTotalPower',
       // Shadowgrange Archfiend: "the greatest power among creatures sacrificed this way".
       'greatestAmongSacrificed',
       'devotion',

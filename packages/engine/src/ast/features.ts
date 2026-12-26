@@ -3415,6 +3415,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'aggregate',
     // "The greatest power among those creatures" of an attack batch trigger (CR 508.1).
     'attackersGreatestPower',
+    'attackersTotalPower',
     // Shadowgrange Archfiend: "the greatest power among creatures sacrificed this way" (CR 701.21a).
     'greatestAmongSacrificed',
     'devotion',

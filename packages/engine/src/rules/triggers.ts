@@ -3059,7 +3059,9 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
               ? {}
               : {
                   attackers:
-                    ability.trigger.attackingYourOpponents === true
+                    ability.trigger.attackingYourOpponents === true ||
+                    // Vulpine Harvester: "their total power" is that of the creatures the batch counts, not of every creature declared.
+                    JSON.stringify(ability.effect).includes('"attackersTotalPower"')
                       ? attackBatchMembers(state, ability.trigger, occ, trigController, id, {
                           controller: trigController,
                           source: id,

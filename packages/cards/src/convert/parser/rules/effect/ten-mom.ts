@@ -73,7 +73,49 @@ export const EFFECT_COUNTERS_ON_BECAME_CREATURE = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.return-if-mana-value-within-total-power`: "return target artifact card from your graveyard to the battlefield if its mana value is less than or equal to their total
+ * power" (Vulpine Harvester; CR 508.1, 608.2c, 608.2h): the card is any artifact card; the condition is read as the ability resolves, over the attackers that matched. Not read:
+ * another card type, another zone, "under your control", another bound, "that creature's power", a trailing instruction.
+ */
+export const EFFECT_RETURN_WITHIN_TOTAL_POWER = defineRule<Clauses>({
+  id: 'effect.return-if-mana-value-within-total-power',
+  family: 'effect',
+  leading: ['return'],
+  cites: [
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 608.2h (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    'return target artifact card from your graveyard to the battlefield if its mana value is less than or equal to their total power',
+  ],
+  rejects: [
+    'return target artifact card from your graveyard to the battlefield',
+    'return target artifact card from your graveyard to your hand if its mana value is less than or equal to their total power',
+    'return target artifact card from your graveyard to the battlefield if its mana value is less than their total power',
+    'return target artifact card from your graveyard to the battlefield tapped if its mana value is less than or equal to their total power',
+  ],
+  parse: single(
+    'effect.return-if-mana-value-within-total-power',
+    sequence(
+      literal('return '),
+      satisfy(
+        family<IrNoun>('noun'),
+        (n) =>
+          n.det === 'target' &&
+          !n.upTo &&
+          !n.plural &&
+          n.filter.zone === 'graveyard' &&
+          n.filter.types?.join() === 'artifact',
+      ),
+      literal(' to the battlefield if its mana value is less than or equal to their total power'),
+    ),
+    ([, objects]) => ({ verb: 'returnWithinTotalPower', args: { objects } }),
+  ),
+});
+
 export const TEN_MOM_EFFECT_RULES = [
   EFFECT_BECOMES_ARTIFACT_CREATURE_FOR_GOOD,
   EFFECT_COUNTERS_ON_BECAME_CREATURE,
+  EFFECT_RETURN_WITHIN_TOTAL_POWER,
 ];

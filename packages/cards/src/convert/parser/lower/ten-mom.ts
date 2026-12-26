@@ -3,7 +3,8 @@
  * artifacts that did.
  */
 import type { IrClause } from '../ir/types';
-import { amountArg, type Effects, eachObject, failure } from './clauses';
+import { amountArg, arg, type Effects, eachObject, failure } from './clauses';
+import { objectRefOf } from './nouns';
 import type { Lowering } from './types';
 
 const BECOME_ARTIFACT_CREATURE: Lowering<IrClause, Effects> = {
@@ -41,4 +42,47 @@ const COUNTERS_ON_BECAME_CREATURE: Lowering<IrClause, Effects> = {
   },
 };
 
-export const TEN_MOM_LOWERINGS = [BECOME_ARTIFACT_CREATURE, COUNTERS_ON_BECAME_CREATURE];
+/** "Return target artifact card ... if its mana value is less than or equal to their total power" (Vulpine Harvester): a conditional return. */
+const RETURN_WITHIN_TOTAL_POWER: Lowering<IrClause, Effects> = {
+  head: 'returnWithinTotalPower',
+  id: 'lower.return-within-total-power',
+  needs: [
+    'effect:conditional',
+    'effect:moveToZone',
+    'condition:manaValueAtMostAmount',
+    'amount:attackersTotalPower',
+  ],
+  lower(clause, ctx) {
+    const objects = arg(clause, 'objects');
+    if (objects?.kind !== 'noun') return failure(clause);
+    const ref = objectRefOf(objects, ctx);
+    if (!ref.ok) return ref;
+    if (ref.value.kind !== 'target') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'conditional',
+          condition: {
+            kind: 'manaValueAtMostAmount',
+            of: ref.value,
+            amount: { kind: 'attackersTotalPower' },
+          },
+          effect: {
+            kind: 'moveToZone',
+            objects: ref.value,
+            to: 'battlefield',
+            controller: 'you',
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+export const TEN_MOM_LOWERINGS = [
+  BECOME_ARTIFACT_CREATURE,
+  COUNTERS_ON_BECAME_CREATURE,
+  RETURN_WITHIN_TOTAL_POWER,
+];

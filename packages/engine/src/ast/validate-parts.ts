@@ -4322,12 +4322,13 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       // CR 119.4, 614.12: the face must pay life as it enters (`chosenIssues` checks it with the other entry-time choices).
       break;
     case 'attackersGreatestPower':
+    case 'attackersTotalPower':
       // CR 508.1: the creatures of the attack event of an `attackBatch` trigger (`scope.triggerAttacked` is set only there).
       if (scope.triggerAttacked !== true) {
         issue(
           out,
           path,
-          'attackersGreatestPower reads the creatures of an attackBatch trigger: it is only valid in the effect of one',
+          `${a.kind} reads the creatures of an attackBatch trigger: it is only valid in the effect of one`,
         );
       }
       break;

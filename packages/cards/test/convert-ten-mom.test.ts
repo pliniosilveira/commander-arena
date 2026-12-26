@@ -13,6 +13,10 @@ const THIEF = real('Schema Thief');
 const EXCISE = real('Excise the Imperfect');
 const VECTOR = real('Filigree Vector');
 const RISE = real('Rise and Shine');
+const HARVESTER = real('Vulpine Harvester');
+const RELIC = parsed('SYNTHETIC Parsed Relic', 'Artifact', '{T}: You gain 1 life.', {
+  manaCost: '{4}',
+});
 const IDOL = parsed('SYNTHETIC Parsed Idol', 'Artifact', '{T}: You gain 1 life.', {
   manaCost: '{2}',
 });
@@ -53,6 +57,8 @@ const DEFINED = [
   VECTOR,
   RISE,
   IDOL,
+  HARVESTER,
+  RELIC,
 ];
 
 type Game = ReturnType<ReturnType<typeof table>['build']>;
@@ -256,5 +262,49 @@ describe('Rise and Shine', () => {
     const theirs = idols.find((o) => o.controller === 2);
     expect(mine?.counters['+1/+1']).toBe(4);
     expect(theirs?.counters['+1/+1']).toBeUndefined();
+  });
+});
+
+describe('Vulpine Harvester', () => {
+  const attack = (artifact: string) => {
+    const g = table()
+      .seat(0)
+      .battlefield(HARVESTER.name, PHYRE.name, BEAR.name)
+      .graveyard(artifact)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.advanceTo('declareAttackers');
+    return g;
+  };
+
+  test("returns the artifact when its mana value is within the Phyrexians' total power", () => {
+    // The Harvester (2 power) is a Phyrexian too; the Bear is not counted.
+    const g = attack(IDOL.name);
+    g.act(0).declareAttackers([
+      { attacker: HARVESTER.name, target: { player: 1 } },
+      { attacker: BEAR.name, target: { player: 2 } },
+    ]);
+    g.passAll();
+    g.expect.zone(IDOL.name, 'battlefield');
+  });
+
+  test('a Bear attacking does not add to the total', () => {
+    const g = attack(RELIC.name);
+    g.act(0).declareAttackers([
+      { attacker: HARVESTER.name, target: { player: 1 } },
+      { attacker: BEAR.name, target: { player: 2 } },
+    ]);
+    for (let i = 0; i < 8 && g.state.stack.length > 0; i += 1) g.pass();
+    g.expect.zone(RELIC.name, 'graveyard');
+  });
+
+  test('two Phyrexians add up', () => {
+    const g = attack(RELIC.name);
+    g.act(0).declareAttackers([
+      { attacker: HARVESTER.name, target: { player: 1 } },
+      { attacker: PHYRE.name, target: { player: 1 } },
+    ]);
+    g.passAll();
+    g.expect.zone(RELIC.name, 'battlefield');
   });
 });

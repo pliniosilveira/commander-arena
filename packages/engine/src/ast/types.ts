@@ -370,6 +370,12 @@ export type Amount =
    */
   | { readonly kind: 'attackersGreatestPower' }
   /**
+   * "If its mana value is less than or equal to their total power" (Vulpine Harvester; CR 508.1, 603.2c, 608.2h): the powers of the creatures of the `attackBatch` trigger that
+   * matched its `what` as it triggered, added, as the ability resolves (a creature that left is read as it last existed; one no longer matching still counts). Not below 0. Valid
+   * only in the effect of an `attackBatch` trigger (`validateCard`).
+   */
+  | { readonly kind: 'attackersTotalPower' }
+  /**
    * "You gain life equal to the greatest power among creatures sacrificed this way" (Shadowgrange Archfiend, CR 701.21a, 608.2h, 113.7a): over every permanent that the `sacrifice` effects
    * earlier in this resolution made any player sacrifice (each opponent, with several players), the largest `stat`, as the permanent last was on the battlefield. Nothing sacrificed is 0; a
    * negative result is read as 0 (CR 107.1b). Valid only in the sequence after a `sacrifice` effect, or in the reflexive ability after one (`validateCard`).
