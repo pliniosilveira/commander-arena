@@ -571,7 +571,6 @@ export const REPLACEMENT_ENTERS_AS_COPY_VANISHING = defineRule<IrAbility>({
           kind: 'number',
           value: Number(read.value.value[1]),
           span,
-          rule: id,
         },
       },
       optional: true,
