@@ -593,6 +593,7 @@ import { UNBOUND_I_EFFECT_RULES } from './unbound-i';
 import { UNDEAD_UNLEASHED_D_EFFECT_RULES } from './undead-unleashed-d';
 import { UNDEAD_UNLEASHED_E_EFFECT_RULES } from './undead-unleashed-e';
 import { UNDEAD_UNLEASHED_F_EFFECT_RULES } from './undead-unleashed-f';
+import { EXILE_OWN_CREATURE_EFFECT_RULES } from './exile-own-creature';
 import { UNTIL_EOT_COMBAT_TRIGGER_EFFECT_RULES } from './until-eot-combat-trigger';
 import { UNTIL_NEXT_TURN_TRIGGER_EFFECT_RULES } from './until-next-turn-trigger';
 import { UP_TO_THAT_MANY_EFFECT_RULES } from './up-to-that-many';
@@ -2784,6 +2785,7 @@ export const EFFECT_RULES = [
   ...SONG_FREYALISE_EFFECT_RULES,
   ...UNTIL_NEXT_TURN_TRIGGER_EFFECT_RULES,
   ...UNTIL_EOT_COMBAT_TRIGGER_EFFECT_RULES,
+  ...EXILE_OWN_CREATURE_EFFECT_RULES,
   // Most Wanted deck, group 1 (Dead Before Sunrise): "Until end of turn, outlaw creatures you control get +1/+0 and gain \"{T}: ...\"".
   ...LEAD_PUMP_GRANT_ABILITY_RULES,
   // Elminster deck (issue 576): "Non-Angel creatures you control gain indestructible until your next turn".

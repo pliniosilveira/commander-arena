@@ -278,3 +278,58 @@ describe('The Caves of Androzani', () => {
     expect(g.object('Raging Goblin').counters.shield).toBe(1);
   });
 });
+
+describe('The War Games', () => {
+  const GAMES = real('The War Games');
+  const VETERAN = synthetic('', 'SYNTHETIC Veteran', 'Creature — Warrior');
+
+  test('chapter I gives every player three tapped goaded Warriors, until the Saga leaves', () => {
+    let s = scenario({ seats: 3 }).define(GAMES);
+    s = s.seat(1).library(...LIBRARY);
+    s = s.seat(2).library(...LIBRARY);
+    const g = s
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(GAMES.name)
+      .battlefield('Plains', 'Plains', 'Plains', 'Plains')
+      .at('precombatMain')
+      .build();
+    g.act(0).cast(GAMES.name, { pay: true });
+    g.passAll();
+    const goads = g.state.continuousEffects.filter((e) => e.change.kind === 'goaded');
+    const tokens = goads.flatMap((e) => ('objects' in e ? e.objects : [])).map((id) => {
+      const o = g.state.objects[id];
+      if (o === undefined) throw new Error('a goaded token is gone');
+      return o;
+    });
+    expect(tokens).toHaveLength(9);
+    expect(tokens.every((t) => t.tapped)).toBe(true);
+    for (const seat of [0, 1, 2]) {
+      expect(tokens.filter((t) => t.controller === seat)).toHaveLength(3);
+    }
+    expect(
+      goads.every((e) => e.change.kind === 'goaded' && e.change.by === 0),
+      'goaded by the controller of the Saga',
+    ).toBe(true);
+  });
+
+  test('chapter IV may exile a nontoken creature, and then every Warrior is exiled', () => {
+    let s = scenario({ seats: 3 }).define(GAMES).define(VETERAN);
+    s = s.seat(1).library(...LIBRARY).battlefield(VETERAN.name);
+    s = s.seat(2).library(...LIBRARY);
+    const g = s
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield('Grizzly Bears')
+      .battlefield(GAMES.name, { counters: { lore: 3 } })
+      .at('upkeep', { active: 0, turn: 3 })
+      .build();
+    g.passAll();
+    g.advanceTo('precombatMain');
+    for (let i = 0; i < 4 && g.state.pending?.kind === 'priority'; i += 1) g.pass();
+    g.act(0).accept();
+    g.passAll();
+    g.expect.zone('Grizzly Bears', 'exile', { seat: 0 });
+    g.expect.zone(VETERAN.name, 'exile', { seat: 1 });
+  });
+});
