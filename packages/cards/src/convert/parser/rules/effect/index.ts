@@ -547,6 +547,7 @@ import { SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES } from './search-instead-evidence'
 import { SEARCH_KICKED_EFFECT_RULES } from './search-kicked';
 import { SEARCH_OPPONENT_LIBRARY_EFFECT_RULES } from './search-opponent-library';
 import { SEARCH_PAIR_RULES } from './search-pair';
+import { SEARCH_PUT_BOTH_EFFECT_RULES } from './search-put-both';
 import { SEARCH_REPEAT_EFFECT_RULES } from './search-repeat';
 import { EFFECT_SEARCH_EXILE_SET_PT } from './search-set-pt';
 import { SECRET_CHOICES_EFFECT_RULES } from './secret-choices';
@@ -2763,6 +2764,7 @@ export const EFFECT_RULES = [
   ...KICK_TARGETS_DAMAGE_EFFECT_RULES,
   ...COUNTER_BLITZ_C_EFFECT_RULES,
   ...COUNTER_BLITZ_E_EFFECT_RULES,
+  ...SEARCH_PUT_BOTH_EFFECT_RULES,
   ...REPEAT_UNLESS_EFFECT_RULES,
   ...PAY_IF_ATTACHED_EFFECT_RULES,
   ...SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES,

@@ -10454,6 +10454,13 @@ export type Effect =
       readonly perDestroyedLand?: true;
       /** As `perDestroyedLand`, for the lands a `sacrifice` effect of this resolution made their controllers sacrifice: "For each land sacrificed this way, its controller may search ..." (CR 701.21a). Not with `perDestroyedLand`. */
       readonly perSacrificedLand?: true;
+      /**
+       * "Exile up to one target creature you own, then search your library for a basic land card. Put both cards onto the battlefield under your control, then shuffle" (CR 701.23, 603.6a,
+       * 110.2a): the cards the effect before this one exiled (`moved`) enter the battlefield together with the card found, under the control of the controller of the effect. They enter
+       * also when nothing is found, the player can't search, or nothing was exiled before (then only the card found). Only with a `player` that is `you`, one `battlefield` destination
+       * and no `optional`, `zones`, `mayPut`, `byController` or `controlledBy`.
+       */
+      readonly withMoved?: true;
       readonly destinations: readonly SearchDestination[];
       readonly reveal: boolean;
       readonly shuffle: boolean;

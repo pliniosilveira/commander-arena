@@ -9560,6 +9560,25 @@ function checkSearch(
   for (const key of ['reveal', 'shuffle'] as const) {
     if (typeof e[key] !== 'boolean') issue(out, `${path}.${key}`, `${key} must be a boolean`);
   }
+  if (e.withMoved !== undefined) {
+    const only = e.destinations?.length === 1 ? e.destinations[0] : undefined;
+    if (
+      e.withMoved !== true ||
+      e.player?.kind !== 'you' ||
+      e.optional !== undefined ||
+      e.zones !== undefined ||
+      e.mayPut !== undefined ||
+      e.byController !== undefined ||
+      e.controlledBy !== undefined ||
+      only?.zone !== 'battlefield'
+    ) {
+      issue(
+        out,
+        `${path}.withMoved`,
+        'cards moved before enter with the card found only in your own search of your library, with one destination, the battlefield',
+      );
+    }
+  }
   // CR 608.2c, 608.2d: "If <condition>, you may put that card onto the battlefield. If you don't, put it into your hand": one card found by you, which goes into the hand unless it is put.
   if (e.mayPut !== undefined) {
     const put = e.mayPut as {

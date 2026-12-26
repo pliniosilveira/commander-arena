@@ -414,6 +414,7 @@ import { SEARCH_INSTEAD_EVIDENCE_LOWERINGS } from './search-instead-evidence';
 import { SEARCH_KICKED_LOWERINGS } from './search-kicked';
 import { SEARCH_OPPONENT_LIBRARY_LOWERINGS } from './search-opponent-library';
 import { SEARCH_PAIR_LOWERINGS } from './search-pair';
+import { SEARCH_PUT_BOTH_LOWERINGS } from './search-put-both';
 import { SEARCH_EXILE_SET_PT } from './search-set-pt';
 import { SECRET_CHOICES_LOWERINGS } from './secret-choices';
 import { SECRET_NUMBER_GUESS_LOWERINGS } from './secret-number-guess';
@@ -5548,6 +5549,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...OATH_REVEAL_LOWERINGS,
   ...COUNTER_BLITZ_C_LOWERINGS,
   ...COUNTER_BLITZ_E_LOWERINGS,
+  ...SEARCH_PUT_BOTH_LOWERINGS,
   ...REPEAT_UNLESS_LOWERINGS,
   ...SEARCH_INSTEAD_EVIDENCE_LOWERINGS,
   ...SEARCH_KICKED_LOWERINGS,

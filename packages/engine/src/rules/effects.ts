@@ -7960,7 +7960,8 @@ function runEffect(
       // starts empty and each card the search puts somewhere is added as it moves.
       return {
         ...done(state, [], searchInstructions(state, effect, ctx, targets)),
-        lastMoved: [],
+        // `withMoved`: the search puts what the effect before it exiled onto the battlefield, so those stay "it".
+        ...(effect.withMoved === true ? {} : { lastMoved: [] }),
       };
 
     case 'attach': {
