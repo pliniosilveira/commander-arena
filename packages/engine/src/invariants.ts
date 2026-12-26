@@ -476,8 +476,13 @@ export function checkInvariants(state: GameState): string[] {
         }
       }
     }
-    // CR 722.3c (D-214): a prepared permanent and the copy of its prepare spell in exile name each other.
-    if (obj.prepared === true) {
+    // CR 722.3c (D-214): a prepared permanent and the copy of its prepare spell in exile name each other. One that is phased out is still
+    // prepared (CR 702.26d) and has no copy: it gets a new one as it phases in.
+    if (obj.prepared === true && obj.zone === 'phased') {
+      if (obj.prepareCopy !== undefined) {
+        problems.push(`${id} is phased out but still has a copy of its prepare spell`);
+      }
+    } else if (obj.prepared === true) {
       const copy = obj.prepareCopy === undefined ? undefined : state.objects[obj.prepareCopy];
       if (obj.zone !== 'battlefield' || copy?.prepareOf !== obj.id || copy.zone !== 'exile') {
         problems.push(`${id} is prepared without the copy of its prepare spell in exile`);

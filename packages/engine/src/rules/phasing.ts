@@ -4,6 +4,7 @@
  * trigger, counters, damage, tapped status and attachments stay, it is not a new object for the history of its controller or its summoning sickness) and it is taken out of
  * combat (CR 506.4, 702.26b). The Auras, Equipment and Fortifications attached to it phase out with it, indirectly (CR 702.26g), and phase in with it (CR 702.26g).
  * The phased-out permanents that phased out under a player's control phase in as that player's untap step begins, before the untap (CR 702.26a), all at once.
+ * A prepared permanent loses the copy of its prepare spell as it phases out and gets a new one as it phases in (CR 722.3c).
  * Not built: the keyword Phasing (a permanent that phases out in each untap step of its own accord), a player who leaves the game with phased-out permanents (CR 702.26k, 702.26n).
  */
 import type { ObjectId, SeatId } from '../ids';
@@ -11,6 +12,7 @@ import { patchObject } from '../state/ops';
 import type { GameState } from '../state/types';
 import { removeFromCombat } from './combat-removal';
 import { controllerOf } from './control';
+import { losePrepareCopy, renewPrepareCopies } from './prepare';
 
 /** The permanents on the battlefield that are attached to `host`, as the objects say it (Auras, Equipment, Fortifications). */
 function attachedTo(state: GameState, host: ObjectId): ObjectId[] {
@@ -42,6 +44,7 @@ export function phaseOut(
     if (obj === undefined || obj.zone !== 'battlefield') continue;
     // CR 506.4, 702.26b: a permanent that phases out is removed from combat.
     next = removeFromCombat(next, id).state;
+    next = losePrepareCopy(next, id);
     next = {
       ...next,
       battlefield: next.battlefield.filter((b) => b !== id),
@@ -83,7 +86,7 @@ export function phaseInFor(state: GameState, seat: SeatId): GameState {
       objects: { ...next.objects, [id]: { ...rest, zone: 'battlefield' as const } },
     };
   }
-  return next;
+  return renewPrepareCopies(next, due);
 }
 
 /**
@@ -122,7 +125,7 @@ export function releasePhasedOut(state: GameState): GameState | null {
       },
     };
   }
-  return next;
+  return renewPrepareCopies(next, due);
 }
 
 /**
@@ -175,5 +178,5 @@ export function phaseInObjects(state: GameState, ids: readonly ObjectId[]): Game
       objects: { ...next.objects, [id]: { ...rest, zone: 'battlefield' as const } },
     };
   }
-  return next;
+  return renewPrepareCopies(next, due);
 }
