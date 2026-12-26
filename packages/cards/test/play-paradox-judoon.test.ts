@@ -37,6 +37,8 @@ describe('Fugitive of the Judoon', () => {
   test('chapter I makes a Human with ward and an Alien Rhino', () => {
     const g = game(0, ['Forest']);
     expect(names(g)).toEqual(expect.arrayContaining(['Human 1', 'Alien Rhino 4']));
+    const human = getView(g.state, 0).battlefield.find((p) => p.name === 'Human');
+    expect(JSON.stringify(human?.keywords)).toContain('ward');
   });
 
   test('chapter III exiles a Human and an artifact and fetches a Doctor', () => {
