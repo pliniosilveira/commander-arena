@@ -177,6 +177,19 @@ describe('The Moment', () => {
     expect(g.object('mine').zone).toBe('phased');
   });
 
+  test('what it phased out comes back when its last ability sacrifices it', () => {
+    const g = start();
+    g.act(0).activate('moment', { ability: 1, targets: ['mine'], pay: true });
+    g.passAll();
+    g.advanceTo('precombatMain', { turn: 6 });
+    g.act(0).activate('moment', { ability: 2, pay: true });
+    g.passAll();
+    g.passAll();
+    expect(g.object('moment').zone).toBe('graveyard');
+    expect(g.object('mine').zone).toBe('battlefield');
+    g.expect.invariants();
+  });
+
   test('its last ability destroys what has mana value at most the counters and then it is gone', () => {
     const g = start();
     g.act(0).activate('moment', { ability: 2, pay: true });
