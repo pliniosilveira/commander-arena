@@ -16,6 +16,7 @@ import { entryCounters } from './counter-bonus';
 import { quietFlow } from './damage-order';
 import { commandersCastCount } from './derive-count';
 import { entersAsSaga, entersTapped, entersWithCounters } from './enters';
+import { becomeGroupCreatureAsItEnters } from './enters-become';
 import {
   addCounterMaps,
   addEntrySubtypes,
@@ -267,6 +268,8 @@ export function makeTokens(
     );
     // CR 614.1c, 205.1b (Master Biomancer): "... and as a Mutant in addition to its other types", read as the token enters.
     state = addEntrySubtypes(state, id, entrySubtypes);
+    // CR 614.12, 613.2a (Displaced Dinosaurs): a token that is a historic permanent enters as the creature too.
+    state = becomeGroupCreatureAsItEnters(state, id);
     // D-151: a permanent that entered this turn (Celebration), as it entered.
     state = {
       ...state,

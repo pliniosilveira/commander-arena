@@ -3233,6 +3233,7 @@ describe('unmatched abilities', () => {
       'static.opponents-cant-cast-or-activate',
       'static.group-enters-untapped',
       'static.group-enters-tapped',
+      'static.group-enters-as-creature',
       'static.spells-cant-be-countered',
       'static.pt-unspent-mana',
       'static.unspent-mana-colorless',

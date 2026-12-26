@@ -35,6 +35,7 @@ const FIFTH = real('The Fifth Doctor');
 const SIXTH = real('The Sixth Doctor');
 const BAT = real("Ace's Baseball Bat");
 const NYSSA = real('Nyssa of Traken');
+const DINOS = real('Displaced Dinosaurs');
 
 const synthetic = (name: string, typeLine: string, oracleText = ''): CardDefinition =>
   importCard(
@@ -386,5 +387,41 @@ describe('Nyssa of Traken', () => {
     g.passAll();
     g.expect.tapped(BEARS, false);
     expect(g.state.seats[0]?.hand.length).toBe(before);
+  });
+});
+
+describe('Displaced Dinosaurs', () => {
+  const relic = synthetic('SYNTHETIC Relic', 'Artifact', '');
+
+  test('a historic permanent you control enters as a 7/7 Dinosaur creature, others do not', () => {
+    const s = table(DINOS, relic);
+    s.seat(0)
+      .hand('SYNTHETIC Relic', BEARS)
+      .battlefield('Displaced Dinosaurs', 'Forest', 'Forest', 'Forest');
+    const g = s.at('precombatMain').build();
+    g.act(0).cast('SYNTHETIC Relic', { pay: true });
+    g.passAll();
+    g.expect.pt('SYNTHETIC Relic', 7, 7);
+    const view = getView(g.state, 0).battlefield.find((o) => o.name === 'SYNTHETIC Relic');
+    expect(view?.types).toEqual(expect.arrayContaining(['artifact', 'creature']));
+    expect(view?.subtypes).toContain('Dinosaur');
+    g.act(0).cast(BEARS, { pay: true });
+    g.passAll();
+    g.expect.pt(BEARS, 2, 2);
+  });
+
+  test('a legendary creature and its Treasure token are 7/7 Dinosaurs', () => {
+    const s = table(DINOS, THIRD);
+    s.seat(0)
+      .hand('The Third Doctor')
+      .battlefield('Displaced Dinosaurs', 'Island', 'Island', 'Forest', 'Forest');
+    const g = s.at('precombatMain').build();
+    g.act(0).cast('The Third Doctor', { pay: true });
+    g.passAll();
+    g.act(0).chooseOption('create a Treasure token');
+    g.passAll();
+    g.expect.pt('Treasure', 7, 7);
+    // Its bonus counts noncreature tokens, and the Treasure is a creature now.
+    g.expect.pt('The Third Doctor', 7, 7);
   });
 });

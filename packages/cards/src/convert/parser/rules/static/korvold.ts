@@ -5,6 +5,7 @@
  */
 import { fail, literal, pattern, quiet, sequence } from '../../combinators';
 import type { IrNoun, IrStatic } from '../../ir/types';
+import { permanentPhrase } from '../noun/phrases';
 import { defineRule, family } from '../registry';
 import { staticOf } from './angels-words';
 import { spellSubject } from './cost';
@@ -256,6 +257,66 @@ export const STATIC_GROUP_ENTERS_TAPPED = defineRule<IrStatic>({
 });
 
 /**
+ * `static.group-enters-as-creature`: "As a historic permanent you control enters, it becomes a 7/7 Dinosaur creature in addition to its other types." (Displaced Dinosaurs; CR 614.1c,
+ * 614.12, 613.2a). Only "you control", one creature type, fixed numbers and "in addition to its other types".
+ */
+export const STATIC_GROUP_ENTERS_AS_CREATURE = defineRule<IrStatic>({
+  id: 'static.group-enters-as-creature',
+  family: 'static',
+  leading: ['as'],
+  cites: ['CR 614.1c (Replacement Effects)', 'CR 614.12 (Replacement Effects)', 'CR 613.2a (Interaction of Continuous Effects)'],
+  examples: [
+    'As a historic permanent you control enters, it becomes a 7/7 Dinosaur creature in addition to its other types.',
+  ],
+  rejects: [
+    'As a historic permanent an opponent controls enters, it becomes a 7/7 Dinosaur creature in addition to its other types.',
+    'As a historic permanent you control enters, it becomes a 7/7 Dinosaur creature.',
+    'As a historic permanent you control enters, it becomes a 7/7 Dinosaur creature in addition to its other types',
+    'Whenever a historic permanent you control enters, it becomes a 7/7 Dinosaur creature in addition to its other types.',
+    'As a historic permanent you control enters, it becomes a X/X Dinosaur creature in addition to its other types.',
+  ],
+  parse: (ctx, pos) => {
+    const lead = literal('as a ')(ctx, pos);
+    if (!lead.ok) return lead;
+    const subject = quiet(permanentPhrase(false, 'all'))(ctx, lead.pos);
+    if (!subject.ok) return subject;
+    if (subject.value.controller !== 'you') return fail(ctx, subject.pos);
+    const rest = pattern(
+      / enters, it becomes a (\d+)\/(\d+) (\p{Lu}\p{L}+) creature in addition to its other types\./u,
+    )(ctx, subject.pos);
+    if (!rest.ok) return rest;
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'a',
+      filter: subject.value,
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: lead.pos, end: subject.pos },
+      rule: 'static.group-enters-as-creature',
+    };
+    return {
+      ok: true,
+      value: staticOf(
+        'static.group-enters-as-creature',
+        noun,
+        [
+          {
+            kind: 'groupEntersAsCreature',
+            power: Number(rest.value[1]),
+            toughness: Number(rest.value[2]),
+            subtypes: [rest.value[3] ?? ''],
+          },
+        ],
+        pos,
+        rest.pos,
+      ),
+      pos: rest.pos,
+    };
+  },
+});
+
+/**
  * `static.spells-cant-be-countered`: "Creature spells you control can't be countered." (stage P40, D-186, CR 101.2, 604.1, 701.6a: while the
  * permanent has the ability, a spell of its controller that the subject describes is not countered; it stays on the stack and resolves). The
  * subject is the kind of spell and "you control": a card type or a subtype ("Creature spells", "Dragon spells"), a list of them, "noncreature",
@@ -470,5 +531,6 @@ export const KORVOLD_STATIC_RULES = [
   STATIC_OPPONENTS_CANT_CAST_OR_ACTIVATE,
   STATIC_GROUP_ENTERS_UNTAPPED,
   STATIC_GROUP_ENTERS_TAPPED,
+  STATIC_GROUP_ENTERS_AS_CREATURE,
   STATIC_SPELLS_CANT_BE_COUNTERED,
 ];

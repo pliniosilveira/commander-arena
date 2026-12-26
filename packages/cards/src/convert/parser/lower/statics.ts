@@ -1362,6 +1362,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
           : []),
       ];
     case 'groupEntersUntapped':
+    case 'groupEntersAsCreature':
+      return ['replacement:groupEntersAsCreature'];
     case 'groupEntersTapped':
       return ['replacement:groupEntersUntapped'];
     case 'opponentsCantCast':

@@ -4239,6 +4239,13 @@ export type IrStaticEffect =
    */
   | { readonly kind: 'groupEntersUntapped' }
   | { readonly kind: 'groupEntersTapped' }
+  /** "As a historic permanent you control enters, it becomes a 7/7 Dinosaur creature in addition to its other types." (CR 614.1c, 613.2a) */
+  | {
+      readonly kind: 'groupEntersAsCreature';
+      readonly power: number;
+      readonly toughness: number;
+      readonly subtypes: readonly string[];
+    }
   /**
    * "Your opponents can't cast spells during your turn." (stage P37, D-180, CR 101.2, 604.1): no opponent of the controller of the permanent casts a
    * spell in a turn of that controller. The subject is `you`; a condition ("As long as ~ is attached to a creature") may go with it.

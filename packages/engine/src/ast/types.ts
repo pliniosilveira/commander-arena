@@ -15201,6 +15201,18 @@ export type Replacement =
    */
   | { readonly kind: 'groupEntersTapped'; readonly what: ObjectFilter }
   /**
+   * "As a historic permanent you control enters, it becomes a 7/7 Dinosaur creature in addition to its other types." (Displaced Dinosaurs; CR 614.1c, 614.12, 613.2a, 707.2): a
+   * replacement effect of a permanent on the battlefield for the other permanents that enter and that `what` matches (`controller: 'you'` is the controller of the permanent with
+   * the ability). Each has the card type creature and `subtypes` besides its own, and the power and toughness, as copiable values (layer 1a), so it is like that as it enters.
+   */
+  | {
+      readonly kind: 'groupEntersAsCreature';
+      readonly what: ObjectFilter;
+      readonly power: number;
+      readonly toughness: number;
+      readonly subtypes: readonly Subtype[];
+    }
+  /**
    * "All damage that would be dealt to you and other permanents you control is dealt to this creature instead." (D-192, CR 614.9, 614.1a,
    * 614.5, 616.1, 120.3): a redirection effect of a creature on the battlefield. It replaces damage that would be dealt to the controller of
    * the creature (`you`) and to the other permanents that `permanents` matches (read for the controller of the creature: `controller: 'you'`

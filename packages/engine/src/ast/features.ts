@@ -1834,6 +1834,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'groupEntersUntapped',
     // D-602: "Creatures your opponents control enter tapped".
     'groupEntersTapped',
+    // Displaced Dinosaurs: "as a historic permanent you control enters, it becomes a 7/7 Dinosaur creature".
+    'groupEntersAsCreature',
     // Infinite Reflection (CR 614.12): the permanents that enter as a copy of the enchanted creature.
     'othersEnterAsCopyOfAttached',
     // D-151: "As this enters, you may have it become a copy of any creature on the battlefield until end of turn".
@@ -7163,6 +7165,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   tokensInstead: true,
   groupEntersUntapped: true,
   groupEntersTapped: true,
+  groupEntersAsCreature: true,
   othersEnterAsCopyOfAttached: true,
   entersAsCopy: true,
   redirectDamage: true,
