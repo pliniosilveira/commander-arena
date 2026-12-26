@@ -299,3 +299,33 @@ describe('Vorinclex and Lae’zel change the counters put on', () => {
     expect(put(1, ONE, LAEZEL)).toBe(1);
   });
 });
+
+describe('Rings of Brighthearth copies an activated ability', () => {
+  const RINGS = real('Rings of Brighthearth');
+  const HEALER = synthetic(
+    'SYNTHETIC Healing Stone',
+    'Artifact',
+    '{T}: You gain 3 life.\n{T}: Add {C}.',
+  );
+
+  test('the ability is copied for {2}, and the mana abilities that pay for it are not', () => {
+    let s = scenario({ seats: 3 }).define(RINGS).define(HEALER);
+    s = s
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(RINGS.name, HEALER.name, 'Mountain', 'Mountain')
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY);
+    const g = s.at('precombatMain', { active: 0, turn: 3 }).build();
+    const activation = g.act(0).activate(HEALER.name, { ability: 0, pay: true });
+    g.passAll();
+    g.act(0).accept();
+    activation.pay();
+    settle(g);
+    expect(g.state.seats[0]?.life).toBe(46);
+    expect(g.state.pending?.kind).toBe('priority');
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+});

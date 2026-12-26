@@ -412,7 +412,10 @@ function insideActivationKindList(text: string, at: number): boolean {
   const ifClause = /activates? an ability of an? [a-z, ]+ on the battlefield$/iu;
   // Battlemage's Bracers (CR 602.2, 603.4, 301.5a): "an ability of equipped creature is activated, if it isn't a mana ability, ...": the comma before the intervening "if".
   const attachedIf = /an ability of (?:equipped|enchanted) creature is activated$/iu;
+  // Rings of Brighthearth (CR 602.2, 605.1a): "you activate an ability, if it isn't a mana ability, ...": the comma before the intervening "if".
+  const plainIf = /you activate an ability$/iu;
   return (
+    (plainIf.test(before) && /^, if it (?:isn['’]t|is not) a mana ability,/iu.test(after)) ||
     (head.test(before) && tail.test(after)) ||
     (ifClause.test(before) && /^, if it (?:isn['’]t|is not) a mana ability,/iu.test(after)) ||
     (attachedIf.test(before) && /^, if it (?:isn['’]t|is not) a mana ability,/iu.test(after))
