@@ -34,6 +34,7 @@ const JO = real('Jo Grant');
 const FIFTH = real('The Fifth Doctor');
 const SIXTH = real('The Sixth Doctor');
 const BAT = real("Ace's Baseball Bat");
+const NYSSA = real('Nyssa of Traken');
 
 const synthetic = (name: string, typeLine: string, oracleText = ''): CardDefinition =>
   importCard(
@@ -351,5 +352,39 @@ describe("Ace's Baseball Bat", () => {
     g.act(0).attack(BEARS, { player: 1 });
     g.advanceTo('declareBlockers', { block: false });
     g.act(1).declareBlockers([]);
+  });
+});
+
+describe('Nyssa of Traken', () => {
+  const relic = synthetic('SYNTHETIC Relic', 'Artifact', '');
+  const start = () => {
+    const s = table(NYSSA, relic);
+    s.seat(0).battlefield('Nyssa of Traken', 'SYNTHETIC Relic', 'SYNTHETIC Relic');
+    s.seat(1).battlefield(BEARS);
+    const g = s.at('precombatMain').build();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack('Nyssa of Traken', { player: 2 });
+    return g;
+  };
+
+  test('draws for each artifact sacrificed, and may tap fewer creatures than that', () => {
+    const g = start();
+    const before = g.state.seats[0]?.hand.length ?? 0;
+    g.passAll();
+    g.act(0).choosePermanents('SYNTHETIC Relic[0]', 'SYNTHETIC Relic[1]');
+    g.act(0).chooseTargets(BEARS);
+    g.passAll();
+    g.expect.tapped(BEARS, true);
+    expect(g.state.seats[0]?.hand.length).toBe(before + 2);
+  });
+
+  test('sacrificing nothing makes no reflexive ability', () => {
+    const g = start();
+    const before = g.state.seats[0]?.hand.length ?? 0;
+    g.passAll();
+    g.act(0).choosePermanents();
+    g.passAll();
+    g.expect.tapped(BEARS, false);
+    expect(g.state.seats[0]?.hand.length).toBe(before);
   });
 });

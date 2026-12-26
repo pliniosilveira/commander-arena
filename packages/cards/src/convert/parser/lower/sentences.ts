@@ -3994,12 +3994,13 @@ function lowerAfterSacrifice(
     return refused();
   }
   // The offer before it: the controller's own "you may sacrifice ..." of the permanents the sentence names.
-  const offer = steps[steps.length - 1]?.effects.at(-1);
+  // Nyssa of Traken (CR 701.21a): "sacrifice any number of artifacts." is no offer: the choice of none is its refusal.
+  const last = steps[steps.length - 1]?.effects.at(-1);
+  const offer = last?.kind === 'may' ? last.effect : last;
   if (
-    offer?.kind !== 'may' ||
-    offer.effect.kind !== 'sacrifice' ||
-    offer.effect.objects.kind !== 'choose' ||
-    offer.effect.player !== undefined
+    offer?.kind !== 'sacrifice' ||
+    offer.objects.kind !== 'choose' ||
+    offer.player !== undefined
   ) {
     return refused();
   }
@@ -4007,7 +4008,7 @@ function lowerAfterSacrifice(
   if (!kind.ok) return { stopped: kind };
   const { controller: _you, ...chosenKind } = kind.value;
   void _you;
-  if (JSON.stringify(chosenKind) !== JSON.stringify(offer.effect.objects.filter)) return refused();
+  if (JSON.stringify(chosenKind) !== JSON.stringify(offer.objects.filter)) return refused();
   const blocked = missingFeatures(['effect:reflexive']);
   if (blocked.length > 0) return refused(blocked);
   // "that many" after the offer is the number the sacrifice took, whichever wrapper the offer has.
