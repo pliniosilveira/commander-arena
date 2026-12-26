@@ -12338,6 +12338,11 @@ export type Trigger =
    */
   | { readonly kind: 'choosesTargets' }
   /**
+   * "Whenever a spell or ability you control counters a spell" (Baral, Chief of Compliance; CR 701.6a, 603.2): the countering spell or ability is controlled by the controller of this
+   * ability and what it countered is a spell (not an ability). Only an effect that says "counter" counters; a spell that fizzles (CR 608.2b) is not countered.
+   */
+  | { readonly kind: 'countersSpell' }
+  /**
    * A chapter ability of a Saga (CR 714.2): "I", "II", "I, II" and so on. `from` and `to` are the
    * chapter numbers it covers, inclusive ("I, II" is `from: 1, to: 2`; "III" alone is 3 and 3).
    * "{rN}-[Effect]" triggers when lore counters are put on the Saga and their number was less than

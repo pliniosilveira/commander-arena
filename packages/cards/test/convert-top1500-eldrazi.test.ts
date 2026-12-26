@@ -71,7 +71,7 @@ describe('Ulamog, the Ceaseless Hunger', () => {
     g.act(0).attack(HUNGER, { player: 2 });
     g.passAll();
     g.expect.librarySize(2, 0);
-    expect(g.state.seats[2]?.lost).toBeFalsy();
+    expect(g.state.seats[2]?.hasLost).toBeFalsy();
   });
 
   test('casting it exiles two target permanents, even if it is countered later', () => {

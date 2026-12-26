@@ -27,16 +27,19 @@ const bear = parsed('SYNTHETIC Bear', 'Creature — Bear', '', {
 function table() {
   const b = scenario({ seats: 3 });
   for (const def of [rebuff.definition, two, bounce, bear]) b.define(def);
-  b.seat(0).battlefield(bear.name).hand(rebuff.definition.name, bounce.name).battlefield('Plains');
+  b.seat(0)
+    .battlefield(bear.name)
+    .hand(rebuff.definition.name, bounce.name)
+    .battlefield('Plains', { count: 3 });
   b.seat(1).hand(two.name);
   b.seat(2).battlefield(bear.name);
   return b.at('precombatMain', { active: 1 }).build();
 }
 
-const canCounter = (g: ReturnType<typeof table>) =>
-  getLegalActions(g.state, 0).some(
-    (a) => a.kind === 'cast' && g.state.objects[a.card]?.definition.name === 'Rebuff the Wicked',
-  );
+const canCounter = (g: ReturnType<typeof table>) => {
+  const card = g.object({ name: rebuff.definition.name }).id;
+  return getLegalActions(g.state, 0).some((a) => a.kind === 'castSpell' && a.object === card);
+};
 
 describe('Rebuff the Wicked', () => {
   test('is supported and valid', () => {
@@ -57,12 +60,13 @@ describe('Rebuff the Wicked', () => {
       .pay();
     g.act(1).pass();
     g.act(2).pass();
+    expect(canCounter(g)).toBe(true);
     g.act(0)
       .cast(rebuff.definition.name, { targets: [two.name] })
       .pay();
     g.passAll();
     g.expect.zone(two.name, 'graveyard');
-    expect(g.state.battlefield).toHaveLength(3);
+    expect(g.state.battlefield).toHaveLength(5);
     g.expect.invariants();
   });
 
@@ -92,6 +96,6 @@ describe('Rebuff the Wicked', () => {
     g.passAll();
     g.expect.zone(rebuff.definition.name, 'graveyard');
     g.expect.zone(two.name, 'graveyard');
-    expect(g.events.some((e) => e.type === 'countered')).toBe(false);
+    expect(g.events.some((e) => e.kind === 'countered')).toBe(false);
   });
 });

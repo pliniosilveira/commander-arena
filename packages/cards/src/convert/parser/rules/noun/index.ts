@@ -592,7 +592,10 @@ export const NOUN_TARGET_SPELL = defineRule<IrNoun>({
       if (aimedAtMine.ok) {
         return {
           ok: true,
-          value: { ...head.value[1], targets: { controller: 'you' as const, raw: 'permanent' } },
+          value: {
+            ...head.value[1],
+            targets: { zone: 'battlefield' as const, controller: 'you' as const, raw: 'permanent' },
+          },
           pos: aimedAtMine.pos,
         };
       }

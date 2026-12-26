@@ -1326,6 +1326,14 @@ function occurrences(
             },
           ]
         : [];
+    case 'countersSpell': {
+      // CR 701.6a: the spell countered has left the stack by now; what it was is its last-known information.
+      if (event.kind !== 'countered') return [];
+      const countered = objectOrLki(state, event.object);
+      return countered?.stack?.kind === 'spell'
+        ? [{ subject: event.object, seat: event.by, player: event.by }]
+        : [];
+    }
     case 'ringTempted':
       // CR 701.54d (D-196): each time the Ring tempts a player, whatever they could choose.
       // Galadriel group 1: the creature chosen is the subject, for "if you chose a creature other than ~ as your Ring-bearer" (`ringBearerChosen`); no other ability reads it.
@@ -2195,6 +2203,9 @@ function matches(
     case 'exerted':
       // CR 607.2h: the ability is linked to the exert ability of the creature itself: only that creature's exert triggers it.
       return subject !== null && subject.id === candidate.id;
+    case 'countersSpell':
+      // CR 603.2: "a spell or ability you control".
+      return occ.seat === candidate.controller;
     case 'ringTempted':
       // CR 701.54d: "Whenever the Ring tempts you": the player the Ring tempted controls the ability.
       return occ.seat === candidate.controller;
@@ -2567,6 +2578,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'exploited': // CR 702.110b
     case 'commanderMovedToCommandZone': // CR 903.9 (Myth Unbound): "whenever your commander is put into the command zone from anywhere"
     case 'turnedFaceUp': // CR 701.40b, 708.8
+    case 'countered': // CR 701.6a: "counters a spell"
     case 'ringTempted':
     case 'dungeonCompleted': // CR 309.7, 701.49c
     case 'classLevelReached':

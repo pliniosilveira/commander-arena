@@ -88,8 +88,8 @@ function paid(head: UnlessInstruction, rest: readonly Instruction[]): readonly I
 }
 
 /** What happens when the payer does not pay (declines, cannot, or backs out of the payment). */
-function notPaid(state: GameState, head: UnlessInstruction): StepOutcome {
-  if (head.kind === 'counterUnlessPays') return counterOutcome(state, head.object);
+function notPaid(state: GameState, head: UnlessInstruction, by: SeatId): StepOutcome {
+  if (head.kind === 'counterUnlessPays') return counterOutcome(state, head.object, by);
   // "You may pay [cost]. If you do, [effect]": not paying (or not being able to) does nothing (D-120).
   if (head.ifPaid === true) {
     return head.otherwise === undefined ? done(state) : done(state, [], head.otherwise);
@@ -271,10 +271,10 @@ export function canPayUnless(
 }
 
 /** CR 701.6: the spell or ability is countered: the event, then it leaves the stack. */
-export function counterOutcome(state: GameState, object: ObjectId): StepOutcome {
+export function counterOutcome(state: GameState, object: ObjectId, by: SeatId): StepOutcome {
   return done(
     state,
-    [{ kind: 'countered', object }],
+    [{ kind: 'countered', object, by }],
     [
       {
         kind: 'move',
@@ -304,7 +304,7 @@ export function runCounterUnlessPays(
     payer = instruction.seat;
   }
   // CR 800.4f: a cost that a player who has left the game would pay, or choose whether to pay, is not paid, at any stage of the payment; nobody is asked.
-  if (getSeat(state, payer).hasLost) return notPaid(state, instruction);
+  if (getSeat(state, payer).hasLost) return notPaid(state, instruction, res.controller);
   if (instruction.stage === 'ask') {
     // CR 118.3: a cost that cannot be paid is not paid, so nobody is asked.
     if (
@@ -316,7 +316,7 @@ export function runCounterUnlessPays(
         instruction.kind === 'unlessPays' ? instruction.sacrificeOnly : undefined,
       )
     ) {
-      return notPaid(state, instruction);
+      return notPaid(state, instruction, res.controller);
     }
     const info = sourceInfo(state, res.source);
     return {
@@ -458,7 +458,7 @@ export function declineUnless(
   payer: SeatId,
   declined: boolean,
 ): UnlessAnswer {
-  const out = notPaid(state, head);
+  const out = notPaid(state, head, res.controller);
   const events: GameEvent[] = declined
     ? [{ kind: 'optionalAnswered', seat: payer, source: res.object, accepted: false }]
     : [];
@@ -527,7 +527,7 @@ export function acceptUnless(
     const gone = sacrificeAll(next, payer, res, legal, true);
     if (gone === null) {
       // The permanent was gone between the question and the payment: nothing was paid.
-      const out = notPaid(next, head);
+      const out = notPaid(next, head, res.controller);
       return {
         state: out.state,
         events: [...events, ...out.events],

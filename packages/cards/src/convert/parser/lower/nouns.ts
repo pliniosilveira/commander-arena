@@ -819,7 +819,9 @@ function lowerFilterAt(
     parts.push('selector:targetsObject');
     const aimed = lowerFilterAt(filter.targets, noun, true, false, true);
     if (!aimed.ok) return aimed;
-    targetsObject = aimed.value;
+    // "a permanent you control" said outright is one still on the battlefield (CR 608.2b): the engine reads the live object, not its last-known information.
+    targetsObject =
+      filter.targets.zone === 'battlefield' ? { zone: 'battlefield', ...aimed.value } : aimed.value;
   }
   // Green Slime (CR 113.7a): "from an artifact or enchantment source", an ability on the stack.
   let abilitySource: ObjectFilter | undefined;

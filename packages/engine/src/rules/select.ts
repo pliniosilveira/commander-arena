@@ -326,7 +326,11 @@ export function matchesFilter(
       (ctx.spellTargetsMayHold === true && unchosen) ||
       targetsRead(obj.stack?.chosenTargets, ctx.spellTargetsAssumed).some((t) => {
         if (t.kind !== 'object') return false;
-        const target = objectOrLki(state, t.id);
+        // Rebuff the Wicked (CR 608.2b): "a permanent you control" is one that is still on the battlefield, not what it last was once it has left.
+        const target =
+          targetsObject.zone === 'battlefield'
+            ? (state.objects[t.id] ?? null)
+            : objectOrLki(state, t.id);
         return target !== null && matchesFilter(state, target, targetsObject, ctx);
       });
     return aimed && matchesFilter(state, obj, rest, ctx);

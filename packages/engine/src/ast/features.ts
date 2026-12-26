@@ -1388,6 +1388,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cycled',
     // CR 701.43d: "When you do" after "You may exert ~ as it attacks".
     'exerted',
+    // "Whenever a spell or ability you control counters a spell" (CR 701.6a).
+    'countersSpell',
     // D-196: "Whenever the Ring tempts you" (CR 701.54d).
     'ringTempted',
     // CR 309.7, 701.49c: "Whenever you complete a dungeon".
@@ -7083,6 +7085,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   choosesTargets: true,
   cycled: true,
   exerted: true,
+  countersSpell: true,
   ringTempted: true,
   dungeonCompleted: true,
   expend: true,

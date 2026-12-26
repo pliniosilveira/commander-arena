@@ -2409,6 +2409,8 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         issue(out, `${path}.amount`, 'amount must be a positive integer');
       }
       break;
+    case 'countersSpell':
+      break;
     case 'ringTempted':
       if (t.bearerChosen !== undefined && t.bearerChosen !== true) {
         issue(out, `${path}.bearerChosen`, 'must be true when present');
@@ -3437,6 +3439,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'castSpell':
     case 'becomesTarget':
     case 'choosesTargets':
+    case 'countersSpell':
     case 'crimeCommitted':
     // CR 702.174c: the spell or gift ability that gave the gift.
     case 'givesGift':

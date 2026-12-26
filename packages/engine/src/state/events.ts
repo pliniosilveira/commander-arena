@@ -524,7 +524,8 @@ export type GameEvent =
       readonly object: ObjectId;
       readonly reason?: 'interveningIf';
     }
-  | { readonly kind: 'countered'; readonly object: ObjectId }
+  /** CR 701.6a: a spell or ability was countered; `by` is the controller of the spell or ability that countered it. */
+  | { readonly kind: 'countered'; readonly object: ObjectId; readonly by: SeatId }
   | {
       readonly kind: 'damageDealt';
       readonly source: ObjectId;
